@@ -18,6 +18,10 @@ import SwiftUI
 /// decoded whole after its first pass, so it costs no decoding while it plays; a long one (a run, the child's sequences) is
 /// decoded as it plays, the next frames ahead of the playhead off the main thread. The files are read mapped, so a clip costs
 /// nothing until it plays.
+///
+/// Each frame is stood on the ground as it is decoded (2 December 2026, `SceneFrameGround`): bent for the slope the figure stands
+/// on, dropped onto the line and its near-ground parts snapped onto it, as its clip's ground says; the kept frame is the stood one,
+/// with its own ground point, so a slope costs its bend once per frame. A clip without a ground is drawn as packed.
 public final class SceneFigureFrames: @unchecked Sendable {
     /// What one shot draws: `current` at `mix` over `previous` (the clip it dissolves from) at 1 − `mix`.
     public struct Shot {
@@ -37,11 +41,16 @@ public final class SceneFigureFrames: @unchecked Sendable {
     private struct Key: Hashable, Sendable {
         let clip: String
         let index: Int
+        /// The slope the frame stands on, in hundredths of a degree.
+        let slope: Int
     }
 
-    /// A decoded frame. ImageIO's images are immutable once made, so one may be read from any thread.
+    /// A decoded frame, stood on its slope, and its ground point. Images are immutable once made, so one may be read from any
+    /// thread.
     private struct Decoded: @unchecked Sendable {
         let image: CGImage
+        let originX: Double
+        let originY: Double
 
         var bytes: Int { image.width * image.height * 4 }
     }
@@ -84,8 +93,12 @@ public final class SceneFigureFrames: @unchecked Sendable {
     /// dissolving from the clip before; with no time (a still: Reduce Motion, critical heat) or a `freezeAt` (the UI tests'
     /// `-DVFigureAt`), the clip's frame at that time alone (0: its first). An idle state with a minute (`SceneIdleSchedule`, 2
     /// December 2026) rests on its rest clip and plays its actions from second 50 of every minute, each from its first frame; its
-    /// still is the rest clip's first frame. Nil when no clip of the table plays the state or a frame cannot be decoded.
-    public func shot(_ frameState: SceneFrameState, age: SceneFrameAge, time: TimeInterval?, freezeAt: Double? = nil) -> Shot? {
+    /// still is the rest clip's first frame. Each frame stands on ground rising to the right at `slopeDegrees` (the figure's
+    /// slope, `PlaceholderLayout.figureSlopeDegrees`; a downhill below 0). Nil when no clip of the table plays the state or a frame
+    /// cannot be decoded.
+    public func shot(
+        _ frameState: SceneFrameState, age: SceneFrameAge, time: TimeInterval?, freezeAt: Double? = nil, slopeDegrees: Double = 0
+    ) -> Shot? {
         let clips: [String: SceneFrameTable.Clip] = table.clips
         let has: (String) -> Bool = { clips[$0] != nil }
         let length: (String) -> TimeInterval = { name in
@@ -112,30 +125,37 @@ public final class SceneFigureFrames: @unchecked Sendable {
             let index: Int = SceneFramePlayhead.index(at: at, fps: clip.fps, count: clip.frames.count)
             played = SceneFramePlayhead.Shot(current: .init(clip: name, index: index), previous: nil, mix: 1)
         }
-        guard let current = figure(played.current) else { return nil }
-        let previous: SceneDrawnFigure? = played.previous.flatMap { figure($0) }
-        decodeAhead(after: played.current, in: clip)
+        let slope: Int = Self.slopeKey(slopeDegrees)
+        guard let current = figure(played.current, slope: slope) else { return nil }
+        let previous: SceneDrawnFigure? = played.previous.flatMap { figure($0, slope: slope) }
+        decodeAhead(after: played.current, in: clip, slope: slope)
         return Shot(current: current, previous: previous, mix: previous == nil ? 1 : played.mix)
     }
 
-    /// One frame as a drawn figure, decoded now if it is not kept.
-    private func figure(_ frame: SceneFramePlayhead.Frame) -> SceneDrawnFigure? {
-        guard let clip = table.clips[frame.clip], let image = image(Key(clip: frame.clip, index: frame.index)) else { return nil }
-        return SceneDrawnFigure(image: image, pixelsPerUnit: table.pixelsPerUnit,
-                                originPixel: CGPoint(x: clip.originX, y: clip.originY))
+    /// A slope as the frames' key: hundredths of a degree (0 for a slope that is not a finite number).
+    static func slopeKey(_ degrees: Double) -> Int {
+        guard degrees.isFinite else { return 0 }
+        return Int((min(max(degrees, -89), 89) * 100).rounded())
     }
 
-    private func image(_ key: Key) -> CGImage? {
-        if let kept = state.withLock({ $0.images[key] }) { return kept.image }
+    /// One frame as a drawn figure, decoded and stood on `slope` now if it is not kept.
+    private func figure(_ frame: SceneFramePlayhead.Frame, slope: Int) -> SceneDrawnFigure? {
+        guard let decoded = decoded(Key(clip: frame.clip, index: frame.index, slope: slope)) else { return nil }
+        return SceneDrawnFigure(image: decoded.image, pixelsPerUnit: table.pixelsPerUnit,
+                                originPixel: CGPoint(x: decoded.originX, y: decoded.originY))
+    }
+
+    private func decoded(_ key: Key) -> Decoded? {
+        if let kept = state.withLock({ $0.images[key] }) { return kept }
         guard let decoded = decode(key) else { return nil }
         keep(decoded, for: key)
-        return decoded.image
+        return decoded
     }
 
-    private func decodeAhead(after frame: SceneFramePlayhead.Frame, in clip: SceneFrameTable.Clip) {
+    private func decodeAhead(after frame: SceneFramePlayhead.Frame, in clip: SceneFrameTable.Clip, slope: Int) {
         let count: Int = clip.frames.count
         for step in 1...Self.ahead {
-            let key = Key(clip: frame.clip, index: (frame.index + step) % count)
+            let key = Key(clip: frame.clip, index: (frame.index + step) % count, slope: slope)
             let claimed: Bool = state.withLock { state in
                 guard state.images[key] == nil, !state.pending.contains(key) else { return false }
                 state.pending.insert(key)
@@ -169,7 +189,8 @@ public final class SceneFigureFrames: @unchecked Sendable {
         }
     }
 
-    /// The frame's bytes from its clip's file (read mapped, once), decoded by ImageIO into a bitmap now.
+    /// The frame's bytes from its clip's file (read mapped, once), decoded by ImageIO into a bitmap now and stood on the key's
+    /// slope as the clip's ground says (`SceneFrameGround`); as decoded where the clip has no ground or its pixels cannot be had.
     private func decode(_ key: Key) -> Decoded? {
         guard let clip = table.clips[key.clip], clip.frames.indices.contains(key.index) else { return nil }
         let file: Data? = state.withLock { state -> Data? in
@@ -188,7 +209,43 @@ public final class SceneFigureFrames: @unchecked Sendable {
         guard let image = CGImageSourceCreateImageAtIndex(source, 0, options), image.width == clip.width,
               image.height == clip.height
         else { return nil }
-        return Decoded(image: image)
+        let packed = Decoded(image: image, originX: clip.originX, originY: clip.originY)
+        guard let ground = clip.ground, let pixels = Self.pixels(of: image) else { return packed }
+        let stood: SceneStoodFrame = ground.stand(
+            pixels, originX: clip.originX, originY: clip.originY, slopeDegrees: Double(key.slope) / 100
+        )
+        guard let stoodImage = Self.image(of: stood.pixels) else { return packed }
+        return Decoded(image: stoodImage, originX: stood.originX, originY: stood.originY)
+    }
+
+    /// `image` drawn into sRGB bytes, premultiplied RGBA, rows from the top (`SceneFramePixels`).
+    static func pixels(of image: CGImage) -> SceneFramePixels? {
+        let width: Int = image.width
+        let height: Int = image.height
+        guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn: Bool = bytes.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return drawn ? SceneFramePixels(width: width, height: height, bytes: bytes) : nil
+    }
+
+    /// An image of `pixels` (sRGB, premultiplied RGBA, rows from the top).
+    static func image(of pixels: SceneFramePixels) -> CGImage? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        var bytes: [UInt8] = pixels.bytes
+        return bytes.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> CGImage? in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: pixels.width, height: pixels.height, bitsPerComponent: 8,
+                bytesPerRow: pixels.width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return nil }
+            return context.makeImage()
+        }
     }
 }
 

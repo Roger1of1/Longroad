@@ -224,6 +224,52 @@ struct PlaceholderLayout: Sendable, Equatable {
         ]
     }
 
+    /// The ground line with a level landing under a figure standing at `point` (the drawn widget's, `SceneDrawnLanding`, 2
+    /// December 2026): level at `point`'s height from x `from` to `to`, easing into the line over `join` on each side (a smoothstep
+    /// of the blend, so the line meets the landing without a corner), and the line as `groundPolyline` draws it beyond. The joins
+    /// are sampled every `step` points; nothing moves on level ground or where the line is already at `point`'s height.
+    func groundPolyline(landingAt point: CGPoint, from: CGFloat, to: CGFloat, join: CGFloat, step: CGFloat = 2) -> [CGPoint] {
+        let line: [CGPoint] = groundPolyline
+        let width: CGFloat = size.width
+        guard from <= to, join >= 0, step > 0, width > 0 else { return line }
+        let start: CGFloat = max(from - join, 0)
+        let end: CGFloat = min(to + join, width)
+        guard start < end else { return line }
+        var xs: [CGFloat] = line.map(\.x).filter { $0 < start || $0 > end }
+        var x: CGFloat = start
+        while x < end {
+            xs.append(x)
+            x += step
+        }
+        xs += [end, min(max(from, start), end), min(max(to, start), end)]
+        let ordered: [CGFloat] = Array(Set(xs)).sorted()
+        return ordered.map { (x: CGFloat) -> CGPoint in
+            let original: CGFloat = Self.height(of: line, at: x)
+            let share: CGFloat = Self.landingShare(x, from: from, to: to, join: join)
+            return CGPoint(x: x, y: original + (point.y - original) * share)
+        }
+    }
+
+    /// 1 on the landing, easing (smoothstep) to 0 over `join` on each side of it.
+    private static func landingShare(_ x: CGFloat, from: CGFloat, to: CGFloat, join: CGFloat) -> CGFloat {
+        if x >= from && x <= to { return 1 }
+        guard join > 0 else { return 0 }
+        let distance: CGFloat = x < from ? from - x : x - to
+        let t: CGFloat = min(max(1 - distance / join, 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
+    /// The polyline's height at `x` (its first point's to the left of it, its last one's to the right).
+    private static func height(of line: [CGPoint], at x: CGFloat) -> CGFloat {
+        guard let first = line.first, let last = line.last else { return 0 }
+        if x <= first.x { return first.y }
+        for (a, b) in zip(line, line.dropFirst()) where x <= b.x {
+            let run: CGFloat = b.x - a.x
+            return run > 0 ? a.y + (b.y - a.y) * (x - a.x) / run : b.y
+        }
+        return last.y
+    }
+
     /// The unit vector along the road towards u = 1: up an uphill, down a downhill (沿坡向上的单位向量 on a rising road).
     var slopeDirection: SceneDirection {
         SceneDirection(dx: CGFloat(cos(slopeRadians)), dy: CGFloat(-sin(slopeRadians)))

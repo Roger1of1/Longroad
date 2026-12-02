@@ -65,6 +65,15 @@
      28018
     ]
    ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 282.0
+   },
    "loops": true,
    "originPx": [
     121.78,
@@ -201,6 +210,15 @@
      29046
     ]
    ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 0.0,
+    "drop": "raise",
+    "from": 0.0,
+    "part": 0.0,
+    "to": 282.0
+   },
    "loops": true,
    "originPx": [
     185.0,
@@ -277,6 +295,15 @@
      37852
     ]
    ],
+   "ground": {
+    "bend": "turn",
+    "body": 0.4,
+    "contact": 18.0,
+    "drop": "each",
+    "from": 79.6,
+    "part": 40.0,
+    "to": 298.4
+   },
    "loops": true,
    "originPx": [
     274.87,
@@ -353,6 +380,15 @@
      42042
     ]
    ],
+   "ground": {
+    "bend": "turn",
+    "body": 0.4,
+    "contact": 18.0,
+    "drop": "each",
+    "from": 80.6,
+    "part": 40.0,
+    "to": 302.2
+   },
    "loops": true,
    "originPx": [
     271.28,
@@ -429,6 +465,15 @@
      25176
     ]
    ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 282.0
+   },
    "loops": true,
    "originPx": [
     118.0,
@@ -505,6 +550,15 @@
      31372
     ]
    ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 282.0
+   },
    "loops": true,
    "originPx": [
     119.22,
@@ -761,6 +815,15 @@
      24162
     ]
    ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 282.0
+   },
    "loops": true,
    "originPx": [
     155.0,
@@ -837,6 +900,15 @@
      23292
     ]
    ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 16.0,
+    "drop": "never",
+    "from": 0.0,
+    "part": 40.0,
+    "to": 282.0
+   },
    "loops": true,
    "originPx": [
     150.0,
@@ -1253,6 +1325,15 @@
      25742
     ]
    ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 16.0,
+    "drop": "never",
+    "from": 0.0,
+    "part": 40.0,
+    "to": 282.0
+   },
    "loops": true,
    "originPx": [
     149.0,
@@ -1389,6 +1470,15 @@
      37716
     ]
    ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 0.0,
+    "drop": "raise",
+    "from": 0.0,
+    "part": 0.0,
+    "to": 328.5
+   },
    "loops": true,
    "originPx": [
     235.0,
@@ -1465,6 +1555,15 @@
      34138
     ]
    ],
+   "ground": {
+    "bend": "turn",
+    "body": 0.4,
+    "contact": 18.0,
+    "drop": "each",
+    "from": 85.4,
+    "part": 40.0,
+    "to": 320.2
+   },
    "loops": true,
    "originPx": [
     202.0,
@@ -1541,6 +1640,15 @@
      38570
     ]
    ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 328.5
+   },
    "loops": true,
    "originPx": [
     101.0,
@@ -1617,6 +1725,15 @@
      34168
     ]
    ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "never",
+    "from": 0.0,
+    "part": 40.0,
+    "to": 328.5
+   },
    "loops": true,
    "originPx": [
     205.0,
@@ -1753,6 +1870,15 @@
      33090
     ]
    ],
+   "ground": {
+    "bend": "turn",
+    "body": 0.4,
+    "contact": 18.0,
+    "drop": "each",
+    "from": 75.8,
+    "part": 40.0,
+    "to": 284.2
+   },
    "loops": true,
    "originPx": [
     151.0,
@@ -1889,6 +2015,15 @@
      33196
     ]
    ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 271.2
+   },
    "loops": true,
    "originPx": [
     113.0,
@@ -2085,6 +2220,15 @@
      35670
     ]
    ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 11.0,
+    "drop": "never",
+    "from": 0.0,
+    "part": 40.0,
+    "to": 271.2
+   },
    "loops": true,
    "originPx": [
     141.0,
@@ -2105,7 +2249,7 @@
   "webp": "1.6.0"
  },
  "format": "longroad-drawn-home",
- "note": "The drawn figure's frames for the app's scene Home (tools/drawn-home/pack.py; D-UI-23). Each clip: its file (the frames' WebP bytes one after another), the rate it plays at, the size every frame shares (pixels), the origin pixel (figure space's origin, the ground point under the standing hip), and each frame's [offset, length] in the file. pixelsPerUnit: pixels to one figure unit (one pixel of the illustrator's PSD).",
+ "note": "The drawn figure's frames for the app's scene Home (tools/drawn-home/pack.py; D-UI-23). Each clip: its file (the frames' WebP bytes one after another), the rate it plays at, the size every frame shares (pixels), the origin pixel (figure space's origin, the ground point under the standing hip), and each frame's [offset, length] in the file; ground: how its frames meet ground that is not level (the app's SceneFrameGround). pixelsPerUnit: pixels to one figure unit (one pixel of the illustrator's PSD).",
  "pixelsPerUnit": 0.48,
  "version": 1
 }

@@ -1,0 +1,244 @@
+import Foundation
+import Testing
+@testable import SceneRendering
+
+/// The drawn figure's ground on the scene Home (2 December 2026, `SceneFrameGround`): a frame drawn on level ground is bent for
+/// the slope (the low body sheared, a seat turned), dropped onto the line and its near-ground parts snapped onto it. Pictures of
+/// coloured blocks stand in for feet, a seat, a hand and a body; each block's lowest ink is measured against the line. Foundation
+/// only, so it runs on Linux (tools/linux-check/Package.swift.linux).
+@Suite("Drawn Home: each frame meets the ground on every slope")
+struct SceneFrameGroundTests {
+
+    /// A block of one colour: `x` and `y` its columns and rows (half open), `colour` red, green and blue.
+    private struct Block {
+        let x: Range<Int>
+        let y: Range<Int>
+        let colour: (UInt8, UInt8, UInt8)
+    }
+
+    private static let foot: (UInt8, UInt8, UInt8) = (255, 0, 0)
+    private static let seat: (UInt8, UInt8, UInt8) = (0, 255, 0)
+    private static let hand: (UInt8, UInt8, UInt8) = (0, 0, 255)
+    private static let body: (UInt8, UInt8, UInt8) = (255, 255, 0)
+
+    /// A picture `width` × `height` of opaque blocks on transparency.
+    private static func picture(width: Int, height: Int, _ blocks: [Block]) -> SceneFramePixels {
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        for block in blocks {
+            for row in block.y {
+                for column in block.x {
+                    let index: Int = (row * width + column) * 4
+                    bytes[index] = block.colour.0
+                    bytes[index + 1] = block.colour.1
+                    bytes[index + 2] = block.colour.2
+                    bytes[index + 3] = 255
+                }
+            }
+        }
+        return SceneFramePixels(width: width, height: height, bytes: bytes)!
+    }
+
+    /// For each column holding `colour` (alpha at least a half, the colour's own channels at least a half), how far the line
+    /// through the frame's ground point at `degrees` lies under that colour's lowest ink (pixels; below 0 under the line).
+    private static func gaps(of colour: (UInt8, UInt8, UInt8), in frame: SceneStoodFrame, degrees: Double) -> [Int: Double] {
+        let pixels: SceneFramePixels = frame.pixels
+        let tangent: Double = tan(degrees * .pi / 180)
+        var out: [Int: Double] = [:]
+        for column in 0..<pixels.width {
+            var row: Int = pixels.height - 1
+            while row >= 0 {
+                let index: Int = (row * pixels.width + column) * 4
+                let channels: [UInt8] = [pixels.bytes[index], pixels.bytes[index + 1], pixels.bytes[index + 2]]
+                let wanted: [UInt8] = [colour.0, colour.1, colour.2]
+                let matches: Bool = zip(channels, wanted).allSatisfy { got, want in want == 255 ? got >= 128 : got < 128 }
+                if pixels.bytes[index + 3] >= 128, matches {
+                    let line: Double = frame.originY - (Double(column) + 0.5 - frame.originX) * tangent
+                    out[column] = line - Double(row + 1)
+                    break
+                }
+                row -= 1
+            }
+        }
+        return out
+    }
+
+    /// Where `colour`'s ink starts, left and top, from the frame's ground point (pixels).
+    private static func corner(of colour: (UInt8, UInt8, UInt8), in frame: SceneStoodFrame) -> (x: Double, y: Double)? {
+        let pixels: SceneFramePixels = frame.pixels
+        var left: Int?
+        var top: Int?
+        for row in 0..<pixels.height {
+            for column in 0..<pixels.width {
+                let index: Int = (row * pixels.width + column) * 4
+                let same: Bool = pixels.bytes[index] == colour.0 && pixels.bytes[index + 1] == colour.1
+                    && pixels.bytes[index + 2] == colour.2 && pixels.bytes[index + 3] == 255
+                guard same else { continue }
+                left = min(left ?? column, column)
+                top = min(top ?? row, row)
+            }
+        }
+        guard let left, let top else { return nil }
+        return (Double(left) - frame.originX, Double(top) - frame.originY)
+    }
+
+    private static func ground(
+        _ bend: SceneFrameGround.Bend, from: Double = 0, to: Double, body: Double = 0, drop: SceneFrameGround.Drop = .each,
+        part: Double = 0, contact: Double = 0
+    ) -> SceneFrameGround {
+        SceneFrameGround(bend: bend, from: from, to: to, body: body, drop: drop, part: part, contact: contact)!
+    }
+
+    /// Two feet on the ground either side of the ground point (x 50), a body block well over the hip (60 px over the ground).
+    private static let standing: SceneFramePixels = picture(width: 100, height: 101, [
+        Block(x: 10..<30, y: 85..<100, colour: foot), Block(x: 70..<90, y: 85..<100, colour: foot),
+        Block(x: 35..<65, y: 0..<30, colour: body),
+    ])
+
+    @Test("on level ground a frame whose ink stands on the line is left as it is")
+    func levelGround() {
+        let stood: SceneStoodFrame = Self.ground(.shear, to: 60).stand(Self.standing, originX: 50, originY: 100, slopeDegrees: 0)
+        #expect(stood.pixels == Self.standing)
+        #expect(stood.originX == 50)
+        #expect(stood.originY == 100)
+    }
+
+    @Test("a held pose drawn floating is dropped onto the line; a run's flight frame is not, but a run sunk in the ground is raised; a walk is left where it is drawn")
+    func drop() {
+        let floating: SceneFramePixels = Self.picture(width: 20, height: 40, [Block(x: 5..<15, y: 10..<32, colour: Self.foot)])
+        let held: SceneStoodFrame = Self.ground(.shear, to: 60).stand(floating, originX: 10, originY: 40, slopeDegrees: 0)
+        #expect(held.originY == 32)
+        #expect(Self.gaps(of: Self.foot, in: held, degrees: 0).values.allSatisfy { abs($0) < 1e-9 })
+        let run: SceneStoodFrame = Self.ground(.shear, to: 60, drop: .raise).stand(floating, originX: 10, originY: 40, slopeDegrees: 0)
+        #expect(run.originY == 40)
+        let sunk: SceneStoodFrame = Self.ground(.shear, to: 60, drop: .raise).stand(floating, originX: 10, originY: 29, slopeDegrees: 0)
+        #expect(sunk.originY == 32)
+        let walk: SceneStoodFrame = Self.ground(.shear, to: 60, drop: .never).stand(floating, originX: 10, originY: 40, slopeDegrees: 0)
+        #expect(walk.originY == 40 && walk.pixels == floating)
+    }
+
+    @Test("a walk keeps its body where it is drawn: the foot bearing the weight comes onto the line from 12 px over it or 4 px under it, the foot in the air stays up")
+    func walk() throws {
+        let grounded: SceneFrameGround = Self.ground(.shear, to: 60, drop: .never, part: 40, contact: 16)
+        for planted in [12, -4] {
+            // The foot bearing the weight (red) at `planted` px over the line, the other (blue) 25 px up, the body over the hip.
+            let bottom: Int = 100 - planted
+            let drawn: SceneFramePixels = Self.picture(width: 120, height: 110, [
+                Block(x: 10..<35, y: (bottom - 12)..<bottom, colour: Self.foot), Block(x: 80..<105, y: 63..<75, colour: Self.hand),
+                Block(x: 45..<75, y: 0..<30, colour: Self.body),
+            ])
+            let stood: SceneStoodFrame = grounded.stand(drawn, originX: 60, originY: 100, slopeDegrees: 0)
+            #expect(stood.originY == 100, "\(planted): the walk is not dropped")
+            let feet: [Int: Double] = Self.gaps(of: Self.foot, in: stood, degrees: 0)
+            #expect(!feet.isEmpty && feet.values.allSatisfy { abs($0) <= 0.75 }, "\(planted): the foot \(feet.values.sorted())")
+            let air: [Int: Double] = Self.gaps(of: Self.hand, in: stood, degrees: 0)
+            #expect(air.values.allSatisfy { abs($0 - 25) <= 0.5 }, "\(planted): the foot in the air \(air.values.sorted())")
+            let body: (x: Double, y: Double) = try #require(Self.corner(of: Self.body, in: stood))
+            #expect(body.x == -15 && body.y == -100, "\(planted): the body at \(body)")
+        }
+    }
+
+    @Test("on an 18° uphill, an 11° one and a 6° downhill both feet stand on the line and the body over the hip keeps its place")
+    func shear() throws {
+        let grounded: SceneFrameGround = Self.ground(.shear, to: 60)
+        let level: (x: Double, y: Double) = try #require(Self.corner(of: Self.body, in: SceneStoodFrame(
+            pixels: Self.standing, originX: 50, originY: 100
+        )))
+        for degrees in [18.0, 11, -6] {
+            let stood: SceneStoodFrame = grounded.stand(Self.standing, originX: 50, originY: 100, slopeDegrees: degrees)
+            let feet: [Int: Double] = Self.gaps(of: Self.foot, in: stood, degrees: degrees)
+            #expect(feet.count >= 38, "\(degrees)°: both feet's columns")
+            #expect(feet.values.allSatisfy { abs($0) <= 1 }, "\(degrees)°: \(feet.values.sorted())")
+            let moved: (x: Double, y: Double) = try #require(Self.corner(of: Self.body, in: stood))
+            #expect(moved.x == level.x && abs(moved.y - level.y) <= 0.5, "\(degrees)°: the body at \(moved), level \(level)")
+        }
+    }
+
+    @Test("a seated frame turns with an 11° and an 18° slope and a 6° downhill: the hand behind, the seat and the feet ahead all lie on the line")
+    func turn() {
+        // Low slabs, so a turned slab's slanted ends cover few columns; the four columns at each end of a slab are not measured.
+        let sitting: SceneFramePixels = Self.picture(width: 140, height: 101, [
+            Block(x: 0..<26, y: 95..<100, colour: Self.hand), Block(x: 38..<74, y: 92..<100, colour: Self.seat),
+            Block(x: 100..<136, y: 95..<100, colour: Self.foot), Block(x: 45..<65, y: 0..<30, colour: Self.body),
+        ])
+        let grounded: SceneFrameGround = Self.ground(.turn, from: 20, to: 75, body: 0.4)
+        for degrees in [11.0, 18, -6] {
+            let stood: SceneStoodFrame = grounded.stand(sitting, originX: 55, originY: 100, slopeDegrees: degrees)
+            for (name, colour) in [("hand", Self.hand), ("seat", Self.seat), ("feet", Self.foot)] {
+                let gaps: [Int: Double] = Self.gaps(of: colour, in: stood, degrees: degrees)
+                let inner: [Double] = gaps.keys.sorted().dropFirst(4).dropLast(4).compactMap { gaps[$0] }
+                #expect(inner.count >= 15, "\(degrees)°: the \(name)")
+                #expect(inner.allSatisfy { abs($0) <= 1.5 }, "\(degrees)°: the \(name) \(inner.sorted())")
+            }
+        }
+    }
+
+    @Test("the snap brings a seat drawn 10 px over the ground onto it as one piece, leaves a foot 30 px up in the air, sinks nothing")
+    func snap() {
+        let drawn: SceneFramePixels = Self.picture(width: 150, height: 101, [
+            Block(x: 0..<20, y: 85..<100, colour: Self.foot), Block(x: 50..<90, y: 50..<90, colour: Self.seat),
+            Block(x: 120..<140, y: 55..<70, colour: Self.hand),
+        ])
+        let grounded: SceneFrameGround = Self.ground(.turn, from: 20, to: 75, body: 0.4, part: 40, contact: 18)
+        let stood: SceneStoodFrame = grounded.stand(drawn, originX: 10, originY: 100, slopeDegrees: 0)
+        let seat: [Int: Double] = Self.gaps(of: Self.seat, in: stood, degrees: 0)
+        #expect(seat.count == 40)
+        #expect(seat.values.allSatisfy { abs($0) <= 1 }, "the seat \(seat.values.sorted())")
+        let air: [Int: Double] = Self.gaps(of: Self.hand, in: stood, degrees: 0)
+        #expect(air.values.allSatisfy { abs($0 - 30) <= 0.5 }, "the foot in the air \(air.values.sorted())")
+        let feet: [Int: Double] = Self.gaps(of: Self.foot, in: stood, degrees: 0)
+        #expect(feet.values.allSatisfy { abs($0) <= 0.5 }, "the foot on the ground \(feet.values.sorted())")
+        let all: [Double] = SceneFrameGround.gaps(SceneFrameGround.bottoms(stood.pixels), originX: stood.originX,
+                                                  originY: stood.originY, tangent: 0).compactMap { $0 }
+        #expect((all.min() ?? 0) >= -0.5)
+    }
+
+    @Test("the ground's numbers: a ramp that rises, a share from 0 to 1, a catch within the reach; the table refuses any other")
+    func numbers() throws {
+        #expect(SceneFrameGround(bend: .shear, from: 0, to: 282, body: 0, drop: .each, part: 6, contact: 2) != nil)
+        #expect(SceneFrameGround(bend: .shear, from: 10, to: 10, body: 0, drop: .each, part: 6, contact: 2) == nil)
+        #expect(SceneFrameGround(bend: .turn, from: 0, to: 100, body: 1.5, drop: .each, part: 6, contact: 2) == nil)
+        #expect(SceneFrameGround(bend: .shear, from: 0, to: 100, body: 0, drop: .each, part: 2, contact: 6) == nil)
+        #expect(SceneFrameGround(bend: .shear, from: 0, to: .nan, body: 0, drop: .each, part: 6, contact: 2) == nil)
+        func table(_ ground: String) -> Data {
+            let clip: String = #"{"file":"f.frames","fps":15,"size":[10,20],"originPx":[5,19],"frames":[[0,4]],"ground":\#(ground)}"#
+            return Data(#"{"format":"longroad-drawn-home","version":1,"pixelsPerUnit":0.48,"clips":{"a.walk":\#(clip)}}"#.utf8)
+        }
+        let read: SceneFrameTable = try SceneFrameTable.read(
+            table(#"{"bend":"turn","from":20,"to":80,"body":0.4,"drop":"each","part":40,"contact":18}"#)
+        )
+        #expect(read.clips["a.walk"]?.ground == SceneFrameGround(bend: .turn, from: 20, to: 80, body: 0.4, drop: .each, part: 40,
+                                                                 contact: 18))
+        #expect(throws: SceneFrameTable.ReadError.self) {
+            try SceneFrameTable.read(table(#"{"bend":"bow","from":0,"to":80,"body":0,"drop":"each","part":6,"contact":2}"#))
+        }
+        #expect(throws: SceneFrameTable.ReadError.self) {
+            try SceneFrameTable.read(table(#"{"bend":"shear","from":90,"to":80,"body":0,"drop":"each","part":6,"contact":2}"#))
+        }
+        #expect(throws: SceneFrameTable.ReadError.self) {
+            try SceneFrameTable.read(table(#"{"bend":"shear","from":0,"to":80,"body":0,"drop":"fall","part":6,"contact":2}"#))
+        }
+    }
+
+    @Test("the repository's clips: seats turn, runs leave the ground, walks keep their bodies as drawn, every other clip shears from its age's hip")
+    func repositoryGrounds() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let table: SceneFrameTable = try SceneFrameTable.read(Data(contentsOf: root.appendingPathComponent("App/DrawnHome/drawn-home.json")))
+        #expect(table.clips.count == 16)
+        for (name, clip) in table.clips {
+            let ground: SceneFrameGround = try #require(clip.ground, "\(name) has no ground")
+            let action: Substring = name.split(separator: ".").last ?? ""
+            if action == "seat" || action == "seatYawn" {
+                #expect(ground.bend == .turn && ground.body > 0 && ground.contact > 0, "\(name)")
+            } else {
+                #expect(ground.bend == .shear && ground.from == 0 && ground.body == 0, "\(name)")
+                let age: Substring = name.split(separator: ".").first ?? ""
+                let stand: SceneFrameTable.Clip = try #require(table.clips["\(age).stand"])
+                #expect(abs(ground.to - 0.47 * stand.originY) <= 0.05, "\(name): the hip \(ground.to)")
+            }
+            let walks: Bool = action == "walk" || action == "walkStopStretch"
+            let drop: SceneFrameGround.Drop = action == "run" ? .raise : (walks ? .never : .each)
+            #expect(ground.drop == drop, "\(name)")
+            #expect((ground.contact > 0) == (action != "run"), "\(name)")
+        }
+    }
+}

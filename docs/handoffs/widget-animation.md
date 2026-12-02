@@ -494,6 +494,28 @@ The bake's tests shape that text for every frame of the minute and find the pict
     on with no jump.
   - Then tap the row back to "Follow the day".
 
+## The landing: level ground under the figure (2 December 2026)
+
+**Why.** The road comes in four slopes (D-UI-24: Go −6°, Steady flat, Care 11°, Recover 18°), and Roger asked for sitting and
+walking to meet the ground naturally. The clips are drawn on level ground. In the app each decoded frame is bent for the slope
+([drawn-home.md](drawn-home.md), "The ground"); a timer font cannot be bent, and a mask or a group over the timers flickers on
+the phone (20 November 2026). So in the widget the ground bends instead.
+
+**What.** The light picture's ground line (`SceneDrawnLightView`, its backdrop and the veil) lies level under the figure from
+`behind` to `ahead` figure units of its ground point (`SceneDrawnLanding.landing(posture:age:)`) and eases into the line over
+as much again on each side, a smoothstep, so it has no corner (`PlaceholderLayout.groundPolyline(landingAt:from:to:join:step:)`).
+The spans are where each age's clips for a posture touch level ground over all their frames (measured on the drawn Home's
+frames, the same drawings), the widest, with a tenth more on each side: the seated child's hand behind him (420 units), the
+older man's stick ahead (700 units seated, 140 standing), a walk's stride. Steady's flat ground does not change. The
+widget passes the play's age (`DrawnFigureLightScene.landing`; the child's drawings, the child's). Nothing else moves: the clip
+is placed as before, its ground point on the line at u, which the landing passes through.
+
+**Limits.** The widget still shows the drawings' own floats: some walk frames lift both feet off the ground (the app drops each
+frame; the fonts are baked as drawn). Re-baking the fonts with each frame dropped and its near-ground parts snapped on level
+ground (the app's steps 2 and 3, `SceneFrameGround`) would fix it under the landing; that is a bake change, left for its own
+round. On the small widget the landing takes a fair share of the road on Recover's slope, which reads as a flat place on the
+hill; the phone decides whether that is right.
+
 ## Known limits and open items (19 November 2026)
 
 - **The cold start's first second (27 November 2026) not yet seen on a phone.** That a static text in a lane's font draws the

@@ -77,6 +77,38 @@ back. The same at that second every minute. On a fine day the seated child breat
 grown-up and the older man: as before. The app has no row that makes a day tired; the widget's beta "Widget clip" row plays the
 same minute on any day ([widget-animation.md](widget-animation.md), "Hold lanes").
 
+## The ground (2 December 2026)
+
+The frames are drawn on level ground; the road comes in four slopes (D-UI-24: Go −6°, Steady flat, Care 11°, Recover 18°).
+Roger asked for sitting and walking to meet the ground naturally ("坐着和走路的自然的地面接触"). On the first try he saw, in a
+picture of four poses, feet in the ground and a hand and a seat over nothing; an outside review then checked every frame.
+
+Each frame is stood on the line as it is decoded (`SceneFrameGround`, SceneRendering 3.32.0), in three steps, with the numbers
+of its clip's `ground` in the table (the packer's `grounds()` and the constants under `HIP_SHARE`):
+
+1. **Bend for the slope** (none on flat ground). Standing, walking, running and crouching clips shear the low body about the
+   ground point: the whole slope at the ground, none from the hip up (0.47 of the age's standing height), so both feet stand on
+   the line and the body stays upright, as the rig's legs do. Seated clips turn with the slope about the ground point: the parts
+   on the ground fully, the body by 0.4 of the slope (a slight lean back), so the seat, the child's hand behind him and the feet
+   all lie on the line.
+2. **Drop:** a held pose (a seat, a stand, a crouch) moves until its lowest ink (alpha at least a half) lies on the line. A run
+   is only raised out of the ground, never dropped, so its flight stays. A walk is not moved: its body rises and falls as drawn.
+   (Dropping each walk frame onto its lowest foot was tried: the child's walk lifts both feet off the line in 9 of its 15 frames,
+   because the far foot is drawn up to 13 px higher, for depth, while it bears the weight, so dropping bobbed his head by 21 px
+   where the drawing bobs it by 8. A limp.)
+3. **Snap:** a part drawn near the ground comes onto it as one piece, from over it or under it: the seated child's seat is drawn
+   13 px over his level line and his hand 3 px, the older man's stick 4 px when he stands; a walk's foot that bears the weight is
+   drawn up to 16 px over the line (the child's far foot) or 5 px under it (the grown-up's). Catches: seats 18 px, stands 6 px,
+   walks each under its swinging foot's lowest (the child 16 px, the older man 11, the grown-up 6), so a foot in the air stays
+   up. The columns beside a part ease to none over 10 px, and each move fades upward over 70 px. Nothing crosses the line.
+
+The stood frame is the one kept (decoded and stood once a frame and slope). The drawn widget cannot bend its timer fonts, so its
+ground lies level under the figure instead (`SceneDrawnLanding`; [widget-animation.md](widget-animation.md), "The landing").
+
+Checked: the prototype (Python, the same steps) over every frame of the 16 clips on the four slopes, and an outside review of
+its sheets (contact by contact); the Swift by `SceneFrameGroundTests` (blocks for feet, a seat, a hand and a body, on 18°, 11°
+and −6°). What only the phone shows: how the bend looks in motion.
+
 ## Files
 
 | What | Where |
@@ -85,7 +117,8 @@ same minute on any day ([widget-animation.md](widget-animation.md), "Hold lanes"
 | The packed frames | `App/DrawnHome/drawn-home.json` and one `drawn-home-<clip>.frames` a clip (the frames' WebP bytes one after another) |
 | The table's reader, the choice, the playhead | `Sources/SceneRendering/SceneFrameReels.swift` (pure; its tests run on Linux) |
 | The idle minute | `Sources/SceneRendering/SceneIdleSchedule.swift` (pure; its tests are `SceneFrameReelsTests`') |
-| Decoding and the shots | `Sources/SceneRendering/SceneFigureFrames.swift` (ImageIO; decoded frames kept up to 24 MB, so a short loop stays decoded whole; the next two decoded ahead) |
+| The ground on a slope | `Sources/SceneRendering/SceneFrameGround.swift` (pure; `SceneFrameGroundTests` run on Linux), each clip's `ground` in the table |
+| Decoding and the shots | `Sources/SceneRendering/SceneFigureFrames.swift` (ImageIO; each frame stood on the figure's slope as it is decoded; kept up to 24 MB, so a short loop stays decoded whole; the next two decoded ahead) |
 | Drawing | `WatercolorFigureLayer` (`framesClock`, `framesFigure`) |
 | The scene Home sets it | `App/Home/Scene/DrawnHome.swift`, `SceneHomePicture` (`.environment(\.sceneFigureFrames, …)`) |
 | Build variants | `project.yml` (`- path: App/DrawnHome`, resources; `drawn-home*` left out of Release), `tools/check-release-harness.sh` (check 4), `BuildVariantGuardTests.drawnHomeFramesAreNotInRelease` |
@@ -129,6 +162,7 @@ into the table.
 ## What to look at on the phone
 
 - The dissolve at a change of clip (from the walk to a seat, and back).
-- The feet on the steep tiers of the hill.
+- The ground on all four slopes (a Go, Steady, Care and Recover morning): the planted foot, the seat, the child's hand behind
+  him and the older man's stick on the line; no foot in the hill. And whether the bent legs look natural in motion.
 - Whether a short loop repeating reads as alive or as stuck.
 - Memory: decoded frames are 0.3 to 1.5 MB each, kept up to 24 MB (Xcode's memory gauge, with the scene Home open).

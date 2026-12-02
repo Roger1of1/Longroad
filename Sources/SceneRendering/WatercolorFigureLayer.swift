@@ -145,8 +145,10 @@ struct WatercolorFigureLayer: View {
 
     /// The drawn figure at `position` and `time` (nil: the still): the clip the day's state plays at the day's age
     /// (`SceneFrameReels`; the age is the body the environment names, its drawings the child's for any other body), dissolving
-    /// from the clip before. Each frame lands as a drawn still does (`drawnPicture`): its origin pixel on the figure's ground
-    /// point at u, lit by the picture's light, inked and faded by `SceneDrawnFigureView`, the frame's box the figure's anchor.
+    /// from the clip before. Each frame stands on the line's slope (`SceneFrameGround`, 2 December 2026: bent for it, its lowest
+    /// point on the line, the parts drawn just over the ground brought onto it) and lands as a drawn still does (`drawnPicture`):
+    /// its ground point on the figure's ground point at u, lit by the picture's light, inked and faded by `SceneDrawnFigureView`,
+    /// the frame's box the figure's anchor.
     /// When the table holds no clip for the state, or a frame cannot be decoded, the rig draws the figure.
     @ViewBuilder
     private func framesFigure(_ frames: SceneFigureFrames, at position: Double, time: TimeInterval?, pool: FigurePose) -> some View {
@@ -154,7 +156,10 @@ struct WatercolorFigureLayer: View {
             posture: parameters.posture, band: parameters.figureEnergyBand, recovering: parameters.recovering
         )
         let age = SceneFrameAge(bodyAge: sceneFigureBody?.body.age)
-        if let shot = frames.shot(frameState, age: age, time: time, freezeAt: figurePreview?.postureFreezeAt) {
+        let shotted: SceneFigureFrames.Shot? = frames.shot(
+            frameState, age: age, time: time, freezeAt: figurePreview?.postureFreezeAt, slopeDegrees: layout.figureSlopeDegrees
+        )
+        if let shot = shotted {
             let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
             let style = WatercolorFigureStyle(parameters: parameters)
             ZStack(alignment: .topLeading) {

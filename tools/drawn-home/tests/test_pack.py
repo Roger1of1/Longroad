@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Tests for tools/drawn-home/pack.py on synthetic frames: a clip is cropped to the box round all its frames' ink and its origin
 moves with the crop; its frames follow one another in one file and decode at the clip's size with the source's alpha; a rate
-that does not divide the drawn count is refused; the check finds a missing file, a cut-short file and bytes left over; and the
-table the repository carries (App/DrawnHome/drawn-home.json) reads back clean against its files.
+that does not divide the drawn count is refused; each clip's ground (2 December 2026) follows its action and its age's height;
+the check finds a missing file, a cut-short file, bytes left over and a ground that is not the packer's; and the table the
+repository carries (App/DrawnHome/drawn-home.json) reads back clean against its files.
 
     python3 -I tools/drawn-home/tests/test_pack.py
 """
@@ -73,8 +74,12 @@ class CheckTests(unittest.TestCase):
         frames = [frame((40, 60), (5, 5, 30, 55), (120, 90, 60)), frame((40, 60), (8, 4, 32, 56), (120, 90, 60))]
         blob, entry = pack.pack_clip(frames, origin=(20.0, 55.0))
         (self.folder / "drawn-home-test-walk.frames").write_bytes(blob)
-        table = {"format": pack.FORMAT, "version": pack.VERSION, "pixelsPerUnit": pack.PIXELS_PER_UNIT,
-                 "clips": {"test.walk": dict(file="drawn-home-test-walk.frames", fps=15, loops=True, source="test", **entry)}}
+        (self.folder / "drawn-home-test-stand.frames").write_bytes(blob)
+        clips = {name: dict(file=f"drawn-home-test-{name.split('.')[1]}.frames", fps=15, loops=True, source="test", **entry)
+                 for name in ("test.walk", "test.stand")}
+        for name, ground in pack.grounds(clips).items():
+            clips[name]["ground"] = ground
+        table = {"format": pack.FORMAT, "version": pack.VERSION, "pixelsPerUnit": pack.PIXELS_PER_UNIT, "clips": clips}
         (self.folder / pack.TABLE).write_text(json.dumps(table))
         self.blob = blob
 
@@ -96,12 +101,61 @@ class CheckTests(unittest.TestCase):
         (self.folder / "drawn-home-test-walk.frames").write_bytes(self.blob + b"extra")
         self.assertTrue(any("after the last frame" in p for p in pack.check_folder(self.folder, None)))
 
+    def test_finds_a_ground_that_is_not_the_packers(self):
+        table = json.loads((self.folder / pack.TABLE).read_text())
+        table["clips"]["test.walk"]["ground"]["contact"] = 9.0
+        (self.folder / pack.TABLE).write_text(json.dumps(table))
+        self.assertTrue(any("ground" in p for p in pack.check_folder(self.folder, None)))
+        del table["clips"]["test.walk"]["ground"]
+        (self.folder / pack.TABLE).write_text(json.dumps(table))
+        self.assertTrue(any("ground None" in p for p in pack.check_folder(self.folder, None)))
+
     def test_refuses_another_format(self):
         table = json.loads((self.folder / pack.TABLE).read_text())
         table["version"] = 99
         (self.folder / pack.TABLE).write_text(json.dumps(table))
         with self.assertRaises(ValueError):
             pack.check_folder(self.folder, None)
+
+
+class GroundTests(unittest.TestCase):
+    """How each clip meets ground that is not level (the app's SceneFrameGround): seats turn by shares of their own height, any
+    other clip shears from its age's hip, runs leave the ground, and the snap's reach and catch follow the action."""
+
+    def entries(self) -> dict:
+        def entry(height):
+            return {"originPx": [50.0, height], "size": [100, int(height) + 2], "frames": [[0, 1]]}
+        return {"kid.stand": entry(600.0), "kid.walk": entry(583.0), "kid.seat": entry(400.0), "kid.run": entry(600.0),
+                "big.stand": entry(700.0), "big.seatYawn": entry(430.0)}
+
+    def test_seats_turn_and_the_rest_shear_from_the_hip(self):
+        g = pack.grounds(self.entries())
+        self.assertEqual(g["kid.seat"], {"bend": "turn", "from": 80.0, "to": 300.0, "body": pack.SEAT_BODY, "drop": "each",
+                                         "part": 40.0, "contact": 18.0})
+        self.assertEqual(g["big.seatYawn"]["bend"], "turn")
+        self.assertEqual(g["big.seatYawn"]["to"], round(0.75 * 430.0, 1))
+        self.assertEqual(g["kid.walk"], {"bend": "shear", "from": 0.0, "to": 282.0, "body": 0.0, "drop": "never",
+                                         "part": 40.0, "contact": 16.0})
+        self.assertEqual(g["big.stand"]["to"], 329.0)
+        self.assertEqual((g["kid.run"]["drop"], g["kid.run"]["contact"]), ("raise", 0.0))
+        self.assertEqual((g["kid.stand"]["drop"], g["kid.stand"]["contact"]), ("each", 6.0))
+
+    def test_each_walk_has_its_own_catch(self):
+        entries = {name: {"originPx": [50.0, 600.0], "size": [100, 602], "frames": [[0, 1]]}
+                   for name in ("child.stand", "child.walk", "middle.stand", "middle.walk", "old.stand", "old.walk")}
+        g = pack.grounds(entries)
+        self.assertEqual([g[n]["contact"] for n in ("child.walk", "middle.walk", "old.walk")], [16.0, 6.0, 11.0])
+        self.assertTrue(all(g[n]["drop"] == "never" for n in ("child.walk", "middle.walk", "old.walk")))
+
+    def test_refuses_an_action_it_has_no_ground_for_and_an_age_without_a_stand(self):
+        entries = self.entries()
+        entries["kid.cartwheel"] = entries["kid.walk"]
+        with self.assertRaises(ValueError):
+            pack.grounds(entries)
+        entries = self.entries()
+        entries["old.walk"] = entries["kid.walk"]
+        with self.assertRaises(ValueError):
+            pack.grounds(entries)
 
 
 class RepositoryTests(unittest.TestCase):

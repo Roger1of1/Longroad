@@ -17,6 +17,24 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The drawn figure meets the ground on every slope (2 December 2026; Roger: sitting and walking should meet the ground
+  naturally, "坐着和走路的自然的地面接触"; on the first try he saw feet in the ground and a hand and a seat over nothing):
+  - the scene Home stands each drawn frame on the line as it decodes it (`SceneFrameGround`): the low body sheared for the slope
+    (the whole slope at the ground, none from the hip up), a seat turned with it (its body by 0.4 of it); a held pose dropped
+    until its lowest ink lies on the line, a run only raised out of it, a walk left as drawn (its body rises and falls as drawn:
+    dropping each frame onto its lowest foot bobbed the child's head 21 px, a limp); the parts drawn near the ground brought onto
+    it as one piece, from over it or under it (the seated child's seat, 13 px over his line, his hand, the older man's stick, a
+    walk's weight-bearing foot, up to 16 px over the line where the far foot is drawn higher for depth); a foot in the air stays
+    up;
+  - each clip's numbers come with it in the drawn Home's table (`ground`, written and checked by `tools/drawn-home/pack.py`;
+    the frames are byte for byte as before);
+  - the drawn widget, whose timer fonts cannot bend, stands on a level landing in its ground line, easing into the line on each
+    side (`SceneDrawnLanding`, `PlaceholderLayout.groundPolyline(landingAt:from:to:join:step:)`);
+  - checked on Linux (`SceneFrameGroundTests`, `SceneDrawnLandingTests`, the packer's 15 tests) and by an outside review of every
+    frame of the 16 clips on the four slopes in the Python prototype; not yet on a Mac or the phone.
+  - Changed outputs: SceneRendering 3.31.0 → 3.32.0 (the drawn figure on the scene Home and the drawn widget's ground in the
+    Internal and Beta builds; Release draws neither, `release-poses` unchanged). No engine output, stored byte or replay number
+    moves.
 - Four kinds of slope: downhill, flat, uphill, very steep (2 December 2026; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡，然后选 A
   就去测试吧"; D-UI-24; branch `claude/slope-four`, from the work branch at `487c8450`, not merged):
   - Go draws a downhill (−6°, descending to the right, the way the figure walks), Steady flat ground (0°; a missing tier too,

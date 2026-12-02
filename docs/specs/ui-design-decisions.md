@@ -718,6 +718,14 @@
   the downhill and the gentle slope goes, so no rule picks downhill mornings (the replay lab's part A stays as evidence only).
 - **Built** on `claude/slope-four` (SceneEngine 3.14.0, SceneRendering 3.30.0 there, 3.31.0 since its merge with the idle minute); stored values are unchanged (`SlopeTier`'s raw
   values). Pending: the Mac round and Roger's look on his phone (progress, 2 December 2026).
+- **The drawn figure meets the ground on every slope** (2 December 2026, SceneRendering 3.32.0; Roger: "坐着和走路的自然的地面接触",
+  and after a first try, "脚就穿进了地里，然后手和屁股撑在完全没有的这个地方"). Whatever touches the ground touches the line, on all
+  four slopes: the planted foot, both feet standing, a seat, the child's hand on the ground behind him, the older man's stick;
+  nothing sinks into the hill; a walking foot in the air and a run's flight stay in the air. On the scene Home the drawn frames
+  bend for the slope: the legs follow the ground and the body stays upright, as the rig's legs do; a seated figure turns with
+  the slope and leans back a little. The drawn widget, which cannot bend its frames, stands on a short level landing in the
+  road, easing into the slope on each side. How: [handoffs/drawn-home.md](../handoffs/drawn-home.md), "The ground", and
+  [handoffs/widget-animation.md](../handoffs/widget-animation.md), "The landing".
 
 ## 附：美术路线调研（2026-10-07）
 

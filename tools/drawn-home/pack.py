@@ -19,6 +19,11 @@ the table and decodes each frame with ImageIO (App/Home/Scene/DrawnHomeFrames.sw
     python3 tools/drawn-home/pack.py pack            # writes App/DrawnHome/
     python3 tools/drawn-home/pack.py check           # reads App/DrawnHome/ back against the sources
 
+Each clip also says how its frames meet ground that is not level (`ground`, 2 December 2026; the app's SceneFrameGround): a
+seated clip turns with the slope, any other shears its low body; then each frame is dropped onto the line and the parts drawn
+just over the ground are brought onto it. Its numbers come from `grounds()` and the constants under `HIP_SHARE`, in pixels
+of the clip, from each age's standing height.
+
 The packer uses Pillow with WebP support and numpy (the system python3 here: Pillow 13.0.0, numpy 2.5.3); the versions of
 Pillow and libwebp go into the table.
 The encoder is deterministic for one libwebp version, so `check` compares pictures, not bytes: every frame decodes at its clip's
@@ -67,6 +72,39 @@ CHILD_SEQUENCES = {
     "walkStopStretch": "child.walkStopStretch",
     "tiredYawn": "child.tiredYawn",
 }
+
+# How each clip meets ground that is not level (2 December 2026; Sources/SceneRendering/SceneFrameGround.swift says what each
+# number does). By the clip's action (its name after the age):
+#   - "turn" (seated): the whole slope under `from`, `body` of it over `to`, both shares of the clip's own height over the ground;
+#   - "shear" (any other): the whole slope at the ground, none from the hip up (`HIP_SHARE` of the age's standing height, its
+#     stand clip's origin row: the stand's box starts at the top of its head);
+#   - `drop`: "each" (a pose held in place: onto the line frame by frame), "raise" (a run: only out of the ground, so its flight
+#     stays), "never" (a walk: its body rises and falls as drawn; dropping each frame onto its lowest foot bobbed the child's head
+#     21 px where the drawing bobs it 8, a limp);
+#   - `part`, `contact`: the snap's reach and catch (pixels; a part comes onto the line from over it or under it): a seat's bottom
+#     is drawn up to 13 px over the level line and a hand 3 px (the child's), the older man's stick 4 px when he stands; a walk's
+#     foot that bears the weight is drawn up to 16 px over the line (the child's far foot, for depth) or 5 px under it (the
+#     grown-up's), and each walk's catch stays under its swinging foot's lowest (`WALK_CONTACT`), so a foot in the air stays up.
+HIP_SHARE = 0.47
+SEAT_FROM = 0.2
+SEAT_TO = 0.75
+SEAT_BODY = 0.4
+SNAP = {
+    "seat": (40.0, 18.0),
+    "seatYawn": (40.0, 18.0),
+    "stand": (15.0, 6.0),
+    "standYawn": (15.0, 6.0),
+    "tiredYawn": (15.0, 6.0),
+    "knees": (15.0, 6.0),
+    "walk": (40.0, 16.0),
+    "walkStopStretch": (40.0, 16.0),
+    "run": (0.0, 0.0),
+}
+# Each walk's catch, under its swinging foot's lowest and over its weight-bearing foot's furthest off the line (measured on level
+# ground over all its frames, 2 December 2026): the child's far foot is drawn up to 16 px up, the grown-up's planted foot up to
+# 5 px under the line and his swinging foot 7 px up at its lowest, the older man's far foot up to 10 px up (11 on Recover's slope).
+WALK_CONTACT = {"child.walk": 16.0, "child.walkStopStretch": 16.0, "middle.walk": 6.0, "old.walk": 11.0}
+DROP = {"walk": "never", "walkStopStretch": "never", "run": "raise"}
 
 
 @dataclass
@@ -173,6 +211,29 @@ def file_name(clip: str) -> str:
     return "drawn-home-" + clip.replace(".", "-") + ".frames"
 
 
+def grounds(entries: dict[str, dict]) -> dict[str, dict]:
+    """Each clip's `ground` (the note above `HIP_SHARE` says what each number does) from the table's entries: their actions, their own heights
+    over the ground and each age's standing height (its `<age>.stand` clip's origin row)."""
+    out: dict[str, dict] = {}
+    for name, entry in entries.items():
+        age, action = name.split(".", 1)
+        if action not in SNAP:
+            raise ValueError(f"{name}: no ground for the action {action!r} (pack.py, SNAP)")
+        part, contact = SNAP[action]
+        if action in ("seat", "seatYawn"):
+            height = float(entry["originPx"][1])
+            ground = {"bend": "turn", "from": round(SEAT_FROM * height, 1), "to": round(SEAT_TO * height, 1), "body": SEAT_BODY}
+        else:
+            stand = entries.get(f"{age}.stand")
+            if stand is None:
+                raise ValueError(f"{name}: no {age}.stand clip to take the hip's height from")
+            ground = {"bend": "shear", "from": 0.0, "to": round(HIP_SHARE * float(stand["originPx"][1]), 1), "body": 0.0}
+        contact = WALK_CONTACT.get(name, contact)
+        ground.update(drop=DROP.get(action, "each"), part=part, contact=contact)
+        out[name] = ground
+    return out
+
+
 def cmd_pack(args) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -183,7 +244,8 @@ def cmd_pack(args) -> int:
         "note": ("The drawn figure's frames for the app's scene Home (tools/drawn-home/pack.py; D-UI-23). Each clip: its file "
                  "(the frames' WebP bytes one after another), the rate it plays at, the size every frame shares (pixels), the "
                  "origin pixel (figure space's origin, the ground point under the standing hip), and each frame's [offset, "
-                 "length] in the file. pixelsPerUnit: pixels to one figure unit (one pixel of the illustrator's PSD)."),
+                 "length] in the file; ground: how its frames meet ground that is not level (the app's SceneFrameGround). "
+                 "pixelsPerUnit: pixels to one figure unit (one pixel of the illustrator's PSD)."),
         "encoder": {"pillow": Image.__version__, "webp": features.version("webp"), "quality": args.quality,
                     "alphaQuality": 100, "method": METHOD},
         "pixelsPerUnit": PIXELS_PER_UNIT,
@@ -201,6 +263,8 @@ def cmd_pack(args) -> int:
         table["clips"][clip.name] = dict(file=name, fps=clip.fps, loops=True, source=clip.source, **entry)
         print(f"drawn-home: {clip.name:22} {len(frames):3} frames at {clip.fps:2} fps, {entry['size'][0]}x{entry['size'][1]}, "
               f"{len(blob) / 1e6:.2f} MB")
+    for name, ground in grounds(table["clips"]).items():
+        table["clips"][name]["ground"] = ground
     (out / TABLE).write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
     for stale in out.glob("drawn-home-*.frames"):
         if stale.name not in keep:
@@ -225,7 +289,14 @@ def check_folder(folder: Path, clips: list[Clip] | None) -> list[str]:
     sources = {c.name: c for c in clips} if clips is not None else None
     if sources is not None and set(sources) != set(table["clips"]):
         problems.append(f"clips {sorted(table['clips'])} against the sources' {sorted(sources)}")
+    try:
+        expected_grounds = grounds(table["clips"])
+    except ValueError as error:
+        problems.append(str(error))
+        expected_grounds = {}
     for name, entry in sorted(table["clips"].items()):
+        if name in expected_grounds and entry.get("ground") != expected_grounds[name]:
+            problems.append(f"{name}: ground {entry.get('ground')}, the packer's {expected_grounds[name]}")
         path = folder / entry["file"]
         if not path.exists():
             problems.append(f"{name}: {entry['file']} is missing")

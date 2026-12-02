@@ -202,6 +202,8 @@ public struct SceneFrameTable: Sendable, Equatable {
         public let originY: Double
         /// Each frame's byte range in `file`, in order.
         public let frames: [Range<Int>]
+        /// How its frames meet the ground (`SceneFrameGround`, 2 December 2026); nil, drawn as packed (a table from before).
+        public let ground: SceneFrameGround?
     }
 
     public enum ReadError: Error, Equatable {
@@ -217,8 +219,9 @@ public struct SceneFrameTable: Sendable, Equatable {
     public let clips: [String: Clip]
 
     /// The table in `data`; an error naming what is wrong when it is not this format and version, a rate does not divide 30
-    /// (Home's clock), a size or origin is not a positive or finite number, or the frames' ranges do not follow one another from
-    /// the file's start.
+    /// (Home's clock), a size or origin is not a positive or finite number, the frames' ranges do not follow one another from
+    /// the file's start, or a clip's ground (optional since 2 December 2026, `SceneFrameGround`) names no bend or holds numbers
+    /// it refuses.
     public static func read(_ data: Data) throws -> SceneFrameTable {
         let raw: Raw
         do {
@@ -256,8 +259,18 @@ public struct SceneFrameTable: Sendable, Equatable {
             end = pair[0] + pair[1]
         }
         guard !ranges.isEmpty else { throw ReadError.badClip(name, "no frames") }
+        var ground: SceneFrameGround?
+        if let given = raw.ground {
+            guard let bend = SceneFrameGround.Bend(rawValue: given.bend), let drop = SceneFrameGround.Drop(rawValue: given.drop),
+                  let read = SceneFrameGround(
+                      bend: bend, from: given.from, to: given.to, body: given.body, drop: drop, part: given.part,
+                      contact: given.contact
+                  )
+            else { throw ReadError.badClip(name, "ground \(given)") }
+            ground = read
+        }
         return Clip(file: raw.file, fps: raw.fps, width: raw.size[0], height: raw.size[1], originX: raw.originPx[0],
-                    originY: raw.originPx[1], frames: ranges)
+                    originY: raw.originPx[1], frames: ranges, ground: ground)
     }
 
     private struct Raw: Decodable {
@@ -267,6 +280,17 @@ public struct SceneFrameTable: Sendable, Equatable {
             let size: [Int]
             let originPx: [Double]
             let frames: [[Int]]
+            let ground: Ground?
+        }
+
+        struct Ground: Decodable {
+            let bend: String
+            let from: Double
+            let to: Double
+            let body: Double
+            let drop: String
+            let part: Double
+            let contact: Double
         }
 
         let format: String

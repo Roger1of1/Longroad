@@ -437,7 +437,9 @@ struct DrawnFigureEntryView: View {
         // label (2 December 2026; Roger: "下面还有那一行字遮住", the line covered the figure's feet and the ground).
         Group {
             if let motion {
-                DrawnFigureLightScene(entry: scene, motion: motion, words: line)
+                DrawnFigureLightScene(entry: scene, motion: motion, words: line, landing: SceneDrawnLanding.landing(
+                    posture: parameters.posture, age: SceneFrameAge(bodyAge: pack.age.rawValue)
+                ))
             } else {
                 SceneEntryView(entry: scene)
                     .environment(\.sceneDrawnFigure, drawn)
@@ -493,7 +495,9 @@ struct DrawnFigureEntryView: View {
         // As for a pack: the line only over a still, at the top; over the moving picture, its accessibility label.
         Group {
             if let motion {
-                DrawnFigureLightScene(entry: scene, motion: motion, words: line)
+                DrawnFigureLightScene(entry: scene, motion: motion, words: line, landing: SceneDrawnLanding.landing(
+                    posture: parameters.posture, age: .child
+                ))
             } else {
                 SceneEntryView(entry: scene)
                     .environment(\.sceneDrawnFigure, drawn)
@@ -542,6 +546,9 @@ struct DrawnFigureLightScene: View {
     /// Where the system hides private content the label keeps only the scene's words, as the line was redacted there (the review's
     /// W-14).
     let words: String
+    /// Where the ground lies level under the figure (`SceneDrawnLanding`, 2 December 2026; Roger: sitting and walking should meet
+    /// the ground naturally): the clip's frames are drawn on level ground and, as timer fonts, cannot bend for the day's slope.
+    var landing: SceneDrawnLanding?
 
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -564,8 +571,8 @@ struct DrawnFigureLightScene: View {
             scene: scene, caption: caption, words: words, privacy: redactionReasons.contains(.privacy)
         )
         ZStack(alignment: .topLeading) {
-            SceneDrawnLightView(parameters: parameters, context: backdrop, motion: motion)
-            SceneDrawnLightView(parameters: parameters, context: figure, motion: motion)
+            SceneDrawnLightView(parameters: parameters, context: backdrop, motion: motion, landing: landing)
+            SceneDrawnLightView(parameters: parameters, context: figure, motion: motion, landing: landing)
                 .widgetAccentable()
             if let caption {
                 SceneCaptionView(caption: caption, symbol: entry.content.placeholder?.symbol)
