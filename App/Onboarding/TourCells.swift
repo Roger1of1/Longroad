@@ -190,7 +190,8 @@ struct TourWeatherCells: View {
 }
 
 #if DEBUG
-/// 预览：价值说明的示例画（圆角的一块、「Example」、两处旁注）与两串小格；浅色与深色各一份。
+/// The preview: the tour's example (the rounded piece and "Example"; no notes since 1 December 2026) and the two strips of cells,
+/// light and dark.
 private struct TourCellsPreview: View {
     var body: some View {
         ScrollView {

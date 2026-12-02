@@ -9,7 +9,8 @@ import SwiftUI
 /// 一张**示例**场景（`TourExample`）→ 标题与一句导语 → the rows, one per thing the picture shows (`TourPage`): the slope (「The
 /// slope is today's resistance」 and the four tiers, the example's tier pencil-circled) and the sky (its three skies; the title
 /// 「The sky is the next few hours」 is gone since 28 November 2026, Roger, the UI text audit's L12: the example's Energy note
-/// names the sky already). 页脚只有 Continue.
+/// named the sky then; the example has no notes since 1 December 2026, D-UI-23, and the three skies keep their words). 页脚只有
+/// Continue.
 ///
 /// U-10 (UI plan, 21 November 2026; Roger: "按你建议"; mock `docs/specs/ui-mocks/first-day/`): two rows. The focus row and its fine
 /// print left the tour (focus is taught at its first use, `SessionEntry`). The page is one screen: the title, both rows and
@@ -162,17 +163,16 @@ private struct TourRow: View {
 ///
 /// U-10 (UI plan, 21 November 2026; mock `docs/specs/ui-mocks/first-day/`): drawn as the scene Home is. A soft rounded piece the
 /// page's width less 8 pt either side (`HomePicture.horizontalInset`), no torn wash edge, its height `TourExampleSize`'s; the scene
-/// laid out 22 pt from its top and 16 pt from the other sides. "Example" in the top leading corner, and two notes in the scene
-/// Home's note style (`SceneAnnotationView`): a quiet name and its value, tied to what it names by a thin leader with a dot
-/// (`TourLeader`, as `SceneLeaderView`). Since 28 November 2026 (Roger, the UI text audit's L12) they are Home's own notes for
-/// the example's state, in Home's names and words (`SceneHomeText`): "Energy · Clear until 2:40 PM" beside the sun,
-/// "Recovery · Strained" under the slope (they were "Sky · Next few hours" and "Slope · Steep today", words the first screen
-/// does not use). Where they stand comes from the scene's own geometry (`SceneGeometry`), not from guessed paddings.
+/// laid out 22 pt from its top and 16 pt from the other sides, and "Example" in the top leading corner. An example, not the
+/// user's now: it is painted in the day's light in both appearances (`SceneRenderContext.daylight` at its default, `.day`;
+/// D-UI-17).
 ///
-/// An example, not the user's now: it is painted in the day's light in both appearances (`SceneRenderContext.daylight` at its
-/// default, `.day`; D-UI-17), so its words take the day's scene inks (`SceneInk`), which read on the day's sky.
+/// No notes on it since 1 December 2026, so the tour shows what Home shows: Roger removed the notes from the scene Home that day
+/// (D-UI-23). From 21 November it carried two in Home's note style, tied to the sun and the slope by thin leaders, and from
+/// 28 November (the UI text audit's L12) in Home's own words, "Energy · Clear until 2:40 PM" and "Recovery · Strained".
 ///
-/// 读屏：整张是一个元素（标识 `onboarding.tourExample`），读「Example」、两处旁注与场景旁白（`SceneView` 自带）。
+/// VoiceOver: the whole piece is one element (`onboarding.tourExample`) that reads "Example" and the scene's own description
+/// (`SceneView`).
 struct TourExample: View {
     let height: CGFloat
 
@@ -184,20 +184,10 @@ struct TourExample: View {
     )
     private static let cornerRadius: CGFloat = 18
 
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     var body: some View {
         GeometryReader { proxy in
-            let size: CGSize = proxy.size
-            let context: SceneRenderContext = Self.context(for: size)
-            ZStack(alignment: .topLeading) {
-                SceneView(parameters: Self.parameters, context: context)
-                TourExampleNotes(
-                    geometry: SceneGeometry(size: size, parameters: Self.parameters, context: context),
-                    ink: SceneInk(daylight: .day, contrast: contrast, reduceTransparency: reduceTransparency)
-                )
-            }
+            SceneView(parameters: Self.parameters, context: Self.context(for: proxy.size))
+                .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .frame(height: height)
         .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
@@ -227,134 +217,5 @@ struct TourExample: View {
         let height: Double = max(Double(size.height), 1)
         let insets = SceneLayoutInsets(top: 22 / height, leading: 16 / width, bottom: 16 / height, trailing: 16 / width)
         return SceneRenderContext(canvas: .systemMedium, animatesLimbs: false, layoutInsets: insets)
-    }
-}
-
-/// The example's two notes (U-10), in the scene Home's style and words: Energy beside the sky's piece, on the side away from the
-/// figure; Recovery under the slope, past the figure. Each note's leader is 16 pt, its dot touching the thing, the words 6 pt past
-/// the leader's end, kept 6 pt inside the piece. The values are what Home's notes say for the example's sky and slope. The sky's
-/// is Home's usual form, clear until a time (`TourPage.exampleClearUntil`, the example's own; a time is not a measured number);
-/// Home's other form, "Clear for the rest of the day", is about 50 pt longer in English and would reach the sun on a 320-pt
-/// screen at one text size above the default.
-private struct TourExampleNotes: View {
-    let geometry: SceneGeometry
-    let ink: SceneInk
-
-    /// `SceneAnnotationLayout.leaderLength` and `.margin` (16 and 6), as plain constants the alignment closures may read.
-    nonisolated private static let leader: CGFloat = 16
-    nonisolated private static let gap: CGFloat = 6
-    nonisolated private static let margin: CGFloat = 6
-
-    var body: some View {
-        let sky: SceneInk.Words = ink.words(in: .skyMiddle)
-        let ground: SceneInk.Words = ink.words(in: .ground)
-        let skyTouch: CGPoint = skyTouchPoint
-        let slopeTouch: CGPoint = slopeTouchPoint
-        let frameWidth: CGFloat = geometry.size.width
-        let skyIsTrailing: Bool = geometry.skyIsTrailing
-        let skyTail: CGPoint = CGPoint(x: skyTouch.x + (skyIsTrailing ? -Self.leader : Self.leader), y: skyTouch.y)
-        let slopeTop: CGFloat = slopeTouch.y + Self.leader + Self.gap
-        ZStack(alignment: .topLeading) {
-            TourLeader(touch: skyTouch, tail: skyTail, ink: sky.primary)
-            TourLeader(touch: slopeTouch, tail: CGPoint(x: slopeTouch.x, y: slopeTouch.y + Self.leader), ink: ground.primary)
-            TourExampleNote(name: Text(SceneHomeText.name(.energy)), value: Self.energyValue, words: sky)
-                .fixedSize()
-                .alignmentGuide(.leading) { dimensions in
-                    Self.skyLeading(touch: skyTouch, trailing: skyIsTrailing, width: dimensions.width, frameWidth: frameWidth)
-                }
-                .alignmentGuide(.top) { dimensions in -(skyTouch.y - dimensions.height / 2) }
-            TourExampleNote(name: Text(SceneHomeText.name(.recovery)), value: Self.recoveryValue, words: ground)
-                .fixedSize()
-                .alignmentGuide(.leading) { dimensions in
-                    -Self.clamped(slopeTouch.x - 12, width: dimensions.width, frameWidth: frameWidth)
-                }
-                .alignmentGuide(.top) { _ in -slopeTop }
-        }
-        .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
-        .allowsHitTesting(false)
-    }
-
-    /// Home's Energy note for the example's sky ("Clear until 2:40 PM", in the person's own clock format).
-    private static var energyValue: Text {
-        let until: Date = Calendar.autoupdatingCurrent.date(
-            bySettingHour: TourPage.exampleClearUntil.hour, minute: TourPage.exampleClearUntil.minute, second: 0,
-            of: Date(timeIntervalSinceReferenceDate: 0)
-        ) ?? Date(timeIntervalSinceReferenceDate: 0)
-        return SceneHomeText.value(.weather(.until(TourPage.exampleWeather, until)))
-    }
-
-    /// Home's Recovery note for the example's slope ("Strained" on the steep one).
-    private static var recoveryValue: Text {
-        SceneHomeText.value(.recovery(SceneHomeWords.Recovery(TourPage.exampleSlope)))
-    }
-
-    /// The sky's piece's edge that faces the middle of the picture, at its centre's height.
-    private var skyTouchPoint: CGPoint {
-        let rect: CGRect = geometry.skyRect
-        let x: CGFloat = geometry.skyIsTrailing ? rect.minX : rect.maxX
-        return CGPoint(x: x, y: geometry.skyCenter.y)
-    }
-
-    /// Seven tenths of the way up the slope, past the figure (at three tenths of its range).
-    private var slopeTouchPoint: CGPoint {
-        let start: CGPoint = geometry.groundStart
-        let end: CGPoint = geometry.groundEnd
-        return CGPoint(x: start.x + (end.x - start.x) * 0.7, y: start.y + (end.y - start.y) * 0.7)
-    }
-
-    /// The sky note's leading edge as an alignment value (negative: the distance from the frame's leading edge): beyond the
-    /// leader, on the side away from the sky's piece, kept inside the piece.
-    nonisolated private static func skyLeading(touch: CGPoint, trailing: Bool, width: CGFloat, frameWidth: CGFloat) -> CGFloat {
-        let x: CGFloat = trailing ? touch.x - leader - gap - width : touch.x + leader + gap
-        return -clamped(x, width: width, frameWidth: frameWidth)
-    }
-
-    /// `x` kept `margin` inside the piece for a note `width` wide.
-    nonisolated private static func clamped(_ x: CGFloat, width: CGFloat, frameWidth: CGFloat) -> CGFloat {
-        let highest: CGFloat = max(frameWidth - margin - width, margin)
-        return min(max(x, margin), highest)
-    }
-}
-
-/// A note's leader, as the scene Home draws it (`SceneLeaderView`): a 1 pt line in the note's ink at half opacity, round caps, a
-/// dot of 2.2 pt radius (0.72 opacity) where it touches the thing. Decoration: no hit test, hidden from VoiceOver.
-private struct TourLeader: View {
-    let touch: CGPoint
-    let tail: CGPoint
-    let ink: Color
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            Path { path in
-                path.move(to: touch)
-                path.addLine(to: tail)
-            }
-            .stroke(ink.opacity(0.5), style: StrokeStyle(lineWidth: 1, lineCap: .round))
-            Circle()
-                .fill(ink.opacity(0.72))
-                .frame(width: 4.4, height: 4.4)
-                .position(x: touch.x, y: touch.y)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// One of the example's notes: the quiet name, the separator and the value on one line (`SceneAnnotationView`'s `oneLine`).
-private struct TourExampleNote: View {
-    let name: Text
-    let value: Text
-    let words: SceneInk.Words
-
-    var body: some View {
-        HStack(spacing: 0) {
-            name
-                .notebookText(.sceneNoteName, ink: words.secondary)
-            Text("scene.annotation.separator")
-                .notebookText(.sceneNoteName, ink: words.secondary)
-            value
-                .notebookText(.sceneNoteValue, ink: words.primary)
-        }
-        .lineLimit(1)
     }
 }

@@ -430,6 +430,9 @@
      Clear until 2:40 PM") instead of "Slope · Steep today" and "Sky · Next few hours"; its slope card keeps "The
      slope is today's resistance" and the four tiers' words, and its sky card keeps the three skies without its title ("The
      sky is the next few hours").
+     **1 December 2026 (D-UI-23):** the tour's example carries no notes either, so the tour shows what Home shows: the picture
+     and "Example". The slope card keeps its sentence and the four tiers' words; the sky card keeps its three skies with their
+     words (Clear, "Focus now"; Cloudy, "A dip ahead"; Rain, "Take a walk"), still without a title.
   7. **Everything against yourself.** The band named "your usual" is the one recurring drawing: on the notebook's cards, on the
      pages and in the week's ledger. It follows the foundation Roger adopted on 10 November.
   8. **How it ships.** The Notebook and the new pages are for everyone. The scene Home is behind a switch until Roger has

@@ -19,7 +19,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
 
 - The scene Home without its notes (1 December 2026; Roger, on the Beta: "人上面有那个 energy you today recovery 那些东西，完全就是就是
   一个累赘，完全就是遮住的，一点用都没有。那一块要整个去掉，就整个 app 给它做的干净一点"; D-UI-23; branch `claude/scene-home-no-notes`, not
-  yet merged into the work branch). The scene Home is in the Internal and Beta builds only:
+  yet merged into the work branch). The scene Home is in the Internal and Beta builds only; the onboarding tour is in every
+  build:
   - no Energy, You today, Recovery or Day so far note on the picture in any state, and no leaders or list of them; the readings
     are the Notebook's Today cards, each opening the same page. The sky's piece and the figure still open the Energy page and
     today's age by touch, hidden from VoiceOver as before;
@@ -32,7 +33,11 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - UI tests wait for the day's verdict (`scene.dayVerdict`); DEBUG's `-DVSceneMarks YES` (was `-DVFigureReach YES`) also marks
     the handle's target, since the handle is hidden from VoiceOver; `testSceneNotesNeverOverlapTheText` and
     `testSceneNamesTheFigure` are gone, `testSceneAnnotationsOpenTheirPages` became `testSceneHomeHasTheVerdictAndTheNotebook`;
-  - strings: `scene.annotation.a11y` and `scene.annotation.road.spoken` removed;
+  - the onboarding tour's example has no notes either (it showed "Energy · Clear until 2:40 PM" beside the sun and
+    "Recovery · Strained" under the slope), so the tour shows what Home shows;
+  - removed with them: `SceneHomeWords`, `SceneHomeText`, the `sceneNoteName` and `sceneNoteValue` text styles and font roles,
+    `TourPage.exampleClearUntil`;
+  - strings: the four `scene.annotation.*` keys removed (`.a11y`, `.road.spoken`, `.pending`, `.separator`);
   - Changed outputs: None (no engine, SceneRendering drawing or stored-data version moved; replay numbers do not move).
 - The UI text pass (28 November 2026; Roger, after the before and after mockups of the
   [UI text audit](docs/reviews/2026-11-25-ui-text-audit.md), section 4: "那目前这样的话就就先改吧"; branch `claude/ui-text-pass`, not

@@ -11935,42 +11935,6 @@
         }
       }
     },
-    "scene.annotation.pending" : {
-      "comment" : "Scene Home annotation with no reading yet.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not yet"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有"
-          }
-        }
-      }
-    },
-    "scene.annotation.separator" : {
-      "comment" : "Between a scene note's name and its value: a thin space, a middle dot, a thin space (Energy · Clear until 2:39 PM). Another language may use its own separator.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · "
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · "
-          }
-        }
-      }
-    },
     "scene.checkIn.energy.question" : {
       "extractionState" : "manual",
       "localizations" : {

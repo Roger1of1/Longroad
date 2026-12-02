@@ -10,7 +10,8 @@ public enum TourExampleSize {
 
     /// The picture's width over its height at its natural size.
     public static let aspect: Double = 386.0 / 204.0
-    /// The least height the picture is drawn at: the sun, the slope and their two notes still read.
+    /// The least height the picture is drawn at: the sun and the slope still read (it was set for their two notes too, which left
+    /// the example on 1 December 2026, D-UI-23).
     public static let minimumHeight: Double = 112
 
     public struct Layout: Sendable, Equatable {
