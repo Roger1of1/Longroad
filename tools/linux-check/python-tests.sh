@@ -12,7 +12,8 @@
 #   - the Mac kept awake (tools/mac-stay-awake/tests, 30 November 2026: tools/mac-stay-awake.sh with a stand-in caffeinate, and
 #     where the three build scripts call it); standard library only;
 #   - the drawn Home's packer (tools/drawn-home/tests, 1 December 2026), which needs numpy and a Pillow that writes WebP,
-#     skipped likewise;
+#     skipped likewise; since 3 December 2026 also the figure on sloped ground (test_ground_contact.py: the rules of
+#     tools/widget-bake/ground_contact.py and the Metal function's twin, on the real frames);
 #   - the widget bake's (tools/widget-bake/tests/test_widget_bake.py), which need numpy, Pillow and fontTools: skipped with a
 #     line saying so when this python3 lacks one, and a failure instead when LONGROAD_REQUIRE_IMAGING=1 (the CI workflow).
 # Run by tools/linux-check/run.sh, tools/mac-close-out.sh and .github/workflows/tools-linux.yml; PYTHON picks the interpreter
@@ -66,7 +67,8 @@ else:
     from PIL import features
     print("" if features.check("webp") else "WebP in Pillow")')
 if [ -z "${webp}" ]; then
-  suite "the drawn Home's packer (tools/drawn-home/tests)" drawn-home "${PYTHON}" -I -B "${ROOT}/tools/drawn-home/tests/test_pack.py"
+  suite "the drawn Home's packer and the ground contact (tools/drawn-home/tests)" drawn-home \
+    "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/drawn-home/tests" -p 'test_*.py'
 elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
   echo "python-tests: the drawn Home's packer tests need ${webp}, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2
   failed=1

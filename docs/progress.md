@@ -244,6 +244,19 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The drawn figure meets the slope (3 December 2026, from about 13:45, Seattle; branch `claude/ground-contact`)
+
+- **Roger, 2 December 2026:** "人在坐着和走路的时候跟地面的接触要自然一点" (when the figure sits and walks, its contact with the
+  ground must look natural), on the four slopes of D-UI-24. The drawn frames stand on level ground; placed with their origin on
+  the slope, one foot sank and the other floated, and a seat's bottom and feet did not follow the hill (on an uphill of 18° the
+  older man's seat was off by up to 32 tile px). The study of 2 December 2026 (outside session) measured the remedies on the
+  real frames; this branch builds its recommendation: the app bends the low body with a Metal `distortionEffect`, the widget
+  levels the ground under the figure.
+- **State:** step 1 of 4 done: the rules and the shader's twin (`tools/widget-bake/ground_contact.py`) with their check on the
+  real frames (`tools/drawn-home/tests/test_ground_contact.py`, run by `tools/linux-check/python-tests.sh`). Next: the app's
+  shader and its wiring (SceneRendering 3.32.0), the widget's landing, the documents. Branched from `claude/drawn-frames-handover`
+  at `c841ef48`; nothing merged.
+
 ## The hand-over branch gathers the night's lanes (2 December 2026, about 04:40, Seattle; branch `claude/drawn-frames-handover`)
 
 - **On this branch now, for one Mac round and one test build:** no line over the moving figure (`36e3e639`); the scarf held
