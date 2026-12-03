@@ -17,6 +17,34 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The drawn figure meets the slope (3 December 2026; Roger, 2 December 2026: "人在坐着和走路的时候跟地面的接触要自然一点", on the
+  four slopes of D-UI-24; branch `claude/ground-contact`, from `claude/drawn-frames-handover` at `c841ef48`, not merged;
+  handoffs [drawn-home.md](docs/handoffs/drawn-home.md), "The figure on sloped ground", and
+  [widget-animation.md](docs/handoffs/widget-animation.md), "The ground under the figure"). The frames stand on level ground;
+  placed with their origin on a slope one foot sank and the other floated (up to 32 tile px at 18°). Internal, Beta and Debug
+  only; Release draws no drawn frames:
+  - the scene Home bends each frame's low body to the slope: the Metal function `standOnSlope`
+    (`App/Home/Scene/StandOnSlope.metal`, the app's default shader library) as a SwiftUI `distortionEffect`
+    (`SceneStandOnSlope`) with the clip's ground (`SceneSlopeContact`): the soles, a seat, the cane's tip and the stick on the
+    ground follow the slope, and past the road's ends its level plateau; the head and the torso stay as drawn; a seat's legs move
+    whole and its contact lands on the line; the child's and the grown-up's walks and runs lean into the climb by 0.3° a degree.
+    Every contact within 0.2 tile px of its drawn clearance at −6°, 11° and 18°; level ground draws every frame as before, pixel
+    for pixel. Each clip of a dissolve takes its own; the still the same;
+  - the widget leaves its figure as drawn (its timer lanes are never transformed or resampled) and levels the light picture's
+    ground line under it: flat over the clip's contacts plus a margin, eased back into the slope over 10.9 pt in the small
+    widget by a smoothstep on the angle (`SceneGroundLanding`); the hill keeps its angle and loses some rise;
+  - the parameters are measured on each clip's own frames by one set of rules (`tools/widget-bake/ground_contact.py`, the study
+    of 2 December 2026): the packer writes each clip's `ground` into `drawn-home.json` and the bake each clip's and cycle's
+    `landing` into `drawn-loops.json`; `tools/drawn-home/tests/test_ground_contact.py` warps the real frames with the Metal
+    function's twin and checks every contact stays on the slope;
+  - the Mac: Xcode 26 ships the Metal compiler as a component of its own; `tools/mac-metal-toolchain.sh` downloads it once
+    before the round, the archive and the widget check build the app. project.yml leaves the Metal file out of Release; the
+    release harness refuses a `default.metallib` in Release and requires one holding `standOnSlope` in Internal and Beta;
+  - Changed outputs: SceneRendering 3.31.0 → 3.32.0 (`fd4f6b23` and the widget's landing after it: the scene Home's drawn frames
+    on a slope and the drawn widget's ground; `release-poses` unchanged, Release draws neither). The drawn Home's table gains an
+    optional `ground` per clip (its version stays 1; the frame files are byte for byte as before); the widget's table an
+    optional `landing` per clip and cycle (its version stays 2; the 487 fonts byte for byte as before). No engine, stored-data
+    or replay number moves.
 - Four kinds of slope: downhill, flat, uphill, very steep (2 December 2026; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡，然后选 A
   就去测试吧"; D-UI-24; branch `claude/slope-four`, from the work branch at `487c8450`, not merged):
   - Go draws a downhill (−6°, descending to the right, the way the figure walks), Steady flat ground (0°; a missing tier too,

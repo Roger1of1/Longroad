@@ -258,6 +258,7 @@ corner on the pixel grid (`snapped`).
 | `Sources/WidgetCore/DrawnFigureStartFrame.swift` | A cold start's still as the clip's first frame (27 November 2026): the frame due at the moving entry's date and its lane's font (`Clip.startFrame(at:)`), the clip a drawing plays from the table alone (`startClip(for:)`) |
 | `Sources/WidgetCore/DrawnFigurePrototype+Scene.swift` | The two choices read from a scene (`DrawnFigureDrawing(parameters:)`, `decide(parameters:)`), apart so the rest of the drawn figure's WidgetCore files build on Linux (27 November 2026) |
 | `Sources/SceneRendering/DrawnFigureStopwatch.swift` | The stopwatch's record (27 November 2026): its events, encoding, trimming, and a widget's latest start with each step's ms. In SceneRendering because the app links it and not WidgetCore |
+| `Sources/SceneRendering/SceneGroundLanding.swift`, `tools/widget-bake/ground_contact.py` | The light picture's ground levelled under the figure on a slope (3 December 2026, "The ground under the figure" above): the line, and the rule that measures each clip's landing (pure; the line's tests run on Linux) |
 | `Sources/WidgetCore/DrawnFigurePrototype.swift` | The six drawings and their choice from the scene |
 | `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` | The widgets' names and descriptions (`DrawnFigureCopy`) and the diagnostic line's text (in WidgetCore until 20 November 2026) |
 | `Widget/DrawnFigure/DrawnFigureLoopView.swift` | The SwiftUI lanes (`DrawnFigureClipView`), timer Texts masked by their shutters; a clip's first frame without timers (`DrawnFigureFirstFrame`, the same glyph view) |
@@ -493,6 +494,67 @@ The bake's tests shape that text for every frame of the minute and find the pict
   - Remove and add the widget again ("Widget start times (beta)" times it): the first second is the seated still, and it plays
     on with no jump.
   - Then tap the row back to "Follow the day".
+
+## The ground under the figure: a landing (3 December 2026)
+
+**Why.** Roger, 2 December 2026: "人在坐着和走路的时候跟地面的接触要自然一点" (when the figure sits and walks, its contact with the
+ground must look natural), on the four slopes of D-UI-24 (Go a downhill at −6°, Steady flat, Care an uphill at 11°, Recover a
+very steep slope at 18°). The drawn frames stand on level ground, and the light picture placed each clip with its origin on the
+slope line: on an uphill the front toe sank into the hill and the back foot hung in the air, a seat's coat sank behind while
+its feet floated (the reverse downhill), up to 32 tile px at 18° (the older man's seat).
+
+**The design: leave the figure alone, level the ground.** The scene Home bends its frames with a Metal distortion
+([drawn-home.md](drawn-home.md), "The figure on sloped ground"); the widget cannot: its lanes are timer texts whose tiles must
+never be transformed or resampled (a transform resamples the binary-alpha tiles, and one lane copy against two then differs by
+up to 62 levels on 2 to 8 % of the ink: the soft-edge flicker the 23 November dither removed; see "Relay lanes" above). So the
+light picture's ground line levels out under the figure instead:
+- flat from `behind` figure units behind the figure's ground point to `ahead` units ahead: the clip's contacts with the ground
+  (the columns whose ink comes within 31.25 units, 15 px of the frames, of the ground line in any frame it plays) plus 12.5
+  units each side;
+- then the line's angle eases from level to the slope's over `blend` (208.33 units, 100 px of the frames, 10.9 pt in the small
+  widget) by a smoothstep, so it bends without a corner ("cut and fill");
+- past the blends the hill keeps its angle, lowered on the climbing side and raised on the other: it loses rise, never angle.
+  Over the road's ends the plateaus take the height the ends now have.
+- With it every contact meets level ground: within 0.03 tile px of its drawn clearance on the twelve clips the study measured,
+  at every slope and frame (by the study's own contact detection, 3 December 2026; 0.03 is the older man's coat over the blend
+  behind him on the downhill). The figure, its lanes and its fonts are exactly as before; level ground (Steady) keeps its line
+  exactly.
+
+**The cost** is the hill's rise (the study's numbers, the small widget, its road 110 pt wide): at 18° the grown-up's walk's
+landing takes about 15 of 36 pt of rise, the older man's seat about 20 (his stick on the ground widens it ahead); at 11° the walk
+about 9 of 21.5 pt; at −6° about 5 of 11.6. At 11° and −6° it reads as the path levelling out where the figure is; at 18° as a
+terrace, which suits a seat better than a walk.
+
+**Where.**
+- `tools/widget-bake/ground_contact.py` (`landing`; the rules shared with the scene Home's packer) measures it on the frames each
+  clip plays; `drawn_bake.py` writes it as each clip's and cycle's `landing` ({"behind", "ahead", "blend"}, figure units) in
+  `drawn-loops.json`. An optional key: the table's version stays 2, and a table without it draws the line as before. A cycle's
+  landing covers every source its minute plays (`child.idleTiredSeat`: his seat and his seated yawn).
+- WidgetCore's `DrawnFigureLanding` (`Clip.landing`, `DrawnFigureCycle.landing`, `DrawnFigureTiledPicture.landing`);
+  `DrawnFigureArt.placed` hands it to the moving picture (`SceneDrawnFigure.Motion.landing`), the first frame of a cold start
+  and the drawing's still that stands in for it too, so the ground does not move when the clip starts.
+- SceneRendering's `SceneGroundLanding` draws the line (`polyline(_:ground:pointsPerUnit:)`, every point sampled where it bends);
+  `SceneDrawnLightView` lays it in the backdrop and in the veil over a faded figure.
+- The painted scene (the still where the figure may not move: the kill switch, Reduce Motion, Always-On) is unchanged: its
+  painted hill and the drawn still stand as before.
+
+**Installed** (3 December 2026): `bake.sh` with every option (the command in "Hold lanes" above) rebuilt all 487 fonts byte for
+byte; only `drawn-loops.json` changed (each entry's `landing`, and its note). The bake's 90 tests pass (6 skipped);
+`DrawnFigureLoopsTests.bundledLandings` (WidgetCore, Linux) holds every clip and cycle of the bundled table to a usable landing;
+`SceneGroundLandingTests` (SceneRendering, Linux) holds the line: level under the figure, no corner (no turn over 3.5° from one
+point to the next where the slope is 18°), the slope's own angle past the blend, the rise lost as the formula says.
+
+**What the Mac and the phone must show** (nothing of it can be drawn on Linux):
+- The Mac: the widget and app build with 0 warnings; `tools/widget-sim-check.sh` passes as before (its clips and fonts are
+  unchanged; its screenshots show the light picture's ground levelled under the walking child where the day's slope is not
+  flat).
+- The phone (TestFlight Internal or Beta, the drawn-figure prototype widget, small and medium), tier by tier:
+  - **Steady (flat):** the ground line exactly as before.
+  - **Go (−6°):** the line level under the figure and easing back into the downhill on both sides; both feet on it.
+  - **Care (11°):** a gentle level step in the path where the figure stands; no toe in the hill, no heel in the air.
+  - **Recover (18°):** a terrace under the figure; judge whether a walk on a terrace reads well (the study's doubt: it suits a
+    seat better). "Widget clip (beta)" plays any pack on any day: the older man's seat shows the widest landing (his stick).
+  - The figure must look exactly as before (no blur, no flicker): the lanes are untouched.
 
 ## Known limits and open items (19 November 2026)
 

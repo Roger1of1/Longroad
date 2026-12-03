@@ -148,7 +148,9 @@ looked at for the walks, the seats, the stands and the runs.
 2. Add one line to `ages.json`: `"<age>.<action>": {"loop": "<loop>", "fps": 30, "seconds": <1, 2 or 3>, "commit":
    "<commit>"}` (an `originPx` only if the drawn one does not put the body where the child's matching clip has it).
 3. Bake and install (the command above). It must end with every check passing, `compare: ... 0 differ` and `installed: ... 0
-   differ`.
+   differ`. The bake measures the pack's landing (the ground levelled under it on a slope, 3 December 2026) by the rules of
+   `../ground_contact.py`, and the app's packer (`tools/drawn-home/pack.py`) its ground; the packer refuses an action whose
+   words name no body there (`KIND_WORDS`: seat, knees, run, walk, stand, yawn, tell, stretch) until it has one.
 4. Watch the bytes: the bake prints each pack's fonts against its own cap and the total against `TOTAL_FONT_BYTES_CAP` (25 MB);
    a 2 s pack costs about 1.0-1.5 MB, a 3 s one about 1.65 MB. Raise the total cap only on purpose, with the date, the measured
    total and the reason beside it.

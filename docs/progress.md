@@ -248,18 +248,62 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 - **Roger, 2 December 2026:** "人在坐着和走路的时候跟地面的接触要自然一点" (when the figure sits and walks, its contact with the
   ground must look natural), on the four slopes of D-UI-24. The drawn frames stand on level ground; placed with their origin on
-  the slope, one foot sank and the other floated, and a seat's bottom and feet did not follow the hill (on an uphill of 18° the
-  older man's seat was off by up to 32 tile px). The study of 2 December 2026 (outside session) measured the remedies on the
-  real frames; this branch builds its recommendation: the app bends the low body with a Metal `distortionEffect`, the widget
-  levels the ground under the figure.
-- **State:** steps 1 to 3 of 4 done: the rules and the shader's twin (`tools/widget-bake/ground_contact.py`) with their check on
-  the real frames (`tools/drawn-home/tests/test_ground_contact.py`); the app (`fd4f6b23`): each clip's ground in
-  `App/DrawnHome/drawn-home.json` (`tools/drawn-home/pack.py`; the frame files unchanged), the Metal function
-  (`App/Home/Scene/StandOnSlope.metal`, left out of Release, the release harness checking both ways), `SceneSlopeContact` and
-  `SceneStandOnSlope` (SceneRendering 3.32.0), and `tools/mac-metal-toolchain.sh` (Xcode 26 downloads the Metal compiler as a
-  component of its own; the round, the archive and the widget check fetch it once); the widget: each clip's and cycle's
-  `landing` in `Widget/DrawnFigure/drawn-loops.json` (the 487 fonts rebuilt byte for byte), `SceneGroundLanding` drawn by the
-  light picture. Next: the documents. Branched from `claude/drawn-frames-handover` at `c841ef48`; nothing merged.
+  the slope, one foot sank and the other floated, and a seat's bottom and feet did not follow the hill (at 18° the typical clip
+  was 6.8 tile px off, the older man's seat 32). The study of 2 December 2026 (outside session) measured the remedies on the
+  real frames; this branch builds its recommendation.
+- **State:** done on `claude/ground-contact`, four commits from `claude/drawn-frames-handover` at `c841ef48`: `cfb0b7bb` the
+  rules and the shader's twin, `fd4f6b23` the app, `ebb8b4ad` the widget, then this entry with the documents; pushed, not
+  merged. Waits for a Mac round on this branch (CLAUDE.md's command with `--ui-tests`, naming `claude/ground-contact`) and
+  Roger's look on his phone.
+- **The app** (handoff [drawn-home.md](handoffs/drawn-home.md), "The figure on sloped ground"): on a slope each drawn frame is
+  bent by the Metal function `standOnSlope` (`App/Home/Scene/StandOnSlope.metal`), a SwiftUI `distortionEffect`
+  (`SceneStandOnSlope`) with its clip's ground (`SceneSlopeContact`): the low body sheared from the knee (the older man's cane
+  hand, linear; a seat's ground and its legs box, anchored at its contact), the head and the torso as drawn, the child's and
+  the grown-up's walks and runs leaning into the climb by 0.3° a degree; past the road's ends the soles keep to the level
+  plateau. Every contact within 0.2 tile px of its drawn clearance at −6°, 11° and 18°; level ground draws every frame as
+  before, pixel for pixel; each clip of a dissolve and the still take their own ground.
+- **The widget** (handoff [widget-animation.md](handoffs/widget-animation.md), "The ground under the figure"): the figure and
+  its lanes as before; the light picture's ground levels out under it, flat over the clip's contacts plus 12.5 units and eased
+  back into the slope over 10.9 pt in the small widget (`SceneGroundLanding`); the hill keeps its angle and loses some rise.
+- **The parameters are measured on every clip's own frames** by one set of rules, `tools/widget-bake/ground_contact.py` (the
+  study's: the knee at 0.30 of the height, the cane hand at 0.45 and linear, a seat's ground at 0.25 with a legs box from its
+  contact to its measured knee, a crouch at 0.45, the walks' and runs' lean): the packer writes each clip's `ground` into
+  `App/DrawnHome/drawn-home.json` (16 clips, the child's seated yawn with its own legs box and his two sequences included; the
+  frame files unchanged; version 1 kept), the bake each clip's and cycle's `landing` into `Widget/DrawnFigure/drawn-loops.json`
+  (the idle minute's cycle covering both its sources; the 487 fonts byte for byte; version 2 kept). A clip whose name names no
+  body is refused, so a new kind of clip gets a rule before it plays. Against the study's measured values: the ramps within
+  5 %, the seats' anchor at 55 units behind the origin (the study's −50 to −55), the legs box measured where the study placed it
+  by eye (its heights within 30 units), the landings never wider than the study's (they stop where the ink stops touching the
+  ground; the study counted whole contact parts, a lifted heel or a seat's rounded back).
+- **Where the shader lives, and why:** in the app target, so Xcode compiles it into the app's `default.metallib`, which
+  `ShaderLibrary.default` reads (`DrawnHome` hands it to the frames when the bundle has it). A SceneRendering resource would
+  need SwiftPM to compile Metal for `swift test` on the Mac, and the Linux package to leave it out. Release leaves the file out
+  with the frames (project.yml); the release harness refuses a `default.metallib` in Release and requires one holding
+  `standOnSlope` in Internal and Beta (`BuildVariantGuardTests.slopeShaderIsNotInRelease`).
+- **The Mac:** Xcode 26 ships the Metal compiler as a component of its own (Metal Toolchain). `tools/mac-metal-toolchain.sh`
+  checks for it before the round, the archive and the widget check build the app, downloads it once when it is missing, and
+  otherwise stops with Roger's steps (Xcode, Settings, Components, Metal Toolchain, Get). Nobody has seen whether Roger's Mac
+  has it; the first round tells.
+- **Linux checks (3 December 2026):** `tools/linux-check/run.sh --filter "SceneRenderingTests|WidgetCoreTests|VitalsCoreTests"`: 442 tests in 72
+  suites passed, the slow type-check guard clean, and every Python tool's tests with the pinned scratch environment (the
+  ground contact's and the packer's 27, the bake's 90 with 6 skipped, the simulator check's 80, the Mac helpers', the new
+  Metal compiler's 4 among them); `tools/drawn-home/pack.py pack` and `check` (16 clips, the frame files byte for byte as
+  before); the bake with every option and `--install` (487 fonts byte for byte, only `drawn-loops.json` changed; its 90
+  tests); `tools/linux-check/app-typecheck/run-all.sh` on `fd4f6b23` and on `ebb8b4ad`: clean apart from the UI tests' 6
+  known Linux-only errors. The study's own contact measure, run again on this branch's frames with the generated
+  parameters: every planted contact within 0.02, 0.07 and 0.19 tile px of its drawn clearance at −6°, 11° and 18° (the
+  child's walk the worst), the same with the slope ending 30 px behind and ahead of the origin; the widget's landings
+  within 0.03.
+- **Versions:** SceneRendering 3.31.0 → 3.32.0 (CHANGELOG, "Changed outputs"; `release-poses` unchanged).
+- **Doubts, for the Mac and the phone:** the grown-up's coat on an 18° seat drapes down to the lower ground behind (stretched up
+  to about 1.5 times over its lowest band) and the child's hand behind him reaches 21 px further down: the first things to judge
+  on the phone; the child's walk with its stretch leans through the stretch too (5.4° at 18°: it is the walking state's clip);
+  at 18° the widget's landing reads as a terrace under a walk (it suits a seat better), and the hill there loses about 15 of its
+  36 pt of rise; the widget's painted scene (the still under Reduce Motion or the kill switch) still stands its drawing as
+  drawn; the distortion's cost on the phone is not measured (it is one pass of a short function a pixel). What the round's
+  screenshots and the phone must show, tier by tier: the two handoff sections above.
+- **Next:** the Mac round on `claude/ground-contact` (with `--ui-tests`), then Roger's look on his phone; the branch joins
+  `claude/drawn-frames-handover` when the outside session merges it.
 
 ## The hand-over branch gathers the night's lanes (2 December 2026, about 04:40, Seattle; branch `claude/drawn-frames-handover`)
 

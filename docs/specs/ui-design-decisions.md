@@ -718,6 +718,14 @@
   the downhill and the gentle slope goes, so no rule picks downhill mornings (the replay lab's part A stays as evidence only).
 - **Built** on `claude/slope-four` (SceneEngine 3.14.0, SceneRendering 3.30.0 there, 3.31.0 since its merge with the idle minute); stored values are unchanged (`SlopeTier`'s raw
   values). Pending: the Mac round and Roger's look on his phone (progress, 2 December 2026).
+- **The drawn figure on the slopes** (Roger, 2 December 2026: "人在坐着和走路的时候跟地面的接触要自然一点"; built on
+  `claude/ground-contact`, 3 December 2026, SceneRendering 3.32.0): the drawn frames stand on level ground, so on a slope the
+  scene Home bends each frame's low body to it (a Metal distortion: the soles, a seat, the cane's tip and the stick on the ground
+  follow the slope, the head and the torso stay as drawn, a walk or run of the child and the grown-up leans into the climb by
+  0.3° a degree), and the drawn widget, whose figure cannot be transformed, levels its ground line under the figure instead (a
+  flat landing eased back into the slope). Level ground is drawn as before. Handoffs:
+  [drawn-home.md](../handoffs/drawn-home.md), "The figure on sloped ground"; [widget-animation.md](../handoffs/widget-animation.md),
+  "The ground under the figure". Pending: the Mac round and Roger's look on his phone.
 
 ## 附：美术路线调研（2026-10-07）
 
