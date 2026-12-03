@@ -141,8 +141,10 @@ struct RigPoseSourceTests {
                 drops.append(hip.y - walkHip.y)
             }
         }
-        // The height is the art's (RestPoseProvider): the drawn hip stands 16–48 px below the walk's still.
-        #expect(drops.allSatisfy { $0 >= 0 && $0 <= 50 }, "\(drops)")
+        // The height is the art's (RestPoseProvider): the drawn hip stands 16–48 px below the walk's still on level ground and
+        // uphill, and up to 54 px on Go's downhill (since 2 December 2026, D-UI-24), where the walk's steps are shorter and its
+        // still's hip higher (the shortest stride's build, tier 4); tools/figure-rig/app-probe holds the same bound.
+        #expect(drops.allSatisfy { $0 >= 0 && $0 <= 55 }, "\(drops)")
     }
 
     /// The bundled manifest with reading drawing the PSD's pose, as before 9 November 2026.

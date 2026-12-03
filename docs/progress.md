@@ -40,10 +40,12 @@
   parallel; 3.32.0 the drawn figure meeting the ground on every slope; product v3's 3.21.0 and 3.22.0 renumbered 3.23.0 and
   3.24.0, as docs/architecture.md says for parallel bumps).
 - **Checks:**
-  - The latest Mac close-out, at `5e7dafdb` (results `49332d05`, 1 December 2026), was green: 5,489 package tests, 0 warnings
-    in Debug, Release, Internal and Beta, the release harness clean (the 484 loop fonts in the Beta widget and app; the drawn
-    Home's 16 frame files in the Internal and Beta apps, none in Release), and the UI suite (119 tests, 20 skipped, 0 failures)
-    with the Pro Max fit test. It ran without `--slow`.
+  - The latest Mac close-out, at `2ee7b36a` (results `7f1a7d9b`, 2 December 2026), was green but for one bound: 5,516 package
+    tests with one failure (`RigPoseSourceTests`' hip drop below the walk's still, 54 px on Go's downhill against a bound of
+    50; the probe already held 55, and the test now does too), 0 warnings in Debug, Release, Internal and Beta, the release
+    harness clean (the 487 loop fonts in the Beta widget and app; the drawn Home's 16 frame files in the Internal and Beta
+    apps, none in Release), and the UI suite (119 tests, 20 skipped, 0 failures) with the Pro Max fit test. It ran the fast
+    suite, without `--slow`.
   - **Owed before a merge (review D-3):** the slow tests (`--slow`) on the merged line; the UI suite ran there on 1 December
     (above).
   - The widget's simulator check at `7b4ff08d`: both drawn widgets draw the figure in every screenshot and change action; the
@@ -289,9 +291,12 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   as drawn;
   `tools/linux-check/app-typecheck/run-all.sh` (on the first snap; the Mac-only files did not change since): status 0, the UI
   tests' 6 known Linux-only errors only, no slow type-check.
-- **Next:** the Mac round on the work branch with the UI suite (the scene Home's screenshots on Go's downhill, Steady's flat,
-  Recover's steep slope), then Roger's look on his phone; the widget's fonts still carry the drawings' floats (re-baking them
-  dropped and snapped on level ground would fix them under the landing); the redraws above.
+- **The Mac round** (Roger, 10:44 to 13:10 PST, on `2ee7b36a`; results `7f1a7d9b`): all green but one bound in
+  `RigPoseSourceTests` (the drawn hip 54 px below the walk's still on Go's downhill, where the shortest stride's still stands
+  higher; the bound 50 went to 55, as `tools/figure-rig/app-probe` already had it). The scene Home's screenshots show the feet
+  on the line on Go's downhill, Steady's flat and Recover's steep slope, and the older man's.
+- **Next:** Roger's look on his phone; the widget's fonts still carry the drawings' floats (re-baking them dropped and snapped
+  on level ground would fix them under the landing); the redraws above.
 
 ## The hand-over branch gathers the night's lanes (2 December 2026, about 04:40, Seattle; branch `claude/drawn-frames-handover`)
 
