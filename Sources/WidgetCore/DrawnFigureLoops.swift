@@ -121,11 +121,13 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
         /// Set when the sequence is cut together from the drawn loops (real drawn frames, hard cuts), until the drawn sequence
         /// exists; the diagnostic line says so.
         public let assembledFromLoops: String?
+        /// The ground levelled under the figure on a slope (3 December 2026, `DrawnFigureLanding`); nil in a table baked before it.
+        public let landing: DrawnFigureLanding?
 
         public init(
             fps: Int, seconds: Int, lanes: Int, frames: Int, scale: Int = DrawnFigureTile.bakedScale, widthPx: Int, heightPx: Int,
             pxPerUnit: Double, originPx: [Double], fonts: [String], files: [String], pulseFont: String?, pulseFile: String?,
-            standIn: String? = nil, assembledFromLoops: String? = nil
+            standIn: String? = nil, assembledFromLoops: String? = nil, landing: DrawnFigureLanding? = nil
         ) {
             self.fps = fps
             self.seconds = seconds
@@ -142,6 +144,7 @@ public struct DrawnFigureLoops: Sendable, Equatable, Decodable {
             self.pulseFile = pulseFile
             self.standIn = standIn
             self.assembledFromLoops = assembledFromLoops
+            self.landing = landing
         }
 
         /// Whether it can be played: a plan the relay lanes can play (`DrawnFigureSequenceLanes.isPlayable`), a lane and a font

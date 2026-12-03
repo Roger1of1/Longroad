@@ -61,12 +61,16 @@ public struct SceneDrawnFigure: Sendable {
         let pixelSize: CGSize
         public let pixelsPerUnit: Double
         public let originPixel: CGPoint
+        /// The ground levelled under the figure on a slope (3 December 2026, `SceneGroundLanding`: the clip's landing in the
+        /// widget's table), which the light picture draws; nil: the ground line as it is.
+        public let landing: SceneGroundLanding?
         /// The moving picture for a view of the given size (points).
         let content: @MainActor @Sendable (CGSize) -> AnyView
 
         /// Nil for an empty picture, or a scale or origin that is not a finite number (a scale must be positive).
         public init?(
-            pixelSize: CGSize, pixelsPerUnit: Double, originPixel: CGPoint, content: @escaping @MainActor @Sendable (CGSize) -> AnyView
+            pixelSize: CGSize, pixelsPerUnit: Double, originPixel: CGPoint, landing: SceneGroundLanding? = nil,
+            content: @escaping @MainActor @Sendable (CGSize) -> AnyView
         ) {
             guard Double(pixelSize.width) > 0, Double(pixelSize.height) > 0, Double(pixelSize.width).isFinite,
                   Double(pixelSize.height).isFinite, pixelsPerUnit.isFinite, pixelsPerUnit > 0, Double(originPixel.x).isFinite,
@@ -75,6 +79,7 @@ public struct SceneDrawnFigure: Sendable {
             self.pixelSize = pixelSize
             self.pixelsPerUnit = pixelsPerUnit
             self.originPixel = originPixel
+            self.landing = landing
             self.content = content
         }
 

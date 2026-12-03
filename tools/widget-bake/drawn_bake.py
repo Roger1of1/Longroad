@@ -62,6 +62,13 @@ a 3x screen, "但是清晰度感觉差（模糊）"). At 2x a tile drawn at the 
 motion test stretched it to 2.7; at 3x the still's scale is one device pixel a tile pixel, and the widget never draws a tile
 larger than that (WidgetCore's `DrawnFigureTile`). The frames hold 0.48 px a figure unit, three times what 3x takes (0.157).
 
+The landing (3 December 2026; Roger, 2 December 2026: "人在坐着和走路的时候跟地面的接触要自然一点", on the four slopes of D-UI-24):
+the widget draws its figure as drawn (its lanes are never transformed or resampled) and levels the light picture's ground line
+under it instead. Every clip and cycle carries its "landing" in the table, measured on the frames it plays by
+tools/widget-bake/ground_contact.py (`landing`): "behind" and "ahead" (figure units from the origin: the columns whose ink comes
+within 31.25 units of the ground line in any frame, plus 12.5 units), and "blend" (the units over which the slope eases back
+in on each side). SceneRendering's `SceneGroundLanding` draws it. An optional key: the table's version stays 2.
+
 Sequences (19 November 2026; Roger, after TestFlight 1970.2: the walk loop moved but "没有动作变化", and he wants "至少有两个动作
 变化，不卡能动的widget"): a sequence is L seconds at F frames a second (L dividing 60), played by F L relay lanes (lanes.py,
 "relay sequence"; since TestFlight 1975.2 flickered on Roger's phone: "MVP闪的很严重", "proto其实打哈欠也会闪"): lane i open
@@ -132,6 +139,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
+import ground_contact  # noqa: E402  (3 December 2026: each clip's landing, the ground levelled under the figure)
 import lanes  # noqa: E402
 import widget_bake as wb  # noqa: E402  (the rig bake: pack, the reference scale, the font checks, the catalog's thresholds)
 from font_builder import BASE_GLYPHS, DIGIT_NAMES, UNITS_PER_EM, build_font, ligature_feature, square_glyph  # noqa: E402
@@ -807,7 +815,8 @@ def cmd_bake(args) -> int:
                      "its alpha binary and dithered, so any number of copies laid on each other look the same), shuttered by "
                      "pulseFont (lanes.py, relay sequence); originPx is the tile's pixel at figure space's origin, placed as the "
                      "drawn stills are. A loop is its drawn second twice; a probe (probeOf) is a loop at another rate, for the "
-                     "motion test only.",
+                     "motion test only. landing: the ground levelled under the figure on a slope, flat behind and ahead of the "
+                     "origin and eased back over blend each side, in figure units (tools/widget-bake/ground_contact.py).",
              "loops": {b["loop"]: sequence_table_entry(b) for b in banks if "fonts" in b}}
     if sequences:
         table["sequences"] = {s["sequence"]: sequence_table_entry(s) for s in sequences if "fonts" in s}
@@ -1308,6 +1317,7 @@ def bake_sequence(name: str, entry: dict, k: int, out: Path, fonts_only: bool, f
         "inputDigest": input_digest(entry["paths"] + list(entry.get("playedPaths") or [])),
         "source": {"canvas": list(drawn[0].size), "pxPerUnit": entry["pxPerUnit"], "originPx": entry["originPx"],
                    "sweptBox": list(g["swept"]), "folder": str(Path(entry["paths"][0]).parent.name)},
+        "landing": ground_contact.landing(frames, tuple(entry["originPx"]), entry["pxPerUnit"]),
     })
     for key in ("standIn", "assembledFromLoops"):
         if entry.get(key):
@@ -1582,6 +1592,7 @@ def bake_cycle(age: str, action: str, entry: dict, k: int, out: Path, fonts_only
         "inputDigest": input_digest(paths), "steps": entry["steps"],
         "source": {"canvas": canvas, "pxPerUnit": ppu, "originPx": origin, "sweptBox": list(g["swept"]),
                    "sources": sorted(entry["sources"])},
+        "landing": ground_contact.landing(frames, tuple(origin), ppu),
     })
     if entry.get("placeholder"):
         result["placeholder"] = entry["placeholder"]
@@ -1635,7 +1646,7 @@ def check_cycle_budget(entry: dict) -> dict:
 def cycle_table_entry(cycle: dict) -> dict:
     keep = ("fps", "seconds", "frames", "lanes", "alpha", "scale", "widthPx", "heightPx", "pxPerUnit", "originPx", "fonts", "files",
             "values", "pictures", "score", "relays", "holds", "pulseFont", "pulseFile", "windowFont", "windowFile", "windowSeconds",
-            "fontBytes", "framesDigest", "fontsDigest", "inputDigest", "steps", "placeholder")
+            "fontBytes", "framesDigest", "fontsDigest", "inputDigest", "steps", "placeholder", "landing")
     return {key: cycle[key] for key in keep if key in cycle}
 
 
@@ -1680,7 +1691,7 @@ def print_cycle(name: str, cycle: dict) -> None:
 def sequence_table_entry(bank: dict) -> dict:
     keep = ("fps", "seconds", "lanes", "frames", "sourceFps", "resampling", "alpha", "scale", "widthPx", "heightPx", "pxPerUnit",
             "originPx", "fonts", "files", "pulseFont", "pulseFile", "fontBytes", "framesDigest", "fontsDigest", "inputDigest",
-            "overheadFrames", "probeOf", "standIn", "assembledFromLoops")
+            "overheadFrames", "probeOf", "standIn", "assembledFromLoops", "landing")
     return {key: bank[key] for key in keep if key in bank}
 
 

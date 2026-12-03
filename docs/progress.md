@@ -252,13 +252,14 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   older man's seat was off by up to 32 tile px). The study of 2 December 2026 (outside session) measured the remedies on the
   real frames; this branch builds its recommendation: the app bends the low body with a Metal `distortionEffect`, the widget
   levels the ground under the figure.
-- **State:** steps 1 and 2 of 4 done: the rules and the shader's twin (`tools/widget-bake/ground_contact.py`) with their check on
-  the real frames (`tools/drawn-home/tests/test_ground_contact.py`); the app: each clip's ground in `App/DrawnHome/drawn-home.json`
-  (`tools/drawn-home/pack.py`; the frame files unchanged), the Metal function (`App/Home/Scene/StandOnSlope.metal`, left out of
-  Release, the release harness checking both ways), `SceneSlopeContact` and `SceneStandOnSlope` (SceneRendering 3.32.0), and
-  `tools/mac-metal-toolchain.sh` (Xcode 26 downloads the Metal compiler as a component of its own; the round, the archive and
-  the widget check fetch it once). Next: the widget's landing, the documents. Branched from `claude/drawn-frames-handover` at
-  `c841ef48`; nothing merged.
+- **State:** steps 1 to 3 of 4 done: the rules and the shader's twin (`tools/widget-bake/ground_contact.py`) with their check on
+  the real frames (`tools/drawn-home/tests/test_ground_contact.py`); the app (`fd4f6b23`): each clip's ground in
+  `App/DrawnHome/drawn-home.json` (`tools/drawn-home/pack.py`; the frame files unchanged), the Metal function
+  (`App/Home/Scene/StandOnSlope.metal`, left out of Release, the release harness checking both ways), `SceneSlopeContact` and
+  `SceneStandOnSlope` (SceneRendering 3.32.0), and `tools/mac-metal-toolchain.sh` (Xcode 26 downloads the Metal compiler as a
+  component of its own; the round, the archive and the widget check fetch it once); the widget: each clip's and cycle's
+  `landing` in `Widget/DrawnFigure/drawn-loops.json` (the 487 fonts rebuilt byte for byte), `SceneGroundLanding` drawn by the
+  light picture. Next: the documents. Branched from `claude/drawn-frames-handover` at `c841ef48`; nothing merged.
 
 ## The hand-over branch gathers the night's lanes (2 December 2026, about 04:40, Seattle; branch `claude/drawn-frames-handover`)
 

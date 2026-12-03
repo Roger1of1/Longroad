@@ -1,7 +1,7 @@
 {
  "format": "longroad-drawn-loops",
  "version": 2,
- "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops and sequences (Widget/DrawnFigure/DrawnFigureLoopView.swift). Each plays over seconds at fps on fps x seconds relay lanes, one font each (the lane's frame and the one before it, on a widthPx x heightPx tile, its alpha binary and dithered, so any number of copies laid on each other look the same), shuttered by pulseFont (lanes.py, relay sequence); originPx is the tile's pixel at figure space's origin, placed as the drawn stills are. A loop is its drawn second twice; a probe (probeOf) is a loop at another rate, for the motion test only. ages[<age>][<action>]: the drawn ages' clips (the ages FigureAgeLevel's raw values, the actions open names), each as a loop or sequence is; seconds is its period as it plays. cycles[<age>][<action>]: a minute that rests and acts (lanes.py, cycles): relays are relay lanes of period 60 whose pictures turn from value - 1 to value of their chain font at frame / fps, holds are hold lanes drawing one value over frames [opens, closes) of every minute through windowFont; values[f][s] is the picture font f draws for seconds value s, score the pictures of the minute's frames as [count, picture] runs.",
+ "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops and sequences (Widget/DrawnFigure/DrawnFigureLoopView.swift). Each plays over seconds at fps on fps x seconds relay lanes, one font each (the lane's frame and the one before it, on a widthPx x heightPx tile, its alpha binary and dithered, so any number of copies laid on each other look the same), shuttered by pulseFont (lanes.py, relay sequence); originPx is the tile's pixel at figure space's origin, placed as the drawn stills are. A loop is its drawn second twice; a probe (probeOf) is a loop at another rate, for the motion test only. landing: the ground levelled under the figure on a slope, flat behind and ahead of the origin and eased back over blend each side, in figure units (tools/widget-bake/ground_contact.py). ages[<age>][<action>]: the drawn ages' clips (the ages FigureAgeLevel's raw values, the actions open names), each as a loop or sequence is; seconds is its period as it plays. cycles[<age>][<action>]: a minute that rests and acts (lanes.py, cycles): relays are relay lanes of period 60 whose pictures turn from value - 1 to value of their chain font at frame / fps, holds are hold lanes drawing one value over frames [opens, closes) of every minute through windowFont; values[f][s] is the picture font f draws for seconds value s, score the pictures of the minute's frames as [count, picture] runs.",
  "loops": {
   "walk": {
    "fps": 10,
@@ -68,7 +68,12 @@
    "fontBytes": 853248,
    "framesDigest": "b7f18d093b77a372",
    "fontsDigest": "e9409f8029bf1db0",
-   "inputDigest": "4050b32e2bedeee1"
+   "inputDigest": "4050b32e2bedeee1",
+   "landing": {
+    "behind": 225.0,
+    "ahead": 345.8,
+    "blend": 208.33
+   }
   },
   "stand": {
    "fps": 10,
@@ -135,7 +140,12 @@
    "fontBytes": 828816,
    "framesDigest": "ad7e09318c11de64",
    "fontsDigest": "c770f08664155f33",
-   "inputDigest": "7e831ceb35cb505f"
+   "inputDigest": "7e831ceb35cb505f",
+   "landing": {
+    "behind": 81.2,
+    "ahead": 141.7,
+    "blend": 208.33
+   }
   },
   "standYawn": {
    "fps": 10,
@@ -202,7 +212,12 @@
    "fontBytes": 961808,
    "framesDigest": "973fc6b5ce9456cc",
    "fontsDigest": "8aec82ef4fadb7b3",
-   "inputDigest": "bc4aa356de13641e"
+   "inputDigest": "bc4aa356de13641e",
+   "landing": {
+    "behind": 85.9,
+    "ahead": 135.0,
+    "blend": 208.33
+   }
   },
   "seated": {
    "fps": 10,
@@ -269,7 +284,12 @@
    "fontBytes": 1120480,
    "framesDigest": "6179ae74847aba86",
    "fontsDigest": "8ff6ddef5ba4d3c0",
-   "inputDigest": "42050b4b047612c7"
+   "inputDigest": "42050b4b047612c7",
+   "landing": {
+    "behind": 472.6,
+    "ahead": 385.7,
+    "blend": 208.33
+   }
   },
   "seatedYawn": {
    "fps": 10,
@@ -336,7 +356,12 @@
    "fontBytes": 1220640,
    "framesDigest": "ada1cfbe2bdfb387",
    "fontsDigest": "fd42021687068c35",
-   "inputDigest": "838bed7ec4ee34d4"
+   "inputDigest": "838bed7ec4ee34d4",
+   "landing": {
+    "behind": 465.2,
+    "ahead": 397.3,
+    "blend": 208.33
+   }
   },
   "knees": {
    "fps": 10,
@@ -403,7 +428,12 @@
    "fontBytes": 854384,
    "framesDigest": "a0d06ecd83425132",
    "fontsDigest": "84cf0c51a9a69def",
-   "inputDigest": "7eff66a2e3d61138"
+   "inputDigest": "7eff66a2e3d61138",
+   "landing": {
+    "behind": 3.7,
+    "ahead": 163.0,
+    "blend": 208.33
+   }
   }
  },
  "sequences": {
@@ -636,7 +666,12 @@
    "overheadFrames": [
     51,
     66
-   ]
+   ],
+   "landing": {
+    "behind": 270.8,
+    "ahead": 345.8,
+    "blend": 208.33
+   }
   },
   "tiredYawn": {
    "fps": 10,
@@ -783,7 +818,12 @@
    "fontBytes": 2599756,
    "framesDigest": "b9bc388db7a90ed5",
    "fontsDigest": "01e273d25c00e548",
-   "inputDigest": "b0b9a84acf47dd44"
+   "inputDigest": "b0b9a84acf47dd44",
+   "landing": {
+    "behind": 81.2,
+    "ahead": 141.7,
+    "blend": 208.33
+   }
   }
  },
  "probes": {
@@ -873,7 +913,12 @@
    "framesDigest": "a6814f2a1a1dfbb6",
    "fontsDigest": "6d00160cc850da87",
    "inputDigest": "42050b4b047612c7",
-   "probeOf": "seated"
+   "probeOf": "seated",
+   "landing": {
+    "behind": 472.6,
+    "ahead": 385.7,
+    "blend": 208.33
+   }
   }
  },
  "ages": {
@@ -943,7 +988,12 @@
     "fontBytes": 1022624,
     "framesDigest": "1ea491e9e7dc2240",
     "fontsDigest": "d92da2e79851328f",
-    "inputDigest": "334582be65436f34"
+    "inputDigest": "334582be65436f34",
+    "landing": {
+     "behind": 191.7,
+     "ahead": 310.4,
+     "blend": 208.33
+    }
    }
   },
   "middle": {
@@ -1012,7 +1062,12 @@
     "fontBytes": 1468224,
     "framesDigest": "3dc95afe30508569",
     "fontsDigest": "d56057774105ee10",
-    "inputDigest": "ed17783bf03a3f31"
+    "inputDigest": "ed17783bf03a3f31",
+    "landing": {
+     "behind": 270.8,
+     "ahead": 402.1,
+     "blend": 208.33
+    }
    },
    "seat": {
     "fps": 10,
@@ -1079,7 +1134,12 @@
     "fontBytes": 1184512,
     "framesDigest": "5816fbe1e97580b1",
     "fontsDigest": "19a10ef4a85b49a6",
-    "inputDigest": "c50e16df188653b7"
+    "inputDigest": "c50e16df188653b7",
+    "landing": {
+     "behind": 429.2,
+     "ahead": 429.2,
+     "blend": 208.33
+    }
    },
    "stand": {
     "fps": 10,
@@ -1146,7 +1206,12 @@
     "fontBytes": 1160608,
     "framesDigest": "e3f2c5c37696038c",
     "fontsDigest": "d73c0af1a3ac2686",
-    "inputDigest": "199931863ef8eb4f"
+    "inputDigest": "199931863ef8eb4f",
+    "landing": {
+     "behind": 75.0,
+     "ahead": 183.3,
+     "blend": 208.33
+    }
    },
    "walk": {
     "fps": 10,
@@ -1213,7 +1278,12 @@
     "fontBytes": 1305784,
     "framesDigest": "47961086b19344db",
     "fontsDigest": "c5a80ee9cc031c26",
-    "inputDigest": "ff80d535587d99aa"
+    "inputDigest": "ff80d535587d99aa",
+    "landing": {
+     "behind": 333.3,
+     "ahead": 277.1,
+     "blend": 208.33
+    }
    }
   },
   "old": {
@@ -1282,7 +1352,12 @@
     "fontBytes": 1067464,
     "framesDigest": "6757c0f900d13eef",
     "fontsDigest": "112e36c6332ac10d",
-    "inputDigest": "28524226397e2b42"
+    "inputDigest": "28524226397e2b42",
+    "landing": {
+     "behind": 62.5,
+     "ahead": 645.8,
+     "blend": 208.33
+    }
    },
    "stand": {
     "fps": 10,
@@ -1349,7 +1424,12 @@
     "fontBytes": 1056248,
     "framesDigest": "6a47c14abe8e22e7",
     "fontsDigest": "94d2edb967380791",
-    "inputDigest": "08f5ca450d9ea496"
+    "inputDigest": "08f5ca450d9ea496",
+    "landing": {
+     "behind": 147.9,
+     "ahead": 145.8,
+     "blend": 208.33
+    }
    },
    "walk": {
     "fps": 10,
@@ -1436,7 +1516,12 @@
     "fontBytes": 1709640,
     "framesDigest": "73655c1e1d1d84f8",
     "fontsDigest": "20243e2d020dfb2c",
-    "inputDigest": "c11521eb334cc554"
+    "inputDigest": "c11521eb334cc554",
+    "landing": {
+     "behind": 227.1,
+     "ahead": 325.0,
+     "blend": 208.33
+    }
    }
   }
  },
@@ -1793,7 +1878,12 @@
       "seconds": 8
      }
     ],
-    "placeholder": "A test of the mechanism with drawings that exist, none new (2 December 2026): the tired seated child's minute (a yawn says tired, so the fine seat keeps its loop). The first frame of the child's seated loop held from second 0 of every minute, his seated yawn twice at 10 fps (every third frame of its drawn second) from second 50, and his seat again from second 52, 58 seconds of rest in all. Nothing is drawn between the two poses, so the hand jumps to the mouth and back. To be replaced by the drawn idle actions."
+    "placeholder": "A test of the mechanism with drawings that exist, none new (2 December 2026): the tired seated child's minute (a yawn says tired, so the fine seat keeps its loop). The first frame of the child's seated loop held from second 0 of every minute, his seated yawn twice at 10 fps (every third frame of its drawn second) from second 50, and his seat again from second 52, 58 seconds of rest in all. Nothing is drawn between the two poses, so the hand jumps to the mouth and back. To be replaced by the drawn idle actions.",
+    "landing": {
+     "behind": 472.9,
+     "ahead": 397.9,
+     "blend": 208.33
+    }
    }
   }
  }

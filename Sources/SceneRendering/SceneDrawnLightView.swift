@@ -10,7 +10,8 @@ import SwiftUI
 /// - the sky as a plain gradient in the picture's sky colours (`PlaceholderPalette` in the time of day's theme,
 ///   `SceneTheme.picture`: the tokens the watercolour sky is tinted with; the paper where the sky is blank or in one ink);
 /// - the ground line as both renderers lay it (`PlaceholderLayout`: the slope at its tier's angle), the hill's colour under it,
-///   dashed in a sketch as the placeholder draws it;
+///   dashed in a sketch as the placeholder draws it; since 3 December 2026 levelled under the figure where its clip carries a
+///   landing (`SceneGroundLanding`), so its feet and seat meet level ground on every slope while the figure stays as drawn;
 /// - the loop where the still would stand (`FigurePlacement.scene`: its origin pixel on the rig figure's ground point at u, the
 ///   reference's scale, so a tile baked at 3x is pixel for pixel on the 170 pt reference), its corner on whole device pixels.
 ///
@@ -47,10 +48,12 @@ public struct SceneDrawnLightView: View {
                 SceneTheme.resolve(colorScheme), parameters: parameters, monochrome: context.drawsMonochrome, daylight: context.daylight
             )
             let palette = PlaceholderPalette(theme: picture, parameters: parameters, monochrome: context.drawsMonochrome)
+            let ground: [CGPoint] = Self.ground(motion: motion, layout: layout, position: parameters.position)
             ZStack(alignment: .topLeading) {
                 if context.layers.contains(.backdrop) {
                     SceneDrawnLightBackdrop(
-                        layout: layout, palette: palette, paper: picture.paper, dashed: parameters.sketch.contains(.dashedGround)
+                        layout: layout, ground: ground, palette: palette, paper: picture.paper,
+                        dashed: parameters.sketch.contains(.dashedGround)
                     )
                 }
                 if context.layers.contains(.figure) {
@@ -68,7 +71,8 @@ public struct SceneDrawnLightView: View {
                     // only: in one ink the figure layer is tinted, and the figure is drawn whole.
                     if style.layerOpacity < 1, !context.drawsMonochrome {
                         SceneDrawnLightBackdrop(
-                            layout: layout, palette: palette, paper: picture.paper, dashed: parameters.sketch.contains(.dashedGround)
+                            layout: layout, ground: ground, palette: palette, paper: picture.paper,
+                            dashed: parameters.sketch.contains(.dashedGround)
                         )
                         .mask(alignment: .topLeading) {
                             Rectangle()
@@ -88,6 +92,14 @@ public struct SceneDrawnLightView: View {
         .accessibilityHidden(!context.layers.contains(.backdrop))
     }
 
+    /// The ground line under `motion` at `position` (points): the layout's, levelled under the figure where its clip carries a
+    /// landing (`SceneGroundLanding`, at the scale the picture is placed at).
+    static func ground(motion: SceneDrawnFigure.Motion, layout: PlaceholderLayout, position: Double) -> [CGPoint] {
+        guard let landing = motion.landing else { return layout.groundPolyline }
+        let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
+        return landing.polyline(layout, ground: placement.origin, pointsPerUnit: placement.pointsPerUnit)
+    }
+
     /// Where the loop is drawn (points): `motion`'s picture placed as the still is (its origin pixel on the figure's ground point
     /// at `position`), its top-left corner on the nearest whole device pixel at `displayScale` (left as placed for a scale that is
     /// not positive).
@@ -102,9 +114,11 @@ public struct SceneDrawnLightView: View {
 }
 
 /// The light picture's backdrop: the sky's gradient from its top colour to its horizon colour at the ground line's lowest point (the paper
-/// where the palette paints no sky), and the ground: the hill's colour under the line, where the palette has one, and the line.
+/// where the palette paints no sky), and the ground: the hill's colour under the line, where the palette has one, and the line
+/// (`ground`: the layout's, or levelled under the figure, `SceneDrawnLightView.ground`).
 private struct SceneDrawnLightBackdrop: View {
     let layout: PlaceholderLayout
+    let ground: [CGPoint]
     let palette: PlaceholderPalette
     let paper: SceneColor
     let dashed: Bool
@@ -122,10 +136,10 @@ private struct SceneDrawnLightBackdrop: View {
             LinearGradient(colors: [top, horizon], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: groundShare))
             if layout.showsGround {
                 if let fill = palette.groundFill {
-                    Self.ground(layout.groundPolyline, closedIn: size)
+                    Self.ground(ground, closedIn: size)
                         .fill(fill.color)
                 }
-                Self.ground(layout.groundPolyline, closedIn: nil)
+                Self.ground(ground, closedIn: nil)
                     .stroke(palette.line.color.opacity(palette.lineOpacity), style: stroke)
             }
         }

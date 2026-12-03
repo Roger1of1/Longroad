@@ -894,8 +894,10 @@ enum DrawnFigureArt {
     static func stillMotion(_ drawing: DrawnFigureDrawing) -> SceneDrawnFigure.Motion? {
         guard let still = stillPicture(drawing) else { return nil }
         let picture: Image = still.picture
+        // The ground levelled as under the clip the drawing starts (3 December 2026), so the ground does not move when it does.
+        let landing: SceneGroundLanding? = groundLanding(loops?.startClip(for: drawing)?.landing)
         return SceneDrawnFigure.Motion(
-            pixelSize: still.pixelSize, pixelsPerUnit: still.pixelsPerUnit, originPixel: still.originPixel
+            pixelSize: still.pixelSize, pixelsPerUnit: still.pixelsPerUnit, originPixel: still.originPixel, landing: landing
         ) { size in
             AnyView(picture.resizable().interpolation(.high).frame(width: size.width, height: size.height))
         }
@@ -995,20 +997,30 @@ enum DrawnFigureArt {
 
     /// A clip's or a cycle's W x H tile as a moving picture (`SceneDrawnFigure.Motion`), placed as the still is (its origin pixel
     /// on the figure's origin, at its pixels per unit), `content` drawn in the tile fitted to the box: the clip or cycle itself,
-    /// or its first frame (`firstFrameMotion`), which so lands where it will play. Nil without an origin.
+    /// or its first frame (`firstFrameMotion`), which so lands where it will play. With the tile's landing (3 December 2026: the
+    /// light picture levels its ground under the figure on a slope), the first frame's and the clip's alike. Nil without an
+    /// origin.
     private static func placed(
         _ tile: some DrawnFigureTiledPicture, content: @escaping @MainActor @Sendable (CGSize) -> AnyView
     ) -> SceneDrawnFigure.Motion? {
         guard let origin = tile.origin else { return nil }
         let pixelSize = CGSize(width: tile.widthPx, height: tile.heightPx)
         return SceneDrawnFigure.Motion(
-            pixelSize: pixelSize, pixelsPerUnit: tile.pxPerUnit, originPixel: CGPoint(x: origin.x, y: origin.y)
+            pixelSize: pixelSize, pixelsPerUnit: tile.pxPerUnit, originPixel: CGPoint(x: origin.x, y: origin.y),
+            landing: groundLanding(tile.landing)
         ) { size in
             // Never stretched (`DrawnFigureTile`): the box is the tile at the still's scale, its natural size on the 170 pt
             // reference and less on every smaller widget, so this only guards a box larger than any iPhone widget gives.
             let fitted = tile.size(fittingWidth: Double(size.width), height: Double(size.height))
             return content(CGSize(width: fitted.width, height: fitted.height))
         }
+    }
+
+    /// The table's landing as the light picture draws it (`SceneGroundLanding`), when it can be drawn; nil: the ground line as it
+    /// is.
+    private static func groundLanding(_ landing: DrawnFigureLanding?) -> SceneGroundLanding? {
+        guard let landing, landing.isUsable else { return nil }
+        return SceneGroundLanding(behind: landing.behind, ahead: landing.ahead, blend: landing.blend)
     }
 
     /// Whether the loop `name` can play, with a fault logged when the walk cannot (it must: the Internal and Beta widget carries

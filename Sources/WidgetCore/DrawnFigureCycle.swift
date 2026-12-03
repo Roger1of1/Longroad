@@ -96,12 +96,15 @@ public struct DrawnFigureCycle: Sendable, Equatable, Decodable, DrawnFigureTiled
     public let windowSeconds: Int
     /// Set when the cycle is a stand-in made of drawings that were not drawn for it (the test cycle of 2 December 2026).
     public let placeholder: String?
+    /// The ground levelled under the figure on a slope (3 December 2026, `DrawnFigureLanding`): wide enough for every source the
+    /// minute plays; nil in a table baked before it.
+    public let landing: DrawnFigureLanding?
 
     public init(
         fps: Int, seconds: Int = DrawnFigureCycle.minute, frames: Int, scale: Int = DrawnFigureTile.bakedScale, widthPx: Int,
         heightPx: Int, pxPerUnit: Double, originPx: [Double], fonts: [String], files: [String], values: [[Int?]], pictures: Int,
         score: [[Int]], relays: [Relay], holds: [Hold], pulseFont: String, pulseFile: String, windowFont: String,
-        windowFile: String, windowSeconds: Int, placeholder: String? = nil
+        windowFile: String, windowSeconds: Int, placeholder: String? = nil, landing: DrawnFigureLanding? = nil
     ) {
         self.fps = fps
         self.seconds = seconds
@@ -124,6 +127,7 @@ public struct DrawnFigureCycle: Sendable, Equatable, Decodable, DrawnFigureTiled
         self.windowFile = windowFile
         self.windowSeconds = windowSeconds
         self.placeholder = placeholder
+        self.landing = landing
     }
 
     /// Every lane: the relay lanes and the hold lanes.
@@ -319,6 +323,31 @@ public protocol DrawnFigureTiledPicture: Sendable {
     var heightPx: Int { get }
     var pxPerUnit: Double { get }
     var originPx: [Double] { get }
+    /// The ground levelled under the picture on a slope (3 December 2026); nil: none.
+    var landing: DrawnFigureLanding? { get }
+}
+
+/// The ground levelled under a drawn clip on a slope (3 December 2026; Roger, 2 December 2026: "人在坐着和走路的时候跟地面的接触要
+/// 自然一点"), the table's `landing` for each clip and cycle (tools/widget-bake/drawn_bake.py, measured on the frames it plays by
+/// tools/widget-bake/ground_contact.py), in figure units: flat `behind` and `ahead` of the origin (the columns whose ink comes
+/// within 31.25 units of the ground in any frame, plus 12.5), eased back into the slope over `blend` on each side. The widget's
+/// light picture draws it (SceneRendering's `SceneGroundLanding`); the figure is drawn as it is. An optional key: the table's
+/// version stays 2.
+public struct DrawnFigureLanding: Sendable, Equatable, Decodable {
+    public let behind: Double
+    public let ahead: Double
+    public let blend: Double
+
+    public init(behind: Double, ahead: Double, blend: Double) {
+        self.behind = behind
+        self.ahead = ahead
+        self.blend = blend
+    }
+
+    /// Whether it can be drawn: every width a finite number, none negative, the blend wider than 0.
+    public var isUsable: Bool {
+        [behind, ahead, blend].allSatisfy(\.isFinite) && behind >= 0 && ahead >= 0 && blend > 0
+    }
 }
 
 extension DrawnFigureTiledPicture {

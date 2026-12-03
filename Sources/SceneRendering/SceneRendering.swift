@@ -507,7 +507,10 @@ import SwiftUI
 /// tip and the stick on the ground follow the slope, and past the slope's ends the level plateau; the head and the torso stay as
 /// drawn; the child's and the grown-up's walks and runs lean into the climb by 0.3° a degree. Each clip of a dissolve takes its
 /// own; the still (Reduce Motion, a frozen UI test) the same. Level ground (Steady) draws every frame as before, pixel for pixel.
-/// Nothing of it reaches Release, which draws no drawn frames (`release-poses` unchanged).
+/// The drawn widget's light picture, whose figure cannot be transformed (its timer lanes are never resampled), levels its ground
+/// line under the figure instead (`SceneGroundLanding`, from the clip's `landing` in the widget's table; `SceneDrawnLightView`):
+/// flat over the clip's contacts, eased back into the slope without a corner. Nothing of it reaches Release, which draws no
+/// drawn frames and no drawn widget (`release-poses` unchanged).
 public enum SceneRendering {
     public static let version = "3.32.0"
 }

@@ -162,6 +162,36 @@ struct DrawnFigureLoopsTests {
         }
     }
 
+    @Test("the bundled table: every loop, sequence, probe, pack and cycle carries a usable landing (3 December 2026: the ground levelled under the figure on a slope), the flat part as wide as the figure's contacts and the blend 100 px of the frames")
+    func bundledLandings() throws {
+        let folder: URL = Self.root.appendingPathComponent("Widget/DrawnFigure")
+        let table = try DrawnFigureLoops.decode(Data(contentsOf: folder.appendingPathComponent("drawn-loops.json")))
+        var clips: [(String, DrawnFigureLanding?)] = []
+        clips += table.loops.map { ("loops.\($0.key)", $0.value.landing) }
+        clips += (table.sequences ?? [:]).map { ("sequences.\($0.key)", $0.value.landing) }
+        clips += (table.probes ?? [:]).map { ("probes.\($0.key)", $0.value.landing) }
+        for (age, actions) in table.ages ?? [:] {
+            clips += actions.map { ("ages.\(age.rawValue).\($0.key.rawValue)", $0.value.landing) }
+        }
+        for (age, actions) in table.cycles ?? [:] {
+            clips += actions.map { ("cycles.\(age.rawValue).\($0.key.rawValue)", $0.value.landing) }
+        }
+        #expect(clips.count >= 18, "\(clips.count) clips")
+        for (name, landing) in clips {
+            let found = try #require(landing, "\(name) has no landing")
+            #expect(found.isUsable, "\(name): \(found)")
+            #expect(abs(found.blend - 100 / 0.48) < 0.01, "\(name): blend \(found.blend)")
+            #expect(found.behind + found.ahead > 100 && found.behind + found.ahead < 1200, "\(name): \(found)")
+        }
+        // The cycle covers every source it plays: the tired seated child's minute, his seat and his seated yawn.
+        let cycle = try #require(table.cycles?[.child]?[DrawnFigureAction(rawValue: "idleTiredSeat")]?.landing)
+        let seat = try #require(table.loops["seated"]?.landing)
+        let yawn = try #require(table.loops["seatedYawn"]?.landing)
+        #expect(cycle.behind >= max(seat.behind, yawn.behind) - 1 && cycle.ahead >= max(seat.ahead, yawn.ahead) - 1, "\(cycle)")
+        #expect(DrawnFigureLanding(behind: 1, ahead: 1, blend: 0).isUsable == false)
+        #expect(DrawnFigureLanding(behind: -1, ahead: 1, blend: 200).isUsable == false)
+    }
+
     @Test("a tile's device pixels per tile pixel (one is pixel for pixel), and its corner on the pixel grid")
     func tileOnScreen() {
         typealias Tile = DrawnFigureTile
