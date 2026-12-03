@@ -27,7 +27,9 @@ widgets that draw the rig are unchanged.
   | recovering on foot | recover → tell → stand | `child.knees` → stand |
 
   Names not drawn yet (`tell`, `tiredSeat`, `recover`, `tiredWalk`, `tiredRun`, `old.run`) play by themselves once their frames
-  are packed. An age with no clip for a state plays the child's.
+  are packed. An age with no clip for a state plays the child's. An idle state whose composition has a drawn move rests on its
+  composition's rest clip instead and plays its moves ("The idle moves" below): today the child standing (`child.stand`, with
+  his stretch), standing tired (`child.stand`, with his yawn) and seated tired (`child.seat`, with his seated yawn).
 - **When.** Every clip loops and is read at the clock's own time, 15 drawings a second (the child's two sequences at 10), on
   the scene's clock (`SceneAnimationClock`: 30 fps at most, 15 under Low Power Mode or heat, paused under a sheet, in the
   background and out of sight). A change of clip dissolves over 0.3 s; after a gap over a second (the app was away) it cuts
@@ -37,45 +39,56 @@ widgets that draw the rig are unchanged.
   (`SceneDrawnFigureView`). The pool of ground shadow under it is the rig's still's. A drawing stands on level ground: on a
   steep hill one foot sinks a little and the other floats.
 - **Still.** Reduce Motion and critical heat draw the clip's first frame; the UI tests' `-DVFigureAt <t>` draws the frame at t
-  and the clock holds it. An idle state with a minute (below) draws its rest clip's first frame.
+  and the clock holds it. An idle state with drawn moves (below) draws its rest clip's frame, never a move.
 - **Fallback.** No table in the bundle, a missing file or a frame that does not decode: the rig draws the figure, and the
   console says why in a line starting `[drawn-home]`.
 
-## The idle minute (2 December 2026)
+## The idle moves (2 December 2026, evening)
 
-Roger: "主要是现在把微静的很僵硬的动态问题改掉". Sitting or standing, the figure played a loop of a second or two for hours, which
-looks stiff. The plan he agreed to: the figure rests most of each minute, and about once a minute it does something (stands up,
-scratches the back of his head with the far hand, walks a few slow steps, sits back down). The drawings are being made.
+Roger, 2 December 2026: the standing figure sometimes stops moving; it should change every few seconds so it looks alive, and
+not be forced into it, but composed from packs of moves that can be reused ("我希望你不是硬把它弄成灵活，而是把那些动作的组件包去把它
+组合起来，因为我要可持续发展、可利用复用"). It replaces the idle minute of 2 December 2026 (a rest most of each minute, an action
+from second 50), which acted once a minute and only for the tired seated child.
 
-- **What** (`SceneIdleSchedule`, Sources/SceneRendering/SceneIdleSchedule.swift). Each idle state at each age may have a minute
-  (`SceneIdleMinute`): the clip it rests on, and its action clips in order, each played `times` through from its first frame,
-  from second 50 of every minute (`actionSecond`). The rest of the minute the rest clip plays as every loop does.
-- **Deterministic.** What plays is a function of the clock alone: the same minute plays the same thing on every redraw, every
-  request and after the app comes back. The playhead reads an action at its own time since it began
-  (`SceneFramePlayhead.advance(to:at:reading:frames:)`), so it starts on its first frame, and dissolves in and out over 0.3 s
-  like any change of clip, the outgoing action on its own frames.
-- **All or nothing.** A minute plays only when the frames' table holds its rest clip and every action clip; otherwise the state's
-  own clip plays all minute, as before (a stand-up without its sit-down would leave the figure standing).
-- **Today** (placeholders, no new drawing): the tired seated child rests on his seated loop (`child.seat`) and plays his seated
-  yawn twice (`child.seatYawn`, 2 s) from second 50. He played the yawn without end before; his still is now the seat's first
-  frame. The fine seated child keeps his seated loop all minute: a yawn says tired, and a fine day shows no tiredness (the review
-  of 2 December 2026; Roger's rule in [working-with-roger.md](../working-with-roger.md), no action out of nowhere). His own
-  minute waits for the drawn idle actions.
-- **The hook for the grown-up and the older man.** Their lists in `SceneIdleSchedule.minutes` are empty, so they play their
-  loops all minute. When their idle actions are packed (tools/drawn-home/pack.py), each goes into its state's minute in order,
-  for example `.seated: SceneIdleMinute(rest: ["middle.seat"], actions: [.init("middle.standUp"), .init("middle.scratch"),
-  .init("middle.steps"), .init("middle.sitDown")])`. The names are the packer's clip names; nothing else changes.
-- **The widget** plays the same minute as a baked cycle, acting at the same second ([widget-animation.md](widget-animation.md),
-  "Hold lanes"; `SceneFrameReelsTests.sameSecondAsTheWidget` holds the two to one second and one length).
-- **Why second 50.** The UI tests freeze the figure at time 0 (`-DVFigureAt 0`); an action at second 0 would be in every frozen
-  screenshot of a seated child.
-- SceneRendering 3.30.0.
+- **One table** (`tools/drawn-moves/moves.json`; how to add a pack: `tools/drawn-moves/README.md`). `moves`: the packs, each a
+  run of one drawn clip's frames that starts and ends at its age's rest (`frames`, both ends played; `times` through; a `hold`
+  frame held a little longer, drawn per play; a `cooldown` before it plays again, drawn per play). `idles`: for each age and
+  idle state (`<age>.<state>`: seated, seatedTired, standing, standingTired, recovering) the clip it rests on and the moves it
+  draws by weight, with the waits. `planned`: names composed but not drawn yet, skipped until they are. The waits and weights
+  follow the rig's packs (`FigurePacks`, Roger's action pruning of 14 November 2026): standing, the first move 1–3 s into a
+  glance, the next 3–8 s after one ends (tired 4–9 s, the older man a second calmer); seated 2–5 s, then 5–12 s (tired 6–12 s).
+- **Into the app.** `pack.py pack` and `pack.py moves` (the moves alone, no frame encoded again) write it into the frames'
+  table as `moves`; `pack.py check` and `test_pack.py` refuse a move whose clip or frames the table lacks, a hold outside its
+  frames, a composed name neither drawn nor planned or of another age, and a table whose `moves` differ from the file. The app
+  reads it (`SceneMoves`, `SceneFrameTable.idleCell(_:age:)`): a composition plays where its rest and at least one move are
+  drawn; otherwise the state's own clip plays as before (`SceneFrameReels`).
+- **A glance** (`SceneIdleGlances`): starts when an idle state's composition first plays, when another takes over (the state or
+  the age changed), and when the picture comes back after 10 s or more away (the idle research of 17 November 2026); a shorter
+  absence goes on.
+- **The moves** (`SceneIdleTimeline`, pure and seeded from the glance's start and composition): the first move within `first`,
+  the next `every` after one ends; each drawn by weight among the moves ready, never the one just played while another is
+  ready, never the move the glance before opened with; a move waits for its own cooldown, so a composition with one drawn move
+  plays it at that pace and not every few seconds (one move every few seconds reads as a tic). Each move plays from its first
+  frame (`SceneFramePlayhead.Reel.run`), dissolves in from the rest and back into it over 0.3 s like any change of clip, and
+  holds its last frame while it dissolves out. Its first frames are decoded half a second before it starts.
+- **Today** (the drawings there are; no new drawing): the child standing stretches (`child.stretch`, frames 44–74 of sequence
+  A, 3.1 s plus a hold of up to 0.6 s with his arms up, again after 10–20 s); standing tired he yawns (`child.yawn`, frames 0–41
+  of sequence B, 4.2 s plus up to 0.5 s, again after 8–16 s); seated tired he yawns on his seat (`child.seatYawn`, the seated
+  yawn's loop twice, 2 s, again after 10–20 s). Both sequences' ends match his stand loop's first frame to a pixel or two, so
+  the dissolves join like drawings; the seated yawn is a held yawn, dissolved in and out from the seat as before. The fine
+  seated child, the recovering child, the grown-up and the older man have no drawn move yet: they play their loops as before.
+- **What the next packs give.** Each age's composition already names its moves (`planned`): the child's `shiftWeight`,
+  `deepBreath`, `bounceToes`, `wipeSweat`, `seatDeepBreath`, `seatDoze`; the grown-up's `shoulderRoll`, `handOnBack`, `yawn`,
+  `kneesOnce`, …; the older man's `caneRest`, …. A pack drawn and added to `moves` plays by itself in every composition that
+  names it; with three or four drawn moves a cell moves every few seconds.
+- **The widget** still plays its own baked minute (`child.idleTiredSeat`, [widget-animation.md](widget-animation.md), "Hold
+  lanes"); its cycles are to be composed from the same table.
+- SceneRendering 3.33.0.
 
-**What to look at on the phone:** a tired seated child on Home (a young body age on a tired day, resting or reading). He
-breathes on his seat; about ten seconds before the clock's minute changes he dissolves into the yawn, yawns twice, and dissolves
-back. The same at that second every minute. On a fine day the seated child breathes on his seat all minute and never yawns. The
-grown-up and the older man: as before. The app has no row that makes a day tired; the widget's beta "Widget clip" row plays the
-same minute on any day ([widget-animation.md](widget-animation.md), "Hold lanes").
+**What to look at on the phone:** the child standing on a fine day (a young body age, a standing hold): within 1–3 s of opening
+Home he stretches, arms over his head, and again every 15–25 s or so, each time held a little differently at the top. Tired, he
+yawns instead. Seated tired, he yawns on his seat within 2–5 s, then every 15–25 s. Leave Home for 10 s and come back: he moves
+again within a few seconds. The fine seated child, the grown-up and the older man: as before.
 
 ## The ground (2 December 2026)
 
@@ -140,7 +153,7 @@ faint edge after the review). What only the phone shows: how the bend looks in m
 | The packer and its tests | `tools/drawn-home/pack.py`, `tools/drawn-home/tests/test_pack.py` (run by `tools/linux-check/python-tests.sh`) |
 | The packed frames | `App/DrawnHome/drawn-home.json` and one `drawn-home-<clip>.frames` a clip (the frames' WebP bytes one after another) |
 | The table's reader, the choice, the playhead | `Sources/SceneRendering/SceneFrameReels.swift` (pure; its tests run on Linux) |
-| The idle minute | `Sources/SceneRendering/SceneIdleSchedule.swift` (pure; its tests are `SceneFrameReelsTests`') |
+| The idle moves | `tools/drawn-moves/moves.json` (the table, its README), `Sources/SceneRendering/SceneMoves.swift` (its reader, a composition resolved), `SceneIdleTimeline.swift` (the glances and the moves; pure, `SceneMovesTests` run on Linux) |
 | The ground on a slope | `Sources/SceneRendering/SceneFrameGround.swift` (pure; `SceneFrameGroundTests` run on Linux), each clip's `ground` in the table |
 | Decoding and the shots | `Sources/SceneRendering/SceneFigureFrames.swift` (ImageIO; each frame stood on the figure's slope as it is decoded; kept up to 24 MB, so a short loop stays decoded whole; the next two decoded ahead) |
 | Drawing | `WatercolorFigureLayer` (`framesClock`, `framesFigure`) |
@@ -175,9 +188,9 @@ into the table.
 
 - No drawn in-between from one action to another (sit down, stand up, walk to run): a dissolve stands in.
 - One loop a state, 1 to 3 seconds long: the rig played a new gesture every 3 to 8 seconds. Since 2 December 2026 the idle
-  states can rest and act within a minute ("The idle minute" above); only the child's tired seat has a minute yet, a
-  placeholder. The next drawn clips (Roger's plan page of 1 December 2026, item 2): the grown-up's and the older man's tired and
-  recovering clips, the sit-down and stand-up, the older man's run, small gestures.
+  states compose their moves from the moves table ("The idle moves" above); only three moves of the child's are drawn yet. The
+  next drawn clips (Roger's plan page of 1 December 2026, item 2): small gestures for each age (the table's `planned`), the
+  grown-up's and the older man's tired and recovering clips, the sit-down and stand-up, the older man's run.
 - No book: reading draws the seat.
 - The child's November drawings are flat-washed; his run and the older bodies are textured.
 - Size: the Debug, Internal and Beta app grows by about 14 MB. Release carries none of it.

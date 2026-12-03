@@ -1,0 +1,70 @@
+{
+ "format": "longroad-drawn-moves",
+ "version": 1,
+ "note": "The drawn figure's moves and how each idle state composes them (2 December 2026; Roger: the standing figure should change every few seconds, composed from packs of actions that can be reused, not forced: \"把那些动作的组件包去把它组合起来，因为我要可持续发展、可利用复用\"). moves: one pack each, a run of one drawn clip's frames that starts and ends at its age's rest (frames: its first and last frame, both played; times: how often it plays through; hold: one frame held a little longer on each play, the seconds drawn per play; cooldown: seconds before the same move may play again, drawn per play). idles: for each age and idle state (<age>.<state>, the app's SceneFrameState), the clip it rests on and the moves it draws by weight, the first within `first` seconds of a glance, the next `every` seconds after one ends, never the same move twice in a row while another is ready. A name under idles that is not under moves must be under planned: a pack not drawn yet, skipped until it is. The numbers follow the rig's packs (FigureRig's FigurePacks, Roger's action pruning of 14 November 2026). tools/drawn-moves/README.md says how to add a pack.",
+ "moves": {
+  "child.seatYawn": {
+   "clip": "child.seatYawn",
+   "cooldown": [10, 20],
+   "times": 2,
+   "what": "the seated yawn's loop twice (2 s): a stand-in, a yawn held and dissolved in and out from the seat"
+  },
+  "child.stretch": {
+   "clip": "child.walkStopStretch",
+   "cooldown": [10, 20],
+   "frames": [44, 74],
+   "hold": {"frame": 58, "seconds": [0, 0.6]},
+   "what": "arms up over the head and down again (3.1 s), standing still to standing still: the stretch of sequence A"
+  },
+  "child.yawn": {
+   "clip": "child.tiredYawn",
+   "cooldown": [8, 16],
+   "frames": [0, 41],
+   "hold": {"frame": 20, "seconds": [0, 0.5]},
+   "what": "hand to the mouth, head back, a wide yawn, hand down (4.2 s), standing still to standing still: the yawn of sequence B"
+  }
+ },
+ "planned": [
+  "child.bounceToes",
+  "child.deepBreath",
+  "child.seatDeepBreath",
+  "child.seatDoze",
+  "child.shiftWeight",
+  "child.wipeSweat",
+  "middle.deepBreath",
+  "middle.handOnBack",
+  "middle.kneesOnce",
+  "middle.seatDeepBreath",
+  "middle.seatDoze",
+  "middle.seatYawn",
+  "middle.shiftWeight",
+  "middle.shoulderRoll",
+  "middle.wipeSweat",
+  "middle.yawn",
+  "old.caneRest",
+  "old.deepBreath",
+  "old.seatDeepBreath",
+  "old.seatDoze",
+  "old.seatYawn",
+  "old.shiftWeight",
+  "old.wipeSweat",
+  "old.yawn"
+ ],
+ "idles": {
+  "child.recovering": {"rest": "child.knees", "first": [1, 3], "every": [3, 8], "moves": {"child.deepBreath": 1, "child.wipeSweat": 1}},
+  "child.seated": {"rest": "child.seat", "first": [2, 5], "every": [5, 12], "moves": {"child.seatDeepBreath": 1}},
+  "child.seatedTired": {"rest": "child.seat", "first": [2, 5], "every": [6, 12], "moves": {"child.seatDeepBreath": 1, "child.seatDoze": 1, "child.seatYawn": 1}},
+  "child.standing": {"rest": "child.stand", "first": [1, 3], "every": [3, 8], "moves": {"child.bounceToes": 1, "child.deepBreath": 1, "child.shiftWeight": 2, "child.stretch": 0.5}},
+  "child.standingTired": {"rest": "child.stand", "first": [1, 3], "every": [4, 9], "moves": {"child.deepBreath": 1, "child.shiftWeight": 1, "child.yawn": 1}},
+  "middle.recovering": {"rest": "middle.stand", "first": [1, 3], "every": [3, 8], "moves": {"middle.deepBreath": 1, "middle.kneesOnce": 1, "middle.wipeSweat": 1}},
+  "middle.seated": {"rest": "middle.seat", "first": [2, 5], "every": [5, 12], "moves": {"middle.seatDeepBreath": 1}},
+  "middle.seatedTired": {"rest": "middle.seat", "first": [2, 5], "every": [6, 12], "moves": {"middle.seatDeepBreath": 1, "middle.seatDoze": 1, "middle.seatYawn": 1}},
+  "middle.standing": {"rest": "middle.stand", "first": [1, 3], "every": [3, 8], "moves": {"middle.deepBreath": 1, "middle.shiftWeight": 2, "middle.shoulderRoll": 1}},
+  "middle.standingTired": {"rest": "middle.stand", "first": [1, 3], "every": [4, 9], "moves": {"middle.deepBreath": 1, "middle.handOnBack": 1, "middle.shiftWeight": 1, "middle.yawn": 1}},
+  "old.recovering": {"rest": "old.stand", "first": [1, 3], "every": [4, 9], "moves": {"old.caneRest": 1, "old.deepBreath": 1, "old.wipeSweat": 1}},
+  "old.seated": {"rest": "old.seat", "first": [2, 5], "every": [5, 12], "moves": {"old.seatDeepBreath": 1}},
+  "old.seatedTired": {"rest": "old.seat", "first": [2, 5], "every": [6, 12], "moves": {"old.seatDeepBreath": 1, "old.seatDoze": 1, "old.seatYawn": 1}},
+  "old.standing": {"rest": "old.stand", "first": [1, 3], "every": [4, 9], "moves": {"old.caneRest": 1, "old.deepBreath": 1, "old.shiftWeight": 2}},
+  "old.standingTired": {"rest": "old.stand", "first": [1, 3], "every": [5, 10], "moves": {"old.caneRest": 1, "old.deepBreath": 1, "old.shiftWeight": 1, "old.yawn": 1}}
+ }
+}

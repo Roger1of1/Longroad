@@ -17,7 +17,13 @@ the table and decodes each frame with ImageIO (App/Home/Scene/DrawnHomeFrames.sw
 (project.yml) and the release harness refuses one there.
 
     python3 tools/drawn-home/pack.py pack            # writes App/DrawnHome/
+    python3 tools/drawn-home/pack.py moves           # writes only the table's moves (tools/drawn-moves/moves.json)
     python3 tools/drawn-home/pack.py check           # reads App/DrawnHome/ back against the sources
+
+The table also carries the moves table (`moves`, 2 December 2026): tools/drawn-moves/moves.json, the packs of moves each idle
+state composes its idles from (the app's SceneMoves and SceneIdleTimeline), checked against the clips here (every drawn move's
+clip and frames; every composed name drawn or planned). `moves` rewrites only the table's `moves`, so a change of the moves does
+not encode the frames again.
 
 Each clip also says how its frames meet ground that is not level (`ground`, 2 December 2026; the app's SceneFrameGround): a
 seated clip turns with the slope, any other shears its low body; then each frame is dropped onto the line and the parts drawn
@@ -47,6 +53,12 @@ AGES = BAKE / "drawn-ages"
 LOOPS = BAKE / "drawn-frames"
 SEQUENCES = BAKE / "drawn-sequences"
 OUT = ROOT / "App" / "DrawnHome"
+MOVES = ROOT / "tools" / "drawn-moves" / "moves.json"
+MOVES_FORMAT = "longroad-drawn-moves"
+MOVES_VERSION = 1
+# The ages and the idle states a composition may be for (the app's SceneFrameAge and SceneFrameState).
+AGES_NAMED = ("child", "middle", "old")
+IDLE_STATES = ("seated", "seatedTired", "standing", "standingTired", "recovering")
 
 TABLE = "drawn-home.json"
 FORMAT = "longroad-drawn-home"
@@ -231,6 +243,85 @@ def grounds(entries: dict[str, dict]) -> dict[str, dict]:
     return out
 
 
+def is_range(pair) -> bool:
+    """Two finite numbers from 0 up, in order."""
+    return (isinstance(pair, list) and len(pair) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool)
+            for x in pair) and all(x == x and abs(x) != float("inf") for x in pair) and 0 <= pair[0] <= pair[1])
+
+
+def check_moves(moves: dict, clips: dict) -> list[str]:
+    """Every problem with the moves table against the table's clips (name -> entry with `frames` and `fps`): its format, each
+    move's clip, frames, times, hold and cooldown, and each composition's key, rest, ranges and moves (drawn or planned)."""
+    problems: list[str] = []
+    if moves.get("format") != MOVES_FORMAT or moves.get("version") != MOVES_VERSION:
+        return [f"moves: not {MOVES_FORMAT} version {MOVES_VERSION}"]
+    drawn = moves.get("moves", {})
+    planned = set(moves.get("planned", []))
+    for name in sorted(planned & set(drawn)):
+        problems.append(f"moves: {name} is drawn and planned")
+    for name, move in sorted(drawn.items()):
+        clip = clips.get(move.get("clip"))
+        if clip is None:
+            problems.append(f"moves: {name} plays {move.get('clip')!r}, which the table does not hold")
+            continue
+        count = len(clip["frames"])
+        frames = move.get("frames", [0, count - 1])
+        if not (isinstance(frames, list) and len(frames) == 2 and all(isinstance(x, int) for x in frames)
+                and 0 <= frames[0] <= frames[1] < count):
+            problems.append(f"moves: {name} frames {frames}, not two in order within its clip's {count}")
+            continue
+        times = move.get("times", 1)
+        if not isinstance(times, int) or times < 1:
+            problems.append(f"moves: {name} plays {times} times")
+        hold = move.get("hold")
+        if hold is not None and not (isinstance(hold.get("frame"), int) and frames[0] <= hold["frame"] <= frames[1]
+                                     and is_range(hold.get("seconds"))):
+            problems.append(f"moves: {name} hold {hold}, not one of its frames for a range of seconds")
+        if not is_range(move.get("cooldown")):
+            problems.append(f"moves: {name} cooldown {move.get('cooldown')}")
+    for key, idle in sorted(moves.get("idles", {}).items()):
+        age, _, state = key.partition(".")
+        if age not in AGES_NAMED or state not in IDLE_STATES:
+            problems.append(f"moves: {key} is not <age>.<idle state>")
+        if idle.get("rest") not in clips:
+            problems.append(f"moves: {key} rests on {idle.get('rest')!r}, which the table does not hold")
+        for what in ("first", "every"):
+            if not is_range(idle.get(what)):
+                problems.append(f"moves: {key} {what} {idle.get(what)}")
+        for name, weight in sorted(idle.get("moves", {}).items()):
+            if name not in drawn and name not in planned:
+                problems.append(f"moves: {key} names {name}, neither drawn nor planned")
+            if not isinstance(weight, (int, float)) or isinstance(weight, bool) or not 0 <= weight < float("inf"):
+                problems.append(f"moves: {key} weighs {name} {weight}")
+            if name in drawn and drawn[name].get("clip", "").split(".")[0] != age:
+                problems.append(f"moves: {key} names {name}, another age's clip {drawn[name].get('clip')}")
+    return problems
+
+
+def read_moves(clips: dict) -> dict:
+    """The moves table (tools/drawn-moves/moves.json), refused with every problem against `clips`."""
+    moves = load_json(MOVES)
+    problems = check_moves(moves, clips)
+    if problems:
+        raise ValueError("; ".join(problems))
+    return moves
+
+
+def write_table(out: Path, table: dict) -> None:
+    (out / TABLE).write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+
+
+def cmd_moves(args) -> int:
+    out = Path(args.out)
+    table = read_table(out)
+    table["moves"] = read_moves(table["clips"])
+    write_table(out, table)
+    drawn = table["moves"]["moves"]
+    print(f"drawn-home: moves written ({len(drawn)} drawn: {', '.join(sorted(drawn))}; "
+          f"{len(table['moves']['planned'])} planned)")
+    return 0
+
+
 def cmd_pack(args) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -262,7 +353,8 @@ def cmd_pack(args) -> int:
               f"{len(blob) / 1e6:.2f} MB")
     for name, ground in grounds(table["clips"]).items():
         table["clips"][name]["ground"] = ground
-    (out / TABLE).write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+    table["moves"] = read_moves(table["clips"])
+    write_table(out, table)
     for stale in out.glob("drawn-home-*.frames"):
         if stale.name not in keep:
             stale.unlink()
@@ -291,6 +383,8 @@ def check_folder(folder: Path, clips: list[Clip] | None) -> list[str]:
     except ValueError as error:
         problems.append(str(error))
         expected_grounds = {}
+    if "moves" in table:
+        problems += check_moves(table["moves"], table["clips"])
     for name, entry in sorted(table["clips"].items()):
         if name in expected_grounds and entry.get("ground") != expected_grounds[name]:
             problems.append(f"{name}: ground {entry.get('ground')}, the packer's {expected_grounds[name]}")
@@ -347,9 +441,19 @@ def compare(name: str, index: int, source: Image.Image, packed: Image.Image) -> 
     return []
 
 
+def check_moves_copy(folder: Path) -> list[str]:
+    """Whether the table in `folder` carries tools/drawn-moves/moves.json as it is."""
+    table = read_table(folder)
+    if "moves" not in table:
+        return ["moves: the table has none (pack.py moves writes them)"]
+    if table["moves"] != load_json(MOVES):
+        return [f"moves: the table's differ from {MOVES.relative_to(ROOT)} (pack.py moves writes them)"]
+    return []
+
+
 def cmd_check(args) -> int:
     folder = Path(args.dir)
-    problems = check_folder(folder, None if args.no_sources else clips_from_sources())
+    problems = check_folder(folder, None if args.no_sources else clips_from_sources()) + check_moves_copy(folder)
     for problem in problems:
         print(f"drawn-home: FAIL {problem}")
     if not problems:
@@ -366,6 +470,9 @@ def main(argv: list[str]) -> int:
     pack.add_argument("--out", default=str(OUT))
     pack.add_argument("--quality", type=int, default=QUALITY)
     pack.set_defaults(run=cmd_pack)
+    moves = commands.add_parser("moves", help="write only the table's moves (tools/drawn-moves/moves.json)")
+    moves.add_argument("--out", default=str(OUT))
+    moves.set_defaults(run=cmd_moves)
     check = commands.add_parser("check", help="read the table and the frames back")
     check.add_argument("--dir", default=str(OUT))
     check.add_argument("--no-sources", action="store_true", help="check the files alone, not against the sources")

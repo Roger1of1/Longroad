@@ -159,10 +159,74 @@ class GroundTests(unittest.TestCase):
             pack.grounds(entries)
 
 
+class MovesTests(unittest.TestCase):
+    """The moves table (tools/drawn-moves/moves.json, 2 December 2026) against the clips: every drawn move plays frames its
+    clip holds, its hold one of them; every composed name is drawn or planned, of the composition's own age; every key is an
+    age and an idle state, resting on a drawn clip."""
+
+    def clips(self) -> dict:
+        return {"kid.stand": {"frames": [[0, 1]] * 15, "fps": 15}, "kid.stretch": {"frames": [[0, 1]] * 30, "fps": 10},
+                "big.stand": {"frames": [[0, 1]] * 15, "fps": 15}}
+
+    def moves(self) -> dict:
+        return {
+            "format": pack.MOVES_FORMAT, "version": pack.MOVES_VERSION,
+            "moves": {"kid.stretch": {"clip": "kid.stretch", "frames": [4, 24], "hold": {"frame": 14, "seconds": [0, 0.5]},
+                                      "cooldown": [10, 20]}},
+            "planned": ["kid.shiftWeight"],
+            "idles": {"kid.standing": {"rest": "kid.stand", "first": [1, 3], "every": [3, 8],
+                                       "moves": {"kid.stretch": 0.5, "kid.shiftWeight": 2}}},
+        }
+
+    def problems(self, change) -> list[str]:
+        moves = self.moves()
+        change(moves)
+        return pack.check_moves(moves, self.clips())
+
+    def test_a_clean_table(self):
+        pack.AGES_NAMED = ("kid", "big")
+        try:
+            self.assertEqual(pack.check_moves(self.moves(), self.clips()), [])
+        finally:
+            pack.AGES_NAMED = ("child", "middle", "old")
+
+    def test_finds_each_kind_of_mistake(self):
+        pack.AGES_NAMED = ("kid", "big")
+        try:
+            cases = {
+                "neither drawn nor planned": lambda m: m["idles"]["kid.standing"]["moves"].update({"kid.strech": 1}),
+                "not two in order": lambda m: m["moves"]["kid.stretch"].update(frames=[4, 30]),
+                "hold": lambda m: m["moves"]["kid.stretch"].update(hold={"frame": 2, "seconds": [0, 1]}),
+                "cooldown": lambda m: m["moves"]["kid.stretch"].update(cooldown=[20, 10]),
+                "drawn and planned": lambda m: m["planned"].append("kid.stretch"),
+                "does not hold": lambda m: m["moves"]["kid.stretch"].update(clip="kid.flip"),
+                "rests on": lambda m: m["idles"]["kid.standing"].update(rest="kid.sit"),
+                "not <age>.<idle state>": lambda m: m["idles"].update({"kid.walking": m["idles"]["kid.standing"]}),
+                "another age's clip": lambda m: m["idles"].update({"big.standing": dict(m["idles"]["kid.standing"],
+                                                                                         rest="big.stand")}),
+                "every": lambda m: m["idles"]["kid.standing"].update(every=[3]),
+                "weighs": lambda m: m["idles"]["kid.standing"]["moves"].update({"kid.stretch": -1}),
+                "times": lambda m: m["moves"]["kid.stretch"].update(times=0),
+            }
+            for words, change in cases.items():
+                with self.subTest(words):
+                    found = self.problems(change)
+                    self.assertTrue(any(words in p for p in found), found)
+            self.assertEqual(pack.check_moves(dict(self.moves(), version=2), self.clips()),
+                             [f"moves: not {pack.MOVES_FORMAT} version {pack.MOVES_VERSION}"])
+        finally:
+            pack.AGES_NAMED = ("child", "middle", "old")
+
+
 class RepositoryTests(unittest.TestCase):
     def test_the_apps_table_reads_back_clean(self):
         """The packed frames in App/DrawnHome against their own files (the sources' check is `pack.py check`)."""
         self.assertEqual(pack.check_folder(pack.OUT, None), [])
+
+    def test_the_apps_table_carries_the_moves_as_they_are(self):
+        self.assertEqual(pack.check_moves_copy(pack.OUT), [])
+        table = pack.read_table(pack.OUT)
+        self.assertEqual(pack.check_moves(table["moves"], table["clips"]), [])
 
     def test_the_apps_table_names_every_clip_the_sources_give(self):
         table = pack.read_table(pack.OUT)

@@ -29,7 +29,8 @@ import VitalsCore
 /// one frame late, each on its own, no moment is blank and none shows a picture but the one due or the one before it.
 ///
 /// The cycle's minute is the clock's: R (`DrawnFigureSequenceLanes.reference(for:)`) is a whole minute, so frame 0 is second 0
-/// of every minute, and the app's scene Home acts at the same second (SceneRendering's `SceneIdleSchedule`).
+/// of every minute. (The app's scene Home acted at the same second until 2 December 2026; it now plays its idle moves from each
+/// glance on, SceneRendering's `SceneIdleTimeline`.)
 public struct DrawnFigureCycle: Sendable, Equatable, Decodable, DrawnFigureTiledPicture {
     /// A relay lane: open [(frame − 1)/F, (frame + 1)/F) of every minute, its picture timer turning from `value` − 1 to `value`
     /// of font `font` at frame/F (the frame before, then its own).

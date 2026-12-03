@@ -104,13 +104,13 @@ public enum SceneFrameReels {
     }
 }
 
-/// The clip on screen and the one it dissolves from (`SceneFigureFrames` keeps one for Home's picture). Every clip loops and is
-/// read at the clock's own time (`index(at:fps:count:)`), so a clip shows the same frame whenever it is asked at the same moment,
-/// and a change of clip starts the new one wherever its loop is then: the drawings have no in-betweens from one action to
-/// another (no sit-down, no stand-up), so the change is a dissolve of `dissolve` seconds (Roger's plan page, item 1, 1 December
-/// 2026). A change after a gap longer than `recent` (the app was away, the picture hidden) cuts: nobody watched the old clip.
-/// Since 2 December 2026 a clip may be read at another time than the clock's (`advance(to:at:reading:frames:)`): an idle
-/// minute's action from its own start (`SceneIdleSchedule`), which then dissolves out on its own frames too.
+/// The clip on screen and the one it dissolves from (`SceneFigureFrames` keeps one for Home's picture). A clip either loops,
+/// read at the clock's own time (`index(at:fps:count:)`), so it shows the same frame whenever it is asked at the same moment and
+/// a change of clip starts the new one wherever its loop is then, or plays a run of its frames once from a moment (an idle
+/// state's move, `SceneIdleTimeline`, 2 December 2026), from its first frame, its last held after it ends. The drawings have no
+/// in-betweens from one clip to another (no sit-down, no stand-up), so a change is a dissolve of `dissolve` seconds (Roger's plan
+/// page, item 1, 1 December 2026); a move starts and ends at its rest, so its dissolves join like drawings. A change after a gap
+/// longer than `recent` (the app was away, the picture hidden) cuts: nobody watched the old clip.
 public struct SceneFramePlayhead: Sendable, Equatable {
     /// One frame of a clip.
     public struct Frame: Sendable, Equatable {
@@ -130,18 +130,62 @@ public struct SceneFramePlayhead: Sendable, Equatable {
         public let mix: Double
     }
 
+    /// What plays: a clip's frames, told apart by `name` (another name dissolves).
+    public struct Reel: Sendable, Equatable {
+        public enum Kind: Sendable, Equatable {
+            /// The clip's `count` frames looping at the clock's time.
+            case loop(count: Int)
+            /// These frames of the clip once from `start` (seconds since the reference date), the last held after.
+            case run(frames: [Int], start: TimeInterval)
+        }
+
+        public let name: String
+        public let clip: String
+        public let fps: Int
+        public let kind: Kind
+
+        public init(name: String, clip: String, fps: Int, kind: Kind) {
+            self.name = name
+            self.clip = clip
+            self.fps = fps
+            self.kind = kind
+        }
+
+        /// `clip`'s `count` frames looping at `fps`, named after the clip.
+        public static func loop(_ clip: String, fps: Int, count: Int) -> Reel {
+            Reel(name: clip, clip: clip, fps: fps, kind: .loop(count: count))
+        }
+
+        /// An idle move as it plays, named after the move and its start.
+        public static func run(_ play: SceneIdleTimeline.Play) -> Reel {
+            let kind: Kind = .run(frames: play.frames, start: play.start)
+            return Reel(name: "\(play.move)@\(play.start)", clip: play.clip, fps: play.fps, kind: kind)
+        }
+
+        /// Its frame at `time`.
+        public func frame(at time: TimeInterval) -> Frame {
+            switch kind {
+            case .loop(let count):
+                return Frame(clip: clip, index: SceneFramePlayhead.index(at: time, fps: fps, count: count))
+            case .run(let frames, let start):
+                guard let first = frames.first else { return Frame(clip: clip, index: 0) }
+                guard fps > 0, time.isFinite, start.isFinite else { return Frame(clip: clip, index: first) }
+                let tick: Double = ((time - start) * Double(fps)).rounded(.down)
+                let step: Int = Int(min(max(tick, 0), Double(frames.count - 1)))
+                return Frame(clip: clip, index: frames[step])
+            }
+        }
+    }
+
     /// How long a change of clip dissolves (seconds).
     public static let dissolve: TimeInterval = 0.3
     /// The longest gap between two frames over which a change of clip still dissolves (seconds).
     public static let recent: TimeInterval = 1
 
-    private var clip: String?
-    private var outgoing: String?
+    private var reel: Reel?
+    private var outgoing: Reel?
     private var changedAt: TimeInterval = 0
     private var lastTime: TimeInterval?
-    /// How far the clip on screen, and the one it dissolves from, are read behind the clock (0: at the clock's time).
-    private var offset: TimeInterval = 0
-    private var outgoingOffset: TimeInterval = 0
 
     public init() {}
 
@@ -154,44 +198,43 @@ public struct SceneFramePlayhead: Sendable, Equatable {
         return min(max(Int(whole), 0), count - 1)
     }
 
-    /// Plays `clip` at `time`, its frame read at `reading` (nil: at `time`, the clock's; an idle minute's action at its own
-    /// time since it began): the shot to draw. `frames` gives a clip's rate and length. A time before the last one asked
-    /// (another request) starts afresh, with no dissolve.
-    public mutating func advance(
-        to clip: String, at time: TimeInterval, reading: TimeInterval? = nil, frames: (String) -> (fps: Int, count: Int)
-    ) -> Shot {
+    /// Plays `reel` at `time`: the shot to draw. A time before the last one asked (another request) starts afresh, with no
+    /// dissolve.
+    public mutating func advance(_ reel: Reel, at time: TimeInterval) -> Shot {
         if let last = lastTime, time < last {
             self = SceneFramePlayhead()
         }
-        if self.clip != clip {
-            if let old = self.clip, let last = lastTime, time - last <= Self.recent {
+        if self.reel?.name != reel.name {
+            if let old = self.reel, let last = lastTime, time - last <= Self.recent {
                 outgoing = old
-                outgoingOffset = offset
                 changedAt = time
             } else {
                 outgoing = nil
             }
-            self.clip = clip
         }
-        offset = reading.map { time - $0 } ?? 0
+        self.reel = reel
         lastTime = time
         var mix: Double = 1
         if outgoing != nil {
             mix = min(1, max(0, (time - changedAt) / Self.dissolve))
             if mix >= 1 { outgoing = nil }
         }
-        let shape = frames(clip)
-        let current = Frame(clip: clip, index: Self.index(at: time - offset, fps: shape.fps, count: shape.count))
+        let current: Frame = reel.frame(at: time)
         guard let outgoing else { return Shot(current: current, previous: nil, mix: 1) }
-        let old = frames(outgoing)
-        let previous = Frame(clip: outgoing, index: Self.index(at: time - outgoingOffset, fps: old.fps, count: old.count))
-        return Shot(current: current, previous: previous, mix: mix)
+        return Shot(current: current, previous: outgoing.frame(at: time), mix: mix)
+    }
+
+    /// Plays `clip` looping at `time`: the shot to draw. `frames` gives a clip's rate and length.
+    public mutating func advance(to clip: String, at time: TimeInterval, frames: (String) -> (fps: Int, count: Int)) -> Shot {
+        let shape: (fps: Int, count: Int) = frames(clip)
+        return advance(.loop(clip, fps: shape.fps, count: shape.count), at: time)
     }
 }
 
 /// The packer's table of frames (`drawn-home.json`, tools/drawn-home/pack.py, format `longroad-drawn-home` version 1): for each
 /// clip the file holding its frames one after another, the rate it plays at, the size every frame shares (pixels), the origin
-/// pixel (figure space's origin, the ground point under the standing hip) and each frame's byte range in the file.
+/// pixel (figure space's origin, the ground point under the standing hip) and each frame's byte range in the file; and, since 3
+/// December 2026, the moves table (`SceneMoves`, tools/drawn-moves/moves.json) the idle states compose their moves from.
 public struct SceneFrameTable: Sendable, Equatable {
     public struct Clip: Sendable, Equatable {
         public let file: String
@@ -217,11 +260,13 @@ public struct SceneFrameTable: Sendable, Equatable {
     /// Pixels to one figure unit (one pixel of the illustrator's PSD), every clip's.
     public let pixelsPerUnit: Double
     public let clips: [String: Clip]
+    /// The idle states' moves (2 December 2026); nil in a table from before: each state plays its own clip (`SceneFrameReels`).
+    public let moves: SceneMoves?
 
     /// The table in `data`; an error naming what is wrong when it is not this format and version, a rate does not divide 30
     /// (Home's clock), a size or origin is not a positive or finite number, the frames' ranges do not follow one another from
-    /// the file's start, or a clip's ground (optional since 2 December 2026, `SceneFrameGround`) names no bend or holds numbers
-    /// it refuses.
+    /// the file's start, a clip's ground (optional since 2 December 2026, `SceneFrameGround`) names no bend or holds numbers
+    /// it refuses, or its moves (optional since 2 December 2026) are ones `SceneMoves.read(_:)` refuses.
     public static func read(_ data: Data) throws -> SceneFrameTable {
         let raw: Raw
         do {
@@ -239,7 +284,15 @@ public struct SceneFrameTable: Sendable, Equatable {
         for (name, clip) in raw.clips {
             clips[name] = try Self.clip(name, clip)
         }
-        return SceneFrameTable(pixelsPerUnit: raw.pixelsPerUnit, clips: clips)
+        var moves: SceneMoves?
+        if let given = raw.moves {
+            do {
+                moves = try SceneMoves.read(given)
+            } catch {
+                throw ReadError.notTheTable("moves: \(error)")
+            }
+        }
+        return SceneFrameTable(pixelsPerUnit: raw.pixelsPerUnit, clips: clips, moves: moves)
     }
 
     private static func clip(_ name: String, _ raw: Raw.Clip) throws -> Clip {
@@ -297,5 +350,6 @@ public struct SceneFrameTable: Sendable, Equatable {
         let version: Int
         let pixelsPerUnit: Double
         let clips: [String: Clip]
+        let moves: SceneMoves.Raw?
     }
 }

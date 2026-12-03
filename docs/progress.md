@@ -34,11 +34,11 @@
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`; a merge
   needs the full Mac round below and Roger's explicit approval.
 - **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026),
-  Insights 1.4.0, SceneRendering 3.32.0 (3.25.0 and 3.26.0 from the review fixes of 20 November 2026, F-3 and F-7; 3.27.0 the
+  Insights 1.4.0, SceneRendering 3.33.0 (3.25.0 and 3.26.0 from the review fixes of 20 November 2026, F-3 and F-7; 3.27.0 the
   UI plan's full-screen composition; 3.28.0 the walk without its jitter, and the scene Home without its notes; 3.29.0 its
   figure from the drawn frames; 3.30.0 the tired seated child's idle minute and 3.31.0 the four kinds of slope, built in
-  parallel; 3.32.0 the drawn figure meeting the ground on every slope; product v3's 3.21.0 and 3.22.0 renumbered 3.23.0 and
-  3.24.0, as docs/architecture.md says for parallel bumps).
+  parallel; 3.32.0 the drawn figure meeting the ground on every slope; 3.33.0 the idle moves composed from one table of packs;
+  product v3's 3.21.0 and 3.22.0 renumbered 3.23.0 and 3.24.0, as docs/architecture.md says for parallel bumps).
 - **Checks:**
   - The latest Mac close-out, at `2ee7b36a` (results `7f1a7d9b`, 2 December 2026), was green but for one bound: 5,516 package
     tests with one failure (`RigPoseSourceTests`' hip drop below the walk's still, 54 px on Go's downhill against a bound of
@@ -238,6 +238,37 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The idle moves, composed from one table of packs (2 December 2026, evening, Seattle)
+
+- **Roger** (after the Mac round): the standing figure sometimes stops moving; it should change a couple of times every few
+  seconds so it looks alive, as discussed before; "但是我希望你不是硬把它弄成灵活，而是把那些动作的组件包去把它组合起来，因为我要可持续
+  发展、可利用复用" (not forced into liveliness, but composed from the packs of moves, sustainable and reusable).
+- **Found:** standing, the app played the child's stand loop (a breath, nearly still) for as long as the state lasted; tired, a
+  6 s loop with a yawn; the tired seated child yawned once a minute (the idle minute, second 50); the grown-up and the older man
+  have no drawn gesture at all. The widget holds one picture for about 50 s of each minute.
+- **Built** (SceneRendering 3.33.0; [handoffs/drawn-home.md](handoffs/drawn-home.md), "The idle moves"):
+  - one table, `tools/drawn-moves/moves.json` (its README: how to add a pack): the packs (a run of one drawn clip's frames from
+    its age's rest back to it; a hold and a cooldown drawn per play), each idle state's composition at each age (rest clip,
+    moves by weight, the rig's waits: standing first 1–3 s, then 3–8 s, tired 4–9 s, the older man a second calmer; seated 2–5
+    s, then 5–12 s, tired 6–12 s), and 24 names planned but not drawn (the rig's packs of 14 November 2026, by age);
+  - `pack.py` embeds and checks it (`pack.py moves` writes the moves alone; the frames' bytes are as before);
+  - the app (`SceneMoves`, `SceneFrameTable.idleCell(_:age:)`, `SceneIdleGlances`, `SceneIdleTimeline`,
+    `SceneFramePlayhead.Reel`): from each glance on, the first move within the first wait, the next a few seconds after one
+    ends, never the same move twice in a row while another is ready, a glance never opening with the last glance's opener,
+    each move after its own cooldown, each played from its first frame and dissolved in and out over 0.3 s; a new glance after
+    10 s away (the idle research of 17 November 2026). Replaces the idle minute (`SceneIdleSchedule`, removed).
+  - **Today, with the drawings there are:** the child standing stretches (frames 44–74 of sequence A; within 1–3 s of a
+    glance, then every 15–25 s or so), tired he yawns (frames 0–41 of sequence B), seated tired he yawns on his seat. Their
+    ends match the stand loop's first frame to a pixel or two (overlaid at the ground point), so the dissolves join. The fine
+    seated child, the recovering child, the grown-up and the older man play their loops as before: none of their moves is drawn.
+- **Checks on Linux:** `tools/linux-check/run.sh` with `SceneMovesTests` (13: the table and its refusals, a composition
+  resolved, the opener's wait, ten minutes' pace and cooldowns, the holds, determinism in and out of order, a new opener each
+  glance, the glances, the playhead's runs, the repository's table), `SceneFrameReelsTests`, `SceneFrameGroundTests`: 29 tests
+  passed, the slow type-check guard clean; the packer's 19 tests and `pack.py check`.
+- **Not done yet:** the widget (task 2 of this request): its idle cycles are to be composed from the same table, reusing the
+  packs' own fonts; its timer-font lanes allow about 9 s of motion a minute at 10 fps. The packs for the other ages (each a
+  generated clip; Roger's go needed before any paid generation). A Mac round and the phone.
 
 ## The drawn figure meets the ground on every slope (2 December 2026, 08:30 to about 10:30, Seattle)
 

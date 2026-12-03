@@ -513,6 +513,18 @@ import SwiftUI
 /// stands on a level landing in its ground line instead, easing into the line on each side (`SceneDrawnLanding`,
 /// `PlaceholderLayout.groundPolyline(landingAt:from:to:join:step:)`). Release draws no drawn frame and no drawn widget, so
 /// `release-poses` is unchanged; the rig's figure is drawn exactly as in 3.31.0.
+///
+/// 3.33.0 (2 December 2026, evening; Roger: the standing figure sometimes stops moving, it should change every few seconds,
+/// composed from packs of moves that can be reused, "把那些动作的组件包去把它组合起来，因为我要可持续发展、可利用复用"): the scene Home's idle states compose their
+/// moves from one table (`SceneMoves`, tools/drawn-moves/moves.json, embedded in the frames' table by the packer): each move a run
+/// of one drawn clip's frames from its age's rest back to it, each idle state at each age a rest clip and the moves it draws by
+/// weight. From each glance on (`SceneIdleGlances`: a change of state or age, or the picture back after 10 s away) the first move
+/// comes within 1–3 s standing (2–5 s seated), the next a few seconds after one ends, never the same twice in a row while another
+/// is ready, each after its own cooldown and with a hold drawn per play (`SceneIdleTimeline`, seeded from the glance's start); the
+/// playhead plays a move once from its first frame and holds its last (`SceneFramePlayhead.Reel`). It replaces the idle minute of
+/// 3.30.0 (`SceneIdleSchedule`, the tired seated child's yawn at second 50 of every minute). Today: the child standing stretches,
+/// standing tired yawns, seated tired yawns on his seat (the moves drawn so far); every other idle state plays its loop as before
+/// until its moves are drawn. Release draws no drawn frames (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.32.0"
+    public static let version = "3.33.0"
 }

@@ -7,7 +7,9 @@ import SwiftUI
 
 /// The drawn figure's frames for the scene Home (D-UI-23, 1 December 2026): the packer's table and files (`SceneFrameTable`,
 /// tools/drawn-home/pack.py), read from one folder, and what Home's picture draws from them: for a state and an age, the clip
-/// that plays (`SceneFrameReels`) at the clock's time, dissolving from the one before (`SceneFramePlayhead`).
+/// that plays (`SceneFrameReels`) at the clock's time, dissolving from the one before (`SceneFramePlayhead`); an idle state
+/// whose composition has a drawn move (`SceneFrameTable.idleCell(_:age:)`, 2 December 2026) rests on its rest clip and plays its
+/// moves from each glance on (`SceneIdleTimeline`).
 ///
 /// Set as the environment's `sceneFigureFrames` (only the scene Home sets it: `SceneHomePicture`), it replaces the rig's figure
 /// in `WatercolorFigureLayer`, moving and still: no bone of the rig is drawn there any more. Nil, the default, draws the rig's
@@ -34,9 +36,13 @@ public final class SceneFigureFrames: @unchecked Sendable {
     static let budget: Int = 24 << 20
     /// How many frames after the one drawn are decoded ahead.
     static let ahead: Int = 2
+    /// How soon before an idle move starts its first frames are decoded (seconds).
+    static let prefetch: TimeInterval = 0.5
 
     public let table: SceneFrameTable
     private let folder: URL
+    /// Each idle state's composition at each age with a drawn move, by its key (`SceneFrameTable.idleCell(_:age:)`).
+    private let cells: [String: SceneIdleCell]
 
     private struct Key: Hashable, Sendable {
         let clip: String
@@ -57,6 +63,7 @@ public final class SceneFigureFrames: @unchecked Sendable {
 
     private struct State {
         var playhead = SceneFramePlayhead()
+        var glances = SceneIdleGlances()
         var files: [String: Data] = [:]
         var images: [Key: Decoded] = [:]
         var recency: [Key] = []
@@ -87,48 +94,63 @@ public final class SceneFigureFrames: @unchecked Sendable {
     init(table: SceneFrameTable, folder: URL) {
         self.table = table
         self.folder = folder
+        var cells: [String: SceneIdleCell] = [:]
+        for age in SceneFrameAge.allCases {
+            for state in SceneFrameState.allCases {
+                if let cell = table.idleCell(state, age: age) { cells[cell.key] = cell }
+            }
+        }
+        self.cells = cells
     }
 
     /// The figure's pictures for `state` at `age`: at `time` (seconds since the reference date) the clip's frame at that moment,
     /// dissolving from the clip before; with no time (a still: Reduce Motion, critical heat) or a `freezeAt` (the UI tests'
-    /// `-DVFigureAt`), the clip's frame at that time alone (0: its first). An idle state with a minute (`SceneIdleSchedule`, 2
-    /// December 2026) rests on its rest clip and plays its actions from second 50 of every minute, each from its first frame; its
-    /// still is the rest clip's first frame. Each frame stands on ground rising to the right at `slopeDegrees` (the figure's
-    /// slope, `PlaceholderLayout.figureSlopeDegrees`; a downhill below 0). Nil when no clip of the table plays the state or a frame
-    /// cannot be decoded.
+    /// `-DVFigureAt`), the clip's frame at that time alone (0: its first). An idle state whose composition has a drawn move
+    /// (`SceneFrameTable.idleCell(_:age:)`, 2 December 2026) rests on its rest clip and plays its moves from each glance on
+    /// (`SceneIdleGlances`, `SceneIdleTimeline`); its still is the rest clip's. Each frame stands on ground rising to the right at
+    /// `slopeDegrees` (the figure's slope, `PlaceholderLayout.figureSlopeDegrees`; a downhill below 0). Nil when no clip of the
+    /// table plays the state or a frame cannot be decoded.
     public func shot(
         _ frameState: SceneFrameState, age: SceneFrameAge, time: TimeInterval?, freezeAt: Double? = nil, slopeDegrees: Double = 0
     ) -> Shot? {
         let clips: [String: SceneFrameTable.Clip] = table.clips
         let has: (String) -> Bool = { clips[$0] != nil }
-        let length: (String) -> TimeInterval = { name in
-            guard let found = clips[name], found.fps > 0 else { return 0 }
-            return Double(found.frames.count) / Double(found.fps)
-        }
-        let moment: TimeInterval = freezeAt ?? time ?? 0
-        let idle: (clip: String, time: TimeInterval)? = SceneIdleSchedule.playing(
-            frameState, age: age, at: moment, has: has, length: length
-        )
-        guard let name = idle?.clip ?? SceneFrameReels.clip(frameState, age: age, has: has), let clip = clips[name] else {
+        let cell: SceneIdleCell? = cells[SceneMoves.key(frameState, age: age)]
+        guard let name = cell?.rest ?? SceneFrameReels.clip(frameState, age: age, has: has), let clip = clips[name] else {
             return nil
         }
-        let shape: (String) -> (fps: Int, count: Int) = { other in
-            guard let found = clips[other] else { return (fps: 1, count: 1) }
-            return (fps: found.fps, count: found.frames.count)
-        }
+        let rest: SceneFramePlayhead.Reel = .loop(name, fps: clip.fps, count: clip.frames.count)
         let played: SceneFramePlayhead.Shot
+        let soon: SceneIdleTimeline.Play?
         if let time, freezeAt == nil {
-            let reading: TimeInterval? = idle?.time
-            played = state.withLock { $0.playhead.advance(to: name, at: time, reading: reading, frames: shape) }
+            let advanced: (shot: SceneFramePlayhead.Shot, soon: SceneIdleTimeline.Play?) = state.withLock { state in
+                var reel: SceneFramePlayhead.Reel = rest
+                var upcoming: SceneIdleTimeline.Play?
+                if let cell {
+                    let moving: (now: SceneIdleTimeline.Play?, next: SceneIdleTimeline.Play?) = state.glances.play(cell, at: time)
+                    if let now = moving.now { reel = .run(now) }
+                    if let next = moving.next, next.start - time <= Self.prefetch { upcoming = next }
+                } else {
+                    state.glances.leave()
+                }
+                return (state.playhead.advance(reel, at: time), upcoming)
+            }
+            played = advanced.shot
+            soon = advanced.soon
         } else {
-            let at: TimeInterval = time == nil && freezeAt == nil ? 0 : (idle?.time ?? moment)
-            let index: Int = SceneFramePlayhead.index(at: at, fps: clip.fps, count: clip.frames.count)
-            played = SceneFramePlayhead.Shot(current: .init(clip: name, index: index), previous: nil, mix: 1)
+            let at: TimeInterval = time == nil && freezeAt == nil ? 0 : (freezeAt ?? time ?? 0)
+            played = SceneFramePlayhead.Shot(current: rest.frame(at: at), previous: nil, mix: 1)
+            soon = nil
         }
         let slope: Int = Self.slopeKey(slopeDegrees)
         guard let current = figure(played.current, slope: slope) else { return nil }
         let previous: SceneDrawnFigure? = played.previous.flatMap { figure($0, slope: slope) }
-        decodeAhead(after: played.current, in: clip, slope: slope)
+        if let playing = clips[played.current.clip] {
+            decodeAhead(after: played.current, in: playing, slope: slope)
+        }
+        if let soon, let first = soon.frames.first, let upcoming = clips[soon.clip] {
+            decodeAhead(after: SceneFramePlayhead.Frame(clip: soon.clip, index: first), in: upcoming, slope: slope, including: true)
+        }
         return Shot(current: current, previous: previous, mix: previous == nil ? 1 : played.mix)
     }
 
@@ -152,9 +174,15 @@ public final class SceneFigureFrames: @unchecked Sendable {
         return decoded
     }
 
-    private func decodeAhead(after frame: SceneFramePlayhead.Frame, in clip: SceneFrameTable.Clip, slope: Int) {
+    /// Decodes the `ahead` frames after `frame` off the main thread (`including` it: the frame itself and the one after, for a
+    /// move about to start).
+    private func decodeAhead(
+        after frame: SceneFramePlayhead.Frame, in clip: SceneFrameTable.Clip, slope: Int, including: Bool = false
+    ) {
         let count: Int = clip.frames.count
-        for step in 1...Self.ahead {
+        guard count > 0 else { return }
+        let steps: ClosedRange<Int> = including ? 0...(Self.ahead - 1) : 1...Self.ahead
+        for step in steps {
             let key = Key(clip: frame.clip, index: (frame.index + step) % count, slope: slope)
             let claimed: Bool = state.withLock { state in
                 guard state.images[key] == nil, !state.pending.contains(key) else { return false }

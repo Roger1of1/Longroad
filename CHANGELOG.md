@@ -17,6 +17,23 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The drawn figure's idle moves, composed from one table of packs (2 December 2026; Roger: the standing figure sometimes stops
+  moving, it should change every few seconds, composed from packs of moves that can be reused, "把那些动作的组件包去把它组合起来，
+  因为我要可持续发展、可利用复用"; handoff [docs/handoffs/drawn-home.md](docs/handoffs/drawn-home.md), "The idle moves"). The
+  Debug, Internal and Beta app only:
+  - one table, `tools/drawn-moves/moves.json` (its README says how to add a pack): the packs (a run of one drawn clip's frames
+    from its age's rest back to it, a hold and a cooldown each), each idle state's composition at each age (a rest clip, the
+    moves by weight, the waits of the rig's packs), and the names planned but not drawn; `tools/drawn-home/pack.py` embeds it in
+    the frames' table (`pack.py moves`: the moves alone, no frame encoded again) and checks it against the clips;
+  - `SceneMoves` reads it, `SceneFrameTable.idleCell(_:age:)` resolves a composition against the drawn clips, `SceneIdleGlances`
+    and `SceneIdleTimeline` play it from each glance on (the first move within 1–3 s standing, 2–5 s seated; never the same
+    twice in a row while another is ready; a cooldown and a hold drawn per play; seeded from the glance's start), and the
+    playhead plays a move once from its first frame (`SceneFramePlayhead.Reel`);
+  - today the child stretches standing, yawns standing tired and yawns on his seat tired; the other idle states play their
+    loops until their packs are drawn. Replaces the idle minute of 2 December 2026 (`SceneIdleSchedule`, removed);
+  - checked on Linux (`SceneMovesTests`, 13 tests; the packer's 19); not yet on a Mac or the phone.
+  - Changed outputs: SceneRendering 3.32.0 → 3.33.0 (the drawn figure's idle states on the scene Home in the Debug, Internal and
+    Beta builds; Release draws none, `release-poses` unchanged). No engine output, stored byte or replay number moves.
 - The drawn figure meets the ground on every slope (2 December 2026; Roger: sitting and walking should meet the ground
   naturally, "坐着和走路的自然的地面接触"; on the first try he saw feet in the ground and a hand and a seat over nothing):
   - the scene Home stands each drawn frame on the line as it decodes it (`SceneFrameGround`): the low body sheared for the slope
