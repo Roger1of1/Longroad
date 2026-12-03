@@ -39,11 +39,13 @@ struct DrawnFigureClipView: View {
 }
 
 /// A drawn cycle playing on the Home Screen (2 December 2026; WidgetCore's `DrawnFigureCycle`; Roger: the idle states looked
-/// stiff, a loop of a second or two for hours): a minute that rests and acts, its frames around each change on relay lanes of
-/// period 60 (`DrawnFigureLane`, as a clip's, their pictures in the cycle's chain fonts) and its holds on hold lanes
-/// (`DrawnFigureHoldLane`: one picture as a plain text, no timer, masked by two window shutters), all laid alike in one tile, so
-/// the still part of the minute costs one picture and a few shutter timers instead of ten relay lanes a second. Every lane counts
-/// from `reference` (`DrawnFigureSequenceLanes.reference(for:)`, a whole minute), so the cycle's minute is the clock's.
+/// stiff, a loop of a second or two for hours): a period of 20, 30 or 60 s that rests and acts, its frames around each change on
+/// relay lanes of the period (`DrawnFigureLane`, as a clip's, their pictures in the cycle's chain fonts) and its holds on hold
+/// lanes (`DrawnFigureHoldLane`: one picture as a plain text, no timer, masked by two window shutters), all laid alike in one
+/// tile, so the still part of the period costs one picture and a few shutter timers instead of ten relay lanes a second. The
+/// period lives in the fonts (the pulse and the window shutter of the period, chain fonts that repeat every period), so nothing
+/// here depends on it. Every lane counts from `reference` (`DrawnFigureSequenceLanes.reference(for:)`, a whole minute), so the
+/// cycle's period is the clock's.
 struct DrawnFigureCycleView: View {
     let cycle: DrawnFigureCycle
     /// Every lane counts from here (`DrawnFigureSequenceLanes.reference(for:)` of the entry's date).
@@ -148,7 +150,7 @@ extension View {
 
 /// One lane: its frame's picture timer, masked by its two shutters: both show their square only during the lane's window, two
 /// frames of every L seconds (`DrawnFigureSequenceLanes.dates`; a cycle's relay lane, `DrawnFigureCycleLanes.dates`, two frames
-/// of every minute).
+/// of every period).
 private struct DrawnFigureLane: View {
     let font: String
     let shutterFont: String
@@ -171,7 +173,7 @@ private struct DrawnFigureLane: View {
 
 /// A cycle's hold lane (2 December 2026): one picture, a plain text whose last glyph is its chain font's ligature for the hold's
 /// value, masked by two window shutters (a square for `DrawnFigureCycle.windowSeconds` consecutive seconds values) counting from
-/// `opens` and `closes`: both show their square only over the hold lane's window of every minute
+/// `opens` and `closes`: both show their square only over the hold lane's window of every period
 /// (`DrawnFigureCycleLanes.dates`). No timer draws the picture, so nothing is redrawn while it holds but the shutters' seconds.
 private struct DrawnFigureHoldLane: View {
     let text: String

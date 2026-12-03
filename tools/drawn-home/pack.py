@@ -53,12 +53,16 @@ AGES = BAKE / "drawn-ages"
 LOOPS = BAKE / "drawn-frames"
 SEQUENCES = BAKE / "drawn-sequences"
 OUT = ROOT / "App" / "DrawnHome"
-MOVES = ROOT / "tools" / "drawn-moves" / "moves.json"
-MOVES_FORMAT = "longroad-drawn-moves"
-MOVES_VERSION = 1
+# The moves table and its one reader (tools/drawn-moves/moves.py, 2 December 2026), shared with the widget's bake.
+sys.path.insert(0, str(ROOT / "tools" / "drawn-moves"))
+import moves as moves_table  # noqa: E402
+
+MOVES = moves_table.TABLE
+MOVES_FORMAT = moves_table.FORMAT
+MOVES_VERSION = moves_table.VERSION
 # The ages and the idle states a composition may be for (the app's SceneFrameAge and SceneFrameState).
-AGES_NAMED = ("child", "middle", "old")
-IDLE_STATES = ("seated", "seatedTired", "standing", "standingTired", "recovering")
+AGES_NAMED = moves_table.AGES
+IDLE_STATES = moves_table.IDLE_STATES
 
 TABLE = "drawn-home.json"
 FORMAT = "longroad-drawn-home"
@@ -71,19 +75,10 @@ METHOD = 4
 # The most the colour may move on average over a frame's opaque pixels (0-255 levels, per channel).
 MAX_MEAN_ERROR = 3.0
 
-# The child's loops (loops.json) and sequences (sequences.json) under the app's clip names.
-CHILD_LOOPS = {
-    "walk": "child.walk",
-    "stand": "child.stand",
-    "standYawn": "child.standYawn",
-    "seated": "child.seat",
-    "seatedYawn": "child.seatYawn",
-    "knees": "child.knees",
-}
-CHILD_SEQUENCES = {
-    "walkStopStretch": "child.walkStopStretch",
-    "tiredYawn": "child.tiredYawn",
-}
+# The child's loops (loops.json) and sequences (sequences.json) under the app's clip names (moves.py's, which the widget's bake
+# reads too, so a clip is named alike on both sides).
+CHILD_LOOPS = moves_table.CHILD_LOOPS
+CHILD_SEQUENCES = moves_table.CHILD_SEQUENCES
 
 # How each clip meets ground that is not level (2 December 2026; Sources/SceneRendering/SceneFrameGround.swift says what each
 # number does). By the clip's action (its name after the age):
@@ -243,59 +238,11 @@ def grounds(entries: dict[str, dict]) -> dict[str, dict]:
     return out
 
 
-def is_range(pair) -> bool:
-    """Two finite numbers from 0 up, in order."""
-    return (isinstance(pair, list) and len(pair) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool)
-            for x in pair) and all(x == x and abs(x) != float("inf") for x in pair) and 0 <= pair[0] <= pair[1])
-
-
 def check_moves(moves: dict, clips: dict) -> list[str]:
     """Every problem with the moves table against the table's clips (name -> entry with `frames` and `fps`): its format, each
-    move's clip, frames, times, hold and cooldown, and each composition's key, rest, ranges and moves (drawn or planned)."""
-    problems: list[str] = []
-    if moves.get("format") != MOVES_FORMAT or moves.get("version") != MOVES_VERSION:
-        return [f"moves: not {MOVES_FORMAT} version {MOVES_VERSION}"]
-    drawn = moves.get("moves", {})
-    planned = set(moves.get("planned", []))
-    for name in sorted(planned & set(drawn)):
-        problems.append(f"moves: {name} is drawn and planned")
-    for name, move in sorted(drawn.items()):
-        clip = clips.get(move.get("clip"))
-        if clip is None:
-            problems.append(f"moves: {name} plays {move.get('clip')!r}, which the table does not hold")
-            continue
-        count = len(clip["frames"])
-        frames = move.get("frames", [0, count - 1])
-        if not (isinstance(frames, list) and len(frames) == 2 and all(isinstance(x, int) for x in frames)
-                and 0 <= frames[0] <= frames[1] < count):
-            problems.append(f"moves: {name} frames {frames}, not two in order within its clip's {count}")
-            continue
-        times = move.get("times", 1)
-        if not isinstance(times, int) or times < 1:
-            problems.append(f"moves: {name} plays {times} times")
-        hold = move.get("hold")
-        if hold is not None and not (isinstance(hold.get("frame"), int) and frames[0] <= hold["frame"] <= frames[1]
-                                     and is_range(hold.get("seconds"))):
-            problems.append(f"moves: {name} hold {hold}, not one of its frames for a range of seconds")
-        if not is_range(move.get("cooldown")):
-            problems.append(f"moves: {name} cooldown {move.get('cooldown')}")
-    for key, idle in sorted(moves.get("idles", {}).items()):
-        age, _, state = key.partition(".")
-        if age not in AGES_NAMED or state not in IDLE_STATES:
-            problems.append(f"moves: {key} is not <age>.<idle state>")
-        if idle.get("rest") not in clips:
-            problems.append(f"moves: {key} rests on {idle.get('rest')!r}, which the table does not hold")
-        for what in ("first", "every"):
-            if not is_range(idle.get(what)):
-                problems.append(f"moves: {key} {what} {idle.get(what)}")
-        for name, weight in sorted(idle.get("moves", {}).items()):
-            if name not in drawn and name not in planned:
-                problems.append(f"moves: {key} names {name}, neither drawn nor planned")
-            if not isinstance(weight, (int, float)) or isinstance(weight, bool) or not 0 <= weight < float("inf"):
-                problems.append(f"moves: {key} weighs {name} {weight}")
-            if name in drawn and drawn[name].get("clip", "").split(".")[0] != age:
-                problems.append(f"moves: {key} names {name}, another age's clip {drawn[name].get('clip')}")
-    return problems
+    move's clip, frames, times, hold and cooldown, and each composition's key, rest, ranges and moves (drawn or planned). The
+    one reader of the table, tools/drawn-moves/moves.py's `check`, which the widget's bake asks too; the ages `AGES_NAMED`."""
+    return moves_table.check(moves, clips, AGES_NAMED)
 
 
 def read_moves(clips: dict) -> dict:

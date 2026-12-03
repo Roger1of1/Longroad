@@ -17,6 +17,31 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The drawn widget's idle cycles, composed from the same table of moves (the night of 2 to 3 December 2026; the second half of
+  Roger's request below; handoff [docs/handoffs/widget-animation.md](docs/handoffs/widget-animation.md), "Hold lanes: a period
+  that rests and acts"). Internal and Beta only; Release carries none of it:
+  - one reader of the moves table, `tools/drawn-moves/moves.py` (its format, the child's clip names, `check`, the app's seeded
+    draws), for the app's packer (its output byte for byte as before) and the widget's bake; 5 tests in
+    `tools/drawn-moves/tests/`, run by `tools/linux-check/python-tests.sh`;
+  - a cycle's period may be 20, 30 or 60 s (`lanes.CYCLE_PERIODS`, `DrawnFigureCycle.periods`), with the pulse and the window
+    shutter of its period (`LRDrawnPulse30`, `LRDrawnWindow15Of30` for half a minute); `DrawnFigureCycle.isUsable` checks every
+    relay lane in every period of the minute and a window shutter of at most half the period (it allowed up to 59 s before;
+    every bake had 30);
+  - relay lanes with the same two pictures share one place in a chain font, so a move played twice is stored once;
+  - an entry `{"moves": "<age>.<state>"}` in `tools/widget-bake/drawn-cycles/cycles.json` composes the cycle from the moves
+    table: drawn as the app's `SceneIdleTimeline` draws it from a glance at second 0 (the same seed and numbers, pinned in
+    `SceneMovesTests.sameNumbersAsTheBake` and the bake's tests), the longest run of moves the period holds round its end, in
+    the period that plays them most often a minute; the table records the composition (`moves`) and its `plays`;
+  - the tired seated child's cycle is composed from `child.seatedTired`: 30 s, his seated yawn from 3.3 s and 19.2 s of each
+    half minute, four yawns a minute where the placeholder minute had one. 42 relay and 4 hold lanes, 134 timers; one chain
+    font of 209,276 bytes; 487 drawn fonts, 24,580,376 bytes in all, 419,624 under the cap. Only the cycle's font and its two
+    shutters changed; every other font is byte for byte the same;
+  - the beta row reads "Child · Tired idle seat (a cycle)" ("小孩 · 累了坐着歇（一轮动作）"), the diagnostic words
+    "▶ cycle: child tired idle seat · 46 lanes (4 held)" ("▶ 一轮动作：…");
+  - checked on Linux (the bake's checks on the baked fonts and its tests, `DrawnFigureCycleTests`, `SceneMovesTests`); not yet
+    on a Mac or the phone;
+  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; the widget's table, version 2, gained two
+    optional keys in a cycle's entry).
 - The drawn figure's idle moves, composed from one table of packs (2 December 2026; Roger: the standing figure sometimes stops
   moving, it should change every few seconds, composed from packs of moves that can be reused, "把那些动作的组件包去把它组合起来，
   因为我要可持续发展、可利用复用"; handoff [docs/handoffs/drawn-home.md](docs/handoffs/drawn-home.md), "The idle moves"). The

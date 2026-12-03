@@ -11,6 +11,8 @@
 #     library only;
 #   - the Mac kept awake (tools/mac-stay-awake/tests, 30 November 2026: tools/mac-stay-awake.sh with a stand-in caffeinate, and
 #     where the three build scripts call it); standard library only;
+#   - the drawn figure's moves table (tools/drawn-moves/tests, 2 December 2026: moves.py, the one reader the app's packer and
+#     the widget's bake share, its seeded draws the app's); standard library only;
 #   - the drawn Home's packer (tools/drawn-home/tests, 1 December 2026), which needs numpy and a Pillow that writes WebP,
 #     skipped likewise;
 #   - the widget bake's (tools/widget-bake/tests/test_widget_bake.py), which need numpy, Pillow and fontTools: skipped with a
@@ -48,6 +50,8 @@ suite "the T7's build volume (tools/mac-build-volume/tests)" mac-build-volume \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-build-volume/tests" -p 'test_*.py'
 suite "the Mac kept awake (tools/mac-stay-awake/tests)" mac-stay-awake \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-stay-awake/tests" -p 'test_*.py'
+suite "the drawn figure's moves table (tools/drawn-moves/tests)" drawn-moves \
+  "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/drawn-moves/tests" -p 'test_*.py'
 
 missing=$("${PYTHON}" -I -c 'import importlib.util as u; print(" ".join(m for m in ("numpy", "PIL", "fontTools") if u.find_spec(m) is None))')
 if [ -z "${missing}" ]; then

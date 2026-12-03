@@ -605,36 +605,63 @@ def check_timer_tail(path: Path, hours: int = 3, sampled_hours: int = 50) -> dic
 #   sequence has two lanes drawing the frame due; at the hold's first frame lane a and layer A, at its last layer B and lane
 #   b; and every change of lane within a layer happens while the other layer spans it.
 # - The relay lanes are ordinary relay lanes of period 60 (the pulse of period 60: a square for the seconds value 0), their
-#   pictures packed in chain fonts (`cycle_plan`): consecutive relay lanes share one font, the frame before a lane's own being
-#   the previous lane's own (across a hold too: lane b's frame before is P, lane a's own). Lane c of a chain reads the values
-#   2c (the frame before its own) and 2c + 1 (its own), its picture timer counting from R + i/F - (2c + 1), so it turns from
-#   2c to 2c + 1 at i/F. The font draws value 0 as the first lane's frame before, and 2c + 1 and 2c + 2 both as lane c's own:
-#   a lane's timer shows only its two frames from a second before its window to a second after it (a picture not redrawn
-#   while hidden is still the right one), and each picture is stored once a font, not twice as one font a lane stores it.
-#   CHAIN_LANES lanes a font (values 0 .. 2n at most 59).
+#   pictures packed in chain fonts (`cycle_plan`). A relay lane at value v reads v - 1 (the frame before its own) and v (its
+#   own), its picture timer counting from R + i/F - v, so it turns from v - 1 to v at i/F; its font draws v + 1 as its own
+#   too, so a lane's timer shows only its two frames from a second before its window to a second after it (a picture not
+#   redrawn while hidden is still the right one). Consecutive lanes share one font, the next lane at v + 2 reading v + 1 as
+#   its frame before (the previous lane's own, across a hold too: lane b's frame before is P, lane a's own), so lane c of a
+#   chain reads 2c and 2c + 1 and each picture is stored once a font, not twice as one font a lane stores it. Lanes with the
+#   same two pictures share one place (3 December 2026): a move played twice in a cycle is stored once. A lane whose
+#   frame before is not the previous place's own starts after a gap (its frame before at v - 1, a value no lane reads as its
+#   own). CHAIN_LANES places a font of a minute when every one chains (values 0 .. 2n at most 59).
 # The relay invariant holds everywhere, the hold's edges included: at every moment two lanes draw the frame due on time, and
 # with every timer change up to one frame late (or EARLY_MS early), each on its own, no moment is without a lane and none shows
 # a picture but the one due or the one before it (`simulate_cycle`).
+#
+# A cycle's period (the night of 2 to 3 December 2026; Roger: the figure should change every few seconds,
+# "动作每隔几秒都要变两下"): any of CYCLE_PERIODS, not only the minute. Every lane opens once a period, so a shorter period plays
+# the same lanes more often: the about 9 s of motion that 100 lanes allow is 45 % of a 20 s cycle and 15 % of a minute.
+# Everything above holds with "the period" for "the minute": the pulse is of the period (a square for the seconds values 0 mod
+# P), the window shutter's square is half the period (`window_square`: values s with s mod P < P/2), a chain font's pattern is P
+# values long and repeats over the 60 (`chain_lanes` lanes a font), and the cycle starts at second 0 of every minute, so at
+# every multiple of P.
 
 CYCLE_SECONDS = 60
-# The hold lanes' window shutter: a square for this many consecutive seconds values (0 .. WINDOW_SECONDS - 1).
+# The periods a cycle may have: divisors of 60 (a lane's timer meets its window at the same seconds values every period) whose
+# window shutter's square, half the period, leaves windows of several seconds.
+CYCLE_PERIODS = (20, 30, 60)
+# The hold lanes' window shutter of a minute: a square for this many consecutive seconds values (0 .. WINDOW_SECONDS - 1).
 WINDOW_SECONDS = 30
 # Every shutter edge but a window's own two lies at least this far (seconds) from it: a hold lane's window is at least this long
-# and at most WINDOW_SECONDS less this.
+# and at most the window shutter's square less this.
 HOLD_MARGIN_SECONDS = 1
-# A chain font's lanes: lane c reads 2c and 2c + 1, and 2c + 2 is its own frame again, so n lanes read 0 .. 2n <= 59.
+# A minute's chain font's places when every one chains: place c reads 2c and 2c + 1, and 2c + 2 is its own frame again, so n
+# places read 0 .. 2n <= 59.
 CHAIN_LANES = 29
 
 
-def window_seconds(seconds_value: int, square: int = WINDOW_SECONDS) -> bool:
-    """A window shutter: the em square for the seconds values 0 .. square - 1, nothing otherwise (a pulse of period 60 is the
-    window of one second)."""
-    return seconds_value % 60 < square
+def window_square(seconds: int = CYCLE_SECONDS) -> int:
+    """The window shutter's square for a cycle of `seconds`: half the period (30 for a minute, 10 for 20 s). The opening and the
+    closing shutter of a window w then never both show outside it (2 k <= P + w), and every edge but the window's own lies at
+    least HOLD_MARGIN_SECONDS from it."""
+    return seconds // 2
 
 
-def hold_window_frames(fps: int) -> tuple[int, int]:
-    """The shortest and the longest window a hold lane may have, in frames at `fps`."""
-    return HOLD_MARGIN_SECONDS * fps, (WINDOW_SECONDS - HOLD_MARGIN_SECONDS) * fps
+def chain_lanes(seconds: int = CYCLE_SECONDS) -> int:
+    """A chain font's places in a cycle of `seconds` when every one chains: n places read the values 0 .. 2n of its pattern of
+    `seconds` values (fewer after a gap; every lane with the same two pictures shares one place)."""
+    return (seconds - 1) // 2
+
+
+def window_seconds(seconds_value: int, square: int = WINDOW_SECONDS, period: int = CYCLE_SECONDS) -> bool:
+    """A window shutter: the em square for the seconds values s with s mod `period` in 0 .. square - 1, nothing otherwise (a
+    pulse of period P is the window of one second)."""
+    return seconds_value % period < square
+
+
+def hold_window_frames(fps: int, seconds: int = CYCLE_SECONDS) -> tuple[int, int]:
+    """The shortest and the longest window a hold lane may have in a cycle of `seconds`, in frames at `fps`."""
+    return HOLD_MARGIN_SECONDS * fps, (window_square(seconds) - HOLD_MARGIN_SECONDS) * fps
 
 
 def hold_min_frames(fps: int) -> int:
@@ -654,12 +681,13 @@ def cycle_holds(codes: list, fps: int) -> list[tuple[int, int]]:
     return [(a, b) for a, b in runs if b - a >= hold_min_frames(fps)]
 
 
-def hold_windows(a: int, b: int, fps: int) -> tuple[list, list]:
-    """The hold [a, b)'s hold lanes: layer A over [a, b - 1) and layer B over [a + 1, b), each a list of windows (opens,
-    closes) in frames. A layer longer than a hold lane's window may be is cut into n pieces of about its length over n; layer
-    B's cuts lie half a piece from layer A's, so a change of lane in one layer always happens while the other spans it."""
+def hold_windows(a: int, b: int, fps: int, seconds: int = CYCLE_SECONDS) -> tuple[list, list]:
+    """The hold [a, b)'s hold lanes in a cycle of `seconds`: layer A over [a, b - 1) and layer B over [a + 1, b), each a list
+    of windows (opens, closes) in frames. A layer longer than a hold lane's window may be is cut into n pieces of about its length
+    over n; layer B's cuts lie half a piece from layer A's, so a change of lane in one layer always happens while the other spans
+    it."""
     span = b - a - 1
-    shortest, longest = hold_window_frames(fps)
+    shortest, longest = hold_window_frames(fps, seconds)
     pieces = -(-span // longest)
     if pieces <= 1:
         layer_a, layer_b = [(a, b - 1)], [(a + 1, b)]
@@ -674,69 +702,82 @@ def hold_windows(a: int, b: int, fps: int) -> tuple[list, list]:
     return layer_a, layer_b
 
 
-def cycle_plan(codes: list, fps: int, max_lanes: int = SEQUENCE_MAX_LANES) -> dict:
-    """The lanes of a cycle of CYCLE_SECONDS at `fps` whose frame f shows picture codes[f] (any hashable picture keys):
-    its holds (`cycle_holds`), their hold lanes (`hold_windows`), the relay lanes of every other frame, and the chain fonts
-    (lists of 60 entries: the picture each seconds value draws, None for nothing). A relay lane is {"frame": i, "font": f,
-    "value": v}: open [(i - 1)/F, (i + 1)/F), its picture turning from font f's value v - 1 to v at i/F; a hold lane is
-    {"opens": o, "closes": c, "font": f, "value": v}: open [o/F, c/F) of every minute (c past N for a window across the
-    minute's end), drawing font f's value v. The chains start after the longest hold, so a hold's picture is the own frame of
-    the relay lane at its first frame. Raises ValueError for a plan the lanes cannot play (more than `max_lanes` lanes)."""
-    count = CYCLE_SECONDS * fps
+def cycle_plan(codes: list, fps: int, max_lanes: int = SEQUENCE_MAX_LANES, seconds: int = CYCLE_SECONDS) -> dict:
+    """The lanes of a cycle of `seconds` (one of CYCLE_PERIODS) at `fps` whose frame f shows picture codes[f] (any hashable
+    picture keys): its holds (`cycle_holds`), their hold lanes (`hold_windows`), the relay lanes of every other frame, and the
+    chain fonts (lists of 60 entries: the picture each seconds value draws, None for nothing; a pattern of `seconds` values
+    repeated). A relay lane is {"frame": i, "font": f, "value": v}: open [(i - 1)/F, (i + 1)/F) of every period, its picture
+    turning from font f's value v - 1 to v at i/F, and f's value v + 1 its own picture too; a hold lane is {"opens": o,
+    "closes": c, "font": f, "value": v}: open [o/F, c/F) of every period (c past N for a window across the period's end),
+    drawing font f's value v. The relay lanes take their places in order from the end of the longest hold, so a hold's picture
+    is the own frame of the relay lane at its first frame; a lane whose two pictures (the frame before, its own) an earlier
+    lane has already takes that lane's place, so a move played twice is stored once. Raises ValueError for a plan the lanes
+    cannot play (more than `max_lanes` lanes)."""
+    if seconds not in CYCLE_PERIODS:
+        raise ValueError(f"a cycle of {seconds} s: its period is one of {CYCLE_PERIODS}")
+    count = seconds * fps
     if len(codes) != count:
-        raise ValueError(f"{len(codes)} frames, not {count} ({CYCLE_SECONDS} s at {fps} fps)")
+        raise ValueError(f"{len(codes)} frames, not {count} ({seconds} s at {fps} fps)")
     if not isinstance(fps, int) or fps < 3 or TICK % fps:
         raise ValueError(f"a cycle at {fps} fps: F must be at least 3 and divide {TICK}")
     holds = cycle_holds(codes, fps)
     inside = {f % count for a, b in holds for f in range(a + 1, b)}
     start = max(holds, key=lambda hold: (hold[1] - hold[0], -hold[0]))[1] % count if holds else 0
     order = sorted((f for f in range(count) if f not in inside), key=lambda f: (f - start) % count)
-    fonts, relays = [], []
-    for first in range(0, len(order), CHAIN_LANES):
-        group = order[first:first + CHAIN_LANES]
-        values = [None] * 60
-        values[0] = codes[(group[0] - 1) % count]
-        for c, frame in enumerate(group):
-            values[2 * c + 1] = values[2 * c + 2] = codes[frame]
-            relays.append({"frame": frame, "font": len(fonts), "value": 2 * c + 1})
-        fonts.append(values)
+    patterns, relays, places, end = [], [], {}, None
+    for frame in order:
+        pair = (codes[(frame - 1) % count], codes[frame])
+        if pair not in places:
+            # The next value of this font: chained (its frame before the last place's own, at `end`), else after a gap; the
+            # first of a new font where its own's second value would pass the pattern.
+            value = None if end is None else end + (1 if patterns[-1][end] == pair[0] else 2)
+            if value is None or value + 1 >= seconds:
+                patterns.append([None] * seconds)
+                value = 1
+            patterns[-1][value - 1] = pair[0]
+            patterns[-1][value] = patterns[-1][value + 1] = pair[1]
+            places[pair], end = (len(patterns) - 1, value), value + 1
+        font, value = places[pair]
+        relays.append({"frame": frame, "font": font, "value": value})
+    fonts = [[pattern[s % seconds] for s in range(60)] for pattern in patterns]
     own = {relay["frame"]: relay for relay in relays}
     hold_lanes = []
     for a, b in holds:
         first = own[a % count]
-        for layer in hold_windows(a, b, fps):
+        for layer in hold_windows(a, b, fps, seconds):
             for opens, closes in layer:
                 base = opens - opens % count
                 hold_lanes.append({"opens": opens - base, "closes": closes - base, "font": first["font"], "value": first["value"]})
     lanes_count = len(relays) + len(hold_lanes)
     if lanes_count > max_lanes:
         raise ValueError(f"{len(relays)} relay and {len(hold_lanes)} hold lanes: more than {max_lanes}")
-    return {"fps": fps, "frames": count, "score": list(codes), "holdRuns": holds, "fonts": fonts, "relays": sorted(relays, key=lambda r: r["frame"]),
-            "holds": hold_lanes, "lanes": lanes_count}
+    return {"fps": fps, "seconds": seconds, "frames": count, "score": list(codes), "holdRuns": holds, "fonts": fonts,
+            "relays": sorted(relays, key=lambda r: r["frame"]), "holds": hold_lanes, "lanes": lanes_count}
 
 
 def cycle_dates(plan: dict) -> list[dict]:
     """Every lane's timers, in ticks after R: a relay lane's picture timer (i/F - v s: it turns from v - 1 to v at i/F) and its
-    pulse shutters ((i - 1)/F and (i + 1)/F - 1 s); a hold lane's static value and its window shutters (o/F and
-    c/F - WINDOW_SECONDS s). The relay lanes first, in frame order, then the hold lanes."""
+    pulse shutters ((i - 1)/F and (i + 1)/F - 1 s); a hold lane's static value and its window shutters (o/F and c/F - k s, k
+    the window shutter's square, `window_square` of the period). The relay lanes first, in frame order, then the hold lanes."""
     step = TICK // plan["fps"]
+    square = window_square(plan.get("seconds", CYCLE_SECONDS))
     dates = [{"kind": "relay", "font": r["font"], "picture": r["frame"] * step - r["value"] * TICK,
               "opens": (r["frame"] - 1) * step, "closes": (r["frame"] + 1) * step - TICK, "square": 1}
              for r in plan["relays"]]
     dates += [{"kind": "hold", "font": h["font"], "value": h["value"], "opens": h["opens"] * step,
-               "closes": h["closes"] * step - WINDOW_SECONDS * TICK, "square": WINDOW_SECONDS} for h in plan["holds"]]
+               "closes": h["closes"] * step - square * TICK, "square": square} for h in plan["holds"]]
     return dates
 
 
 def simulate_cycle(plan: dict, fonts: list[dict], digests: list[str], pulse: list[bool], window: list[bool],
                    lag_ms: float | None = None, seeds: int = 3, pictures: dict | None = None) -> dict:
-    """Plays a cycle's lanes (`cycle_plan`) on its fonts (read_font() of each chain font, the plan's order), its pulse of period
-    60 (`pulse`: for each seconds value, the square or not; read_pulse) and its window shutter (`window`), at 1 ms steps:
+    """Plays a cycle's lanes (`cycle_plan`) on its fonts (read_font() of each chain font, the plan's order), its pulse of its
+    period (`pulse`: for each seconds value, the square or not; read_pulse) and its window shutter (`window`), at 1 ms steps:
     `digests[k]` is the picture of code k, the plan's score the code of each frame.
 
-    On time, two whole minutes from a minute after R (so the minute's wrap is crossed twice): the milliseconds with anything but
-    the picture due, with no lane, how many lanes draw at once (two at every moment), and what happens in the first 2 ms after
-    every frame change and at every hold lane's two edges.
+    On time, two whole minutes from a minute after R (so the minute's wrap is crossed twice, and every period of it): the
+    milliseconds with anything but the picture due, with no lane, how many lanes draw at once (two at every moment), and what
+    happens in the first 2 ms after every frame change and at every hold lane's two edges.
 
     Late, over a whole minute and two seconds across the minute's wrap: every change of every timer late by up to the bound
     (`lag_ms`, by default one frame), each on its own (`LAG_RANDOM` with `seeds` seeds each, and `LAG_PATTERNS`), and up to
@@ -750,7 +791,8 @@ def simulate_cycle(plan: dict, fonts: list[dict], digests: list[str], pulse: lis
     codes = {d: n for n, d in enumerate(digests)}
     score = np.array([int(c) for c in plan["score"]])
     tables = [np.array([codes.get(d, -1) if d is not None else -2 for d in font["seconds"]]) for font in fonts]
-    squares = {1: np.array([bool(p) for p in pulse]), WINDOW_SECONDS: np.array([bool(w) for w in window])}
+    squares = {1: np.array([bool(p) for p in pulse]),
+               window_square(plan.get("seconds", CYCLE_SECONDS)): np.array([bool(w) for w in window])}
     timers = cycle_dates(plan)
     bound = TICK // fps if lag_ms is None else int(round(lag_ms * TICK / 1000))
 
@@ -788,7 +830,7 @@ def simulate_cycle(plan: dict, fonts: list[dict], digests: list[str], pulse: lis
         return drawing, any_due, any_other, wrong, ahead
 
     seconds = count // fps
-    ms = R + 60 * TICK + np.arange(2 * seconds * 1000) * (TICK // 1000)
+    ms = R + 60 * TICK + np.arange(2 * CYCLE_SECONDS * 1000) * (TICK // 1000)
     drawing, any_due, any_other, _, _ = play(ms)
     off = any_other | ~any_due
     edge = (TICK // 1000) * 2
@@ -802,7 +844,7 @@ def simulate_cycle(plan: dict, fonts: list[dict], digests: list[str], pulse: lis
     result = {
         "scheme": "cycle", "fps": fps, "seconds": seconds, "frames": count, "relayLanes": len(plan["relays"]),
         "holdLanes": len(plan["holds"]), "timers": 3 * len(plan["relays"]) + 2 * len(plan["holds"]),
-        "playedSeconds": 2 * seconds, "msWithWrongFrame": int(off.sum()), "msWithNoLane": int((drawing == 0).sum()),
+        "playedSeconds": 2 * CYCLE_SECONDS, "msWithWrongFrame": int(off.sum()), "msWithNoLane": int((drawing == 0).sum()),
         "lanesDrawing": [int(drawing.min()), int(drawing.max())],
         "picturesSeen": len(set(int(x) for x in np.unique(shown[~off]))), "pictures": len(set(score.tolist())),
         "atFrameChanges": {"ms": int(change.sum()), "wrongOrNotTwoLanes": int((off[change] | (drawing[change] != 2)).sum())},
@@ -812,7 +854,7 @@ def simulate_cycle(plan: dict, fonts: list[dict], digests: list[str], pulse: lis
                   and result["picturesSeen"] == result["pictures"] and result["atFrameChanges"]["wrongOrNotTwoLanes"] == 0
                   and result["atHoldEdges"]["wrongOrNotTwoLanes"] == 0 and (result["atHoldEdges"]["ms"] > 0) == bool(plan["holds"]))
 
-    late_ms = R + 120 * TICK - TICK + np.arange((seconds + 2) * 1000) * (TICK // 1000)
+    late_ms = R + 120 * TICK - TICK + np.arange((CYCLE_SECONDS + 2) * 1000) * (TICK // 1000)
 
     def late_run(mode, seed, late_bound):
         drawing, any_due, any_other, wrong, ahead = play(late_ms, mode, late_bound, np.random.default_rng(seed))

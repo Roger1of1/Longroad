@@ -35,14 +35,14 @@ public struct DrawnFigureAction: RawRepresentable, Hashable, Sendable, Comparabl
     public static let tiredSeat = DrawnFigureAction(rawValue: "tiredSeat")
     /// Recovering after a workout (the matrix's step 5). Not drawn yet.
     public static let recover = DrawnFigureAction(rawValue: "recover")
-    /// The idle seat (2 December 2026, a cycle: `DrawnFigureCycle`): seated and fine, resting most of each minute and acting now
+    /// The idle seat (2 December 2026, a cycle: `DrawnFigureCycle`): seated and fine, resting most of each period and acting now
     /// and then (Roger's plan: stand up, scratch the back of the head, a few slow steps, sit back down). Not drawn yet.
     public static let idleSeat = DrawnFigureAction(rawValue: "idleSeat")
-    /// The idle stand (a cycle): standing, resting most of each minute and acting now and then. Not drawn yet.
+    /// The idle stand (a cycle): standing, resting most of each period and acting now and then. Not drawn yet.
     public static let idleStand = DrawnFigureAction(rawValue: "idleStand")
-    /// The tired idle seat (a cycle): seated and tired, resting most of each minute and showing the tiredness now and then.
-    /// Baked for the child as the test of the mechanism (2 December 2026: his seat held, his seated yawn twice a minute); a yawn
-    /// says tired, so the fine seat never plays it.
+    /// The tired idle seat (a cycle): seated and tired, resting most of each period and showing the tiredness now and then.
+    /// Baked for the child (2 December 2026: his seat held, his seated yawn now and then; composed from the moves table since
+    /// that evening); a yawn says tired, so the fine seat never plays it.
     public static let idleTiredSeat = DrawnFigureAction(rawValue: "idleTiredSeat")
     /// The tired idle stand (a cycle). Not drawn yet.
     public static let idleTiredStand = DrawnFigureAction(rawValue: "idleTiredStand")

@@ -81,8 +81,10 @@ from second 50), which acted once a minute and only for the tired seated child.
   `deepBreath`, `bounceToes`, `wipeSweat`, `seatDeepBreath`, `seatDoze`; the grown-up's `shoulderRoll`, `handOnBack`, `yawn`,
   `kneesOnce`, …; the older man's `caneRest`, …. A pack drawn and added to `moves` plays by itself in every composition that
   names it; with three or four drawn moves a cell moves every few seconds.
-- **The widget** still plays its own baked minute (`child.idleTiredSeat`, [widget-animation.md](widget-animation.md), "Hold
-  lanes"); its cycles are to be composed from the same table.
+- **The widget** composes its idle cycles from the same table since 3 December 2026 ([widget-animation.md](widget-animation.md),
+  "Hold lanes: a period that rests and acts"; tools/drawn-moves/README.md, "The widget"): the bake draws the moves as
+  `SceneIdleTimeline` does from a glance at second 0 and repeats them every 20, 30 or 60 s. Today only the tired seated child
+  plays one (his seated yawn twice every 30 s); the standing child keeps sequences A and B.
 - SceneRendering 3.33.0.
 
 **What to look at on the phone:** the child standing on a fine day (a young body age, a standing hold): within 1–3 s of opening
@@ -182,7 +184,8 @@ into the table.
 2. `python3 tools/drawn-home/pack.py pack` and `check`; commit `App/DrawnHome/` with it.
 3. If its name is not in `SceneFrameReels`' lists, add it where it should play; `SceneFrameReelsTests.everyStatePlays` says
    what each state plays with the repository's table.
-4. The widget's bake is separate (`tools/widget-bake/bake.sh`), with its own font cap (about 0.57 MB left on 1 December 2026).
+4. The widget's bake is separate (`tools/widget-bake/bake.sh`), with its own font cap (about 0.42 MB left on 3 December 2026).
+   A move of the moves table joins the widget's cycles that compose it at that bake (tools/drawn-moves/README.md, "The widget").
 
 ## Limits and open points
 

@@ -17177,73 +17177,73 @@
       }
     },
     "settings.widgetClip.idleSeat" : {
-      "comment" : "Beta builds only: the widget clip row's minute that rests and acts, sitting (a cycle).",
+      "comment" : "Beta builds only: the widget clip row's period that rests and acts, sitting (a cycle).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Idle seat (a minute)"
+            "value" : "Idle seat (a cycle)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "坐着歇（一分钟循环）"
+            "value" : "坐着歇（一轮动作）"
           }
         }
       }
     },
     "settings.widgetClip.idleStand" : {
-      "comment" : "Beta builds only: the widget clip row's minute that rests and acts, standing (a cycle).",
+      "comment" : "Beta builds only: the widget clip row's period that rests and acts, standing (a cycle).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Idle stand (a minute)"
+            "value" : "Idle stand (a cycle)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "站着歇（一分钟循环）"
+            "value" : "站着歇（一轮动作）"
           }
         }
       }
     },
     "settings.widgetClip.idleTiredSeat" : {
-      "comment" : "Beta builds only: the widget clip row's minute that rests and acts, sitting tired (a cycle).",
+      "comment" : "Beta builds only: the widget clip row's period that rests and acts, sitting tired (a cycle).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tired idle seat (a minute)"
+            "value" : "Tired idle seat (a cycle)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "累了坐着歇（一分钟循环）"
+            "value" : "累了坐着歇（一轮动作）"
           }
         }
       }
     },
     "settings.widgetClip.idleTiredStand" : {
-      "comment" : "Beta builds only: the widget clip row's minute that rests and acts, standing tired (a cycle).",
+      "comment" : "Beta builds only: the widget clip row's period that rests and acts, standing tired (a cycle).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tired idle stand (a minute)"
+            "value" : "Tired idle stand (a cycle)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "累了站着歇（一分钟循环）"
+            "value" : "累了站着歇（一轮动作）"
           }
         }
       }

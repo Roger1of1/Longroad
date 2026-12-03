@@ -1,39 +1,44 @@
 import Foundation
 import VitalsCore
 
-/// A drawn cycle (2 December 2026; Roger: "主要是现在把微静的很僵硬的动态问题改掉"): a whole minute that rests and acts, for the
-/// idle states. Sitting or standing, the drawn widget played a one- or two-second loop for hours, which looks stiff; a cycle
-/// holds one picture most of the minute and acts now and then (the plan Roger agreed to: about once a minute the figure stands
-/// up, scratches the back of its head, walks a few slow steps, sits back down). Baked by tools/widget-bake/drawn_bake.py
-/// (`bake --cycles`, from tools/widget-bake/drawn-cycles/cycles.json) into the loops' table under `cycles` (`DrawnFigureLoops`),
-/// keyed by age and an action name of the packs' namespace (`DrawnFigureAction`: `idleTiredSeat`), never the same name as a pack.
+/// A drawn cycle (2 December 2026; Roger: "主要是现在把微静的很僵硬的动态问题改掉"): a period of 20, 30 or 60 seconds that rests and
+/// acts, for the idle states. Sitting or standing, the drawn widget played a one- or two-second loop for hours, which looks
+/// stiff; a cycle holds one picture most of the period and acts now and then. Since the night of 2 to 3 December 2026 its
+/// moves come from the moves table the app plays too (tools/drawn-moves/moves.json; Roger: the figure should change every few
+/// seconds, "每隔几秒都要变两下", composed from reusable packs), drawn as the app's `SceneIdleTimeline` draws them, in the period
+/// that plays them most often (`seconds`: a shorter period plays the same lanes more often). Baked by
+/// tools/widget-bake/drawn_bake.py (`bake --cycles`, from tools/widget-bake/drawn-cycles/cycles.json) into the loops' table under
+/// `cycles` (`DrawnFigureLoops`), keyed by age and an action name of the packs' namespace (`DrawnFigureAction`:
+/// `idleTiredSeat`), never the same name as a pack.
 ///
-/// **Why it needs hold lanes.** A minute at 10 frames a second is 600 frames; on relay lanes alone (`DrawnFigureSequenceLanes`)
-/// that is 600 lanes and 1,800 timers, where 100 lanes is the most a phone has drawn. So:
+/// **Why it needs hold lanes.** A minute at 10 frames a second is 600 frames, half a minute 300; on relay lanes alone
+/// (`DrawnFigureSequenceLanes`) that is a lane and three timers a frame, where 100 lanes is the most a phone has drawn. So:
 /// - A run of frames that all show one picture (a hold, 1.1 s or longer) plays on **hold lanes**: a plain text in a picture font
-///   (no timer), masked by two **window shutters**, fonts with a square for `windowSeconds` consecutive seconds values (0 ..< k)
-///   and nothing for the others. The one counting from R + o/F shows its square from o/F, the one counting from
-///   R + c/F − k until c/F, so the lane is open exactly over [o/F, c/F) of every minute (`Hold`). A window is at most
-///   k − `holdMarginSeconds` long and at least `holdMarginSeconds`, so every other edge of either shutter lies at least that far
-///   from the window, and only the window's own two edges depend on a timer being on time.
+///   (no timer), masked by two **window shutters**, fonts with a square for `windowSeconds` consecutive seconds values of every
+///   period (0 ..< k mod P, k at most P/2) and nothing for the others. The one counting from R + o/F shows its square from o/F,
+///   the one counting from R + c/F − k until c/F, so the lane is open exactly over [o/F, c/F) of every period (`Hold`). A
+///   window is at most k − `holdMarginSeconds` long and at least `holdMarginSeconds`, so every other edge of either shutter
+///   lies at least that far from the window, and only the window's own two edges depend on a timer being on time.
 /// - A hold [a, b) keeps the relay lanes a (into it) and b (out of it) and replaces the relay lanes between by two layers of hold
 ///   lanes, over [a, b − 1) and [a + 1, b), cut where a window would be too long, the two layers' cuts apart. So every moment
 ///   has exactly two lanes drawing the picture due, as on relay lanes.
-/// - Every other frame is an ordinary relay lane of period 60 (`Relay`: the pulse of period 60, a square for the seconds value
-///   0), its pictures in chain fonts: lane c of a chain turns from value 2c to 2c + 1 at its frame (its picture timer counts
-///   from R + i/F − (2c + 1)), and its font draws 2c as the frame before and 2c + 1 and 2c + 2 as its own, so consecutive lanes
-///   share one font and each picture is stored once.
+/// - Every other frame is an ordinary relay lane of the period (`Relay`: the pulse of period P, a square for the seconds values
+///   0 mod P), its pictures in chain fonts: a lane turns from value v − 1 (the frame before) to v (its own) at its frame (its
+///   picture timer counts from R + i/F − v), and its font draws v + 1 as its own too; the next lane of a chain reads v + 1 and
+///   v + 2, so consecutive lanes share one font and each picture is stored once; lanes with the same two pictures share one
+///   value, so a move played twice is stored once. A font's values repeat every period (`values`), as its lanes open every
+///   period.
 ///
-/// The relay invariant holds over the whole minute, the holds' edges included (tools/widget-bake/lanes.py plays the baked fonts
+/// The relay invariant holds over the whole period, the holds' edges included (tools/widget-bake/lanes.py plays the baked fonts
 /// at 1 ms; `DrawnFigureCycleTests` plays every 10 ms): two lanes draw the picture due at every moment, and with every timer up to
 /// one frame late, each on its own, no moment is blank and none shows a picture but the one due or the one before it.
 ///
-/// The cycle's minute is the clock's: R (`DrawnFigureSequenceLanes.reference(for:)`) is a whole minute, so frame 0 is second 0
-/// of every minute. (The app's scene Home acted at the same second until 2 December 2026; it now plays its idle moves from each
-/// glance on, SceneRendering's `SceneIdleTimeline`.)
+/// The cycle's period is the clock's: R (`DrawnFigureSequenceLanes.reference(for:)`) is a whole minute and the period divides
+/// 60, so frame 0 is second 0 of every minute and of every period. (The app's scene Home acted at the same second until
+/// 2 December 2026; it now plays its idle moves from each glance on, SceneRendering's `SceneIdleTimeline`.)
 public struct DrawnFigureCycle: Sendable, Equatable, Decodable, DrawnFigureTiledPicture {
-    /// A relay lane: open [(frame − 1)/F, (frame + 1)/F) of every minute, its picture timer turning from `value` − 1 to `value`
-    /// of font `font` at frame/F (the frame before, then its own).
+    /// A relay lane: open [(frame − 1)/F, (frame + 1)/F) of every period, its picture timer turning from `value` − 1 to `value`
+    /// of font `font` at frame/F (the frame before, then its own), and from `value` + P − 1 to `value` + P a period later.
     public struct Relay: Sendable, Equatable, Decodable {
         public let frame: Int
         public let font: Int
@@ -46,7 +51,7 @@ public struct DrawnFigureCycle: Sendable, Equatable, Decodable, DrawnFigureTiled
         }
     }
 
-    /// A hold lane: open [opens/F, closes/F) of every minute (`closes` past `frames` for a window across the minute's end),
+    /// A hold lane: open [opens/F, closes/F) of every period (`closes` past `frames` for a window across the period's end),
     /// drawing font `font`'s picture for the seconds value `value` as a plain text, with no timer.
     public struct Hold: Sendable, Equatable, Decodable {
         public let opens: Int
@@ -62,8 +67,11 @@ public struct DrawnFigureCycle: Sendable, Equatable, Decodable, DrawnFigureTiled
         }
     }
 
-    /// A cycle's length: one minute, the seconds field's wrap (lanes.py's `CYCLE_SECONDS`).
+    /// The seconds field's wrap, the longest period (lanes.py's `CYCLE_SECONDS`): a cycle's period divides it.
     public static let minute = 60
+    /// The periods a cycle may have (lanes.py's `CYCLE_PERIODS`, the night of 2 to 3 December 2026): divisors of 60 whose
+    /// window shutter, half the period, leaves windows of several seconds.
+    public static let periods: Set<Int> = [20, 30, 60]
     /// How far (seconds) every shutter edge but a hold window's own two lies from it (lanes.py's `HOLD_MARGIN_SECONDS`): a hold
     /// lane's window is at least this long and at most `windowSeconds` less this.
     public static let holdMarginSeconds = 1
@@ -80,18 +88,19 @@ public struct DrawnFigureCycle: Sendable, Equatable, Decodable, DrawnFigureTiled
     /// The chain fonts' PostScript names and files.
     public let fonts: [String]
     public let files: [String]
-    /// For each chain font, the picture (0 ..< `pictures`) each seconds value 0 ... 59 draws, nil for nothing.
+    /// For each chain font, the picture (0 ..< `pictures`) each seconds value 0 ... 59 draws, nil for nothing; the same every
+    /// `seconds` values.
     public let values: [[Int?]]
-    /// How many distinct pictures the minute shows.
+    /// How many distinct pictures the period shows.
     public let pictures: Int
-    /// The minute's frames' pictures, as runs `[count, picture]` from frame 0.
+    /// The period's frames' pictures, as runs `[count, picture]` from frame 0.
     public let score: [[Int]]
     public let relays: [Relay]
     public let holds: [Hold]
-    /// The relay lanes' shutter: the pulse of period 60 (a square for the seconds value 0).
+    /// The relay lanes' shutter: the pulse of the period (a square for the seconds values 0 mod `seconds`).
     public let pulseFont: String
     public let pulseFile: String
-    /// The hold lanes' shutter: a square for the seconds values 0 ..< `windowSeconds`.
+    /// The hold lanes' shutter: a square for the seconds values s with s mod `seconds` in 0 ..< `windowSeconds`.
     public let windowFont: String
     public let windowFile: String
     public let windowSeconds: Int
@@ -144,7 +153,7 @@ public struct DrawnFigureCycle: Sendable, Equatable, Decodable, DrawnFigureTiled
         return names
     }
 
-    /// The picture of every frame of the minute (`score` expanded), nil where the runs do not fill exactly `frames` frames of
+    /// The picture of every frame of the period (`score` expanded), nil where the runs do not fill exactly `frames` frames of
     /// pictures 0 ..< `pictures`.
     public var framePictures: [Int]? {
         var expanded: [Int] = []
@@ -161,26 +170,27 @@ public struct DrawnFigureCycle: Sendable, Equatable, Decodable, DrawnFigureTiled
         return values[font][value]
     }
 
-    /// Whether a hold lane's window covers frame `frame` (0 ..< `frames`) of the minute.
+    /// Whether a hold lane's window covers frame `frame` (0 ..< `frames`) of the period.
     public func covers(_ hold: Hold, frame: Int) -> Bool {
         (hold.opens <= frame && frame < hold.closes) || (hold.opens <= frame + frames && frame + frames < hold.closes)
     }
 
-    /// Whether it can be played: one minute at `fps`, at most `DrawnFigureSequenceLanes.maxLanes` lanes, its fonts and shutters
-    /// named, a tile and an origin, and lanes that draw its score: every relay lane's two values the pictures of its frame and the
-    /// one before, every hold lane's value the picture of every frame of its window, every window as long as its shutter allows,
-    /// every frame of the minute covered by exactly two lanes, and every frame's start spanned by a lane that is open on both
-    /// sides of it (so a timer late there leaves the other lane drawing: two lanes changing at one instant could leave none). A
-    /// table that breaks any of it is refused, and the state's pack or drawing plays instead.
+    /// Whether it can be played: a period of `periods` at `fps`, at most `DrawnFigureSequenceLanes.maxLanes` lanes, its fonts
+    /// and shutters named, a window shutter of at most half the period (so the two shutters of a window never both show
+    /// outside it), a tile and an origin, and lanes that draw its score: every relay lane's two values the pictures of its frame
+    /// and the one before in every period of the minute, every hold lane's value the picture of every frame of its window,
+    /// every window as long as its shutter allows, every frame of the period covered by exactly two lanes, and every frame's
+    /// start spanned by a lane that is open on both sides of it (so a timer late there leaves the other lane drawing: two lanes
+    /// changing at one instant could leave none). A table that breaks any of it is refused, and the state's pack or drawing
+    /// plays instead.
     public var isUsable: Bool {
-        guard fps >= 3, seconds == Self.minute, frames == fps * seconds, lanes > 0, lanes <= DrawnFigureSequenceLanes.maxLanes else {
-            return false
-        }
+        guard fps >= 3, Self.periods.contains(seconds), frames == fps * seconds, lanes > 0,
+              lanes <= DrawnFigureSequenceLanes.maxLanes else { return false }
         let fontsNamed: Bool = !fonts.isEmpty && fonts.count == files.count && values.count == fonts.count
         let namesGiven: Bool = !fonts.contains("") && !files.contains("")
         let shuttersNamed: Bool = !pulseFont.isEmpty && !pulseFile.isEmpty && !windowFont.isEmpty && !windowFile.isEmpty
         let tile: Bool = widthPx > 0 && heightPx > 0 && scale > 0 && pxPerUnit.isFinite && pxPerUnit > 0 && origin != nil
-        let shutter: Bool = windowSeconds > 2 * Self.holdMarginSeconds && windowSeconds < Self.minute
+        let shutter: Bool = windowSeconds > 2 * Self.holdMarginSeconds && 2 * windowSeconds <= seconds
         guard fontsNamed, namesGiven, shuttersNamed, tile, shutter else { return false }
         let range: Range<Int> = 0..<pictures
         for font in values {
@@ -197,13 +207,16 @@ public struct DrawnFigureCycle: Sendable, Equatable, Decodable, DrawnFigureTiled
         var spans: [Int] = Array(repeating: 0, count: frames)
         var seen: Set<Int> = []
         for relay in relays {
-            guard (0..<frames).contains(relay.frame), seen.insert(relay.frame).inserted, (1..<Self.minute).contains(relay.value) else {
+            guard (0..<frames).contains(relay.frame), seen.insert(relay.frame).inserted, (1..<seconds).contains(relay.value) else {
                 return false
             }
             let before: Int = (relay.frame + frames - 1) % frames
-            guard picture(font: relay.font, value: relay.value) == pictures[relay.frame],
-                  picture(font: relay.font, value: relay.value - 1) == pictures[before]
-            else { return false }
+            // The lane opens every period, its timer then a period further on: the same two pictures each time.
+            for period in stride(from: 0, to: Self.minute, by: seconds) {
+                guard picture(font: relay.font, value: relay.value + period) == pictures[relay.frame],
+                      picture(font: relay.font, value: relay.value - 1 + period) == pictures[before]
+                else { return false }
+            }
             cover[before] += 1
             cover[relay.frame] += 1
             spans[relay.frame] += 1
@@ -273,26 +286,27 @@ public enum DrawnFigureCycleLanes {
         )
     }
 
-    /// Whether a shutter counting from `date` whose square is the seconds values 0 ..< `square` shows it at `now` (the pulse of
-    /// period 60 is the square of one second).
-    public static func squareShown(at now: Date, countingFrom date: Date, square: Int) -> Bool {
-        DrawnFigureSequenceLanes.secondsShown(at: now, countingFrom: date) < square
+    /// Whether a shutter counting from `date` whose square is the seconds values s with s mod `period` in 0 ..< `square` shows
+    /// it at `now` (the pulse of period P is the square of one second).
+    public static func squareShown(at now: Date, countingFrom date: Date, square: Int, period: Int = DrawnFigureCycle.minute) -> Bool {
+        guard period > 0 else { return false }
+        return DrawnFigureSequenceLanes.secondsShown(at: now, countingFrom: date) % period < square
     }
 
     /// The picture relay lane `relay` draws at `now` (its picture timer's value through its font) where it is open; nil where it
     /// is shut or draws nothing.
     public static func picture(_ relay: DrawnFigureCycle.Relay, of cycle: DrawnFigureCycle, at now: Date, reference: Date) -> Int? {
         let timers = dates(relay, fps: cycle.fps, reference: reference)
-        guard squareShown(at: now, countingFrom: timers.opens, square: 1),
-              squareShown(at: now, countingFrom: timers.closes, square: 1) else { return nil }
+        guard squareShown(at: now, countingFrom: timers.opens, square: 1, period: cycle.seconds),
+              squareShown(at: now, countingFrom: timers.closes, square: 1, period: cycle.seconds) else { return nil }
         return cycle.picture(font: relay.font, value: DrawnFigureSequenceLanes.secondsShown(at: now, countingFrom: timers.picture))
     }
 
     /// The picture hold lane `hold` draws at `now` where it is open; nil where it is shut.
     public static func picture(_ hold: DrawnFigureCycle.Hold, of cycle: DrawnFigureCycle, at now: Date, reference: Date) -> Int? {
         let timers = dates(hold, fps: cycle.fps, windowSeconds: cycle.windowSeconds, reference: reference)
-        guard squareShown(at: now, countingFrom: timers.opens, square: cycle.windowSeconds),
-              squareShown(at: now, countingFrom: timers.closes, square: cycle.windowSeconds) else { return nil }
+        guard squareShown(at: now, countingFrom: timers.opens, square: cycle.windowSeconds, period: cycle.seconds),
+              squareShown(at: now, countingFrom: timers.closes, square: cycle.windowSeconds, period: cycle.seconds) else { return nil }
         return cycle.picture(font: hold.font, value: hold.value)
     }
 
@@ -303,7 +317,7 @@ public enum DrawnFigureCycleLanes {
         return relays + holds
     }
 
-    /// The picture due at `now`: the score's picture of the frame due (F t mod F · 60).
+    /// The picture due at `now`: the score's picture of the frame due (F t mod F P).
     public static func pictureDue(_ cycle: DrawnFigureCycle, at now: Date, reference: Date) -> Int? {
         let frame: Int = DrawnFigureSequenceLanes.frameDue(fps: cycle.fps, seconds: cycle.seconds, at: now, reference: reference)
         guard let pictures = cycle.framePictures, pictures.indices.contains(frame) else { return nil }

@@ -1,7 +1,7 @@
 {
  "format": "longroad-drawn-loops",
  "version": 2,
- "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops and sequences (Widget/DrawnFigure/DrawnFigureLoopView.swift). Each plays over seconds at fps on fps x seconds relay lanes, one font each (the lane's frame and the one before it, on a widthPx x heightPx tile, its alpha binary and dithered, so any number of copies laid on each other look the same), shuttered by pulseFont (lanes.py, relay sequence); originPx is the tile's pixel at figure space's origin, placed as the drawn stills are. A loop is its drawn second twice; a probe (probeOf) is a loop at another rate, for the motion test only. ages[<age>][<action>]: the drawn ages' clips (the ages FigureAgeLevel's raw values, the actions open names), each as a loop or sequence is; seconds is its period as it plays. cycles[<age>][<action>]: a minute that rests and acts (lanes.py, cycles): relays are relay lanes of period 60 whose pictures turn from value - 1 to value of their chain font at frame / fps, holds are hold lanes drawing one value over frames [opens, closes) of every minute through windowFont; values[f][s] is the picture font f draws for seconds value s, score the pictures of the minute's frames as [count, picture] runs.",
+ "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops and sequences (Widget/DrawnFigure/DrawnFigureLoopView.swift). Each plays over seconds at fps on fps x seconds relay lanes, one font each (the lane's frame and the one before it, on a widthPx x heightPx tile, its alpha binary and dithered, so any number of copies laid on each other look the same), shuttered by pulseFont (lanes.py, relay sequence); originPx is the tile's pixel at figure space's origin, placed as the drawn stills are. A loop is its drawn second twice; a probe (probeOf) is a loop at another rate, for the motion test only. ages[<age>][<action>]: the drawn ages' clips (the ages FigureAgeLevel's raw values, the actions open names), each as a loop or sequence is; seconds is its period as it plays. cycles[<age>][<action>]: a cycle of seconds (20, 30 or 60) that rests and acts (lanes.py, cycles): relays are relay lanes of that period whose pictures turn from value - 1 to value of their chain font at frame / fps, holds are hold lanes drawing one value over frames [opens, closes) of every period through windowFont; values[f][s] is the picture font f draws for seconds value s, score the pictures of the period's frames as [count, picture] runs; moves and plays, where given, the composition of tools/drawn-moves/moves.json it plays.",
  "loops": {
   "walk": {
    "fps": 10,
@@ -1444,9 +1444,9 @@
   "child": {
    "idleTiredSeat": {
     "fps": 10,
-    "seconds": 60,
-    "frames": 600,
-    "lanes": 26,
+    "seconds": 30,
+    "frames": 300,
+    "lanes": 46,
     "alpha": "dithered",
     "scale": 3,
     "widthPx": 159,
@@ -1488,6 +1488,16 @@
       1,
       1,
       2,
+      0,
+      0,
+      null,
+      null,
+      null,
+      null,
+      0,
+      1,
+      1,
+      2,
       2,
       3,
       3,
@@ -1505,21 +1515,11 @@
       3,
       2,
       2,
+      1,
+      1,
+      2,
       0,
       0,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
       null,
       null,
       null,
@@ -1529,7 +1529,7 @@
     "pictures": 7,
     "score": [
      [
-      500,
+      33,
       0
      ],
      [
@@ -1613,163 +1613,359 @@
       2
      ],
      [
-      80,
+      139,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      1,
+      6
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      1,
+      6
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      88,
       0
      ]
     ],
     "relays": [
      {
-      "frame": 500,
+      "frame": 33,
       "font": 0,
       "value": 1
      },
      {
-      "frame": 501,
+      "frame": 34,
       "font": 0,
       "value": 3
      },
      {
-      "frame": 502,
+      "frame": 35,
       "font": 0,
       "value": 5
      },
      {
-      "frame": 503,
+      "frame": 36,
       "font": 0,
       "value": 7
      },
      {
-      "frame": 504,
+      "frame": 37,
       "font": 0,
       "value": 9
      },
      {
-      "frame": 505,
+      "frame": 38,
       "font": 0,
       "value": 11
      },
      {
-      "frame": 506,
+      "frame": 39,
       "font": 0,
       "value": 13
      },
      {
-      "frame": 507,
+      "frame": 40,
       "font": 0,
       "value": 15
      },
      {
-      "frame": 508,
+      "frame": 41,
       "font": 0,
       "value": 17
      },
      {
-      "frame": 509,
+      "frame": 42,
       "font": 0,
       "value": 19
      },
      {
-      "frame": 510,
+      "frame": 43,
       "font": 0,
       "value": 21
      },
      {
-      "frame": 511,
+      "frame": 44,
       "font": 0,
-      "value": 23
+      "value": 3
      },
      {
-      "frame": 512,
+      "frame": 45,
       "font": 0,
-      "value": 25
+      "value": 5
      },
      {
-      "frame": 513,
+      "frame": 46,
       "font": 0,
-      "value": 27
+      "value": 7
      },
      {
-      "frame": 514,
+      "frame": 47,
       "font": 0,
-      "value": 29
+      "value": 9
      },
      {
-      "frame": 515,
+      "frame": 48,
       "font": 0,
-      "value": 31
+      "value": 11
      },
      {
-      "frame": 516,
+      "frame": 49,
       "font": 0,
-      "value": 33
+      "value": 13
      },
      {
-      "frame": 517,
+      "frame": 50,
       "font": 0,
-      "value": 35
+      "value": 15
      },
      {
-      "frame": 518,
+      "frame": 51,
       "font": 0,
-      "value": 37
+      "value": 17
      },
      {
-      "frame": 519,
+      "frame": 52,
       "font": 0,
-      "value": 39
+      "value": 19
      },
      {
-      "frame": 520,
+      "frame": 53,
       "font": 0,
-      "value": 41
+      "value": 24
+     },
+     {
+      "frame": 192,
+      "font": 0,
+      "value": 1
+     },
+     {
+      "frame": 193,
+      "font": 0,
+      "value": 3
+     },
+     {
+      "frame": 194,
+      "font": 0,
+      "value": 5
+     },
+     {
+      "frame": 195,
+      "font": 0,
+      "value": 7
+     },
+     {
+      "frame": 196,
+      "font": 0,
+      "value": 9
+     },
+     {
+      "frame": 197,
+      "font": 0,
+      "value": 11
+     },
+     {
+      "frame": 198,
+      "font": 0,
+      "value": 13
+     },
+     {
+      "frame": 199,
+      "font": 0,
+      "value": 15
+     },
+     {
+      "frame": 200,
+      "font": 0,
+      "value": 17
+     },
+     {
+      "frame": 201,
+      "font": 0,
+      "value": 19
+     },
+     {
+      "frame": 202,
+      "font": 0,
+      "value": 21
+     },
+     {
+      "frame": 203,
+      "font": 0,
+      "value": 3
+     },
+     {
+      "frame": 204,
+      "font": 0,
+      "value": 5
+     },
+     {
+      "frame": 205,
+      "font": 0,
+      "value": 7
+     },
+     {
+      "frame": 206,
+      "font": 0,
+      "value": 9
+     },
+     {
+      "frame": 207,
+      "font": 0,
+      "value": 11
+     },
+     {
+      "frame": 208,
+      "font": 0,
+      "value": 13
+     },
+     {
+      "frame": 209,
+      "font": 0,
+      "value": 15
+     },
+     {
+      "frame": 210,
+      "font": 0,
+      "value": 17
+     },
+     {
+      "frame": 211,
+      "font": 0,
+      "value": 19
+     },
+     {
+      "frame": 212,
+      "font": 0,
+      "value": 24
      }
     ],
     "holds": [
      {
-      "opens": 520,
-      "closes": 810,
+      "opens": 53,
+      "closes": 191,
       "font": 0,
-      "value": 41
+      "value": 24
      },
      {
-      "opens": 210,
-      "closes": 499,
+      "opens": 54,
+      "closes": 192,
       "font": 0,
-      "value": 41
+      "value": 24
      },
      {
-      "opens": 521,
-      "closes": 666,
+      "opens": 212,
+      "closes": 332,
       "font": 0,
-      "value": 41
+      "value": 24
      },
      {
-      "opens": 66,
-      "closes": 355,
+      "opens": 213,
+      "closes": 333,
       "font": 0,
-      "value": 41
-     },
-     {
-      "opens": 355,
-      "closes": 500,
-      "font": 0,
-      "value": 41
+      "value": 24
      }
     ],
-    "pulseFont": "LRDrawnPulse60-Regular",
-    "pulseFile": "LRDrawnPulse60-Regular.ttf",
-    "windowFont": "LRDrawnWindow30-Regular",
-    "windowFile": "LRDrawnWindow30-Regular.ttf",
-    "windowSeconds": 30,
-    "fontBytes": 209356,
-    "framesDigest": "f79b77fae2e69945",
-    "fontsDigest": "19f107d212449987",
+    "pulseFont": "LRDrawnPulse30-Regular",
+    "pulseFile": "LRDrawnPulse30-Regular.ttf",
+    "windowFont": "LRDrawnWindow15Of30-Regular",
+    "windowFile": "LRDrawnWindow15Of30-Regular.ttf",
+    "windowSeconds": 15,
+    "fontBytes": 209276,
+    "framesDigest": "e3934e76e8941c44",
+    "fontsDigest": "6f96273e3866012d",
     "inputDigest": "d5e53d61ed2f1217",
+    "moves": "child.seatedTired",
+    "plays": [
+     {
+      "move": "child.seatYawn",
+      "start": 3.3,
+      "seconds": 2.0
+     },
+     {
+      "move": "child.seatYawn",
+      "start": 19.2,
+      "seconds": 2.0
+     }
+    ],
     "steps": [
      {
       "loop": "seated",
       "hold": 0,
-      "seconds": 50
+      "seconds": 3.3
      },
      {
       "loop": "seatedYawn",
@@ -1783,17 +1979,55 @@
        18,
        21,
        24,
+       27,
+       0,
+       3,
+       6,
+       9,
+       12,
+       15,
+       18,
+       21,
+       24,
        27
-      ],
-      "times": 2
+      ]
      },
      {
       "loop": "seated",
       "hold": 0,
-      "seconds": 8
+      "seconds": 13.9
+     },
+     {
+      "loop": "seatedYawn",
+      "frames": [
+       0,
+       3,
+       6,
+       9,
+       12,
+       15,
+       18,
+       21,
+       24,
+       27,
+       0,
+       3,
+       6,
+       9,
+       12,
+       15,
+       18,
+       21,
+       24,
+       27
+      ]
+     },
+     {
+      "loop": "seated",
+      "hold": 0,
+      "seconds": 8.8
      }
-    ],
-    "placeholder": "A test of the mechanism with drawings that exist, none new (2 December 2026): the tired seated child's minute (a yawn says tired, so the fine seat keeps its loop). The first frame of the child's seated loop held from second 0 of every minute, his seated yawn twice at 10 fps (every third frame of its drawn second) from second 50, and his seat again from second 52, 58 seconds of rest in all. Nothing is drawn between the two poses, so the hand jumps to the mouth and back. To be replaced by the drawn idle actions."
+    ]
    }
   }
  }

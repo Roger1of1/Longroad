@@ -241,6 +241,18 @@ struct SceneMovesTests {
         #expect(SceneIdleTimeline.seed(key: "child.standing", anchor: .nan) == SceneIdleTimeline.seed(key: "child.standing", anchor: 0))
     }
 
+    @Test("the seed and the draws are the widget bake's: tools/drawn-moves/moves.py's seed and mulberry32 give the same numbers, so the widget's cycles draw the moves the app draws")
+    func sameNumbersAsTheBake() {
+        #expect(SceneIdleTimeline.seed(key: "child.seatedTired", anchor: 0) == 895_756_429)
+        #expect(SceneIdleTimeline.seed(key: "child.standing", anchor: 1.5) == 1_392_455_901)
+        var random = SceneSeededRandom(seed: 895_756_429)
+        let drawn: [Double] = (0..<3).map { _ in random.next() }
+        let expected: [Double] = [0.425_542_801, 0.505_427_507, 0.393_520_957]
+        for (value, pinned) in zip(drawn, expected) {
+            #expect(abs(value - pinned) < 1e-9, "\(value)")
+        }
+    }
+
     @Test("a glance does not open with the move the glance before opened with, while another is drawn")
     func newOpener() {
         let cell: SceneIdleCell = Self.cell([Self.stretch, Self.shift, Self.breath])

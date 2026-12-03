@@ -484,9 +484,10 @@ struct BuildVariantGuardTests {
                 if !pulses.contains(pulse) { pulses.append(pulse) }
             }
         }
-        // The cycles (2 December 2026; tools/widget-bake/drawn-cycles, `bake --cycles`): optional cycles[<age>][<action>], a minute
-        // at 10 fps on relay lanes of period 60 and hold lanes, its chain fonts LRDrawnCycle<Age><Action><n>-Regular after the
-        // ages' fonts (the same order), its two shutters, the pulse of period 60 and the window shutter, after the clips' pulses.
+        // The cycles (2 December 2026; tools/widget-bake/drawn-cycles, `bake --cycles`): optional cycles[<age>][<action>], a
+        // period of 20, 30 or 60 s at 10 fps on relay lanes of that period and hold lanes, its chain fonts
+        // LRDrawnCycle<Age><Action><n>-Regular after the ages' fonts (the same order), its two shutters, the pulse of its period
+        // and the window shutter, after the clips' pulses.
         let cycles: [String: [String: [String: Any]]] = table["cycles"] as? [String: [String: [String: Any]]] ?? [:]
         #expect(Set(cycles.keys).isSubset(of: Set(ageLevels)), "\(cycles.keys.sorted())")
         var cycleShutters: [String] = []
@@ -497,12 +498,13 @@ struct BuildVariantGuardTests {
                 let name = "\(age).\(action)"
                 #expect(ages[age]?[action] == nil, "\(name) is a pack's name too")
                 let fonts = try #require(cycle["files"] as? [String], "\(name)")
-                #expect((cycle["fps"] as? Int) == 10 && (cycle["seconds"] as? Int) == 60, "\(name): not a minute at 10 fps")
+                let period: Int = (cycle["seconds"] as? Int) ?? 0
+                #expect((cycle["fps"] as? Int) == 10 && [20, 30, 60].contains(period), "\(name): not a period of 20, 30 or 60 s at 10 fps")
                 let family = "\(Self.drawnLoopFontPrefix)Cycle\(age.prefix(1).uppercased())\(age.dropFirst())\(action.prefix(1).uppercased())\(action.dropFirst())"
                 #expect(!fonts.isEmpty && fonts == (0..<fonts.count).map { "\(family)\($0)-Regular.ttf" }, "\(name): \(fonts)")
                 let pulse = try #require(cycle["pulseFile"] as? String, "\(name) has no pulse shutter")
                 let window = try #require(cycle["windowFile"] as? String, "\(name) has no window shutter")
-                #expect(pulse == "\(Self.drawnLoopFontPrefix)Pulse60-Regular.ttf", "\(name): \(pulse)")
+                #expect(pulse == "\(Self.drawnLoopFontPrefix)Pulse\(period)-Regular.ttf", "\(name): \(pulse)")
                 #expect(window.hasPrefix("\(Self.drawnLoopFontPrefix)Window") && window.hasSuffix("-Regular.ttf"), "\(name): \(window)")
                 named += fonts
                 for shutter in [pulse, window] where !cycleShutters.contains(shutter) { cycleShutters.append(shutter) }

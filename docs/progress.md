@@ -58,8 +58,10 @@
   ground contact take up (the entries of 2 December). Beta 2245.2 (`1f3dac45`) was archived on 30 November; no upload of it
   is recorded. Every upload: [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
-  stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps. Since the lane of 23 November 2026
-  ([notes](reviews/2026-11-24-widget-black-and-flutter.md), not yet on the work branch):
+  stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps. The tired seated child plays an idle
+  cycle on hold lanes (2 December 2026), composed from the app's moves table since 3 December: a seated yawn twice every
+  30 s. Since the lane of 23 November 2026 ([notes](reviews/2026-11-24-widget-black-and-flutter.md), not yet on the work
+  branch):
   - dithered pictures (no flutter when a timer is late);
   - A and B retimed by optical flow (no hitch);
   - timelines that never wait for the app, and a still for a cold start's first seconds;
@@ -239,6 +241,55 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The widget's idle cycles, composed from the same table (the night of 2 to 3 December 2026, Seattle)
+
+- **Roger's request** of the entry below, its second half: the widget's figure, too, should change every few seconds, composed
+  from the reusable packs rather than forced.
+- **Built** ([handoffs/widget-animation.md](handoffs/widget-animation.md), "Hold lanes: a period that rests and acts";
+  [tools/drawn-moves/README.md](../tools/drawn-moves/README.md), "The widget"):
+  - **One reader of the moves table**, `tools/drawn-moves/moves.py`: its format, the child's loops and sequences under the
+    app's clip names, `check`, and the app's seeded draws (mulberry32, the FNV-1a seed). The app's packer uses it (`pack.py
+    check` passes, the frames' table byte for byte as before), and so does the widget's bake. 5 tests in
+    `tools/drawn-moves/tests/`, added to `tools/linux-check/python-tests.sh`.
+  - **A cycle's period of 20, 30 or 60 s** (`lanes.CYCLE_PERIODS`, `DrawnFigureCycle.periods`): every lane opens once a period,
+    so a shorter one plays the same lanes more often. The pulse and the window shutter of the period (`LRDrawnPulse30`,
+    `LRDrawnWindow15Of30`); chain fonts whose pattern repeats every period. `isUsable` checks every relay lane in every period
+    of the minute, and a window shutter of at most half the period (it allowed up to 59 s; every bake had 30).
+  - **Lanes with the same two pictures share one place** in a chain font: a move played twice is stored once.
+  - **Composition** (`compose_cycle`): an entry `{"moves": "<age>.<state>"}` in cycles.json is drawn as the app's
+    `SceneIdleTimeline` draws it from a glance at second 0 (the same seed and numbers, pinned in Swift by
+    `SceneMovesTests.sameNumbersAsTheBake` and in Python by the bake's tests). The bake keeps the longest run of moves that the
+    period holds round its end (each ends inside it; the rest and the cooldowns hold across its end; the last is not the first;
+    at most 100 lanes) and picks the period that plays them most often a minute. The table records `moves` and `plays`.
+  - **The tired seated child's cycle** is now composed from `child.seatedTired`: 30 s; his seated yawn (2 s) from 3.3 s and
+    19.2 s of each half minute, that is about seconds 3, 19, 33 and 49 of the clock's minute; four yawns a minute where the
+    placeholder had one. 42 relay and 4 hold lanes (134 timers); 7 pictures in one chain font of 209,276 bytes; the drawn fonts
+    487, 24,580,376 bytes (419,624 under the cap). Against the fonts before: only the cycle's font changed, `LRDrawnPulse60`
+    and `LRDrawnWindow30` went, `LRDrawnPulse30` and `LRDrawnWindow15Of30` came; the other 484 are byte for byte the same.
+  - The beta row now reads "Child · Tired idle seat (a cycle)" ("小孩 · 累了坐着歇（一轮动作）"), the diagnostic words
+    "▶ cycle: child tired idle seat · 46 lanes (4 held)" ("▶ 一轮动作：小孩累了坐着歇 · 46 条车道（4 条长停）").
+- **Pitfalls** (in the handoff): the second yawn was first stored in fonts of its own (three chain fonts, the drawn fonts
+  1,116 bytes under the cap), hence the shared places; stopping the composition at the first move that broke a rule kept two
+  moves where four fit; `isUsable` let a window shutter of more than half the period pass.
+- **Checks on Linux:**
+  - the bake with `--install` (the handoff's command): every check of the cycle on its baked fonts at 1 ms (on time, two
+    lanes on the picture due at every millisecond, the hold lanes' edges included; every timer up to a frame late, 11 runs of
+    62 s, no blank and no wrong picture; 150 ms late fails, so the bound is one frame) and the budget;
+  - the bake's tests: 98 passed (6 skipped, as before). One of them still named the minute's shutters and now checks each
+    cycle's against its period;
+  - `tools/drawn-moves/tests` (5), the packer's 19 and `pack.py check`;
+  - `tools/linux-check/run.sh --filter "DrawnFigure|SceneMoves|SceneFrameReels"`: 76 tests in 8 suites passed, the slow
+    type-check guard clean;
+  - the app type-check (`tools/linux-check/app-typecheck/run-all.sh`): the app and the widget in Debug, Release, Internal and
+    Beta, WidgetCore and its tests, 0 errors and 0 warnings; only the UI tests' 6 known Linux-only errors, as in every run.
+- **The limit, honestly:** only three child moves are drawn (a standing stretch, a standing yawn, a seated yawn), so the widget
+  gains only the tired seated child's yawns. The standing child keeps sequences A and B, which move more than his one-move
+  compositions would. The fine seated child, the recovering child, the grown-up and the older man have no drawn move yet. "Every
+  few seconds" needs the 24 planned packs, each a generated clip: Roger's go is needed before any paid generation.
+- **Next:** a Mac round (`swift test --filter "DrawnFigure|SceneMoves|SceneFrameReels"`, 0 warnings, the release harness's 487
+  fonts), then the phone: the first cycle of half a minute on a phone; look at the hold lanes' edges (the handoff's "What the
+  Mac round and the phone must show").
+
 ## The idle moves, composed from one table of packs (2 December 2026, evening, Seattle)
 
 - **Roger** (after the Mac round): the standing figure sometimes stops moving; it should change a couple of times every few
@@ -266,9 +317,9 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   resolved, the opener's wait, ten minutes' pace and cooldowns, the holds, determinism in and out of order, a new opener each
   glance, the glances, the playhead's runs, the repository's table), `SceneFrameReelsTests`, `SceneFrameGroundTests`: 29 tests
   passed, the slow type-check guard clean; the packer's 19 tests and `pack.py check`.
-- **Not done yet:** the widget (task 2 of this request): its idle cycles are to be composed from the same table, reusing the
-  packs' own fonts; its timer-font lanes allow about 9 s of motion a minute at 10 fps. The packs for the other ages (each a
-  generated clip; Roger's go needed before any paid generation). A Mac round and the phone.
+- **Not done yet:** the widget (task 2 of this request; done the same night, the entry above): its idle cycles are to be
+  composed from the same table; its timer-font lanes allow about 9 s of motion a minute at 10 fps. The packs for the other
+  ages (each a generated clip; Roger's go needed before any paid generation). A Mac round and the phone.
 
 ## The drawn figure meets the ground on every slope (2 December 2026, 08:30 to about 10:30, Seattle)
 

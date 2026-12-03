@@ -868,19 +868,23 @@ class DrawnSequences(unittest.TestCase):
             self.assertTrue(all((db.WIDGET / f).is_file() for f in entry["files"] + [entry["pulseFile"]]))
         files = db.table_files(table)
         # The shutters close the list, each once: the loops' period two, A's and B's, then any period only an age pack plays
-        # (since 28 November 2026 the older man's walk's three; `table_files`), then the cycles' pulse of period 60 and window
-        # shutter (2 December 2026). Three files while no pack or cycle brings a new one.
+        # (since 28 November 2026 the older man's walk's three; `table_files`), then each cycle's pulse and window shutter of
+        # its period (2 December 2026; the period of 20, 30 or 60 s since 3 December). Three files while no pack or cycle
+        # brings a new one.
         ages, cycles = table.get("ages", {}), table.get("cycles", {})
         packs = [ages[age][action] for age, action in db.age_clip_order((age, action) for age in ages for action in ages[age])]
-        minutes = [cycles[age][action] for age, action in db.age_clip_order((age, action) for age in cycles for action in cycles[age])]
+        periods = [cycles[age][action] for age, action in db.age_clip_order((age, action) for age in cycles for action in cycles[age])]
         shutters = list(dict.fromkeys(["LRDrawnPulse2-Regular.ttf", a["pulseFile"], b["pulseFile"]]
                                       + [pack["pulseFile"] for pack in packs]
-                                      + [f for cycle in minutes for f in (cycle["pulseFile"], cycle["windowFile"])]))
+                                      + [f for cycle in periods for f in (cycle["pulseFile"], cycle["windowFile"])]))
         self.assertEqual(files[-len(shutters):], shutters)
         if "walk" in ages.get("old", {}):
             self.assertEqual(shutters[3], "LRDrawnPulse3-Regular.ttf")
-        if minutes:
-            self.assertEqual(shutters[-2:], ["LRDrawnPulse60-Regular.ttf", "LRDrawnWindow30-Regular.ttf"])
+        for cycle in periods:
+            period = cycle["seconds"]
+            self.assertEqual((cycle["pulseFile"], cycle["windowFile"]),
+                             (f"{db.pulse_family(period)}-Regular.ttf",
+                              f"{db.window_family(period // 2, period)}-Regular.ttf"))
         self.assertTrue(set(a["files"]) | set(b["files"]) <= set(files))
         self.assertEqual(len(files), len(set(files)))
 
@@ -1128,27 +1132,29 @@ class DrawnAges(unittest.TestCase):
 
 def cycle_fonts(plan: dict):
     """A cycle's chain fonts as read_font returns them (each value's picture key), the pictures' keys by code, the plan with
-    its score in codes (indices into those keys), and the pulse of period 60 and the window shutter."""
+    its score in codes (indices into those keys), and the pulse and the window shutter of its period."""
     digests = sorted({str(c) for c in plan["score"]})
     fonts = [{"seconds": [None if v is None else str(v) for v in values], "postScriptName": f"C{n}-Regular"}
              for n, values in enumerate(plan["fonts"])]
-    pulse = [lanes.window_seconds(s, 1) for s in range(60)]
-    window = [lanes.window_seconds(s) for s in range(60)]
+    period = plan.get("seconds", lanes.CYCLE_SECONDS)
+    pulse = [lanes.window_seconds(s, 1, period) for s in range(60)]
+    window = [lanes.window_seconds(s, lanes.window_square(period), period) for s in range(60)]
     return fonts, digests, dict(plan, score=[digests.index(str(c)) for c in plan["score"]]), pulse, window
 
 
-def test_minute(yawn: int = 20) -> list:
-    """The test cycle's shape (tools/widget-bake/drawn-cycles/cycles.json): `yawn` frames of a ten-picture action from second
-    0, then one picture held to the minute's end."""
-    return [f"y{k % 10}" for k in range(yawn)] + ["P"] * (600 - yawn)
+def test_minute(yawn: int = 20, seconds: int = 60) -> list:
+    """The test cycle's shape: `yawn` frames of a ten-picture action from second 0, then one picture held to the period's end
+    (`seconds`, a minute by default)."""
+    return [f"y{k % 10}" for k in range(yawn)] + ["P"] * (10 * seconds - yawn)
 
 
 class CyclePlans(unittest.TestCase):
-    """Cycles (2 December 2026, lanes.py): a minute that rests and acts, its holds on hold lanes (one picture, a window of every
-    minute between two window shutters) and every other frame on relay lanes of period 60 whose pictures share chain fonts. The
-    relay invariant over the whole minute, the holds' edges included: two lanes on the picture due at every millisecond on
-    time; with every timer change up to a frame late or 5 ms early, never a blank and never a picture but the one due or the
-    one before; and each way the plan could be wrong is caught."""
+    """Cycles (2 December 2026, lanes.py): a period of 20, 30 or 60 s that rests and acts, its holds on hold lanes (one
+    picture, a window of every period between two window shutters) and every other frame on relay lanes of the period whose
+    pictures share chain fonts, lanes with the same two pictures on one place. The relay invariant over the whole period, the
+    holds' edges included: two lanes on the picture due at every millisecond on time; with every timer change up to a frame
+    late or 5 ms early, never a blank and never a picture but the one due or the one before; and each way the plan could be
+    wrong is caught."""
 
     def test_the_test_cycles_lanes(self):
         plan = lanes.cycle_plan(test_minute(), 10)
@@ -1165,16 +1171,19 @@ class CyclePlans(unittest.TestCase):
         shortest, longest = lanes.hold_window_frames(10)
         self.assertEqual((shortest, longest), (10, 290))
         self.assertTrue(all(shortest <= c - o <= longest for o, c in windows))
-        # One chain font: value 0 the frame before the first lane (the hold), lane c's 2c + 1 and 2c + 2 its own frame.
+        # One chain font: value 0 the frame before the first lane (the hold), lanes 0 to 10 on 2f + 1 (2f + 2 their own frame
+        # again); lanes 11 to 19 play the ten pictures again, so they take lanes 1 to 9's places (the action played twice is
+        # stored once); lane 20, out of the action into the hold, after a gap (its frame before, y9, at 23: 22 is y0's).
         values = plan["fonts"][0]
         self.assertEqual(len(plan["fonts"]), 1)
         self.assertEqual(values[:5], ["P", "y0", "y0", "y1", "y1"])
-        self.assertEqual(values[39:43], ["y9", "y9", "P", "P"])
-        self.assertTrue(all(v is None for v in values[43:]))
-        for c, relay in enumerate(plan["relays"]):
-            self.assertEqual(relay["value"], 2 * c + 1)
+        self.assertEqual(values[19:26], ["y9", "y9", "y0", "y0", "y9", "P", "P"])
+        self.assertTrue(all(v is None for v in values[26:]))
+        self.assertEqual([r["value"] for r in plan["relays"]], [2 * f + 1 for f in range(11)] + [2 * f + 1 for f in range(1, 10)] + [24])
+        for relay in plan["relays"]:
             self.assertEqual(values[relay["value"] - 1], plan["score"][relay["frame"] - 1])
             self.assertEqual(values[relay["value"]], plan["score"][relay["frame"]])
+            self.assertEqual(values[relay["value"] + 1], plan["score"][relay["frame"]], "a second after its window: its own frame")
         # Every hold lane draws the hold's picture, the own frame of the relay lane at its first frame.
         self.assertTrue(all(values[h["value"]] == "P" for h in plan["holds"]))
 
@@ -1245,28 +1254,88 @@ class CyclePlans(unittest.TestCase):
             lanes.cycle_plan(test_minute()[:599], 10)                          # not a minute
         with self.assertRaises(ValueError):
             lanes.cycle_plan([f"f{k % 7}" for k in range(120)] + ["P"] * 480, 10)   # 121 relay lanes
-        # 29 lanes a font: a longer action takes a second font, which starts with the frame before its first lane.
-        plan = lanes.cycle_plan([f"f{k % 7}" for k in range(40)] + ["P"] * 560, 10)
+        # 29 places a font: a longer action of 40 pictures takes a second font, which starts with the frame before its first lane.
+        plan = lanes.cycle_plan([f"f{k}" for k in range(40)] + ["P"] * 560, 10)
         self.assertEqual(len(plan["fonts"]), 2)
+        self.assertEqual(lanes.chain_lanes(), lanes.CHAIN_LANES)
+        self.assertEqual(len([r for r in plan["relays"] if r["font"] == 0]), lanes.CHAIN_LANES)
         second = [r for r in plan["relays"] if r["font"] == 1]
         self.assertEqual(second[0]["value"], 1)
         self.assertEqual(plan["fonts"][1][0], plan["score"][second[0]["frame"] - 1])
+        # The same action of seven pictures six times over: 41 relay lanes, but 9 places in one font.
+        plan = lanes.cycle_plan([f"f{k % 7}" for k in range(40)] + ["P"] * 560, 10)
+        self.assertEqual((len(plan["relays"]), len({(r["font"], r["value"]) for r in plan["relays"]}), len(plan["fonts"])), (41, 9, 1))
 
     def test_the_shutters(self):
         self.assertEqual([lanes.window_seconds(s) for s in (0, 29, 30, 59)], [True, True, False, False])
         self.assertEqual([lanes.window_seconds(s, 1) for s in range(60)], [lanes.pulse_seconds(s, 60) for s in range(60)])
+        # Of a period: the pulse a square for 0 mod P, the window shutter for s mod P below P/2.
+        self.assertEqual([lanes.window_seconds(s, 1, 30) for s in range(60)], [lanes.pulse_seconds(s, 30) for s in range(60)])
+        self.assertEqual([lanes.window_seconds(s, 15, 30) for s in (0, 14, 15, 29, 30, 44, 45, 59)],
+                         [True, True, False, False, True, True, False, False])
+        self.assertEqual([lanes.window_square(p) for p in lanes.CYCLE_PERIODS], [10, 15, 30])
+        self.assertEqual([lanes.chain_lanes(p) for p in lanes.CYCLE_PERIODS], [9, 14, 29])
+        self.assertEqual([lanes.hold_window_frames(10, p) for p in lanes.CYCLE_PERIODS], [(10, 90), (10, 140), (10, 290)])
         dates = lanes.cycle_dates(lanes.cycle_plan(test_minute(), 10))
         step = lanes.TICK // 10
         self.assertEqual(dates[0], {"kind": "relay", "font": 0, "picture": -lanes.TICK, "opens": -step, "closes": step - lanes.TICK,
                                     "square": 1})
-        self.assertEqual(dates[-1], {"kind": "hold", "font": 0, "value": 41, "opens": 455 * step,
+        self.assertEqual(dates[-1], {"kind": "hold", "font": 0, "value": 24, "opens": 455 * step,
                                      "closes": 600 * step - lanes.WINDOW_SECONDS * lanes.TICK, "square": lanes.WINDOW_SECONDS})
+        half = lanes.cycle_dates(lanes.cycle_plan(test_minute(seconds=30), 10, seconds=30))
+        self.assertEqual(half[-1], {"kind": "hold", "font": 0, "value": 24, "opens": 230 * step, "closes": 300 * step - 15 * lanes.TICK,
+                                    "square": 15})
+
+    def test_half_a_minute(self):
+        # The same action over half a minute: its lanes open twice a minute, so the chain font's 30 values repeat, and the hold's
+        # windows are at most 14 s (the window shutter's square is 15 s).
+        plan = lanes.cycle_plan(test_minute(seconds=30), 10, seconds=30)
+        self.assertEqual((plan["seconds"], plan["frames"], plan["holdRuns"]), (30, 300, [(20, 300)]))
+        self.assertEqual([(h["opens"], h["closes"]) for h in plan["holds"]], [(20, 160), (160, 299), (21, 91), (91, 230), (230, 300)])
+        self.assertEqual(plan["fonts"][0][:30], plan["fonts"][0][30:])
+        self.assertEqual([r["value"] for r in plan["relays"]], [r["value"] for r in lanes.cycle_plan(test_minute(), 10)["relays"]])
+        fonts, digests, played, pulse, window = cycle_fonts(plan)
+        self.assertEqual((pulse.count(True), window.count(True)), (2, 30))
+        result = lanes.simulate_cycle(played, fonts, digests, pulse, window)
+        self.assertTrue(result["ok"], {k: v for k, v in result.items() if k != "late"})
+        self.assertEqual((result["msWithWrongFrame"], result["msWithNoLane"], result["lanesDrawing"]), (0, 0, [2, 2]))
+        late = result["late"]
+        self.assertEqual((late["msWithNoLane"], late["msWithWrongFrame"]), (0, 0))
+        self.assertEqual((late["early"]["msWithNoLane"], late["early"]["msWithWrongFrame"]), (0, 0))
+        self.assertGreater(late["beyondBound"]["msWithNoLaneOrWrongFrame"], 0)
+        # A font that does not repeat every half minute: the lanes' second opening a minute shows another picture.
+        drifting = copy.deepcopy(fonts)
+        drifting[0]["seconds"][33] = drifting[0]["seconds"][5]
+        self.assertGreater(lanes.simulate_cycle(played, drifting, digests, pulse, window, seeds=1)["msWithWrongFrame"], 0)
+        # The minute's shutters on half a minute's lanes: every lane shut half the minute.
+        minute_pulse = [lanes.window_seconds(s, 1) for s in range(60)]
+        minute_window = [lanes.window_seconds(s) for s in range(60)]
+        self.assertGreater(lanes.simulate_cycle(played, fonts, digests, minute_pulse, minute_window, seeds=1)["msWithNoLane"], 20_000)
+        # Only the periods: a cycle of 45 s, or 30 s of frames called a minute, is refused.
+        with self.assertRaises(ValueError):
+            lanes.cycle_plan(test_minute(seconds=45), 10, seconds=45)
+        with self.assertRaises(ValueError):
+            lanes.cycle_plan(test_minute(seconds=30), 10)
+
+    def test_a_move_played_twice_is_stored_once(self):
+        # Ten pictures, a rest, the same ten pictures again, the rest to the minute's end: the second play takes the first's
+        # places, so the fonts are the very fonts of one play.
+        action = [f"a{k}" for k in range(10)]
+        once = lanes.cycle_plan(action + ["P"] * 590, 10)
+        twice = lanes.cycle_plan(action + ["P"] * 90 + action + ["P"] * 490, 10)
+        self.assertEqual(twice["fonts"], once["fonts"])
+        self.assertEqual(len(twice["relays"]), 2 * len(once["relays"]))
+        first = {r["frame"]: (r["font"], r["value"]) for r in twice["relays"]}
+        self.assertTrue(all(first[f + 100] == first[f] for f in range(11)))
+        fonts, digests, played, pulse, window = cycle_fonts(twice)
+        self.assertTrue(lanes.simulate_cycle(played, fonts, digests, pulse, window, seeds=1)["ok"])
 
 
 class DrawnCycles(unittest.TestCase):
-    """A cycle's bake (2 December 2026, `bake_cycle`) on the stand-in walk: three seconds of its frames from second 0, then its
-    first frame held to the minute's end, so the hold runs across the minute's wrap into frame 0, and 30 relay lanes take two
-    chain fonts. Every check passes, a second bake is byte-identical, the table's entry is the plan of its own score, a cold
+    """A cycle's bake (2 December 2026, `bake_cycle`) on the stand-in walk, over a period of 20 s: three seconds of its frames
+    from second 0 (ten frames three times), then its first frame held to the period's end, so the hold runs across the period's
+    wrap into frame 0, and 30 relay lanes take 10 places (the walk played three times is stored once) in two chain fonts of 9
+    places at most. Every check passes, a second bake is byte-identical, the table's entry is the plan of its own score, a cold
     start's first frame is what the lanes draw at every frame, and bad recipes are refused."""
 
     @classmethod
@@ -1275,8 +1344,8 @@ class DrawnCycles(unittest.TestCase):
         db.make_standin(cls.scratch / "frames")
         cls.folder = cls.scratch / "cycles"
         cls.folder.mkdir()
-        cls.recipe = {"cycles": {"child.idleWalk": {"fps": 10, "seconds": 60, "steps": [
-            {"loop": "walk", "frames": list(range(0, 30, 3)), "times": 3}, {"loop": "walk", "hold": 0, "seconds": 57}]}}}
+        cls.recipe = {"cycles": {"child.idleWalk": {"fps": 10, "seconds": 20, "steps": [
+            {"loop": "walk", "frames": list(range(0, 30, 3)), "times": 3}, {"loop": "walk", "hold": 0, "seconds": 17}]}}}
         (cls.folder / db.CYCLE_INPUT).write_text(json.dumps(cls.recipe))
         cls.found, cls.notes = db.read_cycles(cls.folder, cls.scratch / "frames", cls.scratch / "no-ages")
         cls.out = cls.scratch / "run"
@@ -1291,17 +1360,22 @@ class DrawnCycles(unittest.TestCase):
         self.assertTrue(cycle["ok"], {k: v for k, v in cycle.get("checks", {}).items() if not v["ok"]})
         self.assertEqual(set(cycle["checks"]), {"frames", "ground", "border", "transparency", "dither", "fonts", "pulse", "window",
                                                 "lanes", "budget"})
-        self.assertEqual((cycle["fps"], cycle["seconds"], cycle["frames"]), (10, 60, 600))
-        self.assertEqual(cycle["holdRuns"], [(30, 601)])
+        self.assertEqual((cycle["fps"], cycle["seconds"], cycle["frames"]), (10, 20, 200))
+        self.assertEqual(cycle["holdRuns"], [(30, 201)])
         self.assertEqual((cycle["relayLanes"], cycle["holdLanes"], len(cycle["fonts"])), (30, 5, 2))
+        self.assertEqual(len({(r["font"], r["value"]) for r in cycle["relays"]}), 10)
         self.assertEqual(cycle["files"], ["LRDrawnCycleChildIdleWalk0-Regular.ttf", "LRDrawnCycleChildIdleWalk1-Regular.ttf"])
-        self.assertEqual((cycle["pulseFile"], cycle["windowFile"]), ("LRDrawnPulse60-Regular.ttf", "LRDrawnWindow30-Regular.ttf"))
+        self.assertEqual((cycle["pulseFile"], cycle["windowFile"]), ("LRDrawnPulse20-Regular.ttf", "LRDrawnWindow10Of20-Regular.ttf"))
         self.assertEqual(cycle["pictures"], 5)        # the stand-in's frames i and 15 - i are one picture
         self.assertEqual(cycle["checks"]["lanes"]["lanesDrawing"], [2, 2])
-        self.assertTrue(db.check_window(self.out / "Fonts", {"file": cycle["windowFile"], "postScriptName": cycle["windowFont"]}, 30)["ok"])
-        self.assertEqual(lanes.read_pulse(self.out / "Fonts" / cycle["windowFile"]), [s < 30 for s in range(60)])
-        self.assertEqual(lanes.read_pulse(self.out / "Fonts" / cycle["pulseFile"]), [s == 0 for s in range(60)])
-        # A chain font stores each of its pictures once (the first font all five, the second, one lane, its frame before and
+        window = {"file": cycle["windowFile"], "postScriptName": cycle["windowFont"]}
+        self.assertTrue(db.check_window(self.out / "Fonts", window, 10, 20)["ok"])
+        self.assertFalse(db.check_window(self.out / "Fonts", window, 10)["ok"], "a window of 10 s every minute is another font")
+        self.assertEqual(lanes.read_pulse(self.out / "Fonts" / cycle["windowFile"]), [s % 20 < 10 for s in range(60)])
+        self.assertEqual(lanes.read_pulse(self.out / "Fonts" / cycle["pulseFile"]), [s % 20 == 0 for s in range(60)])
+        self.assertEqual([db.window_family(30), db.window_family(15, 30), db.window_family(10, 20)],
+                         ["LRDrawnWindow30", "LRDrawnWindow15Of30", "LRDrawnWindow10Of20"])
+        # A chain font stores each of its pictures once (the first font all five, the second, one place, its frame before and
         # its own): the cap per picture stored is the loops'.
         budget = cycle["checks"]["budget"]
         self.assertEqual(cycle["glyphsPerFont"], [len({v for v in values if v is not None}) for values in cycle["values"]])
@@ -1311,11 +1385,12 @@ class DrawnCycles(unittest.TestCase):
     def test_the_tables_entry_is_the_plan_of_its_score(self):
         entry = db.cycle_table_entry(self.cycle)
         score = [code for count, code in entry["score"] for _ in range(count)]
-        self.assertEqual(len(score), 600)
-        plan = lanes.cycle_plan(score, 10)
+        self.assertEqual(len(score), 200)
+        plan = lanes.cycle_plan(score, 10, seconds=20)
         self.assertEqual((entry["relays"], entry["holds"], entry["values"]), (plan["relays"], plan["holds"], plan["fonts"]))
         self.assertEqual(entry["lanes"], len(entry["relays"]) + len(entry["holds"]))
-        self.assertEqual(entry["windowSeconds"], lanes.WINDOW_SECONDS)
+        self.assertEqual((entry["seconds"], entry["windowSeconds"]), (20, 10))
+        self.assertNotIn("moves", entry)
         self.assertNotIn("pictureDigests", entry)
         table = {"cycles": db.cycles_table([self.cycle])}
         self.assertEqual(db.table_files(table), entry["files"] + [entry["pulseFile"], entry["windowFile"]])
@@ -1343,11 +1418,13 @@ class DrawnCycles(unittest.TestCase):
         found, notes = db.read_cycles(bad, self.scratch / "frames", self.scratch / "no-ages")
         self.assertEqual(found, {})
         self.assertIn("'teen.idleWalk' left out", notes[0])
-        # Steps that do not fill the minute, or nothing that changes: not baked.
-        short = dict(self.found["child.idleWalk"], frames=self.found["child.idleWalk"]["frames"][:599])
+        # Steps that do not fill the period, nothing that changes, or a period not of 20, 30 or 60 s: not baked.
+        short = dict(self.found["child.idleWalk"], frames=self.found["child.idleWalk"]["frames"][:199])
         self.assertFalse(db.bake_cycle("child", "idleWalk", short, db.SCALE, self.scratch / "short", True)["ok"])
-        still = dict(self.found["child.idleWalk"], frames=[("loop:walk", 0)] * 600)
+        still = dict(self.found["child.idleWalk"], frames=[("loop:walk", 0)] * 200)
         self.assertFalse(db.bake_cycle("child", "idleWalk", still, db.SCALE, self.scratch / "still", True)["ok"])
+        odd = dict(self.found["child.idleWalk"], seconds=40, frames=self.found["child.idleWalk"]["frames"] * 2)
+        self.assertFalse(db.bake_cycle("child", "idleWalk", odd, db.SCALE, self.scratch / "odd", True)["ok"])
 
     def test_the_installed_cycles(self):
         table = db.load(db.WIDGET / db.TABLE)
@@ -1360,17 +1437,28 @@ class DrawnCycles(unittest.TestCase):
         packs = {db.age_key(a, r) for a, roles in table.get("ages", {}).items() for r in roles}
         self.assertFalse(set(recipe) & packs, "a cycle's name is a pack's")
         scale = table["loops"]["walk"]["pxPerUnit"]
+        # A composed cycle is the composition the moves table gives today (tools/drawn-moves/moves.json): a table changed and
+        # not baked again fails here, as the app's table does in SceneMovesTests.
+        composed, _ = db.read_cycles(db.CYCLE_FRAMES)
         for age, roles in cycles.items():
             for role, entry in roles.items():
-                self.assertEqual((entry["fps"], entry["seconds"], entry["frames"], entry["scale"], entry["alpha"], entry["pxPerUnit"]),
-                                 (10, 60, 600, 3, "dithered", scale), (age, role))
+                period = entry["seconds"]
+                self.assertIn(period, lanes.CYCLE_PERIODS, (age, role))
+                self.assertEqual((entry["fps"], entry["frames"], entry["scale"], entry["alpha"], entry["pxPerUnit"]),
+                                 (10, 10 * period, 3, "dithered", scale), (age, role))
                 score = [code for count, code in entry["score"] for _ in range(count)]
-                plan = lanes.cycle_plan(score, 10)
+                plan = lanes.cycle_plan(score, 10, seconds=period)
                 self.assertEqual((entry["relays"], entry["holds"], entry["values"]), (plan["relays"], plan["holds"], plan["fonts"]))
                 self.assertLessEqual(entry["lanes"], lanes.SEQUENCE_MAX_LANES)
                 self.assertEqual(entry["files"], [f"{db.cycle_family(age, role)}{i}-Regular.ttf" for i in range(len(entry["values"]))])
+                square = lanes.window_square(period)
                 self.assertEqual((entry["pulseFile"], entry["windowFile"], entry["windowSeconds"]),
-                                 ("LRDrawnPulse60-Regular.ttf", "LRDrawnWindow30-Regular.ttf", 30))
+                                 (f"{db.pulse_family(period)}-Regular.ttf", f"{db.window_family(square, period)}-Regular.ttf", square))
+                if "moves" in entry:
+                    recipe_entry = composed[db.age_key(age, role)]
+                    self.assertEqual((entry["moves"], entry["plays"], period),
+                                     (recipe_entry["moves"], recipe_entry["plays"], recipe_entry["seconds"]), (age, role))
+                    self.assertEqual(entry["steps"], recipe_entry["steps"], (age, role))
                 self.assertTrue(all((db.WIDGET / f).is_file() for f in entry["files"] + [entry["pulseFile"], entry["windowFile"]]))
                 self.assertLessEqual(entry["widthPx"], entry["heightPx"], "the window's square would not cover the tile")
                 fonts = [lanes.read_font(db.WIDGET / f) for f in entry["files"]]
@@ -1389,6 +1477,141 @@ class DrawnCycles(unittest.TestCase):
         files = db.table_files(table)
         self.assertEqual(len(files), len(set(files)))
         self.assertLessEqual(sum((db.WIDGET / f).stat().st_size for f in files), db.TOTAL_FONT_BYTES_CAP)
+
+
+class ComposedCycles(unittest.TestCase):
+    """A cycle composed from the moves table (the night of 2 to 3 December 2026; Roger: the figure should change every few seconds,
+    composed from reusable packs, "把那些动作的组件包去把它组合起来"): `compose_cycle` draws the composition's drawn moves as the
+    app's SceneIdleTimeline draws them (moves.py's `Random` and `seed`, the same numbers as SceneSeededRandom), keeps as many as
+    the period holds round its end (`period_holds`), and `read_cycles` picks the period that plays them most often. On a moves
+    table of its own (two stand-in clips, frames that need no pictures), then on the repository's."""
+
+    CLIPS = {"child.seat": {"fps": 30, "frames": list(range(30))}, "child.seatYawn": {"fps": 30, "frames": list(range(30))},
+             "child.stretchClip": {"fps": 12, "frames": list(range(40))}}
+    SOURCES = {"loop:seated": {"paths": ["p"] * 30, "fps": 30}, "loop:seatedYawn": {"paths": ["p"] * 30, "fps": 30},
+               "pack:child.stretchClip": {"paths": ["p"] * 40, "fps": 12}}
+
+    @classmethod
+    def table(cls, moves: dict, every=(6, 12), first=(2, 5), planned=()) -> dict:
+        return {"format": "longroad-drawn-moves", "version": 1, "planned": list(planned),
+                "moves": {"child.seatYawn": {"clip": "child.seatYawn", "times": 2, "cooldown": [10, 20]},
+                          "child.stretch": {"clip": "child.stretchClip", "frames": [4, 21], "cooldown": [4, 8],
+                                            "hold": {"frame": 20, "seconds": [1.2, 2.0]}}},
+                "idles": {"child.seatedTired": {"rest": "child.seat", "first": list(first), "every": list(every), "moves": moves}}}
+
+    def compose(self, moves: dict, seconds: int = 30, **table) -> dict:
+        return db.compose_cycle("child.seatedTired", self.table(moves, **table), self.CLIPS, self.SOURCES, seconds, 10)
+
+    def frames_of(self, result: dict) -> list:
+        frames = []
+        for step in result["steps"]:
+            kind = next(k for k in ("loop", "sequence", "pack") if k in step)
+            source = f"{kind}:{step[kind]}"
+            frames += [(source, step["hold"])] * round(step["seconds"] * 10) if "hold" in step else [(source, i) for i in step["frames"]]
+        return frames
+
+    def test_the_seeded_draws_are_the_apps(self):
+        # moves.py's seed and mulberry32 are SceneIdleTimeline's and SceneSeededRandom's (SceneMovesTests pins the same numbers).
+        self.assertEqual(db.moves_table.seed("child.seatedTired"), 895_756_429)
+        self.assertEqual(db.moves_table.seed("child.standing", 1.5), 1_392_455_901)
+        random = db.moves_table.Random(895_756_429)
+        self.assertEqual([round(random.next(), 9) for _ in range(3)], [0.425542801, 0.505427507, 0.393520957])
+        random = db.moves_table.Random(1)
+        self.assertEqual([round(random.next(), 9) for _ in range(3)], [0.627073941, 0.002735721, 0.52744704])
+        # The first move starts `first` after second 0, as the app's first move after a glance's start: 2 + 3 x 0.4255 s.
+        result = self.compose({"child.seatYawn": 1})
+        self.assertEqual(result["plays"][0]["start"], 3.3)
+
+    def test_one_move_plays_at_its_cooldowns_pace(self):
+        result = self.compose({"child.seatYawn": 1})
+        self.assertEqual((result["rest"], result["moves"]), ("loop:seated", "child.seatedTired"))
+        plays = result["plays"]
+        self.assertEqual([p["move"] for p in plays], ["child.seatYawn"] * 2)
+        self.assertTrue(all(p["seconds"] == 2.0 for p in plays))       # the clip's second at 10 fps, twice
+        ends = [p["start"] + p["seconds"] for p in plays]
+        self.assertGreaterEqual(plays[1]["start"] - ends[0], 10)        # its cooldown's least
+        self.assertGreaterEqual(30 - ends[-1] + plays[0]["start"], 10)  # and across the period's end
+        frames = self.frames_of(result)
+        self.assertEqual(len(frames), 300)
+        self.assertEqual(frames[0], ("loop:seated", 0))
+        start = round(plays[0]["start"] * 10)
+        self.assertEqual(frames[start:start + 10], [("loop:seatedYawn", i) for i in range(0, 30, 3)])
+        self.assertEqual(frames[start + 10:start + 20], frames[start:start + 10])
+
+    def test_several_moves_never_twice_in_a_row_and_held_where_the_lanes_can(self):
+        result = self.compose({"child.seatYawn": 1, "child.stretch": 1}, seconds=60, every=(2, 4))
+        moves = [p["move"] for p in result["plays"]]
+        self.assertGreater(len(moves), 2)
+        self.assertTrue(all(a != b for a, b in zip(moves, moves[1:])), moves)
+        self.assertNotEqual(moves[-1], moves[0], "the next period would open with the move it closed with")
+        # The stretch: 18 frames of a 12 fps clip at 10 fps (15), its hold frame held 1.2 to 2 s more (12 to 20 frames).
+        stretches = [p for p in result["plays"] if p["move"] == "child.stretch"]
+        self.assertTrue(stretches)
+        self.assertTrue(all(2.7 <= p["seconds"] <= 3.5 for p in stretches), stretches)
+        frames = self.frames_of(result)
+        self.assertEqual(len(frames), 600)
+        plan = lanes.cycle_plan(frames, 10)
+        self.assertLessEqual(plan["lanes"], lanes.SEQUENCE_MAX_LANES)
+        # A hold too short for hold lanes is not played: each of its frames would cost a relay lane.
+        short = self.table({"child.stretch": 1})
+        short["moves"]["child.stretch"]["hold"]["seconds"] = [0.1, 0.5]
+        result = db.compose_cycle("child.seatedTired", short, self.CLIPS, self.SOURCES, 30, 10)
+        self.assertTrue(result["plays"] and all(p["seconds"] == 1.5 for p in result["plays"]), result["plays"])
+
+    def test_what_is_not_drawn_is_left_out(self):
+        self.assertEqual(self.compose({"child.seatDoze": 1}, planned=["child.seatDoze"])["plays"], [])
+        self.assertEqual(self.compose({"child.seatYawn": 0})["plays"], [])
+        sources = {k: v for k, v in self.SOURCES.items() if k != "loop:seatedYawn"}
+        result = db.compose_cycle("child.seatedTired", self.table({"child.seatYawn": 1}), self.CLIPS, sources, 30, 10)
+        self.assertEqual((result["plays"], result["steps"]), ([], []))
+        self.assertEqual(db.move_source("child.seatYawn"), "loop:seatedYawn")
+        self.assertEqual(db.move_source("child.walkStopStretch"), "sequence:walkStopStretch")
+        self.assertEqual(db.move_source("middle.seat"), "pack:middle.seat")
+
+    def test_the_period_holds(self):
+        play = {"move": "a", "source": "loop:seatedYawn", "start": 30, "frames": list(range(0, 30, 3)) * 2, "cooldown": 100}
+        later = dict(play, start=130)
+        self.assertTrue(db.period_holds([play], 300, 60, False, "loop:seated", 10, 30))
+        self.assertTrue(db.period_holds([play, dict(later, start=150)], 300, 60, False, "loop:seated", 10, 30))
+        self.assertFalse(db.period_holds([dict(play, start=0)], 300, 60, False, "loop:seated", 10, 30), "from frame 0")
+        self.assertFalse(db.period_holds([dict(play, start=290)], 300, 60, False, "loop:seated", 10, 30), "past the end")
+        restless = [dict(play, cooldown=0), dict(later, start=260, cooldown=0)]
+        self.assertFalse(db.period_holds(restless, 300, 60, False, "loop:seated", 10, 30), "rest at the end")
+        self.assertTrue(db.period_holds(restless, 300, 50, False, "loop:seated", 10, 30))
+        cooling = [dict(play, cooldown=200), dict(later, cooldown=200)]
+        self.assertFalse(db.period_holds(cooling, 300, 60, False, "loop:seated", 10, 30), "its cooldown across the end")
+        self.assertTrue(db.period_holds(cooling, 300, 60, False, "loop:seated", 10, 30) is False and
+                        db.period_holds([dict(play, cooldown=180), dict(later, cooldown=180)], 300, 60, False, "loop:seated", 10, 30))
+        self.assertFalse(db.period_holds([play, dict(later, start=200)], 300, 60, True, "loop:seated", 10, 30), "last is first")
+        crowded = [dict(play, start=s, frames=list(range(0, 30, 1))[:30], move=str(s), cooldown=0) for s in (10, 50, 90, 130)]
+        self.assertFalse(db.period_holds(crowded, 300, 5, False, "loop:seated", 10, 30), "more than 100 lanes")
+
+    def test_the_period_that_plays_most_often(self):
+        folder = Path(tempfile.mkdtemp(prefix="composed-"))
+        try:
+            (folder / db.CYCLE_INPUT).write_text(json.dumps({"cycles": {"child.idleTiredSeat": {"moves": "child.seatedTired"}}}))
+            found, notes = db.read_cycles(folder)
+            entry = found["child.idleTiredSeat"]
+            self.assertEqual((entry["moves"], notes), ("child.seatedTired", []))
+            moves, clips = db.moves_table.load(), db.load(db.APP_TABLE)["clips"]
+            sources = db.cycle_sources(db.LOOP_FRAMES, db.AGE_FRAMES)
+            pace = {p: len(db.compose_cycle("child.seatedTired", moves, clips, sources, p, 10)["plays"]) * 60 / p
+                    for p in lanes.CYCLE_PERIODS}
+            best = max(pace.values())
+            self.assertEqual(entry["seconds"], max(p for p in lanes.CYCLE_PERIODS if pace[p] == best), pace)
+            self.assertEqual(len(entry["frames"]), 10 * entry["seconds"])
+            # "seconds" sets the period; a composition of another age, or of nothing drawn, is refused or left out.
+            (folder / db.CYCLE_INPUT).write_text(json.dumps({"cycles": {"child.idleTiredSeat": {"moves": "child.seatedTired", "seconds": 60}}}))
+            self.assertEqual(db.read_cycles(folder)[0]["child.idleTiredSeat"]["seconds"], 60)
+            (folder / db.CYCLE_INPUT).write_text(json.dumps({"cycles": {"child.idleTiredSeat": {"moves": "middle.seatedTired"}}}))
+            with self.assertRaises(SystemExit):
+                db.read_cycles(folder)
+            (folder / db.CYCLE_INPUT).write_text(json.dumps({"cycles": {"child.idleSeat": {"moves": "child.seated"}}}))
+            found, notes = db.read_cycles(folder)
+            self.assertEqual(found, {})
+            self.assertIn("'child.idleSeat' left out", notes[0])
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
 
 
 def check_first_frames(test: unittest.TestCase, entry: dict, folder: Path) -> None:

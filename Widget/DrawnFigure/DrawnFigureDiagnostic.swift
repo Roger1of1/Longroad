@@ -30,8 +30,8 @@ enum DrawnFigureCopy {
 /// language, so a look at the phone tells the cause when the figure does not move. Written by the drawn prototype and by the
 /// motion test (which starts with "TEST").
 ///
-/// `▶ walk loop · 20 lanes · full colour` (a clip plays, on so many relay lanes), `▶ minute: child tired idle seat · 26 lanes
-/// (5 held) · full colour` (a cycle plays, 2 December 2026: its relay and hold lanes), `■ still: seated has no loop yet · full
+/// `▶ walk loop · 20 lanes · full colour` (a clip plays, on so many relay lanes), `▶ cycle: child tired idle seat · 46 lanes
+/// (4 held) · full colour` (a cycle plays, 2 December 2026: its relay and hold lanes), `■ still: seated has no loop yet · full
 /// colour` (the still, and why), `■ first frame: moves in a moment` (a cold start's first second, the clip's first frame), then
 /// the rendering mode and what else might slow or stop the system's timers (Low Power Mode, StandBy, Reduce Motion where the
 /// motion test plays through it), and, for the prototype, when the picture is not the app's scene but a
@@ -107,7 +107,7 @@ struct DrawnFigureDiagnostic: Equatable {
         case .playPack(let pack):
             return Self.pick(language, en: "▶ \(Self.word(pack, .en)) loop", zh: "▶ \(Self.word(pack, .zhHans))循环在播")
         case .playCycle(let pack):
-            return Self.pick(language, en: "▶ minute: \(Self.word(pack, .en))", zh: "▶ 一分钟循环：\(Self.word(pack, .zhHans))")
+            return Self.pick(language, en: "▶ cycle: \(Self.word(pack, .en))", zh: "▶ 一轮动作：\(Self.word(pack, .zhHans))")
         case .still(.startingUp) where firstFrame:
             return Self.pick(language, en: "■ first frame: moves in a moment", zh: "■ 第一帧：马上就动")
         case .still(let reason):
@@ -190,9 +190,9 @@ struct DrawnFigureDiagnostic: Equatable {
         case .packFontsMissing(let pack, let count):
             pick(language, en: "\(count) \(word(pack, .en)) loop font(s) not loaded", zh: "\(word(pack, .zhHans))循环有 \(count) 个字体没装上")
         case .noCycle(let pack):
-            pick(language, en: "\(word(pack, .en)) has no minute yet", zh: "\(word(pack, .zhHans))还没有一分钟循环")
+            pick(language, en: "\(word(pack, .en)) has no cycle yet", zh: "\(word(pack, .zhHans))还没有一轮动作")
         case .cycleFontsMissing(let pack, let count):
-            pick(language, en: "\(count) \(word(pack, .en)) minute font(s) not loaded", zh: "\(word(pack, .zhHans))一分钟循环有 \(count) 个字体没装上")
+            pick(language, en: "\(count) \(word(pack, .en)) cycle font(s) not loaded", zh: "\(word(pack, .zhHans))一轮动作有 \(count) 个字体没装上")
         }
     }
 

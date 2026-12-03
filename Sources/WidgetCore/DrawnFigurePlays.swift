@@ -35,7 +35,7 @@ public enum DrawnFigurePlayState: String, Sendable, CaseIterable, Hashable {
 /// What the drawn widget plays: a list of steps, each a pack and how long it runs. Today every play has one step, which runs for
 /// the whole entry (`seconds` nil), and the widget plays only the first step; the list is there so a mix of packs can be written
 /// down when one is wanted (docs/handoffs/drawn-ages.md, "Mixing packs", says what playing several steps in a row would take).
-/// Since 2 December 2026 the mix the widget plays is baked: a cycle (`isCycle`, `DrawnFigureCycle`), a minute that rests and
+/// Since 2 December 2026 the mix the widget plays is baked: a cycle (`isCycle`, `DrawnFigureCycle`), a period that rests and
 /// acts, one step for the whole entry.
 public struct DrawnFigurePlay: Sendable, Equatable {
     public struct Step: Sendable, Equatable {
@@ -66,7 +66,7 @@ public struct DrawnFigurePlay: Sendable, Equatable {
         self.isCycle = false
     }
 
-    /// One cycle for the whole entry (2 December 2026): a minute that rests and acts, baked as one.
+    /// One cycle for the whole entry (2 December 2026): a period that rests and acts, baked as one.
     public init(cycle pack: DrawnFigurePack) {
         self.steps = [Step(pack)]
         self.isCycle = true
@@ -87,10 +87,11 @@ public struct DrawnFigurePlay: Sendable, Equatable {
 /// **Which states play a cycle** (2 December 2026; Roger: the idle states look stiff, a loop of a second or two for hours): the
 /// idle ones, seated and standing and their tired forms, list their cycles first (`idleSeat`, `idleStand`, `idleTiredSeat`,
 /// `idleTiredStand`). A tired state tries its tired cycle, then its tired pack, then the fine cycle, then the fine pack: a tired
-/// figure shows its tiredness before it shows the fine minute's actions. A fine state never falls back on a tired cycle: a yawn
+/// figure shows its tiredness before it shows the fine cycle's actions. A fine state never falls back on a tired cycle: a yawn
 /// says tired, and a fine day shows no tiredness (Roger's action pruning of 14 November 2026: no action out of nowhere). The test
-/// cycle of that day is the child's `idleTiredSeat` (his seat held, his seated yawn twice a minute): the tired seated child plays
-/// it, the fine seated child his seated loop as before, and every other age and state plays as before.
+/// cycle of that day is the child's `idleTiredSeat` (his seat held and his seated yawn now and then; since the evening of
+/// 2 December 2026 composed from the moves table, tools/drawn-moves/moves.json, twice in every half minute): the tired seated child
+/// plays it, the fine seated child his seated loop as before, and every other age and state plays as before.
 ///
 /// With the eight packs planned for the hand-over (the child's run, the grown-up's walk, stand, seat and run, the older man's
 /// walk, stand and seat) this is the mapping agreed on 28 November 2026, to be confirmed with Roger on the phone: seated the seat;
