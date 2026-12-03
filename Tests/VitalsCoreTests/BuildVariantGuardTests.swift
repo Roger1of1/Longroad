@@ -383,6 +383,36 @@ struct BuildVariantGuardTests {
         #expect(scriptLines.contains("  check_drawn_home \"${config}\" \"${app}\""), "the release harness does not run the drawn Home check")
     }
 
+    /// The Metal function that bends the drawn Home's frames to a slope (3 December 2026): its file, in the app target's sources
+    /// (`path: App`), so Xcode compiles it into the app's default shader library.
+    static let slopeShaderFile = "StandOnSlope.metal"
+
+    /// The Metal function that bends the drawn Home's frames to a slope (3 December 2026): `App/Home/Scene/StandOnSlope.metal`
+    /// declares `standOnSlope`, the name SceneRendering's `SceneStandOnSlope` asks the library for; project.yml leaves the file
+    /// out of Release only (the base setting, with the frames; Debug, Internal and Beta name other files), and the release
+    /// harness refuses a default.metallib in Release and requires one holding the function in Internal's and Beta's app.
+    @Test("The Metal function that bends the drawn frames to a slope: declared by the name SceneRendering asks for, in the app's sources, left out of Release only, and the release harness checks both")
+    func slopeShaderIsNotInRelease() throws {
+        let root = RepositorySources.root
+        let shader = try String(contentsOf: root.appendingPathComponent("App/Home/Scene/\(Self.slopeShaderFile)"), encoding: .utf8)
+        #expect(shader.contains("[[ stitchable ]] float2 standOnSlope("), "the file does not declare the stitchable standOnSlope")
+        let modifier = try String(contentsOf: root.appendingPathComponent("Sources/SceneRendering/SceneStandOnSlope.swift"), encoding: .utf8)
+        #expect(modifier.contains("static let function: String = \"standOnSlope\""), "SceneRendering asks for another name")
+
+        let lines = try Self.projectLines()
+        let appTarget = try #require(lines.firstIndex(of: "  Longroad:"))
+        let app: [String] = lines[(appTarget + 1)...].prefix { $0.isEmpty || $0.hasPrefix("    ") }
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        let excluded: [String] = app.filter { $0.hasPrefix("EXCLUDED_SOURCE_FILE_NAMES:") }
+        #expect(excluded.first?.contains(Self.slopeShaderFile) == true, "Release (the base setting) does not leave it out: \(excluded)")
+        #expect(excluded.dropFirst().allSatisfy { !$0.contains(Self.slopeShaderFile) }, "a test build leaves it out: \(excluded)")
+
+        let script = try String(contentsOf: root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8)
+        let scriptLines: [String] = script.split(separator: "\n").map(String.init)
+        #expect(scriptLines.contains("SLOPE_SHADER_LIBRARY=default.metallib"), "the release harness does not know the library")
+        #expect(scriptLines.contains("SLOPE_SHADER_FUNCTION=standOnSlope"), "the release harness does not know the function")
+    }
+
     /// The drawn-figure prototype's loops (18 November 2026, D-UI-21; tools/widget-bake/bake.sh --drawn): their timer fonts and
     /// table ship in the Internal and Beta widget only, registered there by an Info.plist only those two read, and never in
     /// Release. In the folder: the table (`drawn-loops.json`, with a walk loop) and exactly the fonts it names; project.yml leaves
@@ -558,7 +588,7 @@ struct BuildVariantGuardTests {
         let appExcluded: [String] = app.filter { $0.hasPrefix("EXCLUDED_SOURCE_FILE_NAMES:") }
         #expect(
             appExcluded == [
-                "EXCLUDED_SOURCE_FILE_NAMES: \"figure-body-test_* figure-part-test_* \(Self.drawnLoopFontPattern) \(Self.drawnHomePattern)\"",
+                "EXCLUDED_SOURCE_FILE_NAMES: \"figure-body-test_* figure-part-test_* \(Self.drawnLoopFontPattern) \(Self.drawnHomePattern) \(Self.slopeShaderFile)\"",
                 "EXCLUDED_SOURCE_FILE_NAMES: \"\(Self.drawnLoopFontPattern)\"",
                 "EXCLUDED_SOURCE_FILE_NAMES: \"figure-body-test_* figure-part-test_*\"",
                 "EXCLUDED_SOURCE_FILE_NAMES: \"figure-body-test_* figure-part-test_*\"",

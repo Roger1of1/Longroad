@@ -132,6 +132,11 @@ if ! bash tools/mac-disk-room.sh testflight-upload "${LONGROAD_ARCHIVE_MIN_FREE_
   echo "testflight-upload: nothing was built" >&2
   exit 1
 fi
+# The Metal compiler (tools/mac-metal-toolchain.sh, 3 December 2026): Internal's and Beta's StandOnSlope.metal needs it, and
+# Xcode 26 downloads it as a component of its own.
+if ! bash tools/mac-metal-toolchain.sh testflight-upload; then
+  exit 1
+fi
 
 # The non-secret IDs: the environment first, then ~/.config/longroad/asc.env (read, not sourced).
 CONFIG_FILE="${HOME}/.config/longroad/asc.env"

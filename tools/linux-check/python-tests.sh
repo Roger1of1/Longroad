@@ -11,6 +11,8 @@
 #     library only;
 #   - the Mac kept awake (tools/mac-stay-awake/tests, 30 November 2026: tools/mac-stay-awake.sh with a stand-in caffeinate, and
 #     where the three build scripts call it); standard library only;
+#   - the Metal compiler (tools/mac-metal-toolchain/tests, 3 December 2026: tools/mac-metal-toolchain.sh with stand-ins for xcrun
+#     and xcodebuild, and where the three build scripts call it); standard library only;
 #   - the drawn Home's packer (tools/drawn-home/tests, 1 December 2026), which needs numpy and a Pillow that writes WebP,
 #     skipped likewise; since 3 December 2026 also the figure on sloped ground (test_ground_contact.py: the rules of
 #     tools/widget-bake/ground_contact.py and the Metal function's twin, on the real frames);
@@ -49,6 +51,8 @@ suite "the T7's build volume (tools/mac-build-volume/tests)" mac-build-volume \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-build-volume/tests" -p 'test_*.py'
 suite "the Mac kept awake (tools/mac-stay-awake/tests)" mac-stay-awake \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-stay-awake/tests" -p 'test_*.py'
+suite "the Metal compiler on the Mac (tools/mac-metal-toolchain/tests)" mac-metal-toolchain \
+  "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-metal-toolchain/tests" -p 'test_*.py'
 
 missing=$("${PYTHON}" -I -c 'import importlib.util as u; print(" ".join(m for m in ("numpy", "PIL", "fontTools") if u.find_spec(m) is None))')
 if [ -z "${missing}" ]; then

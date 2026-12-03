@@ -32,6 +32,10 @@ public final class SceneFigureFrames: @unchecked Sendable {
     static let ahead: Int = 2
 
     public let table: SceneFrameTable
+    /// The shader library that holds the Metal function `standOnSlope` (3 December 2026: the app's own,
+    /// App/Home/Scene/StandOnSlope.metal), with which each frame's low body is bent to the slope (`SceneStandOnSlope`); nil: every
+    /// frame stands as drawn.
+    public let slopeShaders: ShaderLibrary?
     private let folder: URL
 
     private struct Key: Hashable, Sendable {
@@ -58,9 +62,10 @@ public final class SceneFigureFrames: @unchecked Sendable {
     private let state = Mutex(State())
     private let decoding = DispatchQueue(label: "scene-figure-frames.decode", qos: .userInitiated)
 
-    /// The frames whose table is `url` (the files beside it); nil, with one console line saying why, when the table cannot be
-    /// read or names a file that is not there.
-    public static func load(table url: URL) -> SceneFigureFrames? {
+    /// The frames whose table is `url` (the files beside it), bent to a slope with `slopeShaders` where it is given; nil, with
+    /// one console line saying why, when the table cannot be read or names a file that is not there. A clip whose ground cannot
+    /// be read stands as drawn, and the console says so.
+    public static func load(table url: URL, slopeShaders: ShaderLibrary? = nil) -> SceneFigureFrames? {
         do {
             let table: SceneFrameTable = try SceneFrameTable.read(Data(contentsOf: url))
             let folder: URL = url.deletingLastPathComponent()
@@ -68,16 +73,20 @@ public final class SceneFigureFrames: @unchecked Sendable {
                 print("[drawn-home] \(name): \(clip.file) is missing; the rig draws the figure")
                 return nil
             }
-            return SceneFigureFrames(table: table, folder: folder)
+            for name in table.unreadableGrounds {
+                print("[drawn-home] \(name): its ground cannot be read; it stands as drawn on a slope")
+            }
+            return SceneFigureFrames(table: table, folder: folder, slopeShaders: slopeShaders)
         } catch {
             print("[drawn-home] \(url.lastPathComponent) cannot be read (\(error)); the rig draws the figure")
             return nil
         }
     }
 
-    init(table: SceneFrameTable, folder: URL) {
+    init(table: SceneFrameTable, folder: URL, slopeShaders: ShaderLibrary? = nil) {
         self.table = table
         self.folder = folder
+        self.slopeShaders = slopeShaders
     }
 
     /// The figure's pictures for `state` at `age`: at `time` (seconds since the reference date) the clip's frame at that moment,
@@ -118,11 +127,13 @@ public final class SceneFigureFrames: @unchecked Sendable {
         return Shot(current: current, previous: previous, mix: previous == nil ? 1 : played.mix)
     }
 
-    /// One frame as a drawn figure, decoded now if it is not kept.
+    /// One frame as a drawn figure, decoded now if it is not kept, with its clip's contact with the ground.
     private func figure(_ frame: SceneFramePlayhead.Frame) -> SceneDrawnFigure? {
         guard let clip = table.clips[frame.clip], let image = image(Key(clip: frame.clip, index: frame.index)) else { return nil }
-        return SceneDrawnFigure(image: image, pixelsPerUnit: table.pixelsPerUnit,
-                                originPixel: CGPoint(x: clip.originX, y: clip.originY))
+        var drawn: SceneDrawnFigure? = SceneDrawnFigure(image: image, pixelsPerUnit: table.pixelsPerUnit,
+                                                         originPixel: CGPoint(x: clip.originX, y: clip.originY))
+        drawn?.slopeContact = clip.ground
+        return drawn
     }
 
     private func image(_ key: Key) -> CGImage? {

@@ -18,7 +18,8 @@ import SwiftUI
 /// figure's light, is drawn in one ink from its alpha in monochrome (so `.widgetAccentable()` still separates it), colourless and
 /// faded in a sketch, and at the figure's opacity, as the rig's figure is (`SceneDrawnFigureView`). The pool of ground shadow
 /// under it is the rig's still's. Not drawn: the reading book (a drawing holds what it holds), and the slope (a drawing stands on
-/// level ground, so on a hill one foot sinks a little and the other floats). The moving figure (Home's clock) ignores it: a still
+/// level ground, so on a hill one foot sinks a little and the other floats; the scene Home's frames carry a `slopeContact`
+/// since 3 December 2026, and the drawn widget levels its ground instead, `SceneGroundLanding`). The moving figure (Home's clock) ignores it: a still
 /// does not walk. Nil, the default, draws the rig's figure exactly as before. A `motion` (18 November 2026: the prototype
 /// widget's timer-font clip) is drawn by the light picture (`SceneDrawnLightView`), treated as the still is (`SceneDrawnMotionView`:
 /// colourless and faded in a sketch, at the figure's opacity); the painted scene draws the still whether or not the figure
@@ -34,6 +35,10 @@ public struct SceneDrawnFigure: Sendable {
     /// A moving picture to draw instead of the still where it can be drawn (`Motion`; the prototype widget's loop, 18 November
     /// 2026); nil, the still.
     public var motion: Motion?
+    /// How the picture stands on a slope (3 December 2026: the scene Home's drawn frames, their clip's
+    /// `SceneFrameTable.Clip.ground`; `WatercolorFigureLayer` bends its low body to the slope); nil: as drawn, on level ground
+    /// (the widgets' stills).
+    public var slopeContact: SceneSlopeContact?
 
     /// `image` with its scale and origin; nil for an empty image or a scale or origin that is not a finite number (a scale must be
     /// positive).
@@ -46,6 +51,7 @@ public struct SceneDrawnFigure: Sendable {
         self.pixelsPerUnit = pixelsPerUnit
         self.originPixel = originPixel
         self.motion = nil
+        self.slopeContact = nil
     }
 
     /// A moving drawn figure (the drawn-figure widget prototype's clip, 18 November 2026): a view the host draws (its timer-font

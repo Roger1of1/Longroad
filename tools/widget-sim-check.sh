@@ -270,6 +270,13 @@ else
   say "${room}"
   die "too little room on the Mac's own disk; nothing was started"
 fi
+# The Metal compiler for Internal's StandOnSlope.metal (tools/mac-metal-toolchain.sh, 3 December 2026).
+if metal=$(bash tools/mac-metal-toolchain.sh widget-sim-check 2>&1); then
+  say "${metal}"
+else
+  say "${metal}"
+  die "Xcode has no Metal compiler; nothing was started"
+fi
 
 # ---- 1. The simulator -----------------------------------------------------------------------------------------------------
 step "1. the simulator \"${DEVICE_NAME}\""

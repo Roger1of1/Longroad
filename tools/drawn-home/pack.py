@@ -23,6 +23,17 @@ The packer uses Pillow with WebP support and numpy (the system python3 here: Pil
 Pillow and libwebp go into the table.
 The encoder is deterministic for one libwebp version, so `check` compares pictures, not bytes: every frame decodes at its clip's
 size, its alpha equals the source's, and its colour stays within `MAX_MEAN_ERROR` of the source on average where it is opaque.
+
+Each clip also carries its "ground" (3 December 2026; Roger: "人在坐着和走路的时候跟地面的接触要自然一点"): how the scene Home stands
+it on a slope (the Metal function `standOnSlope`, App/Home/Scene/StandOnSlope.metal, which SceneRendering's `SceneSlopeContact`
+feeds), measured on the frames it plays by the rules of tools/widget-bake/ground_contact.py, in figure units from its origin:
+"rule" (stand, walk, run, cane, seat or crouch), "height" (the body's, measured), "anchorX" (where the shear is zero: the origin,
+or a seat's contact), "ramp" (w is 0 at the first height and 1 at the second and below), "rampLinear", "legs" (a seat's legs box:
+x from the anchor where its weight is 0 and 1, the heights where it is 0 and 1; null for any other body), "leanPerDegree", and
+"padding" ("top", "bottom", "behind", "ahead") and "maxSampleOffset", how far the slopes `ground_contact.SLOPES` move ink out of
+the clip's box (the frames are cropped to their ink) and how far a pixel moves at most, for the range of "slopes" (degrees). An
+optional key read leniently: the table's version stays 1, and a table without it stands every frame as drawn. `check` rebuilds
+every clip's ground from the sources and compares.
 """
 from __future__ import annotations
 
@@ -38,6 +49,8 @@ from PIL import Image, features
 
 ROOT = Path(__file__).resolve().parents[2]
 BAKE = ROOT / "tools" / "widget-bake"
+sys.path.insert(0, str(BAKE))
+import ground_contact  # noqa: E402  (the rules for the figure on sloped ground, shared with the widget's bake)
 AGES = BAKE / "drawn-ages"
 LOOPS = BAKE / "drawn-frames"
 SEQUENCES = BAKE / "drawn-sequences"
@@ -169,6 +182,13 @@ def pack_clip(frames: list[Image.Image], origin: tuple[float, float], quality: i
     return bytes(blob), entry
 
 
+def ground_of(clip: Clip, frames: list[Image.Image]) -> dict:
+    """The clip's "ground": how the scene Home stands it on a slope (tools/widget-bake/ground_contact.py), measured on the
+    frames it plays."""
+    age, action = clip.name.split(".", 1)
+    return ground_contact.app_ground(age, action, frames, clip.origin, PIXELS_PER_UNIT)
+
+
 def file_name(clip: str) -> str:
     return "drawn-home-" + clip.replace(".", "-") + ".frames"
 
@@ -183,7 +203,8 @@ def cmd_pack(args) -> int:
         "note": ("The drawn figure's frames for the app's scene Home (tools/drawn-home/pack.py; D-UI-23). Each clip: its file "
                  "(the frames' WebP bytes one after another), the rate it plays at, the size every frame shares (pixels), the "
                  "origin pixel (figure space's origin, the ground point under the standing hip), and each frame's [offset, "
-                 "length] in the file. pixelsPerUnit: pixels to one figure unit (one pixel of the illustrator's PSD)."),
+                 "length] in the file. pixelsPerUnit: pixels to one figure unit (one pixel of the illustrator's PSD). ground: "
+                 "how the scene Home stands the clip on a slope, in figure units (tools/widget-bake/ground_contact.py)."),
         "encoder": {"pillow": Image.__version__, "webp": features.version("webp"), "quality": args.quality,
                     "alphaQuality": 100, "method": METHOD},
         "pixelsPerUnit": PIXELS_PER_UNIT,
@@ -198,7 +219,8 @@ def cmd_pack(args) -> int:
         (out / name).write_bytes(blob)
         keep.add(name)
         total += len(blob)
-        table["clips"][clip.name] = dict(file=name, fps=clip.fps, loops=True, source=clip.source, **entry)
+        table["clips"][clip.name] = dict(file=name, fps=clip.fps, loops=True, source=clip.source, ground=ground_of(clip, frames),
+                                         **entry)
         print(f"drawn-home: {clip.name:22} {len(frames):3} frames at {clip.fps:2} fps, {entry['size'][0]}x{entry['size'][1]}, "
               f"{len(blob) / 1e6:.2f} MB")
     (out / TABLE).write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
@@ -259,9 +281,26 @@ def check_folder(folder: Path, clips: list[Clip] | None) -> list[str]:
         origin = [round(source.origin[0] - box[0], 2), round(source.origin[1] - box[1], 2)]
         if origin != entry["originPx"]:
             problems.append(f"{name}: origin {entry['originPx']}, the sources' {origin}")
+        problems += compare_ground(name, entry.get("ground"), ground_of(source, frames))
         for index, (frame, (offset, length)) in enumerate(zip(frames, entry["frames"])):
             problems += compare(name, index, frame.crop(box), Image.open(io.BytesIO(blob[offset:offset + length])).convert("RGBA"))
     return problems
+
+
+def compare_ground(name: str, packed: dict | None, rebuilt: dict) -> list[str]:
+    """The table's ground for a clip against the one its sources give now: equal, but for the padding and the largest sample
+    offset, which may round a unit apart on another machine's floating point."""
+    if packed is None:
+        return [f"{name}: no ground (pack again)"]
+    loose = ("padding", "maxSampleOffset")
+    if {k: v for k, v in packed.items() if k not in loose} != {k: v for k, v in rebuilt.items() if k not in loose}:
+        return [f"{name}: ground {json.dumps(packed)}, the sources' {json.dumps(rebuilt)}"]
+    pads = [(packed["padding"][k], rebuilt["padding"][k]) for k in rebuilt["padding"]]
+    pads.append((packed["maxSampleOffset"], rebuilt["maxSampleOffset"]))
+    if set(packed["padding"]) != set(rebuilt["padding"]) or any(abs(a - b) > 1 for a, b in pads):
+        return [f"{name}: padding {packed['padding']} and offset {packed['maxSampleOffset']}, the sources' "
+                f"{rebuilt['padding']} and {rebuilt['maxSampleOffset']}"]
+    return []
 
 
 def compare(name: str, index: int, source: Image.Image, packed: Image.Image) -> list[str]:

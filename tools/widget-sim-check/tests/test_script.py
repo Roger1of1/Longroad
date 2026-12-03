@@ -219,6 +219,9 @@ class Script(unittest.TestCase):
         # The Mac's disk room (tools/mac-disk-room.sh, which the script calls since 25 November 2026): enough, as a stand-in, so
         # this test neither reads this machine's free space nor clears anything under its home folder.
         (repo / "tools" / "mac-disk-room.sh").write_text('#!/bin/sh\necho "== $1: room enough (a stand-in)"\n')
+        # The Metal compiler (tools/mac-metal-toolchain.sh, which the script calls since 3 December 2026; its own tests are in
+        # tools/mac-metal-toolchain/tests): installed, as a stand-in, so this test never asks this machine's Xcode.
+        (repo / "tools" / "mac-metal-toolchain.sh").write_text('#!/bin/sh\necho "== $1: the Metal compiler is installed (a stand-in)"\n')
         # One build at a time (tools/mac-build-lock.sh, which the script calls since 27 November 2026; its own tests are in
         # tools/mac-build-lock/tests): free, as a stand-in, unless a test says another build holds it.
         (repo / "tools" / "mac-build-lock.sh").write_text(

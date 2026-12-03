@@ -499,6 +499,15 @@ import SwiftUI
 /// "Uphill", "Very steep" in VoiceOver and the Lock Screen's line (下坡、平地、上坡、很陡的坡), and the position words "just setting
 /// out", "halfway", "nearly there". `FigureReach` re-measured (the Go and Steady rows). `release-poses`: 47 of the 48 cases moved,
 /// every one drawn on Go's or Steady's slope; `walk care body 2`, on Care's, is as before.
+///
+/// 3.32.0 (3 December 2026; Roger, 2 December 2026: "人在坐着和走路的时候跟地面的接触要自然一点", on the four slopes): the scene Home's
+/// drawn frames stand on the slope. Each frame's low body is bent to it by the Metal function `standOnSlope`
+/// (App/Home/Scene/StandOnSlope.metal, the app's default shader library; `SceneStandOnSlope`, a SwiftUI distortion) with its
+/// clip's ground (`SceneSlopeContact`, measured by tools/drawn-home/pack.py on the clip's frames): the soles, a seat, the cane's
+/// tip and the stick on the ground follow the slope, and past the slope's ends the level plateau; the head and the torso stay as
+/// drawn; the child's and the grown-up's walks and runs lean into the climb by 0.3° a degree. Each clip of a dissolve takes its
+/// own; the still (Reduce Motion, a frozen UI test) the same. Level ground (Steady) draws every frame as before, pixel for pixel.
+/// Nothing of it reaches Release, which draws no drawn frames (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.31.0"
+    public static let version = "3.32.0"
 }

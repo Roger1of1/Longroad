@@ -146,7 +146,8 @@ struct WatercolorFigureLayer: View {
     /// The drawn figure at `position` and `time` (nil: the still): the clip the day's state plays at the day's age
     /// (`SceneFrameReels`; the age is the body the environment names, its drawings the child's for any other body), dissolving
     /// from the clip before. Each frame lands as a drawn still does (`drawnPicture`): its origin pixel on the figure's ground
-    /// point at u, lit by the picture's light, inked and faded by `SceneDrawnFigureView`, the frame's box the figure's anchor.
+    /// point at u, lit by the picture's light, inked and faded by `SceneDrawnFigureView`, the frame's box the figure's anchor;
+    /// since 3 December 2026 bent to the slope by its clip's ground (`SceneStandOnSlope`), each clip of a dissolve by its own.
     /// When the table holds no clip for the state, or a frame cannot be decoded, the rig draws the figure.
     @ViewBuilder
     private func framesFigure(_ frames: SceneFigureFrames, at position: Double, time: TimeInterval?, pool: FigurePose) -> some View {
@@ -160,10 +161,10 @@ struct WatercolorFigureLayer: View {
             ZStack(alignment: .topLeading) {
                 life.shadow(under: pool, at: position, layout: layout, body: figureBody?.body)
                 if let previous = shot.previous {
-                    framesPicture(previous, placement: placement, style: style, isAnchor: false)
+                    framesPicture(previous, placement: placement, style: style, isAnchor: false, slopeShaders: frames.slopeShaders)
                         .opacity(1 - shot.mix)
                 }
-                framesPicture(shot.current, placement: placement, style: style, isAnchor: true)
+                framesPicture(shot.current, placement: placement, style: style, isAnchor: true, slopeShaders: frames.slopeShaders)
                     .opacity(shot.mix)
             }
         } else {
@@ -171,19 +172,28 @@ struct WatercolorFigureLayer: View {
         }
     }
 
-    /// One drawn frame placed on the figure's ground point, lit and treated as a drawn still (`drawnPicture`).
+    /// One drawn frame placed on the figure's ground point, lit and treated as a drawn still (`drawnPicture`), and bent to the
+    /// slope it stands on (`SceneStandOnSlope`: its clip's ground, the line's angle and where its slope ends; level ground draws
+    /// it as it is).
     private func framesPicture(
-        _ drawn: SceneDrawnFigure, placement: FigurePlacement, style: WatercolorFigureStyle, isAnchor: Bool
+        _ drawn: SceneDrawnFigure, placement: FigurePlacement, style: WatercolorFigureStyle, isAnchor: Bool,
+        slopeShaders: ShaderLibrary?
     ) -> some View {
         let box: CGRect = placement.rect(drawn.figureRect)
+        let inBox: FigurePlacement = placement.relative(to: box.origin)
+        let bent: SceneSlopeContact.Arguments? = drawn.slopeContact?.arguments(
+            slopeDegrees: layout.figureSlopeDegrees, pointsPerUnit: placement.pointsPerUnit, origin: inBox.origin,
+            ends: layout.slopeEnds(from: placement.origin)
+        )
         return SceneDrawnFigureView(
             figure: drawn,
             style: style,
-            placement: placement.relative(to: box.origin),
+            placement: inBox,
             size: box.size,
             silhouette: silhouette
         )
         .colorMultiply(life.light.color)
+        .modifier(SceneStandOnSlope(arguments: bent, library: slopeShaders))
         .overlay {
             if isAnchor {
                 Color.clear

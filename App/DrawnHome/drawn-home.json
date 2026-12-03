@@ -65,6 +65,29 @@
      28018
     ]
    ],
+   "ground": {
+    "anchorX": 0.0,
+    "height": 713.8,
+    "leanPerDegree": 0.0,
+    "legs": null,
+    "maxSampleOffset": 51.0,
+    "padding": {
+     "ahead": 1.0,
+     "behind": 1.0,
+     "bottom": 13.0,
+     "top": 1.0
+    },
+    "ramp": [
+     321.2,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "crouch",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     121.78,
@@ -201,6 +224,29 @@
      29046
     ]
    ],
+   "ground": {
+    "anchorX": 0.0,
+    "height": 1221.9,
+    "leanPerDegree": 0.3,
+    "legs": null,
+    "maxSampleOffset": 120.0,
+    "padding": {
+     "ahead": 63.0,
+     "behind": 30.0,
+     "bottom": 26.0,
+     "top": 4.0
+    },
+    "ramp": [
+     366.6,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "run",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     185.0,
@@ -277,6 +323,34 @@
      37852
     ]
    ],
+   "ground": {
+    "anchorX": -55.0,
+    "height": 822.6,
+    "leanPerDegree": 0.0,
+    "legs": [
+     0.0,
+     145.9,
+     580.7,
+     399.7
+    ],
+    "maxSampleOffset": 144.0,
+    "padding": {
+     "ahead": 1.0,
+     "behind": 1.0,
+     "bottom": 111.0,
+     "top": 1.0
+    },
+    "ramp": [
+     205.7,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "seat",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     274.87,
@@ -353,6 +427,34 @@
      42042
     ]
    ],
+   "ground": {
+    "anchorX": -55.0,
+    "height": 835.4,
+    "leanPerDegree": 0.0,
+    "legs": [
+     0.0,
+     197.1,
+     542.1,
+     358.3
+    ],
+    "maxSampleOffset": 147.0,
+    "padding": {
+     "ahead": 1.0,
+     "behind": 1.0,
+     "bottom": 110.0,
+     "top": 1.0
+    },
+    "ramp": [
+     208.8,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "seat",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     271.28,
@@ -429,6 +531,29 @@
      25176
     ]
    ],
+   "ground": {
+    "anchorX": 0.0,
+    "height": 1245.8,
+    "leanPerDegree": 0.0,
+    "legs": null,
+    "maxSampleOffset": 44.0,
+    "padding": {
+     "ahead": 1.0,
+     "behind": 1.0,
+     "bottom": 18.0,
+     "top": 1.0
+    },
+    "ramp": [
+     373.8,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "stand",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     118.0,
@@ -505,6 +630,29 @@
      31372
     ]
    ],
+   "ground": {
+    "anchorX": 0.0,
+    "height": 1251.4,
+    "leanPerDegree": 0.0,
+    "legs": null,
+    "maxSampleOffset": 43.0,
+    "padding": {
+     "ahead": 1.0,
+     "behind": 1.0,
+     "bottom": 17.0,
+     "top": 1.0
+    },
+    "ramp": [
+     375.4,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "stand",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     119.22,
@@ -761,6 +909,29 @@
      24162
     ]
    ],
+   "ground": {
+    "anchorX": 0.0,
+    "height": 1247.9,
+    "leanPerDegree": 0.0,
+    "legs": null,
+    "maxSampleOffset": 45.0,
+    "padding": {
+     "ahead": 1.0,
+     "behind": 1.0,
+     "bottom": 18.0,
+     "top": 1.0
+    },
+    "ramp": [
+     374.4,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "stand",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     155.0,
@@ -837,6 +1008,29 @@
      23292
     ]
    ],
+   "ground": {
+    "anchorX": 0.0,
+    "height": 1204.2,
+    "leanPerDegree": 0.3,
+    "legs": null,
+    "maxSampleOffset": 125.0,
+    "padding": {
+     "ahead": 23.0,
+     "behind": 25.0,
+     "bottom": 57.0,
+     "top": 6.0
+    },
+    "ramp": [
+     361.2,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "walk",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     150.0,
@@ -1253,6 +1447,29 @@
      25742
     ]
    ],
+   "ground": {
+    "anchorX": 0.0,
+    "height": 1221.9,
+    "leanPerDegree": 0.3,
+    "legs": null,
+    "maxSampleOffset": 143.0,
+    "padding": {
+     "ahead": 84.0,
+     "behind": 26.0,
+     "bottom": 57.0,
+     "top": 4.0
+    },
+    "ramp": [
+     366.6,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "walk",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     149.0,
@@ -1389,6 +1606,29 @@
      37716
     ]
    ],
+   "ground": {
+    "anchorX": 0.0,
+    "height": 1524.0,
+    "leanPerDegree": 0.3,
+    "legs": null,
+    "maxSampleOffset": 148.0,
+    "padding": {
+     "ahead": 29.0,
+     "behind": 10.0,
+     "bottom": 54.0,
+     "top": 4.0
+    },
+    "ramp": [
+     457.2,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "run",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     235.0,
@@ -1465,6 +1705,34 @@
      34138
     ]
    ],
+   "ground": {
+    "anchorX": -55.0,
+    "height": 885.4,
+    "leanPerDegree": 0.0,
+    "legs": [
+     0.0,
+     141.5,
+     628.1,
+     433.3
+    ],
+    "maxSampleOffset": 156.0,
+    "padding": {
+     "ahead": 1.0,
+     "behind": 1.0,
+     "bottom": 101.0,
+     "top": 1.0
+    },
+    "ramp": [
+     221.4,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "seat",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     202.0,
@@ -1541,6 +1809,29 @@
      38570
     ]
    ],
+   "ground": {
+    "anchorX": 0.0,
+    "height": 1452.1,
+    "leanPerDegree": 0.0,
+    "legs": null,
+    "maxSampleOffset": 59.0,
+    "padding": {
+     "ahead": 1.0,
+     "behind": 1.0,
+     "bottom": 9.0,
+     "top": 1.0
+    },
+    "ramp": [
+     435.6,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "stand",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     101.0,
@@ -1617,6 +1908,29 @@
      34168
     ]
    ],
+   "ground": {
+    "anchorX": 0.0,
+    "height": 1450.0,
+    "leanPerDegree": 0.3,
+    "legs": null,
+    "maxSampleOffset": 139.0,
+    "padding": {
+     "ahead": 55.0,
+     "behind": 29.0,
+     "bottom": 91.0,
+     "top": 1.0
+    },
+    "ramp": [
+     435.0,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "walk",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     205.0,
@@ -1753,6 +2067,34 @@
      33090
     ]
    ],
+   "ground": {
+    "anchorX": -55.0,
+    "height": 785.4,
+    "leanPerDegree": 0.0,
+    "legs": [
+     0.0,
+     200.8,
+     555.1,
+     382.3
+    ],
+    "maxSampleOffset": 226.0,
+    "padding": {
+     "ahead": 1.0,
+     "behind": 1.0,
+     "bottom": 72.0,
+     "top": 1.0
+    },
+    "ramp": [
+     196.4,
+     31.25
+    ],
+    "rampLinear": false,
+    "rule": "seat",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     151.0,
@@ -1889,6 +2231,29 @@
      33196
     ]
    ],
+   "ground": {
+    "anchorX": 0.0,
+    "height": 1200.0,
+    "leanPerDegree": 0.0,
+    "legs": null,
+    "maxSampleOffset": 46.0,
+    "padding": {
+     "ahead": 1.0,
+     "behind": 1.0,
+     "bottom": 28.0,
+     "top": 1.0
+    },
+    "ramp": [
+     540.0,
+     31.25
+    ],
+    "rampLinear": true,
+    "rule": "cane",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     113.0,
@@ -2085,6 +2450,29 @@
      35670
     ]
    ],
+   "ground": {
+    "anchorX": 0.0,
+    "height": 1218.8,
+    "leanPerDegree": 0.0,
+    "legs": null,
+    "maxSampleOffset": 108.0,
+    "padding": {
+     "ahead": 1.0,
+     "behind": 1.0,
+     "bottom": 40.0,
+     "top": 1.0
+    },
+    "ramp": [
+     548.4,
+     31.25
+    ],
+    "rampLinear": true,
+    "rule": "cane",
+    "slopes": [
+     -6.0,
+     18.0
+    ]
+   },
    "loops": true,
    "originPx": [
     141.0,
@@ -2105,7 +2493,7 @@
   "webp": "1.6.0"
  },
  "format": "longroad-drawn-home",
- "note": "The drawn figure's frames for the app's scene Home (tools/drawn-home/pack.py; D-UI-23). Each clip: its file (the frames' WebP bytes one after another), the rate it plays at, the size every frame shares (pixels), the origin pixel (figure space's origin, the ground point under the standing hip), and each frame's [offset, length] in the file. pixelsPerUnit: pixels to one figure unit (one pixel of the illustrator's PSD).",
+ "note": "The drawn figure's frames for the app's scene Home (tools/drawn-home/pack.py; D-UI-23). Each clip: its file (the frames' WebP bytes one after another), the rate it plays at, the size every frame shares (pixels), the origin pixel (figure space's origin, the ground point under the standing hip), and each frame's [offset, length] in the file. pixelsPerUnit: pixels to one figure unit (one pixel of the illustrator's PSD). ground: how the scene Home stands the clip on a slope, in figure units (tools/widget-bake/ground_contact.py).",
  "pixelsPerUnit": 0.48,
  "version": 1
 }

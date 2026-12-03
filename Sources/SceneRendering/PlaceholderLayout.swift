@@ -277,6 +277,16 @@ struct PlaceholderLayout: Sendable, Equatable {
     /// The ground line's lowest point (the greater y of its two ends): the left end on an uphill, the right end on a downhill.
     var groundLowY: CGFloat { max(groundStart.y, groundEnd.y) }
 
+    /// Where the slope ends behind and ahead of `point` (points along x: the line's two corners, where the road meets its level
+    /// plateaus; behind is negative for a point on the road), for a drawn frame bent to the slope (`SceneSlopeContact`): past
+    /// them the ground is level. Nil where there is no ground or a number is not finite.
+    func slopeEnds(from point: CGPoint) -> ClosedRange<Double>? {
+        let behind: Double = Double(groundStart.x - point.x)
+        let ahead: Double = Double(groundEnd.x - point.x)
+        guard showsGround, behind.isFinite, ahead.isFinite, behind <= ahead else { return nil }
+        return behind...ahead
+    }
+
     // MARK: - 私有
 
     private static func unit(_ value: Double) -> Double {

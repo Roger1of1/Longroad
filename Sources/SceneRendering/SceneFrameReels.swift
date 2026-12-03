@@ -191,7 +191,9 @@ public struct SceneFramePlayhead: Sendable, Equatable {
 
 /// The packer's table of frames (`drawn-home.json`, tools/drawn-home/pack.py, format `longroad-drawn-home` version 1): for each
 /// clip the file holding its frames one after another, the rate it plays at, the size every frame shares (pixels), the origin
-/// pixel (figure space's origin, the ground point under the standing hip) and each frame's byte range in the file.
+/// pixel (figure space's origin, the ground point under the standing hip) and each frame's byte range in the file; since 3
+/// December 2026 also how the clip stands on a slope (`ground`, `SceneSlopeContact`), an optional key read leniently, so the
+/// version stays 1: a clip without it, or with one that cannot be read, stands as drawn.
 public struct SceneFrameTable: Sendable, Equatable {
     public struct Clip: Sendable, Equatable {
         public let file: String
@@ -202,6 +204,8 @@ public struct SceneFrameTable: Sendable, Equatable {
         public let originY: Double
         /// Each frame's byte range in `file`, in order.
         public let frames: [Range<Int>]
+        /// How the clip stands on a slope; nil: as drawn.
+        public let ground: SceneSlopeContact?
     }
 
     public enum ReadError: Error, Equatable {
@@ -215,6 +219,8 @@ public struct SceneFrameTable: Sendable, Equatable {
     /// Pixels to one figure unit (one pixel of the illustrator's PSD), every clip's.
     public let pixelsPerUnit: Double
     public let clips: [String: Clip]
+    /// The clips whose `ground` the table has but which cannot be read (they stand as drawn), sorted.
+    public let unreadableGrounds: [String]
 
     /// The table in `data`; an error naming what is wrong when it is not this format and version, a rate does not divide 30
     /// (Home's clock), a size or origin is not a positive or finite number, or the frames' ranges do not follow one another from
@@ -236,7 +242,8 @@ public struct SceneFrameTable: Sendable, Equatable {
         for (name, clip) in raw.clips {
             clips[name] = try Self.clip(name, clip)
         }
-        return SceneFrameTable(pixelsPerUnit: raw.pixelsPerUnit, clips: clips)
+        let unreadable: [String] = raw.clips.filter { $0.value.ground != nil && clips[$0.key]?.ground == nil }.map(\.key).sorted()
+        return SceneFrameTable(pixelsPerUnit: raw.pixelsPerUnit, clips: clips, unreadableGrounds: unreadable)
     }
 
     private static func clip(_ name: String, _ raw: Raw.Clip) throws -> Clip {
@@ -257,7 +264,7 @@ public struct SceneFrameTable: Sendable, Equatable {
         }
         guard !ranges.isEmpty else { throw ReadError.badClip(name, "no frames") }
         return Clip(file: raw.file, fps: raw.fps, width: raw.size[0], height: raw.size[1], originX: raw.originPx[0],
-                    originY: raw.originPx[1], frames: ranges)
+                    originY: raw.originPx[1], frames: ranges, ground: raw.ground?.value?.contact)
     }
 
     private struct Raw: Decodable {
@@ -267,6 +274,16 @@ public struct SceneFrameTable: Sendable, Equatable {
             let size: [Int]
             let originPx: [Double]
             let frames: [[Int]]
+            let ground: Lenient<SceneSlopeContact.Raw>?
+        }
+
+        /// A value that may fail to decode without failing what holds it.
+        struct Lenient<Value: Decodable>: Decodable {
+            let value: Value?
+
+            init(from decoder: any Decoder) throws {
+                value = try? Value(from: decoder)
+            }
         }
 
         let format: String

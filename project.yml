@@ -191,8 +191,10 @@ targets:
         # read the Info.plist that registers them (`App/Info-Prototype.plist`: App/Info.plist with the fonts added to UIAppFonts,
         # written by tools/widget-bake/drawn_bake.py install or plists), so Release's and Debug's Info.plist names none of them.
         # The drawn Home's frames (`drawn-home*`, 1 December 2026) are left out of Release alone: Debug, Internal and Beta (below)
-        # name other files only, so they carry them.
-        EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_* LRDrawn*.ttf drawn-home*"
+        # name other files only, so they carry them. So is the Metal function that bends them to a slope (3 December 2026,
+        # `App/Home/Scene/StandOnSlope.metal`, compiled into the app's default.metallib; the release harness checks both ways):
+        # Release draws no drawn frames.
+        EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_* LRDrawn*.ttf drawn-home* StandOnSlope.metal"
       configs:
         Debug:
           EXCLUDED_SOURCE_FILE_NAMES: "LRDrawn*.ttf"

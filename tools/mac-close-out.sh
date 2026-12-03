@@ -247,6 +247,14 @@ if ! bash tools/mac-disk-room.sh mac-close-out "${LONGROAD_MIN_FREE_MB:-6144}"; 
   echo "这一轮没有开始：Mac 自己的盘空间不够（the round did not start: too little room on the Mac's own disk）。" >&2
   exit 1
 fi
+# The Metal compiler (tools/mac-metal-toolchain.sh, 3 December 2026): the app's App/Home/Scene/StandOnSlope.metal needs it in
+# Debug, Internal and Beta, and Xcode 26 ships it as a component of its own, downloaded once. Only when the round builds the app.
+if [ "${RUN_TESTS}" = 1 ] || [ "${WITH_APP}" = 1 ] || [ "${COMPILE_ONLY}" = 1 ]; then
+  if ! bash tools/mac-metal-toolchain.sh mac-close-out; then
+    echo "这一轮没有开始：Xcode 缺 Metal 工具链（the round did not start: Xcode has no Metal compiler）。" >&2
+    exit 1
+  fi
+fi
 TRIAGE=(bash tools/swift-test-triage.sh)
 
 # Lines that are not failures: SwiftData prints this CoreData complaint by the hundred when the tests make in-memory containers.

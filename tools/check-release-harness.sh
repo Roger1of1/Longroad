@@ -129,6 +129,10 @@
 #    figure from them. Internal and Beta: the app carries the table, drawn-home.json, at its root and every file it names (its
 #    clips' "file", drawn-home-*.frames); without them the scene Home would quietly draw the rig (the app logs a line starting
 #    [drawn-home]). Release: no drawn-home* file anywhere in the app.
+#    The Metal function that bends them to a slope (3 December 2026; `App/Home/Scene/StandOnSlope.metal`, which Xcode compiles
+#    into the app's default.metallib): Internal and Beta carry default.metallib at the app's root with the function
+#    standOnSlope in it; without it the figure would quietly stand as drawn on a slope (the app logs a [drawn-home] line).
+#    Release: no default.metallib (project.yml leaves the file out there).
 #
 # Usage: tools/check-release-harness.sh [--no-build] [CONFIGURATION ...]
 #        tools/check-release-harness.sh --app <path/to/Longroad.app> CONFIGURATION
@@ -162,6 +166,9 @@ DRAWN_LOOPS_FONTS='LRDrawn*'
 # The drawn Home's frames (see 4. above): their table and the names of all their files.
 DRAWN_HOME_TABLE=drawn-home.json
 DRAWN_HOME_FILES='drawn-home*'
+# The Metal function that bends the drawn Home's frames to a slope (see 4. above): the library it is compiled into, and its name.
+SLOPE_SHADER_LIBRARY=default.metallib
+SLOPE_SHADER_FUNCTION=standOnSlope
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.
 REQUIRED_REASON_NAMES=(
@@ -453,7 +460,17 @@ check_drawn_home() {
         fail "${config}: the drawn Home's file ${file#"$(dirname "${app}")"/}"
       done <<<"${found}"
     fi
+    if [ -e "${app}/${SLOPE_SHADER_LIBRARY}" ]; then
+      fail "${config}: Longroad.app carries ${SLOPE_SHADER_LIBRARY} (the drawn Home's Metal function; Release draws no drawn frames)"
+    fi
     return 0
+  fi
+  if [ ! -f "${app}/${SLOPE_SHADER_LIBRARY}" ]; then
+    fail "${config}: Longroad.app has no ${SLOPE_SHADER_LIBRARY} (App/Home/Scene/StandOnSlope.metal: the drawn figure would stand as drawn on a slope)"
+  elif ! LC_ALL=C grep -a -q "${SLOPE_SHADER_FUNCTION}" "${app}/${SLOPE_SHADER_LIBRARY}"; then
+    fail "${config}: Longroad.app/${SLOPE_SHADER_LIBRARY} has no function ${SLOPE_SHADER_FUNCTION}"
+  else
+    echo "   ${config}: Longroad.app carries ${SLOPE_SHADER_LIBRARY} with ${SLOPE_SHADER_FUNCTION}"
   fi
   if [ ! -f "${app}/${DRAWN_HOME_TABLE}" ]; then
     fail "${config}: Longroad.app has no ${DRAWN_HOME_TABLE} (the drawn Home's frames: the scene Home would draw the rig)"

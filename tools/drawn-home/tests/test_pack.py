@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Tests for tools/drawn-home/pack.py on synthetic frames: a clip is cropped to the box round all its frames' ink and its origin
 moves with the crop; its frames follow one another in one file and decode at the clip's size with the source's alpha; a rate
-that does not divide the drawn count is refused; the check finds a missing file, a cut-short file and bytes left over; and the
-table the repository carries (App/DrawnHome/drawn-home.json) reads back clean against its files.
+that does not divide the drawn count is refused; the check finds a missing file, a cut-short file and bytes left over; the
+table the repository carries (App/DrawnHome/drawn-home.json) reads back clean against its files; and every clip carries the
+ground its sources give (3 December 2026: how the scene Home stands it on a slope, tools/widget-bake/ground_contact.py).
 
     python3 -I tools/drawn-home/tests/test_pack.py
 """
@@ -96,6 +97,17 @@ class CheckTests(unittest.TestCase):
         (self.folder / "drawn-home-test-walk.frames").write_bytes(self.blob + b"extra")
         self.assertTrue(any("after the last frame" in p for p in pack.check_folder(self.folder, None)))
 
+    def test_compares_the_ground(self):
+        ground = {"rule": "walk", "height": 1200.0, "anchorX": 0.0, "ramp": [360.0, 31.25], "rampLinear": False, "legs": None,
+                  "leanPerDegree": 0.3, "padding": {"top": 4.0, "bottom": 50.0, "behind": 20.0, "ahead": 30.0},
+                  "maxSampleOffset": 120.0, "slopes": [-6.0, 18.0]}
+        self.assertEqual(pack.compare_ground("test.walk", ground, dict(ground)), [])
+        rounded = dict(ground, padding=dict(ground["padding"], bottom=51.0), maxSampleOffset=119.0)
+        self.assertEqual(pack.compare_ground("test.walk", rounded, ground), [])
+        self.assertTrue(pack.compare_ground("test.walk", None, ground))
+        self.assertTrue(pack.compare_ground("test.walk", dict(ground, leanPerDegree=0.0), ground))
+        self.assertTrue(pack.compare_ground("test.walk", dict(ground, padding=dict(ground["padding"], top=6.0)), ground))
+
     def test_refuses_another_format(self):
         table = json.loads((self.folder / pack.TABLE).read_text())
         table["version"] = 99
@@ -113,6 +125,13 @@ class RepositoryTests(unittest.TestCase):
         table = pack.read_table(pack.OUT)
         self.assertEqual(sorted(table["clips"]), sorted(c.name for c in pack.clips_from_sources()))
         self.assertEqual(table["pixelsPerUnit"], pack.PIXELS_PER_UNIT)
+
+    def test_every_clip_carries_the_ground_its_sources_give(self):
+        table = pack.read_table(pack.OUT)
+        for clip in pack.clips_from_sources():
+            frames = [Image.open(p).convert("RGBA") for p in clip.paths]
+            self.assertEqual(pack.compare_ground(clip.name, table["clips"][clip.name].get("ground"), pack.ground_of(clip, frames)),
+                             [], clip.name)
 
 
 if __name__ == "__main__":
