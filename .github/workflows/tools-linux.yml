@@ -7,20 +7,23 @@
 # as the month's minutes were spent by 14 November, and has had them again since 1 December; docs/progress.md, D-1.)
 #
 # Two jobs:
-#   - tools, on a push that touches what it checks (about seven minutes, Python only): `tools/strings.py check`, and
+#   - tools, on a push to the work branch (claude/sleepy-meitner-fcf9up: name the new one under `branches` when the work moves)
+#     or to main that touches what it checks (about five minutes, Python only): `tools/strings.py check`, and
 #     tools/linux-check/python-tests.sh with numpy, Pillow and fontTools at the versions tools/widget-bake/bake.sh pins
 #     (LONGROAD_REQUIRE_IMAGING=1: a missing module fails instead of skipping), plus the simulator check's suite on Python 3.9,
-#     the python3 of the Mac's Command Line Tools, which runs it there. On a pull request only from a fork, or from a branch of
-#     this repository once it is ready for review (not a draft): before that, that branch's pushes ran it. (A change to Swift
-#     sources alone does not start it on a push; the Mac round's UIStringCatalogTests hold the catalog's rules there.)
+#     the python3 of the Mac's Command Line Tools, which runs it there. A lane runs both itself before it pushes (or the job
+#     by hand once this file is on main). On a pull request only from a fork, or from a branch of this repository once it is
+#     ready for review (not a draft). (A change to Swift sources alone does not start it on a push; the Mac round's
+#     UIStringCatalogTests hold the catalog's rules there.)
 #   - logic, the pure-logic Swift package (tools/linux-check/run.sh: the package's tests and the slow type-check guard, about 25
 #     minutes), only on a pull request that is not a draft (or marked ready for review) and on a manual run, not on every push
 #     to a draft's branch. The Python tests are left to the first job (LINUX_CHECK_PYTHON_TESTS=0).
 # Minutes (Linux counts 1 to 1; figure-linux.yml's header adds up the month): of the 278 pushes from 20 November to 3 December
-# 2026, 103 touched the paths below (31 to the work branch, 72 to lanes): about 226 runs a month. A run is about 7 minutes (here,
-# python-tests.sh took 3.7 and the Python 3.9 suite 1.5; checkout and setup about 1), so about 1,390 minutes a month, a run
-# cancelled by the next push to its branch counted to that push. `logic` runs only while the pull request into main is ready
-# for review: about 30 minutes a push then.
+# 2026, 103 touched the paths below, 31 of them to the work branch and none to main (the other 72, lanes', no longer start it):
+# about 68 runs a month. Its first run on GitHub took 5.3 minutes, 6 billed (run 47511338137, 5 December 2026: python-tests.sh
+# 3.2, the Python 3.9 suite 1.25, checkout and setup 0.7), so about 380 minutes a month, a run cancelled by the next push to its
+# branch counted to that push. `logic` runs only while the pull request into main is ready for review, about 30 minutes a
+# push: about 100 a month.
 # The Swift toolchain is not cached: tools/linux-check/setup-swift.sh keeps its "ready" mark inside /opt/swift-root, so a restored
 # toolchain would skip the packages it installs with apt, and its download is about as quick as a cache restore. Only GitHub's
 # own actions (actions/*).
@@ -28,6 +31,9 @@ name: Tools and logic (Linux)
 
 on:
   push:
+    branches:
+      - main
+      - claude/sleepy-meitner-fcf9up
     paths:
       - "tools/widget-sim-check.sh"
       - "tools/widget-sim-check/**"
@@ -79,7 +85,7 @@ concurrency:
 
 jobs:
   tools:
-    # A pull request from a branch of this repository: only once it is ready for review (its pushes ran the job before that)
+    # A pull request from a branch of this repository: only once it is ready for review (the work branch's pushes run the job)
     if: >-
       github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name != github.repository

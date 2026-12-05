@@ -54,9 +54,10 @@
   - **GitHub Actions** has runners again since 1 December; it had none from 14 to 30 November, as the month's minutes were
     spent by 14 November (review D-1). Since then "Figure (Linux)" was red on the work branch (on some runners its intake
     check failed, the stand-ins differing by the CPU; on the others its app probe ran past the 40-minute limit) and "Tools and
-    logic (Linux)" had never run (GitHub rejected the file). `claude/ci-green` fixes both and runs them less: still about
-    3,300 to 3,900 minutes a month against 2,000 (the entry of 5 December 2026; "Owner to-dos", item 1). Xcode Cloud's
-    weekend check builds on Xcode 27.1 ([xcode-cloud.md](xcode-cloud.md)).
+    logic (Linux)" had never run (GitHub rejected the file). `claude/ci-green` fixes both and runs them less, about 1,200 to
+    1,400 minutes a month, within the 2,000 of GitHub Free: the figure job's app probe only on `main` and by hand, the tools
+    job only on the work branch and `main` (the entry of 5 December 2026; "Owner to-dos", item 1). Xcode Cloud's weekend
+    check builds on Xcode 27.1 ([xcode-cloud.md](xcode-cloud.md)).
 - **TestFlight** (2 December 2026): the latest upload is Beta 1.0.0 (2258.2), from `49332d05` (the round of 1 December green):
   the scene Home's figure from the drawn frames and its notes gone. Roger saw problems on it that the night's lanes and the
   ground contact take up (the entries of 2 December). Beta 2245.2 (`1f3dac45`) was archived on 30 November; no upload of it
@@ -164,17 +165,24 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
    "Figure (Linux)" (a second run of each push through the draft pull request, and runs cut off at 40 minutes): at that pace
    the 2,000 a month of GitHub Free last about nine days. `claude/ci-green` (5 December 2026) runs that job only on pushes to
    the work branch and `main`, never twice for a pull request from this repository, and lets it finish; "Tools and logic
-   (Linux)" runs at last. Expected, from the pushes of 20 November to 3 December: about 1,850 to 2,400 minutes a month for the
-   figure job (33 runs of 85 to 115 minutes), about 1,390 for the tools job (226 runs of about 7 minutes, seven in ten of
-   them lanes'), and about 30 minutes a push for the logic job while the pull request into `main` is ready for review: about
-   3,300 to 3,900 in all, more than 2,000. Only Roger sees the plan and the usage (GitHub's billing settings) and can choose:
-   - (a) pay for the minutes over 2,000 (a spending limit above zero; a Linux minute costs under one US cent, so under
-     twenty dollars a month), keeping every check on every push as this branch has it;
-   - (b) stay within 2,000: the tools job on the work branch and `main` only, and the figure job's app probe on `main` and by
-     hand only, the sessions running both before they push (lanes already run the figure's steps): about 1,400 minutes a month;
-   - (c) a self-hosted runner (the Mac mini; D-13), which uses none of the hosted minutes.
-   Recommendation: (a): every check keeps running all month for under twenty dollars. Until he answers, this branch's rules;
-   if runs start failing in seconds again, (b).
+   (Linux)" runs at last. Recommendation, and the default the branch applies: (b), within the 2,000, free. Roger may choose
+   (a) instead.
+   - **(b), the default, free:** the figure job's app probe (its 77 seam checks, about 67-90 minutes) only on a push to `main`
+     and by hand; on the work branch's pushes the job is the intake and the tests (about 18-24 minutes). The tools job only on
+     pushes to the work branch and `main`. A lane, and the work branch's session before a figure push, runs the probe and the
+     Python tests itself. Expected, from the pushes of 20 November to 3 December: the figure job about 510-650 minutes a month
+     on the work branch (33 runs) and about 170-230 on `main` (two merges a month, 85-115 minutes each, as in November), the
+     tools job about 380 (68 runs of 6 billed minutes; its first run on GitHub took 5.3), the logic job about 100 (30 minutes
+     a push while the pull request into `main` is ready for review): about 1,200-1,400 in all. A run by hand with the probe
+     costs 85-115.
+   - **(a), pay the overage:** the probe on every figure push to the work branch and the tools job on every lane's push again:
+     about 3,200-3,700 minutes a month, so a spending limit above zero (only Roger sees the plan and the usage, in GitHub's
+     billing settings; a Linux minute costs under one US cent: under about 20 dollars a month). What it gains: a seam or hole
+     in the rig's drawing, or a broken Python tool, shows on GitHub within two hours of the push that made it, on a lane's own
+     branch too, rather than when a session runs the steps itself or at the next merge into `main`.
+   - **(c), a self-hosted runner** (the Mac mini; D-13), which uses none of the hosted minutes.
+   If runs start failing in seconds again before the month is out, its minutes are spent: the sessions run the checks
+   themselves until the next month.
 2. **An App Store Connect API key on the Mac (D-12).** Every upload is clicked through the Organizer by hand (six builds in four
    days). With a key (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, its IDs in `~/.config/longroad/asc.env`, never in
    the repository) `tools/testflight-upload.sh` uploads by itself; or Xcode Cloud archives and uploads.
@@ -296,26 +304,37 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     and the intake and were cancelled at 40 minutes inside the probe, 7 failed at the stand-ins, and 9 were cancelled by a
     newer push; none was green. The probe has grown (the four slopes, the three bodies' seats, the seated tables):
     87 minutes here (77 seam checks, all within their allowances), about 67 on GitHub's faster runners by the runs of 3
-    December; a full run about 85 minutes there and 115 on the slower runners. The limit is now 150.
-- **Fewer runs** (the coordinating session's rules, in the two files' headers):
+    December; a full run about 85 minutes there and 115 on the slower runners. The limit is now 150 minutes for a run with
+    the probe and 50 for one without (below).
+- **Fewer runs** (the coordinating session's rules, in the two files' headers; the third commit applies option (b) of "Owner
+  to-dos", item 1, to keep the month within GitHub Free's 2,000 minutes: "not spending is the safe default", the coordinating
+  session, 5 December 2026):
   - "Figure (Linux)" on a push only to the work branch and `main`; on a lane's branch by hand (workflow_dispatch), its session
-    running the same three steps before it pushes; a pull request from this repository skipped (a fork's still runs). Its
-    paths drop the root `Package.swift` and `tools/linux-check/` other than `setup-swift.sh`, which the job does not read (7 of
-    the work branch's 22 figure pushes from 20 November to 3 December touched only those). The intake runs first: a stale
-    generated file fails in two minutes, not after twenty of tests.
-  - "Tools and logic (Linux)": `tools` on a push that touches what it checks (now also the suites python-tests.sh gained after
-    20 November and what they read), on a fork's pull request, and on this repository's once it is ready for review; `logic`
-    as before (a pull request ready for review, or by hand).
+    running the same three steps before it pushes; a pull request from this repository skipped (a fork's still runs). The app
+    probe only on a push to `main` and by hand: on the work branch's pushes the job is the intake and the tests, and its
+    session runs the probe itself before it pushes a figure change. Its paths drop the root `Package.swift` and
+    `tools/linux-check/` other than `setup-swift.sh`, which the job does not read (7 of the work branch's 22 figure pushes
+    from 20 November to 3 December touched only those). The intake runs first: a stale generated file fails in two minutes,
+    not after twenty of tests.
+  - "Tools and logic (Linux)": `tools` on a push to the work branch or `main` that touches what it checks (now also the suites
+    python-tests.sh gained after 20 November and what they read; a lane runs python-tests.sh and `strings.py check` itself),
+    on a fork's pull request, and on this repository's once it is ready for review; `logic` as before (a pull request ready
+    for review, or by hand).
   - Both keep `concurrency` cancelling a superseded run.
 - **Expected minutes a month** (from the 278 pushes of 20 November to 3 December at their real times, a run cancelled by
   the next push to its branch counted to that push, each job rounded up to the minute; Linux counts 1 to 1):
-  - "Figure (Linux)": 15 pushes to the work branch touched its new paths (22 with the old; 49 with lanes'), about
-    33 runs a month at 85 to 115 minutes: about 1,850 to 2,400;
-  - "Tools and logic (Linux)": `tools`, 103 pushes (31 to the work branch, 72 to lanes), about 226 runs at about 7 minutes
-    (python-tests.sh 3.7 here, the Python 3.9 suite 1.5): about 1,390; `logic`, about 30 minutes a push while the pull
-    request into `main` is ready for review;
-  - in all about 3,300 to 3,900, against the 2,000 of GitHub Free: about half December's pace (about 900 minutes in four
-    days), but still over. Roger's choice, with the numbers of each way: "Owner to-dos", item 1.
+  - "Figure (Linux)": 15 pushes to the work branch touched its new paths (22 with the old; 49 with lanes'), about 33 runs a
+    month without the probe at 18 to 24 minutes (setup, Swift and the intake about 4; the tests about 14 and 20 on the
+    faster and slower runners): about 510 to 650; a push to `main` with the probe, 85 to 115 minutes (two in November, the 9th and
+    the 14th): about 170 to 230;
+  - "Tools and logic (Linux)": `tools`, 31 of the 103 pushes that touched its paths went to the work branch (none to `main`;
+    the 72 lanes' no longer start it): about 68 runs at 6 billed minutes (its first run on GitHub took 5.3: python-tests.sh
+    3.2, the Python 3.9 suite 1.25): about 380; `logic`, about 30 minutes a push while the pull request into `main` is ready
+    for review: about 100;
+  - in all about 1,200 to 1,400, within the 2,000 of GitHub Free (about 1,000 to 1,150 in a month like 20 November to 3
+    December, which had no push to `main`); the rest leaves room for about six runs with the probe by hand. With the probe on
+    every work-branch push and the tools job on lanes', as the second commit had them: about 3,200 to 3,700 ("Owner to-dos",
+    item 1, (a)).
 - **Checks here (Linux), on this tree:**
   - the workflow files: YAML parses; actionlint 1.7.7 is clean on both (on `macos-verify.yml` it knows no `macos-26` label,
     which ran on 2 October);
@@ -330,12 +349,14 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     simulator check's suite on Python 3.9.25: 80 tests, OK (2 skipped), 91 s;
   - `tools/test_character.py` (the bodies' stand-ins against a rebuild): OK, also under the AVX2 settings;
   - not run here: the `logic` job's `tools/linux-check/run.sh` (it runs once the pull request into `main` is ready for review).
-- **On GitHub:** a push to this branch starts only the `tools` job, the first run of that workflow ever (its result: in the
-  report to the coordinating session). The figure job no longer runs on a lane's push; since `figure-linux.yml` is on `main`,
-  the work branch's session or Roger can start it by hand on this branch before the merge (85 to 115 minutes).
-- **What only the work branch's next push after the merge can show:** the figure job's first full run on GitHub, its length
-  against the new limit and its intake on whichever kind of runner it gets (both should now pass), and the two jobs' real
-  minutes, for the month's sum above.
+- **On GitHub:** the push of the second commit (`8a201906`) ran the `tools` job, the first run of that workflow ever: run
+  47511338137, success in 5 minutes 15 seconds (`logic` skipped, as on any push). Since the third commit a push to this
+  branch, a lane, starts nothing. Since `figure-linux.yml` is on `main`, the work branch's session or Roger can start the
+  figure job by hand on this branch before the merge, the probe included (85 to 115 minutes).
+- **What only the work branch's next push after the merge can show:** the figure job's first green run on GitHub (the intake
+  and the tests, on whichever kind of runner it gets: both should now pass) and its length against the limit of 50; the tools
+  job on the work branch; and the real minutes of both, for the month's sum above. The probe's first run on GitHub comes with
+  the next merge into `main` or a run by hand.
 - **Roger, about 00:20 on 5 December 2026 (Seattle), to the outside session,** on the illustrator's consent (B-1):
   "她已经全部授权了不要折腾了" (she has granted everything; stop pursuing it). "Owner to-dos", item 3, now says it is settled and
   that nobody raises it with him again. `Widget/DrawnFigure/PROVENANCE.md`'s "still owed" list is left for the widget's

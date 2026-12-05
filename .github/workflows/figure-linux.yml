@@ -10,24 +10,29 @@
 # (5 December 2026: GitHub's AMD runners had failed the intake; examples/character-parts-lab/tools/art_fill.py's docstring).
 # Only GitHub's own actions (actions/*).
 #
-# When it runs (5 December 2026, for the account's Actions minutes; docs/progress.md, "Owner to-dos", item 1):
+# When it runs (5 December 2026, to stay within the 2,000 Actions minutes a month of GitHub Free; docs/progress.md, "Owner
+# to-dos", item 1):
 #   - on a push to the work branch (claude/sleepy-meitner-fcf9up: name the new one under `branches` when the work moves) or to
 #     main that touches the paths below (not the root Package.swift, nor tools/linux-check/ but its setup-swift.sh: the job
 #     reads neither);
 #   - on a pull request from a fork. One from a branch of this repository is skipped (the job's `if`): its commits are pushes,
 #     and the draft pull request main <- work branch had run every push to the work branch a second time;
-#   - by hand (workflow_dispatch), on any branch. A lane runs the same three steps before it pushes:
+#   - by hand (workflow_dispatch), on any branch.
+# The app probe, the long step, runs only on a push to main and by hand: on the work branch's pushes the job is the intake and
+# the tests. A lane, and the work branch's session, runs the three steps itself before it pushes a figure change:
 #     python3 -I tools/figure-rig/intake.py --check; tools/figure-rig/ci-tests.sh --small-stack;
 #     tools/figure-rig/app-probe/run.sh check.
-# A full run takes about 85 minutes on GitHub's faster runners and about 115 on the slower (the tests about 14 and 20 minutes,
-# the app probe's 77 seam checks most of the rest: 87 minutes here, about 67 there by the runs of 3 December), hence the limit of
-# 150. With 40, until 5 December 2026, every run that passed the intake was cancelled inside the app probe.
-# Minutes (Linux counts 1 to 1 against the 2,000 a month of GitHub Free): of the 278 pushes from 20 November to 3 December 2026,
-# 15 would have started it (all to the work branch; 22 with the old paths, 49 with lanes'), about 33 runs a month; at 85 to 115
-# minutes a run (a run cancelled by the next push to its branch counted to that push), about 1,850 to 2,400 minutes a month.
-# With "Tools and logic (Linux)" (about 1,390: its header) about 3,300 to 3,900, over the 2,000: the choice is Roger's
-# (docs/progress.md, "Owner to-dos", item 1). Before: December's first four days spent about 900 minutes on this job (19 push
-# runs and 12 runs of the draft pull request), a pace that spends the 2,000 in about nine days.
+# A run without the probe takes about 18 minutes on GitHub's faster runners and 24 on the slower (setup, Swift and the intake
+# about 4; the tests about 14 and 20); with it about 85 and 115 (the probe's 77 seam checks: 87 minutes here, about 67 there by
+# the runs of 3 December). Hence a limit of 150 minutes with the probe and 50 without. With 40, until 5 December 2026, every
+# run that passed the intake was cancelled inside the app probe.
+# Minutes (Linux counts 1 to 1): of the 278 pushes from 20 November to 3 December 2026, 15 would have started it, all to the work
+# branch (22 with the old paths, 49 with lanes'): about 33 runs a month without the probe, about 510 to 650 minutes (a run
+# cancelled by the next push to its branch counted to that push). A push to main runs the probe too, about 85 to 115 minutes;
+# main had two pushes in November (9 and 14), so about 170 to 230 a month; a run by hand costs the same. With "Tools and logic
+# (Linux)" (about 380 for `tools` and 100 for `logic`: its header) about 1,200 to 1,400 a month, within the 2,000. Before:
+# December's first four days spent about 900 minutes on this job (19 push runs and 12 runs of the draft pull request), a pace
+# that spends the 2,000 in about nine days.
 name: Figure (Linux)
 
 on:
@@ -78,7 +83,8 @@ jobs:
     # A pull request from a branch of this repository: the work branch's pushes run the job (a lane's do not); see the header
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    # 150 minutes for a run with the app probe (a push to main, or by hand), 50 without it (the header)
+    timeout-minutes: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && 150 || 50 }}
     env:
       LONGROAD_REQUIRE_IMAGING: "1"
     steps:
@@ -108,7 +114,10 @@ jobs:
           FIGURE_TESTS_DIR: ${{ runner.temp }}/figure-tests
         run: tools/figure-rig/ci-tests.sh --small-stack
 
+      # Only on a push to main and by hand (about 67-90 minutes; the header): a lane and the work branch's session run it
+      # themselves before they push a figure change
       - name: App probe (the pose source, the clock's hold, the energy policy, the seams)
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         env:
           FIGURE_PROBE_DIR: ${{ runner.temp }}/figure-probe
         run: tools/figure-rig/app-probe/run.sh check
