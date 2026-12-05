@@ -25,6 +25,9 @@ struct LaunchScenario {
         case homeOldTimer
         /// Home on a Go morning, early on: the figure near the top of the downhill (D-UI-24, 2 December 2026).
         case homeGoDownhill
+        /// Home on a Care morning that is a grown-up's day: the grown-up walking on the middle of Care's uphill (D-UI-24,
+        /// 5 December 2026).
+        case homeCareUphill
     }
 
     /// Text sizes (`-UIPreferredContentSizeCategoryName`) the tests pin: the smallest, the default, the next one up (the size of Roger's

@@ -188,12 +188,12 @@ final class HomeTests: XCTestCase {
 
     /// No word is laid over the figure (Roger, 26 November 2026: the notes covered the figure and spoiled the reading; the notes
     /// left the scene Home on 1 December 2026, D-UI-23, and the rule holds for the text that stays). In the scene Home's tour states
-    /// (the standard phone, a steep rainy day, an old-timer's day, a Go morning's downhill, the smallest phone's layout, the largest
-    /// text size) and in the smallest phone's layout at the largest text size, where the text column is too tall to stand above the
-    /// figure, with DEBUG's marks of where the figure's frames reach (`-DVSceneMarks YES`): the verdict on the picture keeps off
-    /// every zone, with the column's 8 pt of clearance less a point for rounding; with the column in its scroll view, the scroll view
-    /// ends above the figure. The column is measured on its first frame and moves into the scroll view on the next, so each case
-    /// lets the page settle before it measures.
+    /// (the standard phone, a steep rainy day, an old-timer's day, a Go morning's downhill, a Care morning's uphill with the
+    /// grown-up, the smallest phone's layout, the largest text size) and in the smallest phone's layout at the largest text size,
+    /// where the text column is too tall to stand above the figure, with DEBUG's marks of where the figure's frames reach
+    /// (`-DVSceneMarks YES`): the verdict on the picture keeps off every zone, with the column's 8 pt of clearance less a point
+    /// for rounding; with the column in its scroll view, the scroll view ends above the figure. The column is measured on its
+    /// first frame and moves into the scroll view on the next, so each case lets the page settle before it measures.
     @MainActor
     func testSceneWordsNeverCoverTheFigure() {
         let marks: [String] = LaunchScenario.sceneMarksArguments
@@ -209,6 +209,8 @@ final class HomeTests: XCTestCase {
             ("largest text", LaunchScenario(.homeCalibrated, contentSize: largestSize).sceneHome()),
             // Go's downhill (D-UI-24): early on, the figure stands near the road's high left end, higher than on any other tier.
             ("go downhill", LaunchScenario(.homeGoDownhill).sceneHome()),
+            // Care's uphill (D-UI-24) on a grown-up's day: the tallest body, so the reach the words keep off is his.
+            ("care uphill", LaunchScenario(.homeCareUphill).sceneHome()),
         ] {
             var marked: LaunchScenario = scenario
             marked.extraArguments += marks

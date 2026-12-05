@@ -45,6 +45,10 @@ enum UITestScenario: String {
     /// Home on a Go morning (2 December 2026, D-UI-24: Go draws a downhill): the calibrated day after four good nights, early on,
     /// the figure near the top of the downhill, where it stands highest on the picture (`UITestReadouts.goDownhill`).
     case homeGoDownhill
+    /// Home on a Care morning that is a grown-up's day (5 December 2026, D-UI-24: Care draws an uphill, 11°): the calibrated day
+    /// after three Care mornings, each a grown-up's day, the grown-up walking on the middle of the slope
+    /// (`UITestReadouts.careUphill`). The tour's first Care day and its first grown-up on Home.
+    case homeCareUphill
 
     /// 启动参数 `-DVUITest x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: UITestScenario? {

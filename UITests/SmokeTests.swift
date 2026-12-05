@@ -32,7 +32,7 @@ final class SmokeTests: XCTestCase {
         continueAfterFailure = false
         let scenarios: [LaunchScenario.Scenario] = [
             .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeAppleWatchOnly, .homeSteepRain, .homeLongValues, .homeOldTimer,
-            .homeGoDownhill,
+            .homeGoDownhill, .homeCareUphill,
         ]
         for scenario in scenarios {
             let app = AppLaunch.launch(LaunchScenario(scenario))

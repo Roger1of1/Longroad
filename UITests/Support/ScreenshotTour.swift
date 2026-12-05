@@ -231,6 +231,9 @@ enum ScreenshotTour {
         Stop(name: "home-steepRain", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.summary),
         // Go's downhill (2 December 2026, D-UI-24), early on a Go morning: the figure near the road's high left end.
         Stop(name: "home-goDownhill", scenario: .homeGoDownhill, anchor: AccessibilityID.Scene.summary, alsoDark: true),
+        // Care's uphill (5 December 2026, D-UI-24) on a grown-up's day: the summary line reads "A grown-up's day · Uphill · …",
+        // and the framed picture walks the grown-up up the slope.
+        Stop(name: "home-careUphill", scenario: .homeCareUphill, anchor: AccessibilityID.Scene.summary),
         // Notes with their longest values (9 November 2026; Roger's iPhone squeezed "Slept 6 h 43 min" letter by letter and drew
         // "Your usual" and "Then cloudy" past their cards). `home-moreZoomed` is his phone's layout: 320 pt wide (Display Zoom,
         // `-DVLayoutWidth`) at one size above the default, light and dark (his phone is dark); `home-moreLong` the largest
@@ -304,8 +307,9 @@ enum ScreenshotTour {
 
     /// The scene Home (product v3, 13 November 2026; `-DVHome scene`): the picture over the whole screen with the verdict on its sky,
     /// on the calm sample day, on a steep rainy one, on an old-timer's day, on a Go morning's downhill (since 2 December 2026, also
-    /// on the smallest phone), and at 22:00 (the night's chalk ink and the moon), the first, the old-timer's, the downhill's and the
-    /// night's in English light and dark. Since 1 December 2026 no notes stand on the picture
+    /// on the smallest phone), on a Care morning's uphill with the grown-up walking (since 5 December 2026, held mid-stride), and
+    /// at 22:00 (the night's chalk ink and the moon), the first, the old-timer's, the downhill's and the night's in English light
+    /// and dark. Since 1 December 2026 no notes stand on the picture
     /// (Roger: they covered the figure; D-UI-23). The anchor is the day's verdict (`LaunchScenario.sceneSettledAnchor`), there only
     /// once a settled picture is in; it was the why line until 28 November 2026 (Roger, the UI text audit's L1) and the Recovery
     /// note until 1 December 2026. The other tour stops keep the classic Home.
@@ -331,6 +335,14 @@ enum ScreenshotTour {
         Stop(
             name: "home-scene-goDownhill-small", scenario: .homeGoDownhill, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
+        ),
+        // Care's uphill (5 December 2026, D-UI-24) with the grown-up walking on the middle of it, the tour's first of either.
+        // Held at 0.3 s, frame 4 of his walk (`middle.walk`), its widest stride, where the tour's pin of 0 s would hold his shoes
+        // side by side: the front shoe flat on the 11° line ahead of his ground point and the back toe on it behind, both well
+        // inside the slope, so the picture shows how the drawn walk meets a rising road.
+        Stop(
+            name: "home-scene-careUphill", scenario: .homeCareUphill, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments + ["-DVFigureAt", "0.3"]
         ),
         Stop(
             name: "home-scene-sky2200", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,

@@ -17,6 +17,17 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- Care's uphill and the grown-up in the screenshot tour (5 December 2026; branch `claude/tour-slopes`, for the next Mac round:
+  does the figure meet the ground naturally there). The UI tests only:
+  - a Care morning that is a grown-up's day (`homeCareUphill`): the grown-up walking at u 0.6, on the middle of Care's 11°
+    uphill, every frame of his walk inside the slope on the 402 x 874 simulator and in the 375 x 667 layout; the tour's first
+    Care day and its first grown-up on Home;
+  - its stops, light only: `home-careUphill` (the classic Home: "A grown-up's day · Uphill · Cloudy · 60% of today's road")
+    and `home-scene-careUphill` (the scene Home, the drawn walk held at its widest stride, `-DVFigureAt 0.3`);
+    `HomeTests.testSceneWordsNeverCoverTheFigure` and the smoke test take the day too;
+  - not shot: the figure seated on a slope. The UI tests' sample day always walks (`ExampleDay.Assembly.snapshot()`), which
+    `App/Debug/UITest/` cannot change; docs/progress.md says what it would take;
+  - Changed outputs: None (test scenarios and tour stops only).
 - The drawn widget's idle cycles, composed from the same table of moves (the night of 2 to 3 December 2026; the second half of
   Roger's request below; handoff [docs/handoffs/widget-animation.md](docs/handoffs/widget-animation.md), "Hold lanes: a period
   that rests and acts"). Internal and Beta only; Release carries none of it:

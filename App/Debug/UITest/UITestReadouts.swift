@@ -39,6 +39,8 @@ enum UITestReadouts {
             script = oldTimer
         case .homeGoDownhill:
             script = goDownhill
+        case .homeCareUphill:
+            script = careUphill
         }
         return ExampleDay.make(script, at: now, calendar: calendar, language: language)
     }
@@ -83,6 +85,29 @@ enum UITestReadouts {
         script.stepsLast120 = 520
         script.position = 0.12
         script.projectedPosition = 0.9
+        return script
+    }
+
+    /// A Care morning that is a grown-up's day (5 December 2026; D-UI-24: Care draws an uphill, 11°, rising to the right; the
+    /// figure's daily age, phase 2: the grown-up is the middle age): the calibrated day after three Care mornings, each recorded
+    /// as a grown-up's day, HRV easing to just under its usual range on the last seven nights, cloudy since waking and clear in
+    /// 3 h, 5,960 steps, the grown-up at u 0.6. That is the middle of the slope: on the 402 x 874 pt simulator and in the
+    /// 375 x 667 pt layout every frame of his walk keeps his shoes 50 pt or more inside the slope, off the level ground at either
+    /// end. Not a sample anyone sees: the screenshot tour's `home-careUphill` and `home-scene-careUphill` stops,
+    /// `HomeTests.testSceneWordsNeverCoverTheFigure` and the smoke test use it.
+    static var careUphill: ExampleDay.Script {
+        var script = ExampleDay.Script.calibrated
+        script.tiers = [StatusTier](repeating: .steady, count: 11) + [StatusTier](repeating: .care, count: 3)
+        script.hrvNights = Array(script.hrvNights.dropLast(7)) + [44, 42, 40, 39, 38, 37, 38]
+        script.figureAges = [.middle, .middle, .middle]
+        script.steps = 5_960
+        script.stepsLast120 = 380
+        script.position = 0.6
+        script.projectedPosition = 0.84
+        script.weather = [
+            ExampleDay.WeatherStep(hoursFromNow: -3.5, weather: .cloudy),
+            ExampleDay.WeatherStep(hoursFromNow: 3, weather: .clear),
+        ]
         return script
     }
 
