@@ -62,10 +62,51 @@ public struct SceneStoodFrame: Sendable, Equatable {
 ///    drawn up to 11 px higher for depth; the seated child's seat (13 px) and the older man's (17 px); the child's far foot in
 ///    his walk (up to 16 px). An outside review found that pulling those by 13 to 16 px stretched socks by a third, and that a
 ///    fade measured from each column's own lowest ink dragged a chin and a coat edge.
+///
+/// **The lean** (`lean`, a proposal of 5 December 2026, off unless a clip's ground names one; the app's table names none): a
+/// walk or a run on a slope leans into it, forward up an uphill and back down a downhill, `Lean.uphill` or `Lean.downhill`
+/// degrees of lean per degree of slope, as people do (the trunk and pelvis tilt forward more the steeper the climb, back on a
+/// descent, and stay plumb when standing: Leroux, Fung and Barbeau, Gait & Posture 15, 2002). Part of step 1, before the
+/// `shear`: the whole figure leans from its ground point, a horizontal shear by each pixel's height over the drawn ground's row
+/// (the ankle's lean), and the low body is then sheared onto the line as without it. A shear moves no ink up or down, so the
+/// feet and everything near the drawn ground stay where they were, and, one shear for the whole figure, it bends nothing: the
+/// older man's stick stays one straight stick from his hand to the ground, and the arms, a hand below the hip, the scarf and
+/// the coat lean with the body. A lean from the hip instead (the trunk alone, eased in over a band at the hip) read as a bow at
+/// the waist and left what hangs below the hip behind: his stick bent in his hand, an arm swinging low bent at the hip line.
+/// Stands, seats and crouches stand plumb: `.upright`, the default, leaves every frame exactly as before the lean.
 public struct SceneFrameGround: Sendable, Equatable {
     public enum Bend: String, Sendable, Equatable, CaseIterable {
         case shear
         case turn
+    }
+
+    /// How a frame leans on a slope (the type's note, "The lean"): degrees of lean per degree of slope, forward on an uphill and
+    /// back on a downhill; `upright`, none.
+    public struct Lean: Sendable, Equatable {
+        /// Degrees of forward lean per degree of an uphill, 0 to 1.
+        public let uphill: Double
+        /// Degrees of backward lean per degree of a downhill, 0 to 1.
+        public let downhill: Double
+
+        /// No lean on any slope: every frame as it was before the lean.
+        public static let upright = Lean(shares: 0, 0)
+
+        /// Nil for a share that is not a number from 0 to 1.
+        public init?(uphill: Double, downhill: Double) {
+            guard uphill.isFinite, downhill.isFinite, (0...1).contains(uphill), (0...1).contains(downhill) else { return nil }
+            self.init(shares: uphill, downhill)
+        }
+
+        private init(shares uphill: Double, _ downhill: Double) {
+            self.uphill = uphill
+            self.downhill = downhill
+        }
+
+        /// The lean on ground rising to the right at `slopeDegrees` (a downhill below 0), degrees: forward (above 0) on an
+        /// uphill, back (below 0) on a downhill.
+        public func degrees(onSlope slopeDegrees: Double) -> Double {
+            slopeDegrees >= 0 ? uphill * slopeDegrees : downhill * slopeDegrees
+        }
     }
 
     /// Whether a frame moves to bring its lowest ink onto the line (step 2).
@@ -91,6 +132,8 @@ public struct SceneFrameGround: Sendable, Equatable {
     public let part: Double
     /// The snap's catch: a part comes onto the line when its lowest point is at most this many pixels off it (0: no snap).
     public let contact: Double
+    /// How a frame leans on a slope (`shear` only; `.upright`, the default: as drawn).
+    public let lean: Lean
 
     /// How far up from a part's floor the snap's move fades out (pixels).
     static let fade: Double = 100
@@ -105,12 +148,16 @@ public struct SceneFrameGround: Sendable, Equatable {
     static let blend: Int = 10
 
     /// Nil for numbers that are not finite, a ramp that does not rise (`to` must be over `from`, `from` at least 0), a share
-    /// outside 0 to 1, or a snap whose catch is negative or beyond its reach.
-    public init?(bend: Bend, from: Double, to: Double, body: Double, drop: Drop, part: Double, contact: Double) {
+    /// outside 0 to 1, a snap whose catch is negative or beyond its reach, or a lean on a `turn` (a seat turns with its own
+    /// `body` share).
+    public init?(
+        bend: Bend, from: Double, to: Double, body: Double, drop: Drop, part: Double, contact: Double, lean: Lean = .upright
+    ) {
         let numbers: [Double] = [from, to, body, part, contact]
         guard numbers.allSatisfy(\.isFinite), from >= 0, to > from, body >= 0, body <= 1, contact >= 0, part >= contact else {
             return nil
         }
+        guard bend == .shear || lean == .upright else { return nil }
         self.bend = bend
         self.from = from
         self.to = to
@@ -118,11 +165,12 @@ public struct SceneFrameGround: Sendable, Equatable {
         self.drop = drop
         self.part = part
         self.contact = contact
+        self.lean = lean
     }
 
     /// `pixels`, whose ground point is (`originX`, `originY`), stood on ground through that point rising to the right at
-    /// `slopeDegrees` (a downhill below 0; level ground is not bent): bent, trimmed to its ink, dropped as `drop` says and snapped.
-    /// A picture with no ink is returned as it is.
+    /// `slopeDegrees` (a downhill below 0; level ground is not bent): bent (leaned first where `lean` says), trimmed to its ink,
+    /// dropped as `drop` says and snapped. A picture with no ink is returned as it is.
     public func stand(_ pixels: SceneFramePixels, originX: Double, originY: Double, slopeDegrees: Double) -> SceneStoodFrame {
         let radians: Double = slopeDegrees.isFinite ? slopeDegrees * .pi / 180 : 0
         let tangent: Double = tan(radians)
@@ -131,7 +179,14 @@ public struct SceneFrameGround: Sendable, Equatable {
             let bent: SceneStoodFrame
             switch bend {
             case .shear:
-                bent = shear(pixels, originX: originX, originY: originY, tangent: tangent)
+                // Upright (the lean off), the frame is sheared exactly as before the lean.
+                let leaning: Double = lean.degrees(onSlope: slopeDegrees)
+                if leaning != 0 {
+                    bent = leanedShear(pixels, originX: originX, originY: originY, tangent: tangent,
+                                       leanTangent: tan(leaning * .pi / 180))
+                } else {
+                    bent = shear(pixels, originX: originX, originY: originY, tangent: tangent)
+                }
             case .turn:
                 bent = turn(pixels, originX: originX, originY: originY, radians: radians)
             }
@@ -192,6 +247,46 @@ public struct SceneFrameGround: Sendable, Equatable {
         }
         return SceneStoodFrame(
             pixels: SceneFramePixels(width: width, height: height, bytes: out) ?? source, originX: originX,
+            originY: originY + Double(pad)
+        )
+    }
+
+    /// `shear` with the figure leaned first (the type's note, "The lean"): a pixel `height` over the drawn ground's row (its
+    /// ground point's, up positive) moves ahead by `height` × `leanTangent` (back for a lean below 0), then the low body follows
+    /// the line as in `shear`. Read from the output back: the shear's row in the leaned picture, then the lean's column in the
+    /// drawn one, sampled between the four pixels round it. Padded sideways by the most the lean moves a row and top and bottom
+    /// by the most the line moves across the padded picture.
+    private func leanedShear(
+        _ source: SceneFramePixels, originX: Double, originY: Double, tangent: Double, leanTangent: Double
+    ) -> SceneStoodFrame {
+        let leanReach: Double = max(originY, Double(source.height) - originY) * abs(leanTangent)
+        let side: Int = Int(leanReach.rounded(.up)) + 2
+        let width: Int = source.width + 2 * side
+        let groundX: Double = originX + Double(side)
+        let reach: Double = max(groundX, Double(width) - groundX) * abs(tangent)
+        let pad: Int = Int(reach.rounded(.up)) + 2
+        let height: Int = source.height + 2 * pad
+        var out = [UInt8](repeating: 0, count: width * height * 4)
+        source.bytes.withUnsafeBufferPointer { (src: UnsafeBufferPointer<UInt8>) in
+            out.withUnsafeMutableBufferPointer { (dst: inout UnsafeMutableBufferPointer<UInt8>) in
+                for row in 0..<height {
+                    let y: Double = Double(row) + 0.5 - Double(pad)
+                    for column in 0..<width {
+                        // In the drawn picture's coordinates: the line's offset at this column, as in `shear`.
+                        let x: Double = Double(column) + 0.5 - Double(side)
+                        let lift: Double = -(x - originX) * tangent
+                        let above: Double = originY + lift - y
+                        let share: Double = 1 - Self.ease(from, to, above)
+                        let leanedY: Double = y - lift * share
+                        let sourceX: Double = x - (originY - leanedY) * leanTangent
+                        Self.sample(src, width: source.width, height: source.height, x: sourceX, y: leanedY,
+                                    into: dst, at: (row * width + column) * 4)
+                    }
+                }
+            }
+        }
+        return SceneStoodFrame(
+            pixels: SceneFramePixels(width: width, height: height, bytes: out) ?? source, originX: groundX,
             originY: originY + Double(pad)
         )
     }

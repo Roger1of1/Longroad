@@ -265,8 +265,9 @@ public struct SceneFrameTable: Sendable, Equatable {
 
     /// The table in `data`; an error naming what is wrong when it is not this format and version, a rate does not divide 30
     /// (Home's clock), a size or origin is not a positive or finite number, the frames' ranges do not follow one another from
-    /// the file's start, a clip's ground (optional since 2 December 2026, `SceneFrameGround`) names no bend or holds numbers
-    /// it refuses, or its moves (optional since 2 December 2026) are ones `SceneMoves.read(_:)` refuses.
+    /// the file's start, a clip's ground (optional since 2 December 2026, `SceneFrameGround`; its lean optional since 5 December
+    /// 2026) names no bend or holds numbers it refuses, or its moves (optional since 2 December 2026) are ones
+    /// `SceneMoves.read(_:)` refuses.
     public static func read(_ data: Data) throws -> SceneFrameTable {
         let raw: Raw
         do {
@@ -314,10 +315,16 @@ public struct SceneFrameTable: Sendable, Equatable {
         guard !ranges.isEmpty else { throw ReadError.badClip(name, "no frames") }
         var ground: SceneFrameGround?
         if let given = raw.ground {
+            // The lean (5 December 2026) is optional: a ground without one stands upright, as before it.
+            var lean: SceneFrameGround.Lean? = .upright
+            if let shares = given.lean {
+                lean = SceneFrameGround.Lean(uphill: shares.uphill, downhill: shares.downhill)
+            }
             guard let bend = SceneFrameGround.Bend(rawValue: given.bend), let drop = SceneFrameGround.Drop(rawValue: given.drop),
+                  let lean,
                   let read = SceneFrameGround(
                       bend: bend, from: given.from, to: given.to, body: given.body, drop: drop, part: given.part,
-                      contact: given.contact
+                      contact: given.contact, lean: lean
                   )
             else { throw ReadError.badClip(name, "ground \(given)") }
             ground = read
@@ -337,6 +344,11 @@ public struct SceneFrameTable: Sendable, Equatable {
         }
 
         struct Ground: Decodable {
+            struct Lean: Decodable {
+                let uphill: Double
+                let downhill: Double
+            }
+
             let bend: String
             let from: Double
             let to: Double
@@ -344,6 +356,7 @@ public struct SceneFrameTable: Sendable, Equatable {
             let drop: String
             let part: Double
             let contact: Double
+            let lean: Lean?
         }
 
         let format: String

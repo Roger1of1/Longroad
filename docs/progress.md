@@ -241,6 +241,41 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The drawn figure leans into the slope: a proposal for Roger (5 December 2026, Seattle; branch `claude/slope-lean`)
+
+- **Why:** in the 3 December Mac round's scene screenshots the child walks up Recover's 18° road bolt upright: the ground code
+  (SceneRendering 3.32.0) shears the low body onto the line and keeps everything from the hip up upright. The coordinating
+  session asked for a proposal with pictures, so Roger can pick today's upright figure, A (a little lean) or B (more lean), or
+  reject it. Nothing is adopted until he picks.
+- **Built** (the note: [reviews/2026-12-05-slope-lean-proposal.md](reviews/2026-12-05-slope-lean-proposal.md)): an option of
+  `SceneFrameGround`, `Lean` (degrees of lean per degree of slope, forward on an uphill and back on a downhill; `.upright` by
+  default), for the `shear` only (a lean on a seat's `turn` is refused); the frames table's ground may name one (`"lean":
+  {"uphill": …, "downhill": …}`, absent: upright). The figure leans from its ground point: a horizontal shear by each pixel's
+  height over the drawn ground's row, before the low body is sheared onto the line, so nothing moves up or down (the feet,
+  the stick's tip, a run's flight keep their heights) and nothing bends (the older man's stick stays one straight stick in his
+  hand; the arms, the scarf and the coat lean with the body). Leaning the trunk from the hip, tried on the same frames, read
+  as a bow at the waist, deepened the older man's stoop and bent his stick where he holds it.
+- **Off, as asked:** the app's table names no lean, so every frame is drawn byte for byte as before: no version bump, nothing
+  in `App/DrawnHome/` or the packer changed. A new test pins it (`SceneFrameGroundTests`, "the lean off …": a painted figure's
+  walk, stand, run and seat on −6°, 0°, 11° and 18°, built with the old initializer and with `.upright`, against the main
+  line's fingerprints), and the repository test now says that no clip of the table leans; off the repository, all 1,840
+  frame-and-slope outputs of the 16 clips came out the same through the main line's code and this branch's.
+- **A and B:** A 0.3° of lean a degree (the rig's walk value): 3.3° on Care's 11°, 5.4° on Recover's 18°, 1.8° back on Go's
+  −6°; B 0.5° (the rig's run value): 5.5°, 9°, 3° back. The gait studies give the direction (Leroux, Fung and Barbeau 2002:
+  forward with the climb, back on a descent, plumb when standing), not a per-degree figure to change them by. Recommendation:
+  A; downhill the same share back (a downhill share of 0 keeps the figure upright instead).
+- **Pictures** for Roger, from the real frames through this branch's Swift code (sent by the coordinating session): 18°, 11°
+  and −6° sheets of the three ages, a run in flight on 11°, the child's and the older man's walk cycles on 18° as GIFs, and
+  the two ways side by side.
+- **Checks on Linux:** `tools/linux-check/run.sh --filter SceneRenderingTests` (SceneRendering's pure set, with
+  `SceneFrameGroundTests`' 10 tests): 122 tests in 16 suites passed, the slow type-check guard clean;
+  `tools/linux-check/app-typecheck/run-all.sh` on this branch and on its base (`0db3657b`): both status 0, every step's
+  errors and warnings the same (none but the UI tests' 6 known Linux-only errors), no slow type-check.
+- **Adopting it** (the note's last section): `grounds()` names the chosen lean for the walks and runs and the table is
+  rewritten; the child's walk-stop-stretch, which his walking plays, needs a per-frame lean (its stop and stretch stand
+  plumb); SceneRendering 3.34.0 with its test pins; the widget, on its level landing, needs nothing.
+- **Next:** Roger's pick.
+
 ## The widget's idle cycles, composed from the same table (the night of 2 to 3 December 2026, Seattle)
 
 - **Roger's request** of the entry below, its second half: the widget's figure, too, should change every few seconds, composed
