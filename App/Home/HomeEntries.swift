@@ -155,7 +155,7 @@ private struct NotYetEntry: View {
 
 // MARK: - 坡度
 
-/// 坡度（样稿 slope 条目）：「Since Mon, Oct 19」、坡与档、7 夜均值（ms）、平常范围的带与点（铅笔注「Your usual」）、置信刻痕；
+/// 坡度（样稿 slope 条目）：「Since Mon, Oct 19」、坡与档、7 夜均值（ms）、平常范围的带与点（铅笔注「Your usual」）；
 /// 还没有时说它在等什么。
 private struct SlopeEntry: View {
     let state: SlopeReadout.State
@@ -169,7 +169,7 @@ private struct SlopeEntry: View {
             let domain: ClosedRange<Double>? = MicroMarkDomain.range(band: readout.usualRange, value: readout.milliseconds)
             ReadoutEntry(
                 mark: .slope, label: Text(HomeLayout.Entry.slope.labelKey), stamp: sinceText, title: Text(ReadoutText.slopeTitle(readout.tier)),
-                confidence: confidence(readout), identifier: HomeLayout.Entry.slope.identifier,
+                identifier: HomeLayout.Entry.slope.identifier,
                 pieceSeed: HomeLayout.Entry.slope.pieceSeed, action: action
             ) {
                 ReadoutMeasure(value: Self.value(readout), note: Self.usualNote(readout, domain: domain)) {
@@ -207,12 +207,6 @@ private struct SlopeEntry: View {
     /// 「Since Mon, Oct 19」：这一档从哪天起。
     private var sinceText: Text? {
         since.map { date in Text("home.slope.since \(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())") }
-    }
-
-    private func confidence(_ readout: SlopeReadout) -> ConfidenceMarks? {
-        readout.confidenceMarks.map { marks in
-            ConfidenceMarks(marks: marks, words: Text(ReadoutText.confidenceWords(marks: marks)), showsWords: false)
-        }
     }
 
     /// 首跑写「Not yet」，其余写画面那张快照的时刻。
@@ -393,7 +387,7 @@ private struct BodyAgeEntry: View {
         if revealed {
             ReadoutEntry(
                 mark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp(figures),
-                title: ReadoutText.bodyAgeTitle(figures), confidence: earlyMarks(isEarly),
+                title: ReadoutText.bodyAgeTitle(figures), qualifier: earlyQualifier(isEarly),
                 identifier: HomeLayout.Entry.bodyAge.identifier, pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, action: action
             ) {
                 BodyAgeMeasure(figures: figures, isEarly: isEarly)
@@ -401,7 +395,7 @@ private struct BodyAgeEntry: View {
         } else {
             ReadoutEntry(
                 mark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp(figures), title: Text("home.bodyAge.hidden"),
-                confidence: earlyMarks(isEarly), identifier: HomeLayout.Entry.bodyAge.identifier,
+                qualifier: earlyQualifier(isEarly), identifier: HomeLayout.Entry.bodyAge.identifier,
                 pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, measureIsInteractive: true,
                 action: action
             ) {
@@ -415,10 +409,10 @@ private struct BodyAgeEntry: View {
         WeekIndexDate.mondayStart(ofWeek: figures.weekIndex, calendar: calendar).map(ReadoutText.weekdayDay)
     }
 
-    /// 早期估计：眉行画置信刻痕一道并写出「Early estimate」（A10；D-UI-10 第 5 条；规格 6.4「标 Early estimate」），遮住与显出都写
-    ///（只是一个词，不露年龄）。坡度的眉行只画刻痕。
-    private func earlyMarks(_ isEarly: Bool) -> ConfidenceMarks? {
-        isEarly ? ConfidenceMarks(marks: ConfidenceTally.earlyEstimate, words: Text("home.confidence.early")) : nil
+    /// 早期估计：眉行写出「Early estimate」（A10；规格 6.4「标 Early estimate」），遮住与显出都写（只是一个词，不露年龄）. Words
+    /// only since 20 November 2026: the tally mark beside them is gone with the confidence marks (D-UI-10 item 5, amended).
+    private func earlyQualifier(_ isEarly: Bool) -> Text? {
+        isEarly ? Text("home.bodyAge.earlyEstimate") : nil
     }
 }
 

@@ -91,9 +91,6 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     case homeLabel
     /// Home's "Notes" toggle `.notes` (16 Medium, pen blue).
     case homeToggle
-    /// The scene Home's notes on the picture, one line each: the quiet name (15 regular) and the value (15 medium).
-    case sceneNoteName
-    case sceneNoteValue
 
     /// 字体角色。
     var font: Font {
@@ -125,8 +122,6 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .homeDate: NotebookFont.homeDate.font
         case .homeLabel: NotebookFont.link
         case .homeToggle: NotebookFont.secondaryButton
-        case .sceneNoteName: NotebookFont.sceneNoteName
-        case .sceneNoteValue: NotebookFont.sceneNoteValue
         }
     }
 
@@ -145,10 +140,10 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     var color: NotebookColor {
         switch self {
         case .pageTitle, .pageState, .cardHeadline, .sectionTitle, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue,
-             .homeVerdict, .sceneNoteValue:
+             .homeVerdict:
             .ink
         case .sectionCaption, .liveActivityCaption, .marginLabel, .factLabel, .headerLabel, .lead, .secondary, .fine, .unit,
-             .heroUnit, .stamp, .homeSummary, .homeDate, .homeLabel, .sceneNoteName:
+             .heroUnit, .stamp, .homeSummary, .homeDate, .homeLabel:
             .ink2
         case .penCaption, .link, .chartNote, .homeToggle:
             .pen
@@ -162,7 +157,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .sectionTitle, .value, .factValue: .title3
         case .sectionCaption, .penCaption, .liveActivityCaption: .caption
         case .marginLabel, .factLabel, .unit, .stamp: .caption2
-        case .headerLabel, .body, .sceneNoteName, .sceneNoteValue: .subheadline
+        case .headerLabel, .body: .subheadline
         case .entrySentence, .settingValue, .homeSummary, .homeDate: .body
         case .lead, .homeToggle: .callout
         case .secondary, .fine, .link, .heroUnit, .homeLabel: .footnote
@@ -189,7 +184,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .factValue: -0.38
         case .settingValue: -0.17
         case .entrySentence, .lead, .body, .secondary, .fine, .link, .unit, .heroUnit, .stamp, .chartNote,
-             .homeVerdict, .homeSummary, .homeDate, .homeLabel, .homeToggle, .sceneNoteName, .sceneNoteValue:
+             .homeVerdict, .homeSummary, .homeDate, .homeLabel, .homeToggle:
             0
         }
     }

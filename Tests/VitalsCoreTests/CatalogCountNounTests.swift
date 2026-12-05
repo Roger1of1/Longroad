@@ -11,8 +11,9 @@ struct CatalogCountNounTests {
 
     static let catalog = "Shared/Localizable.xcstrings"
 
-    /// A count placeholder, a space, then a plural noun ("7-night" and "%lld min" are not plural nouns).
-    static let pattern = #"%(?:\d+\$)?lld (?:nights|weeks|days|hours|minutes|stretches|years|times|answers|walks|sessions|steps)\b"#
+    /// A count placeholder, a space, then a plural noun ("7-night" and "%lld min" are not plural nouns). The placeholder is `%lld`,
+    /// or `%@` for a count formatted at the call site ("%@ steps", "6,240 steps"; outside review A-23, 20 November 2026).
+    static let pattern = #"%(?:\d+\$)?(?:lld|@) (?:nights|weeks|days|hours|minutes|stretches|years|times|answers|walks|sessions|steps)\b"#
 
     /// Keys whose count is never 1, and why.
     static let neverOne: [String: String] = [
@@ -24,15 +25,22 @@ struct CatalogCountNounTests {
         "detail.figureAge.day.ago %lld %@": "the week strip says Today and Yesterday itself; the count is 2 to 6 (FigureAgeWeekStrip)",
         "detail.road.how %lld": "ReadoutConstants.shortSleepHours (6)",
         "detail.slope.chart.a11y %lld": "one point per night of the chart's range, 7, 28 or 90 (ChartRange; MetricSeriesBuilder fills every day)",
+        "detail.scrub.steps %@": "ReadoutText.steps says detail.scrub.oneStep (\"One step\", \"一步\") for one",
         "detail.slope.chart.partial %lld %lld": "the count before the noun is the chart's range: 7, 28 or 90 (ChartRange)",
+        "detail.slope.chart.reading %lld": "the range that needs the longer series: 90 (ChartRange.quarter)",
+        "detail.slope.chart.unavailable %lld %lld": "the count before the noun is the range that needs the longer series: 90 (ChartRange.quarter)",
         "detail.slope.chart.title %lld": "the chart's range, 7, 28 or 90 (ChartRange), or ReadoutConstants.rollingNights (7)",
         "detail.slope.drawing.a11y %lld %lld": "ReadoutConstants.rollingNights (7) and usualWeeks (4)",
         "detail.slope.drawing.weeks %lld": "ReadoutConstants.usualWeeks (4)",
         "detail.slope.how %lld %lld": "ReadoutConstants.rollingNights (7) and usualWeeks (4)",
         "focus.endSheet.stretches %lld": "SessionFactsRow says focus.endSheet.oneStretch (\"One stretch\", \"一段\") for one",
+        "home.notebook.tab.week %lld": "NotebookWeek.dayCount (7)",
+        "home.notebook.week.empty %lld": "NotebookWeek.dayCount (7)",
         "methods.experiment.options %lld %lld": "the experiment's two option lengths, in minutes, both above 1",
         "methods.experiment.rule %lld %lld": "ExperimentConstants.Analysis.minimumClaimDays (56)",
         "methods.forecastScorecard.note %lld %@": "SceneConstants.Forecast.Calibration.intervalWeeks (4)",
+        "onboarding.finale.history.read %lld": "the backfill's window, BackfillPlanner.windowDays (90)",
+        "onboarding.finale.history.reading %lld": "the backfill's window, BackfillPlanner.windowDays (90)",
         "onboarding.finale.month.stamp %lld": "EngineParameters.SWC.establishmentWindowCycles (28)",
         "paywall.plan.trialBadge %lld": "the yearly plan's free trial in days (14, StoreKit's introductory offer)",
         "paywall.terms.length %lld": "the trial's length in days (14)",

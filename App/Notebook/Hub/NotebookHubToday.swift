@@ -13,8 +13,9 @@ import VitalsCore
 /// - **Energy** (the sky): the state the figure's spirit shows now, noted or estimated and until when, the focus time left until
 ///   the weather turns, and the rest of the day as a bar of clear, cloudy and rain.
 /// - **Day so far** (the road): the percent of the road, the steps, and the steps' line with its dashed projection.
-/// - **Recovery** (the slope): the state in plain words by the slope's tier, the picture's word, the 7-night number and where it
-///   stands among the person's usual.
+/// - **Recovery** (the slope): the state in plain words by the slope's tier, the 7-night number and where it stands among the
+///   person's usual. No sub line: the picture's word under the state ("Gentle") is gone since 28 November 2026 (Roger, the UI
+///   text audit's L6), as is every card's picture word after its name.
 /// - **You, today** (the figure): the day's sentence and why, and the last seven days as heads.
 /// - **Body age**: veiled until revealed, exactly as Home's entry is (`bodyAgeRevealed`), then the entry's own words.
 struct NotebookHubToday: View {
@@ -93,8 +94,8 @@ struct NotebookHubToday: View {
     /// The card of a reading the readouts do not give yet: "Not yet", and it does not open.
     private func notYet(_ entry: HomeLayout.Entry) -> some View {
         let face = NotebookHubCardFace(
-            mark: entry.mark, name: Text(entry.notebookName), word: entry.notebookWord, headline: Text("home.entry.pending"),
-            sub: nil, value: nil, isPending: true
+            mark: entry.mark, name: Text(entry.notebookName), headline: Text("home.entry.pending"), sub: nil, value: nil,
+            isPending: true
         )
         let spoken: Text = Text("home.notebook.card.a11y.short \(face.name) \(face.headline)")
         return card(entry, face: face, spoken: spoken) { EmptyView() }
@@ -129,15 +130,15 @@ struct NotebookHubToday: View {
         if case .forecast(let forecast) = sky {
             mark = ReadoutText.weatherMark(forecast.current)
             value = Self.focusLeft(forecast.remaining)
-            title = ReadoutText.weatherTitle(forecast.title)
+            // VoiceOver hears the whole strip, stretch by stretch (the bar itself is hidden from it; outside review A-9).
+            title = ReadoutText.skySpoken(forecast.strip) ?? ReadoutText.weatherTitle(forecast.title)
             strip = StripSegment.make(forecast, now: readouts.now)
             stripEnd = forecast.stripEnd
         }
         let headline: Text = Text(ReadoutText.energyBand(reading.band))
         let sub: Text = ReadoutText.energyContext(reading) ?? ReadoutText.energyStamp(reading.source)
         let face = NotebookHubCardFace(
-            mark: mark, name: Text(HomeLayout.Entry.energy.notebookName), word: HomeLayout.Entry.energy.notebookWord,
-            headline: headline, sub: sub, value: value
+            mark: mark, name: Text(HomeLayout.Entry.energy.notebookName), headline: headline, sub: sub, value: value
         )
         let tail: Text = title.map { weather in Text("home.notebook.join \(sub) \(weather)") } ?? sub
         let spoken: Text = Text("home.notebook.card.a11y \(face.name) \(headline) \(tail)")
@@ -187,8 +188,7 @@ struct NotebookHubToday: View {
             steps = Text("home.notebook.valueUnit \(Text(count, format: .number)) \(Text("home.unit.steps"))")
         }
         let face = NotebookHubCardFace(
-            mark: .todaysRoad, name: Text(HomeLayout.Entry.road.notebookName), word: HomeLayout.Entry.road.notebookWord,
-            headline: headline, sub: sub, value: value
+            mark: .todaysRoad, name: Text(HomeLayout.Entry.road.notebookName), headline: headline, sub: sub, value: value
         )
         let tail: Text = steps.map { count in Text("home.notebook.join \(sub) \(count)") } ?? sub
         let spoken: Text = Text("home.notebook.card.a11y \(face.name) \(headline) \(tail)")
@@ -244,38 +244,47 @@ struct NotebookHubToday: View {
 
     private func slopeReading(_ reading: SlopeReadout) -> some View {
         let headline: Text = Text(Self.recoveryWord(reading.tier))
-        let sub: Text = Text(ReadoutText.tierSlopeWord(reading.slope))
         var value: ReadoutValue?
         var number: Text?
         if let milliseconds = reading.milliseconds {
             let rounded: Int = Int(milliseconds.rounded())
             value = ReadoutValue(Text(rounded, format: .number), unit: Text("home.unit.ms"))
-            number = Text("home.notebook.valueUnit \(Text(rounded, format: .number)) \(Text("home.unit.ms"))")
+            // Spoken with the unit spelled out ("46 milliseconds", "46 毫秒"), not "m s" (outside review A-21).
+            number = Text("detail.scrub.ms.a11y \(rounded)")
         }
         let face = NotebookHubCardFace(
-            mark: .slope, name: Text(HomeLayout.Entry.slope.notebookName), word: HomeLayout.Entry.slope.notebookWord,
-            headline: headline, sub: sub, value: value
+            mark: .slope, name: Text(HomeLayout.Entry.slope.notebookName), headline: headline, sub: nil, value: value
         )
-        let tail: Text = number.map { count in Text("home.notebook.join \(sub) \(count)") } ?? sub
-        let spoken: Text = Text("home.notebook.card.a11y \(face.name) \(headline) \(tail)")
+        // Where it stands against the person's usual, which the drawing shows and VoiceOver did not hear (outside review A-9).
+        let band: Text? = reading.bandWord.map { word in Text(ReadoutText.bandWord(word)) }
+        let spoken: Text = Self.slopeSpoken(name: face.name, headline: headline, number: number, band: band)
         let domain: ClosedRange<Double>? = MicroMarkDomain.range(band: reading.usualRange, value: reading.milliseconds)
-        let band: ClosedRange<Double>? = reading.usualRange
+        let usual: ClosedRange<Double>? = reading.usualRange
         let milliseconds: Double? = reading.milliseconds
         return card(.slope, face: face, spoken: spoken) {
             if let domain {
-                NotebookHubUsualLine(domain: domain, band: band, value: milliseconds)
+                NotebookHubUsualLine(domain: domain, band: usual, value: milliseconds)
             }
         }
     }
 
-    /// The slope's state in plain words, by tier.
-    private static func recoveryWord(_ tier: StatusTier) -> LocalizedStringKey {
-        switch tier {
-        case .go: "home.notebook.recovery.go"
-        case .steady: "home.notebook.recovery.steady"
-        case .care: "home.notebook.recovery.care"
-        case .recover: "home.notebook.recovery.recover"
+    /// "Recovery. Steady. 46 milliseconds, Within range": the name and the state, then the number and where it stands, each when
+    /// there is one.
+    private static func slopeSpoken(name: Text, headline: Text, number: Text?, band: Text?) -> Text {
+        let tail: Text?
+        switch (number, band) {
+        case (let count?, let word?): tail = Text("home.notebook.join \(count) \(word)")
+        case (let count?, nil): tail = count
+        case (nil, let word?): tail = word
+        case (nil, nil): tail = nil
         }
+        guard let tail else { return Text("home.notebook.card.a11y.short \(name) \(headline)") }
+        return Text("home.notebook.card.a11y \(name) \(headline) \(tail)")
+    }
+
+    /// The slope's state in plain words, by tier (`ReadoutText.recoveryWord`, the one set).
+    private static func recoveryWord(_ tier: StatusTier) -> LocalizedStringKey {
+        ReadoutText.recoveryWord(tier)
     }
 
     // MARK: You, today
@@ -298,8 +307,7 @@ struct NotebookHubToday: View {
         let headline: Text = Text(ReadoutText.figureAgeTitle(reading.level))
         let sub: Text = Text(ReadoutText.figureAgeReason(reading))
         let face = NotebookHubCardFace(
-            mark: .person, name: Text(HomeLayout.Entry.figureAge.notebookName), word: HomeLayout.Entry.figureAge.notebookWord,
-            headline: headline, sub: sub, value: nil
+            mark: .person, name: Text(HomeLayout.Entry.figureAge.notebookName), headline: headline, sub: sub, value: nil
         )
         let spoken: Text = Text("home.notebook.card.a11y \(face.name) \(headline) \(sub)")
         let week: [FigureAgePage.Day] = figureWeek
@@ -339,7 +347,7 @@ struct NotebookHubToday: View {
         } else {
             let headline: Text = Text("home.bodyAge.hidden")
             let face = NotebookHubCardFace(
-                mark: .bodyAge, name: Text(HomeLayout.Entry.bodyAge.notebookName), word: nil, headline: headline, sub: nil, value: nil
+                mark: .bodyAge, name: Text(HomeLayout.Entry.bodyAge.notebookName), headline: headline, sub: nil, value: nil
             )
             NotebookHubVeiledCard(
                 face: face, spoken: Text("home.notebook.card.a11y.short \(face.name) \(headline)"),
@@ -367,7 +375,7 @@ struct NotebookHubToday: View {
         }
         let value = ReadoutValue(number, unit: Text("home.unit.years"))
         let face = NotebookHubCardFace(
-            mark: .bodyAge, name: Text(HomeLayout.Entry.bodyAge.notebookName), word: nil, headline: headline, sub: sub, value: value
+            mark: .bodyAge, name: Text(HomeLayout.Entry.bodyAge.notebookName), headline: headline, sub: sub, value: value
         )
         let spoken: Text = Text("home.notebook.card.a11y \(face.name) \(headline) \(sub)")
         return card(.bodyAge, face: face, spoken: spoken) { EmptyView() }
@@ -378,8 +386,7 @@ struct NotebookHubToday: View {
 
     private func pending(_ entry: HomeLayout.Entry, headline: Text, sub: Text?) -> some View {
         let face = NotebookHubCardFace(
-            mark: entry.mark, name: Text(entry.notebookName), word: entry.notebookWord, headline: headline, sub: sub, value: nil,
-            isPending: true
+            mark: entry.mark, name: Text(entry.notebookName), headline: headline, sub: sub, value: nil, isPending: true
         )
         let spoken: Text = sub.map { detail in Text("home.notebook.card.a11y \(face.name) \(headline) \(detail)") }
             ?? Text("home.notebook.card.a11y.short \(face.name) \(headline)")
@@ -388,25 +395,8 @@ struct NotebookHubToday: View {
 }
 
 extension HomeLayout.Entry {
-    /// The reading's plain name on the hub's cards.
+    /// The reading's plain name on the hub's cards (`ReadoutText.plainName`, the one set).
     var notebookName: LocalizedStringKey {
-        switch self {
-        case .energy, .weather: "home.notebook.name.energy"
-        case .road: "home.notebook.name.road"
-        case .slope: "home.notebook.name.slope"
-        case .figureAge: "home.notebook.name.figureAge"
-        case .bodyAge: "home.notebook.name.bodyAge"
-        }
-    }
-
-    /// The picture's word for the reading ("the sky"); nil for a reading with none.
-    var notebookWord: Text? {
-        switch self {
-        case .energy, .weather: Text("home.notebook.word.energy")
-        case .road: Text("home.notebook.word.road")
-        case .slope: Text("home.notebook.word.slope")
-        case .figureAge: Text("home.notebook.word.figureAge")
-        case .bodyAge: nil
-        }
+        ReadoutText.plainName(self)
     }
 }

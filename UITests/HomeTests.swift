@@ -105,7 +105,7 @@ final class HomeTests: XCTestCase {
     }
 
     /// The Notebook hub (product v3): the header's button opens it over Home; a card opens its reading's detail page over the hub
-    /// (the detail's close key folds that page only); the "This week" tab shows the ledger; the hub's close key folds it.
+    /// (the detail's close key folds that page only); the "Last 7 days" tab shows the ledger; the hub's close key folds it.
     @MainActor
     func testNotebookOpensFromHome() {
         continueAfterFailure = false
@@ -128,7 +128,7 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Notebook.sheet, in: app).exists, "the hub is still open under it")
 
         let week = AppLaunch.element(AccessibilityID.Notebook.tab("week"), in: app)
-        XCTAssertTrue(week.waitForExistence(timeout: AppLaunch.timeout) && week.isHittable, "the hub has the This week tab")
+        XCTAssertTrue(week.waitForExistence(timeout: AppLaunch.timeout) && week.isHittable, "the hub has the Last 7 days tab")
         week.tap()
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Notebook.week, in: app).waitForExistence(timeout: AppLaunch.timeout), "the ledger")
 
@@ -136,25 +136,19 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: hub), "the hub's close key folds it")
     }
 
-    /// The scene Home (product v3, `-DVHome scene`): each annotation on the picture is a button that opens its entry's page (the sky's piece and
-    /// the figure open the same pages by touch, with no element of their own for VoiceOver: the annotations are the way in). The calm
-    /// sample day has no age; the old-timer's day has one.
+    /// The scene Home (product v3, `-DVHome scene`): the picture, the day's verdict on it and nothing under the verdict; the header's
+    /// Notebook and Settings buttons; the actions strip at the foot. Since 1 December 2026 no notes stand on the picture (Roger: they
+    /// covered the figure; D-UI-23): the readings are the Notebook's Today cards, and the header's button is the way to them (the
+    /// sky's piece and the figure still open their pages by touch, with no element of their own for VoiceOver or for a query).
     @MainActor
-    func testSceneAnnotationsOpenTheirPages() {
+    func testSceneHomeHasTheVerdictAndTheNotebook() {
         continueAfterFailure = false
         let app = AppLaunch.launch(LaunchScenario(.homeCalibrated).sceneHome())
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), "the why line is there once the readouts are read")
+        XCTAssertTrue(AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app).waitForExistence(timeout: AppLaunch.timeout), "the day's verdict on a settled picture")
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).exists, "the picture")
-        for entry in ["weather", "slope", "road"] {
-            let annotation = AppLaunch.element(AccessibilityID.Scene.annotation(entry), in: app)
-            XCTAssertTrue(annotation.waitForExistence(timeout: AppLaunch.timeout) && annotation.isHittable, "the picture names the part: \(entry)")
-            annotation.tap()
-            let sheet = AppLaunch.element(AccessibilityID.Detail.sheet, in: app)
-            XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "the annotation opens its page: \(entry)")
-            XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page(entry), in: app).waitForExistence(timeout: AppLaunch.timeout))
-            AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
-            XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet), "the close key folds the page: \(entry)")
-        }
+        // Roger, 28 November 2026 (the UI text audit's L1): no line under the verdict says why.
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app).exists, "the verdict")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.summary, in: app).exists, "no why line under the verdict")
         // The header's button opens the notebook, as a swipe up on the picture does.
         let button = AppLaunch.element(AccessibilityID.Scene.notebookButton, in: app)
         XCTAssertTrue(button.exists && button.isHittable, "the notebook button")
@@ -167,18 +161,165 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app).exists, "the actions strip is at the foot")
     }
 
-    /// On an old-timer's day the picture also names the figure: "You, today" opens today's age page.
+    /// The scene Home's first run (UI plan lane 3 part 2, U-1 step 1): the page before the paint draws the first-run words and two
+    /// quiet links, and nothing that would be empty yet. "What comes when" opens the first-run page as a sheet, as an entry does;
+    /// "See an example" is there as on the classic Home. The first-run words are not the day's verdict (`dayVerdict`). The
+    /// Notebook handle is hidden from accessibility on every page (DEBUG's mark of it is not asked for here), so no query here
+    /// could see it: its absence on the first run is held by the pure plan (`SceneHomeSketchTests`) and seen in the
+    /// `home-scene-firstRun` screenshots.
     @MainActor
-    func testSceneNamesTheFigure() {
+    func testSceneFirstRunHasItsWordsAndLinks() {
         continueAfterFailure = false
-        let app = AppLaunch.launch(LaunchScenario(.homeOldTimer).sceneHome())
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout))
-        let annotation = AppLaunch.element(AccessibilityID.Scene.annotation("figureAge"), in: app)
-        XCTAssertTrue(annotation.waitForExistence(timeout: AppLaunch.timeout) && annotation.isHittable, "the picture names the figure")
-        annotation.tap()
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page("figureAge"), in: app).waitForExistence(timeout: AppLaunch.timeout))
+        let app = AppLaunch.launch(LaunchScenario(.homeFirstRun).sceneHome())
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app).waitForExistence(timeout: AppLaunch.timeout), "the first-run words")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).exists, "the picture, a sketch on the page")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.exampleLink, in: app).isHittable, "See an example")
+        XCTAssertFalse(AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app).exists, "no day's verdict before the first picture")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app).exists, "the actions strip is at the foot")
+        let when = AppLaunch.element(AccessibilityID.Scene.firstRunWhenLink, in: app)
+        XCTAssertTrue(when.exists && when.isHittable, "What comes when")
+        when.tap()
+        let sheet = AppLaunch.element(AccessibilityID.Detail.sheet, in: app)
+        XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "the link opens a sheet")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page("slope"), in: app).waitForExistence(timeout: AppLaunch.timeout), "the first-run page")
         AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet))
     }
+
+    /// No word is laid over the figure (Roger, 26 November 2026: the notes covered the figure and spoiled the reading; the notes
+    /// left the scene Home on 1 December 2026, D-UI-23, and the rule holds for the text that stays). In the scene Home's tour states
+    /// (the standard phone, a steep rainy day, an old-timer's day, a Go morning's downhill, the smallest phone's layout, the largest
+    /// text size) and in the smallest phone's layout at the largest text size, where the text column is too tall to stand above the
+    /// figure, with DEBUG's marks of where the figure's frames reach (`-DVSceneMarks YES`): the verdict on the picture keeps off
+    /// every zone, with the column's 8 pt of clearance less a point for rounding; with the column in its scroll view, the scroll view
+    /// ends above the figure. The column is measured on its first frame and moves into the scroll view on the next, so each case
+    /// lets the page settle before it measures.
+    @MainActor
+    func testSceneWordsNeverCoverTheFigure() {
+        let marks: [String] = LaunchScenario.sceneMarksArguments
+        var small: LaunchScenario = LaunchScenario(.homeSteepRain).sceneHome()
+        small.extraArguments += LaunchScenario.smallestPhoneLayout + marks
+        let largestSize: String = LaunchScenario.ContentSize.accessibility5
+        var smallLargest: LaunchScenario = LaunchScenario(.homeCalibrated, contentSize: largestSize).sceneHome()
+        smallLargest.extraArguments += LaunchScenario.smallestPhoneLayout + marks
+        var cases: [(name: String, scenario: LaunchScenario)] = [("375x667", small), ("375x667 largest text", smallLargest)]
+        for (name, scenario) in [
+            ("standard", LaunchScenario(.homeCalibrated).sceneHome()), ("steep rain", LaunchScenario(.homeSteepRain).sceneHome()),
+            ("old-timer", LaunchScenario(.homeOldTimer).sceneHome()),
+            ("largest text", LaunchScenario(.homeCalibrated, contentSize: largestSize).sceneHome()),
+            // Go's downhill (D-UI-24): early on, the figure stands near the road's high left end, higher than on any other tier.
+            ("go downhill", LaunchScenario(.homeGoDownhill).sceneHome()),
+        ] {
+            var marked: LaunchScenario = scenario
+            marked.extraArguments += marks
+            cases.append((name: name, scenario: marked))
+        }
+        for one in cases {
+            let app = AppLaunch.launch(one.scenario)
+            XCTAssertTrue(AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app).waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the day's verdict")
+            let first = AppLaunch.element(AccessibilityID.Scene.figureReach(0), in: app)
+            XCTAssertTrue(first.waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the figure's reach is marked")
+            AppLaunch.settle()
+            var zones: [CGRect] = []
+            while true {
+                let zone = AppLaunch.element(AccessibilityID.Scene.figureReach(zones.count), in: app)
+                guard zone.exists else { break }
+                zones.append(zone.frame.insetBy(dx: -Self.figureClearance, dy: -Self.figureClearance))
+            }
+            XCTAssertFalse(zones.isEmpty, "\(one.name): zones")
+            let scroll = AppLaunch.element(AccessibilityID.Scene.textScroll, in: app)
+            if scroll.exists {
+                let top: CGFloat = zones.map(\.minY).min() ?? .infinity
+                XCTAssertLessThanOrEqual(scroll.frame.maxY, top, "\(one.name): the text's scroll view at \(scroll.frame) runs down onto the figure")
+            } else {
+                let verdict = AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app)
+                XCTAssertTrue(verdict.exists, "\(one.name): the verdict")
+                for zone in zones {
+                    XCTAssertFalse(verdict.frame.intersects(zone), "\(one.name): the verdict at \(verdict.frame) meets the figure's reach at \(zone)")
+                }
+            }
+            app.terminate()
+        }
+    }
+
+    /// The text column's least air over the figure's reach (`SceneTextColumn.figureClearance`, 8 pt), less a point for the frames'
+    /// rounding.
+    private static let figureClearance: CGFloat = 7
+
+    /// The Notebook's handle on the scene Home (21 November 2026, `SceneNotebookHandleView`): a tap on it opens the Notebook, and so
+    /// does a pull up that starts on it (26 November 2026: the handle takes its own taps and pulls, `NotebookPull`; a pull let go
+    /// past 96 pt opens the Notebook, one let go short of it falls back).
+    ///
+    /// Finding the handle: it is hidden from VoiceOver, so no query sees it. Until 1 December 2026 the test placed it from the
+    /// ground notes' frames (the middle of the band between the lowest note's words and the strip); the notes left the scene Home
+    /// that day (D-UI-23). Its band now starts at the ground line's low end or the feet's lowest reach, which nothing on screen
+    /// reports, and working them out here would copy the composition into the test. So the test asks DEBUG to mark the handle's
+    /// target (`-DVSceneMarks YES`: `AccessibilityID.Scene.handleMark`, an invisible element over the handle that takes no touch)
+    /// and touches the middle of that mark, which lands on the handle itself.
+    ///
+    /// At the largest text size in the smallest phone's layout the text column scrolls where it would reach the figure; a pull up
+    /// from the picture under the text opens the Notebook there too: the scroll view keeps its own scrolling, the rest of the page
+    /// pulls (Roger, on his phone, 26 November 2026: a swipe under the notes' list did nothing).
+    @MainActor
+    func testNotebookHandleOpensTheNotebook() {
+        continueAfterFailure = false
+        var marked: LaunchScenario = LaunchScenario(.homeCalibrated).sceneHome()
+        marked.extraArguments += LaunchScenario.sceneMarksArguments
+        let app = AppLaunch.launch(marked)
+        XCTAssertTrue(AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app).waitForExistence(timeout: AppLaunch.timeout), "the day's verdict")
+        let hub = AppLaunch.element(AccessibilityID.Notebook.sheet, in: app)
+
+        Self.notebookHandle(in: app).tap()
+        XCTAssertTrue(hub.waitForExistence(timeout: AppLaunch.timeout), "a tap on the handle opens the Notebook")
+        AppLaunch.element(AccessibilityID.Notebook.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: hub), "the hub's close key folds it")
+
+        // Let go short of the distance: the paper falls back, nothing opens.
+        let start: XCUICoordinate = Self.notebookHandle(in: app)
+        start.press(forDuration: 0.3, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -Self.shortPull)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertFalse(hub.waitForExistence(timeout: 2), "a pull let go short of 96 pt does not open the Notebook")
+
+        let from: XCUICoordinate = Self.notebookHandle(in: app)
+        let to: XCUICoordinate = from.withOffset(CGVector(dx: 0, dy: -Self.handleSwipe))
+        from.press(forDuration: 0.05, thenDragTo: to)
+        XCTAssertTrue(hub.waitForExistence(timeout: AppLaunch.timeout), "a pull up that starts on the handle opens the Notebook")
+        AppLaunch.element(AccessibilityID.Notebook.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: hub))
+        app.terminate()
+
+        // The text in its scroll view: a pull up from the picture under it. The column is measured on its first frame and moves
+        // into the scroll view on the next; were it to stand on the picture after all, the pull starts under the verdict.
+        var largestScenario: LaunchScenario = LaunchScenario(.homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility5).sceneHome()
+        largestScenario.extraArguments += LaunchScenario.smallestPhoneLayout
+        let largest = AppLaunch.launch(largestScenario)
+        XCTAssertTrue(AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: largest).waitForExistence(timeout: AppLaunch.timeout), "the day's verdict at the largest text size")
+        let scroll = AppLaunch.element(AccessibilityID.Scene.textScroll, in: largest)
+        let text: XCUIElement = scroll.waitForExistence(timeout: 2) ? scroll : AppLaunch.element(AccessibilityID.Scene.chromeLine, in: largest)
+        let origin: XCUICoordinate = largest.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+        let below: XCUICoordinate = origin.withOffset(CGVector(dx: text.frame.midX, dy: text.frame.maxY + 40))
+        below.press(forDuration: 0.05, thenDragTo: below.withOffset(CGVector(dx: 0, dy: -Self.handleSwipe)))
+        let largestHub = AppLaunch.element(AccessibilityID.Notebook.sheet, in: largest)
+        XCTAssertTrue(largestHub.waitForExistence(timeout: AppLaunch.timeout), "a pull up from the picture under the text opens the Notebook")
+    }
+
+    /// Where the Notebook's handle takes its touches: the middle of DEBUG's mark of its target (`-DVSceneMarks YES`; the doc
+    /// comment of `testNotebookHandleOpensTheNotebook` says why), which takes no touch itself, so a touch there lands on the
+    /// handle. The mark stands on the sand, over the strip.
+    @MainActor
+    private static func notebookHandle(in app: XCUIApplication) -> XCUICoordinate {
+        let mark = AppLaunch.element(AccessibilityID.Scene.handleMark, in: app)
+        XCTAssertTrue(mark.waitForExistence(timeout: AppLaunch.timeout), "the handle stands on the sand")
+        let strip = AppLaunch.element(AccessibilityID.Scene.bottomLinks, in: app)
+        XCTAssertTrue(strip.waitForExistence(timeout: AppLaunch.timeout), "the strip")
+        XCTAssertLessThanOrEqual(mark.frame.maxY, strip.frame.minY, "the handle at \(mark.frame) stands over the strip at \(strip.frame)")
+        let origin: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+        return origin.withOffset(CGVector(dx: mark.frame.midX, dy: mark.frame.midY))
+    }
+
+    /// How far the pull from the handle travels up (the Notebook opens past 96 pt, `NotebookMotion.Pull.openDistance`).
+    private static let handleSwipe: CGFloat = 200
+    /// A pull let go well short of that, slowly, so that its throw does not carry it there.
+    private static let shortPull: CGFloat = 40
 
     /// Opens the Notes section once the readouts are read (the summary line is there then; before, the rows would say "Not yet").
     @MainActor

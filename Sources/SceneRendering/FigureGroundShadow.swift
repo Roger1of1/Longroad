@@ -135,7 +135,8 @@ struct FigureGroundShadow: Sendable, Equatable {
         return true
     }
 
-    /// What a pose puts on a slope of `slopeDegrees` (the ground line through the origin, rising the way the figure walks),
+    /// What a pose puts on a slope of `slopeDegrees` (the ground line through the origin, rising the way the figure walks; falling
+    /// for a negative angle, a downhill),
     /// for a body `bodyHeight` units tall. Hidden parts count for nothing.
     ///
     /// The pose's lowest point over each point of the ground is read at steps of `Rule.coverStep` of the height, from the

@@ -105,6 +105,12 @@ sleep and the 04:00 scene day, LP4-D2–D4); the band mapping of the 1–5 answe
 
 ## 4. Item 2 (approved): a downhill
 
+> **2 December 2026: superseded by Roger's four kinds of slope (D-UI-24).** "那个路的坡度要有下坡、平地、上坡和很陡坡": every Go
+> morning draws the downhill (−6°), Steady flat ground (0°), Care an uphill, Recover a very steep slope; the gentle slope goes. The
+> open question below is answered the other way (the downhill replaces the flat for the best mornings, and the flat moves to the
+> ordinary ones), so no rule picks downhill mornings: part A of the preregistration stays as evidence only. Built on
+> `claude/slope-four` (SceneEngine 3.14.0).
+
 **What changes for a person.** On mornings when the week is clearly better than the person's own usual, the road goes gently
 down instead of lying flat. Today the best tier (Go) is the flat, so nothing in the picture says "easier than usual".
 

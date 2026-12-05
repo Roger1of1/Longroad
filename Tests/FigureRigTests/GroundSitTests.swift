@@ -12,8 +12,8 @@ import Testing
 struct GroundSitTests {
     static let rest = PostureManifestTests.groundRest
     static let read = PostureManifestTests.groundRead
-    /// Home's slope tiers (SceneEngine's SlopeTier: flat, gentle, uphill, steep).
-    static let slopes: [Double] = [0, 5, 11, 18]
+    /// Home's slope tiers (D-UI-24, 2 December 2026: Go's downhill, Steady's flat ground, Care's uphill, Recover's very steep slope).
+    static let slopes: [Double] = [-6, 0, 11, 18]
     /// The hip joint's height above the ground at its own x when the hips rest on it (the clips' hip target, 0.31 units).
     static let seated = 0.31 * 240
 
@@ -52,6 +52,28 @@ struct GroundSitTests {
 
     static func apart(_ a: [FigureJoints.Point], _ b: [FigureJoints.Point]) -> Double {
         zip(a, b).map { hypot($0.x - $1.x, $0.y - $1.y) }.max() ?? 0
+    }
+
+    /// The ground seat's authored places that the retargeting reads as numbers (`ClipRetarget.seatedFeet`, `stanceFeet`,
+    /// `seatedHip`; the lab's `retargetClip` the same) are the clips' (20 November 2026, the outside review's F-19: nothing bound
+    /// them, and the clips were reworked twice). The seat's feet and hip are the seated loops'; the stance's front foot is where the
+    /// lowering starts and the rise ends, the back foot's where the lowering's first step brings it. The rise's back foot steps
+    /// to 0.05, not 0.03, on its way up (0.07 of the way from the stance to the seat for the ramp): an in-between key, not a stance.
+    @Test("the ground seat's feet and hip as the retargeting reads them are the bundled clips' keys")
+    func seatPlacesAreTheClips() throws {
+        let lib = FigureClipLibrary.bundled
+        let down = try #require(lib["sit_ground_down"]), up = try #require(lib["sit_ground_up"])
+        func xs(_ clip: FigureClip, _ effector: FigureClip.Effector) -> [Double] { (clip.ik[effector]?.x ?? []).map(\.v) }
+        for name in ["sit_ground_idle", "read_ground_idle"] {
+            let seat = try #require(lib[name])
+            #expect(xs(seat, .footFront).allSatisfy { $0 == ClipRetarget.seatedFeet.front }, "\(name): the front foot seated")
+            #expect(xs(seat, .footBack).allSatisfy { $0 == ClipRetarget.seatedFeet.back }, "\(name): the back foot seated")
+            #expect(xs(seat, .hip).allSatisfy { $0 == ClipRetarget.seatedHip }, "\(name): the hips seated")
+        }
+        #expect(xs(down, .footFront).first == ClipRetarget.stanceFeet.front && xs(up, .footFront).last == ClipRetarget.stanceFeet.front)
+        #expect(xs(down, .footFront).last == ClipRetarget.seatedFeet.front && xs(down, .footBack).last == ClipRetarget.seatedFeet.back)
+        #expect(xs(down, .footBack).contains(ClipRetarget.stanceFeet.back), "the lowering's back foot steps up to the stance's")
+        #expect(xs(down, .hip).last == ClipRetarget.seatedHip && xs(up, .hip).first == ClipRetarget.seatedHip)
     }
 
     @Test("the ground seat's clips: bundled, no stage seat, seated holds that loop without a seam, the chain from the stand to the stand")
@@ -581,13 +603,15 @@ struct GroundSitTests {
         #expect(!FigurePacks.product.clips.contains("scratch_head"))
         // Standing, where Roger chose it (31 October 2026), the far hand climbs to the head with the arm's own keys; over the
         // seat, which holds that hand on its knee until the scratch's reach takes it, the hand crosses in three frames and the
-        // elbow turns over on the way (the sleeve shows behind the back).
+        // elbow turns over on the way (the sleeve shows behind the back). On Go's downhill (2 December 2026) a hand resting on a
+        // leg is carried straight down the shin (`ClipKinematics.resting(onLeg:)`), and the elbow does not turn over there; the
+        // hand still crosses in a few frames.
         let standing = Self.layered("scratch_head", over: Self.breathing, slope: 5, settled: 3)
         for slope in Self.slopes {
             let seated = Self.layered("scratch_head", over: Self.rest, slope: slope, settled: 9)
             #expect(seated.hips < 0.6 && seated.feet < 0.5, "\(slope)°: the seat itself holds")
             #expect(seated.farHand > 1.5 * standing.farHand, "\(slope)°: the far hand \(seated.farHand) px in one frame (standing \(standing.farHand))")
-            #expect(seated.elbows.high > 90, "\(slope)°: the far elbow turned over, \(seated.elbows.high)°")
+            if slope >= 0 { #expect(seated.elbows.high > 90, "\(slope)°: the far elbow turned over, \(seated.elbows.high)°") }
         }
         // A seat's check-in tell is a seated clip, taken on the seated hold; a stretch never is.
         let table = FigureActionTriggers(idleWait: 60...60, idle: [], cues: [.focusEnded: "stretch", .energyReported: "seat_deep_breath"])

@@ -1,11 +1,15 @@
-"""strip.py CLIP A B [STEP] [SCALE]: raw frames A..B (every STEP) side by side, cropped to the figure -> work/CLIP/strip-A-B.jpg"""
+"""strip.py --work DIR CLIP A B [STEP] [SCALE]: raw frames A..B (every STEP) side by side, cropped to the figure ->
+work/CLIP/strip-A-B.jpg. Exit codes: 0 done, 2 usage."""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-clip, a, b = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-step = int(sys.argv[4]) if len(sys.argv) > 4 else 1
-sc = float(sys.argv[5]) if len(sys.argv) > 5 else 0.5
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
+W = workdir.init('sequences')
+argv = [None] + workdir.positional(__doc__, 3, 5)
+clip, a, b = argv[1], int(argv[2]), int(argv[3])
+step = int(argv[4]) if len(argv) > 4 else 1
+sc = float(argv[5]) if len(argv) > 5 else 0.5
 base = os.path.join(W, 'work', clip)
 fs = sorted(os.listdir(os.path.join(base, 'raw')))
 idx = list(range(a, b + 1, step))

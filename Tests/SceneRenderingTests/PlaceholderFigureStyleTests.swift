@@ -13,7 +13,7 @@ struct PlaceholderFigureStyleTests {
     private static func style(
         posture: Posture = .walking,
         bodyTier: Int = 2,
-        slope: SlopeTier = .gentle,
+        slope: SlopeTier = .steady,
         sketch: SketchFlags = [],
         figureOpacity: Double = 1,
         phase: Double = 0,

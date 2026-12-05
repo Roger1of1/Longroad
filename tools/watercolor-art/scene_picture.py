@@ -35,10 +35,19 @@ METRICS = {
     "appScreen": dict(slopeStartX=0.267, slopeEndX=0.733, baselineY=0.82, topMarginY=0.12, figureSize=0.345,
                       weatherCenterX=0.84, weatherCenterY=0.12, weatherSize=0.185, figureCenterX=0.5, figureCenterY=0.5),
 }
-# SceneLayoutMetrics.FullScreen: the scene Home's picture over the whole screen (fractions of the screen's width and height).
-FULL_SCREEN = dict(groundY=0.707, roadStartX=86.0 / 402, roadEndX=316.0 / 402, childHeight=196.0 / 874, childHeightOfWidth=196.0 / 402,
+# SceneLayoutMetrics.FullScreen: the scene Home's picture over the whole screen (fractions of the screen's width and height). Since
+# SceneRendering 3.27.0 (21 November 2026) the ground's low end is at 0.75 (0.707 before) and keeps `groundRoom` pt over the foot's
+# top, which follows from the screen's bottom safe-area inset and fixed metrics (`foot_top`).
+FULL_SCREEN = dict(groundY=0.75, roadStartX=86.0 / 402, roadEndX=316.0 / 402, childHeight=196.0 / 874, childHeightOfWidth=196.0 / 402,
                    weatherX=0.79, weatherY=0.364, sunWidthOfWidth=92.0 / 402, topClearY=0.29, sideMargin=16.0, bottomFree=150.0,
+                   groundRoom=112.0, footReach=78.0, footInsetOverlap=6.0,
                    reachAhead=0.62, reachBehind=0.47, headroom=1.49, sideChangeX=0.48)
+
+
+def foot_top(height: float, bottom_inset: float) -> float:
+    """`SceneLayoutMetrics.FullScreen.footTop(height:bottomInset:)`: the actions strip's nominal top (pt from the screen's top)."""
+    f = FULL_SCREEN
+    return height - max(bottom_inset - f["footInsetOverlap"], 0) - f["footReach"]
 FIGURE_HEIGHT = 1.2            # SceneLayoutMetrics.figureHeight: the drawn figure's height over its box
 FIGURE_HEADROOM = 1.29         # SceneLayoutMetrics.figureHeadroom: the hair's reach over the drawn height
 PROJECTION_LIFT = 4.0          # SceneLayoutMetrics.projectionLift (pt)
@@ -55,8 +64,12 @@ PICTURE_1 = dict(slopeStartX=0.1, slopeEndX=0.84, baselineY=0.7, topMarginY=0.12
 PICTURE_2A = dict(slopeStartX=0.215, slopeEndX=0.785, baselineY=0.82, topMarginY=0.12, figureSize=0.383,
                   weatherCenterX=0.82, weatherCenterY=0.12, weatherSize=0.2, figureCenterX=0.5, figureCenterY=0.5)
 
-# SceneConstants.Scene.Slope (SceneEngine): the four tiers' screen angles, by `SlopeTier` raw value.
-SLOPE_DEGREES = dict(flat=0.0, gentle=5.0, uphill=11.0, steep=18.0)
+# SceneConstants.Scene.Slope (SceneEngine): the four tiers' screen angles, by `SlopeTier` raw value (what the stored snapshots and the
+# probe's exports carry). Since SceneEngine 3.14.0 (2 December 2026, D-UI-24) the raw values are those of September 2026 and no longer
+# say what is drawn: "flat" is Go's downhill, "gentle" Steady's flat ground, "uphill" Care's uphill, "steep" Recover's very steep slope.
+SLOPE_DEGREES = dict(flat=-6.0, gentle=0.0, uphill=11.0, steep=18.0)
+# The same angles by the tier's name (`SlopeTier`'s cases since 3.14.0).
+TIER_SLOPE = dict(go="flat", steady="gentle", care="uphill", recover="steep")
 
 # SceneCanvas.referenceSize (pt).
 REFERENCE_SIZE = dict(systemSmall=(170, 170), systemMedium=(364, 170), accessoryRectangular=(172, 76), accessoryCircular=(76, 76),
@@ -82,14 +95,28 @@ SHEET = dict(sun=(360, 360), moon=(360, 360), cloud=(420, 260), rain=(360, 220))
 PAINT = dict(sun=(0, 0, 1, 1), moon=(0, 0, 1, 1), cloud=(0.10, 0.10, 0.83, 0.84), rain=(0.10, 0.10, 0.74, 0.63))
 
 
+def road_span(nominal: float, available_rise: float, tangent: float) -> float:
+    """`PlaceholderLayout.span(nominal:availableRise:tangent:)`: the road shortened where its high end (the left one on a
+    downhill) would rise more than `available_rise` over its low end."""
+    steepness = abs(tangent)
+    return min(nominal, available_rise / steepness) if steepness > 1e-9 else nominal
+
+
+def end_rises(span: float, tangent: float):
+    """`PlaceholderLayout.rises(span:tangent:)`: how far the left and right ends rise over the baseline. The low end (the left on an
+    uphill, the right on a downhill) stands on it."""
+    return (span * -tangent, 0.0) if tangent < 0 else (0.0, span * tangent)
+
+
 class Layout:
     """`PlaceholderLayout(size:canvas:slope:insets:)`. `insets`: points (top, leading, bottom, trailing) inside `size`, as
-    `SceneLayoutInsets` holds them in fractions. `picture` 1 draws the app screen as it was (see `PICTURE_1`)."""
+    `SceneLayoutInsets` holds them in fractions. `picture` 1 draws the app screen as it was (see `PICTURE_1`). `bottom_inset`: the
+    screen's bottom safe-area inset (`SceneRenderContext.screenBottomInset`), read by the full-screen composition only."""
 
     def __init__(self, size, canvas: str = "appScreen", slope_degrees: float = 5.0, insets=(0, 0, 0, 0), picture: int = 2,
-                 composition: str = "framed"):
+                 composition: str = "framed", bottom_inset: float = 0.0):
         if canvas == "appScreen" and composition == "fullScreen":
-            self._full_screen(size, slope_degrees)
+            self._full_screen(size, slope_degrees, bottom_inset)
             return
         top, leading, bottom, trailing = insets
         whole = (max(size[0], 0), max(size[1], 0))
@@ -107,7 +134,8 @@ class Layout:
         room = figure if picture == 1 else drawn * (1.08 if picture == 3 else FIGURE_HEADROOM)
         rise = max(baseline - height * m["topMarginY"] - room, 0)
         tangent = math.tan(radians)
-        span = min(nominal, rise / tangent) if tangent > 1e-9 else nominal
+        span = road_span(nominal, rise, tangent)
+        start_rise, end_rise = end_rises(span, tangent)
 
         self.size = whole
         self.canvas = canvas
@@ -116,8 +144,8 @@ class Layout:
         self.rect = (x0, y0, width, height)
         self.slope_degrees = slope_degrees
         self.slope_radians = radians
-        self.ground_start = (x0 + start_x, y0 + baseline)
-        self.ground_end = (x0 + start_x + span, y0 + baseline - span * tangent)
+        self.ground_start = (x0 + start_x, y0 + baseline - start_rise)
+        self.ground_end = (x0 + start_x + span, y0 + baseline - end_rise)
         self.figure_size = figure
         self.figure_height = drawn
         self.scene_mid_x = x0 + width / 2
@@ -127,22 +155,25 @@ class Layout:
         self.figure_center = (x0 + width * m["figureCenterX"], y0 + height * m["figureCenterY"])
         self.figure_from, self.figure_to = 0.0, 1.0
 
-    def _full_screen(self, size, slope_degrees: float) -> None:
-        """`PlaceholderLayout(fullScreen:slope:)`: the picture over the whole screen, from fractions with bounds."""
+    def _full_screen(self, size, slope_degrees: float, bottom_inset: float = 0.0) -> None:
+        """`PlaceholderLayout(fullScreen:slope:bottomInset:)`: the picture over the whole screen, from fractions with bounds."""
         f = FULL_SCREEN
         width, height = max(size[0], 0), max(size[1], 0)
         radians = math.radians(slope_degrees)
         child = min(f["childHeight"] * height, f["childHeightOfWidth"] * width)
         box = child / FIGURE_HEIGHT
         margin = f["sideMargin"]
-        baseline = min(height * f["groundY"], max(height - f["bottomFree"], 0))
+        inset = max(bottom_inset, 0.0) if math.isfinite(bottom_inset) else 0.0
+        over_foot = max(foot_top(height, inset) - f["groundRoom"], 0)
+        baseline = min(height * f["groundY"], max(height - f["bottomFree"], 0), over_foot)
         start_x = max(width * f["roadStartX"], margin)
         end_x = min(width * f["roadEndX"], width - margin)
         nominal = max(end_x - start_x, 0)
         top = height * f["topClearY"]
         rise = max(baseline - top - child * f["headroom"], 0)
         tangent = math.tan(radians)
-        span = min(nominal, rise / tangent) if tangent > 1e-9 else nominal
+        span = road_span(nominal, rise, tangent)
+        start_rise, end_rise = end_rises(span, tangent)
         reach_up = (f["weatherY"] - f["topClearY"]) * height
         sun = min(f["sunWidthOfWidth"] * width, 2 * reach_up)
 
@@ -153,8 +184,8 @@ class Layout:
         self.rect = (0, 0, width, height)
         self.slope_degrees = slope_degrees
         self.slope_radians = radians
-        self.ground_start = (start_x, baseline)
-        self.ground_end = (start_x + span, baseline - span * tangent)
+        self.ground_start = (start_x, baseline - start_rise)
+        self.ground_end = (start_x + span, baseline - end_rise)
         self.figure_size = box
         self.figure_height = child
         self.scene_mid_x = width / 2
@@ -196,8 +227,13 @@ class Layout:
         return (-math.sin(self.slope_radians), -math.cos(self.slope_radians))
 
     @property
+    def ground_low_y(self) -> float:
+        """`groundLowY`: the ground line's lowest point (the left end on an uphill, the right end on a downhill)."""
+        return max(self.ground_start[1], self.ground_end[1])
+
+    @property
     def slope_direction(self):
-        """`slopeDirection`: the unit vector up the slope."""
+        """`slopeDirection`: the unit vector along the road towards u = 1 (up an uphill, down a downhill)."""
         return (math.cos(self.slope_radians), -math.sin(self.slope_radians))
 
     def projection_segment(self, u: float, projected: float):
@@ -207,9 +243,16 @@ class Layout:
         return ((a[0] + nx * PROJECTION_LIFT, a[1] + ny * PROJECTION_LIFT), (b[0] + nx * PROJECTION_LIFT, b[1] + ny * PROJECTION_LIFT))
 
 
+def slope_degrees(slope: str | float) -> float:
+    """A tier's angle by its raw value ("gentle") or its name ("steady"), or an angle in degrees as given."""
+    if isinstance(slope, str):
+        return SLOPE_DEGREES[TIER_SLOPE.get(slope, slope)]
+    return slope
+
+
 def home_layout(slope: str | float = "gentle", picture: int = 2) -> Layout:
     """Home's picture: the app screen's composition inside Home's frame."""
-    degrees = SLOPE_DEGREES[slope] if isinstance(slope, str) else slope
+    degrees = slope_degrees(slope)
     return Layout(HOME_FRAME, "appScreen", degrees, SCENE_INSETS, picture)
 
 

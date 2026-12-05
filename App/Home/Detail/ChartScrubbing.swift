@@ -23,6 +23,8 @@ import UIKit
 struct ChartScrubPoint {
     let marker: ChartPoint
     let readout: Text
+    /// What VoiceOver says for the point, where it differs from the readout (units spelled out: "milliseconds", "毫秒", not "ms").
+    var spoken: Text? = nil
 }
 
 extension View {
@@ -61,7 +63,11 @@ private struct ChartScrubbing: ViewModifier {
                 size = newSize
             }
             .choiceFeedback(selected)
-            .accessibilityValue(selected.flatMap(readout) ?? summary)
+            // A new set of points (another range chosen) takes the old cursor away (outside review A-17).
+            .onChange(of: points.count) {
+                selected = nil
+            }
+            .accessibilityValue(selected.flatMap(spoken) ?? summary)
             .accessibilityHint(Text("detail.scrub.hint"))
             .accessibilityAdjustableAction { direction in
                 step(direction)
@@ -96,6 +102,12 @@ private struct ChartScrubbing: ViewModifier {
 
     private func readout(_ index: Int) -> Text? {
         points.indices.contains(index) ? points[index].readout : nil
+    }
+
+    /// What VoiceOver says for the point at `index`: its spoken words, else its readout.
+    private func spoken(_ index: Int) -> Text? {
+        guard points.indices.contains(index) else { return nil }
+        return points[index].spoken ?? points[index].readout
     }
 
     // MARK: - Drawing

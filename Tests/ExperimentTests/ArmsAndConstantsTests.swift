@@ -6,7 +6,7 @@ import VitalsCore
 
 @Suite("2 × 2 臂与实验常量（规格 9.2）")
 struct ArmsAndConstantsTests {
-    @Test("两因子都低 / 都高的节奏正是规格 10.5 表的平地 50/5 与陡坡 25/10 两个锚点")
+    @Test("两因子都低 / 都高的节奏正是规格 10.5 表的 Go 50/5 与 Recover 25/10 两个锚点")
     func anchorRhythms() {
         // 高水平 = 「多动」：走动 10 分钟、读段 25 分钟。
         let low = Rhythm(

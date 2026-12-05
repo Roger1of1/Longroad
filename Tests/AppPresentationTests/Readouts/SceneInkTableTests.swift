@@ -2,14 +2,16 @@ import Foundation
 import Testing
 @testable import AppPresentation
 
-/// The scene Home's ink table (`SceneInkTable`), the numbers `tools/watercolor-art/check_scene_ink.py` holds to 4.5:1.
+/// The scene Home's ink table (`SceneInkTable`), the numbers `tools/watercolor-art/check_scene_ink.py` holds to 4.5:1. Two zones
+/// since 1 December 2026, the sky's top (the date and the verdict) and the ground (the Notebook's handle): the sky's middle went
+/// with the notes (D-UI-23).
 @Suite("Scene ink table")
 struct SceneInkTableTests {
 
-    @Test("Each zone flips to chalk at its own share of the night, the top of the sky first and the ground last but one")
+    @Test("Each zone flips to chalk at its own share of the night, the top of the sky before the ground")
     func flips() {
+        #expect(SceneInkTable.Zone.allCases == [.skyTop, .ground])
         #expect(SceneInkTable.flip(.skyTop) < SceneInkTable.flip(.ground))
-        #expect(SceneInkTable.flip(.ground) < SceneInkTable.flip(.skyMiddle))
         for zone in SceneInkTable.Zone.allCases {
             #expect(!SceneInkTable.usesChalk(zone, night: 0))
             #expect(SceneInkTable.usesChalk(zone, night: 1))
@@ -18,9 +20,8 @@ struct SceneInkTableTests {
         }
     }
 
-    @Test("The veil is strongest round the flip and gone once the night is deep; the day has none on the sky's middle")
+    @Test("The veil is strongest round the flip and gone once the night is deep")
     func veil() {
-        #expect(SceneInkTable.veilStrength(.skyMiddle, night: 0) == 0)
         #expect(SceneInkTable.veilStrength(.skyTop, night: 1) == 0 && SceneInkTable.veilStrength(.ground, night: 1) == 0)
         for zone in SceneInkTable.Zone.allCases {
             let atFlip = SceneInkTable.veilStrength(zone, night: SceneInkTable.flip(zone))

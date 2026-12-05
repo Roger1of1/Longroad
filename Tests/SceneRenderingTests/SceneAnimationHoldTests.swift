@@ -15,7 +15,7 @@ struct SceneAnimationHoldTests {
     /// One stretch of the script: the figure asked for `frames` frames at 30 fps.
     struct Step {
         var posture: Posture
-        var slope: SlopeTier = .gentle
+        var slope: SlopeTier = .steady
         var bodyTier: Int = 0
         var frames: Int
         /// The picture out of sight (the app not active, a sheet over Home, scrolled away).
@@ -53,11 +53,11 @@ struct SceneAnimationHoldTests {
         Step(posture: .reading, frames: 300),
         Step(posture: .walking, frames: 90),
         Step(posture: .standing, frames: 120),
-        Step(posture: .standing, slope: .uphill, frames: 60),
-        Step(posture: .standing, slope: .uphill, frames: 45, hidden: true),
-        Step(posture: .standing, slope: .uphill, frames: 60),
-        Step(posture: .walking, slope: .uphill, frames: 30, hidden: true),
-        Step(posture: .walking, slope: .uphill, frames: 90),
+        Step(posture: .standing, slope: .care, frames: 60),
+        Step(posture: .standing, slope: .care, frames: 45, hidden: true),
+        Step(posture: .standing, slope: .care, frames: 60),
+        Step(posture: .walking, slope: .care, frames: 30, hidden: true),
+        Step(posture: .walking, slope: .care, frames: 90),
         Step(posture: .resting, frames: 60, travels: true),
         Step(posture: .resting, frames: 60),
         Step(posture: .walking, frames: 150, focusEnd: 32.5),
@@ -308,7 +308,7 @@ struct SceneAnimationHoldTests {
         #expect(ended && asked == 1)
         #expect(!FigureHold.mayStop(settled: false, showsGround: true, travel: nil, at: start))
         // The Metal scene asks the same rule.
-        let layout = PlaceholderLayout(size: CGSize(width: 386, height: 428), canvas: .appScreen, slope: .gentle,
+        let layout = PlaceholderLayout(size: CGSize(width: 386, height: 428), canvas: .appScreen, slope: .steady,
                                        insets: SceneLayoutInsets(top: 22 / 428, leading: 16 / 386, bottom: 16 / 428, trailing: 16 / 386))
         let scene = FigureMetalScene(
             parameters: SceneSamples.parameters(position: 0.3), layout: layout, travel: travel, focusEnd: nil, actions: nil,

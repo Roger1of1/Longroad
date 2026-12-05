@@ -21,15 +21,18 @@ struct UIStringCatalogTests {
     static let cjkSourceFolders = ["App", "Widget", "Sources/AppPresentation"]
     /// 调试页（DEBUG）中文允许（R-P6-2）。
     static let debugFolder = "App/Debug/"
+    /// The drawn-figure widget prototype (D-UI-21): built into the Internal and Beta widgets only (project.yml excludes it from
+    /// Release, the release harness checks), its names and diagnostic line in both languages in code by design, so Release's
+    /// catalog carries none of them (the outside review's W-2 and A-38, 20 November 2026). Exempt from the CJK literal scan.
+    static let prototypeFolder = "Widget/DrawnFigure/"
     /// 值里除格式说明符外不许有数字的区域（第 4 节第 6 条；规格 10.6 无数字原则）。
     static let noDigitPrefixes = ["scene.", "focus.", "landing.", "widget.", "onboarding.tour."]
     /// 英文句首大写（D-UI-10 第 18 条）的例外：跟在数后面的单位（显式清单，加单位键要同时加进 `tools/strings.py` 的 `LOWERCASE_START_KEYS`）
     /// 与以小写字母开头的专有名词。以占位符开头的值（句首是数或日期）另判。
     static let lowercaseStartKeys = [
         "detail.unit.bpm", "focus.endSheet.unit.bpm", "focus.endSheet.unit.minutes", "home.unit.hours", "home.unit.minutes", "home.unit.ms",
-        "home.unit.steps", "home.unit.years", "paywall.price.once", "paywall.price.perMonth", "paywall.price.perYear", "paywall.terms.daysUnit",
-        "settings.rhythm.minUnit",
-        "scene.why.clause.clearUntil %@", "scene.why.clause.clear", "scene.why.clause.fadingAfternoon", "scene.why.clause.fading", "scene.why.clause.low",
+        "home.unit.steps", "home.unit.years", "paywall.price.once", "paywall.price.perMonth", "paywall.price.perYear",
+        "paywall.terms.daysUnit", "settings.rhythm.minUnit",
     ]
     static let lowercaseStartWords = ["iPhone"]
     /// 本地化初始化器（第 4 节第 3 条）：开引号前的代码以这些结尾。不带点的名字前面不许是标识符字符（`Link(` 不中 `NavigationLink(`）。
@@ -135,7 +138,7 @@ struct UIStringCatalogTests {
         #expect(!Self.startsLowercase(key: "detail.x %lld", english: "%lld to go"))
         #expect(!Self.startsLowercase(key: "detail.x %1$@ %2$@", english: "%1$@ · %2$@"))
         #expect(!Self.startsLowercase(key: "detail.source.iPhone", english: "iPhone"))
-        #expect(!Self.startsLowercase(key: "focus.walk.next", english: "· then back to the book"))
+        #expect(!Self.startsLowercase(key: "focus.x", english: "· then back to the book"))
 
         for entry in try Self.catalog().entries.values.sorted(by: { $0.key < $1.key }) where entry.shouldTranslate {
             let english = entry.en?.value ?? entry.key
@@ -231,7 +234,8 @@ struct UIStringCatalogTests {
             """).filter { !$0.inPreview && !$0.inLogMessage && Self.containsCJK($0.text) }
         #expect(probe.map(\.text) == ["界面字", "之后的字"])
 
-        for file in try RepositorySources.swiftFiles(in: Self.cjkSourceFolders) where !file.path.hasPrefix(Self.debugFolder) {
+        for file in try RepositorySources.swiftFiles(in: Self.cjkSourceFolders)
+        where !file.path.hasPrefix(Self.debugFolder) && !file.path.hasPrefix(Self.prototypeFolder) {
             for literal in SwiftLiteralScanner.literals(in: file.source)
             where !literal.inPreview && !literal.inLogMessage && Self.containsCJK(literal.text) {
                 Issue.record("\(file.path):\(literal.line)：字面量里有中日韩字符「\(literal.text)」（换成目录里的语义键）")

@@ -1,19 +1,26 @@
-import base64, json, os, sys, time, urllib.request, urllib.error
-S = os.path.dirname(os.path.abspath(__file__))
-TOKEN = open(os.path.join(S, '..', 'rep', '.token')).read().strip()
-API = 'https://api.replicate.com/v1'
+"""The stills lane's first video comparison (17 November 2026): one prediction per job name, one at a time.
 
-def call(method, url, body=None):
-    req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body is not None else None,
-                                 headers={'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json', 'User-Agent': 'longroad-frames/1.0'})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        raise SystemExit(f'{method} {url} -> {e.code}: {e.read()[:500]!r}')
+    run.py --work DIR NAME [NAME ...]        (W = DIR/bake; NAME from JOBS below; no NAME lists them)
 
-def data_uri(path):
-    return 'data:image/jpeg;base64,' + base64.b64encode(open(path, 'rb').read()).decode()
+Inputs are W/prep/<key>-<ratio>.jpg (the key poses on the blue key; the November keys were Dreamina's repaintings, see
+Widget/DrawnFigure/PROVENANCE.md, "Rights"). Each run saves W/clips/NAME.mp4 with its request and result, a line in
+W/ledger.md and one in generations.jsonl (lib/replicate.py). On 17 November the first version of this script wrote
+W/out/NAME.mp4, NAME.json and preds-*.json instead and kept no ledger; generations.jsonl reconstructs those runs.
+
+Options: --dry-run, --accept-version ID, --no-pin-in-request (lib/replicate.py). Needs REPLICATE_API_TOKEN in the
+environment, never a file in the repository. Exit codes: 0 done, 1 a check failed or a prediction did not succeed, 2 usage.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
+import workdir  # noqa: E402
+import outfit  # noqa: E402
+import replicate  # noqa: E402
+
+S = workdir.init('stills')
+OPTS = replicate.job_options()
+BUDGET = 10.0   # the lane never had one; set here so a mistaken loop cannot run on
 
 PROMPT = ("A small child drawn in a hand-painted watercolour picture-book style, in strict side view facing right, on a plain "
           "flat blue background. The child slowly sits down on the ground: the hips go back and down, the knees bend into a deep "
@@ -45,30 +52,22 @@ JOBS['s20-sit'] = ('bytedance/seedance-2.0', {'image': P('KH', 'sq'), 'last_fram
                    'prompt': STYLE + "From the crouch with both hands on the knees, the child slowly lowers the hips and sits "
                    "down softly on the ground. Gentle, natural, unhurried motion."})
 
+
 def main(names):
-    preds = {}
+    for name in names:
+        if name not in JOBS:
+            workdir.usage_error(f'unknown job {name}; jobs: {", ".join(JOBS)}')
     for name in names:
         model, inp = JOBS[name]
-        inp = {k: (data_uri(v) if isinstance(v, str) and v.endswith('.jpg') else v) for k, v in inp.items()}
+        inp = dict(inp)
         inp.setdefault('prompt', PROMPT)
-        p = call('POST', f'{API}/models/{model}/predictions', {'input': inp})
-        preds[name] = p['id']
-        print(name, 'started', p['id'], p['status'], flush=True)
-    json.dump(preds, open(os.path.join(S, 'out', 'preds-' + '-'.join(names) + '.json'), 'w'), indent=1)
-    pending = dict(preds)
-    while pending:
-        time.sleep(15)
-        for name, pid in list(pending.items()):
-            p = call('GET', f'{API}/predictions/{pid}')
-            if p['status'] in ('succeeded', 'failed', 'canceled'):
-                del pending[name]
-                info = {'status': p['status'], 'error': p.get('error'), 'metrics': p.get('metrics'), 'output': p.get('output')}
-                json.dump(info, open(os.path.join(S, 'out', f'{name}.json'), 'w'), indent=1)
-                out = p.get('output')
-                url = out[0] if isinstance(out, list) else out
-                if p['status'] == 'succeeded' and url:
-                    open(os.path.join(S, 'out', f'{name}.mp4'), 'wb').write(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'longroad-frames/1.0'}), timeout=300).read())
-                print(name, p['status'], (p.get('error') or '')[:200], p.get('metrics'), flush=True)
+        inp['prompt'] = outfit.phrase(inp['prompt'])
+        replicate.video_job(S, 'stills', 'stills lane (budget $10)', name, model, inp, BUDGET, OPTS)
+
 
 if __name__ == '__main__':
-    main(sys.argv[1:] or list(JOBS))
+    args = sys.argv[1:]
+    if not args or args[0] in ('-h', '--help'):
+        print(__doc__.strip(), '\n\njobs:', ', '.join(JOBS))
+        raise SystemExit(workdir.EXIT_OK if args else workdir.EXIT_USAGE)
+    main(args)

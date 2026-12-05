@@ -1,18 +1,24 @@
-"""Run one Veo 3.1 image-to-video generation on Replicate (one at a time), save W/clips/<name>.mp4, add a line to W/ledger.md.
+"""Run one Veo 3.1 image-to-video generation on Replicate (one at a time), save W/clips/<name>.mp4, add a line to W/ledger.md
+and to generations.jsonl (W = DIR/loops2).
 
-    gen2.py NAME [JSON overrides]
-Reuses bake/run.py's call() and data_uri() (the token is read into the request header only). The still is both the first and
-the last frame. Refuses to start when the ledger plus this job's price would pass the lane's $12 budget.
+    gen2.py --work DIR NAME [JSON overrides]
+The still is both the first and the last frame. Refuses to start when the ledger plus this job's estimate would pass the
+lane's $12 budget.
+Options: --dry-run prints the request (inputs by name and SHA-256) and spends nothing; --accept-version ID goes on when the
+model's latest version is not the one lib/models.json records; --no-pin-in-request (lib/replicate.py). Needs
+REPLICATE_API_TOKEN in the environment (never in a file in the repository). Exit codes: 0 done, 1 a check failed, the budget
+would be passed or the prediction did not succeed, 2 usage.
 """
-import json, os, re, sys, time, urllib.request
+import json, os, sys
 
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCR = os.path.dirname(W)
-sys.path.insert(0, os.path.join(SCR, 'bake'))
-import run  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
+import outfit  # noqa: E402
+import replicate  # noqa: E402
 
+W = workdir.init('loops2')
+OPTS = replicate.job_options()
 BUDGET = 12.0
-PRICE = {'google/veo-3.1': 0.20}
 P = lambda n: os.path.join(W, 'prep', n)
 
 STYLE = ("A small child painted in a soft hand-painted watercolour picture-book style, seen in strict side view facing right, "
@@ -68,54 +74,19 @@ JOBS['knees-v2'] = ('google/veo-3.1', dict(JOBS['knees-v1'][1], prompt=KNEES2, n
                     + ", raising the head, looking up, opening the mouth, panting, heavy breathing"))
 
 
-def spent():
-    path = os.path.join(W, 'ledger.md')
-    if not os.path.exists(path):
-        return 0.0
-    return sum(float(m) for m in re.findall(r'\|\s*\$([0-9.]+)\s*\|\s*$', open(path).read(), re.M))
-
-
-def ledger(line):
-    path = os.path.join(W, 'ledger.md')
-    if not os.path.exists(path):
-        open(path, 'w').write('# Ledger: animation loops lane 2 (budget $12)\n\n| Date (UTC) | Clip | Model | Prediction | Status | '
-                              'Seconds | Cost |\n| --- | --- | --- | --- | --- | --- | --- |\n')
-    open(path, 'a').write(line + '\n')
-
-
 def main(name, extra=None):
-    base = name if name in JOBS else None
-    if base is None:
-        # NAME like knees-v2 reuses knees-v1's job with overrides
-        stem = name.rsplit('-', 1)[0]
-        model, inp = JOBS[stem + '-v1']
-    else:
+    if name in JOBS:
         model, inp = JOBS[name]
+    else:
+        # NAME like knees-v3 reuses knees-v1's job with overrides
+        model, inp = JOBS[name.rsplit('-', 1)[0] + '-v1']
     inp = dict(inp, **(extra or {}))
-    price = PRICE[model] * inp['duration']
-    have = spent()
-    if have + price > BUDGET:
-        raise SystemExit(f'budget: spent ${have:.2f}, this job ${price:.2f} would pass ${BUDGET:.2f}')
-    record = dict(inp)
-    body = {k: (run.data_uri(v) if isinstance(v, str) and v.endswith('.jpg') else v) for k, v in inp.items()}
-    p = run.call('POST', f'{run.API}/models/{model}/predictions', {'input': body})
-    pid = p['id']
-    print(name, 'started', pid, flush=True)
-    json.dump({'model': model, 'id': pid, 'input': record}, open(os.path.join(W, 'clips', f'{name}.request.json'), 'w'), indent=1)
-    while p['status'] not in ('succeeded', 'failed', 'canceled'):
-        time.sleep(10)
-        p = run.call('GET', f'{run.API}/predictions/{pid}')
-    out = p.get('output'); url = out[0] if isinstance(out, list) else out
-    secs = (p.get('metrics') or {}).get('video_output_duration_seconds', inp['duration'] if p['status'] == 'succeeded' else 0)
-    cost = PRICE[model] * secs if p['status'] == 'succeeded' else 0.0
-    json.dump({'status': p['status'], 'error': p.get('error'), 'metrics': p.get('metrics'), 'logs': (p.get('logs') or '')[-2000:]},
-              open(os.path.join(W, 'clips', f'{name}.result.json'), 'w'), indent=1)
-    if p['status'] == 'succeeded' and url:
-        data = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'longroad-frames/1.0'}), timeout=300).read()
-        open(os.path.join(W, 'clips', f'{name}.mp4'), 'wb').write(data)
-    ledger(f"| {time.strftime('%Y-%m-%d %H:%M', time.gmtime())} | {name} | {model} | {pid} | {p['status']} | {secs} | ${cost:.2f} |")
-    print(name, p['status'], (p.get('error') or '')[:300], p.get('metrics'), f'spent now ${spent():.2f}', flush=True)
+    for k in ('prompt', 'negative_prompt'):
+        if isinstance(inp.get(k), str):
+            inp[k] = outfit.phrase(inp[k])
+    replicate.video_job(W, 'loops2', 'animation loops lane 2 (budget $12)', name, model, inp, BUDGET, OPTS)
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], json.loads(sys.argv[2]) if len(sys.argv) > 2 else None)
+    args = workdir.positional(__doc__, 1, 2)
+    main(args[0], json.loads(args[1]) if len(args) > 1 else None)

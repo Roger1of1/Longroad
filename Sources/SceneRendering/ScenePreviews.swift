@@ -65,18 +65,18 @@ import SwiftUI
             HStack(spacing: 12) {
                 ScenePreviewCell(
                     title: SceneVocabulary.weatherWord(weather, language: .zhHans),
-                    parameters: SceneSamples.parameters(slope: .uphill, weather: weather, posture: .standing),
+                    parameters: SceneSamples.parameters(slope: .care, weather: weather, posture: .standing),
                     context: .widget(.accessoryRectangular)
                 )
                 ScenePreviewCell(
                     title: "",
-                    parameters: SceneSamples.parameters(slope: .uphill, weather: weather, posture: .standing),
+                    parameters: SceneSamples.parameters(slope: .care, weather: weather, posture: .standing),
                     context: .widget(.accessoryCircular)
                 )
             }
         }
         // 着色模式：背景层与小人层分开画（widget 给小人层加 .widgetAccentable()），叠起来是同一张画。
-        let layered = SceneSamples.parameters(slope: .steep, posture: .walking)
+        let layered = SceneSamples.parameters(slope: .recover, posture: .walking)
         ZStack {
             SceneView(parameters: layered, context: .widget(.systemSmall, monochrome: true, layers: .backdrop))
             SceneView(parameters: layered, context: .widget(.systemSmall, monochrome: true, layers: .figure))
@@ -127,7 +127,7 @@ import SwiftUI
     )
     // 动画时钟归渲染器（阶段 6 裁定 R-P6-6）：这里只给语义参数，肢体起伏与沿坡线的位移由占位渲染器自己驱动。
     return SceneView(
-        parameters: SceneSamples.parameters(slope: .uphill, position: 0.2, projectedPosition: 0.85, posture: .walking),
+        parameters: SceneSamples.parameters(slope: .care, position: 0.2, projectedPosition: 0.85, posture: .walking),
         context: .appScreen(focusTimer: walking)
     )
     .ignoresSafeArea()

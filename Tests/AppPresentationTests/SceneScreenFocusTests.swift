@@ -60,6 +60,27 @@ struct SceneScreenFocusTests {
 
     private static let cost = FocusCost(elevationBPM: nil, slopePer10Min: nil, recoveryMinutes: nil, seatedMinutes: 27, hrCoverage: 0)
 
+    // MARK: - Focus taught at its first use (U-10)
+
+    @Test("Focus's first-use lines show on the reading stretch until a walk has begun; then the preference is written once, for good")
+    func firstUseUntilTheFirstWalk() async throws {
+        let h = try Harness()
+        h.focus.session = Self.readingSession()
+        await h.model.load()
+        #expect(h.model.showsFocusFirstUse(h.panel()), "the first reading stretch teaches focus")
+        #expect(!h.settings.preferences.focusIntroduced)
+
+        h.set(minutes: 26)
+        await h.model.load()
+        #expect(h.settings.preferences.focusIntroduced, "the walk has begun: written")
+        #expect(!h.model.showsFocusFirstUse(h.panel()), "not on the walk")
+
+        h.set(minutes: 31)
+        await h.model.load()
+        #expect(!h.model.showsFocusFirstUse(h.panel()), "not on the next reading stretch either")
+        #expect(h.settings.calls.filter { $0 == "updatePreferences" }.count == 1, "written once")
+    }
+
     // MARK: - 分段自评条
 
     @Test("分段自评条：走动段出现；点一次 → rateSegment 一次（会话, 刚结束的读段）并收起；同一条再点不再写；下一个走动段又出现")

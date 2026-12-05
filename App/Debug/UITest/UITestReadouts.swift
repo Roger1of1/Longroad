@@ -27,6 +27,8 @@ enum UITestReadouts {
             script = .bodyAgeCalibrating
         case .homeFirstRun:
             script = .firstRun
+        case .homeFirstRunPainted:
+            script = firstRunPainted
         case .homeAppleWatchOnly:
             script = .appleWatchOnly
         case .homeSteepRain:
@@ -35,6 +37,8 @@ enum UITestReadouts {
             script = longValues
         case .homeOldTimer:
             script = oldTimer
+        case .homeGoDownhill:
+            script = goDownhill
         }
         return ExampleDay.make(script, at: now, calendar: calendar, language: language)
     }
@@ -45,10 +49,40 @@ enum UITestReadouts {
     /// sample anyone sees: the screenshot tour's `home-moreLong` and `home-moreZoomed` stops and `LayoutDefectTests` use it.
     /// The calibrated day as an old-timer's day (the figure's daily age, phase 2): the last seven mornings recorded as child,
     /// grown-up, grown-up, old-timer, child, grown-up and, this morning, old-timer (a shorter night than usual). Not a sample anyone
-    /// sees: the screenshot tour's `home-oldTimer` and `detail-figureAge` stops and `HomeTests` use it.
+    /// sees: the screenshot tour's `home-oldTimer`, `detail-figureAge` and `notebook-week` stops (the ledger's four rows: these
+    /// heads, and the calm day's recovery, sleep and steps, whose short night and low day fall on the first old-timer's day),
+    /// `AccessibilityAuditTests.testNotebookWeek` and `HomeTests` use it.
     static var oldTimer: ExampleDay.Script {
         var script = ExampleDay.Script.calibrated
         script.figureAges = [.child, .middle, .middle, .old, .child, .middle, .old]
+        return script
+    }
+
+    /// The first run over a painted, unsettled picture (24 November 2026): the first run's day, but this morning's main sleep is
+    /// in the store, so the unsettled picture paints its sky (clear since waking) while the road stays dashed and the body held
+    /// (`SceneInputsBuilder.unsettledFacts(hasSleepRecord:)`). The backfill stays the first run's (half way), so the line is
+    /// "Getting your history" with its rule. Not a sample anyone sees: the screenshot tour's `home-scene-firstRunPainted` stop,
+    /// at night in the light appearance, where the pen-blue links and rule would be dark on a dark sky.
+    static var firstRunPainted: ExampleDay.Script {
+        var script = ExampleDay.Script.firstRun
+        script.sketch = [.dashedGround, .lockedBody]
+        script.weather = [ExampleDay.WeatherStep(hoursFromNow: -3.5, weather: .clear)]
+        return script
+    }
+
+    /// A Go morning (2 December 2026; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡", D-UI-24: Go draws a downhill, descending to
+    /// the right): the calibrated day after four good nights, HRV above its usual range on the last seven (Go these four
+    /// mornings), early in the day with 1,180 steps, the figure at u 0.12, near the top of the downhill, where it stands highest
+    /// on the picture. Not a sample anyone sees: the screenshot tour's `home-goDownhill` and `home-scene-goDownhill` stops and
+    /// `HomeTests.testSceneWordsNeverCoverTheFigure` use it.
+    static var goDownhill: ExampleDay.Script {
+        var script = ExampleDay.Script.calibrated
+        script.tiers = [StatusTier](repeating: .steady, count: 10) + [StatusTier](repeating: .go, count: 4)
+        script.hrvNights = Array(script.hrvNights.dropLast(7)) + [55, 57, 58, 60, 59, 61, 62]
+        script.steps = 1_180
+        script.stepsLast120 = 520
+        script.position = 0.12
+        script.projectedPosition = 0.9
         return script
     }
 

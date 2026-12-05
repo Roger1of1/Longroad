@@ -78,6 +78,14 @@ final class RigSkeleton: Sendable {
     /// `far`; the arm fades into version 1's as the grip comes within `near` (over `plantFold` of the arm) or the shoulder nearer the
     /// tip than the prop less the reach (over `plantBand`, lab units).
     static let plantReach = (near: 0.2, far: 0.96)
+    /// How much nearer the stand's root a planted tip stands on a downhill (2 December 2026, Go's downhill, D-UI-24), as a
+    /// multiple of the slope's tangent: `standAhead × (1 + standDownhillBack × tangent)`. The stand's spot ahead lies lower on
+    /// a downhill (19 PSD px on −6° for the older man's 180 px), so the grip sat further from the shoulder than on level ground,
+    /// and a clip that lifts the chest (the deep breath, the yawn, the stretch) took the arm past its reach and the tip off the
+    /// ground (up to 11 PSD px on −6°, under 1 on level ground: `StateClipsTests.cane`). At 4 the tip stays down through them as on
+    /// level ground (the deep breath's widest gap 0.01 PSD px on −6°, 0.32 on −4°, 0.73 on −2°, 0.93 on level ground). Level
+    /// ground and every uphill are as before, bit for bit (the term is the downhill's tangent only).
+    static let standDownhillBack = 4.0
     static let plantSoft = 0.05
     static let plantFold = 0.1
     static let plantBand = 0.15
@@ -507,10 +515,12 @@ final class RigSkeleton: Sendable {
     /// Where a planted prop's tip is meant to be (the lab's `plantPlan`), or nil without one: walking, at the gait's `hipX` and
     /// `phase` with the stride `distance` (the tip stays where it landed while `hipX − distance × p` stays put, then swings
     /// forward one stride, lifted, with no speed at either end, its lean back to the landing's at the stance's rate); standing,
-    /// ahead of the stand's root `hipX`.
-    func plantPlan(walking: Bool, hipX: Double, phase: Double, distance d: Double) -> PlantPlan? {
+    /// ahead of the stand's root `hipX`, on a downhill (`tangent` below 0) nearer it (`standDownhillBack`).
+    func plantPlan(walking: Bool, hipX: Double, phase: Double, distance d: Double, tangent: Double) -> PlantPlan? {
         guard let plant = hold?.plant else { return nil }
-        if !walking { return PlantPlan(x: hipX + plant.standAhead, lift: 0, tilt: plant.standTilt) }
+        if !walking {
+            return PlantPlan(x: hipX + plant.standAhead * (1 + Self.standDownhillBack * min(tangent, 0)), lift: 0, tilt: plant.standTilt)
+        }
         let p = (phase + (plant.side != 0 ? 0.5 : 0)).truncatingRemainder(dividingBy: 1), b = plant.stance
         let t0 = plant.tilt.landing, t1 = plant.tilt.lift
         let x = hipX - d * p + plant.ahead + 0.5 * d * b   // where it landed this cycle

@@ -1,6 +1,7 @@
 // swift-tools-version: 6.2
 // 云端 Linux 自查用（tools/linux-check/run.sh 把它放进一个工作树的根目录，不改仓库的 Package.swift）：只含纯逻辑包、HealthKitSource
-//（配 os 替身）、Ingestion 的纯文件与回放实验室，及它们的测试。
+//（配 os 替身）、Ingestion 的纯文件与回放实验室，及它们的测试。Since 27 November 2026 also WidgetCore's drawn-figure files
+// (`pureWidgetCore`).
 // 依赖 SwiftData / HealthKit / CryptoKit / Security / os 的包（Storage、AppCore、WhoopClient、InspectCore…）只能在 macOS 上编
 // (Storage's two Foundation-only envelope files are the exception since TS-5, see the `Storage` target below)；
 // HealthKitSource 例外：HealthKit 之外只用 os 的 Logger，配 tools/linux-check/os-shim/ 的替身编（HealthKit 那几个文件在 Linux 上自然跳过）。
@@ -42,13 +43,38 @@ let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
 /// SceneRendering's files that import only Foundation, SceneEngine and FigureRig, and the tests that need nothing else.
 let pureSceneRendering = [
     "SceneDaylight.swift", "SceneRenderingConstants.swift", "SceneRenderingConstants+Daylight.swift",
-    "SceneCanvas.swift", "SceneComposition.swift", "SceneGeometry.swift", "SceneAnnotationLayout.swift", "SceneRenderContext.swift", "SceneFocusTimer.swift",
-    "SceneFocusTimer+Travel.swift", "SceneLayers.swift", "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift", "PlaceholderLayout.swift", "WatercolorSky.swift",
-    "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift",
+    "SceneCanvas.swift", "SceneComposition.swift", "SceneGeometry.swift", "FigureReach.swift", "FigureReach+Measured.swift",
+    "SceneTextColumn.swift",
+    "SceneRenderContext.swift", "SceneFocusTimer.swift", "SceneFocusTimer+Travel.swift", "SceneLayers.swift",
+    "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift",
+    "PlaceholderLayout.swift", "WatercolorSky.swift",
+    "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift", "SceneNotebookHandle.swift",
+    "DrawnFigureStopwatch.swift", "SceneFrameGround.swift", "SceneFrameReels.swift", "SceneMoves.swift", "SceneIdleTimeline.swift",
+    "SceneDrawnLanding.swift",
 ]
 let pureSceneRenderingTests = [
-    "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "SceneGeometryTests.swift", "SceneAnnotationLayoutTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
-    "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "TestSupport.swift",
+    "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "SceneGeometryTests.swift",
+    "SceneTextColumnTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
+    "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "SceneNotebookHandleTests.swift", "FigureReachTests.swift",
+    "DrawnFigureStopwatchTests.swift", "SceneFrameGroundTests.swift", "SceneFrameReelsTests.swift", "TestSupport.swift",
+    "SceneDrawnLandingTests.swift", "SceneMovesTests.swift",
+]
+
+/// WidgetCore's drawn-figure arithmetic (27 November 2026): the clips' table, which clip a drawing plays and when the still is
+/// drawn, the relay lanes, the drawn widgets' timelines and a cold start's first frame need only Foundation and SceneEngine, so
+/// they build here and their tests run (`DrawnFigureLoopsTests` reads the baked table in Widget/DrawnFigure/). The rest of
+/// WidgetCore (the store, SceneRendering's SwiftUI side, os) stays Mac-only, and so do its other tests.
+/// Since 28 November 2026 also the drawn packs (`DrawnFigureAges.swift`, `DrawnFigurePlays.swift`, VitalsCore's `FigureAgeLevel`)
+/// and their pure tests, and `DrawnFigurePrototypeTests` (the drawings by state and their bundled table); reading a state from a
+/// scene is in `DrawnFigurePrototype+Scene.swift`, and its tests, `DrawnFigureAgesSceneTests` and
+/// `DrawnFigurePrototypeSceneTests`, stay Mac-only.
+let pureWidgetCore = [
+    "DrawnFigureLoops.swift", "DrawnFigurePrototype.swift", "DrawnFigureTimeline.swift", "DrawnFigureStartFrame.swift",
+    "DrawnFigureAges.swift", "DrawnFigurePlays.swift", "DrawnFigureCycle.swift",
+]
+let pureWidgetCoreTests = [
+    "DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift", "DrawnFigureAgesTests.swift", "DrawnFigurePrototypeTests.swift",
+    "DrawnFigureCycleTests.swift",
 ]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its
@@ -91,12 +117,33 @@ let package = Package(
             name: "SceneRenderingTests", dependencies: ["SceneRendering", "SceneEngine", "FigureRig"],
             sources: pureSceneRenderingTests
         ),
+        // The drawn-figure widgets' arithmetic (`pureWidgetCore` above).
+        .target(name: "WidgetCore", dependencies: ["SceneEngine", "VitalsCore"], sources: pureWidgetCore),
+        .testTarget(name: "WidgetCoreTests", dependencies: ["WidgetCore", "SceneEngine", "VitalsCore"], sources: pureWidgetCoreTests),
         // The notebook's motion (10 November 2026, docs/specs/notebook-motion.md): its numbers, timing curves, the settling
         // number, the written-once memory and the Notes unfold are AppPresentation's `Motion/` files, which import only
         // Foundation, so they build here alone with `Readouts/DurationParts.swift` (the settling duration's parts) and their
         // tests run. The rest of AppPresentation needs AppCore and stays Mac-only.
-        .target(name: "AppPresentation", sources: ["Motion", "Readouts/DurationParts.swift", "Readouts/ChartScrub.swift", "Readouts/ChartRange.swift"]),
-        .testTarget(name: "AppPresentationTests", dependencies: ["AppPresentation"], sources: ["Motion", "Readouts/ChartScrubTests.swift", "Readouts/ChartRangeTests.swift"]),
+        // The first day (UI plan lane 3, 21 November 2026): the pipeline's rules while onboarding is on screen
+        // (`OnboardingPipelineHold`) and the outlook that drives the first day's words (`FirstPictureOutlook`, with its map from
+        // Ingestion's pure `NightHistorySummary` and `BackfillProgress`, and `BackfillFill`, which that map reads) build here too,
+        // with U-10's two rules: the tour picture's height (`TourExampleSize`) and focus taught at its first use (`FocusFirstUse`).
+        // Part 2 (23 November 2026): what the scene Home draws in each state (`SceneHomeSketch`), with the chrome's state and the
+        // five small Foundation-only types it names. The Notebook's fit rules (30 November 2026, `NotebookLayoutFit`) build
+        // here too.
+        .target(name: "AppPresentation", dependencies: ["Ingestion", "FocusSession"], sources: [
+            "Motion", "Readouts/DurationParts.swift", "Readouts/ChartScrub.swift", "Readouts/ChartRange.swift",
+            "Readouts/ProjectionLabelFit.swift", "Readouts/NotebookLayoutFit.swift", "Readouts/BackfillFill.swift",
+            "Scene/BackfillFill+Progress.swift",
+            "Onboarding/OnboardingPipelineHold.swift", "Onboarding/FirstPictureOutlook.swift",
+            "Onboarding/FirstPictureOutlook+Ingestion.swift", "Onboarding/TourExampleSize.swift", "Focus/FocusFirstUse.swift",
+            "Scene/SceneHomeSketch.swift", "Scene/SceneChromeState.swift", "Scene/FirstRunStatus.swift", "Scene/SetupPrompt.swift",
+            "Scene/SceneNotice.swift", "Paywall/LockReason.swift",
+        ]),
+        .testTarget(name: "AppPresentationTests", dependencies: ["AppPresentation", "Ingestion", "FocusSession"], sources: [
+            "Motion", "Readouts/ChartScrubTests.swift", "Readouts/ChartRangeTests.swift", "Readouts/ProjectionLabelFitTests.swift",
+            "Readouts/NotebookLayoutFitTests.swift", "Onboarding",
+        ]),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),
         .target(name: "FocusSession", dependencies: ["VitalsCore"]),

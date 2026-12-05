@@ -1098,14 +1098,14 @@ function bones(J) {
   }
   // Rig v2, a skirt's legs (skirtMesh). skirtF: the thigh whose knee is ahead along the pelvis's forward direction, skirtB the
   // other, each the two thighs' maps blended by how far one knee is ahead of the other, so they trade places smoothly where the
-  // legs pass (SKIRT_CROSS units either side) and are one map when the knees are level; skirtB turns to hang from the hip unturned
+  // legs pass (SKIRT_X, SKIRT_CROSS of the thigh either side) and are one map when the knees are level; skirtB turns to hang from the hip unturned
   // as that thigh comes up (SKIRT_SIT degrees of the hip's flexion), so seated or crouching the coat's back hangs down from the
   // hips instead of folding over them. skirtFL, skirtBL: the same for the hem below the knees, each leg's thigh map turned towards
   // its shin's as the thigh comes up (SKIRT_HANG): walking, the hem stays on the thighs; seated or crouching, it hangs from the
   // knees along the shins.
   const mix = (f, g, k) => (x, y) => { const p = f(x, y), q = g(x, y); return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]; };
   const up_ = norm(sub(J.spineMid, J.hip)), fwd_ = { x: up_.y, y: -up_.x };
-  const sF = ramp(dot2(sub(J.leg[0].knee, J.leg[1].knee), fwd_), -SKIRT_CROSS, SKIRT_CROSS);
+  const sF = ramp(dot2(sub(J.leg[0].knee, J.leg[1].knee), fwd_), -SKIRT_X, SKIRT_X);
   const flexion = [0, 1].map(i => { const d = sub(J.leg[i].knee, J.hip); return Math.atan2(dot2(d, fwd_), -dot2(d, up_)) / D2R; });
   const low = [0, 1].map(i => mix(b['thigh' + i], b['shin' + i], ramp(flexion[i], SKIRT_HANG[0], SKIRT_HANG[1])));
   let hung = (x, y) => [x + J.hip.x - restHip.x, y + J.hip.y - restHip.y];   // the rest pose carried with the hip, unturned: hanging
@@ -1307,7 +1307,11 @@ const waistMesh = p => { const d = along(p, restHip, restNeck) - PELVIS; const w
 // the coat opens over a stride, closes as the legs pass and lies on the lap when both thighs come up; below the knees (within
 // Z_KNEE of them, as a thigh's mesh) the hem takes the legs' hanging maps (skirtFL, skirtBL). At most four bones a point: the
 // legs' share is whole before the knees' band begins.
-const SKIRT_DEPTH = 0.25, SKIRT_BAND = 0.6, SKIRT_CROSS = 0.08, SKIRT_HANG = [40, 80], SKIRT_SIT = [45, 105];
+// SKIRT_CROSS is a share of the thigh's length (26 November 2026; 0.08 units until then): the knees' separation over which the coat's
+// front and back trade thighs. It must span the knees' own travel as they pass: the grown-up's knees pass at about 10 units a
+// second, so over 0.08 units each edge of the coat changed thighs within a 240 Hz step while the two thighs swung opposite ways,
+// and reversed in one step (its back hem corner 100 px forward in a 30 fps frame, 32 px back in the next: Roger saw him shake).
+const SKIRT_DEPTH = 0.25, SKIRT_BAND = 0.6, SKIRT_CROSS = 0.8, SKIRT_HANG = [40, 80], SKIRT_SIT = [45, 105];
 const skirtMesh = box => {
   const u = norm(sub(restMid, restHip)), f = { x: u.y, y: -u.x }, depth = q => -dot2(sub(q, restHip), u), fore = q => dot2(sub(q, restHip), f);
   const thigh = (len(sub(restLeg[0].k, restHip)) + len(sub(restLeg[1].k, restHip))) / 2, knee = (depth(restLeg[0].k) + depth(restLeg[1].k)) / 2;
@@ -1330,6 +1334,7 @@ const SKIRT_HEM = (k => k ? restHip.y + k.bbox[3] / U : 0)(imageOf('skirt'));   
 const SKIRT_BOX = imageOf('skirt') ? imageOf('skirt').bbox : null;
 const SKIRT_BACK = SKIRT_BOX ? Math.max(restHip.x - SKIRT_BOX[0] / U, 0.01) : 0, SKIRT_FRONT = SKIRT_BOX ? SKIRT_BOX[2] / U - restHip.x : 0;
 const SKIRT_D0 = SKIRT_DEPTH * (len(sub(restLeg[0].k, restHip)) + len(sub(restLeg[1].k, restHip))) / 2;
+const SKIRT_X = SKIRT_CROSS * (len(sub(restLeg[0].k, restHip)) + len(sub(restLeg[1].k, restHip))) / 2;
 // The skirt's hem as 29 samples across its width (rest point and the mesh weights there), for the ground check in `bones`
 let skirtRowCache = null;
 const skirtHemRow = () => {

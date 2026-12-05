@@ -1,15 +1,22 @@
-"""Reproduce each shipped still from its 2K matte with bake/tools/make_asset.py's maths; report the match and the matte's origin."""
+"""Reproduce each shipped still from its 2K matte with bake/tools/make_asset.py's maths; report the match and the matte's origin.
+
+    verify_stills.py --work DIR      (reads DIR/bake/matte/, writes DIR/loops2/prep/stills.json)
+Exit codes: 0 done, 1 an input is missing, 2 usage."""
 import json, os, sys
 import numpy as np
 from PIL import Image
-SCR = '/tmp/claude-0/-home-user-Longroad/35402d85-6544-5bf8-a0ca-531647a4d2f1/scratchpad'
-REPO = '/home/user/Longroad/Widget/DrawnFigure'
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
+W = workdir.init('loops2')
+STILLS = workdir.lane_dir('stills')
+REPO = workdir.DRAWN
+workdir.positional(__doc__, 0, 0)
 fig = json.load(open(os.path.join(REPO, 'drawn-figure.json')))['drawings']
 MAP = {'standYawn': ('standingYawn', 'standing-yawn-v2.png'), 'seated': ('seated', 'seated-v2.png'),
        'seatedYawn': ('seatedYawn', 'seated-yawn-v2.png'), 'knees': ('knees', 'knees.png')}
 out = {}
 for loop, (key, matte) in MAP.items():
-    im = Image.open(os.path.join(SCR, 'bake/matte', matte)).convert('RGBA')
+    im = Image.open(workdir.need(os.path.join(STILLS, 'matte', matte), 'a 2K matte')).convert('RGBA')
     al = im.getchannel('A')
     x0, y0, x1, y1 = al.point(lambda v: 255 if v > 8 else 0).getbbox()
     m = 6; box = (max(0, x0 - m), max(0, y0 - m), min(im.width, x1 + m), min(im.height, y1 + m))
@@ -26,4 +33,5 @@ for loop, (key, matte) in MAP.items():
                 'originMatte': [round(ox, 2), round(oy, 2)], 'y1': y1}
     out[loop] = best
     print(loop, best)
-json.dump(out, open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'prep', 'stills.json'), 'w'), indent=1)
+os.makedirs(os.path.join(W, 'prep'), exist_ok=True)
+json.dump(out, open(os.path.join(W, 'prep', 'stills.json'), 'w'), indent=1)

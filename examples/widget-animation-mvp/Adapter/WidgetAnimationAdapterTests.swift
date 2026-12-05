@@ -7,7 +7,7 @@ import Testing
 @testable import WidgetAnimationAdapter
 
 private func parameters(
-    slope: SlopeTier = .gentle,
+    slope: SlopeTier = .steady,
     weather: Weather? = .clear,
     body: BodyShape = .level,
     posture: Posture = .walking,
@@ -57,7 +57,7 @@ private let catalog = WidgetAnimationCatalog(framesPerLoop: 30, blinkFont: "Long
 
 @Test func missingSkyIsNeverReplacedByAnotherSky() {
     // Uphill (11°) exists only with clouds for walking; a rainy request must not borrow it.
-    let selection = WidgetAnimationAdapter.select(parameters(slope: .uphill, weather: .rain), environment: .animatable, catalog: catalog)
+    let selection = WidgetAnimationAdapter.select(parameters(slope: .care, weather: .rain), environment: .animatable, catalog: catalog)
     let key = WidgetAnimationKey(gait: .walk, slopeDegrees: 11, sky: .rain, bodyTier: 2, cane: false)
     #expect(selection == .still(reason: .noBank(key)))
 }
@@ -173,9 +173,9 @@ private let catalog = WidgetAnimationCatalog(framesPerLoop: 30, blinkFont: "Long
 
 @Test func levelRequestIsNeverShownGoingDownhill() {
     let down = bank("walk-d02-clear", .walk, -2, .clear), up = bank("walk-u02-clear", .walk, 2, .clear)
-    let both = WidgetAnimationAdapter.select(parameters(slope: .flat), environment: .animatable, catalog: makeCatalog([down, up]))
+    let both = WidgetAnimationAdapter.select(parameters(slope: .go), environment: .animatable, catalog: makeCatalog([down, up]))
     #expect(both == .loop(bank: up, substitutions: [.slope(requested: 0, shown: 2)]))
-    let onlyDown = WidgetAnimationAdapter.select(parameters(slope: .flat), environment: .animatable, catalog: makeCatalog([down]))
+    let onlyDown = WidgetAnimationAdapter.select(parameters(slope: .go), environment: .animatable, catalog: makeCatalog([down]))
     #expect(onlyDown == .still(reason: .noBank(WidgetAnimationKey(gait: .walk, slopeDegrees: 0, sky: .clear, bodyTier: 2, cane: false))))
 }
 
@@ -188,7 +188,7 @@ private let catalog = WidgetAnimationCatalog(framesPerLoop: 30, blinkFont: "Long
 @Test func mixedSlopeAndSpiritIsReportedNotHidden() {
     // After LP4 slope and spirit can differ: a steep rainy day with Go spirit. A Steady-only catalog
     // shows the steep loop and reports that the spirit is not the requested one.
-    let steep = parameters(slope: .steep, weather: .rain, spirit: SceneConstants.Scene.SpiritByTier.go)
+    let steep = parameters(slope: .recover, weather: .rain, spirit: SceneConstants.Scene.SpiritByTier.go)
     #expect(WidgetAnimationAdapter.select(steep, environment: .animatable, catalog: catalog)
         == .loop(bank: catalog.banks[3], substitutions: [.spirit(requested: .go, shown: .steady)]))
     // With a Go bank for the same key, that bank answers exactly.
@@ -256,7 +256,7 @@ private let catalog = WidgetAnimationCatalog(framesPerLoop: 30, blinkFont: "Long
     #expect(Set(selectable.map(\.key)).count == selectable.count)
     // Level run on a clear day: the contact-checked rig bank answers; the legacy bank is a size reference.
     // The prototype rig bakes one fixed pose, so the requested Steady spirit is reported as not shown.
-    let run = WidgetAnimationAdapter.select(parameters(slope: .flat, posture: .running), environment: .animatable, catalog: decoded)
+    let run = WidgetAnimationAdapter.select(parameters(slope: .go, posture: .running), environment: .animatable, catalog: decoded)
     guard case .loop(let bank, let substitutions) = run else {
         Issue.record("expected a loop, got \(run)")
         return

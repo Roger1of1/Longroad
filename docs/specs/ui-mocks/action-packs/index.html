@@ -1,0 +1,467 @@
+<title>Longroad 动作包矩阵</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: one column on the Field Notebook's aged pad; each round of the discussion is one large sheet; pictures first, words second. */
+:root {
+  --paper: #F2EBDA;
+  --sheet: #F5EFE1;
+  --piece: #FCF9F1;
+  --ink: #262C38;
+  --ink-2: #4D5566;
+  --ink-3: #5F6677;
+  --pen: #34498A;
+  --pen-wash: rgba(52, 73, 138, 0.08);
+  --rule: #E4DCC8;
+  --margin: rgba(176, 86, 72, 0.38);
+  --wash-clear: #F2D6BE;
+  --wash-cloud: #C9CFE6;
+  --wash-rain: #8C9AC0;
+  --shadow: 0 0.6px 0 rgba(96, 72, 36, 0.14), 0 6px 18px -6px rgba(110, 84, 44, 0.28);
+  --text: "Alegreya Sans", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #2A241C; --sheet: #30291F; --piece: #3A332A; --ink: #E7E6DF; --ink-2: #B5B0A4; --ink-3: #9C978B;
+    --pen: #9FB0E2; --pen-wash: rgba(159, 176, 226, 0.12); --rule: #4C4539; --margin: rgba(183, 96, 78, 0.55);
+    --wash-clear: #5D4634; --wash-cloud: #414868; --wash-rain: #58648A;
+    --shadow: 0 -0.6px 0 rgba(255, 238, 205, 0.08), 0 8px 22px -8px rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #2A241C; --sheet: #30291F; --piece: #3A332A; --ink: #E7E6DF; --ink-2: #B5B0A4; --ink-3: #9C978B;
+  --pen: #9FB0E2; --pen-wash: rgba(159, 176, 226, 0.12); --rule: #4C4539; --margin: rgba(183, 96, 78, 0.55);
+  --wash-clear: #5D4634; --wash-cloud: #414868; --wash-rain: #58648A;
+  --shadow: 0 -0.6px 0 rgba(255, 238, 205, 0.08), 0 8px 22px -8px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 17px;
+  line-height: 1.6;
+  padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.page { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+
+header.top { display: flex; flex-direction: column; gap: 8px; padding-block: 6px 2px; }
+.stamp { color: var(--ink-3); font-size: 14px; letter-spacing: 0.04em; }
+h1 { font-size: 30px; line-height: 1.25; margin: 0; font-weight: 700; text-wrap: balance; }
+.lead { color: var(--ink-2); margin: 0; max-width: 40em; }
+
+.rounds { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+.rounds li { font-size: 14px; padding: 4px 12px; border-radius: 999px; color: var(--ink-2); background: var(--sheet); border: 1px solid var(--rule); }
+.rounds li.now { color: var(--piece); background: var(--pen); border-color: var(--pen); font-weight: 500; }
+
+section.sheet { background: var(--piece); border-radius: 18px; box-shadow: var(--shadow); padding: 24px clamp(16px, 3.4vw, 32px) 28px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+section.sheet.later { background: var(--sheet); }
+.eyebrow { font-size: 14px; color: var(--pen); letter-spacing: 0.06em; font-weight: 500; margin: 0; }
+.later .eyebrow { color: var(--ink-3); }
+h2 { font-size: 23px; line-height: 1.3; margin: 0; font-weight: 700; text-wrap: balance; }
+h3 { font-size: 18px; line-height: 1.35; margin: 6px 0 0; font-weight: 700; }
+p { margin: 0; max-width: 42em; }
+.note { color: var(--ink-2); font-size: 15px; }
+ul.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; max-width: 42em; }
+
+figure { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+figure img, figure video { width: 100%; height: auto; border-radius: 12px; display: block; background: var(--sheet); }
+figcaption { color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+figcaption b { color: var(--ink); font-weight: 700; }
+
+.bodies { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bodies .cols { display: grid; grid-template-columns: repeat(4, 1fr); margin-left: 3.2em; font-size: 14px; color: var(--ink-3); text-align: center; }
+.body-row { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); align-items: center; gap: 0; flex-direction: row; }
+.body-row figcaption { font-size: 15px; font-weight: 700; color: var(--ink); }
+
+.scroll { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); }
+th { color: var(--ink-3); font-weight: 500; font-size: 14px; white-space: nowrap; }
+td:first-child, th:first-child { white-space: nowrap; font-weight: 700; }
+tr:last-child td { border-bottom: 0; }
+td.new { color: var(--pen); font-weight: 500; }
+td.dim { color: var(--ink-3); }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+.fact { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fact .n { font-size: 14px; color: var(--ink-3); }
+.fact h3 { margin: 0; }
+.fact p { font-size: 15px; color: var(--ink-2); }
+.two { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 640px) { .two { grid-template-columns: 1fr; } .two figure { max-width: 260px; } }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.chips li { font-size: 15px; padding: 6px 12px; border-radius: 10px; background: var(--sheet); border: 1px solid var(--rule); }
+.chips li b { color: var(--pen); font-weight: 700; margin-right: 6px; }
+
+.question { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--rule); min-width: 0; }
+.question > h3 { margin: 0; }
+.q-no { color: var(--pen); margin-right: 8px; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.option { background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.option.pick { background: var(--pen-wash); border-color: var(--pen); }
+.option .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.option .letter { font-weight: 700; color: var(--pen); font-size: 18px; }
+.option .name { font-weight: 700; }
+.option .tag { font-size: 12px; letter-spacing: 0.06em; color: var(--piece); background: var(--pen); border-radius: 999px; padding: 1px 9px; }
+.option p { font-size: 15px; color: var(--ink-2); }
+.clips { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+
+.stills { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; padding: 14px 16px 10px; background: var(--sheet); border-radius: 14px; border: 1px solid var(--rule); }
+.stills figure { align-items: center; gap: 4px; }
+.stills img { width: auto; height: 120px; border-radius: 0; background: none; }
+.stills figcaption { font-size: 13px; }
+
+.foot { color: var(--ink-3); font-size: 14px; }
+.foot code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; word-break: break-all; }
+:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+</style>
+
+<div class="page">
+
+<header class="top">
+  <div class="stamp">已定 · 2026 年 11 月 23 日晚（西雅图时间）</div>
+  <h1>动作包怎么分：年龄 × 坡度 × 天气</h1>
+  <p class="lead">你的回答：“先全部按推荐吧，每个年龄/坡度/天气有各自的合理的动作就行。”下面是定下来的样子。动图都是现在骨架版人物的真实渲染。</p>
+  <ul class="rounds" aria-label="现在的状态">
+    <li class="now">四轮都按推荐定了</li>
+    <li>还没开始做</li>
+    <li>做出来先给你看视频，你点头才进 App</li>
+  </ul>
+</header>
+
+<section class="sheet">
+  <p class="eyebrow">定下来的</p>
+  <h2>每个年龄、每种坡度、每种天气，各有各的动作</h2>
+  <h3>每个年龄（已有，不变）</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>年龄</th><th>走路的样子</th><th>招牌动作</th><th>怎么歇</th></tr></thead>
+      <tbody>
+        <tr><td>小孩</td><td>轻快</td><td>踮脚弹两下、伸懒腰</td><td>站着深呼吸；大多数时候一路走</td></tr>
+        <tr><td>大人</td><td>稳</td><td>转转肩、扶一下腰</td><td>停下来扶着腰</td></tr>
+        <tr><td>老人</td><td>小步拄拐</td><td>双手叠在拐上</td><td>先扶拐歇；累了才坐到地上</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>每种坡度（要做）</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>坡度</th><th>走路的样子</th><th>精力好的时候</th></tr></thead>
+      <tbody>
+        <tr><td>平地</td><td>步子放开，手甩得开</td><td>一路走，不停</td></tr>
+        <tr><td>缓坡</td><td>和现在一样，一点不动</td><td>这个年龄偶尔的那一下</td></tr>
+        <tr><td>上坡</td><td>步子小一点，身子更前倾</td><td>同上</td></tr>
+        <tr><td>陡坡</td><td>步子最小，前倾最多，节奏不变</td><td>每个年龄都偶尔停下喘口气</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">累了停多少，只看精力，不看坡度。</p>
+  <h3>每种天气（要做）</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>天变成</th><th>人物的反应（只一次）</th><th>之后</th></tr></thead>
+      <tbody>
+        <tr><td>多云</td><td>抬头看一眼云</td><td>照常</td></tr>
+        <tr><td>下雨</td><td>抬头看一眼云</td><td>进入“累”的那套，先打个哈欠</td></tr>
+        <tr><td>放晴</td><td>抬头看一眼，再伸个懒腰（老人是深呼吸）</td><td>精力好的那套</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">不带道具，不撑伞。小组件上的人物不管坡度和天气，靠周围的画面表现。</p>
+</section>
+
+<section class="sheet">
+  <p class="eyebrow">现状</p>
+  <h2>现在的动作包只看三样：年龄、精力、姿态</h2>
+  <div class="bodies">
+    <div class="cols" aria-hidden="true"><span>走路</span><span>跑步</span><span>歇着</span><span>读书</span></div>
+    <figure class="body-row"><figcaption>小孩</figcaption><img src="img/body-child.jpg" alt="小孩：走路、跑步、坐在地上歇、坐着读书" width="1280" height="307"></figure>
+    <figure class="body-row"><figcaption>大人</figcaption><img src="img/body-middle.jpg" alt="大人：走路、跑步、坐在地上歇、坐着读书" width="1280" height="307"></figure>
+    <figure class="body-row"><figcaption>老人</figcaption><img src="img/body-old.jpg" alt="拄拐的老人：走路、跑步、坐在地上歇、坐着读书" width="1280" height="307"></figure>
+  </div>
+  <p class="note">每天早上按“今天的年龄”换一个身体：小孩、大人、拄拐的老人。每个身体都能走、跑、坐着歇、坐着读书。</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>年龄</th><th>走路</th><th>站着（精力好，每 3–8 秒一个小动作）</th><th>累了</th></tr></thead>
+      <tbody>
+        <tr><td>小孩</td><td>步子轻快，一直走不停</td><td>换重心、深呼吸、伸懒腰、踮脚弹两下</td><td>打哈欠；走一阵停下深呼吸</td></tr>
+        <tr><td>大人</td><td>稳；偶尔停下扶一下腰</td><td>换重心、深呼吸、转转肩</td><td>扶腰、打哈欠；停得更勤、更久</td></tr>
+        <tr><td>老人</td><td>小步拄拐；停下双手扶拐，偶尔坐到地上</td><td>换重心、深呼吸、扶拐歇一下</td><td>坐得更勤、更久</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="plain">
+    <li><b>坐着</b>（歇着、读书）三个年龄一样：深呼吸、从书上抬头看一眼；累了加打哈欠、打盹。</li>
+    <li><b>刚运动完</b>：扶膝喘两口、擦汗（老人不弯腰，改成扶拐）。</li>
+    <li><b>坡度</b>：现在只让走路时身体往前倾一点，动作不变。</li>
+    <li><b>天气</b>：人物完全不理。</li>
+    <li><b>桌面小组件</b>：只画了小孩。大人和老人的日子，小组件上还是小孩。</li>
+  </ul>
+</section>
+
+<section class="sheet">
+  <p class="eyebrow">读代码时发现的三件事</p>
+  <h2>它们决定了后面怎么分</h2>
+  <div class="two">
+    <figure>
+      <img src="img/home-rain.jpg" alt="首页截图：陡坡，天上一朵雨云，旁边写着 精力 · 有雨到下午 12:19" width="600" height="1304">
+    </figure>
+    <div class="facts" style="grid-template-columns: 1fr;">
+      <div class="fact">
+        <span class="n">第一件</span>
+        <h3>天气其实是“精力预报”，而且已经在管人物了</h3>
+        <p>看左图：雨云旁边写的是“精力 · 有雨到下午 12:19”。它不是真实天气，是接下来几小时的精力。没打卡的时候，下雨就等于人物自动进“累”那一列：打哈欠、停得多。只有你打卡说“我其实挺好”，两者才会分开。</p>
+      </div>
+      <div class="fact">
+        <span class="n">第二件</span>
+        <h3>雨只是天上的一个小标记，没有下在人身上</h3>
+        <p>云在人物另一侧，下面几道雨丝。所以让人物撑伞会显得凭空。除非把整张画改成到处下雨，还要画师画伞。</p>
+      </div>
+      <div class="fact">
+        <span class="n">第三件</span>
+        <h3>坡度一天只定一次，四天里大约三天是缓坡</h3>
+        <p>平地、上坡、陡坡是少数日子。给每个坡度都做一套专属动作，大部分时间看不到。</p>
+      </div>
+    </div>
+  </div>
+  <figure>
+    <img src="img/slopes.jpg" alt="同一个小孩在四种坡度上走路：平地、缓坡、上坡、陡坡" width="1448" height="384">
+    <figcaption>四种坡度：平地（状态最好）、缓坡（平常）、上坡（留神）、陡坡（该歇）。现在四张图里人物的动作是同一套。</figcaption>
+  </figure>
+</section>
+
+<section class="sheet">
+  <p class="eyebrow">已定 · 总思路</p>
+  <h2>不做一张大表，让每个变量只管一件事</h2>
+  <p>全部交叉是 3 个年龄 × 4 种坡度 × 3 种天气 × 2 档精力 × 5 种姿态 × 是否刚运动 = 720 格。没人看得过来，而且大部分格子是一样的。换个办法：每个变量只动人物身上的一处，叠起来就是矩阵。这也是你 11 月 10 日说的：每个变量要“灵活，有代表性而且在组合里合理”。</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>变量</th><th>它说的是</th><th>在人物身上只管这一处</th><th>现在</th></tr></thead>
+      <tbody>
+        <tr><td>年龄</td><td>今天是谁在走</td><td>身体、走路的性格、这个年龄的招牌动作</td><td class="dim">已有</td></tr>
+        <tr><td>精力</td><td>现在多累</td><td>节奏、眨眼和哈欠、停得多不多</td><td class="dim">已有</td></tr>
+        <tr><td>坡度</td><td>今天的路多难</td><td>走路的样子（步子大小、身体前倾）；精力好的时候要不要停</td><td class="new">新：现在只有前倾</td></tr>
+        <tr><td>天气</td><td>接下来要变天</td><td>刚变天时抬头看一眼；不拿道具、不换衣服</td><td class="new">新：现在没有</td></tr>
+        <tr><td>姿态</td><td>你此刻在干什么</td><td>走、站、坐、读书、跑</td><td class="dim">已有</td></tr>
+        <tr><td>刚运动完</td><td>身体在恢复</td><td>扶膝喘气、擦汗，比别的都优先</td><td class="dim">已有</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>例子：老人 + 陡坡 + 下雨 + 累</h3>
+  <ul class="chips">
+    <li><b>年龄</b>老人的身体，拄着拐</li>
+    <li><b>坡度</b>步子更小，身子更往前</li>
+    <li><b>精力</b>停得勤，打哈欠</li>
+    <li><b>天气</b>刚转雨时抬头看一眼云</li>
+  </ul>
+  <p class="note">两条规矩保证它们不打架：节奏只归精力管（坡度不改快慢，否则“陡坡上精力好”会看起来像“缓坡上累了”）；年龄靠步幅、背、坐下起身的方式来显，不靠快慢。</p>
+</section>
+
+<section class="sheet">
+  <p class="eyebrow">已定 · 坡度</p>
+  <h2>坡度变了，人物怎么变</h2>
+
+  <div class="question">
+    <h3><span class="q-no">问题 1</span>总思路：分层，还是逐格定？</h3>
+    <div class="options">
+      <div class="option pick">
+        <div class="head"><span class="letter">A</span><span class="name">分层</span><span class="tag">已定</span></div>
+        <p>就是上面那张表：一个变量管一处，叠起来用。</p>
+      </div>
+      <div class="option">
+        <div class="head"><span class="letter">B</span><span class="name">逐格定</span></div>
+        <p>我把 36 格（年龄 × 坡度 × 天气）一格一格列给你，你逐个改。更细，但大部分格子会一样。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <h3><span class="q-no">问题 2</span>坡度管多少？</h3>
+    <div class="options">
+      <div class="option pick">
+        <div class="head"><span class="letter">A</span><span class="name">只改走的样子和歇的规矩</span><span class="tag">已定</span></div>
+        <p>平地：步子放开，谁都很少停。陡坡：步子变小、身子更往前；精力再好也会偶尔停下喘口气，小孩也是。累了停多少，还是只看精力。不用新做动作。</p>
+      </div>
+      <div class="option">
+        <div class="head"><span class="letter">B</span><span class="name">每种坡度再加招牌走法</span></div>
+        <p>例：陡坡上大人手撑着大腿往上迈、老人把拐先插到前面再拉自己上去；平地上小孩时不时蹦一步。要新做 3–4 套走法，三个身体都要调，而这些日子四天里只有一天。</p>
+      </div>
+      <div class="option">
+        <div class="head"><span class="letter">C</span><span class="name">不变</span></div>
+        <p>和现在一样，只有身体前倾。</p>
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>坡度</th><th>走路的样子</th><th>精力好的时候停不停</th></tr></thead>
+        <tbody>
+          <tr><td>平地</td><td>步子放开约 8%，手甩得开，身子直</td><td>小孩、大人不停；老人只偶尔拄拐顿一下，不坐</td></tr>
+          <tr><td>缓坡</td><td>和现在一样</td><td>和现在一样</td></tr>
+          <tr><td>上坡</td><td>步子小约 8%，身子更前倾</td><td>和现在一样</td></tr>
+          <tr><td>陡坡</td><td>步子小约 18%，前倾最多，节奏不变</td><td>都会偶尔喘口气（小孩 40–60 秒一次）；老人拄拐和坐下各一半</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">数字是起步值，做的时候会渲染出来给你看再调。任何情况下，走路的人物停着的时间不超过一半多一点（约 55%），不然就不像在走了。</p>
+  </div>
+
+  <div class="question">
+    <h3><span class="q-no">问题 3</span>老人在陡坡上，停下来怎么歇？</h3>
+    <div class="clips">
+      <figure>
+        <video src="clips/old-steep-cane-rest.mp4" poster="clips/old-steep-cane-rest.jpg" autoplay muted loop playsinline preload="metadata" aria-label="老人在陡坡上停下，双手叠在拐杖上歇一下，再继续走"></video>
+        <figcaption><b>A · 双手扶拐，喘口气</b>（已定）以这个为主；累了才坐下。站着歇，像“慢慢来”，不像“走不动”。</figcaption>
+      </figure>
+      <figure>
+        <video src="clips/old-steep-sit.mp4" poster="clips/old-steep-sit.jpg" autoplay muted loop playsinline preload="metadata" aria-label="老人在陡坡上停下，拄着拐慢慢坐到地上，歇一会儿再起来走"></video>
+        <figcaption><b>B · 一上陡坡就多坐</b>　你 14 号说的“老头走着要坐下来”。坐下加起身要十几秒，陡坡上坐多了会显得吃力。</figcaption>
+      </figure>
+      <figure>
+        <video src="clips/old-steep-deep-breath.mp4" poster="clips/old-steep-deep-breath.jpg" autoplay muted loop playsinline preload="metadata" aria-label="老人在陡坡上停下，站着做一次深呼吸，再继续走"></video>
+        <figcaption><b>C · 只站着深呼吸</b>　最轻。和小孩、大人的歇法一样，看不出是老人。</figcaption>
+      </figure>
+    </div>
+    <p class="note">“扶腰”现在老人做不了：他近侧的手握着拐。这次没加。以后想要，得新做一个用另一只手的版本。</p>
+  </div>
+
+  <div class="question">
+    <h3>另外两个年龄在陡坡上的歇法</h3>
+    <div class="clips">
+      <figure>
+        <video src="clips/middle-steep-hand-on-back.mp4" poster="clips/middle-steep-hand-on-back.jpg" autoplay muted loop playsinline preload="metadata" aria-label="大人在陡坡上边走边用一只手扶一下后腰"></video>
+        <figcaption><b>大人 · 扶一下腰</b>　他的招牌动作，现在已经有。这段是边走边扶；App 里他会先停下再扶。</figcaption>
+      </figure>
+      <figure>
+        <video src="clips/child-steep-deep-breath.mp4" poster="clips/child-steep-deep-breath.jpg" autoplay muted loop playsinline preload="metadata" aria-label="小孩在陡坡上停下，做一次深呼吸，再继续走"></video>
+        <figcaption><b>小孩 · 深呼吸</b>　陡坡上才偶尔停；平时一路走。</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="sheet">
+  <p class="eyebrow">已定 · 天气</p>
+  <h2>天气：刚变天时，人物抬头看一眼</h2>
+  <div class="options">
+    <div class="option">
+      <div class="head"><span class="letter">A</span><span class="name">不变</span></div>
+      <p>天气继续只当背景。它已经通过“精力”让人物变累了。</p>
+    </div>
+    <div class="option pick">
+      <div class="head"><span class="letter">B</span><span class="name">刚变天时看一眼天</span><span class="tag">已定</span></div>
+      <p>天刚转阴、转雨、放晴后，你第一次打开时，人物抬头看一眼那朵云或太阳，只一次。然后该打哈欠打哈欠，放晴就伸个懒腰。不要道具，不用画师。</p>
+    </div>
+    <div class="option">
+      <div class="head"><span class="letter">C</span><span class="name">道具：下雨撑伞</span></div>
+      <p>要把整张画改成下雨，画师要给三个身体画伞（老人一只手还握着拐），小组件每个年龄多画 3–4 套帧。它只说“在下雨”，没说身体怎么样。没选。</p>
+    </div>
+  </div>
+  <div class="clips">
+    <figure>
+      <video src="clips/child-look-up-sky.mp4" poster="clips/child-look-up-sky.jpg" autoplay muted loop playsinline preload="metadata" aria-label="小孩停下，抬头看一眼天，再继续走"></video>
+      <figcaption><b>小孩 · 抬头看一眼</b></figcaption>
+    </figure>
+    <figure>
+      <video src="clips/middle-look-up-sky.mp4" poster="clips/middle-look-up-sky.jpg" autoplay muted loop playsinline preload="metadata" aria-label="大人停下，抬头看一眼天，再继续走"></video>
+      <figcaption><b>大人 · 抬头看一眼</b></figcaption>
+    </figure>
+    <figure>
+      <video src="clips/old-look-up-sky.mp4" poster="clips/old-look-up-sky.jpg" autoplay muted loop playsinline preload="metadata" aria-label="老人停下，抬头看一眼天，再继续走"></video>
+      <figcaption><b>老人 · 抬头看一眼</b></figcaption>
+    </figure>
+    <figure>
+      <video src="clips/child-shade-eyes.mp4" poster="clips/child-shade-eyes.jpg" autoplay muted loop playsinline preload="metadata" aria-label="小孩停下，抬手遮着眼睛往前看，再继续走"></video>
+      <figcaption><b>没加 · 大晴天抬手遮阳</b>　就是 App 图标上的那个姿势。当时我标的是“可选”，不在推荐里，所以先不加。想要的话说一声。</figcaption>
+    </figure>
+  </div>
+  <p class="note">“看天”是 11 月 14 日砍掉的动作。那时它是随机乱播的，所以莫名其妙；这次带着原因放回来，只在刚变天时播一次。</p>
+</section>
+
+<section class="sheet">
+  <p class="eyebrow">已定 · 小组件</p>
+  <h2>小组件：先画哪几格</h2>
+  <div class="stills" role="group" aria-label="小组件现在有的六张小孩画">
+    <figure><img src="img/widget-walking.png" alt="小孩走路" width="167" height="300"><figcaption>走</figcaption></figure>
+    <figure><img src="img/widget-standing.png" alt="小孩站着" width="91" height="300"><figcaption>站</figcaption></figure>
+    <figure><img src="img/widget-standing-yawn.png" alt="小孩站着打哈欠" width="117" height="300"><figcaption>站着哈欠</figcaption></figure>
+    <figure><img src="img/widget-seated.png" alt="小孩坐在地上" width="344" height="300"><figcaption>坐</figcaption></figure>
+    <figure><img src="img/widget-seated-yawn.png" alt="小孩坐着打哈欠" width="341" height="300"><figcaption>坐着哈欠</figcaption></figure>
+    <figure><img src="img/widget-knees.png" alt="小孩弯腰扶膝" width="278" height="300"><figcaption>扶膝（运动后）</figcaption></figure>
+  </div>
+  <ul class="plain">
+    <li>小组件上的人是一帧一帧画出来的，现在只有小孩这 6 个循环，外加 2 段长动作。大人的日子（约一半）和老人的日子（约四分之一），小组件上还是小孩。</li>
+    <li><b>卡住的不是钱，是容量。</b>一套帧大约 15–25 美元。但小孩这一套已经 14.9 MB，上限 16 MB；人物放大到小组件一半高之后是 21.5 MB。三个年龄不可能各带 8 段。</li>
+    <li>画出来的人永远站在平地上，所以坡度在小组件里不花钱也看不出来：坡和天气靠周围的画面表现。</li>
+  </ul>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>每个年龄 4 个角色</th><th>小孩</th><th>大人</th><th>老人</th></tr></thead>
+      <tbody>
+        <tr><td>走</td><td class="dim">已有</td><td>第 1 步</td><td>第 2 步（拄拐）</td></tr>
+        <tr><td>站</td><td class="dim">已有</td><td>第 1 步</td><td>第 2 步（手搭在拐上）</td></tr>
+        <tr><td>坐</td><td class="dim">已有</td><td>第 1 步</td><td>第 2 步（拐放在旁边）</td></tr>
+        <tr><td>这个年龄的招牌</td><td class="dim">已有：打哈欠</td><td>第 3 步：扶腰</td><td>第 3 步：双手叠在拐上</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">顺序：先等你看过 2062.2 还闪不闪（技术没站稳之前不花钱画）；然后大人的走、站、坐；再老人的；再两个招牌动作。前两步 6 套，约 90–150 美元。每次开始画之前，我都会先问你。小组件里的人物不管坡度和天气。</p>
+</section>
+
+<section class="sheet">
+  <p class="eyebrow">已定 · 画师和绝不出现的动作</p>
+  <h2>画师要画什么，以及绝不出现的动作</h2>
+  <div class="facts">
+    <div class="fact">
+      <h3>画师</h3>
+      <ul class="plain">
+        <li><b>最要紧：</b>大人和老人的“半闭眼”和“闭眼”。现在这两个身体不会眨眼，累了的慢眨眼、哈欠闭眼、打盹，只有小孩看得出来。</li>
+        <li>大人和老人打哈欠的嘴、远侧那只手张开的样子。</li>
+        <li>小组件生成的帧，上线前给她看一眼；还有那份书面同意。</li>
+        <li>可选，这次没要：一块能坐的石头（老人坐石头比坐地上顺）。</li>
+        <li>坡度和天气这两层，不需要她新画任何东西。</li>
+      </ul>
+    </div>
+    <div class="fact">
+      <h3>绝不出现</h3>
+      <ul class="plain">
+        <li>看着难过或生病的：一直低头、没运动却弯腰扶膝、老人趴在拐上。</li>
+        <li>冲着屏幕或凭空的：挥手、转头看你、指天、对空点头。</li>
+        <li>专注走路时停下或坐下。</li>
+        <li>别的年龄的招牌动作：拐只属于老人，踮脚只属于小孩，扶腰转肩只属于大人。</li>
+        <li>同一次变天看两回天；没画出来的道具。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sheet">
+  <p class="eyebrow">接下来</p>
+  <h2>还没开始做；做出来先给你看</h2>
+  <ul class="plain">
+    <li><b>实施另排计划。</b>要改三处：走路的样子随坡度变（缓坡保持你选的 C 走法，一点不动）、歇的规矩随坡度变、刚变天时看一眼。</li>
+    <li><b>先给你看视频。</b>三个年龄 × 四种坡度，精力好和累各一段；三种变天各一段。你点头了才进 App。验收就用你那句话：每个年龄、坡度、天气，各有各的合理动作。</li>
+    <li><b>小组件。</b>等你看过 2062.2 还闪不闪。不闪了，再开始画大人的走、站、坐。</li>
+    <li><b>画师。</b>请她补大人和老人的“半闭眼”和“闭眼”。</li>
+  </ul>
+</section>
+
+<p class="foot">记录在仓库：<code>docs/plans/2026-11-24-action-packs-matrix.md</code>（分支 <code>claude/action-packs-matrix</code>）。你的决定和原话都写在里面。</p>
+
+</div>
+
+<script>
+// Reduced motion: the clips wait for a tap instead of looping by themselves.
+(function () {
+  var quiet = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var clips = document.querySelectorAll('video');
+  for (var i = 0; i < clips.length; i++) {
+    if (quiet) { clips[i].removeAttribute('autoplay'); clips[i].pause(); clips[i].setAttribute('controls', ''); }
+  }
+})();
+</script>

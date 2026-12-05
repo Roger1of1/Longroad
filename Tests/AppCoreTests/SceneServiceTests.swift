@@ -133,7 +133,7 @@ struct SceneServiceTests {
         #expect(snapshot.postureTimeline.isEmpty)
         #expect(snapshot.ageLineUntil == nil)
         // 基参数：Steady 缓坡、有位置（36 桶 × 100 步 = 3600 步）、天空非空。
-        #expect(snapshot.base.slopeTier == .gentle)
+        #expect(snapshot.base.slopeTier == .steady)
         #expect(snapshot.base.sketch.isEmpty)
         #expect(snapshot.base.weather != nil)
         #expect(snapshot.base.position > 0)

@@ -40,11 +40,7 @@ public enum NotebookMotion {
         public static let ring = MotionCurve.easeOut(0.45)
         /// Hatching and washes are laid, not drawn: they fade in.
         public static let wash = MotionCurve.easeOut(0.3)
-        /// One tally mark; marks follow one another at this pace.
-        public static let tallyMark: TimeInterval = 0.09
-        /// A long tally (60 marks) still takes no longer than this in all: its marks quicken instead.
-        public static let tallyLongest: TimeInterval = 0.6
-        /// The pen marks on a headline (ring, underline, tally) wait for the number they mark to have settled.
+        /// The pen marks on a headline (ring, underline) wait for the number they mark to have settled.
         public static let headlineGap: TimeInterval = Number.settle.duration
         /// The soft edge of handwriting as it is revealed, in points: wet ink, not a mask's cut.
         public static let revealEdge: Double = 10
@@ -55,14 +51,9 @@ public enum NotebookMotion {
         /// …or this many points of it, for a card taller than the screen shows (points).
         public static let inViewPoints: Double = 64
 
-        /// How long a tally of `marks` takes to draw, one mark after another.
-        public static func tally(marks: Int) -> MotionCurve {
-            MotionCurve.linear(min(tallyLongest, tallyMark * Double(max(marks, 1))))
-        }
-
         /// The beats of ink on one card, in the order a hand makes them. A chart uses the first seven, a note on its own the
-        /// next two; a headline's pen marks (the ring on today's tier, the underline under the number, the confidence tally)
-        /// start when the number has settled.
+        /// next two; a headline's pen marks (the ring on today's tier, the underline under the number) start when the number
+        /// has settled. (The confidence tally's beat went with the tally, 20 November 2026.)
         public enum Beat: Sendable, Equatable, CaseIterable {
             case wash
             case stroke
@@ -78,11 +69,10 @@ public enum NotebookMotion {
             case ring
             case underline
             case secondUnderline
-            case tally
         }
 
-        /// When `beat` starts after its card's ink begins, and how it runs. `tallyMarks`: how many marks a tally draws.
-        public static func beat(_ beat: Beat, tallyMarks: Int = 3) -> MotionBeat {
+        /// When `beat` starts after its card's ink begins, and how it runs.
+        public static func beat(_ beat: Beat) -> MotionBeat {
             switch beat {
             case .wash: MotionBeat(delay: 0, curve: wash)
             case .stroke: MotionBeat(delay: 0, curve: stroke)
@@ -96,7 +86,6 @@ public enum NotebookMotion {
             case .ring: MotionBeat(delay: headlineGap, curve: ring)
             case .underline: MotionBeat(delay: headlineGap, curve: mark)
             case .secondUnderline: MotionBeat(delay: headlineGap + secondStrokeGap, curve: mark)
-            case .tally: MotionBeat(delay: headlineGap, curve: tally(marks: tallyMarks))
             }
         }
     }
@@ -205,12 +194,10 @@ public enum NotebookMotion {
             case summary
             case firstAction
             case secondAction
-            /// The scene Home's own parts (product v3), after the classic Home's: its four annotations 35 ms apart after the
-            /// why line (`summary`), then its actions strip. The classic Home never plays them.
-            case energyNote
-            case youNote
-            case recoveryNote
-            case roadNote
+            /// The scene Home's own part (product v3), after the classic Home's: its actions strip, with the Notebook's handle,
+            /// next after the verdict and the summary's place (`summary`: the first run's two links; the why line that stood there
+            /// is gone since 28 November 2026). The classic Home never plays it. Until 1 December 2026 the scene Home's four notes
+            /// arrived 35 ms apart before it; Roger removed them from the scene Home that day (D-UI-23).
             case sceneStrip
         }
 
@@ -224,9 +211,55 @@ public enum NotebookMotion {
             max(bloom.duration, lead(.secondAction) + Paper.settle.settlingTime())
         }
 
-        /// The same for the scene Home, whose last part is its actions strip after the four annotations.
+        /// The same for the scene Home, whose last part is its actions strip, one gap after the classic Home's last.
         public static var sceneLength: TimeInterval {
             max(bloom.duration, lead(.sceneStrip) + Paper.settle.settlingTime())
+        }
+    }
+
+    // MARK: - The Notebook pulled up by hand
+
+    /// The scene Home's Notebook comes up under the finger (26 November 2026; Roger on his phone: a swipe up on the handle at the
+    /// foot of Home pulled nothing, only a tap opened the Notebook). A grabber promises that the thing it holds moves with the
+    /// finger, so a drag up that starts on the handle, on the picture or on the strip lifts the Notebook's paper from the screen's
+    /// bottom edge exactly as far as the finger has gone up. Let go once it stands `openDistance` high, or thrown that far, the
+    /// Notebook opens: the paper goes on rising to where the sheet stands while the system's sheet comes up under it. Let go short
+    /// of that, it settles back down. A tap on the handle still opens the Notebook; VoiceOver's way in is the header's button.
+    public enum Pull {
+        /// A finger that moves less than this (points) taps; a drag starts beyond it.
+        public static let startDistance: Double = 8
+        /// The paper is let go to open once it stands this high (points over the bottom edge), by the finger's travel or by its
+        /// throw: about the actions strip's height (78 pt over the safe area, 106 pt over the edge of a 402 x 874 pt screen), so
+        /// the Notebook opens once its paper has come up over the strip. The landing card's flick asks the same distance.
+        public static let openDistance: Double = Paper.flickDistance
+        /// The paper's way from where it was let go to the sheet's place: critically damped, about as long as the system's sheet
+        /// takes to rise, so the paper's edge leads the sheet and they meet at rest.
+        public static let handOff = MotionSpring(response: 0.42, dampingFraction: 1)
+        /// How long the paper stays after it is let go to open (seconds): past the hand-off's rest (`handOff.settlingTime()`, about
+        /// 0.62 s) and the sheet's rise, when the sheet covers it; then it is taken away unseen.
+        public static let paperStays: TimeInterval = 0.75
+
+        /// Whether a drag of (`dx`, `dy`) points (y grows downwards) pulls the Notebook: upwards, and at least as far up as it goes
+        /// sideways. A mostly sideways drag is left to the landing card's flick (`Paper.dragsSideways`), a downward one to nothing.
+        public static func pulls(dx: Double, dy: Double) -> Bool {
+            guard dx.isFinite, dy.isFinite else { return false }
+            return -dy > 0 && -dy >= abs(dx)
+        }
+
+        /// How high the paper stands (points over the bottom edge) after a drag of `dy` points (y down), where the sheet's top
+        /// stands `highest` points over the edge: as far as the finger has gone up, never under the edge and never past the
+        /// sheet's place.
+        public static func lift(dy: Double, highest: Double) -> Double {
+            guard dy.isFinite, highest.isFinite, highest > 0 else { return 0 }
+            return min(max(-dy, 0), highest)
+        }
+
+        /// Whether a pull let go after `dy` points, its predicted end `predictedDY` (the drag's own projection of where the
+        /// finger's speed would carry it; y down), opens the Notebook: the throw counts as travel, so a short quick flick opens it
+        /// and a pull drawn back down before it is let go does not.
+        public static func opens(dy: Double, predictedDY: Double) -> Bool {
+            guard dy.isFinite, predictedDY.isFinite else { return false }
+            return -dy > 0 && -predictedDY >= openDistance
         }
     }
 

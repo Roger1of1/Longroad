@@ -193,7 +193,12 @@ public struct FigureCueDetector: Sendable, Equatable {
     var lastFocusEnd: Double?
     var lastEnergyReport: Double?
 
-    public init(focusEndWindow: Double = 10, energyReportWindow: Double = 30) {
+    /// The windows the product cues with (s; `RigPoseSource.cueLifetime` and `energyReportWindow` read these, one value each, since
+    /// 20 November 2026: the outside review's F-25).
+    public static let defaultFocusEndWindow: Double = 10
+    public static let defaultEnergyReportWindow: Double = 30
+
+    public init(focusEndWindow: Double = defaultFocusEndWindow, energyReportWindow: Double = defaultEnergyReportWindow) {
         self.focusEndWindow = focusEndWindow
         self.energyReportWindow = energyReportWindow
     }

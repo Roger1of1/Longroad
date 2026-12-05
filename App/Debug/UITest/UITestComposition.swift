@@ -17,6 +17,19 @@ extension AppEnvironment {
     /// 这次运行已经写过夹具（同一进程只写一次）。
     private static var uiTestFixturesSeeded = false
 
+    /// Removes the stores earlier launches left in `temporaryDirectory/uitest-*`. Every launch composes a store of its own and
+    /// none reads another's, but nothing removed them: a full UI round left about 2.6 GB of them in the simulator's container
+    /// and filled the Mac's disk (Mac round on 63921028, 24 November 2026). The UI tests launch one app at a time, so only
+    /// finished runs' stores are removed.
+    private static func removeEarlierUITestStores() {
+        let files = FileManager.default
+        let temporary: URL = files.temporaryDirectory
+        let names: [String] = (try? files.contentsOfDirectory(atPath: temporary.path)) ?? []
+        for name in names where name.hasPrefix("uitest-") {
+            try? files.removeItem(at: temporary.appendingPathComponent(name, isDirectory: true))
+        }
+    }
+
     /// 首页场景的样例来源（D-UI-10 第 22 条，`UITestReadouts` 按场景挑的 `ExampleDay`）：`uiTest(_:)` 装上，Insights / Scene / Experiment
     /// 三个端口适配器在 DEBUG 里先问它；其余场景与生产为 nil（适配器照常转给服务）。
     static var uiTestReadouts: ExampleDay?
@@ -32,6 +45,7 @@ extension AppEnvironment {
     ) async throws -> AppEnvironment {
         let calendar = CivilCalendar.gregorian(from: device)
         let run = UUID().uuidString
+        removeEarlierUITestStores()
         let container = FileManager.default.temporaryDirectory.appendingPathComponent("uitest-" + run, isDirectory: true)
         let storeURL = try VitalsStoreLocation.prepareStoreDirectory(inContainer: container)
         let modelContainer = try VitalsSchema.container(at: storeURL)

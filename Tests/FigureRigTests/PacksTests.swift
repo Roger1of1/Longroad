@@ -56,6 +56,29 @@ struct PacksTests {
         #expect(FigurePacks.retired.count == 20)
     }
 
+    /// A pick, a cue's clip or a walk's stop gesture plays over the hold and must end, so the hold takes over again (20 November
+    /// 2026, the outside review's F-30: the looped `hands_on_knees` was in `bodyStateClips`, so the tests above would have let it back
+    /// into a table, and the figure would have stayed bent over).
+    @Test("no table's pick or cue and no walk's stop gesture is a looped clip")
+    func noLoopedPicks() {
+        let library = FigureClipLibrary.bundled
+        for cell in FigurePackCell.all {
+            let tables = FigurePacks.product.triggers(for: cell)!
+            for posture in ["standing", "resting", "reading"] {
+                for clip in tables.table(for: posture)?.clips ?? [] {
+                    #expect(library[clip] != nil && library[clip]?.loop == nil, "\(cell) \(posture): \(clip) loops")
+                }
+            }
+            if let stops = FigurePacks.product.walkBreaks(for: cell) {
+                for clip in stops.gestures + (stops.seatTable?.clips ?? []) {
+                    #expect(library[clip] != nil && library[clip]?.loop == nil, "\(cell) a stop: \(clip) loops")
+                }
+            }
+        }
+        #expect(FigurePacks.bodyStateClips.allSatisfy { library[$0]?.loop == nil || ["sit_ground_idle"].contains($0) },
+                "\(FigurePacks.bodyStateClips.filter { library[$0]?.loop != nil }.sorted())")
+    }
+
     @Test("every clip the packs name is in the bundle (lane A's six new clips: hand_on_back, shoulder_roll, cane_rest, bounce_toes, seat_yawn, seat_doze)")
     func everyClipIsBundled() {
         for cell in FigurePackCell.all {
@@ -113,14 +136,12 @@ struct PacksTests {
         #expect(weights(Self.table("standing", age: .old, energy: .low))
                 == ["deep_breath": 1, "cane_rest": 1, "shift_weight": 1, "yawn": 1])
         #expect(weights(Self.table("standing", age: .middle, recovering: true)) == ["hands_on_knees_once": 1, "wipe_sweat": 1, "deep_breath": 1])
-        #expect(FigurePacks.waiting["hands_on_knees"] == nil && FigurePacks.waiting["hands_on_knees_once"] == nil)
         #expect(weights(Self.table("standing", age: .old, energy: .drained, recovering: true))
                 == ["deep_breath": 1, "cane_rest": 1, "wipe_sweat": 1])
         #expect(weights(Self.table("resting")) == ["seat_deep_breath": 1])
         // (Section 10's seated yawn waited over the resting seat from 14 to 15 November 2026: the bow tore the near arm's fold on 18°;
         // a folded arm no longer bows, `ClipKinematics.bowRoom`.)
         #expect(weights(Self.table("resting", energy: .drained)) == ["seat_deep_breath": 1, "seat_yawn": 1, "seat_doze": 1])
-        #expect(FigurePacks.waiting.isEmpty)
         #expect(weights(Self.table("reading")) == ["read_glance_up": 2, "seat_deep_breath": 1])
         #expect(weights(Self.table("reading", energy: .low)) == ["read_glance_up": 2, "seat_deep_breath": 1, "seat_yawn": 1])
     }

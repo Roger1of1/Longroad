@@ -22,6 +22,10 @@ import VitalsCore
 ///   （`phase == .done`）即进收尾。
 /// - **以后再说**只在主动作是申请权限或购买时有（健康没请求过、通知、试用）；价值说明、夜间数据、档案、步数写入提示、收尾没有。
 /// - **收尾**：`finish()` 只调一次 `completeOnboarding()`（进行中与之后再点都忽略）。
+/// - **The first day** (UI plan lane 3, 21 November 2026): the last page's form follows `firstPicture` (`FirstPictureOutlook`):
+///   on arriving, `followFirstPicture()` starts the early reading (`OnboardingPort.readHistoryEarly()`) and reads the probe and the
+///   reading every `firstPictureRefreshInterval` seconds while the outlook is checking or the reading runs, then stops. A form once
+///   shown is not taken back for "checking" by a later read that cannot answer.
 /// - 中途被杀：下次从 `tour` 起（`start` 为 nil），各步按端口此刻的事实显示已完成的状态（已连接、已请求），主按钮变 Continue。
 ///
 /// 端口调用进行中（连接、申请健康、申请通知、购买、收尾）时翻页与前进后退都不动。
@@ -84,10 +88,20 @@ public final class OnboardingModel {
     @ObservationIgnored private let notifications: any NotificationPermissionPort
     @ObservationIgnored private let entitlements: any EntitlementPort
     @ObservationIgnored private let settings: any SettingsPort
+    @ObservationIgnored private let clock: @Sendable () -> Date
+    @ObservationIgnored private let sleep: @Sendable (TimeInterval) async -> Void
+
+    /// What the first day holds (the last page's form); `.checking` until the probe answers.
+    public private(set) var firstPicture: FirstPictureOutlook = .checking
+
+    /// How often the last page asks again while it is checking or reading (seconds): often enough that the rule moves, rarely
+    /// enough that the probe (cached by the composition root) and the progress row cost nothing.
+    public static let firstPictureRefreshInterval: TimeInterval = 2
 
     /// `start`：DEBUG `-DVStep` 给的起始一步；nil = 从头（`OnboardingFlow.first`）。`.profile` starts on the page that holds it (health);
     /// `.trial` in the purchase-free build starts on the finale. `whoopAvailable`, `purchasesAvailable`: the build variant (see the
-    /// type comment).
+    /// type comment). `now`: the clock the first day's outlook is read at; `sleep`: the wait between its reads (both injectable for
+    /// tests).
     public init(
         onboarding: any OnboardingPort,
         whoop: any WhoopConnectionPort,
@@ -97,13 +111,17 @@ public final class OnboardingModel {
         settings: any SettingsPort,
         whoopAvailable: Bool,
         purchasesAvailable: Bool,
-        start: OnboardingStep?
+        start: OnboardingStep?,
+        now: @escaping @Sendable () -> Date = { Date() },
+        sleep: @escaping @Sendable (TimeInterval) async -> Void = { seconds in try? await Task.sleep(for: .seconds(seconds)) }
     ) {
         self.onboarding = onboarding
         self.health = health
         self.notifications = notifications
         self.entitlements = entitlements
         self.settings = settings
+        clock = now
+        self.sleep = sleep
         let page: OnboardingStep = OnboardingFlow.page(of: start ?? OnboardingFlow.first)
         step = page == .trial && !purchasesAvailable ? .finale : page
         self.whoopAvailable = whoopAvailable
@@ -343,6 +361,29 @@ public final class OnboardingModel {
         guard step == .finale, !isFinishing else { return }
         isFinishing = true
         await onboarding.completeOnboarding()
+    }
+
+    // MARK: - The first day (UI plan lane 3)
+
+    /// Reads the probe and the reading once and updates `firstPicture`. A read that cannot answer leaves a form already shown.
+    public func refreshFirstPicture() async {
+        let summary: NightHistorySummary? = await onboarding.nightHistory()
+        let progress: BackfillProgress? = await onboarding.historyReadingProgress()
+        let outlook: FirstPictureOutlook = FirstPictureOutlook.make(summary: summary, progress: progress, now: clock())
+        if outlook == .checking, firstPicture != .checking { return }
+        if outlook != firstPicture { firstPicture = outlook }
+    }
+
+    /// While the last page is on screen (the view's task; cancelled when it goes): starts the early reading, then reads the
+    /// outlook until there is nothing more to wait for (`FirstPictureOutlook.isSettled`). Elsewhere a no-op.
+    public func followFirstPicture() async {
+        guard step == .finale else { return }
+        onboarding.readHistoryEarly()
+        while !Task.isCancelled {
+            await refreshFirstPicture()
+            guard !firstPicture.isSettled else { return }
+            await sleep(Self.firstPictureRefreshInterval)
+        }
     }
 
     // MARK: - 私有

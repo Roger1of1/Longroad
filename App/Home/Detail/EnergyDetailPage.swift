@@ -22,7 +22,12 @@ struct EnergyDetailPage: View {
     let close: NotebookCloseAction
 
     var body: some View {
-        DetailSheetFrame(mark: mark, label: Text(entry.labelKey), stamp: stamp, close: close, identifier: AccessibilityID.Detail.sheet) {
+        // One title, "Energy", whichever entry opened it (outside review A-27: Home's note led to "Energy today" and the notebook's
+        // card to "Energy now" for the same page); the stamp beside it says which moment it reads (the forecast's time, or the
+        // answer's or estimate's).
+        DetailSheetFrame(
+            mark: mark, label: Text(ReadoutText.plainName(entry)), stamp: stamp, close: close, identifier: AccessibilityID.Detail.sheet
+        ) {
             EnergyBody(entry: entry, readouts: readouts, model: model, restOfDay: restOfDay)
                 .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(entry.rawValue)))
         }
@@ -104,7 +109,7 @@ private struct EnergyBody: View {
         DetailHeroCard(state: state, sub: sub) {
             if let forecast = forecast {
                 if let figure = countdown(forecast) {
-                    DetailFigure(value: figure, caption: Text(ReadoutText.weatherCaption(forecast)), confidence: nil, emphasis: .underline)
+                    DetailFigure(value: figure, caption: Text(ReadoutText.weatherCaption(forecast)), emphasis: .underline)
                         // A countdown: it settles once and then runs down by itself, so its value is not a change in place.
                         .settles(at: "detail.weather.hero", value: 0)
                 }

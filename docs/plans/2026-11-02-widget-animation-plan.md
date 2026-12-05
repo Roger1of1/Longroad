@@ -13,6 +13,14 @@ of step 3 below except Low Power Mode, which needs the timeline (unchanged). It 
 internal builds are not App Reviewed, the Release build carries none of it (project.yml, the release harness,
 `BuildVariantGuardTests`), and the measures of gate 0 (frame delivery, memory, power) are still owed before anything reaches the
 Hillside Walker or Release. Details: `docs/progress.md`, "The drawn figure on the Home Screen".
+**20 November 2026 (the outside review of 19 November, `docs/reviews/2026-11-20-fixes-widget.md`):** the prototype's loops
+left the exclusive lanes for the relay lanes its sequences play on (every frame change one timer's change, any timer up to a
+frame late: the exclusive lanes' two shutters meeting in one instant are what flickered on Roger's phone), so nothing of the
+prototype plays the exclusive scheme any more. It plays continuously everywhere but Reduce Motion, Always-On and the switch
+(Roger, 20 November: "w3不要停，别管低电量": no bursts, and no still for StandBy or Low Power Mode, for now; bursts stay a question
+before Release). The switch of gate 3 exists for the beta builds: an App Group boolean the widget reads first, turned by a
+Settings row ("Moving widget figure (beta)"), so a tester's figure can be stopped without a new build; for Release it is still
+this plan's compile-time switch, not built.
 Branch `claude/player-smooth`. Basis: [How far a Home Screen widget can animate the watercolor figure](../research/2026-11-02-widget-animation-limits.md)
 (2 November), the [22 October feasibility spike](../research/2026-10-22-widget-animation-feasibility.md), the standalone MVP in
 [`examples/widget-animation-mvp/`](../../examples/widget-animation-mvp/), and the smooth-player round (`docs/progress.md`, top section).

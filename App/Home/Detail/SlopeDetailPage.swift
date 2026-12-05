@@ -6,7 +6,7 @@ import VitalsCore
 
 /// The Recovery page (the slope; D-UI-8, A9; product v3, "A metric's page"). Top to bottom: the plain name with its gloss; the
 /// hero card (the state in words, the picture's word and where the number stands against the person's own usual, the 7-night
-/// average with its confidence, the usual range drawn as a band with the bracket, "your usual" and today's dot, then the four
+/// average, the usual range drawn as a band with the bracket, "your usual" and today's dot, then the four
 /// tiers with the ring on today's); "What it means today"; the last 28 nights (a chart a finger can read); the usual range and the
 /// sleeping heart rate as rows; and "How it's figured" and the data source, folded. While there is no reading it says what it
 /// waits for (never yesterday's number as today's), and the chart still draws the latest nights.
@@ -63,7 +63,7 @@ private struct SlopeReadingBody: View {
         VStack(alignment: .leading, spacing: 0) {
             DetailPageHeader(title: Text(HomeLayout.Entry.slope.labelKey), gloss: Text("detail.gloss.slope"))
             DetailHeroCard(state: Text(Self.stateKey(readout.tier)), sub: sub) {
-                DetailFigure(value: hero, caption: caption, confidence: confidence, emphasis: .doubleUnderline)
+                DetailFigure(value: hero, caption: caption, emphasis: .doubleUnderline)
                     .settles(at: "detail.slope.hero", value: readout.milliseconds.map { value in Int(value.rounded()) } ?? 0)
                 if let figures = SlopeFigures(readout) {
                     HeroDrawing {
@@ -73,7 +73,7 @@ private struct SlopeReadingBody: View {
                 TierScale(current: readout.slope)
                     .padding(.top, 18)
             }
-            .inkWritesOnce(at: "detail.slope.headline", data: MotionFingerprint.of(readout.slope, readout.confidenceMarks ?? 0))
+            .inkWritesOnce(at: "detail.slope.headline", data: MotionFingerprint.of(readout.slope))
             DetailMeansCard(sentence: Text(Self.meansKey(readout.tier)), action: action)
             if SlopeChartSection.hasNights(model) {
                 DetailPiece(seed: SlopePieces.chart) {
@@ -93,21 +93,16 @@ private struct SlopeReadingBody: View {
 
     /// The state in words (the hero's first line), by the status tier.
     private static func stateKey(_ tier: StatusTier) -> LocalizedStringKey {
-        switch tier {
-        case .go: "detail.slope.state.go"
-        case .steady: "detail.slope.state.steady"
-        case .care: "detail.slope.state.care"
-        case .recover: "detail.slope.state.recover"
-        }
+        ReadoutText.recoveryWord(tier)
     }
 
-    /// The picture's word for the slope ("Gentle slope").
+    /// The picture's word for the slope ("Flat ground"; D-UI-24's four kinds: downhill, flat, uphill, very steep).
     private static func pictureKey(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
-        case .flat: "detail.slope.picture.flat"
-        case .gentle: "detail.slope.picture.gentle"
-        case .uphill: "detail.slope.picture.uphill"
-        case .steep: "detail.slope.picture.steep"
+        case .go: "detail.slope.picture.downhill"
+        case .steady: "detail.slope.picture.flat"
+        case .care: "detail.slope.picture.uphill"
+        case .recover: "detail.slope.picture.steep"
         }
     }
 
@@ -121,7 +116,7 @@ private struct SlopeReadingBody: View {
         }
     }
 
-    /// What to do today when the scene has no verdict line to say it.
+    /// What to do today, by the tier (the page's "What it means today" action).
     private static func actionKey(_ tier: StatusTier) -> LocalizedStringKey {
         switch tier {
         case .go: "detail.slope.action.go"
@@ -142,10 +137,11 @@ private struct SlopeReadingBody: View {
         }
     }
 
-    /// Home's verdict line as the action; its fallback is one line for the tier.
+    /// The tier's own line for today (outside review A-11, 20 November 2026): Home's verdict line, which this page showed before,
+    /// is the day's whole answer and Day so far's page shows it too, so the two pages said the same thing under "What it means
+    /// today". Recovery's page says what recovery means for the day.
     private var action: Text {
-        guard let verdict, !verdict.isEmpty else { return Text(Self.actionKey(readout.tier)) }
-        return Text(verbatim: verdict)
+        Text(Self.actionKey(readout.tier))
     }
 
     private var hero: HeroValue? {
@@ -159,12 +155,6 @@ private struct SlopeReadingBody: View {
         readout.isSDNN
             ? Text("detail.slope.caption.sdnn \(ReadoutConstants.rollingNights)")
             : Text("detail.slope.caption \(ReadoutConstants.rollingNights)")
-    }
-
-    private var confidence: ConfidenceMarks? {
-        readout.confidenceMarks.map { marks in
-            ConfidenceMarks(marks: marks, words: Text(ReadoutText.confidenceWords(marks: marks)))
-        }
     }
 
     private var usualRangeFact: DetailFact {
@@ -250,7 +240,8 @@ private enum SlopePieces {
 /// 「Last 28 nights」一节：图与图例；序列还没读到时不画这一节。Since product v3 the caption has a range choice at its end (7, 28 or
 /// 90 nights; 28 opens, as before). The nights come from the 28-night series the page read when it opened, or, for 90, from the
 /// longer series read the first time 90 is chosen (`HomeReadoutsModel.loadLongHRVSeries`); until it arrives the 28 nights stay on
-/// the chart and the stamp says "28 of 90 nights". Fewer nights than a range asks for are drawn as they are, and the stamp says so.
+/// the chart and the stamp says "Reading 90 nights…". The series has a point for every day, empty ones included; the stamp counts
+/// only nights with a value ("12 of 90 nights"), and the chart starts at the first night with data (outside review A-4).
 private struct SlopeChartSection: View {
     let model: HomeReadoutsModel
     let note: LocalizedStringKey?
@@ -258,20 +249,22 @@ private struct SlopeChartSection: View {
     @State private var range: ChartRange = ChartRange.standard
     @Environment(\.calendar) private var calendar
 
-    /// The nights the chart draws for a range: the last of those the model has for it (`ChartRange.window`).
+    /// The nights the chart draws for a range: the last of those the model has for it, from the first with data
+    /// (`ChartRange.drawn(hasData:)`).
     static func nights(_ model: HomeReadoutsModel, range: ChartRange = ChartRange.standard) -> [SlopeReadout.ChartNight] {
         let all: [SlopeReadout.ChartNight] = model.hrvSeries(nights: range.nights).map(SlopeReadout.chart) ?? []
-        return Array(all[range.window(count: all.count)])
+        let hasData: [Bool] = all.map { night in night.milliseconds != nil || night.rolling7 != nil }
+        return Array(all[range.drawn(hasData: hasData)])
     }
 
-    /// Whether the section is drawn.
+    /// Whether the section is drawn: the page's own 28 nights hold data. A range with none keeps the section and its choice.
     static func hasNights(_ model: HomeReadoutsModel) -> Bool {
         !nights(model).isEmpty
     }
 
     var body: some View {
-        let nights: [SlopeReadout.ChartNight] = Self.nights(model, range: range)
-        if !nights.isEmpty {
+        if Self.hasNights(model) {
+            let nights: [SlopeReadout.ChartNight] = Self.nights(model, range: range)
             VStack(alignment: .leading, spacing: 10) {
                 // The caption, and at its end the range choice; under a large text size the choice goes under the caption.
                 LabelStampLayout(alignment: .center, gap: 16, placement: .lineEnd) {
@@ -284,12 +277,14 @@ private struct SlopeChartSection: View {
                 stamp(nights)
                     .notebookText(.stamp)
                     .fixedSize(horizontal: false, vertical: true)
-                NightsChart(nights: nights, note: note)
-                ChartLegend(items: [
-                    ChartLegend.Item(swatch: .wash, label: Text("detail.legend.usualRange")),
-                    ChartLegend.Item(swatch: .line, label: Text("detail.legend.average \(ReadoutConstants.rollingNights)")),
-                    ChartLegend.Item(swatch: .dot, label: Text("detail.legend.eachNight")),
-                ])
+                if !nights.isEmpty {
+                    NightsChart(nights: nights, note: note)
+                    ChartLegend(items: [
+                        ChartLegend.Item(swatch: .wash, label: Text("detail.legend.usualRange")),
+                        ChartLegend.Item(swatch: .line, label: Text("detail.legend.average \(ReadoutConstants.rollingNights)")),
+                        ChartLegend.Item(swatch: .dot, label: Text("detail.legend.eachNight")),
+                    ])
+                }
             }
             .choiceFeedback(range)
             .task(id: range) {
@@ -300,15 +295,23 @@ private struct SlopeChartSection: View {
         }
     }
 
-    /// 「Sep 12 – Oct 9」, or "12 of 90 nights" when fewer nights exist than the range asks for.
+    /// 「Sep 12 – Oct 9」; "12 of 90 nights" when fewer nights have a value than the range asks for; "Reading 90 nights…" while
+    /// the longer series is on its way; and when it could not be read, how many nights the chart shows instead.
     private func stamp(_ nights: [SlopeReadout.ChartNight]) -> Text {
-        if range.isShort(count: nights.count) {
-            return Text("detail.slope.chart.partial \(nights.count) \(range.nights)")
+        let valued: Int = nights.filter { night in night.milliseconds != nil }.count
+        switch range.stamp(valued: valued, longSeries: model.longHRVSeriesState(for: range)) {
+        case .reading:
+            return Text("detail.slope.chart.reading \(range.nights)")
+        case .unavailable(let shown):
+            return Text("detail.slope.chart.unavailable \(range.nights) \(shown)")
+        case .partial(let valued):
+            return Text("detail.slope.chart.partial \(valued) \(range.nights)")
+        case .span:
+            guard let first = nights.first?.day.startDate(in: calendar), let last = nights.last?.day.startDate(in: calendar) else {
+                return Text(verbatim: "")
+            }
+            return Text("detail.span \(ReadoutText.shortDay(first)) \(ReadoutText.shortDay(last))")
         }
-        guard let first = nights.first?.day.startDate(in: calendar), let last = nights.last?.day.startDate(in: calendar) else {
-            return Text(verbatim: "")
-        }
-        return Text("detail.span \(ReadoutText.shortDay(first)) \(ReadoutText.shortDay(last))")
     }
 }
 
@@ -739,10 +742,10 @@ private struct SlopeConclusionLine: View {
         case .outside(.above, changedToday: true): return Text("detail.slope.conclusion.above.changed \(value) \(range)")
         case .outside(.below, changedToday: false): return Text("detail.slope.conclusion.below \(value) \(range)")
         case .outside(.below, changedToday: true): return Text("detail.slope.conclusion.below.changed \(value) \(range)")
-        case .nearEdge(slope: .gentle): return Text("detail.slope.conclusion.edge.gentle \(value) \(range)")
-        case .nearEdge(slope: .flat): return Text("detail.slope.conclusion.edge.flat \(value) \(range)")
-        case .nearEdge(slope: .uphill): return Text("detail.slope.conclusion.edge.uphill \(value) \(range)")
-        case .outside(.within, _), .nearEdge(slope: .steep), .sleepingHeartRate, .lowConfidence, .possiblyOff, .offThisWeek: return nil
+        case .nearEdge(slope: .steady): return Text("detail.slope.conclusion.edge.steady \(value) \(range)")
+        case .nearEdge(slope: .go): return Text("detail.slope.conclusion.edge.go \(value) \(range)")
+        case .nearEdge(slope: .care): return Text("detail.slope.conclusion.edge.care \(value) \(range)")
+        case .outside(.within, _), .nearEdge(slope: .recover), .sleepingHeartRate, .lowConfidence, .possiblyOff, .offThisWeek: return nil
         }
     }
 }
@@ -753,11 +756,11 @@ private struct SlopeConclusionLine: View {
 /// `Grid` copy of the cells: the slope page's "Hit area is too small" finding without an element (Mac close-outs of 22 and 23
 /// October 2026, light and dark) is the only one on a page whose `ViewThatFits` holds hidden copies of elements that carry a
 /// value ("Today"). The weather page, which shares the sheet frame, hero figure, facts, sections and data sources but has no
-/// tier scale, confidence marks or nights chart and legend, passes (`testHomeDetailWeather`). A candidate, not a verified fix.
+/// tier scale, confidence marks (removed from the slope page on 20 November 2026) or nights chart and legend, passed (`testHomeDetailWeather`). A candidate, not a verified fix.
 struct TierScale: View {
     let current: SlopeTier
 
-    private static let tiers: [SlopeTier] = [.flat, .gentle, .uphill, .steep]
+    private static let tiers: [SlopeTier] = [.go, .steady, .care, .recover]
 
     var body: some View {
         RowOrColumnLayout(rowSpacing: 6, columnSpacing: 10, rowAlignment: .top, wrappedColumns: 2) {

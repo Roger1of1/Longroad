@@ -1,6 +1,7 @@
 """Build a loop's frames from one cycle of a matted clip, with the feet on one ground line.
 
-    build_walk.py LOOP CLIP --start S --length P [--frames 30] [--still walk] [--no-snap] [--keys i0,i1,... --times t0,t1,...]
+    build_walk.py --work DIR LOOP CLIP --start S --length P [--frames 30] [--still walk] [--no-snap]
+                  [--keys i0,i1,... --times t0,t1,...]
 
 Keys: by default every source frame S .. S+ceil(P) at its own time; with --keys (e.g. the distinct drawings of a clip that
 holds frames) the given frames at the given times (the last key closes the cycle at time S+P).
@@ -19,11 +20,12 @@ import numpy as np
 import cv2
 from PIL import Image
 import sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'lib'))
+import workdir  # noqa: E402
 import build_loop as B  # noqa: E402
 
-W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGET = 0.48
+shift, cleanup = B.shift, B.cleanup   # the key clean-up and speck removal are lib/build_loop.py's (outfit.despill)
 
 
 def ground_sub(pm):
@@ -46,31 +48,9 @@ def face_front(pm, band=0.12):
     return float(xs.max() + 1)
 
 
-def shift(pm, dx, dy):
-    M = np.array([[1, 0, dx], [0, 1, dy]], np.float32)
-    return np.clip(cv2.warpAffine(pm, M, (pm.shape[1], pm.shape[0]), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT,
-                                  borderValue=0), 0, 1)
-
-
-def cleanup(o, min_piece):
-    """Premultiplied RGBA at the output scale: no colour may be bluer than the larger of its red and green (the figure has no
-    blue; a blue cast is the key showing through a motion-blurred edge), and pieces of alpha not joined to the figure and
-    smaller than min_piece px (a speck a warp tore off) are removed."""
-    from scipy import ndimage
-    o = o.copy()
-    o[..., 2] = np.minimum(o[..., 2], np.maximum(o[..., 0], o[..., 1]))
-    lab, n = ndimage.label(o[..., 3] > 0.03)
-    if n > 1:
-        sizes = ndimage.sum(np.ones_like(lab), lab, index=np.arange(1, n + 1))
-        main_id = int(np.argmax(sizes)) + 1
-        for i, sz in enumerate(sizes, start=1):
-            if i != main_id and sz < min_piece:
-                o[lab == i] = 0
-    return o
-
-
 def main():
-    ap = argparse.ArgumentParser()
+    W = workdir.init('loops')
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0], epilog=workdir.EPILOG)
     ap.add_argument('loop'); ap.add_argument('clip')
     ap.add_argument('--start', type=int, required=True); ap.add_argument('--length', type=float, required=True)
     ap.add_argument('--frames', type=int, default=30); ap.add_argument('--still', default='walk')
@@ -95,8 +75,8 @@ def main():
                          '(one picture per frame, no blending of two)')
     a = ap.parse_args()
     base = os.path.join(W, 'work', a.clip)
-    info = json.load(open(os.path.join(base, 'info.json')))
-    prep = json.load(open(os.path.join(W, 'prep', 'prep.json')))[a.still]
+    info = json.load(open(workdir.need(os.path.join(base, 'info.json'), f'{a.clip} matte (run lib/extract.py first)')))
+    prep = json.load(open(workdir.need(os.path.join(W, 'prep', 'prep.json'), 'prep/prep.json (run prep.py)')))[a.still]
     files = sorted(os.listdir(os.path.join(base, 'matte')))
     vw, vh = info['size']
     # key canvas -> video: the model may crop or letterbox a different aspect; fit by height and centre

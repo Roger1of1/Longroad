@@ -1,6 +1,7 @@
 import ActionEngine
 import AgeEngine
 import AppCore
+import AppPresentation
 import Experiment
 import Foundation
 import HealthKit
@@ -216,6 +217,10 @@ final class AppEnvironment {
     @ObservationIgnored private(set) var backgroundRefresh: BackgroundRefreshRunner?
     /// 首次启动回填。夜间来源为 Apple Watch 时读 Apple 夜（`AppleNightlyReader`），否则读 WHOOP；来源变了随之重建（车道 I Task 32）。
     @ObservationIgnored private(set) var backfill: BackfillService
+    /// The last answer of the first day's probe and when it was read (`probeNightHistory()`, AppEnvironment+FirstDay.swift).
+    @ObservationIgnored var nightHistoryProbe: (summary: NightHistorySummary, at: Date)?
+    /// Get started's replay while it runs (`completeOnboarding()`); a foreground trigger waits for it.
+    @ObservationIgnored private var firstDayReplay: Task<Void, Never>?
     /// 当前生效的夜间来源（阶段 7 车道 I，裁定 R-P7-I10；规则见 `resolveNightSource`）。启动时先按档案设置（没选过按 WHOOP），
     /// 申请授权、HealthKit 就绪、连上与断开 WHOOP、设置里换来源之前都重算一次（`refreshNightSource`）。
     /// 进观察（阶段 6 裁定 R-P6-38）：设置页与场景屏的「连接 WHOOP」提示、底部入口随它变。
@@ -593,6 +598,8 @@ final class AppEnvironment {
         await adoptTimeZoneIfChanged()
         // 首启引导（规格 10.7）走完之前不自动弹 HealthKit 与通知授权：两张授权页由引导的第二、五步按顺序请求。
         guard preferences.onboardingCompleted else { return }
+        // The first day (UI plan lane 3): Get started's replay first, when it is running (`completeOnboarding()`).
+        if let firstDayReplay { await firstDayReplay.value }
         await requestHealthAuthorizationOnce()
         await ensureHealthReady()
         // 档案缺失（健康 app 里没填生日或性别）时每次回前台重读一次：用户去健康 app 填完回来，不必重启 app。
@@ -847,8 +854,34 @@ final class AppEnvironment {
     }
 
     /// 首启引导走完（规格 10.7）：记下，然后走一次触发 2（申请授权已在引导里做过，这里系统直接返回）。
+    ///
+    /// The first day (UI plan lane 3, 21 November 2026): when the backfill is unfinished (the early read still reading, at
+    /// `.whoop` or `.health`, or waiting for its replay; `readHistoryDuringOnboarding()`) and the hub exists, the backfill runs
+    /// first: it joins the read in flight and runs once more with the engine (`continueBackfill()`), then the full replay and its one
+    /// `.backfill` settlement, so the first picture is drawn once, against the whole history. Home is already on screen (the root
+    /// route follows the flag), showing "Getting your history" with the backfill's rule until the settlement's scene revision.
+    /// A run that stops short (a locked phone, the source lists not ready) returns, and the foreground trigger follows as before.
+    /// Otherwise (no hub, the backfill completed, not needed or not yet decided) today's order; a failed replay leaves the progress
+    /// at the replay and the foreground trigger's `startBackfill()` tries again, so nothing is lost.
+    ///
+    /// The decision and the replay run as one task, `firstDayReplay`, registered in the same main-actor turn as the flag is set (no
+    /// suspension between them): a foreground trigger from the scene phase that arrives meanwhile (the person leaves the app and
+    /// comes back while the replay runs) waits for it in `appBecameActive()`, so the foreground settlement never runs before or
+    /// beside the replay. This call's own `appBecameActive()` follows; two foreground triggers of one hub are merged or find the
+    /// day settled, as before.
     func completeOnboarding() async {
         updatePreferences { $0.onboardingCompleted = true }
+        let replay = Task { @MainActor in
+            let phase: BackfillProgress.Phase? = await self.backfill.progress()?.phase
+            let unfinished: Bool = phase == .whoop || phase == .health || phase == .replay
+            let order = OnboardingPipelineHold.completion(hasHub: self.hub != nil, backfillUnfinished: unfinished)
+            if order == .replayFirst {
+                await self.continueBackfill()
+            }
+        }
+        firstDayReplay = replay
+        await replay.value
+        firstDayReplay = nil
         await appBecameActive()
     }
 
@@ -973,9 +1006,17 @@ final class AppEnvironment {
     func continueBackfill() async {
         let signpost = WorkSignpost.begin("backfill")
         defer { signpost.end() }
-        let result: BackfillRunResult?
+        var result: BackfillRunResult?
         if let hub {
             result = await hub.continueBackfill()
+            // The run may have joined the early read in flight (`BackfillService.run` merges concurrent calls into the one in
+            // flight, which runs without the engine) and come back paused at the replay: run once more, with the engine.
+            if case .inProgress(let progress)? = result,
+               OnboardingPipelineHold.runsAgainAfterJoining(
+                   pausedAtReplayWithoutEngine: progress.phase == .replay && progress.issue == .engineUnavailable, hasHub: true
+               ) {
+                result = await hub.continueBackfill()
+            }
         } else {
             // 阶段 5：没有中枢时也经代际闸（锁定、删除进行中不拉 WHOOP；删除的排空也等得到它）。
             let backfill = self.backfill
@@ -1199,8 +1240,20 @@ final class AppEnvironment {
     /// as the BGTask handler does: no authorization sheet, and on a locked phone the readiness gate answers at once, so the
     /// delivery returns without a hub and the unlock trigger settles. Not before onboarding is completed or while a deletion is in
     /// progress (the deletion left the profile unread on purpose). Then the delivery goes to the current hub, if any.
+    ///
+    /// Before onboarding is completed the delivery is counted and answered, and drives nothing (UI plan lane 3, 21 November 2026,
+    /// `OnboardingPipelineHold.deliveryDrivesHub`): the hub exists from the Health page on, and a sleep delivery would settle, and a
+    /// step delivery refresh the scene and reload the widgets, while onboarding is on screen. Get started's foreground trigger
+    /// settles anyway.
     private func observerDelivered(_ identifier: String) async {
-        if preferences.onboardingCompleted, !erasure.isPending {
+        guard OnboardingPipelineHold.deliveryDrivesHub(onboardingCompleted: preferences.onboardingCompleted) else {
+            if !erasure.isPending {
+                ObserverDeliveryCounts.record(identifier, in: defaults, at: now(), calendar: calendar)
+            }
+            logger.notice("HealthKit delivery \(identifier, privacy: .public) before onboarding is completed: counted, nothing run")
+            return
+        }
+        if !erasure.isPending {
             // 前台正在等用户点授权页时（首次启动），先等它：授权前读档案只会读到错误。
             if let authorization { await authorization.value }
             await ensureHealthReady()

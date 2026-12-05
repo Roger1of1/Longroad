@@ -290,6 +290,34 @@ struct ClipKinematics: Sendable {
     /// had been limited. The hand is carried down the shin instead, smoothly.
     static let maxElbowFront = 75.0
 
+    /// The hips' heights (lab units over the ground, on the reference's leg) between which a figure goes from seated to standing:
+    /// at `seated` and under the seat's rules apply fully, from `standing` up not at all (a walk and a run never go under). One
+    /// pair, named (20 November 2026, the outside review's F-16): `seatedShare(_:)` here, the coat's hang (`FigureSkin`, on the
+    /// height as it is, not scaled by the body's leg) and the seated hip's height in the retargeting (`ClipRetarget`, on the
+    /// reference's authored heights); the lab's rig.js has the same numbers.
+    static let seatedHips: (seated: Double, standing: Double) = (0.5, 1.7)
+
+    /// How seated `j` is, 0 standing to 1 on the ground, by its hips' height over the ground under them against the body's leg
+    /// (the thresholds are the reference's; a body of another size scales them, the lab's `RT.k`).
+    func seatedShare(_ j: LabJoints) -> Double {
+        let body = K.leg / RigSkeleton.reference.leg
+        return 1 - RigMath.ramp((j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX))) / body, Self.seatedHips.seated, Self.seatedHips.standing)
+    }
+
+    /// How far the arm `i` that reaches `point` (as `reach` does, with `hand`, `rot` and `fold`) is inside the limits, in degrees
+    /// (negative: outside): the elbow's angle over its floor (`minElbowAngle`), the upper arm's turn back of straight down under
+    /// its ceiling (`maxElbowBack`) and forward of it under `maxElbowFront`. Continuous in the point. The one measure
+    /// `resting(onLeg:)` and `opened` hold a hand to (written twice until 20 November 2026, the outside review's F-18).
+    func armLimitMargin(_ point: Vec2, arm i: Int, hand: Bool, rot: Double?, fold: FigureClip.Fold?, soft: Double, _ j: LabJoints) -> Double {
+        var trial = j
+        reach(&trial, i, to: point, weight: 1, soft: soft, hand: hand, rot: rot, fold: fold)
+        let a = trial.arms[i], upper = a.shoulder - a.elbow, fore = a.wrist - a.elbow, e = a.elbow - a.shoulder   // y up
+        let cosElbow = upper.dot(fore) / max(upper.length * fore.length, 1e-9)
+        let angle = acos(max(-1, min(1, cosElbow))) / RigMath.degree
+        let back = atan2(-e.x, -e.y) / RigMath.degree   // 0 straight down, 90 level behind, negative forward of down
+        return min(angle - Self.minElbowAngle, Self.maxElbowBack - back, back + Self.maxElbowFront)
+    }
+
     /// `target`, a hand's goal in a leg's space (`thigh0`, `shin0`, `thigh1`, `shin1`), kept where the arm `i` that reaches it (as
     /// `reach` will, with the same `hand`, `rot` and `fold`) stays within those limits: otherwise the target is carried round the
     /// knee until it lies along the shin, then down the shin (at most its length), the way a hand resting on a raised knee comes to
@@ -299,6 +327,13 @@ struct ClipKinematics: Sendable {
     /// and the ankle. Other spaces: `target`. Only as the hips come down (`share`, as `opened`'s: 0 from 1.7 lab units of hip height
     /// up, 1 under 0.5, on the reference's leg), since the merge of 17 November 2026: a standing figure's hands on its knees (the
     /// recovering stand's `hands_on_knees_once`, bent over) were carried round the knee, the palms off the thighs and a 50 px pop.
+    ///
+    /// On a downhill (Go's −6 degrees since SceneEngine 3.14.0, 2 December 2026) the way runs straight from the target to the same
+    /// end, down the front of the shin. There the grown-up's knee drops away from his chest, and round the knee the limits held on
+    /// a stretch that opened and closed as he breathed (its best point from 8 degrees inside them to 16 outside), so the least carry
+    /// jumped between that stretch and the shin: his hands 86 and 119 px in one frame. Along the straight way the margin rises from
+    /// the target and crosses zero once in every pose of his seat (sitting down, resting and standing up, on −3 and −6 degrees), so
+    /// the carry moves with the pose and his hands rest near his knees. Level ground and uphill keep the way round the knee.
     func resting(onLeg target: Vec2, space: FigureClip.Space, arm i: Int, hand: Bool, rot: Double?, fold: FigureClip.Fold?, soft: Double,
                  _ j: LabJoints) -> Vec2 {
         let leg: LabJoints.Leg
@@ -307,20 +342,9 @@ struct ClipKinematics: Sendable {
         case .thigh1, .shin1: leg = j.legs.far
         default: return target
         }
-        let body = K.leg / RigSkeleton.reference.leg
-        let share = 1 - RigMath.ramp((j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX))) / body, 0.5, 1.7)
+        let share = seatedShare(j)
         guard share > 0 else { return target }
-        // How far the arm that reaches `point` is inside the limits (degrees; negative: outside): the elbow's angle over its floor and
-        // the upper arm's turn back of straight down under its ceiling. Continuous in the point.
-        func margin(_ point: Vec2) -> Double {
-            var trial = j
-            reach(&trial, i, to: point, weight: 1, soft: soft, hand: hand, rot: rot, fold: fold)
-            let a = trial.arms[i], upper = a.shoulder - a.elbow, fore = a.wrist - a.elbow, e = a.elbow - a.shoulder   // y up
-            let cosElbow = upper.dot(fore) / max(upper.length * fore.length, 1e-9)
-            let angle = acos(max(-1, min(1, cosElbow))) / RigMath.degree
-            let back = atan2(-e.x, -e.y) / RigMath.degree   // 0 straight down, 90 level behind, negative forward of down
-            return min(angle - Self.minElbowAngle, Self.maxElbowBack - back, back + Self.maxElbowFront)
-        }
+        func margin(_ point: Vec2) -> Double { armLimitMargin(point, arm: i, hand: hand, rot: rot, fold: fold, soft: soft, j) }
         guard margin(target) < 0 else { return target }
         let thigh = leg.knee - j.hip, shin = leg.ankle - leg.knee
         guard thigh.length > 1e-9, shin.length > 1e-9 else { return target }
@@ -329,6 +353,8 @@ struct ClipKinematics: Sendable {
         func carried(_ m: Double) -> Vec2 {   // 0...1: round the knee; 1...2: down the shin
             leg.knee + RigMath.rotate(offset, turn * min(m, 1)) + along * (max(m - 1, 0) * shin.length)
         }
+        let straight = j.tangent < 0, end = carried(2)   // a downhill: the straight way
+        func way(_ m: Double) -> Vec2 { straight ? RigMath.lerp(target, end, m / 2) : carried(m) }
         // The least carry that holds the limits: the first of 60 steps along the way that does, then bisected between it and the step
         // before, so it moves continuously within a stretch of poses (a bisection over the whole way found a far root where the
         // margin is not monotone, an 80 px pop of the hand in the seat's look around on 18 degrees).
@@ -336,14 +362,14 @@ struct ClipKinematics: Sendable {
         var found = false
         for step in 1...60 {
             let m = Double(step) / 30
-            if margin(carried(m)) >= 0 { low = Double(step - 1) / 30; high = m; found = true; break }
+            if margin(way(m)) >= 0 { low = Double(step - 1) / 30; high = m; found = true; break }
         }
-        guard found else { return RigMath.lerp(target, carried(2), share) }
+        guard found else { return RigMath.lerp(target, end, share) }
         for _ in 0..<20 {
             let mid = 0.5 * (low + high)
-            if margin(carried(mid)) < 0 { low = mid } else { high = mid }
+            if margin(way(mid)) < 0 { low = mid } else { high = mid }
         }
-        return RigMath.lerp(target, carried(high), share)
+        return RigMath.lerp(target, way(high), share)
     }
 
     /// A hand below its shoulder keeps its elbow below it too (14 November 2026: Roger, "it still looks like a puppet"; the lead's
@@ -356,20 +382,10 @@ struct ClipKinematics: Sendable {
     /// 30 steps, then bisected: continuous), and the more so the nearer the hips are to the ground (`share`: 0 from 1.7 lab units
     /// of hip height up, so every action on the feet is as it was, to 1 under 0.5). Only a hand whose target is below the shoulder.
     func opened(_ target: Vec2, arm i: Int, hand: Bool, rot: Double?, fold: FigureClip.Fold?, soft: Double, _ j: LabJoints) -> Vec2 {
-        // the hips' height against the body's leg: the thresholds are the reference's, a body of another size scales them (the lab's `RT.k`)
-        let body = K.leg / RigSkeleton.reference.leg
-        let share = 1 - RigMath.ramp((j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX))) / body, 0.5, 1.7)
+        let share = seatedShare(j)
         let shoulder = j.arms[i].shoulder
         guard share > 0, target.y < shoulder.y else { return target }
-        func margin(_ point: Vec2) -> Double {
-            var trial = j
-            reach(&trial, i, to: point, weight: 1, soft: soft, hand: hand, rot: rot, fold: fold)
-            let a = trial.arms[i], upper = a.shoulder - a.elbow, fore = a.wrist - a.elbow, e = a.elbow - a.shoulder   // y up
-            let cosElbow = upper.dot(fore) / max(upper.length * fore.length, 1e-9)
-            let angle = acos(max(-1, min(1, cosElbow))) / RigMath.degree
-            let back = atan2(-e.x, -e.y) / RigMath.degree
-            return min(angle - Self.minElbowAngle, Self.maxElbowBack - back, back + Self.maxElbowFront)
-        }
+        func margin(_ point: Vec2) -> Double { armLimitMargin(point, arm: i, hand: hand, rot: rot, fold: fold, soft: soft, j) }
         guard margin(target) < 0 else { return target }
         let line = target - shoulder, length = K.arms[i].upperArm + K.arms[i].forearm
         guard line.length > 1e-9 else { return target }

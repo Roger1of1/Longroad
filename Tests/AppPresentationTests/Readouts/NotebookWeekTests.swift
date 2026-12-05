@@ -3,6 +3,7 @@ import Foundation
 import Insights
 import SceneEngine
 import Testing
+import VitalsCore
 @testable import AppPresentation
 
 /// The Notebook hub's ledger (`NotebookWeek`): seven days with today last, the columns' day alignment of each row, values
@@ -52,13 +53,13 @@ struct NotebookWeekTests {
 
     @Test("Recovery: one entry per day, nil where a day has no assessed slope")
     func recovery() {
-        let tiers: [LocalDay: SlopeTier] = [today: .gentle, today.adding(days: -1): .flat, today.adding(days: -3): .steep]
+        let tiers: [LocalDay: SlopeTier] = [today: .steady, today.adding(days: -1): .go, today.adding(days: -3): .recover]
         let week = NotebookWeek.make(today: today, tiers: tiers, sleep: nil, steps: nil)
         #expect(week.recovery.count == 7)
-        #expect(week.recovery[6] == .gentle)
-        #expect(week.recovery[5] == .flat)
+        #expect(week.recovery[6] == .steady)
+        #expect(week.recovery[5] == .go)
         #expect(week.recovery[4] == nil)
-        #expect(week.recovery[3] == .steep)
+        #expect(week.recovery[3] == .recover)
         #expect(!week.isEmpty)
     }
 
@@ -126,17 +127,75 @@ struct NotebookWeekTests {
         let week = try #require(h.model.notebookWeek)
         #expect(week.days.last?.day == ReadoutFixtures.today)
         let todayTier: SlopeTier? = week.recovery.last ?? nil
-        #expect(todayTier == SlopeTier.gentle, "the report of the night before today is today's column")
+        #expect(todayTier == SlopeTier.steady, "the report of the night before today is today's column")
         #expect(week.sleep == nil && week.steps == nil, "no series: the rows are left out")
         let requested: [MetricID] = h.insights.seriesRequests.map(\.metric)
         #expect(requested == [MetricID.sleepDuration, MetricID.steps])
         #expect(h.insights.seriesRequests.first?.days == NotebookWeek.sleepRange(today: ReadoutFixtures.today))
         #expect(h.insights.seriesRequests.last?.days == NotebookWeek.stepsRange(today: ReadoutFixtures.today))
 
+        #expect(!h.insights.calls.contains("figureAgeRecords(backfilling)"), "the figure's week is the hub's Today, read apart")
+
         let locked = try HomeReadoutsModelTests.Harness(entitlement: .expired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60), wasTrial: true))
         await locked.model.loadWeek()
         #expect(locked.model.notebookWeek == nil)
         #expect(locked.insights.calls.isEmpty)
+    }
+
+    @Test("The ledger is gated as every readout is: a lock after it was read hides it at once (outside review A-12)")
+    @MainActor
+    func ledgerGated() async throws {
+        let h = try HomeReadoutsModelTests.Harness()
+        h.insights.reports = [ReadoutFixtures.report(tier: .steady)]
+        await h.model.loadWeek()
+        #expect(h.model.notebookWeek != nil)
+        h.entitlement.entitlement = .expired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60), wasTrial: true)
+        #expect(h.model.notebookWeek == nil, "locked: no ledger, though nothing has cleared it yet")
+    }
+
+    @Test("A lock that comes while the week is being read: nothing is written back (outside review A-12)")
+    @MainActor
+    func lockDuringLoad() async throws {
+        let h = try HomeReadoutsModelTests.Harness()
+        h.insights.reports = [ReadoutFixtures.report(tier: .steady)]
+        h.insights.onSeries = { metric in
+            if metric == .sleepDuration {
+                h.entitlement.entitlement = .expired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60), wasTrial: true)
+            }
+        }
+        await h.model.loadWeek()
+        #expect(h.insights.seriesRequests.map(\.metric) == [MetricID.sleepDuration], "the load stops after the read the lock came in")
+        h.insights.onSeries = nil
+        h.entitlement.entitlement = .unlocked
+        #expect(h.model.notebookWeek == nil, "unlocked again, there is still no ledger from the locked read")
+    }
+
+    @Test("The hub's figure week records the missing days first; locked or with body age off, nothing is asked")
+    @MainActor
+    func figureWeek() async throws {
+        let h = try HomeReadoutsModelTests.Harness()
+        await h.model.loadFigureWeek()
+        #expect(h.insights.calls == ["figureAgeRecords(backfilling)"])
+
+        let locked = try HomeReadoutsModelTests.Harness(entitlement: .expired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60), wasTrial: true))
+        await locked.model.loadFigureWeek()
+        #expect(locked.insights.calls.isEmpty)
+    }
+
+    @Test("A column's head is the one recorded for the night before it: today's column shows last night's, none is a column early")
+    func headsByTheirMorning() {
+        let week = NotebookWeek.make(today: today, tiers: [:], sleep: nil, steps: nil)
+        // The figure-age page's week: keyed by the night's anchor day, the last one last night.
+        let levels: [FigureAgeLevel?] = [.child, .middle, nil, .old, .child, .middle, .old]
+        let heads: [FigureAgePage.Day] = levels.indices.map { index in
+            FigureAgePage.Day(day: today.adding(days: index - 7), level: levels[index], isToday: index == 6)
+        }
+        #expect(week.headLevels(heads) == levels)
+        #expect(week.headLevels(heads).last == .old, "today's column: last night's head")
+        #expect(week.headLevels([]) == [FigureAgeLevel?](repeating: nil, count: 7))
+        // A head recorded tonight (anchored today) belongs to tomorrow's column, which the ledger does not have yet.
+        let tonight = [FigureAgePage.Day(day: today, level: .child, isToday: true)]
+        #expect(week.headLevels(tonight).allSatisfy { $0 == nil })
     }
 
     @Test("The series ranges: sleep ends yesterday, steps end today, both reach back five weeks")

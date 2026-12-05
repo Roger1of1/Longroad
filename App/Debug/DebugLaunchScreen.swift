@@ -77,7 +77,7 @@ enum DebugLaunchScreen: String {
     /// (`exampleRain`, `ExampleHomeScreen` starts on it). For the screenshot tour; the example itself is in every build.
     case example
     case exampleRain
-    /// The Notebook hub opened over Home, on its Today tab (`notebook`) or its This week tab (`notebookWeek`): the screenshot tour,
+    /// The Notebook hub opened over Home, on its Today tab (`notebook`) or its Last 7 days tab (`notebookWeek`): the screenshot tour,
     /// the accessibility audit and the UI tests.
     case notebook
     case notebookWeek
@@ -232,12 +232,28 @@ enum DebugLaunchScreen: String {
     /// to fill the screen (his screenshots of TestFlight 1567.2 measure 320), which is where Home's Notes squeezed "Slept 6 h 43
     /// min" letter by letter and pushed the pencil notes past their cards. The simulator has no Display Zoom; the screenshot
     /// tour (`home-moreZoomed`) and `LayoutDefectTests` lay Home out 320 wide with this, unscaled, so its layout is the phone's
-    /// (the pixels are not scaled up). Nil without it: the screen's own width.
+    /// (the pixels are not scaled up). Nil without it: the screen's own width. Since 30 November 2026 the Notebook hub and the
+    /// detail sheets lay themselves out in the same width (`DebugSheetLayoutWidth`; `NotebookFitTests`).
     ///
     ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVScreen homeMore -DVLayoutWidth 320
     static var layoutWidth: CGFloat? {
-        let width: Double = UserDefaults.standard.double(forKey: "DVLayoutWidth")
-        return width > 0 ? CGFloat(width) : nil
+        layoutBox.width
+    }
+
+    /// `-DVLayoutWidth <width>x<height>` (DEBUG only, 20 November 2026): the app laid out in a box of that size, centred, so that a
+    /// larger simulator shows the smallest phone's layout (`-DVLayoutWidth 375x667`, the iPhone SE; outside review A-1 and A-6). The
+    /// box touches neither the status bar nor the home indicator, so its safe-area insets are none. Nil with a width alone.
+    static var layoutHeight: CGFloat? {
+        layoutBox.height
+    }
+
+    /// `-DVLayoutWidth`'s value: "320" (a width) or "375x667" (a width and a height).
+    private static var layoutBox: (width: CGFloat?, height: CGFloat?) {
+        guard let value = UserDefaults.standard.string(forKey: "DVLayoutWidth") else { return (nil, nil) }
+        let parts: [Double] = value.split(separator: "x").compactMap { Double($0) }
+        let width: CGFloat? = parts.first.flatMap { $0 > 0 ? CGFloat($0) : nil }
+        let height: CGFloat? = parts.count > 1 && parts[1] > 0 ? CGFloat(parts[1]) : nil
+        return (width, width == nil ? nil : height)
     }
     #endif
 
@@ -258,13 +274,31 @@ enum DebugLaunchScreen: String {
     }
 
     /// `-DVHome scene|classic` (DEBUG only, 13 November 2026): which Home is drawn (`SceneHome`). Classic by default, so every existing
-    /// UI test and screenshot draws the Home it always did; `scene` draws the picture over the whole screen with its notes on it
-    /// (`HomeScenePage`, product v3) wherever Home is in its normal state:
+    /// UI test and screenshot draws the Home it always did; `scene` draws the picture over the whole screen with the verdict on it
+    /// (`HomeScenePage`, product v3) wherever Home is not locked (its first run too, since 23 November 2026). The purchase-free
+    /// builds always draw the scene Home; DEBUG keeps classic as its default because the UI suite's classic tests stand for
+    /// Release (turning it belongs to U-1 step 3, with a Mac round):
     ///
     ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene
     static var homeStyleIsScene: Bool {
         #if DEBUG
         UserDefaults.standard.string(forKey: "DVHome") == "scene"
+        #else
+        false
+        #endif
+    }
+
+    /// `-DVSceneMarks YES` (DEBUG only; `-DVFigureReach YES` from 26 November to 1 December 2026, when it marked the figure's
+    /// reach alone): the scene Home marks, with invisible accessibility elements, where the figure's frames reach
+    /// (`SceneGeometry.figureZones`, one element per zone, `AccessibilityID.Scene.figureReach`) and where the Notebook's handle takes
+    /// its touches (`AccessibilityID.Scene.handleMark`; the handle itself is hidden from VoiceOver). The UI tests that hold the
+    /// words off the figure and use the handle pass it (`HomeTests.testSceneWordsNeverCoverTheFigure`,
+    /// `testNotebookHandleOpensTheNotebook`); the marks are not for VoiceOver, so no audit or screenshot passes it.
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene -DVSceneMarks YES
+    static var marksScene: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "DVSceneMarks")
         #else
         false
         #endif
@@ -399,17 +433,45 @@ enum DebugLaunchScreen: String {
 
 #if DEBUG
 /// The app laid out `width` points wide, centred, with grey bands either side (`DebugLaunchScreen.layoutWidth`, DEBUG only); the
-/// screen's own width when `width` is nil.
+/// screen's own width when `width` is nil. With `height` (`DebugLaunchScreen.layoutHeight`) also that tall, in a clipped box.
 struct DebugLayoutWidth: ViewModifier {
     let width: CGFloat?
+    var height: CGFloat? = nil
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if let width {
+        if let width, let height {
+            content
+                .frame(width: width, height: height)
+                .clipped()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.gray.opacity(0.35))
+        } else if let width {
             content
                 .frame(width: width)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.gray.opacity(0.35))
+        } else {
+            content
+        }
+    }
+}
+
+/// A sheet laid out as `DebugLayoutWidth` lays out the app (`-DVLayoutWidth`, DEBUG only; 30 November 2026). A system sheet
+/// covers the whole window, not the root's box, so the Notebook hub and the detail sheets lay out their content in the same width
+/// themselves, centred, and their paper (`isPaper`) with grey bands either side: Display Zoom's 320-pt layout (Roger's iPhone,
+/// 9 November 2026) on the 402-pt simulator, for `NotebookFitTests` and the screenshot tour's zoomed Notebook stops. The width
+/// only: a sheet keeps the height the system gives it, so `375x667` lays a sheet out 375 pt wide.
+struct DebugSheetLayoutWidth: ViewModifier {
+    var isPaper: Bool = false
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let width = DebugLaunchScreen.layoutWidth {
+            content
+                .frame(width: width)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(isPaper ? Color.gray.opacity(0.35) : Color.clear)
         } else {
             content
         }

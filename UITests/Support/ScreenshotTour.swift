@@ -4,9 +4,9 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍，定了字号的站如 `home-moreLong` 按自己的字号拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 现在约 172 次启动（2 × 80 站 + 6 张英文深色 + the 3 English-only sky stops in light and dark, `skyStops`；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 现在约 172 次启动（2 × 80 站 + 6 张英文深色 + the 3 English-only sky stops in light and dark, `skyStops`；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`；since 30 November 2026 also the Notebook's 6 fit stops, 14 launches, `notebookFitStops`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
-/// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX3。
+/// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX5（the largest size; named "AX3" until 30 November 2026, `LaunchScenario.ContentSize`）。
 enum ScreenshotTour {
 
     struct Stop {
@@ -33,7 +33,7 @@ enum ScreenshotTour {
         /// 这样的站不拍（同一屏跟组合走的那一站已按这种深浅拍过），不重复。
         var appearance: LaunchScenario.Appearance?
         /// Only at this text size (nil: the variant's). A stop pinned to a size is taken once per language and appearance, in the
-        /// variants of the default size (the full matrix's AX3 variants would only repeat it).
+        /// variants of the default size (the full matrix's AX5 variants would only repeat it).
         var size: Variant.Size?
         /// 另加的启动参数（如落点卡片换成负荷提醒的 `-DVLanding acute`）。
         var arguments: [String] = []
@@ -58,7 +58,10 @@ enum ScreenshotTour {
             case xLarge = "xL"
             /// The largest standard size, the last one with Home's pencil notes.
             case xxxLarge = "xxxL"
+            /// The middle accessibility size (30 November 2026; the Notebook's fit stops).
             case ax3 = "AX3"
+            /// The largest size. Named `ax3` and "AX3" until 30 November 2026, though it was always this one.
+            case ax5 = "AX5"
 
             /// `-UIPreferredContentSizeCategoryName`'s value (nil: the simulator's own, the default).
             var contentSize: String? {
@@ -67,6 +70,7 @@ enum ScreenshotTour {
                 case .xLarge: LaunchScenario.ContentSize.extraLarge
                 case .xxxLarge: LaunchScenario.ContentSize.extraExtraExtraLarge
                 case .ax3: LaunchScenario.ContentSize.accessibility3
+                case .ax5: LaunchScenario.ContentSize.accessibility5
                 }
             }
         }
@@ -110,7 +114,7 @@ enum ScreenshotTour {
     }
 
     /// 要跑的站：缺省全部；环境变量 `DV_SCREENSHOT_TOUR_ONLY=sessionEnd,settings`（逗号分隔的站名，`TEST_RUNNER_` 前缀传进来）只跑这几站——
-    /// 配合全矩阵，几分钟拍到某几屏的深色、AX3 与伪语言截图（核对审计报的「大字号可能截断」）。认不出的站名不跑、也不报错。
+    /// 配合全矩阵，几分钟拍到某几屏的深色、AX5 与伪语言截图（核对审计报的「大字号可能截断」）。认不出的站名不跑、也不报错。
     static var selectedStops: [Stop] {
         guard let only = ProcessInfo.processInfo.environment["DV_SCREENSHOT_TOUR_ONLY"], !only.isEmpty else { return stops }
         let names = Set(only.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
@@ -131,7 +135,7 @@ enum ScreenshotTour {
         var variants: [Variant] = []
         for language in [Variant.Language.en, .zhHans, .pseudo] {
             for appearance in [LaunchScenario.Appearance.light, .dark] {
-                for size in [Variant.Size.standard, .ax3] {
+                for size in [Variant.Size.standard, .ax5] {
                     variants.append(Variant(language: language, appearance: appearance, size: size))
                 }
             }
@@ -229,6 +233,8 @@ enum ScreenshotTour {
         Stop(name: "home-firstRun", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.chromeLine),
         Stop(name: "home-appleWatchOnly", scenario: .homeAppleWatchOnly, anchor: AccessibilityID.Scene.chromeLine),
         Stop(name: "home-steepRain", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.summary),
+        // Go's downhill (2 December 2026, D-UI-24), early on a Go morning: the figure near the road's high left end.
+        Stop(name: "home-goDownhill", scenario: .homeGoDownhill, anchor: AccessibilityID.Scene.summary, alsoDark: true),
         // Notes with their longest values (9 November 2026; Roger's iPhone squeezed "Slept 6 h 43 min" letter by letter and drew
         // "Your usual" and "Then cloudy" past their cards). `home-moreZoomed` is his phone's layout: 320 pt wide (Display Zoom,
         // `-DVLayoutWidth`) at one size above the default, light and dark (his phone is dark); `home-moreLong` the largest
@@ -242,9 +248,11 @@ enum ScreenshotTour {
             name: "home-moreLong", scenario: .homeLongValues, screen: "homeMore", anchor: AccessibilityID.Scene.bodyAgeReveal,
             size: .xxxLarge
         ),
-        // The Notebook hub (product v3): every reading in one anatomy (Today), and the week's ledger (This week), light and dark.
+        // The Notebook hub (product v3): every reading in one anatomy (Today), and the ledger of the last seven days (Last 7 days),
+        // light and dark. The ledger on the old-timer's day (the calm day with seven recorded mornings, 21 November 2026): all four
+        // rows, the figure's heads, recovery, sleep and steps, as a person sees them (the calm day has no heads to show).
         Stop(name: "notebook", scenario: .homeCalibrated, screen: "notebook", anchor: AccessibilityID.Notebook.card("slope"), alsoDark: true),
-        Stop(name: "notebook-week", scenario: .homeCalibrated, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week, alsoDark: true),
+        Stop(name: "notebook-week", scenario: .homeOldTimer, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week, alsoDark: true),
         Stop(name: "detail-slope", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"), alsoDark: true),
         Stop(name: "detail-weather", scenario: .homeCalibrated, screen: "detailWeather", anchor: AccessibilityID.Detail.page("weather")),
         Stop(name: "detail-bodyAge", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.page("bodyAge")),
@@ -265,28 +273,106 @@ enum ScreenshotTour {
             name: "detail-figureAge", scenario: .homeOldTimer, screen: "detailFigureAge", anchor: AccessibilityID.Detail.figureAgeWeek,
             alsoDark: true
         ),
+    ] + notebookFitStops
+
+    /// The Notebook's fit (30 November 2026; Roger, on Beta 2233.2: the "Last 7 days" tab and the "You, today" page ran off the
+    /// right edge of his phone): both pages at xxxLarge and AX3 on the round's phone, and as his phone laid out Home on 9 November
+    /// 2026 (`*Zoomed`: Display Zoom's 320-pt layout at xLarge, light and dark; the sheets follow `-DVLayoutWidth` since that day).
+    /// `NotebookFitTests` checks the same pages' frames at seven sizes; these are for the eye.
+    private static let notebookFitStops: [Stop] = [
+        Stop(
+            name: "notebook-week-xxxL", scenario: .homeOldTimer, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week,
+            size: .xxxLarge
+        ),
+        Stop(
+            name: "notebook-week-AX3", scenario: .homeOldTimer, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week,
+            size: .ax3
+        ),
+        Stop(
+            name: "notebook-weekZoomed", scenario: .homeOldTimer, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week,
+            size: .xLarge, arguments: LaunchScenario.zoomedLayout, alsoDark: true
+        ),
+        Stop(
+            name: "detail-figureAge-xxxL", scenario: .homeOldTimer, screen: "detailFigureAge",
+            anchor: AccessibilityID.Detail.figureAgeWeek, size: .xxxLarge
+        ),
+        Stop(
+            name: "detail-figureAge-AX3", scenario: .homeOldTimer, screen: "detailFigureAge",
+            anchor: AccessibilityID.Detail.figureAgeWeek, size: .ax3
+        ),
+        Stop(
+            name: "detail-figureAgeZoomed", scenario: .homeOldTimer, screen: "detailFigureAge",
+            anchor: AccessibilityID.Detail.figureAgeWeek, size: .xLarge, arguments: LaunchScenario.zoomedLayout, alsoDark: true
+        ),
     ]
 
-    /// The scene Home (product v3, 13 November 2026; `-DVHome scene`): the picture over the whole screen with the verdict on its sky and
-    /// four annotations on it, on the calm sample day, on a steep rainy one, on an old-timer's day, and at 22:00 (the night's chalk
-    /// ink and the moon), the first, the old-timer's and the night's in English light and dark. The anchor is the why line, there once
-    /// the readouts are read. The other tour stops keep the classic Home.
+    /// The scene Home (product v3, 13 November 2026; `-DVHome scene`): the picture over the whole screen with the verdict on its sky,
+    /// on the calm sample day, on a steep rainy one, on an old-timer's day, on a Go morning's downhill (since 2 December 2026, also
+    /// on the smallest phone), and at 22:00 (the night's chalk ink and the moon), the first, the old-timer's, the downhill's and the
+    /// night's in English light and dark. Since 1 December 2026 no notes stand on the picture
+    /// (Roger: they covered the figure; D-UI-23). The anchor is the day's verdict (`LaunchScenario.sceneSettledAnchor`), there only
+    /// once a settled picture is in; it was the why line until 28 November 2026 (Roger, the UI text audit's L1) and the Recovery
+    /// note until 1 December 2026. The other tour stops keep the classic Home.
     private static let sceneHomeStops: [Stop] = [
         Stop(
-            name: "home-scene", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary,
+            name: "home-scene", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
         ),
         Stop(
-            name: "home-scene-steepRain", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.summary,
+            name: "home-scene-steepRain", scenario: .homeSteepRain, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments
         ),
         Stop(
-            name: "home-scene-oldTimer", scenario: .homeOldTimer, anchor: AccessibilityID.Scene.summary,
+            name: "home-scene-oldTimer", scenario: .homeOldTimer, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        // Go's downhill (2 December 2026, D-UI-24): the figure near the road's high left end, on the standard phone and on the
+        // smallest one, where the verdict comes nearest it.
+        Stop(
+            name: "home-scene-goDownhill", scenario: .homeGoDownhill, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
         ),
         Stop(
-            name: "home-scene-sky2200", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary,
+            name: "home-scene-goDownhill-small", scenario: .homeGoDownhill, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
+        ),
+        Stop(
+            name: "home-scene-sky2200", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"], alsoDark: true, englishOnly: true
+        ),
+        // Outside review A-1 and A-6 (20 November 2026): dusk, when the ink turns zone by zone; the smallest phone's layout
+        // (375 x 667); and the largest text size, where the text scrolls above the figure when it would reach it.
+        Stop(
+            name: "home-scene-sky1800", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T18:00:00"], alsoDark: true, englishOnly: true
+        ),
+        Stop(
+            name: "home-scene-small", scenario: .homeSteepRain, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
+        ),
+        Stop(
+            name: "home-scene-largestText", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor, size: .ax5,
+            arguments: LaunchScenario.sceneHomeArguments
+        ),
+        Stop(
+            // The page before the paint (UI plan lane 3 part 2): the first run on the notebook's paper, light and dark, and on
+            // the smallest phone, where the two links may go one under the other.
+            name: "home-scene-firstRun", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.firstRunWhenLink,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "home-scene-firstRun-small", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.firstRunWhenLink,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
+        ),
+        Stop(
+            // The first run over a painted, unsettled picture (24 November 2026): at night in the light appearance, the telling
+            // case; "Getting your history", its backfill's rule and the two links in the words' chalk, not the pen's colours.
+            name: "home-scene-firstRunPainted", scenario: .homeFirstRunPainted, anchor: AccessibilityID.Scene.firstRunWhenLink,
+            arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"]
+        ),
+        Stop(
+            name: "home-scene-largestTextNight", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor, size: .ax5,
+            arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"], englishOnly: true
         ),
     ]
 
@@ -304,19 +390,42 @@ enum ScreenshotTour {
     /// 引导的七页（`OnboardingStep` without `profile`, which is a section of the Health page since 23 October 2026; `whoopWrites`
     /// 经 `-DVStep` 直达时照样显示；`onboarding-whoop` 是新装时开发者凭据的字段——正式版本来的连接方式）与 Field Notebook 引导的几种状态
     ///（D-UI-10 第 17 条）。
-    private static let onboardingStops: [Stop] = onboardingSteps + onboardingStates
+    private static let onboardingStops: [Stop] = onboardingSteps + onboardingStates + firstDayStops
+
+    /// The first day (UI plan lane 3, 21 November 2026): the last page by the canned outlook (`-DVFirstPicture`, DEBUG): checking,
+    /// reading the history today, read, read with the band already established, and a history without last night; then Home's
+    /// first-run page with the read history. `onboarding-finale` above is the page without a history.
+    private static let firstDayStops: [Stop] = [
+        ("checking", "checking"), ("reading", "today"), ("done", "today"), ("own", "today"), ("stale", "tomorrow"),
+        ("incomplete", "incomplete"),
+    ].map { canned, form in
+        Stop(
+            name: "onboarding-finale-" + canned, scenario: .fresh, screen: "onboarding", step: "finale",
+            anchor: AccessibilityID.Onboarding.finaleForm(form), arguments: ["-DVFirstPicture", canned]
+        )
+    } + [
+        Stop(
+            name: "detail-firstRun-history", scenario: .homeFirstRun, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"),
+            arguments: ["-DVFirstPicture", "done"]
+        ),
+    ]
 
     private static let onboardingSteps: [Stop] = ["tour", "whoop", "health", "whoopWrites", "notifications", "trial", "finale"].map {
         Stop(name: "onboarding-" + $0, scenario: .fresh, screen: "onboarding", step: $0, anchor: AccessibilityID.Onboarding.step($0))
     }
 
     private static let onboardingStates: [Stop] = [
-        // 价值说明一页的下半：三排（坡度、天空、读 → 走）与个人实验的一句（the three tour pages became one on 23 October 2026;
-        // these were `onboarding-tour-sky` and `onboarding-tour-focus`).
+        // 价值说明一页：两排（坡度、天空）since U-10 (21 November 2026; the three tour pages became one on 23 October 2026, these
+        // were `onboarding-tour-sky` and `onboarding-tour-focus`). The page is one screen now; this stop is the same page, and the
+        // smallest phone's layout (375 x 667) follows, where the picture gives way.
         Stop(
             name: "onboarding-tour-rows", scenario: .fresh, screen: "onboarding", step: "tour",
-            tapRoot: AccessibilityID.Onboarding.step("tour"), anchor: AccessibilityID.Onboarding.tourPage("focus"),
-            reveal: AccessibilityID.Onboarding.tourPage("focus")
+            tapRoot: AccessibilityID.Onboarding.step("tour"), anchor: AccessibilityID.Onboarding.tourPage("weather"),
+            reveal: AccessibilityID.Onboarding.tourPage("weather")
+        ),
+        Stop(
+            name: "onboarding-tour-small", scenario: .fresh, screen: "onboarding", step: "tour",
+            anchor: AccessibilityID.Onboarding.tourPage("weather"), arguments: LaunchScenario.smallestPhoneLayout
         ),
         // 健康页的「About you」（the former profile page, now under the Health request）：Allow access（桩）之后，性别与出生年份读到了，
         // 滑到地区那一行。

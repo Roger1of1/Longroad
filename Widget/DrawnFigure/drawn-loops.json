@@ -1,21 +1,24 @@
 {
  "format": "longroad-drawn-loops",
- "version": 1,
- "fps": 30,
- "lanes": 60,
- "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops (Widget/DrawnFigure/DrawnFigureLoopView.swift): each loop's 30 fonts hold one transparent square tile each, originPx its pixel at figure space's origin, placed as the drawn stills are. Each sequence plays over seconds at fps on fps x seconds lanes, one font each (the lane's frame and the one before it, on a widthPx x heightPx tile, baked for copies laid on each other), shuttered by pulseFont (lanes.py, relay sequence).",
- "blinkFont": "LRDrawnBlink-Regular",
- "blinkFile": "LRDrawnBlink-Regular.ttf",
+ "version": 2,
+ "note": "Written by tools/widget-bake/drawn_bake.py (bake.sh --drawn); the drawn-figure widget prototype's loops and sequences (Widget/DrawnFigure/DrawnFigureLoopView.swift). Each plays over seconds at fps on fps x seconds relay lanes, one font each (the lane's frame and the one before it, on a widthPx x heightPx tile, its alpha binary and dithered, so any number of copies laid on each other look the same), shuttered by pulseFont (lanes.py, relay sequence); originPx is the tile's pixel at figure space's origin, placed as the drawn stills are. A loop is its drawn second twice; a probe (probeOf) is a loop at another rate, for the motion test only. ages[<age>][<action>]: the drawn ages' clips (the ages FigureAgeLevel's raw values, the actions open names), each as a loop or sequence is; seconds is its period as it plays. cycles[<age>][<action>]: a cycle of seconds (20, 30 or 60) that rests and acts (lanes.py, cycles): relays are relay lanes of that period whose pictures turn from value - 1 to value of their chain font at frame / fps, holds are hold lanes drawing one value over frames [opens, closes) of every period through windowFont; values[f][s] is the picture font f draws for seconds value s, score the pictures of the period's frames as [count, picture] runs; moves and plays, where given, the composition of tools/drawn-moves/moves.json it plays.",
  "loops": {
   "walk": {
+   "fps": 10,
+   "seconds": 2,
+   "lanes": 20,
+   "frames": 20,
+   "sourceFps": 30,
+   "resampling": "drawn frames",
+   "alpha": "dithered",
    "scale": 3,
-   "edgePx": 198,
+   "widthPx": 116,
+   "heightPx": 198,
    "pxPerUnit": 0.157192,
    "originPx": [
-    93.5965,
+    52.5965,
     193.97
    ],
-   "frames": 30,
    "fonts": [
     "LRDrawnWalk0-Regular",
     "LRDrawnWalk1-Regular",
@@ -36,17 +39,7 @@
     "LRDrawnWalk16-Regular",
     "LRDrawnWalk17-Regular",
     "LRDrawnWalk18-Regular",
-    "LRDrawnWalk19-Regular",
-    "LRDrawnWalk20-Regular",
-    "LRDrawnWalk21-Regular",
-    "LRDrawnWalk22-Regular",
-    "LRDrawnWalk23-Regular",
-    "LRDrawnWalk24-Regular",
-    "LRDrawnWalk25-Regular",
-    "LRDrawnWalk26-Regular",
-    "LRDrawnWalk27-Regular",
-    "LRDrawnWalk28-Regular",
-    "LRDrawnWalk29-Regular"
+    "LRDrawnWalk19-Regular"
    ],
    "files": [
     "LRDrawnWalk0-Regular.ttf",
@@ -68,31 +61,31 @@
     "LRDrawnWalk16-Regular.ttf",
     "LRDrawnWalk17-Regular.ttf",
     "LRDrawnWalk18-Regular.ttf",
-    "LRDrawnWalk19-Regular.ttf",
-    "LRDrawnWalk20-Regular.ttf",
-    "LRDrawnWalk21-Regular.ttf",
-    "LRDrawnWalk22-Regular.ttf",
-    "LRDrawnWalk23-Regular.ttf",
-    "LRDrawnWalk24-Regular.ttf",
-    "LRDrawnWalk25-Regular.ttf",
-    "LRDrawnWalk26-Regular.ttf",
-    "LRDrawnWalk27-Regular.ttf",
-    "LRDrawnWalk28-Regular.ttf",
-    "LRDrawnWalk29-Regular.ttf"
+    "LRDrawnWalk19-Regular.ttf"
    ],
-   "fontBytes": 809568,
-   "framesDigest": "f04b784d644c480a",
-   "fontsDigest": "ae81bc0016f3c26d"
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 853248,
+   "framesDigest": "b7f18d093b77a372",
+   "fontsDigest": "e9409f8029bf1db0",
+   "inputDigest": "4050b32e2bedeee1"
   },
   "stand": {
+   "fps": 10,
+   "seconds": 2,
+   "lanes": 20,
+   "frames": 20,
+   "sourceFps": 30,
+   "resampling": "drawn frames",
+   "alpha": "dithered",
    "scale": 3,
-   "edgePx": 204,
+   "widthPx": 66,
+   "heightPx": 204,
    "pxPerUnit": 0.157192,
    "originPx": [
-    114.7718,
+    41.842,
     199.9174
    ],
-   "frames": 30,
    "fonts": [
     "LRDrawnStand0-Regular",
     "LRDrawnStand1-Regular",
@@ -113,17 +106,7 @@
     "LRDrawnStand16-Regular",
     "LRDrawnStand17-Regular",
     "LRDrawnStand18-Regular",
-    "LRDrawnStand19-Regular",
-    "LRDrawnStand20-Regular",
-    "LRDrawnStand21-Regular",
-    "LRDrawnStand22-Regular",
-    "LRDrawnStand23-Regular",
-    "LRDrawnStand24-Regular",
-    "LRDrawnStand25-Regular",
-    "LRDrawnStand26-Regular",
-    "LRDrawnStand27-Regular",
-    "LRDrawnStand28-Regular",
-    "LRDrawnStand29-Regular"
+    "LRDrawnStand19-Regular"
    ],
    "files": [
     "LRDrawnStand0-Regular.ttf",
@@ -145,31 +128,31 @@
     "LRDrawnStand16-Regular.ttf",
     "LRDrawnStand17-Regular.ttf",
     "LRDrawnStand18-Regular.ttf",
-    "LRDrawnStand19-Regular.ttf",
-    "LRDrawnStand20-Regular.ttf",
-    "LRDrawnStand21-Regular.ttf",
-    "LRDrawnStand22-Regular.ttf",
-    "LRDrawnStand23-Regular.ttf",
-    "LRDrawnStand24-Regular.ttf",
-    "LRDrawnStand25-Regular.ttf",
-    "LRDrawnStand26-Regular.ttf",
-    "LRDrawnStand27-Regular.ttf",
-    "LRDrawnStand28-Regular.ttf",
-    "LRDrawnStand29-Regular.ttf"
+    "LRDrawnStand19-Regular.ttf"
    ],
-   "fontBytes": 779472,
-   "framesDigest": "d01ba448ac181362",
-   "fontsDigest": "89a58ddd87a09626"
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 828816,
+   "framesDigest": "ad7e09318c11de64",
+   "fontsDigest": "c770f08664155f33",
+   "inputDigest": "7e831ceb35cb505f"
   },
   "standYawn": {
+   "fps": 10,
+   "seconds": 2,
+   "lanes": 20,
+   "frames": 20,
+   "sourceFps": 30,
+   "resampling": "drawn frames",
+   "alpha": "dithered",
    "scale": 3,
-   "edgePx": 205,
+   "widthPx": 84,
+   "heightPx": 205,
    "pxPerUnit": 0.157192,
    "originPx": [
-    104.8644,
+    42.2358,
     200.9643
    ],
-   "frames": 30,
    "fonts": [
     "LRDrawnStandYawn0-Regular",
     "LRDrawnStandYawn1-Regular",
@@ -190,17 +173,7 @@
     "LRDrawnStandYawn16-Regular",
     "LRDrawnStandYawn17-Regular",
     "LRDrawnStandYawn18-Regular",
-    "LRDrawnStandYawn19-Regular",
-    "LRDrawnStandYawn20-Regular",
-    "LRDrawnStandYawn21-Regular",
-    "LRDrawnStandYawn22-Regular",
-    "LRDrawnStandYawn23-Regular",
-    "LRDrawnStandYawn24-Regular",
-    "LRDrawnStandYawn25-Regular",
-    "LRDrawnStandYawn26-Regular",
-    "LRDrawnStandYawn27-Regular",
-    "LRDrawnStandYawn28-Regular",
-    "LRDrawnStandYawn29-Regular"
+    "LRDrawnStandYawn19-Regular"
    ],
    "files": [
     "LRDrawnStandYawn0-Regular.ttf",
@@ -222,31 +195,31 @@
     "LRDrawnStandYawn16-Regular.ttf",
     "LRDrawnStandYawn17-Regular.ttf",
     "LRDrawnStandYawn18-Regular.ttf",
-    "LRDrawnStandYawn19-Regular.ttf",
-    "LRDrawnStandYawn20-Regular.ttf",
-    "LRDrawnStandYawn21-Regular.ttf",
-    "LRDrawnStandYawn22-Regular.ttf",
-    "LRDrawnStandYawn23-Regular.ttf",
-    "LRDrawnStandYawn24-Regular.ttf",
-    "LRDrawnStandYawn25-Regular.ttf",
-    "LRDrawnStandYawn26-Regular.ttf",
-    "LRDrawnStandYawn27-Regular.ttf",
-    "LRDrawnStandYawn28-Regular.ttf",
-    "LRDrawnStandYawn29-Regular.ttf"
+    "LRDrawnStandYawn19-Regular.ttf"
    ],
-   "fontBytes": 916668,
-   "framesDigest": "dec0af1d9c4e8f8d",
-   "fontsDigest": "8ea6f8358a470aad"
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 961808,
+   "framesDigest": "973fc6b5ce9456cc",
+   "fontsDigest": "8aec82ef4fadb7b3",
+   "inputDigest": "bc4aa356de13641e"
   },
   "seated": {
+   "fps": 10,
+   "seconds": 2,
+   "lanes": 20,
+   "frames": 20,
+   "sourceFps": 30,
+   "resampling": "drawn frames",
+   "alpha": "dithered",
    "scale": 3,
-   "edgePx": 164,
+   "widthPx": 157,
+   "heightPx": 157,
    "pxPerUnit": 0.157192,
    "originPx": [
-    100.2965,
-    146.7925
+    93.3579,
+    143.2925
    ],
-   "frames": 30,
    "fonts": [
     "LRDrawnSeated0-Regular",
     "LRDrawnSeated1-Regular",
@@ -267,17 +240,7 @@
     "LRDrawnSeated16-Regular",
     "LRDrawnSeated17-Regular",
     "LRDrawnSeated18-Regular",
-    "LRDrawnSeated19-Regular",
-    "LRDrawnSeated20-Regular",
-    "LRDrawnSeated21-Regular",
-    "LRDrawnSeated22-Regular",
-    "LRDrawnSeated23-Regular",
-    "LRDrawnSeated24-Regular",
-    "LRDrawnSeated25-Regular",
-    "LRDrawnSeated26-Regular",
-    "LRDrawnSeated27-Regular",
-    "LRDrawnSeated28-Regular",
-    "LRDrawnSeated29-Regular"
+    "LRDrawnSeated19-Regular"
    ],
    "files": [
     "LRDrawnSeated0-Regular.ttf",
@@ -299,31 +262,31 @@
     "LRDrawnSeated16-Regular.ttf",
     "LRDrawnSeated17-Regular.ttf",
     "LRDrawnSeated18-Regular.ttf",
-    "LRDrawnSeated19-Regular.ttf",
-    "LRDrawnSeated20-Regular.ttf",
-    "LRDrawnSeated21-Regular.ttf",
-    "LRDrawnSeated22-Regular.ttf",
-    "LRDrawnSeated23-Regular.ttf",
-    "LRDrawnSeated24-Regular.ttf",
-    "LRDrawnSeated25-Regular.ttf",
-    "LRDrawnSeated26-Regular.ttf",
-    "LRDrawnSeated27-Regular.ttf",
-    "LRDrawnSeated28-Regular.ttf",
-    "LRDrawnSeated29-Regular.ttf"
+    "LRDrawnSeated19-Regular.ttf"
    ],
-   "fontBytes": 984984,
-   "framesDigest": "23fe8dab306142d1",
-   "fontsDigest": "f316cba4777d2ad7"
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 1120480,
+   "framesDigest": "6179ae74847aba86",
+   "fontsDigest": "8ff6ddef5ba4d3c0",
+   "inputDigest": "42050b4b047612c7"
   },
   "seatedYawn": {
+   "fps": 10,
+   "seconds": 2,
+   "lanes": 20,
+   "frames": 20,
+   "sourceFps": 30,
+   "resampling": "drawn frames",
+   "alpha": "dithered",
    "scale": 3,
-   "edgePx": 162,
+   "widthPx": 157,
+   "heightPx": 157,
    "pxPerUnit": 0.157192,
    "originPx": [
-    96.4834,
-    146.657
+    91.8548,
+    144.157
    ],
-   "frames": 30,
    "fonts": [
     "LRDrawnSeatedYawn0-Regular",
     "LRDrawnSeatedYawn1-Regular",
@@ -344,17 +307,7 @@
     "LRDrawnSeatedYawn16-Regular",
     "LRDrawnSeatedYawn17-Regular",
     "LRDrawnSeatedYawn18-Regular",
-    "LRDrawnSeatedYawn19-Regular",
-    "LRDrawnSeatedYawn20-Regular",
-    "LRDrawnSeatedYawn21-Regular",
-    "LRDrawnSeatedYawn22-Regular",
-    "LRDrawnSeatedYawn23-Regular",
-    "LRDrawnSeatedYawn24-Regular",
-    "LRDrawnSeatedYawn25-Regular",
-    "LRDrawnSeatedYawn26-Regular",
-    "LRDrawnSeatedYawn27-Regular",
-    "LRDrawnSeatedYawn28-Regular",
-    "LRDrawnSeatedYawn29-Regular"
+    "LRDrawnSeatedYawn19-Regular"
    ],
    "files": [
     "LRDrawnSeatedYawn0-Regular.ttf",
@@ -376,31 +329,31 @@
     "LRDrawnSeatedYawn16-Regular.ttf",
     "LRDrawnSeatedYawn17-Regular.ttf",
     "LRDrawnSeatedYawn18-Regular.ttf",
-    "LRDrawnSeatedYawn19-Regular.ttf",
-    "LRDrawnSeatedYawn20-Regular.ttf",
-    "LRDrawnSeatedYawn21-Regular.ttf",
-    "LRDrawnSeatedYawn22-Regular.ttf",
-    "LRDrawnSeatedYawn23-Regular.ttf",
-    "LRDrawnSeatedYawn24-Regular.ttf",
-    "LRDrawnSeatedYawn25-Regular.ttf",
-    "LRDrawnSeatedYawn26-Regular.ttf",
-    "LRDrawnSeatedYawn27-Regular.ttf",
-    "LRDrawnSeatedYawn28-Regular.ttf",
-    "LRDrawnSeatedYawn29-Regular.ttf"
+    "LRDrawnSeatedYawn19-Regular.ttf"
    ],
-   "fontBytes": 1090412,
-   "framesDigest": "21105f4c8a94a36d",
-   "fontsDigest": "6322ea7b1505f797"
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 1220640,
+   "framesDigest": "ada1cfbe2bdfb387",
+   "fontsDigest": "fd42021687068c35",
+   "inputDigest": "838bed7ec4ee34d4"
   },
   "knees": {
+   "fps": 10,
+   "seconds": 2,
+   "lanes": 20,
+   "frames": 20,
+   "sourceFps": 30,
+   "resampling": "drawn frames",
+   "alpha": "dithered",
    "scale": 3,
-   "edgePx": 120,
+   "widthPx": 112,
+   "heightPx": 120,
    "pxPerUnit": 0.157192,
    "originPx": [
-    49.2848,
+    43.3199,
     116.1961
    ],
-   "frames": 30,
    "fonts": [
     "LRDrawnKnees0-Regular",
     "LRDrawnKnees1-Regular",
@@ -421,17 +374,7 @@
     "LRDrawnKnees16-Regular",
     "LRDrawnKnees17-Regular",
     "LRDrawnKnees18-Regular",
-    "LRDrawnKnees19-Regular",
-    "LRDrawnKnees20-Regular",
-    "LRDrawnKnees21-Regular",
-    "LRDrawnKnees22-Regular",
-    "LRDrawnKnees23-Regular",
-    "LRDrawnKnees24-Regular",
-    "LRDrawnKnees25-Regular",
-    "LRDrawnKnees26-Regular",
-    "LRDrawnKnees27-Regular",
-    "LRDrawnKnees28-Regular",
-    "LRDrawnKnees29-Regular"
+    "LRDrawnKnees19-Regular"
    ],
    "files": [
     "LRDrawnKnees0-Regular.ttf",
@@ -453,21 +396,14 @@
     "LRDrawnKnees16-Regular.ttf",
     "LRDrawnKnees17-Regular.ttf",
     "LRDrawnKnees18-Regular.ttf",
-    "LRDrawnKnees19-Regular.ttf",
-    "LRDrawnKnees20-Regular.ttf",
-    "LRDrawnKnees21-Regular.ttf",
-    "LRDrawnKnees22-Regular.ttf",
-    "LRDrawnKnees23-Regular.ttf",
-    "LRDrawnKnees24-Regular.ttf",
-    "LRDrawnKnees25-Regular.ttf",
-    "LRDrawnKnees26-Regular.ttf",
-    "LRDrawnKnees27-Regular.ttf",
-    "LRDrawnKnees28-Regular.ttf",
-    "LRDrawnKnees29-Regular.ttf"
+    "LRDrawnKnees19-Regular.ttf"
    ],
-   "fontBytes": 743264,
-   "framesDigest": "7a398dac7c2c609b",
-   "fontsDigest": "615db2cc68f08c10"
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 854384,
+   "framesDigest": "a0d06ecd83425132",
+   "fontsDigest": "84cf0c51a9a69def",
+   "inputDigest": "7eff66a2e3d61138"
   }
  },
  "sequences": {
@@ -477,13 +413,14 @@
    "lanes": 100,
    "frames": 100,
    "sourceFps": 12,
-   "copies": 2,
+   "resampling": "optical flow (tools/widget-bake/generation/sequences/tools/retime.py)",
+   "alpha": "dithered",
    "scale": 3,
-   "widthPx": 132,
+   "widthPx": 130,
    "heightPx": 244,
    "pxPerUnit": 0.157192,
    "originPx": [
-    53.5557,
+    52.0644,
     239.2389
    ],
    "fonts": [
@@ -692,9 +629,14 @@
    ],
    "pulseFont": "LRDrawnPulse10-Regular",
    "pulseFile": "LRDrawnPulse10-Regular.ttf",
-   "fontBytes": 5071280,
-   "framesDigest": "aedd3f6a76b61873",
-   "fontsDigest": "9d83b0bb2ec30fd7"
+   "fontBytes": 4322624,
+   "framesDigest": "ae7a6e7614eaa7b4",
+   "fontsDigest": "837b78e4b116ef85",
+   "inputDigest": "21ea1ff4b3e196ae",
+   "overheadFrames": [
+    51,
+    66
+   ]
   },
   "tiredYawn": {
    "fps": 10,
@@ -702,13 +644,14 @@
    "lanes": 60,
    "frames": 60,
    "sourceFps": 12,
-   "copies": 2,
+   "resampling": "optical flow (tools/widget-bake/generation/sequences/tools/retime.py)",
+   "alpha": "dithered",
    "scale": 3,
-   "widthPx": 113,
+   "widthPx": 112,
    "heightPx": 206,
    "pxPerUnit": 0.157192,
    "originPx": [
-    54.2076,
+    54.0351,
     202.2273
    ],
    "fonts": [
@@ -837,9 +780,1255 @@
    ],
    "pulseFont": "LRDrawnPulse6-Regular",
    "pulseFile": "LRDrawnPulse6-Regular.ttf",
-   "fontBytes": 2974032,
-   "framesDigest": "1513b03081f7c68e",
-   "fontsDigest": "9661992e33ea31f1"
+   "fontBytes": 2599756,
+   "framesDigest": "b9bc388db7a90ed5",
+   "fontsDigest": "01e273d25c00e548",
+   "inputDigest": "b0b9a84acf47dd44"
+  }
+ },
+ "probes": {
+  "seated15": {
+   "fps": 15,
+   "seconds": 2,
+   "lanes": 30,
+   "frames": 30,
+   "sourceFps": 30,
+   "resampling": "drawn frames",
+   "alpha": "dithered",
+   "scale": 3,
+   "widthPx": 157,
+   "heightPx": 157,
+   "pxPerUnit": 0.157192,
+   "originPx": [
+    93.3579,
+    143.2925
+   ],
+   "fonts": [
+    "LRDrawnProbeSeated0-Regular",
+    "LRDrawnProbeSeated1-Regular",
+    "LRDrawnProbeSeated2-Regular",
+    "LRDrawnProbeSeated3-Regular",
+    "LRDrawnProbeSeated4-Regular",
+    "LRDrawnProbeSeated5-Regular",
+    "LRDrawnProbeSeated6-Regular",
+    "LRDrawnProbeSeated7-Regular",
+    "LRDrawnProbeSeated8-Regular",
+    "LRDrawnProbeSeated9-Regular",
+    "LRDrawnProbeSeated10-Regular",
+    "LRDrawnProbeSeated11-Regular",
+    "LRDrawnProbeSeated12-Regular",
+    "LRDrawnProbeSeated13-Regular",
+    "LRDrawnProbeSeated14-Regular",
+    "LRDrawnProbeSeated15-Regular",
+    "LRDrawnProbeSeated16-Regular",
+    "LRDrawnProbeSeated17-Regular",
+    "LRDrawnProbeSeated18-Regular",
+    "LRDrawnProbeSeated19-Regular",
+    "LRDrawnProbeSeated20-Regular",
+    "LRDrawnProbeSeated21-Regular",
+    "LRDrawnProbeSeated22-Regular",
+    "LRDrawnProbeSeated23-Regular",
+    "LRDrawnProbeSeated24-Regular",
+    "LRDrawnProbeSeated25-Regular",
+    "LRDrawnProbeSeated26-Regular",
+    "LRDrawnProbeSeated27-Regular",
+    "LRDrawnProbeSeated28-Regular",
+    "LRDrawnProbeSeated29-Regular"
+   ],
+   "files": [
+    "LRDrawnProbeSeated0-Regular.ttf",
+    "LRDrawnProbeSeated1-Regular.ttf",
+    "LRDrawnProbeSeated2-Regular.ttf",
+    "LRDrawnProbeSeated3-Regular.ttf",
+    "LRDrawnProbeSeated4-Regular.ttf",
+    "LRDrawnProbeSeated5-Regular.ttf",
+    "LRDrawnProbeSeated6-Regular.ttf",
+    "LRDrawnProbeSeated7-Regular.ttf",
+    "LRDrawnProbeSeated8-Regular.ttf",
+    "LRDrawnProbeSeated9-Regular.ttf",
+    "LRDrawnProbeSeated10-Regular.ttf",
+    "LRDrawnProbeSeated11-Regular.ttf",
+    "LRDrawnProbeSeated12-Regular.ttf",
+    "LRDrawnProbeSeated13-Regular.ttf",
+    "LRDrawnProbeSeated14-Regular.ttf",
+    "LRDrawnProbeSeated15-Regular.ttf",
+    "LRDrawnProbeSeated16-Regular.ttf",
+    "LRDrawnProbeSeated17-Regular.ttf",
+    "LRDrawnProbeSeated18-Regular.ttf",
+    "LRDrawnProbeSeated19-Regular.ttf",
+    "LRDrawnProbeSeated20-Regular.ttf",
+    "LRDrawnProbeSeated21-Regular.ttf",
+    "LRDrawnProbeSeated22-Regular.ttf",
+    "LRDrawnProbeSeated23-Regular.ttf",
+    "LRDrawnProbeSeated24-Regular.ttf",
+    "LRDrawnProbeSeated25-Regular.ttf",
+    "LRDrawnProbeSeated26-Regular.ttf",
+    "LRDrawnProbeSeated27-Regular.ttf",
+    "LRDrawnProbeSeated28-Regular.ttf",
+    "LRDrawnProbeSeated29-Regular.ttf"
+   ],
+   "pulseFont": "LRDrawnPulse2-Regular",
+   "pulseFile": "LRDrawnPulse2-Regular.ttf",
+   "fontBytes": 1626976,
+   "framesDigest": "a6814f2a1a1dfbb6",
+   "fontsDigest": "6d00160cc850da87",
+   "inputDigest": "42050b4b047612c7",
+   "probeOf": "seated"
+  }
+ },
+ "ages": {
+  "child": {
+   "run": {
+    "fps": 10,
+    "seconds": 2,
+    "lanes": 20,
+    "frames": 20,
+    "sourceFps": 30,
+    "resampling": "drawn frames",
+    "alpha": "dithered",
+    "scale": 3,
+    "widthPx": 121,
+    "heightPx": 204,
+    "pxPerUnit": 0.157192,
+    "originPx": [
+     62.9561,
+     199.2624
+    ],
+    "fonts": [
+     "LRDrawnChildRun0-Regular",
+     "LRDrawnChildRun1-Regular",
+     "LRDrawnChildRun2-Regular",
+     "LRDrawnChildRun3-Regular",
+     "LRDrawnChildRun4-Regular",
+     "LRDrawnChildRun5-Regular",
+     "LRDrawnChildRun6-Regular",
+     "LRDrawnChildRun7-Regular",
+     "LRDrawnChildRun8-Regular",
+     "LRDrawnChildRun9-Regular",
+     "LRDrawnChildRun10-Regular",
+     "LRDrawnChildRun11-Regular",
+     "LRDrawnChildRun12-Regular",
+     "LRDrawnChildRun13-Regular",
+     "LRDrawnChildRun14-Regular",
+     "LRDrawnChildRun15-Regular",
+     "LRDrawnChildRun16-Regular",
+     "LRDrawnChildRun17-Regular",
+     "LRDrawnChildRun18-Regular",
+     "LRDrawnChildRun19-Regular"
+    ],
+    "files": [
+     "LRDrawnChildRun0-Regular.ttf",
+     "LRDrawnChildRun1-Regular.ttf",
+     "LRDrawnChildRun2-Regular.ttf",
+     "LRDrawnChildRun3-Regular.ttf",
+     "LRDrawnChildRun4-Regular.ttf",
+     "LRDrawnChildRun5-Regular.ttf",
+     "LRDrawnChildRun6-Regular.ttf",
+     "LRDrawnChildRun7-Regular.ttf",
+     "LRDrawnChildRun8-Regular.ttf",
+     "LRDrawnChildRun9-Regular.ttf",
+     "LRDrawnChildRun10-Regular.ttf",
+     "LRDrawnChildRun11-Regular.ttf",
+     "LRDrawnChildRun12-Regular.ttf",
+     "LRDrawnChildRun13-Regular.ttf",
+     "LRDrawnChildRun14-Regular.ttf",
+     "LRDrawnChildRun15-Regular.ttf",
+     "LRDrawnChildRun16-Regular.ttf",
+     "LRDrawnChildRun17-Regular.ttf",
+     "LRDrawnChildRun18-Regular.ttf",
+     "LRDrawnChildRun19-Regular.ttf"
+    ],
+    "pulseFont": "LRDrawnPulse2-Regular",
+    "pulseFile": "LRDrawnPulse2-Regular.ttf",
+    "fontBytes": 1022624,
+    "framesDigest": "1ea491e9e7dc2240",
+    "fontsDigest": "d92da2e79851328f",
+    "inputDigest": "334582be65436f34"
+   }
+  },
+  "middle": {
+   "run": {
+    "fps": 10,
+    "seconds": 2,
+    "lanes": 20,
+    "frames": 20,
+    "sourceFps": 30,
+    "resampling": "drawn frames",
+    "alpha": "dithered",
+    "scale": 3,
+    "widthPx": 160,
+    "heightPx": 254,
+    "pxPerUnit": 0.157192,
+    "originPx": [
+     81.1462,
+     247.35
+    ],
+    "fonts": [
+     "LRDrawnMiddleRun0-Regular",
+     "LRDrawnMiddleRun1-Regular",
+     "LRDrawnMiddleRun2-Regular",
+     "LRDrawnMiddleRun3-Regular",
+     "LRDrawnMiddleRun4-Regular",
+     "LRDrawnMiddleRun5-Regular",
+     "LRDrawnMiddleRun6-Regular",
+     "LRDrawnMiddleRun7-Regular",
+     "LRDrawnMiddleRun8-Regular",
+     "LRDrawnMiddleRun9-Regular",
+     "LRDrawnMiddleRun10-Regular",
+     "LRDrawnMiddleRun11-Regular",
+     "LRDrawnMiddleRun12-Regular",
+     "LRDrawnMiddleRun13-Regular",
+     "LRDrawnMiddleRun14-Regular",
+     "LRDrawnMiddleRun15-Regular",
+     "LRDrawnMiddleRun16-Regular",
+     "LRDrawnMiddleRun17-Regular",
+     "LRDrawnMiddleRun18-Regular",
+     "LRDrawnMiddleRun19-Regular"
+    ],
+    "files": [
+     "LRDrawnMiddleRun0-Regular.ttf",
+     "LRDrawnMiddleRun1-Regular.ttf",
+     "LRDrawnMiddleRun2-Regular.ttf",
+     "LRDrawnMiddleRun3-Regular.ttf",
+     "LRDrawnMiddleRun4-Regular.ttf",
+     "LRDrawnMiddleRun5-Regular.ttf",
+     "LRDrawnMiddleRun6-Regular.ttf",
+     "LRDrawnMiddleRun7-Regular.ttf",
+     "LRDrawnMiddleRun8-Regular.ttf",
+     "LRDrawnMiddleRun9-Regular.ttf",
+     "LRDrawnMiddleRun10-Regular.ttf",
+     "LRDrawnMiddleRun11-Regular.ttf",
+     "LRDrawnMiddleRun12-Regular.ttf",
+     "LRDrawnMiddleRun13-Regular.ttf",
+     "LRDrawnMiddleRun14-Regular.ttf",
+     "LRDrawnMiddleRun15-Regular.ttf",
+     "LRDrawnMiddleRun16-Regular.ttf",
+     "LRDrawnMiddleRun17-Regular.ttf",
+     "LRDrawnMiddleRun18-Regular.ttf",
+     "LRDrawnMiddleRun19-Regular.ttf"
+    ],
+    "pulseFont": "LRDrawnPulse2-Regular",
+    "pulseFile": "LRDrawnPulse2-Regular.ttf",
+    "fontBytes": 1468224,
+    "framesDigest": "3dc95afe30508569",
+    "fontsDigest": "d56057774105ee10",
+    "inputDigest": "ed17783bf03a3f31"
+   },
+   "seat": {
+    "fps": 10,
+    "seconds": 2,
+    "lanes": 20,
+    "frames": 20,
+    "sourceFps": 30,
+    "resampling": "drawn frames",
+    "alpha": "dithered",
+    "scale": 3,
+    "widthPx": 139,
+    "heightPx": 147,
+    "pxPerUnit": 0.157192,
+    "originPx": [
+     69.5,
+     143.0901
+    ],
+    "fonts": [
+     "LRDrawnMiddleSeat0-Regular",
+     "LRDrawnMiddleSeat1-Regular",
+     "LRDrawnMiddleSeat2-Regular",
+     "LRDrawnMiddleSeat3-Regular",
+     "LRDrawnMiddleSeat4-Regular",
+     "LRDrawnMiddleSeat5-Regular",
+     "LRDrawnMiddleSeat6-Regular",
+     "LRDrawnMiddleSeat7-Regular",
+     "LRDrawnMiddleSeat8-Regular",
+     "LRDrawnMiddleSeat9-Regular",
+     "LRDrawnMiddleSeat10-Regular",
+     "LRDrawnMiddleSeat11-Regular",
+     "LRDrawnMiddleSeat12-Regular",
+     "LRDrawnMiddleSeat13-Regular",
+     "LRDrawnMiddleSeat14-Regular",
+     "LRDrawnMiddleSeat15-Regular",
+     "LRDrawnMiddleSeat16-Regular",
+     "LRDrawnMiddleSeat17-Regular",
+     "LRDrawnMiddleSeat18-Regular",
+     "LRDrawnMiddleSeat19-Regular"
+    ],
+    "files": [
+     "LRDrawnMiddleSeat0-Regular.ttf",
+     "LRDrawnMiddleSeat1-Regular.ttf",
+     "LRDrawnMiddleSeat2-Regular.ttf",
+     "LRDrawnMiddleSeat3-Regular.ttf",
+     "LRDrawnMiddleSeat4-Regular.ttf",
+     "LRDrawnMiddleSeat5-Regular.ttf",
+     "LRDrawnMiddleSeat6-Regular.ttf",
+     "LRDrawnMiddleSeat7-Regular.ttf",
+     "LRDrawnMiddleSeat8-Regular.ttf",
+     "LRDrawnMiddleSeat9-Regular.ttf",
+     "LRDrawnMiddleSeat10-Regular.ttf",
+     "LRDrawnMiddleSeat11-Regular.ttf",
+     "LRDrawnMiddleSeat12-Regular.ttf",
+     "LRDrawnMiddleSeat13-Regular.ttf",
+     "LRDrawnMiddleSeat14-Regular.ttf",
+     "LRDrawnMiddleSeat15-Regular.ttf",
+     "LRDrawnMiddleSeat16-Regular.ttf",
+     "LRDrawnMiddleSeat17-Regular.ttf",
+     "LRDrawnMiddleSeat18-Regular.ttf",
+     "LRDrawnMiddleSeat19-Regular.ttf"
+    ],
+    "pulseFont": "LRDrawnPulse2-Regular",
+    "pulseFile": "LRDrawnPulse2-Regular.ttf",
+    "fontBytes": 1184512,
+    "framesDigest": "5816fbe1e97580b1",
+    "fontsDigest": "19a10ef4a85b49a6",
+    "inputDigest": "c50e16df188653b7"
+   },
+   "stand": {
+    "fps": 10,
+    "seconds": 2,
+    "lanes": 20,
+    "frames": 20,
+    "sourceFps": 30,
+    "resampling": "drawn frames",
+    "alpha": "dithered",
+    "scale": 3,
+    "widthPx": 73,
+    "heightPx": 236,
+    "pxPerUnit": 0.157192,
+    "originPx": [
+     36.1725,
+     232.2915
+    ],
+    "fonts": [
+     "LRDrawnMiddleStand0-Regular",
+     "LRDrawnMiddleStand1-Regular",
+     "LRDrawnMiddleStand2-Regular",
+     "LRDrawnMiddleStand3-Regular",
+     "LRDrawnMiddleStand4-Regular",
+     "LRDrawnMiddleStand5-Regular",
+     "LRDrawnMiddleStand6-Regular",
+     "LRDrawnMiddleStand7-Regular",
+     "LRDrawnMiddleStand8-Regular",
+     "LRDrawnMiddleStand9-Regular",
+     "LRDrawnMiddleStand10-Regular",
+     "LRDrawnMiddleStand11-Regular",
+     "LRDrawnMiddleStand12-Regular",
+     "LRDrawnMiddleStand13-Regular",
+     "LRDrawnMiddleStand14-Regular",
+     "LRDrawnMiddleStand15-Regular",
+     "LRDrawnMiddleStand16-Regular",
+     "LRDrawnMiddleStand17-Regular",
+     "LRDrawnMiddleStand18-Regular",
+     "LRDrawnMiddleStand19-Regular"
+    ],
+    "files": [
+     "LRDrawnMiddleStand0-Regular.ttf",
+     "LRDrawnMiddleStand1-Regular.ttf",
+     "LRDrawnMiddleStand2-Regular.ttf",
+     "LRDrawnMiddleStand3-Regular.ttf",
+     "LRDrawnMiddleStand4-Regular.ttf",
+     "LRDrawnMiddleStand5-Regular.ttf",
+     "LRDrawnMiddleStand6-Regular.ttf",
+     "LRDrawnMiddleStand7-Regular.ttf",
+     "LRDrawnMiddleStand8-Regular.ttf",
+     "LRDrawnMiddleStand9-Regular.ttf",
+     "LRDrawnMiddleStand10-Regular.ttf",
+     "LRDrawnMiddleStand11-Regular.ttf",
+     "LRDrawnMiddleStand12-Regular.ttf",
+     "LRDrawnMiddleStand13-Regular.ttf",
+     "LRDrawnMiddleStand14-Regular.ttf",
+     "LRDrawnMiddleStand15-Regular.ttf",
+     "LRDrawnMiddleStand16-Regular.ttf",
+     "LRDrawnMiddleStand17-Regular.ttf",
+     "LRDrawnMiddleStand18-Regular.ttf",
+     "LRDrawnMiddleStand19-Regular.ttf"
+    ],
+    "pulseFont": "LRDrawnPulse2-Regular",
+    "pulseFile": "LRDrawnPulse2-Regular.ttf",
+    "fontBytes": 1160608,
+    "framesDigest": "e3f2c5c37696038c",
+    "fontsDigest": "d73c0af1a3ac2686",
+    "inputDigest": "199931863ef8eb4f"
+   },
+   "walk": {
+    "fps": 10,
+    "seconds": 2,
+    "lanes": 20,
+    "frames": 20,
+    "sourceFps": 30,
+    "resampling": "drawn frames",
+    "alpha": "dithered",
+    "scale": 3,
+    "widthPx": 128,
+    "heightPx": 238,
+    "pxPerUnit": 0.157192,
+    "originPx": [
+     69.8947,
+     232.4728
+    ],
+    "fonts": [
+     "LRDrawnMiddleWalk0-Regular",
+     "LRDrawnMiddleWalk1-Regular",
+     "LRDrawnMiddleWalk2-Regular",
+     "LRDrawnMiddleWalk3-Regular",
+     "LRDrawnMiddleWalk4-Regular",
+     "LRDrawnMiddleWalk5-Regular",
+     "LRDrawnMiddleWalk6-Regular",
+     "LRDrawnMiddleWalk7-Regular",
+     "LRDrawnMiddleWalk8-Regular",
+     "LRDrawnMiddleWalk9-Regular",
+     "LRDrawnMiddleWalk10-Regular",
+     "LRDrawnMiddleWalk11-Regular",
+     "LRDrawnMiddleWalk12-Regular",
+     "LRDrawnMiddleWalk13-Regular",
+     "LRDrawnMiddleWalk14-Regular",
+     "LRDrawnMiddleWalk15-Regular",
+     "LRDrawnMiddleWalk16-Regular",
+     "LRDrawnMiddleWalk17-Regular",
+     "LRDrawnMiddleWalk18-Regular",
+     "LRDrawnMiddleWalk19-Regular"
+    ],
+    "files": [
+     "LRDrawnMiddleWalk0-Regular.ttf",
+     "LRDrawnMiddleWalk1-Regular.ttf",
+     "LRDrawnMiddleWalk2-Regular.ttf",
+     "LRDrawnMiddleWalk3-Regular.ttf",
+     "LRDrawnMiddleWalk4-Regular.ttf",
+     "LRDrawnMiddleWalk5-Regular.ttf",
+     "LRDrawnMiddleWalk6-Regular.ttf",
+     "LRDrawnMiddleWalk7-Regular.ttf",
+     "LRDrawnMiddleWalk8-Regular.ttf",
+     "LRDrawnMiddleWalk9-Regular.ttf",
+     "LRDrawnMiddleWalk10-Regular.ttf",
+     "LRDrawnMiddleWalk11-Regular.ttf",
+     "LRDrawnMiddleWalk12-Regular.ttf",
+     "LRDrawnMiddleWalk13-Regular.ttf",
+     "LRDrawnMiddleWalk14-Regular.ttf",
+     "LRDrawnMiddleWalk15-Regular.ttf",
+     "LRDrawnMiddleWalk16-Regular.ttf",
+     "LRDrawnMiddleWalk17-Regular.ttf",
+     "LRDrawnMiddleWalk18-Regular.ttf",
+     "LRDrawnMiddleWalk19-Regular.ttf"
+    ],
+    "pulseFont": "LRDrawnPulse2-Regular",
+    "pulseFile": "LRDrawnPulse2-Regular.ttf",
+    "fontBytes": 1305784,
+    "framesDigest": "47961086b19344db",
+    "fontsDigest": "c5a80ee9cc031c26",
+    "inputDigest": "ff80d535587d99aa"
+   }
+  },
+  "old": {
+   "seat": {
+    "fps": 10,
+    "seconds": 2,
+    "lanes": 20,
+    "frames": 20,
+    "sourceFps": 30,
+    "resampling": "drawn frames",
+    "alpha": "dithered",
+    "scale": 3,
+    "widthPx": 156,
+    "heightPx": 156,
+    "pxPerUnit": 0.157192,
+    "originPx": [
+     52.6201,
+     139.7305
+    ],
+    "fonts": [
+     "LRDrawnOldSeat0-Regular",
+     "LRDrawnOldSeat1-Regular",
+     "LRDrawnOldSeat2-Regular",
+     "LRDrawnOldSeat3-Regular",
+     "LRDrawnOldSeat4-Regular",
+     "LRDrawnOldSeat5-Regular",
+     "LRDrawnOldSeat6-Regular",
+     "LRDrawnOldSeat7-Regular",
+     "LRDrawnOldSeat8-Regular",
+     "LRDrawnOldSeat9-Regular",
+     "LRDrawnOldSeat10-Regular",
+     "LRDrawnOldSeat11-Regular",
+     "LRDrawnOldSeat12-Regular",
+     "LRDrawnOldSeat13-Regular",
+     "LRDrawnOldSeat14-Regular",
+     "LRDrawnOldSeat15-Regular",
+     "LRDrawnOldSeat16-Regular",
+     "LRDrawnOldSeat17-Regular",
+     "LRDrawnOldSeat18-Regular",
+     "LRDrawnOldSeat19-Regular"
+    ],
+    "files": [
+     "LRDrawnOldSeat0-Regular.ttf",
+     "LRDrawnOldSeat1-Regular.ttf",
+     "LRDrawnOldSeat2-Regular.ttf",
+     "LRDrawnOldSeat3-Regular.ttf",
+     "LRDrawnOldSeat4-Regular.ttf",
+     "LRDrawnOldSeat5-Regular.ttf",
+     "LRDrawnOldSeat6-Regular.ttf",
+     "LRDrawnOldSeat7-Regular.ttf",
+     "LRDrawnOldSeat8-Regular.ttf",
+     "LRDrawnOldSeat9-Regular.ttf",
+     "LRDrawnOldSeat10-Regular.ttf",
+     "LRDrawnOldSeat11-Regular.ttf",
+     "LRDrawnOldSeat12-Regular.ttf",
+     "LRDrawnOldSeat13-Regular.ttf",
+     "LRDrawnOldSeat14-Regular.ttf",
+     "LRDrawnOldSeat15-Regular.ttf",
+     "LRDrawnOldSeat16-Regular.ttf",
+     "LRDrawnOldSeat17-Regular.ttf",
+     "LRDrawnOldSeat18-Regular.ttf",
+     "LRDrawnOldSeat19-Regular.ttf"
+    ],
+    "pulseFont": "LRDrawnPulse2-Regular",
+    "pulseFile": "LRDrawnPulse2-Regular.ttf",
+    "fontBytes": 1067464,
+    "framesDigest": "6757c0f900d13eef",
+    "fontsDigest": "112e36c6332ac10d",
+    "inputDigest": "28524226397e2b42"
+   },
+   "stand": {
+    "fps": 10,
+    "seconds": 2,
+    "lanes": 20,
+    "frames": 20,
+    "sourceFps": 30,
+    "resampling": "drawn frames",
+    "alpha": "dithered",
+    "scale": 3,
+    "widthPx": 83,
+    "heightPx": 196,
+    "pxPerUnit": 0.157192,
+    "originPx": [
+     40.3538,
+     192.1513
+    ],
+    "fonts": [
+     "LRDrawnOldStand0-Regular",
+     "LRDrawnOldStand1-Regular",
+     "LRDrawnOldStand2-Regular",
+     "LRDrawnOldStand3-Regular",
+     "LRDrawnOldStand4-Regular",
+     "LRDrawnOldStand5-Regular",
+     "LRDrawnOldStand6-Regular",
+     "LRDrawnOldStand7-Regular",
+     "LRDrawnOldStand8-Regular",
+     "LRDrawnOldStand9-Regular",
+     "LRDrawnOldStand10-Regular",
+     "LRDrawnOldStand11-Regular",
+     "LRDrawnOldStand12-Regular",
+     "LRDrawnOldStand13-Regular",
+     "LRDrawnOldStand14-Regular",
+     "LRDrawnOldStand15-Regular",
+     "LRDrawnOldStand16-Regular",
+     "LRDrawnOldStand17-Regular",
+     "LRDrawnOldStand18-Regular",
+     "LRDrawnOldStand19-Regular"
+    ],
+    "files": [
+     "LRDrawnOldStand0-Regular.ttf",
+     "LRDrawnOldStand1-Regular.ttf",
+     "LRDrawnOldStand2-Regular.ttf",
+     "LRDrawnOldStand3-Regular.ttf",
+     "LRDrawnOldStand4-Regular.ttf",
+     "LRDrawnOldStand5-Regular.ttf",
+     "LRDrawnOldStand6-Regular.ttf",
+     "LRDrawnOldStand7-Regular.ttf",
+     "LRDrawnOldStand8-Regular.ttf",
+     "LRDrawnOldStand9-Regular.ttf",
+     "LRDrawnOldStand10-Regular.ttf",
+     "LRDrawnOldStand11-Regular.ttf",
+     "LRDrawnOldStand12-Regular.ttf",
+     "LRDrawnOldStand13-Regular.ttf",
+     "LRDrawnOldStand14-Regular.ttf",
+     "LRDrawnOldStand15-Regular.ttf",
+     "LRDrawnOldStand16-Regular.ttf",
+     "LRDrawnOldStand17-Regular.ttf",
+     "LRDrawnOldStand18-Regular.ttf",
+     "LRDrawnOldStand19-Regular.ttf"
+    ],
+    "pulseFont": "LRDrawnPulse2-Regular",
+    "pulseFile": "LRDrawnPulse2-Regular.ttf",
+    "fontBytes": 1056248,
+    "framesDigest": "6a47c14abe8e22e7",
+    "fontsDigest": "94d2edb967380791",
+    "inputDigest": "08f5ca450d9ea496"
+   },
+   "walk": {
+    "fps": 10,
+    "seconds": 3,
+    "lanes": 30,
+    "frames": 30,
+    "sourceFps": 30,
+    "resampling": "drawn frames",
+    "alpha": "dithered",
+    "scale": 3,
+    "widthPx": 104,
+    "heightPx": 201,
+    "pxPerUnit": 0.157192,
+    "originPx": [
+     49.3801,
+     196.78
+    ],
+    "fonts": [
+     "LRDrawnOldWalk0-Regular",
+     "LRDrawnOldWalk1-Regular",
+     "LRDrawnOldWalk2-Regular",
+     "LRDrawnOldWalk3-Regular",
+     "LRDrawnOldWalk4-Regular",
+     "LRDrawnOldWalk5-Regular",
+     "LRDrawnOldWalk6-Regular",
+     "LRDrawnOldWalk7-Regular",
+     "LRDrawnOldWalk8-Regular",
+     "LRDrawnOldWalk9-Regular",
+     "LRDrawnOldWalk10-Regular",
+     "LRDrawnOldWalk11-Regular",
+     "LRDrawnOldWalk12-Regular",
+     "LRDrawnOldWalk13-Regular",
+     "LRDrawnOldWalk14-Regular",
+     "LRDrawnOldWalk15-Regular",
+     "LRDrawnOldWalk16-Regular",
+     "LRDrawnOldWalk17-Regular",
+     "LRDrawnOldWalk18-Regular",
+     "LRDrawnOldWalk19-Regular",
+     "LRDrawnOldWalk20-Regular",
+     "LRDrawnOldWalk21-Regular",
+     "LRDrawnOldWalk22-Regular",
+     "LRDrawnOldWalk23-Regular",
+     "LRDrawnOldWalk24-Regular",
+     "LRDrawnOldWalk25-Regular",
+     "LRDrawnOldWalk26-Regular",
+     "LRDrawnOldWalk27-Regular",
+     "LRDrawnOldWalk28-Regular",
+     "LRDrawnOldWalk29-Regular"
+    ],
+    "files": [
+     "LRDrawnOldWalk0-Regular.ttf",
+     "LRDrawnOldWalk1-Regular.ttf",
+     "LRDrawnOldWalk2-Regular.ttf",
+     "LRDrawnOldWalk3-Regular.ttf",
+     "LRDrawnOldWalk4-Regular.ttf",
+     "LRDrawnOldWalk5-Regular.ttf",
+     "LRDrawnOldWalk6-Regular.ttf",
+     "LRDrawnOldWalk7-Regular.ttf",
+     "LRDrawnOldWalk8-Regular.ttf",
+     "LRDrawnOldWalk9-Regular.ttf",
+     "LRDrawnOldWalk10-Regular.ttf",
+     "LRDrawnOldWalk11-Regular.ttf",
+     "LRDrawnOldWalk12-Regular.ttf",
+     "LRDrawnOldWalk13-Regular.ttf",
+     "LRDrawnOldWalk14-Regular.ttf",
+     "LRDrawnOldWalk15-Regular.ttf",
+     "LRDrawnOldWalk16-Regular.ttf",
+     "LRDrawnOldWalk17-Regular.ttf",
+     "LRDrawnOldWalk18-Regular.ttf",
+     "LRDrawnOldWalk19-Regular.ttf",
+     "LRDrawnOldWalk20-Regular.ttf",
+     "LRDrawnOldWalk21-Regular.ttf",
+     "LRDrawnOldWalk22-Regular.ttf",
+     "LRDrawnOldWalk23-Regular.ttf",
+     "LRDrawnOldWalk24-Regular.ttf",
+     "LRDrawnOldWalk25-Regular.ttf",
+     "LRDrawnOldWalk26-Regular.ttf",
+     "LRDrawnOldWalk27-Regular.ttf",
+     "LRDrawnOldWalk28-Regular.ttf",
+     "LRDrawnOldWalk29-Regular.ttf"
+    ],
+    "pulseFont": "LRDrawnPulse3-Regular",
+    "pulseFile": "LRDrawnPulse3-Regular.ttf",
+    "fontBytes": 1709640,
+    "framesDigest": "73655c1e1d1d84f8",
+    "fontsDigest": "20243e2d020dfb2c",
+    "inputDigest": "c11521eb334cc554"
+   }
+  }
+ },
+ "cycles": {
+  "child": {
+   "idleTiredSeat": {
+    "fps": 10,
+    "seconds": 30,
+    "frames": 300,
+    "lanes": 46,
+    "alpha": "dithered",
+    "scale": 3,
+    "widthPx": 159,
+    "heightPx": 159,
+    "pxPerUnit": 0.157192,
+    "originPx": [
+     93.418,
+     145.1603
+    ],
+    "fonts": [
+     "LRDrawnCycleChildIdleTiredSeat0-Regular"
+    ],
+    "files": [
+     "LRDrawnCycleChildIdleTiredSeat0-Regular.ttf"
+    ],
+    "values": [
+     [
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6,
+      5,
+      5,
+      4,
+      4,
+      3,
+      3,
+      2,
+      2,
+      1,
+      1,
+      2,
+      0,
+      0,
+      null,
+      null,
+      null,
+      null,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6,
+      5,
+      5,
+      4,
+      4,
+      3,
+      3,
+      2,
+      2,
+      1,
+      1,
+      2,
+      0,
+      0,
+      null,
+      null,
+      null,
+      null
+     ]
+    ],
+    "pictures": 7,
+    "score": [
+     [
+      33,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      1,
+      6
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      1,
+      6
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      139,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      1,
+      6
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      1,
+      6
+     ],
+     [
+      1,
+      5
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      88,
+      0
+     ]
+    ],
+    "relays": [
+     {
+      "frame": 33,
+      "font": 0,
+      "value": 1
+     },
+     {
+      "frame": 34,
+      "font": 0,
+      "value": 3
+     },
+     {
+      "frame": 35,
+      "font": 0,
+      "value": 5
+     },
+     {
+      "frame": 36,
+      "font": 0,
+      "value": 7
+     },
+     {
+      "frame": 37,
+      "font": 0,
+      "value": 9
+     },
+     {
+      "frame": 38,
+      "font": 0,
+      "value": 11
+     },
+     {
+      "frame": 39,
+      "font": 0,
+      "value": 13
+     },
+     {
+      "frame": 40,
+      "font": 0,
+      "value": 15
+     },
+     {
+      "frame": 41,
+      "font": 0,
+      "value": 17
+     },
+     {
+      "frame": 42,
+      "font": 0,
+      "value": 19
+     },
+     {
+      "frame": 43,
+      "font": 0,
+      "value": 21
+     },
+     {
+      "frame": 44,
+      "font": 0,
+      "value": 3
+     },
+     {
+      "frame": 45,
+      "font": 0,
+      "value": 5
+     },
+     {
+      "frame": 46,
+      "font": 0,
+      "value": 7
+     },
+     {
+      "frame": 47,
+      "font": 0,
+      "value": 9
+     },
+     {
+      "frame": 48,
+      "font": 0,
+      "value": 11
+     },
+     {
+      "frame": 49,
+      "font": 0,
+      "value": 13
+     },
+     {
+      "frame": 50,
+      "font": 0,
+      "value": 15
+     },
+     {
+      "frame": 51,
+      "font": 0,
+      "value": 17
+     },
+     {
+      "frame": 52,
+      "font": 0,
+      "value": 19
+     },
+     {
+      "frame": 53,
+      "font": 0,
+      "value": 24
+     },
+     {
+      "frame": 192,
+      "font": 0,
+      "value": 1
+     },
+     {
+      "frame": 193,
+      "font": 0,
+      "value": 3
+     },
+     {
+      "frame": 194,
+      "font": 0,
+      "value": 5
+     },
+     {
+      "frame": 195,
+      "font": 0,
+      "value": 7
+     },
+     {
+      "frame": 196,
+      "font": 0,
+      "value": 9
+     },
+     {
+      "frame": 197,
+      "font": 0,
+      "value": 11
+     },
+     {
+      "frame": 198,
+      "font": 0,
+      "value": 13
+     },
+     {
+      "frame": 199,
+      "font": 0,
+      "value": 15
+     },
+     {
+      "frame": 200,
+      "font": 0,
+      "value": 17
+     },
+     {
+      "frame": 201,
+      "font": 0,
+      "value": 19
+     },
+     {
+      "frame": 202,
+      "font": 0,
+      "value": 21
+     },
+     {
+      "frame": 203,
+      "font": 0,
+      "value": 3
+     },
+     {
+      "frame": 204,
+      "font": 0,
+      "value": 5
+     },
+     {
+      "frame": 205,
+      "font": 0,
+      "value": 7
+     },
+     {
+      "frame": 206,
+      "font": 0,
+      "value": 9
+     },
+     {
+      "frame": 207,
+      "font": 0,
+      "value": 11
+     },
+     {
+      "frame": 208,
+      "font": 0,
+      "value": 13
+     },
+     {
+      "frame": 209,
+      "font": 0,
+      "value": 15
+     },
+     {
+      "frame": 210,
+      "font": 0,
+      "value": 17
+     },
+     {
+      "frame": 211,
+      "font": 0,
+      "value": 19
+     },
+     {
+      "frame": 212,
+      "font": 0,
+      "value": 24
+     }
+    ],
+    "holds": [
+     {
+      "opens": 53,
+      "closes": 191,
+      "font": 0,
+      "value": 24
+     },
+     {
+      "opens": 54,
+      "closes": 192,
+      "font": 0,
+      "value": 24
+     },
+     {
+      "opens": 212,
+      "closes": 332,
+      "font": 0,
+      "value": 24
+     },
+     {
+      "opens": 213,
+      "closes": 333,
+      "font": 0,
+      "value": 24
+     }
+    ],
+    "pulseFont": "LRDrawnPulse30-Regular",
+    "pulseFile": "LRDrawnPulse30-Regular.ttf",
+    "windowFont": "LRDrawnWindow15Of30-Regular",
+    "windowFile": "LRDrawnWindow15Of30-Regular.ttf",
+    "windowSeconds": 15,
+    "fontBytes": 209276,
+    "framesDigest": "e3934e76e8941c44",
+    "fontsDigest": "6f96273e3866012d",
+    "inputDigest": "d5e53d61ed2f1217",
+    "moves": "child.seatedTired",
+    "plays": [
+     {
+      "move": "child.seatYawn",
+      "start": 3.3,
+      "seconds": 2.0
+     },
+     {
+      "move": "child.seatYawn",
+      "start": 19.2,
+      "seconds": 2.0
+     }
+    ],
+    "steps": [
+     {
+      "loop": "seated",
+      "hold": 0,
+      "seconds": 3.3
+     },
+     {
+      "loop": "seatedYawn",
+      "frames": [
+       0,
+       3,
+       6,
+       9,
+       12,
+       15,
+       18,
+       21,
+       24,
+       27,
+       0,
+       3,
+       6,
+       9,
+       12,
+       15,
+       18,
+       21,
+       24,
+       27
+      ]
+     },
+     {
+      "loop": "seated",
+      "hold": 0,
+      "seconds": 13.9
+     },
+     {
+      "loop": "seatedYawn",
+      "frames": [
+       0,
+       3,
+       6,
+       9,
+       12,
+       15,
+       18,
+       21,
+       24,
+       27,
+       0,
+       3,
+       6,
+       9,
+       12,
+       15,
+       18,
+       21,
+       24,
+       27
+      ]
+     },
+     {
+      "loop": "seated",
+      "hold": 0,
+      "seconds": 8.8
+     }
+    ]
+   }
   }
  }
 }

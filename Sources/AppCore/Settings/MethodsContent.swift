@@ -29,12 +29,12 @@ public enum MethodsContent {
     public static let sections: [MethodsSection] = [
         MethodsSection(topic: .readingTheScene, title: LocalizedCopy(en: "How to read the scene", zhHans: "画面怎么读"), paragraphs: [
             LocalizedCopy(
-                en: "Home is a picture of a small figure on a hillside, with a readout for each part of it underneath. The slope is how much resistance your body has today. Flat ground means you're in good shape and can push; the steeper it gets, the more you'll want to ease off. It comes from this morning's four-level status, is set once when the morning's data settles, and stays the same all day.",
-                zhHans: "首页是一幅画：一个小人在山坡上，画下是每一部分的读数。坡度是身体今天的阻力——平地说明状态好、可以冲刺，越陡越该放慢；它来自今晨的状态四档，每天早上结算时定一次，当天不变。"
+                en: "Home is a picture of a small figure on a hillside, with a readout for each part of it underneath. The slope is how much resistance your body has today. A downhill means you're in good shape and can push, flat ground is an ordinary day, and the steeper it gets, the more you'll want to ease off. It comes from this morning's four-level status, is set once when the morning's data settles, and stays the same all day.",
+                zhHans: "首页是一幅画：一个小人在山坡上，画下是每一部分的读数。坡度是身体今天的阻力——下坡说明状态好、可以冲刺，平地是平常的一天，越陡越该放慢；它来自今晨的状态四档，每天早上结算时定一次，当天不变。"
             ),
             LocalizedCopy(
-                en: "The figure's position is how far you've come today. A full night's sleep starts it higher up, and your steps during the day move it up the path. The faint dotted line ahead shows roughly where it will be by evening at your current pace.",
-                zhHans: "小人的位置是今天走到哪了：昨夜睡够了从更高处出发，白天的步数推着他往上走；前方的淡虚线是照现在的节奏、傍晚大概能到哪。"
+                en: "The figure's position is how far you've come today. A full night's sleep starts it further along, and your steps during the day move it on along the path. The faint dotted line ahead shows roughly where it will be by evening at your current pace.",
+                zhHans: "小人的位置是今天走到哪了：昨夜睡够了从更靠前的地方出发，白天的步数推着他往前走；前方的淡虚线是照现在的节奏、傍晚大概能到哪。"
             ),
             LocalizedCopy(
                 en: "The sky is an energy forecast for the next one to three hours (clear, cloudy, rain). It isn't the real weather, and it isn't about tomorrow.",
@@ -105,8 +105,8 @@ public enum MethodsContent {
                 zhHans: "合起来是 Δ = s(年龄) × Σ r·w·ln(HR) / b，r 与 w 是每个信号的重叠保留比与权重，截断在 ±10 岁。典型区间：做过 VO₂ max 校准时约 ±1–2 岁，没做时约 ±4 岁。"
             ),
             LocalizedCopy(
-                en: "While it's calibrating, body age is an early estimate: Home and the Body age page show that week's figure and its range, marked \"Early estimate\" with one confidence mark, and the page lists which of four checks are met. The checks are 21 scored nights, 4 valid weeks of sleep regularity, VO₂ max estimates in the last 8 weeks with at least 3 in total, and walking speed samples in at least 4 of the last 8 weeks. Until then the figure's build is locked at the middle level.",
-                zhHans: "校准期间，身体年龄是早期估计：首页和「身体年龄」页给出那一周的估计与区间，标「早期估计」、置信只画一道刻痕，页上列出四道门满足了哪几道。四道门是：打分夜满 21 晚、睡眠规律性满 4 个有效周、VO₂ max 近 8 周有估计且累计至少 3 条、步速近 8 周里至少 4 周有样本。在那之前，小人的体型锁在持平档。"
+                en: "While it's calibrating, body age is an early estimate: Home and the Body age page show that week's figure and its range, marked \"Early estimate\", and the page lists which of four checks are met. The checks are 21 scored nights, 4 valid weeks of sleep regularity, VO₂ max estimates in the last 8 weeks with at least 3 in total, and walking speed samples in at least 4 of the last 8 weeks. Until then the figure's build is locked at the middle level.",
+                zhHans: "校准期间，身体年龄是早期估计：首页和「身体年龄」页给出那一周的估计与区间，标「早期估计」，页上列出四道门满足了哪几道。四道门是：打分夜满 21 晚、睡眠规律性满 4 个有效周、VO₂ max 近 8 周有估计且累计至少 3 条、步速近 8 周里至少 4 周有样本。在那之前，小人的体型锁在持平档。"
             ),
             LocalizedCopy(
                 en: "If there's still no VO₂ max or walking speed sample 8 weeks after the first scored day, that check stops holding things up and the signal is left out (its contribution is grayed out). Once body age has had a regular reading, it doesn't go back to calibrating.",

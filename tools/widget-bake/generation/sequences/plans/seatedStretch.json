@@ -1,5 +1,6 @@
 {
  "name": "seatedStretch",
+ "used": false,
  "fps": 12,
  "frames": [
   {

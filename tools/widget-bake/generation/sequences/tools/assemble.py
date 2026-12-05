@@ -1,4 +1,4 @@
-"""Assemble a sequence's frames on one canvas from a plan: assemble.py PLAN.json
+"""Assemble a sequence's frames on one canvas from a plan: assemble.py --work DIR PLAN.json
 
 PLAN: {"name", "fps": 12, "frames": [SRC, ...], "segments": [{"name", "range": [a, b], "source"}], "canvas"?: [w, h],
        "originPx"?: [x, y]}
@@ -20,11 +20,10 @@ import cv2
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import seqlib as L  # noqa: E402
-sys.path.insert(0, os.path.join(L.SCR, 'loops', 'tools'))
-import build_loop as B  # noqa: E402
-import build_walk as BW  # noqa: E402
+import build_loop as B  # noqa: E402   (lib/, on the path through seqlib)
 
-PREP = json.load(open(os.path.join(L.W, 'prep', 'prep.json')))
+ARGS = L.workdir.positional(__doc__, 1, 1)   # -h prints the usage before anything is read
+PREP = json.load(open(L.workdir.need(os.path.join(L.W, 'prep', 'prep.json'), 'prep/prep.json (run prep.py)')))
 CLIPS = {}
 MODE = {}  # clip -> 'lerp' (default), 'first' (origin of the first input throughout), 'last'
 
@@ -32,7 +31,7 @@ MODE = {}  # clip -> 'lerp' (default), 'first' (origin of the first input throug
 def clip_info(name):
     if name not in CLIPS:
         base = os.path.join(L.W, 'work', name)
-        reg = json.load(open(os.path.join(base, 'reg.json')))
+        reg = json.load(open(L.workdir.need(os.path.join(base, 'reg.json'), f'{name} registration (run reg.py)')))
         files = sorted(os.listdir(os.path.join(base, 'matte')))
         o0 = np.array(PREP[reg['first']['input']]['originPx']) - np.array(reg['first']['shift'])
         o1 = np.array(PREP[reg['last']['input']]['originPx']) - np.array(reg['last']['shift'])
@@ -59,7 +58,7 @@ def video_frame(src):
         o = c['o0'] if mode == 'first' else c['o1'] if mode == 'last' else c['o0'] + (c['o1'] - c['o0']) * (i / n)
         r = (L.load_pm(os.path.join(c['base'], 'matte', c['files'][i])), o)
     elif 'ext' in src:
-        r = (L.load_pm(src['ext']), np.array(src['o'], float))
+        r = (L.load_pm(L.workdir.need(L.resolve(src['ext']), 'a plan source')), np.array(src['o'], float))
     elif 'mix' in src:
         a, oa = video_frame(src['mix'][0])
         b, ob = video_frame(src['mix'][1])
@@ -84,7 +83,7 @@ def to_canvas(pm, o, O, size):
     M = [[S, 0, O[0] - o[0] * S], [0, S, O[1] - o[1] * S]]
     pmb = cv2.GaussianBlur(pm, (0, 0), SIG) if SIG > 0.05 else pm
     out = L.affine(pmb, M, size)
-    return BW.cleanup(out, 40)
+    return B.cleanup(out, 40)
 
 
 def main(plan_path):
@@ -129,4 +128,4 @@ def main(plan_path):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(L.workdir.need(ARGS[0], 'the plan'))

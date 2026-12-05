@@ -14,15 +14,20 @@ preference.
   terms such as "macOS" meant in a Mac round; explain a term in one line when it first comes up. Everything that goes to
   GitHub stays in English (CLAUDE.md).
 - Every message to Roger is in Chinese, including the short status lines written between tool calls ("语言用中文啊",
-  14 November 2026, after a few interim lines came out in English). Only what goes to GitHub is English.
+  14 November 2026, after a few interim lines came out in English). Only what goes to GitHub is English. Again on 1 December
+  2026 ("中文"): a long session's closing report came out in English, after hours of English work on the Mac session and the
+  docs. Check the language of the whole message before it goes out, the closing report above all.
 - Lead with the answer. Roger's usual questions are "现在什么情况", "大概要多久", "什么水平，实话", "能上 TestFlight
   了吗". Answer with the state, what Roger has to do, and an honest time estimate. When Roger asks for an assessment
   ("实话"), give it straight, without flattery.
 - "快问快答" means one or two lines per answer.
+- **Simple questions get a direct reply; complex ones get an HTML page** (Roger, 25 November 2026: "简单的问题直接回复，复杂的，
+  Answer me with HTML"). A complex answer, such as several bugs with their causes, a plan or a comparison, goes into an artifact
+  page in Chinese, with a one-line summary and the link in chat.
 - **Times in Seattle time, always.** Roger lives in Seattle: every time said to him (when a round started, when to check back,
   when a build will be ready) is Pacific time (PST, UTC−8; PDT, UTC−7, in summer), written like "上午 10:20（西雅图时间）",
   never UTC. "说了多少遍了用西雅图时间" (18 November 2026): he had asked before. Tools and logs speak UTC; convert before
-  writing to him.
+  writing to him. The same holds for dates and times in the repository's prose (CLAUDE.md, "Dates and times are Seattle time").
 - Batch questions. Number them, give a recommendation for each, and say that anything left unanswered follows the
   recommendation. Roger answers tersely ("b", "可以", "都按建议", "可以除了 3 不需要视频"). When Roger is about to
   leave ("我要出门了"), ask everything at once.
@@ -38,6 +43,10 @@ preference.
 - Parallel work is welcome: subagents and lanes on their own `claude/...` branches, reviewed and then integrated
   ("派出 subagent 同时做", "派出一个队伍去做清理"). Roger once asked to spend the session's budget within three hours.
 - Efficiency matters. Roger says "不高效" when a plan looks slow; choose the faster sound route and say why.
+- **Fix bugs at the root (Roger, 25 November 2026).** Reason from first principles and established best practice, and do not
+  cover a symptom. Before a fix or a design, state the real goal, the constraints and the success criterion; do not apply a
+  convention by habit. Write each pitfall met on the way into the project's handoff documents (`docs/handoffs/`), so the next
+  agent does not fall into it again.
 - Who does what (Roger, 10 November 2026): execution goes to sub-agents (lanes) on the standard model; the main session's
   stronger model is kept for the hard problems, new ideas and architecture, and for reviewing and merging the lanes' work.
   **16 November 2026:** "基础干活让opus，fable来定方向计划": the lanes now run on Opus (set `model: "opus"` when starting one);
@@ -52,6 +61,34 @@ preference.
 - The code and the repository should read as if a professional team wrote them; the README and the GitHub description
   are professional English written for people.
 - After a usage limit, continue on your own where the session allows it (Roger asked for this on 9 October 2026).
+  21 November 2026: "做到上限了记得定时回来检查" (when a limit stops the work, come back on a schedule and check). Arm a
+  check-in before a long run of lanes and again at every wake, so that a lane a limit stopped is picked up without Roger
+  asking.
+  **What went wrong on 21 November 2026, and the rules since.** A 5-hour limit stopped two lanes at about 01:50 (Seattle).
+  Both one-shot check-ins fired while the limit still held (it lifted at 05:00) and nothing was scheduled after it, so
+  the session sat idle until Roger asked on 23 November ("什么情况现在"); by then the cloud machine had been reclaimed with
+  the two lanes' unpushed work on it, about a night of work, which had to be built again. Since then:
+  - a lane commits small and pushes its own `claude/...` branch **after every commit**; its first commit is its note
+    (`docs/reviews/...`) with a "State" section that says what is done and what is next, kept true in every commit;
+  - the check-in is one **recurring hourly** scheduled task for the whole run, deleted when the work is handed over,
+    never a chain of one-shots (a one-shot that fires inside a limit is spent);
+  - nothing that matters lives only in the session's scratch directory: a reclaimed machine takes it.
+
+  **Messages between cloud sessions: what went wrong on 26 and 27 November 2026.** The outside session sent its notes and
+  its review to an operator child session by firing a scheduled task bound to that session, with the message as the fire's
+  text. The fire reported success and returned a session id. On 27 November that id turned out to be a new, empty session
+  (no repository, the task's own environment, origin `force_run_trigger`); the operator had been idle the whole time, and
+  nothing in its notes shows that an earlier message arrived. Its reports to the outside session, sent the same way, never
+  arrived either. Since then:
+  - a message for another session is a **one-shot scheduled task bound to it** (`persistent_session_id`, a run time two or
+    three minutes ahead, the message as the task's prompt), never a manual fire with a text;
+  - **delivery is checked, not assumed**: the task's last run must name the target session, and the target must be seen
+    running with a new update time. A different session id in the answer means the message went astray;
+  - a child session's report lives on its branch (the "State" section of its note); the session that reviews it reads the
+    branch at every check-in and does not wait to be told. **An interrupted session waits to be told to go on** (28 November 2026): the outside session interrupted
+  the operator's turn to stop a paid step and then delivered the next round's brief; the operator's session sat idle
+  asking whether to start, and nobody was looking. After an interrupt, the next message says in its first line "start
+  now", and the sender checks a few minutes later that the session is running.
 - The goal from 29 October 2026: finish the backend so that adapting it to the animation is the only work left ("我的目标是后端代码
   优化到只剩适配动画，其他都没事了"), and clear out whatever is outdated: docs, dead code, branches ("过时的可以都清理掉").
 - 30 October 2026: put the backend first ("注重后端代码"); predictions, even estimated ones, must fit the person's own body so the
@@ -70,6 +107,26 @@ preference.
   plus any approved official replay commands, and read the result commits from GitHub. That session only runs the
   commands and pushes the script's own result commits: no code edits, one round at a time. When the Mac is not connected
   (the terminal closed, the Mac asleep), give Roger the command as before. The first such round ran on `421da007`.
+- **That terminal must stay open for the whole round (pitfall, 26 November 2026).** The round runs as a background job of the
+  Claude session that `claude remote-control` started, so closing that terminal, or restarting the Mac, stops the round
+  with it. `caffeinate -i` only keeps an idle Mac awake. Symptoms: the session shows "disconnected", no results commit
+  arrives, and `list_computer_folders` is empty although the bridge environment still reads "active". When Roger runs
+  `cd ~/Longroad && claude remote-control` again, **the old session resumes by itself**, even though `get_session` still
+  calls it "disconnected", and it picks up its last task. So never start a second session for the same round: send the
+  old session a message saying what to do, and read its transcript with `list_events`. Two rounds at once share the
+  DerivedData folder and the log names, and one of them stops on "build.db … database is locked". On the round of
+  `8c6baa02` (17:19 PST on 26 November), the terminal closed during the UI tests. After the restart at 21:41 the old
+  session and a new one started full rounds within one second of each other, and one pushed a "Stopped after the compile
+  step" result (`bf8b8e0e`). A new session created while the terminal is closed waits as PENDING and starts by itself
+  once it is open again. When telling Roger a round has started, remind him to keep that terminal open. Since 27 November
+  2026 the round, the widget check and the archive each take `tools/mac-build-lock.sh` first, so a second one stops at
+  once and names the first, instead of failing halfway.
+- **Evidence goes in a folder of its own under `docs/ui-screenshots/` (pitfall, 26 November 2026).** A full round replaces
+  the files directly in that folder with its own screenshots. Until 27 November 2026 it removed the whole folder, so every
+  round since 20 November had deleted the evidence committed beside the shots (before-and-after media, review notes,
+  widget checks); they were restored from history in `ddbedbb7`. Put such evidence in a named subfolder
+  (`figure-walk-middle/`, `widget-sim-<commit>/`), never loose in `docs/ui-screenshots/`, and after a round check that the
+  results commit deleted nothing outside the round's own screenshots.
 - **The build cache lives on Roger's T7 (18 November 2026).** The Mac mini's disk is nearly full (about 11 GB free after the
   move), so the rounds' DerivedData and logs are inside a disk image at the top level of the Samsung T7 ("T7 Shield", exFAT,
   which also holds Roger's own files: never erase, move or touch them): `Longroad 编译缓存 (Longroad build cache).sparsebundle`
@@ -77,8 +134,78 @@ preference.
   words: "资料不丢，放在明显的地方以后也找得到就行". Every round and archive must use it, or the cache is rebuilt on the Mac
   and fills the disk: mount it if needed (`hdiutil attach "/Volumes/T7 Shield/Longroad 编译缓存 (Longroad build cache).sparsebundle"`),
   then prefix the commands with `LONGROAD_DERIVED_DATA="/Volumes/Longroad Build/DerivedData-LongroadCloseOut"
-  LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs"` (`tools/testflight-upload.sh` reads only the log root,
-  `tools/widget-sim-check.sh` only the DerivedData). An APFS image would not mount on the exFAT drive; HFS+ signs code fine.
+  LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs"` (`tools/testflight-upload.sh` reads both since 24 November
+  2026 and, like the close-out, mounts the image and uses the volume by default; `tools/widget-sim-check.sh` reads only the
+  DerivedData). An APFS image would not mount on the exFAT drive; HFS+ signs code fine.
+  CLAUDE.md's close-out command carries the prefix (19 November 2026), and `tools/mac-close-out.sh` itself mounts the image when
+  the T7 is connected and uses the volume when the variables are not set. The Mac mini is still the only build machine, and the
+  cache shares the T7 with Roger's own files: the outside review of 19 November 2026 (D-13) suggested freeing space on the Mac
+  or giving the cache a drive of its own; that is Roger's call (progress, "Owner to-dos").
+- **A dead mount after the T7 drops off (pitfall, 28 November 2026).** At 00:25 PST a round stopped after a minute:
+  `hdiutil: attach failed - 错误的文件描述符`, then `mkdir: /Volumes/Longroad Build: Input/output error`.
+  - What happened: the T7 had dropped off and come back. "T7 Shield" was readable again, but the image's old attachment
+    (`/dev/disk9`) was still listed as mounted, and every read of "Longroad Build" failed.
+  - Why the script died: its folder test failed on the dead mount, `hdiutil attach` refused the image because it was still
+    attached, and the round then wrote into the volume.
+  - The scripts now repair it themselves. `tools/mac-build-volume.sh` runs after the build lock, in the round, the archive
+    and the widget check. It reads the volume for real. On a dead attachment it detaches only that image's device
+    (`hdiutil detach`, then `-force`) and attaches the image again.
+  - When the volume cannot be had (the T7 not connected), a script whose variables point into the volume stops at once,
+    before it pulls or builds, and says why. Without those variables it builds on the Mac's own disk. A round that stops
+    there pushes no result commit, so read the Mac session's first reply.
+  - By hand: `hdiutil info` names the image's `/dev/diskN`; `hdiutil detach /dev/diskN` (add `-force` if it refuses), then
+    attach the image as above. Never detach "T7 Shield" itself.
+  - **When even `detach -force` says "资源忙" (resource busy), ask Roger to restart the Mac, and only that** (28 November
+    2026). That afternoon Roger ejected and replugged the T7, and `/dev/disk9` stayed attached under the same image helper
+    (PID 9563); restarting only Claude or Remote Control does not clear it either (`uptime` shows whether the Mac
+    restarted). Say it in one step: "T7 插着，重启 Mac，开机后打开 Remote Control 的终端，跟我说好了". The script says the
+    same since then.
+- **A round sent to a sleeping Mac runs in a dark wake and never finishes (pitfall, 30 November 2026).** A message to the Mac
+  session at 03:05 PST reached a Mac mini that had gone to sleep for the night: it woke only for maintenance (a "dark wake",
+  display off, fans quiet), started the round there, and fell asleep again and again ("Entering Sleep state due to 'Dark Wake
+  Thermal Emergency'" in `pmset -g log`). `caffeinate -i` does not hold a dark wake. `swift test` crawled for two hours until
+  the Mac session's two-hour limit on background commands stopped it: no result commit, nothing archived. Since then
+  `tools/mac-stay-awake.sh` (called by the round, the widget check and the archive) wakes the Mac fully first and keeps it
+  awake until the script ends, and the Mac session starts a round detached (`nohup`), so its own limit cannot stop it. The
+  Mac session's `send_message` replies to this session are refused, and the `send_later` check-in armed for that round ended
+  `ACCESS_DENIED` again (see "Never let a failure stop the work" below): the only watcher that works is a background wait here
+  for the result commit, plus reading the Mac session with `list_events`.
+  **Why it slept** (the Mac session read `pmset -g log` the same morning): not idle sleep and not heat. At 01:59:35 PST the
+  log says "Entering Sleep state due to 'Software Sleep pid=645'", and PID 645 is `loginwindow`: a deliberate Sleep (the
+  Apple menu, a short press of the power button, a shortcut, or an automation clicking Sleep). The only thing using the Mac in
+  the minutes before was a Codex computer-use session (`SkyComputerUseService`, last action 01:52). The power settings were
+  already right (`sleep 0`; "Prevent automatic sleeping when the display is off" on, Roger's screenshot), but they stop only
+  idle sleep. "Dark Wake Thermal Emergency" is powerd ending a dark wake that works too hard, not heat (`pmset -g therm`: no
+  thermal warning recorded; the Mac mini has no battery, so "Charge:0%" means nothing). So nobody, Roger or an agent,
+  chooses Sleep on the Mac mini: turn the display off instead. And a session whose `connection_status` reads "disconnected",
+  with an empty `list_computer_folders`, is not therefore unreachable: the Mac session picked up the next message a minute
+  later. Read `list_events` again before asking Roger to wake the Mac (that morning I asked him needlessly, and told him to
+  turn on a setting that was already on).
+- **A fit test sees frames, not how a text breaks (pitfall, 30 November 2026).** `NotebookFitTests` checks that every element
+  lies within the layout. Its first full run (the 8b45bab5 round) taught three things. XCUITest's snapshots keep what
+  VoiceOver skips (a card's shadow picture, texts hidden from VoiceOver), so the test measures neither decoration nor wordless
+  groupings. A shape whose path runs past its frame widens the frame of the view it is drawn in, clip or no clip (the hatching
+  made the Body age chart's frame 300 pt wider). And a text squeezed into a column narrower than one of its words breaks
+  inside the word ("RECOVE" over "RY") without leaving the layout: only the pictures show it. So after every round that
+  touches a layout, look at its pictures at the largest sizes too, the Pro Max pass's `fit_*` among them; and never give a
+  column of names less than the names' own width.
+- **A compiler crash is not a code error until it repeats (pitfall, 30 November 2026).** In the round on `f97c3c92` Beta did
+  not build: the Swift compiler crashed in an optimizer pass while compiling `Insights` for the simulator, on a plain function
+  that had not changed since a good Beta build that morning. The log shows "Please submit a bug report" and a "Stack dump"
+  naming an LLVM pass, and no `error:` line; the summary says BUILD FAILED with 0 warnings. Rebuilding that configuration alone
+  with the round's own command and cache built it with 0 warnings. So before changing code for such a crash, rebuild once:
+  `xcodebuild build` exactly as `build_app` in `tools/mac-close-out.sh` runs it, with `-configuration <name>` and the round's
+  `-derivedDataPath`, then `tools/check-release-harness.sh --no-build <name>` on its product (the round skipped it). Restructure
+  the function only if it crashes again in the same place.
+- **A Mac session whose environment was deleted never comes back (pitfall, 1 December 2026).** At 17:23 PST the Mac session
+  failed to start with `last_init_error` "environment_deleted" in `get_session`: the Remote Control environment it ran on no
+  longer existed (the Mac or the Claude app restarted, or Remote Control was turned off), `list_environments` showed only the
+  cloud Default, and `list_computer_folders` was empty. Unlike a merely "disconnected" session (above), it cannot resume. So do
+  not wait for it or message it: give Roger CLAUDE.md's command with the branch named, in one block, and say that the
+  terminal window must stay open. He ran the round on `5e7dafdb` that way ("给我应该终端代码"), from 17:28 to 19:53. Start a new
+  Mac session only once Remote Control is on again and a new bridge environment is listed. With `--ui-tests` a round takes
+  about two and a half hours (that one: the UI suite 85 minutes, the package tests 18), so the background wait here runs out
+  once and is re-armed.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since
@@ -91,7 +218,8 @@ preference.
   watchers: a background wait in the cloud session for the round's result commit (`Mac validation results` or `Mac compile
   check`) and a `send_later` backup check in case the session restarts. **Correction, 13 November 2026:** the `send_later`
   checks never ran in this environment: every one ended `ACCESS_DENIED` (they were deleted or disabled, the daily Xcode Cloud
-  check too). The working watcher is the background wait, re-armed whenever the session reports a container restart (it
+  check too; confirmed again on 20 November 2026: an hourly check-in and a 07:40 morning summary created with `create_trigger`
+  both ended `ACCESS_DENIED`, so Roger got no morning summary). The working watcher is the background wait, re-armed whenever the session reports a container restart (it
   names the lost task); background tasks stop after at most 2 hours, so a longer wait is re-armed in 2-hour pieces. On any failure (a compile error, a red test, a full
   disk, a refused push) diagnose, fix, validate on Linux, push and start the next round at once, without waiting for Roger,
   and arm both watchers again; tell Roger what happened afterwards. The Mac session's own prompt frees regenerable caches
@@ -106,7 +234,8 @@ preference.
   `caffeinate -i tools/mac-close-out.sh --compile-only` after the usual fetch, checkout and `pull --rebase`.
 - Roger's 全员检查 (9 November 2026: "检查不用多检查，就是等我说全员检查的时候再去"): the 18 accessibility audits added on
   8 November run only when he asks for a full check; then add `--full-audit` to the close-out command (it implies `--ui-tests`).
-- A round's logs stay on the Mac in `~/longroad-close-out-logs/<date>-<time>-<commit>/` (the newest 5 rounds; the result commit
+- A round's logs are kept in `<log root>/<date>-<time>-<commit>/` (the log root is `/Volumes/Longroad Build/close-out-logs`
+  with the T7 cache, else `~/longroad-close-out-logs`; the newest 5 rounds; the result commit
   names the folder; `/tmp/longroad-close-out` links to the newest). When `swift test` crashes, the result commit names the test
   in flight, carries the crashed thread from the crash report (copied into that folder), and lists every test target's own
   result, re-run one by one.
@@ -115,6 +244,22 @@ preference.
   check on the archived app, and uploads with an App Store Connect API key when one is on the Mac
   (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, IDs in `~/.config/longroad/asc.env`; never in the repository).
   Without a key it stops after the archive and prints Roger's steps: Organizer → Distribute App → TestFlight Internal Only.
+  Since 1 December 2026 it also opens the Organizer at the new archive itself (Roger: "给我弹出那个推的页面", pop the upload
+  page up for me). For an archive made before that, give him one line that opens it: `open` on the `.xcarchive` in
+  `~/Library/Developer/Xcode/Archives/<date>/` opens the Organizer with it selected.
+  The archive builds in the T7's DerivedData (24 November 2026: the Beta from `b02b1d52` built in Xcode's default DerivedData,
+  filled the Mac's disk and failed three times). Only the archive itself is written to the Mac's disk.
+  - After a good archive, the older Longroad archives move to `/Volumes/Longroad Build/Xcode Archives (from the Mac)/`, and the
+    newest two stay in the Organizer. Roger asked for this on 25 November 2026: "把多余的放在t7".
+- **Room on the Mac's own disk (25 November 2026).** `tools/mac-close-out.sh`, `tools/testflight-upload.sh` and
+  `tools/widget-sim-check.sh` call `tools/mac-disk-room.sh` before they build. The floors are 6 GB, 1.5 GB and 4 GB.
+  - Rounds also build the package (`swift build`, `swift test`, `swift run`) on the T7: `--scratch-path` is
+    `/Volumes/Longroad Build/SwiftPM-Longroad`.
+  - With less room, it clears only the regenerable caches: Xcode's default DerivedData for Longroad, the UI tests' `uitest-*`
+    stores, and the Homebrew and node-gyp downloads.
+  - If that is still not enough, the script stops before building anything.
+  - Why: a full disk stops the Mac session itself, because Claude Code cannot create its temporary files. On 24 November 2026
+    only a command Roger typed at the Mac got it going again.
   The build number must be above the last upload's (`docs/release/builds.md`; add the row the script prints).
 - More than one GitHub account is signed in to `gh` on Roger's Mac. If a pull or push from the Mac fails, check that
   `Roger1of1` is the active account (`gh auth switch --user Roger1of1`).
@@ -124,6 +269,36 @@ preference.
 ## Product taste
 
 Summaries in Roger's words where possible; the decisions themselves are in the linked documents.
+
+- 2 December 2026, on the drawn figure on the slopes: sitting and walking must meet the ground naturally ("坐着和走路的自然的地面
+  接触"). Shown a before-and-after picture of four poses, he looked closely and found at once what was still wrong: "脚就穿进了地
+  里，然后手和屁股撑在完全没有的这个地方" (feet into the ground, a hand and a seat resting on nothing), "你找一个 agent 审查仔细看一下"
+  (get an agent to review it carefully). So: whatever touches the ground touches the line, every frame, on every slope; nothing
+  floats, nothing sinks; a foot in the air while walking is fine. Before showing him a fix of the figure, zoom in on every contact
+  (2x to 4x), measure every frame, and have an outside reviewer check it; label pictures in Chinese, since English labels
+  ("now", "fixed") do not tell him which side is which. How it is done: [handoffs/drawn-home.md](handoffs/drawn-home.md), "The
+  ground".
+- 1 December 2026, on the scene Home: "人上面有那个 energy you today recovery 那些东西，完全就是就是一个累赘，完全就是遮住的，一点用都
+  没有。那一块要整个去掉，就整个 app 给它做的干净一点" (the Energy, You today and Recovery things over the figure are just a burden,
+  they only cover it and are of no use at all; that whole block must go, and the whole app should be made cleaner). So Home is
+  the picture, the figure and one sentence; words on the picture earn their place or go, and the readings live one tap down in
+  the Notebook. It replaces his 13 November guidance on the notes (below), which asked for them to be part of the picture and
+  still visible (D-UI-23).
+- 25 November 2026: no secondary text the layout already says, but a first-time person must still know where to tap next and
+  what happens; keep amounts, units, saved state, and the consequences of paying and deleting ("Avoid unnecessary secondary
+  labels and descriptions. Let the layout do the explaining."). The rule and its test are [D-UI-22](specs/ui-design-decisions.md).
+- 30 November 2026, on layouts across phones and text sizes: one adaptive layout, not a version per phone ("解决方案不是做
+  多个版本，而是说把这个系统的显示做成一个自适应的一个状态"); it must fit every phone (his iPhone 17 Pro under Display Zoom, a Pro
+  Max) at the smaller, normal and larger text sizes; and it follows Apple's own logic, changing its arrangement only when nothing
+  else reads comfortably ("就根据苹果原生态的逻辑，如果真要换排版没办法才能看得舒服的话那就换"). So a piece first gives way
+  (drawings smaller, down to about three quarters; "Wed" to "W", "周三" to "三", as Apple's week strips do; text wrapping), and
+  only then moves (a label over its content, a row of days into a list), as Apple's apps do at the large sizes. The rules are
+  `Sources/AppPresentation/Readouts/NotebookLayoutFit.swift`; `UITests/NotebookFitTests.swift` checks every Notebook page at
+  320 pt, at the phone's own width and on a Pro Max.
+- 28 November 2026, on the text audit's before and after mockups: the animation is the lead feature, focus is not ("专注功能不是我们
+  的主推功能，我们主推是动画，所以也不用改太多"). Focus gets small fixes for what confuses, not a redesign; effort goes to the
+  picture and the figure first. Shown seven mockups, he answered them in one message and kept what already works ("开始专注的现在
+  就挺好").
 
 - 2 November 2026: Apple Watch is the product's main body. WHOOP stays as it is, a hidden or internal feature (or later a separate
   WHOOP-only build), with its foundations and research kept but not pursued: "目前主体时Apple Watch所以这部分可以放一边（只要不丢掉就行）".
@@ -153,7 +328,8 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   就行" (the direction is fine; work to the top of the industry; these are suggestions; do it end to end). On the scene Home:
   "这些标记…可能有点缺乏重心，或者是莫名其妙…把这些笔记做的融入自然，然后别人又能看到" (marks on the main screen need a focal
   point and a reason to be where they are: part of the picture, and still visible). So a note is one line beside what it
-  names, tied to it by a thin leader, and numbers that do not say what a thing means go one level down (D-UI-20). On the
+  names, tied to it by a thin leader, and numbers that do not say what a thing means go one level down (D-UI-20; the notes
+  themselves left Home on 1 December 2026, above). On the
   scenery: "现在的地图背景，然后以及地面，还有那个天气都非常的不好" (the stand-in sky, ground and weather look poor): ask
   what he wants painted by giving him the list first ([art brief](specs/ui-mocks/product-v3/art-brief/README.md)).
 - 13 November 2026, after using the app: the figure must lose its inexplicable actions, "走着走着突然蹲下来，就是非常不自然" (it
@@ -176,11 +352,77 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   made on Dreamina with his account; the skeleton becomes blocking and timing, a model repaints whole frames in the
   illustrator's style (D-UI-21). Judge it the way he does: on a phone-sized example beside the old one, and watch for the
   "AI 味" he rejected in the generated icons.
+- 26 November 2026, after the Beta on his phone: only the child's animation passes ("现在就小孩儿的动画能看"). The grown-up's
+  and the older man's are "十分的僵硬、木偶、卡顿", and the run's pose is "十分不自然，也是个大问题". He goes on with generated
+  frames for them, for the widget and for Home's figure, in two steps ("两处都用，分两步"), and starts a paid run himself
+  ("先不生成": he says when).
+- 27 November 2026, on the first generated loops of the two older bodies:
+  - **Every frame is painted with the brush texture from now on** ("小孩那个画成有笔触的，我很喜欢，以后都做有笔触的"): the
+    watercolour washes of the grown-up's repainted coat, not the flat washes of the child's November set, which is to be
+    repainted the same way.
+  - A run has bent arms. He likes the grown-up's ("姿势挺好的") and wants the child's the same ("我更喜欢大人那种手臂弯曲的
+    那种跑步姿势，把小孩做的一样"); the fast one, three cycles in two seconds.
+  - The older man is slow: his walk at two cycles in three seconds, his nod while standing small ("头沉的少一点，更加自然
+    一点"), and the hand behind his back does not move at all ("后面那只手应该是不要动的").
+  - He likes the coat's front vent that opens in the stride ("我喜欢这个设计"), which the video model added.
+  - The older man walks looking ahead, not at the ground (the same evening, on the redone walk): "我不想让他头看地面，就是
+    呈现一个正常走路，只是略显吃力的一个状态". Slow and a little laboured, yes; bowed and downcast, no. It is the same
+    taste as "no hunched or furtive look" for the child, applied to old age.
+  - **What he sees and a frame-by-frame review missed.** The outside session passed the older man's walk; Roger rejected
+    it at a glance: the head sliding through the collar ("头有点穿模，过了那个围巾"), the back hem through the thigh, the
+    thigh's joint lines showing ("大腿的关节什么太明显了"), the back hand swinging, and too little texture ("最不精致，而且
+    没有笔触"). The review had checked seams, fringes and one paint across postures, and had read "the hand stays behind
+    him" as enough. Since then a generated loop is also checked for: layers that trade places from frame to frame (head
+    and collar, hem and leg); contours that are the rig parts' edges and not the garment's (a thigh drawn as a lobe, a
+    line across a knee); a part that is meant to be still, measured against the body and not judged by eye; and the
+    same strength of texture on every garment and on every body.
+  - **A new paint must not bring a new person.** The first textured child (27 November, evening) took the grown-up's
+    face, hair and colours along with the grown-up's paint, because the grown-up's painting was the only reference with a
+    face in it. A repaint is judged beside the character it repaints, on one ground line at one scale, with the heads at
+    one scale: the head's size against the body, the hair, the eye, the hues.
+    It happened again on the older man's head-up walk (27 November, night): with no face it had to keep, the repaint drew
+    a realistic old man's profile on a head 13% smaller. So the head is also measured (the grey hair's area and axes
+    against his other loops), and a face is put back as her drawing, never repainted.
+  - **Old age is not shown as suffering** (28 November, 00:05, on that head-up walk): the posture is right ("抬头动作是
+    对的"), but "表情有点过于沧桑了，可能嘴角的皱纹稍微减少一点，不要让用户看得难受". The older man's face stays her soft face:
+    no folds or jowl lines round the mouth, a mild expression, a little effort and no distress. The test for his face is
+    whether a user looking at him feels fondness or discomfort.
+  - **Neither weathered nor young: her older man as she drew him** (28 November, 00:28). To answer "过于沧桑" the cheek
+    stroke of her drawing was painted out of the walk's head; Roger at once: "现在又感觉老人改得太年轻了". His age is in
+    her own marks (the cheek stroke, the temple strokes) and in his carriage. They are never removed and nothing is added;
+    when a mark reads harsh in a new pose its strength is shown to Roger in two or three steps, and he chooses.
+  - **The head rides clear of the collar** (the same message): "他的脖子卡进围巾里面了，非常的不好". When the head comes up,
+    the neck shows between jaw and collar and the hair lies over the collar. A part that sits inside another reads as a
+    fault even when every edge is clean.
+  - **A new version is judged beside the last one Roger approved, at the size he sees it.** Round 7's walk passed the
+    outside session's review (likeness to her drawing, the head's size, the height, each part measured) and he rejected it
+    at a glance for three things: too young, the neck in the scarf, and still reading as head down. He had approved round
+    6's lift ("抬头动作是对的"); round 7's head sat further back and lower and nobody had compared the two. So each new
+    version is put beside the approved one for the property he approved (here the head's carriage on the shoulders), and
+    is watched playing at the page's size with his questions asked of it: how old does he look, is anything stuck in
+    anything, where is he looking. An edit to her drawing is his choice to make, never the reviewer's.
+  - **A head rests on its scarf; it is neither buried in it nor lifted off it** (28 November, 00:53, on three heads of
+    one key, none of which he could use): "现在脖子就是以一种很诡异的拉长的一个角度，根本就完全不自然", and of her head-down
+    drawing "下巴和围巾去卡模型了，感觉就是有一种下巴穿模的感觉". He keeps the cheek stroke ("把那个嘴角的皱纹放大一点是一个
+    好的选择"). The arrangement he approved is round 6's: a scarf that rolls round the whole neck and comes forward under the
+    chin, the jaw just above its top edge, a thin strip of neck. Two things followed for how the work is run:
+    stills come first and nothing is bought until the reviewer has looked at them whole, at the page's size, beside the
+    approved version; and a brief gives the relation that must hold (the jaw on the scarf) and not a number that happens
+    to produce it on another head (the skull's offset), because her head and the repaint's differ in size and chin.
+  - **A review page shows the present version only.** He read the page's older, head-down loops as the present walk
+    ("在那个文档里还是低头走路"). Superseded animations leave the page, or sit at the bottom under a plain label.
+  - **Actions and ages are packs to be combined, and no set is final** (28 November, 00:12, while the first eight drawn
+    clips were being handed over): "然后记得把动画和动作就是能分成一种组件技能包，因为之后根据不同的运动状态，可能就是需要把动作和
+    这种年龄按小组件一样打出不同的组合，就是确保能灵活调用，然后就是不要说做了一套动作就定型了，以后都是要灵活穿插的". One action
+    drawn for one age is one pack; the motion state picks which packs play; more are drawn and mixed in later. So nothing
+    is built around today's list: action names stay open, which pack a state plays is one table, and adding a pack is a
+    recipe, not a redesign. It is the same foundation as his "灵活，有代表性而且在组合里合理" of 10 November.
 - All final art is hand-made, with no AI imagery (D-UI-2), except the figure's animation frames since 16 November 2026
   (D-UI-21). Generated icon rounds were rejected as "AI 味太重" and "太丑"
   (D-UI-11).
 - Privacy is a selling point: no third-party analytics, crash or other SDKs, and the privacy label stays "Data Not
-  Collected" (8 October 2026; CLAUDE.md).
+  Collected" (8 October 2026). Since 18 November 2026 an SDK may come in when Roger approves it by name (RevenueCat and
+  PostHog so far, not added; CLAUDE.md); the label changes only when one is added.
 - Minimum iOS 26 (Roger accepted the recommendation on 8 October 2026).
 - Release route: TestFlight internal for Roger's own use and, in parallel, an App Store submission with "Manually
   release this version", to learn the review findings early (23 October 2026; the answers to the release questions are
@@ -217,6 +459,29 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   a marked clothing region and accessories pinned to the rig's per-frame head and body positions, neither regenerated; every
   generation's inputs, prompts and settings recorded so that a new outfit is a rerun, not a project. The prototype measures a
   second outfit's real cost.
+- 20 November 2026, on the scene Home's empty bands: the figure is not made larger to fill a screen, "人太大了不精致" (a big
+  figure is not refined). Emptiness is answered by composition (what stands where; one deliberate band of quiet sky instead
+  of three gaps) and by the illustrator's scenery, not by scale. In the small widget he agreed to a larger figure, about
+  half the widget's height.
+- 20 November 2026, on the three-stroke confidence tally: "直接删掉把握大小这个说法，用户要确定性" (delete the notion of how sure
+  the app is; users want certainty). The UI shows no confidence level and does not hedge a reading: it says the thing, or
+  says plainly that there is not enough data yet. A number that will change later still says so in plain words (the body
+  age's "Early estimate", which he kept).
+- 21 November 2026, on building the UI plan ([plans/2026-11-21-ui-plan.md](plans/2026-11-21-ui-plan.md)): "做出来要符合审美和
+  顶级app页面设计交互" (what is built has to meet good taste and the page design and interaction of the best apps). A change
+  to a screen is judged on a rendered picture before it is called done, not on its tests alone.
+
+- 23 November 2026, the action packs by age, slope and weather: shown a page of options in four rounds, he answered them all
+  in one line, "先全部按推荐吧，每个年龄/坡度/天气有各自的合理的动作就行". The bar: each age, each slope and each weather has its
+  own sensible action, and no more than that (no table of every cell, no props, no gait made for a rare day). When the
+  recommendations are on one page with pictures, expect one answer for all of them, and treat "先" as "for now": he judges
+  on what is then shown ([plans/2026-11-24-action-packs-matrix.md](plans/2026-11-24-action-packs-matrix.md)).
+- 1-2 December 2026, on the drawn widget and the drawn figure at rest: a still pose is still, "你累了坐着或者是静态的时候，
+  你的围巾是不会动的呀" (sitting tired or standing still, the scarf does not move): nothing swings in a wind no one feels. But a
+  figure that only repeats a short loop for hours is stiff, "半天也不动……完全没有一点交互": at rest it should rest most of the
+  time and now and then do something its age and energy explain ("可以站起身，挠一挠后脑勺，然后继续慢慢走"). Where it meets
+  the ground, sitting and walking, the contact must look natural on every slope ("跟地面的接触要自然一点"). And no tester's
+  words over the picture: a diagnostic line that covers the figure is a fault, however useful to us.
 
 ## People
 

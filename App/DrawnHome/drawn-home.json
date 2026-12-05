@@ -1,0 +1,2573 @@
+{
+ "clips": {
+  "child.knees": {
+   "file": "drawn-home-child-knees.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     27956
+    ],
+    [
+     27956,
+     28018
+    ],
+    [
+     55974,
+     28098
+    ],
+    [
+     84072,
+     28006
+    ],
+    [
+     112078,
+     28156
+    ],
+    [
+     140234,
+     28072
+    ],
+    [
+     168306,
+     28070
+    ],
+    [
+     196376,
+     28094
+    ],
+    [
+     224470,
+     28094
+    ],
+    [
+     252564,
+     28070
+    ],
+    [
+     280634,
+     28072
+    ],
+    [
+     308706,
+     28156
+    ],
+    [
+     336862,
+     28006
+    ],
+    [
+     364868,
+     28098
+    ],
+    [
+     392966,
+     28018
+    ]
+   ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 282.0
+   },
+   "loops": true,
+   "originPx": [
+    121.78,
+    344.6
+   ],
+   "size": [
+    321,
+    346
+   ],
+   "source": "tools/widget-bake/drawn-frames/knees (30 fps, every 2)"
+  },
+  "child.run": {
+   "file": "drawn-home-child-run.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     26478
+    ],
+    [
+     26478,
+     30076
+    ],
+    [
+     56554,
+     33278
+    ],
+    [
+     89832,
+     31202
+    ],
+    [
+     121034,
+     28980
+    ],
+    [
+     150014,
+     27220
+    ],
+    [
+     177234,
+     29436
+    ],
+    [
+     206670,
+     32464
+    ],
+    [
+     239134,
+     31534
+    ],
+    [
+     270668,
+     27340
+    ],
+    [
+     298008,
+     27788
+    ],
+    [
+     325796,
+     31378
+    ],
+    [
+     357174,
+     31906
+    ],
+    [
+     389080,
+     32758
+    ],
+    [
+     421838,
+     28760
+    ],
+    [
+     450598,
+     26476
+    ],
+    [
+     477074,
+     28274
+    ],
+    [
+     505348,
+     33354
+    ],
+    [
+     538702,
+     31290
+    ],
+    [
+     569992,
+     29196
+    ],
+    [
+     599188,
+     26888
+    ],
+    [
+     626076,
+     28000
+    ],
+    [
+     654076,
+     32254
+    ],
+    [
+     686330,
+     31956
+    ],
+    [
+     718286,
+     28426
+    ],
+    [
+     746712,
+     26868
+    ],
+    [
+     773580,
+     30538
+    ],
+    [
+     804118,
+     31396
+    ],
+    [
+     835514,
+     31246
+    ],
+    [
+     866760,
+     29046
+    ]
+   ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 0.0,
+    "drop": "raise",
+    "from": 0.0,
+    "part": 0.0,
+    "to": 282.0
+   },
+   "loops": true,
+   "originPx": [
+    185.0,
+    600.0
+   ],
+   "size": [
+    355,
+    606
+   ],
+   "source": "tools/widget-bake/drawn-ages/child-run4-2s (30 fps, every 2)"
+  },
+  "child.seat": {
+   "file": "drawn-home-child-seat.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     37772
+    ],
+    [
+     37772,
+     37852
+    ],
+    [
+     75624,
+     37918
+    ],
+    [
+     113542,
+     38136
+    ],
+    [
+     151678,
+     38042
+    ],
+    [
+     189720,
+     38106
+    ],
+    [
+     227826,
+     38394
+    ],
+    [
+     266220,
+     38400
+    ],
+    [
+     304620,
+     38400
+    ],
+    [
+     343020,
+     38394
+    ],
+    [
+     381414,
+     38106
+    ],
+    [
+     419520,
+     38042
+    ],
+    [
+     457562,
+     38136
+    ],
+    [
+     495698,
+     37918
+    ],
+    [
+     533616,
+     37852
+    ]
+   ],
+   "ground": {
+    "bend": "turn",
+    "body": 0.4,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 79.6,
+    "part": 15.0,
+    "to": 298.4
+   },
+   "loops": true,
+   "originPx": [
+    274.87,
+    397.85
+   ],
+   "size": [
+    459,
+    400
+   ],
+   "source": "tools/widget-bake/drawn-frames/seated (30 fps, every 2)"
+  },
+  "child.seatYawn": {
+   "file": "drawn-home-child-seatYawn.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     41522
+    ],
+    [
+     41522,
+     42042
+    ],
+    [
+     83564,
+     43478
+    ],
+    [
+     127042,
+     42938
+    ],
+    [
+     169980,
+     43062
+    ],
+    [
+     213042,
+     42760
+    ],
+    [
+     255802,
+     43562
+    ],
+    [
+     299364,
+     43460
+    ],
+    [
+     342824,
+     43460
+    ],
+    [
+     386284,
+     43562
+    ],
+    [
+     429846,
+     42760
+    ],
+    [
+     472606,
+     43062
+    ],
+    [
+     515668,
+     42938
+    ],
+    [
+     558606,
+     43478
+    ],
+    [
+     602084,
+     42042
+    ]
+   ],
+   "ground": {
+    "bend": "turn",
+    "body": 0.4,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 80.6,
+    "part": 15.0,
+    "to": 302.2
+   },
+   "loops": true,
+   "originPx": [
+    271.28,
+    402.99
+   ],
+   "size": [
+    461,
+    405
+   ],
+   "source": "tools/widget-bake/drawn-frames/seatedYawn (30 fps, every 2)"
+  },
+  "child.stand": {
+   "file": "drawn-home-child-stand.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     25152
+    ],
+    [
+     25152,
+     25176
+    ],
+    [
+     50328,
+     25222
+    ],
+    [
+     75550,
+     25194
+    ],
+    [
+     100744,
+     25190
+    ],
+    [
+     125934,
+     25264
+    ],
+    [
+     151198,
+     25164
+    ],
+    [
+     176362,
+     25134
+    ],
+    [
+     201496,
+     25134
+    ],
+    [
+     226630,
+     25164
+    ],
+    [
+     251794,
+     25136
+    ],
+    [
+     276930,
+     25190
+    ],
+    [
+     302120,
+     25194
+    ],
+    [
+     327314,
+     25222
+    ],
+    [
+     352536,
+     25176
+    ]
+   ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 282.0
+   },
+   "loops": true,
+   "originPx": [
+    118.0,
+    600.0
+   ],
+   "size": [
+    182,
+    602
+   ],
+   "source": "tools/widget-bake/drawn-frames/stand (30 fps, every 2)"
+  },
+  "child.standYawn": {
+   "file": "drawn-home-child-standYawn.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     31078
+    ],
+    [
+     31078,
+     31372
+    ],
+    [
+     62450,
+     31832
+    ],
+    [
+     94282,
+     31924
+    ],
+    [
+     126206,
+     32064
+    ],
+    [
+     158270,
+     32706
+    ],
+    [
+     190976,
+     32312
+    ],
+    [
+     223288,
+     32738
+    ],
+    [
+     256026,
+     32738
+    ],
+    [
+     288764,
+     32312
+    ],
+    [
+     321076,
+     32706
+    ],
+    [
+     353782,
+     32064
+    ],
+    [
+     385846,
+     31924
+    ],
+    [
+     417770,
+     31832
+    ],
+    [
+     449602,
+     31372
+    ]
+   ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 282.0
+   },
+   "loops": true,
+   "originPx": [
+    119.22,
+    603.67
+   ],
+   "size": [
+    237,
+    606
+   ],
+   "source": "tools/widget-bake/drawn-frames/standYawn (30 fps, every 2)"
+  },
+  "child.tiredYawn": {
+   "file": "drawn-home-child-tiredYawn.frames",
+   "fps": 10,
+   "frames": [
+    [
+     0,
+     24268
+    ],
+    [
+     24268,
+     24914
+    ],
+    [
+     49182,
+     25542
+    ],
+    [
+     74724,
+     25538
+    ],
+    [
+     100262,
+     25890
+    ],
+    [
+     126152,
+     24946
+    ],
+    [
+     151098,
+     26386
+    ],
+    [
+     177484,
+     26334
+    ],
+    [
+     203818,
+     26612
+    ],
+    [
+     230430,
+     26276
+    ],
+    [
+     256706,
+     24474
+    ],
+    [
+     281180,
+     25352
+    ],
+    [
+     306532,
+     25528
+    ],
+    [
+     332060,
+     25530
+    ],
+    [
+     357590,
+     25322
+    ],
+    [
+     382912,
+     24954
+    ],
+    [
+     407866,
+     25080
+    ],
+    [
+     432946,
+     25072
+    ],
+    [
+     458018,
+     24990
+    ],
+    [
+     483008,
+     24968
+    ],
+    [
+     507976,
+     24988
+    ],
+    [
+     532964,
+     25038
+    ],
+    [
+     558002,
+     25098
+    ],
+    [
+     583100,
+     25110
+    ],
+    [
+     608210,
+     25122
+    ],
+    [
+     633332,
+     25130
+    ],
+    [
+     658462,
+     25466
+    ],
+    [
+     683928,
+     26544
+    ],
+    [
+     710472,
+     26622
+    ],
+    [
+     737094,
+     26514
+    ],
+    [
+     763608,
+     25358
+    ],
+    [
+     788966,
+     25390
+    ],
+    [
+     814356,
+     25872
+    ],
+    [
+     840228,
+     25324
+    ],
+    [
+     865552,
+     25058
+    ],
+    [
+     890610,
+     24858
+    ],
+    [
+     915468,
+     25102
+    ],
+    [
+     940570,
+     25516
+    ],
+    [
+     966086,
+     25796
+    ],
+    [
+     991882,
+     25798
+    ],
+    [
+     1017680,
+     25380
+    ],
+    [
+     1043060,
+     25576
+    ],
+    [
+     1068636,
+     25582
+    ],
+    [
+     1094218,
+     25276
+    ],
+    [
+     1119494,
+     25342
+    ],
+    [
+     1144836,
+     25138
+    ],
+    [
+     1169974,
+     25846
+    ],
+    [
+     1195820,
+     25814
+    ],
+    [
+     1221634,
+     25822
+    ],
+    [
+     1247456,
+     25812
+    ],
+    [
+     1273268,
+     25606
+    ],
+    [
+     1298874,
+     25858
+    ],
+    [
+     1324732,
+     25856
+    ],
+    [
+     1350588,
+     25828
+    ],
+    [
+     1376416,
+     25724
+    ],
+    [
+     1402140,
+     25476
+    ],
+    [
+     1427616,
+     25408
+    ],
+    [
+     1453024,
+     25358
+    ],
+    [
+     1478382,
+     25212
+    ],
+    [
+     1503594,
+     24162
+    ]
+   ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 282.0
+   },
+   "loops": true,
+   "originPx": [
+    155.0,
+    607.0
+   ],
+   "size": [
+    322,
+    608
+   ],
+   "source": "tools/widget-bake/drawn-sequences/tiredYawn (retimed to 10 fps)"
+  },
+  "child.walk": {
+   "file": "drawn-home-child-walk.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     20010
+    ],
+    [
+     20010,
+     22990
+    ],
+    [
+     43000,
+     24114
+    ],
+    [
+     67114,
+     24926
+    ],
+    [
+     92040,
+     25112
+    ],
+    [
+     117152,
+     23116
+    ],
+    [
+     140268,
+     22246
+    ],
+    [
+     162514,
+     22420
+    ],
+    [
+     184934,
+     21740
+    ],
+    [
+     206674,
+     26088
+    ],
+    [
+     232762,
+     27088
+    ],
+    [
+     259850,
+     28550
+    ],
+    [
+     288400,
+     27806
+    ],
+    [
+     316206,
+     26330
+    ],
+    [
+     342536,
+     23292
+    ]
+   ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "never",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 282.0
+   },
+   "loops": true,
+   "originPx": [
+    150.0,
+    583.0
+   ],
+   "size": [
+    334,
+    586
+   ],
+   "source": "tools/widget-bake/drawn-frames/walk (30 fps, every 2)"
+  },
+  "child.walkStopStretch": {
+   "file": "drawn-home-child-walkStopStretch.frames",
+   "fps": 10,
+   "frames": [
+    [
+     0,
+     24210
+    ],
+    [
+     24210,
+     23760
+    ],
+    [
+     47970,
+     23020
+    ],
+    [
+     70990,
+     24032
+    ],
+    [
+     95022,
+     26770
+    ],
+    [
+     121792,
+     26780
+    ],
+    [
+     148572,
+     28410
+    ],
+    [
+     176982,
+     25322
+    ],
+    [
+     202304,
+     20736
+    ],
+    [
+     223040,
+     23538
+    ],
+    [
+     246578,
+     23442
+    ],
+    [
+     270020,
+     25660
+    ],
+    [
+     295680,
+     24536
+    ],
+    [
+     320216,
+     22922
+    ],
+    [
+     343138,
+     21770
+    ],
+    [
+     364908,
+     24726
+    ],
+    [
+     389634,
+     28318
+    ],
+    [
+     417952,
+     27956
+    ],
+    [
+     445908,
+     24938
+    ],
+    [
+     470846,
+     21738
+    ],
+    [
+     492584,
+     21536
+    ],
+    [
+     514120,
+     24292
+    ],
+    [
+     538412,
+     26670
+    ],
+    [
+     565082,
+     24380
+    ],
+    [
+     589462,
+     22246
+    ],
+    [
+     611708,
+     21752
+    ],
+    [
+     633460,
+     26152
+    ],
+    [
+     659612,
+     28408
+    ],
+    [
+     688020,
+     28746
+    ],
+    [
+     716766,
+     25204
+    ],
+    [
+     741970,
+     20918
+    ],
+    [
+     762888,
+     20914
+    ],
+    [
+     783802,
+     24426
+    ],
+    [
+     808228,
+     25708
+    ],
+    [
+     833936,
+     25822
+    ],
+    [
+     859758,
+     22876
+    ],
+    [
+     882634,
+     22124
+    ],
+    [
+     904758,
+     22294
+    ],
+    [
+     927052,
+     21914
+    ],
+    [
+     948966,
+     21368
+    ],
+    [
+     970334,
+     20526
+    ],
+    [
+     990860,
+     22892
+    ],
+    [
+     1013752,
+     23584
+    ],
+    [
+     1037336,
+     24324
+    ],
+    [
+     1061660,
+     24358
+    ],
+    [
+     1086018,
+     23966
+    ],
+    [
+     1109984,
+     26544
+    ],
+    [
+     1136528,
+     27178
+    ],
+    [
+     1163706,
+     26442
+    ],
+    [
+     1190148,
+     27966
+    ],
+    [
+     1218114,
+     27838
+    ],
+    [
+     1245952,
+     28440
+    ],
+    [
+     1274392,
+     27288
+    ],
+    [
+     1301680,
+     26454
+    ],
+    [
+     1328134,
+     26558
+    ],
+    [
+     1354692,
+     26552
+    ],
+    [
+     1381244,
+     26820
+    ],
+    [
+     1408064,
+     27002
+    ],
+    [
+     1435066,
+     26820
+    ],
+    [
+     1461886,
+     26666
+    ],
+    [
+     1488552,
+     27094
+    ],
+    [
+     1515646,
+     27066
+    ],
+    [
+     1542712,
+     27676
+    ],
+    [
+     1570388,
+     26570
+    ],
+    [
+     1596958,
+     26320
+    ],
+    [
+     1623278,
+     26218
+    ],
+    [
+     1649496,
+     28094
+    ],
+    [
+     1677590,
+     28368
+    ],
+    [
+     1705958,
+     27738
+    ],
+    [
+     1733696,
+     26690
+    ],
+    [
+     1760386,
+     26794
+    ],
+    [
+     1787180,
+     27822
+    ],
+    [
+     1815002,
+     25810
+    ],
+    [
+     1840812,
+     25604
+    ],
+    [
+     1866416,
+     25256
+    ],
+    [
+     1891672,
+     22640
+    ],
+    [
+     1914312,
+     23454
+    ],
+    [
+     1937766,
+     23746
+    ],
+    [
+     1961512,
+     22806
+    ],
+    [
+     1984318,
+     24500
+    ],
+    [
+     2008818,
+     25354
+    ],
+    [
+     2034172,
+     27164
+    ],
+    [
+     2061336,
+     27692
+    ],
+    [
+     2089028,
+     26806
+    ],
+    [
+     2115834,
+     24300
+    ],
+    [
+     2140134,
+     21562
+    ],
+    [
+     2161696,
+     25754
+    ],
+    [
+     2187450,
+     26944
+    ],
+    [
+     2214394,
+     27430
+    ],
+    [
+     2241824,
+     25920
+    ],
+    [
+     2267744,
+     22610
+    ],
+    [
+     2290354,
+     22836
+    ],
+    [
+     2313190,
+     25560
+    ],
+    [
+     2338750,
+     28666
+    ],
+    [
+     2367416,
+     29534
+    ],
+    [
+     2396950,
+     26428
+    ],
+    [
+     2423378,
+     25168
+    ],
+    [
+     2448546,
+     23782
+    ],
+    [
+     2472328,
+     24958
+    ],
+    [
+     2497286,
+     25742
+    ]
+   ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "never",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 282.0
+   },
+   "loops": true,
+   "originPx": [
+    149.0,
+    720.0
+   ],
+   "size": [
+    377,
+    724
+   ],
+   "source": "tools/widget-bake/drawn-sequences/walkStopStretch (retimed to 10 fps)"
+  },
+  "middle.run": {
+   "file": "drawn-home-middle-run.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     34932
+    ],
+    [
+     34932,
+     41206
+    ],
+    [
+     76138,
+     43304
+    ],
+    [
+     119442,
+     42238
+    ],
+    [
+     161680,
+     38018
+    ],
+    [
+     199698,
+     34012
+    ],
+    [
+     233710,
+     39182
+    ],
+    [
+     272892,
+     44236
+    ],
+    [
+     317128,
+     43760
+    ],
+    [
+     360888,
+     39060
+    ],
+    [
+     399948,
+     36074
+    ],
+    [
+     436022,
+     38258
+    ],
+    [
+     474280,
+     43938
+    ],
+    [
+     518218,
+     42006
+    ],
+    [
+     560224,
+     38558
+    ],
+    [
+     598782,
+     37852
+    ],
+    [
+     636634,
+     41040
+    ],
+    [
+     677674,
+     42340
+    ],
+    [
+     720014,
+     39744
+    ],
+    [
+     759758,
+     35320
+    ],
+    [
+     795078,
+     35396
+    ],
+    [
+     830474,
+     43180
+    ],
+    [
+     873654,
+     44916
+    ],
+    [
+     918570,
+     42376
+    ],
+    [
+     960946,
+     38152
+    ],
+    [
+     999098,
+     35996
+    ],
+    [
+     1035094,
+     41324
+    ],
+    [
+     1076418,
+     41950
+    ],
+    [
+     1118368,
+     40800
+    ],
+    [
+     1159168,
+     37716
+    ]
+   ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 0.0,
+    "drop": "raise",
+    "from": 0.0,
+    "part": 0.0,
+    "to": 328.5
+   },
+   "loops": true,
+   "originPx": [
+    235.0,
+    745.0
+   ],
+   "size": [
+    463,
+    756
+   ],
+   "source": "tools/widget-bake/drawn-ages/middle-run2-2s (30 fps, every 2)"
+  },
+  "middle.seat": {
+   "file": "drawn-home-middle-seat.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     34274
+    ],
+    [
+     34274,
+     34138
+    ],
+    [
+     68412,
+     34168
+    ],
+    [
+     102580,
+     34382
+    ],
+    [
+     136962,
+     34450
+    ],
+    [
+     171412,
+     34152
+    ],
+    [
+     205564,
+     34108
+    ],
+    [
+     239672,
+     34086
+    ],
+    [
+     273758,
+     34086
+    ],
+    [
+     307844,
+     34108
+    ],
+    [
+     341952,
+     34152
+    ],
+    [
+     376104,
+     34450
+    ],
+    [
+     410554,
+     34382
+    ],
+    [
+     444936,
+     34168
+    ],
+    [
+     479104,
+     34138
+    ]
+   ],
+   "ground": {
+    "bend": "turn",
+    "body": 0.4,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 85.4,
+    "part": 15.0,
+    "to": 320.2
+   },
+   "loops": true,
+   "originPx": [
+    202.0,
+    427.0
+   ],
+   "size": [
+    404,
+    429
+   ],
+   "source": "tools/widget-bake/drawn-ages/middle-seat-b (30 fps, every 2)"
+  },
+  "middle.stand": {
+   "file": "drawn-home-middle-stand.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     38506
+    ],
+    [
+     38506,
+     38570
+    ],
+    [
+     77076,
+     38450
+    ],
+    [
+     115526,
+     38504
+    ],
+    [
+     154030,
+     38646
+    ],
+    [
+     192676,
+     38694
+    ],
+    [
+     231370,
+     38644
+    ],
+    [
+     270014,
+     38638
+    ],
+    [
+     308652,
+     38638
+    ],
+    [
+     347290,
+     38644
+    ],
+    [
+     385934,
+     38694
+    ],
+    [
+     424628,
+     38646
+    ],
+    [
+     463274,
+     38504
+    ],
+    [
+     501778,
+     38450
+    ],
+    [
+     540228,
+     38570
+    ]
+   ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 328.5
+   },
+   "loops": true,
+   "originPx": [
+    101.0,
+    699.0
+   ],
+   "size": [
+    204,
+    700
+   ],
+   "source": "tools/widget-bake/drawn-ages/middle-stand2b (30 fps, every 2)"
+  },
+  "middle.walk": {
+   "file": "drawn-home-middle-walk.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     31850
+    ],
+    [
+     31850,
+     35728
+    ],
+    [
+     67578,
+     38034
+    ],
+    [
+     105612,
+     38704
+    ],
+    [
+     144316,
+     39272
+    ],
+    [
+     183588,
+     38946
+    ],
+    [
+     222534,
+     36256
+    ],
+    [
+     258790,
+     32516
+    ],
+    [
+     291306,
+     35564
+    ],
+    [
+     326870,
+     37426
+    ],
+    [
+     364296,
+     40158
+    ],
+    [
+     404454,
+     39852
+    ],
+    [
+     444306,
+     37754
+    ],
+    [
+     482060,
+     35392
+    ],
+    [
+     517452,
+     34168
+    ]
+   ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "never",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 328.5
+   },
+   "loops": true,
+   "originPx": [
+    205.0,
+    700.0
+   ],
+   "size": [
+    373,
+    707
+   ],
+   "source": "tools/widget-bake/drawn-ages/middle-walk2 (30 fps, every 2)"
+  },
+  "old.seat": {
+   "file": "drawn-home-old-seat.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     33094
+    ],
+    [
+     33094,
+     33090
+    ],
+    [
+     66184,
+     33034
+    ],
+    [
+     99218,
+     33026
+    ],
+    [
+     132244,
+     33040
+    ],
+    [
+     165284,
+     32950
+    ],
+    [
+     198234,
+     33072
+    ],
+    [
+     231306,
+     32952
+    ],
+    [
+     264258,
+     33078
+    ],
+    [
+     297336,
+     32700
+    ],
+    [
+     330036,
+     32644
+    ],
+    [
+     362680,
+     32424
+    ],
+    [
+     395104,
+     32648
+    ],
+    [
+     427752,
+     32754
+    ],
+    [
+     460506,
+     32864
+    ],
+    [
+     493370,
+     32408
+    ],
+    [
+     525778,
+     32864
+    ],
+    [
+     558642,
+     32754
+    ],
+    [
+     591396,
+     32648
+    ],
+    [
+     624044,
+     32424
+    ],
+    [
+     656468,
+     32644
+    ],
+    [
+     689112,
+     32700
+    ],
+    [
+     721812,
+     33078
+    ],
+    [
+     754890,
+     32952
+    ],
+    [
+     787842,
+     33072
+    ],
+    [
+     820914,
+     32950
+    ],
+    [
+     853864,
+     33040
+    ],
+    [
+     886904,
+     33026
+    ],
+    [
+     919930,
+     33034
+    ],
+    [
+     952964,
+     33090
+    ]
+   ],
+   "ground": {
+    "bend": "turn",
+    "body": 0.4,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 75.8,
+    "part": 15.0,
+    "to": 284.2
+   },
+   "loops": true,
+   "originPx": [
+    151.0,
+    379.0
+   ],
+   "size": [
+    457,
+    381
+   ],
+   "source": "tools/widget-bake/drawn-ages/old-seat3b (30 fps, every 2)"
+  },
+  "old.stand": {
+   "file": "drawn-home-old-stand.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     33236
+    ],
+    [
+     33236,
+     33196
+    ],
+    [
+     66432,
+     33122
+    ],
+    [
+     99554,
+     33288
+    ],
+    [
+     132842,
+     33120
+    ],
+    [
+     165962,
+     33158
+    ],
+    [
+     199120,
+     33050
+    ],
+    [
+     232170,
+     32960
+    ],
+    [
+     265130,
+     32908
+    ],
+    [
+     298038,
+     32788
+    ],
+    [
+     330826,
+     32936
+    ],
+    [
+     363762,
+     32968
+    ],
+    [
+     396730,
+     32926
+    ],
+    [
+     429656,
+     32740
+    ],
+    [
+     462396,
+     32998
+    ],
+    [
+     495394,
+     32852
+    ],
+    [
+     528246,
+     32998
+    ],
+    [
+     561244,
+     32740
+    ],
+    [
+     593984,
+     32926
+    ],
+    [
+     626910,
+     32968
+    ],
+    [
+     659878,
+     32936
+    ],
+    [
+     692814,
+     32788
+    ],
+    [
+     725602,
+     32908
+    ],
+    [
+     758510,
+     32960
+    ],
+    [
+     791470,
+     33050
+    ],
+    [
+     824520,
+     33158
+    ],
+    [
+     857678,
+     33120
+    ],
+    [
+     890798,
+     33288
+    ],
+    [
+     924086,
+     33122
+    ],
+    [
+     957208,
+     33196
+    ]
+   ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "each",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 271.2
+   },
+   "loops": true,
+   "originPx": [
+    113.0,
+    577.0
+   ],
+   "size": [
+    233,
+    579
+   ],
+   "source": "tools/widget-bake/drawn-ages/old-stand3b (30 fps, every 2)"
+  },
+  "old.walk": {
+   "file": "drawn-home-old-walk.frames",
+   "fps": 15,
+   "frames": [
+    [
+     0,
+     34664
+    ],
+    [
+     34664,
+     33984
+    ],
+    [
+     68648,
+     33312
+    ],
+    [
+     101960,
+     31334
+    ],
+    [
+     133294,
+     30364
+    ],
+    [
+     163658,
+     28856
+    ],
+    [
+     192514,
+     31298
+    ],
+    [
+     223812,
+     32328
+    ],
+    [
+     256140,
+     33474
+    ],
+    [
+     289614,
+     35778
+    ],
+    [
+     325392,
+     40216
+    ],
+    [
+     365608,
+     39854
+    ],
+    [
+     405462,
+     39402
+    ],
+    [
+     444864,
+     38696
+    ],
+    [
+     483560,
+     37054
+    ],
+    [
+     520614,
+     36160
+    ],
+    [
+     556774,
+     33722
+    ],
+    [
+     590496,
+     33496
+    ],
+    [
+     623992,
+     34764
+    ],
+    [
+     658756,
+     34610
+    ],
+    [
+     693366,
+     34700
+    ],
+    [
+     728066,
+     34830
+    ],
+    [
+     762896,
+     35344
+    ],
+    [
+     798240,
+     34346
+    ],
+    [
+     832586,
+     33020
+    ],
+    [
+     865606,
+     32042
+    ],
+    [
+     897648,
+     30752
+    ],
+    [
+     928400,
+     28884
+    ],
+    [
+     957284,
+     29136
+    ],
+    [
+     986420,
+     32262
+    ],
+    [
+     1018682,
+     32908
+    ],
+    [
+     1051590,
+     33844
+    ],
+    [
+     1085434,
+     38036
+    ],
+    [
+     1123470,
+     39446
+    ],
+    [
+     1162916,
+     39846
+    ],
+    [
+     1202762,
+     39740
+    ],
+    [
+     1242502,
+     37854
+    ],
+    [
+     1280356,
+     36150
+    ],
+    [
+     1316506,
+     34612
+    ],
+    [
+     1351118,
+     33968
+    ],
+    [
+     1385086,
+     34170
+    ],
+    [
+     1419256,
+     34874
+    ],
+    [
+     1454130,
+     35122
+    ],
+    [
+     1489252,
+     35802
+    ],
+    [
+     1525054,
+     35670
+    ]
+   ],
+   "ground": {
+    "bend": "shear",
+    "body": 0.0,
+    "contact": 6.0,
+    "drop": "never",
+    "from": 0.0,
+    "part": 15.0,
+    "to": 271.2
+   },
+   "loops": true,
+   "originPx": [
+    141.0,
+    591.0
+   ],
+   "size": [
+    301,
+    594
+   ],
+   "source": "tools/widget-bake/drawn-ages/old-walk11-3s (30 fps, every 2)"
+  }
+ },
+ "encoder": {
+  "alphaQuality": 100,
+  "method": 4,
+  "pillow": "13.0.0",
+  "quality": 90,
+  "webp": "1.6.0"
+ },
+ "format": "longroad-drawn-home",
+ "moves": {
+  "format": "longroad-drawn-moves",
+  "idles": {
+   "child.recovering": {
+    "every": [
+     3,
+     8
+    ],
+    "first": [
+     1,
+     3
+    ],
+    "moves": {
+     "child.deepBreath": 1,
+     "child.wipeSweat": 1
+    },
+    "rest": "child.knees"
+   },
+   "child.seated": {
+    "every": [
+     5,
+     12
+    ],
+    "first": [
+     2,
+     5
+    ],
+    "moves": {
+     "child.seatDeepBreath": 1
+    },
+    "rest": "child.seat"
+   },
+   "child.seatedTired": {
+    "every": [
+     6,
+     12
+    ],
+    "first": [
+     2,
+     5
+    ],
+    "moves": {
+     "child.seatDeepBreath": 1,
+     "child.seatDoze": 1,
+     "child.seatYawn": 1
+    },
+    "rest": "child.seat"
+   },
+   "child.standing": {
+    "every": [
+     3,
+     8
+    ],
+    "first": [
+     1,
+     3
+    ],
+    "moves": {
+     "child.bounceToes": 1,
+     "child.deepBreath": 1,
+     "child.shiftWeight": 2,
+     "child.stretch": 0.5
+    },
+    "rest": "child.stand"
+   },
+   "child.standingTired": {
+    "every": [
+     4,
+     9
+    ],
+    "first": [
+     1,
+     3
+    ],
+    "moves": {
+     "child.deepBreath": 1,
+     "child.shiftWeight": 1,
+     "child.yawn": 1
+    },
+    "rest": "child.stand"
+   },
+   "middle.recovering": {
+    "every": [
+     3,
+     8
+    ],
+    "first": [
+     1,
+     3
+    ],
+    "moves": {
+     "middle.deepBreath": 1,
+     "middle.kneesOnce": 1,
+     "middle.wipeSweat": 1
+    },
+    "rest": "middle.stand"
+   },
+   "middle.seated": {
+    "every": [
+     5,
+     12
+    ],
+    "first": [
+     2,
+     5
+    ],
+    "moves": {
+     "middle.seatDeepBreath": 1
+    },
+    "rest": "middle.seat"
+   },
+   "middle.seatedTired": {
+    "every": [
+     6,
+     12
+    ],
+    "first": [
+     2,
+     5
+    ],
+    "moves": {
+     "middle.seatDeepBreath": 1,
+     "middle.seatDoze": 1,
+     "middle.seatYawn": 1
+    },
+    "rest": "middle.seat"
+   },
+   "middle.standing": {
+    "every": [
+     3,
+     8
+    ],
+    "first": [
+     1,
+     3
+    ],
+    "moves": {
+     "middle.deepBreath": 1,
+     "middle.shiftWeight": 2,
+     "middle.shoulderRoll": 1
+    },
+    "rest": "middle.stand"
+   },
+   "middle.standingTired": {
+    "every": [
+     4,
+     9
+    ],
+    "first": [
+     1,
+     3
+    ],
+    "moves": {
+     "middle.deepBreath": 1,
+     "middle.handOnBack": 1,
+     "middle.shiftWeight": 1,
+     "middle.yawn": 1
+    },
+    "rest": "middle.stand"
+   },
+   "old.recovering": {
+    "every": [
+     4,
+     9
+    ],
+    "first": [
+     1,
+     3
+    ],
+    "moves": {
+     "old.caneRest": 1,
+     "old.deepBreath": 1,
+     "old.wipeSweat": 1
+    },
+    "rest": "old.stand"
+   },
+   "old.seated": {
+    "every": [
+     5,
+     12
+    ],
+    "first": [
+     2,
+     5
+    ],
+    "moves": {
+     "old.seatDeepBreath": 1
+    },
+    "rest": "old.seat"
+   },
+   "old.seatedTired": {
+    "every": [
+     6,
+     12
+    ],
+    "first": [
+     2,
+     5
+    ],
+    "moves": {
+     "old.seatDeepBreath": 1,
+     "old.seatDoze": 1,
+     "old.seatYawn": 1
+    },
+    "rest": "old.seat"
+   },
+   "old.standing": {
+    "every": [
+     4,
+     9
+    ],
+    "first": [
+     1,
+     3
+    ],
+    "moves": {
+     "old.caneRest": 1,
+     "old.deepBreath": 1,
+     "old.shiftWeight": 2
+    },
+    "rest": "old.stand"
+   },
+   "old.standingTired": {
+    "every": [
+     5,
+     10
+    ],
+    "first": [
+     1,
+     3
+    ],
+    "moves": {
+     "old.caneRest": 1,
+     "old.deepBreath": 1,
+     "old.shiftWeight": 1,
+     "old.yawn": 1
+    },
+    "rest": "old.stand"
+   }
+  },
+  "moves": {
+   "child.seatYawn": {
+    "clip": "child.seatYawn",
+    "cooldown": [
+     10,
+     20
+    ],
+    "times": 2,
+    "what": "the seated yawn's loop twice (2 s): a stand-in, a yawn held and dissolved in and out from the seat"
+   },
+   "child.stretch": {
+    "clip": "child.walkStopStretch",
+    "cooldown": [
+     10,
+     20
+    ],
+    "frames": [
+     44,
+     74
+    ],
+    "hold": {
+     "frame": 58,
+     "seconds": [
+      0,
+      0.6
+     ]
+    },
+    "what": "arms up over the head and down again (3.1 s), standing still to standing still: the stretch of sequence A"
+   },
+   "child.yawn": {
+    "clip": "child.tiredYawn",
+    "cooldown": [
+     8,
+     16
+    ],
+    "frames": [
+     0,
+     41
+    ],
+    "hold": {
+     "frame": 20,
+     "seconds": [
+      0,
+      0.5
+     ]
+    },
+    "what": "hand to the mouth, head back, a wide yawn, hand down (4.2 s), standing still to standing still: the yawn of sequence B"
+   }
+  },
+  "note": "The drawn figure's moves and how each idle state composes them (2 December 2026; Roger: the standing figure should change every few seconds, composed from packs of actions that can be reused, not forced: \"\u628a\u90a3\u4e9b\u52a8\u4f5c\u7684\u7ec4\u4ef6\u5305\u53bb\u628a\u5b83\u7ec4\u5408\u8d77\u6765\uff0c\u56e0\u4e3a\u6211\u8981\u53ef\u6301\u7eed\u53d1\u5c55\u3001\u53ef\u5229\u7528\u590d\u7528\"). moves: one pack each, a run of one drawn clip's frames that starts and ends at its age's rest (frames: its first and last frame, both played; times: how often it plays through; hold: one frame held a little longer on each play, the seconds drawn per play; cooldown: seconds before the same move may play again, drawn per play). idles: for each age and idle state (<age>.<state>, the app's SceneFrameState), the clip it rests on and the moves it draws by weight, the first within `first` seconds of a glance, the next `every` seconds after one ends, never the same move twice in a row while another is ready. A name under idles that is not under moves must be under planned: a pack not drawn yet, skipped until it is. The numbers follow the rig's packs (FigureRig's FigurePacks, Roger's action pruning of 14 November 2026). tools/drawn-moves/README.md says how to add a pack.",
+  "planned": [
+   "child.bounceToes",
+   "child.deepBreath",
+   "child.seatDeepBreath",
+   "child.seatDoze",
+   "child.shiftWeight",
+   "child.wipeSweat",
+   "middle.deepBreath",
+   "middle.handOnBack",
+   "middle.kneesOnce",
+   "middle.seatDeepBreath",
+   "middle.seatDoze",
+   "middle.seatYawn",
+   "middle.shiftWeight",
+   "middle.shoulderRoll",
+   "middle.wipeSweat",
+   "middle.yawn",
+   "old.caneRest",
+   "old.deepBreath",
+   "old.seatDeepBreath",
+   "old.seatDoze",
+   "old.seatYawn",
+   "old.shiftWeight",
+   "old.wipeSweat",
+   "old.yawn"
+  ],
+  "version": 1
+ },
+ "note": "The drawn figure's frames for the app's scene Home (tools/drawn-home/pack.py; D-UI-23). Each clip: its file (the frames' WebP bytes one after another), the rate it plays at, the size every frame shares (pixels), the origin pixel (figure space's origin, the ground point under the standing hip), and each frame's [offset, length] in the file; ground: how its frames meet ground that is not level (the app's SceneFrameGround). pixelsPerUnit: pixels to one figure unit (one pixel of the illustrator's PSD).",
+ "pixelsPerUnit": 0.48,
+ "version": 1
+}

@@ -116,6 +116,15 @@ targets:
           # The Internal and Beta app's Info.plist (below; not a resource in any configuration).
           - "Info-Prototype.plist"
           - "StoreKit/**"
+          # The drawn Home's frames come in as resources by the next entry.
+          - "DrawnHome/**"
+      # The drawn figure's frames for the scene Home (D-UI-23, 1 December 2026; tools/drawn-home/pack.py): the table
+      # `drawn-home.json` and one `drawn-home-<clip>.frames` file a clip, read by `DrawnHome` (App/Home/Scene/DrawnHome.swift).
+      # Resources whatever their extension; Release leaves every `drawn-home*` file out by name (EXCLUDED_SOURCE_FILE_NAMES
+      # below), and the release harness refuses one there and requires the table and its files in Internal and Beta. Debug
+      # carries them, so the UI tests' scene Home draws the drawn figure.
+      - path: App/DrawnHome
+        buildPhase: resources
       # The drawn-figure prototype's loop fonts (`Widget/DrawnFigure/LRDrawn*.ttf`, the night of 18 November 2026): the Internal
       # and Beta app bundles them too and registers them in its own Info.plist (`App/Info-Prototype.plist`, below), as the October
       # MVP did (examples/widget-animation-mvp: the fonts in both the app and the extension, in both UIAppFonts), so the system
@@ -182,7 +191,9 @@ targets:
         # The drawn loops' fonts (`LRDrawn*.ttf`, above) are left out the same way: Internal and Beta alone (below) bundle them and
         # read the Info.plist that registers them (`App/Info-Prototype.plist`: App/Info.plist with the fonts added to UIAppFonts,
         # written by tools/widget-bake/drawn_bake.py install or plists), so Release's and Debug's Info.plist names none of them.
-        EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_* LRDrawn*.ttf"
+        # The drawn Home's frames (`drawn-home*`, 1 December 2026) are left out of Release alone: Debug, Internal and Beta (below)
+        # name other files only, so they carry them.
+        EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_* LRDrawn*.ttf drawn-home*"
       configs:
         Debug:
           EXCLUDED_SOURCE_FILE_NAMES: "LRDrawn*.ttf"

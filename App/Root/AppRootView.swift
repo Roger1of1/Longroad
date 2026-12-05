@@ -26,8 +26,9 @@ struct AppRootView: View {
     var body: some View {
         content
             #if DEBUG
-            // `-DVLayoutWidth 320`: Home laid out as Display Zoom lays it out (DEBUG only; the UI tests and the screenshot tour).
-            .modifier(DebugLayoutWidth(width: DebugLaunchScreen.layoutWidth))
+            // `-DVLayoutWidth 320`: Home laid out as Display Zoom lays it out; with `-DVLayoutHeight 667` also as the smallest
+            // phone (375 x 667) lays it out (DEBUG only; the UI tests and the screenshot tour).
+            .modifier(DebugLayoutWidth(width: DebugLaunchScreen.layoutWidth, height: DebugLaunchScreen.layoutHeight))
             #endif
             .environment(environment)
             .environment(\.copyLanguage, AppLanguage.current)

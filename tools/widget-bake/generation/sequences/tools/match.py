@@ -1,4 +1,4 @@
-"""Find where a clip's own walk best joins the walk-v2 cycle: match.py CLIP ORIGIN_X ORIGIN_Y I0 I1 [--step 2]
+"""Find where a clip's own walk best joins the walk-v2 cycle: match.py --work DIR CLIP ORIGIN_X ORIGIN_Y I0 I1 [--step 2]
 
 For each clip frame i in I0..I1 and each walk-v2 cycle frame t in 8..34, both put with their origin on one point (the clip's
 origin given; walk-v2's walk_origin(t)), the mean absolute difference (premultiplied RGBA, levels, quarter size, over the
@@ -12,11 +12,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import seqlib as L  # noqa: E402
 import reg as R  # noqa: E402
 
-ap = argparse.ArgumentParser(); ap.add_argument('clip'); ap.add_argument('ox', type=float); ap.add_argument('oy', type=float)
+ap = argparse.ArgumentParser(description=__doc__.split('\n')[0], epilog=L.workdir.EPILOG); ap.add_argument('clip'); ap.add_argument('ox', type=float); ap.add_argument('oy', type=float)
 ap.add_argument('i0', type=int); ap.add_argument('i1', type=int); ap.add_argument('--step', type=int, default=2)
 ap.add_argument('--reverse', action='store_true', help='clip leads INTO walk-v2 is default; with this walk-v2 leads into clip')
 a = ap.parse_args()
-base = os.path.join(L.W, 'work', a.clip)
+base = L.workdir.need(os.path.join(L.W, 'work', a.clip), f'{a.clip} matte (run lib/extract.py)')
 files = sorted(os.listdir(os.path.join(base, 'matte')))
 REF = np.array([360.0, 1125.5])
 q = 0.25

@@ -14,7 +14,6 @@ struct NotebookMotionTests {
         ("Ink.marks", NotebookMotion.Ink.marks), ("Ink.noteWords", NotebookMotion.Ink.noteWords),
         ("Ink.noteArrow", NotebookMotion.Ink.noteArrow), ("Ink.mark", NotebookMotion.Ink.mark),
         ("Ink.ring", NotebookMotion.Ink.ring), ("Ink.wash", NotebookMotion.Ink.wash),
-        ("Ink.tally(3)", NotebookMotion.Ink.tally(marks: 3)), ("Ink.tally(60)", NotebookMotion.Ink.tally(marks: 60)),
         ("Number.settle", NotebookMotion.Number.settle), ("Number.change", NotebookMotion.Number.change),
         ("Paper.fold", NotebookMotion.Paper.fold), ("Stamp.press", NotebookMotion.Stamp.press),
         ("Opening.bloom", NotebookMotion.Opening.bloom), ("Reduced.fade", NotebookMotion.Reduced.fade),
@@ -23,6 +22,7 @@ struct NotebookMotionTests {
     /// Every spring the tokens name.
     static let springs: [(name: String, spring: MotionSpring)] = [
         ("Paper.settle", NotebookMotion.Paper.settle), ("Stamp.release", NotebookMotion.Stamp.release),
+        ("Pull.handOff", NotebookMotion.Pull.handOff),
     ]
 
     @Test("A curve starts at 0, ends at 1, never goes back and never past its end")
@@ -131,22 +131,12 @@ struct NotebookMotionTests {
         #expect(Ink.beat(.loneWords).delay == 0, "a note that follows no line starts at once")
         #expect(abs(Ink.beat(.loneArrow).end - (arrow.end - words.delay)) < 1e-9, "and takes as long as any note")
         // A headline's pen marks wait for its number.
-        for beat in [Ink.Beat.ring, .underline, .tally] {
+        for beat in [Ink.Beat.ring, .underline] {
             #expect(Ink.beat(beat).delay == NotebookMotion.Number.settle.duration)
         }
         #expect(Ink.beat(.secondUnderline).delay > Ink.beat(.underline).delay)
         #expect(Ink.beat(.secondUnderline).delay < Ink.beat(.underline).end, "the second stroke starts before the first is done")
         #expect(Ink.Beat.allCases.allSatisfy { Ink.beat($0).end <= 1.6 })
-    }
-
-    @Test("Tally marks follow one another at an even pace; a long tally shares 0.6 s")
-    func tally() {
-        typealias Ink = NotebookMotion.Ink
-        #expect(abs(Ink.tally(marks: 3).duration - 0.27) < 1e-9)
-        #expect(Ink.tally(marks: 1).duration == Ink.tallyMark && Ink.tally(marks: 0).duration == Ink.tallyMark)
-        #expect(Ink.tally(marks: 60).duration == Ink.tallyLongest && Ink.tally(marks: 7).duration == Ink.tallyLongest)
-        #expect(abs(Ink.tally(marks: 6).value(at: 0.5) - 0.5) < 1e-9, "linear: half the marks at half the time")
-        #expect(abs(Ink.beat(.tally, tallyMarks: 2).curve.duration - 0.18) < 1e-9)
     }
 
     @Test("Numbers: from 92 % over 0.45 s with a strong ease-out; a refresh is a 0.2 s cross-fade with a 4 pt slide")
@@ -182,6 +172,36 @@ struct NotebookMotionTests {
         #expect(!Paper.dragsSideways(dx: 30, dy: 21) && !Paper.dragsSideways(dx: 0, dy: 0) && !Paper.dragsSideways(dx: 5, dy: 60))
     }
 
+    @Test("The Notebook's pull: an upward drag lifts the paper as far as the finger, and it opens past 96 pt or thrown past it")
+    func notebookPull() {
+        typealias Pull = NotebookMotion.Pull
+        // Only a drag that goes up at least as far as it goes sideways pulls; it never takes the landing card's flick.
+        #expect(Pull.pulls(dx: 0, dy: -10) && Pull.pulls(dx: 20, dy: -20) && Pull.pulls(dx: -5, dy: -60))
+        #expect(!Pull.pulls(dx: 21, dy: -20) && !Pull.pulls(dx: 0, dy: 10) && !Pull.pulls(dx: 0, dy: 0))
+        #expect(!Pull.pulls(dx: .nan, dy: -40) && !Pull.pulls(dx: 0, dy: -.infinity))
+        for dx in stride(from: -60.0, through: 60, by: 5) {
+            for dy in stride(from: -60.0, through: 60, by: 5) {
+                #expect(!(Pull.pulls(dx: dx, dy: dy) && NotebookMotion.Paper.dragsSideways(dx: dx, dy: dy)), "\(dx), \(dy)")
+            }
+        }
+        // The paper follows the finger one to one, from the bottom edge to the sheet's place and no further.
+        #expect(Pull.lift(dy: -73.5, highest: 800) == 73.5)
+        #expect(Pull.lift(dy: 40, highest: 800) == 0, "a drag downwards leaves it at the edge")
+        #expect(Pull.lift(dy: -900, highest: 800) == 800)
+        #expect(Pull.lift(dy: .nan, highest: 800) == 0 && Pull.lift(dy: -50, highest: 0) == 0)
+        // Let go: open once the paper stands 96 pt high, by the finger or by the throw; drawn back, it falls.
+        #expect(Pull.openDistance == 96)
+        #expect(Pull.opens(dy: -96, predictedDY: -96))
+        #expect(!Pull.opens(dy: -95, predictedDY: -95))
+        #expect(Pull.opens(dy: -24, predictedDY: -180), "a quick flick")
+        #expect(!Pull.opens(dy: -160, predictedDY: -40), "pulled up, then drawn back down as it is let go")
+        #expect(!Pull.opens(dy: 30, predictedDY: -200), "it never went up")
+        #expect(!Pull.opens(dy: .nan, predictedDY: -200) && !Pull.opens(dy: -100, predictedDY: .infinity))
+        // The paper is taken away only once the hand-off is at rest under the sheet, and within the longest animation.
+        #expect(Pull.paperStays > Pull.handOff.settlingTime())
+        #expect(Pull.paperStays <= NotebookMotion.longestAnimation)
+    }
+
     @Test("Stamps: 0.97 within 80 ms; a row is scaled less, for the same travel at its edges")
     func stampTokens() {
         typealias Stamp = NotebookMotion.Stamp
@@ -207,16 +227,19 @@ struct NotebookMotionTests {
         #expect(Opening.length < Opening.budget && Opening.longestWait + Opening.length < Opening.budget)
     }
 
-    @Test("The scene Home's opening: the why line, then four annotations 35 ms apart, then the strip, all at rest under 1.15 s")
+    /// Since 1 December 2026 the scene Home has no notes (D-UI-23): its strip, with the Notebook's handle, follows the verdict and
+    /// the summary's place (the first run's links) with nothing between them. Until then its four notes arrived 35 ms apart
+    /// before it (0.39 to 0.495 s) and the strip at 0.53 s.
+    @Test("The scene Home's opening: the summary's place (the first run's links), then the strip one gap after the classic Home's last part, all at rest under 0.95 s")
     func sceneOpeningSchedule() {
         typealias Opening = NotebookMotion.Opening
-        #expect(abs(Opening.lead(.energyNote) - 0.39) < 1e-12 && abs(Opening.lead(.roadNote) - 0.495) < 1e-12)
-        #expect(Opening.lead(.energyNote) > Opening.lead(.secondAction))
-        let notes: [TimeInterval] = [Opening.Part.energyNote, .youNote, .recoveryNote, .roadNote].map(Opening.lead)
-        #expect(zip(notes, notes.dropFirst()).allSatisfy { abs($1 - $0 - NotebookMotion.Opening.partGap) < 1e-12 })
-        #expect(Opening.lead(.sceneStrip) > Opening.lead(.roadNote))
-        // Four more parts than the classic Home's: at rest within 1.15 s of its start (the classic Home's budget is 1.3 s with the wait), 1.5 s with it.
-        #expect(Opening.sceneLength < 1.15 && Opening.longestWait + Opening.sceneLength < 1.5)
+        #expect(Opening.Part.allCases.last == .sceneStrip)
+        #expect(abs(Opening.lead(.sceneStrip) - 0.39) < 1e-12)
+        #expect(abs(Opening.lead(.sceneStrip) - Opening.lead(.secondAction) - Opening.partGap) < 1e-12)
+        // One part after the classic Home's: its length is the classic one's and one gap more.
+        #expect(abs(Opening.sceneLength - Opening.length - Opening.partGap) < 1e-12)
+        #expect(abs(Opening.sceneLength - 0.9486) < 0.003)
+        #expect(Opening.sceneLength < 0.95 && Opening.longestWait + Opening.sceneLength < 1.3)
     }
 
     @Test("Reduce Motion: a 0.15 s fade stands in for a movement")

@@ -118,6 +118,15 @@ extension ExampleDay {
         /// record on the night of the matching report, and the last one the snapshot's level. Empty (the example and every older
         /// scenario): no record and no level, the reference figure as before.
         public var figureAges: [FigureAgeLevel?] = []
+        /// Each earlier night's sleep (hours asleep), oldest first, ending the night before last: last night's is `asleepHours`
+        /// (none while last night is pending). Empty: no sleep series, and the Notebook's "Last 7 days" ledger has no sleep row.
+        public var sleepNights: [Double?] = []
+        /// The person's usual sleep (hours): the sleep series' four-week mean, the ledger's dashed line.
+        public var usualSleepHours: Double?
+        /// Each earlier day's steps, oldest first, ending yesterday: today's are `steps`. Empty: no steps series and no steps row.
+        public var stepDays: [Double?] = []
+        /// The person's usual steps a day: the steps series' four-week mean.
+        public var usualSteps: Double?
 
         public init() {}
     }
@@ -167,9 +176,14 @@ extension ExampleDay.Script {
 
     static let releasedBodyAge = ExampleDay.BodyAgePlan.released(displayed: -3, centre: -3.2, interval: -5.2 ... -1.1)
 
-    /// A calibrated, calm day: a gentle slope, Steady for six days (Go before), HRV 46 inside 41–55, clear until it clouds over in
+    /// A calibrated, calm day: flat ground, Steady for six days (Go before), HRV 46 inside 41–55, clear until it clouds over in
     /// 4 h 10 min and rains in 10 h; body age out of calibration (Δ −3: on par); 6,240 steps, about 9,100 by bedtime at the
     /// present pace; the subtitle "A 25-min walk will do"; a scorecard.
+    ///
+    /// The last seven days for the Notebook's ledger (21 November 2026: before, only recovery had data there, so its screenshot
+    /// showed one row): sleep about the usual 7 h 36 min, one short night (5 h 54 min) and two long ones, and one night with no
+    /// record (the dash); steps about the usual 8,400, one low day (4,300) and one long walk (11,900), today 6,240 so far. Only
+    /// the ledger reads these two series.
     public static var calibrated: Self {
         var script = Self()
         script.tiers = [StatusTier](repeating: .go, count: 8) + [StatusTier](repeating: .steady, count: 6)
@@ -187,6 +201,11 @@ extension ExampleDay.Script {
             ExampleDay.WeatherStep(hoursFromNow: 10, weather: .rain),
         ]
         script.action = ExampleDay.ActionStep(id: .walk, parameters: ActionParameters(walkMinutes: 25), variant: 1)
+        // The ledger's columns show, oldest first: these six nights and then last night (7 h 20 min); these six days and today.
+        script.sleepNights = nights(21, around: 7.6, scale: 0.15) + [8.1, 7.6, 7.4, 5.9, 8.0, nil]
+        script.usualSleepHours = 7.6
+        script.stepDays = nights(22, around: 8_400, scale: 300) + [9_200, 8_100, 8_700, 4_300, 11_900, 8_500]
+        script.usualSteps = 8_400
         return script
     }
 
@@ -220,7 +239,7 @@ extension ExampleDay.Script {
         return script
     }
 
-    /// Apple Watch only, last night not synced yet: a gentle slope, Steady, up to the night before; last night has only a
+    /// Apple Watch only, last night not synced yet: flat ground, Steady, up to the night before; last night has only a
     /// provisional report; the picture has a dashed slope and a blank sky, the subtitle "Waiting on sleep data" (the Apple-night
     /// sentence of `SubtitleComposer`); body age from the latest weekly estimate; 520 steps. WHOOP appears nowhere.
     public static var appleWatchOnly: Self {
@@ -483,7 +502,37 @@ extension ExampleDay {
             if case .released = script.bodyAge {
                 result[.bodyAge] = series(.bodyAge, points: bodyAgePoints())
             }
+            if !script.sleepNights.isEmpty {
+                result[.sleepDuration] = series(.sleepDuration, points: sleepPoints(), usual: script.usualSleepHours)
+            }
+            if !script.stepDays.isEmpty {
+                result[.steps] = series(.steps, points: stepPoints(), usual: script.usualSteps)
+            }
             return result
+        }
+
+        /// Sleep (hours asleep) a night: the scripted earlier nights, then last night's `asleepHours` (none while it is pending).
+        func sleepPoints() -> [SeriesPoint] {
+            let values: [Double?] = script.sleepNights + [script.lastNightPending ? nil : script.asleepHours]
+            return values.indices.map { index -> SeriesPoint in
+                plainPoint(.sleepDuration, day: nightDay(index, of: values.count), value: values[index])
+            }
+        }
+
+        /// Steps a day: the scripted earlier days, then today's so far.
+        func stepPoints() -> [SeriesPoint] {
+            let values: [Double?] = script.stepDays + [script.steps]
+            return values.indices.map { index -> SeriesPoint in
+                plainPoint(.steps, day: today.adding(days: index - (values.count - 1)), value: values[index])
+            }
+        }
+
+        /// A point of `metric` with a value and nothing else (no rolling mean, band or annotation), from the metric's own source.
+        func plainPoint(_ metric: MetricID, day: LocalDay, value: Double?) -> SeriesPoint {
+            SeriesPoint(
+                day: day, value: value, rolling7: nil, lnValue: nil, band: nil, uncertainty: nil, outlier: nil, excludedFromBaseline: false,
+                source: MetricStyleCatalog.style(for: metric, nightSource: script.nightSource).source, deviceEpoch: 0, annotationIDs: []
+            )
         }
 
         /// The night anchor day of night `index` of `count` (the last one last night).
@@ -558,11 +607,12 @@ extension ExampleDay {
             }
         }
 
-        func series(_ metric: MetricID, points: [SeriesPoint]) -> MetricSeries {
+        /// `usual`: the summary's four-week mean (the Notebook ledger's dashed line); nil for none.
+        func series(_ metric: MetricID, points: [SeriesPoint], usual: Double? = nil) -> MetricSeries {
             let valid = points.filter { $0.value != nil }.count
             let days = (points.first?.day ?? today)...(points.last?.day ?? today)
             let summary = SeriesSummary(
-                latestWeekMean: nil, previousFourWeekMean: nil, change: nil, verdict: .notEnoughChangeToCall, validDays: valid,
+                latestWeekMean: nil, previousFourWeekMean: usual, change: nil, verdict: .notEnoughChangeToCall, validDays: valid,
                 coverage: points.isEmpty ? 0 : Double(valid) / Double(points.count)
             )
             return MetricSeries(

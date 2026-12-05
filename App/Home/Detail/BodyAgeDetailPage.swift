@@ -168,7 +168,8 @@ private struct BodyAgeHeadBlock: View {
         if revealed {
             // 年龄数字 `privacySensitive`（规格 10.2，与首页的身体年龄量值行同一口径）。
             DetailFigure(
-                value: hero(figures), caption: Text(isEarly ? earlyCaption : caption), confidence: earlyMarks(isEarly), emphasis: .underline
+                value: hero(figures), caption: Text(isEarly ? earlyCaption : caption), qualifier: earlyQualifier(isEarly),
+                emphasis: .underline
             )
                 // An age is not a measurement coming to rest: its figure stays still; only the pen marks under it are written.
                 .inkWritesOnce(at: "detail.bodyAge.headline", data: MotionFingerprint.of(isEarly))
@@ -188,8 +189,9 @@ private struct BodyAgeHeadBlock: View {
         return HeroValue(Text(figures.delta, format: .number.sign(strategy: .always())), unit: Text("home.unit.years"))
     }
 
-    private func earlyMarks(_ isEarly: Bool) -> ConfidenceMarks? {
-        isEarly ? ConfidenceMarks(marks: ConfidenceTally.earlyEstimate, words: Text("home.confidence.early")) : nil
+    /// "Early estimate" beside the figure, in words only (D-UI-10 item 5, amended 20 November 2026).
+    private func earlyQualifier(_ isEarly: Bool) -> Text? {
+        isEarly ? Text("home.bodyAge.earlyEstimate") : nil
     }
 
     /// 可能的区间（只写数值，A4）与实际年龄（不知道生日时不写这一条）。
@@ -214,6 +216,11 @@ private struct BodyAgeHeadBlock: View {
 /// edge already sets it apart. "Show" sits at the line's end when everything fits, else under the veil and words: one
 /// `RowOrColumnLayout` (the `HStack` with a `Spacer`, 14 pt either side of it, or the `VStack`), not a `ViewThatFits` with two
 /// copies (see the layout).
+///
+/// The veil is before its words while they keep their line or half of it, else over them (`BesideOrUnderLayout`, 30 November
+/// 2026), and never wider than the line: it grows with the text (92 × 46 pt at the default size, 287 pt wide at AX5), and in
+/// the `HStack` it was beside its words at every size, so from AX3 on a 320-pt layout (the column 216 pt) the veil alone
+/// outgrew the card and pushed the words past the screen's right edge.
 private struct VeilBox: View {
     let onShow: () -> Void
 
@@ -222,9 +229,9 @@ private struct VeilBox: View {
 
     var body: some View {
         RowOrColumnLayout(rowSpacing: 28, columnSpacing: 10, rowAlignment: .center, distribution: .spread) {
-            HStack(alignment: .center, spacing: 14) {
-                veil
+            BesideOrUnderLayout(pieceLeads: true, gap: 14, lineGap: 10, alignment: .center) {
                 words
+                veil
             }
             showButton
         }
@@ -232,9 +239,11 @@ private struct VeilBox: View {
         .padding(.bottom, 14)
     }
 
+    /// The veil at its size, or the line's width when that is less.
     private var veil: some View {
         HatchedVeil()
-            .frame(width: veilWidth, height: veilHeight)
+            .frame(minWidth: 0, idealWidth: veilWidth, maxWidth: veilWidth)
+            .frame(height: veilHeight)
             .accessibilityHidden(true)
     }
 
@@ -350,12 +359,13 @@ private struct CalibrationSection: View {
 
 /// 一道门：钢笔蓝的勾（过了、或豁免）或一个虚线圈（还在等），名、说明、计数（「21 of 21」）与还差几。
 ///
-/// The mark leads the row inside the card (D-UI-15 v3: a mark never hangs off a card onto the paper), the words after it. At
-/// the accessibility sizes the count goes under the words instead of squeezing them into a narrow column.
+/// The mark leads the row inside the card (D-UI-15 v3: a mark never hangs off a card onto the paper), the words after it. The
+/// count is at the line's end while the words keep their line or half of it, else under them (`BesideOrUnderLayout`, 30
+/// November 2026), so they are never squeezed into a narrow column: until then the count went under only at the
+/// accessibility sizes, and at xxxLarge on a 320-pt layout "21 of 21" (102 pt) left the words 66 pt.
 private struct CalibrationRow: View {
     let row: CalibrationChecklist.Row
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.smallIcon
 
     var body: some View {
@@ -364,20 +374,15 @@ private struct CalibrationRow: View {
                 .frame(width: iconSize, height: iconSize)
                 .foregroundStyle(row.status == .waiting ? NotebookColor.ink3.color : NotebookColor.pen.color)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name)
-                    .notebookText(.body)
-                Text(subtitle)
-                    .notebookText(.fine)
-                status
-                if dynamicTypeSize.isAccessibilitySize {
-                    count
-                        .padding(.top, 2)
+            BesideOrUnderLayout(gap: 8, lineGap: 4, alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name)
+                        .notebookText(.body)
+                    Text(subtitle)
+                        .notebookText(.fine)
+                    status
                 }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            if !dynamicTypeSize.isAccessibilitySize {
-                Spacer(minLength: 8)
+                .fixedSize(horizontal: false, vertical: true)
                 count
             }
         }
@@ -387,11 +392,11 @@ private struct CalibrationRow: View {
         .accessibilityIdentifier(AccessibilityID.Detail.calibrationGate(row.gate.rawValue))
     }
 
-    /// 「21 of 21」。
+    /// 「21 of 21」: on one line beside the words; under them it wraps rather than run past the card.
     private var count: some View {
         Text("detail.bodyAge.gate.count \(row.count) \(row.required)")
             .notebookText(.settingValue)
-            .fixedSize()
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// 过了 / 还在等 / 豁免（读屏也读这个词）；还在等时写还差几或「近 8 周要有一条新的」。

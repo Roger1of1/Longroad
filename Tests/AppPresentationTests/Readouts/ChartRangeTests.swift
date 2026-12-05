@@ -68,4 +68,41 @@ struct ChartRangeTests {
         #expect(ChartRange.axisPicks(count: 1) == [ChartRange.AxisPick(index: 0, place: .center)])
         #expect(ChartRange.axisPicks(count: 0) == [])
     }
+
+    // MARK: - Nights with values (outside review A-4)
+
+    @Test("A series with a point every day, the first 78 of 90 empty: 90 draws the last 12, and the stamp says 12 of 90")
+    func leadingEmptyNights() {
+        let hasData: [Bool] = Array(repeating: false, count: 78) + Array(repeating: true, count: 12)
+        let drawn: Range<Int> = ChartRange.quarter.drawn(hasData: hasData)
+        #expect(drawn == 78..<90)
+        #expect(ChartRange.quarter.stamp(valued: drawn.count, longSeries: .read) == .partial(valued: 12))
+        // 28 of the same nights: the last 28 hold the 12 as well.
+        let month: Range<Int> = ChartRange.month.drawn(hasData: hasData)
+        #expect(month == 78..<90)
+        #expect(ChartRange.month.stamp(valued: month.count, longSeries: .notNeeded) == .partial(valued: 12))
+    }
+
+    @Test("Empty nights after the first with data are gaps and stay; a range with no data draws nothing")
+    func gapsStay() {
+        let hasData: [Bool] = [false, false, true, false, true, true, false]
+        #expect(ChartRange.week.drawn(hasData: hasData) == 2..<7)
+        #expect(ChartRange.week.drawn(hasData: Array(repeating: false, count: 7)).isEmpty)
+        #expect(ChartRange.week.drawn(hasData: []).isEmpty)
+        // The window comes first: a night with data before the last 7 does not widen it.
+        #expect(ChartRange.week.drawn(hasData: [true] + Array(repeating: false, count: 8) + [true]) == 9..<10)
+    }
+
+    @Test("A full range shows its span; nights without a value of their own make it partial")
+    func spanOrPartial() {
+        #expect(ChartRange.month.stamp(valued: 28, longSeries: .notNeeded) == .span)
+        #expect(ChartRange.month.stamp(valued: 25, longSeries: .notNeeded) == .partial(valued: 25))
+        #expect(ChartRange.quarter.stamp(valued: 90, longSeries: .read) == .span)
+    }
+
+    @Test("While the 90 nights are read the stamp says so, and if they cannot be read it says what is shown, never 28 of 90")
+    func longSeriesStates() {
+        #expect(ChartRange.quarter.stamp(valued: 28, longSeries: .reading) == .reading)
+        #expect(ChartRange.quarter.stamp(valued: 20, longSeries: .unavailable) == .unavailable(shown: 20))
+    }
 }

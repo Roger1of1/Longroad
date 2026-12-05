@@ -163,12 +163,15 @@ final class RigPoseSource: FigurePoseSource {
     static let actionSeed: UInt32 = 1
     /// How long a cue (`FigureActionTriggers.Cue`) waits for a standing figure to play it (s); a session's end seen later than
     /// this after it is not cued (`FigureCueDetector.focusEndWindow`).
-    static let cueLifetime: Double = 10
+    static let cueLifetime: Double = FigureCueDetector.defaultFocusEndWindow
     /// How long after a check-in's report (s) the picture still cues its tell (`FigureCueDetector.energyReportWindow`): the check-in's
     /// refresh has to compose and store the new snapshot before Home draws the reading, so it is longer than a session's end.
-    static let energyReportWindow: Double = 30
+    static let energyReportWindow: Double = FigureCueDetector.defaultEnergyReportWindow
     /// A moving picture that drew nothing for longer than this (s) was away (the app in the background, the picture out of sight):
     /// a walk it shows again joins its stops at a random phase (`Caches.stopping`), as Home showing a walk for the first time does.
+    /// Not `Walk.showing` (0.25 s), which asks another question: whether the frame before was on screen a moment ago, so a change
+    /// blends (and a stage made now begins in its posture otherwise); a gap between the two blends nothing and keeps the stops'
+    /// schedule (20 November 2026, the outside review's F-25: two thresholds, two questions, each named where the other is).
     static let awayGap: Double = FigureActionPlayer.maxCatchUp
     /// Whether the stretch at a focus session's end draws the clip player's attachments: the clip's closed eyes at its height
     /// and the player's blinks, from the stand-ins `build_figure_parts.py` bundles. False: every part draws its own art, as the
@@ -340,7 +343,7 @@ final class RigPoseSource: FigurePoseSource {
     /// day's level (`FigurePackCell.age(body:level:)`; the level's raw value is FigureRig's age of the same name), the energy band
     /// (`energy(_:)`) and whether the body is recovering from a workout (`SceneParameters.recovering`).
     static func cell(_ parameters: SceneParameters, body: FigureBody) -> FigurePackCell {
-        let level: FigureAge? = parameters.figureAge.flatMap { FigureAge(rawValue: $0.rawValue) }
+        let level: FigureAge? = parameters.figureAge.map { FigureAge(level: $0) }
         return FigurePackCell(age: FigurePackCell.age(body: body, level: level), energy: energy(parameters), recovering: parameters.recovering)
     }
 
@@ -419,7 +422,7 @@ final class RigPoseSource: FigurePoseSource {
 
     /// Whether `parameters` are of a child day (the day's age, `SceneParameters.figureAge`, is FigureRig's `child`).
     static func isChildDay(_ parameters: SceneParameters) -> Bool {
-        parameters.figureAge?.rawValue == FigureAge.child.rawValue
+        parameters.figureAge.map { FigureAge(level: $0) } == .child
     }
 
     /// The blinks a request's stages play: the tired column's heavy ones (`FigureActionPlayer.BlinkProfile.heavy`), else the
@@ -496,7 +499,15 @@ final class RigPoseSource: FigurePoseSource {
         return parameters
     }
 
-    /// The body, spirit and slope a request gives the skeleton, whatever its posture (the walk's, and the actions').
+    /// The drained walk's floor (Roger's decision 2 of the action pruning, approved on 20 November 2026; the outside review's F-7;
+    /// `docs/research/2026-11-14-action-pruning.md`): the figure reads tired, not sad, so its head is drawn no lower than -4
+    /// degrees and its feet lift no less than 0.55 of the walk's lift, on the walk and on every stage (both read
+    /// `parameters(for:)`). SceneEngine's vectors are unchanged: the Recover vector (-8 degrees, 0.4) is drawn at the floor, Care
+    /// (-3 degrees, 0.6) and above as they are.
+    static let tiredFloor: (headPitchDegrees: Double, footLift: Double) = (-4, 0.55)
+
+    /// The body, spirit and slope a request gives the skeleton, whatever its posture (the walk's, and the actions'): each clamped to
+    /// the range the rig is made for, the head and the feet no lower than `tiredFloor`.
     static func parameters(for request: FigurePoseRequest) -> WalkParameters {
         let parameters: SceneParameters = request.parameters
         let level: BodyShape = .level
@@ -504,8 +515,8 @@ final class RigPoseSource: FigurePoseSource {
         return WalkParameters(
             spineCurvature: clamp(parameters.body.spineCurvature, to: 0...1, otherwise: level.spineCurvature),
             strideScale: clamp(parameters.body.strideScale, to: 0.5...1.5, otherwise: level.strideScale),
-            headPitchDegrees: clamp(parameters.spirit.headPitchDegrees, to: -15...15, otherwise: steady.headPitchDegrees),
-            footLift: clamp(parameters.spirit.footLift, to: 0...1, otherwise: steady.footLift),
+            headPitchDegrees: clamp(parameters.spirit.headPitchDegrees, to: Self.tiredFloor.headPitchDegrees...15, otherwise: steady.headPitchDegrees),
+            footLift: clamp(parameters.spirit.footLift, to: Self.tiredFloor.footLift...1, otherwise: steady.footLift),
             cadenceScale: clamp(parameters.spirit.cadenceScale, to: 0.5...1.5, otherwise: steady.cadenceScale),
             slopeDegrees: slopeDegrees(for: request)
         )
@@ -802,7 +813,9 @@ final class RigPoseSource: FigurePoseSource {
                     }
                     t.blendStart = time
                 }
-                let share = (time - t.blendStart!) / Handover.blend
+                // (Set just above when it was not: never nil here.)
+                let blendStart: Double = t.blendStart ?? time
+                let share = (time - blendStart) / Handover.blend
                 if share >= 1 {
                     transition = nil
                     if case .posture(_, let actions) = t.from { forget(actions) }
@@ -1017,13 +1030,12 @@ final class RigPoseSource: FigurePoseSource {
         /// Finds the packs' cues in a moving request. A session's end that the walk stretches for (`walkStretches`) is not cued:
         /// one stretch per session.
         mutating func observe(time: Double, focusEnd: Double?, energyReport: Double?, walkStretches: Bool) {
-            if cueDetector == nil {
-                cueDetector = FigureCueDetector(
-                    focusEndWindow: RigPoseSource.cueLifetime, energyReportWindow: RigPoseSource.energyReportWindow
-                )
-            }
-            for cue in cueDetector!.observe(time: time, focusEnd: focusEnd, energyReport: energyReport)
-            where !(cue == .focusEnded && walkStretches) {
+            var detector: FigureCueDetector = cueDetector ?? FigureCueDetector(
+                focusEndWindow: RigPoseSource.cueLifetime, energyReportWindow: RigPoseSource.energyReportWindow
+            )
+            let found: [FigureActionTriggers.Cue] = detector.observe(time: time, focusEnd: focusEnd, energyReport: energyReport)
+            cueDetector = detector
+            for cue in found where !(cue == .focusEnded && walkStretches) {
                 cues.append((cue, time))
             }
         }
@@ -1053,7 +1065,10 @@ final class RigPoseSource: FigurePoseSource {
                 )
                 walkStops = (stops, schedule, time)
             }
-            guard let stop = walkStops!.schedule.stop(at: time) else { return plain }
+            guard var state = walkStops else { return plain }
+            let found: FigureBreakSchedule.Stop? = state.schedule.stop(at: time)
+            walkStops = state
+            guard let stop = found else { return plain }
             switch stop.stop {
             case .stand(let clip):
                 let table: FigureActionTriggers = FigureWalkBreaks.standTable(clip, cues: stops.standCues)

@@ -331,7 +331,8 @@ final class StillEvaluation {
     /// 5) the clip's deformations at its full weight.
     private func finish(_ j: inout LabJoints, _ p: ChannelPose, look: LookResult?, at t: Double, lagIK: [Double]?, samples: [TargetSample]) -> PlayerFrame {
         typealias C = ChannelPose
-        let plan = skeleton.plantPlan(walking: false, hipX: RigMath.lerp(0, p[C.rootX], own[FigureClip.Bone.root.index]), phase: 0, distance: 0)
+        let plan = skeleton.plantPlan(walking: false, hipX: RigMath.lerp(0, p[C.rootX], own[FigureClip.Bone.root.index]), phase: 0, distance: 0,
+                                      tangent: tangent)
         var seat: RigSkeleton.SeatCane?
         if !probe && skeleton.hold?.plant != nil {
             let player = self.player

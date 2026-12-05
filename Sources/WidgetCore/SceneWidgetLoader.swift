@@ -8,7 +8,8 @@ import Storage
 /// 顺序与分支：
 /// 0. 权益（阶段 5 B 线 R-P5-B6，`EntitlementAccess`）：锁定 → 一条锁定条目（`isLocked`），不打开库；a plan that does not renew → 下面算出的时间线截到它结束（`EntitlementAccess.until`）。
 /// 1. 标记比对（`SceneWidgetStoreGate`）。不是 `.ready` 就**不打开容器**——SwiftData 打开旧库会自行推断迁移（承接清单第 10 条），
-///    标记缺失给「打开 Longroad」，版本不符给「打开 Longroad 完成更新」。
+///    标记缺失给「打开 Longroad」，版本不符给「打开 Longroad 完成更新」. A marker that is there but cannot be read (before the first
+///    unlock after a restart; 23 November 2026) is the store not readable yet: asked again in 30 minutes.
 /// 2. 只读打开；打开时仍抛 `needsMigrationByApp`（标记在比对后被改）同样按版本不符，其它错误按暂时打不开、30 分钟后再要。
 /// 3. 读最新快照与进行中的会话行。会话行读失败不影响画面（按没有会话；按钮显示「开始」，本人点了由 app 侧按真实状态处理）。
 /// 4. 没有快照 → 「打开 Longroad」（有进行中的会话时改为线稿 + 会话姿态，`SceneWidgetPlanner.sessionWithoutSceneTimeline`）；载荷经 `SceneSnapshotCodec` 解不开（app 已更新、还没打开过）→ 「完成更新」。
@@ -74,6 +75,9 @@ public struct SceneWidgetLoader: Sendable {
             return .placeholder(.noScene, at: at)
         case .mismatch:
             return .placeholder(.needsAppUpdate, at: at)
+        case .unreadable:
+            logger.notice("schema marker not readable yet (before the first unlock?): asking again later")
+            return unavailable(at: at)
         }
 
         let source: any SceneWidgetSource

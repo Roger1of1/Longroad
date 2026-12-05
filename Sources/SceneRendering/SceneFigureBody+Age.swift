@@ -12,19 +12,7 @@ import VitalsCore
 /// nearest painted age, or the reference (`FigureBodyCatalog.resolve(family:age:)`). So with only the reference painted every level
 /// draws the reference (the child of Roger's words: the registry's `young`, the nearest age to `.child`); a body painted later (an
 /// older man, a middle-aged man) is drawn on its days with no change here. The resolver reads nothing else: no score, real age or
-/// body age.
-extension FigureAge {
-
-    /// The catalog's age for a day's level.
-    public init(level: FigureAgeLevel) {
-        switch level {
-        case .child: self = .child
-        case .middle: self = .middle
-        case .old: self = .old
-        }
-    }
-}
-
+/// body age. (`FigureAge(level:)` is in `FigureAge+Level.swift`.)
 extension SceneFigureBody {
 
     /// The figure family drawn when the person has chosen none: the illustrator's first figure (`FigureBodyCatalog.referenceFamily`;

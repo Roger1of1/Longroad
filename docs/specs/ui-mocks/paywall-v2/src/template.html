@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Longroad Paying Demo</title>
 <style>
-/* Longroad, paying for a yearly subscription: a clickable demo (20 November 2026). Built by build.py from this template;
+/* Longroad, paying for one of three plans (Roger's pricing baseline, 20 November 2026): a clickable demo. Built by build.py from this template;
    edit here, then run build.py. The look is the app's (product v3 Home, the notebook pad and its cards, the app's marks,
    fonts and tokens: tools/notebook-icons/tokens.json). Anything in the burnt-orange dashed style is a note of this demo,
    not part of the design. */
@@ -94,8 +94,7 @@ html[data-lang="zh"] .step .path { letter-spacing: .02em; }
 .demo-tag { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 60; height: 24px; padding: 0 11px; border-radius: 12px;
   border: 1px dashed var(--demo); background: rgba(252,249,241,.94); color: var(--demo); font: 500 12px/22px var(--words); white-space: nowrap; pointer-events: none; }
 .hi { position: absolute; left: 50%; bottom: 8px; width: 138px; height: 5px; margin-left: -69px; border-radius: 3px; background: var(--ink); opacity: .82; z-index: 55; pointer-events: none; }
-.tbd { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px dashed var(--demo); border-radius: 6px; color: var(--demo);
-  font: 500 11.5px/18px var(--words); letter-spacing: 0; text-transform: none; vertical-align: 2px; white-space: nowrap; }
+.nw { white-space: nowrap; }
 .demo-btn { width: 100%; height: 48px; border: 1.5px dashed var(--demo); border-radius: 12px; color: var(--demo); font: 500 16px/1.2 var(--words); display: flex; align-items: center; justify-content: center; }
 .toast { position: absolute; left: 50%; bottom: 110px; transform: translate(-50%, 12px); max-width: 360px; background: var(--ink); color: var(--piece); padding: 9px 14px;
   border-radius: 10px; font: 400 14.5px/1.3 var(--words); opacity: 0; transition: opacity .2s, transform .2s; z-index: 80; pointer-events: none; text-align: center; }
@@ -138,6 +137,30 @@ html[data-lang="zh"] .title { font-weight: 400; letter-spacing: 0; line-height: 
 .tick { width: 26px; height: 26px; border: 1.5px solid var(--edge); border-radius: 5px; display: grid; place-items: center; flex: none; color: var(--pen); background: var(--field); }
 .tick svg { width: 24px; height: 24px; opacity: 0; }
 .tick[aria-checked="true"] svg { opacity: 1; }
+
+/* the paywall's three plans: the radio sits in the margin column, where the marks go; the billed price is the biggest number */
+.tiers { display: grid; gap: 8px; margin: 2px -6px 14px -46px; }
+.tier { position: relative; display: block; width: 100%; padding: 10px 12px 11px 46px; border: 1.5px solid rgba(95,102,119,.26); border-radius: 12px;
+  background: var(--field); color: var(--ink); text-align: left; }
+.tier[aria-checked="true"] { border-color: var(--pen); box-shadow: inset 0 0 0 .5px var(--pen); }
+.tier .dot { position: absolute; left: 7px; top: 12px; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--edge); background: var(--field); }
+.tier[aria-checked="true"] .dot { border: 6.5px solid var(--pen); }
+.tier .row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.tier .nm { font: 500 18px/1.3 var(--words); }
+html[data-lang="zh"] .tier .nm { font-weight: 400; }
+.tier .price { white-space: nowrap; }
+.tier .amt { font: 400 22px/1 var(--mono); letter-spacing: -.03em; }
+.tier .per { font: 500 16px/1 var(--words); margin-left: 1px; }
+.tier .per.word { margin-left: 6px; }
+.tier .row2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.tier .eq { margin-left: auto; font: 400 13.5px/1.3 var(--words); color: var(--ink-2); white-space: nowrap; }
+.tier .was { margin-left: auto; font: 400 14px/1 var(--mono); color: var(--ink-3); text-decoration: line-through; white-space: nowrap; }
+.tier .sub, .tier .hint { display: block; }
+.tier .sub { margin-top: 5px; font-size: 14.5px; line-height: 1.4; }
+.tier .hint { margin-top: 2px; font: 500 14.5px/1.4 var(--words); color: var(--pen); }
+.chip { display: inline-block; padding: 0 7px; border: 1px solid var(--pen); border-radius: 6px; color: var(--pen); font: 500 12.5px/20px var(--words); white-space: nowrap; }
+/* the button and the note under it follow the plan picked */
+.paywall:not([data-sel="year"]) .v-year, .paywall:not([data-sel="month"]) .v-month, .paywall:not([data-sel="life"]) .v-life { display: none; }
 
 /* ---------- Home: the picture (product v3, as in docs/specs/ui-mocks/product-v3) ---------- */
 .scene { position: absolute; inset: 0; background: #E9DFD2; overflow: hidden; }
@@ -195,13 +218,6 @@ html[data-lang="zh"] .home-card .say { font-weight: 400; }
 .page-title { margin: 2px 0 16px 56px; font: 500 30px/1.1 var(--words); }
 html[data-lang="zh"] .page-title { font-weight: 400; }
 .foot { margin: 6px 4px 0 56px; font: 400 14px/1.42 var(--words); color: var(--ink-2); }
-
-/* in-app note before Safari (our own, not a system alert) */
-.note-card { position: absolute; left: 24px; right: 24px; top: 260px; z-index: 40; }
-.note-card .piece { padding: 18px 18px 8px 56px; }
-.note-card .piece > .mk { position: absolute; left: 16px; top: 18px; }
-.note-card .big { margin: 0 0 8px; font: 500 19px/1.35 var(--words); }
-html[data-lang="zh"] .note-card .big { font-weight: 400; }
 
 /* Apple's purchase sheet: a neutral stand-in, deliberately not Apple's UI */
 .apple-ph { position: absolute; left: 8px; right: 8px; bottom: 8px; min-height: 412px; z-index: 40; border-radius: 34px; border: 1.5px dashed var(--dashline);
@@ -293,17 +309,19 @@ body.sheetmode .mini { cursor: default; }
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><!--@MARKS@--></defs></svg>
 
 <header class="top" id="top">
-  <h1>Longroad <span class="zh">付费演示</span><span class="en">paying demo</span><small><span class="zh">年度订阅 · 价格待定 · 不会扣款</span><span class="en">yearly · price TBD · no charge</span></small></h1>
+  <h1>Longroad <span class="zh">付费演示</span><span class="en">paying demo</span><small><span class="zh">三种方案 · 不会扣款</span><span class="en">three plans · no charge</span></small></h1>
   <div class="controls">
     <div class="seg" id="modeSeg"><button data-mode="overview"><span class="zh">流程总览</span><span class="en">Flow overview</span></button><button data-mode="walk"><span class="zh">逐屏点击</span><span class="en">Click through</span></button></div>
     <div class="seg" id="langSeg"><button data-lang="zh">中文</button><button data-lang="en">English</button></div>
   </div>
 </header>
 <section class="intro" id="intro">
-  <p class="zh">Longroad 改成年度订阅以后，用户怎么付款。两条路：<b>A</b> 在 app 里（美国 App Store：「通过 Apple 订阅」和「在网页上订阅」两个按钮一样大），<b>B</b> 从广告进来，先在网页上付款，再下载 App。</p>
-  <p class="zh">这是可以点的演示：价格都是占位（价格待定），不会扣款，也没有接 RevenueCat、Stripe 或 PostHog。点任何一屏，就从那一屏开始点着走。</p>
-  <p class="en">How a person pays once Longroad moves to a yearly subscription. Two routes: <b>A</b>, inside the app (US App Store: "Subscribe with Apple" and "Subscribe on the web" as two buttons of the same size), and <b>B</b>, from an ad: pay on the web first, then get the app.</p>
-  <p class="en">A clickable demo: every price is a placeholder (price TBD), nothing is charged, and no RevenueCat, Stripe or PostHog is wired in. Tap any screen to click through from there.</p>
+  <p class="zh">Longroad 改成订阅以后，用户怎么付款。价格已经定了：年付 $39.99（默认选中，14&nbsp;天免费试用），月付 $7.99，永久 $99.99（上线后 3&nbsp;个月内早鸟价 $59.99）。</p>
+  <p class="zh">两条路：<b>A</b> 在 app 里，只通过 Apple 付款（上线时只用 StoreKit&nbsp;2）；<b>B</b> 从广告进来，先在网页上付款，再下载 App，等开始投广告再做。</p>
+  <p class="zh">这是可以点的演示：不会扣款，也没有接 RevenueCat、Stripe 或 PostHog。点任何一屏，就从那一屏开始点着走。</p>
+  <p class="en">How a person pays once Longroad moves to a subscription. The prices are decided: yearly $39.99 (selected by default, 14 days free), monthly $7.99, lifetime $99.99 ($59.99 early-bird for the first three months after launch).</p>
+  <p class="en">Two routes: <b>A</b>, inside the app, through Apple only (StoreKit&nbsp;2 at launch); <b>B</b>, from an ad: pay on the web first, then get the app, deferred until paid ads start.</p>
+  <p class="en">A clickable demo: nothing is charged, and no RevenueCat, Stripe or PostHog is wired in. Tap any screen to click through from there.</p>
 </section>
 <main id="overview"></main>
 <main id="walk" class="hidden">
@@ -318,9 +336,10 @@ body.sheetmode .mini { cursor: default; }
 // A number keeps its unit on the same line in Chinese ("14 天", "24 小时"): the space becomes a no-break space.
 const T = (zh, en) => `<span class="zh">${zh.replace(/(\d) (?=[一-鿿])/g, "$1 ")}</span><span class="en">${en}</span>`;
 const M = (name, extra = "") => `<svg class="mk" ${extra} aria-hidden="true"><use href="#m-${name}"/></svg>`;
-const TBD = `<span class="tbd">${T("价格待定", "price TBD")}</span>`;
-const YEAR = T("$29.99/年", "$29.99/yr");
-const PLAN = `Longroad${T(" 年度", ", yearly")}`;
+// The pricing baseline (Roger, 20 November 2026; CLAUDE.md): yearly $39.99 with 14 days free (the default), monthly $7.99,
+// lifetime $99.99 with $59.99 as the early-bird price for the first three months after launch.
+const YEAR = `<span class="nw">${T("$39.99/年", "$39.99/yr")}</span>`;
+const PLAN = { year: `Longroad${T(" 年付", ", yearly")}`, month: `Longroad${T(" 月付", ", monthly")}`, life: `Longroad${T(" 永久", ", lifetime")}` };
 const LOCK = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 5.4V4a2.8 2.8 0 015.6 0v1.4" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="5.3" width="8" height="6" rx="1.4" fill="currentColor"/></svg>`;
 const STATUS = `<div class="status"><span>9:41</span><span class="sr">
   <svg width="18" height="12" viewBox="0 0 18 12"><path d="M1 9h2v3H1zM5.5 6.5h2V12h-2zM10 4h2v8h-2zM14.5 1h2v11h-2z" fill="currentColor"/></svg>
@@ -330,7 +349,7 @@ const CHROME = `${STATUS}<div class="demo-tag">${T("演示 · 不会扣款", "De
 const NB_ICON = `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6.8C10.9 5.3 8 4.8 4.6 5.3v14.2c3.3-.5 6.3.1 8.4 1.5 2.1-1.4 5.1-2 8.4-1.5V5.3C18 4.8 15.1 5.3 13 6.8zM13 6.8V21"/></svg>`;
 const SET_ICON = `<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4.5 8h9.5M19.5 8h2M4.5 13h2.5M12 13h9.5M4.5 18h11M21 18h.5"/><circle cx="16.8" cy="8" r="2.3"/><circle cx="9.4" cy="13" r="2.3"/><circle cx="18.3" cy="18" r="2.3"/></svg>`;
 const PEN_ICON = `<svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5l3 3L8 17l-4 1 1-4 9.5-9.5zM3 20.5c1.5-.9 2.6.6 4 0"/></svg>`;
-const S = { lang: "zh", path: "web", consent: false, mode: "overview", cur: "a1" };
+const S = { lang: "zh", path: "apple", tier: "year", consent: false, mode: "overview", cur: "a1" };
 
 /* ---------- Home: the picture, composed from the app's washes and figure (product v3 geometry: gentle slope, u = 0.62) ---------- */
 function scene(card = "", pose = "stand") {
@@ -358,48 +377,68 @@ function scene(card = "", pose = "stand") {
       <span class="link">${PEN_ICON}${T("现在感觉怎么样？", "How do you feel?")}</span></div>
   </div>`;
 }
-const TRIAL_CARD = `<div class="home-card"><div class="piece" data-go="a2" style="cursor:pointer">
-  <div class="head" style="padding:0">${M("tag")}<span class="cap">${T("免费试用", "free trial")}</span><span class="stamp">${T("11月23日结束", "ends Nov 23")}</span></div>
-  <div class="say">${T("试用还剩 3 天", "3 days left in your trial")}</div>
-  <div class="sub">${T("想继续用，看看年度方案。", "To keep it going, see the yearly plan.")}</div>
-  <div class="links"><span class="link">${T("看看方案", "See the plan")}<i class="chev"></i></span></div></div></div>`;
-const WELCOME_CARD = `<div class="home-card"><div class="piece">
-  <div class="head" style="padding:0">${M("check", 'style="color:var(--pen)"')}<span class="cap">${PLAN}</span><span class="stamp">${T("免费试用到 12月4日", "trial until Dec 4")}</span></div>
+// Right after onboarding: the first picture, painted from the person's Apple Health history, and the way to the plans.
+const FIRST_CARD = `<div class="home-card"><div class="piece" data-go="a2" style="cursor:pointer">
+  <div class="head" style="padding:0">${M("check", 'style="color:var(--pen)"')}<span class="cap">${T("第一幅画", "first picture")}</span><span class="stamp">${T("刚刚画好", "just now")}</span></div>
+  <div class="say">${T("你的第一幅画好了", "Your first picture is ready")}</div>
+  <div class="sub">${T("用 Apple&nbsp;健康里已有的数据画的。", "Painted from the history in Apple Health.")}</div>
+  <div class="links"><span class="link">${T("看看方案，年付先免费 14 天", "See the plans: yearly starts with 14 days free")}<i class="chev"></i></span></div></div></div>`;
+function welcomeCard(tier) {
+  const stamp = { year: T("免费试用到 12月4日", "trial until Dec 4"), month: T("12月20日续订", "renews Dec 20"), life: T("已买断", "paid once") }[tier];
+  const sub = tier === "life"
+    ? T("全部功能照常运行，以后不再扣费。买过的方案在「设置」里。", "Every feature keeps running, and nothing renews. Your purchase is in Settings.")
+    : T("全部功能照常运行。订阅随时可以在「设置」里查看或取消。", "Every feature keeps running. See or cancel the subscription anytime in Settings.");
+  return `<div class="home-card"><div class="piece">
+  <div class="head" style="padding:0">${M("check", 'style="color:var(--pen)"')}<span class="cap">${PLAN[tier]}</span><span class="stamp">${stamp}</span></div>
   <div class="say">${T("欢迎加入", "You're in")}</div>
-  <div class="sub">${T("全部功能照常运行。订阅随时可以在「设置」里查看或取消。", "Every feature keeps running. See or cancel the subscription anytime in Settings.")}</div>
-  <div class="links"><button class="link" data-go="a6">${T("好", "OK")}</button><button class="link" data-go="settings">${T("查看订阅", "View subscription")}<i class="chev"></i></button></div></div></div>`;
+  <div class="sub">${sub}</div>
+  <div class="links"><button class="link" data-go="a6">${T("好", "OK")}</button><button class="link" data-go="settings">${tier === "life" ? T("查看购买", "View purchase") : T("查看订阅", "View subscription")}<i class="chev"></i></button></div></div></div>`;
+}
 
-/* ---------- the paywall ---------- */
-function paywall() {
-  return `<div class="dim"></div><div class="sheet">
+/* ---------- the paywall: three plans, yearly selected; Apple only at launch (StoreKit 2) ---------- */
+const TIERS = [
+  { id: "year", name: T("年付", "Yearly"), amt: "$39.99", per: T("/年", "/yr"),
+    row2: `<span class="eq">${T("约 $3.33/月", "about $3.33/mo")}</span>`,
+    sub: T("14 天免费，之后每年 $39.99，自动续订；试用结束前至少 24 小时取消即不扣费。",
+      "14 days free, then $39.99 a year, renewing automatically. Cancel at least 24 hours before the trial ends and you won't be charged.") },
+  { id: "month", name: T("月付", "Monthly"), amt: "$7.99", per: T("/月", "/mo"),
+    sub: T("每月自动续订，随时取消。", "Renews every month. Cancel anytime."), hint: T("年付只相当于 5 个月", "Yearly costs about 5 months of this") },
+  { id: "life", name: T("永久", "Lifetime"), amt: "$59.99", per: T("一次买断", "one-time"), word: true,
+    row2: `<span class="chip">${T("早鸟价，上线后 3 个月内", "Early bird, 3 months from launch")}</span><span class="was" aria-label="regular price">$99.99</span>`,
+    sub: T("付一次，以后不再扣费。", "Pay once. Nothing renews.") },
+];
+const PAY_BTN = { year: T("开始 14 天免费试用", "Start 14-day free trial"), month: T("订阅 · $7.99/月", "Subscribe · $7.99/mo"), life: T("买断 · $59.99", "Buy once · $59.99") };
+const PAY_NOTE = {
+  year: T("今天不扣费，通过 Apple 付款；<br>在 Apple 的订阅设置里随时取消。", "Nothing is charged today. Paid through Apple; cancel anytime in Apple's subscription settings."),
+  month: T("通过 Apple 付款；<br>在 Apple 的订阅设置里随时取消。", "Paid through Apple; cancel anytime in Apple's subscription settings."),
+  life: T("通过 Apple 付款。<br>换了 iPhone，点「恢复购买」就能找回。", "Paid through Apple. On a new iPhone, Restore purchases brings it back."),
+};
+function paywall(tier = "year") {
+  const tiers = TIERS.map(t => `<button class="tier" role="radio" data-tier="${t.id}" aria-checked="${t.id === tier}"><i class="dot"></i>
+      <span class="row1"><span class="nm">${t.name}</span><span class="price"><span class="amt">${t.amt}</span><span class="per${t.word ? " word" : ""}">${t.per}</span></span></span>
+      ${t.row2 ? `<span class="row2">${t.row2}</span>` : ""}<span class="sub">${t.sub}</span>${t.hint ? `<span class="hint">${t.hint}</span>` : ""}</button>`).join("");
+  const each = f => TIERS.map(t => f(t.id)).join("");
+  return `<div class="dim"></div><div class="sheet paywall" data-sel="${tier}">
     <div class="grabber"></div>
-    <div class="sheet-head">${M("tag")}<span class="lab"><span class="cap">${PLAN}</span><span class="stamp">${T("试用还剩 3 天", "3 days left in trial")}</span></span>
-      <button class="x" data-go="home-trial" aria-label="Close">${M("close")}</button></div>
+    <div class="sheet-head">${M("tag")}<span class="lab"><span class="cap">Longroad${T(" 方案", " plans")}</span></span>
+      <button class="x" data-go="home-first" aria-label="Close">${M("close")}</button></div>
     <div class="sheet-body">
       <div class="piece">
-        <h2 class="title">${T("继续用 Longroad", "Keep Longroad going")}</h2>
-        <p class="lead">${T("按年订阅，每晚同步、每天的分析、画面与组件、提醒和专注都照常运行。", "One yearly subscription keeps it all running: nightly sync, the morning analysis, the hillside and widgets, alerts and focus.")}</p>
-        <div class="r">${M("calendar")}<div class="lr"><span class="k">${T("免费试用", "Free trial")}</span><i class="dots"></i><span class="v num">14<small>${T("天", "days")}</small></span></div>
-          <div class="sub">${T("从订阅那天算起，今天不扣费。", "Counted from the day you subscribe. Nothing is charged today.")}</div></div>
-        <div class="r">${M("tag")}<div class="lr"><span class="k">${T("之后每年", "Then yearly")}</span><i class="dots"></i><span class="v num">$29.99</span></div>
-          <div class="sub">${T("12月4日起扣费，每年自动续订。", "Charged from Dec 4, then renews each year.")}${TBD}</div></div>
-        <div class="r">${M("pause")}<div class="lr"><span class="k">${T("随时取消", "Cancel anytime")}</span></div>
-          <div class="sub">${T("试用结束前至少 24 小时取消，就不会扣费。", "Cancel at least 24 hours before the trial ends and you won't be charged.")}</div></div>
-        <div class="btns">
-          <button class="btn" data-go="a3a">${T("通过 Apple 订阅 · $29.99/年", "Subscribe with Apple · $29.99/yr")}</button>
-          <button class="btn" data-go="a3b">${T("在网页上订阅 · $29.99/年", "Subscribe on the web · $29.99/yr")}</button>
-        </div>
-        <p class="note">${T("两个按钮价格相同。「在网页上订阅」只在美国 App Store 的版本里出现。", "Both cost the same. “Subscribe on the web” appears only on the US App Store.")}</p>
+        <h2 class="title">${T("每天早上，一幅新的画", "A new picture every morning")}</h2>
+        <p class="lead">${T("三种方案，功能都一样。", "Three plans, each with everything in it.")}</p>
+        <div class="tiers" role="radiogroup">${tiers}</div>
+        <div class="btns">${each(k => `<button class="btn v-${k}" data-go="a3">${PAY_BTN[k]}</button>`)}</div>
+        ${each(k => `<p class="note v-${k}">${PAY_NOTE[k]}</p>`)}
         <div class="links"><button class="link" data-toast="restore">${T("恢复购买", "Restore purchases")}</button><button class="link" data-toast="terms">${T("条款", "Terms")}</button><button class="link" data-toast="privacy">${T("隐私", "Privacy")}</button></div>
       </div>
       <div class="piece inc" style="padding-bottom:4px">
-        <div class="head"><span class="cap">${T("包含哪些功能", "what's included")}</span><span class="stamp">${T("年度方案", "yearly plan")}</span></div>
+        <div class="head"><span class="cap">${T("包含哪些功能", "what's included")}</span><span class="stamp">${T("每种方案都有", "in every plan")}</span></div>
         ${[["moon", "每晚的数据同步", "Nightly data sync"], ["slope", "每天早上的新分析", "A fresh analysis every morning"], ["weather-clear", "画面与组件全天更新", "Hillside and widget updates through the day"],
            ["bell", "负荷提醒与每周小结", "Strain alerts and a weekly summary"], ["focus", "带起身走动的专注会话", "Focus sessions with walk breaks"],
            ["phone", "一切都在这台 iPhone 上计算。数据只留在这里，随时可以导出或删除。", "Everything is worked out on this iPhone. Your data stays here, and you can export or delete it anytime."]]
           .map(([m, zh, en]) => `<div class="r">${M(m)}<div class="lr" style="font-size:16.5px">${T(zh, en)}</div></div>`).join("")}
       </div>
-      <p class="foot">${T("无论是否订阅，导出、导入和删除都照常可用。", "Export, import, and delete keep working whether or not you subscribe.")}</p>
+      <p class="foot">${T("无论是否付费，导出、导入和删除都照常可用。", "Export, import, and delete keep working whether or not you pay.")}</p>
     </div></div>`;
 }
 
@@ -411,36 +450,46 @@ function checkout(next) {
   return `<div class="screen-bg web" style="position:absolute;inset:0"></div>${URLBAR}<div class="webbody">${BRAND}
     <h1 class="wh1">${T("开始 14 天免费试用", "Start your 14-day free trial")}</h1>
     <div class="wcard">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span><div class="plan-name">${PLAN}</div><div class="plan-sub">${T("全部功能，按年订阅", "Every feature, billed yearly")}</div></span>${TBD}</div>
+      <div class="plan-name">${PLAN.year}</div><div class="plan-sub">${T("全部功能，按年订阅，14 天免费", "Every feature, billed yearly, 14 days free")}</div>
       <div class="wrow" style="margin-top:8px;border-top:1px solid var(--rule)"><span>${T("今天应付", "Due today")}</span><span class="v num">$0.00</span></div>
       <div class="wrow"><span>${T("12月4日起", "From Dec 4")}</span><span class="v num">${YEAR}</span></div>
     </div>
     <div class="field"><label>${T("邮箱", "Email")}<small class="stamp" style="margin-left:8px;font-weight:400">${T("收据和管理链接会发到这里", "for receipts and the manage link")}</small></label><div class="input">you@example.com</div></div>
     <div class="field"><span class="flabel">${T("付款方式", "Payment method")}</span><div class="opts"><span class="opt on"><i></i>${T("银行卡", "Card")}</span><span class="opt"><i></i>Apple Pay</span></div></div>
     <div class="field"><div class="cardbox"><div class="input mono">1234 1234 1234 1234</div><div class="split"><div class="input mono">MM / YY</div><div class="input mono">CVC</div><div class="input">${T("邮编", "ZIP")}</div></div></div></div>
-    <p class="terms">${T("今天不扣费。试用到 12月4日，之后每年 $29.99，自动续订，直到你取消。随时可以在网页上取消，试用结束前取消就不扣费。",
-      "Nothing is charged today. The trial runs to Dec 4, then it's $29.99 a year, renewing until you cancel. Cancel anytime at longroadhealth.com/account; cancel before the trial ends and you pay nothing.")}</p>
+    <p class="terms">${T("今天不扣费。试用到 12月4日，之后每年 $39.99，自动续订，直到你取消。随时可以在网页上取消，试用结束前取消就不扣费。",
+      "Nothing is charged today. The trial runs to Dec 4, then it's $39.99 a year, renewing until you cancel. Cancel anytime at longroadhealth.com/account; cancel before the trial ends and you pay nothing.")}</p>
     <button class="btn fill" data-go="${next}">${T("开始免费试用", "Start free trial")}</button>
     ${WFOOT}</div>`;
 }
 
 /* ---------- Settings (a sheet over Home, on the pad) ---------- */
-function settings(path) {
-  const web = path === "web";
+function settings(path, tier = "year") {
+  const web = path === "web", life = tier === "life";
+  const row = (k, v, sub = "") => `<div class="r"><div class="lr"><span class="k">${k}</span><i class="dots"></i><span class="v">${v}</span></div>${sub ? `<div class="sub">${sub}</div>` : ""}</div>`;
+  const rows = {
+    year: row(T("方案", "Plan"), PLAN.year)
+      + row(T("免费试用", "Free trial"), T("到 12月4日", "until Dec 4"))
+      + row(T("下次扣费", "Next charge"), T("12月4日 · $39.99", "Dec 4 · $39.99"), T("之后每年这一天自动续订。", "Then renews on this day each year.")),
+    month: row(T("方案", "Plan"), PLAN.month)
+      + row(T("下次扣费", "Next charge"), T("12月20日 · $7.99", "Dec 20 · $7.99"), T("之后每月这一天自动续订。", "Then renews on this day each month.")),
+    life: row(T("方案", "Plan"), T("永久 · 已买断", "Lifetime · paid once"))
+      + row(T("买断", "Paid"), T("11月20日 · $59.99", "Nov 20 · $59.99"), T("早鸟价，一次付清，以后不再扣费。", "The early-bird price, paid once. Nothing renews.")),
+  }[tier];
+  const manage = life ? "" : `<button class="link" data-toast="${web ? "manage-web" : "manage-apple"}">${T("管理订阅", "Manage subscription")}<i class="chev"></i></button>`;
+  const manageSub = life ? T("换了 iPhone，点「恢复购买」就能找回买断。", "On a new iPhone, Restore purchases brings it back.")
+    : web ? T("在网页上换卡、看收据、取消。", "Opens longroadhealth.com: change card, receipts, cancel.") : T("打开 Apple 的订阅设置：看续订、取消。", "Opens Apple's subscription settings: renewal, cancel.");
   return `${scene()}<div class="dim"></div><div class="sheet page">
     <div class="sheet-head"><button class="back" data-go="home" aria-label="Back">${M("back")}</button><span class="back-lab">${T("首页", "Home")}</span><span></span></div>
     <div class="sheet-body">
       <h2 class="page-title">${T("设置", "Settings")}</h2>
       <div class="piece">
-        <div class="head">${M("tag")}<span class="cap">Longroad ${T("订阅", "subscription")}</span></div>
-        <div class="r"><div class="lr"><span class="k">${T("方案", "Plan")}</span><i class="dots"></i><span class="v">${PLAN}</span></div></div>
-        <div class="r"><div class="lr"><span class="k">${T("免费试用", "Free trial")}</span><i class="dots"></i><span class="v">${T("到 12月4日", "until Dec 4")}</span></div></div>
-        <div class="r"><div class="lr"><span class="k">${T("下次扣费", "Next charge")}</span><i class="dots"></i><span class="v">${T("12月4日 · $29.99", "Dec 4 · $29.99")}</span></div>
-          <div class="sub">${T("之后每年这一天自动续订。", "Then renews on this day each year.")}${TBD}</div></div>
-        <div class="r"><div class="lr"><span class="k">${T("购买方式", "Bought")}</span><i class="dots"></i><span class="v">${web ? T("网页 · longroadhealth.com", "on the web") : T("通过 Apple", "through Apple")}</span></div></div>
-        <div class="r"><div class="links"><button class="link" data-toast="${web ? "manage-web" : "manage-apple"}">${T("管理订阅", "Manage subscription")}<i class="chev"></i></button><button class="link" data-toast="restore-ok">${T("恢复购买", "Restore purchases")}</button></div>
-          <div class="sub" style="margin-top:0">${web ? T("在网页上换卡、看收据、取消。", "Opens longroadhealth.com: change card, receipts, cancel.") : T("打开 Apple 的订阅设置：看续订、取消。", "Opens Apple's subscription settings: renewal, cancel.")}</div></div>
-        <div class="r"><div class="sub" style="margin-top:0;font-size:14px">${T("无论是否订阅，导出、导入和删除都照常可用。", "Export, import, and delete keep working whether or not you subscribe.")}</div></div>
+        <div class="head">${M("tag")}<span class="cap">Longroad ${life ? T("方案", "plan") : T("订阅", "subscription")}</span></div>
+        ${rows}
+        ${row(T("购买方式", "Bought"), web ?T("网页 · longroadhealth.com", "on the web") : T("通过 Apple", "through Apple"))}
+        <div class="r"><div class="links">${manage}<button class="link" data-toast="restore-ok">${T("恢复购买", "Restore purchases")}</button></div>
+          <div class="sub" style="margin-top:0">${manageSub}</div></div>
+        <div class="r"><div class="sub" style="margin-top:0;font-size:14px">${T("无论是否付费，导出、导入和删除都照常可用。", "Export, import, and delete keep working whether or not you pay.")}</div></div>
       </div>
       <div class="piece" data-go="a6" style="cursor:pointer">
         <div class="head">${M("info")}<span class="cap">${T("隐私", "privacy")}</span></div>
@@ -457,61 +506,54 @@ function settings(path) {
 
 /* ---------- the screens, in order ---------- */
 const SCREENS = [
-  { id: "a1", flow: "a", n: "1", file: "01-home-trial",
-    cap: ["首页的提醒：试用还剩 3 天，点「看看方案」。", "A reminder on Home: 3 days left in the trial. Tap See the plan."],
-    html: () => scene(TRIAL_CARD) },
-  { id: "a2", flow: "a", n: "2", file: "02-paywall",
-    cap: ["付费墙：一个年度方案，14 天免费，两个一样大的按钮。", "The paywall: one yearly plan, 14 days free, two buttons of equal size."],
-    html: () => scene(TRIAL_CARD) + paywall() },
-  { id: "a2b", flow: "a", n: "2", sub: T("下滑", "scrolled"), file: "03-paywall-included",
-    cap: ["往下滑：包含哪些功能；恢复购买、条款、隐私在按钮下面。", "Scrolled down: what's included; restore, terms and privacy sit under the buttons."],
-    html: () => scene(TRIAL_CARD) + paywall(), after: el => { const b = el.querySelector(".sheet-body"), c = el.querySelector(".inc"); b.scrollTop = c.offsetTop - 250; } },
-  { id: "a3a", flow: "a", n: "3", path: ["Apple", "Apple"], file: "04-apple-sheet",
-    cap: ["通过 Apple：这里出现 Apple 自己的购买单，用面容 ID 确认（演示里不画）。", "With Apple: Apple's own purchase sheet appears here, confirmed with Face ID (not drawn)."],
-    html: () => scene(TRIAL_CARD) + paywall() + `<div class="dim deep" style="z-index:38"></div><div class="apple-ph">
+  { id: "a1", flow: "a", n: "1", file: "01-first-picture",
+    cap: ["引导刚结束：用 Apple&nbsp;健康的历史数据画好第一幅画，点「看看方案」。", "Right after setup: the first picture, painted from Apple Health's history. Tap See the plans."],
+    html: () => scene(FIRST_CARD) },
+  { id: "a2", flow: "a", n: "2", sub: T("年付 · 默认", "yearly · default"), tier: "year", file: "02-paywall",
+    cap: ["付费墙：三种方案，默认选年付，价格最醒目；按钮「开始 14 天免费试用」。", "The paywall: three plans, yearly selected, the price the biggest number; the button starts the 14-day free trial."],
+    html: () => scene(FIRST_CARD) + paywall("year") },
+  { id: "a2b", flow: "a", n: "2", sub: T("下滑", "scrolled"), tier: "year", file: "03-paywall-included",
+    cap: ["往下滑：包含哪些功能；恢复购买、条款、隐私在按钮下面。", "Scrolled down: what's included; restore, terms and privacy sit under the button."],
+    html: () => scene(FIRST_CARD) + paywall("year"), after: el => { // as far down as it goes, but never cutting through the lifetime plan
+      const b = el.querySelector(".sheet-body"), last = el.querySelector(".tier:last-child"); b.scrollTop = last.closest(".piece").offsetTop + last.offsetTop - 12; } },
+  { id: "a2m", flow: "a", n: "2", sub: T("选月付", "monthly"), tier: "month", file: "04-paywall-monthly",
+    cap: ["选月付：$7.99/月，「年付只相当于 5 个月」；按钮变成「订阅 · $7.99/月」。", "Monthly picked: $7.99/mo, and “Yearly costs about 5 months of this”; the button follows."],
+    html: () => scene(FIRST_CARD) + paywall("month") },
+  { id: "a2l", flow: "a", n: "2", sub: T("选永久", "lifetime"), tier: "life", file: "05-paywall-lifetime",
+    cap: ["选永久：早鸟价 $59.99 一次买断，划掉原价 $99.99；按钮「买断 · $59.99」。", "Lifetime picked: $59.99 once at the early-bird price, $99.99 struck through; the button follows."],
+    html: () => scene(FIRST_CARD) + paywall("life") },
+  { id: "a3", flow: "a", n: "3", file: "06-apple-sheet",
+    cap: ["这里出现 Apple 自己的购买单，用面容 ID 确认（演示里不画）。上线时只用 Apple 付款。", "Apple's own purchase sheet appears here, confirmed with Face ID (not drawn). At launch, Apple is the only way to pay."],
+    html: () => {
+      const t = S.tier, sub = t !== "life";
+      const lists = { year: T("Apple 列出方案、$39.99/年和 14 天免费试用", "Apple lists the plan, $39.99 a year and the 14-day free trial"),
+        month: T("Apple 列出方案和 $7.99/月", "Apple lists the plan and $7.99 a month"), life: T("Apple 列出方案和 $59.99，一次付清", "Apple lists the plan and $59.99, paid once") };
+      return scene(FIRST_CARD) + paywall(t) + `<div class="dim deep" style="z-index:38"></div><div class="apple-ph">
       <span class="cap">${T("Apple 的购买单", "Apple's purchase sheet")}</span>
       <h3>${T("这里会出现 Apple 自己的购买单", "Apple's own purchase sheet appears here")}</h3>
-      <ul><li>${M("tag")}<span>${T("Apple 列出方案、价格和 14 天免费试用", "Apple lists the plan, the price and the 14-day free trial")}</span></li>
+      <ul><li>${M("tag")}<span>${lists[t]}</span></li>
         <li>${M("check")}<span>${T("用面容 ID 确认，付款信息不经过 Longroad", "You confirm with Face ID; payment details never pass through Longroad")}</span></li>
-        <li>${M("card")}<span>${T("扣费、收据、退款和取消都由 Apple 处理", "Apple handles the charge, receipts, refunds and cancelling")}</span></li></ul>
+        <li>${M("card")}<span>${sub ? T("扣费、收据、退款和取消都由 Apple 处理", "Apple handles the charge, receipts, refunds and cancelling") : T("扣费、收据和退款都由 Apple 处理", "Apple handles the charge, receipts and refunds")}</span></li></ul>
       <div class="spacer"></div>
       <p class="note">${T("演示里不画 Apple 的界面，也不用它的标志。", "The demo doesn't draw Apple's screens or use its logo.")}</p>
-      <button class="demo-btn" data-go="a4b" data-path="apple">${T("演示：当作已用面容 ID 确认", "Demo: pretend Face ID confirmed")}</button>
-      <button class="link" data-go="a2">${T("取消", "Cancel")}</button></div>` },
-  { id: "a3b", flow: "a", n: "3", path: ["网页", "web"], file: "05-web-note",
-    cap: ["在网页上：先说一声，要去 Safari 付款。", "On the web: a note first, saying Safari opens to pay."],
-    html: () => scene(TRIAL_CARD) + paywall() + `<div class="dim deep" style="z-index:38"></div><div class="note-card"><div class="piece">${M("globe")}
-      <p class="big">${T("将在 Safari 打开 longroadhealth.com 完成付款", "Safari will open longroadhealth.com to finish paying")}</p>
-      <p class="sub" style="margin:0 0 14px">${T("价格和在 app 里一样。付完点「回到 Longroad」，订阅就会出现在 app 里。", "Same price as in the app. When you've paid, tap Back to Longroad and the subscription shows up in the app.")}</p>
-      <button class="btn" data-go="a3c">${T("继续", "Continue")}</button>
-      <div style="display:flex;justify-content:center"><button class="link" data-go="a2">${T("取消", "Cancel")}</button></div></div></div>` },
-  { id: "a3c", flow: "a", n: "4", path: ["网页", "web"], file: "06-web-checkout",
-    cap: ["longroadhealth.com 结账：邮箱，银行卡或 Apple Pay，今天 $0。", "Checkout on longroadhealth.com: email, card or Apple Pay, $0 today."],
-    html: () => checkout("a4a") },
-  { id: "a4a", flow: "a", n: "5", path: ["网页", "web"], file: "07-web-done",
-    cap: ["付完：一切就绪，点「回到 Longroad」。", "Paid: you're all set. Tap Back to Longroad."],
-    html: () => `<div class="web" style="position:absolute;inset:0"></div>${URLBAR}<div class="webbody">${BRAND}
-      <div class="wdone">${M("check")}<h1 class="wh1" style="margin:2px 0 0">${T("一切就绪", "You're all set")}</h1></div>
-      <p class="wp">${T("你的 14 天免费试用已经开始。", "Your 14-day free trial has started.")}</p>
-      <div class="wcard"><div class="wrow"><span>${T("方案", "Plan")}</span><span class="v">${PLAN}</span></div>
-        <div class="wrow"><span>${T("免费试用", "Free trial")}</span><span class="v">${T("到 12月4日", "until Dec 4")}</span></div>
-        <div class="wrow"><span>${T("之后", "Then")}</span><span class="v">${YEAR}${TBD}</span></div>
-        <div class="wrow"><span>${T("收据", "Receipt")}</span><span class="v" style="font-weight:400">${T("已发到 you@example.com", "sent to you@example.com")}</span></div></div>
-      <button class="btn fill" data-go="a4b" data-path="web">${T("回到 Longroad", "Back to Longroad")}</button>
-      <p class="small">${T("这个按钮会打开 Longroad，并把这次购买关联到 app。", "This button opens Longroad and links this purchase to the app.")}</p>
-      <div class="wfoot"><span>${T("管理订阅：longroadhealth.com/account", "Manage at longroadhealth.com/account")}</span><span class="ls"><span>${T("条款", "Terms")}</span><span>${T("隐私", "Privacy")}</span></span></div></div>` },
-  { id: "a4b", flow: "a", n: "6", file: "08-welcome",
-    cap: ["回到 app：欢迎加入，全部功能照常运行。两条路都到这里。", "Back in the app: you're in, everything keeps running. Both routes end here."],
-    html: () => scene(WELCOME_CARD, "walk") },
-  { id: "a5", flow: "a", n: "7", path: ["网页", "web"], file: "09-settings-web",
-    cap: ["设置 › 订阅：年度、试用到哪天、下次扣费；网页买的就在网页上管理。", "Settings › subscription: yearly, trial end, next charge; bought on the web, managed there."],
-    html: () => settings("web") },
-  { id: "a5b", flow: "a", n: "7", path: ["Apple", "Apple"], file: "10-settings-apple",
-    cap: ["同一处，通过 Apple 买的：在 Apple 的订阅设置里管理。", "The same, bought through Apple: managed in Apple's subscription settings."],
-    html: () => settings("apple") },
-  { id: "a6", flow: "a", n: "8", file: "11-analytics-consent",
+      <button class="demo-btn" data-go="a4">${T("演示：当作已用面容 ID 确认", "Demo: pretend Face ID confirmed")}</button>
+      <button class="link" data-go="paywall">${T("取消", "Cancel")}</button></div>`;
+    } },
+  { id: "a4", flow: "a", n: "4", file: "07-welcome",
+    cap: ["回到 app：欢迎加入，全部功能照常运行。", "Back in the app: you're in, everything keeps running."],
+    html: () => scene(welcomeCard(S.tier), "walk") },
+  { id: "a5", flow: "a", n: "5", sub: T("年付", "yearly"), tier: "year", file: "08-settings-yearly",
+    cap: ["设置 › 订阅，年付：试用到哪天、哪天续订、多少钱；在 Apple 的订阅设置里管理。", "Settings › subscription, yearly: trial end, renewal date and price; managed in Apple's settings."],
+    html: () => settings("apple", "year") },
+  { id: "a5m", flow: "a", n: "5", sub: T("月付", "monthly"), tier: "month", file: "09-settings-monthly",
+    cap: ["同一处，月付：下次扣费的日子和金额。", "The same, monthly: the next charge and its amount."],
+    html: () => settings("apple", "month") },
+  { id: "a5l", flow: "a", n: "5", sub: T("永久", "lifetime"), tier: "life", file: "10-settings-lifetime",
+    cap: ["同一处，永久：已买断，以后不再扣费；换手机用「恢复购买」。", "The same, lifetime: paid once, nothing renews; Restore purchases on a new iPhone."],
+    html: () => settings("apple", "life") },
+  { id: "a6", flow: "a", n: "6", file: "11-analytics-consent",
     cap: ["帮助改进：默认关；写清会发什么、绝不发什么；以后在设置里改。", "Help improve: off by default; what would be sent and what never is; change it in Settings."],
-    html: () => settings(S.path) + `<div class="dim" style="z-index:30"></div><div class="sheet upper">
+    html: () => settings(S.path, S.tier) + `<div class="dim" style="z-index:30"></div><div class="sheet upper">
       <div class="grabber"></div>
       <div class="sheet-head">${M("info")}<span class="lab"><span class="cap">${T("隐私", "privacy")}</span></span><button class="x" data-go="settings" aria-label="Close">${M("close")}</button></div>
       <div class="sheet-body">
@@ -534,7 +576,7 @@ const SCREENS = [
         </div>
       </div></div>` },
   { id: "b1", flow: "b", n: "1", file: "12-landing",
-    cap: ["广告落地页：一幅画讲清 Longroad，免费试用 14 天。", "The landing page from an ad: Longroad in one picture, 14 days free."],
+    cap: ["广告落地页：一幅画讲清 Longroad，免费试用 14 天，之后 $39.99/年。", "The landing page from an ad: Longroad in one picture, 14 days free, then $39.99/yr."],
     html: () => `<div class="web" style="position:absolute;inset:0"></div>${URLBAR}<div class="webbody">${BRAND}
       <div class="hero-art"><img src="@IMG:sun@" style="left:30px;top:26px;width:92px" alt=""><div class="hill"></div>
         <svg viewBox="0 0 362 222" width="362" height="222" style="left:0;top:0"><polyline points="0,172 110,172 262,156 362,156" fill="none" stroke="#3A2C26" stroke-width="1.5" stroke-linejoin="round" opacity=".9"/></svg>
@@ -543,10 +585,10 @@ const SCREENS = [
       <p class="wp" style="font-size:16px">${T("一面安静的山坡，告诉你今天身体还有多少余力。用的是 Apple Watch 已经记下的数据，一切都留在你的 iPhone 上。", "A quiet hillside that shows how much your body has in reserve today, built from the data your Apple Watch already collects. Everything stays on your iPhone.")}</p>
       <div class="bul"><div>${M("slope")}${T("坡的陡缓：身体恢复得怎么样", "The slope: how your body is recovering")}</div><div>${M("weather-clear")}${T("天空：今天的精力能撑到几点", "The sky: how long your energy lasts today")}</div><div>${M("person")}${T("只和你自己比，不和别人比", "Only against yourself, never other people")}</div></div>
       <button class="btn fill" data-go="b2">${T("免费试用 14 天", "Try it free for 14 days")}</button>
-      <p class="small">${T("之后 $29.99/年，随时取消", "Then $29.99/yr, cancel anytime")}${TBD}</p>
+      <p class="small">${T("之后 $39.99/年，随时取消", "Then $39.99/yr, cancel anytime")}</p>
       <div class="wfoot"><span>${T("仅供日常健康参考，不是医疗设备。", "For general wellness only. Not a medical device.")}</span><span class="ls"><span>${T("条款", "Terms")}</span><span>${T("隐私", "Privacy")}</span></span></div></div>` },
   { id: "b2", flow: "b", n: "2", file: "13-checkout-from-ad",
-    cap: ["同一个结账页（和 A 的第 4 步一样）。", "The same checkout (step 4 of route A)."],
+    cap: ["结账：网页目前只卖年付，14 天免费，今天 $0。", "Checkout: the web sells yearly only for now, 14 days free, $0 today."],
     html: () => checkout("b3") },
   { id: "b3", flow: "b", n: "3", file: "14-get-the-app",
     cap: ["付完：还差两步，下载 App，再一点打开。", "Paid: two more steps. Get the app, then one tap to open it."],
@@ -567,20 +609,23 @@ const SCREENS = [
       <div style="position:absolute;left:16px;right:16px;top:262px"><div class="piece">
         <div class="head">${M("check", 'style="color:var(--pen)"')}<span class="cap">${T("网页上的订阅", "web purchase")}</span><span class="stamp">${T("刚刚", "just now")}</span></div>
         <h2 class="title" style="margin-bottom:10px">${T("已关联，全部解锁", "Linked and unlocked")}</h2>
-        <div class="r"><div class="lr"><span class="k">${T("方案", "Plan")}</span><i class="dots"></i><span class="v">${PLAN}</span></div></div>
+        <div class="r"><div class="lr"><span class="k">${T("方案", "Plan")}</span><i class="dots"></i><span class="v">${PLAN.year}</span></div></div>
         <div class="r"><div class="lr"><span class="k">${T("免费试用", "Free trial")}</span><i class="dots"></i><span class="v">${T("到 12月4日", "until Dec 4")}</span></div></div>
         <div class="r"><div class="lr"><span class="k">${T("购买邮箱", "Bought with")}</span><i class="dots"></i><span class="v">you@example.com</span></div>
           <div class="sub">${T("在 longroadhealth.com 买的，点一下链接就关联到了这台 iPhone，不用注册账户。", "Bought on longroadhealth.com and linked to this iPhone with one tap. No account needed.")}</div></div>
         <div class="btns" style="margin:4px 0 6px"><button class="btn" data-toast="onboarding">${T("开始设置", "Set up Longroad")}</button></div>
         <p class="note" style="margin:6px 0 4px">${T("接下来连接 Apple 健康，画出你的第一幅画。", "Next, connect Apple Health to paint your first picture.")}</p>
       </div></div>` },
+  { id: "b5", flow: "b", n: "5", tier: "year", file: "16-settings-web",
+    cap: ["以后在设置 › 订阅：网页上买的，在 longroadhealth.com 管理。", "Later, Settings › subscription: bought on the web, managed on longroadhealth.com."],
+    html: () => settings("web", "year") },
   /* not in the step list: Home again, for the click-through */
   { id: "home", hidden: true, html: () => scene() },
-  { id: "home-trial", hidden: true, html: () => scene(TRIAL_CARD) },
+  { id: "home-first", hidden: true, html: () => scene(FIRST_CARD) },
 ];
 const TOASTS = {
-  restore: ["（演示）恢复购买：会向 Apple 和网页查一遍，找到就恢复。", "(Demo) Restore checks Apple and the web, and restores what it finds."],
-  "restore-ok": ["（演示）订阅已是最新。", "(Demo) Your subscription is up to date."],
+  restore: ["（演示）恢复购买：向 Apple 查一遍买过的方案，找到就恢复。", "(Demo) Restore asks Apple for any plan you bought and restores it."],
+  "restore-ok": ["（演示）已是最新。", "(Demo) Everything is up to date."],
   terms: ["（演示）打开条款页。", "(Demo) Opens the terms."], privacy: ["（演示）打开隐私政策。", "(Demo) Opens the privacy policy."],
   "manage-web": ["（演示）将在 Safari 打开 longroadhealth.com/account。", "(Demo) Opens longroadhealth.com/account in Safari."],
   "manage-apple": ["（演示）将打开 Apple 的订阅设置。", "(Demo) Opens Apple's subscription settings."],
@@ -588,12 +633,12 @@ const TOASTS = {
   onboarding: ["（演示）接下来是平常的引导：连接 Apple 健康……", "(Demo) Next comes the usual setup: connecting Apple Health…"],
 };
 const FLOWS = [
-  { id: "a", h: ["A · 在 app 里付款（美国 App Store）", "A · Paying inside the app (US App Store)"],
-    p: ["试用快到期，首页提醒一句。付费墙上两个一样大的按钮：通过 Apple（第 3 步 Apple），或去网页（第 3 到 5 步 网页）。两条路都回到 app 里的「欢迎加入」。",
-        "The trial is nearly over and Home says so. The paywall has two buttons of the same size: with Apple (step 3, Apple) or on the web (steps 3 to 5, web). Both routes come back to “You're in” in the app."] },
-  { id: "b", h: ["B · 从广告来：先在网页上付款，再下载 App", "B · From an ad: pay on the web, then get the app"],
-    p: ["买广告引来的人先到 longroadhealth.com，在网页上开始试用，然后下载 App，一点链接就关联上购买（RevenueCat 的兑换链接），不用注册账户。",
-        "People from paid ads land on longroadhealth.com, start the trial there, get the app, and one tap links the purchase to it (a RevenueCat redemption link). No account needed."] },
+  { id: "a", h: ["A · 在 app 里付款（只通过 Apple）", "A · Paying inside the app (Apple only)"],
+    p: ["引导刚结束，用 Apple&nbsp;健康的历史数据画好第一幅画，首页就请人看看方案；年付的 14 天免费是唯一的试用。付费墙上三种方案，默认选年付，唯一的主按钮跟着选的方案变。上线时只通过 Apple 付款（StoreKit&nbsp;2），app 里的网页按钮先不做。付完回到 app 里的「欢迎加入」，设置里按方案显示。",
+        "Right after setup, once the first picture is painted from Apple Health's history, Home points to the plans; the yearly plan's 14 free days are the only trial. The paywall offers three plans with yearly selected, and its one main button follows the plan picked. At launch, paying is through Apple only (StoreKit&nbsp;2); the in-app web button is deferred. Then “You're in” in the app, and Settings shows the plan."] },
+  { id: "b", h: ["B · 从广告来：先在网页上付款，再下载 App（等投广告时再做）", "B · From an ad: pay on the web, then get the app (once paid ads start)"],
+    p: ["买广告引来的人先到 longroadhealth.com，开始年付的 14 天免费试用（网页目前只卖年付），然后下载 App，一点链接就关联上购买（RevenueCat 的兑换链接），不用注册账户。上线时不做，等开始投广告再做。",
+        "People from paid ads land on longroadhealth.com and start the yearly plan's 14-day free trial (the web sells yearly only for now), get the app, and one tap links the purchase (a RevenueCat redemption link). No account needed. Not at launch: it waits until paid ads start."] },
 ];
 
 /* ---------- rendering ---------- */
@@ -628,9 +673,14 @@ function drawPanel() {
   $("#panel").innerHTML = `${cur && cur.cap ? `<div class="now"><b>${cur.flow.toUpperCase()}${cur.n}</b>${T(...cur.cap)}</div>` : ""}
     <h3>${T(...FLOWS[0].h)}</h3><ol>${list("a")}</ol><h3>${T(...FLOWS[1].h)}</h3><ol>${list("b")}</ol>`;
 }
+// The plan picked carries through the click-through: the paywall, Apple's sheet, "You're in" and Settings follow it.
+const PAY = { year: "a2", month: "a2m", life: "a2l" }, SET = { year: "a5", month: "a5m", life: "a5l" };
 function go(id) {
-  if (id === "settings") id = S.path === "apple" ? "a5b" : "a5";
-  if (!byId(id)) return;
+  if (id === "settings") id = S.path === "web" ? "b5" : SET[S.tier];
+  if (id === "paywall") id = PAY[S.tier];
+  const s = byId(id); if (!s) return;
+  if (s.tier) S.tier = s.tier;
+  if (s.flow === "b") S.path = "web"; else if (s.flow === "a" && id !== "a6") S.path = "apple";
   S.cur = id; const ph = $("#phone"); ph.innerHTML = ""; const el = renderScreen(id); ph.appendChild(el);
   requestAnimationFrame(() => settle(ph)); drawPanel();
   try { history.replaceState(null, "", `?lang=${S.lang}&s=${id}`); } catch (e) { /* file URLs in some browsers */ }
@@ -662,7 +712,14 @@ document.addEventListener("click", e => {
   if (S.mode !== "walk" || !e.target.closest("#phone")) return;
   const tick = e.target.closest("[data-consent]"); if (tick) { S.consent = !S.consent; tick.setAttribute("aria-checked", S.consent); return; }
   const t = e.target.closest("[data-toast]"); if (t) { toast($("#phone"), t.dataset.toast); return; }
-  const g = e.target.closest("[data-go]"); if (g) { if (g.dataset.path) S.path = g.dataset.path; go(g.dataset.go); }
+  const tier = e.target.closest("[data-tier]");
+  if (tier) { // pick a plan in place, keeping the scroll: the radio, the button and the note follow
+    S.tier = tier.dataset.tier; S.cur = PAY[S.tier]; const sheet = tier.closest(".paywall"); sheet.dataset.sel = S.tier;
+    $$("[data-tier]", sheet).forEach(x => x.setAttribute("aria-checked", x === tier)); drawPanel();
+    try { history.replaceState(null, "", `?lang=${S.lang}&s=${S.cur}`); } catch (err) { /* file URLs in some browsers */ }
+    return;
+  }
+  const g = e.target.closest("[data-go]"); if (g) go(g.dataset.go);
 });
 addEventListener("resize", () => { if (S.mode === "walk") fit(); });
 

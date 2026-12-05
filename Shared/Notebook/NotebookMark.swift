@@ -74,8 +74,9 @@ enum NotebookMark: String, CaseIterable, Sendable {
 
     // 外框记号：详情页抓手（40×6）、坡度四档（40×24）、铅笔圈（96×60，横向拉伸着用）、评分小人外的高铅笔圈（60×92）。
     case grabber
+    // The four kinds of slope (D-UI-24): downhill, flat, uphill, very steep.
+    case tierDownhill = "tier-downhill"
     case tierFlat = "tier-flat"
-    case tierGentle = "tier-gentle"
     case tierUphill = "tier-uphill"
     case tierSteep = "tier-steep"
     case ring
