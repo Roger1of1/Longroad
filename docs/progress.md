@@ -241,6 +241,32 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## CI green again, and the Actions minutes (5 December 2026, from about 00:30, Seattle; branch `claude/ci-green`)
+
+- **Asked** (the coordinating session, 5 December 2026): both Linux workflows green again, far fewer of the month's Actions
+  minutes, and the records of D-1 and B6 corrected.
+- **The figure job's intake failed on some runners:** `make_standins.py --check`: "stand-ins differ: hand_near.scratch.png,
+  hand_near.hold.png". Not the libraries: with the workflow's pins (Python 3.13.18, numpy 2.5.3, Pillow 12.3.0) the check
+  passes here, as with these sessions' Pillow 13.0.0. Not a generator or input changed without regenerating: the two hands
+  were last written on 9 November (`ee14e86a`, in a cloud session), and the generators' change of 14 November (`5d2224ff`)
+  and the landmarks of 15 November (`7e7b3cf8`) leave them as committed. The CPU: `art_fill.py` took the hand frame's length
+  with `np.linalg.norm`, whose sum of squares numpy hands to OpenBLAS, which picks its kernel by the CPU. On an AVX-512
+  machine (these sessions; GitHub's Intel runners) the kernel rounds it once (a fused multiply-add), on an AVX2 one (GitHub's
+  AMD runners) twice; the near hand's axis came out a last bit apart, and with it whether 12 and 5 fully transparent pixels
+  at the hands' edge held a colour (alpha 0 either way: nothing anyone could see). The same tree passed the intake on one
+  runner and failed it on another (`2f3645ee`, runs 47073646155 and 47073664586, 3 December). Reproduced here with
+  `OPENBLAS_CORETYPE=Haswell`: CI's message, word for word.
+  **Fixed in `art_fill.py`:** a length in plain IEEE steps (`length`), and a pixel whose 8-bit alpha is 0 written as
+  (0, 0, 0, 0). **Regenerated** with the workflow's pins: 9 stand-ins (the near hand's open, fist, scratch and hold, the far
+  hand's fist and scratch, `eye.smile`, `mouth.yawn`, the far upper arm's fill), 157 pixels, each fully transparent before
+  and after. `parts.json`, every visible pixel, the app's part images and attachments (`build_figure_parts.py --check`),
+  `FigureRigArt.swift`, the bodies' tables and the goldens are unchanged: the app and the test fixtures show exactly what
+  they showed. The rebuild is now the same under AVX-512 and AVX2 dispatch (OpenBLAS's kernel and numpy's own SIMD paths,
+  five combinations), and the whole intake check passes under the AVX2 settings, the part after the stand-ins included,
+  which no AMD runner had reached.
+- **Checks here (Linux), with the workflow's pins:** `make_standins.py --check` and the whole intake check pass, also under
+  `OPENBLAS_CORETYPE=Haswell` with numpy's AVX-512 paths off (the AVX2 runners' settings). The workflows: the next commit.
+
 ## The widget's idle cycles, composed from the same table (the night of 2 to 3 December 2026, Seattle)
 
 - **Roger's request** of the entry below, its second half: the widget's figure, too, should change every few seconds, composed
