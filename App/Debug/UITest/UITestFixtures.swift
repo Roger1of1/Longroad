@@ -26,7 +26,8 @@ enum UITestFixtures {
         case .lockedExpired:
             [ScriptedPurchaseStore.transaction(.trial, id: 1, purchasedAt: now.addingTimeInterval(-expiredTrialAge))]
         case .unlocked, .unlockedWithHistory, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeFirstRunPainted, .homeAppleWatchOnly, .homeSteepRain,
-             .homeLongValues, .homeOldTimer, .homeGoDownhill, .homeCareUphill:
+             .homeLongValues, .homeOldTimer, .homeGoDownhill, .homeCareUphill, .homeCareUphillSeat, .homeGoDownhillSeat,
+             .homeSteepRainSeat:
             [ScriptedPurchaseStore.transaction(.unlock, id: 2, purchasedAt: now.addingTimeInterval(-unlockAge))]
         }
     }
@@ -35,7 +36,8 @@ enum UITestFixtures {
     static func seed(_ scenario: UITestScenario, store: VitalsStore, at now: Date) async throws {
         switch scenario {
         case .fresh, .unlocked, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeFirstRunPainted, .homeAppleWatchOnly, .homeSteepRain,
-             .homeLongValues, .homeOldTimer, .homeGoDownhill, .homeCareUphill:
+             .homeLongValues, .homeOldTimer, .homeGoDownhill, .homeCareUphill, .homeCareUphillSeat, .homeGoDownhillSeat,
+             .homeSteepRainSeat:
             return
         case .lockedExpired:
             try await saveSnapshot(store: store, at: now)

@@ -307,9 +307,10 @@ enum ScreenshotTour {
 
     /// The scene Home (product v3, 13 November 2026; `-DVHome scene`): the picture over the whole screen with the verdict on its sky,
     /// on the calm sample day, on a steep rainy one, on an old-timer's day, on a Go morning's downhill (since 2 December 2026, also
-    /// on the smallest phone), on a Care morning's uphill with the grown-up walking (since 5 December 2026, held mid-stride), and
-    /// at 22:00 (the night's chalk ink and the moon), the first, the old-timer's, the downhill's and the night's in English light
-    /// and dark. Since 1 December 2026 no notes stand on the picture
+    /// on the smallest phone), on a Care morning's uphill with the grown-up walking (since 5 December 2026, held mid-stride),
+    /// with the figure seated on each of those three slopes (since 5 December 2026, English only), and at 22:00 (the night's
+    /// chalk ink and the moon), the first, the old-timer's, the downhill's and the night's in English light and dark. Since
+    /// 1 December 2026 no notes stand on the picture
     /// (Roger: they covered the figure; D-UI-23). The anchor is the day's verdict (`LaunchScenario.sceneSettledAnchor`), there only
     /// once a settled picture is in; it was the why line until 28 November 2026 (Roger, the UI text audit's L1) and the Recovery
     /// note until 1 December 2026. The other tour stops keep the classic Home.
@@ -343,6 +344,23 @@ enum ScreenshotTour {
         Stop(
             name: "home-scene-careUphill", scenario: .homeCareUphill, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVFigureAt", "0.3"]
+        ),
+        // The figure seated on each slope (5 December 2026), in the seat `PostureMapper` gives that morning, at the seat clip's
+        // first frame (the tour's pin), English only: where the seat, the feet and a hand meet the line does not depend on the
+        // language. Each is named after its walking day, so the two pictures sort together: the grown-up reading on Care's
+        // uphill where he walked above, the child reading on Go's downhill, the child resting on Recover's very steep slope,
+        // tired in the rain.
+        Stop(
+            name: "home-scene-careUphillSeat", scenario: .homeCareUphillSeat, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments, englishOnly: true
+        ),
+        Stop(
+            name: "home-scene-goDownhillSeat", scenario: .homeGoDownhillSeat, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments, englishOnly: true
+        ),
+        Stop(
+            name: "home-scene-steepRainSeat", scenario: .homeSteepRainSeat, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments, englishOnly: true
         ),
         Stop(
             name: "home-scene-sky2200", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,

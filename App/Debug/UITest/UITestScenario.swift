@@ -49,6 +49,14 @@ enum UITestScenario: String {
     /// after three Care mornings, each a grown-up's day, the grown-up walking on the middle of the slope
     /// (`UITestReadouts.careUphill`). The tour's first Care day and its first grown-up on Home.
     case homeCareUphill
+    /// `homeCareUphill`'s morning with the grown-up seated where he walked (5 December 2026): reading, the seat `PostureMapper`
+    /// gives after ten minutes' sitting on a Care morning (`UITestReadouts.careUphillSeat`).
+    case homeCareUphillSeat
+    /// A Go morning later on, the child seated on the downhill (5 December 2026): reading (`UITestReadouts.goDownhillSeat`).
+    case homeGoDownhillSeat
+    /// `homeSteepRain`'s Recover morning with the child seated on the very steep slope (5 December 2026): resting, the seat of a
+    /// Recover morning, tired in the rain (`UITestReadouts.steepRainSeat`).
+    case homeSteepRainSeat
 
     /// 启动参数 `-DVUITest x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: UITestScenario? {
