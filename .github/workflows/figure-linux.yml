@@ -12,8 +12,10 @@
 # on 1 December (UTC), and this job used about 900 of them in its first three days. So it no longer runs on pull requests too:
 # every pull request here comes from a branch of this repository, whose push already runs the job on the same commit, and the
 # draft pull request's merge commit had the head's own tree, so each push paid for two identical runs. A pull request's page shows
-# the push's run, which is on its head commit. The limit is 60 minutes: since the tests grew, a run took more than 40 (the tests
-# about 15, the app probe more than 23), and a run stopped at the limit costs its minutes and reports nothing.
+# the push's run, which is on its head commit. And the app probe runs only when started by hand (Actions, "Figure (Linux)", "Run
+# workflow"): since the tests grew a run took more than 40 minutes (the tests 13 to 19, the probe more than 23 before the job's
+# limit stopped it, and close to an hour in a cloud session on 5 December), and a run stopped at its limit costs its minutes and
+# reports nothing. A push runs the tests and the intake check, each step with a limit of its own.
 name: Figure (Linux)
 
 on:
@@ -45,7 +47,7 @@ concurrency:
 jobs:
   figure:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 150
     env:
       LONGROAD_REQUIRE_IMAGING: "1"
     steps:
@@ -63,17 +65,22 @@ jobs:
           node-version: "22"
 
       - name: Swift 6.2 (tools/linux-check/setup-swift.sh)
+        timeout-minutes: 10
         run: sudo tools/linux-check/setup-swift.sh
 
       - name: FigureRig and SceneEngine tests (512 KB stacks, as on Apple platforms)
+        timeout-minutes: 35
         env:
           FIGURE_TESTS_DIR: ${{ runner.temp }}/figure-tests
         run: tools/figure-rig/ci-tests.sh --small-stack
 
       - name: Intake check (everything regenerates as committed; the parts lab's player tests)
+        timeout-minutes: 10
         run: python3 -I tools/figure-rig/intake.py --check
 
-      - name: App probe (the pose source, the clock's hold, the energy policy, the seams)
+      - name: App probe (the pose source, the clock's hold, the energy policy, the seams), on a manual run only
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 120
         env:
           FIGURE_PROBE_DIR: ${{ runner.temp }}/figure-probe
         run: tools/figure-rig/app-probe/run.sh check

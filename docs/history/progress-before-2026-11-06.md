@@ -2,9 +2,10 @@
 
 Moved verbatim from [docs/progress.md](../progress.md) on 19 November 2026 (Seattle), at `b528e6a1`, when progress became a
 current-state page plus the last two weeks (the outside review's D-7). The entries keep their headings and their order, newest
-first, and their links are as written for `docs/progress.md` (one folder up from here, so a relative link may need `../`). A
-reference elsewhere of the form (progress, "<entry title>") to an entry dated before 6 November 2026 now points here.
-Still older versions: `git show 14299a3:docs/progress.md` (before 9 October 2026) and git history.
+first. Their relative links were written for `docs/progress.md`, one folder up; on 5 December 2026 (Seattle) they were rewritten
+to resolve from this folder, and nothing else changed. A reference elsewhere of the form (progress, "<entry title>") to an entry
+dated before 6 November 2026 now points here. Still older versions: `git show 14299a3:docs/progress.md` (before 9 October 2026)
+and git history.
 
 What is here, in the order it stood:
 1. the entries from 4 November back to 31 October 2026;
@@ -769,7 +770,7 @@ docs) were traced through their callers; each fix below was checked against the 
   (EngineReplayLab, off unless `DV_PERF_BENCH=1`), times what a phone computes on 730 synthetic nights for an Apple Watch and a
   WHOOP user (rows, cold and warm full replays, the morning, reports, readiness, charts, the weekly digest, the Apple night
   reader's assembly and decodes, the report decode) and digests every output; numbers, hot spots and what was left in
-  [research/2026-10-31-two-year-performance.md](research/2026-10-31-two-year-performance.md). Three changes, each leaving every
+  [research/2026-10-31-two-year-performance.md](../research/2026-10-31-two-year-performance.md). Three changes, each leaving every
   byte as it was: (1) the engine keeps the level interval's t quantiles for the whole run (`EngineRunContext`; a two-year
   replay asked about 6,000 bisections of about 600 distinct df): warm full replay 146 → 70 ms (Apple Watch) and 184 → 80 ms
   (WHOOP) on Linux; (2) full replays capture their checkpoints in one loop (`EngineRunner.replay(…capturingAt:)`,
@@ -799,7 +800,7 @@ docs) were traced through their callers; each fix below was checked against the 
   `FigureRigTests` and `CalibrationTrialTests`; it lists all 20 again, and `ProjectSchemeGuardTests` (Linux too) fails when a
   test folder is missing from it or a Cloud script is not executable (seen failing with one target removed). Workflows live in
   Xcode or App Store Connect, not in the repository, so Roger does the one-time setup with his accounts:
-  [xcode-cloud.md](xcode-cloud.md) (a weekly schedule on Saturday and Sunday, notify on failure; about 8–9 of the 25 included
+  [xcode-cloud.md](../xcode-cloud.md) (a weekly schedule on Saturday and Sunday, notify on failure; about 8–9 of the 25 included
   hours a month). It complements the Mac close-out and replaces no part of it. **Set up by Roger on 1 November 2026** (workflow
   "weekend full check", Xcode Latest Release = 27.1, so it also previews the Xcode 27 upgrade; details in the doc); Build 1 started
   by hand. **Build 1 (Xcode 27.1):** the app built for testing; the post-build script exited 1 (`swift test` on Xcode Cloud,
@@ -858,7 +859,7 @@ docs) were traced through their callers; each fix below was checked against the 
 - **Backend and prediction research (1 November 2026; Roger: "在我睡觉时继续做一些搜索 … 我醒来会检查").** Six research passes
   (readiness and HRV scoring, energy and circadian forecasting, illness and cycle signals, Apple Watch data quality, open-source
   algorithms and testing, iOS platform engineering) and one report:
-  [research/2026-11-01-backend-and-prediction-research.md](research/2026-11-01-backend-and-prediction-research.md), 48
+  [research/2026-11-01-backend-and-prediction-research.md](../research/2026-11-01-backend-and-prediction-research.md), 48
   recommendations, each mapped to an engine with its evidence, benefit, cost and whether it changes output. First, a decision
   before launch (ST-1): SwiftData now treats the three array columns as transformable, the same remapping that in iOS 26.1 left
   shipped apps unable to open their stores (Apple DTS, forum thread 806161); storing them as explicit `Data` is cheap before any
@@ -945,7 +946,7 @@ docs) were traced through their callers; each fix below was checked against the 
   bitwise-fingerprint failures and the 3 known issues held by `AgeEngineMetamorphicTests.nightShiftMissingNightKnownIssue`;
   `app-typecheck/run-all.sh` status 0. The lanes' Mac-only tests run first on Xcode Cloud (build 8).
 - **PR-2 wellness wording audit (1 November 2026; a report only, no string, code or test changed):**
-  [research/2026-11-01-wellness-wording-audit.md](research/2026-11-01-wellness-wording-audit.md). It covers 799 catalog keys, 468
+  [research/2026-11-01-wellness-wording-audit.md](../research/2026-11-01-wellness-wording-audit.md). It covers 799 catalog keys, 468
   Swift copy pairs and the store metadata, in English and Chinese, checked against FDA's January 2026 wellness wording and guideline
   1.4.1. No condition name, "abnormal" or clinical cut-off appears anywhere. One high finding: the "Consider checking your blood
   pressure" push relays Apple Watch's hypertension notification and asks for a cuff reading (the research's rule says those
@@ -1077,7 +1078,7 @@ docs) were traced through their callers; each fix below was checked against the 
     Pruning old history: see "ST-3 follow-up, HK-2 remainder and TS-3" below.
 - **HK-5, EV-4, EV-5 and the documentation part of TS-5 (1 November 2026; documents and templates only: no code, engine, test or
   string change, no version bump).**
-  - HK-5: [field-validation.md](field-validation.md) items 70–75, each with steps and what to record: the source the US
+  - HK-5: [field-validation.md](../field-validation.md) items 70–75, each with steps and what to record: the source the US
     iPhone-calculated SpO₂ carries and whether `SourceAllowlist` drops it (item 38 asked only for the source); wrist temperature
     before Apple's five-night baseline; the Series 12 / Ultra 4 product type and their five-minute HRV and RMSSD samples; whether a
     third-party app can read `HKHeartbeatSeriesSample` (this needs a DEBUG-only probe that is not in the repository and must stay
@@ -1086,7 +1087,7 @@ docs) were traced through their callers; each fix below was checked against the 
     the night before is a Watch change (`AppleNightAssembler.deviceChanges`, R-P7-I16), which resets the acute detectors and the
     SWC band (`EngineSnapshot.applyHardwareChange`), so two models worn on alternate nights would never let the band settle. Any
     fix changes engine output and is Roger's decision. If another lane adds field-validation items first, renumber at the merge.
-  - EV-4: [plans/templates/validation-targets.md](plans/templates/validation-targets.md), filled in and committed before any data
+  - EV-4: [plans/templates/validation-targets.md](../plans/templates/validation-targets.md), filled in and committed before any data
     is read: the record (EV-1's `issuedReadiness`), one primary target (tomorrow's tier or the same-morning energy answer), the
     four endpoints (concordance with the morning energy answer, the tier's response to tagged stressors, skill against "same as
     yesterday" and personal climatology with `Sources/ForecastScoring`, stability), success margins, the minimum data per
@@ -1094,7 +1095,7 @@ docs) were traced through their callers; each fix below was checked against the 
     persistence forecast, so the skill endpoint needs a separate forecast of tomorrow's tier; and EXOGENOUS and TRANSIENT_IMMUNE
     come from the acute rules, so they cannot serve as stressor labels.
   - EV-5: no replay preregistration template existed, so
-    [plans/templates/replay-preregistration.md](plans/templates/replay-preregistration.md) is new, built from the two 30 October
+    [plans/templates/replay-preregistration.md](../plans/templates/replay-preregistration.md) is new, built from the two 30 October
     drafts and phase 7 plan 6.2. Its section 7, required for any alert layer, has Nestor et al.'s (2023) four criteria as rows
     (in the lab and on real data) and the null set: always-healthy users and the benign look-alikes alcohol, hard training,
     luteal nights and vaccination. The lab's null has no vaccination today (`EffectSchedule.vaccineAnchors` feeds only the acute
@@ -1361,7 +1362,7 @@ docs) were traced through their callers; each fix below was checked against the 
     calibration and ±4.2 without (±2.1 in 3.6.0 only because it carried cuff readings). Item 11 of the open decisions, the
     night-shift SRI fix, rode on this bump too (entries above).
 - **TS-6 follow-up: replay realism generator preregistration, a draft awaiting Roger's approval (2 November 2026; documents
-  only, nothing implemented, dumped or replayed):** [plans/2026-11-02-replay-realism-generator-preregistration.md](plans/2026-11-02-replay-realism-generator-preregistration.md).
+  only, nothing implemented, dumped or replayed):** [plans/2026-11-02-replay-realism-generator-preregistration.md](../plans/2026-11-02-replay-realism-generator-preregistration.md).
   G1–G6 of the TS-6 report become new null data variants of the replay lab (`realismWear`, `realismTails`, `realismHRVNoise`,
   `realismSkinTemperature`, `realismSleep`, `realismSleepWeekend`, `realismAll`, their Apple forms and real-wear forms) on new
   random streams 20–24, so every existing scenario stays bit for bit. Each setting has a primary level and one declared fallback;
@@ -1376,7 +1377,7 @@ docs) were traced through their callers; each fix below was checked against the 
 - **DQ-1 in shadow: quality gates for Apple Watch nights (2 November 2026, `ca681f43`; the research report's recommendation 29,
   lane b; shadow only: no engine output change, no version bump, storage additive).** Roger asked on 2 November 2026 to keep improving
   the research recommendations overnight. Design note:
-  [plans/2026-11-02-dq1-apple-night-quality-shadow.md](plans/2026-11-02-dq1-apple-night-quality-shadow.md).
+  [plans/2026-11-02-dq1-apple-night-quality-shadow.md](../plans/2026-11-02-dq1-apple-night-quality-shadow.md).
   - **The shadow.** `Ingestion.AppleNightQualityShadow` (`dq1-apple-night-shadow 1.0.0`) puts, for each Apple night, what it
     would feed ModelEngine under three rules beside what it feeds now, read from `AppleNightAssembler`'s own output. Production
     never calls it. Rule 1, the heart-rate coverage gate: under 50% of the main sleep, or a half without heart rate, the night
@@ -1431,7 +1432,7 @@ docs) were traced through their callers; each fix below was checked against the 
     version bump.
 - **AC-1, external comparator arms in the replay lab (2 November 2026; the research report's recommendation 32, lane b; lab only,
   no engine output change).** Roger asked on 2 November to keep working on the research recommendations overnight. The
-  [preregistration](plans/2026-11-02-ac1-external-comparators-preregistration.md) (`ff8c29cf`) was committed before any comparator
+  [preregistration](../plans/2026-11-02-ac1-external-comparators-preregistration.md) (`ff8c29cf`) was committed before any comparator
   code or run.
   - **Arms (`Sources/EngineReplayLab`).** `NightSignalArm`: red when the night's sleeping RHR is at least δ bpm above the streaming
     median of the earlier nights on n calendar-consecutive nights (Alavi et al. 2022: δ 4, n 2; yellow at δ − 1). `RHRCuSumArm`:
@@ -1501,7 +1502,7 @@ docs) were traced through their callers; each fix below was checked against the 
     and CORP reliability of the cumulative events; nothing below 28 scored cases. lr-inspect section 12 prints it after the
     issued-readiness lines (`IssuedTierScoreLines`), with counts of records without a vector by reason, or "not enough data
     yet". The declared choices are in a draft for Roger's approval,
-    [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md) (E3 only); until
+    [plans/2026-11-02-rd1-slope-tier-validation-targets.md](../plans/2026-11-02-rd1-slope-tier-validation-targets.md) (E3 only); until
     then the lines are an operations view, not a preregistered result.
   - **Tests.** `SWCBandUncertaintyTests` (ModelEngine): statistics and P(U ≤ τ) against an independent reference
     (`tools/rd1_band_uncertainty_reference.py`: numpy matrices, the χ² density integrated over q with Gauss–Legendre; agreement
@@ -1526,7 +1527,7 @@ docs) were traced through their callers; each fix below was checked against the 
 - *(The entry "The player's integration and optimization pass (8 November 2026)" stood here; it is within the last two weeks and stays in docs/progress.md.)*
 - **The player's efficiency, measurement and CI (3 November 2026; Roger: the player ready, smooth and top industry level before
   new animation arrives).** Built on the `Canvas` path, then merged with the GPU lane's phase P2 (the entry below) and carried
-  into the Metal path: SceneRendering 3.6.0 → 3.7.0. Handoff: [figure-animation.md](handoffs/figure-animation.md), "Efficiency,
+  into the Metal path: SceneRendering 3.6.0 → 3.7.0. Handoff: [figure-animation.md](../handoffs/figure-animation.md), "Efficiency,
   measurement and CI". It covers the animation review's gaps 2, 3, 6, 7 and 8, each checked in the code first.
   - **No redraw when nothing moves** (`SceneAnimationHold`). The app screen's clock used to run whenever `animatesLimbs` was set,
     so the drawn still of a reading or standing figure was posed, drawn and composited with Home's whole `WashFrame` 30 times a
@@ -1593,8 +1594,8 @@ docs) were traced through their callers; each fix below was checked against the 
     - The first frame after a hold in sight carries `resumesHold` (`FigurePlaybackGate.resumesHold`, tested in
       `PlaybackTests`).
 - **GPU mesh, phase P2: the Metal path behind a DEBUG switch (3 November 2026; Roger: the player ready at top industry level
-  before new animation arrives; [plan](research/2026-11-01-gpu-mesh-and-pacing-plan.md), [P2 note](research/2026-11-03-mesh-p2.md)).
-  Built and checked on Linux; P3 next ([checklist](plans/2026-11-03-gpu-mesh-p3-checklist.md)).** Release draws as before;
+  before new animation arrives; [plan](../research/2026-11-01-gpu-mesh-and-pacing-plan.md), [P2 note](../research/2026-11-03-mesh-p2.md)).
+  Built and checked on Linux; P3 next ([checklist](../plans/2026-11-03-gpu-mesh-p3-checklist.md)).** Release draws as before;
   SceneRendering 3.5.0 → 3.6.0 (a second renderer in the package, DEBUG-selected).
   - **The pure draw list and playback rules (FigureRig, tested on Linux):** `FigureMeshArt.drawList` turns a `FigureMeshFrame` into
     the vertices (16-byte `FigureMeshVertex`) and the draw calls a GPU takes, by `FigureDrawing.draw`'s rules (hidden, not finite
@@ -1620,7 +1621,7 @@ docs) were traced through their callers; each fix below was checked against the 
     Home's picture uses either; `compositingGroup()`, `mask` and `blendMode` act on whole layers. No fallback built; P3's step A3
     looks. If it fails: the plan's first fallback (edge and rim in the Metal pass, the layer between the mask and the recess), not
     the second, because the recess shadow (up to 0.39 alpha within 8 pt of the insets) must stay over the figure.
-    [research/2026-11-03-mesh-p2.md](research/2026-11-03-mesh-p2.md).
+    [research/2026-11-03-mesh-p2.md](../research/2026-11-03-mesh-p2.md).
   - **Version 5 deformations on the mesh** (after merging the drop-in readiness lane, `1f5319ed`): `FigureMesh` displaces a
     deformed part's rest points before skinning them, with the strips' function (`FigureSkin.deform(_:_:displacedBy:)`); a deformed
     rigid part is drawn from a lattice over its box and 24 px past it (`FigureMesh.Lattice`, as the strips' rigid lattice), and the
@@ -1636,7 +1637,7 @@ docs) were traced through their callers; each fix below was checked against the 
     P3 checklist (the close-out round, the pixel comparison, Home in the Simulator for risk 1; on a phone the frame log, Animation
     Hitches, Time Profiler with the signposts, Metal System Trace, Power Profiler, the panel's rate, the video and the knees).
 - **Apple acute-gap preregistration: the lab defect, then Stage A and its Linux preview (3 November 2026;
-  [the preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md), approved by Roger that day with every section 13
+  [the preregistration](../plans/2026-11-02-apple-acute-gap-preregistration.md), approved by Roger that day with every section 13
   answer as recommended; section 12 item 2). Nothing is adopted: adoption is Roger's decision after the Mac run of the three seed
   sets (an engine output change: ModelEngine 2.20.0, new Apple fingerprints, spec 7.1 and the Methods copy).**
   - **Lab defect fixed in its own commit.** `CUSUMVariant` (table H's "current" row, said to equal the engine bit for bit) and
@@ -1721,7 +1722,7 @@ docs) were traced through their callers; each fix below was checked against the 
     `--comparators`, 39 by `--acute-gap`; preregistration section 11).
 - **The player ready for new animation (3 November 2026, Roger: "动画出来马上能无缝接上").** Four steps on this branch, so that
   the illustrator's art for more postures and new or retimed clips from the lab drop into the app with no new code. Handoff:
-  [figure-animation.md](handoffs/figure-animation.md), "Dropping in new animation".
+  [figure-animation.md](../handoffs/figure-animation.md), "Dropping in new animation".
   - **Clip format version 5 in Swift** (`3e100766`): `FigureClip` reads `deform` with the lab's checks (unknown parts, slots and
     keys inside a deformation refused; a version 4 file using it refused; versions from 6 refused), `FigureActionPlayer` samples
     and layers the shapes as the lab's `compose` (overlap by `DEFORM_BONE`; override scales below by 1 − w, additive adds), stills
@@ -1761,14 +1762,14 @@ docs) were traced through their callers; each fix below was checked against the 
   tests only: no encoder, stored byte, member, version or engine output changed).** Roger's answers of that day put these after
   the acute-gap work; they were done in a parallel lane, with the two fixes below. The backup envelope's schema stops at its
   base64 members; two of them now have schemas of their own, each definition validated against the production writer:
-  - **[observation-payloads.schema.json](schemas/observation-payloads.schema.json)** (`urn:longroad:schema:observation-payloads:5`):
+  - **[observation-payloads.schema.json](../schemas/observation-payloads.schema.json)** (`urn:longroad:schema:observation-payloads:5`):
     the JSON inside `observations[].payload`, one definition per kind (cycle, sleep, recovery, workout, whoopWorkout, appleDaily,
     appleNight; `#/$defs/<kind>`, the root accepting any). Written by `VitalsStore`'s plain `JSONEncoder`: **dates in seconds
     since 2001**, member order unspecified, no non-finite number (the encoder refuses one, so it is never stored). Every member
     has its time frame, unit and statistic; closed sets `ScoreState`, `WorkoutSource`, `WorkoutActivityKind`. The cycle, sleep
     and recovery kinds also hold the records `AppleNightAssembler` builds from an Apple Watch night (ids `aw-…`, a recovery's
     `hrvSDNN` for an SDNN-only Watch); `workout` is described though no build stores one.
-  - **[app-group-values.schema.json](schemas/app-group-values.schema.json)** (`urn:longroad:schema:app-group-values:5`): the five
+  - **[app-group-values.schema.json](../schemas/app-group-values.schema.json)** (`urn:longroad:schema:app-group-values:5`): the five
     App Group values `appState` carries as bytes, one definition per member. profileSettings (sorted-keys `JSONEncoder`, **dates
     since 2001**), preferences and notificationReadiness (no dates), experimentLifecycle and forecastCalibration (`CanonicalJSON`,
     **dates since 1970**); the seed stays text in the envelope. Members a later writer added are optional (so older values
@@ -1983,7 +1984,7 @@ docs) were traced through their callers; each fix below was checked against the 
     panel, Linux preview), whether an alarm lines up with something Roger knows (a new Watch not detected as one, a watchOS update,
     an illness, a training block), and whether production's tier or long-term layer moved after it.
 - **Roger's answers of 3 November 2026: "都按建议" to the 21 recommendations of that morning.** Decided:
-  - Apple acute gap: the [preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md) is approved, its five
+  - Apple acute gap: the [preregistration](../plans/2026-11-02-apple-acute-gap-preregistration.md) is approved, its five
     questions as recommended (today's Apple red rate as the budget; R-a′ as the binding real-wear row; a plain rule acceptable
     in principle; fresh seeds 20261102–04; the lab's CLOCK_SHIFT defect fixed first, in its own commit). Stage A starts.
   - TS-5: fix the two latent export defects (refuse every `wellness-export-` marker on import; drop non-finite values from the
@@ -2066,7 +2067,7 @@ docs) were traced through their callers; each fix below was checked against the 
   lagged baseline (21 rows) and the band (28 rows) mixing two regimes, and only the long-term layer reports a lasting change; on
   an SDNN-only Apple Watch ln SDNN reaches the band only, so nothing reports a lasting HRV change there.
   - **Design note, every setting declared before any replay (`1d21d4bd`):**
-    [plans/2026-11-02-rd2-changepoint-shadow.md](plans/2026-11-02-rd2-changepoint-shadow.md). Adams & MacKay's (2007) BOCPD with
+    [plans/2026-11-02-rd2-changepoint-shadow.md](../plans/2026-11-02-rd2-changepoint-shadow.md). Adams & MacKay's (2007) BOCPD with
     a Normal-Gamma segment model (Student-t predictive) on sleeping RHR and the slope's nightly HRV (`swcHRV`: ln RMSSD, or ln SDNN),
     clean nights only (detector-eligible, none of the baseline's excluded labels, not LUTEAL); constant hazard 1/180; a per-person
     prior from 28 warm-up clean nights (median, 1.4826 × MAD with floors 1 bpm / 0.06 / 0.20, κ₀ 0.1, α₀ 2); at most 365
@@ -2115,7 +2116,7 @@ docs) were traced through their callers; each fix below was checked against the 
     preregistration draft only after (2).
 - **CY-1 in shadow: a temperature-anchored ovulation detector beside the calendar LUTEAL window (2 November 2026; the research
   report's recommendation 31, lane b; shadow only: no engine output, version or fingerprint change, nothing stored).** Design
-  note: [plans/2026-11-02-cy1-temperature-ovulation-shadow.md](plans/2026-11-02-cy1-temperature-ovulation-shadow.md).
+  note: [plans/2026-11-02-cy1-temperature-ovulation-shadow.md](../plans/2026-11-02-cy1-temperature-ovulation-shadow.md).
   - **Production today, a correction to the report's wording:** the report describes `CycleModel`'s anchored window (the 13
     nights before the predicted next period, R-P7-17), which was never adopted (R-P7-M12, M13). Production labels LUTEAL with the
     legacy calendar (`MenstrualTuning.production = .legacy`: the second half of the cycle from the latest logged start, modulo the
@@ -2166,7 +2167,7 @@ docs) were traced through their callers; each fix below was checked against the 
 - **TS-5, the export and backup schemas (2 November 2026; the research report's recommendation 21, lane a: documents and tests
   only, no encoder, member name, key order, date strategy, format version or engine output changed).** The remaining part of
   TS-5 (its documentation part is in "HK-5, EV-4, EV-5 and the documentation part of TS-5" above):
-  [docs/schemas/](schemas/README.md) is a Longroad-owned, machine-checked contract for every file a person's data leaves the phone in.
+  [docs/schemas/](../schemas/README.md) is a Longroad-owned, machine-checked contract for every file a person's data leaves the phone in.
   - **Inventory.** JSON: the backup envelope (`ExportEnvelope`, the plaintext inside `Longroad-<date>.lrbackup`) and the wellness
     export (`WellnessExportFile`, the one event of an envelope marked `wellness-export-v1`, same container). CSV: the wellness
     export's daily table (its `csv` member) and, as an input, WHOOP's `journal_entries.csv`. Binary: the AES-GCM container
@@ -2234,7 +2235,7 @@ docs) were traced through their callers; each fix below was checked against the 
   - **Not done:** schemas for the base64 payloads' own shapes (the App Group values and the observation records first), listed
     in the README as the next step.
 - **TS-6 realism variants, Stage A (2 November 2026; the approved
-  [preregistration](plans/2026-11-02-replay-realism-generator-preregistration.md), section 12 item 2; lab and tools only, no
+  [preregistration](../plans/2026-11-02-replay-realism-generator-preregistration.md), section 12 item 2; lab and tools only, no
   engine or app change, no version bump). No variant was dumped or replayed before this commit.**
   - **Variants (`Sources/EngineReplayLab`).** Eleven data variants appended to `ReplayScenario.DataVariant` (`realismWear` …
     `appleWatchRealismAllRealWear`, V1–V7ar of section 3.8) and random streams 20–24 appended to `ReplaySeed.Stream`.
@@ -2270,7 +2271,7 @@ docs) were traced through their callers; each fix below was checked against the 
     the session itself and keeps it. Section 3.6 (d) expected production to keep it. The acute rules start on day 28 after the
     first scored night (a day count), not after 28 scored nights as section 2 and metric (b) say; table C reports the engine's rule.
 - **TS-6 realism gate (2 November 2026, on Linux from `898cbb8d`; the preregistration's section 4.5, before any replay of a
-  realism variant).** Record: [research/2026-11-01-replay-realism.md section 9](research/2026-11-01-replay-realism.md#9-the-realism-gate-of-the-generator-preregistration-2-november-2026);
+  realism variant).** Record: [research/2026-11-01-replay-realism.md section 9](../research/2026-11-01-replay-realism.md#9-the-realism-gate-of-the-generator-preregistration-2-november-2026);
   in code `RealismGateRecord.current` (levels `g1.s=stronger`, every other setting primary). LifeSnaps fetched again into a
   scratch directory outside the repository and deleted afterwards. S0g: a fresh production dump reproduces TS-6's tables.
   - **Pass (tuning and holdout seeds):** V1a (G1 on the Apple path; T1a.1–T1a.4 inside, T1a.4 0.586 / 0.995), V3 (T3.1 0.226 /
@@ -2284,7 +2285,7 @@ docs) were traced through their callers; each fix below was checked against the 
     Roger's to decide; G1's gap rate rests on a class draw over 120 users (11 intermittent users on the tuning seeds, 21 on the
     holdout seeds at s 0.15), which moves it by about ± 30 % between seed sets.
 - **TS-6 realism replay, Linux preview (2 November 2026, code at `20f2c11c`; informal, official numbers from the Mac):**
-  [replay-previews-linux.md, "TS-6 realism variants"](replay-previews-linux.md). Apple presets first. S0 holds (every production
+  [replay-previews-linux.md, "TS-6 realism variants"](../replay-previews-linux.md). Apple presets first. S0 holds (every production
   row equals section 37 / 37h / 37a / 37ah), S5 holds (V7r's null equals V7's). Tuning seeds, holdout in brackets:
   - **Apple Watch V1a** (persistent wear): infection detection 38.2 % (38.5 %) against 43.0 % (46.6 %); red events 1.45 (1.59)
     against 1.73 (1.78); pushes 3.78 (4.09); detector resets 0.64 (1.06) per person-year against none. Every budget within, by
@@ -2361,7 +2362,7 @@ docs) were traced through their callers; each fix below was checked against the 
     15-night scale and, with Apple's wear, often no baseline) show. Caveat: wear is forced around injected clusters, which
     flatters a rule that needs three consecutive nights (its Apple null rate is lower: 1.52 against 2.61 red events at δ 5 · 3).
   - **Preregistration draft, awaiting Roger (nothing adopted, nothing run):**
-    [plans/2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md). Candidates on Apple
+    [plans/2026-11-02-apple-acute-gap-preregistration.md](../plans/2026-11-02-apple-acute-gap-preregistration.md). Candidates on Apple
     Watch nights only (WHOOP bitwise unchanged), 20 cells: C1 a plain RHR rule instead of the confirmation's red (δ 5, 6, 7 bpm on 3
     nights against a lagged 57-night median); C2 the same route beside the confirmation (δ 6, 7 × h × 1, 1.25); C3 RD-3's
     sleeping-RHR co-gate (the gate, or three route-elevated nights; δ 4, 5 × h × 1, 1.15); C4 the gate re-weighted (skin
@@ -2466,7 +2467,7 @@ docs) were traced through their callers; each fix below was checked against the 
   recommended for this evidence: a V5 with explicit `Data` columns, migrated from V4 (next). The store fixture mode now runs the
   whole `StorageTests` target (about ten minutes), so the V5 work iterates on Xcode Cloud without the hour of UI tests.
 - **PR-3 part 2, EU launch regulatory research (1 November 2026; Roger approved it that day; a report only, no code, string or
-  test changed):** [research/2026-11-01-eu-launch-regulatory.md](research/2026-11-01-eu-launch-regulatory.md), from the Official
+  test changed):** [research/2026-11-01-eu-launch-regulatory.md](../research/2026-11-01-eu-launch-regulatory.md), from the Official
   Journal texts (read through the Publications Office's Cellar, since EUR-Lex shows this environment a bot check), MDCG 2019-11
   rev.1 (June 2025), the Borderline Manual v5 (April 2026), EDPB guidelines and Apple's pages. Verdict: as labelled, Longroad is
   a wellness product (MDR Recital 19, Article 2(12)), except one function. Blocking the EU storefronts, in our assessment: the
@@ -2558,7 +2559,7 @@ docs) were traced through their callers; each fix below was checked against the 
   (for example when it revises a recent night's stages), which no public source says. Next: a DEBUG-only count of anchored
   sleep deletions per day during a device week, then the choice.
 - **TS-6, replay realism against open wearable data (1 November 2026, approved by Roger; a check only: no generator, engine or
-  replay output changed):** [research/2026-11-01-replay-realism.md](research/2026-11-01-replay-realism.md). New tools in
+  replay output changed):** [research/2026-11-01-replay-realism.md](../research/2026-11-01-replay-realism.md). New tools in
   `tools/replay-realism/` (standard-library Python, run with `python3 -I`; raw data stays outside the repository): `fetch.py`
   takes only the needed members by HTTP range requests, `dump-synthetic.sh` writes the `full` population's null nights (WHOOP and
   Apple paths) through the generator's public entry points from a scratch package, `realism.py` computes the same statistics on
@@ -2636,7 +2637,7 @@ docs) were traced through their callers; each fix below was checked against the 
 - **Decision 12, wellness wording, applied (Roger approved the recommendations on 1 November 2026; F6 still open, done on
   2 November 2026 with AgeEngine 3.7.0, see "Body age without blood pressure"; no engine output change, no version bump, storage
   additive):** the rows of the
-  [wellness wording audit](research/2026-11-01-wellness-wording-audit.md), spec 4.2, 6.3, 7.1, 7.4, 10.6 and 15 updated.
+  [wellness wording audit](../research/2026-11-01-wellness-wording-audit.md), spec 4.2, 6.3, 7.1, 7.4, 10.6 and 15 updated.
   - F1, the blood pressure push is gone: `NotificationCoordinator.promptBloodPressureCheck`, its copy, `BloodPressurePromptMarker`,
     its constants and the composition root's `latestBloodPressureNotice`. Apple Watch's hypertension notifications are still read
     and still widen body age's range (an AgeEngine output, not decided; no longer read since 2 November 2026). Nothing writes
@@ -2702,9 +2703,9 @@ docs) were traced through their callers; each fix below was checked against the 
      test leaves out the finished week's Sunday night, and the SWC band's "≥ 5 nights in the first 8 weeks" rule uses the row index,
      so it is not applied again after a cold-start reset. [Leave both for a preregistered round after launch.]
      Drafted on 30 October 2026, awaiting Roger's approval (nothing runs before it):
-     [behaviour week's Sunday night](plans/2026-10-30-behavior-week-sunday-night-preregistration.md) (the night is not lost: the
+     [behaviour week's Sunday night](../plans/2026-10-30-behavior-week-sunday-night-preregistration.md) (the night is not lost: the
      newest week is judged on ≤ 6 nights only until the next week counts it with 7) and
-     [SWC early phase after a cold-start reset](plans/2026-10-30-swc-early-phase-cold-start-preregistration.md) (the rule never
+     [SWC early phase after a cold-start reset](../plans/2026-10-30-swc-early-phase-cold-start-preregistration.md) (the rule never
      applies after any reset; untested by the standard populations, which hardly ever have a 61-night gap). Each would bump
      ModelEngine only on adoption. Mac rounds keep `--skip-replay`: the close-out's replay step rewrites section 37.
   6. LP4 Step C, spirit from the body on screen: since 31 October each check-in records what it would have shown, and lr-inspect
@@ -2898,7 +2899,7 @@ Four lanes, merged into `claude/animation`:
   - Retargeting by body proportions is in FORMAT.md, "Characters and retargeting"; her figure plays bit-identically.
   - Walks by age (`middle`, `older`, `child`; C untouched).
   - TEST-ONLY bodies `test_elder` and `test_child`, made from her parts, with sheets in `docs/specs/ui-mocks/characters/`.
-  - Character pickers in the lab and the editor. Handoff: [handoffs/characters.md](handoffs/characters.md).
+  - Character pickers in the lab and the editor. Handoff: [handoffs/characters.md](../handoffs/characters.md).
 - **Poses** (`claude/pose-maker`):
   - `lab/pose-maker.js` compiles pose recipes on any body, with balance, contact, limits and the side-view checks.
   - `tools/pose.js` has make, check, compile, sheet, list, grid, fit, overlay and save, plus the annotation page `build/pose-fit.html`.
@@ -2953,7 +2954,7 @@ Roger: "继续做播放器，我需要那个调试根据我的prompt而非我自
 - **Tuning from Roger's words** (`claude/motion-prompt`):
   - `lab/motion-tune.js`: 15 clip operations, including retime, amplitude, hold, anticipate, overshoot, delay, pose, touch, look, mirror and vary.
   - `tools/motion.js`: tune, apply edit lists, stats (plain-word motion checks), check, preview (GIF, contact sheet, motion paths), compare.
-  - The vocabulary and procedure in [handoffs/prompt-to-motion.md](handoffs/prompt-to-motion.md), and the repo skill `.claude/skills/figure-motion/`.
+  - The vocabulary and procedure in [handoffs/prompt-to-motion.md](../handoffs/prompt-to-motion.md), and the repo skill `.claude/skills/figure-motion/`.
   - `clips/TUNING-LOG.md`, with three worked examples in `docs/specs/ui-mocks/actions/tuning-examples/`.
 - **Motion library** (`claude/motion-library`):
   - 35 key poses in `clips/poses.json`, loaded by the editor's pose panel.
@@ -3004,7 +3005,7 @@ Roger: "在获得素材之前继续搭建动画骨架创造台，可以参考git
 
 ## Figure animation consolidated on `claude/animation` (29 October 2026)
 
-Roger: "把动画这部分的进度放到github一个分支方便以后的agent调用，这个还需要很多改进". `claude/animation` = `claude/walk` (the walk in the app) + `claude/action-editor` (clip format, JS player, action editor, Vision draft tool, three prototype clips) + `claude/parts-spec` (the illustrator's step 2 brief). The one conflict, two tool rows in the lab README, kept both. **Handoff: [handoffs/figure-animation.md](handoffs/figure-animation.md)** (state, architecture, commands, open questions, improvement backlog).
+Roger: "把动画这部分的进度放到github一个分支方便以后的agent调用，这个还需要很多改进". `claude/animation` = `claude/walk` (the walk in the app) + `claude/action-editor` (clip format, JS player, action editor, Vision draft tool, three prototype clips) + `claude/parts-spec` (the illustrator's step 2 brief). The one conflict, two tool rows in the lab README, kept both. **Handoff: [handoffs/figure-animation.md](../handoffs/figure-animation.md)** (state, architecture, commands, open questions, improvement backlog).
 - **Checks (Linux):** `run.sh --filter "FigureRigTests|VitalsCoreTests"`: 247 passed (with `gen_art.py --check`); `test_player.js`: 10 passed; `clip_check.js`: every clip plays to the end.
 - **Mac round on `claude/walk` at `6226083` (29 October 2026, `d858dc3`), the walk in the app:**
   - Debug, Release, Internal and Beta built with **0 warnings**.
@@ -3014,7 +3015,7 @@ Roger: "把动画这部分的进度放到github一个分支方便以后的agent�
   - **Fix (not verified on the Mac yet):** the test keeps 16 for seams but bounds darkening separately at 32. A doubled outline is about 90 darker (+48 % alpha on the outline), up to 120 in the renderer lane's simulation, so 32 still catches it, while 18 is the noise of drawing through a layer. The message now also counts the channels darker than 16.
   - **Checked on the Mac (29 October 2026):** Roger ran `swift test --filter FigureStripTests` on `claude/animation` at `b021f25` and both tests of the suite passed (2 of 2, including the seam test). The full suite runs again in the next Mac round on this branch.
 - **Picture guides for the parts brief (29 October 2026):** Roger found the written brief too abstract for the illustrator, so `docs/ui-artist/parts-v2/visual/` now has 12 images in plain Chinese: the 20 parts on the figure (two maps) and as cards, the torso split, the far limbs to lengthen, the joint rule, four covered-end lines to erase, the 15 pivot dots, the hands, eyes and mouths, the shoulder cap and the Procreate layer order. Only her art and plain diagram shapes; emoji appear only as gesture and face references, labelled as such. Generator: `examples/character-parts-lab/tools/parts_visual.py` (Pillow and NumPy; reproducible). The brief itself does not link them yet.
-- **Animation tools survey (30 October 2026, branch `claude/anim-research`, documents only):** [research/2026-10-30-animation-tools-survey.md](research/2026-10-30-animation-tools-survey.md) compares DragonBones, Spine (concepts), Rive, Godot, three.js, Theatre.js, OpenToonz, Synfig, Blender, Live2D, IK solvers, secondary motion and video pose tools with the bench, and ranks editor work (must-have before the parts arrive: v2 slot and attachment names, format v1.1 before the Swift player port, motion lints, a pose library with mirror, motion paths, chain ghosting, retime tools, key mode, a Safari and iPad pass). Not adopted; Spine's, Rive's, Godot's and three.js's own doc sites were unreachable from the session, so the Spine concepts are unverified there.
+- **Animation tools survey (30 October 2026, branch `claude/anim-research`, documents only):** [research/2026-10-30-animation-tools-survey.md](../research/2026-10-30-animation-tools-survey.md) compares DragonBones, Spine (concepts), Rive, Godot, three.js, Theatre.js, OpenToonz, Synfig, Blender, Live2D, IK solvers, secondary motion and video pose tools with the bench, and ranks editor work (must-have before the parts arrive: v2 slot and attachment names, format v1.1 before the Swift player port, motion lints, a pose library with mirror, motion paths, chain ghosting, retime tools, key mode, a Safari and iPad pass). Not adopted; Spine's, Rive's, Godot's and three.js's own doc sites were unreachable from the session, so the Spine concepts are unverified there.
 - **Not done:** a full Mac round on `claude/animation`, the device check, the Swift clip player, and Roger's three answers for the parts brief. The branch is not merged into `main`.
 
 ## Walk animation: the normal walk from the illustrator's parts (28 October 2026, branch `claude/walk-base` and lanes)
@@ -3025,7 +3026,7 @@ Roger: "现在进入动画阶段组织一个团队，目前动画的正常走路
   - `claude/walk-lab`: the lab brought onto the base, with three walk variants of rising amplitude and review media for Roger.
   - `claude/figure-rig`: the skeleton ported to Swift.
   - `claude/figure-render`: the app-scale part images and the SwiftUI renderer.
-- **Roger's choice (28 October 2026):** walk **C** (+30 % stride, a quicker beat), and the figure stays at its spot for now ([D-UI-16](specs/ui-design-decisions.md)).
+- **Roger's choice (28 October 2026):** walk **C** (+30 % stride, a quicker beat), and the figure stays at its spot for now ([D-UI-16](../specs/ui-design-decisions.md)).
 - **Integrated on `claude/walk`:** the three lanes are merged, and `RigPoseSource` is the app's pose source.
   - It maps body and spirit to the rig.
   - It keeps one rig per walk behind a `Mutex`, and a still per walk and phase, with the caches bounded.
@@ -3127,7 +3128,7 @@ to the additive rule. Roger chose option B, "old structures in the code" (清理
 
 ## Purchase-free Beta build (27 October 2026, branch `claude/free-beta`)
 
-Roger: "现在测试版本不需要有任何付费的部分，把那块板块隐藏" (the test version has no paid part; hide that section). Decision note: [release plan §9](plans/2026-10-22-public-release-apple-watch-only.md#9-purchase-free-beta-build-decision-of-27-october-2026).
+Roger: "现在测试版本不需要有任何付费的部分，把那块板块隐藏" (the test version has no paid part; hide that section). Decision note: [release plan §9](../plans/2026-10-22-public-release-apple-watch-only.md#9-purchase-free-beta-build-decision-of-27-october-2026).
 
 - **Variants (compile-time `LONGROAD_FREE`, never a runtime TestFlight or sandbox check; guideline 2.5.19):**
 
@@ -3176,7 +3177,7 @@ Roger: "现在测试版本不需要有任何付费的部分，把那块板块隐
 
 ## Yellow pad: vintage paper, round cards, the picture recessed (27 October 2026, D-UI-15, branch `claude/yellow-pad`)
 
-Roger, drawing over two screenshots: the information should stand out on a yellow notebook page, and Start focus is too abrupt. Decisions and both revisions are in [D-UI-15](specs/ui-design-decisions.md); mock-ups and build notes are in `docs/specs/ui-mocks/yellow-pad/` (README, `index.html`; v1 in `png/v1/`, v2 in `png/v2/`).
+Roger, drawing over two screenshots: the information should stand out on a yellow notebook page, and Start focus is too abrupt. Decisions and both revisions are in [D-UI-15](../specs/ui-design-decisions.md); mock-ups and build notes are in `docs/specs/ui-mocks/yellow-pad/` (README, `index.html`; v1 in `png/v1/`, v2 in `png/v2/`).
 
 - **Mock rounds:**
   - **v1 (torn white scraps on a saturated pad):** Roger: too abrupt, too fragmented.
@@ -3209,7 +3210,7 @@ Roger, drawing over two screenshots: the information should stand out on a yello
 
 ## Home clarity: a clear public Home, a hand-made notebook layer (26 October 2026, D-UI-14, branch `claude/home-clarity`)
 
-Roger: Home should show little, in clear lettering, with more behind a tap in a hand-made manner, and the "how it works" pages more hand-drawn. Decisions in [D-UI-14](specs/ui-design-decisions.md) (with Roger's answers on the mock-ups): upright Alegreya Sans on Home (mock A2, chosen over the system font so Home and the painting read as one page); a "Notes" section that unfolds in place; the hand-drawn slope detail as the model; up to three margin notes on detail pages; the picture "painted on the page" (P1, no tape); no Chinese handwriting face. Mock-ups and their build notes: `docs/specs/ui-mocks/home-clarity/`; plan: [plans/2026-10-26-home-clarity-plan.md](plans/2026-10-26-home-clarity-plan.md). Branch `claude/home-clarity` starts from the work branch at `77bbda1` and has the green round's commits merged in.
+Roger: Home should show little, in clear lettering, with more behind a tap in a hand-made manner, and the "how it works" pages more hand-drawn. Decisions in [D-UI-14](../specs/ui-design-decisions.md) (with Roger's answers on the mock-ups): upright Alegreya Sans on Home (mock A2, chosen over the system font so Home and the painting read as one page); a "Notes" section that unfolds in place; the hand-drawn slope detail as the model; up to three margin notes on detail pages; the picture "painted on the page" (P1, no tape); no Chinese handwriting face. Mock-ups and their build notes: `docs/specs/ui-mocks/home-clarity/`; plan: [plans/2026-10-26-home-clarity-plan.md](../plans/2026-10-26-home-clarity-plan.md). Branch `claude/home-clarity` starts from the work branch at `77bbda1` and has the green round's commits merged in.
 
 - **Home (lane, merged `26f1e17`):** new `NotebookTextStyle` cases for Home (verdict Medium 30, summary 17, date 18, upright, lining figures); `HomeSummary` (slope, sky, today's road in words; empty until loaded, while the entitlement is pending and when locked) and `HomeLayout` flags `showsSummary` / `showsNotes`; Home is the picture, the date, the verdict, the summary and a pen-blue "Notes" toggle whose four full entries unfold in place (two pencil notes, English only), collapsing on background; footer in `RowOrColumnLayout`; the picture painted on the page through two wash masks made once (`tools/watercolor-art/build_wash_masks.py`, byte-identical to the mock's), multiply on light paper and normal on dark, with an additive `SceneLayoutInsets` in SceneRendering (zero by default, widgets unchanged). UI tests open Notes first; the audit anchors on the summary and adds `testHomeMore` (+ dark); the tour adds `home-more` (light and dark); new identifiers `scene.summary`, `scene.notesToggle`, DEBUG screen `homeMore`.
 - **Detail pages (lane, merged `df0db65`):** five hand-drawn marks from the notebook pen (`tools/notebook-icons/marks_notes.py`: underline, double underline, brace, bracket, curved arrow); `HandNote` (Reenie Beanie in English, upright pen blue in Chinese) and `ChartNoteRow`; `HandDrawnLine`, a seeded deterministic wobble that replaces `ChartLine` and `ChartVLine`; the slope page as in mock E/F (ring on today's tier, double underline, usual range as a number line with a brace, pencil chart over a wash with a note and arrow, the "how it's figured" drawing with last night as its own tick because the band excludes it); a plain-words conclusion derived from the readout (`SlopeReadout.conclusion`, every case tied to the engine rule it rests on: SWC band, hysteresis m = 0.1 / n = 1, display rules, the overnight layer); an underline on the weather, road and body-age values.
@@ -3219,7 +3220,7 @@ Roger: Home should show little, in clear lettering, with more behind a tap in a 
 - **Fixes after that round (not verified on the Mac yet):** the note is placed from the mark's own trailing edge, and the closures read local values (no warnings); opening Notes scrolls the verdict to the top (mock D); the road chart labels "now" only between 0.4 and 0.6 of the axis and labels the end from 0.6. The stub SDK's `alignmentGuide` closure is now `@Sendable`, as in the SDK, and reproduces the three warnings on the old code; the fixed code type-checks with 0 errors and 0 warnings (App and Widget, three configurations; SIL clean for 9 targets).
 - **Mac round on `a66063f` (26 October, `97d8057`): all green.** 3,870 unit tests passed; Debug, Release and Internal built with **0 warnings**; 57 of 57 UI tests passed; 132 shots. The road chart's time labels no longer collide. Two of the fixes did not show in the Notes shot: the note "Your usual" still lay over the range mark (the alignment guides inside the overlay evidently do not move it), and the shot still showed the unscrolled page (the DEBUG `homeMore` screen opens Notes while Home is being set up, so `onChange` may not fire, and in the update that inserts the entries the page is not yet tall enough to scroll).
 - **Second fixes (not verified on the Mac yet):** the note hangs from a zero-width frame at the mark's trailing edge and is moved with `offset` (no alignment guides); the scroll to the verdict runs 150 ms after the entries appear and also on appear when Notes is already open. Type-check: App 0 errors, 0 warnings in three configurations; SIL clean.
-- **Price (Roger, 26 October 2026):** free download, the free 14-day trial, then a one-time unlock at **$12.99** (was $8.99), permanent, not a subscription ([release plan](plans/2026-10-22-public-release-apple-watch-only.md), decisions of 26 October). The app reads the price from the App Store (`displayPrice`); the StoreKit configuration, the DEBUG sample store, previews, fixtures, README and the store texts in `release/app-store-submission.md` now say $12.99. In App Store Connect: app price Free; `com.longroad.app.unlock` at $12.99.
+- **Price (Roger, 26 October 2026):** free download, the free 14-day trial, then a one-time unlock at **$12.99** (was $8.99), permanent, not a subscription ([release plan](../plans/2026-10-22-public-release-apple-watch-only.md), decisions of 26 October). The app reads the price from the App Store (`displayPrice`); the StoreKit configuration, the DEBUG sample store, previews, fixtures, README and the store texts in `release/app-store-submission.md` now say $12.99. In App Store Connect: app price Free; `com.longroad.app.unlock` at $12.99.
 - **Mac round on `85af1f5` (26 October, `4c570ad`): all green.** 3,870 unit tests passed; Debug, Release and Internal built with 0 warnings; 57 of 57 UI tests passed; 132 shots. The Notes shot (light, dark, Chinese) now shows the page scrolled to the verdict with the four entries above the footer, and the notes "Your usual" and "Then cloudy" beside their marks; the paywall shows $12.99 (from the local StoreKit configuration). `claude/home-clarity` (which carries the work branch's validated commits) meets the merge bar for `main`: full macOS tests, zero-warning builds, UI tests.
 - **Merged into `main` (26 October 2026, Roger: "合并"):** `claude/home-clarity` at `845b0fb`, which carries the work branch `claude/gifted-ride-wodtmy` (Field Notebook, the lanes, the watercolor picture, the UI-test fixes) and D-UI-14, validated by the Mac round on `85af1f5` (`4c570ad`). The work branch is fast-forwarded to `main` and stays the default branch for `tools/mac-close-out.sh`.
 - **Next:** the TestFlight upload from `main` (public scheme "Longroad"; the internal scheme only as "TestFlight Internal Only"), after Roger's App Store Connect set-up (paid apps agreement, the app record, the two in-app purchases with the unlock at $12.99).
@@ -3228,19 +3229,19 @@ Roger: Home should show little, in clear lettering, with more behind a tap in a 
 
 Roger's Claude account is about to be closed. Roger asked to keep what Claude knows about Roger's preferences and to push the important code ("代码方面只要把重要的推上去就行，我就怕你对我的记忆与偏好全没了"). Chat history, claude.ai pages, the cloud environment and session scratchpads do not move between accounts; the repository does.
 
-- **Preferences:** [working-with-roger.md](working-with-roger.md), from Roger's own messages since 26 September 2026: how to answer (plain Chinese, answer first, batched questions with recommendations, images in the side panel), how to work (large finished chunks, parallel lanes, everything in GitHub), the Mac-round routine, product taste, people, and the setup steps for the new account. Linked as item 0 of CLAUDE.md's "Read first".
-- **claude.ai pages:** the ones the documents link to are copied to [artifacts/](artifacts/README.md) (style lab, hill sample, art collaboration note, art onboarding, Home directions, both icon rounds; the Docs pages exported as Markdown). The Notebook screens, motion lab, illustrator step 1 and privacy policy were already in the repository. D-UI-3, D-UI-9, D-UI-11 and the art pipeline research now name the copies next to the old links. Two pages unrelated to Longroad were sent to Roger as files instead.
+- **Preferences:** [working-with-roger.md](../working-with-roger.md), from Roger's own messages since 26 September 2026: how to answer (plain Chinese, answer first, batched questions with recommendations, images in the side panel), how to work (large finished chunks, parallel lanes, everything in GitHub), the Mac-round routine, product taste, people, and the setup steps for the new account. Linked as item 0 of CLAUDE.md's "Read first".
+- **claude.ai pages:** the ones the documents link to are copied to [artifacts/](../artifacts/README.md) (style lab, hill sample, art collaboration note, art onboarding, Home directions, both icon rounds; the Docs pages exported as Markdown). The Notebook screens, motion lab, illustrator step 1 and privacy policy were already in the repository. D-UI-3, D-UI-9, D-UI-11 and the art pipeline research now name the copies next to the old links. Two pages unrelated to Longroad were sent to Roger as files instead.
 - **Code:** the full-app stub type-check that had lived in the session scratchpad is now `tools/linux-check/app-typecheck/` (paths made portable through `env.sh`; output in the git-ignored `.build/app-typecheck`), with a README; CLAUDE.md asks for it before a Mac round that follows App, Widget or Mac-only package changes. Verified on `03c306c` plus this commit: `run-all.sh` exits 0 (App and Widget in Debug, Release and Internal, and the SIL stage for them and for AppPresentation, WidgetCore and AppCore: 0 errors, 0 warnings; SceneRendering full bodies 0/0; UITests show only the known Linux-only `NSPredicate(format:)` and `NSNumber`/`CVarArg` errors), and `sanity.sh` reports every injected error. Everything else was already pushed: the work branch, and the animation consultant's branch `claude/character-parts-lab`.
-- **Open at the move (unchanged):** the `testOnboardingProfile` pseudo-language finding (Mac round of 24 October below); Roger's answer on `ITSAppUsesNonExemptEncryption` ([release/app-store-submission.md](release/app-store-submission.md)); the Mac round on `claude/lanes-integration` and the LP1/LP2 adoption decisions; the LP4/LP6 decisions; Roger's TestFlight steps (App Store Connect record, agreements, signing team).
+- **Open at the move (unchanged):** the `testOnboardingProfile` pseudo-language finding (Mac round of 24 October below); Roger's answer on `ITSAppUsesNonExemptEncryption` ([release/app-store-submission.md](../release/app-store-submission.md)); the Mac round on `claude/lanes-integration` and the LP1/LP2 adoption decisions; the LP4/LP6 decisions; Roger's TestFlight steps (App Store Connect record, agreements, signing team).
 
 ## New research handoff for Claude (14 October 2026)
 
-- **Read first:** [State and Energy Algorithms](plans/2026-10-14-state-energy-research-handoff.md) (from `codex/state-energy-research-2026-10-14`, merged into the Field Notebook branch `claude/gifted-ride-wodtmy` on 22 October 2026 together with its rules).
+- **Read first:** [State and Energy Algorithms](../plans/2026-10-14-state-energy-research-handoff.md) (from `codex/state-energy-research-2026-10-14`, merged into the Field Notebook branch `claude/gifted-ride-wodtmy` on 22 October 2026 together with its rules).
 - **Completed:** English scientific foundations, industry comparison, candidate F0-F4 ranking, a prospective validation protocol, and an archived nap-aware prototype with 1,201 passed structural checks across 20 nap scenarios. The handoff now also records prelaunch priorities LP1-LP6 and concrete acceptance criteria at Roger's request.
 - **Pending:** merging LP1–LP3 (implemented and integrated on `claude/lanes-integration` on 23 October 2026; awaiting the Mac round and Roger's approval), real-user future-energy evaluation, ordinal personal calibration, wearable residual comparison, and separate scene-axis mappings. The prototype is not a production change.
 - **Owner intent:** comfortable presentation and coherent combinations of body, slope, spirit, and future sky; state/energy forecasting only, excluding disease prediction.
-- **Next:** use the handoff's [prelaunch priorities and acceptance criteria](plans/2026-10-14-state-energy-research-handoff.md#prelaunch-priorities-and-acceptance-criteria): LP1-LP3 first, LP4 next, LP5 integration verification, and LP6 as a bounded calibration trial. LP1-LP3 and the LP5 audit are integrated on `claude/lanes-integration` but not merged; LP4 and LP6 are designs awaiting Roger. Use Roger's latest instructions to determine the authorized scope.
-- **Working rules:** see [CLAUDE.md](../CLAUDE.md), the single source (language, publication and merge authorization, validation).
+- **Next:** use the handoff's [prelaunch priorities and acceptance criteria](../plans/2026-10-14-state-energy-research-handoff.md#prelaunch-priorities-and-acceptance-criteria): LP1-LP3 first, LP4 next, LP5 integration verification, and LP6 as a bounded calibration trial. LP1-LP3 and the LP5 audit are integrated on `claude/lanes-integration` but not merged; LP4 and LP6 are designs awaiting Roger. Use Roger's latest instructions to determine the authorized scope.
+- **Working rules:** see [CLAUDE.md](../../CLAUDE.md), the single source (language, publication and merge authorization, validation).
 
 ## Parallel follow-up lanes (22 October 2026)
 
@@ -3250,15 +3251,15 @@ Roger asked (22 October 2026) to pursue the recommended next steps in parallel. 
 
 - LP2 (typed energy / feeling / session labels): done on `claude/lp2-typed-forecast-labels` (feat `87b6297`, docs `affcc21`, review fixes after them) and integrated on `claude/lanes-integration` on 23 October, SceneEngine 3.7.0. Labels declare `ForecastLabel.outcome` (energy / feeling / sessionRating / legacyUnknown / unrecognized, additive JSON; an unknown value from a newer build is `unrecognized`, never recovered); a check-in writes an energy label only when energy was answered plus a feeling label (`energy ?? feel` removed); session ratings stay as `sessionRating`; calibration and scorecard use only energy; the same-slot overwrite stays per check-in (R-P7-F5); pre-3.7.0 payloads are recovered from the event kind and retained check-ins, else `legacyUnknown`; scorecards scored before 3.7.0 are no longer shown and do not block an energy-only card at the same cutoff (`ForecastScorecard.scoresEnergyOnly`, shared by the job, `latestScorecard` and lr-inspect 6c, which lists every card with its version); lr-inspect counts by outcome; scorecard, methods, `detail.weather.how` and `detail.weather.ratings` copy now say energy answers, and `settings.sceneFocus.footer` no longer claims focus ratings teach the energy forecast; the methods page states the per-check-in slot rule. No notification effect, no preregistration needed. Verified on Linux: SceneEngine, Insights and VitalsCore tests 522/523 (the one red is the known bitwise R fingerprint), after the second review round SceneEngine 149/150 (same red), `strings.py check`; probe packages (warnings as errors) ran the real recorder write path, job read path (per-check-in overwrite, legacy recovery), the `latestScorecard` filter, the scorecard dedup at a cutoff holding a 3.6.0 card, and lr-inspect 6c with the new InspectCore test file; changed macOS-only files parse. Open for Roger: approve the change to R-P7-32's label set; keep (current) or reset personal parameters calibrated before 3.7.0 from mixed labels; sign off the changed copy that came from approved mocks: catalog `detail.weather.how`, `detail.weather.ratings %lld` and `settings.sceneFocus.footer`, plus the `ForecastScorecardCopy` summary sentence (field-notebook.html, night-and-home-states.html and unlock-settings-methods.html under docs/specs/ui-mocks are now stale). Remaining: Mac round (AppCore / InspectCore tests, including the new loader, scorecard-filter, same-cutoff and 6c tests). At integration LP2 landed before LP1 and keeps 3.7.0, so `ForecastScorecard.energyOnlySinceVersion` stays "3.7.0"; section 1 notes the integration branch's engine versions.
 
-- LP3 (persist issued forecasts before the outcome): implemented on `claude/lp3-issued-forecasts` (base `77d408c`) and integrated on `claude/lanes-integration` on 23 October; not merged into the work branch. Pilot choices locked first in [plans/2026-10-22-lp3-issued-forecast-evaluation.md](plans/2026-10-22-lp3-issued-forecast-evaluation.md) (+60 min, ±15 min, 30-min issue slots, one-to-one matching, persistence / personal-frequency / clock-time / always-mid baselines, ordinal error; no comparison run); its section 4 matching wording was amended the same day before any data (see the plan's Amendments). SceneEngine `IssuedForecast` record + pure `issue` (no output change and no version bump of its own; each record stores the current `SceneEngine.version`, 3.8.0 after the lanes integration); Insights `IssuedForecastEvaluator` (explicit `energy` only; Insights stays 1.2.0); AppCore `IssuedForecastRecorder` appends at most one `issuedForecast` event per slot and settlement cycle after each snapshot write (fenced, append-only, nothing user-facing changes; Methods copy still true; a cycle change inside a slot can add a second record, and evaluation keeps the earliest per slot); lr-inspect section 6d prints the locked counts, scores, paired counts and mean paired difference. Review fixes (23 Oct): 6d mean paired-difference column; plan amendment recorded; tests for the SceneService write path (once per slot, recalibration in the slot changes nothing, fence both when the snapshot is refused and when the snapshot is admitted but the record is refused, wake source) and for 6d and its loader; plan wording amended again (issue cadence is per slot and cycle; inputs comment matches section 2). Linux: `run.sh --filter "InsightsTests|SceneEngineTests"` passes except the known bitwise fingerprint test; `strings.py check` clean; the 6d tests pass in a Linux probe with a stub dataset. AppCore / InspectCore code and their tests (`IssuedForecastRecorderTests`, the LP3 cases in `SceneServiceForecastTests`, `IssuedForecastLinesTests`) are statically reviewed only and need the Mac round. Remaining: that Mac round; a later preregistered confirmatory rule (and probabilistic metrics) before any winner is claimed; shadow candidates F1–F3 need their own issued records. Aligned with LP1 at the lanes integration (23 October, before any data): the record's nap summary (`sleepEpisodesAfterWake`) now counts exactly the daytime sleep the issued forecast used under LP1's issue-time rule (`DaytimeSleep.knownIntervals`) instead of every episode after the wake, the record gains an optional `latestDaytimeSleepEnd`, and an assertion that pinned SceneEngine 3.6.0 was removed (another test checks the stored version); plan amendment and LP1 addendum A7 recorded; `SceneServiceForecastTests` checks the nap reaches the issued record (Mac).
+- LP3 (persist issued forecasts before the outcome): implemented on `claude/lp3-issued-forecasts` (base `77d408c`) and integrated on `claude/lanes-integration` on 23 October; not merged into the work branch. Pilot choices locked first in [plans/2026-10-22-lp3-issued-forecast-evaluation.md](../plans/2026-10-22-lp3-issued-forecast-evaluation.md) (+60 min, ±15 min, 30-min issue slots, one-to-one matching, persistence / personal-frequency / clock-time / always-mid baselines, ordinal error; no comparison run); its section 4 matching wording was amended the same day before any data (see the plan's Amendments). SceneEngine `IssuedForecast` record + pure `issue` (no output change and no version bump of its own; each record stores the current `SceneEngine.version`, 3.8.0 after the lanes integration); Insights `IssuedForecastEvaluator` (explicit `energy` only; Insights stays 1.2.0); AppCore `IssuedForecastRecorder` appends at most one `issuedForecast` event per slot and settlement cycle after each snapshot write (fenced, append-only, nothing user-facing changes; Methods copy still true; a cycle change inside a slot can add a second record, and evaluation keeps the earliest per slot); lr-inspect section 6d prints the locked counts, scores, paired counts and mean paired difference. Review fixes (23 Oct): 6d mean paired-difference column; plan amendment recorded; tests for the SceneService write path (once per slot, recalibration in the slot changes nothing, fence both when the snapshot is refused and when the snapshot is admitted but the record is refused, wake source) and for 6d and its loader; plan wording amended again (issue cadence is per slot and cycle; inputs comment matches section 2). Linux: `run.sh --filter "InsightsTests|SceneEngineTests"` passes except the known bitwise fingerprint test; `strings.py check` clean; the 6d tests pass in a Linux probe with a stub dataset. AppCore / InspectCore code and their tests (`IssuedForecastRecorderTests`, the LP3 cases in `SceneServiceForecastTests`, `IssuedForecastLinesTests`) are statically reviewed only and need the Mac round. Remaining: that Mac round; a later preregistered confirmatory rule (and probabilistic metrics) before any winner is claimed; shadow candidates F1–F3 need their own issued records. Aligned with LP1 at the lanes integration (23 October, before any data): the record's nap summary (`sleepEpisodesAfterWake`) now counts exactly the daytime sleep the issued forecast used under LP1's issue-time rule (`DaytimeSleep.knownIntervals`) instead of every episode after the wake, the record gains an optional `latestDaytimeSleepEnd`, and an assertion that pinned SceneEngine 3.6.0 was removed (another test checks the stored version); plan amendment and LP1 addendum A7 recorded; `SceneServiceForecastTests` checks the nap reaches the issued record (Mac).
 
-- LP1 (nap-aware sleep pressure and post-nap inertia): on `claude/lp1-nap-aware-forecast`, integrated on `claude/lanes-integration` on 23 October (not merged into the work branch): engine part and AppCore wiring implemented; the handoff's LP1 acceptance criteria are not yet met. [Preregistration](plans/2026-10-22-lp1-nap-aware-preregistration.md) committed first; its section 6 addenda (23 October review) record four deviations: availability = store-read time (WHOOP `updated_at` can precede the fetch), the timeline is unchanged only up to nap start − 90 min (clear-window look-ahead; R up to the start), labels cut daytime sleep at their reference time but cannot define the section 5 "nap known before the reference time" set (store-read availability is always after it; that set needs LP3's persisted issued forecasts or an exposed ingest time), and the Apple/WHOOP data-path limits. SceneEngine 3.8.0 (3.7.0 on the lane branch; renumbered at integration because LP2 took 3.7.0 first): optional, additive `ForecastInputs.daytimeSleep`; completed naps available at issue time move S and restart W (main-wake W₀/τ_W reused: declared, uncalibrated); no qualifying nap → bitwise 3.7.0 (the same forecast as 3.6.0). Acceptance: (1) a known nap changes later forecasts — engine yes (Linux), app path written but unrun (`SceneServiceForecastTests`, `ForecastDaytimeSleepInputsTests`: Mac round); same-day arrival limited (Apple ≥ 1 h naps not within 90 min of waking; WHOOP via sleep observer or correction poll; field check `field-validation.md` §56); (2) transient inertia: yes, assumption; (3) no-nap path: Linux parity + recorded hash, macOS fingerprints pending; (4) delayed / out-of-order / cross-midnight / shift / timezone / missing cases: engine and `observed()` level on Linux, only nap-present and delayed-import through `SceneService` (Mac); (5) versioning recorded; spec 10.3 has a draft 3.8.0 note pending Roger's adoption (adopt or remove before merge); `lr-inspect` still recomputes without naps (its section 6a says so since the second integration review); no forecast replay section, so no preview. Linux `run.sh --filter SceneEngineTests`: 159/160 (only the known `指纹` test). Owner question: should a sleep-observer delivery on a settled day refresh the scene or spend a WHOOP sleep request? Copy sign-off (integration review, 23 October; addendum A8, a deviation from constraint 6): the Methods forecast sentence said the personal inputs are "only last night's sleep and your exercise times", false under 3.8.0; on `claude/lanes-integration` it now reads "last night's sleep, any nap the app has recorded since you woke, and your exercise times" (both languages, `MethodsContentTests.keyFacts` pins it on the Mac), and spec §16 item 19 carries the matching pending note; it stands or falls with the spec 10.3 adoption.
+- LP1 (nap-aware sleep pressure and post-nap inertia): on `claude/lp1-nap-aware-forecast`, integrated on `claude/lanes-integration` on 23 October (not merged into the work branch): engine part and AppCore wiring implemented; the handoff's LP1 acceptance criteria are not yet met. [Preregistration](../plans/2026-10-22-lp1-nap-aware-preregistration.md) committed first; its section 6 addenda (23 October review) record four deviations: availability = store-read time (WHOOP `updated_at` can precede the fetch), the timeline is unchanged only up to nap start − 90 min (clear-window look-ahead; R up to the start), labels cut daytime sleep at their reference time but cannot define the section 5 "nap known before the reference time" set (store-read availability is always after it; that set needs LP3's persisted issued forecasts or an exposed ingest time), and the Apple/WHOOP data-path limits. SceneEngine 3.8.0 (3.7.0 on the lane branch; renumbered at integration because LP2 took 3.7.0 first): optional, additive `ForecastInputs.daytimeSleep`; completed naps available at issue time move S and restart W (main-wake W₀/τ_W reused: declared, uncalibrated); no qualifying nap → bitwise 3.7.0 (the same forecast as 3.6.0). Acceptance: (1) a known nap changes later forecasts — engine yes (Linux), app path written but unrun (`SceneServiceForecastTests`, `ForecastDaytimeSleepInputsTests`: Mac round); same-day arrival limited (Apple ≥ 1 h naps not within 90 min of waking; WHOOP via sleep observer or correction poll; field check `field-validation.md` §56); (2) transient inertia: yes, assumption; (3) no-nap path: Linux parity + recorded hash, macOS fingerprints pending; (4) delayed / out-of-order / cross-midnight / shift / timezone / missing cases: engine and `observed()` level on Linux, only nap-present and delayed-import through `SceneService` (Mac); (5) versioning recorded; spec 10.3 has a draft 3.8.0 note pending Roger's adoption (adopt or remove before merge); `lr-inspect` still recomputes without naps (its section 6a says so since the second integration review); no forecast replay section, so no preview. Linux `run.sh --filter SceneEngineTests`: 159/160 (only the known `指纹` test). Owner question: should a sleep-observer delivery on a settled day refresh the scene or spend a WHOOP sleep request? Copy sign-off (integration review, 23 October; addendum A8, a deviation from constraint 6): the Methods forecast sentence said the personal inputs are "only last night's sleep and your exercise times", false under 3.8.0; on `claude/lanes-integration` it now reads "last night's sleep, any nap the app has recorded since you woke, and your exercise times" (both languages, `MethodsContentTests.keyFacts` pins it on the Mac), and spec §16 item 19 carries the matching pending note; it stands or falls with the spec 10.3 adoption.
 
-- LP5 (end-to-end quality and freshness verification): audit done on `claude/lp5-quality-freshness-audit`, corrected after two review rounds (23 October) and integrated on `claude/lanes-integration`: [docs/research/2026-10-22-lp5-quality-freshness-audit.md](research/2026-10-22-lp5-quality-freshness-audit.md) (8 scenarios x 5 stages with code or test evidence; ran on the `77d408c` baseline, current-energy row n/a until LP4). Fixed: G7, the slope chart's 7-night line mixed ln rMSSD and ln SDNN across a WHOOP -> SDNN-only switch (series: `MetricSeriesBuilder.rollingValue`; App chart: drawn in runs that break at nil nights, `SlopeReadout.lineRuns`; no `Insights.version` bump, exception recorded at the rule in `Insights.swift` and kept at the integration review, which checked that only the charts read `rolling7`; Roger may still reject it). Documented, not implemented: G1 app screen / Home readouts ignore the widget's 04:00 expiry before the first refresh; G2 Home "Today's road" shows 0 % for a placeholder figure; G3 the wear gate under a non-current settlement uses an old day (fix: the stored previous-cycle `AppleDailyRecord`); G4 source rows name only the current night source; G5 issued forecasts recomputed (closed for evaluation at the lanes integration by LP3's immutable record with LP1's availability rule; audit updated); G6 calibration's `figureSketch` freezes focus Δu and drops the VoiceOver position word; G8 late watch sync never re-derives the settled wear facts; G9 with no newer cycle a settlement stays `.current` up to 36 h and every refresh re-dates it, so app, Home and widget show yesterday's slope and "Last night" report as today's (fix: expire on the settled sleep's end + 20 h); G10 the 28-night chart neither names nor separates the HRV measure. Tests: Linux `QualityAxisIndependenceTests`, `SDNNSourceSwitchTests`, two `MetricSeriesTests`; `SlopeReadoutTests.lineRunsBreakAtGaps` (readouts probe on Linux); Mac-only `ReportSceneConsistencyTests.staleRewriteKeepsChronicFacts` and the `NightsChart` change (statically reviewed). Linux: SceneEngineTests only the known bitwise fingerprint test red; InsightsTests 163/163; readouts probe 64/64. Remaining: G1/G2/G9 on the Mac; owner decisions on G3, G4, G6, G8, G9 (provisional subtitle), G10 (copy); re-run the audit on the integrated LP1/LP3/LP4 head; device checks listed in the audit.
+- LP5 (end-to-end quality and freshness verification): audit done on `claude/lp5-quality-freshness-audit`, corrected after two review rounds (23 October) and integrated on `claude/lanes-integration`: [docs/research/2026-10-22-lp5-quality-freshness-audit.md](../research/2026-10-22-lp5-quality-freshness-audit.md) (8 scenarios x 5 stages with code or test evidence; ran on the `77d408c` baseline, current-energy row n/a until LP4). Fixed: G7, the slope chart's 7-night line mixed ln rMSSD and ln SDNN across a WHOOP -> SDNN-only switch (series: `MetricSeriesBuilder.rollingValue`; App chart: drawn in runs that break at nil nights, `SlopeReadout.lineRuns`; no `Insights.version` bump, exception recorded at the rule in `Insights.swift` and kept at the integration review, which checked that only the charts read `rolling7`; Roger may still reject it). Documented, not implemented: G1 app screen / Home readouts ignore the widget's 04:00 expiry before the first refresh; G2 Home "Today's road" shows 0 % for a placeholder figure; G3 the wear gate under a non-current settlement uses an old day (fix: the stored previous-cycle `AppleDailyRecord`); G4 source rows name only the current night source; G5 issued forecasts recomputed (closed for evaluation at the lanes integration by LP3's immutable record with LP1's availability rule; audit updated); G6 calibration's `figureSketch` freezes focus Δu and drops the VoiceOver position word; G8 late watch sync never re-derives the settled wear facts; G9 with no newer cycle a settlement stays `.current` up to 36 h and every refresh re-dates it, so app, Home and widget show yesterday's slope and "Last night" report as today's (fix: expire on the settled sleep's end + 20 h); G10 the 28-night chart neither names nor separates the HRV measure. Tests: Linux `QualityAxisIndependenceTests`, `SDNNSourceSwitchTests`, two `MetricSeriesTests`; `SlopeReadoutTests.lineRunsBreakAtGaps` (readouts probe on Linux); Mac-only `ReportSceneConsistencyTests.staleRewriteKeepsChronicFacts` and the `NightsChart` change (statically reviewed). Linux: SceneEngineTests only the known bitwise fingerprint test red; InsightsTests 163/163; readouts probe 64/64. Remaining: G1/G2/G9 on the Mac; owner decisions on G3, G4, G6, G8, G9 (provisional subtitle), G10 (copy); re-run the audit on the integrated LP1/LP3/LP4 head; device checks listed in the audit.
 
-- LP4 + LP6 (separate slope and spirit inputs; bounded calibration trial — design only): done on `claude/lp4-lp6-design`, docs only, revised after two three-reviewer checks, integrated on `claude/lanes-integration` on 23 October. [LP4 scene-axes design](plans/2026-10-22-lp4-scene-axes-design.md): coupling evidence (including display-tier rules and the methods page), current energy as the spirit source (explicit energy answers, provisional 3 h validity cut by recorded sleep and the 04:00 scene day passed in as `SceneInputs.spiritHorizon`, explicit unknown/expired with the last time), additive contracts (explicit public inits for the new types) with a bit-identical legacy policy first, guarded by goldens recorded on 3.6.0 before any type change, and a SceneEngine bump only when the policy flips (written as 3.7.0; 3.9.0 at the earliest after LP2 and LP1, see the design's version note), Step B's on-demand shadow reading for the debug page, the full list of 12 production and 15 test `SceneParameters` sites, `.checkIn` reload cap (Step C, with the spec §10.6 edit), tests, migration, risks, decisions LP4-D1–D16. [LP6 trial protocol](plans/2026-10-22-lp6-calibration-trial-protocol.md): one personal threshold offset in shadow (all five λ candidates stored on device) vs the displayed four-parameter calibration, 60 ± 15 min energy matching, calendar-day dev/held-out split with a development cohort closed at D_dev while enrolment continues, fixed analysis schedule (the pre-declared interim amendment is the one amendment that covers earlier data), exposure and comparator-divergence analyses, confirmation size powered for the actual promotion rule (about 54 participants at a true effect of 0.10 bands), decisions LP6-Q1–Q12. Verified by re-reading every cited path at `77d408c` and a small power simulation; no code or strings changed. Remaining: Roger's decisions; LP4 implementation needs LP2's typed energy record; LP6 needs LP2 and LP3 records and a consented pilot data path before enrolment; LP2 and LP3 are now integrated, but LP3's record keeps compact inputs, not the full issue-time `ForecastInputs`, F0-fixed band and shadow block that LP6 §6 and §11 (LP3 items 1 and 5) require, so that prerequisite stays open (integration note under the protocol's status line, 23 October).
+- LP4 + LP6 (separate slope and spirit inputs; bounded calibration trial — design only): done on `claude/lp4-lp6-design`, docs only, revised after two three-reviewer checks, integrated on `claude/lanes-integration` on 23 October. [LP4 scene-axes design](../plans/2026-10-22-lp4-scene-axes-design.md): coupling evidence (including display-tier rules and the methods page), current energy as the spirit source (explicit energy answers, provisional 3 h validity cut by recorded sleep and the 04:00 scene day passed in as `SceneInputs.spiritHorizon`, explicit unknown/expired with the last time), additive contracts (explicit public inits for the new types) with a bit-identical legacy policy first, guarded by goldens recorded on 3.6.0 before any type change, and a SceneEngine bump only when the policy flips (written as 3.7.0; 3.9.0 at the earliest after LP2 and LP1, see the design's version note), Step B's on-demand shadow reading for the debug page, the full list of 12 production and 15 test `SceneParameters` sites, `.checkIn` reload cap (Step C, with the spec §10.6 edit), tests, migration, risks, decisions LP4-D1–D16. [LP6 trial protocol](../plans/2026-10-22-lp6-calibration-trial-protocol.md): one personal threshold offset in shadow (all five λ candidates stored on device) vs the displayed four-parameter calibration, 60 ± 15 min energy matching, calendar-day dev/held-out split with a development cohort closed at D_dev while enrolment continues, fixed analysis schedule (the pre-declared interim amendment is the one amendment that covers earlier data), exposure and comparator-divergence analyses, confirmation size powered for the actual promotion rule (about 54 participants at a true effect of 0.10 bands), decisions LP6-Q1–Q12. Verified by re-reading every cited path at `77d408c` and a small power simulation; no code or strings changed. Remaining: Roger's decisions; LP4 implementation needs LP2's typed energy record; LP6 needs LP2 and LP3 records and a consented pilot data path before enrolment; LP2 and LP3 are now integrated, but LP3's record keeps compact inputs, not the full issue-time `ForecastInputs`, F0-fixed band and shadow block that LP6 §6 and §11 (LP3 items 1 and 5) require, so that prerequisite stays open (integration note under the protocol's status line, 23 October).
 
-- Widget animation feasibility spike: done on `claude/widget-animation-spike` (base `77d408c`; integrated on `claude/lanes-integration` on 23 October, not merged into the work branch; merges `codex/widget-animation-handoff`; examples and docs only, production `App/` and `Widget/` untouched), two rounds of review fixes applied 23 October. [Feasibility report](research/2026-10-22-widget-animation-feasibility.md): technique, font bytes (0.55–0.68 MB per 30-frame loop, 0.59 MB average, measured; 192 loops, 114–131 MB for the production axes at 0.59–0.68 MB per loop, derived), decoded memory (20–30 MiB per loop, derived; a 510 px loop alone sits at the spec's 30 MB (MiB) limit), energy and App Review (2.5.1, 2.4.2) risks, conflicts with spec 10.2/10.6 (no widget limb animation), D-UI-3/4/7, the continuous body, position u and the uphill-only slope model, an LP4 check and a per-item handoff acceptance table; recommends keeping the still widget for release and measuring the MVP on a device first; six decisions for Roger. Prototype in `examples/widget-animation-mvp/`: signed-slope walk/run rig (−8°…+18°) with numeric contact check (22/22 pass, 6/6 injected faults caught), road marks that move with the planted heel (exporter-checked) as ground texture, multi-bank export/bake/configure with duplicate-key checks, fail-closed pose and road-mark checks, and a refusal of body, cane or spirit labels the rig cannot draw (9 banks re-exported headlessly, 271 fonts verified), and a Swift adapter sketch from `SceneParameters` that reports slope, body and spirit differences and keeps faint figures, non-systemSmall families, legacy and incomplete banks on the still; ties among banks that differ only in spirit go to the requested spirit, then bank id (23/23 tests via `Adapter/linux-probe.sh` against the real SceneEngine, zero warnings; the probe refuses a probe-dir that is the repository or another package). Remaining: device measurement of memory (including a large registered catalog), energy and Home Screen frame rate; body/age variant art and every device-only acceptance item (section 8.1); Roger's decisions.
+- Widget animation feasibility spike: done on `claude/widget-animation-spike` (base `77d408c`; integrated on `claude/lanes-integration` on 23 October, not merged into the work branch; merges `codex/widget-animation-handoff`; examples and docs only, production `App/` and `Widget/` untouched), two rounds of review fixes applied 23 October. [Feasibility report](../research/2026-10-22-widget-animation-feasibility.md): technique, font bytes (0.55–0.68 MB per 30-frame loop, 0.59 MB average, measured; 192 loops, 114–131 MB for the production axes at 0.59–0.68 MB per loop, derived), decoded memory (20–30 MiB per loop, derived; a 510 px loop alone sits at the spec's 30 MB (MiB) limit), energy and App Review (2.5.1, 2.4.2) risks, conflicts with spec 10.2/10.6 (no widget limb animation), D-UI-3/4/7, the continuous body, position u and the uphill-only slope model, an LP4 check and a per-item handoff acceptance table; recommends keeping the still widget for release and measuring the MVP on a device first; six decisions for Roger. Prototype in `examples/widget-animation-mvp/`: signed-slope walk/run rig (−8°…+18°) with numeric contact check (22/22 pass, 6/6 injected faults caught), road marks that move with the planted heel (exporter-checked) as ground texture, multi-bank export/bake/configure with duplicate-key checks, fail-closed pose and road-mark checks, and a refusal of body, cane or spirit labels the rig cannot draw (9 banks re-exported headlessly, 271 fonts verified), and a Swift adapter sketch from `SceneParameters` that reports slope, body and spirit differences and keeps faint figures, non-systemSmall families, legacy and incomplete banks on the still; ties among banks that differ only in spirit go to the requested spirit, then bank id (23/23 tests via `Adapter/linux-probe.sh` against the real SceneEngine, zero warnings; the probe refuses a probe-dir that is the repository or another package). Remaining: device measurement of memory (including a large registered catalog), energy and Home Screen frame rate; body/age variant art and every device-only acceptance item (section 8.1); Roger's decisions.
 
 - Field Notebook full-app stub type-check: dropped (23 October 2026). Roger's Mac round of 22 October (`5683825`) compiled the full app and widget with 0 warnings, which covers what this lane was to check; its harness lived only in the session scratchpad. It was kept in use there and committed on 26 October 2026 as `tools/linux-check/app-typecheck/` (see the account-move section).
 
@@ -3303,14 +3304,14 @@ The Mac round on the merged work branch (`8b58cc9`) passed all 3,851 unit tests 
 
 ## Public build: Apple Watch only (23 October 2026)
 
-Branch `claude/public-build`, created from the work branch head `01789ac`; merged into `claude/gifted-ride-wodtmy` on 23 October 2026 together with the UI refresh and the UI audit round 2. Implements the [public release scope](plans/2026-10-22-public-release-apple-watch-only.md) with Roger's answers of 23 October (its section 7).
+Branch `claude/public-build`, created from the work branch head `01789ac`; merged into `claude/gifted-ride-wodtmy` on 23 October 2026 together with the UI refresh and the UI audit round 2. Implements the [public release scope](../plans/2026-10-22-public-release-apple-watch-only.md) with Roger's answers of 23 October (its section 7).
 
 - **Mechanism (compile-time, plan section 3).** `project.yml`: new `Internal` configuration (release type) and scheme `Longroad Internal`; `LONGROAD_WHOOP` in Debug (`DEBUG LONGROAD_WHOOP`) and Internal; Release (the App Store build, scheme `Longroad` archive) is public. Internal build numbers are `<commit count>.1`. The App reads the flag once (`App/BuildVariant.swift`); `AppEnvironment.production(whoopAvailable:)` and `uiTest(_:whoopAvailable:)` take it as a `Bool`. Public: `WhoopUnavailable` placeholders instead of the WHOOP reader, OAuth authorizer, keychain credential store, traffic governor and revoke transport (no WHOOP network call, the keychain items are never opened); the night source is fixed to Apple Watch by the pure `Ingestion.NightSourceResolution` (TriggerHub, backfill and settlement get it from the composition root). DEBUG `-DVPublicBuild YES` forces the public behaviour.
 - **Surfaces.** Onboarding: Apple Watch path only, no WHOOP controls, no duplicate-steps step (`OnboardingModel(whoopAvailable:)`). Settings: no night-source switch, cross-source row, WHOOP page, WHOOP device changes, WHOOP step-writes note or WHOOP Journal import; public wording for the Connections footnote, the Data row and the diagnostics line (three new `.public` strings); delete-all lists without WHOOP lines; no WHOOP section in the diagnostics report. Methods: `MethodsContent.publicSections` (seven WHOOP paragraphs rewritten for Apple Watch nights or dropped). The Start Exercise Focus intent description has a public variant. Alert-layers footnote, Home, detail pages, focus and widget were already gated on the night source. The weekly digest's "Your WHOOP wasn't worn enough…" is now device-neutral in both variants.
 - **Also:** `VERSION` 1.0.0 (first App Store version); trial display name "14-day Trial" (StoreKit config, UI-test purchase store, fixtures, comment); `tools/check-release-harness.sh` also refuses `DVPublicBuild` in Release; `tools/mac-close-out.sh --with-app` also builds Release and Internal and reports their warnings.
 - **Tests added.** `NightSourceResolutionTests` (Linux), `BuildVariantGuardTests` (Linux source guards on `project.yml` and where the flag is read), public cases in `MethodsContentTests`, `MethodsModelTests`, `OnboardingModelTests`, `DiagnosticsReportTests` (macOS), UI tests `PublicBuildTests` (onboarding, settings, data page, unreachable WHOOP page) and nine `public-*` screenshot-tour stations. The existing WHOOP UI tests keep running in Debug.
 - **Verified on Linux (not on a Mac yet):** `tools/strings.py check` clean; `tools/linux-check/run.sh --filter "VitalsCoreTests|IngestionTests|InsightsTests"` 557 tests passed, including the new guards and `NightSourceResolutionTests`. Full-app stub type-check (scratchpad harness): App and Widget 0 errors and 0 warnings in all three flag sets — Debug (`DEBUG LONGROAD_WHOOP`), Release/public (no flag) and Internal (`LONGROAD_WHOOP`) — also through SIL; AppCore, AppPresentation and WidgetCore 0/0; the AppCoreTests and AppPresentationTests targets type-check with no error in the changed files; UITests show only the known Linux/stub errors (one more of the known `NSPredicate(format:)` kind, in `PublicBuildTests`). Not run: macOS unit tests, Xcode builds, UI tests.
-- **Next:** Roger's Mac round on this branch (`LONGROAD_BRANCH=claude/public-build`), then the device check of plan section 5 (public over internal). App Store Connect: "14-day Trial" display name, the public store text and review notes ([release doc](release/app-store-submission.md) sections 3 and 5), archive checklist (section 8, item 14).
+- **Next:** Roger's Mac round on this branch (`LONGROAD_BRANCH=claude/public-build`), then the device check of plan section 5 (public over internal). App Store Connect: "14-day Trial" display name, the public store text and review notes ([release doc](../release/app-store-submission.md) sections 3 and 5), archive checklist (section 8, item 14).
 
 ## UI-test fixes after the Mac round of 23 October 2026 (`a15bb93`)
 
@@ -3402,8 +3403,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 - **Baseline phase work is complete.** The 14 October research handoff identifies additional state/energy forecast gaps and proposed improvements; LP1-LP3 and the LP5 G7 fix are implemented and integrated on `claude/lanes-integration` (not merged, awaiting the Mac round and Roger's approval); the rest are not adopted or implemented. UI decisions and release manual work remain active.
 - **进行中（2026-10-10 起，工作分支 `claude/gifted-ride-wodtmy`）**：Field Notebook UI 整体替换灰盒（D-UI-9、D-UI-10）。**第 0–7 步做完、已推，等 owner 的 Mac 一轮**
   （第 6 节命令；第一次在真编译器上编整个替换，预计会有编译错误要回来修）。owner 外出前授权一口气做完；
-  计划 [2026-10-10-ui-notebook-implementation.md](plans/2026-10-10-ui-notebook-implementation.md)（第 5 节 0–7 步），调研地图在
-  [research/2026-10-09-notebook-ui-maps/](research/2026-10-09-notebook-ui-maps/)。做到哪一步看这里的子条目与 `git log`。只在 owner 的 Mac 全绿后合入 main。
+  计划 [2026-10-10-ui-notebook-implementation.md](../plans/2026-10-10-ui-notebook-implementation.md)（第 5 节 0–7 步），调研地图在
+  [research/2026-10-09-notebook-ui-maps/](../research/2026-10-09-notebook-ui-maps/)。做到哪一步看这里的子条目与 `git log`。只在 owner 的 Mac 全绿后合入 main。
   每小时的「自动续跑」Routine（`trig_01GXrrEHsTvzLQZVQJf48z6m`）在撞上用量上限后接着做，第 7 步推送后删掉（2026-10-16）。
   - 第 0 步（计划、D-UI-10、地图入库）：完成。
   - 第 1a 步（字体与图标的管线）：完成，待 Mac 首轮看 actool 第一次过 SVG、两个 target 的字体注册。`tools/notebook-icons/`（一个笔压模型，56 个记号，
@@ -3570,8 +3571,8 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
 
 ## 2. 阶段 7 与车道 I：任务结果
 
-结论、裁定与数字在[阶段 7 计划](plans/2026-09-25-phase7-algorithms-and-data.md)与[车道 I 计划](plans/2026-09-26-phase7-lane-i-apple-only.md)的各任务节；
-回放节在 [replay-results.md](replay-results.md)。
+结论、裁定与数字在[阶段 7 计划](../plans/2026-09-25-phase7-algorithms-and-data.md)与[车道 I 计划](../plans/2026-09-26-phase7-lane-i-apple-only.md)的各任务节；
+回放节在 [replay-results.md](../replay-results.md)。
 
 | 任务 | 结果 | 合入 | 回放节 |
 |---|---|---|---|
@@ -3612,7 +3613,7 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
    (spirit from the body on screen) is built (10 November 2026); the lr-inspect 6f check on Roger's store and a look on a device remain.
 2. **TestFlight:** Roger archives the **Longroad Beta** scheme from `main` and uploads it as "TestFlight Internal Only" (release
    doc section 8, item 14). The App Store submission stays on the **Longroad** scheme.
-3. **Release by hand** ([release/app-store-submission.md](release/app-store-submission.md) section 8): App Store Connect, the device
+3. **Release by hand** ([release/app-store-submission.md](../release/app-store-submission.md) section 8): App Store Connect, the device
    checklist items 43–55 (item 52 is no longer a must-pass item since 2 November 2026: the app asks for no blood pressure
    type), store screenshots.
 4. **Waiting for Roger:**
@@ -3622,14 +3623,14 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
      `stretch`, and drawing its closed eyes and blinks (`RigPoseSource.stretchAttachments`); the figure-animation handoff, open
      question 4.
    - (Answered 30 October 2026, the recommendations stand: the parts brief's three questions, ready to forward; the first action,
-     a stretch when a focus session ends. See [figure-animation.md](handoffs/figure-animation.md).)
-   - LP4 (decisions LP4-D1–D16) and LP6 (LP6-Q1–Q12): [research handoff](plans/2026-10-14-state-energy-research-handoff.md).
-   - The Apple acute-gap preregistration ([plans/2026-11-02-apple-acute-gap-preregistration.md](plans/2026-11-02-apple-acute-gap-preregistration.md)):
+     a stretch when a focus session ends. See [figure-animation.md](../handoffs/figure-animation.md).)
+   - LP4 (decisions LP4-D1–D16) and LP6 (LP6-Q1–Q12): [research handoff](../plans/2026-10-14-state-energy-research-handoff.md).
+   - The Apple acute-gap preregistration ([plans/2026-11-02-apple-acute-gap-preregistration.md](../plans/2026-11-02-apple-acute-gap-preregistration.md)):
      approved on 3 November 2026; Stage A and its Linux preview are done (top entry, "Apple acute-gap preregistration"): no change
      on the tuning seeds. Next: the Mac run of the three presets (section 42, the commands in that entry), then Roger's decision by
      section 9, and whether to preregister a follow-up for the plain rule without its drinking runs.
    - (Answered 2 November 2026, approved as recommended: RD-1's validation targets,
-     [plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md); showing the
+     [plans/2026-11-02-rd1-slope-tier-validation-targets.md](../plans/2026-11-02-rd1-slope-tier-validation-targets.md); showing the
      probabilities stays a separate preregistration. The replay realism generator preregistration, approved the same day.)
    - TS-6 realism variants (gate: TS-6 report section 9; preview: `replay-previews-linux.md`): the official `--realism` run goes
      with the next close-out round; then the preregistration's follow-ups (a realism variant as the lab's reference null, engine
@@ -3650,7 +3651,7 @@ Roger approved three changes on 23 October 2026 (section 3; D-UI-12): "Field Not
      ```sh
      cd ~/Longroad && git fetch origin && git tag archive/character-parts-lab origin/claude/character-parts-lab && git tag archive/gifted-ride-wodtmy origin/claude/gifted-ride-wodtmy && git tag archive/codex-widget-animation-handoff origin/codex/widget-animation-handoff && git push origin archive/character-parts-lab archive/gifted-ride-wodtmy archive/codex-widget-animation-handoff && git push origin --delete claude/action-editor claude/cards-detail claude/cards-everywhere claude/cards-onboarding claude/cards-settings claude/character-parts-lab claude/figure-render claude/figure-rig claude/free-beta claude/gifted-ride-wodtmy claude/home-clarity claude/lanes-integration claude/lp1-nap-aware-forecast claude/lp2-typed-forecast-labels claude/lp3-issued-forecasts claude/lp4-lp6-design claude/lp5-quality-freshness-audit claude/parts-spec claude/public-build claude/storage-cleanup claude/ui-audit-round2 claude/ui-refresh claude/walk claude/walk-base claude/walk-lab claude/widget-animation-spike claude/yellow-pad claude/yellow-pad-build codex/widget-animation-handoff
      ```
-5. **Xcode 27:** [release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md) (a full round after the upgrade; two iOS 27
+5. **Xcode 27:** [release/xcode27-upgrade-and-energy.md](../release/xcode27-upgrade-and-energy.md) (a full round after the upgrade; two iOS 27
    code paths get compiled for the first time). From April 2027 uploads need the iOS 27 SDK.
 6. **Candidate (needs a new preregistration):** the acute layer's "two-night combined z ≥ 2" (section 26 of the replay results: three
    measures slightly better, detection only 0.9 points higher, inside the tie line, not adopted). Now cell C4b of the Apple
@@ -3664,7 +3665,7 @@ cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --re
 ```
 
 - Between rounds, an Xcode Cloud workflow can run the UI and package tests every weekend and email a failure
-  ([xcode-cloud.md](xcode-cloud.md)); the close-out above stays the check before a merge.
+  ([xcode-cloud.md](../xcode-cloud.md)); the close-out above stays the check before a merge.
 - `--slow` before a merge into `main` (the full suite, about 15 minutes); drop `--skip-replay` when replay numbers are needed (the
   four final presets, 30–40 minutes). A full round takes about 40–50 minutes.
 - The script validates the checked-out branch (or `LONGROAD_BRANCH`), refuses `main`, and after its pull runs the branch's own copy.
