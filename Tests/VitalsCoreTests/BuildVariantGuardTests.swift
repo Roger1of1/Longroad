@@ -244,7 +244,7 @@ struct BuildVariantGuardTests {
     func drawnFigurePrototypeIsBetaOnly() throws {
         let tokens: [String] = [
             "DrawnFigureWidget", "DrawnFigureEntryView", "DrawnFigureArt", "drawn-prototype", "DrawnFigureClipView", "MotionTestWidget",
-            "MotionTestView", "motion-test", "DrawnFigureDiagnosticLine", "DrawnFigureShutterProbe", "DrawnFigureLightScene",
+            "MotionTestView", "motion-test", "DrawnFigureDiagnosticLine", "DrawnFigureLightScene",
             "DrawnFigureCopy", "DrawnFigureDiagnostic", "DrawnFigureMotionSwitch", "DrawnFigureMotionSetting", "DrawnFigureMotionRow",
             "LongroadDrawnFigureStill", "(prototype)", "(MVP)", "DrawnFigureTimelineProvider", "DrawnFigureWarmUp", "MotionTestProbes",
             // The drawn widgets' stopwatch (27 November 2026): the widget's writer, the app's reader, row and page, the file's name.

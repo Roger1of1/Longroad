@@ -287,6 +287,10 @@ commits stay on this machine until he has uploaded 2290.2: its build number coun
 **Cleanup:**
 - Two leftover agent worktrees under `.claude/worktrees/` removed from this machine (1.4 GB). Both were clean, and their last
   commits are in the work branch.
+- The motion test's shutter probe removed: `DrawnFigureShutterProbe` and `DrawnFigureArt.probeShutterFont`, unused since 20
+  November 2026, when the medium size's probe became the seated loop (the 10 and 15 fps pair since 23 November), and its needle in
+  `BuildVariantGuardTests`. The widget type-checks clean in its four configurations, and the guard's 16 tests pass on Linux. A
+  search of SceneRendering, WidgetCore, Shared and the widget for declarations that nothing else names found nothing more.
 
 ## The drawn widget shows the weather and the slope (the night of 4 to 5 December 2026, Seattle)
 

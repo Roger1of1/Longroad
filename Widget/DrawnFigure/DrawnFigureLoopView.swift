@@ -115,23 +115,6 @@ struct DrawnFigureFirstFrame: View {
     }
 }
 
-/// The motion test's shutter probe (the night of 18 November 2026; `MotionTestWidget`, medium): a shutter font alone, unmasked,
-/// counting from `reference` (the loops' pulse of period two since 20 November 2026: a square on even seconds and nothing on odd
-/// ones). It blinks once a second when the system both finds the clips' fonts and redraws their timers; the clip beside it also
-/// needs the sub-second lanes and their masks.
-struct DrawnFigureShutterProbe: View {
-    let shutterFont: String
-    let reference: Date
-    let edge: CGFloat
-
-    var body: some View {
-        DrawnFigureGlyph(date: reference, font: shutterFont, width: edge, height: edge)
-            .frame(width: edge, height: edge)
-            .drawnFigureTimersHeldStill()
-            .accessibilityHidden(true)
-    }
-}
-
 extension View {
     /// No animation and no content transition for the lanes' timers (19 November 2026; Roger, TestFlight 1970.2: "有时候打开widget
     /// 会闪烁"): WidgetKit may animate a widget's change from one entry to the next, and a timer's text by a content transition, so

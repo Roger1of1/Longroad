@@ -982,12 +982,6 @@ enum DrawnFigureArt {
         cycle(decision)?.holds.count
     }
 
-    /// The shutter the motion test's medium size shows alone (`DrawnFigureShutterProbe`): the walk loop's pulse of period two (a
-    /// square on even seconds), when the table can be read and has it.
-    static var probeShutterFont: String? {
-        loops?.loop(.walk)?.shutterFont
-    }
-
     /// The clip `decision` plays as a moving picture (`SceneDrawnFigure.Motion`, its lanes counting from the day of `date`, the
     /// entry's), or nil for a still or a clip the bundle cannot play: its W x H tile placed as the still is (its origin pixel on
     /// the figure's origin, at its pixels per unit), at most its natural size (one tile pixel on one device pixel of a 3x screen on
