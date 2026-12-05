@@ -165,10 +165,11 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 
 1. **GitHub Actions minutes (D-1).** The cause is known (the entry of 5 December): the private repository's 2,000 free minutes a
    month, used up on 14 November and back on 1 December (UTC). On 3 December about 1,080 were left: some 50 pushes that touch
-   the figure, now that a push runs the figure job once and without the app probe (about 20 minutes). At GitHub → Settings →
-   Billing and plans, choose: a spending limit above $0 for Actions (minutes past the free ones are billed); or the figure job
-   only by hand and on a nightly schedule; or the Mac mini as a self-hosted runner. Recommendation: the nightly schedule and
-   manual runs; the cloud sessions run the same checks before they push.
+   the figure, now that a push runs the figure job once and without the app probe (about 20 minutes). Choose one: (a) a spending
+   limit above $0 for Actions (GitHub → Settings → Billing and plans; minutes past the free ones are billed); (b) the figure job
+   on a nightly schedule and by hand instead of on every push (a change to the workflow, made on Roger's yes); (c) the Mac mini
+   as a self-hosted runner. Recommendation: (b); the cloud sessions run the same checks before they push. The app probe stays a
+   manual run either way (about 23 minutes in a cloud session since the night of 5 December).
 2. **An App Store Connect API key on the Mac (D-12).** Every upload is clicked through the Organizer by hand (six builds in four
    days). With a key (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, its IDs in `~/.config/longroad/asc.env`, never in
    the repository) `tools/testflight-upload.sh` uploads by itself; or Xcode Cloud archives and uploads.
@@ -286,8 +287,9 @@ commits stay on this machine until he has uploaded 2290.2: its build number coun
     `np.linalg.norm` at the six places in `art_fill.py` and `make_standins.py`. No image changes. `make_standins.py --check` and
     the whole `intake.py --check` pass under the SkylakeX, Haswell, Zen and Prescott kernels.
   - The app probe runs only when the workflow is started by hand (Actions, "Figure (Linux)", "Run workflow"). Here it ran close
-    to an hour on the branch's head before this session's limit for a background command stopped it; nothing had failed.
-    A push runs the tests and the intake check, about 20 minutes, each step with a limit of its own (10, 35 and 10 minutes).
+    to an hour on the branch's head before this session's limit for a background command stopped it; nothing had failed (23
+    minutes since its seam check was made faster, below). A push runs the tests and the intake check, about 20 minutes, each
+    step with a limit of its own (10, 35 and 10 minutes; the probe 75 on a manual run).
   - One run a push: each push ran the job twice, for the push and again for draft pull request #7, on the same tree (`main`
     is an ancestor of the work branch). The job no longer runs on pull requests; the pull request's page shows the push's
     run, which is on its head commit. Likewise the `tools` job below.
@@ -299,6 +301,20 @@ commits stay on this machine until he has uploaded 2290.2: its build number coun
   needs a 3.9, which this container does not have. GitHub runs both workflows after the push.
 - Docs: CONTRIBUTING's validation table (with a row for the second workflow), the figure-animation handoff's CI line, dated
   notes in the review's fixes note (D-1, D-2) and under the standing B6 row.
+
+**The app probe's seam check, about four times faster on one processor, its reports unchanged**
+(`tools/watercolor-art/check_figure_seams.py`, most of the probe's time: 102 s for the 289 poses of one 240 Hz window):
+- each part's strips are cut once for the app's drawing and the reference (`figure_parts.draw_pose` hands them over), where
+  they were cut twice;
+- the holes and doubled outlines are counted in the part's neighbourhood, not on the whole sheet (the interior's 5 px filter
+  over the whole sheet was a third of the time), with a margin that gives the filter the same pixels;
+- the loose paint is counted from each row's runs of opaque pixels, joined where they touch, instead of pixel by pixel;
+- the poses are checked in parallel, one a processor (`--jobs`), and reported in their order.
+
+The same window takes 27 s on one processor and 7 s on four. The 77 checks of `app-probe/run.sh check`, recorded on the
+branch's head, print the same reports as before, byte for byte (on this machine's four processors 19 minutes before, four checks
+at a time, and 5 minutes now), and the whole probe passes in 23 minutes here, 10 of them its Swift checks. On GitHub it stays a
+manual run (to-do 1).
 
 **Cleanup:**
 - Two leftover agent worktrees under `.claude/worktrees/` removed from this machine (1.4 GB). Both were clean, and their last

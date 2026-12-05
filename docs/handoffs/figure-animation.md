@@ -507,8 +507,9 @@ SceneRendering is now 3.7.0 (3.6.0 was the Metal path).
   the iPhone to the Mac mini; the cloud session runs the commands through Remote Control.
 - **CI:** `.github/workflows/figure-linux.yml` (Ubuntu): `tools/figure-rig/ci-tests.sh` (FigureRig and SceneEngine tests),
   `test_player.js` and `intake.py --check` on every push that touches the figure, and `app-probe check` when the workflow is
-  started by hand (since 5 December 2026: the probe takes close to an hour, and a pull request's own run repeated its branch's
-  push; progress, "GitHub's Linux checks run again"). Run the probe by hand, or here, before figure work is merged.
+  started by hand (since 5 December 2026, when the probe took more than an hour; about 23 minutes in a cloud session since its
+  seam check was made faster that night. A pull request's own run repeated its branch's push; progress, "GitHub's Linux checks
+  run again"). Run the probe by hand, or here, before figure work is merged.
 - **The integration pass** (8 November 2026; the review of `5b056efd`; progress, "The player's integration and optimization
   pass"). What a new animation lane can rely on:
   - **Small values on small stacks.** Unoptimized test builds run on 512 KB worker threads on Apple platforms, and they copy a

@@ -14,8 +14,10 @@
 # draft pull request's merge commit had the head's own tree, so each push paid for two identical runs. A pull request's page shows
 # the push's run, which is on its head commit. And the app probe runs only when started by hand (Actions, "Figure (Linux)", "Run
 # workflow"): since the tests grew a run took more than 40 minutes (the tests 13 to 19, the probe more than 23 before the job's
-# limit stopped it, and close to an hour in a cloud session on 5 December), and a run stopped at its limit costs its minutes and
-# reports nothing. A push runs the tests and the intake check, each step with a limit of its own.
+# limit stopped it; more than an hour in a cloud session), and a run stopped at its limit costs its minutes and reports nothing.
+# Its seam check was made faster the same night (tools/watercolor-art/check_figure_seams.py: the same reports, about four times
+# faster on one processor, and in parallel): the whole probe then took 23 minutes in a cloud session with four processors. A push
+# runs the tests and the intake check, each step with a limit of its own.
 name: Figure (Linux)
 
 on:
@@ -80,7 +82,7 @@ jobs:
 
       - name: App probe (the pose source, the clock's hold, the energy policy, the seams), on a manual run only
         if: github.event_name == 'workflow_dispatch'
-        timeout-minutes: 120
+        timeout-minutes: 75
         env:
           FIGURE_PROBE_DIR: ${{ runner.temp }}/figure-probe
         run: tools/figure-rig/app-probe/run.sh check
