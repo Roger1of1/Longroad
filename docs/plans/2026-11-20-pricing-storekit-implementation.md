@@ -5,10 +5,11 @@ a three-tier paywall sold through **StoreKit 2 only**, no third-party SDK (Reven
 part of this work; `ThirdPartyDependencyGuardTests` is unchanged).
 
 **Branch status (Roger, 20 November 2026):** this code waits on its own branch (`claude/pricing-storekit`) and is **not merged**
-into the work line until Roger says the app is ready to launch: the current builds are test builds. So `docs/progress.md` and
-CLAUDE.md are not edited here; the coordinator records the branch on the main line. The shared documents changed with the code
-(`docs/release/app-store-submission.md`, the purchase-rights plan, the privacy policy and its site copies) ride along when it
-is merged.
+into the work line until Roger says the app is ready to launch: the current builds are test builds. So CLAUDE.md is not edited
+here, and `docs/progress.md` only gains an entry for each merge into this branch (CLAUDE.md, "Handoff discipline"; the first on
+5 December 2026, "Re-synced with the work branch" below); the coordinator records the branch on the main line. The shared
+documents changed with the code (`docs/release/app-store-submission.md`, the purchase-rights plan, the privacy policy and its
+site copies) ride along when it is merged.
 
 | Tier | Product ID | Type | Price (US) | Trial | Role |
 |---|---|---|---|---|---|
@@ -151,3 +152,39 @@ Only the Mac can check (the next Mac round, `tools/mac-close-out.sh --ui-tests -
 - A trial that renews keeps the widget drawn past its end until the app runs again; one cancelled while the app never runs
   again would also stay drawn until then. This is the trade-off chosen over locking every renewing subscriber's widget at each
   renewal.
+
+## Re-synced with the work branch (5 December 2026)
+
+The branch had fallen 303 commits behind the work branch since it forked at `de3c6d69`. On 5 December 2026 the work branch
+(`claude/sleepy-meitner-fcf9up` at `0db3657b`) was merged into it with a merge commit (`f01e7599`; no rebase, nothing
+force-pushed), so that the launch merge stays small. The branch is still merged nowhere (Roger's rule above); the record and
+the Mac round's list are in `docs/progress.md`, "The paywall branch re-synced with the work branch (5 December 2026, …)".
+
+- **The paywall is as it was.** The work branch had changed none of its files. It had changed what is around them: the first day
+  (the last onboarding page follows the Apple Watch history), the UI text pass of 28 November (D-UI-22), the scene Home without
+  its notes (D-UI-23), the drawn figure and widgets, two UI-test scenarios, the screenshot tour and the release harness.
+- **Conflicts** in five files, each resolved by keeping both sides: the lowercase-start key lists (`tools/strings.py`,
+  `UIStringCatalogTests`: the work branch's list plus `paywall.price.perMonth` and `paywall.price.perYear`), `UITestFixtures`
+  (this branch's transactions for every scenario of both sides), `NotebookWeekTests` and the type-check harness's
+  `SwiftUIMore5.swift` stub. One semantic conflict, found by the app type-check: three tests the work branch had added to
+  `NotebookWeekTests` named the retired `.trialExpired(endedAt:)`; they now say `.expired(endedAt:wasTrial: true)`, as this
+  branch's own tests do. The string catalog, merged again key by key with `tools/strings.py merge`, came out byte for byte as
+  git's merge: no key changed on both sides. No version is renumbered: this branch bumps none.
+- **Checks on Linux** (the merge result):
+  - `tools/strings.py check` and `selftest`: clean. `tools/linux-check/run.sh`: `--filter VitalsCoreTests` 289 tests (the
+    catalog, source, StoreKit configuration and third-party guards among them), `--filter WidgetCoreTests` 45, the default run
+    3,389 in 493 suites: all passed. `tools/linux-check/python-tests.sh` passed (the widget bake's and the drawn Home packer's
+    suites skipped: no numpy, Pillow or fontTools here).
+  - `tools/linux-check/app-typecheck/run-all.sh`: App and Widget clean in Debug, Release, Internal and Beta (type-check and SIL),
+    every package and Mac-only test target clean once the three tests were renamed, the UI tests' 6 known Linux-only errors only,
+    no slow type-check.
+  - The probe package (as under "Checks"): 70 of 70 passed, the branch's 68 entitlement, paywall, purchase-status, lock and
+    trial-dates tests and two of the widget reading the app's cache; the mutation of 20 November (unverified transactions
+    counted) still turns 2 of them red.
+- **Open, for Roger** (progress has the recommendations): leaving the trial page without starting the trial (the last page then
+  shows the history form, whose reading stays at 0 while the app is locked); a trial started in onboarding settling before
+  "Get started" (`entitlementChanged`); the UI text audit's rows for these screens (`docs/reviews/2026-11-25-ui-text-audit.md`,
+  section 2.15 and item 14, proposals); and "hillside" or "picture" (the lock card's new lines say "hillside").
+- **Only the Mac** can show what "Checks" above lists under "Only the Mac can check", now on the merged line, and in addition the
+  trial page followed by the first day's last page (`OnboardingFlowTests`, the `onboarding-finale-*` stops) and the work
+  branch's UI suite with the paywall in it.

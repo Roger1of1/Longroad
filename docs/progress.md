@@ -241,6 +241,97 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The paywall branch re-synced with the work branch (5 December 2026, early morning, Seattle; branch `claude/pricing-storekit`)
+
+- **Why.** `claude/pricing-storekit` (one commit, `c57936f0`: the three-tier paywall on StoreKit 2; its notes are
+  [plans/2026-11-20-pricing-storekit-implementation.md](plans/2026-11-20-pricing-storekit-implementation.md)) forked from the
+  work branch at `de3c6d69` on 20 November 2026 and had fallen 303 commits behind it. Roger keeps it on its own branch until he
+  says the app is ready to launch ("Pricing baseline" above); taking the work branch in now keeps that launch merge small.
+- **Done.** The work branch at `0db3657b` is merged into `claude/pricing-storekit` with a merge commit (`f01e7599`; no rebase,
+  nothing force-pushed). Only this branch was pushed: the work branch and `main` are unchanged, and no test build carries the
+  paywall.
+- **What the work branch had changed under the paywall:** none of the paywall's own files (`App/Paywall/`, the trial page's
+  `TrialStep` and `TrialTerms`, Settings' `UnlockSection`, the lock card, the StoreKit adapter, the entitlement and paywall code
+  of AppCore, AppPresentation and WidgetCore). Around them: the first day (the last onboarding page follows the Apple Watch
+  history), the UI text pass of 28 November (D-UI-22), the scene Home without its notes (D-UI-23), the drawn figure and widgets,
+  two UI-test scenarios (`homeFirstRunPainted`, `homeGoDownhill`), the screenshot tour, the release harness, SceneEngine 3.14.0
+  and SceneRendering 3.33.0.
+- **Conflicts, in five files, each resolved by keeping both sides:**
+  1. `tools/strings.py` and `Tests/VitalsCoreTests/UIStringCatalogTests.swift`, the keys whose English may start in lower case:
+     the work branch's list (the why line's five `scene.why.clause.*` keys gone with the why line) plus the paywall's
+     `paywall.price.perMonth` and `paywall.price.perYear`.
+  2. `App/Debug/UITest/UITestFixtures.swift`: the paywall's transactions (the yearly plan's ended trial, the lifetime purchase,
+     `subscribedTrial`'s running trial) for every scenario of both sides, `homeFirstRunPainted` and `homeGoDownhill` included.
+  3. `Tests/AppPresentationTests/Readouts/NotebookWeekTests.swift`: the work branch's new expectation (the figure's week is read
+     apart) and the paywall's locked state, `.expired(endedAt:wasTrial:)`. The one semantic conflict, which git could not see
+     and the app type-check found: three tests the work branch had added to that file (`ledgerGated` and `lockDuringLoad`, outside
+     review A-12, and `figureWeek`) named the retired `.trialExpired(endedAt:)`. They now say
+     `.expired(endedAt:wasTrial: true)`, as the paywall's tests do: the same locked state.
+  4. `tools/linux-check/app-typecheck/stubs/ui/SwiftUIMore5.swift`: both sides' stubs (the paywall's
+     `manageSubscriptionsSheet(isPresented:)`; the work branch's `GestureState`, `Transaction`, `UnevenRoundedRectangle` and
+     `RedactionReasons`).
+- **Merged by git without a conflict, then read through:** the 23 other files both sides changed (among them
+  `AccessibilityID`, `OnboardingModel`, `SceneScreenModel`, `UITestScenario`, `LaunchScenario`, `ScreenshotTour`,
+  `SmokeTests`, `OnboardingFlowTests`, the README, `project.yml`, `docs/architecture.md` and
+  `docs/release/app-store-submission.md`). The string catalog was merged again key by key with the repository's driver
+  (`tools/strings.py merge`): the same file byte for byte, 1,040 keys, no key changed on both sides, and `tools/strings.py
+  format` leaves it as it is. Apart from the three tests above, no code of either side uses what the other renamed or removed
+  (the type-check of every target and `tools/strings.py check` say so).
+- **Versions:** the paywall bumps no package, engine, schema or encoding version, so nothing is renumbered; the work branch's
+  versions stand.
+- **No product decision was taken in the merge.** Open for Roger, the work branch's behaviour kept meanwhile (each is in the
+  notes' new section, "Re-synced with the work branch"):
+  1. **Leaving the trial page without starting the trial** (the first day's lane note,
+     [reviews/2026-11-21-ui-plan-first-day.md](reviews/2026-11-21-ui-plan-first-day.md), "Left open", for this branch): in a
+     build with purchases the person reaches the last page with the history form, whose reading stays at 0 ("Reading your last
+     90 days"), because nothing is read while the app is locked. Recommendation: in that state the last page says that the
+     first picture follows the free trial, without the reading; decided with the paywall's text pass (3).
+  2. **A trial started in onboarding settles before "Get started"** (`entitlementChanged`, which the first day left as it was):
+     the backfill runs with the engine and the scene refreshes while the last page is on screen. Recommendation: keep it; the
+     Mac round's `testFreshInstallReachesSceneWithTrial` walks through it.
+  3. **The UI text audit's paywall rows** ([reviews/2026-11-25-ui-text-audit.md](reviews/2026-11-25-ui-text-audit.md), section
+     2.15 and item 14, "one copy of each term", meant for this branch) are proposals, and none is applied. The lines Apple
+     requires (price, period, renewal, how to cancel, the Terms of Use and the privacy policy) stay whatever is decided.
+  4. **"Hillside" or "picture"** (owner to-do 12): the paywall's new lock-card lines say "hillside", as the older lines do, and
+     follow whichever word Roger picks.
+- **Checks on Linux, on the merge:**
+  - `python3 tools/strings.py check` and `selftest`: clean; `format` leaves the catalog as it is.
+  - `tools/linux-check/app-typecheck/run-all.sh`: the app and the widget in Debug, Release, Internal and Beta (type-check and
+    SIL), AppCore, AppPresentation, SceneRendering and WidgetCore with full bodies, and every Mac-only test target: 0 errors and
+    0 warnings, apart from the three `NotebookWeekTests` errors above (renamed; `AppPresentationTests` then type-checked again
+    alone, clean); the UI tests' 6 known Linux-only errors and nothing else; the stub guard clean; no slow type-check (58 logs).
+  - `tools/linux-check/run.sh --filter VitalsCoreTests`: 289 tests in 53 suites passed, among them `PaywallCatalogTests`,
+    `CatalogCountNounTests`, `StoreKitConfigurationGuardTests`, `ThirdPartyDependencyGuardTests` and `UIStringCatalogTests`;
+    `--filter WidgetCoreTests` (the part Linux builds): 45 tests in 5 suites passed; the default run: 3,389 tests in 493 suites
+    passed, none failed (no fingerprint test either), and the slow type-check guard is clean (40 modules).
+  - The probe package of the notes (in the session's scratchpad, the branch's sources symlinked, warnings as errors): AppCore's
+    entitlement files, AppPresentation's paywall files and WidgetCore's `EntitlementAccess` compile, and the branch's
+    `EntitlementPolicyTests` (18), `EntitlementServiceTests` (22), `PaywallModelTests` (17), `PurchaseStatusTests` (3),
+    `LockPresentationTests` (3) and `TrialDatesTests` (5), with two probe tests of the widget reading the app's cache: 70 of 70
+    passed. Counting unverified transactions in the policy (on a copy) turns 2 of them red with 4 issues, as on 20 November.
+  - `tools/linux-check/python-tests.sh`: the simulator check (80, 2 skipped), the build lock (9), the build volume (20), the Mac
+    kept awake (4) and the moves table (5) passed.
+- **Not checked here:** anything only a Mac or a phone shows (below); the widget bake's and the drawn Home packer's Python tests
+  and `build_figure_parts --check`, skipped because this machine's python3 has no numpy, Pillow or fontTools (the merge changes
+  none of their inputs); the three renamed `NotebookWeekTests` themselves, which only the Mac runs.
+- **What a Mac round on this branch must show** (CLAUDE.md's close-out with the UI tests and the slow tests, on
+  `claude/pricing-storekit`):
+  - the package tests in full, the slow ones too: `AppCoreTests`, `AppPresentationTests`, `WidgetCoreTests`
+    (`EntitlementAccessTests` among them) and `VitalsCoreTests`, with `StoreKitConfigurationGuardTests` and
+    `PaywallCatalogTests`;
+  - the app and the widget with 0 warnings in Debug, Release, Internal and Beta;
+  - the release harness clean on Release, Internal and Beta: no scripted purchases in a shipping build, Internal and Beta
+    without any purchase, the drawn figure's files where the work branch puts them;
+  - the UI tests green, among them `PaywallRestoreTests`, `OnboardingFlowTests` (the trial page, then the first day's last
+    page), `FreeBuildTests` and `SmokeTests.testSubscribedTrialIsNotLocked`, the UI-test scenario `subscribedTrial`;
+  - the screenshots of the paywall (`paywall`, `paywall-expired`, `paywall-subscriber`), Settings' plans (`settings-purchase`,
+    `settings-purchase-trial`), the lock card (`locked`), onboarding's trial page and last page (`onboarding-trial`,
+    `onboarding-finale` and the first day's `onboarding-finale-*`) and the Beta's stops without any purchase surface (`beta-*`),
+    in both languages where the tour takes both;
+  - Xcode reading `App/StoreKit/Longroad.storekit` (the subscription group) and the manual StoreKit run the notes list (start
+    the trial, renew or expire it on the configuration's clock, refund, auto-renew off, billing grace, restore, Lifetime while
+    subscribed).
+
 ## The widget's idle cycles, composed from the same table (the night of 2 to 3 December 2026, Seattle)
 
 - **Roger's request** of the entry below, its second half: the widget's figure, too, should change every few seconds, composed
