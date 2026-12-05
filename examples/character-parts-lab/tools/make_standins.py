@@ -147,7 +147,7 @@ def torso_split(cv, L, scale=1.0, torso=None, seat=True):
     seat)."""
     torso = cv.part("torso") if torso is None else torso
     hip, neck = np.array(L["hip"], float), np.array(L["neckBase"], float)
-    axis = (neck - hip) / np.linalg.norm(neck - hip)
+    axis = (neck - hip) / art_fill.length(neck - hip)
     waist = np.array(L["waist"], float) if "waist" in L else hip + PELVIS_SHARE * (neck - hip)
     X, Y = cv.grid()
     d = (X - waist[0]) * axis[0] + (Y - waist[1]) * axis[1]          # px along the spine from the waist, + towards the neck
@@ -160,7 +160,7 @@ def torso_split(cv, L, scale=1.0, torso=None, seat=True):
         return chest, pelvis_top, waist
     # The seat: the near thigh's own paint round the hip, behind the thigh's axis (the buttock), under the torso
     knee = np.array(L["kneeN"], float)
-    t = (knee - hip) / np.linalg.norm(knee - hip)
+    t = (knee - hip) / art_fill.length(knee - hip)
     back = np.array([-t[1], t[0]])
     if back[0] > 0:                                                    # the thigh's normal that points backwards (-x)
         back = -back
@@ -347,7 +347,7 @@ def skirt_split(cv, L, scale):
     there), so the cut never shows: the same paint blends into itself."""
     torso = cv.part("torso")
     hip, waist = np.array(L["hip"], float), np.array(L["waist"], float)
-    up = (waist - hip) / np.linalg.norm(waist - hip)
+    up = (waist - hip) / art_fill.length(waist - hip)
     X, Y = cv.grid()
     depth = -((X - hip[0]) * up[0] + (Y - hip[1]) * up[1])            # px below the hip along the pelvis, + down
     fade = SKIRT_FADE * U * scale

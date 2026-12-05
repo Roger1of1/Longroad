@@ -56,6 +56,9 @@ concurrency:
 
 jobs:
   tools:
+    # On pushes and manual runs: a pull request's branch is pushed to this repository, and that push runs this job on the same
+    # commit (5 December 2026, as "Figure (Linux)" above its job).
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -93,9 +96,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    # LINUX_CHECK_DIR is set on the two steps that read it: the runner context does not exist in a job's env, and a workflow
+    # that uses it there does not parse, so until 5 December 2026 every run of this file failed in 0 s without a job.
     env:
       LINUX_CHECK_PYTHON_TESTS: "0"
-      LINUX_CHECK_DIR: ${{ runner.temp }}/longroad-linux-check
     steps:
       - uses: actions/checkout@v4
 
@@ -109,10 +113,14 @@ jobs:
         run: sudo tools/linux-check/setup-swift.sh
 
       - name: The pure-logic package's tests (tools/linux-check/run.sh)
+        env:
+          LINUX_CHECK_DIR: ${{ runner.temp }}/longroad-linux-check
         run: tools/linux-check/run.sh
 
       - name: Logs of a failed run
         if: failure()
+        env:
+          LINUX_CHECK_DIR: ${{ runner.temp }}/longroad-linux-check
         run: |
           for log in "$LINUX_CHECK_DIR"/build.log "$LINUX_CHECK_DIR"/test.log; do
             if [ -f "$log" ]; then echo "::group::$log"; tail -200 "$log"; echo "::endgroup::"; fi

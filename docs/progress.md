@@ -52,8 +52,9 @@
   - The widget's simulator check at `7b4ff08d`: both drawn widgets draw the figure in every screenshot and change action; the
     timed check found 88 of 88 screenshots in the sequence's phase (`docs/ui-screenshots/widget-sim-7b4ff08d/`). The
     simulator cannot show the phone's flicker.
-  - GitHub Actions has run nothing since 14 November: every job fails in seconds without a runner (review D-1, an owner to-do).
-    Xcode Cloud's weekend check builds on Xcode 27.1 ([xcode-cloud.md](xcode-cloud.md)).
+  - GitHub Actions got no runner from 14 November to 1 December (UTC): the month's minutes had run out (review D-1; the entry
+    of 5 December, and to-do 1). Both Linux workflows were broken besides, and pass here since that entry; GitHub runs them
+    after the push. Xcode Cloud's weekend check builds on Xcode 27.1 ([xcode-cloud.md](xcode-cloud.md)).
 - **TestFlight** (2 December 2026): the latest upload is Beta 1.0.0 (2258.2), from `49332d05` (the round of 1 December green):
   the scene Home's figure from the drawn frames and its notes gone. Roger saw problems on it that the night's lanes and the
   ground contact take up (the entries of 2 December). Beta 2245.2 (`1f3dac45`) was archived on 30 November; no upload of it
@@ -156,10 +157,12 @@ The branch `claude/pricing-storekit` and its notes did not exist on GitHub yet t
 
 Only Roger can do these. Each has a recommendation; anything he leaves unanswered follows it.
 
-1. **GitHub Actions gets no runner (D-1).** Since 14 November every job fails in 3-4 seconds without starting, probably the
-   private repository's Actions minutes or a spending limit (the macOS runners since 2 October, B6, may be the same cause). Look
-   at GitHub → Settings → Billing and plans → Actions usage, then choose: more minutes or a higher limit; the Mac mini as a
-   self-hosted runner; or caching in the workflow (it installs Swift 6.2 each run). Recommendation: check the usage first.
+1. **GitHub Actions minutes (D-1).** The cause is known (the entry of 5 December): the private repository's 2,000 free minutes
+   a month, used up on 14 November and back on 1 December (UTC). On 3 December about 1,080 were left, some 20 pushes that touch
+   the figure, now that a push runs the figure job once (about 50 minutes). At GitHub → Settings → Billing and plans, choose:
+   a spending limit above $0 for Actions (minutes past the free ones are billed); or the figure job only by hand and on a
+   nightly schedule; or the Mac mini as a self-hosted runner. Recommendation: the nightly schedule and manual runs; the cloud
+   sessions run the same checks before they push.
 2. **An App Store Connect API key on the Mac (D-12).** Every upload is clicked through the Organizer by hand (six builds in four
    days). With a key (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, its IDs in `~/.config/longroad/asc.env`, never in
    the repository) `tools/testflight-upload.sh` uploads by itself; or Xcode Cloud archives and uploads.
@@ -241,6 +244,49 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## GitHub's Linux checks run again, and a cleanup (5 December 2026, from about 01:00, Seattle)
+
+Roger, the night of 4 December 2026, going to sleep before uploading Beta 2290.2: "帮我干一点未来需要做的活，顺便把代码库当自己的家
+去清理优化一下" (do some of the work the future needs, and clean up and tidy the codebase as if it were your own home). The night's
+commits stay on this machine until he has uploaded 2290.2: its build number counts the branch's commits.
+
+**GitHub Actions** (the outside review's D-1 and D-2), read through the GitHub API:
+- **Why no job got a runner from 14 November: the monthly minutes.** "Figure (Linux)" used about 2,000 minutes in November up
+  to 14 November (GitHub Free's monthly allowance for a private repository), got no runner until 16:00 on 30 November (00:00
+  UTC on 1 December, when the month's minutes start over), then used about 920 more in three days. The rest of December's
+  allowance lasts about 20 pushes that touch the figure; Roger's to-do 1 below.
+- **"Figure (Linux)" had not passed since 14 November (`12276d65`), for two reasons.**
+  - The stand-ins check inside `intake.py --check` (`make_standins.py --check`) failed on some runners:
+    `hand_near.scratch.png` (12 pixels, up to 29 levels apart) and `hand_near.hold.png` (5 pixels). On `2f3645ee` the push's
+    run passed it and the pull request's failed. The cause: `np.linalg.norm` of a 2-vector goes through OpenBLAS, whose kernel
+    follows the CPU. The AVX-512 kernel of the cloud sessions that drew the hands fuses the last multiply-add; the AVX2 kernel
+    of some of GitHub's runners does not. One of the 25 lengths a rebuild takes then comes out one bit apart, and an edge pixel
+    of the derived hand flips. Reproduced here with `OPENBLAS_CORETYPE=Haswell` (also Zen and Prescott).
+  - The runs that passed it stopped at the job's 40-minute limit, in the app probe: the tests now take about 15 minutes and
+    the probe more than 23 (the whole job took 25 on 14 November). A run stopped at its limit costs its minutes and reports
+    nothing.
+- **Fixed:**
+  - `art_fill.length`: a 2-vector's length as a fused multiply-add, which is what the AVX-512 kernel gave for all 25 lengths.
+    It uses `math.fma`, or exact fractions before Python 3.13. It replaces `np.linalg.norm` at the six places in `art_fill.py`
+    and `make_standins.py`. No image changes. `make_standins.py --check` and the whole `intake.py --check` pass under the
+    SkylakeX, Haswell, Zen and Prescott kernels.
+  - The figure job's limit is 60 minutes.
+  - One run a push: each push ran the job twice, for the push and again for draft pull request #7, on the same tree (`main`
+    is an ancestor of the work branch). The job no longer runs on pull requests; the pull request's page shows the push's
+    run, which is on its head commit. Likewise the `tools` job below.
+  - **"Tools and logic (Linux)"** (`39d5273a`, 20 November) had never run. Its `logic` job's `env` read
+    `${{ runner.temp }}`, and the `runner` context exists only inside steps, so GitHub could not parse the file: its runs
+    carry the file's path as their name and fail in 0 seconds. The setting moved to the two steps that read it.
+- Checked here: `intake.py --check` under both kernels (about 2 minutes each), and the `tools` job's steps with the bake's
+  pinned packages (`tools/strings.py check`, and every suite of `tools/linux-check/python-tests.sh`); its run on Python 3.9
+  needs a 3.9, which this container does not have. GitHub runs both workflows after the push.
+- Docs: CONTRIBUTING's validation table (with a row for the second workflow), the figure-animation handoff's CI line, dated
+  notes in the review's fixes note (D-1, D-2) and under the standing B6 row.
+
+**Cleanup:**
+- Two leftover agent worktrees under `.claude/worktrees/` removed from this machine (1.4 GB). Both were clean, and their last
+  commits are in the work branch.
 
 ## The drawn widget shows the weather and the slope (the night of 4 to 5 December 2026, Seattle)
 
@@ -5711,6 +5757,7 @@ Note (19 November 2026): the row of 2026-10-08 on third-party SDKs is superseded
 | B6 | GitHub Actions 的 macOS runner 起不来 | 2026-10-02 起（run #53、#54 都没分到 runner，多半是花费上限）。**现行流程是 owner 的 Mac**（第 6 节）。owner 有空可在 GitHub Settings → Billing and plans 看 Actions 用量；恢复后 `macos-verify.yml` 照旧可用 |
 
 Note (19 November 2026): since 14 November 2026 the Linux workflow ("Figure (Linux)") fails in 3-4 seconds without getting a runner, too (the outside review's D-1). Probably the same cause as B6 (Actions minutes or a spending limit on the private repository); only Roger can check Settings → Billing and plans ("Owner to-dos", above).
+Note (5 December 2026): it was the monthly minutes. The Linux runs got runners again from 00:00 UTC on 1 December (16:00 on 30 November, Seattle), when the month's minutes start over (the entry "GitHub's Linux checks run again"). Whether macOS runners come back with minutes is untested: `macos-verify.yml` runs only by hand, and a macOS minute counts as ten.
 
 ## 7. 有意的偏差与已知的小缺口（别当成 bug）
 

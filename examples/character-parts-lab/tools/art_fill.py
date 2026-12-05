@@ -35,10 +35,12 @@ it. `SHIP` and `RATING` record which shapes ship and how they rate; `ATTEMPTS`, 
 Eyes and mouth (`face_pieces`): eye.up raises the black of her eye under her lid, over her eye white; eye.smile raises and bows
 her closed-eye stroke; mouth.yawn is her mouth stroke as both lips of an open O, filled with a deep red from her scarf.
 
-Deterministic: the same parts give the same pixels. Build-time only (Pillow, NumPy).
+Deterministic: the same parts give the same pixels, on any CPU (`length` below). Build-time only (Pillow, NumPy).
 """
 import json
+import math
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -50,6 +52,19 @@ ART = ROOT / "art"
 # docs/ui-artist/parts-v2-spec.md, section 3: past the pivot, at least (PSD px)
 SPEC_PAST = {"hip": 80, "shoulder": 60, "waist": 70, "elbow": 55, "knee": 45, "wrist": 35, "neck": 30, "ankle": 25}
 HAND_BONE = 96.0   # the hand's bone continues the forearm by 0.4 units (lab/rig.js, tools/parts_audit.py)
+
+# math.fma is Python 3.13's; before it, the same single rounding from exact fractions.
+_fma = getattr(math, "fma", None) or (lambda a, b, c: float(Fraction(a) * Fraction(b) + Fraction(c)))
+
+
+def length(v):
+    """The length of a 2-vector, the same on every CPU: x * x rounded, then y * y added to it in one rounding (a fused
+    multiply-add), as np.linalg.norm gave on the machines that drew the committed images. np.linalg.norm goes through OpenBLAS,
+    whose kernel follows the CPU: the AVX-512 kernel of the cloud sessions fuses that last step, the AVX2 kernel of GitHub's
+    runners does not, and one of the 25 lengths a stand-ins rebuild takes came out one bit apart there, moving 17 pixels of the
+    derived hands, so "Figure (Linux)" failed (5 December 2026)."""
+    x, y = float(v[0]), float(v[1])
+    return math.sqrt(_fma(y, y, x * x))
 
 # The covered ends of her limbs: (part, pivot landmark, the bone's other end, joint, what is drawn over it)
 COVERED_ENDS = [
@@ -83,7 +98,7 @@ def landmarks():
     L = {k: np.array(v, float) for k, v in json.loads((ART / "landmarks.json").read_text()).items()}
     for s in ("N", "F"):
         d = L["wrist" + s] - L["elbow" + s]
-        L["hand" + s] = L["wrist" + s] + d / np.linalg.norm(d) * HAND_BONE
+        L["hand" + s] = L["wrist" + s] + d / length(d) * HAND_BONE
     return L
 
 
@@ -195,7 +210,7 @@ def paint_field(a, rim=5, sigma=3.0):
 
 def frame(pivot, other):
     """Unit vectors at a joint: u outwards past the pivot (away from the bone's other end), n across."""
-    u = (pivot - other) / np.linalg.norm(pivot - other)
+    u = (pivot - other) / length(pivot - other)
     return u, np.array([-u[1], u[0]])
 
 
@@ -344,7 +359,7 @@ def joint_ends(meta, L):
 class HandFrame:
     def __init__(self, wrist, tip):
         self.w = np.asarray(wrist, float)
-        self.ax = (np.asarray(tip, float) - self.w) / np.linalg.norm(np.asarray(tip, float) - self.w)
+        self.ax = (np.asarray(tip, float) - self.w) / length(np.asarray(tip, float) - self.w)
         self.bx = np.array([-self.ax[1], self.ax[0]])
 
     def ab(self, X, Y):

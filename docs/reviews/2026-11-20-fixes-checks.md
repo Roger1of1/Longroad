@@ -173,6 +173,11 @@ It does not run on every push to a draft's branch.
 The Swift toolchain is not cached. `setup-swift.sh` keeps its "ready" mark inside `/opt/swift-root`, so a restored
 toolchain would skip the apt packages the script installs. The download is about as quick as restoring a cache would be.
 
+*Added on 5 December 2026 (Seattle):* the workflow never ran. The `logic` job's `env` read `${{ runner.temp }}`, and the
+`runner` context exists only inside steps, so GitHub could not parse the file: each run carried the file's path as its name
+and failed in 0 seconds, with no job. The setting moved to the two steps that read it, and the `tools` job no longer runs on
+pull requests too (progress, "GitHub's Linux checks run again").
+
 ### D-1: Actions has no runner (only the owner can fix it)
 
 **Evidence.** Read through the GitHub API on 20 November 2026:
@@ -186,6 +191,10 @@ spending limit.
 
 **What Roger can do.** Only Roger can see this, at Settings → Billing and plans → Usage (Actions), where the spending limit
 is set. The new workflow adds nothing until then. It is kept cheap so it does not use up the minutes when they come back.
+
+*Added on 5 December 2026 (Seattle):* the cause was the monthly minutes. The runs of "Figure (Linux)" got runners again from
+16:00 on 30 November, Seattle (00:00 UTC on 1 December, when the month's minutes start over), and used about 900 minutes in
+the next three days (progress, "GitHub's Linux checks run again").
 
 ## Checks run here (Linux)
 
