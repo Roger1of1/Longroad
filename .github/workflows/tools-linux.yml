@@ -1,15 +1,26 @@
 # Everything else Linux can check (20 November 2026, review D-2: "Figure (Linux)" covers only the figure, so the pure-logic tests,
 # the string catalog, the simulator check's analysis and the widget bake's tests ran only when an agent remembered them).
 #
-# Two jobs, kept cheap (GitHub Actions minutes are the likely reason no job has had a runner since 14 November 2026, review D-1;
-# only the account owner can see the billing page):
-#   - tools, on every push and pull request that touches them (a few minutes, Python only): `tools/strings.py check`, and
+# Until 5 December 2026 this file never ran: GitHub rejected it, so every push on every branch made a failed run with no job
+# (shown under the file's path, not its name). The `logic` job's `env` read `runner.temp`, which a job's `env` cannot see (only a
+# step's can); its first step now sets the folder. (The runners were another matter: Actions had none from 14 to 30 November,
+# as the month's minutes were spent by 14 November, and has had them again since 1 December; docs/progress.md, D-1.)
+#
+# Two jobs:
+#   - tools, on a push that touches what it checks (about seven minutes, Python only): `tools/strings.py check`, and
 #     tools/linux-check/python-tests.sh with numpy, Pillow and fontTools at the versions tools/widget-bake/bake.sh pins
 #     (LONGROAD_REQUIRE_IMAGING=1: a missing module fails instead of skipping), plus the simulator check's suite on Python 3.9,
-#     the python3 of the Mac's Command Line Tools, which runs it there.
+#     the python3 of the Mac's Command Line Tools, which runs it there. On a pull request only from a fork, or from a branch of
+#     this repository once it is ready for review (not a draft): before that, that branch's pushes ran it. (A change to Swift
+#     sources alone does not start it on a push; the Mac round's UIStringCatalogTests hold the catalog's rules there.)
 #   - logic, the pure-logic Swift package (tools/linux-check/run.sh: the package's tests and the slow type-check guard, about 25
 #     minutes), only on a pull request that is not a draft (or marked ready for review) and on a manual run, not on every push
 #     to a draft's branch. The Python tests are left to the first job (LINUX_CHECK_PYTHON_TESTS=0).
+# Minutes (Linux counts 1 to 1; figure-linux.yml's header adds up the month): of the 278 pushes from 20 November to 3 December
+# 2026, 103 touched the paths below (31 to the work branch, 72 to lanes): about 226 runs a month. A run is about 7 minutes (here,
+# python-tests.sh took 3.7 and the Python 3.9 suite 1.5; checkout and setup about 1), so about 1,390 minutes a month, a run
+# cancelled by the next push to its branch counted to that push. `logic` runs only while the pull request into main is ready
+# for review: about 30 minutes a push then.
 # The Swift toolchain is not cached: tools/linux-check/setup-swift.sh keeps its "ready" mark inside /opt/swift-root, so a restored
 # toolchain would skip the packages it installs with apt, and its download is about as quick as a cache restore. Only GitHub's
 # own actions (actions/*).
@@ -22,6 +33,18 @@ on:
       - "tools/widget-sim-check/**"
       - "tools/widget-bake/**"
       - "tools/linux-check/python-tests.sh"
+      # The other suites python-tests.sh runs, and the scripts they test
+      - "tools/mac-build-lock.sh"
+      - "tools/mac-build-lock/**"
+      - "tools/mac-build-volume.sh"
+      - "tools/mac-build-volume/**"
+      - "tools/mac-stay-awake.sh"
+      - "tools/mac-stay-awake/**"
+      - "tools/mac-close-out.sh"
+      - "tools/testflight-upload.sh"
+      - "tools/drawn-moves/**"
+      - "tools/drawn-home/**"
+      - "App/DrawnHome/**"
       - "tools/strings.py"
       - "Shared/*.xcstrings"
       - "App/*.xcstrings"
@@ -56,6 +79,11 @@ concurrency:
 
 jobs:
   tools:
+    # A pull request from a branch of this repository: only once it is ready for review (its pushes ran the job before that)
+    if: >-
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name != github.repository
+      || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -95,8 +123,12 @@ jobs:
     timeout-minutes: 60
     env:
       LINUX_CHECK_PYTHON_TESTS: "0"
-      LINUX_CHECK_DIR: ${{ runner.temp }}/longroad-linux-check
     steps:
+      # The check's folder in the runner's temporary folder, for run.sh and the last step (a job's `env` cannot read the
+      # `runner` context; a step's environment file sets it for the steps after)
+      - name: The check's folder (LINUX_CHECK_DIR)
+        run: echo "LINUX_CHECK_DIR=$RUNNER_TEMP/longroad-linux-check" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v4
 
       - name: Python 3.13 with numpy and Pillow (the figure's generated-file checks, as "Figure (Linux)")

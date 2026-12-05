@@ -51,8 +51,12 @@
   - The widget's simulator check at `7b4ff08d`: both drawn widgets draw the figure in every screenshot and change action; the
     timed check found 88 of 88 screenshots in the sequence's phase (`docs/ui-screenshots/widget-sim-7b4ff08d/`). The
     simulator cannot show the phone's flicker.
-  - GitHub Actions has run nothing since 14 November: every job fails in seconds without a runner (review D-1, an owner to-do).
-    Xcode Cloud's weekend check builds on Xcode 27.1 ([xcode-cloud.md](xcode-cloud.md)).
+  - **GitHub Actions** has runners again since 1 December; it had none from 14 to 30 November, as the month's minutes were
+    spent by 14 November (review D-1). Since then "Figure (Linux)" was red on the work branch (on some runners its intake
+    check failed, the stand-ins differing by the CPU; on the others its app probe ran past the 40-minute limit) and "Tools and
+    logic (Linux)" had never run (GitHub rejected the file). `claude/ci-green` fixes both and runs them less: still about
+    3,300 to 3,900 minutes a month against 2,000 (the entry of 5 December 2026; "Owner to-dos", item 1). Xcode Cloud's
+    weekend check builds on Xcode 27.1 ([xcode-cloud.md](xcode-cloud.md)).
 - **TestFlight** (2 December 2026): the latest upload is Beta 1.0.0 (2258.2), from `49332d05` (the round of 1 December green):
   the scene Home's figure from the drawn frames and its notes gone. Roger saw problems on it that the night's lanes and the
   ground contact take up (the entries of 2 December). Beta 2245.2 (`1f3dac45`) was archived on 30 November; no upload of it
@@ -155,18 +159,30 @@ The branch `claude/pricing-storekit` and its notes did not exist on GitHub yet t
 
 Only Roger can do these. Each has a recommendation; anything he leaves unanswered follows it.
 
-1. **GitHub Actions gets no runner (D-1).** Since 14 November every job fails in 3-4 seconds without starting, probably the
-   private repository's Actions minutes or a spending limit (the macOS runners since 2 October, B6, may be the same cause). Look
-   at GitHub → Settings → Billing and plans → Actions usage, then choose: more minutes or a higher limit; the Mac mini as a
-   self-hosted runner; or caching in the workflow (it installs Swift 6.2 each run). Recommendation: check the usage first.
+1. **The Actions minutes (D-1).** The runners came back on 1 December with the month's new minutes; November's were spent by
+   14 November, and every job then failed in seconds. December's first four days spent about 900 minutes, nearly all on
+   "Figure (Linux)" (a second run of each push through the draft pull request, and runs cut off at 40 minutes): at that pace
+   the 2,000 a month of GitHub Free last about nine days. `claude/ci-green` (5 December 2026) runs that job only on pushes to
+   the work branch and `main`, never twice for a pull request from this repository, and lets it finish; "Tools and logic
+   (Linux)" runs at last. Expected, from the pushes of 20 November to 3 December: about 1,850 to 2,400 minutes a month for the
+   figure job (33 runs of 85 to 115 minutes), about 1,390 for the tools job (226 runs of about 7 minutes, seven in ten of
+   them lanes'), and about 30 minutes a push for the logic job while the pull request into `main` is ready for review: about
+   3,300 to 3,900 in all, more than 2,000. Only Roger sees the plan and the usage (GitHub's billing settings) and can choose:
+   - (a) pay for the minutes over 2,000 (a spending limit above zero; a Linux minute costs under one US cent, so under
+     twenty dollars a month), keeping every check on every push as this branch has it;
+   - (b) stay within 2,000: the tools job on the work branch and `main` only, and the figure job's app probe on `main` and by
+     hand only, the sessions running both before they push (lanes already run the figure's steps): about 1,400 minutes a month;
+   - (c) a self-hosted runner (the Mac mini; D-13), which uses none of the hosted minutes.
+   Recommendation: (a): every check keeps running all month for under twenty dollars. Until he answers, this branch's rules;
+   if runs start failing in seconds again, (b).
 2. **An App Store Connect API key on the Mac (D-12).** Every upload is clicked through the Organizer by hand (six builds in four
    days). With a key (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, its IDs in `~/.config/longroad/asc.env`, never in
    the repository) `tools/testflight-upload.sh` uploads by itself; or Xcode Cloud archives and uploads.
-3. **The illustrator's written consent (B-1).** Her agreement to her originals being used as the reference for AI-made frames
-   (D-UI-21) is recorded only as one reported sentence (16 November): get it in writing, with its scope (derivatives,
-   commercial use, credit, use for training), and keep the document outside the repository (PROVENANCE.md records where). The
-   frames are already in test builds; before launch, since it cannot be added afterwards. The same note decides whether
-   generated frames ship as they are or after she has looked at them (D-UI-21 left it open).
+3. **Settled: the illustrator's consent (B-1).** Roger, about 00:20 on 5 December 2026 (Seattle), to the outside session:
+   "她已经全部授权了不要折腾了" (she has granted everything; stop pursuing it). Nobody raises it with him again: not a written
+   document, not its scope, not her look at the generated frames before they ship (the questions this item asked since 16
+   November). `Widget/DrawnFigure/PROVENANCE.md`'s "still owed" list is left for the widget's session to update (the entry of
+   5 December 2026).
 4. **Where to keep the paid source clips (B-30).** The chosen Veo clips and their input images are only in a temporary folder,
    and the same seed does not promise the same clip again, so cutting a new frame would mean paying for a new generation.
    Recommendation: the clips (a few MB each), their inputs and request records in a fixed place outside the repository (a named
@@ -217,10 +233,11 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 2. **Roger's phone:** his look at 1980.2 (to-do 8); then a Beta build with the night's widget fixes.
 3. **The draft pull request** for the outside team (D-15); their comments answered on the work branch.
 4. **Before a merge into `main`:** the full round green, Roger's approval for that merge.
-5. **Before launch:** the Xcode 27 upgrade and the widget re-checked on it; the rights record (B-1); the prototype's code and
-   copy kept out of Release or the claim corrected (W-2, A-38); the StoreKit 2 pricing code on `claude/pricing-storekit`, merged
-   only when Roger says the app is ready; the two retired promises reworded (plan decision 9); the App Store material
-   ([release/app-store-submission.md](release/app-store-submission.md), section 8).
+5. **Before launch:** the Xcode 27 upgrade and the widget re-checked on it; the prototype's code and copy kept out of Release
+   or the claim corrected (W-2, A-38); the StoreKit 2 pricing code on `claude/pricing-storekit`, merged only when Roger says
+   the app is ready; the two retired promises reworded (plan decision 9); the App Store material
+   ([release/app-store-submission.md](release/app-store-submission.md), section 8). (The rights record, B-1, is settled:
+   Roger, 5 December 2026, Owner to-dos item 3.)
 6. **Device checks** still owed from earlier work: [field-validation.md](field-validation.md) items 76–79 and those the wave
    notes list (the walk's 30 fps and battery, the stretch, a time-zone change, a second Watch, the update latency), the lr-inspect
    6f check of LP4 Step C on Roger's store.
@@ -245,27 +262,84 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 - **Asked** (the coordinating session, 5 December 2026): both Linux workflows green again, far fewer of the month's Actions
   minutes, and the records of D-1 and B6 corrected.
-- **The figure job's intake failed on some runners:** `make_standins.py --check`: "stand-ins differ: hand_near.scratch.png,
-  hand_near.hold.png". Not the libraries: with the workflow's pins (Python 3.13.18, numpy 2.5.3, Pillow 12.3.0) the check
-  passes here, as with these sessions' Pillow 13.0.0. Not a generator or input changed without regenerating: the two hands
-  were last written on 9 November (`ee14e86a`, in a cloud session), and the generators' change of 14 November (`5d2224ff`)
-  and the landmarks of 15 November (`7e7b3cf8`) leave them as committed. The CPU: `art_fill.py` took the hand frame's length
-  with `np.linalg.norm`, whose sum of squares numpy hands to OpenBLAS, which picks its kernel by the CPU. On an AVX-512
-  machine (these sessions; GitHub's Intel runners) the kernel rounds it once (a fused multiply-add), on an AVX2 one (GitHub's
-  AMD runners) twice; the near hand's axis came out a last bit apart, and with it whether 12 and 5 fully transparent pixels
-  at the hands' edge held a colour (alpha 0 either way: nothing anyone could see). The same tree passed the intake on one
-  runner and failed it on another (`2f3645ee`, runs 47073646155 and 47073664586, 3 December). Reproduced here with
-  `OPENBLAS_CORETYPE=Haswell`: CI's message, word for word.
-  **Fixed in `art_fill.py`:** a length in plain IEEE steps (`length`), and a pixel whose 8-bit alpha is 0 written as
-  (0, 0, 0, 0). **Regenerated** with the workflow's pins: 9 stand-ins (the near hand's open, fist, scratch and hold, the far
-  hand's fist and scratch, `eye.smile`, `mouth.yawn`, the far upper arm's fill), 157 pixels, each fully transparent before
-  and after. `parts.json`, every visible pixel, the app's part images and attachments (`build_figure_parts.py --check`),
-  `FigureRigArt.swift`, the bodies' tables and the goldens are unchanged: the app and the test fixtures show exactly what
-  they showed. The rebuild is now the same under AVX-512 and AVX2 dispatch (OpenBLAS's kernel and numpy's own SIMD paths,
-  five combinations), and the whole intake check passes under the AVX2 settings, the part after the stand-ins included,
-  which no AMD runner had reached.
-- **Checks here (Linux), with the workflow's pins:** `make_standins.py --check` and the whole intake check pass, also under
-  `OPENBLAS_CORETYPE=Haswell` with numpy's AVX-512 paths off (the AVX2 runners' settings). The workflows: the next commit.
+- **The runners:** none from 14 to 30 November (every run failed in 2-4 s: the month's minutes were spent by 14 November);
+  back since 1 December, 03:11 UTC. December's first four days spent about 900 minutes on "Figure (Linux)" alone: 19 push
+  runs (532 minutes) and 12 runs of the draft pull request `main` ← work branch (369), which ran again on every push to the
+  work branch, a docs-only one too, as the pull request's whole diff touches the figure; most were cancelled at the 40-minute
+  limit or failed after 21 minutes. At that pace the 2,000 a month of GitHub Free would have lasted about nine days.
+- **"Tools and logic (Linux)" had never run** (0 of 278 runs since 20 November): GitHub rejected the file, so every push on
+  every branch made a failed run with no job, named by the file's path. The `logic` job's `env` read `${{ runner.temp }}`,
+  and a job's `env` cannot read the `runner` context; a first step now writes `LINUX_CHECK_DIR` to `$GITHUB_ENV`. Every other
+  expression in the two files is where its context is available (actionlint 1.7.7: clean).
+- **"Figure (Linux)" was red, two ways, by the runner it got:**
+  - **The intake check failed on some runners:** `make_standins.py --check`: "stand-ins differ: hand_near.scratch.png,
+    hand_near.hold.png". Not the libraries: with the workflow's pins (Python 3.13.18, numpy 2.5.3, Pillow 12.3.0) the check
+    passes here, as with these sessions' Pillow 13.0.0. Not a generator or input changed without regenerating: the two hands
+    were last written on 9 November (`ee14e86a`, in a cloud session), and the generators' change of 14 November (`5d2224ff`)
+    and the landmarks of 15 November (`7e7b3cf8`) leave them as committed. The CPU: `art_fill.py` took the hand frame's length
+    with `np.linalg.norm`, whose sum of squares numpy hands to OpenBLAS, which picks its kernel by the CPU. On an AVX-512
+    machine (these sessions, and by all signs GitHub's Intel runners) the kernel rounds it once (a fused multiply-add), on an
+    AVX2 one (by all signs GitHub's AMD runners; all 7 failures of December ran on Azure machines) twice; the near hand's axis
+    came out a last bit apart, and with it whether 12 and 5 fully transparent pixels at the hands' edge held a colour (alpha 0
+    either way: nothing anyone could see). The same tree passed the intake on one runner and failed it on another
+    (`2f3645ee`, runs 47073646155 and 47073664586, 3 December). Reproduced here with `OPENBLAS_CORETYPE=Haswell`: CI's
+    message, word for word.
+    **Fixed in `art_fill.py`:** a length in plain IEEE steps (`length`), and a pixel whose 8-bit alpha is 0 written as
+    (0, 0, 0, 0). **Regenerated** with the workflow's pins: 9 stand-ins (the near hand's open, fist, scratch and hold, the far
+    hand's fist and scratch, `eye.smile`, `mouth.yawn`, the far upper arm's fill), 157 pixels, each fully transparent before
+    and after. `parts.json`, every visible pixel, the app's part images and attachments (`build_figure_parts.py --check`),
+    `FigureRigArt.swift`, the bodies' tables and the goldens are unchanged: the app and the test fixtures show exactly what
+    they showed. The rebuild is now the same under AVX-512 and AVX2 dispatch (OpenBLAS's kernel and numpy's own SIMD paths,
+    five combinations), and the whole intake check passes under the AVX2 settings, the part after the stand-ins included,
+    which no AMD runner had reached.
+  - **The app probe ran into the job's 40-minute limit** on the other runners. Of December's 31 runs, 15 passed the tests
+    and the intake and were cancelled at 40 minutes inside the probe, 7 failed at the stand-ins, and 9 were cancelled by a
+    newer push; none was green. The probe has grown (the four slopes, the three bodies' seats, the seated tables):
+    87 minutes here (77 seam checks, all within their allowances), about 67 on GitHub's faster runners by the runs of 3
+    December; a full run about 85 minutes there and 115 on the slower runners. The limit is now 150.
+- **Fewer runs** (the coordinating session's rules, in the two files' headers):
+  - "Figure (Linux)" on a push only to the work branch and `main`; on a lane's branch by hand (workflow_dispatch), its session
+    running the same three steps before it pushes; a pull request from this repository skipped (a fork's still runs). Its
+    paths drop the root `Package.swift` and `tools/linux-check/` other than `setup-swift.sh`, which the job does not read (7 of
+    the work branch's 22 figure pushes from 20 November to 3 December touched only those). The intake runs first: a stale
+    generated file fails in two minutes, not after twenty of tests.
+  - "Tools and logic (Linux)": `tools` on a push that touches what it checks (now also the suites python-tests.sh gained after
+    20 November and what they read), on a fork's pull request, and on this repository's once it is ready for review; `logic`
+    as before (a pull request ready for review, or by hand).
+  - Both keep `concurrency` cancelling a superseded run.
+- **Expected minutes a month** (from the 278 pushes of 20 November to 3 December at their real times, a run cancelled by
+  the next push to its branch counted to that push, each job rounded up to the minute; Linux counts 1 to 1):
+  - "Figure (Linux)": 15 pushes to the work branch touched its new paths (22 with the old; 49 with lanes'), about
+    33 runs a month at 85 to 115 minutes: about 1,850 to 2,400;
+  - "Tools and logic (Linux)": `tools`, 103 pushes (31 to the work branch, 72 to lanes), about 226 runs at about 7 minutes
+    (python-tests.sh 3.7 here, the Python 3.9 suite 1.5): about 1,390; `logic`, about 30 minutes a push while the pull
+    request into `main` is ready for review;
+  - in all about 3,300 to 3,900, against the 2,000 of GitHub Free: about half December's pace (about 900 minutes in four
+    days), but still over. Roger's choice, with the numbers of each way: "Owner to-dos", item 1.
+- **Checks here (Linux), on this tree:**
+  - the workflow files: YAML parses; actionlint 1.7.7 is clean on both (on `macos-verify.yml` it knows no `macos-26` label,
+    which ran on 2 October);
+  - "Figure (Linux)"'s steps with its versions (Python 3.13.18, numpy 2.5.3, Pillow 12.3.0, Node 22.23.5, Swift 6.2.4,
+    `LONGROAD_REQUIRE_IMAGING=1`): the intake check passed (107 s; again after the commit, 157 s; under the AVX2 settings,
+    113 s); FigureRig's and SceneEngine's tests with 512 KB stacks passed (569 tests in 99 suites, 934 s); the app probe
+    passed (87 minutes; 77 seam checks, all within their allowances). They ran in the old order (tests, intake, probe;
+    the probe on its own once more, as a time limit of this session's cut the first run short), which changes nothing
+    they read;
+  - the tools job's: `python3 -I tools/strings.py check` clean; `tools/linux-check/python-tests.sh` with the bake's pins
+    (numpy 2.4.6, Pillow 13.0.0, fontTools 4.67.0, `LONGROAD_REQUIRE_IMAGING=1`): every suite passed (219-226 s); the
+    simulator check's suite on Python 3.9.25: 80 tests, OK (2 skipped), 91 s;
+  - `tools/test_character.py` (the bodies' stand-ins against a rebuild): OK, also under the AVX2 settings;
+  - not run here: the `logic` job's `tools/linux-check/run.sh` (it runs once the pull request into `main` is ready for review).
+- **On GitHub:** a push to this branch starts only the `tools` job, the first run of that workflow ever (its result: in the
+  report to the coordinating session). The figure job no longer runs on a lane's push; since `figure-linux.yml` is on `main`,
+  the work branch's session or Roger can start it by hand on this branch before the merge (85 to 115 minutes).
+- **What only the work branch's next push after the merge can show:** the figure job's first full run on GitHub, its length
+  against the new limit and its intake on whichever kind of runner it gets (both should now pass), and the two jobs' real
+  minutes, for the month's sum above.
+- **Roger, about 00:20 on 5 December 2026 (Seattle), to the outside session,** on the illustrator's consent (B-1):
+  "她已经全部授权了不要折腾了" (she has granted everything; stop pursuing it). "Owner to-dos", item 3, now says it is settled and
+  that nobody raises it with him again. `Widget/DrawnFigure/PROVENANCE.md`'s "still owed" list is left for the widget's
+  session, which is working in that folder, to update.
 
 ## The widget's idle cycles, composed from the same table (the night of 2 to 3 December 2026, Seattle)
 
@@ -5691,6 +5765,8 @@ Note (19 November 2026): the row of 2026-10-08 on third-party SDKs is superseded
 | B6 | GitHub Actions 的 macOS runner 起不来 | 2026-10-02 起（run #53、#54 都没分到 runner，多半是花费上限）。**现行流程是 owner 的 Mac**（第 6 节）。owner 有空可在 GitHub Settings → Billing and plans 看 Actions 用量；恢复后 `macos-verify.yml` 照旧可用 |
 
 Note (19 November 2026): since 14 November 2026 the Linux workflow ("Figure (Linux)") fails in 3-4 seconds without getting a runner, too (the outside review's D-1). Probably the same cause as B6 (Actions minutes or a spending limit on the private repository); only Roger can check Settings → Billing and plans ("Owner to-dos", above).
+
+Note (5 December 2026): the Linux runners came back on 1 December with the month's new minutes: D-1's cause was the minutes, spent by 14 November. B6 was not tried again: a macOS minute counts as ten Linux minutes, so the Mac round stays on Roger's Mac. What `claude/ci-green` changes about the runs, and what they are expected to cost: the entry of 5 December 2026 and "Owner to-dos", item 1.
 
 ## 7. 有意的偏差与已知的小缺口（别当成 bug）
 

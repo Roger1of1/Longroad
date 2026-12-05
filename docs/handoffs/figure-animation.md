@@ -506,7 +506,8 @@ SceneRendering is now 3.7.0 (3.6.0 was the Metal path).
   [the GPU mesh P3 checklist](../plans/2026-11-03-gpu-mesh-p3-checklist.md), whose traces the same summariser reads. Roger connects
   the iPhone to the Mac mini; the cloud session runs the commands through Remote Control.
 - **CI:** `.github/workflows/figure-linux.yml` (Ubuntu): `tools/figure-rig/ci-tests.sh` (FigureRig and SceneEngine tests),
-  `test_player.js`, `intake.py --check` and `app-probe check`, on every push and pull request that touches the figure.
+  `test_player.js`, `intake.py --check` and `app-probe check`, on a push to the work branch or `main` that touches the figure,
+  and by hand on any other branch (5 December 2026, for the Actions minutes: a lane runs the same steps before it pushes).
 - **The integration pass** (8 November 2026; the review of `5b056efd`; progress, "The player's integration and optimization
   pass"). What a new animation lane can rely on:
   - **Small values on small stacks.** Unoptimized test builds run on 512 KB worker threads on Apple platforms, and they copy a
