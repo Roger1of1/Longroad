@@ -525,6 +525,14 @@ import SwiftUI
 /// 3.30.0 (`SceneIdleSchedule`, the tired seated child's yawn at second 50 of every minute). Today: the child standing stretches,
 /// standing tired yawns, seated tired yawns on his seat (the moves drawn so far); every other idle state plays its loop as before
 /// until its moves are drawn. Release draws no drawn frames (`release-poses` unchanged).
+///
+/// 3.34.0 (4 December 2026; Roger, of the moving drawn widget: "完全没有显示天气的效果，以及包括我坡度完全没有看到"): the light
+/// picture (`SceneDrawnLightView`) draws the painted scene's sky wash for the weather, the hill's wash under the line in pencil,
+/// the projection's dashes and the sky's piece (the sun, the moon, the cloud, the rain), each one plain picture, where it drew a
+/// plain gradient and the line; and the figure is bent to the slope (a vertical shear about its ground point at the road's
+/// gradient, `PlaceholderLayout.figureShear`), the line straight under it, where the ground lay level under the figure and hid
+/// the small widget's slope (`SceneDrawnLanding`). Only the Internal and Beta builds' drawn widget draws it; Release draws
+/// neither (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.33.0"
+    public static let version = "3.34.0"
 }

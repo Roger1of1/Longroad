@@ -34,10 +34,11 @@
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`; a merge
   needs the full Mac round below and Roger's explicit approval.
 - **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026),
-  Insights 1.4.0, SceneRendering 3.33.0 (3.25.0 and 3.26.0 from the review fixes of 20 November 2026, F-3 and F-7; 3.27.0 the
+  Insights 1.4.0, SceneRendering 3.34.0 (3.25.0 and 3.26.0 from the review fixes of 20 November 2026, F-3 and F-7; 3.27.0 the
   UI plan's full-screen composition; 3.28.0 the walk without its jitter, and the scene Home without its notes; 3.29.0 its
   figure from the drawn frames; 3.30.0 the tired seated child's idle minute and 3.31.0 the four kinds of slope, built in
   parallel; 3.32.0 the drawn figure meeting the ground on every slope; 3.33.0 the idle moves composed from one table of packs;
+  3.34.0 the drawn widget's weather and slope;
   product v3's 3.21.0 and 3.22.0 renumbered 3.23.0 and 3.24.0, as docs/architecture.md says for parallel bumps).
 - **Checks:**
   - The latest Mac close-out, at `2ee7b36a` (results `7f1a7d9b`, 2 December 2026), was green but for one bound: 5,516 package
@@ -240,6 +241,51 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The drawn widget shows the weather and the slope (the night of 4 to 5 December 2026, Seattle)
+
+- **Roger's words** (4 December 2026, of the moving drawn widget on his phone): "widget 的背景它过于草率了，就是完全没有显示天气的
+  效果，以及包括我坡度完全没有看到", and "我要滑动到那个页面，它才会突然变。就是我不知道这是不是一个 bug". He split the work:
+  this session fixes the widget's bugs, and a new session he starts does the app's UI ("你们各做各的"). This session keeps to
+  `Widget/`, the light picture (`SceneDrawnLightView`), the landing (`SceneDrawnLanding`) and the layout's landing line.
+- **Owner decision, for the UI session** (4 December 2026, Roger: "这个想法可以"): the age page's advice follows the reason it
+  shows. Today it says, for every older figure, "今晚早点睡，明天的人物就会变" ("An earlier night tonight changes tomorrow's
+  figure."), which does not fit a day of few steps and promises too much. It is to say the line for the reason: later to bed
+  than usual, "今晚早点躺下"; less sleep than usual, "今晚早点上床"; fewer steps than usual, "今天多走一会儿"; a higher heart rate
+  than usual, "今天别上强度，早点歇"; the grown-up, "照常过，不用特意做什么"; the child, "昨天做对了，今天照着来". No algorithm
+  changes; about a day's work, in the UI session's lane.
+- **Why the widget showed neither** (handoff [handoffs/widget-animation.md](handoffs/widget-animation.md), "The landing" and
+  "The light picture's sky and ground"):
+  - no weather: since the black box of 18 November 2026 the moving widget's light picture drew a plain gradient and the line,
+    on purpose; the UI plan's U-3 listed the sky's piece as missing from it, and it was never added;
+  - no slope: the level landing of 2 December 2026 (the clip's frames are drawn on level ground) lay level under the figure,
+    and with its joins it covered about 120 pt of the small widget's 97 pt slope.
+- **Built** (SceneRendering 3.34.0):
+  - the light picture's backdrop draws the painted scene's art, each piece one plain picture: the sky's wash for the weather,
+    the hill's wash under the line with a rainy day's shade, the line in pencil and the projection's dashes, and the sun, moon,
+    cloud or rain where the painted scene puts them; the night's art from the middle of dusk. Not drawn, because each needs a
+    blend or a group: the night falling from the top, the twilight's glow, the sun's tint, the dissolve between sides;
+  - the figure is bent to the slope: a vertical shear about its ground point at the road's gradient
+    (`PlaceholderLayout.figureShear`, a `transformEffect`), so the line keeps its slope; the landing only straightens the line
+    under the figure where the road turns; the veil covers the bent box;
+  - the type-check's SwiftUI stub gained `transformEffect`;
+  - `SceneDrawnLandingTests`, 6 tests: the bend is the line's own gradient on every slope and both sizes (none on Steady or
+    without ground); a landing at the road's gradient leaves the straight part alone and carries the slope on at a turn; the
+    walk mid-slope leaves the small widget's slope whole; the seated child's hand at the slope's foot lies on the slope carried
+    on.
+- **Checks on Linux:** `tools/linux-check/run.sh --filter "SceneDrawnLanding|PlaceholderLayout"`: 17 tests in 2 suites passed,
+  the slow type-check guard clean (with the pinned numpy and Pillow; this container's Pillow 13 fails `build_figure_parts
+  --check` on its own, as the script warns). The app type-check (`tools/linux-check/app-typecheck/run-all.sh`, and `build-ui.sh` again after
+  the render test of the bend was added): the app and the widget in Debug, Release, Internal and Beta, SceneRendering's
+  bodies and its tests, WidgetCore and its tests, the SIL checks: 0 errors, 0 warnings, no slow type-check; only the UI
+  tests' 6 known Linux-only errors, as in every run.
+- **Not yet seen:** the Mac round (the simulator check, its memory step: the art adds about 3.8 MB of decoded images on a rainy
+  day) and the phone. The bend is a transform over the timers and has not been on a phone; if the moving widget turns black or
+  flickers, the beta Settings' switch shows the painted still, and the bend is the first suspect.
+- **The jump on the swipe:** open. Asked Roger whether the figure moves while he watches and only jumps as the page arrives
+  (the system shows the page's last picture during the swipe, then the live one, which has moved on: expected for an
+  animation that follows the clock), or stays still until he swipes away and back (a bug of ours).
+- **Also:** Roger's answers go straight into the chat as plain text, no pages (4 December 2026; working-with-roger.md).
 
 ## The widget's idle cycles, composed from the same table (the night of 2 to 3 December 2026, Seattle)
 

@@ -43,8 +43,9 @@ import WidgetKit
 ///
 /// While a clip plays, the picture is light (18 November 2026; Roger, TestFlight 1962.2: the prototype was a black box on his
 /// phone, with no crash and no memory kill of the widget, while the motion test, a plain sky and the loop alone, moved): the
-/// sky as a plain gradient in the picture's colours, the ground line and the clip at the still's place and scale
-/// (`DrawnFigureLightScene`, SceneRendering's `SceneDrawnLightView`), instead of the painted scene with its caption and buttons;
+/// painted scene's sky, ground and sky's piece, each one plain picture with nothing over the clip (since 4 December 2026, Roger:
+/// "完全没有显示天气的效果"; until then a plain gradient and the line), and the clip at the still's place and scale, bent to the
+/// slope (`DrawnFigureLightScene`, SceneRendering's `SceneDrawnLightView`), instead of the painted scene with its caption and buttons;
 /// a placeholder's caption ("Open Longroad", the review's W-10) is laid at its top. The painted scene stays wherever the still is
 /// drawn. Until 20 November 2026 each drawn entry left a breadcrumb in the App Group, which nothing read (the review's W-13: the
 /// app removes them, `DrawnFigure.clearWidgetBreadcrumbs`).
@@ -528,9 +529,11 @@ struct DrawnFigureEntryView: View {
 }
 
 /// The prototype's picture while its clip plays (18 November 2026; the painted scene and the 60-lane loop together drew a black
-/// box on Roger's phone): SceneRendering's `SceneDrawnLightView`, its backdrop (the sky as a plain gradient in the entry's light,
-/// the ground line) and its figure (the clip at the still's place and scale, pixel for pixel at 3x on the 170 pt reference,
-/// colourless and faded in a sketch as the still is) laid as two views, the figure `.widgetAccentable()`, as `LayeredSceneView`
+/// box on Roger's phone): SceneRendering's `SceneDrawnLightView`, its backdrop (since 4 December 2026 the painted scene's sky wash
+/// for the weather and its sun, moon, cloud or rain, the hill's wash under the line in pencil, each plain; until then a plain
+/// gradient in the entry's light and the line) and its figure (the clip at the still's place and scale, pixel for pixel at 3x on
+/// the 170 pt reference, bent to the slope, colourless and faded in a sketch as the still is) laid as two views, the figure
+/// `.widgetAccentable()`, as `LayeredSceneView`
 /// lays the scene; one ink outside full colour. No focus button or age-line button: the whole widget opens the app
 /// (`widgetURL`). A placeholder's caption, the scene widget's ("Open Longroad to update" and the like, `SceneWidgetEntry.caption`),
 /// is laid at the top (the review's W-10: until 20 November 2026 the moving prototype dropped it); no other caption, and no
@@ -546,8 +549,10 @@ struct DrawnFigureLightScene: View {
     /// Where the system hides private content the label keeps only the scene's words, as the line was redacted there (the review's
     /// W-14).
     let words: String
-    /// Where the ground lies level under the figure (`SceneDrawnLanding`, 2 December 2026; Roger: sitting and walking should meet
-    /// the ground naturally): the clip's frames are drawn on level ground and, as timer fonts, cannot bend for the day's slope.
+    /// Where the clip's frames touch the ground (`SceneDrawnLanding`, 2 December 2026; Roger: sitting and walking should meet the
+    /// ground naturally). The frames are drawn on level ground; since 4 December 2026 the figure is bent to the day's slope and the
+    /// line runs straight under it (until then the ground lay level under the figure, which hid the small widget's slope; Roger:
+    /// "坡度完全没有看到").
     var landing: SceneDrawnLanding?
 
     @Environment(\.widgetFamily) private var family

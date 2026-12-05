@@ -21,9 +21,11 @@ preference.
   了吗". Answer with the state, what Roger has to do, and an honest time estimate. When Roger asks for an assessment
   ("实话"), give it straight, without flattery.
 - "快问快答" means one or two lines per answer.
-- **Simple questions get a direct reply; complex ones get an HTML page** (Roger, 25 November 2026: "简单的问题直接回复，复杂的，
-  Answer me with HTML"). A complex answer, such as several bugs with their causes, a plan or a comparison, goes into an artifact
-  page in Chinese, with a one-line summary and the link in chat.
+- **Answers go straight into the chat, as plain text, no pages** (Roger, 4 December 2026: "就是你直接贴在那儿，不要搞那种花里胡哨
+  的文件文档了", after an HTML page explaining the slope, the age and the weather that he could not follow: "没看懂"). Explain
+  in the chat itself, in short Chinese sentences with examples, even when the answer is long: no HTML artifact and no document
+  unless he asks for one. This replaces the rule of 25 November 2026 ("简单的问题直接回复，复杂的，Answer me with HTML"). Pictures
+  he should look at (screenshots, renders) still go to the side panel, as below.
 - **Times in Seattle time, always.** Roger lives in Seattle: every time said to him (when a round started, when to check back,
   when a build will be ready) is Pacific time (PST, UTC−8; PDT, UTC−7, in summer), written like "上午 10:20（西雅图时间）",
   never UTC. "说了多少遍了用西雅图时间" (18 November 2026): he had asked before. Tools and logs speak UTC; convert before

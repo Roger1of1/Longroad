@@ -141,8 +141,10 @@ walk-stop-stretch, where both feet land together, excepted). The reviewer's re-c
 thing new: the older man's walk let his planted stick stand for his foot, so his foot hung 4 to 6 px up in 11 frames; the
 widest-foot rule above puts it down (his foot over 1.5 px in 17 of 45 frames, from 35, all drawn more than 6 px up).
 
-The stood frame is the one kept (decoded and stood once a frame and slope). The drawn widget cannot bend its timer fonts, so its
-ground lies level under the figure instead (`SceneDrawnLanding`; [widget-animation.md](widget-animation.md), "The landing").
+The stood frame is the one kept (decoded and stood once a frame and slope). The drawn widget cannot bend its timer fonts in
+parts: from 2 December 2026 its ground lay level under the figure, which hid the small widget's slope, and since 4 December 2026
+the whole figure is bent to the slope and the line runs straight under it (`SceneDrawnLanding`;
+[widget-animation.md](widget-animation.md), "The landing").
 
 Checked: the prototype (Python, the same steps) over every frame of the 16 clips on the four slopes, after the outside review;
 the Swift by `SceneFrameGroundTests` (blocks for feet, a seat, a hand, a chin and a body, on 18°, 11° and −6°, the chin and the

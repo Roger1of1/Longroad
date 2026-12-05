@@ -223,6 +223,37 @@ struct SceneDrawnFigureTests {
         #expect(Self.mostlyGreen(backdropImage) == false, "\(canvas): the backdrop draws a figure")
     }
 
+    @Test(
+        "with a landing the light picture bends the figure to the slope (4 December 2026, Roger: \"坡度完全没有看到\"): its ground point stays where it was, and what is drawn on level ground lies at the road's gradient through it; none on level ground",
+        arguments: [SlopeTier.care, .recover, .go, .steady]
+    )
+    func lightPictureBendsTheFigureToTheSlope(slope: SlopeTier) throws {
+        let motion: SceneDrawnFigure.Motion = try #require(try Self.moving().motion)
+        let canvas: SceneCanvas = .systemSmall
+        let size: CGSize = canvas.referenceSize
+        let parameters: SceneParameters = SceneSamples.parameters(slope: slope, position: 0.4, weather: .clear, posture: .standing)
+        let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
+        let landing = SceneDrawnLanding(behind: 30, ahead: 90)
+        let figure = SceneDrawnLightView(
+            parameters: parameters, context: .widget(canvas, layers: .figure), motion: motion, landing: landing
+        )
+        .frame(width: size.width, height: size.height)
+        let renderer = ImageRenderer(content: figure)
+        renderer.scale = Self.scale
+        let image: CGImage = try #require(renderer.cgImage)
+        // The test picture's mark (twice as wide as high) is centred on the figure's origin, its ground point: bent about that
+        // point it keeps its centre, and its right half rises over its left by the road's gradient (y down).
+        let expected: CGPoint = FigurePlacement.scene(layout, at: parameters.position).origin
+        let mark: CGPoint = try #require(Self.alphaCentroid(of: image), "\(slope): nothing drawn")
+        #expect(isApproximatelyEqual(mark, expected, tolerance: 0.75), "\(slope): \(mark) vs \(expected)")
+        let halves: (left: CGPoint, right: CGPoint) = try #require(Self.halfCentroids(of: image, splitAt: expected.x))
+        let run: Double = Double(halves.right.x - halves.left.x)
+        #expect(run > 1, "\(slope): the halves lie \(run) pt apart")
+        let gradient: Double = Double(halves.right.y - halves.left.y) / run
+        #expect(abs(gradient - Double(layout.figureShear)) < 0.08, "\(slope): drawn at \(gradient), the road at \(layout.figureShear)")
+        #expect(Self.mostlyGreen(image) == true, "\(slope): the loop is drawn as it is, in colour")
+    }
+
     @Test("a moving picture with no size, no scale or an origin that is not a number is refused; it lies in figure space as a still of its size")
     func motionRefusesWhatCannotBePlaced() {
         let content: @MainActor @Sendable (CGSize) -> AnyView = { _ in AnyView(Color.clear) }
@@ -307,6 +338,40 @@ struct SceneDrawnFigureTests {
         }
         guard maxX >= minX, maxY >= minY else { return nil }
         return Double(maxX - minX + 1) / Double(maxY - minY + 1)
+    }
+
+    /// The alpha-weighted centres (points, from the top left) of what the render paints left and right of x = `split` (points);
+    /// nil when either side paints nothing.
+    private static func halfCentroids(of image: CGImage, splitAt split: CGFloat) -> (left: CGPoint, right: CGPoint)? {
+        let width: Int = image.width, height: Int = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        let scale = Double(Self.scale)
+        let splitColumn: Double = Double(split) * scale
+        var sums: [(total: Double, x: Double, y: Double)] = [(0, 0, 0), (0, 0, 0)]
+        for row in 0..<height {
+            for column in 0..<width {
+                let alpha: Double = Double(pixels[(row * width + column) * 4 + 3])
+                guard alpha > 0 else { continue }
+                let x: Double = Double(column) + 0.5
+                let side: Int = x < splitColumn ? 0 : 1
+                sums[side].total += alpha
+                sums[side].x += alpha * x
+                sums[side].y += alpha * (Double(row) + 0.5)
+            }
+        }
+        guard sums[0].total > 0, sums[1].total > 0 else { return nil }
+        let left = CGPoint(x: sums[0].x / sums[0].total / scale, y: sums[0].y / sums[0].total / scale)
+        let right = CGPoint(x: sums[1].x / sums[1].total / scale, y: sums[1].y / sums[1].total / scale)
+        return (left, right)
     }
 
     /// The alpha-weighted centre of what the render paints (points, from the top left); nil when it paints nothing.

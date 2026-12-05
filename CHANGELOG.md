@@ -17,6 +17,20 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The moving drawn widget shows the weather and the slope (the night of 4 to 5 December 2026; Roger: "完全没有显示天气的效果，以及
+  包括我坡度完全没有看到"; handoff [docs/handoffs/widget-animation.md](docs/handoffs/widget-animation.md), "The landing" and "The
+  light picture's sky and ground"). Internal and Beta only; Release carries none of it:
+  - the light picture (`SceneDrawnLightView`) draws the painted scene's sky wash for the weather, the hill's wash under the line
+    with a rainy day's shade, the line in pencil, the projection's dashes and the sun, moon, cloud or rain, each one plain
+    picture, where it drew a plain gradient and the line; no blend or group (the night's fall, the twilight's glow and the
+    dissolve between sides stay the painted scene's);
+  - the figure is bent to the slope (a vertical shear about its ground point at the road's gradient,
+    `PlaceholderLayout.figureShear`, a `transformEffect`) and the line keeps its slope: the level landing of 2 December 2026
+    covered nearly all of the small widget's slope. The landing now only straightens the line under the figure where the road
+    turns (`groundPolyline(landingAt:from:to:join:slope:step:)`);
+  - checked on Linux (`SceneDrawnLandingTests`, 6 tests; the app type-check); not yet on a Mac or the phone.
+  - Changed outputs: SceneRendering 3.33.0 → 3.34.0 (the drawn widget's moving picture in the Internal and Beta builds; Release
+    draws none of it, `release-poses` unchanged). No engine output, stored byte or replay number moves.
 - The drawn widget's idle cycles, composed from the same table of moves (the night of 2 to 3 December 2026; the second half of
   Roger's request below; handoff [docs/handoffs/widget-animation.md](docs/handoffs/widget-animation.md), "Hold lanes: a period
   that rests and acts"). Internal and Beta only; Release carries none of it:

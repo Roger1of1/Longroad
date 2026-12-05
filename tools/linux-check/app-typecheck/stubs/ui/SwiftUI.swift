@@ -612,6 +612,7 @@ extension View {
     public func alignmentGuide(_ g: HorizontalAlignment, computeValue: @escaping @Sendable (ViewDimensions) -> CGFloat) -> some View { _Modified<Self>() }
     public func offset(x: CGFloat = 0, y: CGFloat = 0) -> some View { _Modified<Self>() }
     public func rotationEffect(_ angle: Angle, anchor: UnitPoint = .center) -> some View { _Modified<Self>() }
+    public func transformEffect(_ transform: CGAffineTransform) -> some View { _Modified<Self>() }
     public func scaledToFit() -> some View { _Modified<Self>() }
     public func ignoresSafeArea(_ regions: SafeAreaRegions = .all, edges: Edge.Set = .all) -> some View { _Modified<Self>() }
     public func safeAreaInset<V: View>(edge: VerticalEdge, alignment: HorizontalAlignment = .center, spacing: CGFloat? = nil,

@@ -15,8 +15,9 @@ they change what this page says (the seat and the knees, the lane cap, a master 
 - **Two widgets, Internal and Beta builds only** (compiled under `LONGROAD_FREE`, registered in `Widget/LongroadWidgetBundle.swift`):
   - "Longroad — drawn figure (prototype)" (`Widget/DrawnFigure/DrawnFigureWidget.swift`, small and medium): the Hillside
     Walker's widget with the figure drawn as one of six drawn stills of the child (D-UI-21), chosen by the entry's posture,
-    energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`). Where it may move, it shows a light picture (the sky as a
-    plain gradient, the ground line) with the moving figure at the still's place and scale, instead of the painted scene.
+    energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`). Where it may move, it shows a light picture (since 4
+    December 2026 the painted scene's sky, hill, line and sky's piece, each one plain picture; until then a plain gradient and
+    the line) with the moving figure at the still's place and scale, bent to the slope, instead of the painted scene.
   - "Longroad — motion test (MVP)" (`Widget/DrawnFigure/MotionTestWidget.swift`): sequence A on a plain sky, whatever the
     environment and the app's data, to show that the technique works on a phone.
 - **Release carries none of it**: no drawing, table or `LRDrawn` font, and no widget kind (project.yml's
@@ -535,29 +536,66 @@ The bake's tests shape that text for every frame of the period and find the pict
     on with no jump.
   - Then tap the row back to "Follow the day".
 
-## The landing: level ground under the figure (2 December 2026)
+## The landing: the figure bent to the slope (2 and 4 December 2026)
 
 **Why.** The road comes in four slopes (D-UI-24: Go −6°, Steady flat, Care 11°, Recover 18°), and Roger asked for sitting and
-walking to meet the ground naturally. The clips are drawn on level ground. In the app each decoded frame is bent for the slope
-([drawn-home.md](drawn-home.md), "The ground"); a timer font cannot be bent, and a mask or a group over the timers flickers on
-the phone (20 November 2026). So in the widget the ground bends instead.
+walking to meet the ground naturally. The clips are drawn on level ground. In the app each decoded frame is bent for the slope,
+its low body only ([drawn-home.md](drawn-home.md), "The ground"). A timer font is one picture: it cannot be bent in parts, and a
+mask or a group over the timers flickers on the phone (20 November 2026).
 
-**What.** The light picture's ground line (`SceneDrawnLightView`, its backdrop and the veil) lies level under the figure from
-`behind` to `ahead` figure units of its ground point (`SceneDrawnLanding.landing(posture:age:)`) and eases into the line over
-as much again on each side, a smoothstep, so it has no corner (`PlaceholderLayout.groundPolyline(landingAt:from:to:join:step:)`).
-The spans are where each age's clips for a posture touch level ground over all their frames (measured on the drawn Home's
-frames, the same drawings), the widest, with a tenth more on each side: the seated child's hand behind him (420 units), the
-older man's stick ahead (700 units seated, 140 standing), a walk's stride. Steady's flat ground does not change. The
-widget passes the play's age (`DrawnFigureLightScene.landing`; the child's drawings, the child's). Nothing else moves: the clip
-is placed as before, its ground point on the line at u, which the landing passes through.
+**2 to 4 December 2026: a level landing.** The light picture's ground line lay level under the figure from `behind` to `ahead`
+figure units of its ground point (`SceneDrawnLanding.landing(posture:age:)`) and eased into the line over as much again on
+each side. The spans are where each age's clips for a posture touch level ground over all their frames (measured on the drawn
+Home's frames, the same drawings), the widest, with a tenth more on each side: the seated child's hand behind him (420 units),
+the older man's stick ahead (700 units seated, 140 standing), a walk's stride. On the small widget the slope is about 97 pt
+long, and the seated child's landing with its joins about 120 pt, so the slope did not show (Roger, 4 December 2026: "坡度完全没
+有看到"). Pitfall: measure a ground rule on the smallest canvas. The spans are in figure units, and the small widget's slope is
+barely two figures long.
 
-**Limits.** The widget still shows the drawings' own floats: some walk frames lift both feet off the ground (the app drops each
-frame; the fonts are baked as drawn). Re-baking the fonts with each frame dropped and its near-ground parts snapped on level
-ground (the app's steps 2 and 3, `SceneFrameGround`) would fix it under the landing; that is a bake change, left for its own
-round. On the small widget the landing takes a fair share of the road on Recover's slope, which reads as a flat place on the
-hill; the phone decides whether that is right.
+**Since 4 December 2026: the figure bent to the slope.** The whole clip takes a vertical shear about its ground point at the
+road's gradient (`PlaceholderLayout.figureShear`: minus the tangent of the slope's angle, y down; `SceneDrawnLightView.bend`,
+a `transformEffect` between the clip's frame and its offset). x stays and y moves by the gradient times the distance from the
+ground point, so what is drawn on level ground lies on the slope through the ground point, and uprights stay upright. The line
+keeps its slope. The landing (the same spans) now only straightens the line under the figure at the road's gradient
+(`PlaceholderLayout.groundPolyline(landingAt:from:to:join:slope:step:)`), which changes it only where the road turns under the
+figure: at u = 0 or 1 the slope carries on under the figure's far side and eases back into the level ground. The veil covers
+the bent box (`SceneDrawnLightView.bentBox`). Steady has no transform at all. The widget passes the play's age
+(`DrawnFigureLightScene.landing`).
+
+**Limits.** The bend takes the whole picture, so the head and the shoulders tilt with the slope: across a head about 10 pt wide
+in the small widget, about 1 pt on Go, 2 pt on Care and 3 pt on Recover. The app bends only the low body (`SceneFrameGround`).
+The shear resamples the clip's glyphs, a little softer than pixel for pixel. A transform over the timers has not been seen on a
+phone: if the moving widget turns black or flickers, the beta Settings' switch shows the painted still, and the bend is the
+first suspect. The drawings' own floats remain: some walk frames lift both feet off the ground (the app drops each frame; the
+fonts are baked as drawn), a bake change left for its own round.
+
+## The light picture's sky and ground (4 December 2026)
+
+**Why.** Roger, 4 December 2026: "widget 的背景它过于草率了，就是完全没有显示天气的效果". Since the black box of 18 November 2026
+the moving widget had drawn a plain gradient and the line, and no weather at all.
+
+**What.** `SceneDrawnLightView`'s backdrop draws the painted scene's art, each piece one plain picture, back to front: the sky's
+wash for the weather (`watercolor-sky-<weather>`; the old gradient where the art cannot be read; the paper where there is no
+forecast), the hill's wash masked to the ground with a rainy day's shade, the line in pencil with the projection's dashes, and
+the sky's piece where `WatercolorSky` puts it, in the half of the sky the figure is not in (the sun by day, sinking and fading
+at dusk; the moon at night; the cloud; the rain). The night's art from the middle of dusk (`SceneDaylight.night` at least a
+half). In one ink: no wash, the line in ink and the pieces as ink silhouettes, as the painted scene draws them.
+
+**Not drawn**, because each needs a blend or a group: the night falling from the top of the sky, the twilight's glow, the sun's
+warm tint, the dissolve when the piece changes sides, and the sky's slow life (`SkyLife`, the app screen's only). So at dusk the
+moving picture turns from the day's art to the night's at once, where the painted scene fades.
+
+**Risk.** The black box of 18 November came with the painted scene and the lanes together. Its suspects were the passes over
+the lanes: the figure's colour multiply, the night's masks, the glow's multiply, the weather's groups. None of them is back:
+the backdrop holds plain images and one still mask (the hill's wash, under the figure), and the veil is as before. The art adds
+about 3.8 MB of decoded images on a rainy day (the sky 760 x 580 px, the hill 760 x 420, the cloud and the rain). Checks owed:
+the Mac round's simulator check (its memory step) and the phone, by day and at night.
 
 ## Known limits and open items (19 November 2026)
+
+- **The bend and the light picture's art (4 December 2026) not yet seen on a phone** ("The landing" and "The light picture's
+  sky and ground" above). If the moving widget turns black or flickers after them, switch the motion off in the beta Settings
+  and report which weather and slope it showed.
 
 - **The cold start's first second (27 November 2026) not yet seen on a phone.** That a static text in a lane's font draws the
   same pixels as its timer is proven on the fonts (the bake's `InstalledFirstFrames`) and by the shared layout code, not on a

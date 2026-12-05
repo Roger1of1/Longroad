@@ -224,11 +224,15 @@ struct PlaceholderLayout: Sendable, Equatable {
         ]
     }
 
-    /// The ground line with a level landing under a figure standing at `point` (the drawn widget's, `SceneDrawnLanding`, 2
-    /// December 2026): level at `point`'s height from x `from` to `to`, easing into the line over `join` on each side (a smoothstep
-    /// of the blend, so the line meets the landing without a corner), and the line as `groundPolyline` draws it beyond. The joins
-    /// are sampled every `step` points; nothing moves on level ground or where the line is already at `point`'s height.
-    func groundPolyline(landingAt point: CGPoint, from: CGFloat, to: CGFloat, join: CGFloat, step: CGFloat = 2) -> [CGPoint] {
+    /// The ground line with a landing under a figure standing at `point` (the drawn widget's, `SceneDrawnLanding`, 2 December
+    /// 2026): from x `from` to `to` the straight line through `point` at `slope` (dy/dx, y down; 0, level, the only kind until
+    /// 4 December 2026), easing into the line over `join` on each side (a smoothstep of the blend, so the line meets the landing
+    /// without a corner), and the line as `groundPolyline` draws it beyond. The joins are sampled every `step` points; nothing
+    /// moves where the line already runs through `point` at `slope` (on level ground with a level landing, or on the slope's
+    /// straight part with the slope's own gradient, `figureShear`).
+    func groundPolyline(
+        landingAt point: CGPoint, from: CGFloat, to: CGFloat, join: CGFloat, slope: CGFloat = 0, step: CGFloat = 2
+    ) -> [CGPoint] {
         let line: [CGPoint] = groundPolyline
         let width: CGFloat = size.width
         guard from <= to, join >= 0, step > 0, width > 0 else { return line }
@@ -245,8 +249,9 @@ struct PlaceholderLayout: Sendable, Equatable {
         let ordered: [CGFloat] = Array(Set(xs)).sorted()
         return ordered.map { (x: CGFloat) -> CGPoint in
             let original: CGFloat = Self.height(of: line, at: x)
+            let target: CGFloat = point.y + slope * (x - point.x)
             let share: CGFloat = Self.landingShare(x, from: from, to: to, join: join)
-            return CGPoint(x: x, y: original + (point.y - original) * share)
+            return CGPoint(x: x, y: original + (target - original) * share)
         }
     }
 

@@ -3,10 +3,12 @@ import SceneEngine
 import Testing
 @testable import SceneRendering
 
-/// The drawn widget's landing (2 December 2026, `SceneDrawnLanding`): its timer fonts' frames are drawn on level ground and
-/// cannot bend for a slope, so the ground lies level under the figure, easing into the line on each side. Foundation only, so
-/// it runs on Linux (tools/linux-check/Package.swift.linux).
-@Suite("Drawn widget: the ground lies level under the figure")
+/// The drawn widget's ground contact (`SceneDrawnLanding`): its timer fonts' frames are drawn on level ground. From 2 to 4
+/// December 2026 the ground lay level under the figure, easing into the line on each side, which on the small widget flattened
+/// nearly all of the slope; since 4 December 2026 the figure is bent to the slope (`PlaceholderLayout.figureShear`) and the line
+/// runs straight at the road's gradient under it, which changes the line only where the road turns. Foundation only, so it runs
+/// on Linux (tools/linux-check/Package.swift.linux).
+@Suite("Drawn widget: the figure bent to the slope, the line straight under it")
 struct SceneDrawnLandingTests {
 
     private static func layout(_ slope: SlopeTier, canvas: SceneCanvas = .systemSmall) -> PlaceholderLayout {
@@ -22,7 +24,7 @@ struct SceneDrawnLandingTests {
         return x < (line.first?.x ?? 0) ? line.first?.y ?? 0 : line.last?.y ?? 0
     }
 
-    @Test("on every slope the landing is level at the figure's ground point, the line as laid out beyond its joins, and x only rises")
+    @Test("on every slope a level landing is level at the figure's ground point, the line as laid out beyond its joins, and x only rises")
     func landing() {
         for slope in SlopeTier.allCases {
             for canvas in [SceneCanvas.systemSmall, .systemMedium] {
@@ -78,17 +80,81 @@ struct SceneDrawnLandingTests {
         }
     }
 
-    @Test("the light picture's ground: the layout's line without a landing, level under the figure at its scale with one")
+    @Test("the figure's bend is the road's own gradient: the line's rise over its run, minus the tangent of its angle, none on level ground")
+    func shear() {
+        for slope in SlopeTier.allCases {
+            for canvas in [SceneCanvas.systemSmall, .systemMedium] {
+                let layout: PlaceholderLayout = Self.layout(slope, canvas: canvas)
+                let run: CGFloat = layout.groundEnd.x - layout.groundStart.x
+                #expect(run > 0, "\(slope) \(canvas)")
+                let gradient: CGFloat = (layout.groundEnd.y - layout.groundStart.y) / run
+                #expect(abs(layout.figureShear - gradient) < 1e-9, "\(slope) \(canvas)")
+                #expect(abs(Double(layout.figureShear) + tan(slope.degrees * .pi / 180)) < 1e-9, "\(slope) \(canvas)")
+            }
+        }
+        #expect(Self.layout(.steady).figureShear == 0)
+        // y runs down: an uphill rises to the right (the gradient is negative), a downhill falls.
+        #expect(Self.layout(.care).figureShear < 0 && Self.layout(.recover).figureShear < Self.layout(.care).figureShear)
+        #expect(Self.layout(.go).figureShear > 0)
+        // No ground (the circular family draws only the figure and the weather): no bend.
+        let circular = PlaceholderLayout(size: CGSize(width: 76, height: 76), canvas: .accessoryCircular, slope: .recover)
+        #expect(circular.figureShear == 0)
+    }
+
+    @Test("at the road's gradient a landing on the slope's straight part is the line itself; at a turn it carries the slope on under the figure")
+    func slopedLanding() {
+        for slope in [SlopeTier.go, .care, .recover] {
+            for canvas in [SceneCanvas.systemSmall, .systemMedium] {
+                let layout: PlaceholderLayout = Self.layout(slope, canvas: canvas)
+                let shear: CGFloat = layout.figureShear
+                let middle: CGPoint = layout.groundPoint(at: 0.5)
+                let straight: [CGPoint] = layout.groundPolyline(
+                    landingAt: middle, from: middle.x - 8, to: middle.x + 8, join: 16, slope: shear
+                )
+                for x in stride(from: CGFloat(0), through: layout.size.width, by: 1) {
+                    let laid: CGFloat = Self.height(layout.groundPolyline, at: x)
+                    #expect(abs(Self.height(straight, at: x) - laid) < 1e-6, "\(slope) \(canvas) mid-slope at \(x)")
+                }
+                // Where the road turns (its left end, u = 0): under the figure the straight line at the road's gradient, behind the
+                // corner too, and the line as laid out beyond the join.
+                let corner: CGPoint = layout.groundPoint(at: 0)
+                let turned: [CGPoint] = layout.groundPolyline(
+                    landingAt: corner, from: corner.x - 10, to: corner.x + 10, join: 8, slope: shear
+                )
+                for x in stride(from: corner.x - 10, through: corner.x + 10, by: 1) {
+                    let along: CGFloat = corner.y + shear * (x - corner.x)
+                    #expect(abs(Self.height(turned, at: x) - along) < 1e-6, "\(slope) \(canvas) at the turn, \(x)")
+                }
+                let beyond: CGFloat = corner.x - 19
+                if beyond >= 0 {
+                    #expect(abs(Self.height(turned, at: beyond) - corner.y) < 1e-6, "\(slope) \(canvas) beyond the join")
+                }
+                #expect(zip(turned, turned.dropFirst()).allSatisfy { $0.x < $1.x }, "\(slope) \(canvas)")
+            }
+        }
+    }
+
+    @Test("the light picture's ground: the layout's line without a landing; with one, the slope whole mid-slope and carried on at a turn")
     func lightGround() {
         let layout: PlaceholderLayout = Self.layout(.care)
         let unit: Double = Double(layout.figureHeight) / 1168
         #expect(layout.groundPolyline(landing: nil, at: 0.5, pointsPerUnit: unit) == layout.groundPolyline)
-        let landing = SceneDrawnLanding(behind: 260, ahead: 330)
-        #expect(layout.groundPolyline(landing: landing, at: 0.5, pointsPerUnit: .nan) == layout.groundPolyline)
-        let line: [CGPoint] = layout.groundPolyline(landing: landing, at: 0.5, pointsPerUnit: unit)
-        let point: CGPoint = layout.groundPoint(at: 0.5)
-        #expect(abs(Self.height(line, at: point.x - 259 * CGFloat(unit)) - point.y) < 1e-6)
-        #expect(abs(Self.height(line, at: point.x + 329 * CGFloat(unit)) - point.y) < 1e-6)
-        #expect(abs(Self.height(line, at: point.x + 331 * CGFloat(unit)) - point.y) < 0.05)
+        let walk: SceneDrawnLanding = SceneDrawnLanding.landing(posture: .walking, age: .middle)
+        #expect(layout.groundPolyline(landing: walk, at: 0.5, pointsPerUnit: .nan) == layout.groundPolyline)
+        // The walk in the middle of the small widget's uphill: its landing and joins lie on the slope's straight part, so the slope
+        // shows whole (Roger, 4 December 2026: "坡度完全没有看到", when the landing lay level).
+        let line: [CGPoint] = layout.groundPolyline(landing: walk, at: 0.5, pointsPerUnit: unit)
+        for x in stride(from: CGFloat(0), through: layout.size.width, by: 1) {
+            #expect(abs(Self.height(line, at: x) - Self.height(layout.groundPolyline, at: x)) < 1e-6, "at \(x)")
+        }
+        // The seated child at the slope's foot (u = 0): his hand on the ground behind him lies where the slope carried on would
+        // be, below the level ground the line laid out there.
+        let seated: SceneDrawnLanding = SceneDrawnLanding.landing(posture: .resting, age: .child)
+        let foot: CGPoint = layout.groundPoint(at: 0)
+        let under: [CGPoint] = layout.groundPolyline(landing: seated, at: 0, pointsPerUnit: unit)
+        let hand: CGFloat = foot.x - CGFloat(seated.behind * unit) + 1
+        #expect(hand > 0 && hand < layout.groundStart.x)
+        #expect(abs(Self.height(under, at: hand) - (foot.y + layout.figureShear * (hand - foot.x))) < 1e-6)
+        #expect(Self.height(under, at: hand) > Self.height(layout.groundPolyline, at: hand) + 1)
     }
 }
