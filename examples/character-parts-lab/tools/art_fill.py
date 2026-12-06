@@ -35,12 +35,16 @@ it. `SHIP` and `RATING` record which shapes ship and how they rate; `ATTEMPTS`, 
 Eyes and mouth (`face_pieces`): eye.up raises the black of her eye under her lid, over her eye white; eye.smile raises and bows
 her closed-eye stroke; mouth.yawn is her mouth stroke as both lips of an open O, filled with a deep red from her scarf.
 
-Deterministic: the same parts give the same pixels, on any CPU (`length` below). Build-time only (Pillow, NumPy).
+Deterministic: the same parts give the same pixels, whatever the CPU (5 December 2026; checked with OpenBLAS's AVX-512 and AVX2
+kernels and numpy's own SIMD paths on and off). A length is taken in plain IEEE steps (`length`), not by np.linalg.norm: numpy
+hands its sum of squares to BLAS, and OpenBLAS picks its kernel by the CPU (on an AVX-512 machine it rounds the sum once, a fused
+multiply-add; on an AVX2 one, such as GitHub's AMD runners, twice), so the near hand's frame came out a last bit apart. And a fully
+transparent pixel is written without colour (`Layer.image`): whether a sample at the paint's edge came to 0 or to a few ulps rests
+on that last bit, and gave such pixels a colour on one machine and none on another. Build-time only (Pillow, NumPy).
 """
 import json
 import math
 import sys
-from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -52,19 +56,6 @@ ART = ROOT / "art"
 # docs/ui-artist/parts-v2-spec.md, section 3: past the pivot, at least (PSD px)
 SPEC_PAST = {"hip": 80, "shoulder": 60, "waist": 70, "elbow": 55, "knee": 45, "wrist": 35, "neck": 30, "ankle": 25}
 HAND_BONE = 96.0   # the hand's bone continues the forearm by 0.4 units (lab/rig.js, tools/parts_audit.py)
-
-# math.fma is Python 3.13's; before it, the same single rounding from exact fractions.
-_fma = getattr(math, "fma", None) or (lambda a, b, c: float(Fraction(a) * Fraction(b) + Fraction(c)))
-
-
-def length(v):
-    """The length of a 2-vector, the same on every CPU: x * x rounded, then y * y added to it in one rounding (a fused
-    multiply-add), as np.linalg.norm gave on the machines that drew the committed images. np.linalg.norm goes through OpenBLAS,
-    whose kernel follows the CPU: the AVX-512 kernel of the cloud sessions fuses that last step, the AVX2 kernel of GitHub's
-    runners does not, and one of the 25 lengths a stand-ins rebuild takes came out one bit apart there, moving 17 pixels of the
-    derived hands, so "Figure (Linux)" failed (5 December 2026)."""
-    x, y = float(v[0]), float(v[1])
-    return math.sqrt(_fma(y, y, x * x))
 
 # The covered ends of her limbs: (part, pivot landmark, the bone's other end, joint, what is drawn over it)
 COVERED_ENDS = [
@@ -92,6 +83,13 @@ LIMBS = ["thigh_near", "thigh_far", "shin_near", "shin_far", "uarm_near", "uarm_
 def smoothstep(x):
     x = np.clip(x, 0.0, 1.0)
     return x * x * (3 - 2 * x)
+
+
+def length(v):
+    """A 2D vector's length, the same to the last bit on every machine (np.linalg.norm's goes through BLAS: see the module's
+    docstring)."""
+    x, y = float(v[0]), float(v[1])
+    return math.sqrt(x * x + y * y)
 
 
 def landmarks():
@@ -155,6 +153,9 @@ class Layer:
         al = c[..., 3:4]
         rgb = np.where(al > 0, c[..., :3] / np.maximum(al, 1e-12), 0)
         out = np.round(np.clip(np.concatenate([rgb, al], axis=2), 0, 1) * 255).astype(np.uint8)
+        # A pixel whose alpha rounds to 0 has no colour: its colour would be a sample's residue (a weight of exactly 0 or of a few
+        # ulps, by the geometry's last bit), unseen and not the same on every machine (the module's docstring)
+        out[out[..., 3] == 0] = 0
         return Image.fromarray(out, "RGBA"), [x0 + self.ox, y0 + self.oy, x1 + self.ox, y1 + self.oy]
 
 

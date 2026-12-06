@@ -175,8 +175,9 @@ toolchain would skip the apt packages the script installs. The download is about
 
 *Added on 5 December 2026 (Seattle):* the workflow never ran. The `logic` job's `env` read `${{ runner.temp }}`, and the
 `runner` context exists only inside steps, so GitHub could not parse the file: each run carried the file's path as its name
-and failed in 0 seconds, with no job. The setting moved to the two steps that read it, and the `tools` job no longer runs on
-pull requests too (progress, "GitHub's Linux checks run again").
+and failed in 0 seconds, with no job. Fixed by `claude/ci-green` (merged into the work branch on 6 December 2026): a first
+step writes the folder to `$GITHUB_ENV`, and the `tools` job runs on pushes to the work branch and `main` (progress, "CI green
+again, and the Actions minutes"). Its first run on GitHub passed (run 47511338137, 5 December 2026).
 
 ### D-1: Actions has no runner (only the owner can fix it)
 
@@ -194,7 +195,8 @@ is set. The new workflow adds nothing until then. It is kept cheap so it does no
 
 *Added on 5 December 2026 (Seattle):* the cause was the monthly minutes. The runs of "Figure (Linux)" got runners again from
 16:00 on 30 November, Seattle (00:00 UTC on 1 December, when the month's minutes start over), and used about 900 minutes in
-the next three days (progress, "GitHub's Linux checks run again").
+the next three days. `claude/ci-green` (merged on 6 December 2026) keeps the month within the free 2,000 minutes (progress,
+"CI green again, and the Actions minutes", and "Owner to-dos", item 1).
 
 ## Checks run here (Linux)
 

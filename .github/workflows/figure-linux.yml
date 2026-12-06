@@ -1,29 +1,48 @@
-# The figure's checks on Linux (3 November 2026), on every push that touches the figure. Hosted macOS runners
-# have been unavailable since 2 October 2026 (docs/progress.md, B6), so the Mac round stays on Roger's Mac
-# (tools/mac-close-out.sh). This job runs what Linux can: FigureRig's and SceneEngine's tests (a lean package,
-# tools/figure-rig/ci-tests.sh) with 512 KB stacks, as Swift concurrency's worker threads have on Apple platforms (8 November
-# 2026: a stack overflow there crashed two Mac rounds and passed here on Linux's 8 MB), the intake check (every generated clip,
-# table, image and golden as committed, and the parts lab's player tests) and the app probe (RigPoseSource, the clock's hold
-# and the energy policy off the Mac, and the seams of the walk's drawing). LONGROAD_REQUIRE_IMAGING=1 turns a check skipped for
-# want of numpy or Pillow into a failure, so a broken Python setup cannot pass. Swift 6.2 comes the way tools/linux-check/setup-swift.sh installs it in the cloud sessions; Python and Node are the
-# versions those sessions use, so the generators' output is compared like for like. Only GitHub's own actions (actions/*).
+# The figure's checks on Linux (3 November 2026). Hosted macOS runners have been unavailable since 2 October 2026
+# (docs/progress.md, B6), so the Mac round stays on Roger's Mac (tools/mac-close-out.sh). This job runs what Linux can: the
+# intake check (every generated clip, table, image and golden as committed, and the parts lab's player tests; first, as it needs
+# no Swift and takes about two minutes), FigureRig's and SceneEngine's tests (a lean package, tools/figure-rig/ci-tests.sh) with
+# 512 KB stacks, as Swift concurrency's worker threads have on Apple platforms (8 November 2026: a stack overflow there crashed
+# two Mac rounds and passed here on Linux's 8 MB), and the app probe (RigPoseSource, the clock's hold and the energy policy off
+# the Mac, and the seams of the walk's drawing). LONGROAD_REQUIRE_IMAGING=1 turns a check skipped for want of numpy or Pillow
+# into a failure, so a broken Python setup cannot pass. Swift 6.2 comes the way tools/linux-check/setup-swift.sh installs it in
+# the cloud sessions; Python 3.13 with numpy and Pillow pinned, and Node 22. The generators give the same pixels on any CPU
+# (5 December 2026: GitHub's AMD runners had failed the intake; examples/character-parts-lab/tools/art_fill.py's docstring).
+# Only GitHub's own actions (actions/*).
 #
-# Minutes (5 December 2026): the private repository's monthly Actions minutes ran out on 14 November and came back with the month
-# on 1 December (UTC), and this job used about 900 of them in its first three days. So it no longer runs on pull requests too:
-# every pull request here comes from a branch of this repository, whose push already runs the job on the same commit, and the
-# draft pull request's merge commit had the head's own tree, so each push paid for two identical runs. A pull request's page shows
-# the push's run, which is on its head commit. And the app probe runs only when started by hand (Actions, "Figure (Linux)", "Run
-# workflow"): since the tests grew a run took more than 40 minutes (the tests 13 to 19, the probe more than 23 before the job's
-# limit stopped it; more than an hour in a cloud session), and a run stopped at its limit costs its minutes and reports nothing.
-# Its seam check was made faster the same night (tools/watercolor-art/check_figure_seams.py: the same reports, about four times
-# faster on one processor, and in parallel): the whole probe then took 23 minutes in a cloud session with four processors. A push
-# runs the tests and the intake check, each step with a limit of its own.
+# When it runs (5 December 2026, to stay within the 2,000 Actions minutes a month of GitHub Free; docs/progress.md, "Owner
+# to-dos", item 1):
+#   - on a push to the work branch (claude/sleepy-meitner-fcf9up: name the new one under `branches` when the work moves) or to
+#     main that touches the paths below (not the root Package.swift, nor tools/linux-check/ but its setup-swift.sh: the job
+#     reads neither);
+#   - on a pull request from a fork. One from a branch of this repository is skipped (the job's `if`): its commits are pushes,
+#     and the draft pull request main <- work branch had run every push to the work branch a second time;
+#   - by hand (workflow_dispatch), on any branch.
+# The app probe, the long step, runs only on a push to main and by hand: on the work branch's pushes the job is the intake and
+# the tests. A lane, and the work branch's session, runs the three steps itself before it pushes a figure change:
+#     python3 -I tools/figure-rig/intake.py --check; tools/figure-rig/ci-tests.sh --small-stack;
+#     tools/figure-rig/app-probe/run.sh check.
+# A run without the probe takes about 18 minutes on GitHub's faster runners and 24 on the slower (setup, Swift and the intake
+# about 4; the tests about 14 and 20); with it about 85 and 115 (the probe's 77 seam checks: 87 minutes here, about 67 there by
+# the runs of 3 December). Hence a limit of 150 minutes with the probe and 50 without. With 40, until 5 December 2026, every
+# run that passed the intake was cancelled inside the app probe. Later that day the probe's seam check was made about four
+# times faster on one processor, and parallel (tools/watercolor-art/check_figure_seams.py, the same reports): the whole probe
+# took 23 minutes in a cloud session with four processors. The limits stay until GitHub's own runs show the new times.
+# Minutes (Linux counts 1 to 1): of the 278 pushes from 20 November to 3 December 2026, 15 would have started it, all to the work
+# branch (22 with the old paths, 49 with lanes'): about 33 runs a month without the probe, about 510 to 650 minutes (a run
+# cancelled by the next push to its branch counted to that push). A push to main runs the probe too, about 85 to 115 minutes;
+# main had two pushes in November (9 and 14), so about 170 to 230 a month; a run by hand costs the same. With "Tools and logic
+# (Linux)" (about 380 for `tools` and 100 for `logic`: its header) about 1,200 to 1,400 a month, within the 2,000. Before:
+# December's first four days spent about 900 minutes on this job (19 push runs and 12 runs of the draft pull request), a pace
+# that spends the 2,000 in about nine days.
 name: Figure (Linux)
 
 on:
   push:
+    branches:
+      - main
+      - claude/sleepy-meitner-fcf9up
     paths:
-      - "Package.swift"
       - "Sources/FigureRig/**"
       - "Sources/SceneEngine/**"
       - "Sources/SceneRendering/**"
@@ -34,7 +53,22 @@ on:
       - "examples/character-parts-lab/**"
       - "tools/figure-rig/**"
       - "tools/watercolor-art/**"
-      - "tools/linux-check/**"
+      - "tools/linux-check/setup-swift.sh"
+      - "tools/swift-test-triage.sh"
+      - ".github/workflows/figure-linux.yml"
+  pull_request:
+    paths:
+      - "Sources/FigureRig/**"
+      - "Sources/SceneEngine/**"
+      - "Sources/SceneRendering/**"
+      - "Sources/VitalsCore/**"
+      - "Tests/FigureRigTests/**"
+      - "Tests/SceneEngineTests/**"
+      - "Tests/TestSupport/**"
+      - "examples/character-parts-lab/**"
+      - "tools/figure-rig/**"
+      - "tools/watercolor-art/**"
+      - "tools/linux-check/setup-swift.sh"
       - "tools/swift-test-triage.sh"
       - ".github/workflows/figure-linux.yml"
   workflow_dispatch:
@@ -48,8 +82,11 @@ concurrency:
 
 jobs:
   figure:
+    # A pull request from a branch of this repository: the work branch's pushes run the job (a lane's do not); see the header
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    # 150 minutes for a run with the app probe (a push to main, or by hand), 50 without it (the header)
+    timeout-minutes: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && 150 || 50 }}
     env:
       LONGROAD_REQUIRE_IMAGING: "1"
     steps:
@@ -66,23 +103,23 @@ jobs:
         with:
           node-version: "22"
 
+      # The intake first: it needs no Swift and takes about two minutes, so a stale generated file fails the run before the
+      # tests' 14 to 20 minutes
+      - name: Intake check (everything regenerates as committed; the parts lab's player tests)
+        run: python3 -I tools/figure-rig/intake.py --check
+
       - name: Swift 6.2 (tools/linux-check/setup-swift.sh)
-        timeout-minutes: 10
         run: sudo tools/linux-check/setup-swift.sh
 
       - name: FigureRig and SceneEngine tests (512 KB stacks, as on Apple platforms)
-        timeout-minutes: 35
         env:
           FIGURE_TESTS_DIR: ${{ runner.temp }}/figure-tests
         run: tools/figure-rig/ci-tests.sh --small-stack
 
-      - name: Intake check (everything regenerates as committed; the parts lab's player tests)
-        timeout-minutes: 10
-        run: python3 -I tools/figure-rig/intake.py --check
-
-      - name: App probe (the pose source, the clock's hold, the energy policy, the seams), on a manual run only
-        if: github.event_name == 'workflow_dispatch'
-        timeout-minutes: 75
+      # Only on a push to main and by hand (about 67-90 minutes; the header): a lane and the work branch's session run it
+      # themselves before they push a figure change
+      - name: App probe (the pose source, the clock's hold, the energy policy, the seams)
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         env:
           FIGURE_PROBE_DIR: ${{ runner.temp }}/figure-probe
         run: tools/figure-rig/app-probe/run.sh check

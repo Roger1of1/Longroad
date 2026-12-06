@@ -506,10 +506,10 @@ SceneRendering is now 3.7.0 (3.6.0 was the Metal path).
   [the GPU mesh P3 checklist](../plans/2026-11-03-gpu-mesh-p3-checklist.md), whose traces the same summariser reads. Roger connects
   the iPhone to the Mac mini; the cloud session runs the commands through Remote Control.
 - **CI:** `.github/workflows/figure-linux.yml` (Ubuntu): `tools/figure-rig/ci-tests.sh` (FigureRig and SceneEngine tests),
-  `test_player.js` and `intake.py --check` on every push that touches the figure, and `app-probe check` when the workflow is
-  started by hand (since 5 December 2026, when the probe took more than an hour; about 23 minutes in a cloud session since its
-  seam check was made faster that night. A pull request's own run repeated its branch's push; progress, "GitHub's Linux checks
-  run again"). Run the probe by hand, or here, before figure work is merged.
+  `test_player.js`, `intake.py --check` and `app-probe check`, on a push to the work branch or `main` that touches the figure,
+  and by hand on any other branch; `app-probe check` only on a push to `main` and by hand (5 December 2026, to stay within
+  the free Actions minutes: a lane, and the work branch's session before a figure push, runs the steps itself). The probe
+  takes about 23 minutes in a cloud session since its seam check was made faster on 5 December 2026 (more than an hour before).
 - **The integration pass** (8 November 2026; the review of `5b056efd`; progress, "The player's integration and optimization
   pass"). What a new animation lane can rely on:
   - **Small values on small stacks.** Unoptimized test builds run on 512 KB worker threads on Apple platforms, and they copy a
