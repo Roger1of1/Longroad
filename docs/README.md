@@ -16,7 +16,7 @@
 | [replay-previews-linux.md](replay-previews-linux.md) | 回放的 Linux 预览（非正式，已与正式回放逐数核对） | 记录 |
 | [working-with-roger.md](working-with-roger.md) | Roger's preferences and working habits, product taste in Roger's words, the Mac-round routine, the move to a new Claude account (26 October 2026) | Current; add new preferences |
 | [privacy-policy.md](privacy-policy.md) | 隐私政策（与 app 内 `PrivacyPolicyContent` 逐字一致，测试比对） | 现行 |
-| [ui-screenshots/](ui-screenshots/) | Mac 收口脚本带回的最新截图（UI 测试的合成数据） | 每轮替换 |
+| [ui-screenshots/](ui-screenshots/) | Mac 收口脚本带回的最新截图（UI 测试的合成数据）; since 6 December 2026 a picture that did not change keeps its committed bytes (`tools/screenshot-diff/`) | 每轮替换 |
 
 ## UI design (the Field Notebook is in `main` since 26 October 2026; product v3 on the work branch since 17 November)
 

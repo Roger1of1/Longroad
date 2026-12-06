@@ -272,12 +272,11 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 8. **Device checks** still owed from earlier work: [field-validation.md](field-validation.md) items 76–79 and those the wave
    notes list (the walk's 30 fps and battery, the stretch, a time-zone change, a second Watch, the update latency), the lr-inspect
    6f check of LP4 Step C on Roger's store.
-9. **Repository weight (review D-14, not done yet).** On 19 November the packed repository was 1.81 GiB, `docs/specs` 279 MB
-   (120 MB of GIFs) and `docs/ui-screenshots` 86 MB. On 5 December `docs/specs` is 283 MB (121 MB of GIFs) and
-   `docs/ui-screenshots` 113 MB. The lab fixtures (`tools/figure-rig/fixtures/lab-*.json`, 1.3-2.6 MB each) have been
-   regenerated 47 to 78 times each (about 39 by 19 November). Proposed, without rewriting history: the fixtures as digests or
-   compressed files (the figure lane), only the latest round's screenshots in the tree (`tools/mac-close-out.sh`), MP4 instead
-   of GIF for new mocks. Each changes a tool or a test, so it waits for a lane and Roger's yes.
+9. **Repository weight (review D-14, partly done on 6 December).** The round's screenshots, 2.24 of the 2.82 GiB of history,
+   no longer churn: the status bar is pinned and an unchanged picture keeps its committed bytes (`tools/screenshot-diff`,
+   the entry of 6 December afternoon). Still open, each for its lane and Roger's yes: the tour's walking figure pinned like
+   the posture clips (the UI lane; most of the about 60 pictures a round still adds), MP4 instead of GIF for new mocks
+   (`docs/specs` is 283 MB, 121 MB of GIFs). No history rewrite.
 
 ## For an outside review (20 November 2026)
 
@@ -288,6 +287,36 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The repository kept for the long run (6 December 2026, from about 14:00, Seattle)
+
+- **The ask** (Roger, before going out): "现在目前需要解决什么问题？我需要出门一趟，把数据库当自己的家，按照长远规划去清理一下。
+  然后，因为现在有很多 bug，然后我还需要做一些更新，所以确保以后更新的时候不会有后顾之忧。然后把检查什么的都提升一下水平。"
+  (what needs solving now; clean the repository up as if it were home, for the long run; make sure later updates leave nothing
+  to fear; raise the checks). Answered with the open problems first (the push waiting on 2290.2, the widget's swipe, the
+  phone checks, Xcode 27 and the API key before launch, the repository's size); the work follows, one commit each.
+- **The round's screenshots stop bloating the history** (review D-14):
+  - Measured: of the branch's 2.82 GiB of packed history, 2.24 GiB is `docs/ui-screenshots/`: 8,517 versions of about 264
+    pictures of about 330 KB, since every full round replaced the whole set. Between the rounds on `7f1a7d9b` and `0db3657b`
+    all 264 changed: 181 only in the status bar's clock, 24 by rendering noise (at most 3 levels in a channel, at most 974
+    pixels), 59 in what they show (mostly the walking figure's step on Home and the scene Home, a time or the build number in
+    the text, and real changes). Nothing else comes close: the mocks are 352 MiB, added once each; the lab fixtures, rewritten
+    47 to 78 times, only 9 MiB packed.
+  - `tools/mac-close-out.sh` pins each UI-test simulator's status bar at 9:41 (booted first and run by UDID, as
+    `tools/store-screenshots.sh` and `tools/widget-sim-check.sh` already did; cleared after both passes; the summary says when
+    it could not be pinned), and after the new set is written runs `tools/screenshot-diff/screenshot_diff.py keep
+    docs/ui-screenshots`: a picture that shows the same within the noise (same size, no channel more than 3 levels apart, at
+    most 1% of the pixels different) gets its committed bytes back, so git stores nothing new for it. The commit message
+    lists the pictures that did change, with the first row that differs, at most 80: a reviewer sees what moved.
+  - On the two rounds' real pictures, with their status bars made equal: 205 kept, 59 changed, 38 s on Python 3.9 at worst
+    (every picture decoded; a picture with the same bytes skips that). A round should add about 60 pictures (about 20 MB)
+    instead of 264 (about 85 MB), from the second round with the pin on: the first one changes all of them once (9:41).
+  - Left for the UI lane: the walking figure keeps walking in the tour (`LaunchScenario.figurePin` stops the posture clips
+    only), and it is most of the 59.
+  - Tests: `tools/screenshot-diff/tests` (20: the reader against pictures filtered the textbook way, all five filters, RGB
+    and RGBA; the verdict's limits; `keep` in a git checkout; where the round pins and calls it; the simulator picker), run
+    by `tools/linux-check/python-tests.sh`, so in every Mac round and in CI's tools job; passed on Python 3.13 and 3.9.
+  - No history rewrite: the 2.8 GiB stays; this slows the growth.
 
 ## Three branches merged and the slope lean adopted (6 December 2026, from about 01:00, Seattle)
 

@@ -31,7 +31,10 @@
 #                  folder (screenshots/) and brought back, scaled down, to docs/ui-screenshots/ (with the audit's text evidence:
 #                  `audit_*_tree`, `audit_*_clipcheck` and `audit_lab`); the audit lab's `[audit-lab]` lines and the audit's
 #                  `[clip-check]` lines go into the commit message in sections of their own. Then UITests/NotebookFitTests
-#                  once more on an iPhone 17 Pro Max at its own width, with its pictures (`fit_*`; 30 November 2026)
+#                  once more on an iPhone 17 Pro Max at its own width, with its pictures (`fit_*`; 30 November 2026). Each
+#                  simulator's status bar is pinned at 9:41 for its pass, and a new picture that shows the same as the committed
+#                  one (within rendering noise) gets the committed bytes back (tools/screenshot-diff, 6 December 2026), so a
+#                  round adds to the history only the pictures that changed; those are listed in the commit message
 #   --full-audit   Roger's full check ("全员检查"; implies --ui-tests): the UI tests also run the 18 accessibility audits added
 #                  on 8 November 2026 (UITests/AccessibilityAuditTests.swift, "The screens the tour reached without an audit",
 #                  about 10 more minutes), by exporting TEST_RUNNER_DV_FULL_AUDIT=1. Without it they are skipped, each with its
@@ -473,6 +476,7 @@ fi
 # ---- 4. UI tests and the screenshot tour --------------------------------------------------------------------------------
 UI_SUMMARY=""
 UI_FAILURES=""
+SHOTS_CHANGED=""
 AUDIT_LAB=""
 CLIP_CHECKS=""
 if [ "${RUN_UI_TESTS}" = 1 ] && [ "${DEBUG_APP_BUILT}" = 0 ]; then
@@ -483,6 +487,43 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
   SIMULATORS=$(xcrun simctl list devices available)
   if ! grep -qF "${SIM_NAME} (" <<<"${SIMULATORS}"; then
     SIM_NAME=$(sed -nE 's/^ +(iPhone[^(]*[^ (]) +\(.*/\1/p' <<<"${SIMULATORS}" | awk 'NR == 1')
+  fi
+  # The status bar pinned at 9:41 (6 December 2026, the repository's size): every round's screenshots replace the last set,
+  # and git keeps each version; 181 of the 264 on 7f1a7d9b differed from the round before only in the status bar's clock.
+  # Each pass runs on its simulator by UDID (the newest iOS runtime's device of that name, as `name=` picked), booted and
+  # pinned first, since an override needs a booted device and holds only for that one device; cleared after both passes.
+  # A bar that cannot be pinned changes nothing else (the summary says so; tools/screenshot-diff below then keeps fewer).
+  sim_udid() {
+    (xcrun simctl list -j devices available 2>/dev/null || true) | python3 -I -c '
+import json, re, sys
+name = sys.argv[1]
+def version(runtime):
+    found = re.search(r"iOS-(\d+)-(\d+)(?:-(\d+))?$", runtime)
+    return tuple(int(part or 0) for part in found.groups()) if found else None
+try:
+    devices = json.load(sys.stdin).get("devices", {})
+except ValueError:
+    devices = {}
+matches = sorted((version(runtime), device["udid"]) for runtime, listed in devices.items() if version(runtime)
+                 for device in listed if device.get("name") == name and device.get("udid"))
+print(matches[-1][1] if matches else "")
+' "$1" 2>/dev/null || true
+  }
+  pin_status_bar() {
+    [ -n "$1" ] || return 1
+    xcrun simctl bootstatus "$1" -b >/dev/null 2>&1 || return 1
+    xcrun simctl status_bar "$1" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+      --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 >/dev/null 2>&1
+  }
+  PINNED=""
+  SIM_ID=$(sim_udid "${SIM_NAME}")
+  SIM_DESTINATION="platform=iOS Simulator,name=${SIM_NAME}"
+  [ -z "${SIM_ID}" ] || SIM_DESTINATION="platform=iOS Simulator,id=${SIM_ID}"
+  if pin_status_bar "${SIM_ID}"; then
+    PINNED="${SIM_ID}"
+    PIN_SUMMARY="the status bar pinned at 9:41"
+  else
+    PIN_SUMMARY="the status bar NOT pinned (its clock makes every screenshot a new file)"
   fi
   echo "== UI 测试（模拟器 ${SIM_NAME}，日志 ${LOG_DIR}/ui-tests.log）"
   RESULT_BUNDLE="${LOG_DIR}/ui-tests.xcresult"
@@ -504,7 +545,7 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
     unset TEST_RUNNER_DV_FULL_AUDIT
   fi
   # shellcheck disable=SC2086 # UI_ONLY_ARGS is a list of separate arguments.
-  xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "platform=iOS Simulator,name=${SIM_NAME}" \
+  xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "${SIM_DESTINATION}" \
     -derivedDataPath "${DERIVED_DATA_DIR}" ${UI_ONLY_ARGS} -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
   # The widest iPhone (30 November 2026; Roger: the Pro Max, and the normal, smaller and larger text sizes, must fit too):
   # UITests/NotebookFitTests again on an iPhone 17 Pro Max, at its own 440-pt width only (DV_FIT_WIDTHS=native; the main pass
@@ -517,8 +558,16 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
   if [ -z "${LONGROAD_UI_ONLY:-}" ] || [[ " ${LONGROAD_UI_ONLY} " == *" NotebookFitTests"* ]]; then
     if grep -qF "${WIDE_SIM} (" <<<"${SIMULATORS}"; then
       echo "== UI 测试：最宽的 iPhone（${WIDE_SIM}，NotebookFitTests，日志 ${LOG_DIR}/ui-tests-wide.log）"
+      WIDE_ID=$(sim_udid "${WIDE_SIM}")
+      WIDE_DESTINATION="platform=iOS Simulator,name=${WIDE_SIM}"
+      [ -z "${WIDE_ID}" ] || WIDE_DESTINATION="platform=iOS Simulator,id=${WIDE_ID}"
+      if pin_status_bar "${WIDE_ID}"; then
+        PINNED="${PINNED} ${WIDE_ID}"
+      else
+        PIN_SUMMARY="${PIN_SUMMARY}; on the ${WIDE_SIM} NOT pinned"
+      fi
       TEST_RUNNER_DV_FIT_WIDTHS=native TEST_RUNNER_DV_FIT_SHOTS=1 xcodebuild test -project Longroad.xcodeproj -scheme Longroad \
-        -destination "platform=iOS Simulator,name=${WIDE_SIM}" -derivedDataPath "${DERIVED_DATA_DIR}" \
+        -destination "${WIDE_DESTINATION}" -derivedDataPath "${DERIVED_DATA_DIR}" \
         -only-testing:LongroadUITests/NotebookFitTests -resultBundlePath "${WIDE_BUNDLE}" >"${LOG_DIR}/ui-tests-wide.log" 2>&1
       WIDE_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests-wide.log" | tail -2 | tr '\n' ' ' || true)
       WIDE_SUMMARY="; on the ${WIDE_SIM}, NotebookFitTests: ${WIDE_SUMMARY:-no TEST result line}"
@@ -526,11 +575,14 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
       WIDE_SUMMARY="; no ${WIDE_SIM} simulator on this Mac, so the widest phone was not checked"
     fi
   fi
+  for pinned in ${PINNED}; do
+    xcrun simctl status_bar "${pinned}" clear >/dev/null 2>&1 || true
+  done
   set -e
   UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests.log" | tail -2 | tr '\n' ' ' || true)
   [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="no TEST result line (the UI test build may have failed)"
   [ -z "${LONGROAD_UI_ONLY:-}" ] || UI_SUMMARY="only ${LONGROAD_UI_ONLY}: ${UI_SUMMARY}"
-  UI_SUMMARY="${UI_SUMMARY}${WIDE_SUMMARY}"
+  UI_SUMMARY="${UI_SUMMARY}${WIDE_SUMMARY}; ${PIN_SUMMARY}"
   if [ "${FULL_AUDIT}" = 1 ]; then
     UI_SUMMARY="${UI_SUMMARY} (Roger's full check: the 18 extra audits ran)"
   else
@@ -603,6 +655,14 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
     # (`audit_<test>_<pass>_tree`) and the audit lab report (`audit_lab`).
     find "${SCREENSHOT_DIR}" -maxdepth 1 -type f \( -name 'audit_*_tree*' -o -name 'audit_*_clipcheck*' -o -name 'audit_lab*' \) ! -name '*.png' \
       -exec cp {} docs/ui-screenshots/ \; 2>/dev/null || true
+    # The committed bytes back for each new picture that shows the same as the last round's (6 December 2026, the repository's
+    # size: with the bar pinned, what else differed between two rounds was rendering noise of 1 to 3 levels on 24 of the 264),
+    # so git stores nothing new for it (tools/screenshot-diff/screenshot_diff.py; standard library only). The pictures that did
+    # change are listed in the result commit; never stops the round.
+    python3 -I tools/screenshot-diff/screenshot_diff.py keep docs/ui-screenshots >"${LOG_DIR}/screenshot-diff.log" 2>&1 || true
+    KEEP_SUMMARY=$( (grep -E '^screenshot-diff: ' "${LOG_DIR}/screenshot-diff.log" || true) | tail -1 | sed 's/^screenshot-diff: //')
+    SHOTS_CHANGED=$( (grep -E '^(changed|unreadable) ' "${LOG_DIR}/screenshot-diff.log" || true) | awk 'NR <= 80')
+    UI_SUMMARY="${UI_SUMMARY}; ${KEEP_SUMMARY:-no comparison with the last set (log ${LOG_DIR}/screenshot-diff.log)}"
     CARRIED=$(find docs/ui-screenshots -maxdepth 1 -name '*.png' | wc -l | tr -d ' ')
     if [ -n "${LONGROAD_UI_ONLY:-}" ]; then
       UI_SUMMARY="${UI_SUMMARY}; added to the previous set in docs/ui-screenshots/ (now ${CARRIED})"
@@ -711,6 +771,11 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
     echo
     echo "UI test failing lines (first 200):"
     echo "${UI_FAILURES}"
+  fi
+  if [ -n "${SHOTS_CHANGED}" ]; then
+    echo
+    echo "Screenshots that changed since the last commit (tools/screenshot-diff: the first row that differs; at most 80 lines):"
+    echo "${SHOTS_CHANGED}"
   fi
   if [ -n "${AUDIT_LAB}" ]; then
     echo

@@ -50,6 +50,7 @@ on:
       - "tools/testflight-upload.sh"
       - "tools/drawn-moves/**"
       - "tools/drawn-home/**"
+      - "tools/screenshot-diff/**"
       - "App/DrawnHome/**"
       - "tools/strings.py"
       - "Shared/*.xcstrings"

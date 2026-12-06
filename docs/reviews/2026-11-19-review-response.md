@@ -8,8 +8,8 @@ changing anything. This page lists every item once ("Fixed" includes items fixed
 |---|---|
 | Fixed | 119 |
 | Deferred | 25 |
-| Needs Roger | 15 |
-| Partly fixed | 9 |
+| Needs Roger | 14 |
+| Partly fixed | 10 |
 | Needs Mac or phone | 3 |
 | Report only | 3 |
 | Owner decision | 2 |
@@ -114,7 +114,7 @@ Power still), D-15 a draft PR (Roger1of1/Longroad#7), D-18 delete the merged bra
 | D-11 | P2 | Needs Roger | Fixed in 9b10a21d: builds.md tidied; tags proposed, none created (needs Roger) `docs/progress.md`, "The outside review's document items" |
 | D-12 | P2 | Needs Roger | Needs Roger: an App Store Connect API key on the Mac, or Xcode Cloud uploads  |
 | D-13 | P2 | Needs Roger | Needs Roger: free space on the Mac or give the build cache its own drive `docs/progress.md`, "The outside review's document items" |
-| D-14 | P2 | Needs Roger | Deferred: confirmed (1.81 GiB pack); proposal in progress next steps; needs Roger `docs/progress.md`, "The outside review's document items" |
+| D-14 | P2 | Partly fixed | Confirmed (1.81 GiB pack; 2.82 GiB of history on 6 December 2026, 2.24 GiB of it the round's screenshots). Partly fixed on 6 December 2026: the round pins the simulators' status bar and keeps the committed bytes of every screenshot that did not change (`tools/screenshot-diff`), about 60 new pictures a round instead of 264; no history rewrite. The rest (the mocks' GIFs, the fixtures) is in the next steps `docs/progress.md`, "The repository kept for the long run" |
 | D-15 | P2 | Fixed | Fixed: draft PR Roger1of1/Longroad#7 opened for the review (Roger approved)  |
 | D-16 | P2 | Fixed | Fixed in 4f4510d6: tester guide updated in both languages `docs/progress.md`, "The outside review's document items" |
 | D-17 | P3 | Fixed | Fixed in 64d97024, 14b38482: the time convention is in CLAUDE.md `docs/progress.md`, "The outside review's document items" |
