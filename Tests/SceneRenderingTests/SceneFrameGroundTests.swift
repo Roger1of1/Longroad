@@ -4,8 +4,10 @@ import Testing
 
 /// The drawn figure's ground on the scene Home (2 December 2026, `SceneFrameGround`): a frame drawn on level ground is bent for
 /// the slope (the low body sheared, a seat turned), dropped onto the line and its near-ground parts snapped onto it. Pictures of
-/// coloured blocks stand in for feet, a seat, a hand and a body; each block's lowest ink is measured against the line. Foundation
-/// only, so it runs on Linux (tools/linux-check/Package.swift.linux).
+/// coloured blocks stand in for feet, a seat, a hand and a body; each block's lowest ink is measured against the line. The lean
+/// (5 December 2026, a proposal, off in the app's table): off, every frame is stood byte for byte as before it; on, a walk leans
+/// from its ground point, its feet on the line and a straight stick straight. Foundation only, so it runs on Linux
+/// (tools/linux-check/Package.swift.linux).
 @Suite("Drawn Home: each frame meets the ground on every slope")
 struct SceneFrameGroundTests {
 
@@ -84,9 +86,93 @@ struct SceneFrameGroundTests {
 
     private static func ground(
         _ bend: SceneFrameGround.Bend, from: Double = 0, to: Double, body: Double = 0, drop: SceneFrameGround.Drop = .each,
-        part: Double = 0, contact: Double = 0
+        part: Double = 0, contact: Double = 0, lean: SceneFrameGround.Lean = .upright
     ) -> SceneFrameGround {
-        SceneFrameGround(bend: bend, from: from, to: to, body: body, drop: drop, part: part, contact: contact)!
+        SceneFrameGround(bend: bend, from: from, to: to, body: body, drop: drop, part: part, contact: contact, lean: lean)!
+    }
+
+    /// For each row holding blue ink (the stick's alone in these pictures, premultiplied, so a soft edge counts by its alpha),
+    /// the middle of it, weighted by its blue: to a fraction of a pixel.
+    private static func middles(in frame: SceneStoodFrame) -> [Int: Double] {
+        let pixels: SceneFramePixels = frame.pixels
+        var out: [Int: Double] = [:]
+        for row in 0..<pixels.height {
+            var sum: Double = 0
+            var weight: Double = 0
+            for column in 0..<pixels.width {
+                let blue: Double = Double(pixels.bytes[(row * pixels.width + column) * 4 + 2])
+                sum += blue * (Double(column) + 0.5)
+                weight += blue
+            }
+            // At least three pixels' worth: a row the stick only grazes is left out.
+            if weight >= 3 * 255 { out[row] = sum / weight }
+        }
+        return out
+    }
+
+    /// A figure-like picture `width` × `height` whose ground point is (`width` / 2, `height` − 1): a body, two slanted legs, a
+    /// stick and two feet, soft-edged over 3 px, every pixel a different colour (gradients across both axes), premultiplied. Only
+    /// + − × ÷ and comparisons, so it paints the same bytes on every platform.
+    private static func painted(width: Int, height: Int) -> SceneFramePixels {
+        let w: Double = Double(width)
+        let h: Double = Double(height)
+        // How far inside a shape a point is (pixels; below 0 outside): the least of its distances to the shape's edges.
+        func inside(_ x: Double, _ y: Double) -> Double {
+            var best: Double = -1e9
+            // The body: a box over the hip.
+            best = max(best, min(x - 0.32 * w, 0.68 * w - x, y - 0.04 * h, 0.52 * h - y))
+            // Two legs: bars from the hip slanting to each foot (x moves by `lean` per pixel down).
+            for (start, lean) in [(0.40, -0.30), (0.52, 0.28)] {
+                let along: Double = y - 0.5 * h
+                let centre: Double = start * w + 0.06 * w + lean * along
+                best = max(best, min(0.06 * w - abs(x - centre), along, h - 1 - y))
+            }
+            // A stick from the hand to the ground ahead, slanting forward.
+            let stickAlong: Double = y - 0.45 * h
+            let stickCentre: Double = 0.78 * w + 0.12 * stickAlong
+            best = max(best, min(0.012 * w - abs(x - stickCentre), stickAlong, h - 1 - y))
+            // Feet: two flat blocks on the ground.
+            best = max(best, min(x - 0.10 * w, 0.30 * w - x, y - 0.90 * h, h - 1 - y))
+            best = max(best, min(x - 0.62 * w, 0.84 * w - x, y - 0.88 * h, h - 1 - y))
+            return best
+        }
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        for row in 0..<height {
+            for column in 0..<width {
+                let x: Double = Double(column) + 0.5
+                let y: Double = Double(row) + 0.5
+                let coverage: Double = min(max((inside(x, y) + 1.5) / 3, 0), 1)
+                guard coverage > 0 else { continue }
+                let alpha: Double = 255 * coverage
+                let red: Double = Double((column * 7 + row * 3) % 256)
+                let green: Double = Double((column * 5 + row * 11) % 256)
+                let blue: Double = Double((column * 13 + row * 2) % 256)
+                let index: Int = (row * width + column) * 4
+                bytes[index] = UInt8((red * coverage).rounded())
+                bytes[index + 1] = UInt8((green * coverage).rounded())
+                bytes[index + 2] = UInt8((blue * coverage).rounded())
+                bytes[index + 3] = UInt8(alpha.rounded())
+            }
+        }
+        return SceneFramePixels(width: width, height: height, bytes: bytes)!
+    }
+
+    /// FNV-1a over a stood frame: its size, its ground point to a millionth of a pixel and its bytes.
+    private static func fingerprint(_ frame: SceneStoodFrame, into hash: inout UInt64) {
+        func eat(_ value: UInt64) {
+            for shift in stride(from: 0, to: 64, by: 8) {
+                hash ^= (value >> UInt64(shift)) & 0xff
+                hash = hash &* 0x100_0000_01b3
+            }
+        }
+        eat(UInt64(frame.pixels.width))
+        eat(UInt64(frame.pixels.height))
+        eat(UInt64(bitPattern: Int64((frame.originX * 1e6).rounded())))
+        eat(UInt64(bitPattern: Int64((frame.originY * 1e6).rounded())))
+        for byte in frame.pixels.bytes {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100_0000_01b3
+        }
     }
 
     /// Two feet on the ground either side of the ground point (x 50), a body block well over the hip (60 px over the ground).
@@ -225,6 +311,113 @@ struct SceneFrameGroundTests {
         #expect((all.min() ?? 0) >= -0.5)
     }
 
+    @Test("the lean off, the default and upright alike, stands every frame byte for byte as before the lean: a painted figure's walk, stand, run and seat on -6°, 0°, 11° and 18°")
+    func leanOff() {
+        // The fingerprints of the code before the lean (the main line at 0db3657b, 5 December 2026), on the picture floating 4 px
+        // over its line so the drop and the snap act too. A change here changes every frame Home draws: it needs SceneRendering's
+        // version and fingerprints (CLAUDE.md), not a new value pinned here.
+        let picture: SceneFramePixels = Self.painted(width: 150, height: 200)
+        let cases: [(name: String, made: (SceneFrameGround.Lean?) -> SceneFrameGround?, expected: UInt64)] = [
+            ("walk", { lean in Self.made(.shear, from: 0, to: 94, body: 0, drop: .never, part: 15, contact: 6, lean: lean) },
+             0xafca_97c7_6ab7_9aef),
+            ("stand", { lean in Self.made(.shear, from: 0, to: 94, body: 0, drop: .each, part: 15, contact: 6, lean: lean) },
+             0x9fee_7c00_c268_34d4),
+            ("run", { lean in Self.made(.shear, from: 0, to: 94, body: 0, drop: .raise, part: 0, contact: 0, lean: lean) },
+             0x7bda_b06d_d820_6ffb),
+            ("seat", { lean in Self.made(.turn, from: 40, to: 150, body: 0.4, drop: .each, part: 15, contact: 6, lean: lean) },
+             0x4c8e_0839_5650_7fb4),
+        ]
+        for (name, made, expected) in cases {
+            for lean in [nil, SceneFrameGround.Lean.upright] {
+                guard let ground = made(lean) else {
+                    Issue.record("\(name): the ground was refused")
+                    continue
+                }
+                var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+                for degrees in [-6.0, 0, 11, 18] {
+                    Self.fingerprint(ground.stand(picture, originX: 75, originY: 203, slopeDegrees: degrees), into: &hash)
+                }
+                #expect(hash == expected, "\(name), lean \(String(describing: lean)): \(String(hash, radix: 16))")
+            }
+        }
+    }
+
+    /// A ground made with the initializer as callers wrote it before the lean (`lean` nil) or with the lean given.
+    private static func made(
+        _ bend: SceneFrameGround.Bend, from: Double, to: Double, body: Double, drop: SceneFrameGround.Drop, part: Double,
+        contact: Double, lean: SceneFrameGround.Lean?
+    ) -> SceneFrameGround? {
+        guard let lean else {
+            return SceneFrameGround(bend: bend, from: from, to: to, body: body, drop: drop, part: part, contact: contact)
+        }
+        return SceneFrameGround(bend: bend, from: from, to: to, body: body, drop: drop, part: part, contact: contact, lean: lean)
+    }
+
+    @Test("leaned, a walk's feet stay on the line on 18°, 11° and −6°, its body moves ahead by its height × the lean's tangent (back on the downhill, or not at all when the downhill's share is 0), a straight stick from the hand to the ground stays straight, and level ground leans nothing")
+    func lean() throws {
+        // Two feet either side of the ground point (x 70), a body block high over the hip, and a stick (magenta, 4 px wide) from
+        // the hand's height, 80 px up, to the ground ahead.
+        let drawn: SceneFramePixels = Self.picture(width: 140, height: 121, [
+            Block(x: 30..<50, y: 105..<120, colour: Self.foot), Block(x: 90..<110, y: 105..<120, colour: Self.foot),
+            Block(x: 55..<85, y: 0..<30, colour: Self.body), Block(x: 112..<116, y: 40..<120, colour: Self.stick),
+        ])
+        let level: (x: Double, y: Double) = try #require(Self.corner(of: Self.body, in: SceneStoodFrame(
+            pixels: drawn, originX: 70, originY: 120
+        )))
+        let share = try #require(SceneFrameGround.Lean(uphill: 0.5, downhill: 0.3))
+        let grounded: SceneFrameGround = Self.ground(.shear, to: 70, drop: .each, lean: share)
+        // On level ground nothing leans: the frame is as drawn.
+        let flat: SceneStoodFrame = grounded.stand(drawn, originX: 70, originY: 120, slopeDegrees: 0)
+        #expect(flat.pixels == drawn && flat.originX == 70 && flat.originY == 120)
+        for degrees in [18.0, 11, -6] {
+            let stood: SceneStoodFrame = grounded.stand(drawn, originX: 70, originY: 120, slopeDegrees: degrees)
+            // Both soles on the line, all 40 columns; only the front edge of each block, slanted by the lean, rises (2 or 3 columns).
+            let feet: [Int: Double] = Self.gaps(of: Self.foot, in: stood, degrees: degrees)
+            let soles: [Double] = feet.values.filter { abs($0) <= 1 }
+            #expect(soles.count >= 38 && feet.values.allSatisfy { $0 >= -1 }, "\(degrees)°: the feet \(feet.values.sorted())")
+            // The body (rows 0 to 29: 120 to 91 px over the ground) moves ahead by its height × tan(the lean); the corner measured
+            // is its leftmost ink, its lowest row's on a forward lean (91 px up) and its top row's on a backward one (120 px up).
+            let leaning: Double = share.degrees(onSlope: degrees)
+            let moved: (x: Double, y: Double) = try #require(Self.corner(of: Self.body, in: stood))
+            let ahead: Double = (leaning > 0 ? 91 : 120) * tan(leaning * .pi / 180)
+            #expect(abs(moved.x - (level.x + ahead)) <= 1, "\(degrees)°: the body at \(moved.x), \(level.x + ahead) expected")
+            #expect(abs(moved.y - level.y) <= 0.5, "\(degrees)°: the body's height \(moved.y)")
+            // The stick: every row's middle within half a pixel of the straight line through its two ends (the low body's bend for
+            // the slope, which a leaning stick crosses, curves it by a third of a pixel on 18°). It is shorter on an uphill, as it is
+            // upright: the bend lifts its foot ahead of the ground point.
+            let stick: [Int: Double] = Self.middles(in: stood)
+            let rows: [Int] = stick.keys.sorted().dropFirst(2).dropLast(2).map { $0 }
+            let top: Int = try #require(rows.first)
+            let bottom: Int = try #require(rows.last)
+            let topX: Double = try #require(stick[top])
+            let bottomX: Double = try #require(stick[bottom])
+            let off: Double = rows.compactMap { row -> Double? in
+                guard let x = stick[row] else { return nil }
+                return abs(x - (topX + (bottomX - topX) * Double(row - top) / Double(bottom - top)))
+            }.max() ?? .infinity
+            #expect(rows.count >= 55 && off <= 0.5, "\(degrees)°: the stick off straight by \(off) px over \(rows.count) rows")
+        }
+        // A downhill share of 0 keeps the body upright going down.
+        let uphillOnly: SceneFrameGround = Self.ground(.shear, to: 70, drop: .each, lean: try #require(
+            SceneFrameGround.Lean(uphill: 0.5, downhill: 0)
+        ))
+        let down: SceneStoodFrame = uphillOnly.stand(drawn, originX: 70, originY: 120, slopeDegrees: -6)
+        let upright: SceneStoodFrame = Self.ground(.shear, to: 70, drop: .each).stand(drawn, originX: 70, originY: 120, slopeDegrees: -6)
+        #expect(down == upright)
+        // A run's flight frame keeps its height when it leans: the lean moves no ink up or down.
+        let flying: SceneFramePixels = Self.picture(width: 60, height: 140, [
+            Block(x: 10..<30, y: 100..<112, colour: Self.foot), Block(x: 20..<40, y: 0..<30, colour: Self.body),
+        ])
+        let run: SceneFrameGround = Self.ground(.shear, to: 70, drop: .raise, lean: share)
+        let flight: SceneStoodFrame = run.stand(flying, originX: 30, originY: 139, slopeDegrees: 11)
+        let air: [Int: Double] = Self.gaps(of: Self.foot, in: flight, degrees: 11)
+        let still: [Int: Double] = Self.gaps(of: Self.foot, in: Self.ground(.shear, to: 70, drop: .raise).stand(
+            flying, originX: 30, originY: 139, slopeDegrees: 11
+        ), degrees: 11)
+        #expect(!air.isEmpty && abs((air.values.min() ?? 0) - (still.values.min() ?? 0)) <= 1,
+                "the flight \(air.values.min() ?? 0) px up, \(still.values.min() ?? 0) upright")
+    }
+
     @Test("the ground's numbers: a ramp that rises, a share from 0 to 1, a catch within the reach; the table refuses any other")
     func numbers() throws {
         #expect(SceneFrameGround(bend: .shear, from: 0, to: 282, body: 0, drop: .each, part: 6, contact: 2) != nil)
@@ -232,6 +425,16 @@ struct SceneFrameGroundTests {
         #expect(SceneFrameGround(bend: .turn, from: 0, to: 100, body: 1.5, drop: .each, part: 6, contact: 2) == nil)
         #expect(SceneFrameGround(bend: .shear, from: 0, to: 100, body: 0, drop: .each, part: 2, contact: 6) == nil)
         #expect(SceneFrameGround(bend: .shear, from: 0, to: .nan, body: 0, drop: .each, part: 6, contact: 2) == nil)
+        // The lean: shares from 0 to 1, on a shear only (a seat turns with its own share).
+        let lean = try #require(SceneFrameGround.Lean(uphill: 0.3, downhill: 0.15))
+        #expect(lean.degrees(onSlope: 18) == 0.3 * 18 && lean.degrees(onSlope: -6) == 0.15 * -6)
+        #expect(SceneFrameGround.Lean.upright.degrees(onSlope: 18) == 0)
+        #expect(SceneFrameGround.Lean(uphill: 1.2, downhill: 0) == nil)
+        #expect(SceneFrameGround.Lean(uphill: 0.3, downhill: -0.1) == nil)
+        #expect(SceneFrameGround.Lean(uphill: .nan, downhill: 0) == nil)
+        #expect(SceneFrameGround(bend: .shear, from: 0, to: 282, body: 0, drop: .never, part: 15, contact: 6, lean: lean)?.lean == lean)
+        #expect(SceneFrameGround(bend: .shear, from: 0, to: 282, body: 0, drop: .never, part: 15, contact: 6)?.lean == .upright)
+        #expect(SceneFrameGround(bend: .turn, from: 20, to: 80, body: 0.4, drop: .each, part: 15, contact: 6, lean: lean) == nil)
         func table(_ ground: String) -> Data {
             let clip: String = #"{"file":"f.frames","fps":15,"size":[10,20],"originPx":[5,19],"frames":[[0,4]],"ground":\#(ground)}"#
             return Data(#"{"format":"longroad-drawn-home","version":1,"pixelsPerUnit":0.48,"clips":{"a.walk":\#(clip)}}"#.utf8)
@@ -250,9 +453,25 @@ struct SceneFrameGroundTests {
         #expect(throws: SceneFrameTable.ReadError.self) {
             try SceneFrameTable.read(table(#"{"bend":"shear","from":0,"to":80,"body":0,"drop":"fall","part":6,"contact":2}"#))
         }
+        // A lean (5 December 2026): optional, upright without one; refused out of 0 to 1 or on a seat's turn.
+        #expect(read.clips["a.walk"]?.ground?.lean == .upright)
+        let leaning: SceneFrameTable = try SceneFrameTable.read(table(
+            #"{"bend":"shear","from":0,"to":80,"body":0,"drop":"never","part":15,"contact":6,"lean":{"uphill":0.3,"downhill":0.3}}"#
+        ))
+        #expect(leaning.clips["a.walk"]?.ground?.lean == SceneFrameGround.Lean(uphill: 0.3, downhill: 0.3))
+        #expect(throws: SceneFrameTable.ReadError.self) {
+            try SceneFrameTable.read(table(
+                #"{"bend":"shear","from":0,"to":80,"body":0,"drop":"never","part":15,"contact":6,"lean":{"uphill":1.5,"downhill":0}}"#
+            ))
+        }
+        #expect(throws: SceneFrameTable.ReadError.self) {
+            try SceneFrameTable.read(table(
+                #"{"bend":"turn","from":20,"to":80,"body":0.4,"drop":"each","part":15,"contact":6,"lean":{"uphill":0.3,"downhill":0.3}}"#
+            ))
+        }
     }
 
-    @Test("the repository's clips: seats turn, runs leave the ground, walks keep their bodies as drawn, every other clip shears from its age's hip")
+    @Test("the repository's clips: seats turn, runs leave the ground, walks keep their bodies as drawn, every other clip shears from its age's hip, and none leans")
     func repositoryGrounds() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let table: SceneFrameTable = try SceneFrameTable.read(Data(contentsOf: root.appendingPathComponent("App/DrawnHome/drawn-home.json")))
@@ -272,6 +491,8 @@ struct SceneFrameGroundTests {
             let drop: SceneFrameGround.Drop = action == "run" ? .raise : (walks ? .never : .each)
             #expect(ground.drop == drop, "\(name)")
             #expect(ground.contact == (action == "run" ? 0 : 6), "\(name): the catch")
+            // The lean is a proposal (5 December 2026, docs/reviews/2026-12-05-slope-lean-proposal.md): off until Roger picks it.
+            #expect(ground.lean == .upright, "\(name): leans \(ground.lean)")
         }
     }
 }
