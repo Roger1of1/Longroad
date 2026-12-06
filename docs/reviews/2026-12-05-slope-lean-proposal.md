@@ -1,10 +1,14 @@
 # The drawn figure leans into the slope: a proposal (5 December 2026)
 
 **Status: Roger chose A** (6 December 2026, shortly before 01:00, Seattle: "a看着可以", "A looks fine", after the 18° sheet
-and the child's walk on 18°): 0.3° of lean a degree of slope, forward uphill and the same share back downhill. **Not yet
-adopted:** the main line adopts it as the last section says, and a Mac round checks it. Until then the option is in the ground
-code on `claude/slope-lean`, off: the app's frames table names no lean,
-so every frame Home draws is byte for byte as before (`SceneFrameGroundTests`, "the lean off …"; and all 1,840 frame-and-slope
+and the child's walk on 18°): 0.3° of lean a degree of slope, forward uphill and the same share back downhill. **Adopted the
+same day on the work branch** as SceneRendering 3.35.0 (3.34.0 had gone to the drawn widget's weather and slope; read 3.35.0
+wherever this note says 3.34.0), as the last section says: the table names the lean for the walks and runs, and the child's
+walk-stop-stretch takes it frame by frame, plumb over frames 43 to 76 (his last step to his first, the stretch's 44 to 74
+among them), eased over 37 to 43 and 76 to 81 (`Lean.weights`; pack.py's `PLUMB` says how they were measured). The widget
+stays upright. Still owed: the Mac round's render and Roger's look on the phone. Until 6 December the option was in the ground
+code on `claude/slope-lean`, off: the app's frames table named no lean,
+so every frame Home drew was byte for byte as before (`SceneFrameGroundTests`, "the lean off …"; and all 1,840 frame-and-slope
 outputs of the 16 clips compared with the main line's code, none different).
 
 ## Why

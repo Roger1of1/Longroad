@@ -17,6 +17,22 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The drawn figure leans into the slope on the scene Home (6 December 2026; Roger chose A, "a看着可以"; branch
+  `claude/slope-lean`, merged with the option off, then adopted; [the proposal](docs/reviews/2026-12-05-slope-lean-proposal.md)).
+  Internal and Beta only; Release draws no drawn frame:
+  - the walks and runs lean from the ground point, 0.3° a degree of slope, forward uphill and the same share back downhill
+    (3.3° on Care's 11°, 5.4° on Recover's 18°, 1.8° back on Go's −6°): `SceneFrameGround.Lean`, a horizontal shear by height
+    over the drawn ground's row before the low body is sheared onto the line; the feet, the stick's tip and a run's flight keep
+    their heights, nothing bends; stands, seats, crouches and yawns stand plumb;
+  - a lean's weights, one a frame (`Lean.weights`, the table's `lean.weights`, pack.py's `PLUMB`): the child's
+    walk-stop-stretch stands plumb from his last step to his first (frames 43 to 76, the stretch his standing idle plays among
+    them), eased over 37 to 43 and 76 to 81; `pack.py grounds` rewrites only the table's grounds, and the packer refuses a move
+    that would play a leaning frame;
+  - the widget's figure stays upright (its whole-figure vertical shear of 4 December 2026);
+  - checked on Linux (`SceneFrameGroundTests`, the packer's tests, `pack.py check`); not yet on a Mac or the phone;
+  - Changed outputs: SceneRendering 3.34.0 → 3.35.0 (the scene Home's drawn walks and runs on a slope; level ground, every
+    other clip, the widget and Release draw as before, `release-poses` unchanged). No engine output, stored byte or replay
+    number moves.
 - The figure seated on a slope in the screenshot tour (5 December 2026; branch `claude/tour-slopes`, the same round's question:
   does the seat meet the ground naturally there):
   - the sample day carries a posture: `ExampleDay.Script.posture`, walking by default, which the sample's snapshot now passes

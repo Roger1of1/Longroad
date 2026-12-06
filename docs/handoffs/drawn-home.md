@@ -120,6 +120,18 @@ of its clip's `ground` in the table (the packer's `grounds()` and the constants 
    columns beside a part ease to none over 10 px; the move fades upward over 100 px from the part's floor (the line, raised by
    its gap), so nothing far over the ground moves.
 
+**The lean** (6 December 2026, SceneRendering 3.35.0; Roger chose A after the 18° sheet and the child's walk on 18°: "a看着可以";
+[the proposal](../reviews/2026-12-05-slope-lean-proposal.md)): on a slope the walks and runs lean into the road from the ground
+point, 0.3° a degree of slope, forward uphill and the same share back downhill: 3.3° on Care's 11°, 5.4° on Recover's 18°, 1.8°
+back on Go's −6°. It is part of step 1, before the low body is sheared: a horizontal shear by each pixel's height over the
+drawn ground's row, so nothing moves up or down (the feet, the stick's tip and a run's flight keep their heights, and the drop
+and the snap find them as before) and nothing bends (the older man's stick stays one straight stick; the arms, the scarf and
+the coat lean with the body). Stands, seats, crouches and yawns stand plumb. The child's walk-stop-stretch takes the lean frame
+by frame (the table's `lean.weights`, the packer's `PLUMB`): plumb from his last step to his first, frames 43 to 76, which hold
+the stretch his standing idle plays (44 to 74), easing out over 37 to 43 and back in over 76 to 81, where the ink below his hip
+stops and starts changing; `pack.py check` refuses a move that would play a leaning frame. A leaned frame takes about half as
+long again to stand (once per frame and slope, as it is decoded). The widget's figure stays upright.
+
 **What stays as drawn, for the redraw** (Roger, 2 December 2026: "先保留，以后重画", keep them, redraw later):
 - the far foot of the stands and seats, drawn 4 to 11 px higher than the near one (the painter's way of saying it is behind);
 - the seated child's seat (13 px over his line) and the older man's seat (17 px: he sits over the ground, his feet on his
@@ -148,7 +160,9 @@ the whole figure is bent to the slope and the line runs straight under it (`Scen
 
 Checked: the prototype (Python, the same steps) over every frame of the 16 clips on the four slopes, after the outside review;
 the Swift by `SceneFrameGroundTests` (blocks for feet, a seat, a hand, a chin and a body, on 18°, 11° and −6°, the chin and the
-faint edge after the review). What only the phone shows: how the bend looks in motion.
+faint edge after the review; since 6 December the lean's weights, and the repository's table: the walks and runs lean, every
+move plays plumb frames) and the packer's tests (`tools/drawn-home/tests`). What only the phone shows: how the bend and the
+lean look in motion.
 
 ## Files
 

@@ -533,6 +533,15 @@ import SwiftUI
 /// gradient, `PlaceholderLayout.figureShear`), the line straight under it, where the ground lay level under the figure and hid
 /// the small widget's slope (`SceneDrawnLanding`). Only the Internal and Beta builds' drawn widget draws it; Release draws
 /// neither (`release-poses` unchanged).
+///
+/// 3.35.0 (6 December 2026; Roger chose the slope lean A, "a看着可以", docs/reviews/2026-12-05-slope-lean-proposal.md): on the
+/// scene Home's slopes the drawn figure's walks and runs lean into the road, 0.3° a degree of slope, forward uphill and the same
+/// share back downhill (3.3° on Care's 11°, 5.4° on Recover's 18°, 1.8° back on Go's −6°): `SceneFrameGround.Lean`, a horizontal
+/// shear by each pixel's height over the drawn ground's row before the low body is sheared onto the line, so the feet, the
+/// stick's tip and a run's flight keep their heights and nothing bends. The child's walk-stop-stretch stands plumb from his last
+/// step to his first (frames 43 to 76, the lean easing out over 37 to 43 and back in over 76 to 81: `Lean.weights`), so the
+/// stretch his standing idle plays from it is as plumb as his stand. Stands, seats, crouches and yawns, the widget and Release
+/// are drawn as in 3.34.0 (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.34.0"
+    public static let version = "3.35.0"
 }

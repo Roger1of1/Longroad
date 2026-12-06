@@ -14,13 +14,15 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (5 December 2026, early morning, Seattle)
+## Current state (6 December 2026, early morning, Seattle)
 
-- **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 510 commits ahead of `main` (Roger,
+- **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 520 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). On GitHub its head is `0db3657b`, the results of the round of
-  3 December. The commits since stay on the cloud session's machine until Roger has uploaded Beta 2290.2, whose build number
-  counts the branch's commits: the drawn widget's weather and slope (`815cc6e3`), the Linux checks fixed, and the night's
-  cleanup (the entries of 4 and 5 December). What the branch holds, by area:
+  3 December. The commits since stay on the cloud session's machine until Roger has uploaded Beta 2290.2 or chosen to skip it
+  (asked on 6 December), as its build number counts the branch's commits: the drawn widget's weather and slope (`815cc6e3`),
+  the Linux checks fixed and the night's cleanup (5 December), and on 6 December, with Roger's approval, `claude/ci-green`,
+  `claude/tour-slopes` and `claude/slope-lean` merged and the slope lean A adopted (the entries of 4 to 6 December). What the
+  branch holds, by area:
   - the action pruning: the figure's packs by age, energy and recovery (14-15 November);
   - product v3 (merged 17 November): the scene Home in Internal and Beta (their default), the Notebook hub and the metric pages
     in every build, the public one included (Roger, 19 November: the Notebook is for everyone);
@@ -29,7 +31,7 @@
   - the drawn frames: the scene Home's figure (1 December) and the drawn Home Screen widget, Internal and Beta only (D-UI-21;
     [handoffs/widget-animation.md](handoffs/widget-animation.md));
   - the four kinds of slope and the drawn figure on the ground (2 December), the idle moves composed from one table (2 and 3
-    December);
+    December), the slopes and seats in the screenshot tour (5 December) and the drawn figure's lean into the slope (6 December);
   - the pricing baseline and the subscription plan, as documents only (below; the code is on `claude/pricing-storekit`,
     merged at launch). Another session brought that branch up to `0db3657b` on 5 December (01:02 to 01:34, Seattle).
   The way in for a reviewer: [handoffs/2026-11-20-review-guide.md](handoffs/2026-11-20-review-guide.md) (written on 19 November;
@@ -42,7 +44,8 @@
   frames' earlier lanes and their generation kit (`claude/drawn-frames-gen`, `claude/drawn-frames-next`,
   `claude/drawn-frames-r9`, `claude/v3-frames-*`, `claude/v3-figure-frames*`), `claude/source-clips-transfer` (the paid
   sources, for the T7) and two `-wip` safety copies of 10 November. Twenty branches on GitHub are wholly
-  in the work branch (the entry of 5 December) and could be deleted with Roger's go, as on 20 November (D-18).
+  in the work branch (the entry of 5 December), and three more once it is pushed (`claude/ci-green`, `claude/tour-slopes`,
+  `claude/slope-lean`); they could be deleted with Roger's go, as on 20 November (D-18).
 - **A second session works on the UI** (Roger, 4 December 2026: "我叫新的 agent 去做 UI。你们各做各的"): the App's screens, among
   them the age page's advice by reason, which Roger approved that night (the entry of 4 to 5 December). This session keeps to
   the widget, the drawn figure's code, the tools and the documents.
@@ -50,17 +53,18 @@
   pull request Roger1of1/Longroad#7 (`main` ← the work branch) is open for the outside team's line comments (D-15). A merge
   needs a green Mac round on the branch's final head and Roger's explicit approval.
 - **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
-  1.4.0, SceneRendering 3.34.0 (the drawn widget's weather and slope, 4 December 2026; the numbering since product v3 is in
-  [architecture.md](architecture.md) and the CHANGELOG).
+  1.4.0, SceneRendering 3.35.0 (the drawn figure's lean into the slope, 6 December 2026; 3.34.0 the drawn widget's weather and
+  slope; the numbering since product v3 is in [architecture.md](architecture.md) and the CHANGELOG).
 - **Checks:**
   - **The latest Mac round, at `2f3645ee`** (results `0db3657b`, 01:24 to 03:59 on 3 December 2026), was green, slow tests
     included: 5,526 package tests in 846 suites with `DV_SLOW_TESTS=1` (2 known issues), 0 warnings in Debug, Release,
     Internal and Beta, the release harness clean (the 487 loop fonts in the Internal and Beta widget, none in Release), and the
     UI suite (119 run, 20 skipped, 0 failures) with the Pro Max fit test; 264 screenshots. The slow tests owed before a merge
     (review D-3) have run on the merged line; a merge still needs a round on its final head.
-  - **Since that round:** `815cc6e3` (the widget's weather and slope) passed the Linux checks and the app type-check here; its
-    render test (`SceneDrawnFigureTests`, Mac only) and the simulator check's memory step wait for the next round, its look
-    for Roger's phone.
+  - **Since that round:** `815cc6e3` (the widget's weather and slope) and the merges and the lean of 6 December passed the
+    Linux checks and the app type-check here (the entries of 5 and 6 December). The next round owes: the widget's render test
+    (`SceneDrawnFigureTests`, Mac only) and the simulator check's memory step, the tour's seven new screenshots of the slopes
+    and seats, and the lean seen on the scene Home's slopes; then Roger's look on his phone.
   - **GitHub Actions** has runners again since 1 December; it had none from 14 to 30 November, as the month's minutes were
     spent by 14 November (review D-1). `claude/ci-green`, merged on 6 December, makes both Linux workflows pass and run less,
     about 1,200 to 1,400 minutes a month, within the 2,000 of GitHub Free: the figure job's app probe only on `main` and by
@@ -70,8 +74,9 @@
     change action; the timed check found 88 of 88 screenshots in the sequence's phase
     (`docs/ui-screenshots/widget-sim-7b4ff08d/`). The simulator cannot show the phone's flicker.
 - **TestFlight:** the latest upload is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Next is Beta 1.0.0 (2290.2) from
-  `0db3657b`, the round of 3 December, to be archived and uploaded by Roger (not yet on the night of 4 December). It does not
-  hold the weather and slope (`815cc6e3`). Every upload: [release/builds.md](release/builds.md).
+  `0db3657b`, the round of 3 December, to be archived and uploaded by Roger (not confirmed by 6 December; asked whether to skip
+  it). It holds none of the work since (the widget's weather and slope, the lean). Every upload:
+  [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps, the idle cycles on hold lanes composed
   from the app's moves table (3 December), and since `815cc6e3` the painted scene's sky, hill and weather behind the moving
@@ -243,15 +248,19 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     a look at its screenshots (the six tour stops and the Pro Max pictures, `fit_*`) and, on his phone, the "Last 7 days" tab
     and the "You, today" page at his own text size.
 
-## Next steps (5 December 2026)
+## Next steps (6 December 2026)
 
-1. **Roger uploads Beta 2290.2** (`0db3657b`, the round of 3 December green); then this session pushes the branch's commits
-   since (the widget's weather and slope, the Linux checks, the cleanup) and adds the upload's row to
-   [release/builds.md](release/builds.md).
-2. **After the push:** "Figure (Linux)" and "Tools and logic (Linux)" on GitHub, for the first time green since 14 November (if
-   either fails, its log names the step).
-3. **The next Mac round** on the pushed head, with the UI tests: the render test of the bent figure, the simulator check's
-   memory step; then a Beta with the weather and slope, and Roger's look on his phone.
+1. **Beta 2290.2** (`0db3657b`, the round of 3 December green): uploaded, and this session pushes the branch's commits since
+   and adds the upload's row to [release/builds.md](release/builds.md); skipped, and it pushes at once (Roger's answer to the
+   question of 6 December). The next Beta then comes from the next round's head.
+2. **After the push:** "Figure (Linux)" and "Tools and logic (Linux)" on GitHub, their first runs with `claude/ci-green`'s
+   settings (if either fails, its log names the step).
+3. **The next Mac round** on the pushed head, with the UI tests and the slow tests (CLAUDE.md's command, naming the work
+   branch): the widget's render test of the bent figure, the simulator check's memory step, the tour's seven new screenshots
+   (`home-careUphill` and `home-scene-careUphill` in English and Chinese; `home-scene-careUphillSeat`,
+   `home-scene-goDownhillSeat` and `home-scene-steepRainSeat` in English: does the figure meet the ground naturally, and does
+   the lean read right on Care's 11°); then a Beta with all of it, and Roger's look on his phone (the lean in motion, the
+   widget's weather and slope).
 4. **The swipe** (Roger, 4 December: the widget's picture changes only when he swipes to its page): his answer to the question
    of that night says which of three causes it is (the entry of 4 to 5 December).
 5. **The UI session's work** comes in from its own branch; this session stays out of the App's screens.
@@ -279,6 +288,45 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## Three branches merged and the slope lean adopted (6 December 2026, from about 01:00, Seattle)
+
+- **The ask** (Roger, about 00:58, relaying the outside session, which he approves on all three): merge `claude/ci-green`
+  (`e28591de`) and `claude/tour-slopes` (`e9f3bb1c`), adopt the slope lean A from `claude/slope-lean` (`bd7e466e`), all three
+  from `0db3657b`, then a Mac round: "这些建议怎么样" (what do you think of these). Answered: all three are fine and merged here;
+  the lean's version is 3.35.0, as 3.34.0 went to the widget's weather and slope (`815cc6e3`); the widget's figure stays
+  upright. Asked whether 2290.2 is uploaded: the push waits for that answer.
+- **`claude/ci-green`** (merge `169639a6`): both lines fixed GitHub's Linux checks on the night of 5 December; where both
+  changed a file, its version was kept (the art fix, both workflows, CONTRIBUTING's rows, the figure handoff's CI line). Kept
+  from the work branch: the seam check's speed-up and `make_standins.py`'s lengths. `make_standins.py --check` and
+  `tools/figure-rig/intake.py --check` pass on the merged tree with numpy 2.5.3 and Pillow 12.3.0. The review notes' D-1 and
+  D-2 now point at the adopted fix, and a comment cut short in `figure-linux.yml` is finished.
+- **`claude/tour-slopes`** (merge `a1b0e1e4`): the screenshot tour's slopes and seats (its two entries below), the UI tests
+  only, with a posture in the sample day; no conflict in code. The next round takes its seven new screenshots.
+- **`claude/slope-lean`** (merge `4ea502d9`, the option off), then **the lean A adopted** (SceneRendering 3.35.0):
+  - the frames table's grounds: the walks and runs of the three ages lean 0.3° a degree of slope, forward uphill and the same
+    share back downhill (3.3° on Care's 11°, 5.4° on Recover's 18°, 1.8° back on Go's −6°). `pack.py grounds`, a new command,
+    rewrites only the grounds, so no frame is encoded again; `pack.py check` passes;
+  - the child's walk-stop-stretch, which his walking plays, takes the lean frame by frame (`Lean.weights`, one a frame): plumb
+    over frames 43 to 76, eased out over 37 to 43 and back in over 76 to 81. Measured on its played frames: the ink below his
+    hip changes by about 85 thousandths a frame while he walks, falls through his last step over 37 to 43 (53, 47, 52, 26, 14,
+    then under 1) and climbs again over 76 to 80 (8, 26, 31, 54, 109) as he sets off. The stretch his standing idle plays
+    (frames 44 to 74) lies inside, so it stands as plumb as his stand; the packer refuses a move that would play a leaning
+    frame;
+  - in the code: `SceneFrameGround.stand(…, frame:)` takes the frame's share; a share of 0 goes through the code as before,
+    byte for byte; the table's reader takes one weight a frame; `SceneFigureFrames` passes each frame's index;
+  - the widget is unchanged: its whole figure is bent to the slope by a vertical shear (`815cc6e3`) and stays upright;
+  - docs: D-UI-24 (and its widget line, which still described the level landing), drawn-home's "The ground", the proposal's
+    status, the CHANGELOG, the architecture table.
+- **The illustrator's consent (B-1)** is recorded as settled in `Widget/DrawnFigure/PROVENANCE.md` and wherever it was still
+  called owed (`e1d760c1`).
+- **Checks here:** the packer's tests (22) and `pack.py check`; `tools/linux-check/run.sh --filter
+  "SceneRenderingTests|DrawnFigureLoopsTests"`: 138 tests in 17 suites passed, the slow type-check guard clean over the 40
+  modules (it had flagged one widget test's literal arithmetic at 2.0 s, now in typed steps as its neighbour was on 2
+  December); `tools/linux-check/app-typecheck/run-all.sh`: status 0, no error or warning but the UI tests' six known
+  Linux-only ones, no slow type-check.
+- **Not pushed yet:** the push waits for Roger's answer about 2290.2 (next steps, item 1); then the Mac round, on the work
+  branch.
 
 ## The drawn figure leans into the slope: a proposal for Roger (5 December 2026, Seattle; branch `claude/slope-lean`)
 

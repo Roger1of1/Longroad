@@ -727,9 +727,18 @@
   stays as drawn until it is redrawn: Roger, 2 December 2026, "先保留，以后重画" (keep it, redraw later), since pulling it by
   program stretches a leg or a coat by a quarter or more. On the scene Home the drawn frames
   bend for the slope: the legs follow the ground and the body stays upright, as the rig's legs do; a seated figure turns with
-  the slope and leans back a little. The drawn widget, which cannot bend its frames, stands on a short level landing in the
-  road, easing into the slope on each side. How: [handoffs/drawn-home.md](../handoffs/drawn-home.md), "The ground", and
-  [handoffs/widget-animation.md](../handoffs/widget-animation.md), "The landing".
+  the slope and leans back a little. The drawn widget, which cannot bend its frames, stood on a short level landing in the
+  road, easing into the slope on each side; since 4 December 2026 (Roger: "坡度完全没有看到", the slope not seen at all) its
+  whole figure is bent to the slope, upright, and the line runs straight under it. How: [handoffs/drawn-home.md](../handoffs/drawn-home.md),
+  "The ground", and [handoffs/widget-animation.md](../handoffs/widget-animation.md), "The landing".
+- **The drawn figure leans into the slope** (6 December 2026, SceneRendering 3.35.0; Roger chose A after the 18° sheet and the
+  child's walk on 18°: "a看着可以", A looks fine). On the scene Home the walks and runs lean into the road from the ground point,
+  0.3° a degree of slope: forward up an uphill (3.3° on Care's 11°, 5.4° on Recover's 18°) and the same share back down Go's
+  −6° (1.8°), as people lean into a climb and back on a descent. Stands, seats, crouches and yawns stand plumb, and so does the
+  child when he stops to stretch. The feet stay on the line, nothing bends (the older man's stick stays straight), and the eyes
+  stay level, so nobody looks at the ground. The widget's figure stays upright (leaning it would need its frames baked again
+  for each slope; not asked for). How: [handoffs/drawn-home.md](../handoffs/drawn-home.md), "The ground"; the proposal and its
+  pictures' description: [reviews/2026-12-05-slope-lean-proposal.md](../reviews/2026-12-05-slope-lean-proposal.md).
 
 ## 附：美术路线调研（2026-10-07）
 

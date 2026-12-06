@@ -63,9 +63,10 @@ public struct SceneStoodFrame: Sendable, Equatable {
 ///    his walk (up to 16 px). An outside review found that pulling those by 13 to 16 px stretched socks by a third, and that a
 ///    fade measured from each column's own lowest ink dragged a chin and a coat edge.
 ///
-/// **The lean** (`lean`, a proposal of 5 December 2026, off unless a clip's ground names one; the app's table names none): a
-/// walk or a run on a slope leans into it, forward up an uphill and back down a downhill, `Lean.uphill` or `Lean.downhill`
-/// degrees of lean per degree of slope, as people do (the trunk and pelvis tilt forward more the steeper the climb, back on a
+/// **The lean** (`lean`; proposed on 5 December 2026, adopted on 6 December as Roger's A, "a看着可以": the app's table gives the
+/// walks and runs 0.3 both ways, tools/drawn-home/pack.py's `LEAN`; docs/reviews/2026-12-05-slope-lean-proposal.md): a walk or a
+/// run on a slope leans into it, forward up an uphill and back down a downhill, `Lean.uphill` or `Lean.downhill` degrees of lean
+/// per degree of slope, as people do (the trunk and pelvis tilt forward more the steeper the climb, back on a
 /// descent, and stay plumb when standing: Leroux, Fung and Barbeau, Gait & Posture 15, 2002). Part of step 1, before the
 /// `shear`: the whole figure leans from its ground point, a horizontal shear by each pixel's height over the drawn ground's row
 /// (the ankle's lean), and the low body is then sheared onto the line as without it. A shear moves no ink up or down, so the
@@ -73,7 +74,10 @@ public struct SceneStoodFrame: Sendable, Equatable {
 /// older man's stick stays one straight stick from his hand to the ground, and the arms, a hand below the hip, the scarf and
 /// the coat lean with the body. A lean from the hip instead (the trunk alone, eased in over a band at the hip) read as a bow at
 /// the waist and left what hangs below the hip behind: his stick bent in his hand, an arm swinging low bent at the hip line.
-/// Stands, seats and crouches stand plumb: `.upright`, the default, leaves every frame exactly as before the lean.
+/// Stands, seats and crouches stand plumb: `.upright`, the default, leaves every frame exactly as before the lean. A clip that
+/// walks and stands takes the lean frame by frame (`Lean.weights`): the child's walk-stop-stretch stands plumb from his last
+/// step to his first (its frames 43 to 76, the stretch his standing idle plays among them), the lean easing out and in over
+/// the steps on either side; a frame whose share is 0 is stood exactly as with no lean.
 public struct SceneFrameGround: Sendable, Equatable {
     public enum Bend: String, Sendable, Equatable, CaseIterable {
         case shear
@@ -81,31 +85,49 @@ public struct SceneFrameGround: Sendable, Equatable {
     }
 
     /// How a frame leans on a slope (the type's note, "The lean"): degrees of lean per degree of slope, forward on an uphill and
-    /// back on a downhill; `upright`, none.
+    /// back on a downhill, and each frame's share of it; `upright`, none.
     public struct Lean: Sendable, Equatable {
         /// Degrees of forward lean per degree of an uphill, 0 to 1.
         public let uphill: Double
         /// Degrees of backward lean per degree of a downhill, 0 to 1.
         public let downhill: Double
+        /// Each frame's share of the lean, 0 to 1, by its index in the clip (6 December 2026: 0 where a clip that walks and
+        /// stands stands still); nil, the whole lean in every frame.
+        public let weights: [Double]?
 
         /// No lean on any slope: every frame as it was before the lean.
-        public static let upright = Lean(shares: 0, 0)
+        public static let upright = Lean(shares: 0, 0, weights: nil)
 
-        /// Nil for a share that is not a number from 0 to 1.
-        public init?(uphill: Double, downhill: Double) {
+        /// Nil for a share that is not a number from 0 to 1, or for weights that are empty or not all numbers from 0 to 1.
+        public init?(uphill: Double, downhill: Double, weights: [Double]? = nil) {
             guard uphill.isFinite, downhill.isFinite, (0...1).contains(uphill), (0...1).contains(downhill) else { return nil }
-            self.init(shares: uphill, downhill)
+            if let weights {
+                guard !weights.isEmpty, weights.allSatisfy({ $0.isFinite && (0...1).contains($0) }) else { return nil }
+            }
+            self.init(shares: uphill, downhill, weights: weights)
         }
 
-        private init(shares uphill: Double, _ downhill: Double) {
+        private init(shares uphill: Double, _ downhill: Double, weights: [Double]?) {
             self.uphill = uphill
             self.downhill = downhill
+            self.weights = weights
         }
 
-        /// The lean on ground rising to the right at `slopeDegrees` (a downhill below 0), degrees: forward (above 0) on an
+        /// The whole lean on ground rising to the right at `slopeDegrees` (a downhill below 0), degrees: forward (above 0) on an
         /// uphill, back (below 0) on a downhill.
         public func degrees(onSlope slopeDegrees: Double) -> Double {
             slopeDegrees >= 0 ? uphill * slopeDegrees : downhill * slopeDegrees
+        }
+
+        /// The lean of the clip's frame `frame` on that ground: the whole lean times the frame's share (`weight(frame:)`).
+        public func degrees(onSlope slopeDegrees: Double, frame: Int?) -> Double {
+            degrees(onSlope: slopeDegrees) * weight(frame: frame)
+        }
+
+        /// The share of the lean the clip's frame `frame` takes: its weight; 1 without weights, for a nil frame or one past them.
+        public func weight(frame: Int?) -> Double {
+            guard let weights, let frame, weights.indices.contains(frame) else { return 1 }
+            return weights[frame]
         }
     }
 
@@ -169,9 +191,12 @@ public struct SceneFrameGround: Sendable, Equatable {
     }
 
     /// `pixels`, whose ground point is (`originX`, `originY`), stood on ground through that point rising to the right at
-    /// `slopeDegrees` (a downhill below 0; level ground is not bent): bent (leaned first where `lean` says), trimmed to its ink,
-    /// dropped as `drop` says and snapped. A picture with no ink is returned as it is.
-    public func stand(_ pixels: SceneFramePixels, originX: Double, originY: Double, slopeDegrees: Double) -> SceneStoodFrame {
+    /// `slopeDegrees` (a downhill below 0; level ground is not bent): bent (leaned first where `lean` says, by the share of the
+    /// clip's frame whose index is `frame`; nil, the whole lean), trimmed to its ink, dropped as `drop` says and snapped. A
+    /// picture with no ink is returned as it is.
+    public func stand(
+        _ pixels: SceneFramePixels, originX: Double, originY: Double, slopeDegrees: Double, frame index: Int? = nil
+    ) -> SceneStoodFrame {
         let radians: Double = slopeDegrees.isFinite ? slopeDegrees * .pi / 180 : 0
         let tangent: Double = tan(radians)
         var frame = SceneStoodFrame(pixels: pixels, originX: originX, originY: originY)
@@ -179,8 +204,8 @@ public struct SceneFrameGround: Sendable, Equatable {
             let bent: SceneStoodFrame
             switch bend {
             case .shear:
-                // Upright (the lean off), the frame is sheared exactly as before the lean.
-                let leaning: Double = lean.degrees(onSlope: slopeDegrees)
+                // Upright (the lean off, or a frame whose share is 0), the frame is sheared exactly as before the lean.
+                let leaning: Double = lean.degrees(onSlope: slopeDegrees, frame: index)
                 if leaning != 0 {
                     bent = leanedShear(pixels, originX: originX, originY: originY, tangent: tangent,
                                        leanTangent: tan(leaning * .pi / 180))

@@ -435,7 +435,10 @@ struct DrawnFigureLoopsTests {
             #expect(sequence.standIn == nil, "\(name) is a stand-in")
             #expect(sequence.heightPx > sequence.widthPx, "\(name): a tall figure, a tall tile")
             #expect(sequence.scale == DrawnFigureTile.bakedScale)
-            #expect(abs(sequence.pxPerUnit - 3 * 170 * 0.30 * 1.2 / 1168) < 1e-5, "\(name)")
+            // In explicitly typed steps, as the loops' check above (one expression of mixed literals: 2.0 s on 6 December 2026).
+            let bakedPxPerUnit: Double = 3.0 * 170.0 * 0.30 * 1.2 / 1168.0
+            let pxPerUnitError: Double = abs(sequence.pxPerUnit - bakedPxPerUnit)
+            #expect(pxPerUnitError < 1e-5, "\(name)")
             let origin = try #require(sequence.origin)
             #expect(origin.x > 0 && origin.x < Double(sequence.widthPx) && origin.y > 0 && origin.y < Double(sequence.heightPx))
             // At the still's scale on the 170 pt reference the tile is its natural size: one tile pixel on one device pixel at 3x.

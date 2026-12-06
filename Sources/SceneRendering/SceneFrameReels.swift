@@ -266,8 +266,8 @@ public struct SceneFrameTable: Sendable, Equatable {
     /// The table in `data`; an error naming what is wrong when it is not this format and version, a rate does not divide 30
     /// (Home's clock), a size or origin is not a positive or finite number, the frames' ranges do not follow one another from
     /// the file's start, a clip's ground (optional since 2 December 2026, `SceneFrameGround`; its lean optional since 5 December
-    /// 2026) names no bend or holds numbers it refuses, or its moves (optional since 2 December 2026) are ones
-    /// `SceneMoves.read(_:)` refuses.
+    /// 2026, the lean's weights since 6 December, one a frame) names no bend or holds numbers it refuses, or its moves (optional
+    /// since 2 December 2026) are ones `SceneMoves.read(_:)` refuses.
     public static func read(_ data: Data) throws -> SceneFrameTable {
         let raw: Raw
         do {
@@ -315,10 +315,12 @@ public struct SceneFrameTable: Sendable, Equatable {
         guard !ranges.isEmpty else { throw ReadError.badClip(name, "no frames") }
         var ground: SceneFrameGround?
         if let given = raw.ground {
-            // The lean (5 December 2026) is optional: a ground without one stands upright, as before it.
+            // The lean (5 December 2026) is optional: a ground without one stands upright, as before it. Its weights (6 December
+            // 2026), when given, are one a frame.
             var lean: SceneFrameGround.Lean? = .upright
             if let shares = given.lean {
-                lean = SceneFrameGround.Lean(uphill: shares.uphill, downhill: shares.downhill)
+                lean = SceneFrameGround.Lean(uphill: shares.uphill, downhill: shares.downhill, weights: shares.weights)
+                if let weights = shares.weights, weights.count != ranges.count { lean = nil }
             }
             guard let bend = SceneFrameGround.Bend(rawValue: given.bend), let drop = SceneFrameGround.Drop(rawValue: given.drop),
                   let lean,
@@ -347,6 +349,7 @@ public struct SceneFrameTable: Sendable, Equatable {
             struct Lean: Decodable {
                 let uphill: Double
                 let downhill: Double
+                let weights: [Double]?
             }
 
             let bend: String

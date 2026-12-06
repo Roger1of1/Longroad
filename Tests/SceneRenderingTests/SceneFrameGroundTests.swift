@@ -5,8 +5,9 @@ import Testing
 /// The drawn figure's ground on the scene Home (2 December 2026, `SceneFrameGround`): a frame drawn on level ground is bent for
 /// the slope (the low body sheared, a seat turned), dropped onto the line and its near-ground parts snapped onto it. Pictures of
 /// coloured blocks stand in for feet, a seat, a hand and a body; each block's lowest ink is measured against the line. The lean
-/// (5 December 2026, a proposal, off in the app's table): off, every frame is stood byte for byte as before it; on, a walk leans
-/// from its ground point, its feet on the line and a straight stick straight. Foundation only, so it runs on Linux
+/// (proposed on 5 December 2026; adopted on 6 December, Roger's A: the app's walks and runs lean 0.3° a degree of slope): off,
+/// every frame is stood byte for byte as before it; on, a walk leans from its ground point, its feet on the line and a straight
+/// stick straight; a frame whose share of it is 0 stands as upright. Foundation only, so it runs on Linux
 /// (tools/linux-check/Package.swift.linux).
 @Suite("Drawn Home: each frame meets the ground on every slope")
 struct SceneFrameGroundTests {
@@ -418,6 +419,41 @@ struct SceneFrameGroundTests {
                 "the flight \(air.values.min() ?? 0) px up, \(still.values.min() ?? 0) upright")
     }
 
+    @Test("a frame's share of the lean (6 December 2026): 0 stands it exactly as upright, a half leans it as half the lean would, no frame or one past the weights the whole lean; weights are numbers from 0 to 1")
+    func leanWeights() throws {
+        let drawn: SceneFramePixels = Self.picture(width: 140, height: 121, [
+            Block(x: 30..<50, y: 105..<120, colour: Self.foot), Block(x: 90..<110, y: 105..<120, colour: Self.foot),
+            Block(x: 55..<85, y: 0..<30, colour: Self.body),
+        ])
+        let weighted = try #require(SceneFrameGround.Lean(uphill: 0.5, downhill: 0.5, weights: [1, 0.5, 0]))
+        #expect(weighted.weight(frame: 0) == 1 && weighted.weight(frame: 1) == 0.5 && weighted.weight(frame: 2) == 0)
+        #expect(weighted.weight(frame: nil) == 1 && weighted.weight(frame: 3) == 1 && weighted.weight(frame: -1) == 1)
+        #expect(weighted.degrees(onSlope: 18, frame: 1) == 4.5 && weighted.degrees(onSlope: -6, frame: 2) == 0)
+        let grounded: SceneFrameGround = Self.ground(.shear, to: 70, drop: .never, lean: weighted)
+        let whole: SceneFrameGround = Self.ground(.shear, to: 70, drop: .never, lean: try #require(
+            SceneFrameGround.Lean(uphill: 0.5, downhill: 0.5)
+        ))
+        let half: SceneFrameGround = Self.ground(.shear, to: 70, drop: .never, lean: try #require(
+            SceneFrameGround.Lean(uphill: 0.25, downhill: 0.25)
+        ))
+        let upright: SceneFrameGround = Self.ground(.shear, to: 70, drop: .never)
+        for degrees in [18.0, 11, -6] {
+            func stood(_ ground: SceneFrameGround, frame: Int?) -> SceneStoodFrame {
+                ground.stand(drawn, originX: 70, originY: 120, slopeDegrees: degrees, frame: frame)
+            }
+            #expect(stood(grounded, frame: 0) == stood(whole, frame: nil), "\(degrees)°: weight 1")
+            #expect(stood(grounded, frame: 1) == stood(half, frame: nil), "\(degrees)°: weight 0.5")
+            #expect(stood(grounded, frame: 2) == stood(upright, frame: nil), "\(degrees)°: weight 0")
+            #expect(stood(grounded, frame: nil) == stood(whole, frame: nil), "\(degrees)°: no frame")
+            #expect(stood(grounded, frame: 2) != stood(grounded, frame: 0), "\(degrees)°: the lean shows")
+        }
+        #expect(SceneFrameGround.Lean(uphill: 0.3, downhill: 0.3, weights: []) == nil)
+        #expect(SceneFrameGround.Lean(uphill: 0.3, downhill: 0.3, weights: [0.5, 1.2]) == nil)
+        #expect(SceneFrameGround.Lean(uphill: 0.3, downhill: 0.3, weights: [0.5, -0.1]) == nil)
+        #expect(SceneFrameGround.Lean(uphill: 0.3, downhill: 0.3, weights: [.nan]) == nil)
+        #expect(SceneFrameGround.Lean(uphill: 0.3, downhill: 0.3, weights: [0.5]) != SceneFrameGround.Lean(uphill: 0.3, downhill: 0.3))
+    }
+
     @Test("the ground's numbers: a ramp that rises, a share from 0 to 1, a catch within the reach; the table refuses any other")
     func numbers() throws {
         #expect(SceneFrameGround(bend: .shear, from: 0, to: 282, body: 0, drop: .each, part: 6, contact: 2) != nil)
@@ -469,9 +505,21 @@ struct SceneFrameGroundTests {
                 #"{"bend":"turn","from":20,"to":80,"body":0.4,"drop":"each","part":15,"contact":6,"lean":{"uphill":0.3,"downhill":0.3}}"#
             ))
         }
+        // Its weights (6 December 2026): one a frame of the clip (this one has one), each from 0 to 1.
+        let weighing: SceneFrameTable = try SceneFrameTable.read(table(
+            #"{"bend":"shear","from":0,"to":80,"body":0,"drop":"never","part":15,"contact":6,"lean":{"uphill":0.3,"downhill":0.3,"weights":[0.5]}}"#
+        ))
+        #expect(weighing.clips["a.walk"]?.ground?.lean == SceneFrameGround.Lean(uphill: 0.3, downhill: 0.3, weights: [0.5]))
+        for weights in ["[0.5,1]", "[1.5]", "[]"] {
+            #expect(throws: SceneFrameTable.ReadError.self, "weights \(weights)") {
+                try SceneFrameTable.read(table(
+                    #"{"bend":"shear","from":0,"to":80,"body":0,"drop":"never","part":15,"contact":6,"lean":{"uphill":0.3,"downhill":0.3,"weights":\#(weights)}}"#
+                ))
+            }
+        }
     }
 
-    @Test("the repository's clips: seats turn, runs leave the ground, walks keep their bodies as drawn, every other clip shears from its age's hip, and none leans")
+    @Test("the repository's clips: seats turn, runs leave the ground, walks keep their bodies as drawn, every other clip shears from its age's hip; the walks and runs lean (Roger's A), the child's walk-stop-stretch stands plumb from his last step to his first, and every move plays plumb frames")
     func repositoryGrounds() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let table: SceneFrameTable = try SceneFrameTable.read(Data(contentsOf: root.appendingPathComponent("App/DrawnHome/drawn-home.json")))
@@ -491,8 +539,29 @@ struct SceneFrameGroundTests {
             let drop: SceneFrameGround.Drop = action == "run" ? .raise : (walks ? .never : .each)
             #expect(ground.drop == drop, "\(name)")
             #expect(ground.contact == (action == "run" ? 0 : 6), "\(name): the catch")
-            // The lean is a proposal (5 December 2026, docs/reviews/2026-12-05-slope-lean-proposal.md): off until Roger picks it.
-            #expect(ground.lean == .upright, "\(name): leans \(ground.lean)")
+            // The lean (Roger's A, 6 December 2026; docs/reviews/2026-12-05-slope-lean-proposal.md): 0.3° a degree of slope,
+            // forward uphill and back downhill, for the walks and runs; stands, seats, crouches and yawns stand plumb.
+            let leans: Bool = walks || action == "run"
+            #expect(ground.lean.uphill == (leans ? 0.3 : 0) && ground.lean.downhill == (leans ? 0.3 : 0), "\(name): \(ground.lean)")
+            if action == "walkStopStretch" {
+                // Plumb from his last step to his first (frames 43 to 76), the whole lean while he walks, eased between.
+                let weights: [Double] = try #require(ground.lean.weights, "\(name) has no weights")
+                #expect(weights.count == clip.frames.count, "\(name): \(weights.count) weights")
+                #expect((43...76).allSatisfy { weights[$0] == 0 }, "\(name): not plumb through the stop and the stretch")
+                #expect((0...37).allSatisfy { weights[$0] == 1 } && (81..<weights.count).allSatisfy { weights[$0] == 1 }, "\(name)")
+                // Eased: at most a third of the lean from one frame to the next (1.8° on Recover's 18°, at 10 frames a second).
+                #expect(zip(weights.dropFirst(), weights).allSatisfy { abs($0 - $1) <= 1.0 / 3 }, "\(name): a jump in the lean")
+            } else {
+                #expect(ground.lean.weights == nil, "\(name)")
+            }
+        }
+        // Each move is an idle, played standing or seated from a plumb rest: every frame it plays stands plumb.
+        let moves: SceneMoves = try #require(table.moves)
+        for (name, move) in moves.moves {
+            let clip: SceneFrameTable.Clip = try #require(table.clips[move.clip], "\(name): no clip \(move.clip)")
+            let lean: SceneFrameGround.Lean = clip.ground?.lean ?? .upright
+            let frames: ClosedRange<Int> = (move.first ?? 0)...(move.last ?? (clip.frames.count - 1))
+            #expect(frames.allSatisfy { lean.degrees(onSlope: 18, frame: $0) == 0 }, "\(name) leans in \(move.clip) \(frames)")
         }
     }
 }

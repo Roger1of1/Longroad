@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Tests for tools/drawn-home/pack.py on synthetic frames: a clip is cropped to the box round all its frames' ink and its origin
 moves with the crop; its frames follow one another in one file and decode at the clip's size with the source's alpha; a rate
-that does not divide the drawn count is refused; each clip's ground (2 December 2026) follows its action and its age's height;
-the check finds a missing file, a cut-short file, bytes left over and a ground that is not the packer's; and the table the
+that does not divide the drawn count is refused; each clip's ground (2 December 2026) follows its action and its age's height,
+and the walks and runs lean into the slope (6 December 2026), a clip that walks and stands frame by frame, never where a move
+plays it; the check finds a missing file, a cut-short file, bytes left over and a ground that is not the packer's; and the table the
 repository carries (App/DrawnHome/drawn-home.json) reads back clean against its files.
 
     python3 -I tools/drawn-home/tests/test_pack.py
@@ -135,7 +136,7 @@ class GroundTests(unittest.TestCase):
         self.assertEqual(g["big.seatYawn"]["bend"], "turn")
         self.assertEqual(g["big.seatYawn"]["to"], round(0.75 * 430.0, 1))
         self.assertEqual(g["kid.walk"], {"bend": "shear", "from": 0.0, "to": 282.0, "body": 0.0, "drop": "never",
-                                         "part": 15.0, "contact": 6.0})
+                                         "part": 15.0, "contact": 6.0, "lean": {"uphill": 0.3, "downhill": 0.3}})
         self.assertEqual(g["big.stand"]["to"], 329.0)
         self.assertEqual((g["kid.run"]["drop"], g["kid.run"]["contact"]), ("raise", 0.0))
         self.assertEqual((g["kid.stand"]["drop"], g["kid.stand"]["contact"]), ("each", 6.0))
@@ -147,6 +148,43 @@ class GroundTests(unittest.TestCase):
         self.assertEqual({g[n]["contact"] for n in g}, {6.0})
         self.assertEqual({g[n]["part"] for n in g}, {15.0})
         self.assertTrue(all(g[n]["drop"] == "never" for n in ("child.walk", "middle.walk", "old.walk")))
+
+    def test_walks_and_runs_lean_and_the_rest_stand_plumb(self):
+        g = pack.grounds(self.entries())
+        self.assertEqual(pack.LEAN, {"uphill": 0.3, "downhill": 0.3})  # Roger's A, 6 December 2026
+        for name in ("kid.walk", "kid.run"):
+            self.assertEqual(g[name]["lean"], pack.LEAN, name)
+        for name in ("kid.stand", "kid.seat", "big.stand", "big.seatYawn"):
+            self.assertNotIn("lean", g[name], name)
+
+    def test_a_walk_that_stops_leans_frame_by_frame(self):
+        entries = self.entries()
+        entries["kid.walkStopStretch"] = {"originPx": [50.0, 583.0], "size": [100, 585], "frames": [[0, 1]] * 100}
+        weights = pack.grounds(entries)["kid.walkStopStretch"]["lean"]["weights"]
+        self.assertEqual(len(weights), 100)
+        self.assertEqual(set(weights[:38]) | set(weights[81:]), {1.0})  # walking: the whole lean
+        self.assertEqual(set(weights[43:77]), {0.0})  # from his last step to his first: plumb
+        self.assertEqual(weights[37:44], sorted(weights[37:44], reverse=True))  # easing out
+        self.assertEqual(weights[76:82], sorted(weights[76:82]))  # and back in
+        self.assertEqual(weights[40], 0.5)
+        self.assertEqual(pack.lean_weights(10, ((2, 4), (6, 9))), [1.0, 1.0, 1.0, 0.5, 0.0, 0.0, 0.0, 0.259, 0.741, 1.0])
+        for spans in (((2, 4), (3, 9)), ((2, 2), (6, 9)), ((2, 4), (6, 11))):
+            with self.subTest(spans), self.assertRaises(ValueError):
+                pack.lean_weights(10, spans)
+
+    def test_a_move_never_plays_a_leaning_frame(self):
+        lean = {"uphill": 0.3, "downhill": 0.3, "weights": [1.0] * 4 + [0.0] * 4 + [1.0] * 2}
+        clips = {"kid.walkStopStretch": {"frames": [[0, 1]] * 10, "ground": {"lean": lean}},
+                 "kid.walk": {"frames": [[0, 1]] * 10, "ground": {"lean": {"uphill": 0.3, "downhill": 0.3}}},
+                 "kid.stand": {"frames": [[0, 1]] * 10, "ground": {}}}
+        def moves(clip, frames):
+            return {"moves": {"kid.move": {"clip": clip, "frames": frames}}}
+        self.assertEqual(pack.leaning_moves(clips, moves("kid.walkStopStretch", [4, 7])), [])
+        self.assertEqual(pack.leaning_moves(clips, moves("kid.stand", [0, 9])), [])
+        found = pack.leaning_moves(clips, moves("kid.walkStopStretch", [3, 8]))
+        self.assertEqual(len(found), 1)
+        self.assertIn("frames 3-8", found[0])
+        self.assertEqual(len(pack.leaning_moves(clips, moves("kid.walk", [2, 3]))), 1)
 
     def test_refuses_an_action_it_has_no_ground_for_and_an_age_without_a_stand(self):
         entries = self.entries()

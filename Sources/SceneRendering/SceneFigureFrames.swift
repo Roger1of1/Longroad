@@ -240,7 +240,7 @@ public final class SceneFigureFrames: @unchecked Sendable {
         let packed = Decoded(image: image, originX: clip.originX, originY: clip.originY)
         guard let ground = clip.ground, let pixels = Self.pixels(of: image) else { return packed }
         let stood: SceneStoodFrame = ground.stand(
-            pixels, originX: clip.originX, originY: clip.originY, slopeDegrees: Double(key.slope) / 100
+            pixels, originX: clip.originX, originY: clip.originY, slopeDegrees: Double(key.slope) / 100, frame: key.index
         )
         guard let stoodImage = Self.image(of: stood.pixels) else { return packed }
         return Decoded(image: stoodImage, originX: stood.originX, originY: stood.originY)

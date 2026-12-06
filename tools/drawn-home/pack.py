@@ -18,6 +18,7 @@ the table and decodes each frame with ImageIO (App/Home/Scene/DrawnHomeFrames.sw
 
     python3 tools/drawn-home/pack.py pack            # writes App/DrawnHome/
     python3 tools/drawn-home/pack.py moves           # writes only the table's moves (tools/drawn-moves/moves.json)
+    python3 tools/drawn-home/pack.py grounds         # writes only the table's grounds (`grounds()`)
     python3 tools/drawn-home/pack.py check           # reads App/DrawnHome/ back against the sources
 
 The table also carries the moves table (`moves`, 2 December 2026): tools/drawn-moves/moves.json, the packs of moves each idle
@@ -28,7 +29,10 @@ not encode the frames again.
 Each clip also says how its frames meet ground that is not level (`ground`, 2 December 2026; the app's SceneFrameGround): a
 seated clip turns with the slope, any other shears its low body; then each frame is dropped onto the line and the parts drawn
 just over the ground are brought onto it. Its numbers come from `grounds()` and the constants under `HIP_SHARE`, in pixels
-of the clip, from each age's standing height.
+of the clip, from each age's standing height. Since 6 December 2026 the walks and runs also lean into the slope (`lean`, Roger's
+A: the constants under `LEAN`), the child's walk-stop-stretch frame by frame, plumb while he stands; `grounds` rewrites only the
+grounds, so a change of their numbers does not encode the frames again, and `check` refuses a move that would play a leaning
+frame (every move is an idle, played standing or seated).
 
 The packer uses Pillow with WebP support and numpy (the system python3 here: Pillow 13.0.0, numpy 2.5.3); the versions of
 Pillow and libwebp go into the table.
@@ -110,6 +114,20 @@ SNAP = {
     "run": (0.0, 0.0),
 }
 DROP = {"walk": "never", "walkStopStretch": "never", "run": "raise"}
+
+# The lean into the slope (Roger chose A on 6 December 2026, "a看着可以", after the 18° sheet and the child's walk on 18°;
+# docs/reviews/2026-12-05-slope-lean-proposal.md): a walk or a run leans `LEAN` degrees a degree of slope from its ground point,
+# forward uphill and the same share back downhill (3.3° on Care's 11°, 5.4° on Recover's 18°, 1.8° back on Go's −6°; the app's
+# SceneFrameGround.Lean); stands, seats, crouches and yawns stand plumb (`LEAN_ACTIONS` names the rest). A clip in `PLUMB` walks
+# and stands: its weights (one a frame) keep the whole lean up to the first span's start, ease (smoothstep) to none at its end,
+# stay at none to the second span's start and ease back to the whole lean at its end. The child's walk-stop-stretch: measured on
+# its played frames (6 December 2026), the ink below the hip changes by about 85 thousandths a frame while he walks, falls
+# through his last step over frames 37 to 43 (53, 47, 52, 26, 14, then under 1) and climbs again over 76 to 80 (8, 26, 31, 54,
+# 109) as he sets off: so plumb over 43 to 76, which hold the stretch his standing idle plays (frames 44 to 74,
+# tools/drawn-moves/moves.json's `child.stretch`).
+LEAN = {"uphill": 0.3, "downhill": 0.3}
+LEAN_ACTIONS = ("walk", "walkStopStretch", "run")
+PLUMB = {"walkStopStretch": ((37, 43), (76, 81))}
 
 
 @dataclass
@@ -216,9 +234,34 @@ def file_name(clip: str) -> str:
     return "drawn-home-" + clip.replace(".", "-") + ".frames"
 
 
+def lean_weights(count: int, spans: tuple[tuple[int, int], tuple[int, int]]) -> list[float]:
+    """Each of `count` frames' share of the lean (the note above `LEAN`): the whole lean up to the first span's start, easing
+    to none at its end, none to the second span's start, easing back to the whole lean at its end; three decimals."""
+    (out_start, out_end), (in_start, in_end) = spans
+    if not 0 <= out_start < out_end <= in_start < in_end <= count:
+        raise ValueError(f"lean spans {spans} do not fit {count} frames in order")
+
+    def smooth(t: float) -> float:
+        return t * t * (3 - 2 * t)
+
+    weights: list[float] = []
+    for frame in range(count):
+        if frame <= out_start or frame >= in_end:
+            weight = 1.0
+        elif frame < out_end:
+            weight = 1 - smooth((frame - out_start) / (out_end - out_start))
+        elif frame <= in_start:
+            weight = 0.0
+        else:
+            weight = smooth((frame - in_start) / (in_end - in_start))
+        weights.append(round(weight, 3))
+    return weights
+
+
 def grounds(entries: dict[str, dict]) -> dict[str, dict]:
-    """Each clip's `ground` (the note above `HIP_SHARE` says what each number does) from the table's entries: their actions, their own heights
-    over the ground and each age's standing height (its `<age>.stand` clip's origin row)."""
+    """Each clip's `ground` (the note above `HIP_SHARE` says what each number does, the one above `LEAN` its lean) from the
+    table's entries: their actions, their own heights over the ground, their frame counts and each age's standing height (its
+    `<age>.stand` clip's origin row)."""
     out: dict[str, dict] = {}
     for name, entry in entries.items():
         age, action = name.split(".", 1)
@@ -234,8 +277,30 @@ def grounds(entries: dict[str, dict]) -> dict[str, dict]:
                 raise ValueError(f"{name}: no {age}.stand clip to take the hip's height from")
             ground = {"bend": "shear", "from": 0.0, "to": round(HIP_SHARE * float(stand["originPx"][1]), 1), "body": 0.0}
         ground.update(drop=DROP.get(action, "each"), part=part, contact=contact)
+        if action in LEAN_ACTIONS:
+            lean: dict = dict(LEAN)
+            if action in PLUMB:
+                lean["weights"] = lean_weights(len(entry["frames"]), PLUMB[action])
+            ground["lean"] = lean
         out[name] = ground
     return out
+
+
+def leaning_moves(clips: dict, moves: dict) -> list[str]:
+    """Every drawn move that would play a leaning frame (`clips`: name -> entry with its `ground`): a move is an idle, played
+    standing or seated from a plumb rest, so each frame it plays must have no lean (a weight of 0)."""
+    problems: list[str] = []
+    for name, move in sorted(moves.get("moves", {}).items()):
+        lean = clips.get(move["clip"], {}).get("ground", {}).get("lean")
+        if lean is None or (lean["uphill"] == 0 and lean["downhill"] == 0):
+            continue
+        count = len(clips[move["clip"]]["frames"])
+        first, last = move.get("frames", [0, count - 1])
+        weights = lean.get("weights") or [1.0] * count
+        leaning = [frame for frame in range(max(first, 0), min(last, count - 1) + 1) if weights[frame] != 0]
+        if leaning:
+            problems.append(f"moves: {name} plays frames {leaning[0]}-{leaning[-1]} of {move['clip']}, which lean (pack.py, PLUMB)")
+    return problems
 
 
 def check_moves(moves: dict, clips: dict) -> list[str]:
@@ -246,9 +311,10 @@ def check_moves(moves: dict, clips: dict) -> list[str]:
 
 
 def read_moves(clips: dict) -> dict:
-    """The moves table (tools/drawn-moves/moves.json), refused with every problem against `clips`."""
+    """The moves table (tools/drawn-moves/moves.json), refused with every problem against `clips` (a move that would play a
+    leaning frame among them)."""
     moves = load_json(MOVES)
-    problems = check_moves(moves, clips)
+    problems = check_moves(moves, clips) + leaning_moves(clips, moves)
     if problems:
         raise ValueError("; ".join(problems))
     return moves
@@ -266,6 +332,20 @@ def cmd_moves(args) -> int:
     drawn = table["moves"]["moves"]
     print(f"drawn-home: moves written ({len(drawn)} drawn: {', '.join(sorted(drawn))}; "
           f"{len(table['moves']['planned'])} planned)")
+    return 0
+
+
+def cmd_grounds(args) -> int:
+    out = Path(args.out)
+    table = read_table(out)
+    for name, ground in grounds(table["clips"]).items():
+        table["clips"][name]["ground"] = ground
+    problems = leaning_moves(table["clips"], table.get("moves", {}))
+    if problems:
+        raise ValueError("; ".join(problems))
+    write_table(out, table)
+    leaning = sorted(name for name, entry in table["clips"].items() if "lean" in entry["ground"])
+    print(f"drawn-home: grounds written ({len(table['clips'])} clips; leaning {', '.join(leaning)})")
     return 0
 
 
@@ -332,6 +412,7 @@ def check_folder(folder: Path, clips: list[Clip] | None) -> list[str]:
         expected_grounds = {}
     if "moves" in table:
         problems += check_moves(table["moves"], table["clips"])
+        problems += leaning_moves(table["clips"], table["moves"])
     for name, entry in sorted(table["clips"].items()):
         if name in expected_grounds and entry.get("ground") != expected_grounds[name]:
             problems.append(f"{name}: ground {entry.get('ground')}, the packer's {expected_grounds[name]}")
@@ -420,6 +501,9 @@ def main(argv: list[str]) -> int:
     moves = commands.add_parser("moves", help="write only the table's moves (tools/drawn-moves/moves.json)")
     moves.add_argument("--out", default=str(OUT))
     moves.set_defaults(run=cmd_moves)
+    ground = commands.add_parser("grounds", help="write only the table's grounds (pack.py's grounds(), its lean included)")
+    ground.add_argument("--out", default=str(OUT))
+    ground.set_defaults(run=cmd_grounds)
     check = commands.add_parser("check", help="read the table and the frames back")
     check.add_argument("--dir", default=str(OUT))
     check.add_argument("--no-sources", action="store_true", help="check the files alone, not against the sources")
