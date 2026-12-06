@@ -277,6 +277,10 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
    the entry of 6 December afternoon). Still open, each for its lane and Roger's yes: the tour's walking figure pinned like
    the posture clips (the UI lane; most of the about 60 pictures a round still adds), MP4 instead of GIF for new mocks
    (`docs/specs` is 283 MB, 121 MB of GIFs). No history rewrite.
+10. **Update safety, the rest (proposed 6 December).** The stored names are pinned (`StoredNameGuardTests`); the events' own
+    payloads are not. A "lived-in" store: the current version fills a store with every kind of row and App Group value,
+    the store is kept in `Tests/` beside the Xcode 26.3 and 27.1 fixtures, and every later version must read every row back
+    without loss. A Mac job of about an hour; after the next round, with Roger's yes.
 
 ## For an outside review (20 November 2026)
 
@@ -335,6 +339,29 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - GitHub: a new workflow, `.github/workflows/repo-check.yml`, runs it on every push to the work branch and `main` (about 70
     one-minute runs a month; the month's sum in figure-linux.yml's header is now about 1,270 to 1,470 of the 2,000), and the
     tools job runs every standard-library suite on Python 3.9 instead of only the simulator check's.
+- **Updates keep what a phone holds** (Roger: no worries about later updates):
+  - Already guarded: the store's schema and migrations (V4, V4.1, V5, opened from fixture stores made by Xcode 26.3 and 27.1),
+    the shapes of the values a backup carries (docs/schemas and their tests, the raw values of the store's kind columns among
+    them), the background task identifiers; the widget opens only a store whose schema marker matches.
+  - The gap: the names it is all kept under. An update that renames a defaults key, an event kind or a file finds nothing
+    under the new name and starts over, with no error, and the old data stays behind. About 120 such names were pinned by
+    nothing (most of the defaults keys appeared in no test).
+  - `Tests/VitalsCoreTests/StoredNameGuardTests.swift` pins them, each with every file that keeps a copy (135 places): the
+    App Group's and the standard defaults' keys (36), the event log's kinds (42), the engine state's feature keys, the keys
+    readers look for inside events and the made-up cycle IDs' prefixes (22), the App Group in the code and both
+    entitlements, the store's files, the MetricKit folder, the drawn stopwatch file and the Keychain items (13), the widgets'
+    kinds and the notifications' identifier prefixes (7). A second test finds every constant named like a stored name
+    (…Key, …Kind, …Identifier, …FileName, …Prefix; 138 today) and fails on one the tables lack, so a new name is pinned in
+    its own commit; 11 that no phone keeps (accessibility identifiers, a report line, Apple's and WHOOP's bundle prefixes)
+    are listed with the reason. A failure says what to do: a migration first, then the table. Rule added to
+    `docs/architecture.md` (section 5, "Stored names", and section 9).
+  - Checked by breaking it on purpose: a renamed defaults key (`engine.seed`) and the widget's App Group changed in its
+    entitlements; both tests failed, naming the file and the advice; restored. 3 tests, about 1 s; the slow type-check
+    guard is clean. It is in VitalsCoreTests, so it runs on Linux (`tools/check.sh --full`, the logic job of a pull
+    request) and in every Mac round.
+  - Not covered yet: the shapes of the events' own payloads (docs/schemas names them only). The way to close it: a
+    "lived-in" store, filled by the current version with every kind of row and kept in the repository, that every later
+    version must read without loss (a Mac job; in Next steps).
 
 ## Three branches merged and the slope lean adopted (6 December 2026, from about 01:00, Seattle)
 

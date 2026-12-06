@@ -254,6 +254,16 @@ backup: the observation records per kind (`observation-payloads.schema.json`, da
 also on Linux), check that every sample still decodes to its value, and fail on a member renamed, dropped or added without a schema
 change. A format change updates the schema in the same commit ([schemas/README.md](schemas/README.md#changing-a-format)).
 
+**Stored names** (6 December 2026, Roger: updates without worries later). An update keeps everything the phone holds and finds
+each part again by its name: the App Group's and the standard defaults' keys, the event log's kinds, the engine state's feature
+keys and the keys readers look for inside events, the App Group itself, the store's files, the Keychain items, the widgets'
+kinds, the notifications' identifier prefixes. A renamed one is not an error: the new version finds nothing and starts over,
+and the person's data stays under the old name. `Tests/VitalsCoreTests/StoredNameGuardTests.swift` pins about 120 such names
+with every file that keeps a copy (the app and the widget each hold some), and fails on any constant named like a stored name
+(…Key, …Kind, …Identifier, …FileName, …Prefix) that its tables lack. To rename one: move the value in a migration first
+(`MigrationPlan` for the store; for defaults, read the old key once, write the new one, remove the old), then change the table
+in the same commit. Not covered by it: the shapes of the events' own payloads, which docs/schemas describes by name only.
+
 **Import and export in the background** (research BG-2, 1 November 2026). Both keep running when the person leaves the app: the
 tap starts a `DataJobRun` (AppCore, `DataRights/`) that holds iOS 26's continued-processing task (the system's progress display,
 per stage) with UIKit's background-task assertion as the bridge and the fallback; the system calls are in
@@ -452,5 +462,8 @@ moving them.
   （英文句首大写）；样子只用 Field Notebook 的令牌、字样与组件（`Shared/Notebook`、`App/Notebook`），不写死颜色与字号；
   给 `AccessibilityID`、巡览站点与审计用例（深色另审一遍）。
 - **加一个后台任务或通知**：调度只在 app target 的适配器里；AppCore 只出决定。日动作永不推送。
+- **Add or rename a name the phone keeps data under** (a defaults key, an event kind, a feature key, a file, a Keychain item, a
+  widget kind, a notification prefix): add it to `StoredNameGuardTests` in the same commit; a rename moves the old value in a
+  migration first (section 5, "Stored names").
 - **加一个包**：在 `Package.swift` 的依赖旁写明理由；纯逻辑包同时加进 `tools/linux-check/Package.swift.linux`；进不进 widget 的链接集合要在
   `project.yml` 里显式决定。
