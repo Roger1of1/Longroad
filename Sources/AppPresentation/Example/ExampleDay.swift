@@ -106,6 +106,10 @@ extension ExampleDay {
         /// The figure's position u along the day's road, and the projection û.
         public var position: Double = 0
         public var projectedPosition: Double?
+        /// The figure's posture all day (the snapshot's base; it carries no posture timeline): walking, as every sample drew it
+        /// before 5 December 2026. The UI tests' seated days set the seat `PostureMapper` gives that morning (`reading`, or
+        /// `resting` on a Recover morning).
+        public var posture: Posture = .walking
         /// The weather's changes (hours from now, weather); the first one at waking. Empty = a blank sky.
         public var weather: [WeatherStep] = []
         public var sketch: SketchFlags = []
@@ -362,7 +366,7 @@ extension ExampleDay {
 
         // MARK: The picture
 
-        /// The picture's snapshot: tier, position, weather and sketch flags from the script, the body level, walking, and the
+        /// The picture's snapshot: tier, position, posture, weather and sketch flags from the script, the body level, and the
         /// subtitle chosen as the scene service chooses it.
         func snapshot() -> SceneSnapshot {
             let tier: StatusTier? = script.lastNightPending ? nil : script.tiers.last
@@ -381,7 +385,7 @@ extension ExampleDay {
             let reading: SpiritReading = energy.drawnReading(at: now)
             let parameters = SceneParameters(
                 slopeTier: SlopeTier(tier: tier), position: script.position, projectedPosition: script.projectedPosition,
-                weather: current, body: .level, spirit: reading.spirit, posture: .walking, keyframePhase: 0,
+                weather: current, body: .level, spirit: reading.spirit, posture: script.posture, keyframePhase: 0,
                 sketch: script.sketch, figureOpacity: 1, subtitle: subtitle(), ageLine: "", sceneVersion: SceneEngine.version,
                 spiritReading: reading, figureAge: script.figureAges.last ?? nil
             )

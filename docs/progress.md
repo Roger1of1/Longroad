@@ -280,6 +280,142 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The figure seated on a slope in the screenshot tour (5 December 2026, about 02:35 to 03:10, Seattle; branch `claude/tour-slopes`)
+
+- **The ask** (the follow-up to the entry below): build the seated stops it could not, with the one app change it named, a
+  posture in the sample day: the grown-up reading on Care's 11° uphill, the child resting on Recover's 18° slope, the child
+  reading on Go's −6° downhill; each placed with margin on both layouts for every frame of the seat it draws; on the scene
+  Home, light, English only, at the tour's usual pin.
+- **The app change**, in `Sources/AppPresentation/Example/ExampleDay.swift`: `ExampleDay.Script.posture`, `.walking` by
+  default and documented with its neighbours, which `Assembly.snapshot()` passes on where it wrote `.walking` (its doc line
+  says so); nothing else in the file changes.
+  **Nothing that existed changes:** no script in the repository sets it but the three new UI-test days, so "See an example"
+  (`ExampleHome`'s calm and steep, rainy days) and every older UI-test day draw the same snapshot as before, field for field,
+  and encode the same bytes. No test, golden or fingerprint pins the example's snapshot: `ExampleHomeTests` compares the
+  example with itself (determinism) and with the scene model's copy and checks plausible readouts, and the shadow isolation
+  guard lists the file for the figure's age, which this does not touch. No version or fingerprint moves.
+- **Built:** three UI-test days made from the tour's walking days, each in the seat `PostureMapper` gives that morning (ten
+  minutes' sitting, no workout, bedtime 13 h away): `homeCareUphillSeat` (`careUphill`, reading, at the same u 0.6),
+  `homeGoDownhillSeat` (`goDownhill` later on, reading, u 0.68 after 6,800 steps) and `homeSteepRainSeat` (`steepRain`,
+  resting, u 0.64 after 6,400 steps). Their stops, `home-scene-careUphillSeat`, `home-scene-goDownhillSeat` and
+  `home-scene-steepRainSeat` (the scene Home, light, English only, the pin at 0 s: the seat clip's first frame), are named
+  after their walking days, so each pair sorts together. The smoke test takes the three days.
+- **Proved from the engine, on Linux** (the scratch package of the entry below, now also standing every frame of each seat with
+  `SceneFrameGround.stand` itself, the frames decoded with Pillow; not committed):
+
+  | Day | Tier, slope | Posture | Body | Band, state | Drawn |
+  |---|---|---|---|---|---|
+  | `homeCareUphillSeat` | Care, 11° | reading | the grown-up (`middle`) | steady (cloudy), `seated` | `middle.seat` (no idle cell: no move of his seat is drawn) |
+  | `homeGoDownhillSeat` | Go, −6° | reading | the child (the reference) | high (clear), `seated` | `child.seat` (no idle cell) |
+  | `homeSteepRainSeat` | Recover, 18° | resting | the child | low (rain; Recover's ceiling is steady), `seatedTired` | the tired seat's idle cell: rests on `child.seat`, yawns now and then (`child.seatYawn`) |
+
+  - **Places** (`PlaceholderLayout`, full screen; the slope runs from x 86 to 316 pt on the 402 × 874 simulator and from 80.2
+    to 294.8 in the 375 × 667 layout, to 267.0 there on the 18° road, which is shortened): the Care seat at u 0.6, ground point
+    (201.9, 633.0) and (194.3, 454.8), every frame of `middle.seat` 41.8 pt or more inside the slope (u 0.34 to 0.86 would do);
+    the Go seat at u 0.68, (214.4, 644.8) and (208.7, 468.0), every frame of `child.seat` 37.5 pt or more inside (0.44 to
+    0.88); the Recover seat at u 0.64, (208.2, 615.8) and (201.5, 437.6), every frame of `child.seat` and `child.seatYawn` 18.1
+    pt or more inside (0.53 to 0.74; his frames reach up to 104 pt behind the ground point).
+  - **The pinned frame** (frame 0 of the rest clip) stood on its slope: the child's hand behind him and his shoes on the line
+    (within 2 px), his seat 13.0 px over it on Go's downhill and 13.6 px on Recover's slope (4.5 and 4.8 pt on the simulator;
+    the drawing has the same 13 px on level ground); the grown-up's seat on the line (0 px), his coat along it behind him (1
+    to 4 px over it, 9 at its far end), his shoes on it, his hands on his knees. No ink more than 0.2 px under the line. What
+    rests on the ground turns with the whole slope, his head and shoulders with 0.4 of it (`SceneFrameGround`'s `turn`): 4.4°
+    on Care's road, 7.2° on Recover's, −2.4° on Go's.
+- **`HomeTests.testSceneWordsNeverCoverTheFigure`: no case added.** The stops shoot the 402 × 874 layout, and there each
+  seat's reach (`SceneGeometry.figureZones`: `FigureReach` for its body, posture and slope) tops out no higher than its day's
+  walking case, which the test holds, under the same sentence: the grown-up's seat at y 382.4, as high as his walk at the same u
+  (his seated reach, which includes sitting down, is as tall as his walk's), the child's at 406.1 on Recover's slope against
+  the steep rainy walk's 386.0, and at 436.1 on Go's against the downhill walk's 392.6. A comment in the test says so.
+- **What the next Mac round's screenshots must show** (`docs/ui-screenshots/`, English, light, default text size):
+  - `home-scene-careUphillSeat_en_light_default.png`: the grown-up sitting on Care's road rising to the right, where he walks
+    in `home-scene-careUphill` (about the middle of the screen's width), inside the slope (level ground only left of x 86 and
+    right of 316 of 402 pt): his seat and the coat behind him on the line, both shoes on it ahead of him, his hands on his
+    knees, nothing sunk into the ground or floating over it; his head and shoulders turned back a little with the slope (about
+    4°).
+  - `home-scene-goDownhillSeat_en_light_default.png`: the child sitting on Go's road descending to the right, under a clear
+    sky, a little right of the middle, inside the slope: his hand behind him and his shoes on the line, his seat the drawing's
+    13 px (about 4.5 pt) over it, which Roger keeps until it is redrawn (2 December 2026); his head and shoulders turned
+    forward a little with the downhill (about 2°).
+  - `home-scene-steepRainSeat_en_light_default.png`: the child sitting on Recover's very steep road in the rain, a little right
+    of the middle, inside the slope: his hand and his shoes on the line, his seat the same 13 px (about 5 pt) over it; his
+    head and shoulders turned back with the slope (about 7°).
+- **Checks on Linux:**
+  - the app type-check (`tools/linux-check/app-typecheck/run-all.sh`) on `bcf0da94` (the entry below) and on this change,
+    status 0 both times: AppPresentation in full with the `ExampleDay` change, its tests (`AppPresentationTests`, where
+    `ExampleHomeTests` lives) and its SIL pass, 0 errors and 0 warnings; the app and the widget in Debug, Release, Internal and
+    Beta and their SIL pass, and every other Mac-only package body and test target, 0 and 0; the UI tests' 6 known Linux-only
+    errors before and after, the same six line for line, 0 warnings; no slow type-check in its 58 logs;
+  - `tools/strings.py check`: clean (no new string);
+  - no Linux test reaches `ExampleDay` (the example is in AppPresentation's Mac-only part), so the type-check is the check
+    there, and the scratch proof above is the run of the pure code.
+- **Next:** the Mac round on `claude/tour-slopes` with `--ui-tests`: the seven new screenshots of this entry and the one below.
+
+## Care's uphill and the grown-up in the screenshot tour (5 December 2026, about 01:30 to 02:35, Seattle; branch `claude/tour-slopes`)
+
+- **The ask** (for the next Mac round, so Roger can see whether the figure meets the ground naturally there): photograph three
+  Home situations the tour never showed: the figure seated on a slope (Care's 11°, Recover's 18°, and Go's −6° if a seat can
+  happen there), Care's uphill with the figure walking on it, and the grown-up (the middle of the figure's daily ages) on Home.
+  Test scenarios and tour stops only: nothing the app draws changes, and no version or fingerprint moves.
+- **Built** on `claude/tour-slopes` (from `claude/sleepy-meitner-fcf9up` at `0db3657b`), one UI-test day for the second and
+  third situations together, `homeCareUphill` (`UITestReadouts.careUphill`): the calibrated day after three Care mornings, each
+  recorded as a grown-up's day, HRV easing to just under its usual range (the last seven nights' mean about 39.6 ms against
+  41–55), cloudy since waking and clear in 3 h, 5,960 steps, the grown-up walking at u 0.6. Two stops, light only:
+  `home-careUphill` (the classic Home, for its summary line) and `home-scene-careUphill` (the scene Home, with `-DVFigureAt 0.3`:
+  the drawn walk held at frame 4, its widest stride, where the tour's pin of 0 s holds frame 0, the shoes side by side).
+  `HomeTests.testSceneWordsNeverCoverTheFigure` (the grown-up is the tallest body, and the reach the words keep off is the
+  day's body's) and `SmokeTests.testHomeScenariosLaunchScene` take the day too.
+- **Proved from the engine, on Linux** (not committed: a scratch package of VitalsCore, SceneEngine, FigureRig and
+  SceneRendering's pure files that builds the snapshot as `ExampleDay.Assembly.snapshot()` builds it and expands it as the
+  screen does, `SceneTimelineBuilder.parameters(at:snapshot:)`; and the drawn frames' ink measured with Pillow):
+  - Care → `SlopeTier.care`, 11°; posture `walking`; the day's age `middle` → the DEBUG catalog's `middle` body → the
+    grown-up's drawings; the band `steady` (cloudy) → `SceneFrameState.walking` → `middle.walk` (walking has no idle cell).
+  - Where he stands (`PlaceholderLayout`, the full-screen composition): on the 402 × 874 pt simulator (bottom inset 34) Care's
+    slope runs from x 86 to 316 pt, with level ground left of 86 and right of 316, and u 0 to 1 maps to x 108.1 to 264.5; u 0.6
+    is the ground point (201.9, 633.0). In the 375 × 667 pt layout the slope runs from 80.2 to 294.8 and u 0.6 is
+    (194.3, 454.8). Over all 15 frames of his walk the shoes stay 50 pt or more inside both ends of the slope in both (all his
+    ink, scarf included, 45 pt or more): no frame puts a shoe on the level ground. Frame 4 sets the front shoe flat 48 pt ahead
+    of the ground point and the back toe 66 pt behind it, so on the 11° line about 9 pt higher and 13 pt lower.
+- **Not shot: the figure seated on a slope** (the first situation; shot the same night once the sample day could carry a
+  posture, the entry above). The UI tests' Home scenarios draw the sample day's
+  snapshot (`AppEnvironment+ScenePort`), and `ExampleDay.Assembly.snapshot()` (`Sources/AppPresentation/Example/ExampleDay.swift`)
+  writes `posture: .walking` and no posture timeline for every script; `ExampleDay` has no public initializer, so
+  `App/Debug/UITest/` cannot change that. Nothing else seats the drawn figure in a Home scenario: on the drawn frames the clip
+  follows the posture alone (`-DVFigureClip` and the other previews reach only the rig), and a focus session does not reach a
+  Home scenario's picture. **What it would take** (the main line's to decide; not done here): a posture in `ExampleDay.Script`
+  (default `.walking`, so "See an example" and every scenario stay as they are) that `Assembly.snapshot()` passes on. Then, by
+  `PostureMapper`, ten minutes of sitting on a Go or Care morning is `reading` and on a Recover morning `resting`; both draw
+  `SceneFrameState.seated` (`seatedTired` when the band is low or drained): `child.seat` (the idle cell's rest, tired or not),
+  `middle.seat`, `old.seat`. Frame 0 of each seat, as packed (before the seat's turn for the slope), stays over the slope in
+  both layouts for about u 0.48–0.88 (the child, Go and Care) and 0.48–0.73 (the child, Recover); 0.32–0.85 and 0.32–0.70 (the
+  grown-up); 0.20–0.64 and 0.20–0.55 (the older man).
+- **Seen on the way, not changed:** `homeGoDownhill`'s u 0.12 stands the child's ground point on the downhill, but frame 0 of
+  his walk there (`child.walkStopStretch`, mid-stride) sets the back shoe 51 pt behind it: 10.5 pt past the downhill's high end
+  on the 402 × 874 simulator and 11.5 pt in the 375 × 667 layout, over the level ground. At −6° that leaves the shoe's far end
+  at most about 1 pt over the level line. From u 0.19 both shoes stay on the slope.
+- **What the next Mac round's screenshots must show** (CLAUDE.md's command with `--ui-tests`, on this branch; in
+  `docs/ui-screenshots/`):
+  - `home-careUphill_en_light_default.png` and `home-careUphill_zh-Hans_light_default.png` (the classic Home): the summary line
+    "A grown-up's day · Uphill · Cloudy · 60% of today's road" (大人的一天 · 上坡 · 多云 · 今天的路走了 60%), which no stop
+    showed before (the tour had no Care day and no grown-up's day); in the framed picture the grown-up walking on the road
+    rising to the right, both feet on the line.
+  - `home-scene-careUphill_en_light_default.png` and `home-scene-careUphill_zh-Hans_light_default.png` (the scene Home): the
+    drawn grown-up (yellow coat, red scarf, taller than the child) mid-stride about the middle of the screen's width, on the
+    road rising to the right at 11°, inside the slope and not on the level ground at its left end (x 0 to 86 of 402 pt) or its
+    right end (from 316); his front shoe flat on the line and his back toe on it, no shoe sunk into the ground or floating over
+    it; the day's sentence above his head, not touching it.
+  - No seated stop in this entry (the entry above has them).
+- **Checks on Linux:**
+  - the app type-check (`tools/linux-check/app-typecheck/run-all.sh`) on `0db3657b` and on this change, status 0 both times:
+    the app and the widget in Debug, Release, Internal and Beta and their SIL pass, AppCore, AppPresentation, SceneRendering,
+    WidgetCore and the Mac-only package bodies and test targets, 0 errors and 0 warnings; the UI tests with their 6 known
+    Linux-only errors before and after, the same six line for line (`NSPredicate(format:)` four times, `NSNumber` as
+    `CVarArg`, `executionTimeAllowance`), 0 warnings; no slow type-check in its 58 logs;
+  - `tools/strings.py check`: clean (no new string);
+  - `tools/linux-check/run.sh` not run: no file the Linux package builds changes, and its source guards that read the app skip
+    `App/Debug/`.
+- **Next:** a Mac round on `claude/tour-slopes` with `--ui-tests`, then the four screenshots above; the seats came the same
+  night (the entry above).
+
 ## GitHub's Linux checks run again, and a cleanup (5 December 2026, from about 01:00, Seattle)
 
 *Merged on 6 December 2026 with `claude/ci-green` (its entry below), which fixed the same three things its own way that night.

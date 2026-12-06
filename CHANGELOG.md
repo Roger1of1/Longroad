@@ -17,6 +17,30 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The figure seated on a slope in the screenshot tour (5 December 2026; branch `claude/tour-slopes`, the same round's question:
+  does the seat meet the ground naturally there):
+  - the sample day carries a posture: `ExampleDay.Script.posture`, walking by default, which the sample's snapshot now passes
+    on where it wrote walking; "See an example" and every other script leave it at walking, so their snapshots are as before;
+  - three UI-test days, each in the seat `PostureMapper` gives that morning, every frame of the seat inside the slope on the
+    402 x 874 simulator and in the 375 x 667 layout: the grown-up reading on Care's 11° uphill at u 0.6, where he walks in
+    `homeCareUphill` (`homeCareUphillSeat`, `middle.seat`); the child reading on Go's −6° downhill at u 0.68
+    (`homeGoDownhillSeat`, `child.seat`); the child resting on Recover's 18° slope at u 0.64, tired in the rain
+    (`homeSteepRainSeat`, his tired seat: `child.seat`, and now and then its yawn); the smoke test takes them;
+  - their stops, on the scene Home, light, English only, at the seat's first frame: `home-scene-careUphillSeat`,
+    `home-scene-goDownhillSeat`, `home-scene-steepRainSeat`;
+  - Changed outputs: None (the sample day's new input draws as before by default; no engine, rendering or stored-data version
+    moves).
+- Care's uphill and the grown-up in the screenshot tour (5 December 2026; branch `claude/tour-slopes`, for the next Mac round:
+  does the figure meet the ground naturally there). The UI tests only:
+  - a Care morning that is a grown-up's day (`homeCareUphill`): the grown-up walking at u 0.6, on the middle of Care's 11°
+    uphill, every frame of his walk inside the slope on the 402 x 874 simulator and in the 375 x 667 layout; the tour's first
+    Care day and its first grown-up on Home;
+  - its stops, light only: `home-careUphill` (the classic Home: "A grown-up's day · Uphill · Cloudy · 60% of today's road")
+    and `home-scene-careUphill` (the scene Home, the drawn walk held at its widest stride, `-DVFigureAt 0.3`);
+    `HomeTests.testSceneWordsNeverCoverTheFigure` and the smoke test take the day too;
+  - the figure seated on a slope needed the sample day to carry a posture (`ExampleDay.Assembly.snapshot()` wrote walking for
+    every script): the entry above;
+  - Changed outputs: None (test scenarios and tour stops only).
 - The moving drawn widget shows the weather and the slope (the night of 4 to 5 December 2026; Roger: "完全没有显示天气的效果，以及
   包括我坡度完全没有看到"; handoff [docs/handoffs/widget-animation.md](docs/handoffs/widget-animation.md), "The landing" and "The
   light picture's sky and ground"). Internal and Beta only; Release carries none of it:
