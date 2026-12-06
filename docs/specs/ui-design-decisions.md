@@ -677,7 +677,8 @@
   drawn; the child's walk with a stop to stretch, his yawn when tired, hands on knees after a workout. This replaces D-UI-21's
   step two ("first only the grown-up's walk"): every drawn clip at once. The widget keeps the same drawings, reduced (10 a
   second, 3x tiles). The classic Home of the App Store build, the onboarding example and the Notebook's heads keep the rig's
-  drawing until the drawn figure is cleared for release (the illustrator's written consent, owner to-do 3).
+  drawing until the drawn figure is cleared for release (Roger's call; the illustrator's consent was settled on 5 December
+  2026, owner to-do 3).
 - **The notes.** The four notes on the scene Home's picture (Energy, You today, Recovery, Day so far; D-UI-19 item 3, D-UI-20
   item 2) are removed with their leaders and their list form; the onboarding tour's example drops its two notes too (plan
   page, item 4). The readings stay one swipe away, on the Notebook's Today tab and their pages; a tap on the figure still

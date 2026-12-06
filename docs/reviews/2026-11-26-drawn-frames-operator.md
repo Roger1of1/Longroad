@@ -105,7 +105,8 @@ links) and "To decide", item 2. In short, not legal advice:
 3. **The key:** whether the key in the form is newly made, and whether the key pasted into the lead's chat is revoked, is
    Roger's to confirm.
 4. Open before a paid run (unchanged from progress.md): the illustrator's written consent, the legal review of the terms
-   above, the widget's room, and a stated budget from Roger.
+   above, the widget's room, and a stated budget from Roger. *The consent was settled on 5 December 2026 (progress, "Owner
+   to-dos", item 3).*
 
 ## 6. Batch 1, on Roger's own go (26 November 2026, evening, Seattle)
 

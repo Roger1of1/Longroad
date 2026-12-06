@@ -151,10 +151,11 @@ The full mapping, state by state, is in "The plays table" below.
 - The first 3 s shutter (`LRDrawnPulse3`, the older man's walk) on a device. No 3 s shutter has played on a phone yet.
 - The older bodies' stills: the painted scene with the rig's figure is heavier than the child's drawn still.
 
-### Owed before any public release
+### Before any public release
 
-The illustrator's written consent for the generated frames, the grown-up's coat's front vent included (owner to-do 3). These
-packs are in Internal and Beta only. Roger's request covers test builds.
+The illustrator's consent for the generated frames, the grown-up's coat's front vent included, was settled on 5 December 2026
+(owner to-do 3). These packs are in Internal and Beta only until Roger clears the drawn figure for release; his request covered
+test builds.
 
 ### The older man's walk
 

@@ -28,7 +28,8 @@ token was read; the scratch folder of 16-19 November was only read.
 1. The Dreamina-made key poses in the shipped standing, knees and seated chains: get Dreamina's commercial permission, or
    regenerate them on a route whose terms allow it (PROVENANCE.md, "Rights", "To decide" 1).
 2. The illustrator's written consent and its scope (derivatives, commercial use, credit, review, training), and D-UI-21's
-   open point (frames as generated, or after she corrects them).
+   open point (frames as generated, or after she corrects them). *Settled on 5 December 2026: Roger, "她已经全部授权了不要折腾了"
+   (progress, "Owner to-dos", item 3).*
 3. The terms of Replicate, Google (Veo) and BytePlus (Seedream, Seedance): replicate.com, policies.google.com and
    docs.byteplus.com do not resolve from this session, so they were not read.
 4. The real amounts on Replicate's billing page, to replace the estimates in `ledger.md`.

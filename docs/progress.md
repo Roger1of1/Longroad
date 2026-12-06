@@ -197,8 +197,8 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 3. **Settled: the illustrator's consent (B-1).** Roger, about 00:20 on 5 December 2026 (Seattle), to the outside session:
    "她已经全部授权了不要折腾了" (she has granted everything; stop pursuing it). Nobody raises it with him again: not a written
    document, not its scope, not her look at the generated frames before they ship (the questions this item asked since 16
-   November). `Widget/DrawnFigure/PROVENANCE.md`'s "still owed" list is left for the widget's session to update (the entry of
-   5 December 2026).
+   November). `Widget/DrawnFigure/PROVENANCE.md` records it since 6 December 2026, as do D-UI-23, the drawn handoffs and the
+   reviews that listed it.
 4. **The paid source clips (B-30).** Decided on 19 November (the owner decisions above): on his T7, in "Longroad 生成素材
    (generation sources)/2026-11", copied from the transfer branch `claude/source-clips-transfer` with every SHA-256 checked. No
    entry records the copy yet; it needs a Mac session with the T7 connected. Recommendation: with the next Mac round.

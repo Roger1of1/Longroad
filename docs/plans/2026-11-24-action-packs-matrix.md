@@ -265,7 +265,7 @@ two rows are already what `docs/handoffs/characters.md` says to ask her for, and
 |---|---|---|---|
 | Grown-up, older man | the eye half-closed and closed | the stand-ins are copies of the open eye, so neither body blinks: the tired column's heavy blinks, the yawn's shut eyes and the doze show on the child only | every tired cell of two of the three ages |
 | Grown-up, older man | the yawn mouth; the far hand open | the yawn and the brow wipe reach with the far hand | the tired and recovering cells |
-| Each age | her look at the generated frames before they ship, and the written consent | D-UI-21 left it open; owner to-do 3 in progress | the widget's steps 1 to 5 |
+| Each age | her look at the generated frames before they ship, and the written consent | settled on 5 December 2026 (Roger: she has granted everything; owner to-do 3): not asked again | the widget's steps 1 to 5 |
 | Each age, optional | one key drawing for each widget role (walk, stand, seat, tell) in her own hand | generated frames follow her drawing more closely than a composed sheet of parts | the widget, if the generated frames read as generated |
 | Optional, not asked for | a rock to sit on | the older man would sit on a stone instead of the ground (the stone chain is retired, not deleted) | section 4 |
 

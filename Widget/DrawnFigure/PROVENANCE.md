@@ -234,8 +234,9 @@ below. What each call was and cost: `tools/widget-bake/generation/ages/NOTES.md`
 
 ## Rights (recorded 20 November 2026)
 
-What the repository and the generation records show about the rights in these drawings, and what is still owed. Written for
-Roger, who decides; nothing here is legal advice, and a legal review should read it before anything AI-made ships in a
+What the repository and the generation records show about the rights in these drawings, and what is still open (the
+illustrator's consent was settled on 5 December 2026: "The illustrator's agreement, as recorded", below). Written for Roger, who
+decides; nothing here is legal advice, and a legal review should read it before anything AI-made ships in a
 Release build. Every generation is one line of `tools/widget-bake/generation/generations.jsonl` (model, time, inputs by
 SHA-256, kept or discarded); the paid source files are listed with their checksums in `tools/widget-bake/generation/sources.sha256`.
 
@@ -345,7 +346,12 @@ to settle, below.
 - 14 November 2026: "The illustrator should be told before her art is uploaded to a third-party service"
   (`docs/research/2026-11-14-option-d-prototype.md`). Whether she was told of each service above (Dreamina, Replicate, Google,
   BytePlus, Kuaishou) is not recorded.
-- D-UI-21's open point stands: do generated frames ship as they come, or after she has corrected and approved them.
+- D-UI-21's open point (do generated frames ship as they come, or after she has corrected and approved them) is no longer
+  asked: the next item settles it with the rest.
+- **Settled, 5 December 2026.** Roger, about 00:20 on 5 December 2026 (Seattle), to the outside session: "她已经全部授权了不要折腾了" (she has granted everything;
+  stop pursuing it). That answers the points above and the list under "To obtain"
+  below. Nobody raises it with him again: not a written document, not its scope, not her look at the frames before they ship
+  (`docs/progress.md`, "Owner to-dos", item 3).
 
 ### AI marks on each output
 
@@ -364,10 +370,10 @@ marks go"); with no visible mark in any kept clip's corners, it removed none her
 removing or concealing a generator's labels (Art. 10, as the research of 16 November read it); whether the app's files
 should keep a provenance record is a question for the legal review.
 
-### What Roger has to obtain and decide
+### What Roger was asked to obtain, and what is still to decide
 
-To obtain, in writing, before any of this reaches a Release build (kept outside the repository; record here only its date
-and where it is kept):
+**To obtain: nothing more, since 5 December 2026** (the illustrator's consent, settled: above). What this list asked from 20
+November to 4 December 2026, kept as the record:
 1. The illustrator's consent, naming the works (her 20 original parts, the PSD, the character sheet composed from them).
 2. Its scope: uploading them to the named services, knowing each takes a licence over uploads; new AI-made drawings of her
    character in her style (derivatives); commercial use in the app, its widgets, App Store screenshots and previews and
@@ -380,8 +386,8 @@ and where it is kept):
 
 To decide:
 1. The Dreamina-made key poses in the standing, knees and seated chains: **decided the evening of 19 November 2026
-   (Seattle): Roger says he has permission to use the Dreamina outputs directly ("dreamina直接用有许可").** Record the written
-   permission's date and where it is kept here, with the illustrator's consent.
+   (Seattle): Roger says he has permission to use the Dreamina outputs directly ("dreamina直接用有许可").** Nothing more to
+   record (settled with the illustrator's consent on 5 December 2026).
 2. The terms of Replicate, Google (Veo) and BytePlus (Seedream, Seedance): **read on 26 November 2026** ("The services'
    terms", above). Replicate grants the outputs for commercial use, subject to the model makers' terms; it names none for
    these models. BytePlus does not claim the outputs and does not train on customer data without opt-in; Google's

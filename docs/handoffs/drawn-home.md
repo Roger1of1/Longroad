@@ -199,7 +199,8 @@ into the table.
 - No book: reading draws the seat.
 - The child's November drawings are flat-washed; his run and the older bodies are textured.
 - Size: the Debug, Internal and Beta app grows by about 14 MB. Release carries none of it.
-- Rights: the illustrator's written consent is owed before the drawn figure reaches the App Store build.
+- Rights: the illustrator's consent was settled on 5 December 2026 (owner to-do 3); the drawn figure reaches the App Store
+  build when Roger clears it.
 
 ## What to look at on the phone
 
