@@ -32,7 +32,8 @@
 # branch (22 with the old paths, 49 with lanes'): about 33 runs a month without the probe, about 510 to 650 minutes (a run
 # cancelled by the next push to its branch counted to that push). A push to main runs the probe too, about 85 to 115 minutes;
 # main had two pushes in November (9 and 14), so about 170 to 230 a month; a run by hand costs the same. With "Tools and logic
-# (Linux)" (about 380 for `tools` and 100 for `logic`: its header) about 1,200 to 1,400 a month, within the 2,000. Before:
+# (Linux)" (about 380 for `tools` and 100 for `logic`: its header) and "Repository check" (about 70 one-minute runs, since 6
+# December 2026) about 1,270 to 1,470 a month, within the 2,000. Before:
 # December's first four days spent about 900 minutes on this job (19 push runs and 12 runs of the draft pull request), a pace
 # that spends the 2,000 in about nine days.
 name: Figure (Linux)

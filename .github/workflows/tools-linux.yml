@@ -10,8 +10,9 @@
 #   - tools, on a push to the work branch (claude/sleepy-meitner-fcf9up: name the new one under `branches` when the work moves)
 #     or to main that touches what it checks (about five minutes, Python only): `tools/strings.py check`, and
 #     tools/linux-check/python-tests.sh with numpy, Pillow and fontTools at the versions tools/widget-bake/bake.sh pins
-#     (LONGROAD_REQUIRE_IMAGING=1: a missing module fails instead of skipping), plus the simulator check's suite on Python 3.9,
-#     the python3 of the Mac's Command Line Tools, which runs it there. A lane runs both itself before it pushes (or the job
+#     (LONGROAD_REQUIRE_IMAGING=1: a missing module fails instead of skipping), plus every standard-library suite on Python
+#     3.9, the python3 of the Mac's Command Line Tools, which runs them there (since 6 December 2026; before, only the
+#     simulator check's: about 15 seconds more). A lane runs both itself before it pushes (or the job
 #     by hand once this file is on main). On a pull request only from a fork, or from a branch of this repository once it is
 #     ready for review (not a draft). (A change to Swift sources alone does not start it on a push; the Mac round's
 #     UIStringCatalogTests hold the catalog's rules there.)
@@ -51,6 +52,7 @@ on:
       - "tools/drawn-moves/**"
       - "tools/drawn-home/**"
       - "tools/screenshot-diff/**"
+      - "tools/repo-check/**"
       - "App/DrawnHome/**"
       - "tools/strings.py"
       - "Shared/*.xcstrings"
@@ -121,8 +123,13 @@ jobs:
       - name: The simulator check's and the widget bake's tests (tools/linux-check/python-tests.sh)
         run: tools/linux-check/python-tests.sh
 
-      - name: The simulator check's tests on Python 3.9
-        run: ${{ steps.py39.outputs.python-path }} -I -B -m unittest discover -s tools/widget-sim-check/tests -p 'test_*.py'
+      # Every standard-library suite on the Mac's Python (6 December 2026; until then only the simulator check's): the Mac
+      # round runs them all on its python3, 3.9. The imaging suites skip here, as on the Mac (they ran in the step above).
+      - name: The standard-library suites on Python 3.9 (the Mac's python3)
+        env:
+          PYTHON: ${{ steps.py39.outputs.python-path }}
+          LONGROAD_REQUIRE_IMAGING: "0"
+        run: tools/linux-check/python-tests.sh
 
   logic:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)

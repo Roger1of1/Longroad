@@ -317,6 +317,24 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     and RGBA; the verdict's limits; `keep` in a git checkout; where the round pins and calls it; the simulator picker), run
     by `tools/linux-check/python-tests.sh`, so in every Mac round and in CI's tools job; passed on Python 3.13 and 3.9.
   - No history rewrite: the 2.8 GiB stays; this slows the growth.
+- **One command for the checks, and a hygiene check on every push** (Roger: raise the checks):
+  - `tools/check.sh`: every check off the Mac, before a push, the steps side by side in about 3 minutes here: the
+    repository's hygiene, the string catalog, the Notebook's icons, the figure's intake check, the drawn Home against its
+    sources, the Python tools' tests on the pinned imaging versions, and the same suites on Python 3.9 (the Mac's). It makes
+    its pinned environments itself (the figure's numpy and Pillow as figure-linux.yml installs them, the bake's PINS), so a
+    fresh session needs nothing first; a step that cannot run is listed as skipped (`--strict` fails it). `--full` adds the
+    Swift package's tests and the app's type-check (about 45 minutes), before a Mac round. It ends with a table and what the
+    unpushed commits add to the history. Until now these were eight commands in four documents. First run: all 7 passed,
+    199 s.
+  - `tools/repo-check/repo_check.py`, about 10 seconds: conflict markers; relative links in the 216 Markdown files; what looks
+    like a token (Replicate, GitHub, Anthropic, AWS, Google, Slack; each its own shape, not inside a longer run of base64,
+    which the mocks' inline GIFs hold by chance) or a private key, named by file and line, never printed, and key files by
+    name; files over 5 MiB not in `tools/repo-check/large-files.txt` (one listed: the action editor, 6.4 MiB); standard-
+    library Python that the Mac's 3.9 cannot run (its grammar, and `X | Y` annotations 3.9 evaluates). The tree passes all
+    five. Tests: `tools/repo-check/tests` (13, on 3.13 and 3.9), in python-tests.sh.
+  - GitHub: a new workflow, `.github/workflows/repo-check.yml`, runs it on every push to the work branch and `main` (about 70
+    one-minute runs a month; the month's sum in figure-linux.yml's header is now about 1,270 to 1,470 of the 2,000), and the
+    tools job runs every standard-library suite on Python 3.9 instead of only the simulator check's.
 
 ## Three branches merged and the slope lean adopted (6 December 2026, from about 01:00, Seattle)
 
