@@ -274,7 +274,11 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **Adopting it** (the note's last section): `grounds()` names the chosen lean for the walks and runs and the table is
   rewritten; the child's walk-stop-stretch, which his walking plays, needs a per-frame lean (its stop and stretch stand
   plumb); SceneRendering 3.34.0 with its test pins; the widget, on its level landing, needs nothing.
-- **Next:** Roger's pick.
+- **Decision:** Roger chose A on 6 December 2026, shortly before 01:00, Seattle ("a看着可以", "A looks fine", after the 18°
+  sheet and the child's walk cycle on 18°): 0.3° of lean a degree of slope, forward uphill, the same share back downhill.
+- **Next:** the main line adopts A (the note's last section: `grounds()` names it for the walks and runs and the table is
+  rewritten, the child's walk-stop-stretch stands plumb through its stop and stretch, SceneRendering 3.34.0 with its test
+  pins), then a Mac round.
 
 ## The widget's idle cycles, composed from the same table (the night of 2 to 3 December 2026, Seattle)
 

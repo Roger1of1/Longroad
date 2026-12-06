@@ -1,7 +1,9 @@
 # The drawn figure leans into the slope: a proposal (5 December 2026)
 
-**Status: a proposal, nothing adopted.** Roger picks one of three: today's upright figure, A (a little lean) or B (more
-lean), or rejects the idea. The option is in the ground code on `claude/slope-lean`, off: the app's frames table names no lean,
+**Status: Roger chose A** (6 December 2026, shortly before 01:00, Seattle: "a看着可以", "A looks fine", after the 18° sheet
+and the child's walk on 18°): 0.3° of lean a degree of slope, forward uphill and the same share back downhill. **Not yet
+adopted:** the main line adopts it as the last section says, and a Mac round checks it. Until then the option is in the ground
+code on `claude/slope-lean`, off: the app's frames table names no lean,
 so every frame Home draws is byte for byte as before (`SceneFrameGroundTests`, "the lean off …"; and all 1,840 frame-and-slope
 outputs of the 16 clips compared with the main line's code, none different).
 
