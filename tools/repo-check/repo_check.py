@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The repository's own hygiene, in seconds (6 December 2026, Roger: "把检查什么的都提升一下水平", raise the checks).
 
-    python3 tools/repo-check/repo_check.py [--only conflicts,links,secrets,large,python39]
+    python3 tools/repo-check/repo_check.py [--only conflicts,links,secrets,large,python39,index]
 
-Five checks over the tracked files (git ls-files), each finding one line, never a secret's value:
+Six checks over the tracked files (git ls-files), each finding one line, never a secret's value:
 
   conflicts  a merge's conflict markers left in a text file (a line that starts with <<<<<<<, ||||||| or >>>>>>>);
   links      a relative link in a Markdown file whose target does not exist (fenced code skipped; web links and
@@ -17,6 +17,8 @@ Five checks over the tracked files (git ls-files), each finding one line, never 
              own python3 is 3.9 (Command Line Tools), and the rounds run these tools there. Its grammar is read as 3.9's,
              and an `X | Y` annotation that 3.9 would evaluate (a function's, or at module or class level) needs
              `from __future__ import annotations`.
+  index      a script or folder directly in tools/ that tools/README.md, the tools' index, does not name (on 6 December
+             2026 fourteen were missing, the Mac's own helpers among them, so a session could not find them).
 
 Prints the findings, then one summary line ("repo-check: ..."). Exit status 1 when a check finds something, 2 on bad
 arguments. Standard library only; runs on Python 3.9. Run by tools/check.sh and by GitHub on every push to the work branch
@@ -32,7 +34,7 @@ import sys
 import warnings
 from urllib.parse import unquote
 
-CHECKS = ("conflicts", "links", "secrets", "large", "python39")
+CHECKS = ("conflicts", "links", "secrets", "large", "python39", "index")
 LARGE = 5 * 1024 * 1024
 HERE = os.path.dirname(os.path.abspath(__file__))
 ALLOWED_LARGE = os.path.join(HERE, "large-files.txt")
@@ -214,6 +216,16 @@ def check_python39(name, text):
             % (name, line) for line in evaluated_unions(tree)]
 
 
+def check_index(root, names):
+    """Each entry directly in tools/ (a script, or a folder of them) is named in tools/README.md, the tools' index."""
+    entries = sorted({name.split("/")[1] for name in names if name.startswith("tools/") and name.count("/") >= 1} - {"README.md"})
+    if not entries:
+        return []
+    index = read_text(os.path.join(root, "tools", "README.md")) or ""
+    return ["tools/%s: not named in tools/README.md, the tools' index (add a row: what it is for, where it runs)" % entry
+            for entry in entries if entry not in index]
+
+
 def run(root, checks=CHECKS, allowed_path=ALLOWED_LARGE):
     names = tracked(root)
     findings = {check: [] for check in checks}
@@ -233,6 +245,8 @@ def run(root, checks=CHECKS, allowed_path=ALLOWED_LARGE):
             findings["python39"] += check_python39(name, text)
     if "large" in checks:
         findings["large"] += check_large(root, names, allowed_large(allowed_path))
+    if "index" in checks:
+        findings["index"] += check_index(root, names)
     for check in checks:
         for line in findings[check]:
             print("%s: %s" % (check, line))

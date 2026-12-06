@@ -14,15 +14,17 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (6 December 2026, early morning, Seattle)
+## Current state (6 December 2026, afternoon, Seattle)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 520 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). On GitHub its head is `0db3657b`, the results of the round of
   3 December. The commits since stay on the cloud session's machine until Roger has uploaded Beta 2290.2 or chosen to skip it
   (asked on 6 December), as its build number counts the branch's commits: the drawn widget's weather and slope (`815cc6e3`),
   the Linux checks fixed and the night's cleanup (5 December), and on 6 December, with Roger's approval, `claude/ci-green`,
-  `claude/tour-slopes` and `claude/slope-lean` merged and the slope lean A adopted (the entries of 4 to 6 December). What the
-  branch holds, by area:
+  `claude/tour-slopes` and `claude/slope-lean` merged and the slope lean A adopted (the entries of 4 to 6 December); that
+  afternoon, the repository kept for the long run: the round's unchanged screenshots kept as committed, one command for the
+  checks and a hygiene check on every push, and the names a phone keeps data under pinned by a test (the entry of 6 December
+  afternoon). What the branch holds, by area:
   - the action pruning: the figure's packs by age, energy and recovery (14-15 November);
   - product v3 (merged 17 November): the scene Home in Internal and Beta (their default), the Notebook hub and the metric pages
     in every build, the public one included (Roger, 19 November: the Notebook is for everyone);
@@ -43,9 +45,9 @@
   way, so one way has to be chosen before it comes in. Also not merged: `claude/pricing-storekit` (at launch), the drawn
   frames' earlier lanes and their generation kit (`claude/drawn-frames-gen`, `claude/drawn-frames-next`,
   `claude/drawn-frames-r9`, `claude/v3-frames-*`, `claude/v3-figure-frames*`), `claude/source-clips-transfer` (the paid
-  sources, for the T7) and two `-wip` safety copies of 10 November. Twenty branches on GitHub are wholly
-  in the work branch (the entry of 5 December), and three more once it is pushed (`claude/ci-green`, `claude/tour-slopes`,
-  `claude/slope-lean`); they could be deleted with Roger's go, as on 20 November (D-18).
+  sources, for the T7) and two `-wip` safety copies of 10 November. Of the 39 branches on GitHub, 24 are wholly in the work
+  branch once it is pushed (four of them only then); the command that deletes them, for Roger to run, is "Owner to-dos",
+  item 15 (D-18).
 - **A second session works on the UI** (Roger, 4 December 2026: "我叫新的 agent 去做 UI。你们各做各的"): the App's screens, among
   them the age page's advice by reason, which Roger approved that night (the entry of 4 to 5 December). This session keeps to
   the widget, the drawn figure's code, the tools and the documents.
@@ -64,7 +66,12 @@
   - **Since that round:** `815cc6e3` (the widget's weather and slope) and the merges and the lean of 6 December passed the
     Linux checks and the app type-check here (the entries of 5 and 6 December). The next round owes: the widget's render test
     (`SceneDrawnFigureTests`, Mac only) and the simulator check's memory step, the tour's seven new screenshots of the slopes
-    and seats, and the lean seen on the scene Home's slopes; then Roger's look on his phone.
+    and seats, and the lean seen on the scene Home's slopes; then Roger's look on his phone. Its screenshots are the first
+    with the status bar pinned: all 264 change once (the clock reads 9:41), and from the round after only the changed ones.
+  - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
+    45, before a Mac round), all passed on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
+    ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
+    `StoredNameGuardTests` keeps an update from losing what a phone holds under a renamed key, kind or file.
   - **GitHub Actions** has runners again since 1 December; it had none from 14 to 30 November, as the month's minutes were
     spent by 14 November (review D-1). `claude/ci-green`, merged on 6 December, makes both Linux workflows pass and run less,
     about 1,200 to 1,400 minutes a month, within the 2,000 of GitHub Free: the figure job's app probe only on `main` and by
@@ -247,6 +254,17 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     Display Zoom (he said so that morning; the 320-pt layout the guard checks). The round of 3 December ran the fit test green;
     a look at its screenshots (the six tour stops and the Pro Max pictures, `fit_*`) and, on his phone, the "Last 7 days" tab
     and the "You, today" page at his own text size.
+15. **Delete the 24 branches already in the work branch (D-18, as decided on 19 November: Roger runs the command).** Every
+    commit of these is in the work branch (checked branch by branch on 6 December 2026; `claude/integrate-drawn-packs` is one
+    merge whose two parents both are); GitHub keeps 39 branches, and these are 24 of them. Four of them (`claude/ci-green`,
+    `claude/tour-slopes`, `claude/slope-lean`, `claude/integrate-drawn-packs`) are in it only once this session has pushed, so
+    run it after that push, on the Mac in `~/Longroad`. Recommendation: yes. The 14 not merged stay: `claude/pricing-storekit`
+    until launch, the others earlier lanes of the drawn frames and the figure, each named in "Current state" or the review
+    guide.
+
+    ```sh
+    git push origin --delete claude/action-packs-matrix claude/ci-green claude/drawn-frames-handover claude/drawn-frames-handover-bake claude/drawn-frames-handover-swift claude/drawn-home claude/fix-middle-walk claude/fix-scene-home-handle-notes claude/fix-widget-first-frame claude/idle-cycles claude/integrate-drawn-packs claude/integrate-next claude/mac-build-lock claude/mac-build-volume claude/notebook-fit claude/notebook-fit-fixes claude/slope-four claude/slope-lean claude/tour-slopes claude/ui-plan claude/ui-plan-first-day claude/ui-plan-scene-home claude/ui-text-pass claude/widget-smooth-start
+    ```
 
 ## Next steps (6 December 2026)
 
@@ -362,6 +380,19 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - Not covered yet: the shapes of the events' own payloads (docs/schemas names them only). The way to close it: a
     "lived-in" store, filled by the current version with every kind of row and kept in the repository, that every later
     version must read without loss (a Mac job; in Next steps).
+- **The house cleaned** (Roger: the repository kept like a home):
+  - The tools' index, `tools/README.md`, did not name 14 of the tools in `tools/`, the Mac's own helpers among them (the
+    build lock, the T7 volume, staying awake, the disk room), the widget's simulator check, Xcode Cloud's script, the drawn
+    Home's packer and the moves table: a row each now. `repo_check.py` gained a sixth check, `index`: a script or folder
+    in `tools/` without a row fails the push's check (tests 13 to 15, on Python 3.13 and 3.9).
+  - The review response's open list was stale in four rows: B-1 settled (Roger, 5 December), D-3 done (the slow tests ran
+    on `2f3645ee`), D-13 partly done (the build cache on the T7), D-18 brought up to date. Its summary had counted one fixed
+    item as needing Roger since 20 November; the counts now follow the rows (Fixed 121, Needs Roger 11, Partly fixed 11,
+    Owner decision 3).
+  - Branches: of the 39 on GitHub, 24 are wholly in the work branch once it is pushed (checked one by one); the command for
+    Roger (D-18) is "Owner to-dos", item 15. The 14 not merged stay.
+  - Looked at and left: the four research files with Chinese names (the same in NFC and NFD, so the Mac and Linux agree on
+    them), and the few Markdown files no index links (the October research maps, some mock folders' notes).
 
 ## Three branches merged and the slope lean adopted (6 December 2026, from about 01:00, Seattle)
 

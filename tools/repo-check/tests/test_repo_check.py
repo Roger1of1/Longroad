@@ -201,6 +201,27 @@ class Python39(Checkout):
         self.assertEqual(self.findings("python39"), (0, []))
 
 
+class Index(Checkout):
+
+    def test_a_tool_the_index_does_not_name(self):
+        self.write("tools/README.md", "| [named.sh](named.sh) | a script |\n| [kit/](kit/) | a folder |\n")
+        self.write("tools/named.sh", "#!/bin/sh\n")
+        self.write("tools/kit/a.py", "A = 1\n")
+        self.write("tools/kit/tests/test_a.py", "A = 1\n")
+        self.write("tools/new.py", "A = 1\n")
+        self.write("tools/other/b.py", "B = 1\n")
+        status, lines = self.findings("index")
+        self.assertEqual(status, 1)
+        self.assertEqual(lines, [
+            "index: tools/new.py: not named in tools/README.md, the tools' index (add a row: what it is for, where it runs)",
+            "index: tools/other: not named in tools/README.md, the tools' index (add a row: what it is for, where it runs)",
+        ])
+
+    def test_no_tools_and_no_index(self):
+        self.write("docs/a.md", "x\n")
+        self.assertEqual(self.findings("index"), (0, []))
+
+
 class TheRepository(unittest.TestCase):
 
     def test_this_checkout_is_clean(self):
@@ -208,7 +229,7 @@ class TheRepository(unittest.TestCase):
         result = subprocess.run([sys.executable, "-I", "-B", str(TOOL / "repo_check.py")], capture_output=True, text=True,
                                 timeout=300)
         self.assertEqual(result.returncode, 0, result.stdout[-3000:] + result.stderr[-2000:])
-        self.assertIn("repo-check: conflicts 0, links 0, secrets 0, large 0, python39 0", result.stdout)
+        self.assertIn("repo-check: conflicts 0, links 0, secrets 0, large 0, python39 0, index 0", result.stdout)
 
     def test_a_bad_check_name_is_refused(self):
         result = subprocess.run([sys.executable, "-I", "-B", str(TOOL / "repo_check.py"), "--only", "links,typos"],

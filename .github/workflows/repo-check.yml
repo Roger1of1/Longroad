@@ -1,9 +1,9 @@
 # The repository's own hygiene on every push to the work branch and main, whatever it touches (6 December 2026, Roger:
 # raise the checks): tools/repo-check/repo_check.py, standard library only, about 10 seconds on the runner. It fails on a
 # merge's conflict markers, a relative link in the docs to a file that is not there, what looks like a token or a private key
-# (named by file and line, never printed), a file over 5 MiB that tools/repo-check/large-files.txt does not list, and a
-# standard-library Python tool that the Mac's python3 (3.9) cannot run. A session runs the same before it pushes, with the
-# rest of the checks: tools/check.sh.
+# (named by file and line, never printed), a file over 5 MiB that tools/repo-check/large-files.txt does not list, a
+# standard-library Python tool that the Mac's python3 (3.9) cannot run, and a tool that tools/README.md, the tools' index,
+# does not name. A session runs the same before it pushes, with the rest of the checks: tools/check.sh.
 # Minutes: one short job a push to these two branches (about 70 a month, one billed minute each; the D-1 budget in
 # figure-linux.yml's header), a pull request into main that is ready for review, or by hand. Only GitHub's own actions.
 name: Repository check
@@ -32,5 +32,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Conflict markers, links, secrets, large files, Python 3.9 (tools/repo-check/repo_check.py)
+      - name: Conflict markers, links, secrets, large files, Python 3.9, the tools' index (tools/repo-check/repo_check.py)
         run: python3 -I tools/repo-check/repo_check.py

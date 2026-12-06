@@ -6,7 +6,7 @@
 # Usage: tools/check.sh [--full] [--strict]
 #   (default, about 4 minutes, the steps side by side):
 #     repo       tools/repo-check/repo_check.py: conflict markers, broken links in the docs, secrets, files over 5 MiB, Python
-#                the Mac's 3.9 cannot run
+#                the Mac's 3.9 cannot run, a tool tools/README.md does not name
 #     strings    tools/strings.py check: the string catalogs
 #     icons      tools/notebook-icons/build.py --check: the Notebook's icons and colors as generated
 #     figure     tools/figure-rig/intake.py --check: the figure's clips, art and goldens as generated, the lab's tests (Node)
