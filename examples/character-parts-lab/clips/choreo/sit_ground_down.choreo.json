@@ -1,0 +1,166 @@
+{
+  "format": "longroad-choreo",
+  "version": 1,
+  "name": "sit_ground_down",
+  "title": "坐到地上",
+  "note": "From the stand to sitting on the ground, in beats (14 November 2026, Roger: the pose cuts through the model, the action is far too stiff, a puppet). 0-0.5 the weight arrives: the hips dip a little and recover, the near arm swings on a few frames after them, the far arm later still (never in step). 0.3-0.95 the beat: the head goes down to the ground beside the feet (the anticipation, it says what comes next), a breath out drops the shoulders, the back foot steps up beside the front one, the near arm gathers (the elbow bends) while the far arm goes forward. 0.95-1.15 the wind-up: a small lean, the near arm a little back. 1.15-2.0 the knees give and the hips go back and down together while the spine curves (pelvis 20 degrees, the chest 13.5 on top of it and 0.1 s behind it, the neck and the head after that, the head held back up so the face reads: 33 degrees over the vertical at most), the arms forward for balance; from 1.85 the far hand goes to its own thigh (a thigh-space target a little short of the knee: at the knee itself the grown-up's arm stretches out forward, the target being out of its reach) and rests there from 2.4 s. 2.0-2.6 the near arm comes down in front of the coat to the ground beside the hip (a ground-space target at x -0.5, the hip's own, never behind the back's line, so the sleeve crosses the coat and explains the hand; the open hand, flat, the fingers forward): it touches at 2.45, 0.15 s before the hips, with the arm nearly straight, and stays planted while the hips come down and the elbow gives. 2.6 the hips land with a small give (the chest folds a few degrees and recovers), 2.85 the head nods a beat later, the feet slide out and the knees come up. 3.0-3.7 the settle: the back leans to its resting line, the near hand leaves the ground at 2.9 (0.3 s after the landing) for its knee, one deeper breath with the eyes half closing and opening. The last keys are sit_ground_idle's first frame; the near hand's last ground-space keys are where the knee is on a middle slope (x 0.12, y 1.11: the next clip's target is in the thigh's space, which turns with the ground, so on flat ground the knee is at x 0.31 and on 18 degrees at x -0.01; the previous round's note records the holes the old key left in the forearm). The far hand never touches the ground (it holds the book when the figure sits down to read).",
+  "duration": 3.8,
+  "beats": [
+    {
+      "t": 0.0,
+      "name": "arrive",
+      "what": "the weight arrives: hips dip and recover, arms swing on late"
+    },
+    {
+      "t": 0.3,
+      "name": "look down",
+      "what": "head and eyes to the ground beside the feet, breath out, back foot steps up"
+    },
+    {
+      "t": 0.95,
+      "name": "wind-up",
+      "what": "a small lean forward, arms a little back"
+    },
+    {
+      "t": 1.15,
+      "name": "lower",
+      "what": "knees give, hips back and down together, lean 33 degrees at most with a curved spine, arms forward, far hand to its thigh from 1.85 s"
+    },
+    {
+      "t": 2.0,
+      "name": "reach",
+      "what": "the near arm comes down in front of the coat to the ground beside the hip (touches 0.2 s before the hips) and takes the weight, hips sink the last third slowly; the far hand already rests on its thigh"
+    },
+    {
+      "t": 2.6,
+      "name": "land",
+      "what": "the hips land with a give, the head nods a beat later, the feet slide out"
+    },
+    {
+      "t": 3.0,
+      "name": "settle",
+      "what": "back to the resting line, near hand to its knee, far hand later, a sigh"
+    }
+  ],
+  "clip": {
+    "layer": {
+      "track": "body",
+      "mode": "override",
+      "mask": {
+        "hip": 1,
+        "pelvis": 1,
+        "chest": 1,
+        "neck": 1,
+        "head": 1,
+        "shoulder0": 1,
+        "uarm0": 1,
+        "farm0": 1,
+        "hand0": 1,
+        "shoulder1": 1,
+        "uarm1": 1,
+        "farm1": 1,
+        "hand1": 1
+      }
+    },
+    "fade": {
+      "in": 0.12,
+      "out": 0.3
+    },
+    "entry": {
+      "locomotion": "stand",
+      "posture": "stand"
+    },
+    "exit": {
+      "next": "sit_ground_idle",
+      "posture": "seated"
+    },
+    "stage": {
+      "slope": 0,
+      "seat": null
+    },
+    "events": [
+      {
+        "t": 2.4,
+        "name": "contact",
+        "data": {
+          "part": "hand_near"
+        }
+      },
+      {
+        "t": 2.6,
+        "name": "contact",
+        "data": {
+          "part": "hips"
+        }
+      },
+      {
+        "t": 3.3,
+        "name": "canInterrupt"
+      }
+    ]
+  },
+  "bones": {
+    "hip.x": [[0, 0], [0.1, 0.005], [0.45, 0.03], [0.8, 0.01], [1.05, -0.01], [1.3, -0.05], [1.55, -0.13], [1.8, -0.23], [2.05, -0.33], [2.3, -0.43], [2.5, -0.51], [2.62, -0.552], [3.0, -0.55], [3.8, -0.55]],
+    "hip.y": [[0, 2.0806], [0.1, 2.032], [0.32, 2.076], [0.9, 2.07], [1.1, 2.03], [1.3, 1.88], [1.5, 1.6], [1.7, 1.2], [1.9, 0.85], [2.1, 0.62], [2.3, 0.46], [2.45, 0.36], [2.6, 0.3], [2.8, 0.315], [3.0, 0.31], [3.8, 0.31]],
+    "pelvis.rot": [[0, 0], [0.12, 2], [0.45, 0.5], [0.85, 1.5], [1.05, 2.5], [1.3, 9], [1.55, 15], [1.8, 19], [2.0, 20], [2.25, 14], [2.45, 8], [2.6, 5], [2.8, 3], [3.1, 4.5], [3.8, 5]],
+    "chest.rot": [[0, 0], [0.16, 1.5], [0.5, 0], [0.88, 3], [1.2, 4], [1.45, 8], [1.7, 12], [1.95, 13.5], [2.15, 12], [2.4, 7], [2.58, 3], [2.72, 7], [3.0, 2.5], [3.35, 3.5], [3.8, 3]],
+    "neck.rot": [[0, 0], [0.22, -1], [0.5, 0], [0.75, 8], [1.0, 9], [1.4, 4], [1.7, -4], [2.0, -9], [2.3, -5], [2.6, 1], [2.9, 6], [3.2, -2], [3.8, -2]],
+    "head.rot": [[0, -3], [0.27, -2.5], [0.55, -3], [0.8, 16], [1.05, 17], [1.4, 10], [1.7, 0], [2.0, -9], [2.3, -8], [2.6, -2], [2.95, 7], [3.25, -3], [3.55, -6], [3.8, -6]],
+    "shoulder0.y": [[0, 0], [0.55, 0], [0.8, -0.018], [1.2, -0.01], [1.9, 0.02], [2.4, 0.03], [2.75, -0.012], [3.0, -0.004], [3.25, 0.012], [3.5, -0.012], [3.8, 0]],
+    "shoulder1.y": [[0, 0], [0.6, 0], [0.85, -0.018], [1.3, -0.01], [2.0, 0.02], [2.5, 0.01], [2.85, -0.01], [3.1, -0.004], [3.3, 0.012], [3.55, -0.012], [3.8, 0]],
+    "uarm0.rot": [[0, 4], [0.17, 10], [0.45, 3], [0.75, -3], [0.95, -2], [1.08, -5], [1.3, 12], [1.6, 22], [1.8, 14], [2.0, 6], [2.25, 2], [2.6, 3], [2.95, -2], [3.35, -13.6985], [3.8, -13.6985]],
+    "farm0.rot": [[0, 10], [0.19, 17], [0.5, 10], [0.78, 20], [0.95, 18], [1.08, 18], [1.3, 20], [1.6, 22], [1.8, 18], [2.0, 14], [2.25, 12], [2.6, 20], [2.95, 60], [3.35, 106.2245], [3.8, 106.2245]],
+    "hand0.rot": [[0, 6], [0.9, 8], [1.5, 0], [1.9, -4], [2.1, 30], [2.3, 75], [2.5, 80], [2.8, 70], [3.2, 6], [3.8, 6]],
+    "uarm1.rot": [[0, -3], [0.24, 4], [0.55, -2], [0.88, 9], [1.08, 7], [1.38, 22], [1.7, 36], [2.0, 34], [2.3, 26], [2.7, 14], [3.3, 4.9077], [3.8, 4.9077]],
+    "farm1.rot": [[0, 8], [0.27, 14], [0.6, 8], [0.9, 20], [1.1, 22], [1.35, 28], [1.7, 38], [2.1, 48], [2.5, 62], [3.0, 72], [3.5, 77.4644], [3.8, 77.4644]],
+    "hand1.rot": [[0, 6], [0.9, 10], [1.5, -2], [2.0, 2], [2.4, 12], [3.0, 10], [3.5, 6], [3.8, 6]]
+  },
+  "ik": {
+    "hip": {
+      "space": "ground",
+      "x": {
+        "same": "hip.x",
+        "from": 0.33
+      },
+      "y": {
+        "same": "hip.y",
+        "from": 0.33
+      },
+      "weight": [[0.3333, 0], [1.1333, 1]]
+    },
+    "footFront": {
+      "space": "ground",
+      "x": [[0, 0.08], [2.55, 0.08], [2.95, 0.4], [3.8, 0.4]],
+      "y": [[0, 0], [2.45, 0], [2.75, 0.03], [2.95, 0.009], [3.05, 0], [3.8, 0]],
+      "roll": [[0, 0], [2.45, 0], [2.75, 3], [3.05, 0], [3.8, 0]],
+      "weight": [[0, 1]]
+    },
+    "footBack": {
+      "space": "ground",
+      "x": [[0, -0.22], [0.3, -0.22], [0.7, 0.03], [2.65, 0.03], [3.05, 0.3], [3.8, 0.3]],
+      "y": [[0, 0], [0.2, 0], [0.5, 0.05], [0.7, 0.015], [0.8, 0], [2.55, 0], [2.85, 0.03], [3.05, 0.009], [3.15, 0], [3.8, 0]],
+      "roll": [[0, 0], [0.1333, 0], [0.3, -9], [0.5, 4], [0.7, 3], [0.8, 0], [2.55, 0], [2.85, 3], [3.15, 0], [3.8, 0]],
+      "weight": [[0, 1]]
+    },
+    "hand0": {
+      "space": "ground",
+      "reach": "hand",
+      "fold": "forward",
+      "x": [[2.2, -0.5], [2.9, -0.5], [3.0, -0.42], [3.15, -0.22], [3.35, 0.02], [3.8, 0.02]],
+      "y": [[2.2, 0.47], [2.9, 0.47], [3.0, 0.58], [3.15, 0.8], [3.35, 1.02], [3.8, 1.02]],
+      "weight": [[2.2, 0], [2.45, 1], [3.15, 1], [3.6, 0.75], [3.8, 0.75]]
+    },
+    "hand1": {
+      "space": "thigh1",
+      "reach": "hand",
+      "fold": "forward",
+      "x": [[1.85, -0.1]],
+      "y": [[1.85, 0.8]],
+      "weight": [[1.85, 0], [2.4, 1]]
+    }
+  },
+  "swaps": {
+    "eye": [[3.2, "half"], [3.4, "closed"], [3.55, "half"], [3.65, null]],
+    "hand_near": [[2.3, "open"], [3.05, null]]
+  }
+}

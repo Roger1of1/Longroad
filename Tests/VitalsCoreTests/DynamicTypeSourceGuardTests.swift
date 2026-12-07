@@ -8,6 +8,7 @@ import Testing
 /// Field Notebook（D-UI-9、计划 2026-10-10 第 1a 步）起扫 `App`、`Shared`、`Widget` 三处：设计系统的字体与记号放在 `Shared/Notebook/`
 ///（app 与 widget 都编，D-UI-10 第 1 条），Live Activity 也用它们。随包字体只经 `Shared/Notebook/NotebookFont.swift` 的
 /// `Font.custom(_:size:relativeTo:)` 取，所以 `.custom(` 只放行那一个文件，而且每处都要带 `relativeTo:`、全仓不许 `fixedSize:`。
+/// One exception since 18 November 2026: picture fonts, timer glyphs that are pictures and not letters (`pictureFontFiles`).
 @Suite("源码：app 与组件的字随 Dynamic Type 变")
 struct DynamicTypeSourceGuardTests {
 
@@ -20,6 +21,7 @@ struct DynamicTypeSourceGuardTests {
         ".system(size:": [:],
         ".custom(": [
             "Shared/Notebook/NotebookFont.swift": "Field Notebook 随包字体（D-UI-9）：唯一一处 Font.custom(_:size:relativeTo:)，跟随 Dynamic Type；角色都在这个文件里",
+            "Widget/DrawnFigure/DrawnFigureLoopView.swift": pictureFontReason,
         ],
         "minimumScaleFactor(": [
             "Widget/Views/AccessoryRectangularView.swift": "锁屏矩形组件的高度由系统定：占位句与锁定句一行，缩到 0.6 不截断（规格 10.6 家族表）",
@@ -42,8 +44,17 @@ struct DynamicTypeSourceGuardTests {
         "dynamicTypeSize(...": [
             "Widget/LiveActivity/FocusActivityLockScreenView.swift": "Live Activity 锁屏那一条的高度由系统封顶 160 pt、超出从底下截掉，底下是固定高的评分小人行：字号封顶 xLarge",
             "Widget/LiveActivity/FocusIslandRegions.swift": "灵动岛展开态的高度由系统封顶 160 pt、底区是固定高的评分小人行：各区字号封顶 xLarge，与锁屏同一档",
+            "Widget/DrawnFigure/DrawnFigureWidget.swift": "The drawn-figure prototype's diagnostic line (Internal and Beta only, 20 November 2026, outside review W-15): capped at Large so two lines never cover most of a small widget",
         ],
     ]
+
+    /// Picture fonts (18 November 2026): a timer glyph that is a picture, not a letter (the drawn-figure widget prototype's loop,
+    /// the timer-font technique of `examples/widget-animation-mvp/`, Internal and Beta builds only). Its size is its tile's side,
+    /// exactly, so it is set with `Font.custom(_:fixedSize:)` and must not follow Dynamic Type, and it is hidden from VoiceOver
+    /// (no text is drawn). The only files that may write `fixedSize:`: there every `.custom(` takes `fixedSize:`, none
+    /// `relativeTo:`, and the file hides its glyphs (`accessibilityHidden(true)`).
+    static let pictureFontReason = "timer-font picture glyphs (the drawn loop): each glyph is a picture exactly its tile's size, so it must not scale with Dynamic Type; no text, hidden from VoiceOver"
+    static let pictureFontFiles: Set<String> = ["Widget/DrawnFigure/DrawnFigureLoopView.swift"]
 
     /// Bold Text, every other way of writing `.font` (8 November 2026, UI review U14): a `.font(` whose argument is neither a
     /// system text style (`.font(.caption)`, which follows Bold Text by itself) nor a `NotebookFont.` role listed above sets a
@@ -138,7 +149,17 @@ struct DynamicTypeSourceGuardTests {
     @Test("随包字体只用 Font.custom(_:size:relativeTo:)：每处 .custom( 都带 relativeTo:，任何地方都不写 fixedSize:")
     func customFontsScaleWithDynamicType() throws {
         var calls = 0
+        var pictureCalls: [String: Int] = [:]
         for file in try Self.scannedCode() {
+            if Self.pictureFontFiles.contains(file.path) {
+                // A picture font (see `pictureFontFiles`): fixed at its tile's size, hidden from VoiceOver.
+                #expect(file.code.contains("accessibilityHidden(true)"), "\(file.path): a picture font's glyphs are hidden from VoiceOver")
+                for arguments in Self.customCallArguments(in: file.code) {
+                    pictureCalls[file.path, default: 0] += 1
+                    #expect(arguments.contains("fixedSize:") && !arguments.contains("relativeTo:"), "\(file.path)：.custom(\(arguments))")
+                }
+                continue
+            }
             #expect(!file.code.contains("fixedSize:"), "\(file.path)：Font.custom(_:fixedSize:) 不随 Dynamic Type 变")
             for arguments in Self.customCallArguments(in: file.code) {
                 calls += 1
@@ -146,5 +167,6 @@ struct DynamicTypeSourceGuardTests {
             }
         }
         #expect(calls > 0, "NotebookFont.swift 里应有 Font.custom(_:size:relativeTo:)")
+        #expect(Set(pictureCalls.keys) == Self.pictureFontFiles, "picture-font files without a picture font: \(pictureCalls)")
     }
 }

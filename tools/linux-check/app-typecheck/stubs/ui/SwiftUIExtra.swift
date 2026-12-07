@@ -207,6 +207,8 @@ public struct Group<Content: View>: View {
 
 public struct GeometryProxy {
     public var size: CGSize { .zero }
+    /// The safe area's insets (`GeometryProxy.safeAreaInsets`, iOS 13).
+    public var safeAreaInsets: EdgeInsets { EdgeInsets() }
 }
 
 public struct GeometryReader<Content: View>: View {
@@ -303,6 +305,9 @@ extension View {
     public func accessibilityValue(_ valueKey: LocalizedStringKey) -> some View { _Modified<Self>() }
     public func accessibilityHint(_ hint: Text) -> some View { _Modified<Self>() }
     public func accessibilityHint(_ hintKey: LocalizedStringKey) -> some View { _Modified<Self>() }
+    public func accessibilityAdjustableAction(_ handler: @escaping (AccessibilityAdjustmentDirection) -> Void) -> some View {
+        _Modified<Self>()
+    }
     public func accessibilityRemoveTraits(_ traits: AccessibilityTraits) -> some View { _Modified<Self>() }
     public func accessibilityAction(_ actionKind: AccessibilityActionKind = .default, _ handler: @escaping () -> Void) -> some View {
         _Modified<Self>()

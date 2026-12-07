@@ -25,9 +25,11 @@ stand-ins, never final art: no AI and no new painting, only her paint moved, mas
   outline there lifted (tools/art_fill.py). They are rig v2's images of those slots (the lab's art loader and gen_art.py read
   them over the first PSD's part of the same name for rig v2 only; the version 1 parts and the pose maker's contact masks keep
   her drawing).
-- eye.*, mouth.*: the features layer split above and below row 90 (the brow stays with the eye). eye.open adds the eye white
-  (eye_hi); eye.half and eye.closed move her upper-lid stroke down over the eye, as the action editor's in-page stand-ins do
-  (makeEyeStandIns in lab/figure-gl.js); eye.up, eye.smile and mouth.yawn are derived by tools/art_fill.py; mouth.content is a
+- eye.*, mouth.*: the features layer split above and below row 90 (the brow stays with the eye). eye.open lays it over the eye
+  white (eye_hi), as her PSD layers them (eye_hi 31 under features 32: the dark pupil, the lid and the brow on top; 14 November
+  2026: until then the white was laid over the features and hid most of the pupil); eye.half and eye.closed move her upper-lid
+  stroke down over the eye, as the action editor's in-page stand-ins do (makeEyeStandIns in lab/figure-gl.js), the half eye
+  keeping her eye below the lowered lid; eye.up, eye.smile and mouth.yawn are derived by tools/art_fill.py; mouth.content is a
   copy.
 
 A character (`--dir`, art in parts.json version 2 from tools/extract_psd.py) gets stand-ins only for the step 2 images its delivery
@@ -71,6 +73,11 @@ FAR_ARM_METHOD = ("the near arm's part (her paint) moved by the far shoulder's o
 EYE_SPLIT = 90          # features rows above: brow and eye; below: mouth
 # The upper lid in the features layer, PSD px from its box (as makeEyeStandIns in lab/figure-gl.js)
 LID = {"x0": 12, "x1": 56, "top": 30, "bottom": 77, "lid0": 31, "lid1": 45}
+# The half-closed eye (makeEyeStandIns's make(13, 55), tools/watercolor-art/build_figure_parts.py's EYE_HALF): the lid dropped
+# 13 px and her eye kept from row 55, where the lowered lid ends (31 + 13 + 0.8 x 14 = 55.2), so her pupil goes on right under
+# the lid; kept from row 58 until 14 November 2026, which left a band of eye white across the pupil under the lid
+EYE_HALF = {"drop": 13, "keep_from": 55}
+EYE_CLOSED_DROP = 27
 
 HANDS = {"hand_near": ["relaxed", "open", "fist", "scratch", "hold", "palm_up"], "hand_far": ["relaxed", "open", "fist"]}
 # The reference figure's hands: the spec's list plus hand_far.scratch, which scratch_head_far_hand names (Roger's far-hand variant,
@@ -140,7 +147,7 @@ def torso_split(cv, L, scale=1.0, torso=None, seat=True):
     seat)."""
     torso = cv.part("torso") if torso is None else torso
     hip, neck = np.array(L["hip"], float), np.array(L["neckBase"], float)
-    axis = (neck - hip) / np.linalg.norm(neck - hip)
+    axis = (neck - hip) / art_fill.length(neck - hip)
     waist = np.array(L["waist"], float) if "waist" in L else hip + PELVIS_SHARE * (neck - hip)
     X, Y = cv.grid()
     d = (X - waist[0]) * axis[0] + (Y - waist[1]) * axis[1]          # px along the spine from the waist, + towards the neck
@@ -153,7 +160,7 @@ def torso_split(cv, L, scale=1.0, torso=None, seat=True):
         return chest, pelvis_top, waist
     # The seat: the near thigh's own paint round the hip, behind the thigh's axis (the buttock), under the torso
     knee = np.array(L["kneeN"], float)
-    t = (knee - hip) / np.linalg.norm(knee - hip)
+    t = (knee - hip) / art_fill.length(knee - hip)
     back = np.array([-t[1], t[0]])
     if back[0] > 0:                                                    # the thigh's normal that points backwards (-x)
         back = -back
@@ -240,11 +247,12 @@ def face_parts(cv):
     split = fb[1] - cv.oy + EYE_SPLIT
 
     def in_place(f_local, white, rows):
-        """The features (one of the lid variants) back on the canvas, the eye white over them, only the given canvas rows."""
+        """The features (one of the lid variants) back on the canvas over the eye white, in her PSD's order (eye_hi under
+        features), only the given canvas rows."""
         a = np.zeros_like(feat_c)
         a[box] = f_local
         if white is not None:
-            a = over(white, a)
+            a = over(a, white)
         keep = np.zeros(cv.h, bool)
         keep[rows] = True
         a[~keep] = 0
@@ -253,11 +261,11 @@ def face_parts(cv):
     eye_rows, mouth_rows = slice(0, split), slice(split, None)
     # The eye white for the half-closed eye: its rows above the lowered lid are cleared (as makeEyeStandIns)
     white_half = eye_c.copy()
-    white_half[: fb[1] - cv.oy + LID["top"] + 13 + 6] = 0
+    white_half[: fb[1] - cv.oy + LID["top"] + EYE_HALF["drop"] + 6] = 0
     eyes = {
         "open": in_place(feat, eye_c, eye_rows),
-        "half": in_place(lid_eye(feat, 13, 58), white_half, eye_rows),
-        "closed": in_place(lid_eye(feat, 27, LID["bottom"]), None, eye_rows),
+        "half": in_place(lid_eye(feat, EYE_HALF["drop"], EYE_HALF["keep_from"]), white_half, eye_rows),
+        "closed": in_place(lid_eye(feat, EYE_CLOSED_DROP, LID["bottom"]), None, eye_rows),
     }
     for name in EYES:
         eyes.setdefault(name, eyes["open"])
@@ -286,8 +294,8 @@ def build():
     eyes, mouths, _ = face_parts(cv)
     for n, a in eyes.items():
         images[f"eye.{n}"] = a
-        notes[f"eye.{n}"] = {"open": "features above row 90 (brow, eye) with the eye white",
-                             "half": "the upper-lid stroke moved down halfway, the lower half of the eye white kept",
+        notes[f"eye.{n}"] = {"open": "features above row 90 (brow, eye) over the eye white, as her PSD layers them",
+                             "half": "the upper-lid stroke moved down halfway, her eye (the pupil over the white) kept below it",
                              "closed": "the upper-lid stroke at the bottom of the eye"}.get(n, "copy of eye.open")
     for n, a in mouths.items():
         images[f"mouth.{n}"], notes[f"mouth.{n}"] = a, "features below row 90" if n == "smile" else "copy of mouth.smile"
@@ -339,7 +347,7 @@ def skirt_split(cv, L, scale):
     there), so the cut never shows: the same paint blends into itself."""
     torso = cv.part("torso")
     hip, waist = np.array(L["hip"], float), np.array(L["waist"], float)
-    up = (waist - hip) / np.linalg.norm(waist - hip)
+    up = (waist - hip) / art_fill.length(waist - hip)
     X, Y = cv.grid()
     depth = -((X - hip[0]) * up[0] + (Y - hip[1]) * up[1])            # px below the hip along the pelvis, + down
     fade = SKIRT_FADE * U * scale

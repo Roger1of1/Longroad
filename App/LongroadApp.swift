@@ -23,6 +23,8 @@ struct LongroadApp: App {
         // 存档在 App Group 里，UI 测试不碰 App Group（裁定 R-P6-17）。Release 里 `UITestScenario.current` 恒为 nil。
         if UITestScenario.current == nil {
             MetricKitAdapter.shared.start()
+            // What the beta builds' drawn-figure widgets wrote until 20 November 2026 (the review's W-13), gone in every build.
+            DrawnFigure.clearWidgetBreadcrumbs()
         }
         BackgroundTaskAdapter().register(identifier: AppCoreConstants.Background.taskIdentifier) { grant in
             // The task's time budget runs from the grant (`AppCoreConstants.Background.taskBudget`): a cold launch's build counts.

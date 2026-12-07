@@ -112,7 +112,26 @@ targets:
         excludes:
           - "*.entitlements"
           - "Info.plist"
+          # The Internal and Beta app's Info.plist (below; not a resource in any configuration).
+          - "Info-Prototype.plist"
           - "StoreKit/**"
+          # The drawn Home's frames come in as resources by the next entry.
+          - "DrawnHome/**"
+      # The drawn figure's frames for the scene Home (D-UI-23, 1 December 2026; tools/drawn-home/pack.py): the table
+      # `drawn-home.json` and one `drawn-home-<clip>.frames` file a clip, read by `DrawnHome` (App/Home/Scene/DrawnHome.swift).
+      # Resources whatever their extension; Release leaves every `drawn-home*` file out by name (EXCLUDED_SOURCE_FILE_NAMES
+      # below), and the release harness refuses one there and requires the table and its files in Internal and Beta. Debug
+      # carries them, so the UI tests' scene Home draws the drawn figure.
+      - path: App/DrawnHome
+        buildPhase: resources
+      # The drawn-figure prototype's loop fonts (`Widget/DrawnFigure/LRDrawn*.ttf`, the night of 18 November 2026): the Internal
+      # and Beta app bundles them too and registers them in its own Info.plist (`App/Info-Prototype.plist`, below), as the October
+      # MVP did (examples/widget-animation-mvp: the fonts in both the app and the extension, in both UIAppFonts), so the system
+      # finds them whichever process draws the widget's timers. Only these files of the folder; Release and Debug leave them out
+      # by name (EXCLUDED_SOURCE_FILE_NAMES below), and the release harness refuses any LRDrawn file in Release.
+      - path: Widget/DrawnFigure
+        includes:
+          - "LRDrawn*.ttf"
       # Live Activity 的 ActivityAttributes：同一份源文件编进 app 与 widget（ActivityKit 按类型名匹配）。
       # Field Notebook 的记号目录 `Shared/Notebook.xcassets`（tools/notebook-icons 生成）、字体 `Shared/Fonts/`（.ttf 与各字族的 OFL-*.txt）
       # 与 `Shared/Notebook/` 也由这一条进两个 target（D-UI-10 第 1 条：Live Activity 用同一套小人与字体）。The two faces only the app draws
@@ -168,10 +187,21 @@ targets:
         # (`figure-body-test_*.json`) and images (`figure-part-test_*-*.png`), written by tools/figure-rig/gen_art.py and
         # tools/watercolor-art/build_figure_parts.py, for the DEBUG launch argument `-DVFigureBody`. Every configuration leaves them
         # out by name; Debug alone (below) bundles them. tools/check-release-harness.sh refuses their marker in a shipping build.
-        EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_*"
+        # The drawn loops' fonts (`LRDrawn*.ttf`, above) are left out the same way: Internal and Beta alone (below) bundle them and
+        # read the Info.plist that registers them (`App/Info-Prototype.plist`: App/Info.plist with the fonts added to UIAppFonts,
+        # written by tools/widget-bake/drawn_bake.py install or plists), so Release's and Debug's Info.plist names none of them.
+        # The drawn Home's frames (`drawn-home*`, 1 December 2026) are left out of Release alone: Debug, Internal and Beta (below)
+        # name other files only, so they carry them.
+        EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_* LRDrawn*.ttf drawn-home*"
       configs:
         Debug:
-          EXCLUDED_SOURCE_FILE_NAMES: ""
+          EXCLUDED_SOURCE_FILE_NAMES: "LRDrawn*.ttf"
+        Internal:
+          EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_*"
+          INFOPLIST_FILE: App/Info-Prototype.plist
+        Beta:
+          EXCLUDED_SOURCE_FILE_NAMES: "figure-body-test_* figure-part-test_*"
+          INFOPLIST_FILE: App/Info-Prototype.plist
 
   LongroadWidget:
     type: app-extension
@@ -181,6 +211,10 @@ targets:
         excludes:
           - "*.entitlements"
           - "Info.plist"
+          # Where the drawn-figure prototype's drawings come from (not a resource; every configuration).
+          - "DrawnFigure/PROVENANCE.md"
+          # The Internal and Beta widget's Info.plist (below; not a resource in any configuration).
+          - "DrawnFigure/Info-Prototype.plist"
       # 同 app：Live Activity 的属性、意图，Field Notebook 的记号、字体与 `Shared/Notebook/`（widget 的 Info.plist 同样注册字体）。
       - path: Shared
     dependencies:
@@ -207,6 +241,24 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Widget/LongroadWidget.entitlements
         SKIP_INSTALL: YES
         ENABLE_PREVIEWS: YES
+        # The drawn-figure prototype's drawings and their table (17 November 2026, D-UI-21; `Widget/DrawnFigure/`): only the
+        # Internal and Beta builds register that widget (LONGROAD_FREE, `LongroadWidgetBundle`), so every configuration leaves the
+        # files out by name and those two (below) bundle them. tools/check-release-harness.sh refuses the prototype in Release and
+        # requires the table and every drawing it names in Internal's and Beta's widget; BuildVariantGuardTests checks these lines
+        # against the folder. The folder's PROVENANCE.md is left out of every configuration above (`excludes`).
+        # Since 18 November 2026 the prototype moves: its loops' timer fonts (`LRDrawn*.ttf`, one picture each, and the shutter)
+        # and their table (`drawn-loops.json`), from tools/widget-bake/bake.sh --drawn, are left out the same way, and Internal
+        # and Beta read the widget Info.plist that registers them (`Info-Prototype.plist`: Widget/Info.plist with the fonts added
+        # to UIAppFonts, written by the same bake), so Release's and Debug's Info.plist names none of them. The release harness
+        # refuses the fonts in Release and requires each, registered, in Internal's and Beta's widget.
+        EXCLUDED_SOURCE_FILE_NAMES: "drawn-figure.json drawn-standing.png drawn-standing-yawn.png drawn-walking.png drawn-knees.png drawn-seated.png drawn-seated-yawn.png drawn-loops.json LRDrawn*.ttf"
+      configs:
+        Internal:
+          EXCLUDED_SOURCE_FILE_NAMES: ""
+          INFOPLIST_FILE: Widget/DrawnFigure/Info-Prototype.plist
+        Beta:
+          EXCLUDED_SOURCE_FILE_NAMES: ""
+          INFOPLIST_FILE: Widget/DrawnFigure/Info-Prototype.plist
 
   # 阶段 6 Task 3：关键流程的 XCUITest（裁定 R-P6-17、R-P6-18）。app 以 `-DVUITest <场景>` 启动（DEBUG 专用组合：临时库、易失 defaults、
   # 内存凭据、脚本化购买、桩 WHOOP / HealthKit / 通知授权），只按 `AccessibilityID` 定位——所以这个 target 也编
@@ -333,3 +385,26 @@ schemes:
       config: Beta
     archive:
       config: Beta
+
+  # The simulator check of the Internal and Beta widgets (the night of 18 November 2026; tools/widget-sim-check.sh): the Internal
+  # configuration (the one with the drawn prototype and the motion test, LONGROAD_FREE) with a test action, so one UI test
+  # (`LongroadUITests/WidgetSimCheckTests`, skipped unless the script asks for it) can put both widgets on the simulator's Home
+  # Screen. The `Longroad` scheme's UI tests stay in Debug, and no other scheme or configuration changes. Not for archiving:
+  # Internal and Beta are archived with their own schemes above.
+  Longroad Widget Check:
+    build:
+      targets:
+        Longroad: all
+        LongroadWidget: all
+    run:
+      config: Internal
+    test:
+      config: Internal
+      targets:
+        - LongroadUITests
+    profile:
+      config: Internal
+    analyze:
+      config: Internal
+    archive:
+      config: Internal

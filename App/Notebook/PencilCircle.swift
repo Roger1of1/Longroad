@@ -48,7 +48,7 @@ extension NotebookMetrics {
 /// 预览：坡度四档，今天那一档圈上；浅色与深色各一份。
 private struct PencilCirclePreview: View {
     private let tiers: [(mark: NotebookMark, word: String, sub: String)] = [
-        (.tierFlat, "Flat", "Go"), (.tierGentle, "Gentle", "Steady"), (.tierUphill, "Uphill", "Care"), (.tierSteep, "Steep", "Recover"),
+        (.tierDownhill, "Downhill", "Go"), (.tierFlat, "Flat", "Steady"), (.tierUphill, "Uphill", "Care"), (.tierSteep, "Very steep", "Recover"),
     ]
 
     var body: some View {

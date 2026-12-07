@@ -49,14 +49,14 @@ struct SpiritStepCTests {
             ))
         }
         let drained = SceneComposer.compose(Self.inputs(tier: .go, reports: [F.report(1, at: 9.5)]))
-        #expect(drained.spirit == Self.vector(.drained) && drained.slopeTier == .flat)
+        #expect(drained.spirit == Self.vector(.drained) && drained.slopeTier == .go)
     }
 
     @Test("Predicted: without a valid answer the body's prediction draws, marked predicted (\"estimated\" in text)")
     func predicted() {
         let composed = SceneComposer.compose(Self.inputs(tier: .recover))
         #expect(composed.spirit == Self.vector(.high))
-        #expect(composed.slopeTier == .steep)
+        #expect(composed.slopeTier == .recover)
         #expect(composed.spiritReading == SpiritReading(
             source: .predicted, band: .high, observedAt: F.at(7), expiresAt: F.at(13), noReport: .notReported
         ))
@@ -117,7 +117,7 @@ struct SpiritStepCTests {
     func strainCap() {
         // A high answer is drawn steady and keeps its own band in the reading.
         let high = SceneComposer.compose(Self.inputs(tier: .recover, reports: [F.report(5, at: 9.5)], isAcuteStrain: true))
-        #expect(high.slopeTier == .steep)
+        #expect(high.slopeTier == .recover)
         #expect(high.spirit == Self.vector(.steady))
         #expect(high.spiritReading == SpiritReading(
             source: .reported, band: .steady, value: 5, observedAt: F.at(9.5), expiresAt: F.at(12.5), uncappedBand: .high
@@ -202,7 +202,7 @@ struct SpiritStepCTests {
         let entries = SceneTimelineBuilder.entries(snapshot: snapshot, from: Self.now, until: F.at(23))
         #expect(entries.allSatisfy { ($0.parameters.spiritReading?.band?.depth ?? 1) >= SpiritBand.steady.depth })
         #expect(entries.last?.parameters.spirit == Self.vector(.low))
-        #expect(entries.allSatisfy { $0.parameters.slopeTier == .steep })
+        #expect(entries.allSatisfy { $0.parameters.slopeTier == .recover })
     }
 
     @Test("Timeline under .morningTier: no spirit entries, the base's spirit holds (bitwise as 3.10.0)")

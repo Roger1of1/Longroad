@@ -128,6 +128,10 @@ let blend = player.pose(handingOverTo: rig, weight: 0.4)        // a walk taking
     the same order (seed for the blinks, seed ^ 0x9E3779B9 for the breaths, seed ^ 0x85EBCA6B for the exits, one draw when a
     clip with a weighted list starts). No clock and no system randomness: the same calls and times give the same poses, bit
     for bit.
+  - *Blink profile* (14 November 2026, the action pruning; the lab's `blinkProfile`): `.normal` by default, or `.heavy` for a tired
+    body (blinks of 0.24–0.36 s that close fast and open slowly, and three in ten holding the half lid 0.6–1.2 s, drawn from a
+    generator of its own, seed ^ 0x2C1B3C6D). Unlike the other options it changes live: `setBlinkProfile(_:)` on the player, and on
+    `FigureActionStage` (whose player's options are fixed when the stage is made) and `FigureDirector`; the next blink takes it.
   - The walk and the stand are `WalkSolver`'s, with breathing off (the player breathes); the walk itself is unchanged, and
     `FigureRig` is bit-identical to before the player (the player's scarf has a path of its own for the spring settings).
 - **Output.** Figure space has its origin on the ground under the root (the figure's ground point; while walking, the hip, as
@@ -242,9 +246,12 @@ let blend = player.pose(handingOverTo: rig, weight: 0.4)        // a walk taking
 - **Actions** (31 October 2026; the figure-animation handoff, backlog item 4): a request's `actions` (only the App's DEBUG
   launch arguments set them: `-DVFigureClip`, `-DVFigureDirector`, `-DVFigureTriggers`, `-DVFigureAt`) and a posture's clips
   play on a `FigureActionStage`, within the strip budget (`FigureStripBudget`: 3 px, or 6 px for a pose over 300 strips). Since
-  4 November 2026 standing and resting breathe (the postures manifest's `idle_breathe` hold) and the trigger table
-  (`FigurePoseSources.triggers`, `.recommended`) plays over the standing hold. The table's `focusEnded` cue reads `focusEnd` too
-  and defers to the walk's stretch: a session that ends while the figure walks stretches it once.
+  4 November 2026 standing and resting breathe (the postures manifest's `idle_breathe` hold) and a trigger table plays over the
+  hold; since 14 November 2026 the tables are the packs (`FigurePoseSources.packs`, FigureRig's `FigurePacks`: the cell of the age
+  drawn, the energy and whether the body is recovering), and a walk whose cell stops is drawn now and then as a stand or the
+  ground seat (`FigureWalkBreaks`, `FigureBreakSchedule`; never while a focus session's walk moves the figure). The table's
+  `focusEnded` cue reads `focusEnd` too and defers to the walk's stretch: a session that ends while the figure walks stretches it
+  once; its `energyReported` cue reads the reported reading's `observedAt` (the check-in's tell).
 - **Strips:** tolerance 3 px in the app. Measured by `app-probe/run.sh measure` over a settled cycle at 30 fps (Linux,
   optimized): the normal walk 147–219 strips a pose (mean 184) and 0.13 ms a pose; at 2 px 194–295 (0.18 ms), at 4 px 119–187
   (0.11 ms); an old body on 18° needs about a third more.

@@ -31,7 +31,7 @@ import XCTest
 ///   2.2:1, the button's fill). This is no exemption: an element that does not move is measured where it is, an element not
 ///   on screen when its turn comes keeps the audit's finding, and a real shortfall still fails.
 /// - **Dynamic Type**：整项不跑。它对系统默认字体样式有已知误报（导航栏按钮、列表段头、`LabeledContent` 都报「部分不支持」）；
-///   我们自己的写法由源码守门（`DynamicTypeSourceGuardTests`：不写死字号、不缩字、不封顶，例外带理由），样子由截图巡览的 AX3 与
+///   我们自己的写法由源码守门（`DynamicTypeSourceGuardTests`：不写死字号、不缩字、不封顶，例外带理由），样子由截图巡览的 AX5（30 November 2026 以前叫 AX3）与
 ///   实机第 46 项（AX5 全程）核对。
 /// - **文字截断**：UIKit 画的系统字（导航栏标题、菜单式选择器的值——详细说明里写着 `UILabel`），按系统设计截断，全文由读屏与
 ///   大字查看器给出。中号高度的结束弹层不查这一项、改在整页上查（`testSessionEnd` / `testSessionEndMedium`）。
@@ -94,6 +94,38 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "homeMore"), anchor: AccessibilityID.Scene.bodyAgeReveal)
     }
 
+    /// The scene Home (product v3, `-DVHome scene`): the picture over the whole screen with the verdict on it, light and dark (the
+    /// appearance only colours the cards and the sheets; the words take the time of day's ink). No notes since 1 December 2026
+    /// (D-UI-23). The anchor is the day's verdict, there once a settled picture is in (`LaunchScenario.sceneSettledAnchor`; the
+    /// why line until 28 November 2026, then the Recovery note).
+    @MainActor
+    func testHomeScene() throws {
+        try audit(LaunchScenario(.homeCalibrated).sceneHome(), anchor: LaunchScenario.sceneSettledAnchor)
+    }
+
+    @MainActor
+    func testHomeSceneDark() throws {
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark).sceneHome(), anchor: LaunchScenario.sceneSettledAnchor)
+    }
+
+    /// The Notebook hub (product v3): Today's cards and the Last 7 days ledger, light and dark; the anchors wait until the readouts
+    /// and the week are read (a card's identifier is there from the first frame, the ledger's only once it is loaded).
+    @MainActor
+    func testNotebook() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "notebook"), anchor: AccessibilityID.Notebook.card("slope"))
+    }
+
+    @MainActor
+    func testNotebookDark() throws {
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "notebook"), anchor: AccessibilityID.Notebook.card("slope"))
+    }
+
+    @MainActor
+    func testNotebookWeek() throws {
+        // The old-timer's day: the ledger with all four rows (the calm day has no figure heads).
+        try audit(LaunchScenario(.homeOldTimer, screen: "notebookWeek"), anchor: AccessibilityID.Notebook.week)
+    }
+
     /// "See an example" (31 October 2026) in the public build: the example's Home over Home's first-run state, with its marker
     /// (the anchor), the sample readouts and its own footer (the way out and the day switch).
     @MainActor
@@ -101,7 +133,7 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeFirstRun, screen: "example").publicBuild(), anchor: AccessibilityID.Example.marker)
     }
 
-    /// 一个详情页（坡度：四档的铅笔圈、大读数与置信刻痕、事实行、28 夜的图、数据来源与「Data by WHOOP」），浅色与深色。
+    /// 一个详情页（坡度：四档的铅笔圈、大读数、事实行、28 夜的图、数据来源与「Data by WHOOP」），浅色与深色。
     @MainActor
     func testHomeDetail() throws {
         try audit(LaunchScenario(.homeCalibrated, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
@@ -363,6 +395,8 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// 对比度豁免的两个元素（占位美术）。
     private static let placeholderArt: Set<String> = [AccessibilityID.Scene.canvas, AccessibilityID.Onboarding.tourExample]
+    /// The Notebook's cards (`AccessibilityID.Notebook.card(_:)`): disabled while "Not yet", read all the same.
+    private static let readWhileDisabledPrefix: String = AccessibilityID.Notebook.card("")
     /// 屏幕底部审计量不准对比度的高度（pt）：iOS 26 滚动边缘渐隐 + Home 指示条。伸进这一条的元素按截图实测像素复核（类型注释）。
     private static let bottomUnmeasurable: CGFloat = 120
 
@@ -372,7 +406,10 @@ final class AccessibilityAuditTests: XCTestCase {
         switch issue.auditType {
         case .contrast:
             guard let element = issue.element else { return true }
-            return placeholderArt.contains(element.identifier) || !element.isEnabled
+            // A disabled control is exempt, but not a card people read while it waits ("Not yet" on a Notebook card, which does not
+            // open until there is a reading): its words are measured as any text is (outside review A-35, 20 November 2026).
+            let readWhileDisabled: Bool = element.identifier.hasPrefix(Self.readWhileDisabledPrefix)
+            return placeholderArt.contains(element.identifier) || (!element.isEnabled && !readWhileDisabled)
         case .textClipped:
             return issue.detailedDescription.contains("UILabel")
         default:

@@ -1,0 +1,9 @@
+# The generation scripts' Python packages, at the versions that made every November 2026 frame (the scratch venv,
+# Python 3.13.17). With exactly these, the walk, knees, walkStopStretch and tiredYawn frames rebuild byte for byte from
+# their clips (README.md, "Checked"). Not the app's dependencies: nothing here ships.
+#   python3 -m venv ~/lr-gen-venv && ~/lr-gen-venv/bin/pip install -r tools/widget-bake/generation/requirements.txt
+# Also needed on the PATH: ffmpeg and ffprobe (6.1.1 was used; lib/extract.py decodes the clips with them).
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+scipy==1.18.1

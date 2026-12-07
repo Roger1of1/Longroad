@@ -7,22 +7,7 @@ extension ReplayReport {
     public static func menstrualRecordsGrid(_ result: MenstrualRecordsGrid.Result, command: String) -> String {
         let prefix = Section.p7MenstrualRecords.headingPrefix
         let shares = MenstrualVariant.healthRecordShares
-        var out = ""
-        out += "### \(prefix)A. 运行信息\n\n"
-        out += "- 引擎 `ModelEngine` \(ModelEngine.version)；生成命令 `\(command)`\n"
-        out += "- 选择种子 \(result.selectionConfiguration.populationSeeds.map(String.init).joined(separator: "、"))，"
-            + "每个种子 \(result.selectionConfiguration.usersPerSeed) 人"
-        if let confirmation = result.confirmationConfiguration {
-            out += "；确认种子 \(confirmation.populationSeeds.map(String.init).joined(separator: "、"))，每个种子 \(confirmation.usersPerSeed) 人"
-        }
-        out += "；AR(1) 校准 \(result.selectionConfiguration.calibrationSimulations) 条模拟路径\n"
-        out += "- 场景：空假设（生产口径）与急性注入；每格让引擎整段重跑（`UserReplay.run(menstrual:reproductiveStatus:)`）；V0 读不到生殖区间，"
-            + "两档下引擎输出相同，只按「记没记」分组不同\n"
-        out += "- 格：V0 = \(MenstrualVariant.control.title)；"
-            + MenstrualHandling.allCases.enumerated().map { "Q\($0.offset + 1) = 新相位 · \($0.element.rawValue)" }.joined(separator: "；")
-            + "；生殖区间按健康 app 记录读到：记经期的激素避孕 / 宫内节育器使用者以概率 p 记了避孕方式（p = "
-            + shares.map { fixed($0, 1) }.joined(separator: " 与 ") + "，两档都要过）\n"
-        out += "- 预注册于计划 T12 第二次预注册（裁定 R-P7-M13），未改动\n\n"
+        var out: String = menstrualRecordsRunInformation(result, command: command, prefix: prefix, shares: shares)
 
         // 子节字母按出现顺序排（确认种子没跑时少两张表，字母照样连续）。
         let letters = Array("BCDEFGHIJK")
@@ -47,6 +32,58 @@ extension ReplayReport {
         }
 
         out += nextHeading("预注册选择与采纳判定")
+        out += menstrualRecordsVerdict(result, shares: shares)
+
+        out += nextHeading("激素避孕者按记没记避孕方式（选择种子）")
+        out += hormonalLoggingTable(result.selection)
+        out += nextHeading("V 表：各格按记录状态 × 真实相位（选择种子、p = \(fixed(MenstrualRecordsSelection.selectionShare, 1))）")
+        let cells = result.selection[MenstrualRecordsSelection.selectionShare] ?? [:]
+        out += cycleCells(cells, variants: cells.keys.sorted())
+        return out
+    }
+
+    /// Section A of 21.Q (the run's information), moved out of `menstrualRecordsGrid` statement for statement: one function
+    /// body held so many string concatenations that its type-check passed the guard's limit for a function body
+    /// (`tools/linux-check`; 6.3 to 8.8 s against 6 s on 13 November 2026). Only statements moved; the output is byte-identical.
+    private static func menstrualRecordsRunInformation(
+        _ result: MenstrualRecordsGrid.Result, command: String, prefix: String, shares: [Double]
+    ) -> String {
+        var out = ""
+        out += "### \(prefix)A. 运行信息\n\n"
+        out += "- 引擎 `ModelEngine` \(ModelEngine.version)；生成命令 `\(command)`\n"
+        // Typed steps and one piece a statement (14 November 2026): the chained concatenations below still took 6.5 s to
+        // type-check on a busy machine after the move. The pieces and their order are the same; the output is byte-identical.
+        let selectionSeeds: [String] = result.selectionConfiguration.populationSeeds.map(String.init)
+        let selectionSeedList: String = selectionSeeds.joined(separator: "、")
+        out += "- 选择种子 \(selectionSeedList)，"
+        out += "每个种子 \(result.selectionConfiguration.usersPerSeed) 人"
+        if let confirmation = result.confirmationConfiguration {
+            let confirmationSeeds: [String] = confirmation.populationSeeds.map(String.init)
+            let confirmationSeedList: String = confirmationSeeds.joined(separator: "、")
+            out += "；确认种子 \(confirmationSeedList)，每个种子 \(confirmation.usersPerSeed) 人"
+        }
+        out += "；AR(1) 校准 \(result.selectionConfiguration.calibrationSimulations) 条模拟路径\n"
+        out += "- 场景：空假设（生产口径）与急性注入；每格让引擎整段重跑（`UserReplay.run(menstrual:reproductiveStatus:)`）；V0 读不到生殖区间，"
+        out += "两档下引擎输出相同，只按「记没记」分组不同\n"
+        var handlings: [String] = []
+        for (offset, handling) in MenstrualHandling.allCases.enumerated() {
+            handlings.append("Q\(offset + 1) = 新相位 · \(handling.rawValue)")
+        }
+        let handlingList: String = handlings.joined(separator: "；")
+        let shareTexts: [String] = shares.map { fixed($0, 1) }
+        let shareList: String = shareTexts.joined(separator: " 与 ")
+        out += "- 格：V0 = \(MenstrualVariant.control.title)；"
+        out += handlingList
+        out += "；生殖区间按健康 app 记录读到：记经期的激素避孕 / 宫内节育器使用者以概率 p 记了避孕方式（p = "
+        out += shareList
+        out += "，两档都要过）\n"
+        out += "- 预注册于计划 T12 第二次预注册（裁定 R-P7-M13），未改动\n\n"
+        return out
+    }
+
+    /// The body of 21.Q's selection and adoption section (the caller adds its heading), moved out the same way.
+    private static func menstrualRecordsVerdict(_ result: MenstrualRecordsGrid.Result, shares: [Double]) -> String {
+        var out = ""
         let selected = result.selected
         out += "- 预注册选择（选择种子，只在 Q1–Q4 里选；两档都要可行，目标看 p = \(fixed(MenstrualRecordsSelection.selectionShare, 1))）："
             + "\(selected.map { "**\(recordsID($0))**（新相位 · \($0.rawValue)）" } ?? "**没有可行格**")\n"
@@ -80,12 +117,6 @@ extension ReplayReport {
             out += "- 结论：**不采纳**——没有可行格，生产留 `.legacy`（T34 的读取随之不生效）\n"
         }
         out += "\n"
-
-        out += nextHeading("激素避孕者按记没记避孕方式（选择种子）")
-        out += hormonalLoggingTable(result.selection)
-        out += nextHeading("V 表：各格按记录状态 × 真实相位（选择种子、p = \(fixed(MenstrualRecordsSelection.selectionShare, 1))）")
-        let cells = result.selection[MenstrualRecordsSelection.selectionShare] ?? [:]
-        out += cycleCells(cells, variants: cells.keys.sorted())
         return out
     }
 

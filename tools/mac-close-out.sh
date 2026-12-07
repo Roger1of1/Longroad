@@ -6,6 +6,7 @@
 #      e9de0a20 lost 40 minutes to one such line); a failure stops the round here, with the errors in the result commit;
 #   3. swift test --no-parallel (--slow: the full suite); a run that crashes or never prints its summary is triaged
 #      (tools/swift-test-triage.sh): the test in flight, the crash report, and every test target re-run in its own process;
+#      then the Python tools' own tests (tools/linux-check/python-tests.sh, since 20 November 2026);
 #   4. optional: the shipping builds and the release harness check, the UI tests and the screenshot tour on a simulator;
 #   5. optional: the final replay --final in four parts (sections 37 / 37h / 37a / 37ah);
 #   6. commit the results (docs/replay-results.md, docs/ui-screenshots/) and push them to the work branch, with the summary,
@@ -29,29 +30,49 @@
 #                  TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1) and the accessibility audit. The shots are exported to the round's log
 #                  folder (screenshots/) and brought back, scaled down, to docs/ui-screenshots/ (with the audit's text evidence:
 #                  `audit_*_tree`, `audit_*_clipcheck` and `audit_lab`); the audit lab's `[audit-lab]` lines and the audit's
-#                  `[clip-check]` lines go into the commit message in sections of their own
+#                  `[clip-check]` lines go into the commit message in sections of their own. Then UITests/NotebookFitTests
+#                  once more on an iPhone 17 Pro Max at its own width, with its pictures (`fit_*`; 30 November 2026). Each
+#                  simulator's status bar is pinned at 9:41 for its pass, and a new picture that shows the same as the committed
+#                  one (within rendering noise) gets the committed bytes back (tools/screenshot-diff, 6 December 2026), so a
+#                  round adds to the history only the pictures that changed; those are listed in the commit message
 #   --full-audit   Roger's full check ("全员检查"; implies --ui-tests): the UI tests also run the 18 accessibility audits added
 #                  on 8 November 2026 (UITests/AccessibilityAuditTests.swift, "The screens the tour reached without an audit",
 #                  about 10 more minutes), by exporting TEST_RUNNER_DV_FULL_AUDIT=1. Without it they are skipped, each with its
-#                  reason; Roger, 9 November 2026: "检查不用多检查，就是等我说全员检查的时候再去"
+#                  reason; Roger, 9 November 2026: "检查不用多检查，就是等我说全员检查的时候再去". The same flag runs
+#                  UITests/NotebookFitTests.swift in Chinese on every Notebook page too (30 November 2026; English everywhere
+#                  and Chinese on the hub and "You, today" in every UI round)
 #   --skip-tests   no swift test (and no package compile step); --skip-replay: no final replay
 #   LONGROAD_BRANCH: the branch to validate (default: the branch checked out on this Mac). `main` is refused: a round
 #                  pushes a result commit to the branch it validates, and nothing goes to `main` without Roger's approval.
 #   LONGROAD_UI_ONLY: space-separated UI test classes or `Class/testMethod`s to run instead of the whole LongroadUITests suite (a
 #                  re-check of the tests a small fix can reach, after a full round); the screenshots it brings back are added to
 #                  docs/ui-screenshots/ instead of replacing the last full round's set, and the summary names the subset.
-#   LONGROAD_LOG_ROOT: where the rounds' log folders go (default ~/longroad-close-out-logs). Each round writes
+#   LONGROAD_LOG_ROOT: where the rounds' log folders go (default "/Volumes/Longroad Build/close-out-logs" when Roger's T7
+#                  build-cache volume is mounted or can be mounted, else ~/longroad-close-out-logs). Each round writes
 #                  <root>/<date>-<time>-<commit>/ and the newest 5 rounds are kept (older rounds' .xcresult bundles are removed
 #                  first); /tmp/longroad-close-out links to the newest when nothing else is there. The logs live outside /tmp
 #                  because /tmp was emptied before the crash of 7 November 2026 could be read.
+#   LONGROAD_MIN_FREE_MB: the room the round needs on the Mac's own disk (default 6144); with less, tools/mac-disk-room.sh
+#                  clears the regenerable caches and, if that is not enough, the round stops before it builds anything.
+#   LONGROAD_BUILD_LOCK: the lock that keeps one Longroad build at a time on this Mac (tools/mac-build-lock.sh, default
+#                  /tmp/longroad-mac-build.lock; 27 November 2026). The round takes it before it pulls, and stops at once, naming
+#                  the other, while another round, widget check or archive is running.
 #   LONGROAD_DERIVED_DATA: the round's own DerivedData folder for every xcodebuild build and test (default
+#                  "/Volumes/Longroad Build/DerivedData-LongroadCloseOut" when that volume is mounted or can be mounted, else
 #                  ~/Library/Developer/Xcode/DerivedData-LongroadCloseOut; kept between rounds, so builds stay incremental, and
 #                  safe to delete at any time). Not Xcode's default folder: with Xcode.app open on the project, its own builds and
 #                  indexing share that folder's build database, and the rounds on adb2cab3 and aad3dcd8 (9 November 2026) stopped on
 #                  "build.db … database is locked" and on stale SDK stat caches.
+#   LONGROAD_BUILD_VOLUME: the T7's build cache volume (default "/Volumes/Longroad Build"; its image is LONGROAD_BUILD_IMAGE,
+#                  tools/mac-build-volume.sh). Right after the build lock, before the pull, the round has it mounted and
+#                  readable: it mounts the image when the T7 is connected, and repairs a dead mount, left when the T7 drops off
+#                  and comes back (28 November 2026: the round died on mkdir with "Input/output error"). When the volume cannot
+#                  be had, a round whose LONGROAD_DERIVED_DATA, LONGROAD_LOG_ROOT or LONGROAD_SWIFT_SCRATCH points into it
+#                  stops there, having pulled and built nothing; otherwise it builds on the Mac's own disk.
 # Requires macOS and Xcode 26 or later (Swift 6.2+). The fast suite takes about 5 minutes, the full suite about 15, the compile
 # step about 5 to 8, and the four replay parts about 30-40 minutes on a 10-core Mac.
-# Writes only docs/replay-results.md, docs/ui-screenshots/, .build/ and the log folder. The reports and screenshots hold synthetic
+# Writes only docs/replay-results.md, docs/ui-screenshots/, the package's build folder (on the T7 when its volume is mounted,
+# LONGROAD_SWIFT_SCRATCH, else .build/) and the log folder. The reports and screenshots hold synthetic
 # data only, never personal health data.
 # The whole script is wrapped in { ... }: bash reads it to the end before running it, so a `git pull` below that changes this file
 # cannot make it read half old and half new lines. When the checkout or pull did change this file, the script runs the new copy
@@ -106,6 +127,37 @@ if [ "$(uname -s)" != "Darwin" ]; then
   exit 1
 fi
 cd "$(git rev-parse --show-toplevel)"
+# The Mac fully awake until the round ends (tools/mac-stay-awake.sh, 30 November 2026): a round started while the Mac slept ran
+# in a dark wake and kept falling asleep. The copy run after a pull (`exec`, the same PID) is already held.
+if [ -z "${LONGROAD_CLOSE_OUT_REEXEC:-}" ]; then
+  bash tools/mac-stay-awake.sh mac-close-out "$$" || true
+fi
+# One Longroad build at a time on this Mac (tools/mac-build-lock.sh, 27 November 2026): taken before the pull, so a second round
+# neither moves the checkout nor shares the build cache under a first one. The copy run after a pull (`exec`, the same PID)
+# finds the lock already its own.
+bash tools/mac-build-lock.sh mac-close-out "$$" || exit 1
+# The build cache on Roger's T7 (docs/working-with-roger.md, 18 November 2026), once the lock is held and before the pull:
+# tools/mac-build-volume.sh mounts its image when the T7 is connected, and repairs a dead mount (28 November 2026). A variable
+# that points into a volume that cannot be had stops the round here, not later on a mkdir.
+BUILD_VOLUME=${LONGROAD_BUILD_VOLUME:-"/Volumes/Longroad Build"}
+VOLUME_READY=0
+if bash tools/mac-build-volume.sh mac-close-out; then
+  VOLUME_READY=1
+else
+  NEEDS_VOLUME=""
+  for wanted in "LONGROAD_DERIVED_DATA=${LONGROAD_DERIVED_DATA:-}" "LONGROAD_LOG_ROOT=${LONGROAD_LOG_ROOT:-}" \
+    "LONGROAD_SWIFT_SCRATCH=${LONGROAD_SWIFT_SCRATCH:-}"; do
+    case "${wanted#*=}" in
+      "${BUILD_VOLUME}" | "${BUILD_VOLUME}"/*) NEEDS_VOLUME="${NEEDS_VOLUME} ${wanted%%=*}" ;;
+    esac
+  done
+  if [ -n "${NEEDS_VOLUME}" ]; then
+    echo "这一轮没有开始：${NEEDS_VOLUME# } 指向 T7 上的编译缓存，可它现在用不了（原因在上面）。" >&2
+    echo "  (the round did not start; nothing was pulled or built. Pointing into ${BUILD_VOLUME}, which cannot be used" >&2
+    echo "  now:${NEEDS_VOLUME}. The lines above say why.)" >&2
+    exit 1
+  fi
+fi
 SCRIPT_HASH=$(git hash-object "${SCRIPT_PATH}")
 # Command output is captured before it is matched: under pipefail, `grep -q` stops reading at the first match and the writer's
 # SIGPIPE fails the whole pipeline, so `producer | grep -q` can read as "no match".
@@ -141,9 +193,37 @@ XCODE_VERSION=$(xcodebuild -version 2>/dev/null | head -1 || true)
 MAC_INFO="macOS $(sw_vers -productVersion) / ${XCODE_VERSION:-Xcode ?} / $(sysctl -n hw.ncpu) cores"
 echo "== ${HEAD_SHA}，${MAC_INFO}"
 
+# The build cache on Roger's T7 (docs/working-with-roger.md, 18 November 2026): the Mac's own disk is nearly full, so when
+# LONGROAD_DERIVED_DATA or LONGROAD_LOG_ROOT is not set and the volume "Longroad Build" could be had (mounted and readable,
+# above, before the pull), the round uses that volume. Variables set by hand always win.
+if [ "${VOLUME_READY}" = 1 ]; then
+  DEFAULT_LOG_ROOT="${BUILD_VOLUME}/close-out-logs"
+  DEFAULT_DERIVED_DATA="${BUILD_VOLUME}/DerivedData-LongroadCloseOut"
+else
+  DEFAULT_LOG_ROOT="${HOME}/longroad-close-out-logs"
+  DEFAULT_DERIVED_DATA="${HOME}/Library/Developer/Xcode/DerivedData-LongroadCloseOut"
+  if [ -z "${LONGROAD_DERIVED_DATA:-}" ]; then
+    echo "注意：没有找到 T7 的编译缓存（${BUILD_VOLUME}），这一轮的缓存会写在 Mac 自己的盘上。" >&2
+  fi
+fi
 # The round's logs: a folder of its own under LONGROAD_LOG_ROOT, the newest 5 rounds kept.
-LOG_ROOT=${LONGROAD_LOG_ROOT:-${HOME}/longroad-close-out-logs}
-DERIVED_DATA_DIR=${LONGROAD_DERIVED_DATA:-${HOME}/Library/Developer/Xcode/DerivedData-LongroadCloseOut}
+LOG_ROOT=${LONGROAD_LOG_ROOT:-${DEFAULT_LOG_ROOT}}
+DERIVED_DATA_DIR=${LONGROAD_DERIVED_DATA:-${DEFAULT_DERIVED_DATA}}
+echo "== 编译缓存（DerivedData）：${DERIVED_DATA_DIR}"
+# The package's own build folder (swift build, test and run) goes on the T7 too (25 November 2026): ~/Longroad/.build was the
+# largest cache a round still left on the Mac's own disk (2.6 GB). LONGROAD_SWIFT_SCRATCH wins; without the volume, .build as before.
+if [ -n "${LONGROAD_SWIFT_SCRATCH:-}" ]; then
+  SWIFT_SCRATCH=${LONGROAD_SWIFT_SCRATCH}
+elif [ "${VOLUME_READY}" = 1 ]; then
+  SWIFT_SCRATCH="${BUILD_VOLUME}/SwiftPM-Longroad"
+else
+  SWIFT_SCRATCH=""
+fi
+SCRATCH_ARGS=()
+if [ -n "${SWIFT_SCRATCH}" ]; then
+  SCRATCH_ARGS=(--scratch-path "${SWIFT_SCRATCH}")
+fi
+echo "== swift 的编译文件（scratch path）：${SWIFT_SCRATCH:-.build}"
 LOG_DIR="${LOG_ROOT}/$(date +%Y%m%d-%H%M%S)-${HEAD_SHA}"
 mkdir -p "${LOG_DIR}"
 # Folder names start with the date and time, so a name sort is the rounds' order (bash 3.2: no mapfile).
@@ -163,6 +243,13 @@ if [ -L /tmp/longroad-close-out ] || [ ! -e /tmp/longroad-close-out ]; then
   ln -sfn "${LOG_DIR}" /tmp/longroad-close-out || true
 fi
 echo "== 日志（logs）：${LOG_DIR}"
+# Room on the Mac's own disk (tools/mac-disk-room.sh, 25 November 2026): the package's .build folder, the simulators and the UI
+# tests' app data are still written there. The round stops before its compile step rather than fill the disk; on 24 November
+# 2026 a full disk stopped the Mac session itself. LONGROAD_MIN_FREE_MB sets the floor (6 GB).
+if ! bash tools/mac-disk-room.sh mac-close-out "${LONGROAD_MIN_FREE_MB:-6144}"; then
+  echo "这一轮没有开始：Mac 自己的盘空间不够（the round did not start: too little room on the Mac's own disk）。" >&2
+  exit 1
+fi
 TRIAGE=(bash tools/swift-test-triage.sh)
 
 # Lines that are not failures: SwiftData prints this CoreData complaint by the hundred when the tests make in-memory containers.
@@ -183,7 +270,7 @@ LINK_RETRY=""
 if [ "${RUN_TESTS}" = 1 ] || [ "${COMPILE_ONLY}" = 1 ]; then
   echo "== 先编译：swift build --build-tests（日志 ${LOG_DIR}/compile-package.log）"
   set +e
-  swift build --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
+  swift build ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
   PACKAGE_STATUS=${PIPESTATUS[0]}
   set -e
   # A link failure (the eighth round brought back only "link command failed"; the lines naming the missing symbol hold no
@@ -196,7 +283,7 @@ if [ "${RUN_TESTS}" = 1 ] || [ "${COMPILE_ONLY}" = 1 ]; then
     mv "${LOG_DIR}/compile-package.log" "${LOG_DIR}/compile-package-incremental.log"
     swift package clean
     set +e
-    swift build --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
+    swift build ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --build-tests 2>&1 | tee "${LOG_DIR}/compile-package.log"
     PACKAGE_STATUS=${PIPESTATUS[0]}
     set -e
     if [ "${PACKAGE_STATUS}" != 0 ] && grep -qE "${LINK_PATTERN}" "${LOG_DIR}/compile-package.log"; then
@@ -281,7 +368,7 @@ if [ "${RUN_TESTS}" = 1 ]; then
   # Crash reports newer than this mark are this run's.
   touch "${LOG_DIR}/test-started.mark"
   set +e
-  swift test --no-parallel 2>&1 | tee "${LOG_DIR}/test.log"
+  swift test ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --no-parallel 2>&1 | tee "${LOG_DIR}/test.log"
   TEST_STATUS=${PIPESTATUS[0]}
   set -e
   RUN_LINE=$(grep -E 'Test run with' "${LOG_DIR}/test.log" | tail -1 || true)
@@ -298,7 +385,7 @@ if [ "${RUN_TESTS}" = 1 ]; then
     echo "${CRASH_LINES}"
     echo "== 逐个 target 重跑（re-running each test target in its own process; logs ${LOG_DIR}/test-<Target>.log）"
     set +e
-    RERUN_LINES=$("${TRIAGE[@]}" rerun "${LOG_DIR}" 2>&1)
+    RERUN_LINES=$("${TRIAGE[@]}" rerun "${LOG_DIR}" ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} 2>&1)
     set -e
     echo "${RERUN_LINES}"
     TEST_SUMMARY="${TEST_SUMMARY}. $(tail -1 <<<"${RERUN_LINES}")"
@@ -314,6 +401,22 @@ if [ "${RUN_TESTS}" = 1 ]; then
       grep -nE 'error:' "${LOG_DIR}/test.log" | grep -vE '✘|Test .*(failed after|recorded an issue)' || true; } \
       | (grep -vE "${NOISE_PATTERN}" || true) | awk 'kept++ < 60')
   fi
+fi
+# The Python tools' own tests (20 November 2026, review B-8; tools/linux-check/python-tests.sh), with the swift tests: the
+# simulator check's run on the Mac's own python3 (standard library only); the widget bake's need numpy, Pillow and fontTools and
+# are skipped without them. Their lines go into the commit message; like every test result, they do not change the exit status.
+PYTHON_SUMMARY=""
+PYTHON_FAILURES=""
+if [ "${RUN_TESTS}" = 1 ]; then
+  echo "== Python tools' tests (log ${LOG_DIR}/python-tests.log)"
+  set +e
+  bash tools/linux-check/python-tests.sh >"${LOG_DIR}/python-tests.log" 2>&1
+  PYTHON_STATUS=$?
+  set -e
+  PYTHON_SUMMARY=$( (grep -E '^python-tests: ' "${LOG_DIR}/python-tests.log" || true) | sed 's/^python-tests: //' | awk 'NR > 1 { printf "; " } { printf "%s", $0 }')
+  PYTHON_SUMMARY="${PYTHON_SUMMARY:-no summary line} (exit status ${PYTHON_STATUS})"
+  echo "${PYTHON_SUMMARY}"
+  [ "${PYTHON_STATUS}" = 0 ] || PYTHON_FAILURES=$(tail -40 "${LOG_DIR}/python-tests.log")
 fi
 
 # ---- 3. Shipping builds and the release harness check -------------------------------------------------------------------
@@ -373,6 +476,7 @@ fi
 # ---- 4. UI tests and the screenshot tour --------------------------------------------------------------------------------
 UI_SUMMARY=""
 UI_FAILURES=""
+SHOTS_CHANGED=""
 AUDIT_LAB=""
 CLIP_CHECKS=""
 if [ "${RUN_UI_TESTS}" = 1 ] && [ "${DEBUG_APP_BUILT}" = 0 ]; then
@@ -383,6 +487,43 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
   SIMULATORS=$(xcrun simctl list devices available)
   if ! grep -qF "${SIM_NAME} (" <<<"${SIMULATORS}"; then
     SIM_NAME=$(sed -nE 's/^ +(iPhone[^(]*[^ (]) +\(.*/\1/p' <<<"${SIMULATORS}" | awk 'NR == 1')
+  fi
+  # The status bar pinned at 9:41 (6 December 2026, the repository's size): every round's screenshots replace the last set,
+  # and git keeps each version; 181 of the 264 on 7f1a7d9b differed from the round before only in the status bar's clock.
+  # Each pass runs on its simulator by UDID (the newest iOS runtime's device of that name, as `name=` picked), booted and
+  # pinned first, since an override needs a booted device and holds only for that one device; cleared after both passes.
+  # A bar that cannot be pinned changes nothing else (the summary says so; tools/screenshot-diff below then keeps fewer).
+  sim_udid() {
+    (xcrun simctl list -j devices available 2>/dev/null || true) | python3 -I -c '
+import json, re, sys
+name = sys.argv[1]
+def version(runtime):
+    found = re.search(r"iOS-(\d+)-(\d+)(?:-(\d+))?$", runtime)
+    return tuple(int(part or 0) for part in found.groups()) if found else None
+try:
+    devices = json.load(sys.stdin).get("devices", {})
+except ValueError:
+    devices = {}
+matches = sorted((version(runtime), device["udid"]) for runtime, listed in devices.items() if version(runtime)
+                 for device in listed if device.get("name") == name and device.get("udid"))
+print(matches[-1][1] if matches else "")
+' "$1" 2>/dev/null || true
+  }
+  pin_status_bar() {
+    [ -n "$1" ] || return 1
+    xcrun simctl bootstatus "$1" -b >/dev/null 2>&1 || return 1
+    xcrun simctl status_bar "$1" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+      --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 >/dev/null 2>&1
+  }
+  PINNED=""
+  SIM_ID=$(sim_udid "${SIM_NAME}")
+  SIM_DESTINATION="platform=iOS Simulator,name=${SIM_NAME}"
+  [ -z "${SIM_ID}" ] || SIM_DESTINATION="platform=iOS Simulator,id=${SIM_ID}"
+  if pin_status_bar "${SIM_ID}"; then
+    PINNED="${SIM_ID}"
+    PIN_SUMMARY="the status bar pinned at 9:41"
+  else
+    PIN_SUMMARY="the status bar NOT pinned (its clock makes every screenshot a new file)"
   fi
   echo "== UI 测试（模拟器 ${SIM_NAME}，日志 ${LOG_DIR}/ui-tests.log）"
   RESULT_BUNDLE="${LOG_DIR}/ui-tests.xcresult"
@@ -404,19 +545,52 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
     unset TEST_RUNNER_DV_FULL_AUDIT
   fi
   # shellcheck disable=SC2086 # UI_ONLY_ARGS is a list of separate arguments.
-  xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "platform=iOS Simulator,name=${SIM_NAME}" \
+  xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "${SIM_DESTINATION}" \
     -derivedDataPath "${DERIVED_DATA_DIR}" ${UI_ONLY_ARGS} -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
+  # The widest iPhone (30 November 2026; Roger: the Pro Max, and the normal, smaller and larger text sizes, must fit too):
+  # UITests/NotebookFitTests again on an iPhone 17 Pro Max, at its own 440-pt width only (DV_FIT_WIDTHS=native; the main pass
+  # above checks 320 pt and 402 pt), with each page's top as a picture (DV_FIT_SHOTS=1, `fit_*`). Not in a LONGROAD_UI_ONLY
+  # run that does not name NotebookFitTests; said in the summary when the Mac has no such simulator.
+  WIDE_SIM="iPhone 17 Pro Max"
+  WIDE_BUNDLE="${LOG_DIR}/ui-tests-wide.xcresult"
+  WIDE_SUMMARY=""
+  rm -rf "${WIDE_BUNDLE}"
+  if [ -z "${LONGROAD_UI_ONLY:-}" ] || [[ " ${LONGROAD_UI_ONLY} " == *" NotebookFitTests"* ]]; then
+    if grep -qF "${WIDE_SIM} (" <<<"${SIMULATORS}"; then
+      echo "== UI 测试：最宽的 iPhone（${WIDE_SIM}，NotebookFitTests，日志 ${LOG_DIR}/ui-tests-wide.log）"
+      WIDE_ID=$(sim_udid "${WIDE_SIM}")
+      WIDE_DESTINATION="platform=iOS Simulator,name=${WIDE_SIM}"
+      [ -z "${WIDE_ID}" ] || WIDE_DESTINATION="platform=iOS Simulator,id=${WIDE_ID}"
+      if pin_status_bar "${WIDE_ID}"; then
+        PINNED="${PINNED} ${WIDE_ID}"
+      else
+        PIN_SUMMARY="${PIN_SUMMARY}; on the ${WIDE_SIM} NOT pinned"
+      fi
+      TEST_RUNNER_DV_FIT_WIDTHS=native TEST_RUNNER_DV_FIT_SHOTS=1 xcodebuild test -project Longroad.xcodeproj -scheme Longroad \
+        -destination "${WIDE_DESTINATION}" -derivedDataPath "${DERIVED_DATA_DIR}" \
+        -only-testing:LongroadUITests/NotebookFitTests -resultBundlePath "${WIDE_BUNDLE}" >"${LOG_DIR}/ui-tests-wide.log" 2>&1
+      WIDE_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests-wide.log" | tail -2 | tr '\n' ' ' || true)
+      WIDE_SUMMARY="; on the ${WIDE_SIM}, NotebookFitTests: ${WIDE_SUMMARY:-no TEST result line}"
+    else
+      WIDE_SUMMARY="; no ${WIDE_SIM} simulator on this Mac, so the widest phone was not checked"
+    fi
+  fi
+  for pinned in ${PINNED}; do
+    xcrun simctl status_bar "${pinned}" clear >/dev/null 2>&1 || true
+  done
   set -e
   UI_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests.log" | tail -2 | tr '\n' ' ' || true)
   [ -n "${UI_SUMMARY}" ] || UI_SUMMARY="no TEST result line (the UI test build may have failed)"
   [ -z "${LONGROAD_UI_ONLY:-}" ] || UI_SUMMARY="only ${LONGROAD_UI_ONLY}: ${UI_SUMMARY}"
+  UI_SUMMARY="${UI_SUMMARY}${WIDE_SUMMARY}; ${PIN_SUMMARY}"
   if [ "${FULL_AUDIT}" = 1 ]; then
     UI_SUMMARY="${UI_SUMMARY} (Roger's full check: the 18 extra audits ran)"
   else
     UI_SUMMARY="${UI_SUMMARY} (the 18 full-check audits skipped; --full-audit runs them)"
   fi
   # The accessibility audit's issues are failing lines too (phase 6 Task 13; each names its element), possibly many: 200 lines.
-  UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" || true) | sort -u | awk 'NR <= 200')
+  UI_FAILURES=$( (grep -E 'error:|failed \(' "${LOG_DIR}/ui-tests.log" "${LOG_DIR}/ui-tests-wide.log" 2>/dev/null || true) \
+    | sed 's#^[^:]*/ui-tests-wide\.log:#[Pro Max] #; s#^[^:]*/ui-tests\.log:##' | sort -u | awk 'NR <= 200')
   # Audit lab report (UITests/AuditLabTests prints lines starting with "[audit-lab]"): anything before the tag is cut off, repeats
   # are dropped in order, at most 120 lines (awk reads everything, so nothing upstream is cut short under pipefail).
   AUDIT_LAB=$( (grep -F '[audit-lab]' "${LOG_DIR}/ui-tests.log" || true) | sed 's/^.*\[audit-lab\]/[audit-lab]/' \
@@ -432,6 +606,16 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
     mkdir -p "${SCREENSHOT_DIR}"
     xcrun xcresulttool export attachments --path "${RESULT_BUNDLE}" --output-path "${SCREENSHOT_DIR}" >/dev/null 2>&1 || true
     python3 tools/name-screenshots.py "${SCREENSHOT_DIR}" || true
+    # The Pro Max pass's pictures and failure shots join them, exported and named in a folder of their own first: exported into
+    # the same folder after the first set (30 November 2026), all 60 came back under their export names (`<UUID>.png`).
+    if [ -d "${WIDE_BUNDLE}" ]; then
+      WIDE_SHOTS="${LOG_DIR}/screenshots-wide"
+      rm -rf "${WIDE_SHOTS}"
+      mkdir -p "${WIDE_SHOTS}"
+      xcrun xcresulttool export attachments --path "${WIDE_BUNDLE}" --output-path "${WIDE_SHOTS}" >/dev/null 2>&1 || true
+      python3 tools/name-screenshots.py "${WIDE_SHOTS}" || true
+      find "${WIDE_SHOTS}" -maxdepth 1 -type f ! -name manifest.json -exec mv -n {} "${SCREENSHOT_DIR}/" \; 2>/dev/null || true
+    fi
     # When the log did not echo the test's stdout, the audit lab report comes from its attachment (`audit_lab`) instead.
     if [ -z "${CLIP_CHECKS}" ]; then
       CLIP_CHECKS=$( (find "${SCREENSHOT_DIR}" -maxdepth 1 -type f -name 'audit_*_clipcheck*' ! -name '*.png' -exec cat {} + 2>/dev/null || true) \
@@ -443,7 +627,7 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
     fi
     SCREENSHOT_COUNT=$(find "${SCREENSHOT_DIR}" -name '*.png' | wc -l | tr -d ' ')
   fi
-  KEPT_SHOTS=$( (find docs/ui-screenshots -name '*.png' 2>/dev/null || true) | wc -l | tr -d ' ')
+  KEPT_SHOTS=$( (find docs/ui-screenshots -maxdepth 1 -name '*.png' 2>/dev/null || true) | wc -l | tr -d ' ')
   if [ "${SCREENSHOT_COUNT}" = 0 ]; then
     # Nothing to bring back (the UI build failed, or the export did): the last set stays as it is, and the summary says so.
     UI_SUMMARY="${UI_SUMMARY}; no screenshots this round; docs/ui-screenshots/ keeps the previous round's ${KEPT_SHOTS}"
@@ -455,8 +639,11 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
     # (TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL=1) of more than 60 brings back only the audit evidence (audit_*) and the failure
     # attachments (failure_*); a full matrix narrowed to a few stations by DV_SCREENSHOT_TOUR_ONLY (60 or fewer) goes in full.
     # A subset run (LONGROAD_UI_ONLY) adds its shots to the last full round's set instead of replacing it.
-    [ -n "${LONGROAD_UI_ONLY:-}" ] || rm -rf docs/ui-screenshots
+    # Only the previous round's set goes: the files directly in docs/ui-screenshots/. Its folders hold evidence committed by
+    # hand (before-and-after media, review notes, widget checks) that docs cite; until 27 November 2026 the whole folder was
+    # removed, and every full round since 20 November had deleted them (restored from history in the work branch).
     mkdir -p docs/ui-screenshots
+    [ -n "${LONGROAD_UI_ONLY:-}" ] || find docs/ui-screenshots -mindepth 1 -maxdepth 1 -type f -delete
     if [ "${TEST_RUNNER_DV_SCREENSHOT_TOUR_FULL:-}" != 1 ] || [ "${SCREENSHOT_COUNT}" -le 60 ]; then
       SHOT_PATTERN='*.png'
     else
@@ -468,7 +655,15 @@ elif [ "${RUN_UI_TESTS}" = 1 ]; then
     # (`audit_<test>_<pass>_tree`) and the audit lab report (`audit_lab`).
     find "${SCREENSHOT_DIR}" -maxdepth 1 -type f \( -name 'audit_*_tree*' -o -name 'audit_*_clipcheck*' -o -name 'audit_lab*' \) ! -name '*.png' \
       -exec cp {} docs/ui-screenshots/ \; 2>/dev/null || true
-    CARRIED=$(find docs/ui-screenshots -name '*.png' | wc -l | tr -d ' ')
+    # The committed bytes back for each new picture that shows the same as the last round's (6 December 2026, the repository's
+    # size: with the bar pinned, what else differed between two rounds was rendering noise of 1 to 3 levels on 24 of the 264),
+    # so git stores nothing new for it (tools/screenshot-diff/screenshot_diff.py; standard library only). The pictures that did
+    # change are listed in the result commit; never stops the round.
+    python3 -I tools/screenshot-diff/screenshot_diff.py keep docs/ui-screenshots >"${LOG_DIR}/screenshot-diff.log" 2>&1 || true
+    KEEP_SUMMARY=$( (grep -E '^screenshot-diff: ' "${LOG_DIR}/screenshot-diff.log" || true) | tail -1 | sed 's/^screenshot-diff: //')
+    SHOTS_CHANGED=$( (grep -E '^(changed|unreadable) ' "${LOG_DIR}/screenshot-diff.log" || true) | awk 'NR <= 80')
+    UI_SUMMARY="${UI_SUMMARY}; ${KEEP_SUMMARY:-no comparison with the last set (log ${LOG_DIR}/screenshot-diff.log)}"
+    CARRIED=$(find docs/ui-screenshots -maxdepth 1 -name '*.png' | wc -l | tr -d ' ')
     if [ -n "${LONGROAD_UI_ONLY:-}" ]; then
       UI_SUMMARY="${UI_SUMMARY}; added to the previous set in docs/ui-screenshots/ (now ${CARRIED})"
     else
@@ -486,7 +681,7 @@ if [ "${RUN_REPLAY}" = 1 ]; then
     echo "-- --final --preset ${preset}"
     # A failed preset is reported in the result commit instead of stopping the script, which would lose the test results above.
     set +e
-    swift run -c release EngineReplayCLI --final --preset "${preset}" --output docs/replay-results.md 2>&1 | tee -a "${LOG_DIR}/replay.log"
+    swift run ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} -c release EngineReplayCLI --final --preset "${preset}" --output docs/replay-results.md 2>&1 | tee -a "${LOG_DIR}/replay.log"
     REPLAY_STATUS=${PIPESTATUS[0]}
     set -e
     [ "${REPLAY_STATUS}" = 0 ] || REPLAY_FAILED="${REPLAY_FAILED}${REPLAY_FAILED:+, }${preset} (exit status ${REPLAY_STATUS})"
@@ -499,6 +694,7 @@ echo "== Summary"
 [ -z "${STOPPED}" ] || echo "${STOPPED}"
 [ -z "${COMPILE_SUMMARY}" ] || echo "Compile step: ${COMPILE_SUMMARY}"
 [ -z "${TEST_SUMMARY}" ] || echo "swift test: ${TEST_SUMMARY}"
+[ -z "${PYTHON_SUMMARY}" ] || echo "Python tools' tests: ${PYTHON_SUMMARY}"
 [ -z "${APP_SUMMARY}" ] || echo "App and widget: ${APP_SUMMARY}"
 [ -z "${HARNESS_SUMMARY}" ] || echo "${HARNESS_SUMMARY}"
 [ -z "${UI_SUMMARY}" ] || echo "UI tests: ${UI_SUMMARY}"
@@ -520,6 +716,7 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
   echo "Mac: ${MAC_INFO}"
   [ -z "${COMPILE_SUMMARY}" ] || echo "Compile step: ${COMPILE_SUMMARY}"
   [ -z "${TEST_SUMMARY}" ] || echo "swift test: ${TEST_SUMMARY}"
+  [ -z "${PYTHON_SUMMARY}" ] || echo "Python tools' tests: ${PYTHON_SUMMARY}"
   [ -z "${APP_SUMMARY}" ] || echo "App and widget: ${APP_SUMMARY}"
   [ -z "${HARNESS_SUMMARY}" ] || echo "${HARNESS_SUMMARY}"
   [ -z "${UI_SUMMARY}" ] || echo "UI tests: ${UI_SUMMARY}"
@@ -545,6 +742,11 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
     echo "Failing lines (first 60; the known CoreData checksum noise left out):"
     echo "${TEST_FAILURES}"
   fi
+  if [ -n "${PYTHON_FAILURES}" ]; then
+    echo
+    echo "Python tools' tests (tools/linux-check/python-tests.sh; the last 40 lines of its log):"
+    echo "${PYTHON_FAILURES}"
+  fi
   if [ -n "${LINK_RETRY}" ]; then
     echo
     echo "${LINK_RETRY}:"
@@ -569,6 +771,11 @@ MESSAGE_FILE="${LOG_DIR}/commit-message.txt"
     echo
     echo "UI test failing lines (first 200):"
     echo "${UI_FAILURES}"
+  fi
+  if [ -n "${SHOTS_CHANGED}" ]; then
+    echo
+    echo "Screenshots that changed since the last commit (tools/screenshot-diff: the first row that differs; at most 80 lines):"
+    echo "${SHOTS_CHANGED}"
   fi
   if [ -n "${AUDIT_LAB}" ]; then
     echo

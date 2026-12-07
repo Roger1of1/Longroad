@@ -332,7 +332,8 @@ enum WalkSolver {
             let walking: Bool
             if case .walking = posture { walking = true } else { walking = false }
             // (in the run the cane keeps version 1's pose: planted at a run's stride it would vault the old man)
-            let plan = p.gait.isRun ? nil : K.plantPlan(walking: walking, hipX: s.hipX, phase: phase, distance: walking ? gait(p, slope: th).distance : 0)
+            let plan = p.gait.isRun ? nil : K.plantPlan(walking: walking, hipX: s.hipX, phase: phase, distance: walking ? gait(p, slope: th).distance : 0,
+                                                        tangent: tan(th * RigMath.degree))
             K.plantArm(&held, plan: plan, walk: walking ? 1 : 0, tangent: tan(th * RigMath.degree))
             arms = held.arms
         }
@@ -535,6 +536,20 @@ enum ScarfModel {
     /// The drift's phases (radians) and its second sine's frequency over the first's.
     static let driftPhase = (0.9, 2.4)
     static let driftRatio = 1.618
+    /// A segment that hangs out more than `fallFrom` degrees further than where it is going falls (14 November 2026; the lab's
+    /// `SCARF.fall*`): its half-life shortens by up to `fall` over `fallSpan` degrees, smoothly, as a tail does once nothing holds it
+    /// (the chest leaned 30 degrees over the vertical holds all three segments along the back like a board, and after the chest
+    /// straightened they stayed out there for half a second). Only the action player asks for it (`falling`; the walk solver and the
+    /// run stay bit for bit as they were); inside the walk's and the stand's range it is the old half-life, to the bit.
+    static let fallFrom = 12.0
+    static let fallSpan = 12.0
+    static let fall = 0.5
+    static func fallingHalfLife(_ h: Double, above: Double) -> Double {
+        guard above > fallFrom else { return h }
+        let u = min(1, (above - fallFrom) / fallSpan)
+        return h * (1 - fall * u * u * (3 - 2 * u))
+    }
+
     /// The painted tail's direction on the body `K` as a trail angle (the reference's: about 60° back from straight down).
     static func restTailTrail(_ K: RigSkeleton) -> Double { trail(K.restTailDirection) }
 
@@ -558,7 +573,7 @@ enum ScarfModel {
     /// direction after its spring and the back's line, on live steps; nil: none.
     static func hang(spineMid: Vec2, neck: Vec2, chest: RigSkeleton.Frame, dt: Double, live: Bool, state s: inout State,
                      clock: Double, drift: Bool = true, settings c: SpringSettings, seed: Vec2? = nil, skeleton K: RigSkeleton,
-                     breeze: (Double, Double, Double)? = nil) -> (points: [Vec2], angles: [Double]) {
+                     breeze: (Double, Double, Double)? = nil, falling: Bool = false) -> (points: [Vec2], angles: [Double]) {
         let knot = chest.point(a: K.knotLocal.x, b: K.knotLocal.y)
         if live {
             if let last = s.last, dt > 0 {
@@ -594,7 +609,7 @@ enum ScarfModel {
             // (the back holds a lagging segment too: a chest that leans faster than the tail follows pushes it along)
             var d = targets[i]
             if live, var springs = s.segments {
-                d = springs[i].step(to: targets[i], halfLife: c.halfLife * (1 + c.lag * Double(i)), dt: dt)
+                d = springs[i].step(to: targets[i], halfLife: falling ? fallingHalfLife(c.halfLife * (1 + c.lag * Double(i)), above: springs[i].x - targets[i]) : c.halfLife * (1 + c.lag * Double(i)), dt: dt)
                 s.segments = springs
             }
             var lift = 0.0

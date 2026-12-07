@@ -1,0 +1,202 @@
+{
+  "$schema": "./clip.schema.json",
+  "format": "longroad-clip",
+  "version": 2,
+  "name": "seat_yawn",
+  "title": "坐着打哈欠",
+  "note": "The ground seat's yawn (the action pruning, 14 November 2026: a tired body seated, resting or reading). The hips, the feet and the far hand stay where the seat holds them (the far hand on its knee or under the book): a gesture of the near arm, the chest, the neck and the head. A slow breath in tips the head back with the eyes going half closed; the near hand leaves its knee and comes up over about a second to cover the mouth (a target in the head's space, drawn in front of the face, its weight rising over the whole reach so the arm turns from the seat's hold to the mouth on an arc), so no mouth art is needed; the peak with the eyes closed and a small tremble in the shoulders; the hand goes back down to its knee over a second as the head sinks a little past level; a slow drowsy blink; settle. The near arm's channels hold the ground seat's own arm (sit_ground_idle and read_ground_idle key it alike), so the seat's hand target and this one turn the same arm and no body's contacts step in as the clip fades: it is a pick for the ground seat, not for the stand. Timing from the library's standing yawn (a yawn lasts about 6 s, Provine 1986), its hand moves slowed so the hand moves no more than about 2 pt in a frame over the seat. Composed from a beat sheet (tools/motion.js compose): adjust at 0.867 s, adjust at 2.067 s (hold 0.1), adjust at 2.467 s (hold 0.2), adjust at 2.967 s (hold 0.1), adjust at 3.367 s, adjust at 4.567 s, adjust at 4.933 s, adjust at 5.133 s (hold 0.167), rest at 6.1 s.",
+  "duration": 6.2667,
+  "fps": 30,
+  "loop": null,
+  "layer": {
+    "track": "gesture",
+    "mode": "override",
+    "mask": { "chest": 0.5, "neck": 1, "head": 1, "shoulder0": 1, "uarm0": 1, "farm0": 1, "hand0": 1 }
+  },
+  "fade": { "in": 0.15, "out": 0.3 },
+  "entry": { "locomotion": "any" },
+  "exit": { "next": null },
+  "stage": { "slope": 0, "seat": null },
+  "bones": {
+    "chest": {
+      "rot": [
+        { "t": 0, "v": 0 },
+        { "t": 0.0667, "v": 0 },
+        { "t": 0.9333, "v": -3 },
+        { "t": 2.1333, "v": -4 },
+        { "t": 2.5333, "v": -4 },
+        { "t": 2.7333, "v": -3.964 },
+        { "t": 3.0333, "v": -3.4 },
+        { "t": 3.4333, "v": -3.4 },
+        { "t": 4.6333, "v": 1.6 },
+        { "t": 5.2, "v": 1.6 },
+        { "t": 5.3667, "v": 1.504 },
+        { "t": 6.1667, "v": 0 }
+      ]
+    },
+    "neck": {
+      "rot": [
+        { "t": 0, "v": 0 },
+        { "t": 0.1, "v": 0 },
+        { "t": 0.9667, "v": -3 },
+        { "t": 2.1667, "v": -4 },
+        { "t": 2.7, "v": -4.4479 },
+        { "t": 3.4667, "v": -4 },
+        { "t": 4.6667, "v": 1 },
+        { "t": 5.2333, "v": 1 },
+        { "t": 5.4, "v": 0.94 },
+        { "t": 6.2, "v": 0 }
+      ]
+    },
+    "head": {
+      "rot": [
+        { "t": 0, "v": -3 },
+        { "t": 0.1667, "v": -3 },
+        { "t": 1.0333, "v": -9 },
+        { "t": 2.2333, "v": -12 },
+        { "t": 2.3333, "v": -12.06 },
+        { "t": 2.6333, "v": -13 },
+        { "t": 2.8333, "v": -13.048 },
+        { "t": 3.1333, "v": -13.8 },
+        { "t": 3.2333, "v": -13.71 },
+        { "t": 3.5333, "v": -12.3 },
+        { "t": 4.7333, "v": -1.8 },
+        { "t": 5.3, "v": -1.8 },
+        { "t": 5.4667, "v": -1.872 },
+        { "t": 6.2667, "v": -3 }
+      ]
+    },
+    "shoulder0": {
+      "x": [
+        { "t": 0, "v": 0.0048 },
+        { "t": 0.0333, "v": 0.0048 },
+        { "t": 0.5667, "v": 0.0077 },
+        { "t": 2.1, "v": 0.0031 },
+        { "t": 2.9, "v": 0.0029 },
+        { "t": 3.7, "v": 0.0036 },
+        { "t": 4.4, "v": 0.007 },
+        { "t": 5.7, "v": 0.0068 },
+        { "t": 6.1333, "v": 0.0048 }
+      ],
+      "y": [
+        { "t": 0, "v": 0 },
+        { "t": 0.0333, "v": 0 },
+        { "t": 0.6667, "v": -0.0031 },
+        { "t": 2.1, "v": 0 },
+        { "t": 2.2, "v": 0.0007 },
+        { "t": 2.5, "v": 0.012 },
+        { "t": 2.7, "v": 0.0117 },
+        { "t": 3, "v": 0.007 },
+        { "t": 3.1, "v": 0.0066 },
+        { "t": 3.4, "v": 0.001 },
+        { "t": 4.6, "v": -0.007 },
+        { "t": 5.1667, "v": -0.007 },
+        { "t": 5.3333, "v": -0.0066 },
+        { "t": 6.1333, "v": 0 }
+      ]
+    },
+    "uarm0": {
+      "rot": [
+        { "t": 0, "v": -13.6985 },
+        { "t": 0.0333, "v": -13.6985 },
+        { "t": 0.7, "v": -12.4149 },
+        { "t": 1.4, "v": -14.4686 },
+        { "t": 2.8, "v": -14.9078 },
+        { "t": 3.5, "v": -14.7236 },
+        { "t": 4.1333, "v": -15.0855 },
+        { "t": 5.4667, "v": -13.1976 },
+        { "t": 6.1333, "v": -13.6985 },
+        { "t": 6.2667, "v": -13.6985 }
+      ]
+    },
+    "farm0": {
+      "rot": [
+        { "t": 0, "v": 106.2245 },
+        { "t": 0.1, "v": 106.2245 },
+        { "t": 0.7667, "v": 105.2008 },
+        { "t": 1.5, "v": 105.2586 },
+        { "t": 2.3667, "v": 105.0834 },
+        { "t": 3.3667, "v": 105.363 },
+        { "t": 4.6, "v": 105.5452 },
+        { "t": 6.2, "v": 106.2245 },
+        { "t": 6.2667, "v": 106.2245 }
+      ]
+    },
+    "hand0": {
+      "rot": [
+        { "t": 0, "v": 6 },
+        { "t": 0.1333, "v": 6 },
+        { "t": 0.5, "v": 7.4974 },
+        { "t": 1.9667, "v": 8.1047 },
+        { "t": 2.6333, "v": 3.0551 },
+        { "t": 3.3, "v": 4.012 },
+        { "t": 4.8667, "v": 7.5324 },
+        { "t": 5.5, "v": 3.8712 },
+        { "t": 6.2333, "v": 6 }
+      ]
+    }
+  },
+  "ik": {
+    "hand0": {
+      "space": "head",
+      "reach": "hand",
+      "fold": "forward",
+      "x": [
+        { "t": 0.8667, "v": 0.43 },
+        { "t": 2.1667, "v": 0.43 },
+        { "t": 2.4667, "v": 0.435 },
+        { "t": 2.6667, "v": 0.435 },
+        { "t": 2.9667, "v": 0.44 },
+        { "t": 3.0667, "v": 0.44 },
+        { "t": 3.3667, "v": 0.43 },
+        { "t": 4.5667, "v": 0.43 }
+      ],
+      "y": [
+        { "t": 0.8667, "v": -0.12 },
+        { "t": 2.1667, "v": -0.12 },
+        { "t": 2.4667, "v": -0.115 },
+        { "t": 2.6667, "v": -0.115 },
+        { "t": 2.9667, "v": -0.11 },
+        { "t": 3.0667, "v": -0.11 },
+        { "t": 3.3667, "v": -0.12 },
+        { "t": 4.5667, "v": -0.12 }
+      ],
+      "weight": [
+        { "t": 0, "v": 0 },
+        { "t": 0.8667, "v": 0 },
+        { "t": 2.0667, "v": 1 },
+        { "t": 2.1667, "v": 1 },
+        { "t": 2.6667, "v": 1 },
+        { "t": 3.0667, "v": 1 },
+        { "t": 3.3667, "v": 1 },
+        { "t": 4.5667, "v": 0 }
+      ]
+    }
+  },
+  "swaps": {
+    "eye": [
+      { "t": 0.7667, "v": "half" },
+      { "t": 2.3667, "v": "closed" },
+      { "t": 4.4667, "v": "half" },
+      { "t": 4.8333, "v": "closed" },
+      { "t": 5.0667, "v": "half" },
+      { "t": 5.6333, "v": null }
+    ],
+    "hand_near": [
+      { "t": 1.9667, "v": "open" },
+      { "t": 4.4667, "v": null }
+    ],
+    "mouth": [
+      { "t": 1.9667, "v": "yawn" },
+      { "t": 3.2667, "v": null }
+    ]
+  },
+  "order": [
+    { "t": 1.2333, "v": "nearHandFront" },
+    { "t": 3.7333, "v": null }
+  ],
+  "events": [
+    { "t": 2.0667, "name": "contact", "data": {"part": "hand_near"} },
+    { "t": 5.3, "name": "canInterrupt" }
+  ]
+}

@@ -19,6 +19,8 @@ struct ClipFixture: Decodable {
         let front: Int?
         let cut: [String]?
         let fade: Double?
+        /// `blinkProfile`'s profile ("normal", "heavy").
+        let profile: String?
     }
 
     struct Leg: Decodable {
@@ -60,6 +62,14 @@ struct ClipFixture: Decodable {
         let arms: [Arm]
         let tail: [[Double]]
         let look: Look?
+        /// The stick's line where the player sets it apart from the near hand (the older man on the ground seat), in the bodies'
+        /// sequences since 20 November 2026; nil otherwise, and in the reference's fixture.
+        let cane: Cane?
+    }
+
+    struct Cane: Decodable {
+        let tip: [Double]
+        let grip: [Double]
     }
 
     struct EventRecord: Decodable, Equatable, CustomStringConvertible {
@@ -137,6 +147,7 @@ struct ClipFixture: Decodable {
         let blinkShape: String?
         let breath: Double?
         let breeze: Double?
+        let blinkProfile: String?
 
         /// As the Swift player's options.
         var options: FigureActionPlayer.Options {
@@ -147,6 +158,7 @@ struct ClipFixture: Decodable {
             if let blinkShape { o.blinkShape = FigureActionPlayer.BlinkShape(rawValue: blinkShape)! }
             if let breath { o.breath = breath }
             if let breeze { o.breeze = breeze }
+            if let blinkProfile { o.blinkProfile = FigureActionPlayer.BlinkProfile(rawValue: blinkProfile)! }
             return o
         }
     }
@@ -325,6 +337,7 @@ struct ClipReplay {
             case "stop": player.stopWalking()
             case "walk": player.startWalking()
             case "cut": player.cut(track: Self.track(c.track), fade: c.fade)
+            case "blinkProfile": player.setBlinkProfile(FigureActionPlayer.BlinkProfile(rawValue: c.profile!)!)
             default: fatalError("unknown command \(c.op)")
             }
             next += 1

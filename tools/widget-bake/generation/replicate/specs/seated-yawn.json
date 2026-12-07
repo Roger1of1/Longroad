@@ -1,0 +1,8 @@
+{
+ "name": "seated-yawn",
+ "images": [
+  "prep/seated-sq.jpg",
+  "prep/sheet-sq.jpg"
+ ],
+ "prompt": "Edit the first image. Keep the child's seated pose on the ground, the size, the position, the framing, the red scarf, the yellow coat, the brown trousers, the shoes, the hand-painted watercolour picture-book style, the thin brown outline and the plain flat blue background exactly as they are. Change only this: the child yawns, tired but content: the near hand is raised to cover the open mouth, the eye is squeezed nearly shut, the head tilts slightly up; the other arm still rests on the knees. The face and hand drawn exactly in the illustrator's style of the second image. Not sad. No text, no border, no shadow."
+}

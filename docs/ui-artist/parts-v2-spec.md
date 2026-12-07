@@ -45,6 +45,22 @@ already asked for none), the far thigh's top does not reach round the hip pivot 
 hidden in the drawn pose are painted** (good) but flat: 32 % of the torso (its back, under the near arm) and 56 % of the far thigh are
 hidden in the drawing and become large visible areas in every new pose (`07-hidden-areas.jpg`, tinted pink).
 
+### Coat painted under the arm (14 November 2026)
+
+The child's coat (`torso`, or `chest` and `pelvis` in step 2) carries a darker wash on its front half, about the middle of its
+height: the near arm's shadow, painted into the coat because in the drawing the arm hangs over it. The arm moves, so wherever it
+leaves that place the shadow stays behind and reads as a stain: on the walk's back swing, in the run, and the whole time the figure
+sits (resting, reading), where it lies in the open under the horizontal sleeve. Roger, 14 November 2026: the details that
+particular actions bring out must be repaired or hidden.
+
+Please paint the coat evenly under where the arm hangs, with no shadow in it. If you want the arm's shadow, paint it as its own
+layer (`uarm_near.shadow`, a soft dark wash in the arm's own box, nothing else), and the rig draws it only while the arm is over the
+coat. Until then the app ships interim art: your own torso with the shadow lifted out, deterministically, from your pixels only
+(`tools/watercolor-art/fill_coat_shadow.py`, applied by `tools/watercolor-art/build_figure_parts.py`; marked `interim` in
+`tools/watercolor-art/figure-parts.json`). Your `art/original/torso.png` is untouched. The older man's vest has a dark patch on the
+lower trunk that was looked at and left (it reads as the vest's own mottled paint, present in standing frames too); tell us if it
+too is an arm's shadow and should go the same way.
+
 ### Parts (PSD px)
 
 "Past" is how far the part reaches past the joint at each end of its bone (for the hand, the bone continues the forearm by 96 px);

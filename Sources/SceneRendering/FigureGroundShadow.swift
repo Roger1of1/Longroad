@@ -63,6 +63,11 @@ struct FigureGroundShadow: Sendable, Equatable {
         static let lengthBase: Double = 0.44
         static let lengthMargin: Double = 0.16
         static let lengthLifted: Double = 0.7
+        /// Seated on the ground, the contact span that the pool must cover (the hips are on the ground when the pelvis or the
+        /// torso's contact is at least `seatedContact`), and how far beyond the span the pool reaches when it grows to it.
+        static let seatedContact: Double = 0.5
+        static let spanContact: Double = 0.25
+        static let spanMargin: Double = 0.08
         /// Its depth under the line in full contact; `depthLifted` of it with nothing on the ground.
         static let depth: Double = 0.066
         static let depthLifted: Double = 0.75
@@ -103,6 +108,11 @@ struct FigureGroundShadow: Sendable, Equatable {
         var weight: Double
         var center: Double
         var contact: Double
+        /// Seated on the ground (the hips are on it): the span of ground from the hips to the feet that touches it, where the
+        /// contact is at least `Rule.spanContact` (both 0 otherwise). The pool covers it (`pool(over:bodyHeight:)`): sat with the
+        /// legs out, the feet and the cane's tip by them lie further from the middle than the standing pool reaches.
+        var low: Double = 0
+        var high: Double = 0
     }
 
     /// How strongly a point of the pose `height` over the ground line (figure units, negative under it) touches the ground,
@@ -125,7 +135,8 @@ struct FigureGroundShadow: Sendable, Equatable {
         return true
     }
 
-    /// What a pose puts on a slope of `slopeDegrees` (the ground line through the origin, rising the way the figure walks),
+    /// What a pose puts on a slope of `slopeDegrees` (the ground line through the origin, rising the way the figure walks; falling
+    /// for a negative angle, a downhill),
     /// for a body `bodyHeight` units tall. Hidden parts count for nothing.
     ///
     /// The pose's lowest point over each point of the ground is read at steps of `Rule.coverStep` of the height, from the
@@ -140,7 +151,12 @@ struct FigureGroundShadow: Sendable, Equatable {
         var outlines: [(outline: Outline, first: Int, last: Int)] = []
         var lowest = Double.infinity, firstStep = Int.max, lastStep = Int.min
         var mass = 0.0, massMoment = 0.0
+        var hipsLowest = Double.infinity
         for part in pose.parts where !part.isHidden && Self.bearsOnGround(part) {
+            let isHips = ["pelvis", "torso"].contains { part.image == $0 || part.image?.hasPrefix($0 + ".") == true }
+            if isHips {
+                for strip in part.strips { if let outline = Outline(strip, tangent: tangent) { hipsLowest = min(hipsLowest, outline.lowest) } }
+            }
             for strip in part.strips {
                 guard let outline = Outline(strip, tangent: tangent), outline.minX > -reach, outline.maxX < reach else { continue }
                 // The strip's painted area, the heavier the lower its middle is.
@@ -170,8 +186,17 @@ struct FigureGroundShadow: Sendable, Equatable {
             }
         }
         var weight = 0.0
-        for height in heights { weight += contact(height: height, bodyHeight: bodyHeight) * step }
-        return Cover(weight: weight, center: center, contact: strongest)
+        var low = Double.infinity, high = -Double.infinity
+        let seated: Bool = contact(height: hipsLowest, bodyHeight: bodyHeight) >= Rule.seatedContact
+        for (index, height) in heights.enumerated() {
+            let touching: Double = contact(height: height, bodyHeight: bodyHeight)
+            weight += touching * step
+            if seated && touching >= Rule.spanContact {
+                low = min(low, Double(firstStep + index) * step)
+                high = max(high, Double(firstStep + index + 1) * step)
+            }
+        }
+        return Cover(weight: weight, center: center, contact: strongest, low: low.isFinite ? low : 0, high: high.isFinite ? high : 0)
     }
 
     /// A strip's outline over the ground: its four corners in order round it, each as x along the ground and the height over
@@ -226,9 +251,21 @@ struct FigureGroundShadow: Sendable, Equatable {
         let height: Double = max(bodyHeight, 0)
         let contact: Double = min(max(cover.contact, 0), 1)
         let share: Double = height > 0 ? max(cover.weight, 0) / height : 0
+        var center: Double = cover.center
+        var length: Double = height * max(Rule.lengthBase, share + Rule.lengthMargin) * (Rule.lengthLifted + (1 - Rule.lengthLifted) * contact)
+        // Seated, the pool reaches out to what touches the ground (the feet), as far as the span needs.
+        if cover.high > cover.low {
+            let start: Double = center - length / 2, end: Double = center + length / 2
+            if cover.low < start || cover.high > end {
+                let margin: Double = height * Rule.spanMargin
+                let from: Double = min(start, cover.low - margin), to: Double = max(end, cover.high + margin)
+                center = (from + to) / 2
+                length = to - from
+            }
+        }
         return FigureGroundShadow(
-            center: cover.center,
-            length: height * max(Rule.lengthBase, share + Rule.lengthMargin) * (Rule.lengthLifted + (1 - Rule.lengthLifted) * contact),
+            center: center,
+            length: length,
             depth: height * Rule.depth * (Rule.depthLifted + (1 - Rule.depthLifted) * contact),
             strength: Rule.strengthLifted + (1 - Rule.strengthLifted) * contact
         )

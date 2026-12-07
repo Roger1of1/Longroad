@@ -38,9 +38,28 @@ extension Text {
     }
 }
 
+/// SwiftUI's `ContentTransition` (iOS 16+; the drawn widgets' timers, 19 November 2026).
+public struct ContentTransition: Sendable, Equatable {
+    public static let identity = ContentTransition()
+    public static let opacity = ContentTransition()
+    public static let interpolate = ContentTransition()
+    public static func numericText(countsDown: Bool = false) -> ContentTransition { ContentTransition() }
+}
+
+/// SwiftUI's `Transaction` (iOS 13+), the argument of `View.transaction(_:)`. Named apart here because StoreKit's `Transaction`
+/// shares this stub module (in the SDK they are `SwiftUI.Transaction` and `StoreKit.Transaction`); code that names the type
+/// would not type-check here, so the app's code leaves it to inference.
+public struct _SwiftUITransactionStub {
+    public var animation: Animation?
+    public var disablesAnimations: Bool = false
+    public init() {}
+}
+
 extension View {
     public func accessibilityFocused(_ condition: AccessibilityFocusState<Bool>.Binding) -> some View { _Modified<Self>() }
     public func transition(_ t: AnyTransition) -> some View { _Modified<Self>() }
+    public func contentTransition(_ transition: ContentTransition) -> some View { _Modified<Self>() }
+    public func transaction(_ transform: @escaping (inout _SwiftUITransactionStub) -> Void) -> some View { _Modified<Self>() }
     public func zIndex(_ value: Double) -> some View { _Modified<Self>() }
     public func animation<V: Equatable>(_ animation: Animation?, value: V) -> some View { _Modified<Self>() }
     public func onOpenURL(perform action: @escaping (URL) -> Void) -> some View { _Modified<Self>() }

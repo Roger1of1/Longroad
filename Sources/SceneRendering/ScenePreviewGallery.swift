@@ -37,7 +37,7 @@ enum ScenePreviewGallery {
 
     /// 各尺寸族一列（app 满屏按比例缩小放进来）。
     static func canvasColumn() -> some View {
-        let parameters = SceneSamples.parameters(slope: .uphill, weather: .cloudy, bodyTier: 3, posture: .walking)
+        let parameters = SceneSamples.parameters(slope: .care, weather: .cloudy, bodyTier: 3, posture: .walking)
         let scale: CGFloat = 0.4
         return VStack(alignment: .leading, spacing: 12) {
             ForEach(SceneCanvas.allCases, id: \.self) { canvas in

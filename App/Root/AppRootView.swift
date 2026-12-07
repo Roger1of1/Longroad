@@ -26,8 +26,9 @@ struct AppRootView: View {
     var body: some View {
         content
             #if DEBUG
-            // `-DVLayoutWidth 320`: Home laid out as Display Zoom lays it out (DEBUG only; the UI tests and the screenshot tour).
-            .modifier(DebugLayoutWidth(width: DebugLaunchScreen.layoutWidth))
+            // `-DVLayoutWidth 320`: Home laid out as Display Zoom lays it out; with `-DVLayoutHeight 667` also as the smallest
+            // phone (375 x 667) lays it out (DEBUG only; the UI tests and the screenshot tour).
+            .modifier(DebugLayoutWidth(width: DebugLaunchScreen.layoutWidth, height: DebugLaunchScreen.layoutHeight))
             #endif
             .environment(environment)
             .environment(\.copyLanguage, AppLanguage.current)
@@ -108,7 +109,7 @@ struct AppRootView: View {
             PaywallSheet(entryPoint: .settings)
         case .scene, .settings, .focus, .sessionEnd, .hardwareChanges, .alertLayers, .diagnostics, .purchase, .checkIn, .locked,
              .landing, .segmentRating, .exerciseSession, .homeMore, .detailSlope, .detailWeather, .detailBodyAge, .detailRoad, .dataPage, .deleteAll,
-             .whoopPage, .appleHealth, .profile, .walkRhythm, .privacyPolicy, .paywall, .example, .exampleRain:
+             .whoopPage, .appleHealth, .profile, .walkRhythm, .privacyPolicy, .paywall, .example, .exampleRain, .notebook, .notebookWeek:
             SceneScreen()
         default:
             if route == .main {

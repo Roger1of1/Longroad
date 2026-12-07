@@ -29,13 +29,15 @@ What it does, in order, stopping at the first problem (nothing in the repository
      every other body's figure-part-<id>-<key>.png), and the Swift player's lab goldens (tools/figure-rig/export_clip_poses.js:
      every clip's stills, so the Swift player is held to the lab's on the new clips; and with --character on the TEST-ONLY
      bodies, the retargeting's);
-  5. runs the lab's player tests (node tools/test_player.js) and the figure tests on Linux (tools/linux-check/run.sh
-     --filter FigureRigTests; skipped with --no-tests);
+  5. runs the lab's player, character and motion-tuning tests (node tools/test_player.js, tools/test_characters.js,
+     tools/test_motion_tune.js) and the figure tests on
+     Linux (tools/linux-check/run.sh --filter FigureRigTests; skipped with --no-tests);
   6. prints what changed (git status of the generated paths) and what still needs Roger's eyes.
 
 --check changes nothing: the clips check, every generator's --check (the art's in the order it is made: the parts with their
 joint lines softened, examples/character-parts-lab/tools/joint_lines.py; the stand-ins, make_standins.py; the app's images), the
-goldens regenerated to a scratch file and compared with the committed ones, and the lab's player tests. Exits 1 on any
+goldens regenerated to a scratch file and compared with the committed ones, and the lab's player, character and motion-tuning
+tests (test_motion_tune.js since 20 November 2026: it had been failing outside any routine check). Exits 1 on any
 difference. Standard library only (joint_lines.py, make_standins.py and build_figure_parts.py need numpy and Pillow, the lab
 tools Node); build-time only, never shipped. Without numpy and Pillow the art's checks are skipped with a note, unless
 LONGROAD_REQUIRE_IMAGING=1 (CI, .github/workflows/figure-linux.yml): then a skip is a failure.
@@ -186,6 +188,8 @@ def regenerate():
 
 def tests(skip):
     run(['node', 'tools/test_player.js'], 'the lab\'s player tests (test_player.js)', cwd=LAB)
+    run(['node', 'tools/test_characters.js'], 'the lab\'s character tests (test_characters.js)', cwd=LAB)
+    run(['node', 'tools/test_motion_tune.js'], 'the clip edits by intent and their key grid (test_motion_tune.js)', cwd=LAB)
     if skip:
         print('- the figure tests skipped (--no-tests): run tools/linux-check/run.sh --filter FigureRigTests')
         return
@@ -229,6 +233,8 @@ def check():
                          % os.path.relpath(committed, ROOT))
         print('    the goldens match')
     run(['node', 'tools/test_player.js'], 'the lab\'s player tests (test_player.js)', cwd=LAB)
+    run(['node', 'tools/test_characters.js'], 'the lab\'s character tests (test_characters.js)', cwd=LAB)
+    run(['node', 'tools/test_motion_tune.js'], 'the clip edits by intent and their key grid (test_motion_tune.js)', cwd=LAB)
     print('intake --check: everything regenerates as committed')
 
 

@@ -25,8 +25,9 @@ enum UITestFixtures {
             []
         case .lockedExpired:
             [ScriptedPurchaseStore.transaction(.trial, id: 1, purchasedAt: now.addingTimeInterval(-expiredTrialAge))]
-        case .unlocked, .unlockedWithHistory, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeAppleWatchOnly, .homeSteepRain,
-             .homeLongValues, .homeOldTimer:
+        case .unlocked, .unlockedWithHistory, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeFirstRunPainted, .homeAppleWatchOnly, .homeSteepRain,
+             .homeLongValues, .homeOldTimer, .homeGoDownhill, .homeCareUphill, .homeCareUphillSeat, .homeGoDownhillSeat,
+             .homeSteepRainSeat:
             [ScriptedPurchaseStore.transaction(.unlock, id: 2, purchasedAt: now.addingTimeInterval(-unlockAge))]
         }
     }
@@ -34,8 +35,9 @@ enum UITestFixtures {
     /// 按场景写库：`lockedExpired` 与 `unlockedWithHistory` 有快照，后者另有周报；首页场景不写（样例来源答）。
     static func seed(_ scenario: UITestScenario, store: VitalsStore, at now: Date) async throws {
         switch scenario {
-        case .fresh, .unlocked, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeAppleWatchOnly, .homeSteepRain,
-             .homeLongValues, .homeOldTimer:
+        case .fresh, .unlocked, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeFirstRunPainted, .homeAppleWatchOnly, .homeSteepRain,
+             .homeLongValues, .homeOldTimer, .homeGoDownhill, .homeCareUphill, .homeCareUphillSeat, .homeGoDownhillSeat,
+             .homeSteepRainSeat:
             return
         case .lockedExpired:
             try await saveSnapshot(store: store, at: now)
@@ -48,11 +50,11 @@ enum UITestFixtures {
         }
     }
 
-    /// 一张普通的画：缓坡、晴、走在半路（`SceneSamples` 的样例参数，不另造数值）。Since LP4 Step C (SceneEngine 3.11.0) it carries
+    /// 一张普通的画：Steady 的平地、晴、走在半路（`SceneSamples` 的样例参数，不另造数值）。Since LP4 Step C (SceneEngine 3.11.0) it carries
     /// a steady energy estimated from the body (no answer today), so the Energy entry reads "Steady energy · Estimated" and the
     /// figure keeps the Steady vector it drew before: the picture of every scenario is unchanged.
     static func snapshot(at now: Date) -> SceneSnapshot {
-        let sample = SceneSamples.parameters(slope: .gentle, position: 0.45, projectedPosition: 0.7, weather: .clear, posture: .walking)
+        let sample = SceneSamples.parameters(slope: .steady, position: 0.45, projectedPosition: 0.7, weather: .clear, posture: .walking)
         let energy = CurrentEnergyInputs(
             reports: [], knownSleepStarts: [], horizon: now.addingTimeInterval(12 * 3_600),
             predicted: [SpiritTransition(at: now.addingTimeInterval(-4 * 3_600), band: .steady)]

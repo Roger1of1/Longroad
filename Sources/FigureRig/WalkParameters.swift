@@ -285,14 +285,23 @@ public struct WalkGait: Sendable, Equatable, Codable {
         cycle: 0.84, stepLen: 0.62, stride: 2.47, beta: 0.59, bias: -0.321, biasSlope: 1.95, lift: 0.28, liftBase: 0.03,
         rollIn: 0.14, heelRise: 0.545, strike: 18, push: -55, bobAmp: 0.05, bobPhase: 0.132, hipReach: 0.99, footReach: 0.996,
         hipSoft: 0.038, hipTrack: true, ikSoft: 0.997, lean: 1, leanSway: 1, armAmp: 28, elbow: 12, elbowSwing: 8)
+    /// The reference figure on a child day (walk-variants.json `childDay`; the action pruning, 14 November 2026,
+    /// docs/research/2026-11-14-action-pruning.md section 5): C with about half the way to `child` in each key, a 1.00 s beat, a
+    /// higher swing, a livelier arm and bob, a little less lean. `child`'s 0.84 s beat scurries on the reference's adult legs; the
+    /// reference without a level walks C (`preset(forAge:)` keeps `byAge`), and the scene picks this one by the day's age.
+    public static let childDay = WalkGait(
+        cycle: 1.0, stepLen: 0.62, stride: 2.47, beta: 0.595, bias: -0.321, biasSlope: 1.95, lift: 0.28, liftBase: 0.03,
+        rollIn: 0.14, heelRise: 0.545, strike: 19, push: -57.5, bobAmp: 0.052, bobPhase: 0.132, hipReach: 0.99, footReach: 0.996,
+        hipSoft: 0.038, hipTrack: true, ikSoft: 0.997, lean: 1.5, leanSway: 0.9, armAmp: 28, elbow: 13, elbowSwing: 8)
 
     /// The preset a walk-variants.json key names, as the lab's `walk` state and character.json's `walk` name it: a set's letter
-    /// ("A", "B", "C", either case), an age's walk ("middle", "older", "child"), or the run ("run").
+    /// ("A", "B", "C", either case), an age's walk ("middle", "older", "child", "childDay"), or the run ("run").
     public static func preset(named name: String) -> WalkGait? {
         switch name {
         case "middle": return .middle
         case "older": return .older
         case "child": return .child
+        case "childDay": return .childDay
         default: break
         }
         switch name.uppercased() {

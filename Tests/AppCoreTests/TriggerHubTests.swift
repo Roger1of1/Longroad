@@ -217,7 +217,7 @@ struct TriggerHubTests {
 
         let (row, snapshot) = try await harness.scene.latestSnapshot()
         #expect(row.reason == "settlement")
-        #expect(snapshot.base.slopeTier == .steep, "最新快照按更正后的 Recover 画坡，不是在飞那次读到的 Steady")
+        #expect(snapshot.base.slopeTier == .recover, "最新快照按更正后的 Recover 画坡，不是在飞那次读到的 Steady")
         #expect(await harness.scene.budget.countsToday()[.settlement] == 2)
     }
 

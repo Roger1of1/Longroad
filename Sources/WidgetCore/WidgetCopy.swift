@@ -13,6 +13,9 @@ public enum WidgetCopy {
         en: "Today's slope, how far you've come, and your energy ahead.", zhHans: "今天的坡、走到了哪、接下来的精神。"
     )
 
+    // The drawn-figure prototype's and its motion test's names and descriptions live with them, in the Internal and Beta builds
+    // only (`Widget/DrawnFigure/DrawnFigureDiagnostic.swift`, `DrawnFigureCopy`; the outside review's W-2, 20 November 2026).
+
     /// 专注按钮（规格 10.5、10.6：组件上唯一的按钮）。
     public static let startFocus = LocalizedCopy(en: "Start focus", zhHans: "开始专注")
     public static let endFocus = LocalizedCopy(en: "End focus", zhHans: "结束专注")

@@ -138,6 +138,32 @@ struct ExampleHomeTests {
         }
     }
 
+    @Test("The calm day's last seven days fill the Notebook's ledger: sleep and steps with a usual, a short night, a low day, one missing night")
+    func calmDayLedger() throws {
+        let calendar = try Self.calendar()
+        let now = try Self.instant(.calm)
+        let sample = ExampleDay.make(ExampleHome.Day.calm.script, at: now, calendar: calendar, language: .en)
+        let today = LocalDay(date: now, calendar: calendar)
+        let week = NotebookWeek.make(
+            today: today, tiers: [:], sleep: sample.series(.sleepDuration, days: NotebookWeek.sleepRange(today: today)),
+            steps: sample.series(.steps, days: NotebookWeek.stepsRange(today: today))
+        )
+        let sleep = try #require(week.sleep)
+        let steps = try #require(week.steps)
+        #expect(sleep.usual == 7.6 && steps.usual == 8_400)
+        #expect(sleep.values.filter { $0 == nil }.count == 1, "one night with no record: the dash")
+        #expect(sleep.values.last == ExampleDay.Script.calibrated.asleepHours, "today's column is last night")
+        #expect(steps.values.last == ExampleDay.Script.calibrated.steps, "today's column is today's steps so far")
+        #expect(steps.values.allSatisfy { $0 != nil })
+        let nights: [Double] = sleep.values.compactMap { $0 }
+        #expect(nights.allSatisfy { (5.5...8.5).contains($0) } && nights.contains { $0 < 6.5 }, "a short night among usual ones")
+        let days: [Double] = steps.values.compactMap { $0 }
+        #expect(days.contains { $0 < 5_000 } && days.contains { $0 > 11_000 }, "a low day and a long walk")
+        // The steep, rainy day has neither series: its ledger keeps the recovery row only.
+        let rain = ExampleDay.make(ExampleHome.Day.steepRain.script, at: now, calendar: calendar, language: .en)
+        #expect(rain.series[.sleepDuration] == nil && rain.series[.steps] == nil)
+    }
+
     // MARK: - Read-only
 
     @Test("Home and all four detail pages read without a single write; nothing lands in the defaults domain")
@@ -238,7 +264,7 @@ struct ExampleHomeTests {
             Issue.record("the slope has a reading")
             return
         }
-        #expect(slope.tier == .steady && slope.slope == .gentle && slope.bandWord == .within)
+        #expect(slope.tier == .steady && slope.slope == .steady && slope.bandWord == .within)
         guard case .forecast(let weather)? = readouts.weather(drawn: drawn, at: home.now) else {
             Issue.record("the weather has a forecast")
             return
@@ -268,7 +294,7 @@ struct ExampleHomeTests {
             Issue.record("the slope has a reading")
             return
         }
-        #expect(slope.tier == .recover && slope.slope == .steep && slope.bandWord == .below)
+        #expect(slope.tier == .recover && slope.slope == .recover && slope.bandWord == .below)
         guard case .forecast(let weather)? = readouts.weather(drawn: drawn, at: home.now) else {
             Issue.record("the weather has a forecast")
             return

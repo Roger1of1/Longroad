@@ -19,6 +19,8 @@ final class FakeInsightsPort: InsightsPort {
     var backfillRecords: [FigureAgeShadow] = []
     private(set) var calls: [String] = []
     private(set) var seriesRequests: [(metric: MetricID, days: ClosedRange<LocalDay>)] = []
+    /// Run inside each `series` call, before it returns (a test locks the entitlement in the middle of a load with it).
+    @ObservationIgnored var onSeries: ((MetricID) -> Void)?
 
     func report(for cycleID: CycleID) async -> DailyReport? {
         calls.append("report")
@@ -33,6 +35,7 @@ final class FakeInsightsPort: InsightsPort {
     func series(_ metric: MetricID, days: ClosedRange<LocalDay>) async -> MetricSeries? {
         calls.append("series(\(metric.rawValue))")
         seriesRequests.append((metric, days))
+        onSeries?(metric)
         return seriesByMetric[metric]
     }
 

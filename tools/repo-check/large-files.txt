@@ -1,0 +1,6 @@
+# Files over 5 MiB that tools/repo-check/repo_check.py lets stay, each at most its recorded size: "<bytes> <path>".
+# Git keeps every version of a file, so a big one is paid for again at each change (review D-14). Add a line only with
+# Roger's yes; for a new mock, prefer MP4 to GIF, or a smaller picture.
+#
+# The action editor (the motion platform's page, with its frames inline), listed when the check began (6 December 2026).
+6731174 docs/specs/ui-mocks/actions/action-editor.html

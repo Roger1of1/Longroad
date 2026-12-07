@@ -1,8 +1,9 @@
 import AppPresentation
 import SwiftUI
 
-/// 计时进度的三档词（阶段 6 裁定 R-P6-4；A2）：刚开始 / 过半 / 快结束（`ProgressBucket`）。Field Notebook 起它印在画面上——会话条目的
-/// 计时形状下面一行（`SessionEntry`，形状本身读屏不读）；首跑回填细线的读屏值也读它（`TodayLine`、首跑详情页）。不出百分比。
+/// 计时进度的三档词（阶段 6 裁定 R-P6-4；A2）：刚开始 / 过半 / 快结束（`ProgressBucket`）。Field Notebook 起它印在会话条目的计时形状
+/// 下面；since 28 November 2026 (Roger, the UI text audit's L13) it is the shape's VoiceOver value instead (`SessionEntry`), not
+/// printed: the filling page is the progress. 首跑回填细线的读屏值也读它（`TodayLine`、首跑详情页）。不出百分比。
 enum QualitativeProgressValue {
     static func key(for bucket: ProgressBucket) -> LocalizedStringKey {
         switch bucket {

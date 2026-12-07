@@ -100,7 +100,10 @@ cd examples/character-parts-lab
 - **The landmarks** (`deliveries/old/landmarks.json`, PSD px, keys starting with `_` are comments): the 15 pivots and the heels,
   toes and eye, read off each part's ends and overlaps on a fine grid (each joint at the centre of the round ends two parts share),
   then moved a few pixels until `--check` names no joint end that stops short and no far limb shorter than the near one (all
-  within 3 %). The crown, the hair's pivot, the tufts' roots and the scarf's tip are carried over by the importer. His three
+  within 3 %). The crown, the hair's pivot, the tufts' roots and the scarf's tip are carried over by the importer. The `mouth` and
+  the `brow` (15 November 2026: the middles of his painted mouth and brow; the reference's are in `art/landmarks.json`, the
+  grown-up's in his) are set by hand: with both, a hand target in the head's space (a yawn, a brow wipe) lands on his own face,
+  which is painted turned down about 18° from the head's axis (clips/FORMAT.md, "Characters and retargeting"). His three
   hidden 95 px circles (at the head, the shoulder and the front thigh, on a near-vertical line) are a balance guide, not joint
   marks: they sit on no joint. His foot is measured on the near shoe, the push-off one: its heel and toe sit on its sole.
 - **His stand** (`character.json` `stand.hipHeight` 0.95, the knees a little bent): with the reference's 0.975 his longer legs
@@ -165,7 +168,8 @@ reference pictures.
   `FigureSlot.skirt`, `SlotSkin.skirtBinding`, four blended bones in `FigureSkin`) is drawn after the legs and the neck, under the
   pelvis. Above the hip line it moves with the pelvis; below it the legs take over within a quarter of the thigh's length; across
   its width its front follows the thigh in front and its back the thigh behind (the two thighs' maps blended by how far one knee
-  is ahead of the other, so they trade places smoothly where the legs pass); the hem below the knees turns to hang from the knees
+  is ahead of the other, so they trade places smoothly where the legs pass; over 0.8 of the thigh's length since 26 November 2026,
+  when 0.08 units made the coat shake: [the pitfall](figure-animation.md#pitfall-a-part-that-switches-what-it-follows-faster-than-a-frame-26-november-2026)); the hem below the knees turns to hang from the knees
   along the shins as the hip flexes past 40–80°, and the back turns to hang from the hip, unturned, as the hip flexes past
   45–105°. How it reads (`docs/specs/ui-mocks/characters/middle/`): walking, the coat opens into an A over each stride and closes
   as the legs pass, as her walking sketch draws it; seated, it lies on the lap, hangs from the knees and drapes over the seat
@@ -241,12 +245,22 @@ fallback and as the rule for a body whose `holds` has no `plant`.
   by the walk's weight, as the locomotion's channels are, and the tip lifted over the way between them (up to the step's lift, the
   more the further apart: `4w(1 − w) · lift · dx² / (dx² + lift²)`), so the cane takes one small step to its standing spot instead
   of sliding. A clip that moves the root (the step clips) takes the stand's spot along by the share it owns the root.
-- **Clips**: the hold still overrides every clip's near arm, its IK targets and its hand swaps. Sitting puts the cane down (since
-  SceneRendering 3.19.0, 11 November 2026): as his hips sink the near hand lowers it, and seated it stands on the ground behind
-  his hips, his near hand free for the seat's clips (`LabJoints.caneDown`, `RigSkeleton.caneDownShare`; the figure-animation
-  handoff, open question 5); this lane first kept it planted with the hand on its top. Where the grip would come within 0.2 of the arm
-  from the shoulder (the elbow at its limit: a deep crouch onto the cane) or the shoulder nearer the tip than the cane less the
-  reach, the arm fades into version 1's (`PLANT_FOLD`, `PLANT_BAND`).
+- **Clips**: the hold still overrides every clip's near arm, its IK targets and its hand swaps while the hips are high. On the
+  ground seat he keeps the stick (since the merge of `claude/product-v3` into the work branch, 17 November 2026; built there on 14
+  November, Roger: "这个姿势还是穿透模型了 ... 目前这个还是像木偶一样"; `SeatedCane.swift`, `RigSkeleton.plantSeated`, `seatTipX`,
+  `LabJoints.cane`; the lab's `plantSeated`, `seatTipX`): in the lowering the tip is set down just beyond the toes of the foremost
+  foot in the beat before the hips go back (by the weight of the clips' hip target on the ground, lifted in a small arc, never
+  slid) and stays pinned there until he stands; the stick's top turns round the tip from the hand to the line over his near
+  shoulder by the time the hips are half way down, so it never crosses his face; the hand keeps the stick the whole way, sliding
+  down the shaft towards the knee as he sinks (never above the middle of his chest) and up again as he rises. Seated, the shaft
+  rests on the shoulder and what is left of it runs on behind the neck, under the collar and the head; the near arm is the clips'
+  where they bring that hand to the chest (the book) or to the face (the seated yawn, since the same merge: the stick stays on
+  the shoulder while the hand is at the mouth), the stick staying where it is. Before: from 11 November 2026 (SceneRendering
+  3.19.0) sitting put the cane down, laid behind the hips; lane E1 of the action pruning (15 November 2026: `propShares`,
+  `carryPlan`, `releaseProp`, `LabJoints.caneAt`) replaced the jumping hand-over of that laying-down by one keyed to the hips'
+  height. Both are gone with the merge (Roger, 16-17 November 2026: product v3's way into and out of the seat and its stick win);
+  E1's other half, a covered clip's IK target giving way while the new clip's own lets go (`FigureActionPlayer.coverTargets`), is
+  kept.
 - **The still far arm** (`arms.far`: `still`, default `swing`; `stillArm`, Swift `RigSkeleton.stillArm`): in the walk and the stand
   the far arm keeps its drawn pose against the chest, the hand behind his back, turned only as the chest turns (the breath's small
   movement shows), with no swing, follow-through or bow. The player retargets every clip against this stand (`retargetMap`'s
@@ -254,10 +268,11 @@ fallback and as the rule for a body whose `holds` has no `plant`.
   and a clip moves the far arm from there; the clips that use the far hand on purpose still play and reach where they reach on
   the reference: the head scratch, shading the eyes (both on the older standing table), the yawn and wiping the brow (on no table
   since the seats got their own, 3.19.0), by their hand targets.
-- **What still looks wrong** (none of these is on his tables): `wave`, `pick_up`, `crouch_tie_shoe` and `hands_on_knees` keep the
-  near hand on the cane instead of doing what the clip's hand does; in `crouch_tie_shoe` and `pick_up` the body comes down onto the
-  cane's top and the arm hands over to version 1's quickly (a lint warning: the near wrist's speed jumps by about 5,300 and 3,800
-  px/s in one 1/240 s step); in `step_forward` and `step_back` the tip slides along with the step instead of stepping; `stretch` and
+- **What still looks wrong** (none of these is on his tables): `wave` keeps the near hand on the cane instead of doing what the
+  clip's hand does; `pick_up`, `crouch_tie_shoe` and the stone seat's chain take the hips below 2.05 units without sitting on the
+  ground, so the hand lets go and the cane stops part of the way to its laid place, lifted (it hung part of the way before 15
+  November 2026 too), and `hands_on_knees` (its hips at 1.99) loosens the hand on the cane by up to 1.6 px; a rock to sit on will
+  want its own place for the cane; in `step_forward` and `step_back` the tip slides along with the step instead of stepping; `stretch` and
   `cheer` raise the far arm about 30° less high than the reference does (their arms have no targets, so they move from the hand
   behind the back). A clip that uses the near hand would need it to let go of the cane (a hand target that replaces the hold for a
   while, the cane leaning on the body or the ground).

@@ -252,7 +252,7 @@ RHR_sleep_t = level_t + β1'·z(Strain_{t−1}) + β2'·z(TST_t) + β3'·bedtime
 - 比较量 = 7 日滚动 ln rMSSD 均值；7 日窗内有效夜 ≥3 才评估（前 8 周 ≥5）。
 - **持续带位置（坡度档滞回，2026-09-25，阶段 7 Task 16，裁定 R-P7-26、R-P7-H1…H7；`ModelEngine` 2.13.0）**：档位（第 6.5 节）不直接读当天的带位置，
   而读引擎状态里的**持续带**：7 日均值越过带沿外 m 个半宽才算离开带内（到带上 / 带下），回带内要进到带沿内 m 个半宽；连续 n 个可评估日都如此才换。
-  候选按方向累计（从带下经带内到带上时持续带也经过带内，滞回自己不造出「上坡直接变平地」，R-P7-H1）；不可评估日（带未建立、7 日窗不足）不推进也不清零；
+  候选按方向累计（从带下经带内到带上时持续带也经过带内，滞回自己不造出「Care 直接变 Go」，R-P7-H1）；不可评估日（带未建立、7 日窗不足）不推进也不清零；
   WHOOP 硬件更换与冷启动重置回到带内。**m = 0.1、n = 1**：由回放预注册网格（m ∈ {0, 0.1, 0.2, 0.3} × n ∈ {1, 2, 3}；目标 = 空跑翻档次数最少；
   约束：ln rMSSD −0.12 × 8 周爬坡期 Care 占比的差不少于现行 1 个百分点以上、首次进入 Care 的延迟中位不晚于现行 3 夜、看到的「Care 直接变 Go」
   不多于现行）在调参种子上选定、留出种子上确认：翻档 63.2 → 52.4（调参）、62.9 → 51.8（留出）次每激活人年（下降约 17%），Care 段中位 2 → 3 天，
@@ -366,7 +366,7 @@ and earlier keep the blood pressure entries they were computed with, and the eng
 - 主数字为 Δ（比实际年龄 ±N）；格式"比实际 −3 岁 (35–39)"（英文 "Your age −3 yrs (35–39)"，2026-09-24 阶段 5 copy-en：结算表存中文格式的存储形，显示时解析回结构按语言渲染，第 11.8 节）。这是存储形与组件年龄行的写法。**app 内**（D-UI-8、D-UI-10 第 3、4、7 条，2026-10-09）：首页身体年龄条目出整数年龄（如「37 yrs」，不知道出生年份时出带符号的 Δ）与按呈现类别说的一句（下面「呈现类别」一条），详情页另给「Likely range 35–39 yrs」与实际年龄；区间只写数值，不写「About N yrs either way」（van der Bles 2020 同理）。首页条目默认斜线遮住、点「Tap to show」才显示——每次进入首页的视图状态，不存盘、不改设置；详情页「Hide on Home again」再遮上。
 - 区间 = 各 HR 的 95% CI 代入 ⊕ r 的低/高集合（各 r_i 按贡献符号逐项取端（盒子极值），不假设各 r 完全相关）⊕ b ∈ [0.085, 0.10] ⊕ 卡尔曼后验 ±1.96 SD ⊕ 传感器系统偏置的联合范围。Typical half-width (AgeEngine 3.7.0, Roger, 2 November 2026): about ±1–2 years with a VO2 max calibration and about ±4 years without one (the ±2.6 bias term); the regression fixture, about 1 SD better on each of the four signals, gives ±1.6 and ±4.2, and plausible profiles from 30 to 70 years give ±1.0–2.3 and ±3.6–4.9. The earlier "典型 ±2–3 岁" came from a fixture that also carried cuff blood pressure.用数值区间而不是口头模糊（van der Bles 2020：数值区间不损害信任，口头模糊才损害）。方法页把三个主要来源（HR 置信区间、指标重叠、Gompertz 斜率）分别标出。
 - 整数滞后：后验均值越过 x.5 边界且连续 2 次周更仍在同侧，或累计变化 > 该指标 MDC95，才改显示整数。
-- **冷启动给最可能的预测，不留空白**（D-UI-10 第 10 条，2026-10-09 修订原「冷启动显示校准中徽章而不是宽区间」）：校准门没过时，app 显示 AgeEngine 每周照算的中心值 Δ 与区间（`BaselineAgeEstimate.delta` / `interval`；校准期 `displayedDelta = nil`、整数滞后不推进，都不变），标「Early estimate / 早期估计」，置信只画一道刻痕；「身体年龄」详情页列出四道门、满足了几道。四道门（`CalibrationGate`）：打分夜 ≥ 21；SRI ≥ 4 个有效周；VO2 max 近 8 周 ≥ 1 条且累计 ≥ 3 条合格估计；步速近 8 周里 ≥ 4 周有样本。后两门有 8 周豁免：首个打分日起满 8 周、该项近 8 周仍没有样本 → 视为这个来源不可用、不再拦着（贡献标灰）；不满 8 周时没有样本仍算没过。解除是一次性的：已经显示过年龄的人，窗内计数之后跌破门槛也不回到校准中。不给「还要几周」（那是新规则）。画面：体型锁持平（第 10.2 节），组件年龄行仍是「校准中」；小人照常上色（2026-11-09 Roger 裁定，原为「小人仍是线稿」；只有今天什么数据都没有时才画线稿，第 10.6 节）。
+- **冷启动给最可能的预测，不留空白**（D-UI-10 第 10 条，2026-10-09 修订原「冷启动显示校准中徽章而不是宽区间」）：校准门没过时，app 显示 AgeEngine 每周照算的中心值 Δ 与区间（`BaselineAgeEstimate.delta` / `interval`；校准期 `displayedDelta = nil`、整数滞后不推进，都不变），标「Early estimate / 早期估计」（only the two words since 20 November 2026: Roger removed the confidence marks from the UI, D-UI-9 amended）；「身体年龄」详情页列出四道门、满足了几道。四道门（`CalibrationGate`）：打分夜 ≥ 21；SRI ≥ 4 个有效周；VO2 max 近 8 周 ≥ 1 条且累计 ≥ 3 条合格估计；步速近 8 周里 ≥ 4 周有样本。后两门有 8 周豁免：首个打分日起满 8 周、该项近 8 周仍没有样本 → 视为这个来源不可用、不再拦着（贡献标灰）；不满 8 周时没有样本仍算没过。解除是一次性的：已经显示过年龄的人，窗内计数之后跌破门槛也不回到校准中。不给「还要几周」（那是新规则）。画面：体型锁持平（第 10.2 节），组件年龄行仍是「校准中」；小人照常上色（2026-11-09 Roger 裁定，原为「小人仍是线稿」；只有今天什么数据都没有时才画线稿，第 10.6 节）。
 - VO2 max 超过 4 周无合格样本时该项贡献标灰。
 - 来自 DLM 水平的指标（睡眠 RHR、步速）要有观测才进年龄（2026-09-24，实地核对 1，AgeEngine 3.3.0）：DLM 对从没观测过的特征照样逐日给出水平（就是冷启动先验），不能当成测量——一次观测都没有则该项不出现（标灰，不进中心值与区间）；有过观测但不够则标灰（years = 0、不进区间）：步速按 6.3 的「样本 ≥4 周」（近 8 周里 ≥4 周有样本，与校准中的门同一个数），睡眠 RHR 近 28 天无观测（与 VO2 max 的 4 周同一时长）。
 - 不做"今日分解"条形图（第 3 节非目标，2026-09-18）；"与 VO2 max 部分重叠"之类的说明放方法页。
@@ -714,7 +714,7 @@ FDA 一般健康（general wellness）口径：产品只谈健康的生活方式
 
 | 要素 | 含义（用户读法） | 内部量 | 来源节 | 更新节奏 | 取值 |
 |---|---|---|---|---|---|
-| 坡度 | 身体今天的阻力：平地说明状态好可以冲刺，越陡越该放慢 | 今晨状态四档经报告的**显示档**（2026-09-25 起，阶段 7 T19，见下文「显示档」） | 6.5 | 每天早上结算时定一次，当日冻结（上过屏即粘住） | Go 平地 0°；Steady 缓坡 5°；Care 上坡 11°；Recover 陡坡 18°（屏幕视角，不是物理坡度；初值，置信低） |
+| 坡度 | 身体今天的阻力：a downhill means a body in good shape that can push, flat ground an ordinary day; the steeper, the more to ease off (since 2 December 2026; until then 平地说明状态好可以冲刺，越陡越该放慢) | 今晨状态四档经报告的**显示档**（2026-09-25 起，阶段 7 T19，见下文「显示档」） | 6.5 | 每天早上结算时定一次，当日冻结（上过屏即粘住） | Four kinds of slope (Roger, 2 December 2026, D-UI-24; SceneEngine 3.14.0): Go downhill −6° (descending to the right, the way the figure walks); Steady flat 0°; Care uphill 11°; Recover very steep 18° (屏幕视角，不是物理坡度；初值，置信低). Until then: Go 平地 0°；Steady 缓坡 5°；Care 上坡 11°；Recover 陡坡 18° |
 | 小人的位置 | 今天走到哪了 | 当日行为项微生命的日内累积（昨夜睡眠项 + 到此刻的步数项） | 6.6 | 手机端 5–10 分钟（最坏约 1 小时，见 10.4）；app 前台即时 | 路径参数 u ∈ [0, 1]，公式见下 |
 | 淡虚线路径 | 照现在的节奏，傍晚能到哪 | 步数外推后的 u | 6.6 | 与位置同步 | û，仅当 û − u > 0.05 时画出 |
 | 天气 | 接下来一到三小时的精神预报；不是真实天气，不是明天 | 两过程模型的阻力 R(t) | 10.3 | 转换时刻在结算时一次算出；运动结束后重算 | 晴 / 多云 / 雨 |
@@ -846,6 +846,9 @@ section 4 and its 30 October addendum; `CurrentEnergyPolicy`, `SceneConstants.Sc
 | Recover (band drained) | 0.4 | −8° | 0.4（拖着腿） | 0.80 |
 
 - ε 是眼睛高光的不透明度；仰角作用在颈关节。数值为初值（产品判断，置信低）。
+- The rig draws the drained vector softened (Roger, 20 November 2026, decision 2 of `docs/research/2026-11-14-action-pruning.md`:
+  tired, not sad): the head no lower than −4° and the foot lift no lower than 0.55 (`RigPoseSource.tiredFloor`, SceneRendering
+  3.26.0), on the walk and every pose. The table's values stay SceneEngine's; only Recover is under the floor.
 
 **轴三：姿态（随时）= 你此刻在做什么**
 
@@ -1012,7 +1015,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 **读书专注 = "岩台加走动"**
 
 - 坐着时小人在岩台上翻书，倒计时连续走：用 `ProgressView(timerInterval:countsDown:)` 自定义样式画在岩台旁（书页翻过的比例），**不显示数字**。
-- **app 内的计时是形状与词，不出数字**（D-UI-10 第 2 条，A2，2026-10-09）：会话是首页的一条记录——读段是一页横线随时间填满（正着填，不是倒计时缩短），走动段把「今天的路」上的标记挪向书，运动是一条没有终点记号的小径；进度只用三档词 Just started / Halfway through / Almost done（刚开始 / 过半 / 快结束了，`ProgressBucket`，印在屏上、旁白同词）。「· then walk 5 min」是计划不是计时、结束弹层的事实行是读数，这两处可以有数（第 23 条）。
+- **app 内的计时是形状与词，不出数字**（D-UI-10 第 2 条，A2，2026-10-09）：会话是首页的一条记录——读段是一页横线随时间填满（正着填，不是倒计时缩短），走动段把「今天的路」上的标记挪向书，运动是一条没有终点记号的小径；进度只用三档词 Just started / Halfway through / Almost done（刚开始 / 过半 / 快结束了，`ProgressBucket`，印在屏上、旁白同词）。「· then walk 5 min」是计划不是计时、结束弹层的事实行是读数，这两处可以有数（第 23 条）。(Amended 28 November 2026, Roger, the UI text audit's L13: the three words are no longer printed on the session card; they are the timer shape's VoiceOver value, and the plan reads "Then walk 5 min" on its own line. The Live Activity is unchanged.)
 - 到点起身沿路走几分钟：走动段内小人沿路径前进，位移由系统计时进度驱动（`ProgressView(timerInterval:)` 的进度映射到 u → u + Δu_walk，Δu_walk = 走动段分钟数 × 80 步/分 对应的 u 增量），不等步数同步；走完 reload，小人停在按真实步数算出的新高度（可能比计时位移略前或略后）。
 - 走动段结束自动进入下一读段，循环，直到本人点一下结束（组件按钮在会话中变为"结束"；app 内首页的「Start focus」原地变「End focus」）；**超过 3 小时自动收尾**兜底。
 - Live Activity：内容状态一次带上读段与走动段的两个时间区间；`staleDate` = 读段结束时刻，视图在 `isStale` 时改画走动姿态与走动段进度，不需要 app 醒来更新；锁屏与灵动岛显示同一姿态快照（D-UI-9 起画成页边里的姿势小人）。Live Activity 与灵动岛的进度条一律正计时、随时间填满，不出数字（A2）。The last segment going stale at its end is the session's timeout (Roger, 1 November 2026, decision 14): the activity then draws the end state ("Focus ended", the standing figure) without rating figures, instead of the last segment, until the app ends it. A content that went stale earlier cannot redraw then (one stale date per content); the app's reconciliation at its next launch ends it.
@@ -1020,12 +1023,13 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 
 | 坡度 | 读段 | 走动段 |
 |---|---|---|
-| Go 平地 | 50 min | 5 min |
-| Steady 缓坡 | 40 min | 5 min |
+| Go (downhill since 2 December 2026; 平地 before) | 50 min | 5 min |
+| Steady (flat since 2 December 2026; 缓坡 before) | 40 min | 5 min |
 | Care 上坡 | 30 min | 10 min |
-| Recover 陡坡 | 25 min | 10 min |
+| Recover (very steep; 陡坡) | 25 min | 10 min |
 
-平地 50 / 5 与陡坡 25 / 10 是本轮讨论定的两个锚点，中间两档为线性插值（置信低）。
+Go 50 / 5 与 Recover 25 / 10 是本轮讨论定的两个锚点（then named 平地 and 陡坡），中间两档为线性插值（置信低）。The rhythm follows the tier, so
+D-UI-24's new drawing (Go downhill, Steady flat) changes no rhythm.
 
 **运动专注**
 
@@ -1045,6 +1049,8 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 | 坐了多久 | 读段累计分钟 | 直接说 |
 
 示例："坐了 95 分钟，心率略高，起身后落得快"（英文 "Sat 95 min, HR a bit high, fast drop after walks"；英文上限 40 个字母与数字，全部分档组合两种语言都说全三段，裁定 R-P5-A1）。心率样本覆盖 < 60% 的桶时只说坐了多久（手表数据尚未同步是常态，第 18 节实测）。
+
+(Amended 28 November 2026, Roger, the UI text audit's L14: the app's session-end sheet no longer shows this sentence, nor the caption "What this session cost your body. It isn't a score."; it shows the facts row, which gives the same amounts (seated minutes and stretches, heart rate against the usual, the drop after walks), then the self-rating. The sentence is still computed by `FocusCostCalculator` and still ends the Live Activity.)
 
 **分段自评（2026-10-07，阶段 6 裁定 R-P6-11）**：除了结束时那一次，每个走动段都能评刚读完的那一段，三处入口、首击为准：app 内首页会话记录里走动段的五个评分小人（一次点击即收起）、走动提醒通知的五个动作（类别 `notification.walk`）、Live Activity 走动段的五个评分小人（`RateSegmentIntent`）。读段号只经 `SegmentRatingTarget` 解析（通知 id 原样往返、Live Activity 按读段终点 ±1 s），解析不出就丢弃；自评开关关掉时三处都不出。消除的是「只评最后一段」的选择偏倚入口，偏倚是否消失看实机第 19、20 项之后的数据。
 
@@ -1069,7 +1075,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 | systemMedium | 同一场景横向拉宽：路径更长、虚线投影完整、岩台可见；没有任何数据布局 | 同上 |
 | accessoryRectangular（锁屏） | 坡 + 小人姿态快照 + 天气符号，单色 vibrant | 深链 |
 | accessoryCircular | 小人头像（精神头可读; since LP4 Step C it shows the energy now, not the morning tier）+ 天气符号 | 深链 |
-| accessoryInline | 天气 SF Symbol + 坡度词（平地 / 缓坡 / 上坡 / 陡坡） | 深链 |
+| accessoryInline | 天气 SF Symbol + 坡度词（since 2 December 2026, D-UI-24: 下坡 / 平地 / 上坡 / 很陡的坡, "Downhill / Flat / Uphill / Very steep"; until then 平地 / 缓坡 / 上坡 / 陡坡） | 深链 |
 | StandBy | 沿用 systemSmall；容器背景被系统移除，天空必须画在场景内而不是当容器背景 | 同 systemSmall |
 | Live Activity / 灵动岛 | 仅会话中：姿态快照 + 会话进度；收尾状态放成本句与五个评分小人（A3） | `LiveActivityIntent` |
 
@@ -1118,7 +1124,7 @@ app 外框（画面之外）是 Field Notebook 的一套令牌（D-UI-9）：冷
 
 **app 屏**（Field Notebook，D-UI-8、D-UI-9；2026-10-10 起）：首页 = 胶带贴在页首的画 + 今天一行 + 四条读数（坡度、天气、身体年龄、今天的路）+ 页脚的「Start focus」（会话中原地变「End focus」）与「How do you feel?」；四个详情页（同一个弹层）；打卡页；设置与方法页。每条读数是一条带记录时刻的记录（标签、一句白话、量值行与微缩图、箭头），点开详情页；首跑、身体年龄校准中、只戴 Apple Watch、锁定四种状态各有画法（还没有的读数写「Not yet」，绝不拿昨天的数冒充今天）。
 
-**Home hierarchy (23 October 2026, D-UI-12; built on `claude/ui-refresh`, pending Roger's review of the screenshots):** the picture and the "Today" sentence under it are the first read (the sentence is the largest on the page); slope and weather are one compact line each (icon, sentence, number, chevron; the label, record time, micro mark, usual range, hit rate and confidence marks are on their detail pages only); then today's road (full entry) and body age last (full entry, still veiled by default with "Tap to show"). The order is `HomeLayout`'s: slope, weather, today's road, body age.
+**Home hierarchy (23 October 2026, D-UI-12; built on `claude/ui-refresh`, pending Roger's review of the screenshots):** the picture and the "Today" sentence under it are the first read (the sentence is the largest on the page); slope and weather are one compact line each (icon, sentence, number, chevron; the label, record time, micro mark, usual range and hit rate are on their detail pages only; the confidence marks were removed from the UI on 20 November 2026); then today's road (full entry) and body age last (full entry, still veiled by default with "Tap to show"). The order is `HomeLayout`'s: slope, weather, today's road, body age.
 
 - 画（胶带贴在首页页首，不再满屏），同一 `SceneParameters`，只是这里有肢体动画：站着看路与歇着有呼吸帧，走路 / 跑步循环，翻书四帧。**动画时钟归渲染层**（2026-10-07，阶段 6 裁定 R-P6-6）：屏幕只按 `SceneSchedule`（快照的转换时刻 ∪ 每分钟）取语义参数（`keyframePhase` 恒 0），渲染器自己驱动相位与走动段位移（占位渲染器用 `LimbClock`）；换渲染器只改 `SceneRendererRegistry`，屏幕不改。最终画面由画师手绘、代码只定交互（UI 设计决定 D-UI-2、D-UI-3，分支 `claude/ui-design-discussion`）。
 - **叠层行**（裁定 R-P6-22，纯函数 `SceneChrome.resolve`；Field Notebook 起就是首页的「今天一行」）：权益未判定（不提示、按访问缓存预判画面）> 锁定（线稿 + 锁定卡，独占）> 临时提示 > 需要本人处理（重连 / 连接 WHOOP 只在夜间来源是 WHOOP 时，去健康 app 填生日性别）> 试用最后 24 小时一句 > 首跑（回填中：一句定性话 + 一条随回填进度填满的细横线，不出数字，A11；等明早第一张；不点名设备）> 字幕行 > 空。原「待开始读书」一档随 1.5 秒取消窗删了（D-UI-10 第 2 条）。锁定时首页只画线稿：整幅画是一个按钮开付费墙（「What's included in Longroad」），下面一张锁定卡，卡上「解锁」也先开付费墙（R-P6-8 单一购买路径，A6），没有读数与 Start focus；进行中的会话照样显示会话记录、能结束、自评（R-P6-9）。
@@ -1146,7 +1152,7 @@ app 外框（画面之外）是 Field Notebook 的一套令牌（D-UI-9）：冷
 - **调子**：日本插画海报的克制加一点手绘。薄而稳的铅笔感线稿，粗细略有变化，不描边到底；平涂带水彩湿边，无硬渐变、无立体高光；天空是一整片从杏色到淡紫的光，是画面最亮处；远山三到四层，越远越淡越蓝，雾把它们接起来。
 - **色板**（浅色）：纸 #F7F4EE、杏 #F2D6BE、淡紫 #C9CFE6、雾 #DDE3EC、灰蓝 #6F7FA6、沙 #D9B98A、赭 #B98A4E、珊瑚 #E8735C、墨线 #3F4756。对比靠明度拉开；珊瑚红全画面只出现一处，永远在人身上或人手里（头巾、书）。深色版重画天空（深灰蓝到暗金），不是调暗。
 - **人物**：不是动漫角色。往日本旅行海报与杂志插画的方向：比例接近真人但概括成几笔，不画脸，靠剪影与体态说话；成人气质，无大头、无发型细节。全 app 只有一个人物。
-- **动势**：每一帧都是动态瞬间，不画静止的站与坐——走路是一只脚刚离地，跑步是身体前倾、头巾拉成一条线，读书是风掀起书页。坡本身是画面的主对角线（左下到右上），人在线上。天空有方向：云拉成流线、雾往一边飘、草往一边倒。不加画框、不加纸边。
+- **动势**：每一帧都是动态瞬间，不画静止的站与坐——走路是一只脚刚离地，跑步是身体前倾、头巾拉成一条线，读书是风掀起书页。坡本身是画面的主对角线（左下到右上; on a Go day, since 2 December 2026, a downhill from the upper left to the lower right, D-UI-24），人在线上。天空有方向：云拉成流线、雾往一边飘、草往一边倒。不加画框、不加纸边。
 - **资产形式**：这种风格不能用几何图形拼出来。资产是分层手绘：天空与远山（4 坡度 × 3 天气 × 浅深）、近景路与岩台（4 坡度）、人物身体（5 姿态 × 5 体型）、神态覆盖层（4）、线稿态（25）。体型的"几个月慢慢变"靠相邻两档交叉淡入。 (Since 10 November 2026, adopted: the figure's bodies are figure families × ages × postures, each age the illustrator's painting (D-UI-2, D-UI-13); the daily age picks the age each morning, so there is no slow cross-fade between body tiers.)人物沿路径的位置与姿态切换由引擎算出，是数据驱动的动态；肢体动画与风、云的环境动画只在 app 满屏那一屏。
 - **24 October 2026 (D-UI-13):** the style reference is the illustrator's painting (watercolor fill, a thin broken dark contour), not Old Man's Journey; her figure as painted (with a face, no hat, no backpack); the sun, sky, hill, cloud and rain in the same manner, generated procedurally (`tools/watercolor-art/`) until she paints them. The colour tokens of `SceneTheme` stay the palette of the washes. This bullet supersedes the reference, the figure and the asset form in the bullets of this section.
 - **9 November 2026 (D-UI-17):** the picture's light follows the local time of day in both appearances, not the appearance: the light palette's painting by day, the "dark version" above as the night's painting (with a moon in the sun's place), a dusk and a dawn between them on fixed civil hours; the appearance colours only the page and the cards. A full sketch and the monochrome pictures keep the appearance's paper and ink. So the asset form's "× light and dark" reads "× day and night".
@@ -1159,7 +1165,7 @@ app 外框（画面之外）是 Field Notebook 的一套令牌（D-UI-9）：冷
 
 **Purchase-free builds (2026-10-27, [public release scope](../plans/2026-10-22-public-release-apple-watch-only.md) §9)**: the Beta and Internal builds have no trial page (`OnboardingModel.purchasesAvailable`): notifications go on to the first weeks, and the app is unlocked from the start. The App Store build keeps the trial page.
 
-**2026-10-07 起（阶段 6 裁定 R-P6-20、R-P6-7、R-P6-34）八步**：价值说明（三页示例场景，角标「Example」）→ 夜间数据从哪来（Connect WHOOP，按连接方式两种画法；或 Use Apple Watch instead：说明要戴表睡觉、建议开睡眠专注，写 `nightSource = .appleWatch`）→ 健康授权 → 档案（性别与出生年份读自健康，地区）→ WHOOP 步数写入提示（只在检测到时）→ 通知 → 试用（付费墙的引导版：试用时长、到期停什么、之后一次性价格、不需要付款信息不自动扣费；已放行跳过）→ 收尾（冷启动时间线 + 免责）。「Not now」之后都能在设置里补做；没开始试用的人进场景看到锁定叠层。**Field Notebook（2026-10-10，D-UI-9、D-UI-10 第 17 条）**：每一步是笔记本的一页，页眉只写「Page N」与走过的刻痕、不带总数（A8：重复步数那一步是条件页）；价值说明三页：坡度 = 今天的阻力（resistance，A9）、天空 = 接下来几个小时、第三页「Start focus, then take a walk」（A1）；「Sign in with WHOOP」用墨色按钮、不放 WHOOP 标志（A7），已连上写「Connected」、不带时刻；试用一步的按钮在条款下面的正文里（第 12 条）；收尾页说身体年龄先给早期估计、数据攒够后慢慢定下来，不再说「点小人看年龄行」（A4、A10）。下面一段是阶段 3 的原文。
+**2026-10-07 起（阶段 6 裁定 R-P6-20、R-P6-7、R-P6-34）八步**：价值说明（三页示例场景，角标「Example」）→ 夜间数据从哪来（Connect WHOOP，按连接方式两种画法；或 Use Apple Watch instead：说明要戴表睡觉、建议开睡眠专注，写 `nightSource = .appleWatch`）→ 健康授权 → 档案（性别与出生年份读自健康，地区）→ WHOOP 步数写入提示（只在检测到时）→ 通知 → 试用（付费墙的引导版：试用时长、到期停什么、之后一次性价格、不需要付款信息不自动扣费；已放行跳过）→ 收尾（冷启动时间线 + 免责）。「Not now」之后都能在设置里补做；没开始试用的人进场景看到锁定叠层。**Field Notebook（2026-10-10，D-UI-9、D-UI-10 第 17 条）**：每一步是笔记本的一页，页眉只写「Page N」与走过的刻痕、不带总数（A8：重复步数那一步是条件页）；价值说明三页：坡度 = 今天的阻力（resistance，A9）、天空 = 接下来几个小时、第三页「Start focus, then take a walk」（A1）；「Sign in with WHOOP」用墨色按钮、不放 WHOOP 标志（A7），已连上写「Connected」、不带时刻；试用一步的按钮在条款下面的正文里（第 12 条）；收尾页说身体年龄先给早期估计、数据攒够后慢慢定下来，不再说「点小人看年龄行」（A4、A10）。**2026-11-21（UI plan U-2、U-10，Roger「按建议」「按你建议」；待 Mac round）**：价值说明一页两排（坡度、天空），专注那一排与实验小字移到专注第一次用时的会话条目里；收尾页按手表里已有的夜记录分两种形式（没有记录：照旧；有记录：第一张画今天就到、坡度何时按本人常态画，[车道记录](../reviews/2026-11-21-ui-plan-first-day.md)），历史在引导中不经引擎先读、「Get started」时整段重放一次。下面一段是阶段 3 的原文。
 
 **Five to seven pages (23 October 2026, D-UI-12; built on `claude/ui-refresh`, pending Roger's review):** the picture (one page: one example picture and three rows, slope, sky, Start focus then a walk; the three pages' bodies are gone) → night data (unchanged) → Apple Health with "About you" under the request (sex and birth year say "Not read yet" until access was requested; the region can be chosen there) → duplicate steps (only when detected) → notifications → trial (only until entitled) → the first weeks. Six pages in the usual public flow. `OnboardingStep.profile` keeps its raw value but is no longer a step of the flow (`OnboardingFlow.page(of:)`).
 
@@ -1360,7 +1366,7 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 - **精神预报性质测试**（第 10.3 节）：睡眠越少低谷越早越深——TST 8 → 5 → 3 h 时首次入雨时刻单调提前、午后 R 峰值单调升高；起床越晚低谷越晚——习惯起床 07:00 → 09:00 时全部天气转换时刻整体后移 2 h；16 / 8 h 稳态递推收敛到 S₀ = 0.09（±0.005）；无运动时 E ≡ 0；滞回下同一输入不产生 5 分钟内的来回切换；睡满 7 h 以上的典型日起床后 30 分钟内不入雨；长或高强度运动结束后 ≥ 75 分钟不给晴（阶段 7 T26 起；一般锻炼的 E₀ 初值 0，不影响天气）；稳态 16 / 8 睡眠下 D = 0、与 3.4.0 逐位相同，只晚睡一晚 D = 0；连续多夜 6 h 时 D 单调累积；算例三条曲线的黄金值。
 - **活动识别合成序列测试**（第 10.4 节）：读书（0 步、HR_base ± 5、60 分钟 → 静坐，第 2 桶进入）、走路（110 步/分、+15 bpm → 走路，第 1 桶进入）、跑步（170 步/分、+50 bpm，结束后回落 → 运动，按 5 分钟宽限收尾）、高尔夫（3 分钟走 / 2 分钟停交替 2 小时、+15 bpm → 全程走路不抖动；标记为 golf 时收尾宽限 20 分钟）；每条序列断言状态序列与转换时刻。
 - **场景参数确定性测试**（第 10.2 节）：同一输入（结算行、日内桶、会话状态、时刻）两次得到逐位相同的 `SceneParameters`；体型平滑在固定 Δ 序列上的黄金值；位置公式在 0 / 4,000 / 6,000 / 10,000 步与三档睡眠上的黄金 u。
-- **场景快照测试**：坡度四档 × 精神头四档 × 天气三种 × 线稿态两种（96 张，持平体型、站着看路），加体型五档 × 姿态五种（25 张，平地 / Go / 晴），每张在 systemSmall / systemMedium / accessoryRectangular / app 屏四个画布与深浅两色下渲染，对比黄金图；另加 PENDING、睡眠缺失、今天什么数据都没有（小人线稿）、校准中（体型锁，小人上色）四种各一张（2026-11-09 起佩戴不足不改画面）。
+- **场景快照测试**：坡度四档 × 精神头四档 × 天气三种 × 线稿态两种（96 张，持平体型、站着看路），加体型五档 × 姿态五种（25 张，Go / 晴: flat until 2 December 2026, a downhill since, D-UI-24），每张在 systemSmall / systemMedium / accessoryRectangular / app 屏四个画布与深浅两色下渲染，对比黄金图；另加 PENDING、睡眠缺失、今天什么数据都没有（小人线稿）、校准中（体型锁，小人上色）四种各一张（2026-11-09 起佩戴不足不改画面）。
 - **The figure's daily age** (adopted 10 November 2026): unit tests of the rule with its constants pinned and the look-back proved
   exact (`DailyFigureAgeTests`), the shadow record's canonical bytes (`FigureAgeShadowTests`), the settlement's record from stored
   outputs (`FigureAgeShadowAssemblerTests`, `FigureAgeShadowLogTests`: one per cycle, in backups), lr-inspect section 17
@@ -1455,7 +1461,7 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 | 自适应裁剪（v2） | [0.2, 0.8]，周更 | Greenewald 2017；Oralytics | 高 |
 | 组件刷新 | timeline 条目预先算好（天气转换、会话读 / 走交替、20:00、年龄行收回）；显式 reload ≤33 次/日（结算 1–3、姿态 / 位置 ≤24 且 ≥10 分钟一次、会话与运动结束、check-in with an energy answer ≤3） | WidgetKit 文档 40–70 次/日预算 | 中 |
 | 组件文本 | 字幕行 ≤12 汉字（中号 ≤20），多数日子为空；画面无度量数字；描边 2.5 pt，线稿 1.5 pt | HIG；第 10.6 节 | 中 |
-| 坡角 | Go 0° / Steady 5° / Care 11° / Recover 18°；状态缺失取 Steady + 坡面虚线 | 产品判断 | 低 |
+| 坡角 | Go −6° (downhill) / Steady 0° (flat) / Care 11° (uphill) / Recover 18° (very steep)；状态缺失取 Steady + 坡面虚线 (Roger, 2 December 2026, D-UI-24; until then Go 0° / Steady 5°) | 产品判断 | 低 |
 | 体型五档 | 显示 Δ ≤ −4 / −3…−2 / −1…+1 / +2…+3 / ≥ +4；κ 0 / 0.05 / 0.15 / 0.35 / 0.5；σ 1.15 … 0.70；半衰期 4 周平滑（replaced in the picture by the figure's daily age, 10 November 2026; kept for decoding until phase 2） | 产品判断；6.4 整数滞后 | 低 |
 | The figure's daily age (rule A, adopted 10 November 2026; `InsightsConstants.FigureAge`, `DailyFigureAge` 1.0.0) | weights night 0.45 / sleep 0.35 / steps 0.20, renormalized; night 0.4 ln RMSSD z − 0.4 sleeping HR z − 0.2 max(0, breathing z), negative side × 0.5 on TRAINING; sleep 0.6 TST innovation clipped [−2.5, +1.5] − 0.4 onset innovation clipped [0, 2.5]; steps innovation clipped [−2.5, +1.5]; every z ±3; level by percentile among the previous 56 days' scored days without an override (≥ 21): < 25% old, ≥ 75% child; fixed cut before: ≥ +0.25 child, ≤ −0.50 old; LUTEAL adjustment ≥ 7 luteal and 7 other days; overrides: acute yellow or red in the last 7 nights old, FEELING_UNWELL / TRANSIENT_IMMUNE old, TRAVEL middle | Product judgements of the design note, simulated in the replay lab (section 43); the fixed cut from the lab's pooled quartiles; rechecked on Roger's own store (field validation item 82) | Low |
 | 精神头四档 | ε 1.0 / 0.8 / 0.6 / 0.4；仰角 +8° … −8°；抬脚 1.0 … 0.4 | 产品判断 | 低 |

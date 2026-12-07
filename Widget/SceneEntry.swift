@@ -10,6 +10,10 @@ import WidgetKit
 struct SceneEntry: TimelineEntry {
     let content: SceneWidgetEntry
     var smartStack: SceneWidgetRelevance? = nil
+    /// The gallery's sample (`SceneWidgetEntry.gallery(at:)`, made up, no one's data): the entry of `placeholder(in:)` and of the
+    /// gallery's snapshot. Drawn unredacted (`unredactedSample(_:)`), so the placeholder WidgetKit shows before the first timeline
+    /// is the finished picture, not grey blocks (26 November 2026). False for every timeline entry.
+    var isSample: Bool = false
 
     var date: Date { content.date }
 

@@ -1,0 +1,227 @@
+{
+ "note": "Frames W/<loop>/frame-00.png .. frame-NN.png, RGBA, one canvas per loop; originPx is figure space origin (the ground point under the standing hip; one figure unit = one PSD pixel) in canvas pixels, as drawn-figure.json. walk and stand from the first animation-loops lane (NOTES.md); standYawn, seated, seatedYawn and knees from the second (NOTES-loops2.md), whose frame 0 is the still itself, lying on the canvas at stillOffsetPx.",
+ "loops": {
+  "walk": {
+   "frames": 30,
+   "fps": 30,
+   "seconds": 1.0,
+   "canvas": [
+    348,
+    599
+   ],
+   "pxPerUnit": 0.48,
+   "originPx": [
+    158.0,
+    590.0
+   ],
+   "still": "Widget/DrawnFigure/drawn-walking.png",
+   "sourceClip": "clips/walk-v2.mp4",
+   "sourceCycle": {
+    "startFrame": 8,
+    "lengthFrames": 27.0,
+    "sourceFps": 24
+   },
+   "seam": {
+    "step29to0": 7.811,
+    "medianStep": 9.294,
+    "maxStep": 13.296,
+    "ratio": 0.84
+   }
+  },
+  "stand": {
+   "frames": 30,
+   "fps": 30,
+   "seconds": 1.0,
+   "canvas": [
+    220,
+    616
+   ],
+   "pxPerUnit": 0.48,
+   "originPx": [
+    149.0,
+    607.0
+   ],
+   "still": "Widget/DrawnFigure/drawn-standing.png",
+   "sourceClip": "clips/stand-v2.mp4",
+   "sourceCycle": {
+    "startFrame": 0,
+    "lengthFrames": 6.0,
+    "sourceFps": 24
+   },
+   "seam": {
+    "step29to0": 0.063,
+    "medianStep": 0.488,
+    "maxStep": 0.771,
+    "ratio": 0.129
+   }
+  },
+  "standYawn": {
+   "frames": 30,
+   "fps": 30,
+   "seconds": 1.0,
+   "canvas": [
+    262,
+    620
+   ],
+   "pxPerUnit": 0.48,
+   "originPx": [
+    137.22,
+    610.67
+   ],
+   "still": "Widget/DrawnFigure/drawn-standing-yawn.png",
+   "stillOffsetPx": [
+    17,
+    6
+   ],
+   "source": "Veo 3.1 (google/veo-3.1, image-to-video, still as first and last frame) clip clips/standYawn-v1.mp4, source frames 0..4 played out and back (cosine), anchored on the still",
+   "sourceClip": "clips/standYawn-v1.mp4",
+   "sourceCycle": {
+    "startFrame": 0,
+    "lengthFrames": 4.0,
+    "sourceFps": 24,
+    "pingpong": "cosine",
+    "keyStep": 1
+   },
+   "seam": {
+    "step29to0": 0.117,
+    "medianStep": 0.707,
+    "maxStep": 1.051,
+    "ratio": 0.165
+   },
+   "frame0VsStill": {
+    "maxLevels": 0.0,
+    "beforeAnchor": {
+     "meanAbsLevelsCanvas": 2.249,
+     "meanAbsLevelsOnPaint": 4.821,
+     "alphaIoU": 0.9911
+    }
+   }
+  },
+  "seated": {
+   "frames": 30,
+   "fps": 30,
+   "seconds": 1.0,
+   "canvas": [
+    494,
+    414
+   ],
+   "pxPerUnit": 0.48,
+   "originPx": [
+    302.87,
+    404.85
+   ],
+   "still": "Widget/DrawnFigure/drawn-seated.png",
+   "stillOffsetPx": [
+    27,
+    6
+   ],
+   "source": "Veo 3.1 (google/veo-3.1, image-to-video, still as first and last frame) clip clips/seated-v1.mp4, source frames 0..6 played out and back (cosine), anchored on the still",
+   "sourceClip": "clips/seated-v1.mp4",
+   "sourceCycle": {
+    "startFrame": 0,
+    "lengthFrames": 6.0,
+    "sourceFps": 24,
+    "pingpong": "cosine",
+    "keyStep": 2
+   },
+   "seam": {
+    "step29to0": 0.045,
+    "medianStep": 0.269,
+    "maxStep": 0.4,
+    "ratio": 0.167
+   },
+   "frame0VsStill": {
+    "maxLevels": 0.0,
+    "beforeAnchor": {
+     "meanAbsLevelsCanvas": 2.835,
+     "meanAbsLevelsOnPaint": 7.518,
+     "alphaIoU": 0.9898
+    }
+   }
+  },
+  "seatedYawn": {
+   "frames": 30,
+   "fps": 30,
+   "seconds": 1.0,
+   "canvas": [
+    486,
+    420
+   ],
+   "pxPerUnit": 0.48,
+   "originPx": [
+    289.28,
+    410.99
+   ],
+   "still": "Widget/DrawnFigure/drawn-seated-yawn.png",
+   "stillOffsetPx": [
+    17,
+    6
+   ],
+   "source": "Veo 3.1 (google/veo-3.1, image-to-video, still as first and last frame) clip clips/seatedYawn-v1.mp4, source frames 0..5 played out and back (cosine), anchored on the still",
+   "sourceClip": "clips/seatedYawn-v1.mp4",
+   "sourceCycle": {
+    "startFrame": 0,
+    "lengthFrames": 5.0,
+    "sourceFps": 24,
+    "pingpong": "cosine",
+    "keyStep": 1
+   },
+   "seam": {
+    "step29to0": 0.105,
+    "medianStep": 0.597,
+    "maxStep": 0.833,
+    "ratio": 0.176
+   },
+   "frame0VsStill": {
+    "maxLevels": 0.0,
+    "beforeAnchor": {
+     "meanAbsLevelsCanvas": 3.429,
+     "meanAbsLevelsOnPaint": 8.112,
+     "alphaIoU": 0.9862
+    }
+   }
+  },
+  "knees": {
+   "frames": 30,
+   "fps": 30,
+   "seconds": 1.0,
+   "canvas": [
+    344,
+    361
+   ],
+   "pxPerUnit": 0.48,
+   "originPx": [
+    137.78,
+    351.6
+   ],
+   "still": "Widget/DrawnFigure/drawn-knees.png",
+   "stillOffsetPx": [
+    15,
+    6
+   ],
+   "source": "Veo 3.1 (google/veo-3.1, image-to-video, still as first and last frame) clip clips/knees-v2.mp4, source frames 0..6 played out and back (cosine), anchored on the still",
+   "sourceClip": "clips/knees-v2.mp4",
+   "sourceCycle": {
+    "startFrame": 0,
+    "lengthFrames": 6.0,
+    "sourceFps": 24,
+    "pingpong": "cosine",
+    "keyStep": 1
+   },
+   "seam": {
+    "step29to0": 0.109,
+    "medianStep": 0.64,
+    "maxStep": 0.966,
+    "ratio": 0.17
+   },
+   "frame0VsStill": {
+    "maxLevels": 0.0,
+    "beforeAnchor": {
+     "meanAbsLevelsCanvas": 2.741,
+     "meanAbsLevelsOnPaint": 6.085,
+     "alphaIoU": 0.993
+    }
+   }
+  }
+ }
+}

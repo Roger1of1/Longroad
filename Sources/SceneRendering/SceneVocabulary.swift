@@ -5,7 +5,8 @@ import VitalsCore
 /// would name a member of the `SceneEngine` enum).
 public typealias CurrentEnergyBand = SpiritBand
 
-/// 场景的文字说法：accessoryInline 的坡度词（规格 10.6「平地 / 缓坡 / 上坡 / 陡坡」）、旁白标签与自评五档的读法。
+/// 场景的文字说法：accessoryInline 的坡度词（规格 10.6; since 2 December 2026, D-UI-24: "Downhill / Flat / Uphill / Very steep",
+/// 「下坡 / 平地 / 上坡 / 很陡的坡」）、旁白标签与自评五档的读法。
 /// 只有词，没有度量数字（规格 10.6「无数字原则」；测试逐字核对）。每个词两种语言（阶段 5 copy-en），语言由调用方给
 ///（视图里取 `EnvironmentValues.copyLanguage`）。
 ///
@@ -32,7 +33,9 @@ public enum SceneVocabulary {
     }
 
     /// 小人走到坡上哪一段（旁白）：与 `SceneParameters.position` 同一尺度 u ∈ [0, 1]，不从步数重算。
-    /// [0, 1/3) 刚出发、[1/3, 2/3) 走到半路、[2/3, 1] 快到坡顶；越界钳到两端（NaN 按刚出发）。
+    /// [0, 1/3) just setting out, [1/3, 2/3) halfway, [2/3, 1] nearly there (刚出发 / 走到半路 / 快到了)；越界钳到两端（NaN 按刚出发）。
+    /// The words name the day's road, not a climb (until 2 December 2026 "halfway up" and "near the top", 快到坡顶): since Go's
+    /// downhill (D-UI-24) the end of the road is not always its top.
     public static func positionWord(_ position: Double, language: CopyLanguage) -> String {
         self.position(PositionBand(position)).text(language)
     }
@@ -68,7 +71,10 @@ public enum SceneVocabulary {
     /// While the figure is sketched (`figureSketch`) the position word is left out: since SceneEngine 3.10.0 (9 November 2026) the
     /// flag means the picture has none of today's data and the figure sits at the start, which is not data. Body-age calibration no
     /// longer sketches the figure, so its real position is read (closes LP5 audit gap G6 for the label; no change to this function).
-    public static func accessibilityLabel(for parameters: SceneParameters, language: CopyLanguage) -> String {
+    /// `walkStops` (14 November 2026, the action pruning): the moving figure stops now and then on this walk (it stands for a moment
+    /// or sits on the ground, `FigurePoseSources.walkStops`), so a walking label says so after the age, once, for the whole walk:
+    /// the label stays the same while he walks and while he stops, as the person's own walk goes on.
+    public static func accessibilityLabel(for parameters: SceneParameters, language: CopyLanguage, walkStops: Bool = false) -> String {
         var parts = [slopeWord(parameters.slopeTier, language: language)]
         if let weather = parameters.weather, !parameters.sketch.contains(.emptySky) {
             parts.append(weatherWord(weather, language: language))
@@ -80,6 +86,9 @@ public enum SceneVocabulary {
         parts.append(spiritWord(for: parameters, language: language))
         if let level = parameters.figureAge {
             parts.append(figureAgeWord(level, language: language))
+        }
+        if walkStops, parameters.posture == .walking {
+            parts.append(Words.walkStops.text(language))
         }
         if parameters.projectedPosition != nil {
             parts.append(Words.projection.text(language))
@@ -98,7 +107,8 @@ public enum SceneVocabulary {
         rating(value).text(language)
     }
 
-    /// 坡面虚线时的坡度说法（accessoryInline 与旁白共用：「缓坡」会冒充今日值，规格 10.6「绝不用旧值冒充今日值」）。
+    /// 坡面虚线时的坡度说法（accessoryInline 与旁白共用：the dashed ground is drawn flat, Steady's, and "Flat" would pass for
+    /// today's value，规格 10.6「绝不用旧值冒充今日值」）。
     public static func slopeNotSet(language: CopyLanguage) -> String {
         Words.slopeNotSet.text(language)
     }
@@ -118,6 +128,7 @@ public enum SceneVocabulary {
             CopyEntry("scene.projection", Words.projection),
             CopyEntry("scene.slopeNotSet", Words.slopeNotSet),
             CopyEntry("scene.figureSketch", Words.figureSketch),
+            CopyEntry("scene.walkStops", Words.walkStops),
             CopyEntry("scene.separator", Words.separator),
         ]
     }
@@ -126,10 +137,11 @@ public enum SceneVocabulary {
 
     private static func slope(_ tier: SlopeTier) -> LocalizedCopy {
         switch tier {
-        case .flat: LocalizedCopy(en: "Flat", zhHans: "平地")
-        case .gentle: LocalizedCopy(en: "Gentle slope", zhHans: "缓坡")
-        case .uphill: LocalizedCopy(en: "Uphill", zhHans: "上坡")
-        case .steep: LocalizedCopy(en: "Steep", zhHans: "陡坡")
+        // The four kinds of slope (Roger, 2 December 2026: "下坡、平地、上坡和很陡坡"; D-UI-24).
+        case .go: LocalizedCopy(en: "Downhill", zhHans: "下坡")
+        case .steady: LocalizedCopy(en: "Flat", zhHans: "平地")
+        case .care: LocalizedCopy(en: "Uphill", zhHans: "上坡")
+        case .recover: LocalizedCopy(en: "Very steep", zhHans: "很陡的坡")
         }
     }
 
@@ -165,14 +177,14 @@ public enum SceneVocabulary {
     private enum PositionBand: String, CaseIterable {
         case settingOut
         case halfway
-        case nearTop
+        case nearlyThere
 
         /// 档界 1/3、2/3（裁定值，规格未给：三等分坡面；与 `ProgressBucket` 同一分法）。
         init(_ position: Double) {
             if !(position >= 1.0 / 3.0) {
                 self = .settingOut
             } else {
-                self = position < 2.0 / 3.0 ? .halfway : .nearTop
+                self = position < 2.0 / 3.0 ? .halfway : .nearlyThere
             }
         }
     }
@@ -214,8 +226,8 @@ public enum SceneVocabulary {
     private static func position(_ band: PositionBand) -> LocalizedCopy {
         switch band {
         case .settingOut: LocalizedCopy(en: "just setting out", zhHans: "刚出发")
-        case .halfway: LocalizedCopy(en: "halfway up", zhHans: "走到半路")
-        case .nearTop: LocalizedCopy(en: "near the top", zhHans: "快到坡顶")
+        case .halfway: LocalizedCopy(en: "halfway", zhHans: "走到半路")
+        case .nearlyThere: LocalizedCopy(en: "nearly there", zhHans: "快到了")
         }
     }
 
@@ -241,6 +253,8 @@ public enum SceneVocabulary {
         static let projection = LocalizedCopy(en: "dotted path ahead", zhHans: "前方有一段虚线")
         static let slopeNotSet = LocalizedCopy(en: "Slope not set yet", zhHans: "坡还没定")
         static let figureSketch = LocalizedCopy(en: "figure still a sketch", zhHans: "小人还是线稿")
+        /// The walk's stops (the action pruning, 14 November 2026): the figure stands for a moment or sits down now and then.
+        static let walkStops = LocalizedCopy(en: "stopping for a rest now and then", zhHans: "走一阵歇一会儿")
         static let separator = LocalizedCopy(en: ", ", zhHans: "，")
         /// LP4 Step C: no energy answer is valid and the body gives no estimate (no forecast), or line art (design §4.4).
         static let spiritUnknown = LocalizedCopy(en: "spirits not known yet", zhHans: "精神头还不知道")

@@ -1,7 +1,9 @@
 # Longroad Pilot: Tester Guide / 试用说明
 
 Forward this page to pilot testers (plan: [plans/2026-11-03-testflight-pilot.md](../plans/2026-11-03-testflight-pilot.md)).
-Chinese first, English below.
+Chinese first, English below. Written on 3 November 2026; the section "这一版要看什么" / "What to look at in this build" was
+added on 19 November 2026 (Seattle) for the Beta builds from 1980.2 on ([builds.md](builds.md)). Update that section with each
+build that changes what testers see.
 
 ## 中文
 
@@ -17,6 +19,20 @@ Chinese first, English below.
 - 晚上尽量戴着 Apple Watch 睡觉。其他生活照常，不用为了试用改变什么。
 - 早上看一眼首页。App 问你"现在精力怎么样"时，顺手点一下。
 - 看到不对劲、看不懂、或者出错的地方：截个屏，用 TestFlight 的"发送反馈"写一句话。
+
+**这一版要看什么（测试版 1980.2 起）**
+- **首页是一整幅画。** 测试版的首页默认是一整幅画加几行标注。想换回原来的页面：设置 → 首页 → "原来的"。两种都可以试，告诉 Roger 你更喜欢哪个、为什么。
+- **笔记本。** 画面上的"笔记本"按钮打开笔记本：心率、HRV、睡眠等每一项的详细页。看看找不找得到你想看的东西。
+- **会动的桌面小组件（测试版才有）。** 加小组件：
+  1. 在主屏幕空白处长按，直到图标晃动；点左上角"编辑"→"添加小组件"。
+  2. 搜索 Longroad。有三个：
+     - "山坡小人"：正式版也有的小组件，不动；
+     - "Longroad 手绘小人（原型）"：手绘的小人，会按你身体的状态换动作（走、停下伸懒腰、累了打哈欠、坐下、扶膝）；
+     - "Longroad 动画测试（MVP）"：只放一段走、停、伸懒腰，用来看动画本身顺不顺。
+  3. 选小号或中号，点"添加小组件"。
+- **请留意：** 小人动得顺不顺；有没有闪（一瞬间空白、两个小人叠在一起、突然跳到别的姿势）；是不是变成一块黑色。小组件最下面有一行小字，说它现在在放什么，或者为什么不动。遇到问题，截一张带这行小字的图，用 TestFlight 发反馈。
+- **正常的情况，不是问题：** 打开了"减弱动态效果"（设置 → 辅助功能 → 动态效果）时小人不动；息屏常亮时小人不动。
+- **耗电：** 用几天后，看一眼 设置 → 电池，Longroad 有没有排在前面。告诉 Roger 你看到的。
 
 **每周回答 Roger 三个问题**
 1. 这周收到过提醒吗？合理吗（生病、喝酒、没睡好，还是什么都没有）？
@@ -48,6 +64,27 @@ and it does not diagnose anything.
 - Wear your Apple Watch to bed as often as you can. Otherwise live as usual.
 - Glance at Home in the morning. When the app asks how your energy is, answer with a tap.
 - Anything wrong, confusing or broken: take a screenshot and send a sentence with TestFlight's "Send Beta Feedback".
+
+**What to look at in this build (Beta 1980.2 and later)**
+- **Home is one picture.** In the test build, Home is a picture over the whole screen with a few notes on it. To go back to the
+  classic page: Settings → Home → Classic. Try both and tell Roger which you prefer, and why.
+- **The Notebook.** The "Notebook" button on the picture opens it: a detail page for each measure (heart rate, HRV, sleep and
+  the others). See whether you can find what you want to look at.
+- **Moving Home Screen widgets (test builds only).** To add one:
+  1. Touch and hold an empty spot of the Home Screen until the icons jiggle; tap Edit (top left) → Add Widget.
+  2. Search for Longroad. There are three:
+     - "Hillside Walker": the widget the public app has too; it does not move;
+     - "Longroad — drawn figure (prototype)": the drawn figure, which changes what it does with your body's state (walking,
+       stopping to stretch, a tired yawn, sitting, hands on the knees);
+     - "Longroad — motion test (MVP)": one walk, stop and stretch, only to judge the animation itself.
+  3. Pick small or medium and tap Add Widget.
+- **Please watch for:** whether the figure moves smoothly; any flicker (a blank moment, two figures on each other, a sudden jump
+  to another pose); a black box instead of the picture. A line of small text at the widget's bottom edge says what it is
+  playing, or why it is still. When something is wrong, take a screenshot that shows that line and send it with TestFlight's
+  feedback.
+- **Expected, not a fault:** the figure stays still with Reduce Motion on (Settings → Accessibility → Motion) and on the
+  Always-On display.
+- **Battery:** after a few days, look at Settings → Battery and tell Roger whether Longroad is near the top.
 
 **Three questions for Roger, once a week**
 1. Did you get any alert this week? Did it make sense (ill, drinking, short sleep, nothing)?

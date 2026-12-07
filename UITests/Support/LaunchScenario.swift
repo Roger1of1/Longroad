@@ -14,6 +14,8 @@ struct LaunchScenario {
         case homeCalibrated
         case homeBodyAgeCalibrating
         case homeFirstRun
+        /// The first run over a painted, unsettled picture (the sky painted, the road dashed; 24 November 2026).
+        case homeFirstRunPainted
         case homeAppleWatchOnly
         case homeSteepRain
         /// Home's Notes with their longest values (12,345 steps, "Slept 10 h 43 min", "Clear until 11:59 PM"; 9 November 2026).
@@ -21,20 +23,44 @@ struct LaunchScenario {
         /// Home on an old-timer's day with a week of recorded ages (the figure's daily age, phase 2, 11 November 2026): the
         /// older man with his cane.
         case homeOldTimer
+        /// Home on a Go morning, early on: the figure near the top of the downhill (D-UI-24, 2 December 2026).
+        case homeGoDownhill
+        /// Home on a Care morning that is a grown-up's day: the grown-up walking on the middle of Care's uphill (D-UI-24,
+        /// 5 December 2026).
+        case homeCareUphill
+        /// `homeCareUphill`'s morning with the grown-up seated where he walked, reading (5 December 2026).
+        case homeCareUphillSeat
+        /// A Go morning later on, the child seated on the downhill, reading (5 December 2026).
+        case homeGoDownhillSeat
+        /// `homeSteepRain`'s Recover morning with the child seated on the very steep slope, resting, tired in the rain
+        /// (5 December 2026).
+        case homeSteepRainSeat
     }
 
-    /// Text sizes (`-UIPreferredContentSizeCategoryName`) the tests pin: the default, the next one up (the size of Roger's
-    /// iPhone, 9 November 2026), the largest standard size (the last one with Home's pencil notes) and AX3.
+    /// Text sizes (`-UIPreferredContentSizeCategoryName`) the tests pin: the smallest, the default, the next one up (the size of Roger's
+    /// iPhone, 9 November 2026), the two standard sizes above it (xxxLarge the largest, the last one with Home's pencil notes)
+    /// and three of the five accessibility sizes, AX1, AX3 and AX5 (the largest; `UIContentSizeCategory`'s
+    /// `accessibilityMedium`, `accessibilityExtraLarge` and `accessibilityExtraExtraExtraLarge`). Until 30 November 2026 the
+    /// largest was named `accessibility3`, and the screenshot tour's "AX3" shots were taken at it: AX5.
     enum ContentSize {
+        /// The smallest size (Settings' leftmost step; 30 November 2026, `NotebookFitTests`).
+        static let extraSmall = "UICTContentSizeCategoryXS"
         static let large = "UICTContentSizeCategoryL"
         static let extraLarge = "UICTContentSizeCategoryXL"
+        static let extraExtraLarge = "UICTContentSizeCategoryXXL"
         static let extraExtraExtraLarge = "UICTContentSizeCategoryXXXL"
-        static let accessibility3 = "UICTContentSizeCategoryAccessibilityXXXL"
+        static let accessibility1 = "UICTContentSizeCategoryAccessibilityM"
+        static let accessibility3 = "UICTContentSizeCategoryAccessibilityXL"
+        static let accessibility5 = "UICTContentSizeCategoryAccessibilityXXXL"
     }
 
     /// The layout width of Roger's iPhone 17 Pro under Display Zoom (`-DVLayoutWidth`, DEBUG): his screenshots of TestFlight
     /// 1567.2 measure a 320-pt layout scaled up to the 402-pt screen.
     static let zoomedLayout: [String] = ["-DVLayoutWidth", "320"]
+
+    /// The smallest phone's layout, 375 x 667 pt (the iPhone SE), in a box centred on the simulator's screen (`-DVLayoutWidth`
+    /// with a height, DEBUG; outside review A-1 and A-6). The box has no safe-area insets.
+    static let smallestPhoneLayout: [String] = ["-DVLayoutWidth", "375x667"]
 
     enum Appearance: String {
         case light
@@ -44,7 +70,7 @@ struct LaunchScenario {
     var scenario: Scenario
     /// `en`、`zh-Hans`；nil = 跟随模拟器。
     var language: String?
-    /// `UIContentSizeCategory` 的原始值，如 `UICTContentSizeCategoryAccessibilityXXXL`（AX3）；nil = 默认。
+    /// `UIContentSizeCategory` 的原始值，如 `UICTContentSizeCategoryAccessibilityXXXL`（AX5）；nil = 默认。
     var contentSize: String?
     var appearance: Appearance?
     /// `DebugLaunchScreen` 的原始值（`-DVScreen`）。

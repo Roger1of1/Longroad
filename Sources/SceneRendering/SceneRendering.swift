@@ -247,6 +247,309 @@ import SwiftUI
 ///   seconds since the sky began, on the picture's own clock (`SceneAnimationClock`), so the frame-rate policy and the 30 fps cap are
 ///   unchanged; widgets, Reduce Motion and critical heat draw its rest phase.
 /// `release-poses` unchanged (figure space); the pictures of Home, the widgets and the onboarding example move.
+///
+/// 3.21.0 (14 November 2026, the eye drawn as her PSD layers it): the reference's half-closed blink
+/// (`Resources/figure-part-features@eyesHalf.png`) keeps her eye from right under the lowered lid (row 55 of the features layer,
+/// where the lid ends; row 58 before), so its pupil no longer shows a band of the eye white across it; the eye white stays under
+/// the features, as her PSD layers them (eye_hi 31 under features 32) and as the open eye has been drawn since 29 October 2026.
+/// The grown-up's far arm (`figure-part-middle-uarm_far`, `-farm_far`, `-hand_far@relaxed`, `@open`, `@fist`) is regenerated
+/// against the reference's parts as they are now (its shade was measured on her parts before their joint lines were softened):
+/// colour only, at most 1/255 a channel. The rig v2 eye stand-ins the lab and FigureRig's slots use (examples/character-parts-lab,
+/// make_standins.py) lay the eye white under the pupil too; FigureRig's paint mask of `eye.half` gains the cell under the lid.
+/// Paint masks of every part, boxes, `release-poses` and the Home, widget and example pictures between blinks are unchanged.
+///
+/// 3.22.0 (14 November 2026, the action pruning, `docs/research/2026-11-14-action-pruning.md` section 10; Roger: only actions
+/// that show the body's state, a pack for each age, nothing that reads as sad or unwell, "得给不同年龄段分出真正有意义的走路的姿势包与
+/// 相对应的交互体验"): the moving figure plays FigureRig's `FigurePacks` (`FigurePoseSources.packs`).
+/// - **The cell** (`RigPoseSource.cell(_:body:)`): the body drawn and the day's age (the reference is the child on a child day, the
+///   no-level young figure otherwise; the grown-up and the older man their own), the energy column (the reading's band, steady when
+///   unknown) and SceneEngine 3.13.0's `recovering`. Each posture of clips plays its cell's table: standing at least three
+///   body-state picks (a weight shift, a deep breath, a stretch, the child's bounce on the toes, the grown-up's shoulder roll and
+///   hand on his back, the older man's lean on his cane, a yawn when tired; after a workout the brow wipe and the hands on the
+///   knees), within 1–3 s of Home showing the figure, then every 3–8 s (tired a second slower, the older man a second calmer);
+///   the ground seat a deep breath, with a seated yawn and a doze when tired resting and a seated yawn when tired reading (no doze
+///   over the person's reading; the seated yawn waited over the resting seat until the hands-to-the-face fixes below). The looks, the
+///   nod, the shrug, the head scratch, the eyes shaded, the pebble kick and the stone chain are in no table (`FigurePacks.retired`;
+///   still bundled). A new cell on the same stand or seat is taken by the stage drawn, in place (`FigureActionStage.change(to:triggers:)`).
+/// - **The tired column blinks heavily** (FigureRig's `FigureActionPlayer.BlinkProfile.heavy`: longer blinks that open slowly, now
+///   and then a held half lid), set on the stage drawn when the band crosses from fine to tired and back
+///   (`RigPoseSource.blinkProfile(_:)`); only the reference's painted lids show it. **The child day walks livelier**: the reference
+///   walks `WalkGait.childDay` (a 1.00 s beat, a higher swing) when the day's age is child, C with no level and on other days.
+/// - **The check-in's tell** (`energyReported`): a new energy report the picture draws (`SpiritReading.observedAt`, within 30 s)
+///   plays once: a yawn when tired (seated, the seated yawn), a stretch when high (the older man leans on
+///   his cane), nothing when steady. The dead long-seat cue is gone.
+/// - **The walk's stops** (`FigureWalkBreaks`, `FigureBreakSchedule`): a temporary posture instead of the walk now and then, through
+///   the posture changes: the tired child stops for a deep breath; the grown-up stops with a hand on his lower back, rarely when
+///   fine, sooner and longer when tired; the older man pauses on his cane and sits down on the ground (`sit_ground_*`), sooner and
+///   longer when tired, drained sooner and longer than low. Seeded by the second the walk began showing; Home starting on the walk
+///   joins at a random phase (a glance sometimes finds him sitting down), otherwise the first stop comes 3–8 s in; never while a
+///   focus session's walk moves the figure (`FigurePoseRequest.travels`), during the stretch after a session, in a run or a still.
+///   VoiceOver says the walk stops now and then (`SceneVocabulary.accessibilityLabel(for:language:walkStops:)`).
+/// Stills (widgets, Reduce Motion) are unchanged. `release-poses`: the "home standing" and "home reading" cases change (the new
+/// tables' picks); every still, walk, run and stretch case as before.
+///
+/// 3.22.0 also (15 November 2026, the grown-up's hands on a raised knee; lane C of the action pruning): on the ground seat the
+/// grown-up's knee comes up to his shoulder on the gentle, uphill and steep tiers and as he stands up, nearer than his arm can fold
+/// to, and his elbows turned over from frame to frame (his hands jumping 22 to 600 PSD px in a frame). From FigureRig (not a
+/// versioned engine): a hand on a leg its arm cannot fold to rests further down the shin (`ClipKinematics.restOnLeg`), so on a
+/// grown-up's day his resting seat holds his hands on his shins with the elbows folded forward, and he sits down and stands up
+/// (resting or reading; the book's hold itself is as before) without a flip; on an old-timer's day the older man's far hand no longer jumps as he stands up on the steeper tiers (227 px on
+/// the steep one). The reference (the child), walking, running, standing and every still are unchanged (`release-poses`: all
+/// cases as before). (Replaced at 3.24.0's merge, 17 November 2026, by product v3's limits for a hand resting on a leg or below
+/// its shoulder, `ClipKinematics.resting(onLeg:)` and `opened`, which hold the same seat: `GroundSitTests.grownUpRestingSeat`.)
+///
+/// 3.22.0 also (15 November 2026, the older man sitting down on the ground and getting up; lane E1 of the action pruning, Roger:
+/// "老头走着要坐下来"): on an old-timer's day his near hand no longer jumps (111 to 157 PSD px in a frame) as he puts his cane down
+/// and takes it up, no elbow turns back, and the cane no longer sweeps under the ground. From FigureRig: the hand lifts the cane
+/// straight off its spot as his hips start to sink and lets go of it before his shoulder comes down past the grip, the arm turned
+/// segment by segment to the clips'; the cane travels on and is set straight down behind where his hips come to rest, its tip
+/// still while he settles; rising, the same the other way (`RigSkeleton.propShares`, `carryPlan`, `releaseProp`). On a grown-up's
+/// day his far hand no longer drops 68 px as he stands up on the steep tier: a covered clip's IK target gives way with the new
+/// clip's own while that one lets go (`FigureActionPlayer.coverTargets`). `FigureBodyFit.measured["old"]` reach 1.041 → 1.023 (the
+/// cane no longer swings out ahead as he sits; no placement moves). The reference (the child), walking, running, standing, the
+/// seated holds and every still are unchanged (`release-poses`: all cases as before). (The hand-over is replaced at 3.24.0's merge,
+/// 17 November 2026, by product v3's stick, which he keeps on the ground: `SeatedCane.swift`; `coverTargets` stays.)
+///
+/// 3.22.0 also (15 November 2026, the hands on the knees; lane E3 of the action pruning): a figure standing after a workout
+/// (`recovering`) now and then bends over with its hands on its knees, catches its breath twice and pushes off to stand
+/// (`hands_on_knees_once`, drawn by weight with the brow wipe and the deep breath; Roger: "随机", no first pick); the weight shift
+/// that stood in for the hands on the knees is out of those cells. FigureRig's library clip held a loop and brought its near hand
+/// onto the knee in four frames (31 PSD px change of step); the one-shot slides both palms down the thighs and back. The child, the
+/// no-level young figure and the grown-up; the older man's recovering stand is as before (his near hand holds the cane). Every
+/// other cell, posture and still is unchanged (`release-poses`: all cases as before: none is recovering).
+///
+/// 3.22.0 also (15 November 2026, the hands to the face; lane E2 of the action pruning): from FigureRig, the yawn, the brow wipe
+/// and the seated yawn read right on every body at Home's size. The far hand comes up elbow first and covers the mouth below the
+/// eyes (it swung out at arm's length at shoulder height, and on the grown-up's long far arm covered his eye); the brow wipe lays
+/// the back of the wrist on the brow with the elbow in front (it went straight up over the head with the elbow turning over, a
+/// wave on the grown-up); a hand target in the head's space lands on each body's own face (`RigSkeleton.faceMap`: the older man's
+/// is painted turned down about 18 degrees, so his yawning hand covered his eye); and a folded arm no longer bows
+/// (`ClipKinematics.bowRoom`: the bowed limb crossed itself, tearing the older man's sleeve open as his yawning hand came down,
+/// 364 px of hole, and the near arm as the seated yawn's hand went back to the knee on the steepest tier, 153 px), so the seated
+/// yawn is back in the resting seat's tired picks, its check-in's tell and the older man's seat on a walking stop. `release-poses`:
+/// "home resting 20 s" and "home reading 45 s" (the near arm unbowed as it folds onto the knee at the sit-down's end and in the
+/// seated picks); every other case as before.
+///
+/// 3.22.0 also (17 November 2026, the drawn-figure widget prototype; D-UI-21): a drawn still can stand in for the figure's still
+/// (`SceneDrawnFigure`, the environment's `sceneDrawnFigure`: a picture, its pixels per figure unit and its pixel at figure space's
+/// origin), placed where the rig figure's origin lands at the reference's scale, lit, inked in monochrome and faded in a sketch as
+/// the rig's figure is; the moving figure ignores it. `SceneParameters.figureEnergyBand` names the band the figure is drawn at
+/// (the packs' column) for choosing a still. Only the Internal and Beta builds' prototype widget sets one; nil, the default, draws
+/// exactly as before (`release-poses`: all cases as before).
+///
+/// 3.23.0 (13 November 2026, product v3, branch `claude/v3-scene`; docs/plans/2026-11-13-product-v3.md; built as 3.21.0 on
+/// `claude/product-v3` while the work branch took 3.21.0 and 3.22.0, and renumbered when it was merged after them, 17 November
+/// 2026, as docs/architecture.md's rule for parallel bumps says): a second composition of the
+/// app screen, **the picture over the whole screen** (`SceneComposition.fullScreen`, `SceneRenderContext.appFullScreen`), for the scene
+/// Home, which names each part of it in words and opens its page, and the public geometry a host places those words from
+/// (`SceneGeometry`, Foundation only). The washes run to every edge; the ground's low end is at 0.707 of the height, the child stands
+/// 0.224 of the height tall (196 pt on a 402 x 874 pt screen, every body at the one common scale `FigureBodyFit`), the sky's piece is
+/// 92 pt wide at 0.79 of the width and 0.364 of the height, and nothing of it or of the figure rises above 0.29 of the height; the
+/// road keeps every body's furthest frame 16 pt inside both edges, so it is shorter than the prototype's (it was drawn 0.214 to 0.786
+/// of the width, which let the running older man out of the screen: `SceneLayoutMetrics.FullScreen.reachAhead`, `reachBehind`), and
+/// the sky's piece changes sides at 0.48 of the width instead of the middle. The app probe's `check` holds all of it for the three
+/// bodies, every posture Release plays, the four tiers and every twentieth of the road on five screens, 375 x 667 to 440 x 956 pt.
+/// The hill's wash fills the band the hill can occupy (`PlaceholderLayout.hillTop`), not the whole screen. `SceneAnnotationLayout`
+/// (public, Foundation only, tested on the real geometry) places a host's four annotations against those parts.
+/// The framed picture, every widget family, the figure's poses and the frame-rate policy are exactly as in 3.20.0 (`release-poses`
+/// unchanged, no frame-rate constant touched; the full-screen picture is paused by the same clock as the framed one).
+///
+/// 3.24.0 (13 November 2026, `claude/v3-figure-calm`; built as 3.22.0 on `claude/product-v3`, renumbered at its merge, as 3.23.0;
+/// Roger, after using the app: "这个人物得去掉有一些莫名其妙的动作，比如说走着走着突然蹲下来，
+/// 就是非常不自然"; D-UI-19): **a calm figure**: nothing the figure does may look unmotivated, and it never looks frozen. (1) A change of
+/// level is bridged: walking or running to a seat or a stand, the stride finishes, slows and stops on a planted foot (the player's own
+/// stop), the figure stands a beat (0.8 s), then lowers itself (`FigureActionStage.Entry.walking`); a seat to the walk, it rises, stands
+/// a beat, takes one step and the walk's rig takes over at that step's gait phase (`FigureActionStage.stepOff()`, `Caches.stepsOff`,
+/// `seedWalk`), instead of the stride being blended into the stand or the seat into mid-stride. (2) Nothing nobody watched is acted out:
+/// when the picture comes into sight (a cold launch, the app back from the background, a sheet closing over it: no frame asked for in
+/// `Walk.showing`), a stage made now begins in its posture, somewhere in its loop (`FigureActionStage.Entry.settled`), and a change
+/// under way is over. (3) The idle gestures: standing keeps four (a look around, a slow shift of the weight, a deep breath, a look up at
+/// the sky), the first 2-4 s after the figure comes into sight and then every 6-14 s (an older body's 8-16 s); the kick, the shrug, the
+/// head scratch, shading the eyes, the nod and the idle stretch are gone, and so is the resting seat's nod. The breath and the breeze
+/// between picks are as they were. The stretch stays as the cue of a focus session's end; the long-seat cue plays `seat_deep_breath`.
+/// The engine's posture, `PostureMapper` and the frame-rate constants are untouched. `release-poses` moves for the postures of clips
+/// (their first frames and picks); the walk, the run, the stretch at a focus session's end and the widgets' stills do not.
+///
+/// 3.24.0 also (14 November 2026, product v3's figure as animation: `claude/v3-figure-motion`, `-coat`, `-cane`, `-picks`, merged by
+/// `claude/v3-figure-integration`; Roger: "这个姿势还是穿透模型了 … 现在这些动作还远远不够，过于僵硬", "目前这个还是像木偶一样"): the ground
+/// seat's lowering and rise are new choreography from beat sheets (`sit_ground_down` 3.8 s, `sit_ground_up` 2.55 s; the beat before
+/// the lowering is the clip's own, `FigureActionStage.standBeat` 0, and the step off follows `stepOffBeat`, 0.25 s); the scarf's
+/// tail falls faster once unsupported; the grown-up's long coat is cloth once the hips are low (`FigureSkin`: hung from the hips to
+/// the ground line, a blunt tail, drawn right over the hip part when seated); a hand below its shoulder keeps its elbow below it
+/// and a hand resting on a leg keeps its arm from folding shut (`ClipKinematics.opened`, `resting(onLeg:)`); the older man keeps
+/// his stick to sit and to rise (`SeatedCane.swift`: the tip pinned beyond his toes, the shaft on his near shoulder, the hand
+/// sliding on it; `figure-body-old.json` gains an optional `seat.feetAhead`); the reader's book is the near cover with its page
+/// edge, drawn in front of a cane (`WatercolorFigure.drawBook`), and `read_ground_idle` looks at it; `look_around`, `shift_weight`,
+/// `read_glance_up`, `nod` and `seat_deep_breath` are keyed afresh; a clip's look-at leaves with the clip; the pool of shadow
+/// under a seated figure reaches out to the feet (`FigureGroundShadow`). `FigureBodyFit.measured["old"].reach` 0.966.
+///
+/// 3.24.0 also (17 November 2026, `claude/product-v3` merged into the work branch; Roger: one line carrying all the recent work,
+/// for a TestFlight build with everything): the two lines' figure in one. What plays when is the action pruning's (3.22.0): the
+/// packs by age, energy and recovery, their cues and walking stops, its six clips and `hands_on_knees_once`, the yawn and the wipe
+/// re-keyed with the face map and `bowRoom`; product v3's four calm idle gestures and its tables are replaced by the packs, and
+/// the clips the pruning retired (`look_around`, `nod` among them) stay bundled but in no table. How the body moves into and out
+/// of the ground seat, the coat, the stick, the reader, the look-at and the elbow are product v3's (3.24.0 above): its rise and
+/// lowering under the packs' seated picks and the older man's walking stops; its stick in place of lane E1's hand-over; its elbow
+/// limits in place of lane C's `restOnLeg`; the calm figure's bridged changes and settled entry for the walking stops too (a stop
+/// is a posture change from the walk: the stride stops on a planted foot first). Combined where both changed one rule: a covered
+/// clip's target gives way as the new clip's own lets go (lane E1's `coverTargets`, kept) on top of product v3's seat; the face
+/// map over product v3's look-at; the older man's seated yawn takes his near hand off the stick to his mouth, the stick staying on
+/// his shoulder (`RigSkeleton.SeatCane.release` counts a near-hand target in the head's space, as it counts the book's in the
+/// chest's); his hand comes off the shaft to the knee gradually (`RigSkeleton.seatHandOff`: it jumped 178 PSD px in a frame as he
+/// rose on the steep tier, 31 in the seated doze); product v3's hand-on-leg rule applies as the hips come down only (the
+/// recovering stand's hands on its knees keep their targets); and the body track's look gives way to an override gesture that
+/// turns the head (the reading hold's look held the head down through the seated yawn, the grown-up's arm folding shut).
+/// `release-poses`: "moving reading", "moving resting", "home standing 20 s", "home resting 20 s" and "home reading 45 s" move
+/// against both lines; "moving standing" and "still reading" are product v3's; every other case as on both. Found and not cured:
+/// the grown-up's resting seat on the flat tier pops his near hand 65 PSD px down the shin and back from its second turn (product
+/// v3's carry of a hand on a leg, `ClipKinematics.resting(onLeg:)`, as on its own branch). The drawn-figure widget prototype
+/// (3.22.0 above, merged with the work branch's later head the same day) is unchanged: a drawn still stands in for the still
+/// only where the Internal and Beta builds' prototype widget sets one, and nil draws every picture as this line draws it.
+///
+/// 3.24.0 also (18 November 2026, the drawn-figure widget prototype moves; D-UI-21): a drawn still may carry a moving picture
+/// (`SceneDrawnFigure.Motion`: a view its host draws, a picture of a given size with its pixels per figure unit and its origin
+/// pixel), drawn instead of the still at the same placement (its origin pixel on the rig figure's origin), lit and at the figure's
+/// opacity, in full colour and unsketched only (in one ink and in a sketch the still was drawn; since the night of 18 November 2026
+/// the moving picture is drawn there too, inked and faded as the still, `SceneDrawnMotionView`); the figure's anchor stays the
+/// still's picture. Since 20 November 2026 (the outside review's W-8 and W-9) the painted scene draws the still again (its moving
+/// path was never reached: the prototype draws the light picture wherever its figure moves), and the light picture's figure is
+/// colourless and faded in a sketch, as the still; only the prototype draws either, so the version is not bumped. Only the Internal and Beta builds' prototype widget sets one (its timer-font loop); without it nothing is
+/// drawn differently (`release-poses`: all cases as before), so the version is not bumped, as for the drawn still.
+///
+/// 3.24.0 also (18 November 2026; Roger, TestFlight 1962.2: the prototype was a black box on his phone while its motion test, a
+/// plain sky and the loop alone, moved): `SceneDrawnLightView`, a light picture for a moving drawn figure (a plain sky gradient
+/// in the picture's sky colours, the ground line, the loop at the still's place with its corner on the pixel grid; no painted
+/// art, no blend or fade over the figure), which the prototype draws instead of the watercolour picture while its loop plays.
+/// Only the prototype draws it; every other picture is drawn as before, so the version is not bumped.
+///
+/// 3.25.0 (20 November 2026, the outside review's F-3): from FigureRig, `bounce_toes` (the child day's standing pick) keys its
+/// heels' rolls on whole frames: its ten roll keys, written in seconds by `bounce_toes.feet.js` and 0.1 to 0.3 of a frame off the
+/// 1/30 s grid, are each on their nearest frame, so the heels peel and land up to 0.01 s sooner or later; every other key and
+/// clip as before. `release-poses`: `child home standing 20 s` moved; every other case as before.
+///
+/// 3.26.0 (20 November 2026; Roger approved decision 2 of the action pruning that day, the outside review's F-7: the drained walk
+/// reads tired, not sad): the figure's head is drawn no lower than -4 degrees and its feet lift no less than 0.55 of the walk's
+/// lift (`RigPoseSource.tiredFloor`, in `parameters(for:)`: the walk and every stage, the stills too). Only the drained band's
+/// Recover vector (-8 degrees, 0.4) is under it, so a drained figure walks and stands with its head at -4 degrees and its feet at
+/// 0.55; Care (-3 degrees, 0.6) and above, and SceneEngine's vectors, are unchanged. `release-poses`: the three `walk stops ...
+/// drained 60 s` cases moved; every other case as before.
+///
+/// 3.27.0 (21 November 2026, the scene Home's composition; the lead's decision on Roger's look at the gaps of 20-21 November, "人太大了
+/// 不精致": the figure keeps its size; `docs/reviews/2026-11-21-ui-plan-scene-home.md`): in the full-screen composition only, the
+/// ground's low end at 0.75 of the height (0.707 before), the figure with it, and never nearer the foot's top than 112 pt
+/// (`SceneLayoutMetrics.FullScreen.groundRoom`: the ground notes and the Notebook's handle), the foot's top from the screen's
+/// bottom safe-area inset (`SceneRenderContext.screenBottomInset`, new, default 0) and fixed metrics, never from a measure. The sky's
+/// piece, its size, the top's clear line, the side change and the road's width are as in 3.26.0; a steep road is no longer
+/// shortened on the 402 x 874 pt screen (the lower ground leaves the head's room). The framed picture, every widget family and
+/// the figure's poses are exactly as in 3.26.0 (`release-poses` unchanged: the full-screen path is the only one that reads the
+/// new metrics).
+///
+/// 3.27.0 also (26 November 2026; Roger, on his phone: the scene Home's notes covered the figure): `FigureReach`, where each
+/// body's frames reach round its ground point by posture group, slope tier and band of height (measured and held by the app
+/// probe's check), carried by
+/// `SceneGeometry.figureZones`; `SceneAnnotationLayout` keeps every note's words, "You, today" included, and the text block off
+/// it, and the notes' list ends above it (`listBottom`); `SceneNotebookHandle.bandTop` keeps under the figure's feet. These are
+/// the host's geometry for the words over the picture: nothing is drawn differently (`release-poses` unchanged), so the version
+/// is not bumped.
+/// 3.28.0 (26 November 2026; Roger on TestFlight, most likely 2062.2, of the grown-up on Home: "走路的时候会非常地就是会抖动卡顿，完全就是 bug",
+/// and the older man the next day walked fine): from FigureRig (not a versioned engine), the grown-up's long coat trades thighs
+/// over 0.8 of the thigh's length of the knees' separation (`FigureSkin.skirtCross`; the lab's `SKIRT_CROSS`), not 0.08 lab units.
+/// His knees pass at about 10 units a second, so the coat's front and back changed thighs within one 240 Hz step while the two
+/// thighs swung opposite ways, and each edge of the coat reversed in that step: twice a stride its back hem corner came forward
+/// 100 PSD px in a 30 fps frame and went back 32 px in the next (the lab's kink measure on the coat 31 to 73, on the legs' own
+/// meshes 8 to 14). Now the trade is a smooth function of the stride: the corner turns over three frames (+107, +71, +1, -48 px), the
+/// coat measures 7 to 8 (`BodyMotionTests`), and a full stride still opens it to the thighs (`CoatTests.strideOpensFully`). Where
+/// his knees are close (standing, the kick, the step forward) the coat is now a blend of the two thighs, not whichever knee was 0.08
+/// units ahead: standing it hangs nearer her drawing (its hem up to 35 PSD px, about 6 pt on Home, from before); seated on the
+/// ground it is unchanged. Only a body with a coat draws a skirt: the child and the older man are unchanged. `release-poses`: every
+/// `middle` case and `walk stops middle drained 60 s` moved (the coat is in every frame of his); every other case as before.
+///
+/// 3.28.0 also (1 December 2026; Roger on the Beta: the scene Home's notes over the figure are a burden and cover it, remove the
+/// whole block; D-UI-23): `SceneAnnotationLayout` goes with the notes. What it held for the text over the picture stays as
+/// `SceneTextColumn` (the column on the picture while it ends 8 pt above the figure's reach, else in a scroll view that ends
+/// there), and `SceneNotebookHandle.bandTop(geometry:)` starts the handle's band at the ground line's low end or the figure's lowest
+/// reach. The host's geometry only, and the composition keeps its 112 pt of ground room: nothing is drawn differently
+/// (`release-poses` unchanged), so the version is not bumped.
+///
+/// 3.29.0 (1 December 2026, D-UI-23; Roger: "我非常不喜欢那个骨架，……跑步的动作啊什么的都十分僵硬"): the scene Home draws its figure from
+/// the drawn frames (`SceneFigureFrames`, set as the environment's `sceneFigureFrames` by the app's scene Home only; the frames
+/// from tools/drawn-home/pack.py, in the Debug, Internal and Beta app), moving and still: the clip the day's state plays at the
+/// day's age (`SceneFrameReels`: the grown-up's and the older man's walk, stand, seat and run, the child's eight clips), each
+/// frame placed as a drawn still is, at 15 frames a second (the child's two sequences at 10), a change of clip dissolving over
+/// 0.3 s (`SceneFramePlayhead`). No bone of the rig is drawn there; the pool of ground shadow under the figure is the rig's
+/// still's. Without the environment's frames everything is drawn exactly as in 3.28.0: the classic Home, the onboarding
+/// example, every widget family (`release-poses` unchanged).
+///
+/// 3.30.0 (2 December 2026; Roger: "主要是现在把微静的很僵硬的动态问题改掉", the idle states played a loop of a second or two for
+/// hours): the scene Home's idle states rest most of each minute and act now and then (`SceneIdleSchedule`), deterministic from
+/// the clock. The tired seated child, who played his seated yawn without end, rests on his seated loop and plays the yawn twice
+/// from second 50 of every minute, each time from its first frame (`SceneFramePlayhead.advance(to:at:reading:frames:)`),
+/// dissolving in and out over 0.3 s; his still (Reduce Motion, a frozen UI test) is the seat's first frame. The fine seated child
+/// keeps his loop (a yawn says tired). A stand-in until the drawn idle actions exist; the grown-up and the older man play their
+/// loops as before, their lists the hook for theirs. The widget's cycle acts at the same second. Everything else is drawn as in
+/// 3.29.0; nothing of it reaches Release, which draws no drawn frames (`release-poses` unchanged).
+///
+/// 3.31.0 (2 December 2026, D-UI-24; built as 3.30.0 on `claude/slope-four` in parallel with the idle minute's 3.30.0,
+/// renumbered when both met on `claude/drawn-frames-handover`; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡"): the four kinds of slope, with SceneEngine 3.14.0
+/// (Go a downhill at −6°, Steady flat ground, Care an uphill at 11°, Recover a very steep slope at 18°). The ground line takes a
+/// negative angle: its low end, the right one on a downhill, stands on the composition's ground line on every tier
+/// (`PlaceholderLayout`, `groundLowY` for the backdrop's and the light's gradients), so the room under the ground is the same. The
+/// figure on a downhill (FigureRig, below level only): a stop takes as long as on level ground, the older man's stick stands
+/// nearer him, the grown-up's hands resting on his legs are carried straight down the shin. The words: "Downhill", "Flat",
+/// "Uphill", "Very steep" in VoiceOver and the Lock Screen's line (下坡、平地、上坡、很陡的坡), and the position words "just setting
+/// out", "halfway", "nearly there". `FigureReach` re-measured (the Go and Steady rows). `release-poses`: 47 of the 48 cases moved,
+/// every one drawn on Go's or Steady's slope; `walk care body 2`, on Care's, is as before.
+///
+/// 3.32.0 (2 December 2026; Roger: sitting and walking should meet the ground naturally, "坐着和走路的自然的地面接触", and on the
+/// first try "脚就穿进了地里，然后手和屁股撑在完全没有的这个地方"): the drawn figure meets the ground on every slope. On the scene
+/// Home each drawn frame is stood on the line as it is decoded (`SceneFrameGround`, its numbers in each clip's `ground` in the
+/// packer's table): bent for the slope (the low body sheared about the ground point, the whole slope at the ground and none from
+/// the hip up; a seat turned with the slope, its body by 0.4 of it), a held pose dropped until its lowest ink lies on the line (a
+/// run's flight frames only raised out of it, a walk not moved: its body rises and falls as drawn), and its parts drawn within
+/// 6 px of the line brought onto it as one piece, faint edge and all (the seated child's hand, the older man's stick, the
+/// grown-up's walking foot; a walk only its lowest wide part, the foot bearing the weight),
+/// easing out from 6 to 10 px, the move fading up from the part's floor so nothing far over the ground moves. What the drawings put further off the line (the far foot drawn higher for depth, the seats over the ground)
+/// stays as drawn until it is redrawn (Roger, 2 December 2026). The drawn widget, whose timer fonts cannot bend,
+/// stands on a level landing in its ground line instead, easing into the line on each side (`SceneDrawnLanding`,
+/// `PlaceholderLayout.groundPolyline(landingAt:from:to:join:step:)`). Release draws no drawn frame and no drawn widget, so
+/// `release-poses` is unchanged; the rig's figure is drawn exactly as in 3.31.0.
+///
+/// 3.33.0 (2 December 2026, evening; Roger: the standing figure sometimes stops moving, it should change every few seconds,
+/// composed from packs of moves that can be reused, "把那些动作的组件包去把它组合起来，因为我要可持续发展、可利用复用"): the scene Home's idle states compose their
+/// moves from one table (`SceneMoves`, tools/drawn-moves/moves.json, embedded in the frames' table by the packer): each move a run
+/// of one drawn clip's frames from its age's rest back to it, each idle state at each age a rest clip and the moves it draws by
+/// weight. From each glance on (`SceneIdleGlances`: a change of state or age, or the picture back after 10 s away) the first move
+/// comes within 1–3 s standing (2–5 s seated), the next a few seconds after one ends, never the same twice in a row while another
+/// is ready, each after its own cooldown and with a hold drawn per play (`SceneIdleTimeline`, seeded from the glance's start); the
+/// playhead plays a move once from its first frame and holds its last (`SceneFramePlayhead.Reel`). It replaces the idle minute of
+/// 3.30.0 (`SceneIdleSchedule`, the tired seated child's yawn at second 50 of every minute). Today: the child standing stretches,
+/// standing tired yawns, seated tired yawns on his seat (the moves drawn so far); every other idle state plays its loop as before
+/// until its moves are drawn. Release draws no drawn frames (`release-poses` unchanged).
+///
+/// 3.34.0 (4 December 2026; Roger, of the moving drawn widget: "完全没有显示天气的效果，以及包括我坡度完全没有看到"): the light
+/// picture (`SceneDrawnLightView`) draws the painted scene's sky wash for the weather, the hill's wash under the line in pencil,
+/// the projection's dashes and the sky's piece (the sun, the moon, the cloud, the rain), each one plain picture, where it drew a
+/// plain gradient and the line; and the figure is bent to the slope (a vertical shear about its ground point at the road's
+/// gradient, `PlaceholderLayout.figureShear`), the line straight under it, where the ground lay level under the figure and hid
+/// the small widget's slope (`SceneDrawnLanding`). Only the Internal and Beta builds' drawn widget draws it; Release draws
+/// neither (`release-poses` unchanged).
+///
+/// 3.35.0 (6 December 2026; Roger chose the slope lean A, "a看着可以", docs/reviews/2026-12-05-slope-lean-proposal.md): on the
+/// scene Home's slopes the drawn figure's walks and runs lean into the road, 0.3° a degree of slope, forward uphill and the same
+/// share back downhill (3.3° on Care's 11°, 5.4° on Recover's 18°, 1.8° back on Go's −6°): `SceneFrameGround.Lean`, a horizontal
+/// shear by each pixel's height over the drawn ground's row before the low body is sheared onto the line, so the feet, the
+/// stick's tip and a run's flight keep their heights and nothing bends. The child's walk-stop-stretch stands plumb from his last
+/// step to his first (frames 43 to 76, the lean easing out over 37 to 43 and back in over 76 to 81: `Lean.weights`), so the
+/// stretch his standing idle plays from it is as plumb as his stand. Stands, seats, crouches and yawns, the widget and Release
+/// are drawn as in 3.34.0 (`release-poses` unchanged).
+///
+/// 3.36.0 (7 December 2026; Roger, of the moving drawn widget: "小人坐着的时候，他没有影子，反而是有一个透明的方框，就是淡颜色的"):
+/// the light picture (`SceneDrawnLightView`) draws its figure at full strength with nothing over it, where a veil of the backdrop
+/// over the figure's box faded it (a wide body-age range, a sketch) and showed as a pale box round it on his phone; and its
+/// backdrop lays the painted scene's pool of shadow under the figure (`FigureGroundShadow`: the rig's still at the clip's age, lit
+/// by the picture's light), on the hill and under the line, its pigment multiplied by the hill's own colour beforehand
+/// (`WatercolorArt.Shadow.hillTint`) and laid plainly, with no blend. Only the Internal and Beta builds' drawn widget draws it;
+/// the app, the painted widgets and Release are drawn as in 3.35.0 (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.20.0"
+    public static let version = "3.36.0"
 }

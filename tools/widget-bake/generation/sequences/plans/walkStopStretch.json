@@ -1,0 +1,520 @@
+{
+ "name": "walkStopStretch",
+ "fps": 12,
+ "frames": [
+  {
+   "walk": 15
+  },
+  {
+   "walk": 17
+  },
+  {
+   "walk": 19
+  },
+  {
+   "walk": 21
+  },
+  {
+   "walk": 23
+  },
+  {
+   "walk": 25
+  },
+  {
+   "walk": 27
+  },
+  {
+   "walk": 29
+  },
+  {
+   "walk": 31
+  },
+  {
+   "walk": 33
+  },
+  {
+   "walk": 8
+  },
+  {
+   "walk": 10
+  },
+  {
+   "walk": 12
+  },
+  {
+   "walk": 14
+  },
+  {
+   "walk": 16
+  },
+  {
+   "walk": 18
+  },
+  {
+   "walk": 20
+  },
+  {
+   "walk": 22
+  },
+  {
+   "walk": 24
+  },
+  {
+   "walk": 26
+  },
+  {
+   "clip": "stop-v2",
+   "f": 0
+  },
+  {
+   "clip": "stop-v2",
+   "f": 2
+  },
+  {
+   "clip": "stop-v2",
+   "f": 4
+  },
+  {
+   "clip": "stop-v2",
+   "f": 6
+  },
+  {
+   "clip": "stop-v2",
+   "f": 8
+  },
+  {
+   "clip": "stop-v2",
+   "f": 10
+  },
+  {
+   "clip": "stop-v2",
+   "f": 12
+  },
+  {
+   "clip": "stop-v2",
+   "f": 14
+  },
+  {
+   "clip": "stop-v2",
+   "f": 16
+  },
+  {
+   "clip": "stop-v2",
+   "f": 18
+  },
+  {
+   "clip": "stop-v2",
+   "f": 20
+  },
+  {
+   "clip": "stop-v2",
+   "f": 22
+  },
+  {
+   "clip": "stop-v2",
+   "f": 24
+  },
+  {
+   "clip": "stop-v2",
+   "f": 26
+  },
+  {
+   "clip": "stop-v2",
+   "f": 28
+  },
+  {
+   "clip": "stop-v2",
+   "f": 30
+  },
+  {
+   "clip": "stop-v2",
+   "f": 32
+  },
+  {
+   "clip": "stop-v2",
+   "f": 34
+  },
+  {
+   "clip": "stop-v2",
+   "f": 36
+  },
+  {
+   "clip": "stop-v2",
+   "f": 38
+  },
+  {
+   "clip": "stop-v2",
+   "f": 40
+  },
+  {
+   "clip": "stop-v2",
+   "f": 42
+  },
+  {
+   "clip": "stop-v2",
+   "f": 44
+  },
+  {
+   "clip": "stop-v2",
+   "f": 46
+  },
+  {
+   "clip": "stop-v2",
+   "f": 48
+  },
+  {
+   "clip": "stop-v2",
+   "f": 50
+  },
+  {
+   "clip": "stop-v2",
+   "f": 52
+  },
+  {
+   "clip": "stop-v2",
+   "f": 54
+  },
+  {
+   "clip": "stop-v2",
+   "f": 56
+  },
+  {
+   "clip": "stop-v2",
+   "f": 58
+  },
+  {
+   "clip": "stop-v2",
+   "f": 60
+  },
+  {
+   "clip": "stop-v2",
+   "f": 62
+  },
+  {
+   "clip": "stop-v2",
+   "f": 64
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 0
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 2
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 4
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 6
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 8
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 10
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 12
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 14
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 16
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 18
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 20
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 22
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 24
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 26
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 28
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 30
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 32
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 34
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 36
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 50
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 52
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 54
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 56
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 58
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 60
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 62
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 64
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 66
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 68
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 70
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 72
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 74
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 76
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 78
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 80
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 82
+  },
+  {
+   "clip": "stretch-v1",
+   "f": 84
+  },
+  {
+   "clip": "start-v1",
+   "f": 0
+  },
+  {
+   "clip": "start-v1",
+   "f": 2
+  },
+  {
+   "clip": "start-v1",
+   "f": 4
+  },
+  {
+   "clip": "start-v1",
+   "f": 6
+  },
+  {
+   "clip": "start-v1",
+   "f": 8
+  },
+  {
+   "clip": "start-v1",
+   "f": 10
+  },
+  {
+   "clip": "start-v1",
+   "f": 12
+  },
+  {
+   "clip": "start-v1",
+   "f": 14
+  },
+  {
+   "clip": "start-v1",
+   "f": 16
+  },
+  {
+   "clip": "start-v1",
+   "f": 18
+  },
+  {
+   "clip": "start-v1",
+   "f": 20
+  },
+  {
+   "clip": "start-v1",
+   "f": 22
+  },
+  {
+   "clip": "start-v1",
+   "f": 24
+  },
+  {
+   "clip": "start-v1",
+   "f": 26
+  },
+  {
+   "clip": "start-v1",
+   "f": 28
+  },
+  {
+   "clip": "start-v1",
+   "f": 30
+  },
+  {
+   "clip": "start-v1",
+   "f": 32
+  },
+  {
+   "clip": "start-v1",
+   "f": 34
+  },
+  {
+   "clip": "start-v1",
+   "f": 36
+  },
+  {
+   "clip": "start-v1",
+   "f": 38
+  },
+  {
+   "clip": "start-v1",
+   "f": 40
+  },
+  {
+   "clip": "start-v1",
+   "f": 42
+  },
+  {
+   "clip": "start-v1",
+   "f": 44
+  },
+  {
+   "clip": "start-v1",
+   "f": 75
+  },
+  {
+   "clip": "start-v1",
+   "f": 77
+  },
+  {
+   "clip": "start-v1",
+   "f": 79
+  },
+  {
+   "clip": "start-v1",
+   "f": 81
+  },
+  {
+   "clip": "start-v1",
+   "f": 83
+  },
+  {
+   "clip": "start-v1",
+   "f": 85
+  },
+  {
+   "clip": "start-v1",
+   "f": 87
+  }
+ ],
+ "segments": [
+  {
+   "name": "walk",
+   "range": [
+    0,
+    19
+   ],
+   "source": "walk-v2 (the delivered walk loop's clip) source frames 15,17,19,21,23,25,27,29,31,33,8,10,12,14,16,18,20,22,24,26"
+  },
+  {
+   "name": "walk-slow-stop",
+   "range": [
+    20,
+    52
+   ],
+   "source": "stop-v2 frames 0..64 every 2nd (Veo 3.1, first = walk-v2 frame 28, last = standing still): walks on, last step, stands"
+  },
+  {
+   "name": "stretch",
+   "range": [
+    53,
+    89
+   ],
+   "source": "stretch-v1 frames 0..36 and 50..84 every 2nd (Veo 3.1, first = last = standing still): arms up, hold (shortened), arms down"
+  },
+  {
+   "name": "start-walk",
+   "range": [
+    90,
+    119
+   ],
+   "source": "start-v1 frames 0..44 and 75..87 every 2nd (Veo 3.1, first = standing still): starts walking; one gait cycle (45..74) skipped; frame 87 equals walk-v2 frame 13, so frame 0 (walk-v2 15) follows"
+  }
+ ],
+ "cuts": [
+  {
+   "step": [
+    71,
+    72
+   ],
+   "what": "stretch-v1 36 -> 50: overhead hold shortened"
+  },
+  {
+   "step": [
+    112,
+    113
+   ],
+   "what": "start-v1 44 -> 75: one gait cycle (29 frames) skipped"
+  }
+ ],
+ "origins": {
+  "stretch-v1": "first",
+  "start-v1": "first"
+ }
+}

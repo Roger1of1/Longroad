@@ -11,10 +11,16 @@ import VitalsCore
 /// On the aged pad (D-UI-15 v3, after the slope page), cards under the header: the headline (the title and why it is "not
 /// yet"), the history being fetched while it is, and "What comes when" with the disclaimer under it. The data source sits on the
 /// sheet. The page passes no `title` to the frame: the title is on the first card.
+///
+/// The first day (UI plan lane 3, 21 November 2026): with a history on the watch (`SceneScreenModel.firstPicture`) the page says
+/// what the onboarding's last page said, from the same keys: its title and lead, and "What comes when" as today (or tomorrow
+/// morning without last night), the second stop (`FinaleHistoryStops.second`) and the months after. Without one, as before.
 struct FirstRunDetailPage: View {
     let page: HomeLayout.Entry
     /// 回填细线填到哪（0…1；`SceneScreenModel.backfillFill(under:)`）；不在回填时 nil（不画这一节）。
     let backfillFill: Double?
+    /// What the first day holds; nil (or no history): the page as before.
+    var firstPicture: FirstPictureOutlook? = nil
     let model: HomeReadoutsModel
     let close: NotebookCloseAction
 
@@ -27,8 +33,8 @@ struct FirstRunDetailPage: View {
         ) {
             VStack(alignment: .leading, spacing: 0) {
                 DetailPiece(seed: DetailPieces.headline) {
-                    DetailPageTitle(Text("detail.firstRun.title"))
-                    DetailLead(Text("detail.firstRun.lead"))
+                    DetailPageTitle(title)
+                    DetailLead(lead)
                 }
                 if let backfillFill {
                     DetailPiece(seed: DetailPieces.facts, startsWithSection: true) {
@@ -45,9 +51,13 @@ struct FirstRunDetailPage: View {
                 DetailPiece(seed: DetailPieces.chart, startsWithSection: true) {
                     DetailSection(Text("detail.firstRun.when")) {
                         VStack(alignment: .leading, spacing: 0) {
-                            WhenRow(title: Text("detail.firstRun.when.tomorrow"), detail: Text("detail.firstRun.when.tomorrow.body"), isNext: true)
-                            WhenRow(title: Text("detail.firstRun.when.weeks"), detail: Text("detail.firstRun.when.weeks.body"), isNext: false)
-                            WhenRow(title: Text("detail.firstRun.when.month"), detail: Text("detail.firstRun.when.month.body"), isNext: false)
+                            if let history {
+                                historyRows(history)
+                            } else {
+                                WhenRow(title: Text("detail.firstRun.when.tomorrow"), detail: Text("detail.firstRun.when.tomorrow.body"), isNext: true)
+                                WhenRow(title: Text("detail.firstRun.when.weeks"), detail: Text("detail.firstRun.when.weeks.body"), isNext: false)
+                                WhenRow(title: Text("detail.firstRun.when.month"), detail: Text("detail.firstRun.when.month.body"), isNext: false)
+                            }
                             WhenRow(title: Text("detail.firstRun.when.months"), detail: Text("detail.firstRun.when.months.body"), isNext: false)
                         }
                     }
@@ -62,6 +72,32 @@ struct FirstRunDetailPage: View {
             }
             .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(page.rawValue)))
         }
+    }
+
+    private var history: FirstPictureOutlook.History? {
+        firstPicture?.history
+    }
+
+    private var title: Text {
+        guard let history else { return Text("detail.firstRun.title") }
+        return Text(history.hasLastNight ? "onboarding.finale.history.title.today" : "onboarding.finale.history.title.tomorrow")
+    }
+
+    private var lead: Text {
+        guard let history else { return Text("detail.firstRun.lead") }
+        return Text(FinaleHistoryStops.leadKey(history))
+    }
+
+    /// Today (or tomorrow morning without last night), then the second stop the last page had.
+    @ViewBuilder
+    private func historyRows(_ history: FirstPictureOutlook.History) -> some View {
+        if history.hasLastNight {
+            WhenRow(title: Text("onboarding.finale.history.today"), detail: Text("detail.firstRun.when.tomorrow.body"), isNext: true)
+        } else {
+            WhenRow(title: Text("detail.firstRun.when.tomorrow"), detail: Text("onboarding.finale.history.stale.body"), isNext: true)
+        }
+        let second: OnboardingRoadStop = FinaleHistoryStops.second(history)
+        WhenRow(title: second.label, detail: second.sentence, isNext: false)
     }
 }
 

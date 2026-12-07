@@ -1,6 +1,10 @@
 # Figure animation: handoff
 
-Status words, the open questions and the backlog checked against the code on 12 November 2026 (done items marked done). Updated 11 November 2026 (the figure branches reconciled on `claude/aesthetic-figure`: the main line's lively, never-stuck,
+Status words, the open questions and the backlog checked against the code on 12 November 2026 (done items marked done). Updated
+14 November 2026 (the action pruning, lane B: the trigger tables are FigureRig's `FigurePacks`, by the age drawn, the energy column
+and SceneEngine 3.13.0's `recovering`; the walk stops now and then by age and energy; the check-in's tell replaces the dead long-seat
+cue; SceneRendering 3.22.0; "Triggers" below and [the action pruning](../research/2026-11-14-action-pruning.md), section 10).
+Updated 11 November 2026 (the figure branches reconciled on `claude/aesthetic-figure`: the main line's lively, never-stuck,
 calm-handed figure of any body and `claude/run-cycle`'s run, ground seat, scarf, hair, joint lines and run arms in one line,
 SceneRendering 3.19.0, on all three bodies Release draws (the child, the grown-up in his coat, the older man with his stepping cane); "Figure branches reconciled"; the calm hands: five of Home's picks slowed where a hand was fast; "Calm
 hands"; before it, Home's figure lively and never stuck: a deeper breath and a breeze between picks, picks every few seconds from
@@ -51,10 +55,10 @@ once (31 October 2026) and it was pushed back.
 | Play a clip in Swift | `var p = FigureActionPlayer()` (bundled clips: `FigureClipLibrary.bundled`), `p.play(clip: "wave")`, `p.advance(to: t)` (or `p.update(by: dt)`, the lab's steps), `p.pose()` (drawable parts) or `p.joints()` | `Sources/FigureRig/FigureActionPlayer.swift`; clip format versions 1–5 (version 5, `deform`, since 3 November 2026) |
 | Pose a clip without a clock (widgets, Reduce Motion) | `FigureActionPlayer.still(of: clip, at: t)` (the lab's `evalStatic`) | `Sources/FigureRig/FigureActionStill.swift` |
 | Hand a walk over after an action | `p.pose(handingOverTo: rig, weight: w)`; the focus-end stretch does it | `Sources/SceneRendering/RigPoseSource.swift` (`Stretch`, `Handover`) |
-| Drive it on a screen clock | `FigureActionStage(program: .clip("sit_down") / .director / .triggers(.recommended), states:, time:)`, `advance(to:)`, `cue(.focusEnded)`, `pose()` | `Sources/FigureRig/FigureActionStage.swift`, `FigureActionTriggers.swift` |
+| Drive it on a screen clock | `FigureActionStage(program: .clip("sit_down") / .director / .triggers(table), states:, time:)`, `advance(to:)`, `cue(.focusEnded)` or `cue(.energyReported)`, `pose()` | `Sources/FigureRig/FigureActionStage.swift`, `FigureActionTriggers.swift` |
 | Sequence actions by rules | `FigureDirector(states:, player:)`, `start()`, `fire("idle")`, `travel(to:)`; the table is `clips/states.json` (bundled) | `Sources/FigureRig/FigureDirector.swift` |
 | See actions in the app | DEBUG launch arguments `-DVFigureClip <clip>`, `-DVFigureDirector YES`, `-DVFigureTriggers YES`, `-DVFigureAt <s>` (alone: a posture's clips stop that long after they start; the UI tests pass `-DVFigureAt 0`); Release plays the stretch after a focus session, the standing breath with its trigger table, resting and reading seated on the ground with theirs, and the run for running (4 November 2026, then SceneRendering 3.19.0) | `Sources/SceneRendering/RigPoseSource.swift`, backlog item 4 |
-| Product triggers | on since 4 November 2026, per posture since 9 November 2026: `FigurePoseSources.triggers` is `FigurePostureTriggers.recommended` (standing `FigureActionTriggers.recommended`; resting `.resting` and reading `.reading`, both seated on the ground since 3.19.0; an older body `FigurePostureTriggers.older`, whose standing table is `.older`), each played over its posture's hold (`FigureActionStage.Program.posture(_:triggers:)`); `nil` turns them off | `Sources/SceneRendering/FigurePoseSource.swift`, `Sources/FigureRig/FigureActionStage.swift` |
+| Product triggers | on since 4 November 2026, per posture since 9 November 2026, per cell since 14 November 2026: `FigurePoseSources.packs` is `FigurePacks.product` (a table per posture for each `FigurePackCell`: the age drawn, `child`, `young` with no level, `middle`, `old`; the energy band; `recovering`; and the walk's stops, `FigureWalkBreaks`), each table played over its posture's hold (`FigureActionStage.Program.posture(_:triggers:)`), a new cell's taken in place; `nil` turns them off | `Sources/SceneRendering/FigurePoseSource.swift`, `RigPoseSource.swift`, `Sources/FigureRig/FigurePacks.swift`, `FigureActionStage.swift` |
 | Make or change an action or pose from Roger's words | the repo skill `.claude/skills/figure-motion/` (on this branch); `node tools/motion.js make|tune|compare|audit`, `node tools/pose.js make|fit|save` | [prompt-to-motion.md](prompt-to-motion.md), `examples/character-parts-lab/clips/` |
 | Bring in a new figure or age | `/usr/bin/python3 tools/character.py add <psd> --name <id> --age <age>`; every tool then takes `--character <id>`; then `gen_art.py` and `build_figure_parts.py`; a body that ships is drawn on its age's days (11 November 2026, the daily age), any body in DEBUG with `-DVFigureBody <id>` | [characters.md](characters.md), "Adding a figure to the app" |
 | Bundle changed clips for Swift | `/usr/bin/python3 -I tools/figure-rig/sync_clips.py`, `node tools/figure-rig/export_clip_poses.js`, then the FigureRig tests; or all of it at once, `tools/figure-rig/intake.py` | `tools/figure-rig/` |
@@ -259,6 +263,13 @@ onto it and draws it in its own slots, and a DEBUG build draws it on Home (`-DVF
 (`slotPose()`) are not drawn in the app. (The GPU mesh applies `deform` since the GPU lane's merge: `MeshDeformTests`.)
 
 ## The figure visibly alive (9 November 2026)
+
+> **History (marked 20 November 2026, the outside review's F-22).** This section and the next two record what Home played on
+> 9–11 November 2026. Their tables (`FigureActionTriggers.recommended`, `resting`, `FigurePostureTriggers.older`), picks
+> (`look_around`, `look_up_sky`, `nod`, `shrug`, `kick_stone`, ...) and the cane put down behind the seat were replaced by the
+> action pruning (14 November 2026: `FigurePacks`, the cells by age, energy and recovery; `docs/research/2026-11-14-action-pruning.md`
+> section 10) and product v3's seated stick on the shoulder (`SeatedCane.swift`). What plays now is `FigurePacks`' type doc and
+> "Where things stand" above.
 
 Roger, on TestFlight 1.0.0 (1567.2, a Release `Longroad Beta` build of `main` at `7f087506`, iPhone 17 Pro, Reduce Motion off):
 "现在首页还是没在动，你尝试让它动起来我看看", the figure "灰色完全不动", and "笔记展开的时候，它也可以继续动". His Home at 8:58 that
@@ -495,7 +506,10 @@ SceneRendering is now 3.7.0 (3.6.0 was the Metal path).
   [the GPU mesh P3 checklist](../plans/2026-11-03-gpu-mesh-p3-checklist.md), whose traces the same summariser reads. Roger connects
   the iPhone to the Mac mini; the cloud session runs the commands through Remote Control.
 - **CI:** `.github/workflows/figure-linux.yml` (Ubuntu): `tools/figure-rig/ci-tests.sh` (FigureRig and SceneEngine tests),
-  `test_player.js`, `intake.py --check` and `app-probe check`, on every push and pull request that touches the figure.
+  `test_player.js`, `intake.py --check` and `app-probe check`, on a push to the work branch or `main` that touches the figure,
+  and by hand on any other branch; `app-probe check` only on a push to `main` and by hand (5 December 2026, to stay within
+  the free Actions minutes: a lane, and the work branch's session before a figure push, runs the steps itself). The probe
+  takes about 23 minutes in a cloud session since its seam check was made faster on 5 December 2026 (more than an hour before).
 - **The integration pass** (8 November 2026; the review of `5b056efd`; progress, "The player's integration and optimization
   pass"). What a new animation lane can rely on:
   - **Small values on small stacks.** Unoptimized test builds run on 512 KB worker threads on Apple platforms, and they copy a
@@ -555,9 +569,9 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
 2. **When actions play:** decided on 30 October 2026 (the recommendation Roger let stand, D-UI-16): a stretch when a focus
    session ends, then the figure walks on (`RigPoseSource`, from `SceneRenderContext.focusEnd`). On 4 November 2026 Roger
    turned the recommended trigger table on and had standing and resting animate ("全面开干"; D-UI-16, the figure-alive notes). Sitting
-   down to read is built without new art (3.19.0: reading sits on the ground and holds the book). Open: the head scratch after
-   25 minutes seated (`longSeated`) no longer plays, since the seats' tables (`.resting`, `.reading`) carry no cue and a standing
-   `scratch_head` never plays over a seat; a seated head scratch would need its own clip. The stretch plays only when the scene
+   down to read is built without new art (3.19.0: reading sits on the ground and holds the book). The head scratch after
+   25 minutes seated (`longSeated`) never played and went with the action pruning (14 November 2026: removed with its
+   detector); a seated head scratch would need its own clip and a body-state reason. The stretch plays only when the scene
    draws walking after the session (after a reading session at a desk the recognizer usually gives sitting, so it does not show
    then).
 3. **How the figure travels in the picture:** left for later ("画里走的形式不要管先"). The options were:
@@ -568,25 +582,61 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
    a focus session's end flicks its hands as the arms come down (64 PSD px change of step in a frame, against 20 for Home's picks
    now). Recommended: play the library's calm `stretch` there too (one stretch everywhere); it changes Release's focus end, so it
    waits for Roger.
-5. **The older man's cane when he sits** (11 November 2026; the coordinator's reviews, built): he puts it down, and it stays within
-   the body's own reach. As his hips sink (below 1.7 units above the ground) the near hand lowers it and the arm returns to the
-   clips; seated (hips within 0.5 units) the cane stands on the ground behind his hips, its tip 0.65 units behind them and its top
-   leaning 5 degrees in towards his back, clear of his face and the book, his near hand free for the seat's clips
-   (`LabJoints.caneDown`, `RigSkeleton.caneDownShare`, `BoneID.cane`; the lab's `caneDownShare`, `b.cane`); rising, it is taken up
-   again and the walk's hold resumes. The two placements are blended by turning and moving the prop, not by mixing matrices. Seated
-   stills show it. Why behind: lying it reached 108 pt ahead of the ground point at Home's scale (1.7 times the child's), in front
-   of him it crossed his face and the book. Measured through the probe (`run.sh check-picture`, which prints the cane's own reach
-   and the frames over 68 pt): the older man now reaches 67 pt ahead and 53 behind, the cane alone 66 ahead and 46 behind, against
-   the grown-up's 65 and 67 (`FigureBodyFit.measured["old"].reach` is 1.041; the picture lane retunes the layout). The standing
-   plant's reach is 180 px instead of 200 (`holds.plant.stand.ahead`; 170 broke the lab's sit_down plant). Open: the lowering
-   follows the hips' height, not a clip's beat, so a crouch preview lowers it partly, and it is a rigid turn, not a hand placing it.
-6. **The grown-up's coat when he sits** (11 November 2026; built): the back panel hangs from the hip, turned back by at most 28
-   degrees and then shortened along its hang until its hem rests on the ground (`FigureSkin.skirtTurn`, the lab's `hung`), so the
-   coat pools in a fold at the hips instead of standing out. Not clipped at the ground line: a clip would be a path on the
-   `Canvas` and the Metal path draws the reference only; the squash is bone-level and agrees in the lab and Swift. At the run's full
-   stride the hem's front corner still flares like a bell (the main line's note). Recommended: the coat's front and back panels as two
-   layers (`skirt_front`, `skirt_back`) from the illustrator, which would let the pooled hem be painted. Open and small: the
-   older man's far arm and cane switch pose at the walk-run change, not blended.
+5. **The older man's cane when he sits** (11 November 2026; reworked on `claude/product-v3` on 14 November 2026, on the work
+   branch since its merge, 17 November 2026; built): he keeps it. In the lowering the tip is set down just beyond the toes of his
+   foremost foot in the beat before the hips go back and stays pinned until he stands; the top turns round the tip from his hand
+   to the line over his near shoulder by the time his hips are half way down, never across his face; his hand slides down the
+   shaft as he sinks (never above the middle of his chest) and up again as he rises. Seated, the shaft rests on the shoulder and
+   runs on behind the neck, under the collar and the head; the near arm is the clips' only where they bring that hand to the chest
+   (the book) or to the face (the seated yawn), the stick staying on the shoulder (`SeatedCane.swift`: `RigSkeleton.plantSeated`,
+   `seatTipX`, `SeatCane`, `LabJoints.cane`; the lab's `plantSeated`, `seatTipX`, `seatOf`; `GroundSitTests.olderManKeepsHisCane`).
+   Before: from 11 November he put it down behind his hips as they sank (`caneDownShare`), and lane E1 of the action pruning (15
+   November) made that a hand-over by the hips' height (`propShares`, `carryPlan`, `releaseProp`, `LabJoints.caneAt`); both are
+   gone with the merge. `FigureBodyFit.measured["old"].reach` is 0.966 (the probe's measure at the merge, as on product v3). Open: a rigid prop, not a hand that grips it.
+6. **The grown-up's coat as cloth** (11 November 2026, reworked 14 November 2026; built): a rule in the rig driven by the pose, in the
+   lab's `bones` and `FigureSkin` alike, not keys in a clip. The hung coat (the rest pose carried with the hip) is squeezed
+   vertically about a point under the belt until its hem lies on the ground line, the hem's slope following the ground's, and its
+   back drawn in to a tail of at most 0.25 lab units behind the hip (`skirtTail`: the coat lying on the ground, blunt); the top
+   bone `skirtTop` is the pelvis's map squeezed the same way, so the cloth under the belt keeps its order. Going down and up (the
+   hips under 1.25 to 1.33 times the coat's length, or both thighs up past 60 to 80 degrees; a walk and a run, whose hips stay
+   above 1.35 and whose smaller thigh flexion stays under 52 degrees, never get there: bit for bit as before) the back hangs
+   with its hem as soon as its thigh comes up, and the front edge follows the thigh only until it has turned `skirtFlare` (12
+   degrees, on top of the 34 the coat is cut with) from the back; past it the front joins the hanging coat over `skirtFollow`, and the
+   thigh and the knee come out through the front of the coat (the legs are drawn before the skirt). The hem is sampled across its
+   width and never goes under the ground: the coat hangs from the hip as far as that takes (`skirtDip`), and what is left lifts the
+   coat (a few hundredths). Checks: `CoatTests` (the lowering, seat and rise on four slopes; a sweep of hip heights, leans and
+   thighs with the feet on the ground) and, in the lab, a sweep and a scan of every clip on every slope. Open and small: under
+   the belt, in the squeezed seat, up to some 100 px squared of cloth is turned over where the pelvis leans against the hung coat
+   (hidden by the hip part); the coat's top front corner on 18 degrees sits below the slope's line (under the thigh). Recommended:
+   the coat's front and back panels as two layers (`skirt_front`, `skirt_back`) from the illustrator, which would let the pooled hem
+   be painted. Open: the older man's far arm and cane switch pose at the walk-run change, not blended.
+
+## Pitfall: a part that switches what it follows faster than a frame (26 November 2026)
+
+Roger, on TestFlight (most likely 2062.2): the grown-up "shakes and stutters" as he walks (走路的时候会抖动卡顿); the older man does
+not. The rule was the same in every build since the grown-up shipped (11 November 2026).
+
+- **Cause.** The coat's front follows the thigh in front, its back the thigh behind. The two traded places over a knee separation
+  of 0.08 lab units (`FigureSkin.skirtCross`, the lab's `SKIRT_CROSS`). His knees pass at about 10 units a second, so the trade
+  took less than one 240 Hz step. At that moment the two thighs swing opposite ways. So each edge of the coat reversed in one step.
+  The coat is long, so the hem showed it most: its back corner came forward 100 PSD px in a 30 fps frame, then went back 32 px.
+  Twice a stride, at a different phase of the 30 fps clock each time.
+- **Why nothing caught it.** The walk's kink check (`WalkMotionTests.noKinks`) reads the reference's joints only. The coat's
+  goldens hold the Swift to the lab, and the lab had the same rule. The poses were right one by one; only their sequence was wrong.
+- **Fix.** The trade now spans 0.8 of the thigh's length of separation (1.0 units on him): a smooth function of the stride. The
+  hem corner now turns over three frames (+107, +71, +1, -48 px a frame). A full stride still opens the coat to the thighs
+  (`CoatTests.strideOpensFully`). SceneRendering 3.28.0. A side effect: where his knees are close (standing, the kick, the
+  step forward) the coat is now a blend of both thighs, so standing it hangs nearer her drawing (the hem up to 35 PSD px from
+  before). Seated it is unchanged. Before and after: `docs/ui-screenshots/figure-walk-middle/`.
+- **Measure.** The lab's kink measure (the largest change of velocity between 240 Hz steps over the median one) on every vertex
+  of every slot: the coat 31 to 73 before, 7 to 8 after; the legs' own meshes 8 to 14. `BodyMotionTests` holds every body's
+  slots, walk and run, four slopes, to the legs' measure plus a quarter (the shoes, the toes and a held cane excepted: they stop
+  on the ground by design).
+- **For a new body or part.** Any weight that picks between two drivers (`ramp`, `mixed` by a side, which leg leads, which hand
+  is nearer) must change over at least the distance the drivers cover in a few frames, not a rounding margin. Check it with
+  `BodyMotionTests` (add the body to the catalog and it is checked) and look at a sheet frame by frame at 30 fps
+  (`app-probe/run.sh export-home … --body ID`, then `render_figure_home.py --sheet-every 0.0333`). A pose that looks right as a
+  still can still shake in motion.
 
 ## Improvement backlog (known issues first)
 
@@ -665,7 +715,7 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
                               # loop is held one turn, the figure stands up, rests 1.5 s and starts over
      -DVFigureDirector YES    # clips/states.json (now bundled: Resources/states.json) touring stop, idle, idle, sit, rise,
                               # idle, go after seeded 4–8 s waits; its idle trigger draws scratch (2) or stretch (1), seeded
-     -DVFigureTriggers YES    # the recommended trigger table below, as Home would play it on a standing figure
+     -DVFigureTriggers YES    # the young cell's standing table below (steady), as Home would play it on a standing figure
      -DVFigureAt 3.4          # with any of them: the figure stops 3.4 s after it starts (screenshots)
      ```
 
@@ -691,30 +741,50 @@ The lab rig is ready for the illustrator's step 2 parts before they arrive; only
      260 strips at 3 px, back to 3 px when a pose at 6 px needs fewer than 150 (hysteresis: no flicker at the threshold). A
      6 px strip strays at most 0.6 pt on Home from the lab's bend, only at the folded joints. A frame (the stage's ticks and
      its pose) takes 0.2–0.32 ms on Linux, about the walk's. Device frame rate, CPU and battery: the Mac round, on a device.
-   - **Triggers** (on since 4 November 2026; per posture, `FigurePostureTriggers`; the tables as of 11 November 2026, SceneRendering
-     3.19.0): small actions that keep the feet (and a seat's hips) where they are, never during the walk or the run, one at a
-     time, never the same clip twice in a row, none in widgets or with Reduce Motion:
+   - **Triggers** (on since 4 November 2026; per posture, `FigurePostureTriggers`; per cell since 14 November 2026, the action
+     pruning's packs, `FigurePacks`, SceneRendering 3.22.0): small actions that show the body's state and keep the feet (and a
+     seat's hips) where they are, one at a time, never the same clip twice in a row, none in widgets or with Reduce Motion. The
+     cell is the age drawn (the reference: `child` on a child day, `young` with no level, the child's picks without
+     `bounce_toes`; the grown-up `middle`; the older man `old`), the energy column (fine: high, steady; tired: low, drained; an
+     unknown reading draws steady) and whether the body is recovering from a workout (SceneEngine 3.13.0, E(t) above 0.1):
 
-     | When | What the figure does |
+     | Cell | Standing (first pick 1–3 s, then after every 3–8 s; tired 4–9 s; the older man a second calmer) |
      |---|---|
-     | Home open, the figure standing (`FigureActionTriggers.recommended`) | 1–3 s after the stage starts or the figure comes back into sight, then after every 3–8 s of the hold, one of `look_around` and `shift_weight` (weight 2 each), `look_up_sky`, `deep_breath`, `nod`, `shrug`, `scratch_head`, `shade_eyes` (0.75 each), `kick_stone` (0.5), `stretch` (0.25) |
-     | The same, an older body (`.older`) | 1–3 s, then after every 4–10 s, one of `look_around`, `shift_weight` (2 each), `deep_breath` (1.5), `look_up_sky`, `nod`, `scratch_head`, `shade_eyes` (0.75 each), `shrug` (0.5) |
-     | Home open, the figure resting, seated on the ground (`.resting`) | 2–5 s after it settles, then after every 5–12 s of the seat alone, one of `seat_deep_breath` (2), `seat_look_up`, `seat_look_around`, `nod` (0.5) |
-     | Home open, the figure reading, seated with the book (`.reading`) | 2–5 s, then after every 5–12 s, one of `read_glance_up` (2), `nod`, `seat_deep_breath` |
-     | A focus session ends, standing | `stretch` (cue `focusEnded`; an older body: `deep_breath`) |
-     | Seated for 25 minutes without a break | nothing now: the cue `longSeated` (`scratch_head`) is in the standing tables only, and a seated stage accepts only its own table's cues (open question 2) |
+     | child, fine | `shift_weight` 2, `deep_breath`, `stretch` 0.5, `bounce_toes` (young: without it) |
+     | child or young, tired | `yawn`, `shift_weight`, `deep_breath` |
+     | middle, fine / tired | `shift_weight` 2, `deep_breath`, `shoulder_roll` / `hand_on_back`, `yawn`, `deep_breath`, `shift_weight` |
+     | old, fine / tired | `shift_weight` 2, `deep_breath`, `cane_rest` / `deep_breath`, `cane_rest`, `shift_weight`, `yawn` |
+     | recovering (any column) | `wipe_sweat`, `hands_on_knees`, `deep_breath`; the older man `deep_breath`, `cane_rest`, `wipe_sweat` |
+     | seated, every age | resting `seat_deep_breath` (tired: with `seat_doze`; `seat_yawn` waits, it tears the near arm's fold on 18°: `FigurePacks.waiting`); reading `read_glance_up` 2, `seat_deep_breath` (tired: with `seat_yawn`); 2–5 s, then every 5–12 s (tired 6–12 s) |
 
-     **On** (4 November 2026): `FigurePoseSources.triggers` in `Sources/SceneRendering/FigurePoseSource.swift` is
-     `.recommended` (`nil` turns it off). `RigPoseSource` plays each posture's table over that posture's hold
-     (`FigureActionStage.Program.posture(_:triggers:)`; a pick of `idle_breathe` only keeps breathing), and finds the cues in
-     the requests it gets (`FigureCueDetector`: a session's end, `FigurePoseRequest.focusEnd`, seen within 10 s of it, the same
-     moment the walk's stretch starts from; a reading posture held for the table's time). A cue goes to a stage that accepts
-     it (`FigureActionStage.accepts`): `focusEnded` to a standing hold, `longSeated` to a seated one whose table names it (none
-     does since the seats got their own tables). The table's `focusEnded` defers
-     to the walk's stretch: a session that ends while the figure walks is that stretch, never a cue too, so a session stretches
-     the figure once. No pick or cue while a posture change blends the stage, none once it is left (a pick still playing is
-     cut), and after a gap with no frames the next pick waits a whole wait. `-DVFigureTriggers YES` previews the same program
-     on any posture.
+     Cues: `focusEnded` on a standing hold, `stretch` (the older man `deep_breath`); `energyReported`, the check-in's tell, once
+     for each new report the picture draws (`SpiritReading.observedAt`, seen within 30 s): tired `yawn` (reading `seat_yawn`), high
+     `stretch` (the older man `cane_rest`; seated nothing), steady nothing. The tired column blinks heavily (the stage's
+     `setBlinkProfile(.heavy)`, set when the band crosses; the reference's painted lids only) and the reference walks `childDay` on a
+     child day (C with no level).
+
+     **Walking stops** (`FigureWalkBreaks`, `FigureBreakSchedule`): the walk stops now and then, drawn as a temporary posture
+     through the posture changes (a stand with the gesture first, or the ground seat with its sit-down and its getting up); no
+     walking program of its own. The child walks on when fine and stops for a `deep_breath` when tired; the grown-up stops with
+     `hand_on_back`; the older man pauses on `cane_rest` and sits on the ground. Seconds of walking between stops, and the rest or
+     the seat after the gesture or the sit-down: child low 20–30 (rest 0.5–1), drained 10–16 (2–3); middle fine 36–54 (0.5–1),
+     low 18–27 (1.5–2.5), drained 10–15 (3–4); old fine 30–45 (a cane pause twice as often as a sit; 0.5–1, seated 6–9), low 15–22
+     (as often; 1–2, seated 10–14), drained 10–15 (a sit twice as often; 1.5–2.5, seated 12–16). The first stop 3–8 s after Home
+     shows the walk; seeded by the second the walk began showing; Home starting on the walk (or coming back after 2 s away) joins
+     at a random phase, so a glance sometimes finds him already seated; never while a focus session's walk moves the figure
+     (`FigurePoseRequest.travels`), during the stretch after a session, in a run, a still or a DEBUG freeze.
+
+     **On**: `FigurePoseSources.packs` in `Sources/SceneRendering/FigurePoseSource.swift` is `.product` (`nil` turns them off).
+     `RigPoseSource` picks the request's cell (`cell(_:body:)`), plays its table over each posture's hold
+     (`FigureActionStage.Program.posture(_:triggers:)`; a pick of `idle_breathe` only keeps breathing), takes a new cell's table on
+     the same stand or seat in place (`Caches.reseats`, `FigureActionStage.change(to:triggers:)`), and finds the cues in the
+     requests it gets (`FigureCueDetector`: a session's end, `FigurePoseRequest.focusEnd`, seen within 10 s of it, the same
+     moment the walk's stretch starts from; a report's `observedAt`, within 30 s). A cue goes to a stage that accepts it
+     (`FigureActionStage.accepts`): `focusEnded` to a standing hold, `energyReported` to any hold whose table names it. The
+     table's `focusEnded` defers to the walk's stretch: a session that ends while the figure walks is that stretch, never a cue
+     too, so a session stretches the figure once. No pick or cue while a posture change blends the stage, none once it is left (a
+     pick still playing is cut), and after a gap with no frames the next pick waits a whole wait. `-DVFigureTriggers YES`
+     previews the young cell's standing table on any posture.
    - **What only the Mac can check**: the app, widget and UI-test builds with zero warnings (the stubs type-check them);
      `FigureActionsTests`' screenshots; `RigPoseSourceStretchTests`, `HomeSheetCoverTests` and `SceneViewportTests` (from `main`); that `@` in the attachment resources' names survives SwiftPM's resource processing
      (`Bundle.module.url(forResource: "figure-part-features@eyesHalf", withExtension: "png")`); SceneRenderingTests' new

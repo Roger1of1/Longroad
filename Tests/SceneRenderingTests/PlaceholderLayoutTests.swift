@@ -34,7 +34,7 @@ struct PlaceholderLayoutTests {
     @Test("位置沿坡线单调，u = 0 / 1 落在坡两端，越界钳住；小人脚踩在坡上")
     func positionFollowsSlope() {
         for canvas in Self.slopedCanvases {
-            let layout = Self.layout(canvas, .uphill)
+            let layout = Self.layout(canvas, .care)
             #expect(isApproximatelyEqual(layout.groundPoint(at: 0), layout.groundStart, tolerance: 1e-9))
             #expect(isApproximatelyEqual(layout.groundPoint(at: 1), layout.groundEnd, tolerance: 1e-9))
             #expect(layout.groundPoint(at: -0.5) == layout.groundPoint(at: 0))
@@ -65,7 +65,7 @@ struct PlaceholderLayoutTests {
 
     @Test("投影虚线从 u 到 û，平行抬离坡线")
     func projectionEndsAtProjectedPosition() {
-        let layout = Self.layout(.systemMedium, .steep)
+        let layout = Self.layout(.systemMedium, .recover)
         let segment = layout.projectionSegment(from: 0.3, to: 0.72)
         let lift = CGPoint(x: segment.start.x - layout.groundPoint(at: 0.3).x, y: segment.start.y - layout.groundPoint(at: 0.3).y)
         let end = CGPoint(x: segment.end.x - lift.x, y: segment.end.y - lift.y)
@@ -75,7 +75,7 @@ struct PlaceholderLayoutTests {
 
     @Test("计时细线：走得短也有最短长度，走得长就是整段路，终点不越过坡顶")
     func timerTrack() {
-        let layout = Self.layout(.systemSmall, .gentle)
+        let layout = Self.layout(.systemSmall, .steady)
         let minimum = layout.figureSize * SceneLayoutMetrics.trackMinLengthFraction
         let short = layout.trackSegment(from: 0.4, to: 0.41)
         #expect(isApproximatelyEqual(hypot(short.end.x - short.start.x, short.end.y - short.start.y), minimum, tolerance: 1e-9))
@@ -93,14 +93,14 @@ struct PlaceholderLayoutTests {
     @Test("Layout insets (D-UI-14 P1): the scene laid out in the inset rect, the canvas and the ground line whole; zero changes nothing")
     func layoutInsets() {
         let size = CGSize(width: 386, height: 428)
-        let plain = PlaceholderLayout(size: size, canvas: .appScreen, slope: .gentle)
-        #expect(PlaceholderLayout(size: size, canvas: .appScreen, slope: .gentle, insets: .zero) == plain)
+        let plain = PlaceholderLayout(size: size, canvas: .appScreen, slope: .steady)
+        #expect(PlaceholderLayout(size: size, canvas: .appScreen, slope: .steady, insets: .zero) == plain)
 
         let insets = SceneLayoutInsets(top: 22.0 / 428, leading: 16.0 / 386, bottom: 16.0 / 428, trailing: 16.0 / 386)
-        let layout = PlaceholderLayout(size: size, canvas: .appScreen, slope: .gentle, insets: insets)
+        let layout = PlaceholderLayout(size: size, canvas: .appScreen, slope: .steady, insets: insets)
         let rect = CGRect(x: 16, y: 22, width: 354, height: 390)
         // The same scene as on a 354 x 390 canvas, moved to (16, 22).
-        let inner = PlaceholderLayout(size: rect.size, canvas: .appScreen, slope: .gentle)
+        let inner = PlaceholderLayout(size: rect.size, canvas: .appScreen, slope: .steady)
         func moved(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x + rect.minX, y: point.y + rect.minY) }
         #expect(layout.size == size)
         #expect(isApproximatelyEqual(layout.groundStart, moved(inner.groundStart), tolerance: 1e-6))
@@ -134,8 +134,9 @@ struct PlaceholderLayoutTests {
             let share = Double(layout.figureHeight / Self.homeSize.height)
             #expect(isApproximatelyEqual(share, 0.342, tolerance: 0.002), "\(slope): the figure's share \(share)")
             #expect(isApproximatelyEqual(Double(layout.figureHeight), Double(layout.figureSize) * SceneLayoutMetrics.figureHeight, tolerance: 1e-9))
-            // The road starts on the ground line a fifth of the way up the frame (0.82 of the scene's rect).
-            #expect(isApproximatelyEqual(Double(layout.groundStart.y / Self.homeSize.height), 0.8, tolerance: 0.005), "\(slope)")
+            // The road's low end is on the ground line a fifth of the way up the frame (0.82 of the scene's rect): its start on an
+            // uphill or level road, its end on Go's downhill.
+            #expect(isApproximatelyEqual(Double(layout.groundLowY / Self.homeSize.height), 0.8, tolerance: 0.005), "\(slope)")
             // The road keeps its whole length on every tier (nothing is shortened for the head on Home): the middle 57 % of the
             // scene, so u = 0.5 is the picture's middle.
             #expect(isApproximatelyEqual(Double(layout.groundEnd.x - layout.groundStart.x), 0.466 * 354, tolerance: 1e-6), "\(slope)")
@@ -191,17 +192,46 @@ struct PlaceholderLayoutTests {
             }
         }
         // On Home the piece changes side as the figure passes u = 0.5; on the middle itself it has not passed.
-        let home = Self.home(.gentle)
+        let home = Self.home(.steady)
         #expect(home.weatherPlace(figureAt: 0.5).side == 1)
         #expect(home.weatherPlace(figureAt: 0.51).side == -1)
         // Without a ground (the circular family) the figure does not move and the piece stays.
-        let circular = PlaceholderLayout(size: SceneCanvas.accessoryCircular.referenceSize, canvas: .accessoryCircular, slope: .steep)
+        let circular = PlaceholderLayout(size: SceneCanvas.accessoryCircular.referenceSize, canvas: .accessoryCircular, slope: .recover)
         #expect(circular.weatherPlace(figureAt: 1) == WeatherPlace(center: circular.weatherCenter, side: 1))
+    }
+
+    @Test("Go's downhill (SceneEngine 3.14.0): the line falls to the right, its low end (u = 1) where the level line lies, in every family")
+    func downhill() {
+        for canvas in Self.slopedCanvases {
+            for (size, insets) in [(canvas.referenceSize, SceneLayoutInsets.zero), (Self.homeSize, Self.homeInsets)] {
+                let down = PlaceholderLayout(size: size, canvas: canvas, slope: .go, insets: insets)
+                let flat = PlaceholderLayout(size: size, canvas: canvas, slope: .steady, insets: insets)
+                let up = PlaceholderLayout(size: size, canvas: canvas, slope: .care, insets: insets)
+                // One baseline for every tier: the level line, the uphill's left end and the downhill's right end.
+                #expect(flat.groundStart.y == flat.groundEnd.y, "\(canvas)")
+                #expect(down.groundEnd.y == flat.groundStart.y && up.groundStart.y == flat.groundStart.y, "\(canvas)")
+                #expect(down.groundLowY == flat.groundLowY && up.groundLowY == flat.groundLowY, "\(canvas)")
+                // It falls from the left to the right, at its angle; u = 0 is the high end.
+                #expect(down.groundStart.y < down.groundEnd.y, "\(canvas)")
+                let degrees = atan2(Double(down.groundStart.y - down.groundEnd.y), Double(down.groundEnd.x - down.groundStart.x)) * 180 / .pi
+                #expect(isApproximatelyEqual(degrees, -6, tolerance: 1e-9), "\(canvas): \(degrees)")
+                #expect(isApproximatelyEqual(down.groundPoint(at: 0), down.groundStart, tolerance: 1e-9))
+                #expect(isApproximatelyEqual(down.groundPoint(at: 1), down.groundEnd, tolerance: 1e-9))
+                // The level run-in at the high end's height, the road, the level run-out on the baseline, edge to edge.
+                #expect(down.groundPolyline == [
+                    CGPoint(x: 0, y: down.groundStart.y), down.groundStart, down.groundEnd, CGPoint(x: size.width, y: down.groundEnd.y),
+                ])
+                // Shortened, if at all, as an uphill of the same size would be: never longer than the level road.
+                #expect(down.groundStart.x == flat.groundStart.x && down.groundEnd.x <= flat.groundEnd.x + 1e-9, "\(canvas)")
+            }
+        }
+        // On Home's frame the road keeps its whole length on the downhill too.
+        #expect(Self.home(.go).groundEnd.x == Self.home(.steady).groundEnd.x)
     }
 
     @Test("零尺寸容器不产生 NaN")
     func degenerateSize() {
-        let layout = PlaceholderLayout(size: .zero, canvas: .systemSmall, slope: .steep)
+        let layout = PlaceholderLayout(size: .zero, canvas: .systemSmall, slope: .recover)
         let point = layout.groundPoint(at: 0.5)
         #expect(point.x.isFinite && point.y.isFinite)
         #expect(layout.figureFrame(at: 0.5).width == 0)

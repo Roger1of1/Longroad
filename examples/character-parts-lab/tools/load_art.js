@@ -13,6 +13,11 @@
 // With { character: id } it loads that body from characters/<id>/ (characters/index.json; docs/handoffs/characters.md) the same way,
 // plus `character`: its character.json with `reference: { landmarks }`, the first PSD's landmarks, which the rig measures it against
 // and the player retargets the clips by. The reference body itself ('young', in art/) loads exactly as without the option.
+// With { override: dir } (or the environment variable LONGROAD_ART_OVERRIDE; { override: false } ignores it) a lab-only override
+// in the stand-ins' format is laid over the art: dir/parts.json { images: { key: { bbox } }, slots: { slot: { default?,
+// attachments } } } and dir/<key>.png. Its images win over the art and the stand-ins (marked override: true), its slots' attachments
+// are added to the slots' lists (tools/optd/assemble.py writes one from generated parts, option D; never art/). Without either, the
+// art loads exactly as before.
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
@@ -53,13 +58,29 @@ function characterInfo(id) {
   const dir = path.join(ROOT, e.dir), info = read(path.join(dir, 'character.json'));
   return { entry: e, dir, info, art: path.resolve(dir, info.art || '.'), reference: id === reg.default };
 }
+function applyOverride(out, dir, o) {
+  const meta = read(path.join(dir, 'parts.json'));
+  const src = p => o.src === 'data' ? { src: 'data:image/png;base64,' + fs.readFileSync(p).toString('base64') } : {};
+  for (const [k, m] of Object.entries(meta.images || {})) {
+    const f = path.join(dir, `${k}.png`);
+    if (fs.existsSync(f)) out.images[k] = { bbox: m.bbox, override: true, ...src(f) };
+  }
+  for (const [s, m] of Object.entries(meta.slots || {})) {
+    const base = out.slots[s] || {};
+    out.slots[s] = Object.assign({}, base, m.default !== undefined ? { default: m.default } : {},
+      { attachments: [...new Set([...(base.attachments || []), ...(m.attachments || [])])] });
+  }
+  out.override = { dir, sets: meta.sets || {} };
+  return out;
+}
 function loadArt(opts) {
   const o = opts || {};
-  if (!o.character) return loadDir(path.join(ROOT, 'art'), o);
+  const ov = o.override === undefined ? process.env.LONGROAD_ART_OVERRIDE : o.override;
+  if (!o.character) { const out = loadDir(path.join(ROOT, 'art'), o); return ov ? applyOverride(out, path.resolve(ov), o) : out; }
   const c = characterInfo(o.character);
   const out = loadDir(c.art, o);
-  if (c.reference) return out;
+  if (c.reference) return ov ? applyOverride(out, path.resolve(ov), o) : out;
   out.character = Object.assign({}, c.info, { reference: { landmarks: read(path.join(ROOT, 'art', 'landmarks.json')) } });
   return out;
 }
-module.exports = { loadArt, loadArtDir: loadDir, characters, characterInfo, ROOT, CHARACTERS };
+module.exports = { loadArt, loadArtDir: loadDir, applyOverride, characters, characterInfo, ROOT, CHARACTERS };

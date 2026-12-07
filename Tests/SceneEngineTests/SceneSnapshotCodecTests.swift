@@ -13,7 +13,7 @@ struct SceneSnapshotCodecTests {
     /// 字幕里带 `/`：编码器选项多了 `.withoutEscapingSlashes` 这类只影响特定字符的改动，样本里没有那个字符就比不出来。
     private static let snapshot = SceneSnapshot(
         base: SceneParameters(
-            slopeTier: .steep, position: 0.4213, projectedPosition: 0.61, weather: .rain,
+            slopeTier: .recover, position: 0.4213, projectedPosition: 0.61, weather: .rain,
             body: BodyShape(spineCurvature: 0.12, strideScale: 0.95, backpackWeight: 0.7, usesCane: false),
             spirit: Spirit(eyeBrightness: 0.8, headPitchDegrees: -3.5, footLift: 0.85, cadenceScale: 1),
             posture: .walking, keyframePhase: 0.25, sketch: [.figureSketch], figureOpacity: 0.6,

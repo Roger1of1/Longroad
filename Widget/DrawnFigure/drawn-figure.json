@@ -1,0 +1,52 @@
+{
+ "drawings": {
+  "standing": {
+   "file": "drawn-standing.png",
+   "pxPerUnit": 0.48,
+   "originPx": [
+    120.22,
+    603.14
+   ]
+  },
+  "standingYawn": {
+   "file": "drawn-standing-yawn.png",
+   "pxPerUnit": 0.48,
+   "originPx": [
+    120.22,
+    604.67
+   ]
+  },
+  "walking": {
+   "file": "drawn-walking.png",
+   "pxPerUnit": 0.48,
+   "originPx": [
+    133.68,
+    568.88
+   ]
+  },
+  "knees": {
+   "file": "drawn-knees.png",
+   "pxPerUnit": 0.48,
+   "originPx": [
+    122.78,
+    345.6
+   ]
+  },
+  "seated": {
+   "file": "drawn-seated.png",
+   "pxPerUnit": 0.48,
+   "originPx": [
+    275.87,
+    398.85
+   ]
+  },
+  "seatedYawn": {
+   "file": "drawn-seated-yawn.png",
+   "pxPerUnit": 0.48,
+   "originPx": [
+    272.28,
+    404.99
+   ]
+  }
+ }
+}

@@ -503,6 +503,45 @@ const SEQUENCES = [
     },
   },
   {
+    name: 'opt_heavy_blinks', clips: 'lab', slope: 5, seed: 22, start: { op: 'startStanding', x: 0, front: 0 },
+    options: { idle: 1, breath: 2, breeze: 1, blinkProfile: 'heavy' },
+    note: 'the blink profile heavy (14 November 2026, the action pruning): longer blinks that close fast and open slowly, now and then the lid held half closed; standing 12 s on Home\'s hold, set back to normal on the live player for 6 s, heavy again, then the yawn (whose own eyes win over the blink) and its end',
+    driver() {
+      let yawnEnd = null;
+      return (step, events, cmd) => {
+        if (step === 240 * 12) cmd('blinkProfile', { profile: 'normal' });
+        if (step === 240 * 18) cmd('blinkProfile', { profile: 'heavy' });
+        if (step === 240 * 20) cmd('play', { clip: 'yawn' });
+        for (const e of events) if (e.name === 'clipEnd' && e.source === 'yawn') yawnEnd = step;
+        return yawnEnd !== null && step >= yawnEnd + 240 * 3;
+      };
+    },
+  },
+  {
+    name: 'state_clips', clips: 'lab', slope: 5, seed: 23, start: { op: 'startStanding', x: 0, front: 1 },
+    options: { breath: 2, breeze: 1 },
+    note: 'the action pruning\'s clips (14 November 2026) as the packs play them: bounce_toes and hand_on_back standing, then down on the ground seat, seat_yawn and seat_doze over it, and up again',
+    driver() {
+      let phase = 0, at = 0;
+      return (step, events, cmd, p) => {
+        const ended = n => events.some(e => e.name === 'clipEnd' && e.source === n);
+        if (step === 60) cmd('play', { clip: 'bounce_toes' });
+        if (phase === 0 && ended('bounce_toes')) { phase = 1; at = step; }
+        if (phase === 1 && step === at + 120) cmd('play', { clip: 'hand_on_back' });
+        if (phase === 1 && ended('hand_on_back')) { phase = 2; at = step; }
+        if (phase === 2 && step === at + 120) cmd('play', { clip: 'sit_ground_down' });
+        if (phase === 2 && events.some(e => e.name === 'clipStart' && e.source === 'sit_ground_idle')) { phase = 3; at = step; }
+        if (phase === 3 && step === at + 240) cmd('play', { clip: 'seat_yawn' });
+        if (phase === 3 && ended('seat_yawn')) { phase = 4; at = step; }
+        if (phase === 4 && step === at + 120) cmd('play', { clip: 'seat_doze' });
+        if (phase === 4 && ended('seat_doze')) { phase = 5; at = step; }
+        if (phase === 5 && step === at + 120) { cmd('release', { track: 'body' }); phase = 6; }
+        if (phase === 6 && p.loco === 'stand' && !p.busy()) { phase = 7; at = step; }
+        return phase === 7 && step >= at + 120;
+      };
+    },
+  },
+  {
     name: 'v5_deform', clips: 'lab', slope: 0, seed: 18, start: { op: 'startStanding', x: 0, front: 0 },
     note: 'version 5, deform: t_deform on the body track (two shapes on the far forearm, the far hand, the chest as the torso, overlap), t_deform_add (additive) on the gesture track over it',
     partMeshAt: [96, 180, 240, 300, 420, 520],
@@ -543,7 +582,7 @@ const jointsKey = J => JSON.stringify([J.hip, J.spineMid, J.neck, J.headBase, J.
 
 function run(seq) {
   const clips = LIBRARIES[seq.clips];
-  // seq.options: player options a sequence plays with (the opt-in ones: c2Weights, idle, blinkShape, breath, breeze), recorded for the
+  // seq.options: player options a sequence plays with (the opt-in ones: c2Weights, idle, blinkShape, breath, breeze, blinkProfile), recorded for the
   // Swift replay
   const opts = { ...PLAYER, slope: seq.slope, seed: seq.seed, clips, ...(seq.options || {}) };
   const p = R.createActionPlayer(ART, WALKS, opts), p2 = R.createActionPlayer(ART2, WALKS, { ...opts, parts: 'v2' });
@@ -599,6 +638,7 @@ function run(seq) {
       for (const q of [p, p2]) {
         if (op === 'play') q.play(o.clip, o.cut ? { cut: o.cut } : undefined); else if (op === 'release') q.release(o.track);
         else if (op === 'stop') q.stop(); else if (op === 'walk') q.walk(); else if (op === 'cut') q.cut(o.track, o.fade);
+        else if (op === 'blinkProfile') q.setBlinkProfile(o.profile);
       }
     };
     if (drive(step, F.events, cmd, p)) break;
@@ -694,6 +734,51 @@ const sha = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(LA
 const CHARACTER = option('--character', null);
 const CHARACTER_SEQUENCES = ['walk_sit_stand_walk_5deg', 'scratch_standing', 'stretch', 'v2_look_sway_nod', 'v2_reach_order',
   'v2_pins_exits', 'v3_steps', 'v3_seated', 'v4_cyclic_loops', 'v5_deform'];
+// The bodies' own sequences, after the ten above (20 November 2026, the outside review's F-5: the bodies' sequences were all on 0° and
+// 5°, with none of the rules the action pruning and product v3 added, where the two players are likeliest to part, on the slopes most
+// of the seams were found on). On 11° and 18°, with Home's breath and breeze (and its layered idle standing): off the walk down onto
+// the ground seat (the coat's skirt laid on the ground, the older man's stick planted and leant on his shoulder), the seated yawn (a
+// hand to the face over the seat), the book over the seat, and up again; and standing, the yawn and the brow wipe (the hands to the
+// face) and the pause on the stick (`cane_rest`). Each sample also carries the stick's line (`cane`) when the body holds one.
+const groundSeat = slope => ({
+  name: `ground_seat_${slope}deg`, clips: 'lab', slope, seed: 31 + slope, start: { op: 'startWalking', x: 0, phase: 0.2 },
+  options: { breath: 2, breeze: 1 },
+  note: `on ${slope}°: off the walk down onto the ground seat (sit_ground_down, sit_ground_idle), seat_yawn over it, read_ground_idle for 4 s, released: sit_ground_up, standing`,
+  driver() {
+    let phase = 0, at = 0;
+    return (step, events, cmd, p) => {
+      const started = n => events.some(e => e.name === 'clipStart' && e.source === n);
+      const ended = n => events.some(e => e.name === 'clipEnd' && e.source === n);
+      if (step === 200) cmd('play', { clip: 'sit_ground_down' });
+      if (phase === 0 && started('sit_ground_idle')) { phase = 1; at = step; }
+      if (phase === 1 && step === at + 240) cmd('play', { clip: 'seat_yawn' });
+      if (phase === 1 && ended('seat_yawn')) { phase = 2; at = step; }
+      if (phase === 2 && step === at + 120) { cmd('play', { clip: 'read_ground_idle' }); phase = 3; at = step; }
+      if (phase === 3 && step === at + 240 * 4) { cmd('release', { track: 'body' }); phase = 4; }
+      if (phase === 4 && p.loco === 'stand' && !p.busy()) { phase = 5; at = step; }
+      return phase === 5 && step >= at + 120;
+    };
+  },
+});
+const handsToFace = slope => ({
+  name: `hands_to_face_${slope}deg`, clips: 'lab', slope, seed: 41 + slope, start: { op: 'startStanding', x: 0, front: 0 },
+  options: { idle: 1, breath: 2, breeze: 1 },
+  note: `on ${slope}°, standing on Home's hold: yawn, wipe_sweat, then cane_rest`,
+  driver() {
+    let phase = 0, at = 0;
+    return (step, events, cmd, p) => {
+      const ended = n => events.some(e => e.name === 'clipEnd' && e.source === n);
+      if (step === 60) cmd('play', { clip: 'yawn' });
+      if (phase === 0 && ended('yawn')) { phase = 1; at = step; }
+      if (phase === 1 && step === at + 120) cmd('play', { clip: 'wipe_sweat' });
+      if (phase === 1 && ended('wipe_sweat')) { phase = 2; at = step; }
+      if (phase === 2 && step === at + 120) cmd('play', { clip: 'cane_rest' });
+      if (phase === 2 && ended('cane_rest')) { phase = 3; at = step; }
+      return phase === 3 && step >= at + 240 && !p.busy();
+    };
+  },
+});
+const CHARACTER_EXTRA_SEQUENCES = [groundSeat(11), groundSeat(18), handsToFace(11), handsToFace(18)];
 const WALK_STATE = { loopT: null, bake: false, flex: 0.8, arms: 'v2', body: 0, spirit: 1, speed: 1, secondary: true, joints: false,
   skin: 'mesh', view: 'anim' };
 const meshesOf = (rig, names) => {
@@ -767,6 +852,8 @@ function runCharacter(seq, CART, player) {
         arms: J.arm.map(a => ({ shoulder: P(a.shoulder), elbow: P(a.elbow), wrist: P(a.wrist), hand: P(a.hand), bowUnits: r5(a.bow || 0) })),
         tail: J.tail.map(P),
         look: F.look ? { target: P(F.look.target), weight: r5(F.look.weight), errorDeg: r5(F.look.error), eye: F.look.eye || null } : null,
+        // The stick's line where the player sets it apart from the near hand (seated on the ground; 20 November 2026)
+        ...(J.cane ? { cane: { tip: P(J.cane.tip), grip: P(J.cane.grip || J.cane.top) } } : {}),
       });
     }
     if ((seq.meshAt || []).includes(step)) { p.rig.pose(F.J); meshes.push({ step, parts: meshesOf(p.rig, MESH_SLOTS) }); }
@@ -774,6 +861,7 @@ function runCharacter(seq, CART, player) {
       script.push({ step, op, ...(o || {}) });
       if (op === 'play') p.play(o.clip, o.cut ? { cut: o.cut } : undefined); else if (op === 'release') p.release(o.track);
       else if (op === 'stop') p.stop(); else if (op === 'walk') p.walk(); else if (op === 'cut') p.cut(o.track, o.fade);
+      else if (op === 'blinkProfile') p.setBlinkProfile(o.profile);
     };
     if (drive(step, F.events, cmd, p)) break;
     if (step >= MAX_STEPS) throw new Error(`${seq.name}: did not finish in ${MAX_STEPS} steps`);
@@ -833,7 +921,8 @@ function writeCharacter(id) {
     arms: K.ARM.map(a => ({ UARM: a.UARM, FARM: a.FARM })), shoulderLocal: K.shoulderLocal,
   };
   const out = path.resolve(option('--out', path.join(ROOT, 'tools', 'figure-rig', 'fixtures', `lab-character-${id}.json`)));
-  const sequences = SEQUENCES.filter(s => CHARACTER_SEQUENCES.includes(s.name)).map(s => runCharacter(s, CART, player));
+  const sequences = SEQUENCES.filter(s => CHARACTER_SEQUENCES.includes(s.name)).concat(CHARACTER_EXTRA_SEQUENCES)
+    .map(s => runCharacter(s, CART, player));
   const stillList = characterStills(CART, player);
   const fixture = {
     comment: `Golden frames of the parts lab on the body ${id} (characters/${id}/; lab/rig.js createRig and createActionPlayer, the clips retargeted onto it) for Tests/FigureRigTests (CharacterGoldenTests). Written by tools/figure-rig/export_clip_poses.js --character ${id}; do not edit.`,

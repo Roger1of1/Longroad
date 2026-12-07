@@ -11,9 +11,42 @@ import VitalsCore
 /// 视图里不各自拼键：同一个说法只在这里写一次。
 enum ReadoutText {
 
+    // MARK: - The plain words (D-UI-19, decision 6), one set (outside review A-15, 20 November 2026)
+
+    /// Recovery's state in plain words, by the slope's tier ("Fully recovered", "Steady", "A bit strained", "Strained"): the one
+    /// set Home's note, the Notebook's card and ledger and the Recovery page say. Changed here, it changes everywhere.
+    static func recoveryWord(_ slope: SlopeTier) -> LocalizedStringKey {
+        switch slope {
+        case .go: "home.notebook.recovery.go"
+        case .steady: "home.notebook.recovery.steady"
+        case .care: "home.notebook.recovery.care"
+        case .recover: "home.notebook.recovery.recover"
+        }
+    }
+
+    static func recoveryWord(_ tier: StatusTier) -> LocalizedStringKey {
+        recoveryWord(SlopeTier(tier: tier))
+    }
+
+    /// A count of steps with its noun, "6,240 steps", and for one "One step", so that "1 steps" never shows (outside review A-23).
+    static func steps(_ count: Int) -> Text {
+        count == 1 ? Text("detail.scrub.oneStep") : Text("detail.scrub.steps \(Text(count, format: .number))")
+    }
+
+    /// A reading's plain name ("Recovery", "Energy", "Day so far", "You, today", "Body age"): Home's notes and the Notebook's cards.
+    static func plainName(_ entry: HomeLayout.Entry) -> LocalizedStringKey {
+        switch entry {
+        case .energy, .weather: "home.notebook.name.energy"
+        case .road: "home.notebook.name.road"
+        case .slope: "home.notebook.name.slope"
+        case .figureAge: "home.notebook.name.figureAge"
+        case .bodyAge: "home.notebook.name.bodyAge"
+        }
+    }
+
     // MARK: - 坡度
 
-    /// 首页与详情页的标题：坡 + 档（「Gentle slope · Steady」；D-UI-10 第 7 条之外的坡度说法，A9 的 resistance 在方法页）。
+    /// 首页与详情页的标题：坡 + 档（「Flat · Steady」；D-UI-10 第 7 条之外的坡度说法，A9 的 resistance 在方法页）。
     static func slopeTitle(_ tier: StatusTier) -> LocalizedStringKey {
         switch tier {
         case .go: "home.slope.title.go"
@@ -26,20 +59,20 @@ enum ReadoutText {
     /// 坡度四档的坡名（详情页的四档表）。
     static func tierSlopeWord(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
-        case .flat: "detail.slope.tier.flat"
-        case .gentle: "detail.slope.tier.gentle"
-        case .uphill: "detail.slope.tier.uphill"
-        case .steep: "detail.slope.tier.steep"
+        case .go: "detail.slope.tier.downhill"
+        case .steady: "detail.slope.tier.flat"
+        case .care: "detail.slope.tier.uphill"
+        case .recover: "detail.slope.tier.steep"
         }
     }
 
     /// 坡度四档的档名（详情页的四档表）。
     static func tierWord(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
-        case .flat: "detail.slope.tier.go"
-        case .gentle: "detail.slope.tier.steady"
-        case .uphill: "detail.slope.tier.care"
-        case .steep: "detail.slope.tier.recover"
+        case .go: "detail.slope.tier.go"
+        case .steady: "detail.slope.tier.steady"
+        case .care: "detail.slope.tier.care"
+        case .recover: "detail.slope.tier.recover"
         }
     }
 
@@ -82,15 +115,6 @@ enum ReadoutText {
         }
     }
 
-    /// 置信的那个词（D-UI-10 第 5 条：坡度三档、早期估计一道）；刻痕数 → 词。
-    static func confidenceWords(marks: Int) -> LocalizedStringKey {
-        switch marks {
-        case 3...: "home.confidence.high"
-        case 2: "home.confidence.medium"
-        default: "home.confidence.low"
-        }
-    }
-
     // MARK: - 天气
 
     /// 「Clear / Cloudy / Rain until 2:10 PM」或「… for the rest of the day」（D-UI-10 第 6 条）。
@@ -110,6 +134,17 @@ enum ReadoutText {
         case .cloudy: Text("home.weather.until.cloudy \(date, format: .dateTime.hour().minute())")
         case .rain: Text("home.weather.until.rain \(date, format: .dateTime.hour().minute())")
         }
+    }
+
+    /// The sky's strip in words, stretch by stretch: "Clear until 2:40 PM, Cloudy until 5:00 PM, Rain for the rest of today"
+    /// (VoiceOver's words for the Notebook's sky bar, which is hidden from it; outside review A-9). Nil without a stretch.
+    static func skySpoken(_ strip: [WeatherReadout.Span]) -> Text? {
+        var spoken: Text?
+        for span in strip {
+            let words: Text = span.end.map { end in weatherUntil(span.weather, date: end) } ?? Text(weatherRestOfDay(span.weather))
+            spoken = spoken.map { earlier in Text("home.notebook.join \(earlier) \(words)") } ?? words
+        }
+        return spoken
     }
 
     private static func weatherRestOfDay(_ weather: Weather) -> LocalizedStringKey {

@@ -13,6 +13,8 @@ import Foundation
 /// draws the reading at each entry's time (`CurrentEnergyInputs.drawnReading(at:)`: an answer's end, a predicted change, the scene
 /// day's end), and those instants are entry times (`CurrentEnergyInputs.changeTimes`), so the spirit changes on time with the app
 /// asleep. A base without a reading (`.morningTier`, older snapshots) keeps its spirit for the whole expansion, bitwise as 3.10.0.
+/// 3.13.0: a recovering base (`SceneParameters.recovering`) stays recovering until the snapshot's `recoveringUntil`, which is an
+/// entry time; a base that is not recovering, or a snapshot without the instant, expands as 3.12.0.
 /// 相邻两条参数与标志都相同的后一条去掉（WidgetKit 重画同一张画没有意义），总数封顶 `SceneConstants.Scene.Timeline.maxEntries`。
 public enum SceneTimelineBuilder {
 
@@ -60,8 +62,15 @@ public enum SceneTimelineBuilder {
             projectedPosition: SceneComposer.visibleProjection(base.projectedPosition, position: position),
             subtitle: subtitle(at: time, snapshot: snapshot),
             spirit: reading?.spirit ?? base.spirit,
-            spiritReading: reading ?? base.spiritReading
+            spiritReading: reading ?? base.spiritReading,
+            recovering: recovering(at: time, snapshot: snapshot)
         )
+    }
+
+    /// 3.13.0: the base's `recovering` before the snapshot's `recoveringUntil` (all the way when it has none), false from it.
+    static func recovering(at time: Date, snapshot: SceneSnapshot) -> Bool {
+        guard snapshot.base.recovering else { return false }
+        return snapshot.recoveringUntil.map { time < $0 } ?? true
     }
 
     /// 3.11.0: the drawn spirit reading at `time` when the snapshot follows current energy (its base carries a reading and the
@@ -178,27 +187,31 @@ public enum SceneTimelineBuilder {
         if snapshot.base.spiritReading != nil, let inputs = snapshot.currentEnergyInputs {
             times.formUnion(inputs.changeTimes(from: from, until: until))
         }
+        if snapshot.base.recovering, let end = snapshot.recoveringUntil {
+            times.insert(end)
+        }
         return times.filter { $0 >= from && $0 <= until }.sorted()
     }
 }
 
 extension SceneParameters {
 
-    /// 时间线展开用：只换天气、姿态、位置、投影与字幕行，其余字段原样（`spiritReading` and `figureAge` included: the age is set once
-    /// each morning and nothing in the day's expansion moves it）。
+    /// 时间线展开用：只换天气、姿态、位置、投影与字幕行，其余字段原样（`spiritReading`, `figureAge` and `recovering` included: the age
+    /// is set once each morning and nothing in the day's expansion moves it）。
     func replacing(
         weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?, subtitle: String
     ) -> SceneParameters {
         replacing(
             weather: weather, posture: posture, position: position, projectedPosition: projectedPosition, subtitle: subtitle,
-            spirit: spirit, spiritReading: spiritReading
+            spirit: spirit, spiritReading: spiritReading, recovering: recovering
         )
     }
 
-    /// The same, with the spirit and its reading as well (3.11.0, the expansion of a snapshot that follows current energy).
+    /// The same, with the spirit and its reading as well (3.11.0, the expansion of a snapshot that follows current energy) and
+    /// whether the body is recovering (3.13.0).
     func replacing(
         weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?, subtitle: String, spirit: Spirit,
-        spiritReading: SpiritReading?
+        spiritReading: SpiritReading?, recovering: Bool
     ) -> SceneParameters {
         SceneParameters(
             slopeTier: slopeTier,
@@ -215,7 +228,8 @@ extension SceneParameters {
             ageLine: ageLine,
             sceneVersion: sceneVersion,
             spiritReading: spiritReading,
-            figureAge: figureAge
+            figureAge: figureAge,
+            recovering: recovering
         )
     }
 }

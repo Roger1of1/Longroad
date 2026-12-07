@@ -13,10 +13,742 @@ which fingerprint or golden tests moved, and whether replay numbers move. A new 
 change of stored bytes without a bump. Write "None" when nothing moved. The line goes in with the bump, in the same commit
 (CONTRIBUTING.md, "引擎与契约"). Entries before 31 October 2026 have no list.
 
+## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after #6 (`515231d2`)
+
+Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
+
+- The moving drawn widget's figure: no pale box round it, and a shadow under it (7 December 2026; Roger:
+  "小人坐着的时候，他没有影子，反而是有一个透明的方框，就是淡颜色的"). Internal and Beta only; Release has no drawn widget:
+  - the figure is drawn at full strength with nothing over it: the veil that faded it (the backdrop drawn again over the
+    figure's box at 1 − α, for a wide body-age range or a sketch, since 20 November 2026) showed as a pale box on his phone;
+    the fade stays with the app and the still;
+  - the backdrop lays the painted scene's pool of shadow under the figure (`SceneDrawnLightView.shadow`: the rig's still at the
+    clip's age, `WidgetStoreAccess.figureBody(level:)`, lit by the picture's light), on the hill and under the line, its
+    pigment multiplied by the hill wash's mean colour beforehand (`WatercolorArt.Shadow.hillTint`) and laid plainly, no blend;
+  - checked on Linux (the stub type-check; the stub SDK gains `GraphicsContext.addFilter`, `Filter.colorMultiply`,
+    `CGImage.colorSpace` and `CGColorSpace.model`); the render tests (`SceneDrawnFigureTests`) run on the Mac; not yet on the
+    phone;
+  - Changed outputs: SceneRendering 3.35.0 → 3.36.0 (the drawn widget's light picture; the app, the painted widgets and Release
+    draw as before, `release-poses` unchanged). No engine output, stored byte or replay number moves.
+- The drawn figure leans into the slope on the scene Home (6 December 2026; Roger chose A, "a看着可以"; branch
+  `claude/slope-lean`, merged with the option off, then adopted; [the proposal](docs/reviews/2026-12-05-slope-lean-proposal.md)).
+  Internal and Beta only; Release draws no drawn frame:
+  - the walks and runs lean from the ground point, 0.3° a degree of slope, forward uphill and the same share back downhill
+    (3.3° on Care's 11°, 5.4° on Recover's 18°, 1.8° back on Go's −6°): `SceneFrameGround.Lean`, a horizontal shear by height
+    over the drawn ground's row before the low body is sheared onto the line; the feet, the stick's tip and a run's flight keep
+    their heights, nothing bends; stands, seats, crouches and yawns stand plumb;
+  - a lean's weights, one a frame (`Lean.weights`, the table's `lean.weights`, pack.py's `PLUMB`): the child's
+    walk-stop-stretch stands plumb from his last step to his first (frames 43 to 76, the stretch his standing idle plays among
+    them), eased over 37 to 43 and 76 to 81; `pack.py grounds` rewrites only the table's grounds, and the packer refuses a move
+    that would play a leaning frame;
+  - the widget's figure stays upright (its whole-figure vertical shear of 4 December 2026);
+  - checked on Linux (`SceneFrameGroundTests`, the packer's tests, `pack.py check`); not yet on a Mac or the phone;
+  - Changed outputs: SceneRendering 3.34.0 → 3.35.0 (the scene Home's drawn walks and runs on a slope; level ground, every
+    other clip, the widget and Release draw as before, `release-poses` unchanged). No engine output, stored byte or replay
+    number moves.
+- The figure seated on a slope in the screenshot tour (5 December 2026; branch `claude/tour-slopes`, the same round's question:
+  does the seat meet the ground naturally there):
+  - the sample day carries a posture: `ExampleDay.Script.posture`, walking by default, which the sample's snapshot now passes
+    on where it wrote walking; "See an example" and every other script leave it at walking, so their snapshots are as before;
+  - three UI-test days, each in the seat `PostureMapper` gives that morning, every frame of the seat inside the slope on the
+    402 x 874 simulator and in the 375 x 667 layout: the grown-up reading on Care's 11° uphill at u 0.6, where he walks in
+    `homeCareUphill` (`homeCareUphillSeat`, `middle.seat`); the child reading on Go's −6° downhill at u 0.68
+    (`homeGoDownhillSeat`, `child.seat`); the child resting on Recover's 18° slope at u 0.64, tired in the rain
+    (`homeSteepRainSeat`, his tired seat: `child.seat`, and now and then its yawn); the smoke test takes them;
+  - their stops, on the scene Home, light, English only, at the seat's first frame: `home-scene-careUphillSeat`,
+    `home-scene-goDownhillSeat`, `home-scene-steepRainSeat`;
+  - Changed outputs: None (the sample day's new input draws as before by default; no engine, rendering or stored-data version
+    moves).
+- Care's uphill and the grown-up in the screenshot tour (5 December 2026; branch `claude/tour-slopes`, for the next Mac round:
+  does the figure meet the ground naturally there). The UI tests only:
+  - a Care morning that is a grown-up's day (`homeCareUphill`): the grown-up walking at u 0.6, on the middle of Care's 11°
+    uphill, every frame of his walk inside the slope on the 402 x 874 simulator and in the 375 x 667 layout; the tour's first
+    Care day and its first grown-up on Home;
+  - its stops, light only: `home-careUphill` (the classic Home: "A grown-up's day · Uphill · Cloudy · 60% of today's road")
+    and `home-scene-careUphill` (the scene Home, the drawn walk held at its widest stride, `-DVFigureAt 0.3`);
+    `HomeTests.testSceneWordsNeverCoverTheFigure` and the smoke test take the day too;
+  - the figure seated on a slope needed the sample day to carry a posture (`ExampleDay.Assembly.snapshot()` wrote walking for
+    every script): the entry above;
+  - Changed outputs: None (test scenarios and tour stops only).
+- The moving drawn widget shows the weather and the slope (the night of 4 to 5 December 2026; Roger: "完全没有显示天气的效果，以及
+  包括我坡度完全没有看到"; handoff [docs/handoffs/widget-animation.md](docs/handoffs/widget-animation.md), "The landing" and "The
+  light picture's sky and ground"). Internal and Beta only; Release carries none of it:
+  - the light picture (`SceneDrawnLightView`) draws the painted scene's sky wash for the weather, the hill's wash under the line
+    with a rainy day's shade, the line in pencil, the projection's dashes and the sun, moon, cloud or rain, each one plain
+    picture, where it drew a plain gradient and the line; no blend or group (the night's fall, the twilight's glow and the
+    dissolve between sides stay the painted scene's);
+  - the figure is bent to the slope (a vertical shear about its ground point at the road's gradient,
+    `PlaceholderLayout.figureShear`, a `transformEffect`) and the line keeps its slope: the level landing of 2 December 2026
+    covered nearly all of the small widget's slope. The landing now only straightens the line under the figure where the road
+    turns (`groundPolyline(landingAt:from:to:join:slope:step:)`);
+  - checked on Linux (`SceneDrawnLandingTests`, 6 tests; the app type-check); not yet on a Mac or the phone.
+  - Changed outputs: SceneRendering 3.33.0 → 3.34.0 (the drawn widget's moving picture in the Internal and Beta builds; Release
+    draws none of it, `release-poses` unchanged). No engine output, stored byte or replay number moves.
+- The drawn widget's idle cycles, composed from the same table of moves (the night of 2 to 3 December 2026; the second half of
+  Roger's request below; handoff [docs/handoffs/widget-animation.md](docs/handoffs/widget-animation.md), "Hold lanes: a period
+  that rests and acts"). Internal and Beta only; Release carries none of it:
+  - one reader of the moves table, `tools/drawn-moves/moves.py` (its format, the child's clip names, `check`, the app's seeded
+    draws), for the app's packer (its output byte for byte as before) and the widget's bake; 5 tests in
+    `tools/drawn-moves/tests/`, run by `tools/linux-check/python-tests.sh`;
+  - a cycle's period may be 20, 30 or 60 s (`lanes.CYCLE_PERIODS`, `DrawnFigureCycle.periods`), with the pulse and the window
+    shutter of its period (`LRDrawnPulse30`, `LRDrawnWindow15Of30` for half a minute); `DrawnFigureCycle.isUsable` checks every
+    relay lane in every period of the minute and a window shutter of at most half the period (it allowed up to 59 s before;
+    every bake had 30);
+  - relay lanes with the same two pictures share one place in a chain font, so a move played twice is stored once;
+  - an entry `{"moves": "<age>.<state>"}` in `tools/widget-bake/drawn-cycles/cycles.json` composes the cycle from the moves
+    table: drawn as the app's `SceneIdleTimeline` draws it from a glance at second 0 (the same seed and numbers, pinned in
+    `SceneMovesTests.sameNumbersAsTheBake` and the bake's tests), the longest run of moves the period holds round its end, in
+    the period that plays them most often a minute; the table records the composition (`moves`) and its `plays`;
+  - the tired seated child's cycle is composed from `child.seatedTired`: 30 s, his seated yawn from 3.3 s and 19.2 s of each
+    half minute, four yawns a minute where the placeholder minute had one. 42 relay and 4 hold lanes, 134 timers; one chain
+    font of 209,276 bytes; 487 drawn fonts, 24,580,376 bytes in all, 419,624 under the cap. Only the cycle's font and its two
+    shutters changed; every other font is byte for byte the same;
+  - the beta row reads "Child · Tired idle seat (a cycle)" ("小孩 · 累了坐着歇（一轮动作）"), the diagnostic words
+    "▶ cycle: child tired idle seat · 46 lanes (4 held)" ("▶ 一轮动作：…");
+  - checked on Linux (the bake's checks on the baked fonts and its tests, `DrawnFigureCycleTests`, `SceneMovesTests`); not yet
+    on a Mac or the phone;
+  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; the widget's table, version 2, gained two
+    optional keys in a cycle's entry).
+- The drawn figure's idle moves, composed from one table of packs (2 December 2026; Roger: the standing figure sometimes stops
+  moving, it should change every few seconds, composed from packs of moves that can be reused, "把那些动作的组件包去把它组合起来，
+  因为我要可持续发展、可利用复用"; handoff [docs/handoffs/drawn-home.md](docs/handoffs/drawn-home.md), "The idle moves"). The
+  Debug, Internal and Beta app only:
+  - one table, `tools/drawn-moves/moves.json` (its README says how to add a pack): the packs (a run of one drawn clip's frames
+    from its age's rest back to it, a hold and a cooldown each), each idle state's composition at each age (a rest clip, the
+    moves by weight, the waits of the rig's packs), and the names planned but not drawn; `tools/drawn-home/pack.py` embeds it in
+    the frames' table (`pack.py moves`: the moves alone, no frame encoded again) and checks it against the clips;
+  - `SceneMoves` reads it, `SceneFrameTable.idleCell(_:age:)` resolves a composition against the drawn clips, `SceneIdleGlances`
+    and `SceneIdleTimeline` play it from each glance on (the first move within 1–3 s standing, 2–5 s seated; never the same
+    twice in a row while another is ready; a cooldown and a hold drawn per play; seeded from the glance's start), and the
+    playhead plays a move once from its first frame (`SceneFramePlayhead.Reel`);
+  - today the child stretches standing, yawns standing tired and yawns on his seat tired; the other idle states play their
+    loops until their packs are drawn. Replaces the idle minute of 2 December 2026 (`SceneIdleSchedule`, removed);
+  - checked on Linux (`SceneMovesTests`, 13 tests; the packer's 19); not yet on a Mac or the phone.
+  - Changed outputs: SceneRendering 3.32.0 → 3.33.0 (the drawn figure's idle states on the scene Home in the Debug, Internal and
+    Beta builds; Release draws none, `release-poses` unchanged). No engine output, stored byte or replay number moves.
+- The drawn figure meets the ground on every slope (2 December 2026; Roger: sitting and walking should meet the ground
+  naturally, "坐着和走路的自然的地面接触"; on the first try he saw feet in the ground and a hand and a seat over nothing):
+  - the scene Home stands each drawn frame on the line as it decodes it (`SceneFrameGround`): the low body sheared for the slope
+    (the whole slope at the ground, none from the hip up), a seat turned with it (its body by 0.4 of it); a held pose dropped
+    until its lowest ink lies on the line, a run only raised out of it, a walk left as drawn (its body rises and falls as drawn:
+    dropping each frame onto its lowest foot bobbed the child's head 21 px, a limp); the parts drawn within 6 px of the line
+    brought onto it as one piece, faint edge and all (the seated child's hand, the older man's stick, the grown-up's walking
+    foot; a walk only its lowest wide part, the foot bearing the weight), easing out from 6 to 10 px, the
+    move fading up from the part's floor, so a chin or a coat far over the ground never
+    moves (an outside review caught a first snap that dragged them); the far foot drawn higher for depth and the seats drawn
+    over the ground stay as drawn until they are redrawn (Roger, 2 December 2026);
+  - each clip's numbers come with it in the drawn Home's table (`ground`, written and checked by `tools/drawn-home/pack.py`;
+    the frames are byte for byte as before);
+  - the drawn widget, whose timer fonts cannot bend, stands on a level landing in its ground line, easing into the line on each
+    side (`SceneDrawnLanding`, `PlaceholderLayout.groundPolyline(landingAt:from:to:join:step:)`);
+  - checked on Linux (`SceneFrameGroundTests`, `SceneDrawnLandingTests`, the packer's 15 tests) and by an outside review of every
+    frame of the 16 clips on the four slopes in the Python prototype; not yet on a Mac or the phone.
+  - Changed outputs: SceneRendering 3.31.0 → 3.32.0 (the drawn figure on the scene Home and the drawn widget's ground in the
+    Internal and Beta builds; Release draws neither, `release-poses` unchanged). No engine output, stored byte or replay number
+    moves.
+- Four kinds of slope: downhill, flat, uphill, very steep (2 December 2026; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡，然后选 A
+  就去测试吧"; D-UI-24; branch `claude/slope-four`, from the work branch at `487c8450`, not merged):
+  - Go draws a downhill (−6°, descending to the right, the way the figure walks), Steady flat ground (0°; a missing tier too,
+    dashed), Care an uphill (11°), Recover a very steep slope (18°); until now Go was flat (0°) and Steady a gentle slope (5°);
+  - `SlopeTier`'s cases carry the morning tier's name (`go`, `steady`, `care`, `recover`); the raw values the stored snapshots,
+    the replay lab's tallies, the widget bake's banks and the probe's `--slope` options read ("flat", "gentle", "uphill",
+    "steep") are unchanged, so no stored byte moves; an old case name left on another branch fails to compile;
+  - the ground line takes a downhill: its low end (an uphill's left end, a downhill's right end) stands on the composition's
+    ground line on every tier, so the room under the ground is the same (`PlaceholderLayout`, `groundLowY`; the Python copy in
+    `tools/watercolor-art/scene_picture.py`, compared value for value);
+  - the figure on a downhill (FigureRig, below level only; level ground and uphill as before, bit for bit): a stop takes as long
+    as on level ground (`FigureActionPlayer.downhillStop`: the walk's heel lands nearer the hip there, and the trailing foot
+    swung up faster than any stride, 74 PSD px in a frame against the stride's 56, now 64.5); the older man's stick stands nearer
+    him (`RigSkeleton.standDownhillBack`: its tip came 11 PSD px off the ground as his chest lifted); the grown-up's hands
+    resting on his legs are carried straight down the front of the shin (`ClipKinematics.resting(onLeg:)`: round the knee they
+    jumped 86 and 119 px in a frame as he breathed);
+  - the words: "Downhill", "Flat", "Uphill", "Very steep" (下坡、平地、上坡、很陡的坡) in VoiceOver, the Lock Screen's line, Home's
+    summary, the Slope page, the tour, the rhythm settings, the methods page and Inspect; VoiceOver's position words "just
+    setting out", "halfway", "nearly there" (刚出发、走到半路、快到了); the Notebook's slope marks (`tier-downhill` new,
+    `tier-flat` redrawn level, `tier-gentle` removed);
+  - a Go morning for the UI tests (`homeGoDownhill`): the tour's `home-goDownhill`, `home-scene-goDownhill` and
+    `home-scene-goDownhill-small`, and `HomeTests.testSceneWordsNeverCoverTheFigure` with it;
+  - Changed outputs: SceneEngine 3.13.0 → 3.14.0 (`SlopeTier.degrees`, so `SceneParameters.slopeDegrees`, for Go, Steady and a
+    missing tier; compositions and expansions bitwise 3.13.0 apart from `sceneVersion`, `MorningTierGoldenTests` unchanged; no
+    replay number moves); SceneRendering 3.30.0 → 3.31.0 (built as 3.29.0 → 3.30.0 on `claude/slope-four`, renumbered at its
+    merge with the idle minute's 3.30.0; the ground line, the figure and the words on the new slopes;
+    `FigureReach`'s Go and Steady rows re-measured; `release-poses`: 47 of 48 cases moved, every one drawn on Go's or Steady's
+    slope, and `walk care body 2`, on Care's, is as before).
+- Hold lanes: the drawn widget plays a minute that rests and acts (2 December 2026; Roger: "主要是现在把微静的很僵硬的动态问题改掉",
+  the idle states played a loop of a second or two for hours; branch `claude/idle-cycles`; handoff
+  [docs/handoffs/widget-animation.md](docs/handoffs/widget-animation.md), "Hold lanes"). Internal and Beta only; Release carries
+  none of it:
+  - a cycle is a minute at 10 fps. Every run of one picture of 1.1 s or more plays on hold lanes: one picture as a plain text
+    between two window shutters (`LRDrawnWindow30`, a square for 30 consecutive seconds values), in two staggered layers of
+    windows of at most 29 s. Every other frame plays on relay lanes of period 60 (`LRDrawnPulse60`), whose pictures share chain
+    fonts (`LRDrawnCycle<Age><Action><n>`, each picture once a font). Two lanes draw the picture due at every moment, and with
+    every timer up to a frame late there is never a blank or a pose but the one due or the one before (tools/widget-bake/lanes.py
+    on the baked fonts at 1 ms; `DrawnFigureCycleTests` at every 10 ms; injected faults caught);
+  - the bake: `bake.sh --cycles tools/widget-bake/drawn-cycles` (the recipes in `cycles.json`), with every check a sequence has
+    and the window shutter's; the table's optional `cycles` key (its version stays 2);
+  - the test cycle `child.idleTiredSeat`, a placeholder of existing drawings: the tired seated child's seat held, his seated
+    yawn twice from second 50 of every minute, then the seat again. 21 relay and 5 hold lanes, 73 timers; 3 fonts, 211,100 bytes
+    (487 drawn fonts, 24,643,360 bytes in all, 356,640 under the cap; 24,580,396 once merged with the held scarves). Installed
+    alone: every other font rebuilt byte for byte;
+  - which states play a cycle: the idle states (seated, standing, and their tired forms) list their cycles first
+    (`DrawnFigurePlays`); a fine state never lists a tired one. Only the tired seated child plays the test cycle (he played a
+    standing yawn before); the fine seated child keeps his seated loop, as a yawn says tired. The beta "Widget clip" row offers
+    it on any day ("Child · Tired idle seat (a minute)", "小孩 · 累了坐着歇（一分钟循环）"), and the diagnostic words (the moving
+    picture's accessibility label) say "▶ minute: child tired idle seat · 26 lanes (5 held)";
+  - a cycle's cold start is its frame due, drawn by the lane that owns it ("0:" and that lane's value in its chain font);
+  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; the widget's table gained an optional key).
+- The scene Home's idle minute (2 December 2026, the same request and branch; handoff
+  [docs/handoffs/drawn-home.md](docs/handoffs/drawn-home.md), "The idle minute"). The Debug, Internal and Beta app only:
+  - `SceneIdleSchedule`: an idle state at an age may rest on one clip most of each minute and play its action clips in order from
+    second 50, each from its first frame (`SceneFramePlayhead.advance(to:at:reading:frames:)`), dissolving in and out over
+    0.3 s; deterministic from the clock, so the same minute plays the same thing on every redraw. A minute plays only when the
+    frames' table holds all its clips;
+  - the tired seated child, who played his seated yawn without end, rests on his seated loop and yawns twice from second 50, a
+    placeholder for the drawn idle actions. The fine seated child keeps his seated loop all minute: a yawn says tired. The
+    grown-up and the older man play their loops as before; their lists are the hook for their idle actions;
+  - the widget's cycle acts at the same second for as long (`SceneFrameReelsTests.sameSecondAsTheWidget`);
+  - Changed outputs: SceneRendering 3.29.0 → 3.30.0 (branch `claude/idle-cycles`): the tired seated child's minute above, and
+    his still is his seat's first frame; everything else, the fine seated child included, is drawn as in 3.29.0 (`release-poses`
+    unchanged: Release draws no drawn frames); no engine, fingerprint or replay number moves.
+- The drawn figure's still poses keep their scarf still (2 December 2026; Roger: "你累了坐着或者是静态的时候，你的围巾是不会动
+  的呀"; branch `claude/drawn-frames-handover`): the child's stand, standYawn, seated, seatedYawn and knees and the grown-up's
+  seat and stand (`middle-seat-b`, `middle-stand2b`) hold the scarf's tail still (composited from each loop's frame 0, nothing
+  generated, every other pixel unchanged), in the widget's fonts (484 fonts, 24,368,612 bytes) and the app's drawn Home (seven
+  clips repacked). The bake's seam check lets a loop that barely moves close on its own largest step. Internal and Beta only.
+  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; replay numbers do not move).
+- The drawn widgets draw no line over the moving figure (2 December 2026; Roger: "下面还有那一行字遮住"; branch
+  `claude/drawn-frames-handover`): the diagnostic line only over a still; over the moving picture its words are the picture's
+  accessibility label (`DrawnFigureLightScene.words`), which VoiceOver and the simulator check read. Internal and Beta only.
+  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; replay numbers do not move).
+- The scene Home's figure from the drawn frames, not the rig (1 December 2026; Roger: "我非常不喜欢那个骨架，……跑步的动作啊什么的
+  都十分僵硬"; D-UI-23; branch `claude/drawn-home`, merged into the work branch the same day; handoff
+  [docs/handoffs/drawn-home.md](docs/handoffs/drawn-home.md)). The Debug, Internal and Beta app only; Release carries none of it:
+  - `tools/drawn-home/pack.py` packs the widget bake's sources into `App/DrawnHome/`: 16 clips (the grown-up's and the older
+    man's walk, stand and seat, the grown-up's and the child's run, the child's six loops and two sequences), every second frame
+    of the 30 fps loops, cropped to their ink, lossy WebP with lossless alpha, 14.2 MB; `check` compares them with the sources;
+  - `SceneFrameReels` chooses the clip for the day's state and age (the widget's table), `SceneFramePlayhead` plays it at the
+    clock's time with a 0.3 s dissolve between clips, `SceneFigureFrames` decodes the frames (ImageIO, up to 24 MB kept), and
+    `WatercolorFigureLayer` draws them, moving and still, where the scene Home sets them; no bone of the rig is drawn there;
+  - Release leaves every `drawn-home*` file out (project.yml); the release harness refuses them there and requires them in
+    Internal and Beta (check 4); `BuildVariantGuardTests.drawnHomeFramesAreNotInRelease`;
+  - Changed outputs: SceneRendering 3.28.0 → 3.29.0 (`280a4145`): the scene Home's figure is drawn from the drawn frames;
+    everything else draws as in 3.28.0 (`release-poses` unchanged); no engine, fingerprint or replay number moves.
+- The scene Home without its notes (1 December 2026; Roger, on the Beta: "人上面有那个 energy you today recovery 那些东西，完全就是就是
+  一个累赘，完全就是遮住的，一点用都没有。那一块要整个去掉，就整个 app 给它做的干净一点"; D-UI-23; branch `claude/scene-home-no-notes`, merged
+  into the work branch on 1 December 2026). The scene Home is in the Internal and Beta builds only; the onboarding tour is in
+  every build:
+  - no Energy, You today, Recovery or Day so far note on the picture in any state, and no leaders or list of them; the readings
+    are the Notebook's Today cards, each opening the same page. The sky's piece and the figure still open the Energy page and
+    today's age by touch, hidden from VoiceOver as before;
+  - the text column (the date, a landing card, the verdict) stands on the picture while it ends above the figure, and otherwise
+    scrolls in a view that ends above it (`SceneTextColumn`, what `SceneAnnotationLayout` kept for the text; the scroll view is
+    `scene.textScroll`, was `scene.notesList`);
+  - the Notebook's handle stands between the ground line's low end (or the figure's lowest reach) and the strip; the
+    composition and its 112 pt of ground room are unchanged;
+  - the opening: the strip and the handle follow the verdict at 0.39 s, all at rest in about 0.95 s (1.09 s with the notes);
+  - UI tests wait for the day's verdict (`scene.dayVerdict`); DEBUG's `-DVSceneMarks YES` (was `-DVFigureReach YES`) also marks
+    the handle's target, since the handle is hidden from VoiceOver; `testSceneNotesNeverOverlapTheText` and
+    `testSceneNamesTheFigure` are gone, `testSceneAnnotationsOpenTheirPages` became `testSceneHomeHasTheVerdictAndTheNotebook`;
+  - the onboarding tour's example has no notes either (it showed "Energy · Clear until 2:40 PM" beside the sun and
+    "Recovery · Strained" under the slope), so the tour shows what Home shows;
+  - removed with them: `SceneHomeWords`, `SceneHomeText`, the `sceneNoteName` and `sceneNoteValue` text styles and font roles,
+    `TourPage.exampleClearUntil`;
+  - strings: the four `scene.annotation.*` keys removed (`.a11y`, `.road.spoken`, `.pending`, `.separator`);
+  - the words' ink has two zones, the sky's top and the ground (`SceneInkTable`; the sky's middle went with the notes), and
+    `tools/watercolor-art/check_scene_ink.py` holds the date, the verdict and the handle's caption where it stands now: all
+    hold 4.5:1, the least 4.63:1 (the date's quieter ink, rain at 17:57), the caption 5.01:1 (4.80:1 at its old place);
+  - Changed outputs: None (no engine, SceneRendering drawing or stored-data version moved; replay numbers do not move).
+- The UI text pass (28 November 2026; Roger, after the before and after mockups of the
+  [UI text audit](docs/reviews/2026-11-25-ui-text-audit.md), section 4: "那目前这样的话就就先改吧"; branch `claude/ui-text-pass`, not
+  yet merged into the work branch). D-UI-22 applied to seven items:
+  - the scene Home has no why line under its verdict (L1); the notes say it, and the measured text block gives them its height;
+  - no picture glosses (L6): the Notebook's cards and week rows show the plain name alone, the Recovery card has no "Gentle"
+    under its state, and the metric pages drop "In the picture: …" (each keeps its first sentence);
+  - the tour's example carries Home's own notes, "Recovery · Strained" and "Energy · Clear until 2:40 PM"; the sky
+    card loses its title (L12);
+  - the focus card's progress word is the timer shape's VoiceOver value only, and the next step reads "Then walk 5 min"
+    (L13);
+  - the session-end sheet has no cost sentence and no caption; the facts open the card, and "Focus ended" is its heading for
+    VoiceOver (L14). The cost sentence still ends the Live Activity;
+  - unchanged on Roger's word: "Start focus" and its first-use lines (L3), the handle's caption for the first three openings
+    (L4). D-UI-20 item 2 reworded: when the notes do not fit they become a list, and nothing ever covers the figure;
+  - strings: 26 keys removed (`scene.why.*`, `home.notebook.word.*`, the tour's four note keys and the sky card's title,
+    `focus.endSheet.caption`), three VoiceOver labels added (`focus.progress.*.a11y`), six values changed (four metric pages'
+    lines, the two next steps);
+  - Changed outputs: None (no engine, SceneRendering drawing or stored-data version moved; replay numbers do not move).
+- The drawn-figure widget plays the day's age as drawn packs (28 November 2026; Roger, 27 November: "我主要是想把整一套动画都推到
+  主线上，然后合一下看看效果怎么样", and 28 November: actions and ages are packs to combine freely, no set final; branch
+  `claude/drawn-frames-handover`; hand-over: [docs/handoffs/drawn-ages.md](docs/handoffs/drawn-ages.md)). Internal and Beta
+  only:
+  - eight packs baked into the drawn figure's table (`ages`): the child's run; the grown-up's walk, stand, seat and run; the
+    older man's walk, stand and seat (`tools/widget-bake/drawn-ages/ages.json`, `drawn_bake.py bake --ages`). The older
+    man's walk (Roger's pick of the evening of 28 November 2026) plays 3 s on 30 lanes with the first 3 s shutter; his stand
+    and seat had a small hole beside the ear filled;
+  - one table chooses the pack for each state (WidgetCore's `DrawnFigurePlays`); with no pack, the child's drawings play as
+    before. A day with body age off is the grown-up's;
+  - a pack starts as the clips do since the start rule below: a cold timeline's first second is the pack's own first frame
+    (`DrawnFigureLoops.startClip(for:)` for a pack); the packs' pure files and `DrawnFigureAgesTests` build and run on Linux;
+  - a beta Settings row, "Widget clip (beta)", plays any pack the table holds (`DrawnFigureClipPreview*`, App Group key
+    `LongroadDrawnFigureClip`; both are release-harness needles for Release);
+  - the stopwatch below names the pack an entry showed where it was picked in "Widget clip (beta)" (`Event.clip`, an optional
+    field; its page: "Picked in Settings: Grown-up · Walk"), never the day's own choice, which would name the day's age and
+    state (branch `claude/integrate-next`, 28 November 2026). `DrawnFigurePrototypeTests` builds and runs on Linux; its two
+    scene tests moved to the Mac-only `DrawnFigurePrototypeSceneTests`;
+  - 484 drawn fonts, 24,432,260 bytes (313 and 14,447,312 before); the bake's total cap raised on purpose from 16,000,000 to
+    25,000,000 bytes. Owed before any release: the illustrator's written consent for the generated frames;
+  - Changed outputs: None (no engine, SceneRendering or stored-data version moved; the stopwatch's record, a beta-only
+    cache file, gains one optional field with its version unchanged; replay numbers do not move).
+
+- The drawn widgets start moving within a second, and the start is seamless (27 November 2026; Roger, TestFlight 2171.2: the
+  picture came at once, then both widgets stood still a long, unpredictable while, and jumped when they began to move; branch
+  `claude/widget-smooth-start`; the handoff's
+  [pitfall](docs/handoffs/widget-animation.md#pitfall-a-warm-up-must-look-like-the-first-frame-27-november-2026)). Internal
+  and Beta only:
+  - A cold timeline's still lasts 1 s, not 8 (`DrawnFigureTimeline.warmUp`): the placeholder has been the finished picture
+    since 26 November, so the 8 s were only waiting.
+  - That still is the clip's own first frame (WidgetCore's `DrawnFigureStartFrame`): the frame due at the moving entry's date,
+    the plain text "0:00" in the font of the lane whose own frame it is, laid twice as the two lanes open at that date lay it,
+    at the clip's place, size and scale, one font and no timer; both lanes draw the same PNG, alpha binary, so the switch
+    shows only the next frame. The
+    placeholder and the gallery's snapshot draw it too. The drawing's still where that font or table entry is missing; the
+    kill switch, Reduce Motion and Always-On as before; the line says `■ first frame: moves in a moment`.
+  - A stopwatch the phone shows: the extension records its launch, each placeholder, snapshot and timeline request with its
+    time, and each entry drawn (still or moving, how late against its date) in a JSON file of 60 events in the App Group
+    container (SceneRendering's `DrawnFigureStopwatch`, the widget's `DrawnFigureStopwatchLog`); Settings' "Widget start times
+    (beta)" lists each drawn widget's latest start in milliseconds, with the build; Delete All Data removes the file. Only
+    event kinds, widget kinds and sizes, the build and times; no required-reason API. Release carries none of it (three new
+    Release-only needles).
+  - Linux: WidgetCore's drawn-figure files build and their tests run (`pureWidgetCore`; `DrawnFigureDrawing(parameters:)` and
+    `decide(parameters:)` moved to `DrawnFigurePrototype+Scene.swift`); `DrawnFigureStartFrameTests`,
+    `DrawnFigureStopwatchTests`, and the bake's `InstalledFirstFrames` on every baked clip and frame.
+  - Changed outputs: None (no engine or SceneRendering version moved: the stopwatch's file draws nothing).
+- The grown-up's walk no longer shakes (26 November 2026; Roger on TestFlight, most likely 2062.2: "走路的时候会非常地就是会
+  抖动卡顿"; lane `claude/fix-middle-walk`; every build). His long coat traded thighs within one 240 Hz step as his knees passed,
+  so each edge of the coat reversed in a frame twice a stride (its back hem corner 100 PSD px forward, then 32 back). The coat
+  now trades thighs over 0.8 of the thigh's length of the knees' separation (FigureRig's `FigureSkin.skirtCross`, the lab's
+  `SKIRT_CROSS`; 0.08 lab units before); a full stride still opens it to the thighs; standing, with his knees close, it is the
+  two thighs' blend and hangs nearer her drawing (its hem up to 35 PSD px, about 6 pt, from before); seated it is unchanged. New
+  checks: `BodyMotionTests` (no slot of any body kinks more than its legs, walk and run, four slopes),
+  `CoatTests.strideOpensFully`. Changed outputs: SceneRendering 3.27.0 → 3.28.0: the grown-up's coat in every posture
+  (`release-poses`: the 13 `middle` cases and `walk stops middle drained 60 s`; the child and the older man unchanged);
+  `lab-character-middle.json` regenerated from the lab (only the coat's meshes move; the other lab goldens only record the new
+  `rig.js` digest). No engine output or stored data changes; replay numbers do not move.
+- The scene Home's Notebook handle and notes (26 November 2026; Roger, TestFlight 2153.2: the handle could not be dragged, only
+  tapped, and the notes covered the figure; branch `claude/fix-scene-home-handle-notes`; the UI plan handoff's pitfalls):
+  - A drag up from the handle, the picture, its words or the strip pulls the Notebook's paper up under the finger and opens it
+    past 96 pt or a throw (`NotebookMotion.Pull`, `NotebookPull`); the list of notes keeps its own scrolling, and the drag is
+    no longer switched off when the notes are a list. The handle is one gesture: tap, press wash and pull.
+  - Every note, "You, today" included, keeps 8 pt off the figure's measured reach per body, posture group and slope tier
+    (`FigureReach`, held by the app probe's `check-reach`); the notes' list ends above the figure. About 1.4% of swept states
+    now show the list instead of notes on the picture.
+  - Changed outputs: none drawn (`release-poses` unchanged by it); the host's layout of the words over the picture.
+- A widget's first picture (26 November 2026; Roger, TestFlight 2153.2: right after an install the drawn widget showed black,
+  then a box, then the picture; branch `claude/fix-widget-first-frame`; the handoff's
+  [pitfall](docs/handoffs/widget-animation.md#pitfall-black-then-a-box-before-the-first-picture-26-november-2026)):
+  - Every build: the Hillside Walker's placeholder and gallery snapshot are the gallery's sample (`SceneEntry.isSample`), drawn
+    unredacted (`unredactedSample(_:)`), so WidgetKit's placeholder redaction no longer masks the painted scene into grey
+    blocks. Real entries keep the system's redaction.
+  - Internal and Beta only: the same for the drawn prototype; the motion test drawn unredacted (no one's data in any entry);
+    its first seconds' still asks no font (WidgetCore's `DrawnFigureMotion.motionTestStartsStill`,
+    `DrawnFigureLoops.motionTestTile`), and Reduce Motion or the kill switch draw the walking still instead of an empty
+    square; each request logged (`DrawnFigureRequestLog`).
+  - `WidgetPlaceholderGuardTests`; the simulator check films the first 10 s after each Add Widget and judges them
+    (`first_frames.py`, step 4b) and keeps the widget's log; its script test stands in for `tools/mac-disk-room.sh`, which it
+    lacked since `5969c948` (9 of its 16 tests failed there).
+  - Changed outputs: None (no engine or SceneRendering version moved).
+- The drawn widgets after TestFlight 2062.2 (23 November 2026; Roger: a slight flicker and stutter, black after a few days until
+  the app was opened, black for several seconds after an install; notes:
+  [docs/reviews/2026-11-24-widget-black-and-flutter.md](docs/reviews/2026-11-24-widget-black-and-flutter.md)):
+  - Internal and Beta only:
+    - drawn timelines that never wait for the app: the next within 3 h, a placeholder within 1 h, an entry at each UTC day's
+      start (WidgetCore's `DrawnFigureTimeline`);
+    - the still for a cold timeline's first 8 s;
+    - every picture's alpha binary and blue-noise dithered, so one, two or three lanes look alike;
+    - sequences A and B retimed from 12 to 10 fps by optical flow (`drawn-sequences/*-played/`);
+    - a 15 fps seated probe in the medium motion test;
+    - fonts 283 → 313, 14.87 → 14.45 MB.
+  - Every build: the Hillside Walker's store gate reads a schema marker it cannot open (before the first unlock after a
+    restart) as `unreadable`, retried in 30 minutes, no longer as a version mismatch that waited for the app.
+  - The simulator check reads the widget extension's memory (`memory.py`, 24 MB budget).
+  - Changed outputs: None (no engine or SceneRendering version moved).
+  - Changed bundle data, Internal and Beta only: `drawn-loops.json` entries gain `alpha` and `resampling`, lose `copies`, and the
+    table gains `probes`.
+- The first day, and the scene Home as the test builds' only Home (21 to 23 November 2026, the UI plan's change 2, U-10 and
+  change 1's first two steps; lane `claude/ui-plan-first-day`, [its note](docs/reviews/2026-11-21-ui-plan-first-day.md)):
+  - Every build:
+    - the Apple Watch night history is read during onboarding, without the engine, and replayed once at "Get started"; before
+      onboarding is completed a HealthKit observer's delivery drives nothing (`OnboardingPipelineHold`);
+    - the last onboarding page, Home's first-run line and its page say when the first picture comes, from a read-only count of
+      the watch's nights by the engine's own gate and band rules (`AppleNightHistory`, held to `EngineRunner` by a parity test;
+      `FirstPictureOutlook`): "Your first picture arrives today" only when last night is scored, "tomorrow" otherwise, and the
+      page as it was without a history;
+    - the tour's picture page has two rows and fits one screen; focus is taught in the session entry until the first walk.
+  - Internal and Beta only:
+    - the scene Home draws its own first run, its morning without a sleep record and the entitlement's pending seconds: the
+      notebook's paper with the pencil's road and figure, the first-run words, and two links, "See an example" and "What
+      comes when" (`SceneHomeSketch`);
+    - the first painted picture, arriving while Home is on screen, blooms in over the paper (`Opening.paintBlooms`);
+    - over a painted, unsettled picture the first run's links and the backfill's rule take the picture's ink, as its words do
+      (`SceneHomeSketch.Plan.penTakesWordsInk`); on paper they keep the pen's colours;
+    - the "Home: Picture / Classic" row in Settings is gone. Release still draws only the classic Home.
+  - Changed outputs: None (no engine or SceneRendering version moved).
+  - Changed stored data: `AppPreferences` gains `focusIntroduced` (additive: written only when true, absent reads false; kept
+    local on a restore; `docs/schemas/app-group-values.schema.json`). Internal and Beta only: the user default
+    `LongroadHomeStyle` is no longer read or written.
+- The scene Home's composition and the Notebook's handle (21 November 2026, the UI plan's change 4, U-4 and U-5; lane
+  `claude/ui-plan-scene-home`, [its note](docs/reviews/2026-11-21-ui-plan-scene-home.md); Internal and Beta builds only). The
+  figure keeps its size; the ground's low end goes from 0.707 to 0.75 of the height, the figure with it, and keeps 112 pt over the
+  foot's top (it binds on 375 x 667 and 390 x 844 pt); the sky's piece stays. A handle on the sand between the ground notes and
+  the strip shows the swipe up: a 36 x 5 pt grabber and, until the Notebook has been opened three times, "Swipe up for the
+  Notebook" / "上滑打开笔记本"; a tap opens the Notebook. Changed outputs: SceneRendering 3.26.0 → 3.27.0: the full-screen
+  composition only (`SceneLayoutMetrics.FullScreen.groundY`, `groundRoom`; `SceneRenderContext.screenBottomInset`, new, default
+  0); the framed picture, every widget family and the figure's poses are unchanged (`release-poses` unchanged). No stored
+  fingerprint covers the full-screen composition, so none moves; the scene Home's screenshots change. Changed stored data, Internal
+  and Beta only: the app's user defaults gain `LongroadNotebookOpens` (additive; never in the App Group or a backup).
+- The UI plan's small fixes (21 November 2026; U-8, U-9, U-11; lane `claude/ui-plan-small-fixes`,
+  [its note](docs/reviews/2026-11-21-ui-plan-small-fixes.md); every build):
+  - the Notebook hub's road card and the Day so far chart measure the projected steps' label and keep it inside the card:
+    beside the dashed line's end, or over it at the largest text sizes (`ProjectionLabelFit`);
+  - the three-stroke tally and the words "High / Medium / Low confidence" are gone from the UI (Roger: "直接删掉把握大小这个说法，
+    用户要确定性"). "Early estimate" stays on the body age; the Recovery page says "There isn't enough data yet, so the slope
+    holds at gentle." The engine's confidence is untouched;
+  - the hub's week tab is "Last 7 days" / "最近 7 天", and the figure's heads stand in the column of the morning they belong to.
+  - Changed outputs: None.
+
+- Relay lanes for the drawn sequences (`7b4ff08d`, 19 November 2026; Internal and Beta builds only; Roger, on TestFlight 1975.2:
+  the motion test "闪的很严重", the prototype's yawn too; in TestFlight 1980.2). Each sequence frame has its own lane, open two
+  frames of every L seconds through two pulse shutters (`LRDrawnPulse<L>-Regular`, the square for seconds values 0 mod L), its
+  font holding that frame and the one before, its picture timer turning from one to the other inside the window: two lanes draw
+  the frame due at every moment, every frame change is one timer's change of glyph, and any timer may be up to one frame
+  (100 ms) late, each on its own, without a blank moment or a pose but the one due or the one before it (WidgetCore's
+  `DrawnFigureSequenceLanes`, `tools/widget-bake/lanes.py`'s relay simulation on the baked fonts). The pictures are baked with
+  alpha 1 - sqrt(1 - a), so two copies give the drawn frame. The sequences play at 10 fps (drawn at 12): A 10 s on 100 lanes
+  (300 timer texts), B 6 s on 60 (180). Fonts 229 → 343 (13.37 MB in the widget and again in the Internal and Beta app);
+  sequence fonts 4.78 → 8.05 MB. Changed outputs: None (no engine or SceneRendering version moved; SceneRendering stays 3.24.0).
+  Changed bundle data, Internal and Beta only: `drawn-loops.json`'s sequence entries gain `pulseFont`, `pulseFile`, `sourceFps`
+  and `copies`, their `lanes` and `frames` become F L; a sequence without a pulse or with the old 2F lanes is refused
+  (`Sequence.isUsable`) and its drawings play their loops. The six loops, their 180 fonts and the blink are byte-identical.
+  Tests moved: `DrawnFigureLoopsTests` (the lane dates, the bundled sequences), `BuildVariantGuardTests` (F L fonts a sequence and
+  one pulse per period), the bake's tests (47); the release harness reads every font the table names.
+- The drawn widgets play multi-second sequences, and their timers hold still (`a2e2ec9f`, 19 November 2026; Internal and Beta
+  builds only; Roger, on TestFlight 1970.2: the motion test walks, sharp, "但是没有动作变化"; in TestFlight 1975.2). Sequence A
+  (`walkStopStretch`, 10 s: walk, slow stop, arms overhead, walk) for the fine walk and stand and the motion test; sequence B
+  (`tiredYawn`, 6 s, a standing yawn) for the two tired yawns; the seat and the knees keep their loops; a sequence the bundle
+  cannot play leaves the loop, and the diagnostic line names what plays. Baked by `drawn_bake.py bake --sequences` from
+  `tools/widget-bake/drawn-sequences/` (or `assemble`, cut from the drawn loops and flagged `assembledFromLoops`), at 12 fps on
+  2F lanes (replaced by the relay lanes above the same day). Every timer refuses content transitions, the lanes animate nothing,
+  and the lanes' reference date is the hour's start less a minute, so entries and reloads within the hour draw the same timers.
+  The simulator check takes 48 screenshots 0.25 s apart and counts changes of action. Changed outputs: None (SceneRendering stays
+  3.24.0). Changed bundle data, Internal and Beta only: `drawn-loops.json` gains `sequences` (additive; unknown fields are
+  ignored); 181 → 229 fonts. Tests moved: `DrawnFigureLoopsTests`, `DrawnFigureDiagnosticTests`, `BuildVariantGuardTests` (the
+  sequences' fonts exactly the table's), the bake's tests (44), the simulator check's `test_analyze.py`; the release harness requires sequence A in Internal and Beta.
+- A light picture while the prototype's loop plays, and a breadcrumb (`d0d79ebb`, 18 November 2026; Internal and Beta builds
+  only; Roger, on TestFlight 1962.2: the prototype was a black box while the motion test moved; in TestFlight 1970.2). While a
+  loop plays, the drawn prototype draws SceneRendering's new `SceneDrawnLightView` (the sky as a plain gradient in the picture's
+  colours, the ground line, the loop at the still's place and scale) instead of the painted scene with its caption and buttons;
+  the painted scene stays wherever the still is drawn. Each drawn-figure widget writes what it last drew (the line, the picture,
+  the family, the dates) to the App Group's defaults, `widget.drawnFigure.prototype` and `.motionTest`; nothing reads it yet,
+  Delete All Data clears it, the backup leaves it out. Changed outputs: None (SceneRendering stays 3.24.0: the view is new and only
+  the prototype draws it, so every other picture draws as before). Tests moved: `SceneDrawnFigureTests` (the light picture, Mac
+  only), `BuildVariantGuardTests` (the breadcrumb's names inside `LONGROAD_FREE`).
+- The loops at 3x, drawn pixel for pixel (`29e8a487`, 18 November 2026; Internal and Beta builds only; Roger, on TestFlight
+  1962.2: the motion test "能动但是清晰度感觉差（模糊）"; in TestFlight 1970.2). The six loops are baked at 3 pixels a point of the
+  170 pt reference (`drawn_bake.py`'s `SCALE`; 2 before), and a tile is never drawn larger than its natural side (`edgePx /
+  scale` points), so one tile pixel lands on one device pixel of a 3x screen; the motion test draws the walk at that size with its
+  corner on the pixel grid (WidgetCore's `DrawnFigureTile`, `Loop.scale`). The drawn loops get their own font cap, 1.5 MB a loop.
+  Changed outputs: None (no engine or SceneRendering version moved). Changed bundle data, Internal and Beta only: the 181 loop
+  fonts rebaked under the same names, 2.81 → 5.33 MB (decoded 1.65-4.81 MiB a loop); `drawn-loops.json` keeps format version 1,
+  its `scale` now 3 and read by WidgetCore; both Info-Prototype.plists unchanged. Tests moved: `DrawnFigureLoopsTests` (the tile
+  arithmetic), the bake's tests.
+- The drawn-figure widget prototype says why it is still, moves in every Home Screen style, has a loop for every drawing, and has
+  an ungated motion test (the night of 18 November 2026; Internal and Beta builds only; Roger, after TestFlight 1953.2: "widget还是
+  没动"): a diagnostic line at the widget's bottom edge (WidgetCore's `DrawnFigureDiagnostic`: "▶ walk loop · full colour",
+  "■ still: Reduce Motion is on", the fonts or the table missing, a placeholder instead of the app's scene); the loop plays in full
+  colour and in the tinted and clear styles (a one-ink figure, SceneRendering's `SceneDrawnMotionView`), in StandBy and over a
+  sketch, the still only for Reduce Motion, Always-On and a loop the bundle cannot play; four more loops (`standYawn`, `seated`,
+  `seatedYawn`, `knees`, Veo 3.1, frame 0 the still itself), so all six drawings move (181 fonts, 2.81 MB, at most 2.21 MiB decoded:
+  one loop plays at a time); "Longroad — motion test (MVP)" (`MotionTestWidget`: the walk on a plain sky, no scene or decision, and
+  in medium a shutter and a timer probe); the loop fonts also bundled and registered in the Internal and Beta app
+  (`App/Info-Prototype.plist`), as the October MVP did; `tools/widget-sim-check.sh` (a SpringBoard-driving UI test on the
+  Internal configuration, `Longroad Widget Check` scheme, and a count of the distinct pictures each widget shows). Changed outputs:
+  None (SceneRendering stays 3.24.0: only the prototype sets a moving picture).
+- The drawn-figure widget prototype moves (18 November 2026, D-UI-21; Internal and Beta builds only; Roger, after TestFlight
+  1826.2: "手机桌面上的widget完全不在动"): the walking drawing plays a one-second loop of 30 frames with the timer-font technique
+  (plan A of the widget animation plan, its gate 0 skipped for the prototype at his request), a transparent tile at the still's
+  place, continuously on a full-colour small or medium Home Screen widget, the still everywhere else (WidgetCore's
+  `DrawnFigureMotion`, `DrawnFigureLanes`, `DrawnFigureLoops`; `Widget/DrawnFigure/DrawnFigureLoopView.swift`; SceneRendering's
+  `SceneDrawnFigure.Motion`). The loop is baked from a folder of drawn frames by `tools/widget-bake/bake.sh --drawn`
+  (`drawn_bake.py`, with its checks and tests): the walk from `tools/widget-bake/drawn-frames/`, 30 frames Veo 3.1 made from the
+  illustrator's walking drawing (`Widget/DrawnFigure/PROVENANCE.md`); a stand-in loop, which the bake can make to try the
+  pipeline, is refused by the release harness in Internal and Beta. The fonts are registered by `UIAppFonts` in an Info.plist
+  only Internal and Beta read (`Widget/DrawnFigure/Info-Prototype.plist`); Release carries none of it (project.yml,
+  `tools/check-release-harness.sh`, `BuildVariantGuardTests`). Changed outputs: None (SceneRendering stays 3.24.0: nothing outside
+  the prototype sets a motion, so every picture draws as before).
+- `claude/product-v3` merged into the work branch (17 November 2026; Roger: one line carrying all the recent work, so a
+  TestFlight build has everything): the scene Home and the Notebook behind the Beta-only switch, the metric pages, the calm
+  figure and the figure's actions as animation join the action pruning on one line. How each overlap was settled (Roger, 16–17
+  November 2026): what plays when is the pruning's (the packs by age, energy and recovery, their cues, walking stops and six
+  clips, `hands_on_knees_once`, the re-keyed yawn and wipe with the face map and `bowRoom`; product v3's four-gesture tables are
+  gone, and the clips the pruning retired, `look_around` and `nod` among the ones product v3 keyed afresh, stay bundled in no
+  table); how the body moves into and out of the ground seat, the coat, the stick, the reader, the look-at and the elbow are
+  product v3's (its lowering and rise, `SeatedCane.swift` in place of lane E1's cane hand-over `propShares`/`carryPlan`/
+  `releaseProp`/`LabJoints.caneAt`, its `ClipKinematics.resting(onLeg:)` and `opened` in place of lane C's `restOnLeg` and
+  `clearReach`). Kept from both: lane E1's `coverTargets` on product v3's seat; the calm figure's bridged changes and settled
+  entry, which the walking stops now go through too. Four combinations where the pruning's picks met product v3's body, in
+  FigureRig and the lab alike: the older man's seated yawn takes his near hand from the stick to his mouth while the stick stays
+  on his shoulder (`RigSkeleton.SeatCane.release` counts a near-hand target in the head's space as it counts the book's in the
+  chest's); the hand's come-off from the shaft to the knee is gradual (`RigSkeleton.seatHandOff`, 0.4: it jumped 178 PSD px in a
+  frame as he rose on the steep tier, 31 in the seated doze); product v3's hand-on-leg rule applies as the hips come down only
+  (the recovering stand's `hands_on_knees_once` kept its palms on its knees); the body track's look gives way to an override
+  gesture that turns the head (the reading hold's look held the head down through the seated yawn, the grown-up's arm folding
+  shut). Found and not cured: product v3's resting seat pops the grown-up's near hand 65 px down the shin and back on the flat
+  tier from its second turn (`StateClipsTests` holds it at that). Merged again the same day with the work branch's later head
+  (`a8348c23`: the drawn-figure widget prototype, the next entry, and its Mac results): the prototype is unchanged on this line;
+  `BuildVariantGuardTests` and `tools/check-release-harness.sh` carry both lines' Beta-only items (product v3's choice of Home
+  and the prototype widget). Changed outputs:
+  - SceneRendering: product v3's 3.21.0 (the full-screen composition) and 3.22.0 (the calm figure and the figure as animation),
+    built in parallel with the work branch's own 3.21.0 (the eye) and 3.22.0 (the pruning), take the next free numbers as
+    docs/architecture.md says for parallel bumps: 3.23.0 and 3.24.0; the line is at 3.24.0, whose note says what the merge draws.
+    `release-poses`: `moving reading`, `moving resting`, `home standing 20 s`, `home resting 20 s` and
+    `home reading 45 s` moved against both lines; `moving standing` and `still reading` are product v3's (new against the work
+    branch); every other case as on both. `FigureBodyFit.measured["old"]` stays product v3's 0.966 (the probe's measure). Tests moved: `SceneRenderingPackageTests` (the version);
+    `RigPoseSourceCalmTests` and `RigPoseSourcePostureTests` (Mac only: the packs' source, the
+    motion lane's beats), FigureRigTests' `CalmFigureTests` (the packs' tables), `GroundSitTests` (`grownUpRestingSeat` held at
+    product v3's choreography's kicks, `olderManSitsAndRises` about product v3's stick, the seats' tables the packs'),
+    `StateClipsTests` (a pick over a seat that pops by itself adds nothing to it), `HomeLivelyTests`, `ActionStageTests`; the
+    probe's `checkCalm`, `checkGroundSit` and seam windows. Goldens regenerated (`export_clip_poses.js`, the reference and the four bodies); the lab's `test_player.js`
+    `player` fingerprint `fe4c77cf…` (966b7d67… here before, 1d21136d… on product v3). No engine version, replay number or stored byte moved (SceneEngine 3.13.0, the pruning's,
+    is the only engine change on either side).
+- The drawn-figure widget prototype (17 November 2026, D-UI-21; Internal and Beta builds only): a second Home Screen widget,
+  "Longroad — drawn figure (prototype)" (small and medium), shows the Hillside Walker's picture with the figure as one of six
+  drawings of the child: five AI-made in the illustrator's manner (standing; standing yawning, the tired stand and walk; bent
+  over, hands on the knees, only after a workout; seated, leaning back; seated yawning) and her own hand-painted walking child,
+  not generated (her original parts as she painted them, the colour brought to the others'; walking and running in the fine
+  column), chosen by posture, energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`); SceneRendering draws a
+  supplied still in place of the figure's still (`SceneDrawnFigure`, the environment's `sceneDrawnFigure`) where the rig figure's
+  origin lands. The Release build neither registers the widget nor compiles its code nor bundles its drawings (only the packages'
+  unused seam and two gallery strings are compiled in; project.yml, `tools/check-release-harness.sh`, `BuildVariantGuardTests`);
+  the harness also fails an Internal or Beta build whose widget lacks the table or a drawing it names, and the widget logs a fault
+  when one cannot be read. The drawings' provenance is in `Widget/DrawnFigure/PROVENANCE.md`, bundled nowhere. Changed outputs:
+  None (SceneRendering stays 3.22.0 on the work branch, 3.24.0 on the merged line above: nothing sets a drawn still outside the
+  prototype, so every picture draws as before).
+- The action pruning, lane B (14 November 2026; [docs/research/2026-11-14-action-pruning.md](docs/research/2026-11-14-action-pruning.md),
+  section 10; Roger: only actions that show the body's state, a pack for each age, nothing that reads as sad or unwell): the
+  figure's trigger tables become packs by the age drawn, the energy column and whether the body is recovering from a workout
+  (`FigurePacks`, at least three body-state picks in every standing cell; the looks, the nod, the shrug, the head scratch, the eyes
+  shaded, the pebble kick and the stone chain retired from every table, still bundled); the walk stops now and then by age and
+  energy (the tired child for a deep breath, the grown-up with a hand on his back, the older man on his cane and sitting on the
+  ground), seeded, joining at a random phase, never during a focus session's walk; a check-in plays its tell once (a yawn when
+  tired); the dead long-seat cue is removed. Changed outputs:
+  - SceneEngine 3.12.0 → 3.13.0: `SceneParameters.recovering` (E(t) above the resting threshold 0.1, whatever the posture) and
+    `SceneSnapshot.recoveringUntil` (when it ends; the expansion turns it off then and adds it as an entry time). Both are written
+    only when set, so every composition at rest encodes and expands bitwise as 3.12.0 apart from `sceneVersion`
+    (`MorningTierGoldenTests`' hashes unmoved). New golden: `RecoveringSceneTests.recoveringHash` (`0x916b_fa86_bf85_87f1`, the
+    morning-tier grid recovering, off libm). `BasePostureSchedule.recoveryEnd` is the scan 3.9.0 already made, shared. Tests moved:
+    `SceneEnginePackageTests` (the version); `SceneServiceTests.exerciseEndedRecomputesRecovery` checks the recovering end
+    (Mac only). No replay number moves (the scene is not replayed).
+  - SceneRendering 3.21.0 → 3.22.0: the packs, the walking stops, the check-in's tell, VoiceOver's "stopping for a rest now and
+    then" on a walk that stops; with lane A's merge, the tired column's heavy blinks (set on the stage drawn when the band crosses)
+    and the reference's `childDay` walk on a child day (stills of a child day's walk draw its contact pose); `seat_yawn` kept off
+    the resting seat (it tears the near arm's fold by up to 153 px on 18°, `FigurePacks.waiting`). `release-poses`: "home standing 20 s" and "home reading 45 s" moved (the new tables' picks; every
+    still, walk, run and stretch case as before); the probe's seated-picks seam windows follow the new picks (on 18° the near
+    forearm's fold over the seat opens up to 2 hole px and 5 speck px in the seat's deep breath and its own loop, frames the old
+    table's nod and yawn used to cover: the seat's art, allowed for that step as `export-sit` allows 1). Tests
+    moved: `SceneRenderingPackageTests` (the version), the table pins in
+    `FigureActionsRenderingTests`, `FigureBodyRenderingTests`, `RigPoseSourcePostureTests`, `SceneAnimationHoldTests`,
+    `SceneVocabularyTests` (the catalog count).
+  - FigureRig (no version constant): `FigureActionTriggers.recommended`, `.resting`, `.reading`, `.older`,
+    `FigurePostureTriggers.recommended`, `.older`, `forAge(_:)`, the `longSeated` cue and its detector removed; FigureRig's goldens
+    (the player, the walks, the bodies) unmoved: no clip, walk or player option changed. Tests moved: `ActionStageTests`,
+    `GroundSitTests`, `HomeLivelyTests` (the tables they pinned).
+- The grown-up's hands on a raised knee (14 November 2026, lane C of the action pruning): on the ground seat's 5°, 11° and 18° tiers,
+  and as he stood up on every tier, the grown-up's knee came nearer his shoulder than his arm (the forearm 53 PSD px longer than the
+  upper arm, a hand of 65) can fold to, and the knee targets' four-pass hand landing (`ClipKinematics.reach`, the lab's `armReach`)
+  ended on another fold every frame: his elbows turned over and his hands jumped 22 to 600 PSD px in a frame. A hand target in a
+  thigh's or a shin's space nearer the shoulder than the arm reaches with its wrist a hand's length clear of its fold floor now rests
+  further down that leg's shin (`ClipKinematics.restOnLeg`, `clearReach`; the lab's `restOnLeg`, `clearReach`; clips/FORMAT.md).
+  The reference never comes that near; the older man's far hand does as he stands up on 11° and 18° (it jumped 227 px on 18°).
+  (Replaced at the merge of `claude/product-v3`, 17 November 2026, by product v3's limits for a hand resting on a leg or below
+  its shoulder, `ClipKinematics.resting(onLeg:)` and `opened`, which hold the same seats; `restOnLeg` and `clearReach` are gone.)
+  Changed outputs:
+  - FigureRig (no version constant): the grown-up's resting and reading seats and stand-ups, the older man's stand-up on the steeper
+    tiers and his far hand in `seat_doze` on 18° (at most 0.2 px). Goldens: `lab-character-middle.json` (the seat's and the
+    stand-up's stills, at most 39 px), `lab-character-old.json` (the stand-up's still on 5°, 0.05 px); `lab-clip-poses.json`,
+    `lab-director.json` and the TEST-ONLY bodies' goldens change only in their `sources` hash of `rig.js`. Tests moved:
+    `StateClipsTests` (the grown-up's resting seat held to every limit on every tier), `GroundSitTests.grownUpRestingSeat` (new).
+    No engine version, replay number or stored byte moved.
+  - SceneRendering 3.22.0 (the same unreleased version as lane B's packs): Release draws the grown-up's ground seat and its sit-down and
+    stand-up, and the older man's stand-up on the steeper tiers, as above. `release-poses`: none moved (the reference). Tests
+    moved: `SceneRenderingPackageTests` (the version).
+- The older man sits down on the ground and gets up cleanly (15 November 2026, lane E1 of the action pruning; Roger's "老头走着要坐下来"):
+  his near hand jumped 111 to 157 PSD px in a frame as he put his cane down and took it up (kicks of 79 to 140), because his planted
+  arm faded into the hold's drawn arm over a band the sinking shoulder crossed in three or four frames (and back as he rose); on
+  18° an elbow turned back 45° (the joints' places mixed between that arm and the clips'), and the cane, blended between the moving
+  hand and its laid place, swept up to 270 px under the ground and slid along it. Now the hand lifts the cane straight off its spot
+  as the hips start to sink (2.05 units above the ground) and lets go of it by 1.5, before the shoulder comes down past the grip,
+  the arm turned segment by segment to the clips'; the cane travels on and is set straight down behind where the hips come to rest
+  (its tip still while he settles); rising, the same the other way (`RigSkeleton.propShares`, `carryPlan`, `releaseProp`,
+  `LabJoints.caneAt`; the lab's `propShares`, `carryPlan`, `releaseProp`; the planted arm's fold-out to version 1's is gone; all
+  of this replaced at the merge of `claude/product-v3`, 17 November 2026, by product v3's stick, which he keeps on the ground,
+  `SeatedCane.swift`). And
+  the grown-up's far hand no longer drops 68 px as he stands up on 18°: a covered clip's IK target gives way with the new clip's
+  own target on that effector while that one lets go, by (1 − w) / (1 − w · b / p), so the limb is the crossfade of the two clips'
+  results (`FigureActionPlayer.coverTargets`, the lab's `coverTargets`, clips/FORMAT.md "Sitting on the ground"; 1 while the new
+  target holds or takes hold, so the reference's reading entry and every chain hand-over at full weight are as before). Changed
+  outputs:
+  - FigureRig (no version constant): the older man's ground sit-down and stand-up (0° to 18°: the near hand at most 30 to 35 px a
+    frame as it lets go of the cane and 24 to 32 as it takes it, kicks 13 to 20 px, the elbows folded forward, the cane's tip
+    never under the ground or sliding on it), his crouches and the stone seat's chain (lab only, on no table: the hand lets go
+    there too and the cane stops part of the way, lifted), `hands_on_knees` on him (at most 1.6 px); the grown-up's stand-up on
+    11° and 18° (on 18° the far hand's largest step 30 px, its kick about 7; was 67 and 65). Goldens: `lab-character-old.json`
+    (the crouches', the stone seat's and the ground sit's stills and sequences, at most 320 px); `lab-clip-poses.json`,
+    `lab-director.json`, `lab-character-middle.json` and the TEST-ONLY bodies' change only in their `sources` hash of `rig.js`.
+    Tests moved: `GroundSitTests.olderManSitsAndRises` (new), `GroundSitTests.grownUpRestingSeat` (the 80 px carve-out for the
+    drop removed; the steep stand-up held below 40 px for a separate fault, the far hand's rest on the slope,
+    `ClipRetarget.restHands`, letting go with a 34 px kick of the far elbow). No engine version, replay number or stored byte
+    moved.
+  - SceneRendering 3.22.0 (the same unreleased version): Release draws the older man's sit-down and stand-up on the ground (his
+    walking stops and the resting and reading postures) and the grown-up's steep stand-up as above; `FigureBodyFit.measured["old"]`
+    reach 1.041 → 1.023 (the probe's measure: the cane no longer swings out ahead as he sits; no placement moves, the grown-up's
+    1.240 sets the composition and every bundled body is drawn at the layout's scale). `release-poses`: none moved.
+- The hands on the knees back in the recovering stands (15 November 2026, lane E3 of the action pruning): a new one-shot clip,
+  `hands_on_knees_once` (bend over, the palms sliding down the thighs to just above the knees, two heavy breaths, push off and
+  stand), is a pick of the child's, the young figure's and the grown-up's recovering stands, with `wipe_sweat` and
+  `deep_breath`, drawn by weight like them (Roger, 15 November 2026: "随机"; no first pick). The stand-in `shift_weight` is out;
+  `FigurePacks.waiting` no longer holds `hands_on_knees`. The library's looped
+  `hands_on_knees` is unchanged and stays bundled for the goldens: as a pick it could not end, and its near-hand knee target came in
+  over four frames from about 100 PSD px away (a 31 PSD px change of step in one frame, 48 on the grown-up; the calm-hands limit is
+  about 21). The older man keeps his recovering stand (his near hand holds the cane). Changed outputs:
+  - FigureRig (no version constant): the clip added to the bundle; `FigurePacks.product`'s recovering standing tables (the picks and
+    no first pick). Goldens: the new clip's stills in `lab-clip-poses.json` and the four bodies' `lab-character-*.json`, and its
+    entry in each fixture's `sources` (also `lab-director.json`); every existing frame as before. Tests moved: `PacksTests`,
+    `ActionStageTests.olderTables`, `StateClipsTests` (`handsOnKneesPick`, `handsOnKnees`, new), the Mac-only
+    `RigPoseSourcePacksTests.recoveringTable`. No engine version, replay number or stored byte moved.
+  - SceneRendering 3.22.0 (unreleased, as lanes B and C): a recovering standing figure draws the hands on the knees among its picks.
+    `release-poses`: none moved (no case is recovering). `app-probe/run.sh check` gains the recovering stand's seams (the reference
+    on 5° and 18°: no hole, at most 2 speck px a part in a pose).
+- The hands to the face (15 November 2026, lane E2 of the action pruning; lane D's review media): the yawn's far hand comes up elbow
+  first and covers the mouth below the eyes, and the brow wipe lays the back of the wrist on the brow with the elbow in front (they
+  swung out at arm's length at shoulder height and over the head, a wave on the grown-up's long far arm); a hand target in the head's
+  space lands on each body's own face (landmarks `mouth`, `brow`: `RigSkeleton.faceMap`, the lab's `FACE_MAP`; the older man's face is
+  painted turned down about 18°); and a clip's bow fades as the arm folds past 95°, gone from 115° (`ClipKinematics.bowRoom`, the lab's
+  `bowRoom`: the bowed limb crossed itself in the fold and tore the older man's sleeve, 364 px, and the reference's near arm in the
+  seated yawn on 18°, 153 px), so `seat_yawn` is back in the resting seat's tired picks. Changed outputs:
+  - FigureRig (no version constant): `yawn` and `wipe_sweat` on every body; every head-space target on the grown-up and the older
+    man; the bow of a clip's arm folded past 95° (drawing only: every joint as before). Goldens: `lab-clip-poses.json`,
+    `lab-director.json` and the four bodies' `lab-character-*.json` regenerated (the two clips' stills; the head-space clips on the
+    grown-up and the older man); the lab's player fingerprint (`test_player.js`, the bow only); walk, meshes, metrics, run as before.
+    Tests moved: `PacksTests` (the resting table, the tells, the walk's seat), `test_characters.js` (the older man's head clips aim at
+    his drawn crown and brow); new `FaceGestureTests`. No engine version, replay number or stored byte moved.
+  - SceneRendering 3.22.0 (the same unreleased version): Release plays the new yawn and wipe, the face map on the grown-up's and the
+    older man's days, the unbowed folded arms, and the seated yawn over the resting seat when tired. `release-poses`: "home resting
+    20 s" and "home reading 45 s" (the near arm unbowed as it folds onto the knee at the sit-down's end and in the seated picks); every
+    other case as before. The probe's check adds three seam windows (the older man's yawn and wipe, the grown-up's yawn).
+
+- The eye drawn as her PSD layers it (14 November 2026): the rig v2 eye stand-ins (`examples/character-parts-lab/tools/make_standins.py`
+  `face_parts`, and `art_fill.py`'s `eye_up`) laid the eye white (`eye_hi`, layer 31) over the features (layer 32: the pupil, the
+  lid, the brow), so the open eye showed a white eye with a sliver of pupil; now the features lie over the white. The half-closed
+  eye keeps her eye from right under the lowered lid (row 55, was 58) in the lab, the stand-ins and the app's half blink, so no band
+  of white crosses the pupil. The grown-up's far-arm stand-ins, stale since the reference's joint lines were softened, are
+  regenerated; the TEST-ONLY bodies are re-imported (`make_test_bodies.py`, which had stopped running). Changed outputs:
+  - SceneRendering 3.20.0 → 3.21.0: `figure-part-features@eyesHalf.png` (the reference's half blink); the grown-up's far upper arm,
+    forearm and hands (`figure-part-middle-uarm_far`, `-farm_far`, `-hand_far@relaxed`, `@open`, `@fist`: colour, at most 1/255).
+    The reference's open eye on Home already drew `eye_hi` under `features` (since 29 October 2026) and is unchanged.
+    `release-poses`: none moved. Tests moved: `SceneRenderingPackageTests` (the version).
+  - FigureRig: `FigureRigArt.swift`'s paint mask of the `eye.half` stand-in gains one 4-px cell (the pupil under the lid); the
+    TEST-ONLY `figure-body-test_elder.json` the same. Goldens: `lab-character-test_elder.json` and `lab-character-test_child.json`
+    change only in their `sources` hash of `character.json` (the re-import date); every frame as before. TEST-ONLY images in
+    `App/Debug/FigureBodies` (Debug builds only) change. No engine version, replay number or stored byte moved.
+
 ## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after `7f087506`
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The child's coat without the arm's painted shadow (14 November 2026; branch `claude/v3-figure-art`, lane of `claude/product-v3`;
+  Roger: "主要是你要修补（隐去）一些根据特定动作儿发生的细节"): the illustrator's coat carried the near arm's shadow, which stayed behind as
+  a stain wherever the arm left it (the walk's back swing, the run, every seat). `fill_coat_shadow.py` lifts it out with her own
+  coat wash at build time (interim art, recorded in `figure-parts.json`; the art brief asks her for the coat painted evenly).
+  Changed outputs: None (`figure-part-torso.png` changed its colours, not its alpha; no engine, pose digest or seam moved;
+  SceneRendering's version stays 3.22.0, unreleased; 3.24.0 on the work branch since the merge, 17 November 2026).
+- Product v3, the scene Home's notes, second version (13 November 2026; branch `claude/v3-scene`; Roger: the marks on the main
+  screen lack a focal point; D-UI-20): one line a note, tied to what it names by a thin leader (the sky's piece, the figure's
+  head, the slope's line, the feet); the second lines moved to the notebook; `SceneAnnotationLayout` places them by rule.
+  Changed outputs: None (no drawing of the picture changed; SceneRendering's version is the figure's 3.22.0 below, 3.24.0 since
+  the merge).
+- A calm figure (13 November 2026; branch `claude/v3-figure-calm`, lane of `claude/product-v3`; Roger: "这个人物得去掉有一些莫名其妙的动作，
+  比如说走着走着突然蹲下来，就是非常不自然"; D-UI-19): a change of level is bridged (walking or running to a seat or a stand, the stride
+  finishes, slows and stops on a planted foot, the figure stands a beat of 0.8 s and only then lowers itself; a seat to the walk, it rises,
+  stands a beat, takes one step and the walk's rig takes over at that step's phase), a posture change nobody watched is not acted out (a cold
+  launch, the app back from the background or a sheet closing over the picture find the figure already in its posture, somewhere in its
+  loop), and the idle gestures are four (a look around, a slow shift of the weight, a deep breath, a look up at the sky; the first 2-4 s
+  after the figure comes into sight, then every 6-14 s, an older body's 8-16 s) where there were ten; the resting seat lost its nod. The
+  breath and the breeze between picks are as they were. The engine's posture, `PostureMapper` and every frame-rate constant are
+  untouched. Changed outputs:
+  - SceneRendering 3.21.0 → 3.22.0 (3.23.0 → 3.24.0 on the work branch: built on `claude/product-v3` while the work branch took
+    3.21.0 and 3.22.0, renumbered when it was merged after them, 17 November 2026): what the figure draws over time in the postures of clips (the stand, resting and reading) and in
+    the changes between them and the walk or the run. `release-poses`: the digests `moving standing`, `moving reading`, `moving resting`,
+    `home standing 20 s`, `home resting 20 s` and `home reading 45 s` moved (a cold start is settled, the picks are the new tables'); the
+    stills, the walk, the run, the stretch at a focus session's end and the walk changing body did not. Tests moved: `SceneRenderingPackageTests`
+    (the version), `RigPoseSourcePostureTests` and `RigPoseSourceRunTests` (the walk is asked for after the beat and the step, not within
+    1.5 s), FigureRigTests' `ActionStageTests`, `HomeLivelyTests` and `GroundSitTests` (the tables); new `CalmFigureTests`,
+    `RigPoseSourceCalmTests`, the probe's `checkCalm`. `sit_ground_down`'s near hand ends at x 0.12, y 1.11 (was 0.31, 1.08: a gap to the thigh-space target of the next clip on steep ground that the fade crossed through a fold of the arm); the lab goldens `lab-clip-poses.json`, `lab-director.json` and the four `lab-character-*.json` follow; `release-poses` did not move. `FigureBodyFit.measured`: the older man's reach 1.041 → 1.082 (his cane planted
+    ahead as he steps off a seat); only the grown-up's 1.240 sets `maxReach`, so no layout moves. No engine version, replay number or
+    stored byte moved.
+  - The motion lane (14 November 2026; branch `claude/v3-figure-motion`; Roger: "这个姿势还是穿透模型了 … 现在这些动作还远远不够，过于僵硬",
+    "目前这个还是像木偶一样"). SceneRendering stays 3.22.0 (it has not left the branch). What moved: `sit_ground_down` (3.3 s to 3.8 s)
+    and `sit_ground_up` (3.3 s to 2.55 s) are new choreography, compiled from sheets (`examples/character-parts-lab/clips/choreo/`,
+    `tools/choreo.js`), the old ones frozen under `docs/specs/ui-mocks/actions/tuning-examples/sources/*.before-2026-11-14.json`:
+    the lowering holds the beat in itself (the weight arrives, the head and eyes go down, the back foot steps up), leans 33 degrees at
+    most with a curved spine (the old one 46, a plank), reaches the near hand back 0.3 s before the hips land, lands with a give and a
+    nod, settles with a sigh; the rise looks ahead, brings the feet in, presses the near hand down early, lifts hips, chest and head in
+    turn and finds its balance. `FigureActionStage.standBeat` 0.8 s to 0 (the beat is the clip's) and a new `stepOffBeat` of 0.25 s
+    (was 0.8 s of the same constant). The scarf's tail (`lab/rig.js` `SCARF.fall*`, `ScarfModel.fallingHalfLife`, asked for by the action
+    player only, so the walk and the run are bit for bit as they were) falls with a half-life up to 0.5 shorter once it hangs more than
+    12 degrees further out than where it is going: with the chest leaning 30 degrees the back's line held all three segments straight
+    along it and they stayed out half a second after the chest straightened, a board. `FigureBodyFit.measured["old"].reach` 1.082 to
+    0.983 (the older man's rise plants his cane less far ahead; `maxReach` is the grown-up's 1.240, so no layout moves). Release
+    digests `moving resting`, `moving reading`, `home resting 20 s` and `home reading 45 s` moved (the lowering, the seat's first
+    seconds, the rise); `moving standing`, `home standing 20 s`, every still, the walk, the run and the stretch did not. Tests moved:
+    the lab's `test_player.js` `player` fingerprint (the walk, meshes, metrics and run did not), `CalmFigureTests` and the probe's
+    `checkCalm` (the beats), the lab goldens `lab-clip-poses.json`, `lab-director.json` and the four `lab-character-*.json`, the probe's
+    seam windows (`run.sh`, tied to the new timeline). No engine version, replay number or stored byte moved.
+  - The coat, the stick, the readers and the idle gestures (14 November 2026; branches `claude/v3-figure-coat`,
+    `claude/v3-figure-cane` and `claude/v3-figure-picks`, merged by `claude/v3-figure-integration`; Roger: "主要是你要修补（隐去）一些
+    根据特定动作儿发生的细节，这要你完全理解人物与动作。目前这个还是像木偶一样"). SceneRendering stays 3.22.0 (it has not left the branch).
+    What moved: the grown-up's long coat is cloth once the hips are low (`FigureSkin`'s skirt hangs from the hips to the ground
+    line, opens by the coat's flare at most, pools at the hem and is drawn right over the hip part when seated; new `CoatTests`,
+    768 poses); a hand below its shoulder keeps its elbow below the shoulder (`ClipKinematics.opened`, blended in by how low the
+    hips are, so the walk and the run are bit for bit as they were); the older man keeps his stick to sit and to rise
+    (`SeatedCane.swift`: the tip pinned by his toes, the shaft on his near shoulder, the hand sliding on the shaft; the path that
+    laid the cane down is gone; `figure-body-old.json` gains an optional `seat.feetAhead`, an additive key); the reader's book is
+    the near cover with its page edge, drawn in front of a cane (`WatercolorFigure.drawBook`), and `read_ground_idle` looks at
+    the book and holds it 0.12 lower; `look_around`, `shift_weight`, `read_glance_up`, `nod` and `seat_deep_breath` are keyed
+    afresh from beats (`examples/character-parts-lab/tools/picks_phase3.js`); a clip's look-at leaves with the clip over a
+    crossfade (`lookShare`), so the reader's head no longer jumps as he rises; the pool of shadow under a seated figure reaches
+    out to the feet (`FigureGroundShadow`). Release digests `still reading`, `moving reading`, `moving resting`,
+    `home resting 20 s` and `home reading 45 s` moved; `moving standing`, `home standing 20 s`, the other stills, the walk, the
+    run, the stretch and the walk changing body did not. Tests moved: `GroundSitTests` (the older man keeps his cane; its tip
+    within a foot length behind the foremost ankle where it asked 1 px), `SeatPoseTests`, `FigureBodyRenderingTests.grownUp`
+    (Mac only: seated, the skirt is drawn right over the pelvis), the lab goldens `lab-clip-poses.json`, `lab-director.json`
+    and the four `lab-character-*.json`, and the probe's checks (the book over the knees more than -25 px where it asked
+    12 px, the book hanging lower; the seam windows of the reading seat and the resting look up held at their measured
+    2 hole px and 5 speck px in the page turn, 1 hole px in the reading picks and 5 speck px in the look up, the near
+    sleeve's fold, not cured). No engine version, replay number or stored byte moved.
+- Product v3, the Notebook and the metric pages (13 November 2026; branches `claude/v3-hub` and `claude/v3-pages`, lanes of
+  `claude/product-v3`, which is not on the work branch yet; D-UI-19): the Notebook sheet over Home (Today's cards by time
+  scale, This week's ledger; `NotebookWeek`, `HomeReadoutsModel.loadWeek()`), one anatomy for every metric page (the state in
+  words, the number, the drawing against your usual, what it means today, the record, facts as rows, the method folded),
+  charts read with a finger (`ChartScrub`), a range choice of 7, 28 or 90 nights on Recovery's chart (`ChartRange`), and plain
+  names as the entries' labels (Recovery, Energy, Day so far, You today). Changed outputs: None (no engine version, replay
+  number or stored byte moved; the sample day's HRV series is 90 nights long, its last 28 unchanged).
+- Product v3, the scene (13 November 2026; branch `claude/v3-scene`, lane of `claude/product-v3`;
+  docs/plans/2026-11-13-product-v3.md): a full-screen composition of the picture and its public geometry
+  (`SceneComposition.fullScreen`, `SceneGeometry`), the scene Home (`HomeScenePage`) behind a Beta-only switch (`HomeStyleSetting`,
+  DEBUG `-DVHome`). Changed outputs:
+  - SceneRendering 3.20.0 → 3.21.0 (3.22.0 → 3.23.0 on the work branch, renumbered at the merge as above): the new composition only;
+    the framed picture, every widget and the onboarding example draw
+    exactly as in 3.20.0. `release-poses`: none moved. Tests moved: `SceneRenderingPackageTests` (the version); new
+    `FullScreenLayoutTests`, `SceneGeometryTests`. No engine version, replay number or stored byte moved.
 - Art direction v2 (10–11 November 2026; branch `claude/aesthetic`, on the work branch since 11 November; Roger:
   "现在用你的判断来升级审美与动画（包括人物和app
   UI）", "主要显得顶尖设计而且没有ai味道"; D-UI-18): the figure is the subject of Home's picture with a pool of ground pigment under

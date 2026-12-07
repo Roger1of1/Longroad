@@ -39,6 +39,14 @@ elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
 else
     echo "build_figure_parts --check skipped: this python3 has no numpy and Pillow"
 fi
+# The Python tools' own tests (20 November 2026, review B-8): the simulator check's and the widget bake's
+# (tools/linux-check/python-tests.sh; the bake's are skipped without numpy, Pillow and fontTools unless
+# LONGROAD_REQUIRE_IMAGING=1), about a minute. LINUX_CHECK_PYTHON_TESTS=0 skips them for a quick filtered run.
+if [ "${LINUX_CHECK_PYTHON_TESTS:-1}" != 0 ]; then
+    "$ROOT/tools/linux-check/python-tests.sh" || exit 1
+else
+    echo "linux-check: the Python tools' tests are skipped (LINUX_CHECK_PYTHON_TESTS=0)"
+fi
 if [ ! -d "$CHECK" ]; then
     git -C "$ROOT" worktree add --detach "$CHECK" HEAD -q
 fi

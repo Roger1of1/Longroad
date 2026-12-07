@@ -18,6 +18,8 @@ struct TodayLine: View {
     let backfillFill: Double?
     let onSetup: () -> Void
     let onTrialEndingSoon: () -> Void
+    /// When the first picture arrives, with a history (`HomeVerdictLine.firstPictureDay`; UI plan lane 3).
+    var firstPictureDay: FirstPictureOutlook.FirstPictureDay? = nil
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -97,7 +99,7 @@ struct TodayLine: View {
             .accessibilityHint(Text("scene.trialEndingSoon.hint"))
             .accessibilityIdentifier(AccessibilityID.Scene.trialEndingSoon)
         case .firstRun(let status):
-            line(Text(status.key))
+            line(Text(status.key(firstPictureDay: firstPictureDay)))
                 .modifier(BackfillSpokenValue(fraction: backfillFill))
         case .subtitle(let text):
             line(Text(verbatim: text))
@@ -131,18 +133,26 @@ private struct BackfillSpokenValue: ViewModifier {
 }
 
 /// 回填细线：一条 2 pt 的线，填到 `fraction` 的那一段是钢笔蓝，其余是印刷的横线色（样稿 `.prule`；A11 与专注计时同一种形状）。
+///
+/// `progressInk` and `trackInk`: nil (the default) for the pen and the printed rule, by the appearance, as on paper everywhere.
+/// Over a painted picture the scene Home passes the words' ink for both (the track that ink, faint): the pen's marks in the
+/// words' column take the painting's ink by daylight (D-UI-17, `SceneHomeSketch.Plan.penTakesWordsInk`; 24 November 2026).
 struct BackfillRule: View {
     let fraction: Double
+    var progressInk: Color? = nil
+    var trackInk: Color? = nil
 
     var body: some View {
         GeometryReader { proxy in
             let width: CGFloat = proxy.size.width
             let filled: CGFloat = width * CGFloat(min(max(fraction, 0), 1))
+            let track: Color = trackInk ?? NotebookColor.rule.color
+            let progress: Color = progressInk ?? NotebookColor.pen.color
             ZStack(alignment: .leading) {
                 Rectangle()
-                    .fill(NotebookColor.rule.color)
+                    .fill(track)
                 Rectangle()
-                    .fill(NotebookColor.pen.color)
+                    .fill(progress)
                     .frame(width: filled)
             }
         }
@@ -177,6 +187,16 @@ extension FirstRunStatus {
         switch self {
         case .fetchingHistory: "scene.firstRun.fetchingHistory"
         case .waitingForFirstScore: "scene.firstRun.waitingForFirstScore"
+        }
+    }
+
+    /// The sentence when the first day's outlook is known (UI plan lane 3): waiting for the first picture with a history on the
+    /// watch, the last page's title ("Your first picture arrives today" or "…tomorrow"); otherwise `key`.
+    func key(firstPictureDay: FirstPictureOutlook.FirstPictureDay?) -> LocalizedStringKey {
+        guard self == .waitingForFirstScore, let firstPictureDay else { return key }
+        switch firstPictureDay {
+        case .today: return "onboarding.finale.history.title.today"
+        case .tomorrow: return "onboarding.finale.history.title.tomorrow"
         }
     }
 }

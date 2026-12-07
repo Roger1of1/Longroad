@@ -68,6 +68,9 @@ import VitalsCore
 ///   was last reloaded with; without it the next refresh reloads once. `"widget.freshPicture"` (1 November 2026, WG-1,
 ///   `WidgetCore.FreshPictureMark`): the cycle this device's widget drew last, for Smart Stack relevance; without it the next
 ///   new cycle opens no fresh-picture window.
+/// - `"widget.drawnFigure.prototype"`, `"widget.drawnFigure.motionTest"` (18 November 2026, the Internal and Beta builds' widget
+///   only: `DrawnFigureBreadcrumb` in the widget's drawn-figure prototype): what that widget last drew on this device, a
+///   diagnostic breadcrumb.
 /// - `"action.triggerCalibration"`（`TriggerCalibrationState`，阶段 4b Task 16）：可重建——它就是 `actionTriggerCalibration` 事件
 ///   （事件表进备份）里那一次校准的结果；状态键没有时 `ActionService` 在下一次结算照这个首个打分日的事件恢复，不重算、不再落
 ///  （收口闸，裁定 R-A25）。带进备份反而多一份可能与事件不一致的副本。

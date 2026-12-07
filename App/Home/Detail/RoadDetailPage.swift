@@ -3,18 +3,18 @@ import AppPresentation
 import SceneEngine
 import SwiftUI
 
-/// 今天的路详情页（样稿 field-notebook 的 `roadSheet`；D-UI-10 第 8 条）：标题「62% of today's road」、今天的步数、昨晚睡了多久
-/// （在床的钟点）、按此刻步速到习惯入睡大约多少步、今天的步数图、怎么算的（照实写：固定的步数台阶与睡不到 6 小时的起点扣减，
-/// 不是「和你平常比」）、数据来源。还没有时说它从昨晚的睡眠开始。不画置信（第 5 条）。
-///
-/// On the aged pad (D-UI-15 v3, after the slope page), three cards under the header: the headline (the title, today's steps),
-/// the facts (slept and by bedtime), and the steps chart with "How it's figured", a printed rule between them. While it waits,
-/// the title with what it waits for, then "How it's figured". The data source sits on the sheet. The page passes no `title` to
-/// the frame: the title is on the first card.
+/// The Day so far page (the road; D-UI-10 rule 8; product v3, "A metric's page"). Top to bottom: the plain name with its gloss;
+/// the hero card (the share of today's road in words, the pace to bedtime, today's steps, and the steps line with its dashed
+/// projection, drawn large, which a finger can read); "What it means today"; slept and by bedtime as rows; and "How it's figured"
+/// and the data source, folded. The method is written as it is: fixed step stages and the start taken back after a night under
+/// 6 hours, not a comparison with the person's usual. While it waits it says it starts with last night's sleep. No confidence
+/// (rule 5).
 struct RoadDetailPage: View {
     let readouts: HomeReadouts
     let model: HomeReadoutsModel
     let drawn: SceneSnapshot?
+    /// Home's verdict line, the action for today, where the scene has one.
+    let verdict: String?
     let close: NotebookCloseAction
 
     var body: some View {
@@ -24,8 +24,7 @@ struct RoadDetailPage: View {
                 mark: .todaysRoad, label: Text(HomeLayout.Entry.road.labelKey), stamp: readouts.stamp.map(ReadoutText.time),
                 close: close, identifier: AccessibilityID.Detail.sheet
             ) {
-                RoadReadingBody(title: Text("home.road.title \(readout.percent)"), readout: readout, firstRun: readouts.firstRun,
-                                model: model, drawn: drawn)
+                RoadReadingBody(readout: readout, firstRun: readouts.firstRun, model: model, drawn: drawn, verdict: verdict)
                     .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.road.rawValue)))
             }
         case .waiting:
@@ -34,15 +33,10 @@ struct RoadDetailPage: View {
                 identifier: AccessibilityID.Detail.sheet
             ) {
                 VStack(alignment: .leading, spacing: 0) {
-                    DetailPiece(seed: DetailPieces.headline) {
-                        DetailPageTitle(Text(waitTitle))
-                        DetailLead(Text("detail.road.wait.lead"))
-                    }
-                    DetailPiece(seed: DetailPieces.chart, startsWithSection: true) {
-                        RoadHowSection(firstRun: readouts.firstRun)
-                    }
-                    DetailSheetSection {
-                        DataSourceSection(rows: model.dataSources(for: .road), showsDataByWhoop: model.showsDataByWhoop(for: .road))
+                    DetailPageHeader(title: Text(HomeLayout.Entry.road.labelKey), gloss: Text("detail.gloss.road"))
+                    DetailHeroCard(state: Text(waitTitle), sub: Text("detail.road.wait.lead")) {}
+                    DetailFoldedCard(sources: model.dataSources(for: .road), showsDataByWhoop: model.showsDataByWhoop(for: .road)) {
+                        RoadHowText(firstRun: readouts.firstRun)
                     }
                 }
                 .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.road.rawValue)))
@@ -55,34 +49,45 @@ struct RoadDetailPage: View {
 
 /// 有读数时的正文。
 private struct RoadReadingBody: View {
-    let title: Text
     let readout: RoadReadout
     let firstRun: Bool
     let model: HomeReadoutsModel
     let drawn: SceneSnapshot?
+    let verdict: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DetailPiece(seed: DetailPieces.headline) {
-                DetailPageTitle(title)
-                DetailFigure(value: hero, caption: Text("detail.road.caption"), confidence: nil, emphasis: .underline)
+            DetailPageHeader(title: Text(HomeLayout.Entry.road.labelKey), gloss: Text("detail.gloss.road"))
+            DetailHeroCard(state: Text("home.road.title \(readout.percent)"), sub: paceSub) {
+                DetailFigure(value: hero, caption: Text("detail.road.caption"), emphasis: .underline)
                     .settles(at: "detail.road.hero", value: readout.steps ?? 0)
+                if let detail = model.todayDetail {
+                    HeroDrawing {
+                        StepsDrawing(detail: detail)
+                    }
+                }
             }
             .inkWritesOnce(at: "detail.road.headline", data: MotionFingerprint.of(readout.steps != nil))
+            DetailMeansCard(sentence: Text("detail.road.means"), action: action)
             DetailPiece(seed: DetailPieces.facts) {
-                DetailFacts(facts: [sleptFact, bedtimeFact], rules: [])
+                DetailRows(rows: [DetailRowItem(sleptFact), DetailRowItem(bedtimeFact)])
             }
-            DetailPiece(seed: DetailPieces.chart, startsWithSection: true) {
-                if let detail = model.todayDetail {
-                    StepsSection(detail: detail)
-                    DetailPartRule()
-                }
-                RoadHowSection(firstRun: firstRun)
-            }
-            DetailSheetSection {
-                DataSourceSection(rows: model.dataSources(for: .road), showsDataByWhoop: model.showsDataByWhoop(for: .road))
+            DetailFoldedCard(sources: model.dataSources(for: .road), showsDataByWhoop: model.showsDataByWhoop(for: .road)) {
+                RoadHowText(firstRun: firstRun)
             }
         }
+    }
+
+    /// "On pace for about 9,100 steps by bedtime." (nothing when the pace or the habitual bedtime is missing).
+    private var paceSub: Text? {
+        guard let projected = model.todayDetail?.projectedSteps else { return nil }
+        return Text("detail.road.sub.pace \(ReadoutText.steps(Int(projected.rounded())))")
+    }
+
+    /// Home's verdict line as the action, where the scene has one.
+    private var action: Text? {
+        guard let verdict, !verdict.isEmpty else { return nil }
+        return Text(verbatim: verdict)
     }
 
     private var hero: HeroValue? {
@@ -127,8 +132,8 @@ private struct RoadReadingBody: View {
     }
 }
 
-/// 「Steps today」：今晨起的累计与按此刻步速的虚线（`StepsCurve`）。
-private struct StepsSection: View {
+/// 「Steps today」：今晨起的累计与按此刻步速的虚线（`StepsCurve`），and its legend. The hero card's one drawing.
+private struct StepsDrawing: View {
     let detail: SceneTodayDetail
 
     var body: some View {
@@ -136,7 +141,10 @@ private struct StepsSection: View {
         let projection: [StepsCurve.Point]? = StepsCurve.projection(
             stepsNow: detail.stepsNow, at: detail.at, projected: detail.projectedSteps, until: detail.habitualBedtime
         )
-        DetailSection(Text("detail.road.chart.title"), note: span(end: projection?.last?.at)) {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("detail.road.chart.title")
+                .notebookText(.sectionCaption)
+                .fixedSize(horizontal: false, vertical: true)
             StepsChart(actual: actual, projection: projection, stepCap: detail.stepCap)
             ChartLegend(items: legend(hasProjection: projection != nil))
         }
@@ -149,22 +157,17 @@ private struct StepsSection: View {
         }
         return items
     }
-
-    /// 「6:30 AM – 11:00 PM」（没有虚线时到此刻）。
-    private func span(end: Date?) -> Text {
-        Text("detail.span \(ReadoutText.time(detail.since)) \(ReadoutText.time(end ?? detail.at))")
-    }
 }
 
-/// 「How it's figured」：首跑时只有步数（还没有睡眠可扣）；其余照实写步数台阶与短睡的起点扣减。
-private struct RoadHowSection: View {
+/// 「How it's figured」的正文：首跑时只有步数（还没有睡眠可扣）；其余照实写步数台阶与短睡的起点扣减。
+private struct RoadHowText: View {
     let firstRun: Bool
 
     var body: some View {
         if firstRun {
-            HowItsFigured(Text("detail.road.how.firstRun"))
+            DetailParagraph(Text("detail.road.how.firstRun"))
         } else {
-            HowItsFigured(Text("detail.road.how \(ReadoutConstants.shortSleepHours)"))
+            DetailParagraph(Text("detail.road.how \(ReadoutConstants.shortSleepHours)"))
         }
     }
 }

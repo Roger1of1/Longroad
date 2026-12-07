@@ -1,0 +1,451 @@
+{
+ "note": "Frames W/<sequence>/frame-000.png .. frame-NNN.png, RGBA, one canvas per sequence, played in order at fps and looped (the last frame flows into frame 0). originPx is figure space origin (the ground point under the standing hip; one figure unit = one PSD pixel) in canvas pixels, as drawn-figure.json and loops.json. segments: inclusive frame ranges. checks: mean absolute difference of premultiplied RGBA (0-255 levels, over the canvas) between neighbouring frames; each join and the seam with the six steps round it. Sources: Veo 3.1 clips in W/clips (720p, 24 fps, sampled every 2nd frame for 12 fps) and walk-v2 (the clip the delivered walk loop came from).",
+ "sequences": {
+  "walkStopStretch": {
+   "frames": 120,
+   "fps": 12,
+   "seconds": 10.0,
+   "canvas": [
+    399,
+    741
+   ],
+   "pxPerUnit": 0.48,
+   "originPx": [
+    162.0,
+    729.0
+   ],
+   "segments": [
+    {
+     "name": "walk",
+     "range": [
+      0,
+      19
+     ],
+     "source": "walk-v2 (the delivered walk loop's clip) source frames 15,17,19,21,23,25,27,29,31,33,8,10,12,14,16,18,20,22,24,26"
+    },
+    {
+     "name": "walk-slow-stop",
+     "range": [
+      20,
+      52
+     ],
+     "source": "stop-v2 frames 0..64 every 2nd (Veo 3.1, first = walk-v2 frame 28, last = standing still): walks on, last step, stands"
+    },
+    {
+     "name": "stretch",
+     "range": [
+      53,
+      89
+     ],
+     "source": "stretch-v1 frames 0..36 and 50..84 every 2nd (Veo 3.1, first = last = standing still): arms up, hold (shortened), arms down"
+    },
+    {
+     "name": "start-walk",
+     "range": [
+      90,
+      119
+     ],
+     "source": "start-v1 frames 0..44 and 75..87 every 2nd (Veo 3.1, first = standing still): starts walking; one gait cycle (45..74) skipped; frame 87 equals walk-v2 frame 13, so frame 0 (walk-v2 15) follows"
+    }
+   ],
+   "cutsInsideSegments": [
+    {
+     "step": [
+      71,
+      72
+     ],
+     "what": "stretch-v1 36 -> 50: overhead hold shortened"
+    },
+    {
+     "step": [
+      112,
+      113
+     ],
+     "what": "start-v1 44 -> 75: one gait cycle (29 frames) skipped"
+    }
+   ],
+   "checks": {
+    "medianStep": 10.15,
+    "maxStep": 16.273,
+    "seam": {
+     "step": "119->0",
+     "diff": 9.194,
+     "neighbours": [
+      7.77,
+      12.441,
+      12.963,
+      11.55,
+      12.067,
+      9.805
+     ],
+     "neighbourMedian": 11.808,
+     "neighbourMax": 12.963
+    },
+    "joins": [
+     {
+      "step": "19->20",
+      "diff": 9.611,
+      "neighbours": [
+       10.213,
+       14.186,
+       15.937,
+       14.307,
+       14.764,
+       11.07
+      ],
+      "neighbourMedian": 14.246,
+      "neighbourMax": 15.937
+     },
+     {
+      "step": "52->53",
+      "diff": 0.885,
+      "neighbours": [
+       3.989,
+       0.279,
+       0.262,
+       2.156,
+       5.469,
+       8.095
+      ],
+      "neighbourMedian": 3.072,
+      "neighbourMax": 8.095
+     },
+     {
+      "step": "89->90",
+      "diff": 0.946,
+      "neighbours": [
+       5.219,
+       2.201,
+       0.118,
+       1.333,
+       3.11,
+       4.488
+      ],
+      "neighbourMedian": 2.656,
+      "neighbourMax": 5.219
+     }
+    ],
+    "cuts": [
+     {
+      "step": "71->72",
+      "what": "stretch-v1 36 -> 50: overhead hold shortened",
+      "diff": 0.197,
+      "neighbours": [
+       0.199,
+       0.108,
+       0.052,
+       0.043,
+       0.057,
+       2.208
+      ],
+      "neighbourMedian": 0.082
+     },
+     {
+      "step": "112->113",
+      "what": "start-v1 44 -> 75: one gait cycle (29 frames) skipped",
+      "diff": 8.859,
+      "neighbours": [
+       9.226,
+       15.767,
+       16.092,
+       14.57,
+       15.486,
+       11.295
+      ],
+      "neighbourMedian": 15.028
+     }
+    ],
+    "edgeAlphaMax": 0.0
+   },
+   "clipOrigins": {
+    "start-v1": {
+     "mode": "first",
+     "first": [
+      318.51,
+      1125.451
+     ],
+     "last": [
+      323.753,
+      1118.116
+     ]
+    },
+    "stop-v2": {
+     "mode": "lerp",
+     "first": [
+      319.651,
+      1125.481
+     ],
+     "last": [
+      319.521,
+      1125.454
+     ]
+    },
+    "stretch-v1": {
+     "mode": "first",
+     "first": [
+      317.954,
+      1229.969
+     ],
+     "last": [
+      318.821,
+      1229.614
+     ]
+    }
+   },
+   "played": {
+    "fps": 10,
+    "frames": [
+     "walkStopStretch/frame-000.png",
+     "walkStopStretch-played/frame-001.png",
+     "walkStopStretch-played/frame-002.png",
+     "walkStopStretch-played/frame-003.png",
+     "walkStopStretch-played/frame-004.png",
+     "walkStopStretch/frame-006.png",
+     "walkStopStretch-played/frame-006.png",
+     "walkStopStretch-played/frame-007.png",
+     "walkStopStretch-played/frame-008.png",
+     "walkStopStretch-played/frame-009.png",
+     "walkStopStretch/frame-012.png",
+     "walkStopStretch-played/frame-011.png",
+     "walkStopStretch-played/frame-012.png",
+     "walkStopStretch-played/frame-013.png",
+     "walkStopStretch-played/frame-014.png",
+     "walkStopStretch/frame-018.png",
+     "walkStopStretch-played/frame-016.png",
+     "walkStopStretch-played/frame-017.png",
+     "walkStopStretch-played/frame-018.png",
+     "walkStopStretch-played/frame-019.png",
+     "walkStopStretch/frame-024.png",
+     "walkStopStretch-played/frame-021.png",
+     "walkStopStretch-played/frame-022.png",
+     "walkStopStretch-played/frame-023.png",
+     "walkStopStretch-played/frame-024.png",
+     "walkStopStretch/frame-030.png",
+     "walkStopStretch-played/frame-026.png",
+     "walkStopStretch-played/frame-027.png",
+     "walkStopStretch-played/frame-028.png",
+     "walkStopStretch-played/frame-029.png",
+     "walkStopStretch/frame-036.png",
+     "walkStopStretch-played/frame-031.png",
+     "walkStopStretch-played/frame-032.png",
+     "walkStopStretch-played/frame-033.png",
+     "walkStopStretch-played/frame-034.png",
+     "walkStopStretch/frame-042.png",
+     "walkStopStretch-played/frame-036.png",
+     "walkStopStretch-played/frame-037.png",
+     "walkStopStretch-played/frame-038.png",
+     "walkStopStretch-played/frame-039.png",
+     "walkStopStretch/frame-048.png",
+     "walkStopStretch-played/frame-041.png",
+     "walkStopStretch-played/frame-042.png",
+     "walkStopStretch-played/frame-043.png",
+     "walkStopStretch-played/frame-044.png",
+     "walkStopStretch/frame-054.png",
+     "walkStopStretch-played/frame-046.png",
+     "walkStopStretch-played/frame-047.png",
+     "walkStopStretch-played/frame-048.png",
+     "walkStopStretch-played/frame-049.png",
+     "walkStopStretch/frame-060.png",
+     "walkStopStretch-played/frame-051.png",
+     "walkStopStretch-played/frame-052.png",
+     "walkStopStretch-played/frame-053.png",
+     "walkStopStretch-played/frame-054.png",
+     "walkStopStretch/frame-066.png",
+     "walkStopStretch-played/frame-056.png",
+     "walkStopStretch-played/frame-057.png",
+     "walkStopStretch-played/frame-058.png",
+     "walkStopStretch-played/frame-059.png",
+     "walkStopStretch/frame-072.png",
+     "walkStopStretch-played/frame-061.png",
+     "walkStopStretch-played/frame-062.png",
+     "walkStopStretch-played/frame-063.png",
+     "walkStopStretch-played/frame-064.png",
+     "walkStopStretch/frame-078.png",
+     "walkStopStretch-played/frame-066.png",
+     "walkStopStretch-played/frame-067.png",
+     "walkStopStretch-played/frame-068.png",
+     "walkStopStretch-played/frame-069.png",
+     "walkStopStretch/frame-084.png",
+     "walkStopStretch-played/frame-071.png",
+     "walkStopStretch-played/frame-072.png",
+     "walkStopStretch-played/frame-073.png",
+     "walkStopStretch-played/frame-074.png",
+     "walkStopStretch/frame-090.png",
+     "walkStopStretch-played/frame-076.png",
+     "walkStopStretch-played/frame-077.png",
+     "walkStopStretch-played/frame-078.png",
+     "walkStopStretch-played/frame-079.png",
+     "walkStopStretch/frame-096.png",
+     "walkStopStretch-played/frame-081.png",
+     "walkStopStretch-played/frame-082.png",
+     "walkStopStretch-played/frame-083.png",
+     "walkStopStretch-played/frame-084.png",
+     "walkStopStretch/frame-102.png",
+     "walkStopStretch-played/frame-086.png",
+     "walkStopStretch-played/frame-087.png",
+     "walkStopStretch-played/frame-088.png",
+     "walkStopStretch-played/frame-089.png",
+     "walkStopStretch/frame-108.png",
+     "walkStopStretch-played/frame-091.png",
+     "walkStopStretch-played/frame-092.png",
+     "walkStopStretch-played/frame-093.png",
+     "walkStopStretch-played/frame-094.png",
+     "walkStopStretch/frame-114.png",
+     "walkStopStretch-played/frame-096.png",
+     "walkStopStretch-played/frame-097.png",
+     "walkStopStretch-played/frame-098.png",
+     "walkStopStretch-played/frame-099.png"
+    ],
+    "method": "generation/sequences/tools/retime.py (23 November 2026): each played frame the nearer drawn frame moved to its time along its own optical flow (OpenCV DIS), by at most 0.4 of a drawn frame; a frame whose time is a drawn frame's is that frame. 80 of 100 moved; walkStopStretch-played/retime.json lists each"
+   }
+  },
+  "tiredYawn": {
+   "frames": 72,
+   "fps": 12,
+   "seconds": 6.0,
+   "canvas": [
+    341,
+    625
+   ],
+   "pxPerUnit": 0.48,
+   "originPx": [
+    164.0,
+    615.0
+   ],
+   "segments": [
+    {
+     "name": "yawn",
+     "range": [
+      0,
+      50
+     ],
+     "source": "yawn-v2 frames 0..100 every 2nd (Veo 3.1, first = last = standing still): hand up to the mouth, head back, eyes shut, mouth wide; held; hand down; stands"
+    },
+    {
+     "name": "breath-sway",
+     "range": [
+      51,
+      71
+     ],
+     "source": "lane 1 stand-v2 (loops/clips/stand-v2.mp4, Veo 3.1) source frames 0..9 and back, one source frame per output frame (held twice at the turn): the scarf's hanging end drifts out and back; cross-fades (0.5) from yawn-v2 frame 102 in and into yawn-v2 frame 0 out (the loop seam)"
+    }
+   ],
+   "cutsInsideSegments": [],
+   "checks": {
+    "medianStep": 0.735,
+    "maxStep": 10.76,
+    "seam": {
+     "step": "71->0",
+     "diff": 0.644,
+     "neighbours": [
+      0.627,
+      0.581,
+      0.545,
+      0.555,
+      3.575,
+      6.481
+     ],
+     "neighbourMedian": 0.604,
+     "neighbourMax": 6.481
+    },
+    "joins": [
+     {
+      "step": "50->51",
+      "diff": 0.941,
+      "neighbours": [
+       0.457,
+       0.439,
+       0.443,
+       1.054,
+       0.627,
+       0.648
+      ],
+      "neighbourMedian": 0.542,
+      "neighbourMax": 1.054
+     }
+    ],
+    "cuts": [],
+    "edgeAlphaMax": 0.0
+   },
+   "clipOrigins": {
+    "yawn-v2": {
+     "mode": "first",
+     "first": [
+      318.097,
+      1125.481
+     ],
+     "last": [
+      317.588,
+      1124.987
+     ]
+    }
+   },
+   "played": {
+    "fps": 10,
+    "frames": [
+     "tiredYawn/frame-000.png",
+     "tiredYawn-played/frame-001.png",
+     "tiredYawn-played/frame-002.png",
+     "tiredYawn-played/frame-003.png",
+     "tiredYawn-played/frame-004.png",
+     "tiredYawn/frame-006.png",
+     "tiredYawn-played/frame-006.png",
+     "tiredYawn-played/frame-007.png",
+     "tiredYawn-played/frame-008.png",
+     "tiredYawn-played/frame-009.png",
+     "tiredYawn/frame-012.png",
+     "tiredYawn-played/frame-011.png",
+     "tiredYawn-played/frame-012.png",
+     "tiredYawn-played/frame-013.png",
+     "tiredYawn-played/frame-014.png",
+     "tiredYawn/frame-018.png",
+     "tiredYawn-played/frame-016.png",
+     "tiredYawn-played/frame-017.png",
+     "tiredYawn-played/frame-018.png",
+     "tiredYawn-played/frame-019.png",
+     "tiredYawn/frame-024.png",
+     "tiredYawn-played/frame-021.png",
+     "tiredYawn-played/frame-022.png",
+     "tiredYawn-played/frame-023.png",
+     "tiredYawn-played/frame-024.png",
+     "tiredYawn/frame-030.png",
+     "tiredYawn-played/frame-026.png",
+     "tiredYawn-played/frame-027.png",
+     "tiredYawn-played/frame-028.png",
+     "tiredYawn-played/frame-029.png",
+     "tiredYawn/frame-036.png",
+     "tiredYawn-played/frame-031.png",
+     "tiredYawn-played/frame-032.png",
+     "tiredYawn-played/frame-033.png",
+     "tiredYawn-played/frame-034.png",
+     "tiredYawn/frame-042.png",
+     "tiredYawn-played/frame-036.png",
+     "tiredYawn-played/frame-037.png",
+     "tiredYawn-played/frame-038.png",
+     "tiredYawn-played/frame-039.png",
+     "tiredYawn/frame-048.png",
+     "tiredYawn-played/frame-041.png",
+     "tiredYawn-played/frame-042.png",
+     "tiredYawn-played/frame-043.png",
+     "tiredYawn-played/frame-044.png",
+     "tiredYawn/frame-054.png",
+     "tiredYawn-played/frame-046.png",
+     "tiredYawn-played/frame-047.png",
+     "tiredYawn-played/frame-048.png",
+     "tiredYawn-played/frame-049.png",
+     "tiredYawn/frame-060.png",
+     "tiredYawn-played/frame-051.png",
+     "tiredYawn-played/frame-052.png",
+     "tiredYawn-played/frame-053.png",
+     "tiredYawn-played/frame-054.png",
+     "tiredYawn/frame-066.png",
+     "tiredYawn-played/frame-056.png",
+     "tiredYawn-played/frame-057.png",
+     "tiredYawn-played/frame-058.png",
+     "tiredYawn-played/frame-059.png"
+    ],
+    "method": "generation/sequences/tools/retime.py (23 November 2026): each played frame the nearer drawn frame moved to its time along its own optical flow (OpenCV DIS), by at most 0.4 of a drawn frame; a frame whose time is a drawn frame's is that frame. 48 of 60 moved; tiredYawn-played/retime.json lists each"
+   }
+  }
+ }
+}

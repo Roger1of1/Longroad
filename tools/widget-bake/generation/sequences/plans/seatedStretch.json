@@ -1,0 +1,293 @@
+{
+ "name": "seatedStretch",
+ "used": false,
+ "fps": 12,
+ "frames": [
+  {
+   "clip": "seated-v2",
+   "f": 0
+  },
+  {
+   "clip": "seated-v2",
+   "f": 2
+  },
+  {
+   "clip": "seated-v2",
+   "f": 4
+  },
+  {
+   "clip": "seated-v2",
+   "f": 6
+  },
+  {
+   "clip": "seated-v2",
+   "f": 8
+  },
+  {
+   "clip": "seated-v2",
+   "f": 10
+  },
+  {
+   "clip": "seated-v2",
+   "f": 12
+  },
+  {
+   "clip": "seated-v2",
+   "f": 14
+  },
+  {
+   "clip": "seated-v2",
+   "f": 16
+  },
+  {
+   "clip": "seated-v2",
+   "f": 18
+  },
+  {
+   "clip": "seated-v2",
+   "f": 20
+  },
+  {
+   "clip": "seated-v2",
+   "f": 22
+  },
+  {
+   "clip": "seated-v2",
+   "f": 24
+  },
+  {
+   "clip": "seated-v2",
+   "f": 26
+  },
+  {
+   "clip": "seated-v2",
+   "f": 28
+  },
+  {
+   "clip": "seated-v2",
+   "f": 30
+  },
+  {
+   "clip": "seated-v2",
+   "f": 32
+  },
+  {
+   "clip": "seated-v2",
+   "f": 34
+  },
+  {
+   "clip": "seated-v2",
+   "f": 36
+  },
+  {
+   "clip": "seated-v2",
+   "f": 38
+  },
+  {
+   "clip": "seated-v2",
+   "f": 40
+  },
+  {
+   "clip": "seated-v2",
+   "f": 42
+  },
+  {
+   "clip": "seated-v2",
+   "f": 44
+  },
+  {
+   "clip": "seated-v2",
+   "f": 46
+  },
+  {
+   "clip": "seated-v2",
+   "f": 48
+  },
+  {
+   "clip": "seated-v2",
+   "f": 50
+  },
+  {
+   "clip": "seated-v2",
+   "f": 52
+  },
+  {
+   "clip": "seated-v2",
+   "f": 54
+  },
+  {
+   "clip": "seated-v2",
+   "f": 56
+  },
+  {
+   "clip": "seated-v2",
+   "f": 58
+  },
+  {
+   "clip": "seated-v2",
+   "f": 60
+  },
+  {
+   "clip": "seated-v2",
+   "f": 62
+  },
+  {
+   "clip": "seated-v2",
+   "f": 64
+  },
+  {
+   "clip": "seated-v2",
+   "f": 66
+  },
+  {
+   "clip": "seated-v2",
+   "f": 68
+  },
+  {
+   "clip": "seated-v2",
+   "f": 70
+  },
+  {
+   "clip": "seated-v2",
+   "f": 72
+  },
+  {
+   "clip": "seated-v2",
+   "f": 74
+  },
+  {
+   "clip": "seated-v2",
+   "f": 76
+  },
+  {
+   "clip": "seated-v2",
+   "f": 78
+  },
+  {
+   "clip": "seated-v2",
+   "f": 80
+  },
+  {
+   "clip": "seated-v2",
+   "f": 82
+  },
+  {
+   "clip": "seated-v2",
+   "f": 84
+  },
+  {
+   "clip": "seated-v2",
+   "f": 86
+  },
+  {
+   "clip": "seated-v2",
+   "f": 88
+  },
+  {
+   "clip": "seated-v2",
+   "f": 90
+  },
+  {
+   "clip": "seated-v2",
+   "f": 92
+  },
+  {
+   "clip": "seated-v2",
+   "f": 94
+  },
+  {
+   "clip": "seated-v2",
+   "f": 96
+  },
+  {
+   "clip": "seated-v2",
+   "f": 98
+  },
+  {
+   "clip": "seated-v2",
+   "f": 100
+  },
+  {
+   "clip": "seated-v2",
+   "f": 102
+  },
+  {
+   "clip": "seated-v2",
+   "f": 104
+  },
+  {
+   "clip": "seated-v2",
+   "f": 106
+  },
+  {
+   "clip": "seated-v2",
+   "f": 108
+  },
+  {
+   "clip": "seated-v2",
+   "f": 110
+  },
+  {
+   "clip": "seated-v2",
+   "f": 112
+  },
+  {
+   "clip": "seated-v2",
+   "f": 114
+  },
+  {
+   "clip": "seated-v2",
+   "f": 116
+  },
+  {
+   "clip": "seated-v2",
+   "f": 118
+  },
+  {
+   "clip": "seated-v2",
+   "f": 120
+  },
+  {
+   "clip": "seated-v2",
+   "f": 122
+  },
+  {
+   "clip": "seated-v2",
+   "f": 124
+  },
+  {
+   "clip": "seated-v2",
+   "f": 126
+  },
+  {
+   "clip": "seated-v2",
+   "f": 128
+  },
+  {
+   "clip": "seated-v2",
+   "f": 130
+  },
+  {
+   "clip": "seated-v2",
+   "f": 132
+  },
+  {
+   "clip": "seated-v2",
+   "f": 134
+  }
+ ],
+ "segments": [
+  {
+   "name": "seated-stretch",
+   "range": [
+    0,
+    67
+   ],
+   "source": "seated-v2 frames 0..134 every 2nd (Veo 3.1, 16:9, first = last = the seated still at 0.62 px a unit): sits up, arms out wide and up over the head, holds, arms down, leans back on the far hand, settles; loop closes at the clip frame nearest its first (136)"
+  }
+ ],
+ "origins": {
+  "seated-v2": "first"
+ },
+ "videoPxPerUnit": 0.62
+}

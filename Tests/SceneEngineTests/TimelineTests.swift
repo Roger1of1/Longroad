@@ -9,7 +9,7 @@ struct TimelineTests {
 
     /// 基参数：晴、站着看路、u 0.5、û 0.7、无线稿态。
     private static let base = SceneParameters(
-        slopeTier: .gentle, position: 0.5, projectedPosition: 0.7, weather: .clear,
+        slopeTier: .steady, position: 0.5, projectedPosition: 0.7, weather: .clear,
         body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing,
         keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "比实际 −3 岁 (35–39)", sceneVersion: SceneEngine.version
     )
@@ -132,7 +132,7 @@ struct TimelineTests {
     @Test("小人线稿（位置停在起点）时走动段只换姿态，不按预期 Δu 前移")
     func figureSketchDoesNotAdvance() {
         let sketchBase = SceneParameters(
-            slopeTier: .gentle, position: 0, projectedPosition: nil, weather: .clear, body: .level,
+            slopeTier: .steady, position: 0, projectedPosition: nil, weather: .clear, body: .level,
             spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing, keyframePhase: 0, sketch: [.figureSketch],
             figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
         )
@@ -195,7 +195,7 @@ struct TimelineTests {
     @Test("会话到兜底（最后一个姿态区间结束）之后画站着，不停留在会话姿态；区间之前沿用基参数")
     func postureReturnsToStandingAfterLastInterval() {
         let readingBase = SceneParameters(
-            slopeTier: .gentle, position: 0.5, projectedPosition: 0.7, weather: .clear,
+            slopeTier: .steady, position: 0.5, projectedPosition: 0.7, weather: .clear,
             body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .reading,
             keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
         )
