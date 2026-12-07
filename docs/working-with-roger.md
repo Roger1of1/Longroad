@@ -259,7 +259,10 @@ preference.
     `/Volumes/Longroad Build/SwiftPM-Longroad`.
   - With less room, it clears only the regenerable caches: Xcode's default DerivedData for Longroad, the UI tests' `uitest-*`
     stores, and the Homebrew and node-gyp downloads.
-  - If that is still not enough, the script stops before building anything.
+  - If that is still not enough, the script stops before building anything. Its message ends with what rebuilds itself and
+    holds none of Roger's files: the simulators' caches and the iPhone's debug symbols, with their sizes, and the simulators
+    whose iOS is gone. Then the one command that clears them. It never runs that command itself: clearing them is Roger's
+    call. (6 December 2026: a round stopped 0.5 GB short, 5622 MB of 6144, and the command had to come from a session.)
   - Why: a full disk stops the Mac session itself, because Claude Code cannot create its temporary files. On 24 November 2026
     only a command Roger typed at the Mac got it going again.
   The build number must be above the last upload's (`docs/release/builds.md`; add the row the script prints).

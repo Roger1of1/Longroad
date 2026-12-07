@@ -14,7 +14,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (6 December 2026, afternoon, Seattle)
+## Current state (6 December 2026, evening, Seattle)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 520 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). Pushed on the evening of 6 December, once Roger had skipped
@@ -46,8 +46,8 @@
   `claude/drawn-frames-r9`, `claude/v3-frames-*`, `claude/v3-figure-frames*`), `claude/source-clips-transfer` (the paid
   sources, for the T7) and two `-wip` safety copies of 10 November. Roger deleted the 24 branches wholly in the work branch
   on the evening of 6 December (D-18, by 20:38): GitHub keeps 15, `main`, the work branch and these 13. Four of the deleted
-  (`claude/ci-green`, `claude/tour-slopes`, `claude/slope-lean`, `claude/integrate-drawn-packs`) were merged here only, so
-  until the work branch's next push their commits are in this session's copy alone.
+  (`claude/ci-green`, `claude/tour-slopes`, `claude/slope-lean`, `claude/integrate-drawn-packs`) were merged here only; the
+  push of that evening put their commits on GitHub, in the work branch.
 - **A second session works on the UI** (Roger, 4 December 2026: "我叫新的 agent 去做 UI。你们各做各的"): the App's screens, among
   them the age page's advice by reason, which Roger approved that night (the entry of 4 to 5 December). This session keeps to
   the widget, the drawn figure's code, the tools and the documents.
@@ -68,6 +68,8 @@
     (`SceneDrawnFigureTests`, Mac only) and the simulator check's memory step, the tour's seven new screenshots of the slopes
     and seats, and the lean seen on the scene Home's slopes; then Roger's look on his phone. Its screenshots are the first
     with the status bar pinned: all 264 change once (the clock reads 9:41), and from the round after only the changed ones.
+    Roger started it on `3d3d9aba` that evening; it stopped before building, with 5,622 MB free on the Mac's own disk of the
+    6,144 it needs (the entry of 6 December, evening).
   - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
     45, before a Mac round), all passed on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
     ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
@@ -75,8 +77,10 @@
   - **GitHub Actions** has runners again since 1 December; it had none from 14 to 30 November, as the month's minutes were
     spent by 14 November (review D-1). `claude/ci-green`, merged on 6 December, makes both Linux workflows pass and run less,
     about 1,200 to 1,400 minutes a month, within the 2,000 of GitHub Free: the figure job's app probe only on `main` and by
-    hand, the tools job only on the work branch and `main` ("Owner to-dos", item 1). Their first runs on the work branch come
-    with the next push. Xcode Cloud's weekend check builds on Xcode 27.1 ([xcode-cloud.md](xcode-cloud.md)).
+    hand, the tools job only on the work branch and `main` ("Owner to-dos", item 1). On the push of `3d3d9aba` (20:42 on 6
+    December) all three passed: "Figure (Linux)" in 14 minutes (without the app probe, as (b) sets), "Tools and logic
+    (Linux)" in 7, "Repository check" in under one. Xcode Cloud's weekend check builds on Xcode 27.1
+    ([xcode-cloud.md](xcode-cloud.md)).
   - **The widget's simulator check** at `7b4ff08d`: both drawn widgets draw the figure in every screenshot and
     change action; the timed check found 88 of 88 screenshots in the sequence's phase
     (`docs/ui-screenshots/widget-sim-7b4ff08d/`). The simulator cannot show the phone's flicker.
@@ -261,14 +265,16 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 
 1. **Done: Beta 2290.2 skipped** (Roger, 20:41 on 6 December: "跳过") and the branch pushed that evening. The next Beta comes
    from the next round's head (item 3).
-2. **After the push:** "Figure (Linux)" and "Tools and logic (Linux)" on GitHub, their first runs with `claude/ci-green`'s
-   settings (if either fails, its log names the step).
+2. **Done: the Linux checks on GitHub** passed on the push of `3d3d9aba` (20:42 on 6 December), the first runs with
+   `claude/ci-green`'s settings: "Figure (Linux)" in 14 minutes, "Tools and logic (Linux)" in 7, "Repository check" in
+   under one.
 3. **The next Mac round** on the pushed head, with the UI tests and the slow tests (CLAUDE.md's command, naming the work
    branch): the widget's render test of the bent figure, the simulator check's memory step, the tour's seven new screenshots
    (`home-careUphill` and `home-scene-careUphill` in English and Chinese; `home-scene-careUphillSeat`,
    `home-scene-goDownhillSeat` and `home-scene-steepRainSeat` in English: does the figure meet the ground naturally, and does
    the lean read right on Care's 11°); then a Beta with all of it, and Roger's look on his phone (the lean in motion, the
-   widget's weather and slope).
+   widget's weather and slope). Tried on `3d3d9aba` on the evening of 6 December: it stopped before building, 0.5 GB short of
+   room on the Mac's own disk; Roger has the command that clears the simulators' caches (the entry of 6 December, evening).
 4. **The swipe** (Roger, 4 December: the widget's picture changes only when he swipes to its page): his answer to the question
    of that night says which of three causes it is (the entry of 4 to 5 December).
 5. **The UI session's work** comes in from its own branch; this session stays out of the App's screens.
@@ -299,6 +305,30 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The round stops short of room on the Mac's disk; its message now says what to clear (6 December 2026, evening, Seattle)
+
+- **What happened:** Roger started the round on `3d3d9aba` (macOS 15.7.7, Xcode 26.3) soon after the push. It stopped
+  before building anything, as `tools/mac-disk-room.sh` should: "only 5622 MB free on the Mac's own disk after clearing the
+  regenerable caches; 6144 MB are needed". The largest folders in `~/Library/Developer` were `CoreSimulator` (11 GB) and
+  `Xcode` (9.2 GB). Nothing was built and nothing of his was touched.
+- **Given to Roger:** one command that clears only what rebuilds itself and holds none of his files: `xcrun simctl delete
+  unavailable` (simulators whose iOS is no longer installed; they cannot start), the simulators' caches
+  (`~/Library/Developer/CoreSimulator/Caches`, rebuilt when a simulator next starts) and the iPhone's debug symbols
+  (`~/Library/Developer/Xcode/iOS DeviceSupport`, copied again when Xcode next debugs on it), then the free space; the
+  round's command again if it reads above 6,144.
+- **The fix, so the next time needs no session:** when the room is still short, the script's message now ends with those
+  three (the two folders with their sizes) and the one command that clears them. It never runs that command itself:
+  clearing them stays Roger's call, as `docs/working-with-roger.md` says ("Room on the Mac's own disk", which now says this
+  too).
+  - Tests: `tools/mac-disk-room/tests` (5, standard library, with a stand-in `df` and a scratch `HOME`): enough room clears
+    nothing; a short disk clears only Longroad's DerivedData and the UI tests' `uitest-*` stores; still short, it names the
+    two folders with their sizes and ends with the command, and clears neither; without those folders it still ends with the
+    command; the room must be whole MB. Run against the script before this change, two fail. In
+    `tools/linux-check/python-tests.sh` and the tools job's push paths; Python 3.13 and 3.9 pass.
+- **Open:** Roger's free space after the command, then the round (Next steps, item 3). Whether to add the simulators' caches
+  to what the script clears by itself is his call; it is not proposed now, since the simulators rebuild them at every start
+  and a round would pay that time.
 
 ## The repository kept for the long run (6 December 2026, from about 14:00, Seattle)
 
