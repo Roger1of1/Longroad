@@ -6,9 +6,9 @@ changing anything. This page lists every item once ("Fixed" includes items fixed
 
 | Outcome | Items |
 |---|---|
-| Fixed | 121 |
+| Fixed | 122 |
 | Deferred | 25 |
-| Needs Roger | 11 |
+| Needs Roger | 10 |
 | Partly fixed | 11 |
 | Needs Mac or phone | 3 |
 | Report only | 3 |
@@ -117,7 +117,7 @@ Power still), D-15 a draft PR (Roger1of1/Longroad#7), D-18 delete the merged bra
 | D-15 | P2 | Fixed | Fixed: draft PR Roger1of1/Longroad#7 opened for the review (Roger approved)  |
 | D-16 | P2 | Fixed | Fixed in 4f4510d6: tester guide updated in both languages `docs/progress.md`, "The outside review's document items" |
 | D-17 | P3 | Fixed | Fixed in 64d97024, 14b38482: the time convention is in CLAUDE.md `docs/progress.md`, "The outside review's document items" |
-| D-18 | P3 | Needs Roger | Fixed in 9c3ce2e8 (7 unmerged branches listed); the 53 merged ones are gone from GitHub. On 6 December 2026, 24 more are wholly in the work branch once it is pushed: the command for Roger to run is in `docs/progress.md`, "Owner to-dos", item 15 (a session cannot delete branches) |
+| D-18 | P3 | Fixed | Fixed in 9c3ce2e8 (7 unmerged branches listed); the 53 merged ones deleted after 20 November, and the 24 merged since by Roger on 6 December 2026 (evening, Seattle): 15 branches left, `main`, the work branch and 13 not merged (`docs/progress.md`, "Owner to-dos", item 15) |
 | F-1 | P1 | Deferred | `docs/reviews/2026-11-20-fixes-figure.md` |
 | F-2 | P1 | Fixed | `docs/reviews/2026-11-20-fixes-figure.md` |
 | F-3 | P1 | Fixed | `docs/reviews/2026-11-20-fixes-figure.md` |

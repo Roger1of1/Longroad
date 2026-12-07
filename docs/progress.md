@@ -45,9 +45,10 @@
   way, so one way has to be chosen before it comes in. Also not merged: `claude/pricing-storekit` (at launch), the drawn
   frames' earlier lanes and their generation kit (`claude/drawn-frames-gen`, `claude/drawn-frames-next`,
   `claude/drawn-frames-r9`, `claude/v3-frames-*`, `claude/v3-figure-frames*`), `claude/source-clips-transfer` (the paid
-  sources, for the T7) and two `-wip` safety copies of 10 November. Of the 39 branches on GitHub, 24 are wholly in the work
-  branch once it is pushed (four of them only then); the command that deletes them, for Roger to run, is "Owner to-dos",
-  item 15 (D-18).
+  sources, for the T7) and two `-wip` safety copies of 10 November. Roger deleted the 24 branches wholly in the work branch
+  on the evening of 6 December (D-18, by 20:38): GitHub keeps 15, `main`, the work branch and these 13. Four of the deleted
+  (`claude/ci-green`, `claude/tour-slopes`, `claude/slope-lean`, `claude/integrate-drawn-packs`) were merged here only, so
+  until the work branch's next push their commits are in this session's copy alone.
 - **A second session works on the UI** (Roger, 4 December 2026: "我叫新的 agent 去做 UI。你们各做各的"): the App's screens, among
   them the age page's advice by reason, which Roger approved that night (the entry of 4 to 5 December). This session keeps to
   the widget, the drawn figure's code, the tools and the documents.
@@ -254,17 +255,10 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     Display Zoom (he said so that morning; the 320-pt layout the guard checks). The round of 3 December ran the fit test green;
     a look at its screenshots (the six tour stops and the Pro Max pictures, `fit_*`) and, on his phone, the "Last 7 days" tab
     and the "You, today" page at his own text size.
-15. **Delete the 24 branches already in the work branch (D-18, as decided on 19 November: Roger runs the command).** Every
-    commit of these is in the work branch (checked branch by branch on 6 December 2026; `claude/integrate-drawn-packs` is one
-    merge whose two parents both are); GitHub keeps 39 branches, and these are 24 of them. Four of them (`claude/ci-green`,
-    `claude/tour-slopes`, `claude/slope-lean`, `claude/integrate-drawn-packs`) are in it only once this session has pushed, so
-    run it after that push, on the Mac in `~/Longroad`. Recommendation: yes. The 14 not merged stay: `claude/pricing-storekit`
-    until launch, the others earlier lanes of the drawn frames and the figure, each named in "Current state" or the review
-    guide.
-
-    ```sh
-    git push origin --delete claude/action-packs-matrix claude/ci-green claude/drawn-frames-handover claude/drawn-frames-handover-bake claude/drawn-frames-handover-swift claude/drawn-home claude/fix-middle-walk claude/fix-scene-home-handle-notes claude/fix-widget-first-frame claude/idle-cycles claude/integrate-drawn-packs claude/integrate-next claude/mac-build-lock claude/mac-build-volume claude/notebook-fit claude/notebook-fit-fixes claude/slope-four claude/slope-lean claude/tour-slopes claude/ui-plan claude/ui-plan-first-day claude/ui-plan-scene-home claude/ui-text-pass claude/widget-smooth-start
-    ```
+15. **Done: the 24 merged branches deleted (D-18).** Roger ran the command on the evening of 6 December 2026 (by 20:38,
+    Seattle): GitHub keeps 15 branches (`main`, the work branch, the 13 not merged). The four merged here only
+    (`claude/ci-green`, `claude/tour-slopes`, `claude/slope-lean`, `claude/integrate-drawn-packs`) reach GitHub again inside
+    the work branch with its next push.
 
 ## Next steps (6 December 2026)
 
@@ -390,7 +384,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     item as needing Roger since 20 November; the counts now follow the rows (Fixed 121, Needs Roger 11, Partly fixed 11,
     Owner decision 3).
   - Branches: of the 39 on GitHub, 24 are wholly in the work branch once it is pushed (checked one by one); the command for
-    Roger (D-18) is "Owner to-dos", item 15. The 14 not merged stay.
+    Roger (D-18) was "Owner to-dos", item 15, and he ran it that evening (by 20:38), before the push. The 13 not merged
+    stay.
   - Looked at and left: the four research files with Chinese names (the same in NFC and NFD, so the Mac and Linux agree on
     them), and the few Markdown files no index links (the October research maps, some mock folders' notes).
 
