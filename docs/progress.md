@@ -17,14 +17,13 @@
 ## Current state (6 December 2026, afternoon, Seattle)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 520 commits ahead of `main` (Roger,
-  17 November 2026: a TestFlight build should have everything). On GitHub its head is `0db3657b`, the results of the round of
-  3 December. The commits since stay on the cloud session's machine until Roger has uploaded Beta 2290.2 or chosen to skip it
-  (asked on 6 December), as its build number counts the branch's commits: the drawn widget's weather and slope (`815cc6e3`),
-  the Linux checks fixed and the night's cleanup (5 December), and on 6 December, with Roger's approval, `claude/ci-green`,
-  `claude/tour-slopes` and `claude/slope-lean` merged and the slope lean A adopted (the entries of 4 to 6 December); that
-  afternoon, the repository kept for the long run: the round's unchanged screenshots kept as committed, one command for the
-  checks and a hygiene check on every push, and the names a phone keeps data under pinned by a test (the entry of 6 December
-  afternoon). What the branch holds, by area:
+  17 November 2026: a TestFlight build should have everything). Pushed on the evening of 6 December, once Roger had skipped
+  Beta 2290.2 ("跳过", 20:41), with everything since the round of 3 December (`0db3657b`): the drawn widget's weather and
+  slope (`815cc6e3`), the Linux checks fixed and the night's cleanup (5 December), and on 6 December, with Roger's approval,
+  `claude/ci-green`, `claude/tour-slopes` and `claude/slope-lean` merged and the slope lean A adopted (the entries of 4 to 6
+  December); that afternoon, the repository kept for the long run: the round's unchanged screenshots kept as committed, one
+  command for the checks and a hygiene check on every push, and the names a phone keeps data under pinned by a test (the
+  entry of 6 December afternoon). What the branch holds, by area:
   - the action pruning: the figure's packs by age, energy and recovery (14-15 November);
   - product v3 (merged 17 November): the scene Home in Internal and Beta (their default), the Notebook hub and the metric pages
     in every build, the public one included (Roger, 19 November: the Notebook is for everyone);
@@ -81,10 +80,9 @@
   - **The widget's simulator check** at `7b4ff08d`: both drawn widgets draw the figure in every screenshot and
     change action; the timed check found 88 of 88 screenshots in the sequence's phase
     (`docs/ui-screenshots/widget-sim-7b4ff08d/`). The simulator cannot show the phone's flicker.
-- **TestFlight:** the latest upload is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Next is Beta 1.0.0 (2290.2) from
-  `0db3657b`, the round of 3 December, to be archived and uploaded by Roger (not confirmed by 6 December; asked whether to skip
-  it). It holds none of the work since (the widget's weather and slope, the lean). Every upload:
-  [release/builds.md](release/builds.md).
+- **TestFlight:** the latest upload is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Beta 2290.2 (`0db3657b`) was
+  skipped (Roger, 20:41 on 6 December: "跳过"): the next Beta comes from the next round's head, with all the work since (the
+  widget's weather and slope, the lean). Every upload: [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps, the idle cycles on hold lanes composed
   from the app's moves table (3 December), and since `815cc6e3` the painted scene's sky, hill and weather behind the moving
@@ -222,8 +220,7 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
    can share the load.
 7. **The Xcode 27 date (D-5).** Upgrade macOS (Tahoe 26.6 or later) and Xcode in December 2026, after freeing disk space
    ([release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md)).
-8. **Upload Beta 2290.2, then a look at the widget.** Archive and upload Beta 1.0.0 (2290.2) from `0db3657b` (the round of 3
-   December, green), then say "传好了" so this session can push the commits since. On it, the question of 4 December about the
+8. **A look at the widget on the next Beta** (2290.2 was skipped on 6 December). On it, the question of 4 December about the
    swipe: does the figure move while he watches and only jump as the page arrives (the system shows the page's last picture
    during the swipe), or stay still until he swipes away and back (a bug of ours)? The entry of 4 to 5 December.
 9. **The subscription plan's open decisions**
@@ -262,9 +259,8 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 
 ## Next steps (6 December 2026)
 
-1. **Beta 2290.2** (`0db3657b`, the round of 3 December green): uploaded, and this session pushes the branch's commits since
-   and adds the upload's row to [release/builds.md](release/builds.md); skipped, and it pushes at once (Roger's answer to the
-   question of 6 December). The next Beta then comes from the next round's head.
+1. **Done: Beta 2290.2 skipped** (Roger, 20:41 on 6 December: "跳过") and the branch pushed that evening. The next Beta comes
+   from the next round's head (item 3).
 2. **After the push:** "Figure (Linux)" and "Tools and logic (Linux)" on GitHub, their first runs with `claude/ci-green`'s
    settings (if either fails, its log names the step).
 3. **The next Mac round** on the pushed head, with the UI tests and the slow tests (CLAUDE.md's command, naming the work
@@ -386,6 +382,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - Branches: of the 39 on GitHub, 24 are wholly in the work branch once it is pushed (checked one by one); the command for
     Roger (D-18) was "Owner to-dos", item 15, and he ran it that evening (by 20:38), before the push. The 13 not merged
     stay.
+- **Pushed** (the evening): Roger skipped Beta 2290.2 at 20:41 ("跳过"), so the branch's 23 commits since `0db3657b` went
+  to GitHub: the merges and the lean of the night, and this afternoon's work. The first push with "Repository check".
   - Looked at and left: the four research files with Chinese names (the same in NFC and NFD, so the Mac and Linux agree on
     them), and the few Markdown files no index links (the October research maps, some mock folders' notes).
 
