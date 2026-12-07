@@ -14,7 +14,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (6 December 2026, evening, Seattle)
+## Current state (the night of 6 December 2026, Seattle)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 520 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). Pushed on the evening of 6 December, once Roger had skipped
@@ -23,7 +23,8 @@
   `claude/ci-green`, `claude/tour-slopes` and `claude/slope-lean` merged and the slope lean A adopted (the entries of 4 to 6
   December); that afternoon, the repository kept for the long run: the round's unchanged screenshots kept as committed, one
   command for the checks and a hygiene check on every push, and the names a phone keeps data under pinned by a test (the
-  entry of 6 December afternoon). What the branch holds, by area:
+  entry of 6 December afternoon). The Mac round on that head was green the same night (results `f53b9fa2`). What the branch
+  holds, by area:
   - the action pruning: the figure's packs by age, energy and recovery (14-15 November);
   - product v3 (merged 17 November): the scene Home in Internal and Beta (their default), the Notebook hub and the metric pages
     in every build, the public one included (Roger, 19 November: the Notebook is for everyone);
@@ -58,18 +59,15 @@
   1.4.0, SceneRendering 3.35.0 (the drawn figure's lean into the slope, 6 December 2026; 3.34.0 the drawn widget's weather and
   slope; the numbering since product v3 is in [architecture.md](architecture.md) and the CHANGELOG).
 - **Checks:**
-  - **The latest Mac round, at `2f3645ee`** (results `0db3657b`, 01:24 to 03:59 on 3 December 2026), was green, slow tests
-    included: 5,526 package tests in 846 suites with `DV_SLOW_TESTS=1` (2 known issues), 0 warnings in Debug, Release,
-    Internal and Beta, the release harness clean (the 487 loop fonts in the Internal and Beta widget, none in Release), and the
-    UI suite (119 run, 20 skipped, 0 failures) with the Pro Max fit test; 264 screenshots. The slow tests owed before a merge
-    (review D-3) have run on the merged line; a merge still needs a round on its final head.
-  - **Since that round:** `815cc6e3` (the widget's weather and slope) and the merges and the lean of 6 December passed the
-    Linux checks and the app type-check here (the entries of 5 and 6 December). The next round owes: the widget's render test
-    (`SceneDrawnFigureTests`, Mac only) and the simulator check's memory step, the tour's seven new screenshots of the slopes
-    and seats, and the lean seen on the scene Home's slopes; then Roger's look on his phone. Its screenshots are the first
-    with the status bar pinned: all 264 change once (the clock reads 9:41), and from the round after only the changed ones.
-    Roger started it on `3d3d9aba` that evening; it stopped before building, with 5,622 MB free on the Mac's own disk of the
-    6,144 it needs (the entry of 6 December, evening).
+  - **The latest Mac round, at `3d3d9aba`** (results `f53b9fa2`, 20:54 to 23:34 on 6 December 2026), was green, slow tests
+    included: 5,535 package tests in 847 suites with `DV_SLOW_TESTS=1` (2 known issues), the widget's render test of the bent
+    figure among them, 0 warnings in Debug, Release, Internal and Beta, the release harness clean (the 487 loop fonts in the
+    Internal and Beta widget and app, none in Release), and the UI suite (119 run, 20 skipped, 0 failures) with the Pro Max
+    fit test; 271 screenshots, the first with the status bar pinned at 9:41: 264 changed once, 7 new (the tour's slopes and
+    seats, looked at: the entry of that night). From the next round, only the pictures that change are committed. A merge
+    still needs a round on its final head.
+  - **Since that round:** only `67ef1227` (the disk room's message, tools and docs) and this record. Still owed: the widget's
+    simulator check (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his phone, on the next Beta.
   - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
     45, before a Mac round), all passed on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
     ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
@@ -85,8 +83,9 @@
     change action; the timed check found 88 of 88 screenshots in the sequence's phase
     (`docs/ui-screenshots/widget-sim-7b4ff08d/`). The simulator cannot show the phone's flicker.
 - **TestFlight:** the latest upload is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Beta 2290.2 (`0db3657b`) was
-  skipped (Roger, 20:41 on 6 December: "跳过"): the next Beta comes from the next round's head, with all the work since (the
-  widget's weather and slope, the lean). Every upload: [release/builds.md](release/builds.md).
+  skipped (Roger, 20:41 on 6 December: "跳过"). The next is Beta 1.0.0 (2316.2) from the head that records the round of 6
+  December, with all the work since (the widget's weather and slope, the lean): Next steps, item 3. Every upload:
+  [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps, the idle cycles on hold lanes composed
   from the app's moves table (3 December), and since `815cc6e3` the painted scene's sky, hill and weather behind the moving
@@ -224,9 +223,9 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
    can share the load.
 7. **The Xcode 27 date (D-5).** Upgrade macOS (Tahoe 26.6 or later) and Xcode in December 2026, after freeing disk space
    ([release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md)).
-8. **A look at the widget on the next Beta** (2290.2 was skipped on 6 December). On it, the question of 4 December about the
-   swipe: does the figure move while he watches and only jump as the page arrives (the system shows the page's last picture
-   during the swipe), or stay still until he swipes away and back (a bug of ours)? The entry of 4 to 5 December.
+8. **A look at the widget on the next Beta** (2316.2; 2290.2 was skipped on 6 December). On it, the question of 4 December
+   about the swipe: does the figure move while he watches and only jump as the page arrives (the system shows the page's last
+   picture during the swipe), or stay still until he swipes away and back (a bug of ours)? The entry of 4 to 5 December.
 9. **The subscription plan's open decisions**
    ([plans/2026-11-20-subscription-analytics-plan.md](plans/2026-11-20-subscription-analytics-plan.md), section 6: what is paid,
    the web price, the region, the business, the source of truth, how the web button is turned off, the build variants for
@@ -263,18 +262,15 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 
 ## Next steps (6 December 2026)
 
-1. **Done: Beta 2290.2 skipped** (Roger, 20:41 on 6 December: "跳过") and the branch pushed that evening. The next Beta comes
-   from the next round's head (item 3).
+1. **Done: Beta 2290.2 skipped** (Roger, 20:41 on 6 December: "跳过") and the branch pushed that evening.
 2. **Done: the Linux checks on GitHub** passed on the push of `3d3d9aba` (20:42 on 6 December), the first runs with
    `claude/ci-green`'s settings: "Figure (Linux)" in 14 minutes, "Tools and logic (Linux)" in 7, "Repository check" in
    under one.
-3. **The next Mac round** on the pushed head, with the UI tests and the slow tests (CLAUDE.md's command, naming the work
-   branch): the widget's render test of the bent figure, the simulator check's memory step, the tour's seven new screenshots
-   (`home-careUphill` and `home-scene-careUphill` in English and Chinese; `home-scene-careUphillSeat`,
-   `home-scene-goDownhillSeat` and `home-scene-steepRainSeat` in English: does the figure meet the ground naturally, and does
-   the lean read right on Care's 11°); then a Beta with all of it, and Roger's look on his phone (the lean in motion, the
-   widget's weather and slope). Tried on `3d3d9aba` on the evening of 6 December: it stopped before building, 0.5 GB short of
-   room on the Mac's own disk; Roger has the command that clears the simulators' caches (the entry of 6 December, evening).
+3. **Beta 1.0.0 (2316.2)**, now that the round on `3d3d9aba` is green (20:54 to 23:34 on 6 December; the seven new
+   screenshots looked at): Roger archives it from the head that records the round (2316 is the clone's commit count there)
+   and uploads it from the Organizer; its row goes into [release/builds.md](release/builds.md). Then his look on his phone:
+   the lean in motion, the widget's weather and slope, and the swipe (item 4). The widget's simulator check
+   (`tools/widget-sim-check.sh`, its memory step) can follow; the phone shows the same and more.
 4. **The swipe** (Roger, 4 December: the widget's picture changes only when he swipes to its page): his answer to the question
    of that night says which of three causes it is (the entry of 4 to 5 December).
 5. **The UI session's work** comes in from its own branch; this session stays out of the App's screens.
@@ -306,6 +302,28 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## The round on `3d3d9aba`: green, and the slopes and seats seen (6 December 2026, 20:54 to 23:34, Seattle)
+
+- **Run by Roger** in Terminal with CLAUDE.md's command, once the command of the entry below had made room on the Mac's own
+  disk (the round's own check of it then passed). macOS 15.7.7, Xcode 26.3. The round's result commit, `f53b9fa2`, went up
+  on top of `67ef1227`, pushed from here while it ran: the script rebases its result commit when the push is refused, as it
+  should.
+- **Results:**
+  - the package and its tests built; 5,535 tests in 847 suites with `DV_SLOW_TESTS=1`, 2 known issues (28 minutes), among
+    them `SceneDrawnFigureTests`, the render test of the widget's bent figure;
+  - the Python tools' tests (the round ran `3d3d9aba`'s list, without the disk room's new suite);
+  - the app and the widget: 0 warnings in Debug, Release, Internal and Beta; the release harness clean (Release with no drawn
+    file; Internal and Beta with the 487 loop fonts, the widget's 6 drawings and the drawn Home's 16 frames);
+  - the UI suite: 119 run, 20 skipped, 0 failures (89 minutes); the fit test on the iPhone 17 Pro Max: 4 run, 0 failures.
+- **The screenshots:** 271, the first set with the status bar pinned at 9:41. 264 changed once, for nearly all first at the
+  status bar's row (the clock), and 7 are new. From the next round, a picture that shows the same keeps its committed
+  bytes.
+- **The seven new pictures, looked at:** on the scene Home the grown-up walks up Care's 11°, leaning a little into it, both
+  feet on the line. Seated on Care's uphill, on Go's downhill and on the steep slope in the rain, the seat and the heels
+  rest on the ground, and the child's hand behind on the last two. On the classic Home the grown-up stands on the uphill in
+  the card's picture, in English and Chinese, and the card's text is whole.
+- **Next:** Beta 1.0.0 (2316.2), archived by Roger (Next steps, item 3), then his phone.
+
 ## The round stops short of room on the Mac's disk; its message now says what to clear (6 December 2026, evening, Seattle)
 
 - **What happened:** Roger started the round on `3d3d9aba` (macOS 15.7.7, Xcode 26.3) soon after the push. It stopped
@@ -326,9 +344,9 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
     two folders with their sizes and ends with the command, and clears neither; without those folders it still ends with the
     command; the room must be whole MB. Run against the script before this change, two fail. In
     `tools/linux-check/python-tests.sh` and the tools job's push paths; Python 3.13 and 3.9 pass.
-- **Open:** Roger's free space after the command, then the round (Next steps, item 3). Whether to add the simulators' caches
-  to what the script clears by itself is his call; it is not proposed now, since the simulators rebuild them at every start
-  and a round would pay that time.
+- **Then:** the command made enough room, and Roger started the round at 20:54 (the entry above). Whether to add the
+  simulators' caches to what the script clears by itself is his call; it is not proposed now, since the simulators rebuild
+  them at every start and a round would pay that time.
 
 ## The repository kept for the long run (6 December 2026, from about 14:00, Seattle)
 
