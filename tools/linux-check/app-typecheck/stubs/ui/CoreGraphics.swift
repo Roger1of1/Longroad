@@ -39,10 +39,16 @@ public final class CGImage: @unchecked Sendable {
     public var bitsPerPixel: Int { 0 }
     public var bitsPerComponent: Int { 0 }
     public var dataProvider: CGDataProvider? { nil }
+    /// The picture's own colour space (7 December 2026: `SceneDrawnFigureTests` averages the hill's wash in it, unconverted).
+    public var colorSpace: CGColorSpace? { nil }
     public func cropping(to rect: CGRect) -> CGImage? { nil }
+}
+public enum CGColorSpaceModel: Int32, Sendable {
+    case unknown = -1, monochrome, rgb, cmyk, lab, deviceN, indexed, pattern, XYZ
 }
 public final class CGColorSpace: @unchecked Sendable {
     public init?(name: CFString) {}
+    public var model: CGColorSpaceModel { .rgb }
     public static let sRGB: CFString = "kCGColorSpaceSRGB" as NSString
     public static let displayP3: CFString = "kCGColorSpaceDisplayP3" as NSString
 }

@@ -5,6 +5,6 @@ import Testing
 struct SceneRenderingPackageTests {
     @Test("版本号按计划「命名与版本」表")
     func versionMatchesPlan() {
-        #expect(SceneRendering.version == "3.35.0")
+        #expect(SceneRendering.version == "3.36.0")
     }
 }

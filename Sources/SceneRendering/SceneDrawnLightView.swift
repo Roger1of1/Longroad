@@ -1,3 +1,4 @@
+import FigureRig
 import SceneEngine
 import SwiftUI
 
@@ -24,15 +25,21 @@ import SwiftUI
 ///   point at u, the reference's scale, so a tile baked at 3x is pixel for pixel on the 170 pt reference), its corner on whole
 ///   device pixels; with a landing on a slope, bent to it: a vertical shear about its ground point at the road's gradient
 ///   (`PlaceholderLayout.figureShear`), so the clips, drawn on level ground, stand on the line with their uprights upright.
+/// - **The pool of shadow under the figure** (since 7 December 2026; Roger: "小人坐着的时候，他没有影子"): the painted scene's
+///   (`FigureGroundShadow`), where it lays one, as it lays one under a drawn figure: the rig's still pose of the environment's body
+///   (`sceneFigureBody`; the widget names the clip's age), lit by the picture's light. Part of the backdrop, on the hill and under
+///   the pencil line, cut to the ground under this picture's line; its pigment multiplied by the hill's own colour beforehand
+///   (`WatercolorArt.Shadow.hillTint`) and laid plainly, where the painted scene multiplies it over the hill.
 ///
-/// No pool of shadow, no blend, mask, opacity or light over the figure: the clip is drawn as the motion test draws it, bare, under
+/// Nothing over the figure: no blend, mask, opacity, light or veil. The clip is drawn as the motion test draws it, bare, under
 /// nothing but the bend's transform (20 November 2026, TestFlight 2056.2: the prototype's seated loop flickered under a mask, an
-/// opacity or a saturation over its timers while the bare motion test did not). The figure's opacity is a veil of the backdrop
-/// over the figure's box, a sketch's fade included (in colour now: making it colourless needs a group effect; Roger, the evening
-/// of 19 November 2026: the widget keeps moving). `context.layers` says which part this view draws, the backdrop (sky and ground)
-/// or the figure (the clip), so a widget lays the figure over the backdrop as a second view, `.widgetAccentable()`, as it lays the
-/// scene (`LayeredSceneView`); `.all` draws both. Only the prototype draws it (nothing else holds a `SceneDrawnFigure.Motion`), so
-/// every other picture is drawn as before.
+/// opacity or a saturation over its timers while the bare motion test did not), at full strength: the figure's fade (a wide
+/// body-age range, a sketch) stays with the app and the still. From 20 November to 7 December 2026 the fade was a veil, the
+/// backdrop drawn again over the figure's box at 1 - α; on Roger's phone it showed as a pale box round the figure
+/// ("一个透明的方框，就是淡颜色的"), so it is gone. `context.layers` says which part this view draws, the backdrop (sky, ground and
+/// pool) or the figure (the clip), so a widget lays the figure over the backdrop as a second view, `.widgetAccentable()`, as it
+/// lays the scene (`LayeredSceneView`); `.all` draws both. Only the prototype draws it (nothing else holds a
+/// `SceneDrawnFigure.Motion`), so every other picture is drawn as before.
 public struct SceneDrawnLightView: View {
     private let parameters: SceneParameters
     private let context: SceneRenderContext
@@ -42,6 +49,8 @@ public struct SceneDrawnLightView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
     @Environment(\.copyLanguage) private var language
+    /// The body the pool of shadow is the rig's still of (`SceneFigureBody`; nil, the reference): the widget names the clip's age.
+    @Environment(\.sceneFigureBody) private var sceneFigureBody
 
     /// `landing`: where the figure's frames touch the ground (`SceneDrawnLanding`): with one, the figure is bent to the slope and
     /// the line runs straight under it; nil, the figure as drawn on the line as laid out.
@@ -67,13 +76,16 @@ public struct SceneDrawnLightView: View {
             let palette = PlaceholderPalette(theme: picture, parameters: parameters, monochrome: context.drawsMonochrome)
             let ground: [CGPoint] = Self.ground(layout: layout, position: parameters.position, landing: landing)
             let shear: CGFloat = Self.shear(layout: layout, landing: landing)
-            let backdrop = SceneDrawnLightBackdrop(
-                layout: layout, ground: ground, palette: palette, paper: picture.paper, parameters: parameters,
-                daylight: context.daylight, dark: appearance.paper.relativeLuminance < 0.5
-            )
             ZStack(alignment: .topLeading) {
                 if context.layers.contains(.backdrop) {
-                    backdrop
+                    let figureBody: FigureBody? = sceneFigureBody.flatMap { $0.isComplete ? $0.body : nil }
+                    SceneDrawnLightBackdrop(
+                        layout: layout, ground: ground, palette: palette, paper: picture.paper, parameters: parameters,
+                        daylight: context.daylight, dark: appearance.paper.relativeLuminance < 0.5,
+                        shadow: Self.shadow(
+                            parameters: parameters, layout: layout, palette: palette, daylight: context.daylight, body: figureBody
+                        )
+                    )
                 }
                 if context.layers.contains(.figure) {
                     let box: CGRect = Self.box(
@@ -86,21 +98,6 @@ public struct SceneDrawnLightView: View {
                         .frame(width: box.width, height: box.height)
                         .modifier(SceneDrawnBend(shear: shear, pivotX: pivot))
                         .offset(x: box.minX, y: box.minY)
-                    // The figure's opacity (a wide body-age range) as a veil: the backdrop drawn again over the figure's box (as
-                    // bent) at 1 - α, a still view over the moving one, never an opacity over the timers (20 November 2026, the
-                    // prototype's flicker). Over the backdrop the veil is the backdrop again, so only the figure fades. Full colour
-                    // only: in one ink the figure layer is tinted, and the figure is drawn whole.
-                    if style.layerOpacity < 1, !context.drawsMonochrome {
-                        let veil: CGRect = Self.bentBox(box, shear: shear)
-                        backdrop
-                            .mask(alignment: .topLeading) {
-                                Rectangle()
-                                    .frame(width: veil.width, height: veil.height)
-                                    .offset(x: veil.minX, y: veil.minY)
-                            }
-                            .opacity(1 - style.layerOpacity)
-                            .allowsHitTesting(false)
-                    }
                 }
             }
             .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
@@ -130,10 +127,28 @@ public struct SceneDrawnLightView: View {
         CGAffineTransform(a: 1, b: shear, c: 0, d: 1, tx: 0, ty: -shear * pivotX)
     }
 
-    /// The figure's box once bent (points): taller by as much as the shear moves its sides, above and below.
-    static func bentBox(_ box: CGRect, shear: CGFloat) -> CGRect {
-        let reach: CGFloat = abs(shear) * box.width
-        return box.insetBy(dx: 0, dy: -reach)
+    /// The pool of shadow under the figure standing at `parameters.position`, as the painted scene lays one under a drawn figure
+    /// (`WatercolorFigureLayer`): the rig's still pose of `body` (nil: the reference) on the layout's slope, lit by the picture's
+    /// light (`WatercolorSceneView.ground`, the sky's piece on the side the layout puts it), at the body's scale; nil where the
+    /// painted scene lays none (no painted ground: one ink, a dashed ground; a sketched figure).
+    static func shadow(
+        parameters: SceneParameters, layout: PlaceholderLayout, palette: PlaceholderPalette, daylight: SceneDaylight,
+        body: FigureBody?
+    ) -> SceneDrawnLightShadow? {
+        let side: Double = Double(layout.weatherPlace(figureAt: parameters.position).side)
+        guard let light = WatercolorSceneView.ground(
+            parameters: parameters, layout: layout, palette: palette, daylight: daylight, placeBlend: side
+        ) else { return nil }
+        let source: any FigurePoseSource = body.map { FigurePoseSources.source(for: $0) } ?? FigurePoseSources.current
+        let slope: Double = layout.figureSlopeDegrees
+        let pose: FigurePose = source.pose(for: FigurePoseRequest(parameters: parameters, slopeDegrees: slope, time: nil))
+        let pool: FigureGroundShadow = FigureGroundShadow
+            .pool(under: pose, slopeDegrees: slope, bodyHeight: FigureGroundShadow.bodyHeight(of: body))
+            .lit(by: light)
+        let placement: FigurePlacement = FigurePlacement.scene(
+            layout, at: parameters.position, bodyScale: FigureBodyFit.scale(of: body)
+        )
+        return SceneDrawnLightShadow(pool: pool, placement: placement)
     }
 
     /// Where the loop is drawn (points): `motion`'s picture placed as the still is (its origin pixel on the figure's ground point
@@ -165,9 +180,17 @@ private struct SceneDrawnBend: ViewModifier {
     }
 }
 
-/// The light picture's backdrop, back to front: the sky, the ground and the sky's piece, each piece of art one plain picture (no
-/// blend, no group; the hill's wash masked to the ground, a still mask under the figure, never over it).
-private struct SceneDrawnLightBackdrop: View {
+/// The pool of shadow the light picture lays under its figure (`SceneDrawnLightView.shadow`): the pool as the light shows it, and
+/// figure space to the scene's points (the figure's ground point, the body's scale).
+struct SceneDrawnLightShadow: Sendable, Equatable {
+    let pool: FigureGroundShadow
+    let placement: FigurePlacement
+}
+
+/// The light picture's backdrop, back to front: the sky, the ground with the pool of shadow on it, and the sky's piece, each piece
+/// of art one plain picture (no blend, no group; the hill's wash masked to the ground, a still mask under the figure, never over
+/// it).
+struct SceneDrawnLightBackdrop: View {
     let layout: PlaceholderLayout
     /// The ground line (`SceneDrawnLightView.ground`).
     let ground: [CGPoint]
@@ -179,6 +202,8 @@ private struct SceneDrawnLightBackdrop: View {
     let daylight: SceneDaylight
     /// The appearance is dark (a sketch's pencil, the one-ink silhouettes' art), as `WatercolorBackdrop` reads it.
     let dark: Bool
+    /// The pool of shadow under the figure (`SceneDrawnLightView.shadow`), or nil: none.
+    var shadow: SceneDrawnLightShadow? = nil
 
     var body: some View {
         let size: CGSize = layout.size
@@ -186,6 +211,9 @@ private struct SceneDrawnLightBackdrop: View {
             sky
             if layout.showsGround {
                 hill
+                if let shadow {
+                    pool(shadow)
+                }
                 lines
             }
             if let weather = visibleWeather {
@@ -240,6 +268,48 @@ private struct SceneDrawnLightBackdrop: View {
                 area.fill(fill.color)
             }
         }
+    }
+
+    /// The pool of shadow (`shadow`) on the hill, under the pencil line: the painted scene's sprite where it lays it
+    /// (`WatercolorGroundShadow`: turned to the slope, its ground line on the line), cut to the ground under this picture's line;
+    /// its pigment multiplied by the hill's colour (`hillTint`) and laid plainly, one still picture with no blend. Nothing where
+    /// the palette fills no hill or the sprite cannot be read.
+    @ViewBuilder
+    private func pool(_ shadow: SceneDrawnLightShadow) -> some View {
+        let pool: FigureGroundShadow = shadow.pool
+        if pool.opacity > 0, pool.length > 0, pool.depth > 0, let tint = hillTint, let sprite = WatercolorArt.image("shadow") {
+            let placement: FigurePlacement = shadow.placement
+            let layout: PlaceholderLayout = layout
+            let frame: CGRect = WatercolorGroundShadow.frame(of: pool, placement: placement, layout: layout)
+            let area: Path = Self.ground(ground, closedIn: layout.size)
+            let image = Image(decorative: sprite, scale: 1).interpolation(.high)
+            let multiply: Color = tint.color
+            Canvas { context, _ in
+                WatercolorGroundShadow.draw(
+                    pool, sprite: image, placement: placement, layout: layout, origin: frame.origin, ground: area, tint: multiply,
+                    in: &context
+                )
+            }
+            .frame(width: frame.width, height: frame.height)
+            .position(x: frame.midX, y: frame.midY)
+        }
+    }
+
+    /// The hill's colour under the pool, as `hill` paints it: the wash's mean (`WatercolorArt.Shadow.hillTint`, the night's from
+    /// the middle of dusk) under a rainy day's shade; the palette's hill colour where the wash cannot be read; nil where the
+    /// palette fills no hill.
+    var hillTint: SceneColor? {
+        guard let fill = palette.groundFill else { return nil }
+        guard WatercolorArt.image("hill", dark: night) != nil else { return fill }
+        let wash: SceneColor = WatercolorArt.Shadow.hillTint(dark: night)
+        guard visibleWeather == .rain else { return wash }
+        let shade: SceneColor = Self.rainShade(night ? .dark : .light)
+        let share: Double = WatercolorArt.rainHillShade
+        return SceneColor(
+            red: wash.red + (shade.red - wash.red) * share,
+            green: wash.green + (shade.green - wash.green) * share,
+            blue: wash.blue + (shade.blue - wash.blue) * share
+        )
     }
 
     /// The ground line in pencil (ink in one ink, dashed in a sketch) and the projection's dashes and end dot, as the painted

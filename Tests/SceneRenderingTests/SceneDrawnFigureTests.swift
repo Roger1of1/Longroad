@@ -4,6 +4,7 @@ import Foundation
 import SceneEngine
 import SwiftUI
 import Testing
+import VitalsCore
 @testable import SceneRendering
 
 /// A drawn still in place of the figure's still (`SceneDrawnFigure`, the environment's `sceneDrawnFigure`; D-UI-21, the
@@ -146,7 +147,7 @@ struct SceneDrawnFigureTests {
     }
 
     @Test(
-        "the light picture draws its moving figure bare, with no group effect over its timers (20 November 2026: the prototype's flicker on TestFlight 2056.2): in one ink a sketch's figure keeps its colours and the loop's mark; in full colour its fade is a veil of the backdrop over the figure's box",
+        "the light picture draws its moving figure bare, with nothing over it (20 November 2026: the prototype's flicker on TestFlight 2056.2 under a group effect over its timers; 7 December 2026: the veil of the backdrop that faded it showed as a pale box on Roger's phone): faded or sketched, in one ink and in full colour, its figure layer draws the loop's mark alone, as it comes",
         arguments: [SceneCanvas.systemSmall, .systemMedium]
     )
     func lightPictureDrawsTheMovingFigureBare(canvas: SceneCanvas) throws {
@@ -155,24 +156,161 @@ struct SceneDrawnFigureTests {
         let sketched: SceneParameters = SceneSamples.parameters(
             slope: .care, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]
         )
-        // One ink: no veil (the figure layer is tinted), no saturation: the loop drawn as it comes.
-        let inked = SceneDrawnLightView(
-            parameters: sketched, context: .widget(canvas, monochrome: true, layers: .figure), motion: motion
+        let faded: SceneParameters = SceneSamples.parameters(
+            slope: .care, position: 0.4, weather: .clear, posture: .standing, figureOpacity: 0.8
         )
-        .frame(width: size.width, height: size.height)
-        let inkedRenderer = ImageRenderer(content: inked)
-        inkedRenderer.scale = Self.scale
-        let inkedImage: CGImage = try #require(inkedRenderer.cgImage)
-        #expect(Self.mostlyGreen(inkedImage) == true, "\(canvas): the moving figure is not drawn as it comes (a group effect?)")
-        let aspect: Double = try #require(Self.alphaAspect(of: inkedImage), "\(canvas): nothing drawn")
-        #expect(aspect > 1.2, "\(canvas): the mark drawn is \(aspect) times as wide as high: not the loop's")
-        // Full colour: the figure layer draws the loop and, over its box, the backdrop's veil.
-        let veiled = SceneDrawnLightView(parameters: sketched, context: .widget(canvas, layers: .figure), motion: motion)
+        for (name, parameters) in [("sketched", sketched), ("faded", faded)] {
+            for monochrome in [true, false] {
+                let seen = "\(canvas) \(name) monochrome \(monochrome)"
+                let figure = SceneDrawnLightView(
+                    parameters: parameters, context: .widget(canvas, monochrome: monochrome, layers: .figure), motion: motion
+                )
+                .frame(width: size.width, height: size.height)
+                let renderer = ImageRenderer(content: figure)
+                renderer.scale = Self.scale
+                let image: CGImage = try #require(renderer.cgImage)
+                #expect(Self.mostlyGreen(image) == true, "\(seen): the moving figure is not drawn as it comes (a veil? a group effect?)")
+                let aspect: Double = try #require(Self.alphaAspect(of: image), "\(seen): nothing drawn")
+                #expect(aspect > 1.5 && aspect < 2.5, "\(seen): what is drawn is \(aspect) times as wide as high: not the loop's mark alone")
+            }
+        }
+    }
+
+    @Test("the light picture's pool of shadow is the painted scene's under a drawn figure (7 December 2026; Roger: \"小人坐着的时候，他没有影子\"): the rig's still of the body named, on the layout's slope, lit by the picture's light, at the figure's ground point; longer seated; none in one ink, on a dashed ground or under a sketched figure")
+    func lightPicturesPoolIsThePaintedScenes() throws {
+        let canvas: SceneCanvas = .systemSmall
+        let size: CGSize = canvas.referenceSize
+        func shadow(_ parameters: SceneParameters, monochrome: Bool = false, body: FigureBody? = nil) -> SceneDrawnLightShadow? {
+            let layout = PlaceholderLayout(size: size, canvas: canvas, slope: parameters.slopeTier)
+            let picture: SceneTheme = SceneTheme.picture(.light, parameters: parameters, monochrome: monochrome, daylight: .day)
+            let palette = PlaceholderPalette(theme: picture, parameters: parameters, monochrome: monochrome)
+            return SceneDrawnLightView.shadow(parameters: parameters, layout: layout, palette: palette, daylight: .day, body: body)
+        }
+        for slope in [SlopeTier.care, .recover, .go, .steady] {
+            for posture in [Posture.standing, .walking, .resting] {
+                let parameters: SceneParameters = SceneSamples.parameters(slope: slope, position: 0.4, weather: .clear, posture: posture)
+                let seen = "\(slope) \(posture)"
+                let laid: SceneDrawnLightShadow = try #require(shadow(parameters), "\(seen): no pool")
+                let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
+                let picture: SceneTheme = SceneTheme.picture(.light, parameters: parameters, monochrome: false, daylight: .day)
+                let palette = PlaceholderPalette(theme: picture, parameters: parameters, monochrome: false)
+                let side: Double = Double(layout.weatherPlace(figureAt: parameters.position).side)
+                let light: FigureGroundShadow.Light = try #require(WatercolorSceneView.ground(
+                    parameters: parameters, layout: layout, palette: palette, daylight: .day, placeBlend: side
+                ))
+                let pose: FigurePose = FigurePoseSources.current.pose(
+                    for: FigurePoseRequest(parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: nil)
+                )
+                let painted: FigureGroundShadow = FigureGroundShadow
+                    .pool(under: pose, slopeDegrees: layout.figureSlopeDegrees, bodyHeight: FigureGroundShadow.bodyHeight(of: nil))
+                    .lit(by: light)
+                #expect(laid.pool == painted, "\(seen): \(laid.pool) vs the painted scene's \(painted)")
+                #expect(laid.placement == FigurePlacement.scene(layout, at: parameters.position), "\(seen): not at the ground point")
+                #expect(laid.pool.opacity > 0.5, "\(seen): a pool of \(laid.pool.opacity) in daylight")
+            }
+        }
+        let standing: SceneParameters = SceneSamples.parameters(slope: .steady, position: 0.4, weather: .clear, posture: .standing)
+        let seated: SceneParameters = SceneSamples.parameters(slope: .steady, position: 0.4, weather: .clear, posture: .resting)
+        let standingPool: SceneDrawnLightShadow = try #require(shadow(standing))
+        let seatedPool: SceneDrawnLightShadow = try #require(shadow(seated))
+        #expect(seatedPool.pool.length > standingPool.pool.length, "seated \(seatedPool.pool.length), standing \(standingPool.pool.length)")
+        // The older man seated: his own still's pool, not the reference's.
+        let old: SceneFigureBody = try #require(SceneFigureBody.resolved(family: SceneFigureBody.defaultFamily, level: .old))
+        let oldPool: SceneDrawnLightShadow = try #require(shadow(seated, body: old.body))
+        #expect(oldPool != seatedPool, "the older man's pool is the reference's")
+        // None where the painted scene lays none.
+        #expect(shadow(seated, monochrome: true) == nil, "a pool in one ink")
+        let dashed: SceneParameters = SceneSamples.parameters(
+            slope: .steady, position: 0.4, weather: .clear, posture: .resting, sketch: [.dashedGround]
+        )
+        #expect(shadow(dashed) == nil, "a pool on a dashed ground")
+        let sketched: SceneParameters = SceneSamples.parameters(
+            slope: .steady, position: 0.4, weather: .clear, posture: .resting, sketch: [.figureSketch]
+        )
+        #expect(shadow(sketched) == nil, "a pool under a sketched figure")
+    }
+
+    @Test("the light picture's pool takes the hill's colour from its tint (`WatercolorArt.Shadow.hillTint`), the hill wash's mean by day and by night within a level and a half: a repainted hill needs a new one")
+    func hillTintIsTheWashsMean() throws {
+        for dark in [false, true] {
+            let image: CGImage = try #require(WatercolorArt.image("hill", dark: dark))
+            let mean: (red: Double, green: Double, blue: Double) = try #require(Self.meanColor(of: image))
+            let tint: SceneColor = WatercolorArt.Shadow.hillTint(dark: dark)
+            let channels: [(String, Double, Double)] = [
+                ("red", mean.red, tint.red), ("green", mean.green, tint.green), ("blue", mean.blue, tint.blue),
+            ]
+            for (name, measured, set) in channels {
+                #expect(abs(measured - set * 255) <= 1.5, "\(dark ? "night" : "day") \(name): the wash's mean \(measured), the tint \(set * 255)")
+            }
+        }
+    }
+
+    @Test(
+        "the light picture's backdrop lays the pool on the hill under the figure (7 December 2026): darker just under the figure's ground point, nothing above the line and nothing anywhere else changed",
+        arguments: [SceneCanvas.systemSmall, .systemMedium], [Posture.standing, .resting]
+    )
+    func lightPictureLaysThePool(canvas: SceneCanvas, posture: Posture) throws {
+        let size: CGSize = canvas.referenceSize
+        let parameters: SceneParameters = SceneSamples.parameters(slope: .steady, position: 0.4, weather: .clear, posture: posture)
+        let layout = PlaceholderLayout(size: size, canvas: canvas, slope: parameters.slopeTier)
+        let picture: SceneTheme = SceneTheme.picture(.light, parameters: parameters, monochrome: false, daylight: .day)
+        let palette = PlaceholderPalette(theme: picture, parameters: parameters, monochrome: false)
+        let ground: [CGPoint] = SceneDrawnLightView.ground(layout: layout, position: parameters.position, landing: nil)
+        let laid: SceneDrawnLightShadow = try #require(SceneDrawnLightView.shadow(
+            parameters: parameters, layout: layout, palette: palette, daylight: .day, body: nil
+        ))
+        var renders: [[UInt8]] = []
+        for shadow in [laid, nil] as [SceneDrawnLightShadow?] {
+            let backdrop = SceneDrawnLightBackdrop(
+                layout: layout, ground: ground, palette: palette, paper: picture.paper, parameters: parameters, daylight: .day,
+                dark: false, shadow: shadow
+            )
             .frame(width: size.width, height: size.height)
-        let veiledRenderer = ImageRenderer(content: veiled)
-        veiledRenderer.scale = Self.scale
-        let veiledImage: CGImage = try #require(veiledRenderer.cgImage)
-        #expect(Self.alphaAspect(of: veiledImage) != nil, "\(canvas): a sketch's figure layer drew nothing")
+            let renderer = ImageRenderer(content: backdrop)
+            renderer.scale = Self.scale
+            let image: CGImage = try #require(renderer.cgImage)
+            renders.append(try #require(Self.pixels(of: image)))
+        }
+        let (pooled, bare) = (renders[0], renders[1])
+        let width: Int = Int((size.width * Self.scale).rounded())
+        let height: Int = Int((size.height * Self.scale).rounded())
+        try #require(pooled.count == width * height * 4 && bare.count == pooled.count)
+        let frame: CGRect = WatercolorGroundShadow.frame(of: laid.pool, placement: laid.placement, layout: layout).insetBy(dx: -1, dy: -1)
+        // Level ground: the line runs through the pool's middle at its height.
+        let line: CGFloat = WatercolorGroundShadow.anchor(of: laid.pool, placement: laid.placement, layout: layout).y
+        var changedOutside = 0, changedAbove = 0, darkened = 0, darkest = 0.0
+        for row in 0..<height {
+            for column in 0..<width {
+                let index: Int = (row * width + column) * 4
+                let red: Int = abs(Int(pooled[index]) - Int(bare[index]))
+                let green: Int = abs(Int(pooled[index + 1]) - Int(bare[index + 1]))
+                let blue: Int = abs(Int(pooled[index + 2]) - Int(bare[index + 2]))
+                let difference: Int = max(red, green, blue)
+                let x: CGFloat = (CGFloat(column) + 0.5) / Self.scale
+                let y: CGFloat = (CGFloat(row) + 0.5) / Self.scale
+                let point = CGPoint(x: x, y: y)
+                if !frame.contains(point) {
+                    if difference > 2 { changedOutside += 1 }
+                } else if point.y < line - 1 {
+                    if difference > 2 { changedAbove += 1 }
+                } else {
+                    let drop: Double = Self.luminance(bare, at: index) - Self.luminance(pooled, at: index)
+                    darkest = max(darkest, drop)
+                    if drop >= 12 { darkened += 1 }
+                }
+            }
+        }
+        let seen = "\(canvas) \(posture)"
+        #expect(changedOutside == 0, "\(seen): the pool changed \(changedOutside) pixels outside its frame")
+        #expect(changedAbove == 0, "\(seen): the pool changed \(changedAbove) pixels above the line")
+        // The pool's length by its depth under the line, in pixels.
+        let pixelsPerUnit: Double = laid.placement.pointsPerUnit * Double(Self.scale)
+        let lengthPixels: Double = laid.pool.length * pixelsPerUnit
+        let depthPixels: Double = laid.pool.depth * pixelsPerUnit
+        let under: Double = lengthPixels * depthPixels
+        #expect(under > 0, "\(seen): an empty pool")
+        #expect(darkest >= 30, "\(seen): the pool darkens the hill by \(darkest) levels at most")
+        #expect(Double(darkened) >= 0.2 * under, "\(seen): \(darkened) pixels darkened, of about \(under) under the line")
     }
 
     @Test(
@@ -287,6 +425,52 @@ struct SceneDrawnFigureTests {
             let parameters: SceneParameters = SceneSamples.parameters(spirit: band.spirit, posture: .standing)
             #expect(parameters.figureEnergyBand == band, "\(band)")
         }
+    }
+
+    /// The render's pixels, RGBA, premultiplied, row by row from the top; nil when it cannot be read.
+    private static func pixels(of image: CGImage) -> [UInt8]? {
+        let width: Int = image.width, height: Int = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return drawn ? pixels : nil
+    }
+
+    /// The mean colour (0...255 a channel) of an opaque picture, drawn in its own colour space so that nothing converts its
+    /// pixels (the hill's files are untagged RGB: a context in another space, sRGB or the device's, may colour-match them on a
+    /// Mac); nil when it cannot be read.
+    private static func meanColor(of image: CGImage) -> (red: Double, green: Double, blue: Double)? {
+        let width: Int = image.width, height: Int = image.height
+        guard width > 0, height > 0, let space = image.colorSpace, space.model == .rgb else { return nil }
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { (buffer: UnsafeMutableRawBufferPointer) -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        var red: Double = 0, green: Double = 0, blue: Double = 0
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            red += Double(pixels[index])
+            green += Double(pixels[index + 1])
+            blue += Double(pixels[index + 2])
+        }
+        let count = Double(width * height)
+        return (red / count, green / count, blue / count)
+    }
+
+    /// The luma (0...255) of the pixel at `index` of `pixels`.
+    private static func luminance(_ pixels: [UInt8], at index: Int) -> Double {
+        0.2126 * Double(pixels[index]) + 0.7152 * Double(pixels[index + 1]) + 0.0722 * Double(pixels[index + 2])
     }
 
     /// Whether what the render paints is mostly the moving test picture's green (its alpha-weighted mean green above both its

@@ -14,7 +14,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (the night of 6 December 2026, Seattle)
+## Current state (7 December 2026, morning, Seattle)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 520 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). Pushed on the evening of 6 December, once Roger had skipped
@@ -56,8 +56,9 @@
   pull request Roger1of1/Longroad#7 (`main` ← the work branch) is open for the outside team's line comments (D-15). A merge
   needs a green Mac round on the branch's final head and Roger's explicit approval.
 - **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
-  1.4.0, SceneRendering 3.35.0 (the drawn figure's lean into the slope, 6 December 2026; 3.34.0 the drawn widget's weather and
-  slope; the numbering since product v3 is in [architecture.md](architecture.md) and the CHANGELOG).
+  1.4.0, SceneRendering 3.36.0 (the drawn widget's shadow and its figure without the pale box, 7 December 2026; 3.35.0 the
+  drawn figure's lean into the slope, 3.34.0 the drawn widget's weather and slope; the numbering since product v3 is in
+  [architecture.md](architecture.md) and the CHANGELOG).
 - **Checks:**
   - **The latest Mac round, at `3d3d9aba`** (results `f53b9fa2`, 20:54 to 23:34 on 6 December 2026), was green, slow tests
     included: 5,535 package tests in 847 suites with `DV_SLOW_TESTS=1` (2 known issues), the widget's render test of the bent
@@ -66,8 +67,11 @@
     fit test; 271 screenshots, the first with the status bar pinned at 9:41: 264 changed once, 7 new (the tour's slopes and
     seats, looked at: the entry of that night). From the next round, only the pictures that change are committed. A merge
     still needs a round on its final head.
-  - **Since that round:** only `67ef1227` (the disk room's message, tools and docs) and this record. Still owed: the widget's
-    simulator check (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his phone, on the next Beta.
+  - **Since that round:** `67ef1227` (the disk room's message, tools and docs), the round's record, and on 7 December the
+    moving widget's fix: no pale box round the figure, a shadow under it (SceneRendering 3.36.0; the entry of 7 December).
+    The fix is type-checked here against the stub SDK, not yet built on a Mac: its render tests run in the next round. Still
+    owed: that round, the widget's simulator check (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his
+    phone, on the next Beta.
   - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
     45, before a Mac round), all passed on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
     ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
@@ -83,14 +87,17 @@
     change action; the timed check found 88 of 88 screenshots in the sequence's phase
     (`docs/ui-screenshots/widget-sim-7b4ff08d/`). The simulator cannot show the phone's flicker.
 - **TestFlight:** the latest upload is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Beta 2290.2 (`0db3657b`) was
-  skipped (Roger, 20:41 on 6 December: "跳过"). The next is Beta 1.0.0 (2316.2) from the head that records the round of 6
-  December, with all the work since (the widget's weather and slope, the lean): Next steps, item 3. Every upload:
-  [release/builds.md](release/builds.md).
+  skipped (Roger, 20:41 on 6 December: "跳过"). The next was to be Beta 1.0.0 (2316.2) from the head that records the round of
+  6 December; archived from the head with the widget's fix of 7 December instead, it carries that too, under the commit count
+  there: Next steps, item 3. Every upload: [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps, the idle cycles on hold lanes composed
   from the app's moves table (3 December), and since `815cc6e3` the painted scene's sky, hill and weather behind the moving
-  figure, with the figure bent to the slope. Open:
+  figure, with the figure bent to the slope; since 7 December the figure at full strength with no pale box round it, and the
+  painted scene's shadow under it. Open:
   - the phone's verdict on all of it, memory and battery on a device;
+  - the older man only sits (Roger, 7 December): his idle moves are not drawn yet, nor the grown-up's (only the child's three);
+    drawing them is a paid generation, waiting for Roger's go (Owner to-dos, item 16);
   - Roger's report of 4 December that the picture changes only when he swipes to its page: a question to him (the entry of 4
     to 5 December) decides whether iOS's snapshot or the widget is at fault.
 - **Toolchain:** the Mac builds with Xcode 26.3 (iOS 26.2 SDK), so every upload warns; from April 2027 App Store Connect takes
@@ -223,9 +230,11 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
    can share the load.
 7. **The Xcode 27 date (D-5).** Upgrade macOS (Tahoe 26.6 or later) and Xcode in December 2026, after freeing disk space
    ([release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md)).
-8. **A look at the widget on the next Beta** (2316.2; 2290.2 was skipped on 6 December). On it, the question of 4 December
-   about the swipe: does the figure move while he watches and only jump as the page arrives (the system shows the page's last
-   picture during the swipe), or stay still until he swipes away and back (a bug of ours)? The entry of 4 to 5 December.
+8. **A look at the widget on the next Beta** (2290.2 was skipped on 6 December): the seated figure without the pale box and
+   with a shadow under it (the entry of 7 December); and the question of 4 December about the swipe: does the figure move
+   while he watches and only jump as the page arrives (the system shows the page's last picture during the swipe), or stay
+   still until he swipes away and back (a bug of ours)? The entry of 4 to 5 December. A screenshot of the box as it was, if
+   he still has one, would confirm its cause.
 9. **The subscription plan's open decisions**
    ([plans/2026-11-20-subscription-analytics-plan.md](plans/2026-11-20-subscription-analytics-plan.md), section 6: what is paid,
    the web price, the region, the business, the source of truth, how the web button is turned off, the build variants for
@@ -259,6 +268,13 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     Seattle): GitHub keeps 15 branches (`main`, the work branch, the 13 not merged). The four merged here only
     (`claude/ci-green`, `claude/tour-slopes`, `claude/slope-lean`, `claude/integrate-drawn-packs`) reach GitHub again inside
     the work branch with its next push.
+16. **The older man's and the grown-up's idle moves (a paid generation).** Roger, 7 December 2026: the widget's figure acts
+    too rarely ("我一直看着那个老人是在坐着"). Only the child's idle moves are drawn (3 of the 24 planned in
+    `tools/drawn-moves/moves.json`); the older man's 8 and the grown-up's 10 are planned, not drawn. Drawing them is paid
+    generation (Veo 3.1 on Replicate, 0.80 dollars a 4-second clip; the ages lane spent about 2.90 dollars a delivered pack):
+    about 25 dollars for the older man's 8 (about 9 for his three seated ones alone: the deep breath, the doze, the yawn),
+    about 30 for the grown-up's 10. Recommendation: the older man's 8 first, then the grown-up's; then the widget's cycles for
+    both ages and a Mac round. Nothing is generated before his go.
 
 ## Next steps (6 December 2026)
 
@@ -266,11 +282,13 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 2. **Done: the Linux checks on GitHub** passed on the push of `3d3d9aba` (20:42 on 6 December), the first runs with
    `claude/ci-green`'s settings: "Figure (Linux)" in 14 minutes, "Tools and logic (Linux)" in 7, "Repository check" in
    under one.
-3. **Beta 1.0.0 (2316.2)**, now that the round on `3d3d9aba` is green (20:54 to 23:34 on 6 December; the seven new
-   screenshots looked at): Roger archives it from the head that records the round (2316 is the clone's commit count there)
-   and uploads it from the Organizer; its row goes into [release/builds.md](release/builds.md). Then his look on his phone:
-   the lean in motion, the widget's weather and slope, and the swipe (item 4). The widget's simulator check
-   (`tools/widget-sim-check.sh`, its memory step) can follow; the phone shows the same and more.
+3. **The next Beta.** The round on `3d3d9aba` is green (20:54 to 23:34 on 6 December). Roger archives the branch's head and
+   uploads it from the Organizer: from the head with the widget's fix of 7 December, the Beta carries it (the build number is
+   the clone's commit count there); if he archived 2316.2 before that push, the fix rides the Beta after it. Its row goes into
+   [release/builds.md](release/builds.md). Then his look on his phone: the widget's figure without the pale box and with a
+   shadow under it, the lean in motion, the widget's weather and slope, and the swipe (item 4). A Mac round on the new head
+   (the fix's render tests) before a merge; the widget's simulator check (`tools/widget-sim-check.sh`, its memory step) can
+   follow it.
 4. **The swipe** (Roger, 4 December: the widget's picture changes only when he swipes to its page): his answer to the question
    of that night says which of three causes it is (the entry of 4 to 5 December).
 5. **The UI session's work** comes in from its own branch; this session stays out of the App's screens.
@@ -301,6 +319,32 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
+
+- **Roger's report**, on Beta 2258.2: "现在小组件上，就是那个小人坐着的时候，他没有影子，反而是有一个透明的方框，就是淡颜色的。
+  这是一个 bug，肯定要改。然后包括小组件的人，他动的频率也不高。我一直看着那个老人是在坐着，这些都要修改。"
+- **The box.** Since 20 November 2026 the light picture (the moving widget's) faded a figure with a wide body-age range, or a
+  sketch, without a group effect over the timers: it drew the backdrop again over the figure's box at 1 − α. Off the figure
+  that copy should not show; on the phone it showed as a pale box the size of the clip's picture (likely WidgetKit draws a
+  still view laid over live timers as a layer of its own, which does not match the backdrop under it; not provable off the
+  phone). Removed: the moving figure is drawn at full strength with nothing over it; the fade stays with the app and the still
+  widgets. A screenshot from Roger would confirm the cause (asked for).
+- **The shadow.** The light picture drew none. Its backdrop now lays the painted scene's pool under the figure, as the app lays
+  one under its drawn frames: the rig's still pose at the clip's age (`WidgetStoreAccess.figureBody(level:)`), lit by the
+  picture's light, on the hill and under the line. The painted scene multiplies the pool over the hill with a view blend; the
+  light picture keeps to plain pictures, so it multiplies the pool's pigment by the hill wash's mean colour first
+  (`WatercolorArt.Shadow.hillTint`) and lays it with a plain opacity. Details and the pitfall:
+  [handoffs/widget-animation.md](handoffs/widget-animation.md), "The pool of shadow, and no veil".
+- **Versions and checks:** SceneRendering 3.35.0 → 3.36.0 (the drawn widget only; the app, the painted widgets and Release
+  draw as before). New and changed tests in `SceneDrawnFigureTests` (Mac). Here: the stub type-check of the app, the widget and
+  the Mac-only tests (`tools/linux-check/app-typecheck/run-all.sh`; the stub SDK gained `GraphicsContext.addFilter`,
+  `Filter.colorMultiply`, `CGImage.colorSpace` and `CGColorSpace.model`) and `tools/check.sh`. Owed: a Mac round and the
+  phone.
+- **The older man who only sits.** Each age plays its drawn loop on the widget. Only the child has drawn idle moves (3 of the
+  24 planned in `tools/drawn-moves/moves.json`: the seated yawn, the stretch, the standing yawn), and only his tired seat is
+  baked as a widget cycle that rests and acts. The older man's 8 moves and the grown-up's 10 are planned but not drawn, so the
+  older man sits and breathes. Drawing them is a paid generation: Roger's go is asked for (Owner to-dos, item 16).
 
 ## The round on `3d3d9aba`: green, and the slopes and seats seen (6 December 2026, 20:54 to 23:34, Seattle)
 

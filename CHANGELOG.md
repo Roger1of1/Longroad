@@ -17,6 +17,19 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The moving drawn widget's figure: no pale box round it, and a shadow under it (7 December 2026; Roger:
+  "小人坐着的时候，他没有影子，反而是有一个透明的方框，就是淡颜色的"). Internal and Beta only; Release has no drawn widget:
+  - the figure is drawn at full strength with nothing over it: the veil that faded it (the backdrop drawn again over the
+    figure's box at 1 − α, for a wide body-age range or a sketch, since 20 November 2026) showed as a pale box on his phone;
+    the fade stays with the app and the still;
+  - the backdrop lays the painted scene's pool of shadow under the figure (`SceneDrawnLightView.shadow`: the rig's still at the
+    clip's age, `WidgetStoreAccess.figureBody(level:)`, lit by the picture's light), on the hill and under the line, its
+    pigment multiplied by the hill wash's mean colour beforehand (`WatercolorArt.Shadow.hillTint`) and laid plainly, no blend;
+  - checked on Linux (the stub type-check; the stub SDK gains `GraphicsContext.addFilter`, `Filter.colorMultiply`,
+    `CGImage.colorSpace` and `CGColorSpace.model`); the render tests (`SceneDrawnFigureTests`) run on the Mac; not yet on the
+    phone;
+  - Changed outputs: SceneRendering 3.35.0 → 3.36.0 (the drawn widget's light picture; the app, the painted widgets and Release
+    draw as before, `release-poses` unchanged). No engine output, stored byte or replay number moves.
 - The drawn figure leans into the slope on the scene Home (6 December 2026; Roger chose A, "a看着可以"; branch
   `claude/slope-lean`, merged with the option off, then adopted; [the proposal](docs/reviews/2026-12-05-slope-lean-proposal.md)).
   Internal and Beta only; Release draws no drawn frame:

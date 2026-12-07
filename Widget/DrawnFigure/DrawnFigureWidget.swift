@@ -438,9 +438,11 @@ struct DrawnFigureEntryView: View {
         // label (2 December 2026; Roger: "下面还有那一行字遮住", the line covered the figure's feet and the ground).
         Group {
             if let motion {
-                DrawnFigureLightScene(entry: scene, motion: motion, words: line, landing: SceneDrawnLanding.landing(
-                    posture: parameters.posture, age: SceneFrameAge(bodyAge: pack.age.rawValue)
-                ))
+                DrawnFigureLightScene(
+                    entry: scene, motion: motion, words: line,
+                    landing: SceneDrawnLanding.landing(posture: parameters.posture, age: SceneFrameAge(bodyAge: pack.age.rawValue)),
+                    figureBody: WidgetStoreAccess.figureBody(level: pack.age)
+                )
             } else {
                 SceneEntryView(entry: scene)
                     .environment(\.sceneDrawnFigure, drawn)
@@ -496,9 +498,11 @@ struct DrawnFigureEntryView: View {
         // As for a pack: the line only over a still, at the top; over the moving picture, its accessibility label.
         Group {
             if let motion {
-                DrawnFigureLightScene(entry: scene, motion: motion, words: line, landing: SceneDrawnLanding.landing(
-                    posture: parameters.posture, age: .child
-                ))
+                DrawnFigureLightScene(
+                    entry: scene, motion: motion, words: line,
+                    landing: SceneDrawnLanding.landing(posture: parameters.posture, age: .child),
+                    figureBody: WidgetStoreAccess.figureBody(level: .child)
+                )
             } else {
                 SceneEntryView(entry: scene)
                     .environment(\.sceneDrawnFigure, drawn)
@@ -531,10 +535,11 @@ struct DrawnFigureEntryView: View {
 /// The prototype's picture while its clip plays (18 November 2026; the painted scene and the 60-lane loop together drew a black
 /// box on Roger's phone): SceneRendering's `SceneDrawnLightView`, its backdrop (since 4 December 2026 the painted scene's sky wash
 /// for the weather and its sun, moon, cloud or rain, the hill's wash under the line in pencil, each plain; until then a plain
-/// gradient in the entry's light and the line) and its figure (the clip at the still's place and scale, pixel for pixel at 3x on
-/// the 170 pt reference, bent to the slope, colourless and faded in a sketch as the still is) laid as two views, the figure
-/// `.widgetAccentable()`, as `LayeredSceneView`
-/// lays the scene; one ink outside full colour. No focus button or age-line button: the whole widget opens the app
+/// gradient in the entry's light and the line; since 7 December 2026 the pool of shadow under the clip, the rig's still's at the
+/// clip's age, `figureBody`) and its figure (the clip at the still's place and scale, pixel for pixel at 3x on the 170 pt
+/// reference, bent to the slope, at full strength: from 20 November to 7 December 2026 a veil of the backdrop over it faded it,
+/// which showed as a pale box on Roger's phone) laid as two views, the figure `.widgetAccentable()`, as `LayeredSceneView` lays the
+/// scene; one ink outside full colour. No focus button or age-line button: the whole widget opens the app
 /// (`widgetURL`). A placeholder's caption, the scene widget's ("Open Longroad to update" and the like, `SceneWidgetEntry.caption`),
 /// is laid at the top (the review's W-10: until 20 November 2026 the moving prototype dropped it); no other caption, and no
 /// diagnostic line since 2 December 2026 (`words`). The entry and its parameters are the scene widget's, so the drawing and its clip
@@ -554,6 +559,9 @@ struct DrawnFigureLightScene: View {
     /// line runs straight under it (until then the ground lay level under the figure, which hid the small widget's slope; Roger:
     /// "坡度完全没有看到").
     var landing: SceneDrawnLanding?
+    /// The body at the clip's age (`WidgetStoreAccess.figureBody(level:)`; nil, the reference): the pool of shadow under the clip
+    /// is its rig's still's, as the app lays one under its drawn frames (7 December 2026; Roger: "小人坐着的时候，他没有影子").
+    var figureBody: SceneFigureBody?
 
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -577,6 +585,7 @@ struct DrawnFigureLightScene: View {
         )
         ZStack(alignment: .topLeading) {
             SceneDrawnLightView(parameters: parameters, context: backdrop, motion: motion, landing: landing)
+                .environment(\.sceneFigureBody, figureBody)
             SceneDrawnLightView(parameters: parameters, context: figure, motion: motion, landing: landing)
                 .widgetAccentable()
             if let caption {

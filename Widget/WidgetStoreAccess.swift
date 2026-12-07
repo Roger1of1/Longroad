@@ -61,8 +61,17 @@ enum WidgetStoreAccess {
     /// Release build compiles none of it (`tools/check-release-harness.sh`).
     static func figureBody(for parameters: SceneParameters, at date: Date) -> SceneFigureBody? {
         let defaults: UserDefaults? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)
+        return figureBody(level: figureAge(for: parameters, at: date, defaults: defaults), defaults: defaults)
+    }
+
+    /// The body drawn at `level` in the person's figure family (`FigureFamilyPreference`, the main app's preferences in the App
+    /// Group), resolved as Home resolves it (`SceneFigureBody.resolved(family:level:)`); nil, the reference. The drawn-figure
+    /// widget lays the pool of shadow under its clip from the body at the clip's age (7 December 2026, `DrawnFigureLightScene`).
+    static func figureBody(
+        level: FigureAgeLevel?, defaults: UserDefaults? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)
+    ) -> SceneFigureBody? {
         let family: String = defaults.map(FigureFamilyPreference.family(in:)) ?? FigureFamilyPreference.defaultFamily
-        return SceneFigureBody.resolved(family: family, level: figureAge(for: parameters, at: date, defaults: defaults))
+        return SceneFigureBody.resolved(family: family, level: level)
     }
 
     /// The age the widget's figure is drawn at for `parameters` at `date`: the day's age from the snapshot

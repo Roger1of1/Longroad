@@ -25,6 +25,13 @@ enum WatercolorArt {
     enum Shadow {
         static let sheet = CGSize(width: 384, height: 96)
         static let line: CGFloat = 8
+
+        /// The hill wash's mean colour (`watercolor-hill`, the night's `watercolor-hill-dark`; the files' sRGB pixels averaged,
+        /// within a level): what the widget's light picture multiplies the pool's pigment by beforehand, since it lays the pool
+        /// plainly, with no blend (`SceneDrawnLightView`, 7 December 2026). The painted scene multiplies it over the hill itself.
+        static func hillTint(dark: Bool) -> SceneColor {
+            SceneColor(hex: dark ? 0x5C4B34 : 0xD3B384)
+        }
     }
 
     /// The pencil that outlines the hill (points): the warm near-black of the figure's contours; chalky on the dark page.

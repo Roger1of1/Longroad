@@ -135,8 +135,9 @@ extension SceneParameters {
 /// Never inside a mask, an opacity, a saturation or any other group effect (20 November 2026; Roger, TestFlight 2056.2: the
 /// motion test did not flicker, the prototype's seated loop did, "proto只有坐在地上围巾飘动但是还会闪"). The motion test draws its
 /// lanes bare; the prototype wrapped them in `.mask { … }.opacity(α)` whenever the figure was faded (`figureOpacity` < 1, a wide
-/// body-age range) or sketched, so every timer's change re-composited the whole group. The figure's opacity, a sketch's fade
-/// included, is now a veil of the backdrop drawn over it (`SceneDrawnLightView`); a sketch's figure stays in colour.
+/// body-age range) or sketched, so every timer's change re-composited the whole group. Nor under anything drawn over it: from 20
+/// November to 7 December 2026 the fade was a veil of the backdrop drawn over the figure's box, which showed as a pale box on
+/// Roger's phone. The moving figure is drawn at full strength, in colour, a sketch's too (`SceneDrawnLightView`).
 struct SceneDrawnMotionView: View {
     let motion: SceneDrawnFigure.Motion
     let style: WatercolorFigureStyle

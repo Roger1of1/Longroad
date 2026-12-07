@@ -542,6 +542,14 @@ import SwiftUI
 /// step to his first (frames 43 to 76, the lean easing out over 37 to 43 and back in over 76 to 81: `Lean.weights`), so the
 /// stretch his standing idle plays from it is as plumb as his stand. Stands, seats, crouches and yawns, the widget and Release
 /// are drawn as in 3.34.0 (`release-poses` unchanged).
+///
+/// 3.36.0 (7 December 2026; Roger, of the moving drawn widget: "小人坐着的时候，他没有影子，反而是有一个透明的方框，就是淡颜色的"):
+/// the light picture (`SceneDrawnLightView`) draws its figure at full strength with nothing over it, where a veil of the backdrop
+/// over the figure's box faded it (a wide body-age range, a sketch) and showed as a pale box round it on his phone; and its
+/// backdrop lays the painted scene's pool of shadow under the figure (`FigureGroundShadow`: the rig's still at the clip's age, lit
+/// by the picture's light), on the hill and under the line, its pigment multiplied by the hill's own colour beforehand
+/// (`WatercolorArt.Shadow.hillTint`) and laid plainly, with no blend. Only the Internal and Beta builds' drawn widget draws it;
+/// the app, the painted widgets and Release are drawn as in 3.35.0 (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.35.0"
+    public static let version = "3.36.0"
 }

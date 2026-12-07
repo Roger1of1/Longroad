@@ -558,9 +558,9 @@ a `transformEffect` between the clip's frame and its offset). x stays and y move
 ground point, so what is drawn on level ground lies on the slope through the ground point, and uprights stay upright. The line
 keeps its slope. The landing (the same spans) now only straightens the line under the figure at the road's gradient
 (`PlaceholderLayout.groundPolyline(landingAt:from:to:join:slope:step:)`), which changes it only where the road turns under the
-figure: at u = 0 or 1 the slope carries on under the figure's far side and eases back into the level ground. The veil covers
-the bent box (`SceneDrawnLightView.bentBox`). Steady has no transform at all. The widget passes the play's age
-(`DrawnFigureLightScene.landing`).
+figure: at u = 0 or 1 the slope carries on under the figure's far side and eases back into the level ground. Nothing is drawn
+over the bent clip (until 7 December 2026 a veil covered its bent box: "The pool of shadow, and no veil" below). Steady has no
+transform at all. The widget passes the play's age (`DrawnFigureLightScene.landing`).
 
 **Limits.** The bend takes the whole picture, so the head and the shoulders tilt with the slope: across a head about 10 pt wide
 in the small widget, about 1 pt on Go, 2 pt on Care and 3 pt on Recover. The app bends only the low body (`SceneFrameGround`).
@@ -587,12 +587,51 @@ moving picture turns from the day's art to the night's at once, where the painte
 
 **Risk.** The black box of 18 November came with the painted scene and the lanes together. Its suspects were the passes over
 the lanes: the figure's colour multiply, the night's masks, the glow's multiply, the weather's groups. None of them is back:
-the backdrop holds plain images and one still mask (the hill's wash, under the figure), and the veil is as before. The art adds
+the backdrop holds plain images and one still mask (the hill's wash, under the figure), and nothing is drawn over the figure
+(the veil went on 7 December 2026, below). The art adds
 about 3.8 MB of decoded images on a rainy day (the sky 760 x 580 px, the hill 760 x 420, the cloud and the rain). Checks owed:
 the Mac round's simulator check (its memory step) and the phone, by day and at night.
 
+## The pool of shadow, and no veil (7 December 2026)
+
+**Why.** Roger, 7 December 2026, of the moving widget: "小人坐着的时候，他没有影子，反而是有一个透明的方框，就是淡颜色的".
+Two faults. The light picture drew no shadow under the figure. And it drew the figure's fade as a veil: since 20 November 2026
+a faded figure (a wide body-age range, `figureOpacity` under 1; a sketch, 0.55) was drawn bare, and the backdrop was drawn again
+over the figure's box at 1 − α, so that only the figure faded and no group effect touched the timers. In theory the veil
+cannot be seen off the figure (the backdrop over itself). On the phone it showed as a pale box the size of the clip's picture.
+The likely cause: WidgetKit draws a still view laid over live timer text as a layer of its own, and that copy of the backdrop
+does not match the backdrop under it pixel for pixel. Not proven: the widget's renderer runs only on the phone.
+
+**What.**
+
+- **No veil.** The moving figure is drawn at full strength, with nothing over it. The fade stays with the app and the still
+  widgets.
+- **The pool.** `SceneDrawnLightView.shadow` gives the painted scene's pool (`FigureGroundShadow`) as the app lays one under
+  its drawn frames: the rig's still pose of the body at the clip's age (the widget sets `sceneFigureBody` from
+  `WidgetStoreAccess.figureBody(level:)`), lit by the picture's light (`WatercolorSceneView.ground`), at the figure's ground
+  point. The backdrop draws it on the hill and under the pencil line, cut to the ground under its own line (the landing's).
+- **No blend.** The painted scene multiplies the sprite over the hill (a `.multiply` view blend). The light picture keeps to
+  plain pictures, so it multiplies the sprite's pigment by the hill's own colour first (`GraphicsContext.addFilter` with
+  `.colorMultiply`, `WatercolorArt.Shadow.hillTint`: the hill wash's mean colour by day and by night, under a rainy day's
+  shade) and lays it with a plain opacity. Where the wash is off its mean, the pool is off the painted one by about half the
+  wash's own spread, about 2 per cent.
+- **None where the painted scene lays none:** one ink, a dashed ground, a sketched figure.
+
+**Checks.** `SceneDrawnFigureTests` (Mac): the figure layer draws the loop's mark alone, faded or sketched, in one ink and in
+full colour; the pool is the painted scene's on each slope and in each posture, and the older man's is his own; the backdrop
+with the pool differs from the one without only in the pool's frame under the line, darker; the tint is the wash's mean within
+1.5 levels. On Linux the stub type-check (the stub SDK gained `addFilter` and `Filter.colorMultiply`, and for the tint's test
+`CGImage.colorSpace` and `CGColorSpace.model`). Owed: the phone.
+
+**Pitfall.** Do not fade a moving widget figure by drawing the picture behind it again over it: in WidgetKit it shows as a box.
+Never fade it with an opacity, a mask or any group over the timers either (the flicker of 20 November 2026). A fade, if one is
+wanted again, has to be baked into the glyphs.
+
 ## Known limits and open items (19 November 2026)
 
+- **The pool and the unveiled figure (7 December 2026) not yet seen on a phone** ("The pool of shadow, and no veil" above).
+  The pool is one small `Canvas` under the figure. If the moving widget turns black after it, switch the motion off in the beta
+  Settings and say which weather and slope it showed.
 - **The bend and the light picture's art (4 December 2026) not yet seen on a phone** ("The landing" and "The light picture's
   sky and ground" above). If the moving widget turns black or flickers after them, switch the motion off in the beta Settings
   and report which weather and slope it showed.
