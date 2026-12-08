@@ -528,3 +528,61 @@ The face, eye, hair, scarf and sweater washes are essentially unchanged.
 
 - Round 5: 4 × $0.039 + 2 × $0.04 = **$0.24**.
 - All rounds: $0.429 + $0.267 + $0.641 + $0.195 + $0.236 = **$1.77** (cap $3.00). No video.
+
+## Round 6: the child's brushwork on the grown-up and the older man (no generation)
+
+Made by the outside session on 7 December 2026, about 21:20 to 22:05 Seattle, from Roger's words in its conversation:
+
+- After round 4: "可以，但是小孩那种微妙的笔触能不能加到这2个人身上，不用改轮廓但是就是画法笔触" ("can the child's subtle
+  brushwork be added to these two, without changing the outlines, only the painting").
+- After the first result: "小孩的笔触还是立体一点……特别是头发，不是衣服" ("the child's brushwork is still more
+  three-dimensional, especially the hair, not the clothes").
+- After the hair: "立体感中老年人强一点" ("more volume for the grown-up and the older man").
+
+Nothing was generated and nothing was spent. The approved figures (round 4's `f-a1`, round 3's `f-d1`) were painted further
+by three scripts in `round6-brushwork/tools/`, which change only the fills inside the lines and leave every line as it is:
+
+1. `brushwork.py`: the child's own washes, taken from the illustrator's parts in
+   `examples/character-parts-lab/art/original/` (the sweater `torso`, the arm `uarm_near`, the trousers `thigh_near`, the
+   scarf `scarf_tail`): each part's colour divided by its median colour, so its soft blooms, gradients and granulation remain
+   with their hue. Each fill region of the new figure takes the map of its colour family (yellow, cream, brown, red),
+   stretched over the region's box, as a multiply. Skin, white hair, the lines, the shoes and the ground are left alone.
+2. `formshade.py`: a soft wash toward the shadow side of each garment, the back and underneath (the figure faces right),
+   deeper and warmer where pigment pools, so the clothes read round as the child's do.
+3. `hairshade.py`: the hair's volume, the way the child's is drawn. It is darker toward the back and underneath, with a
+   soft light on the top front, a little pooling at the back edge and faint strokes along the hair's sweep. White hair is
+   shaded toward a warm grey. The hair region is the one its outline encloses around a seed point.
+
+Two levels of volume, for Roger to choose (`formshade.py` strength, `hairshade.py` strength):
+
+- level 1, "强一点": 1.0 and 1.8;
+- level 2, "再强一点": 1.6 and 2.6.
+
+The commands, run with Python 3 with numpy, scipy and Pillow, from this folder's parent:
+
+```sh
+python3 round6-brushwork/tools/brushwork.py PARTS round4/candidates/f-a1.jpg grown-washes.png 1.0
+python3 round6-brushwork/tools/brushwork.py PARTS round3/candidates/f-d1.jpg old-washes.png 1.0
+python3 round6-brushwork/tools/formshade.py grown-washes.png grown-form.png 1.6     # level 2 (1.0 for level 1)
+python3 round6-brushwork/tools/hairshade.py grown-form.png grown-level2.png 0.497 0.109 2.6 80
+python3 round6-brushwork/tools/formshade.py old-washes.png old-form.png 1.6
+python3 round6-brushwork/tools/hairshade.py old-form.png old-level2.png 0.46 0.128 2.6
+```
+
+`PARTS` is `examples/character-parts-lab/art/original`. The last two arguments of `hairshade.py` are the seed inside the
+hair, as fractions of the width and height; the fifth is the line threshold (80 for dark hair, 150 by default for white).
+
+### Files in `round6-brushwork/`
+
+- `grown-up-washes.jpg`, `older-man-washes.jpg`: step 1 only.
+- `grown-up-level1.jpg`, `grown-up-level2.jpg`, `older-man-level1.jpg`, `older-man-level2.jpg`: all three steps at each
+  level.
+- `sheet-washes.jpg`: step 1 beside the child, with close-ups before and after.
+- `sheet-hair.jpg`: the hair before and after, beside the child's.
+- `sheet-family.jpg`: the child after round 5's joint fix, with the grown-up and the older man at level 1 (top row) and
+  level 2 (bottom row). Sent to Roger on 7 December 2026, about 22:05 Seattle; his pick of the level is open.
+
+### Total spent
+
+- Round 6: nothing (no generation).
+- All rounds: **$1.77** (cap $3.00).
