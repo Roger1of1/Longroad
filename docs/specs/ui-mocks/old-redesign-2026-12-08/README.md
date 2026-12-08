@@ -439,3 +439,92 @@ What falls short:
 
 - Round 4: 5 × $0.039 = **$0.20**.
 - All rounds: $0.43 + $0.27 + $0.64 + $0.20 = **$1.53** (cap $3.00). No video.
+
+## Round 5: the child's joints
+
+Generated at about 21:51–21:52 on 7 December 2026 in Seattle (05:51–05:52 UTC on 8 December).
+
+Since round 4, Roger has approved the new grown-up (`round4/candidates/f-a1.jpg`) and the older
+man (`round3/candidates/f-d1.jpg`).
+
+Roger (7 December 2026, about 21:45 Seattle), verbatim:
+"小孩去把那个手臂连接处和脚的连接处改掉，其他的地方不要大改。" ("For the child, fix where the arm joins
+and where the legs and feet join; don't change anything else much.")
+
+This is a design proposal. The app's frames are unchanged.
+
+### Input
+
+`tools/widget-bake/drawn-frames/stand/frame-00.png`, composited on white and upscaled 3× with
+Lanczos to 660 × 1848.
+
+### Files in `round5-child/`
+
+- `sheet.png`: titled "小孩：关节修改". It shows the original and the pick full body at the same
+  figure height, then close-ups at the same crop: "手臂" for the shoulder and arm, "腿和脚" for the
+  legs and feet.
+- `child-fixed.png`: the pick, cropped to the figure on white and scaled to the 3× original's
+  figure height (1801 px). The model returned 608 × 1696, so this is upscaled from that.
+- `candidates/*.jpg`: every image at full size, JPEG quality 90.
+
+In both `sheet.png` and `child-fixed.png`, the near-white around the figure was faded to pure
+white. No other processing was done.
+
+### Pick: `nb-4`
+
+What changed at each joint:
+
+- **Arm:** the rounded capsule outline of the upper arm inside the body is gone. The sleeve now
+  runs from the shoulder seam down to a cuff, and the hand stays visible below it.
+- **Legs:** each trouser leg is one shape from hip to ankle, with only a soft fold line near the
+  knee. The outlines that overlapped at the knee are gone.
+- **Ankles:** a short dark sock joins the trouser hem to the shoe, so no pale skin shows.
+
+What else moved:
+
+- The two legs now read almost as one straight trouser shape, where before there were two
+  slightly bent legs. Both shoes are still there.
+- The trousers are a slightly lighter, smoother brown, with less pigment mottling.
+- The sweater cuff gained a narrow band.
+- The hand is a little larger.
+
+The face, eye, hair, scarf and sweater washes are essentially unchanged.
+
+### The other candidates
+
+- `nb-1`, `nb-2`, `nb-3`: the joints are mended, but the hand went into a pocket, or in `nb-2`
+  the arm almost vanished. The sweater was also smoothed.
+- `fk-1`, `fk-2` (flux-kontext-pro): rejected. The hair changed to a spiky cut, the overlapping
+  knee outlines stayed, an extra hand appeared, and a ground shadow was added.
+
+### Models
+
+- `google/nano-banana`, $0.039 per image: aspect ratio matching the input, PNG output, no seed.
+- `black-forest-labs/flux-kontext-pro`, $0.04 per image (Replicate model page): aspect ratio
+  matching the input, PNG output, seeds 21 (`fk-1`) and 22 (`fk-2`).
+
+### Prompts
+
+**P5-a** (`nb-1` to `nb-3`):
+
+> Edit this watercolour illustration of a child minimally, only at the joints. Keep everything else exactly as it is: the same face, eye, rosy cheek, hair, red scarf, yellow sweater, brown trousers, dark shoes, the same colours, the same soft watercolour washes and pigment texture, the same thin dark outline, the same proportions, pose and position, side view facing right, plain white background. Fix three things. First, the arm: the sleeve should grow naturally from the shoulder as part of the sweater; remove the rounded outline of the top of the upper arm drawn inside the body, so it no longer looks like a separate capsule pasted on the torso. Second, the legs: each trouser leg is one continuous shape from the hip down to the ankle; remove the outline that curves across the knee where the thigh overlaps the shin, keeping at most a soft fold line, so the legs no longer look like separate rounded pieces. Third, the ankles: the trouser hem meets the shoe cleanly, with no pale skin gap between the trouser and the shoe, at most a little dark sock. Do not redraw or restyle anything else.
+
+**P5-b** (`nb-4`, `fk-1`, `fk-2`): P5-a with a clause to keep the hand and the relaxed stance:
+
+> Edit this watercolour illustration of a child minimally, only at the joints. Keep everything else exactly as it is: the same face, eye, rosy cheek, hair, red scarf, yellow sweater, brown trousers, dark shoes, the same colours, the same soft watercolour washes and pigment texture, the same thin dark outline, the same proportions, pose and position, side view facing right, plain white background. Fix three things. First, the arm: the sleeve should grow naturally from the shoulder as part of the sweater; remove the rounded outline of the top of the upper arm drawn inside the body, so it no longer looks like a separate capsule pasted on the torso. Second, the legs: each trouser leg is one continuous shape from the hip down to the ankle; remove the outline that curves across the knee where the thigh overlaps the shin, keeping at most a soft fold line, so the legs no longer look like separate rounded pieces. Third, the ankles: the trouser hem meets the shoe cleanly, with no pale skin gap between the trouser and the shoe, at most a little dark sock. Keep the hand exactly where it is, visible, hanging relaxed at his side below the sleeve cuff, not in a pocket. Keep the slightly bent, relaxed stance of the legs. Do not redraw or restyle anything else.
+
+### Every image (round 5)
+
+| # | File | Model | Prompt | Cost | Prediction ID | Created (UTC) |
+|---|---|---|---|---|---|---|
+| 1 | `nb-1.jpg` | google/nano-banana | P5-a | $0.039 | 8ebyqmj5vhrmr0d2agttdzfda0 | 05:51:47 |
+| 2 | `nb-2.jpg` | google/nano-banana | P5-a | $0.039 | 4y43p3aaf9rmt0d2agtr44ew4g | 05:51:48 |
+| 3 | `nb-3.jpg` | google/nano-banana | P5-a | $0.039 | 49djmrtemhrmy0d2agtsh76ys8 | 05:51:49 |
+| 4 | `nb-4.jpg` | google/nano-banana | P5-b | $0.039 | v6mbbyx6f1rmr0d2agtsbcwneg | 05:52:11 |
+| 5 | `fk-1.jpg` | black-forest-labs/flux-kontext-pro | P5-b | $0.04 | f7skw05am9rmr0d2agtv20hj9w | 05:52:12 |
+| 6 | `fk-2.jpg` | black-forest-labs/flux-kontext-pro | P5-b | $0.04 | j7fbh8xetxrmy0d2agtt6ktgxr | 05:52:14 |
+
+### Total spent
+
+- Round 5: 4 × $0.039 + 2 × $0.04 = **$0.24**.
+- All rounds: $0.429 + $0.267 + $0.641 + $0.195 + $0.236 = **$1.77** (cap $3.00). No video.
