@@ -109,6 +109,93 @@ All on 7 December 2026, Seattle time (8 December UTC); each cost $0.039.
 | `v3-b.jpg` | V3 | 0268yy3fk9rmr0d2aevt125yn8 | 03:34:20 |
 | `v3-c.jpg` | V3 | 5h16kkvkf9rmr0d2aevtj8j654 | 03:34:21 |
 
-## Total spent
+## Total spent (round 1)
 
 11 images × $0.039 = **$0.43** (budget cap $3.00). No video.
+
+## Round 2: one combined design
+
+Generated at about 19:59–20:00 on 7 December 2026 in Seattle (03:59–04:00 UTC on 8 December).
+
+Roger's choice (7 December 2026, about 19:55 Seattle): "1的身材，3的穿搭，1的头，以及和小孩中年人一样的笔触"
+("version 1's body, version 3's outfit, version 1's head, and the same brushwork as the child and
+the middle-aged man").
+
+Files in `round2/`:
+
+- `comparison-sheet.png`: titled "老人新设计：第二轮". The top row shows the child, the grown-up
+  and the pick ("新老人") at one scale, with the pick at 96% of the grown-up's height. The second
+  row shows all eight candidates small and numbered. As in round 1, the near-white paper tint
+  around the figures was faded to pure white for the sheet only. The figures themselves got no
+  filter or overlay; all their brushwork comes from the model.
+- `candidates/*.jpg`: all eight images at full size, JPEG quality 90. The nano-banana images are
+  832 × 1248 and the seedream images 1664 × 2496.
+
+**Pick: `sd-4` (sheet number 7).**
+- It keeps v1-d's head: the side-swept white hair, round glasses and gentle smile.
+- It keeps v1-d's slim, upright build and his crook-handled cane.
+- It wears v3-b's outfit: the quilted mustard vest, the cream shirt, the fringed knitted red
+  scarf, the brown trousers and the dark shoes.
+- Its brushwork is the closest to the references. The washes are uneven, the pigment pools and
+  has darker dried edges, and there is light granulation on the trousers and the vest, much like
+  the grown-up's coat and trousers.
+
+**How close the brushwork came:**
+- Seedream gave real watercolour; nano-banana stayed as flat as in round 1.
+- Even in `sd-4` the blotches are larger and more stain-like than the illustrator's, notably one
+  dark patch on the vest.
+- The outlines are a little crisper and the colours a little brighter than the references.
+- The body is slim but somewhat fuller than v1-d's.
+
+**Rejected candidates:**
+- `nb-1` turned the vest into a long quilted coat.
+- `nb-2` combines the right elements but is flat.
+- `nb-3` took v3-b's bearded head.
+- `sd-1`, `sd-3` and `sd-5` have heavy stain-like spots; `sd-3` is also off-centre and `sd-5`
+  has a round belly.
+- `sd-2` is clean, but its body is broader and its washes are more even.
+
+### Models and references
+
+- `google/nano-banana`: $0.039 per image (Replicate model page). PNG output, aspect ratio `2:3`.
+- `bytedance/seedream-4`: $0.03 per image (Replicate model page, checked 7 December 2026, Seattle).
+  Size `2K`, aspect ratio `2:3`, one image per run, prompt enhancement left at its default (on).
+- Neither model takes a seed, so the Replicate prediction IDs are listed instead.
+- `image_input`, in this order:
+  1. the child standing (`tools/widget-bake/drawn-frames/stand/frame-00.png`);
+  2. the grown-up standing (`tools/widget-bake/drawn-ages/middle-stand2b/frame-00.png`);
+  3. `candidates/v1-d.jpg`, for the head and body;
+  4. `candidates/v3-b.jpg`, for the outfit.
+
+  Images 1 and 2 were prepared as in round 1. The current older man was left out.
+
+### Prompts
+
+Prompt A (`nb-1` to `nb-3`, `sd-1`, `sd-2`):
+
+> Four reference images. Image 1 (a child) and image 2 (a grown-up man in a long coat) are the STYLE and BRUSHWORK references: copy their hand-painted watercolour exactly: thin dark ink outlines, soft uneven watercolour washes with visible pigment pooling, blotches, darker edges where the paint dried, granulation, a light paper grain, and slightly muted, soft colours. Image 3 is the HEAD and BODY reference: keep this old man's face, white side-swept hair, small round glasses, gentle smile, his slim upright build and proportions, and his plain wooden cane with a crook handle held in his front hand. Image 4 is the OUTFIT reference: dress him in this mustard quilted vest over a cream long-sleeved shirt, the red knitted scarf with fringed ends, brown trousers and dark shoes. Draw one old man combining these: the head and body of image 3, the outfit of image 4, painted with the brushwork of images 1 and 2 (not flat digital colour, not smooth even fills, not saturated). Full body from head to shoes, side view facing right, standing, centered with margin, nothing cropped. Plain pure white background, no shadow, no ground, no text, nothing else in the picture.
+
+Prompt B (`sd-3` to `sd-5`). It is prompt A with three changes, made because `sd-1` and `sd-2`
+came out broad and spotty with a tinted background: "slim, narrow … (as slim as image 2, not
+broad)", "granulation spread softly across every garment … (no isolated stain spots)", and
+"pure white #FFFFFF background with no paper tint":
+
+> Four reference images. Image 1 (a child) and image 2 (a grown-up man in a long coat) are the STYLE and BRUSHWORK references: copy their hand-painted watercolour exactly: thin dark ink outlines, soft uneven watercolour washes with visible pigment pooling, blotches, darker edges where the paint dried, granulation spread softly across every garment as on the coat in image 2 (no isolated stain spots), a light paper grain, and slightly muted, soft colours. Image 3 is the HEAD and BODY reference: keep this old man's face, white side-swept hair, small round glasses, gentle smile, his slim, narrow, upright build and proportions (as slim as image 2, not broad), and his plain wooden cane with a crook handle held in his front hand. Image 4 is the OUTFIT reference: dress him in this mustard quilted vest over a cream long-sleeved shirt, the red knitted scarf with fringed ends, brown trousers and dark shoes. Draw one old man combining these: the head and body of image 3, the outfit of image 4, painted with the brushwork of images 1 and 2 (not flat digital colour, not smooth even fills, not saturated). Full body from head to shoes, side view facing right, standing, centered with margin, nothing cropped. Plain pure white #FFFFFF background with no paper tint, no shadow, no ground, no text, nothing else in the picture.
+
+### Every image (round 2)
+
+| # | File | Model | Prompt | Cost | Prediction ID | Created (UTC) |
+|---|---|---|---|---|---|---|
+| 1 | `nb-1.jpg` | google/nano-banana | A | $0.039 | 6bxjrhb539rmt0d2af7ayy01rc | 03:59:24 |
+| 2 | `nb-2.jpg` | google/nano-banana | A | $0.039 | b19eh3b9tdrmr0d2af7bx8zarg | 03:59:26 |
+| 3 | `nb-3.jpg` | google/nano-banana | A | $0.039 | qvrc77bdrdrmr0d2af7a4sjh2w | 03:59:27 |
+| 4 | `sd-1.jpg` | bytedance/seedream-4 | A | $0.03 | nfvbenbkfdrmy0d2af7bwphbnc | 03:59:28 |
+| 5 | `sd-2.jpg` | bytedance/seedream-4 | A | $0.03 | qrjty8bnrxrmy0d2af79wszxec | 03:59:29 |
+| 6 | `sd-3.jpg` | bytedance/seedream-4 | B | $0.03 | nyhbvxad55rmy0d2af7txd78km | 04:00:24 |
+| 7 | `sd-4.jpg` | bytedance/seedream-4 | B | $0.03 | k7q0va2h5nrmw0d2af7tq9txh8 | 04:00:25 |
+| 8 | `sd-5.jpg` | bytedance/seedream-4 | B | $0.03 | hert0dtnxhrmy0d2af7r12dvdr | 04:00:26 |
+
+### Total spent
+
+- Round 2: 3 × $0.039 + 5 × $0.03 = **$0.27**.
+- Both rounds: $0.43 + $0.27 = **$0.70** (cap $3.00). No video.
