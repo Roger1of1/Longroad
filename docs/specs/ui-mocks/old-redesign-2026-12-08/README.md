@@ -199,3 +199,163 @@ broad)", "granulation spread softly across every garment … (no isolated stain 
 
 - Round 2: 3 × $0.039 + 5 × $0.03 = **$0.27**.
 - Both rounds: $0.43 + $0.27 = **$0.70** (cap $3.00). No video.
+
+## Round 3: Roger's corrections
+
+Generated at about 20:43–20:47 on 7 December 2026 in Seattle (04:43–04:47 UTC on 8 December).
+
+Roger (7 December 2026, about 20:40 Seattle), verbatim: "首先，笔触不是一些莫名其妙很脏的东西，而是很自然的水墨笔触，就跟大人和小孩一样，而且也不用特别明显。第二点就是我需要第一张图的身材，所以它身材还是匀称的，然后他的眼睛你是能看到的，就是他眼镜遮住的是，就是他眼镜没遮住他的眼睛，而你这里的5号、6号、7号，他整张脸全都是被眼镜遮住的，就看着很诡异。不要这样。"
+
+In English:
+
+1. The brushwork should be natural ink-and-watercolour brushwork like the grown-up's and the
+   child's, not strange dirty marks, and it need not be very visible.
+2. Use the body from the first picture (v1-d), so the build stays even.
+3. His eyes must be visible. In round 2's numbers 5, 6 and 7 the glasses covered the face, and that
+   looked eerie.
+
+### Files in `round3/`
+
+- `sheet.png`: titled "老人新设计：第三轮", with three rows:
+  - The child, the grown-up and the pick ("新老人") at one scale, with the pick at 96% of the
+    grown-up's height.
+  - "眼睛": the grown-up's face beside the pick's. Each crop is a square 15% of that figure's
+    height.
+  - "笔触": a patch of the pick's vest beside a patch of the grown-up's coat. Each patch is a
+    square 8% of that figure's height.
+
+  The near-white paper tint around the figures was faded to pure white for the sheet only. No
+  filter or overlay was added to any figure.
+- `all.png`: all 18 candidates, small and numbered.
+- `candidates/*.jpg`: every image at full size, JPEG quality 90.
+
+### Pick: `f-d1` (number 15)
+
+How it meets each point:
+
+- **Body:** v1-d's slim, even, upright build, with a flat vest front and no belly.
+- **Eyes:** an almond-shaped dark eye with a white highlight under a soft grey brow, seen clearly
+  through thin round wire frames. See the "眼睛" row.
+- **Outfit:** v3-b's quilted mustard vest, cream shirt, red scarf, brown trousers, dark shoes and
+  the crook-handled cane.
+- **Brushwork:** quiet and clean, with no stains or spots.
+
+What still falls short:
+
+- The brushwork is too faint. The fills are only slightly softer than flat colour, while the
+  grown-up's coat has clearly visible soft washes (see the "笔触" row).
+- The scarf lost its fringe. This design came from `a-2`, which had none.
+
+### How it went
+
+- **Step (a): design** (`a-1` to `a-3`, google/nano-banana). An edit of v1-d that changes only the
+  clothes, with v3-b as the outfit reference. Body, head and outfit were right; the painting was
+  flat.
+- **Step (b): style pass, first try.**
+  - `b-sd-1`, `b-sd-2` (bytedance/seedream-4, with the grown-up and the child as style
+    references): the watercolour came out well. But `b-sd-1` filled the lens with black, and
+    `b-sd-2` added heavy wrinkles and lost the highlight in the eye.
+  - `b-fk-1`, `b-fk-2` (black-forest-labs/flux-kontext-pro): this pass changed the look. The hair
+    went darker grey, the eyes became tiny behind blank lenses, the face looked more realistic and
+    a ground shadow appeared. Rejected.
+- **One-step seedream** (`c-sd-1`): the lenses are blank with no eye, and he has a belly.
+  Rejected.
+- **Eye fix** (`d-1`, `d-2`, google/nano-banana). An edit of `a-2`, using the grown-up's eye as the
+  model. The eyes came out right.
+- **Seedream style pass on the eye fix** (`e-d1-1` to `e-d2-2`). Seedream broke the eyes again in
+  every one:
+  - it drew front-view double lenses, left empty or half black;
+  - it added wrinkles;
+  - `e-d1-2` has a white dot on the cheek;
+  - `e-d2-1` has stains on the trousers.
+
+  Rejected.
+- **Nano-banana style pass** (`f-d1`, `f-d2`). Keeps every shape and the eye, and softens the fills
+  only slightly. `f-d2` also turned the colours warmer and more orange.
+- **Eye fix and style pass in one, on `a-1`** (`g-1`, `g-2`, google/nano-banana). These keep the
+  scarf fringe and get the eye right. But at matched scale their vest bulges forward like a belly,
+  so they fail the body point.
+
+**Conclusion:** none of the models did all four points at once. Seedream gives the brushwork but
+breaks the eyes and adds wrinkles and stains. Nano-banana keeps the eyes and body but paints
+almost flat. Flux-kontext changes the face.
+
+### Models and prices (Replicate model pages, checked 7 December 2026, Seattle)
+
+- `google/nano-banana`, $0.039 per image: PNG output, aspect ratio `2:3`.
+- `bytedance/seedream-4`, $0.03 per image: size `2K`, aspect ratio `2:3`, one image per run.
+- `black-forest-labs/flux-kontext-pro`, $0.04 per image: single input image, aspect ratio matching
+  the input, PNG output, seeds 11 (`b-fk-1`) and 12 (`b-fk-2`).
+
+The other models take no seed, so prediction IDs are listed.
+
+Reference names in the table below:
+
+- `v1d` and `v3b`: round 1's `candidates/v1-d.jpg` and `candidates/v3-b.jpg`.
+- `middle`: the grown-up standing (`tools/widget-bake/drawn-ages/middle-stand2b/frame-00.png`).
+- `child`: the child standing (`tools/widget-bake/drawn-frames/stand/frame-00.png`).
+- `a1`, `a2`, `d1`, `d2`: this round's own images, uploaded as inputs.
+
+They are listed in the order passed. The current older man was not used.
+
+### Prompts
+
+**P-a** (step a):
+
+> Edit image 1. Keep the old man in image 1 exactly as he is: the same head, the same white side-swept hair, the same face and gentle smile, the same small thin round wire glasses with his dark eye clearly visible through the lens, the same slim, even, upright body, the same proportions, height and pose, the same wooden cane with a crook handle in the same hand, and the same drawing style. Change only his clothes: replace the long mustard coat and belt with the outfit from image 2: a mustard yellow quilted vest with stitched lines over a cream long-sleeved shirt, the red knitted scarf with fringed ends, brown trousers and dark shoes. The vest fits his slim body: flat front, no belly, no round stomach. Full body, side view facing right, plain pure white background, nothing else in the picture.
+
+**P-b-sd** (seedream style pass):
+
+> Repaint image 1 in the painting technique of images 2 and 3, changing nothing else. Keep every shape of image 1 exactly: the same old man, the same slim, even, upright body with a flat front and no belly, the same head, white side-swept hair, face, gentle smile, the same small thin round wire glasses with his dark eye clearly visible through the lens, the same pose, the same mustard quilted vest, cream shirt, red scarf, brown trousers, dark shoes and wooden crook-handled cane, the same position and size in the frame. Change only the painting: like the coat in image 2 and the sweater in image 3, a thin dark ink outline and soft, natural watercolour washes, with gentle tonal variation inside each colour in the same hue, slightly deeper where the pigment pooled and lighter where it thinned, and a faint paper grain. Subtle and quiet. No stains, no spots, no blotches of another colour, no splatter, no dirty patches. Plain pure white background, nothing else in the picture.
+
+**P-b-fk** (flux-kontext style pass):
+
+> Repaint this illustration as a soft, natural hand-painted watercolour, changing nothing else. Keep every shape exactly: the same old man, the same slim upright body with a flat front, the same face, white hair, gentle smile, the same small thin round wire glasses with his dark eye clearly visible through the lens, the same clothes, colours, cane, pose, position and size. Change only the painting technique: a thin dark ink outline and soft watercolour washes with gentle tonal variation inside each colour in the same hue, slightly deeper where the pigment pooled and lighter where it thinned, and a faint paper grain. Subtle and quiet. No stains, no spots, no blotches, no splatter, no dirty patches. Plain pure white background.
+
+**P-c** (one-step seedream):
+
+> Image 1 is the old man to draw: keep his head, white side-swept hair, face, gentle smile and his slim, even, upright body and proportions exactly (flat front, no belly), and his wooden crook-handled cane. His glasses are small thin round wire frames sitting on his nose, with his dark eye, small highlight and soft brow clearly visible through the lens, drawn like the eye in image 3; no thick rims, the glasses never hide the eye. Image 2 is the outfit: the mustard quilted vest over the cream long-sleeved shirt, the red knitted scarf with fringed ends, brown trousers and dark shoes, fitted to his slim body. Images 3 and 4 are the painting technique: a thin dark ink outline and soft, natural watercolour washes with gentle tonal variation inside each colour in the same hue, slightly deeper where pigment pooled and lighter where it thinned, a faint paper grain, subtle and quiet. No stains, no spots, no blotches, no splatter, no dirty patches. Full body, side view facing right, standing, centered, nothing cropped, plain pure white background, nothing else in the picture.
+
+**P-d** (eye fix):
+
+> Edit image 1. Keep everything in image 1 exactly: the same old man, slim even upright body with a flat front, white side-swept hair, face, gentle smile, mustard quilted vest, cream shirt, red scarf, brown trousers, dark shoes, cane, pose, position and size. Change only the eye and glasses. Draw his eye exactly like the eye of the man in image 2: an almond-shaped dark brown eye with a small white highlight, an upper lid line, and a soft grey eyebrow above it. The glasses are very thin, light brown round wire frames, a little larger than the eye, sitting on the nose, the lens clear and transparent so the eye, its highlight and the skin around it are fully visible inside the lens. Plain pure white background.
+
+**P-e** (seedream style pass with stricter eye wording):
+
+> Repaint image 1 in the painting technique of images 2 and 3, changing nothing else. Keep every shape of image 1 exactly: the same old man, the same slim, even, upright body with a flat front and no belly, the same head, white side-swept hair, face, gentle smile, the same thin round wire glasses with clear, transparent lenses, and the same eye inside the lens exactly as drawn in image 1: an almond-shaped dark eye with its small white highlight and the skin around it visible (never fill the lens with black), the same soft eyebrow, the same face lines (do not add wrinkles), the same pose, the same mustard quilted vest, cream shirt, red scarf, brown trousers, dark shoes and wooden crook-handled cane, the same position and size in the frame. Change only the painting: like the coat in image 2 and the sweater in image 3, a thin dark ink outline and soft, natural watercolour washes, with gentle tonal variation inside each colour in the same hue, slightly deeper where the pigment pooled and lighter where it thinned, and a faint paper grain. Subtle and quiet. No stains, no spots, no blotches of another colour, no splatter, no dirty patches. Plain pure white background, nothing else in the picture.
+
+**P-f** (nano-banana style pass):
+
+> Repaint image 1 with the watercolour painting technique of image 2 (the grown-up's coat and trousers) and image 3 (the child's sweater and trousers). Keep every shape, line and detail of image 1 exactly as it is: the same old man, slim body, face, eye with its highlight inside the thin round glasses, eyebrow, smile, hair, clothes, cane, pose, position and size. Do not add wrinkles. Change only the colour fills: instead of flat even colour, soft natural watercolour washes with gentle tonal variation inside each colour in the same hue, slightly deeper where the pigment pooled near edges and folds and lighter where it thinned, with soft edges inside the shapes, and a faint paper grain, exactly like the coat in image 2. Keep it subtle and clean: no stains, no spots, no blotches of another colour, no splatter. Plain pure white background.
+
+**P-g** (eye fix and style pass in one):
+
+> Edit image 1. Keep everything in image 1 exactly: the same old man, slim even upright body with a flat front, white side-swept hair, face, gentle smile, mustard quilted vest, cream shirt, red knitted scarf with its fringed ends, brown trousers, dark shoes, crook-handled cane, pose, position and size. Do not add wrinkles. Make two changes only. First, the eye: draw it exactly like the eye of the man in image 2, an almond-shaped dark brown eye with a small white highlight and an upper lid line, under a soft grey eyebrow; the glasses are very thin round wire frames a little larger than the eye, with clear transparent lenses, so the eye and its highlight are fully visible inside the lens. Second, the painting: replace the flat even colour with soft natural watercolour washes like the coat in image 2 and the sweater in image 3, gentle tonal variation inside each colour in the same hue, slightly deeper where the pigment pooled near edges and folds and lighter where it thinned, and a faint paper grain. Subtle and clean: no stains, no spots, no blotches of another colour, no splatter. Plain pure white background.
+
+### Every image (round 3)
+
+| # | File | Model | Inputs | Prompt | Cost | Prediction ID | Created (UTC) |
+|---|---|---|---|---|---|---|---|
+| 1 | `a-1.jpg` | google/nano-banana | v1d, v3b | P-a | $0.039 | 1cn9pfwecnrmw0d2afv8fzbmz4 | 04:43:16 |
+| 2 | `a-2.jpg` | google/nano-banana | v1d, v3b | P-a | $0.039 | a3dr3scj8srmr0d2afvbznrjh4 | 04:43:17 |
+| 3 | `a-3.jpg` | google/nano-banana | v1d, v3b | P-a | $0.039 | 65mjtq4q6srmt0d2afv9edg440 | 04:43:19 |
+| 4 | `b-sd-1.jpg` | bytedance/seedream-4 | a1, middle, child | P-b-sd | $0.03 | 1444cssc3xrmy0d2afvs93k21c | 04:43:57 |
+| 5 | `b-sd-2.jpg` | bytedance/seedream-4 | a2, middle, child | P-b-sd | $0.03 | a2xgqysfv1rmt0d2afvts2ret8 | 04:43:58 |
+| 6 | `b-fk-1.jpg` | black-forest-labs/flux-kontext-pro | a1 | P-b-fk | $0.04 | tm0rv0hkv9rmt0d2afvs7qc3f4 | 04:43:59 |
+| 7 | `b-fk-2.jpg` | black-forest-labs/flux-kontext-pro | a2 | P-b-fk | $0.04 | 89ab399qvsrmt0d2afvt8qb0fm | 04:44:00 |
+| 8 | `c-sd-1.jpg` | bytedance/seedream-4 | v1d, v3b, middle, child | P-c | $0.03 | sfy13j1vmxrmr0d2afvrepckb4 | 04:44:01 |
+| 9 | `d-1.jpg` | google/nano-banana | a2, middle | P-d | $0.039 | gqckmdbw85rmy0d2afw9y43k2g | 04:45:23 |
+| 10 | `d-2.jpg` | google/nano-banana | a2, middle | P-d | $0.039 | p15jdr4009rmt0d2afw899s4w0 | 04:45:24 |
+| 11 | `e-d1-1.jpg` | bytedance/seedream-4 | d1, middle, child | P-e | $0.03 | e16x9mptbxrmr0d2afw8b4xm4w | 04:45:47 |
+| 12 | `e-d1-2.jpg` | bytedance/seedream-4 | d1, middle, child | P-e | $0.03 | mzbew7yycsrmr0d2afwafbf0r0 | 04:45:48 |
+| 13 | `e-d2-1.jpg` | bytedance/seedream-4 | d2, middle, child | P-e | $0.03 | akr0yef37srmw0d2afw9gjwnd4 | 04:45:49 |
+| 14 | `e-d2-2.jpg` | bytedance/seedream-4 | d2, middle, child | P-e | $0.03 | n06y7nq755rmy0d2afw902xh50 | 04:45:50 |
+| 15 | `f-d1.jpg` | google/nano-banana | d1, middle, child | P-f | $0.039 | xnzs2855g5rmt0d2afwvkywnsm | 04:46:39 |
+| 16 | `f-d2.jpg` | google/nano-banana | d2, middle, child | P-f | $0.039 | qthgbyd9g1rmw0d2afwshfyt4c | 04:46:40 |
+| 17 | `g-1.jpg` | google/nano-banana | a1, middle, child | P-g | $0.039 | tnw0zs83gsrmr0d2afxbkeerym | 04:47:03 |
+| 18 | `g-2.jpg` | google/nano-banana | a1, middle, child | P-g | $0.039 | cba330r7ghrmw0d2afx9tc7924 | 04:47:04 |
+
+### Total spent
+
+- Round 3: 9 × $0.039 + 7 × $0.03 + 2 × $0.04 = **$0.64**.
+- All rounds: $0.43 + $0.27 + $0.64 = **$1.34** (cap $3.00). No video.
