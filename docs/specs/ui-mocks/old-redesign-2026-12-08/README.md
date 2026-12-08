@@ -359,3 +359,83 @@ They are listed in the order passed. The current older man was not used.
 
 - Round 3: 9 × $0.039 + 7 × $0.03 + 2 × $0.04 = **$0.64**.
 - All rounds: $0.43 + $0.27 + $0.64 = **$1.34** (cap $3.00). No video.
+
+## Round 4: the grown-up in the new older man's design
+
+Generated at about 21:03 on 7 December 2026 in Seattle (05:03 UTC on 8 December).
+
+**Roger approved the round 3 older man.** `round3/candidates/f-d1.jpg` is the approved design,
+including its faint brushwork. Roger (7 December 2026, about 21:00 Seattle), verbatim:
+"大人还是风衣但是按老人这个设计也重新设计一下看？这样挺好老人" ("Keep the grown-up in his trench
+coat, but redesign him following this older man's design too, let's see. The older man is good
+like this.")
+
+### Files in `round4/`
+
+- `sheet.png`: titled "大人新设计：按新老人的画法", with two rows at one scale.
+  - "大人：原来 | 新的": the current grown-up beside the pick, at the same height.
+  - "一家人": the current child, the new grown-up, and the approved older man (f-d1) at 96% of
+    the new grown-up's height.
+
+  The near-white paper tint around the generated figures was faded to pure white for the sheet
+  only.
+- `all.png`: all five candidates, numbered.
+- `candidates/*.jpg`: every image at full size, JPEG quality 90.
+
+### Pick: `f-a1` (number 4)
+
+`a-1` with the same nano-banana paint pass that made f-d1.
+
+- **Trench coat:** kept. It is long, reaching below the knee, with the collar, the cuffs with
+  their tabs, and a brown belt with a buckle like the original.
+- **Face:** built like f-d1's. The eye is almond-shaped and dark with a small highlight and
+  clearly visible; the brow is soft, and the nose and gentle smile are the same. No glasses. The
+  hair is brown, in f-d1's side-swept shape.
+- **Brushwork:** the paint pass gave the coat soft, quiet washes like f-d1's, with no stains.
+- **Build:** slim and upright, a little taller than the older man.
+
+What falls short:
+
+- The coat is a deeper mustard than the original grown-up's paler coat, closer to f-d1's vest.
+- The current child is still in the illustrator's painterly style, so in the "一家人" row he
+  reads differently from the two new figures.
+
+### The other candidates
+
+- `a-2` and `a-3`: the belt is the coat's own colour, not the original's brown leather.
+- `f-a2`: the paint pass on `a-2` gave stronger washes, but the self-coloured belt is still there.
+
+### Model and inputs
+
+- **Model:** `google/nano-banana` only, at $0.039 per image, with PNG output and aspect ratio
+  `2:3`. It takes no seed, so prediction IDs are listed.
+- **Inputs, in order:**
+  - `fd1`: the approved older man, for style and design;
+  - `middle`: the current grown-up, for costume and identity;
+  - `child`: the current child, for the family look;
+  - `a1` and `a2`: this round's own images, uploaded as inputs for the paint pass.
+
+### Prompts
+
+**P4-a** (design):
+
+> Three reference images. Image 1 (an old man in a mustard vest) is the STYLE and DESIGN reference: draw exactly the way image 1 is drawn, with the same line weight, the same clean, subtle, even watercolour wash, and the same face construction: the same eye shape (an almond-shaped dark eye with a small white highlight and an upper lid line, clearly visible), the same soft eyebrow, the same nose, the same gentle smile, the same slim proportions. Image 2 (a young man in a long mustard coat) is the CHARACTER and COSTUME reference: draw this same young man as he looks in image 2, a grown man of about 35, no glasses, brown hair in the same side-swept shape as the old man's hair in image 1 but brown, wearing his long mustard trench coat reaching below the knees with its brown belt and buckle at the waist, its collar and long sleeves, his red scarf with a long end hanging behind, brown trousers and dark shoes. Image 3 (a child) is the same family, for the family look. He is the younger self of the old man in image 1: the same face, younger, no wrinkles. Standing straight and upright, slim, slightly taller than the old man. Full body from head to shoes, side view facing right, standing, centered with margin, nothing cropped. Plain pure white background, no shadow, no text, nothing else in the picture.
+
+**P4-f** (paint pass, the round 3 P-f adapted to the grown-up):
+
+> Repaint image 1 with the watercolour painting technique of image 2 (the grown-up's coat and trousers) and image 3 (the child's sweater and trousers). Keep every shape, line and detail of image 1 exactly as it is: the same young man, slim body, face, eye with its highlight, eyebrow, smile, hair, long trench coat with its belt and buckle, scarf, trousers, shoes, pose, position and size. Do not add wrinkles. Change only the colour fills: instead of flat even colour, soft natural watercolour washes with gentle tonal variation inside each colour in the same hue, slightly deeper where the pigment pooled near edges and folds and lighter where it thinned, with soft edges inside the shapes, and a faint paper grain, exactly like the coat in image 2. Keep it subtle and clean: no stains, no spots, no blotches of another colour, no splatter. Plain pure white background.
+
+### Every image (round 4)
+
+| # | File | Inputs | Prompt | Cost | Prediction ID | Created (UTC) |
+|---|---|---|---|---|---|---|
+| 1 | `a-1.jpg` | fd1, middle, child | P4-a | $0.039 | xbe9r2ewzdrmr0d2ag4845c94r | 05:03:16 |
+| 2 | `a-2.jpg` | fd1, middle, child | P4-a | $0.039 | at0va5q1qxrmw0d2ag497zp1zr | 05:03:17 |
+| 3 | `a-3.jpg` | fd1, middle, child | P4-a | $0.039 | csym4hq5w9rmw0d2ag4btyvdrw | 05:03:19 |
+| 4 | `f-a1.jpg` | a1, middle, child | P4-f | $0.039 | 0sx476a0t9rmt0d2ag4rnvg4kc | 05:03:42 |
+| 5 | `f-a2.jpg` | a2, middle, child | P4-f | $0.039 | 4vh2nkj4ksrmr0d2ag4tsz4g80 | 05:03:43 |
+
+### Total spent
+
+- Round 4: 5 × $0.039 = **$0.20**.
+- All rounds: $0.43 + $0.27 + $0.64 + $0.20 = **$1.53** (cap $3.00). No video.
