@@ -586,3 +586,21 @@ hair, as fractions of the width and height; the fifth is the line threshold (80 
 
 - Round 6: nothing (no generation).
 - All rounds: **$1.77** (cap $3.00).
+
+## Final: Roger's choice (10 December 2026)
+
+Roger, 10 December 2026, about 14:35 Seattle, after the family sheet: "我喜欢下排。继续。" ("I like the bottom row. Go on.")
+The bottom row is level 2 of round 6, so the family is now:
+
+- **The child:** round 5's `nb-4` (the joints mended; everything else as the illustrator drew him), `final/child.png`.
+- **The grown-up:** round 4's `f-a1` with the child's washes and level 2 volume, `final/grown-up.png`.
+- **The older man:** round 3's `f-d1` with the child's washes and level 2 volume, `final/older-man.png`.
+- `final/family.png`: the three at one scale (the child 86% and the older man 96% of the grown-up's height).
+
+Each final is on white and cropped to the figure with a margin.
+
+These are still design proposals: the app draws the old figures until new animation frames exist for these designs. Those
+frames are a paid generation, started only on Roger's go on a stated budget. The plan is a pilot pack first, then the
+rest. The main line packs and ships them.
+
+Spent: $1.77 of the $3 cap, unchanged.
