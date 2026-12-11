@@ -155,7 +155,7 @@ without audio. All on 10 December 2026 (UTC; 14:55–15:03 Seattle).
 The 96-frame raw and matted sequences of both clips and the loop's intermediates are in the session's scratch work folder
 (`genwork/ages/work/`, `genwork/ages/oldnew-walk-3s.unpatched`), which is not durable. Everything else above is here.
 
-## Retry for the cane (11 December 2026)
+## Retry for the cane (10 December 2026, evening, Seattle)
 
 > Made between about 16:10 and 16:45 on 10 December 2026 in Seattle (00:10–00:45 UTC on 11 December).
 
