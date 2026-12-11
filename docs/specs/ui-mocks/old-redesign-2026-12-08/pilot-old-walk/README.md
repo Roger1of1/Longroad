@@ -154,3 +154,98 @@ without audio. All on 10 December 2026 (UTC; 14:55–15:03 Seattle).
 
 The 96-frame raw and matted sequences of both clips and the loop's intermediates are in the session's scratch work folder
 (`genwork/ages/work/`, `genwork/ages/oldnew-walk-3s.unpatched`), which is not durable. Everything else above is here.
+
+## Retry for the cane (11 December 2026)
+
+> Made between about 16:10 and 16:45 on 10 December 2026 in Seattle (00:10–00:45 UTC on 11 December).
+
+Roger saw `compare.gif` and said, on 10 December 2026 at about 16:05 Seattle: "再试一次拐杖" ("try the cane once more"). He
+liked the rest: the face, the eyes, the vest and the washes. The budget was what was left of the pilot's $3, about $1.28.
+
+### Recommendation: `v2-loop/`, rebuilt from clip v2 for free
+
+- **Where it comes from:** clip v2 (seed 11), source frames 58 to 94. That is the gait cycle in which the cane trails least,
+  with a seam of 0.91 × the median step (`tools/seams.py`).
+- **Timing:** it is one 1.5 s cycle, built as 45 frames and played twice in the 3 s loop. That is 0.8 × the clip's pace,
+  and the same tempo as `old-walk11-3s`, which plays two cycles in 3 s. One cycle stretched over 90 frames was tried first.
+  At 0.5 × pace every step was small, so the join stood out: 3.4 × the median step at the waist.
+- **Built with the lane's tools:**
+  - `loops/tools/build_walk.py --lane ages oldnew-walk2c oldnew-walk-v2 --start 58 --length 36 --frames 45 --still
+    oldnew-walk --no-snap --warp-nearest --flow-sigma 16`;
+  - a blink (source 74 to 80, cycle frames 20 to 28) mended with `ages/tools/head_patch.py`: the head of frame 19 over
+    20–24 (match 0.94–0.97) and the head of frame 29 over 25–28 (match 0.96–0.98). The eye is open in all 90 frames.
+- **The join:** the cycle did not quite close at the waist. The torso sat a few pixels further back at the end, and the
+  hand and crook sat differently. `tools/seam_spread.py` spreads that last step over the cycle's last 8 frames (37–44, weights
+  1/9 to 8/9) along one optical flow from frame 44 to frame 0, smoothed with sigma 11. It uses `lib/build_loop.py`'s flow
+  and warp, and is recorded in `build.json` as `seamSpread`. No tearing was seen in those frames.
+- **Then repeated:** frame k is cycle frame k mod 45, recorded in `build.json` as `repeat`.
+- **Canvas:** 305 × 613, origin (136, 598), 0.48 px a unit.
+- **Join, measured by `review/loopscan.py`:** no step stands out anywhere.
+
+  | Band | Seam step | Median step |
+  | --- | --- | --- |
+  | Head | 2.53 | 4.90 |
+  | Waist | 10.33 | 8.65 |
+  | Feet | 4.73 | 15.36 |
+
+- **Holes:** only the real gaps between the legs and the stick, plus one 49 px soft speck (alpha 68) at frames 36 and 81
+  by the front shoe.
+
+### The cane, counted frame by frame (the cane tip against the front foot, feet strips at full size)
+
+| Loop | Tip behind the front foot, between the legs | Tip level with the front shoe | Tip clearly ahead |
+| --- | --- | --- | --- |
+| v1's loop (`frame-*.png` above) | about 30 of 90 (0–14 and 74–88) | about 16 (58–72) | the rest |
+| **v2-loop** | **8 of 90** (cycle frames 26–29, twice) | 42 (cycle 0–5 and 30–44, twice) | 40 (cycle 6–25, twice) |
+
+In v2-loop the stick trails only for a moment, as the near leg swings through past it. For the rest of the cycle the tip
+is planted ahead, or beside the front shoe while he leans on it. It is not always ahead of the toe: for about half the
+cycle it stands at the front shoe. In every frame it stays one straight stick.
+
+`cane.png` shows v1's trailing frames (0, 4, 8, 12, 76, 80, 84, 88), labelled "原来的试做", above the same frames of
+v2-loop, labelled "再试一次".
+
+The design holds as in v1, frame by frame: the face, the eye seen through the thin glasses, the vest, the scarf, the washes
+and the hands. The feet stay on the ground line with no sliding. In cycle frames 26–29 the legs cross at the knees.
+
+### Files
+
+- `v2-loop/`: `frame-00.png` … `frame-89.png`, `build.json`, `contact.png` (every third frame), `walk.gif`, and
+  `compare.gif` (`old-walk11-3s` as "现在" beside v2-loop as "新老人"). The GIFs average 30 fps.
+- `cane.png`.
+- `clips/oldnew-walk-v3.mp4`: the new clip, which was rejected.
+- `tools/`: `seam_spread.py`, `seams.py`, `loopfeet.py`, `cane.py`, `clip-v3-prompt.txt` and `clip-v3-negative.txt`.
+
+### The new clip v3 (rejected)
+
+v3 is Veo 3.1 with the same key on blue as first and last frame, 720p, 4 s, no audio, and seed 23. Its prompt is v1's with
+the stick's sentence replaced by a description tied to the far leg. Everything else, including the design words and the
+negative prompt, is v1's.
+
+> His near hand holds the wooden walking stick by its crook handle, and the stick stays one straight stick. He walks the way a person with a cane really walks, the stick moving together with his far leg: his far leg and the stick swing forward together and land together, the stick's tip set down on the ground a little ahead of his front foot; then he steps through with his near leg while he leans a little of his weight onto the stick; just before his body comes level with the stick, he lifts it again and swings it forward together with his far leg for the next step. So the stick's tip is always ahead of his front foot, in front of his body; the stick moves from the wrist and elbow, its tip lifted only a little.
+
+Rejected:
+- it still trails between the legs at about source frames 12–22;
+- from about 33 to 53 it swings the stick far out ahead with the tip in the air, which reads as waving the stick;
+- it blinks at about 23–27 and 45.
+
+It is no better than v2's best cycle. No new key was made: v1's key already has the stick planted beside the front foot.
+
+### Paid in the retry
+
+| Name | Model | Inputs | Seed | Cost | Prediction ID | Created (UTC) | Kept |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| oldnew-walk-v3 | google/veo-3.1 (`2a3e73bb…`) | key-1-on-blue, first and last frame | 23 | $0.80 | 74mzaf3dtsrmy0d2c9r8thkry0 | 00:11:05, 11 December | no |
+
+**Pilot total: $2.517 of the $3.00 cap.** That is 3 × $0.039 for the keys and 3 × $0.80 for the clips. The $0.48 left does
+not cover another Veo clip, so the pilot's paid work is finished.
+
+### If the main line wants the tip always ahead
+
+A stick laid as its own layer would do it. It needs:
+- per frame, the hand's grip point (from the wrist and crook);
+- one straight stick drawn from the grip to a tip planted ahead of the front foot, following its own simple plant, lean
+  and lift curve;
+- the stick painted from the key's own stick pixels;
+- the video's stick removed under it, filling the trousers and shoes behind it from the neighbouring frames, as the round
+  10 tools did at the waist (a master plus a per-frame carry).
