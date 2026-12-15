@@ -13,9 +13,11 @@ differs by more than 1e-9 pt, so the review renders cannot drift from the app's 
 With Pillow it also holds the composition against the art itself:
 - every sky sheet has the size `SkyPiece.Art.sheet` says, and its paint lies inside `SkyPiece.Art.paint` (the sun's and the
   moon's within `WatercolorSky.lightReach` of the sheet's middle), in the day's and the night's file;
-- in Home's frame and the onboarding example's, the figure Release draws (`reach` in the export: the walking, standing,
-  resting, reading and stretching figure on Home, every posture's still in the example) lies wholly on the wash: the frame's
-  ragged edge mask is at least `WASH` opaque over all of it, on every slope tier, at every twentieth of the road.
+- in Home's frame, the figure Release draws (`reach` in the export: the walking, standing, resting, reading and stretching
+  figure) lies wholly on the wash: the frame's ragged edge mask is at least `WASH` opaque over all of it, on every slope tier,
+  at every twentieth of the road;
+- in the onboarding example's frame, every posture's still stays inside the frame. (It was held against a wash mask of its own
+  until the example became a rounded piece with no wash edge, 23 November 2026.)
 
 `tools/figure-rig/app-probe/run.sh check` runs it.
 """
@@ -37,7 +39,12 @@ TOLERANCE = 1e-9
 # The wash's opacity under the figure: the edge mask is 0.88 to 1 opaque inside its ragged edge (lighter in the 13 pt next to
 # it, tools/watercolor-art/build_wash_masks.py) and falls to 0 across the edge.
 WASH = 0.9
-MASKS = dict(home="wash-edge", tour="tour-wash-edge")
+# The frames whose figure is checked, and the edge mask each is held against. None: the frame's bounds only. The onboarding
+# tour's example has been a rounded piece with no wash edge since 23 November 2026 (U-10); its masks (`tour-wash-*`) left the
+# asset catalog on 14 December 2026 (the parts lab keeps two of them for its wide picture).
+MASKS = dict(home="wash-edge", tour=None)
+# Pixels per point the rects are checked at: the masks' @3x, and the same for a frame without a mask.
+MASK_SCALE = 3
 
 
 def flatten(value):
@@ -129,27 +136,32 @@ def check_art(failures: list[str]) -> int:
 
 
 def check_wash(document: dict, failures: list[str]) -> tuple[int, float]:
-    """The figure's reach in the app's wash frames against each frame's edge mask. Returns the rects checked and the least
-    opacity found under one."""
+    """The figure's reach in the app's frames (`MASKS`): inside the frame, and in a wash frame against its edge mask. Returns
+    the rects checked against a mask and the least opacity found under one."""
     from PIL import Image
 
     count, least = 0, 1.0
     masks = {}
     for entry in document["layouts"]:
-        name = MASKS.get(entry["frame"])
-        if name is None:
+        if entry["frame"] not in MASKS:
             continue
-        if name not in masks:
-            masks[name] = Image.open(ASSETS / f"{name}.imageset" / f"{name}@3x.png").convert("RGBA").getchannel("A")
-        mask = masks[name]
-        k = mask.width / entry["size"][0]
+        name = MASKS[entry["frame"]]
+        if name is not None and name not in masks:
+            masks[name] = Image.open(ASSETS / f"{name}.imageset" / f"{name}@{MASK_SCALE}x.png").convert("RGBA").getchannel("A")
+        mask = masks.get(name)
+        if mask is not None:
+            k, width, height = mask.width / entry["size"][0], mask.width, mask.height
+        else:
+            k, width, height = MASK_SCALE, round(entry["size"][0] * MASK_SCALE), round(entry["size"][1] * MASK_SCALE)
         for place in entry["road"]:
             if "reach" not in place:
                 continue
             x, y, w, h = place["reach"]
             box = (int(x * k), int(y * k), int((x + w) * k) + 1, int((y + h) * k) + 1)
-            if box[0] < 0 or box[1] < 0 or box[2] > mask.width or box[3] > mask.height:
+            if box[0] < 0 or box[1] < 0 or box[2] > width or box[3] > height:
                 failures.append(f"{entry['frame']} {entry['slope']} u={place['u']}: the figure leaves the frame ({place['reach']})")
+                continue
+            if mask is None:
                 continue
             opacity = mask.crop(box).getextrema()[0] / 255
             count += 1

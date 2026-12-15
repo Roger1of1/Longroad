@@ -22,8 +22,9 @@ the parameter sets are in [`walk-variants.json`](../../../../examples/character-
 
 The page and the GIFs use only the illustrator's parts and the app's own art: `watercolor-sky-clear`, `watercolor-hill` and
 `watercolor-sun` from `Sources/SceneRendering/Resources`, the wash masks `wash-edge` and `wash-rim` (and `tour-wash-edge`,
-`tour-wash-rim` for the wide close-up) from `App/Assets.xcassets`. The close-up adds small pencil ticks on the ground so a sliding
-foot would show. Every GIF starts and ends with the figure off the picture, so it loops without a jump.
+`tour-wash-rim` for the wide close-up) from `App/Assets.xcassets`. (Since 14 December 2026 the two wide masks are the parts
+lab's own, `examples/character-parts-lab/lab/backdrop/`: the app stopped drawing a wash edge on its wide picture on 23 November
+2026.) The close-up adds small pencil ticks on the ground so a sliding foot would show. Every GIF starts and ends with the figure off the picture, so it loops without a jump.
 
 ## Rebuild
 

@@ -15,8 +15,8 @@ const FPS = 30;
 const BACKDROP = {
   sky: 'Sources/SceneRendering/Resources/watercolor-sky-clear.png', hill: 'Sources/SceneRendering/Resources/watercolor-hill.png',
   sun: 'Sources/SceneRendering/Resources/watercolor-sun.png', edge: 'App/Assets.xcassets/wash-edge.imageset/wash-edge@2x.png',
-  rim: 'App/Assets.xcassets/wash-rim.imageset/wash-rim@2x.png', tourEdge: 'App/Assets.xcassets/tour-wash-edge.imageset/tour-wash-edge@2x.png',
-  tourRim: 'App/Assets.xcassets/tour-wash-rim.imageset/tour-wash-rim@2x.png',
+  rim: 'App/Assets.xcassets/wash-rim.imageset/wash-rim@2x.png', tourEdge: 'examples/character-parts-lab/lab/backdrop/tour-wash-edge@2x.png',
+  tourRim: 'examples/character-parts-lab/lab/backdrop/tour-wash-rim@2x.png',
 };
 // The picture's styles from lab/actions-review.html, and a row of figures with captions
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><style>

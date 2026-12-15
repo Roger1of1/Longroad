@@ -360,6 +360,14 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `ReloadBudget.Reason.ageLine` stays: the day's stored counts are keyed by raw value. `Package.swift`: `AppPresentationTests`
   no longer lists `TestSupport` (none of its files imports it), `EngineReplayLabTests` lists `AgeEngine`, which it imports. Two
   `#require` calls that checked nothing, the Linux build's only two warnings, now unwrap what they name.
+- **Four image sets the app does not draw.** `tour-wash-edge`, `tour-wash-rim`, `tour-wash-recess-shadow` and
+  `tour-wash-recess-lip` (16 files, 352 KB, in every build's asset catalog) were the onboarding example's wash edge of 28
+  October. The example has been a rounded piece with no wash edge since U-10 of the UI plan (23 November; the first-day review
+  listed these assets as a cleanup to come), and only `WashMasks.tourExample`, itself unused, still named them. Both are gone
+  from the app. The parts lab draws its wide picture with two of the images (`lab/build.py`, `tools/motion/render.js`): those
+  two moved, byte for byte, to `examples/character-parts-lab/lab/backdrop/`, and a motion preview and the lab's pages were built
+  again to prove it (the pages' backdrop data is unchanged). `check_scene_picture.py` holds Home's figure against its mask as
+  before (84 places, the mask at least 0.96 opaque under it) and the example's stills against their frame's bounds.
 
 ## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
 

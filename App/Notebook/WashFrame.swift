@@ -22,9 +22,6 @@ struct WashMasks: Sendable {
 
     /// Home's picture (D-UI-14 P1, D-UI-15 v3): 386 x 428 pt.
     static let home = WashMasks(name: "wash", frameSize: CGSize(width: 386, height: 428))
-    /// The onboarding tour's example (28 October 2026): 386 x 204 pt, its own set rather than Home's stretched, which would squash
-    /// the ragged sides and thin the top and bottom. Inside the scene insets the scene keeps the medium widget's proportions.
-    static let tourExample = WashMasks(name: "tour-wash", frameSize: CGSize(width: 386, height: 204))
 
     /// The pooled pigment at the wash's edge: a warm grey (#968A7E), part of the painting like the art's own colours, multiplied
     /// through the rim mask (peak alpha 0.6) in both appearances.
@@ -41,8 +38,10 @@ struct WashMasks: Sendable {
 
 /// A watercolor picture set into the pad (D-UI-14 variant P1, D-UI-15 v3): no tape and no frame. The picture ends in a ragged
 /// wash edge with a slightly darker wet rim, and is sunk into the pad along that edge: with light from the top left, the wash's
-/// top and leading walls throw a shadow onto it and its lower trailing lip catches the light. Home's picture and the onboarding
-/// tour's example use it, each with its own masks.
+/// top and leading walls throw a shadow onto it and its lower trailing lip catches the light. Home's picture uses it. (The
+/// onboarding tour's example had masks of its own from 28 October 2026 until U-10 of the UI plan, 23 November 2026, made it a
+/// rounded piece with no wash edge; its masks left the asset catalog on 14 December 2026, and the parts lab keeps the two its
+/// wide picture is drawn with, `examples/character-parts-lab/lab/backdrop/`.)
 ///
 /// - Static masks only (`WashMasks`): the rim lays a warm grey over the picture with multiply (pooled pigment), the edge masks the
 ///   group, and the recess's shadow and lip are drawn over it, tinted by `recess-shadow` and `recess-lip`. No image filter runs per

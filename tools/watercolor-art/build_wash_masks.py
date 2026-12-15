@@ -3,7 +3,7 @@
 
 Usage (a Python with numpy and Pillow, as for build_scene_art.py; run with -I):
     python3 -I tools/watercolor-art/build_wash_masks.py [--out App/Assets.xcassets]
-    python3 -I tools/watercolor-art/build_wash_masks.py --frame 386 204 --name tour-wash   # the onboarding tour's example
+    python3 -I tools/watercolor-art/build_wash_masks.py --frame 386 204 --name card-wash   # another frame under another name
 
 What it writes: two image sets in the app's asset catalog, each a white image whose alpha channel is the mask, at @2x
 (772 x 856 px) and @3x (1158 x 1284 px) of the picture's 386 x 428 pt frame. The frame is (screen width - 16) wide at that
@@ -13,9 +13,11 @@ aspect on every iPhone, so one pair fits every device (`WashFrame` stretches the
 - wash-rim: the darker line where the pigment pooled as the wash dried, a band 3.5 pt wide just inside the edge whose strength
   varies along it (peak alpha 0.6). `WashFrame` multiplies a warm grey through it.
 
-`--frame` and `--name` make the same pair for another frame, in points, under another name (`<name>-edge`, `<name>-rim`): the
-onboarding tour's example is 386 x 204 pt (`tour-wash`, 28 October 2026). Stretched to that wide frame, Home's pair would have
-squashed sides and a thin top and bottom, so the example gets its own pair, made the same way in points.
+`--frame` and `--name` make the same pair for another frame, in points, under another name (`<name>-edge`, `<name>-rim`). The
+onboarding tour's example, 386 x 204 pt, had such a pair (`tour-wash`, 28 October 2026): stretched to that wide frame, Home's
+pair would have squashed sides and a thin top and bottom. The example has had no wash edge since 23 November 2026 (U-10 of the
+UI plan), and its pair left the asset catalog on 14 December 2026; Home's is the only one the app holds now. (The parts lab
+keeps that pair's @2x images for its wide picture: examples/character-parts-lab/lab/backdrop/.)
 
 A port of the mock-ups' docs/specs/ui-mocks/home-clarity/src/edges.py with the P1 parameters and seed 3, written in points and
 scaled per output: the noise grids have the same size at both scales, so @3x is the @2x shape at 3x (only the 0.2-pt grain,

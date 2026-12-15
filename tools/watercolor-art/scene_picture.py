@@ -75,10 +75,9 @@ TIER_SLOPE = dict(go="flat", steady="gentle", care="uphill", recover="steep")
 REFERENCE_SIZE = dict(systemSmall=(170, 170), systemMedium=(364, 170), accessoryRectangular=(172, 76), accessoryCircular=(76, 76),
                       appScreen=(402, 874))
 
-# Home's frame and the onboarding example's (`WashMasks.home`, `WashMasks.tourExample`), and where the scene is laid out in
-# them (`WashMasks.sceneInsets`): points from the top, leading, bottom and trailing edges.
+# Home's frame (`WashMasks.home`) and where the scene is laid out in it (`WashMasks.sceneInsets`): points from the top,
+# leading, bottom and trailing edges. The onboarding example (`TourExample`) lays its scene out with the same insets.
 HOME_FRAME = (386, 428)
-TOUR_FRAME = (386, 204)
 SCENE_INSETS = (22, 16, 16, 16)
 
 

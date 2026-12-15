@@ -18,16 +18,17 @@ REPO = ROOT.parents[1]
 REVIEW_OUT = REPO / "docs" / "specs" / "ui-mocks" / "walk" / "walk-review.html"
 ACTIONS_DIR = REPO / "docs" / "specs" / "ui-mocks" / "actions"
 
-# The production backdrop: the watercolor renderer's sky, hill and sun (light), and the wash masks that set Home's picture (and
-# the onboarding tour's wider one) into the pad
+# The production backdrop: the watercolor renderer's sky, hill and sun (light), and the wash masks that set Home's picture into
+# the pad. The wide picture's masks (386 x 204 pt) are the lab's own (lab/backdrop/): they were the onboarding tour's example's
+# until the app stopped drawing a wash edge there (23 November 2026), and left the app's asset catalog on 14 December 2026.
 BACKDROP = {
     "sky": "Sources/SceneRendering/Resources/watercolor-sky-clear.png",
     "hill": "Sources/SceneRendering/Resources/watercolor-hill.png",
     "sun": "Sources/SceneRendering/Resources/watercolor-sun.png",
     "edge": "App/Assets.xcassets/wash-edge.imageset/wash-edge@2x.png",
     "rim": "App/Assets.xcassets/wash-rim.imageset/wash-rim@2x.png",
-    "tourEdge": "App/Assets.xcassets/tour-wash-edge.imageset/tour-wash-edge@2x.png",
-    "tourRim": "App/Assets.xcassets/tour-wash-rim.imageset/tour-wash-rim@2x.png",
+    "tourEdge": "examples/character-parts-lab/lab/backdrop/tour-wash-edge@2x.png",
+    "tourRim": "examples/character-parts-lab/lab/backdrop/tour-wash-rim@2x.png",
 }
 
 

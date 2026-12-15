@@ -13,8 +13,9 @@ import VitalsCore
 //
 // A file of its own, so the figure's probe (main.swift) and the picture's change apart.
 
-/// A frame a picture is drawn in: a family at its reference size, or one of the app's wash frames with the scene laid out
-/// inside it (`WashMasks.home`, `WashMasks.tourExample`: 22 pt from the top and 16 pt from the other sides).
+/// A frame a picture is drawn in: a family at its reference size, or one of the app's frames with the scene laid out inside it,
+/// 22 pt from the top and 16 pt from the other sides (Home's wash frame, `WashMasks.home`; the onboarding tour's example,
+/// `TourExample`, which had a wash edge of its own until 23 November 2026).
 struct PictureFrame {
     let name: String
     let canvas: SceneCanvas
@@ -61,9 +62,10 @@ private let weathers: [(name: String, weather: Weather)] = [("clear", .clear), (
 // MARK: - export-layout
 
 /// Every frame's layout on every slope tier: its numbers, and along the road (u from 0 to 1 in twentieths) the ground point,
-/// the weather place and each sky's pieces, for tools/watercolor-art/check_scene_picture.py. In the app's two wash frames also
-/// `reach`, the rect that holds every part of the figure Release draws there (Home: the everyday frames and the stretch; the
-/// onboarding example: the stills), which that script holds against the frame's own wash-edge mask.
+/// the weather place and each sky's pieces, for tools/watercolor-art/check_scene_picture.py. In Home's frame and the onboarding
+/// example's also `reach`, the rect that holds every part of the figure Release draws there (Home: the everyday frames and the
+/// stretch; the onboarding example: the stills). That script holds Home's against the frame's own wash-edge mask and the
+/// onboarding example's against its frame's bounds (it has had no wash edge since 23 November 2026).
 func exportLayout(_ path: String) -> Int32 {
     func point(_ p: CGPoint) -> [Double] { [Double(p.x), Double(p.y)] }
     func rect(_ r: CGRect) -> [Double] { [Double(r.minX), Double(r.minY), Double(r.width), Double(r.height)] }

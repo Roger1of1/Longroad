@@ -3,7 +3,7 @@
 
 Usage (a Python with numpy and Pillow, as for build_wash_masks.py; run with -I):
     python3 -I tools/watercolor-art/build_wash_recess.py [--params recess.json] [--out App/Assets.xcassets]
-    python3 -I tools/watercolor-art/build_wash_recess.py --name tour-wash   # the onboarding tour's example, from tour-wash-edge
+    python3 -I tools/watercolor-art/build_wash_recess.py --name card-wash   # another frame's recess, from its card-wash-edge
 
 The picture has no rectangular well: the recess follows the painting's own ragged wash edge (`wash-edge`), as if the paper
 had been dug out along it. With light from the top left, the shadow falls inside the shape along its top and left, and a lit
