@@ -1,0 +1,199 @@
+# v4 motion: the grown-up's and the older man's base loops from Three Ages v4 (14–15 December 2026)
+
+> Made between about 22:50 on 14 December and 00:30 on 15 December 2026 in Seattle (06:50–08:30 UTC on 15 December). These
+> are AI-generated proposals for Roger's review, not in the app. Nothing in `tools/widget-bake/drawn-ages`, App, Widget or
+> the bake was changed. Roger reviews the videos before anything goes into code.
+
+Roger (14 December 2026, about 22:40 Seattle), verbatim: "按你的意见，但是同时因为我晚上要睡觉，我不会去沟通 GPT 让它生成图，所以都得通过你这边连接的那个 API 去做。然后你把预算控制在15刀之内，今晚去按你的思路做吧。整体看来我觉得可以，然后明天我检查一下结果。" He set Three Ages v4 as the character baseline: "v4是对的，final那个已经过时了".
+
+**Baseline:** `docs/ui-artist/three-ages/Three-Ages-v4.png` on `codex/recommended-coastal-walk` (`a07aa0f2`), read only. It was
+cut at the README's source crops: middle `736, 0, 800, 2304`; old `1560, 0, 800, 2304`; soles at y = 2198. Nothing from
+`final/`, the 10 December packs or the current packs' frames was used as a look reference. The child is not redone here.
+
+## What is here
+
+| Folder | Replaces | Frames at 30 fps | Clip, source window | Height | Canvas, origin (0.48 px a unit) |
+| --- | --- | --- | --- | --- | --- |
+| `middle-stand-v4` | `middle-stand2b` | 30, out and back | middle-stand-v4-c2, 16–36 | 1,458 units | 181 × 716, (92, 708) |
+| `middle-walk-v4` | `middle-walk2` | 30, one cycle | middle-walk-v4-c1, 58–89 | about 1,460 | 350 × 719, (152, 710) |
+| `middle-seat-v4` | `middle-seat-b` | 30, out and back | middle-seat-v4-c1, 0–16 | 1,012 | 445 × 505, (221, 498) |
+| `middle-run-v4` | `middle-run2-2s` | 60, one cycle played twice | middle-run-v4-c1, 10–32 | 1,540 (key) | 444 × 776, (228, 767) |
+| `old-stand-v4` | `old-stand3b` | 60, out and back | old-stand-v4-c3, 26–50 | 1,399 (0.96 × 1,458) | 243 × 689, (119, 681) |
+| `old-walk-v4` | `old-walk11-3s` | 90, one cycle played twice | old-walk-v4-c1, 38–77 | about 1,400 | 327 × 693, (153, 684) |
+| `old-seat-v4a` | `old-seat3b` | 60, out and back | old-seat-v4a-c1, 0–14 | 1,003 | 392 × 498, (222, 491) |
+| `old-seat-v4b` | (choice B) | 60, out and back | old-seat-v4b-c1, 0–12 | 937 | 390 × 466, (196, 459) |
+
+Heights are in figure units at the pack scale (pxPerUnit 0.48). Each pack folder holds:
+- `frame-NN.png` with its `build.json`, in the current packs' format, plus `headPatch`, `seamSpread`, `repeat` and the road
+  speed where they apply;
+- `contact.png`;
+- `loop.gif`;
+- `compare.gif`: the current pack, labelled "现在", beside the new one, labelled "新的", **at one common scale**, so the
+  older man's new upright height shows.
+
+Also here:
+- `family.gif`: the current child, the new grown-up and the new older man at one scale on one ground line. They stand
+  (2 s), walk (3 s), then sit (2 s), with the older man's seat A and seat B side by side, labelled "老人 A" and "老人 B".
+- `coast-middle.mp4`, `coast-old-a.mp4` and `coast-old-b.mp4`, each with a GIF 640 px wide: the review videos in the
+  coastal scene (below).
+- `keys/`: every key candidate, the chosen ones named `*-CHOSEN.jpg`, and the six keys as given to Veo on the blue key
+  (`*-on-blue.png`).
+- `clips/`: all 11 Veo clips.
+- `tools/`: the prompts (`k8_*.txt` for keys, `v8_*.txt` and `v8_*_neg.txt` for clips, with `2` and `3` marking retries)
+  and the scripts.
+
+## Method (the ages lane's, as on 10 December)
+
+1. **Keys.**
+   - The two stands are the v4 crops themselves, matted off white (`tools/matte_white.py`: border-connected white, large
+     enclosed gaps, edges un-mixed).
+   - The other keys are `google/nano-banana` edits, with image 1 the figure's v4 crop and the pose described in words. No
+     pose-reference image was used.
+   - Each key went onto the blue key (8, 60, 250) with the lane's `ages/tools/prep.py` at 720 × 1280, ground at 86 %: 0.62 px
+     a unit for the grown-up and 0.70 for the older man. The seats are on 9:16 keys too, because on 16:9 at these heights
+     they would not fit.
+2. **Scale: one per figure.**
+   - On the v4 sheet the grown-up is 2,094 px tall: 1,458 units, 1.436 px a unit. At the same source scale the older man is
+     2,010 px: **1,399 units, 96 %**.
+   - Every new key was scaled so its head matches its own stand's head at the pack scale (`tools/headh.py`: crown to the
+     scarf's top edge under the face). The grown-up's head is 230.5 units, the older man's 238.1.
+   - Nothing was fitted to the current packs' heights. The seats and the run come out at the heights in the table.
+3. **Clips.** Veo 3.1 (`2a3e73bb…`), image to video, 720p, 4 s, no audio, 9:16.
+   - Stands and seats: the key as first and last frame.
+   - Walks and run: the first frame only. Both walks start from their stand key.
+   - The prompts are the lane's templates with v4's look sentences: the bright lemon-yellow belted trench coat with its folded
+     collar and cuff strap; the plain yellow vest with no quilting and the cream sleeves; the eye visible through the small
+     round glasses.
+   - Fixes from 10 December:
+     - stands and seats ask for no wind, a still scarf and a calm breath with the mouth closed;
+     - the grown-up's walk asks for arms swinging clearly in opposition and the scarf swaying only with the steps;
+     - the run asks for the coat's inside in the same yellow;
+     - the older man's walk asks for the cane set forward and planted with each step, straight and whole, never trailing or
+       passing through him;
+     - seat B asks for the cane upright and still in both hands.
+4. **Loops:** the lane's `lib/extract.py` and `loops/tools/build_walk.py`, with `tools/seams.py` for cycles.
+   - Stands and seats: `--pingpong` over a calm window with the eye open.
+   - Walks and the run: `--warp-nearest --flow-sigma 16`, the ground at the cycle's lowest foot contact.
+   - The older man's walk and the run: one cycle built, its join spread over the last frames (`tools/seam_spread.py`), then
+     played twice.
+   - Blinks were mended with the lane's `ages/tools/head_patch.py`.
+5. **Road speed** (`tools/roadspeed.py`, in each walk's `build.json`). It is the median horizontal optical flow of the pixels
+   within 6 px of the ground line, frame to frame, which is where the planted foot (and the planted cane tip) is. The raw
+   list is kept as `roadPxPerFrameRaw`. At double support the pushing-off foot reads low or even negative, so
+   `roadPxPerFrameList` is a five-frame circular median with negatives filled; `roadPxPerFrame` is its mean. All in canvas
+   px a frame at 0.48 px a unit.
+
+   | Loop | Mean | Range | Natural cycle |
+   | --- | --- | --- | --- |
+   | Grown-up's walk | 13.0 | 9.2–17.5 | 31 frames at 24 fps, **1.29 s**, played in 1.0 s |
+   | Older man's walk | 4.9 | 1.4–7.4 | 39 frames, **1.63 s**, played in 1.5 s, twice in 3 s |
+   | Run | 26.3 | 23.1–31.6 | 22 frames, **0.92 s**, played in 1.0 s, twice in 2 s |
+
+## Checks, pack by pack
+
+Contact sheets, face close-ups, the torso's area per frame (`tools/torso.py`), dark eye pixels per frame
+(`tools/eyes.py`), and the lane's `review/loopscan.py` and `review/holes.py`.
+
+- **middle-stand-v4.**
+  - The v4 grown-up as drawn: lemon trench coat, folded collar, belt and buckle, cuff strap; the scarf hanging still; the
+    eye open.
+  - A gentle breath: head steps median 2.7, waist 3.6; nothing stands out; the seam is 0.3.
+  - Take 1 was rejected. It held still for 17 frames, then swelled 13 % (the chest ballooning) and blinked.
+  - Take 2's window starts after its blink (source 8–13).
+- **middle-walk-v4.**
+  - Heel strike and roll; both arms swing clearly in opposition (more than in `middle-walk2`); the coat's hem opens over
+    the stepping leg; the scarf sways a little with the steps.
+  - Seam: head 4.0, waist 10.1, feet 17.5, against medians of 5.8, 10.2 and 22.3.
+- **middle-seat-v4.**
+  - On the ground with knees up, both hands on the knees and the coat spread round him. The belt shows; the scarf tail
+    hangs still.
+  - A breath of about 3 % of the torso's area, out and back; the clip has him talk later, outside the window.
+- **middle-run-v4.**
+  - Upright, the elbows bent and the near arm never straight; a flight phase; the heel kick; the scarf trails.
+  - The coat's inside reads as a deeper yellow, not the old orange lining, though it is a little darker than the outside.
+  - From source 33 to 50 his eyes close, so the cycle (source 10–32) avoids it. Two or three whole cycles across it closed
+    badly (seams 1.3–1.4 × the median step), so one cycle is played twice.
+- **old-stand-v4.**
+  - Upright, near hand on the crook, the cane's tip planted, the eye clear through the glasses, the scarf still. A calm,
+    small breath (head median 0.17, nothing large).
+  - Take 1 was rejected: still for 18 frames, then the belly ballooned 10 % and he blinked and looked away.
+  - Take 2 was rejected: he lifted his hand off the cane and gestured (source 9–37).
+  - Take 3 pinned the hand to the crook. Its window, 26–50, sits between two blinks (5–19 and 53–63).
+- **old-walk-v4.**
+  - Short careful steps, head up. The cane stays one straight, whole stick and is planted at or ahead of the front foot
+    through most of the cycle; for a few frames it stands level with the front shoe.
+  - The clip's cycle did not close (seam 1.67 × the median step). Its join is spread over the last 8 frames (no tearing
+    seen), and the cycle is played twice.
+  - A blink at cycle frames 6–12 is mended: the head of frame 5 over 6–9 and of frame 13 over 10–12, match 0.94–0.98. The
+    head steps 1.9 × the median at 12→13, where the mended head meets the drawn one; small at 30 fps.
+- **old-seat-v4a.**
+  - On the ground with knees up, both hands on the knees; the cane lies straight and whole on the ground in front of his
+    feet, never through him; the scarf is still; the eye shows through the glasses.
+  - A breath of about 4 %. Later in the clip he opens his mouth, outside the window.
+  - The matte needed `--keep-near 0.6` to keep the cane.
+- **old-seat-v4b.**
+  - On the ground with knees up; the cane stands upright in front of his feet, the tip on the ground, both hands on its
+    crook; it stays still and never passes through his legs. The scarf is still.
+  - Only a small breath, about 1 %. Later the clip puffs drawn breath marks from his mouth (source 33–41), outside the
+    window.
+
+**What still falls short:**
+- **Breath.** The seats breathe visibly. The stands breathe only gently: a clearly visible breath made Veo inflate the body,
+  so the stands were re-made with a calm one. The grown-up's stand moves more than the older man's.
+- **Seat B** moves least of all. A larger window runs into the breath marks.
+- **The run's coat inside** is a slightly deeper yellow than the outside.
+- **The older man's walk** has a small head step where the blink was mended, and the cane stands level with the front shoe
+  for a few frames rather than always ahead.
+- **Brushwork.** The keys from nano-banana (the seats and the run) are a little flatter than the v4 sheet's watercolour;
+  the stands and walks start from v4's own painting.
+- **Transitions.** There is no sit-down or stand-up drawing; the review videos cross-fade between states.
+
+## Review videos: the figure in the coastal scene
+
+`coast-middle.mp4`, `coast-old-a.mp4` and `coast-old-b.mp4` (H.264, 1280 × 720, 30 fps, 15 s), with GIFs 640 px wide at
+15 fps. They are made by `tools/coast.py` from `examples/coastal-walk/Journey/` on `codex/recommended-coastal-walk`, laid out
+as `App/CoastalWalk.swift`:
+- a frame 1000 units tall;
+- `bay.jpg` 2571 × 857 at top 0, its lighthouse at 0.86 of the width, moving at 0.061 × the road;
+- `dunes.png` strip 967 × 148 at y 555, moving at 0.29 ×;
+- `path.png` strip 1380 × 132 at y 662, moving at 1 ×;
+- the ground at y 723;
+- a soft brown shadow ellipse 112 × 11 at the feet;
+- `bank.png` strip 1547 × 300 at y 705, moving at 1.18 ×, drawn over the figure.
+
+The grown-up is 281 units tall (1,458 pack units), and the older man is at the same factor, so 96 % of that. The timeline:
+- **0–6 s:** walking, with the road moving by the walk's measured foot travel (`roadPxPerFrameList`), so the planted foot
+  does not slide;
+- **6–10 s:** standing;
+- **10–15 s:** seated (seat A or B).
+
+There are 0.3 s cross-fades between the states, since no sit-down drawing exists.
+
+## Ledger (Replicate; prices from the model pages: nano-banana $0.039 an image, Veo 3.1 $0.20 a second without audio)
+
+All on 15 December 2026 UTC (14 December, 22:52–23:18 Seattle).
+
+| Name | Model | Input | Seed | Cost | Prediction ID | Created (UTC) | Used |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| mseat-1 | google/nano-banana | v4 middle crop | none | $0.039 | fzedye23x5rmy0d2f1wtfmd384 | 06:52:22 | yes: middle-seat key |
+| mseat-2 | google/nano-banana | v4 middle crop | none | $0.039 | 7ff7pwa7m1rmw0d2f1ws18k1tw | 06:52:23 | no: faces left |
+| mrun-1 | google/nano-banana | v4 middle crop | none | $0.039 | p34xcttbkxrmw0d2f1wrjxtgwc | 06:52:24 | no |
+| mrun-2 | google/nano-banana | v4 middle crop | none | $0.039 | r773vgaff9rmw0d2f1wrgnvsa8 | 06:52:25 | yes: run key |
+| oseatA-1 | google/nano-banana | v4 old crop | none | $0.039 | n0jmtvjkjnrmt0d2f1wrkrer1w | 06:52:26 | yes: seat A key |
+| oseatA-2 | google/nano-banana | v4 old crop | none | $0.039 | 0antyyaqa9rmt0d2f1ws1xg9n4 | 06:52:27 | no: faces left |
+| oseatB-1 | google/nano-banana | v4 old crop | none | $0.039 | 9e50haav61rmr0d2f1wvwpyhn8 | 06:52:28 | no: scarf fringe |
+| oseatB-2 | google/nano-banana | v4 old crop | none | $0.039 | atm5n4jz3srmy0d2f1wr6z6tkm | 06:52:29 | no: scarf tail lost |
+| oseatB-3 | google/nano-banana | v4 old crop | none | $0.039 | f8zssbk2z5rmw0d2f1wt19kc0w | 06:52:30 | yes: seat B key |
+| middle-stand-v4-c1 | google/veo-3.1 | middle-standv4 key, first and last | 23 | $0.80 | 9r2jypfrssrmw0d2f1x83g29vr | 06:54:14 | no: swelled, blinked |
+| middle-walk-v4-c1 | google/veo-3.1 | middle-standv4 key, first only | 23 | $0.80 | a0demkfyp9rmt0d2f1xazwhx40 | 06:54:16 | yes |
+| middle-seat-v4-c1 | google/veo-3.1 | middle-seatv4 key, first and last | 23 | $0.80 | 3qvjjv06jxrmr0d2f1xsxfm7vc | 06:54:18 | yes |
+| middle-run-v4-c1 | google/veo-3.1 | middle-runv4 key, first only | 11 | $0.80 | qag6cf8e71rmr0d2f1xvxa7ez8 | 06:54:20 | yes |
+| old-stand-v4-c1 | google/veo-3.1 | old-standv4 key, first and last | 11 | $0.80 | ac17znrpn5rmt0d2f1xty9b0gm | 06:54:22 | no: swelled, blinked |
+| old-walk-v4-c1 | google/veo-3.1 | old-standv4 key, first only | 7 | $0.80 | fdrc8wryzsrmr0d2f1xth74x8w | 06:54:24 | yes |
+| old-seat-v4a-c1 | google/veo-3.1 | old-seatv4a key, first and last | 11 | $0.80 | 332h32h5q5rmy0d2f1xsbvyk5g | 06:54:26 | yes |
+| old-seat-v4b-c1 | google/veo-3.1 | old-seatv4b key, first and last | 11 | $0.80 | fptr50se4drmw0d2f1xs9w8qew | 06:54:28 | yes |
+| middle-stand-v4-c2 | google/veo-3.1 | middle-standv4 key, first and last (calm breath) | 7 | $0.80 | dh7yk3tahxrmy0d2f26ahzjsd8 | 07:13:09 | yes |
+| old-stand-v4-c2 | google/veo-3.1 | old-standv4 key, first and last (calm breath) | 23 | $0.80 | mre2cb2gznrmt0d2f2696r5094 | 07:13:11 | no: gestured |
+| old-stand-v4-c3 | google/veo-3.1 | old-standv4 key, first and last (hand pinned) | 5 | $0.80 | w2mk0z7zzhrmr0d2f28ap19svg | 07:18:18 | yes |
+
+**Batch total: $9.151 of the $15.00 cap** (9 × $0.039 + 11 × $0.80). No call failed. All eight packs are done.
