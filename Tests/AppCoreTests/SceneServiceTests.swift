@@ -131,7 +131,9 @@ struct SceneServiceTests {
         #expect(snapshot.weatherTimeline.allSatisfy { $0.at <= Fixture.at(day: 0, hour: 23) })
         #expect(snapshot.eveningEntryAt == Fixture.at(day: 0, hour: 20))
         #expect(snapshot.postureTimeline.isEmpty)
+        // The age line's text is in the snapshot; its window is the widget's own flag (`AgeLineFlag`), so the app sets none.
         #expect(snapshot.ageLineUntil == nil)
+        #expect(snapshot.base.ageLine == "比实际 −3 岁 (35–39)")
         // 基参数：Steady 缓坡、有位置（36 桶 × 100 步 = 3600 步）、天空非空。
         #expect(snapshot.base.slopeTier == .steady)
         #expect(snapshot.base.sketch.isEmpty)
@@ -475,24 +477,6 @@ struct SceneServiceTests {
         let counts = await harness.budget.countsToday()
         #expect(counts[.exerciseEnd] == 1)
         #expect(await harness.reloader.reloadCount == 2)
-    }
-
-    @Test("年龄行：快照带 ageLineUntil，reason ageLine")
-    func ageLineSnapshot() async throws {
-        let harness = try await Harness()
-        try await harness.seedNormalDay()
-        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
-        let until = Fixture.at(day: 0, hour: 10).addingTimeInterval(SceneConstants.Scene.ageLineDuration)
-
-        try await harness.service.showAgeLine(until: until)
-
-        let (row, snapshot) = try await harness.latestSnapshot()
-        #expect(row.reason == "ageLine")
-        #expect(snapshot.ageLineUntil == until)
-        #expect(snapshot.base.ageLine == "比实际 −3 岁 (35–39)")
-        let entries = SceneTimelineBuilder.entries(snapshot: snapshot, from: Fixture.at(day: 0, hour: 10), until: Fixture.at(day: 0, hour: 11))
-        #expect(entries.first?.showsAgeLine == true)
-        #expect(entries.dropFirst().first?.date == until)
     }
 
     @Test("断续活动：最近 20 分钟内有高尔夫锻炼时运动退出宽限 4 桶（识别状态在结束量级的桶上仍保持运动）")

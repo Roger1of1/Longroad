@@ -337,7 +337,9 @@ struct PictureCombinationsTests {
         #expect(markdown.contains("S1 every downhill morning is a production Go morning") && !markdown.contains("**fails"))
         #expect(markdown.contains("Never: strain tonight"))
         #expect(markdown.contains("--selected "))
-        let holdout = ReplayReport.pictureCombinationsMarkdown(set, command: "test", confirming: try #require(PictureSelection(argument: "G3,R7,C1")))
+        // Typed, so that `#require` unwraps: passed straight to the optional parameter it checked nothing (the compiler said so).
+        let confirmed: PictureSelection = try #require(PictureSelection(argument: "G3,R7,C1"))
+        let holdout = ReplayReport.pictureCombinationsMarkdown(set, command: "test", confirming: confirmed)
         #expect(holdout.contains("### 44h.A.") && holdout.contains("Confirmation of the tuning seeds' selection `G3,R7,C1`"))
         #expect(!holdout.contains("--selected "))
         #expect(ReplayReport.Section.pictureCombinations.beginMarker.contains("replay-results-picture-combinations:begin"))

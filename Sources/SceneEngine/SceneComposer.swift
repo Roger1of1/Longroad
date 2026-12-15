@@ -160,9 +160,9 @@ public enum SceneComposer {
     // MARK: - Current energy (LP4)
 
     /// The current-energy reading these inputs give (`CurrentEnergyPolicy.reading` with the build's fallback), before the strain-day
-    /// ceiling: the policy's reading, which AppCore keeps as the shadow reading (LP4 Step B) and the check-ins record. The prediction is used only when the
-    /// sky is drawn (`facts.hasSleepRecord`, the same gate that blanks the weather), so spirit is predicted exactly when the sky is.
-    /// The same values travel in the snapshot (`CurrentEnergyInputs`, `SceneSnapshot.currentEnergyInputs`).
+    /// ceiling: the policy's reading, which the check-ins record as the shadow reading (LP4 Step B). The prediction is used only
+    /// when the sky is drawn (`facts.hasSleepRecord`, the same gate that blanks the weather), so spirit is predicted exactly when
+    /// the sky is. The same values travel in the snapshot (`CurrentEnergyInputs`, `SceneSnapshot.currentEnergyInputs`).
     public static func spiritReading(_ inputs: SceneInputs) -> SpiritReading {
         CurrentEnergyInputs(inputs).reading(at: inputs.now)
     }

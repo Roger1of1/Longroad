@@ -183,7 +183,8 @@ let package = Package(
         ),
         .target(name: "EngineReplayLab", dependencies: ["ModelEngine", "VitalsCore", "Ingestion", "AgeEngine", "ActionEngine", "Insights"]),
         .testTarget(
-            name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "Insights", "TestSupport"]
+            name: "EngineReplayLabTests",
+            dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "Insights", "AgeEngine", "TestSupport"]
         ),
         .executableTarget(name: "EngineReplayCLI", dependencies: ["EngineReplayLab"]),
         // LP6 trial analysis (pure; the real Package.swift explains it).

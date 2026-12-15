@@ -65,11 +65,9 @@ struct LocoPose: Sendable {
     var feet: [LocoFoot]
 }
 
-/// The lab's `PLAYER_DEFAULTS` and the constants of its stop and start steps.
+/// The lab's `PLAYER_DEFAULTS` and the constants of its stop and start steps. (The stand's feet are measured per body:
+/// `RigSkeleton.standFeet`.)
 enum PlayerTuning {
-    /// The stand's front foot's flat-heel point ahead of its hip, and the back foot's behind it.
-    static let standFront = 0.08
-    static let standBack = -0.22
     /// The transition step's lift (× `min(1.5, 0.4 + distance)`).
     static let stepLift = 0.1
     static let breathPeriod = 4.0

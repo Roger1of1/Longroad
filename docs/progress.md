@@ -350,6 +350,16 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   [history/progress-drawn-frames-next-2026-11-28-to-2026-12-02.md](history/progress-drawn-frames-next-2026-11-28-to-2026-12-02.md),
   so the branch holds nothing the work branch lacks. working-with-roger.md also says what a round takes now: about two and a
   half hours with `--ui-tests --slow`, not 40 minutes.
+- **Dead code out of the package.** Each of these had no caller outside its own tests (a search by name over every tracked file;
+  dated plans still name some): `SceneService.showAgeLine(until:)` and the `ageLineUntil:` parameter of its private
+  `writeSnapshot` (the widget's intent flips its own flag, `AgeLineFlag`, and never called it; the four other callers of
+  `writeSnapshot` passed nil), `SceneService.shadowSpiritReading()` with the reading it kept and `DebugDigest.spiritReadingRows`
+  (the debug digest prints the snapshot's own reading, `spiritSummary`; a code note in the LP4 design says so),
+  `FirstPictureOutlook.picturesToday`, `ChartScrub.evenPositions`, `ChartRange.isShort` and `shown`, `PlayerTuning.standFront`
+  and `standBack`, `SceneFigurePreview.clipNames`. Their tests went with them, or now test what the app calls.
+  `ReloadBudget.Reason.ageLine` stays: the day's stored counts are keyed by raw value. `Package.swift`: `AppPresentationTests`
+  no longer lists `TestSupport` (none of its files imports it), `EngineReplayLabTests` lists `AgeEngine`, which it imports. Two
+  `#require` calls that checked nothing, the Linux build's only two warnings, now unwrap what they name.
 
 ## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
 

@@ -27,12 +27,6 @@ public enum ChartRange: Int, CaseIterable, Sendable, Equatable {
         return max(count - nights, 0)..<count
     }
 
-    /// Whether fewer nights exist than the range asks for (the caption's stamp then reads "`shown` of `nights` nights").
-    public func isShort(count: Int) -> Bool { count < nights }
-
-    /// How many nights the range draws out of `count`.
-    public func shown(count: Int) -> Int { window(count: count).count }
-
     // MARK: - Nights with values (outside review A-4, 20 November 2026)
 
     /// The nights a range draws out of a series with one point a day, empty ones included (`hasData`, oldest first: whether the

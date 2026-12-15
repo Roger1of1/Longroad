@@ -102,11 +102,10 @@ struct SceneCurrentEnergyTests {
         }
         try await Self.store(Self.checkIn(feel: 4, energy: 2, at: Fixture.at(day: 0, hour: 9.5)), in: answered.store)
 
-        #expect(await answered.service.shadowSpiritReading() == nil, "nothing composed yet")
         try await answered.service.refreshAfterSettlement()
         try await silent.service.refreshAfterSettlement()
 
-        let reading = try #require(await answered.service.shadowSpiritReading())
+        let reading = try #require(try await Self.shadowReading(answered))
         #expect(reading == SpiritReading(
             source: .reported, band: .low, value: 2, observedAt: Fixture.at(day: 0, hour: 9.5), expiresAt: Fixture.at(day: 0, hour: 12.5)
         ))
@@ -126,7 +125,13 @@ struct SceneCurrentEnergyTests {
                 == SceneTimelineBuilder.entries(snapshot: silentRow.snapshot, from: Fixture.at(day: 0, hour: 10), until: Fixture.at(day: 0, hour: 23))
         )
         #expect(answeredRow.snapshot.base.spirit == SpiritMapper.spirit(for: .steady), "spirit is still this morning's tier")
-        #expect(answeredRow.snapshot.spiritReading(at: answeredRow.snapshot.generatedAt) == reading, "the snapshot's reading is the shadow's")
+    }
+
+    /// The shadow reading of the snapshot `harness` wrote last: what the snapshot's own inputs give at the instant it was composed
+    /// (`SceneSnapshot.spiritReading(at:)`, which `CurrentEnergyInputsTests` holds equal to `SceneComposer.spiritReading`).
+    private static func shadowReading(_ harness: SceneServiceTests.Harness) async throws -> SpiritReading? {
+        let snapshot: SceneSnapshot = try await harness.latestSnapshot().snapshot
+        return snapshot.spiritReading(at: snapshot.generatedAt)
     }
 
     /// `snapshot` without its current-energy inputs (every other field carried).
@@ -170,7 +175,7 @@ struct SceneCurrentEnergyTests {
         try await Self.store(Self.checkIn(feel: 1, energy: nil, at: Fixture.at(day: 0, hour: 9)), in: harness.store)
 
         try await harness.service.refreshAfterSettlement()
-        let reading = try #require(await harness.service.shadowSpiritReading())
+        let reading = try #require(try await Self.shadowReading(harness))
         #expect(reading.source == .predicted && reading.noReport == .notReported && reading.value == nil)
         // A typical 8 h night at 10:00: high since waking, until the early-afternoon dip.
         #expect(reading.band == .high)
@@ -196,40 +201,11 @@ struct SceneCurrentEnergyTests {
             await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 90, steps: 50, heartRate: 62)
             try await harness.service.refreshAfterSettlement()
         }
-        #expect(await personal.service.shadowSpiritReading()?.band == .low)
+        let personalReading: SpiritReading? = try await Self.shadowReading(personal)
+        let initialReading: SpiritReading? = try await Self.shadowReading(initial)
+        #expect(personalReading?.band == .low)
         #expect(try await personal.latestSnapshot().snapshot.base.weather == .rain, "trough exactly when the sky rains")
-        #expect(await initial.service.shadowSpiritReading()?.band == .steady)
+        #expect(initialReading?.band == .steady)
         #expect(try await initial.latestSnapshot().snapshot.base.weather != .rain)
-    }
-
-    // MARK: - DebugDigest
-
-    @Test("Debug rows: reported, predicted after an expired answer, unknown, and nil")
-    func debugRows() {
-        let zone = TimeZone(secondsFromGMT: Int(Fixture.offset)) ?? .gmt
-        func value(_ rows: [DebugRow], _ label: String) -> String? { rows.first { $0.label == label }?.value }
-
-        let reported = DebugDigest.spiritReadingRows(SpiritReading(
-            source: .reported, band: .high, value: 5, observedAt: Fixture.at(day: 0, hour: 14), expiresAt: Fixture.at(day: 0, hour: 17)
-        ), timeZone: zone)
-        #expect(value(reported, "精神头来源（影子）") == "reported" && value(reported, "精神头档") == "high")
-        #expect(value(reported, "精力回答") == "5")
-        #expect(value(reported, "自何时") == "2026-03-01T14:00:00+08:00" && value(reported, "到何时") == "2026-03-01T17:00:00+08:00")
-        #expect(value(reported, "为何没用回答") == "—" && value(reported, "上次回答") == "—")
-
-        let predicted = DebugDigest.spiritReadingRows(SpiritReading(
-            source: .predicted, band: .low, observedAt: Fixture.at(day: 0, hour: 13), expiresAt: nil, noReport: .expired,
-            lastReportAt: Fixture.at(day: 0, hour: 9)
-        ), timeZone: zone)
-        #expect(value(predicted, "精神头来源（影子）") == "predicted" && value(predicted, "精力回答") == "—")
-        #expect(value(predicted, "到何时") == "—" && value(predicted, "为何没用回答") == "expired")
-        #expect(value(predicted, "上次回答") == "2026-03-01T09:00:00+08:00")
-
-        let unknown = DebugDigest.spiritReadingRows(SpiritReading(source: .unknown, noReport: .notReported), timeZone: zone)
-        #expect(value(unknown, "精神头档") == "—" && value(unknown, "为何没用回答") == "notReported")
-
-        let none = DebugDigest.spiritReadingRows(nil, timeZone: zone)
-        #expect(none.count == 7 && none.allSatisfy { $0.value == "—" })
-        #expect(Set(none.map(\.label)).count == none.count, "labels are the rows' ids")
     }
 }

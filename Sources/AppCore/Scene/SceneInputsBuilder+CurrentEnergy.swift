@@ -5,7 +5,8 @@ import VitalsCore
 
 /// The current-energy inputs of a scene refresh (LP4 Steps A–B, `docs/plans/2026-10-22-lp4-scene-axes-design.md` §5.2), built from
 /// stored records. Pure: times and the calendar come from the caller. Under the default `.morningTier` policy the composer ignores
-/// them; `SceneComposer.spiritReading` turns them into the shadow reading (`SceneService.shadowSpiritReading()`).
+/// them; they travel in the snapshot undrawn (`SceneSnapshot.currentEnergyInputs`), and `SceneSnapshot.spiritReading(at:)` turns
+/// them into the shadow reading a check-in records.
 extension SceneInputsBuilder {
 
     /// The candidate energy answers of the current scene day: every stored check-in with an explicit energy answer observed in

@@ -28,6 +28,8 @@ public actor ReloadBudget {
         case sessionStart
         case sessionEnd
         case exerciseEnd
+        /// Nothing sends this one: the age line is shown by the widget's own flag (`AgeLineFlag`), with no reload from the app.
+        /// The case stays because the day's stored counts are keyed by raw value.
         case ageLine
         /// A settlement or posture / position reload while the app is in the foreground (type doc).
         case foreground

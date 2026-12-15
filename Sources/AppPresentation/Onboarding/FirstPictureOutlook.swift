@@ -164,11 +164,6 @@ public enum FirstPictureOutlook: Sendable, Equatable {
         return nil
     }
 
-    /// The first picture can come today: a history with last night on record and scored.
-    public var picturesToday: Bool {
-        history?.hasLastNight == true
-    }
-
     /// When the first picture arrives, with a history; nil without one (and while checking).
     public var firstPictureDay: FirstPictureDay? {
         history.map { $0.hasLastNight ? .today : .tomorrow }

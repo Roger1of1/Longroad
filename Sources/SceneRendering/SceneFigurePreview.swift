@@ -52,9 +52,6 @@ public struct SceneFigurePreview: Sendable, Equatable {
     public static func postures(freezeAt: Double) -> SceneFigurePreview {
         SceneFigurePreview(actions: nil, postureFreezeAt: freezeAt.isFinite ? max(0, freezeAt) : 0)
     }
-
-    /// The bundled clips' names, for the launch argument's help.
-    public static var clipNames: [String] { FigureClipLibrary.bundled.names }
 }
 
 /// The environment's figure picture (`FigurePicture`), nil by default: the shared state.

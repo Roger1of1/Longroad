@@ -416,7 +416,7 @@ struct SceneScreenModelTests {
         )
         await h.model.load()
         #expect(h.model.chrome == .firstRun(.waitingForFirstScore))
-        #expect(h.model.firstPicture?.picturesToday == true)
+        #expect(h.model.firstPicture?.firstPictureDay == .today)
         #expect(h.model.verdictLine(under: h.model.chrome)?.firstPictureDay == .today)
 
         // Last night not on record: the line says the last page's "tomorrow" (lead's review C).

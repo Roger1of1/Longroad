@@ -107,14 +107,16 @@ let package = Package(
             name: "ActionEngineTests",
             dependencies: ["ActionEngine", "ModelEngine", "AgeEngine", "FocusSession", "VitalsCore", "TestSupport"]
         ),
+        // The figure's skeleton (D-UI-13 and the parts lab): pure values on Foundation only, no SwiftUI, CoreGraphics or clock, so it
+        // builds and tests on Linux. It turns time and walk parameters into `FigurePose`, which SceneRendering draws. Its resources
+        // are the parts lab's action clips, state table and postures manifest (`FigureActionPlayer`), copied by
+        // tools/figure-rig/sync_clips.py, and the bodies' measures (`figure-bodies.json`, `figure-body-*.json`), written by
+        // tools/figure-rig/gen_art.py.
+        .target(name: "FigureRig", resources: [.process("Resources")]),
+        .testTarget(name: "FigureRigTests", dependencies: ["FigureRig"]),
         // 只读 SceneParameters 画图的 SwiftUI 包；快照测试在 macOS `ImageRenderer` 里跑。
         // The watercolor art (D-UI-13): `Resources/watercolor-*.png`, read through `Bundle.module` by `WatercolorArt`, written by
         // tools/watercolor-art/build_scene_art.py.
-        // The figure's skeleton (D-UI-13 and the parts lab): pure values on Foundation only, no SwiftUI, CoreGraphics or clock, so it
-        // builds and tests on Linux. It turns time and walk parameters into `FigurePose`, which SceneRendering draws. Its resources
-        // are the parts lab's action clips (`FigureActionPlayer`), copied by tools/figure-rig/sync_clips.py.
-        .target(name: "FigureRig", resources: [.process("Resources")]),
-        .testTarget(name: "FigureRigTests", dependencies: ["FigureRig"]),
         // FigureRig: SceneRendering draws its `FigurePose` (the figure's parts, `Resources/figure-part-*.png`, written by
         // tools/watercolor-art/build_figure_parts.py). So FigureRig joins the widget's link set through SceneRendering.
         .target(name: "SceneRendering", dependencies: ["SceneEngine", "VitalsCore", "FigureRig"], resources: [.process("Resources")]),
@@ -173,7 +175,6 @@ let package = Package(
             dependencies: [
                 "AppPresentation", "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "WhoopClient",
                 "Insights", "AgeEngine",
-                "TestSupport",
             ]
         ),
         // Mac 端真实数据核对（lr-inspect）：把手机上拷下来的库只读打开、在真实历史上跑引擎、出 Markdown 核对报告。
@@ -206,7 +207,10 @@ let package = Package(
         .target(
             name: "EngineReplayLab", dependencies: ["ModelEngine", "VitalsCore", "Ingestion", "AgeEngine", "ActionEngine", "Insights"]
         ),
-        .testTarget(name: "EngineReplayLabTests", dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "Insights", "TestSupport"]),
+        .testTarget(
+            name: "EngineReplayLabTests",
+            dependencies: ["EngineReplayLab", "ModelEngine", "VitalsCore", "Ingestion", "Insights", "AgeEngine", "TestSupport"]
+        ),
         // 完整回放的命令行入口：`swift run -c release EngineReplayCLI --preset full --output <路径>`。
         .executableTarget(name: "EngineReplayCLI", dependencies: ["EngineReplayLab"]),
         // LP6 personal-calibration trial analysis (docs/plans/2026-10-22-lp6-calibration-trial-protocol.md; how to run it:

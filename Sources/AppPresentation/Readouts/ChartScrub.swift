@@ -29,14 +29,6 @@ public enum ChartScrub {
         return best
     }
 
-    /// The fractions of `count` evenly spaced points across a plot (a single point sits in the middle), as the nights' and weeks'
-    /// charts place them.
-    public static func evenPositions(count: Int) -> [Double] {
-        guard count > 0 else { return [] }
-        guard count > 1 else { return [0.5] }
-        return (0..<count).map { index in Double(index) / Double(count - 1) }
-    }
-
     /// Whether a drag of (`dx`, `dy`) points is a scrub: sideways by the same rule that moves a landing card
     /// (`NotebookMotion.Paper.dragsSideways`), so a mostly vertical drag stays the page's scroll.
     public static func isScrub(dx: Double, dy: Double) -> Bool {

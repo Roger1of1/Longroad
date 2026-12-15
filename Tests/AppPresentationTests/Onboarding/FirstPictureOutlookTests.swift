@@ -61,15 +61,14 @@ struct FirstPictureOutlookTests {
         #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 3)).history?.hasLastNight == true)
         #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 20)).history?.hasLastNight == true)
         #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 20.1)).history?.hasLastNight == false)
-        #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 72)).picturesToday == false)
-        #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 3)).picturesToday)
+        #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 72)).firstPictureDay != .today)
+        #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 3)).firstPictureDay == .today)
     }
 
     @Test("Last night: scored is today; inside the window but unscored is incomplete (not today); outside it, none")
     func lastNightStates() {
         #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 3)).history?.lastNight == .scored)
         #expect(Self.make(Self.inputs(before: 30, latestScored: false, endedHoursAgo: 3)).history?.lastNight == .incomplete)
-        #expect(Self.make(Self.inputs(before: 30, latestScored: false, endedHoursAgo: 3)).picturesToday == false)
         #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 30)).history?.lastNight == FirstPictureOutlook.LastNight.none)
         #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 3)).firstPictureDay == .today)
         #expect(Self.make(Self.inputs(before: 30, latestScored: false, endedHoursAgo: 3)).firstPictureDay == .tomorrow)

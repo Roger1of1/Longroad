@@ -23,16 +23,6 @@ struct ChartRangeTests {
         #expect(ChartRange.week.window(count: 0) == 0..<0)
     }
 
-    @Test("A range is short when fewer nights exist than it asks for")
-    func short() {
-        #expect(ChartRange.quarter.isShort(count: 12))
-        #expect(ChartRange.quarter.shown(count: 12) == 12)
-        #expect(!ChartRange.quarter.isShort(count: 90))
-        #expect(!ChartRange.week.isShort(count: 7))
-        #expect(ChartRange.month.isShort(count: 27))
-        #expect(ChartRange.month.shown(count: 27) == 27)
-    }
-
     @Test("Only a range longer than what is loaded needs a longer series")
     func lazyLoad() {
         #expect(!ChartRange.week.needsLongerSeries(loaded: 28))

@@ -19,8 +19,7 @@ struct ChartScrubTests {
 
     @Test("The nearest point of evenly spaced nights")
     func nearestEven() {
-        let positions: [Double] = ChartScrub.evenPositions(count: 5)
-        #expect(positions == [0, 0.25, 0.5, 0.75, 1])
+        let positions: [Double] = [0, 0.25, 0.5, 0.75, 1]
         #expect(ChartScrub.nearestIndex(to: 0, in: positions) == 0)
         #expect(ChartScrub.nearestIndex(to: 0.12, in: positions) == 0)
         #expect(ChartScrub.nearestIndex(to: 0.13, in: positions) == 1)
@@ -35,8 +34,6 @@ struct ChartScrubTests {
         #expect(ChartScrub.nearestIndex(to: 0.5, in: positions) == 2)
         #expect(ChartScrub.nearestIndex(to: 0.5, in: []) == nil)
         #expect(ChartScrub.nearestIndex(to: .nan, in: positions) == nil)
-        #expect(ChartScrub.evenPositions(count: 0) == [])
-        #expect(ChartScrub.evenPositions(count: 1) == [0.5])
         #expect(ChartScrub.nearestIndex(to: 0.9, in: [0.5]) == 0)
     }
 

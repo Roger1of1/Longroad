@@ -106,7 +106,9 @@ struct BlinkProfileTests {
         // At 30 fps a normal blink shows in at most 5 frames; a heavy one in 8 or more on average.
         #expect(blinks >= 5 && heavy >= 7, "\(blinks) blinks, \(heavy) frames each")
         // The director program: its player is the director's.
-        var director = FigureActionStage(program: .director, states: try #require(FigureStates.bundled), time: t0)
+        // Typed, so that `#require` unwraps: passed straight to the optional parameter it checked nothing (the compiler said so).
+        let states: FigureStates = try #require(FigureStates.bundled)
+        var director = FigureActionStage(program: .director, states: states, time: t0)
         director.setBlinkProfile(.heavy)
         #expect(director.blinkProfile == .heavy)
         // The other programs too (a clip program's player).

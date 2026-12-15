@@ -35,7 +35,7 @@ import VitalsCore
 /// - **Widget reloads** (30 October 2026, `docs/research/2026-10-30-update-latency.md`): a posture or position refresh reloads the
 ///   widget only when it would draw something other than at the last reload (`WidgetReloadRecord`; position moves below
 ///   `AppCoreConstants.Reload.visiblePositionChange` add up until visible), so no reload is spent on a refresh nobody can see.
-///   Settlements, sessions, exercise ends and the age line always reload: each marks an event. While the app is in the foreground
+///   Settlements, sessions and exercise ends always reload: each marks an event. While the app is in the foreground
 ///   (`appInForeground`) a settlement or posture / position reload goes as `ReloadBudget.Reason.foreground`, which WidgetKit does not
 ///   count either (`ReloadBudget`). Every reload sent records the latest written snapshot as the last reload's.
 /// - **Recognition re-reads the last hour** (same date): complete buckets that ended within
@@ -74,10 +74,6 @@ public actor SceneService {
     /// Step C (SceneEngine 3.11.0, 10 November 2026); `.morningTier` (the parameter's default, kept for tests and as the rollback)
     /// is the coupled picture of 3.10.0.
     private let spiritPolicy: SpiritPolicy
-    /// LP4 Step B: the current-energy reading of the last written snapshot's inputs (`SceneComposer.spiritReading`, before the
-    /// strain-day ceiling), computed under every policy; drawn (capped) under `.currentEnergy`. In memory only; nil before the first
-    /// write.
-    private var lastShadowSpiritReading: SpiritReading?
     /// Whether the app is in the foreground now (type doc "Widget reloads").
     private let appInForeground: @Sendable () -> Bool
     /// The snapshot of the last widget reload (type doc "Widget reloads").
@@ -148,7 +144,7 @@ public actor SceneService {
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
         let reason = ReloadBudget.Reason.settlement.rawValue
-        let snapshot = try await writeSnapshot(context, reason: reason, ageLineUntil: nil, ticket: ticket)
+        let snapshot = try await writeSnapshot(context, reason: reason, ticket: ticket)
         await reload(.settlement, cycleID: context.cycleID)
         await recordAfterSnapshot(context, snapshot: snapshot, reason: reason, ticket: ticket)
     }
@@ -165,7 +161,7 @@ public actor SceneService {
         defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), ticket: ticket)
-        let snapshot = try await writeSnapshot(context, reason: reason.rawValue, ageLineUntil: nil, ticket: ticket)
+        let snapshot = try await writeSnapshot(context, reason: reason.rawValue, ticket: ticket)
         if reason == .postureOrPosition, !lastReload.changes(to: snapshot, at: context.now, calendar: calendar) {
             logger.debug("Posture / position refresh: the widget would draw the same picture, no reload")
             AppCoreSignposts.widget.emitEvent("reloadUnchanged")
@@ -184,7 +180,7 @@ public actor SceneService {
         defer { signposter.endInterval("sceneRefresh", interval) }
         let ticket = writeFence.ticket()
         let context = try await loadContext(at: now(), session: .given(session), ticket: ticket)
-        let snapshot = try await writeSnapshot(context, reason: "session", ageLineUntil: nil, ticket: ticket)
+        let snapshot = try await writeSnapshot(context, reason: "session", ticket: ticket)
         await recordAfterSnapshot(context, snapshot: snapshot, reason: "session", ticket: ticket)
         return context.cycleID
     }
@@ -211,22 +207,9 @@ public actor SceneService {
         }
         let context = try await loadContext(at: now(), ticket: ticket)
         let reason = ReloadBudget.Reason.exerciseEnd.rawValue
-        let written = try await writeSnapshot(context, reason: reason, ageLineUntil: nil, ticket: ticket)
+        let written = try await writeSnapshot(context, reason: reason, ticket: ticket)
         await reload(.exerciseEnd, cycleID: context.cycleID)
         await recordAfterSnapshot(context, snapshot: written, reason: reason, ticket: ticket)
-    }
-
-    /// 点小人：年龄行显示到 `until`（3 秒收回条目由时间线展开自补），写快照、reload(.ageLine)。
-    public func showAgeLine(until: Date) async throws {
-        let signposter = AppCoreSignposts.pipeline
-        let interval = signposter.beginInterval("sceneRefresh", id: signposter.makeSignpostID(), "ageLine")
-        defer { signposter.endInterval("sceneRefresh", interval) }
-        let ticket = writeFence.ticket()
-        let context = try await loadContext(at: now(), ticket: ticket)
-        let reason = ReloadBudget.Reason.ageLine.rawValue
-        let snapshot = try await writeSnapshot(context, reason: reason, ageLineUntil: until, ticket: ticket)
-        await reload(.ageLine, cycleID: context.cycleID)
-        await recordAfterSnapshot(context, snapshot: snapshot, reason: reason, ticket: ticket)
     }
 
     /// 经预算的 reload：放行 → 真 reload + `sceneReload` 事件（当日各原因计数取放行那一刻的）；超预算 → 跳过 + `degraded` 事件
@@ -299,15 +282,6 @@ public actor SceneService {
         } catch {
             logger.error("sceneReload 事件写入失败：\(String(describing: error), privacy: .public)")
         }
-    }
-
-    /// LP4 Step B (shadow): the current-energy reading of the last written snapshot's inputs — what the figure's spirit would show
-    /// under `.currentEnergy` (a valid energy answer, else the prediction from the body marked `.predicted`, else unknown). It
-    /// writes nothing, requests no reload and reads no store; nothing the snapshot draws changes under `.morningTier` (it carries the
-    /// inputs undrawn, `SceneSnapshot.currentEnergyInputs`, from which the check-in's exposure takes the reading at its opening). nil
-    /// before the first snapshot of this process. For the debug page (`DebugDigest.spiritReadingRows`).
-    public func shadowSpiritReading() -> SpiritReading? {
-        lastShadowSpiritReading
     }
 
     /// 当前持久化的识别状态（会话服务判运动收尾用）: through the latest complete bucket (`ActivityRecognitionSnapshot.current`).
@@ -741,7 +715,7 @@ public actor SceneService {
     /// 写入栅栏（类型注释）：票已失效就不写、抛 `AppCoreError.erasureFenced`（调用方不 reload）。Returns the snapshot written.
     @discardableResult
     private func writeSnapshot(
-        _ context: Context, reason: String, ageLineUntil: Date?, ticket: ErasureWriteFence.Ticket
+        _ context: Context, reason: String, ticket: ErasureWriteFence.Ticket
     ) async throws -> SceneSnapshot {
         let signposter = AppCoreSignposts.pipeline
         let interval = signposter.beginInterval("sceneSnapshot", id: signposter.makeSignpostID())
@@ -795,7 +769,8 @@ public actor SceneService {
                 session: context.session, ended: sessionPhase?.isEnded ?? true, ladder: context.ladder, stepsNow: stepsNow, now: now
             ),
             eveningEntryAt: SceneInputsBuilder.eveningEntry(on: now, calendar: calendar),
-            ageLineUntil: ageLineUntil,
+            // The age line's window is the widget's own flag (`AgeLineFlag`, merged by `SceneWidgetPlanner`); the app sets none.
+            ageLineUntil: nil,
             eveningSubtitle: systemState == nil ? lines?.fromEvening : nil,
             // SceneEngine 3.9.0: the pose's own changes while the user sits, to the end of the widget's timeline (type doc
             // "Widget reloads"; `BasePostureSchedule`), with the inputs the composer gave the pose now.
@@ -818,7 +793,6 @@ public actor SceneService {
             logger.notice("数据删除在这次刷新读库之后开始过（或正在做）：场景快照不写（写入栅栏，R-P5-B16）")
             throw AppCoreError.erasureFenced
         }
-        lastShadowSpiritReading = SceneComposer.spiritReading(inputs)
         // The latest row is the one generated last (`VitalsStore.latestSceneSnapshot`): a refresh that finishes after a later one
         // does not replace it here.
         if latestWritten.map({ $0.generatedAt <= now }) ?? true {
