@@ -18,10 +18,10 @@ cut at the README's source crops: middle `736, 0, 800, 2304`; old `1560, 0, 800,
 | `middle-walk-v4` | `middle-walk2` | 30, one cycle | middle-walk-v4-c1, 58–89 | about 1,460 | 350 × 719, (152, 710) |
 | `middle-seat-v4` | `middle-seat-b` | 30, out and back | middle-seat-v4-c1, 0–16 | 1,012 | 445 × 505, (221, 498) |
 | `middle-run-v4` | `middle-run2-2s` | 60, one cycle played twice | middle-run-v4-c1, 10–32 | 1,540 (key) | 444 × 776, (228, 767) |
-| `old-stand-v4` | `old-stand3b` | 60, out and back | old-stand-v4-c3, 26–50 | 1,399 (0.96 × 1,458) | 243 × 689, (119, 681) |
+| `old-stand-v4` | `old-stand3b` | 60, out and back | old-stand-v4-c3, 76–93 | 1,399 (0.96 × 1,458) | 243 × 689, (119, 681) |
 | `old-walk-v4` | `old-walk11-3s` | 90, one cycle played twice | old-walk-v4-c1, 38–77 | about 1,400 | 327 × 693, (153, 684) |
-| `old-seat-v4a` | `old-seat3b` | 60, out and back | old-seat-v4a-c1, 0–14 | 1,003 | 392 × 498, (222, 491) |
-| `old-seat-v4b` | (choice B) | 60, out and back | old-seat-v4b-c1, 0–12 | 937 | 390 × 466, (196, 459) |
+| `old-seat-v4a` | `old-seat3b` | 60, out and back | old-seat-v4a-c1, 80–95 | 1,003 | 392 × 498, (222, 491) |
+| `old-seat-v4b` | (choice B) | 60, out and back | old-seat-v4b-c1, 87–95 | 937 | 390 × 466, (196, 459) |
 
 Heights are in figure units at the pack scale (pxPerUnit 0.48). Each pack folder holds:
 - `frame-NN.png` with its `build.json`, in the current packs' format, plus `headPatch`, `seamSpread`, `repeat` and the road
@@ -115,10 +115,13 @@ Contact sheets, face close-ups, the torso's area per frame (`tools/torso.py`), d
     badly (seams 1.3–1.4 × the median step), so one cycle is played twice.
 - **old-stand-v4.**
   - Upright, near hand on the crook, the cane's tip planted, the eye clear through the glasses, the scarf still. A calm,
-    small breath (head median 0.17, nothing large).
+    small breath.
   - Take 1 was rejected: still for 18 frames, then the belly ballooned 10 % and he blinked and looked away.
   - Take 2 was rejected: he lifted his hand off the cane and gestured (source 9–37).
-  - Take 3 pinned the hand to the crook. Its window, 26–50, sits between two blinks (5–19 and 53–63).
+  - Take 3 pinned the hand to the crook. Its window was first 26–50, but there his mouth is an open smile with the dark
+    inside showing; out and back, it read as talking or chewing (the outside session's review of 15 December).
+  - **Now 76–93:** a closed smile as v4 draws it, the eye open, the head steady, in all 60 frames (checked on a fixed-crop
+    head grid). Source 21–54 is the open smile, 67–72 slightly open, and 5–19 and 95 are blinks.
 - **old-walk-v4.**
   - Short careful steps, head up. The cane stays one straight, whole stick and is planted at or ahead of the front foot
     through most of the cycle; for a few frames it stands level with the front shoe.
@@ -129,18 +132,37 @@ Contact sheets, face close-ups, the torso's area per frame (`tools/torso.py`), d
 - **old-seat-v4a.**
   - On the ground with knees up, both hands on the knees; the cane lies straight and whole on the ground in front of his
     feet, never through him; the scarf is still; the eye shows through the glasses.
-  - A breath of about 4 %. Later in the clip he opens his mouth, outside the window.
+  - The first window, 0–14, ran into a nod. In the loop's middle his head dropped and his eyes closed, which reads as dozing
+    off (the review of 15 December).
+  - **Now 80–95:** head up, eye open, mouth closed, in all 60 frames (fixed-crop head grid). The breath is small.
   - The matte needed `--keep-near 0.6` to keep the cane.
+  - **For the planned `old.seatDoze` move:** clip `old-seat-v4a-c1` (`clips/old-seat-v4a-c1.mp4`, prediction
+    332h32h5q5rmy0d2f1xsbvyk5g) nods off twice: the head drops and the eyes close over **source frames 3–24** and **50–75**,
+    rising again at 25–27 and 76–79. Between them, 27–47, he talks with the mouth open. The clip is kept.
 - **old-seat-v4b.**
   - On the ground with knees up; the cane stands upright in front of his feet, the tip on the ground, both hands on its
     crook; it stays still and never passes through his legs. The scarf is still.
-  - Only a small breath, about 1 %. Later the clip puffs drawn breath marks from his mouth (source 33–41), outside the
-    window.
+  - The first window, 0–12, ran into a slow eye-close: a wedge inside the glasses at loop frames 18–42, reading as dozing
+    or a very slow blink (the review of 15 December).
+  - **Now 87–95:** eye open and mouth closed in all 60 frames (fixed-crop head grid). Its breath is the smallest of the
+    seats.
+  - Elsewhere the clip has slow eye-closes at source 7–14 and 72–85, and talking with drawn breath marks at 15–70.
+
+**Face check, every frame of all eight packs** (15 December, after the review): fixed-crop head grids, where the box round
+frame 0's head is kept for every frame so a nod shows. Checked:
+- the eye is open;
+- the mouth is closed (the run and walks included);
+- no nod;
+- no blink.
+
+The grown-up's seat deepens its closed smile a little at loop frames 11–14; the mouth stays closed. `tools/eyes.py` had
+not flagged the three faults, so these grids replace it as the check.
 
 **What still falls short:**
 - **Breath.** The seats breathe visibly. The stands breathe only gently: a clearly visible breath made Veo inflate the body,
   so the stands were re-made with a calm one. The grown-up's stand moves more than the older man's.
-- **Seat B** moves least of all. A larger window runs into the breath marks.
+- **The older man's stand and seats** breathe only a little. Their clips are calm, with the face as v4 draws it, only in
+  short windows (17, 15 and 8 source frames), each played out and back over 2 s. Seat B moves least.
 - **The run's coat inside** is a slightly deeper yellow than the outside.
 - **The older man's walk** has a small head step where the blink was mended, and the cane stands level with the front shoe
   for a few frames rather than always ahead.
@@ -196,4 +218,5 @@ All on 15 December 2026 UTC (14 December, 22:52–23:18 Seattle).
 | old-stand-v4-c2 | google/veo-3.1 | old-standv4 key, first and last (calm breath) | 23 | $0.80 | mre2cb2gznrmt0d2f2696r5094 | 07:13:11 | no: gestured |
 | old-stand-v4-c3 | google/veo-3.1 | old-standv4 key, first and last (hand pinned) | 5 | $0.80 | w2mk0z7zzhrmr0d2f28ap19svg | 07:18:18 | yes |
 
-**Batch total: $9.151 of the $15.00 cap** (9 × $0.039 + 11 × $0.80). No call failed. All eight packs are done.
+**Batch total: $9.151 of the $15.00 cap** (9 × $0.039 + 11 × $0.80). No call failed. All eight packs are done. The fixes of
+15 December (new windows for old-stand-v4, old-seat-v4a and old-seat-v4b) needed no new clip.
