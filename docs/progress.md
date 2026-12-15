@@ -15,7 +15,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (7 December 2026, morning, Seattle; the cleanup lane and the list of branches as of the evening of 14 December)
+## Current state (7 December 2026, morning, Seattle; the cleanup lane and the list of branches as of the night of 14 to 15 December)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 520 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). Pushed on the evening of 6 December, once Roger had skipped
@@ -55,11 +55,14 @@
   on the evening of 6 December (D-18, by 20:38): GitHub keeps 15, `main`, the work branch and these 13. Four of the deleted
   (`claude/ci-green`, `claude/tour-slopes`, `claude/slope-lean`, `claude/integrate-drawn-packs`) were merged here only; the
   push of that evening put their commits on GitHub, in the work branch.
-  **Seen on the evening of 14 December:** GitHub holds 17 branches, 18 with the cleanup lane. The two new ones are other
-  sessions' work: `claude/old-redesign` (7 to 10 December; the work branch plus 17 commits that add only
-  `docs/specs/ui-mocks/old-redesign-2026-12-08/`, 627 files) and `codex/recommended-coastal-walk` (one commit at 20:48 on 14
-  December, from `8f60e44a`: `examples/coastal-walk/`, 82 files). `claude/drawn-frames-next` holds nothing the work branch lacks
-  once the cleanup lane is in: its two documents were carried there.
+  **Seen at 01:40 on 15 December:** GitHub holds 19 branches: `main`, the work branch, the cleanup lane, these 13 and three
+  of other sessions, each from `8f60e44a`. `claude/old-redesign` (7 to 14 December): 18 commits that add only
+  `docs/specs/ui-mocks/old-redesign-2026-12-08/`, 627 files. `claude/v4-motion` (23:28 to 23:50 on 14 December): 13 commits
+  that add only `docs/specs/ui-mocks/v4-motion-2026-12-15/`, 525 files. `codex/recommended-coastal-walk` (two commits, 20:48
+  and 22:01 on 14 December): `examples/coastal-walk/` (81 files), `docs/ui-artist/three-ages/` and four lines of the README.
+  All three merge cleanly with the cleanup lane; the only file they share with it is that README.
+  `claude/drawn-frames-next` holds nothing the work branch lacks once the cleanup lane is in: its two documents were carried
+  there.
 - **A second session works on the UI** (Roger, 4 December 2026: "我叫新的 agent 去做 UI。你们各做各的"): the App's screens, among
   them the age page's advice by reason, which Roger approved that night (the entry of 4 to 5 December). This session keeps to
   the widget, the drawn figure's code, the tools and the documents.
@@ -288,7 +291,7 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     both ages and a Mac round. Nothing is generated before his go.
 17. **The audit's open choices (14 December 2026).** Found by the audit of that day and left as they were. Unlike the items
     above, nothing here is done on an unanswered recommendation: each waits for Roger's yes. The recommendation is in brackets.
-    - **Branches (18 on GitHub with the cleanup lane; none deleted).** Four can go without losing a commit:
+    - **Branches (19 on GitHub with the cleanup lane; none deleted).** Four can go without losing a commit:
       `claude/v3-frames-kit`, `claude/v3-frames-proto` and `claude/v3-figure-frames` are contained in
       `claude/v3-figure-frames-app`, and `claude/drawn-frames-gen` in `claude/drawn-frames-r9` (`git merge-base --is-ancestor`).
       Three hold only what is stale or carried: the two `-wip` safety snapshots of 10 November (every file they touch is in the
@@ -297,7 +300,7 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
       `claude/v3-figure-frames-app` and `claude/v3-frames-ops` (the prototypes and the operator's log the provenance record
       cites), `claude/drawn-frames-r9` (everything paid for; packs are copied from it by path), `claude/source-clips-transfer`
       (until the T7 copy, item 4), `claude/pricing-storekit` (at launch), `claude/ground-contact` (one way to choose: "Branches
-      not merged" above), and the two branches of other sessions.
+      not merged" above), and the three branches of other sessions.
     - **The rig figure's Metal renderer.** Only a DEBUG launch argument turns it on (`-DVFigureRenderer metal`); about 1,750
       lines in FigureRig and SceneRendering and 1,180 of tests, from the GPU mesh plan of 1 November, before the drawn frames.
       [Retire it, unless the mesh plan is still wanted for the classic Home.]
@@ -452,6 +455,13 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **The tools workflow's path filter.** `.github/workflows/tools-linux.yml` runs when a tool or what it reads changes; its list
   had fallen behind. Added: `tools/store-screenshots.py`, every `Sources/WidgetCore/DrawnFigure*.swift` (it named one of them),
   the widget example's tools, and three files of `tools/watercolor-art` the tests read. The last commit of the lane, on its own.
+- **What the lane means for the branches not merged** (tried in memory with `git merge-tree` at 01:40 on 15 December).
+  `claude/pricing-storekit`: its merge at launch gains one conflict, the "In-app purchase" row of `README.md` (the lane's row
+  says what the code sells until launch; take the branch's row); its other two, `App/Debug/UITest/UITestFixtures.swift` and
+  this page, are there without the lane. `claude/ground-contact`: the same 19 files conflict with the lane as without it.
+  The three branches of other sessions merge cleanly. No branch that is still to merge names a symbol or a file the lane
+  removed; the old prototypes' branches do (`claude/v3-figure-frames-app`, `claude/v3-frames-ops`, the two `-wip`), and they
+  are records, not candidates.
 - **Looked at and left alone.** The dated preregistrations and protocols (byte-frozen: they keep the Chinese titles they cite),
   the history files, WHOOP's code and tests, the pricing code on its branch, the eight folders of simulator evidence under
   `docs/ui-screenshots/` (about 20 MB, cited by the handoff and the entries), the generated review pages under
