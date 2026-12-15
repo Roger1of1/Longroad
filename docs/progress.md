@@ -41,9 +41,9 @@
   the entries below say what came since).
 - **A cleanup lane, not merged:** `claude/relaxed-curie-o7ykir` (14 December 2026, evening; from the work branch's head
   `8f60e44a`). Roger asked for an audit of the repository and a cleanup of what is not clean, bad for the long run or confirmed
-  outdated. The entry of 14 December lists what was cleaned, commit by commit. It changes no engine output, stored name, catalog
-  string or Release drawing. It comes into the work branch with his yes, after a Mac round on it (it removes code and four image
-  sets that only a Mac builds).
+  outdated. The entry of 14 December lists what was cleaned, commit by commit; Owner to-dos, item 17, lists what is left for him
+  to choose. It changes no engine output, stored name, catalog string or Release drawing. It comes into the work branch with his
+  yes, after a Mac round on it (it removes code and four image sets that only a Mac builds).
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -286,6 +286,45 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     about 25 dollars for the older man's 8 (about 9 for his three seated ones alone: the deep breath, the doze, the yawn),
     about 30 for the grown-up's 10. Recommendation: the older man's 8 first, then the grown-up's; then the widget's cycles for
     both ages and a Mac round. Nothing is generated before his go.
+17. **The audit's open choices (14 December 2026).** Found by the audit of that day and left as they were. Unlike the items
+    above, nothing here is done on an unanswered recommendation: each waits for Roger's yes. The recommendation is in brackets.
+    - **Branches (18 on GitHub with the cleanup lane; none deleted).** Four can go without losing a commit:
+      `claude/v3-frames-kit`, `claude/v3-frames-proto` and `claude/v3-figure-frames` are contained in
+      `claude/v3-figure-frames-app`, and `claude/drawn-frames-gen` in `claude/drawn-frames-r9` (`git merge-base --is-ancestor`).
+      Three hold only what is stale or carried: the two `-wip` safety snapshots of 10 November (every file they touch is in the
+      work branch in a later form) and, once the cleanup lane is in, `claude/drawn-frames-next`. [Delete these seven;
+      `Widget/DrawnFigure/PROVENANCE.md` and the generation notes then name the containing branch.] To keep:
+      `claude/v3-figure-frames-app` and `claude/v3-frames-ops` (the prototypes and the operator's log the provenance record
+      cites), `claude/drawn-frames-r9` (everything paid for; packs are copied from it by path), `claude/source-clips-transfer`
+      (until the T7 copy, item 4), `claude/pricing-storekit` (at launch), `claude/ground-contact` (one way to choose: "Branches
+      not merged" above), and the two branches of other sessions.
+    - **The rig figure's Metal renderer.** Only a DEBUG launch argument turns it on (`-DVFigureRenderer metal`); about 1,750
+      lines in FigureRig and SceneRendering and 1,180 of tests, from the GPU mesh plan of 1 November, before the drawn frames.
+      [Retire it, unless the mesh plan is still wanted for the classic Home.]
+    - **`MotionTestWidget`**, the probe widget of the Internal and Beta builds, with its probe fonts. [Retire it when the drawn
+      widget is settled on the phone.]
+    - **`primaryActionFeedback(taps:)`** (`App/Notebook/Motion/NotebookFeedback.swift`) has no caller, while
+      `docs/specs/notebook-motion.md` describes the feedback. [Wire it or delete both; the UI session's call.]
+    - **The widget's rig-figure bake** is superseded by the drawn bake, which still imports parts of it
+      (`tools/widget-bake/drawn_bake.py`). [A refactor lane after the drawn widget settles.]
+    - **Helpers written more than once:** SplitMix64 six times in the test targets and SHA-256 twice in the sources
+      (CalibrationTrial, SceneEngine); three sets of imaging pins in the tools (the workflows', the bake's, the generation
+      kit's). [Fold each when its file is next touched, the pins when a bake is next rerun, since baked bytes depend on them; no
+      lane of its own.]
+    - **`.github/workflows/macos-verify.yml` and `tools/replay-fold.py`**: the hosted macOS path, on standby since 2 October
+      (B6) and still in Chinese. [Remove both if the rounds stay on the Mac mini and Xcode Cloud; otherwise translate them.]
+    - **The pose catalogue is stale for three poses.** `examples/character-parts-lab/clips/poses.json` no longer matches what
+      `node tools/pose.js compile` writes for `cover_mouth`, `wipe_brow` and `gasp` (the far arm, up to 7 degrees), and
+      `test_pose_maker.js`, which would say so, is one of nine lab tests no routine runs (the other eight pass). [The figure
+      lane recompiles and looks at the three; the nine tests, about a minute and a half without `test_optd.py`, join the figure
+      job if the Actions minutes allow.]
+    - **Names that no longer fit:** `App/Home/Scene/HomeStyle.swift` (it holds `SceneHome`; there is no style to choose),
+      `DrawnFigurePrototype*` in WidgetCore (no longer a prototype), and `examples/character-parts-lab/tools/picks_phase2.js`,
+      kept as a record though running it would overwrite today's clips (F-31). [Rename, and move the record out of the tools, in
+      a quiet week: other branches and the guard tests name these files.]
+    - **Documents.** A fresh review guide before the next outside review (the guide of 19 November describes a branch 330
+      commits younger). `docs/specs/ui-mocks` is 282 MB of mock-ups and their media [keep; MP4 for new mocks, Next steps, item
+      9]. [No bulk translation of the Chinese that remains.]
 
 ## Next steps (6 December 2026)
 
@@ -320,6 +359,8 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     payloads are not. A "lived-in" store: the current version fills a store with every kind of row and App Group value,
     the store is kept in `Tests/` beside the Xcode 26.3 and 27.1 fixtures, and every later version must read every row back
     without loss. A Mac job of about an hour; after the next round, with Roger's yes.
+11. **The cleanup lane** (`claude/relaxed-curie-o7ykir`, 14 December 2026): a Mac round on it, then its merge into the work
+    branch with Roger's yes. Its open choices: Owner to-dos, item 17.
 
 ## For an outside review (20 November 2026)
 
@@ -406,6 +447,23 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   [2026-11-01-backend-and-prediction-research.md](research/2026-11-01-backend-and-prediction-research.md) (every line of it is
   in the latter) and is removed. The parts lab's README now says which of its tests no routine runs; run by hand, eight pass and
   `test_pose_maker.js` finds `clips/poses.json` stale for three poses (Owner to-dos, item 17).
+- **Looked at and left alone.** The dated preregistrations and protocols (byte-frozen: they keep the Chinese titles they cite),
+  the history files, WHOOP's code and tests, the pricing code on its branch, the eight folders of simulator evidence under
+  `docs/ui-screenshots/` (about 20 MB, cited by the handoff and the entries), the generated review pages under
+  `docs/specs/ui-mocks/` (dated snapshots, older than the lab's sources by design), and the Chinese in Swift comments, in the
+  specification and in the plans from before 14 October (to be translated when a file is next rewritten, not in bulk).
+- **Checks, all on Linux here (the evening of 14 December, Seattle).** `tools/check.sh --full` on the cleaned tree: 56 minutes,
+  all nine steps passed. The Swift package: 3,391 tests in 493 suites (3,392 on the untouched `8f60e44a` an hour earlier; the
+  one fewer is the removed `ChartRange` test), and no compiler warning left in the build. The app's type-check against the stub
+  SDKs (`run-all status=0`): the app and the widget in their four builds, the Mac-only packages and their test targets, 41 units
+  with no error and no warning. After the last edits `tools/check.sh` again: all passed. The picture's layout, exported by the
+  app probe, holds in `check_scene_picture.py` (48 layouts, 44,100 values). A motion preview rendered and the lab's pages built
+  with the two masks in their new place. Each commit passes `repo_check.py` and `strings.py check` on its own tree. Not possible
+  here: building AppCore, AppPresentation, SceneRendering, WidgetCore, the app and the widget for real, their tests and the UI
+  tests. That is the Mac round's.
+- **Before it merges:** a Mac round on this lane (CLAUDE.md's command with `claude/relaxed-curie-o7ykir`), because it removes
+  code from AppCore, AppPresentation and SceneRendering and four image sets from the app, none of which Linux builds for real;
+  then Roger's yes. The choices the audit found and did not make are Owner to-dos, item 17.
 
 ## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
 
