@@ -29,6 +29,8 @@ Everything is computed on the phone. There is no server, no account and no third
 
 ## What it does
 
+**Recommended visual direction for the next prototype** · [Coastal walk](examples/coastal-walk/). Keep one quiet landmark, let the road follow the feet, and give each age one readable response. [Review the three-age action study](examples/coastal-walk/MOTION.md). The experiment is isolated from Release and awaits device validation.
+
 | | |
 |---|---|
 | **One glance** | The home screen and the widget show one hand-drawn scene. The picture itself never shows raw metrics. |

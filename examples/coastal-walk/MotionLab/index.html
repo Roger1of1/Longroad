@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Longroad · Motion study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#244a40;background:#f8f6ef;font:16px/1.4 system-ui,sans-serif}
+main{max-width:1020px;padding:clamp(16px,4vw,44px);margin:auto}h1{font:normal clamp(36px,6vw,58px) Georgia,serif;margin:0}
+header,nav,footer{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}small,output,footer{font-size:14px;color:#566c60}
+nav{margin:18px 0 26px;padding-top:20px;border-top:1px solid #c7d0c7}button,input{accent-color:#26594c;cursor:pointer}
+button{font:inherit;padding:9px 16px;background:#255747;color:white;border:0;border-radius:28px;min-width:86px}input[type=range]{min-width:100px;flex:1}
+output{font-variant-numeric:tabular-nums}section{display:grid;grid-template-columns: minmax(0,1fr) 200px;gap:24px;align-items:center;margin:18px 0}
+canvas{display:block;width:100%;border-radius:9%/21%;background:#f1eee6}h2{font:normal 26px Georgia,serif;margin:0 0 8px}
+p{margin:4px 0 12px;color:#566c60}footer{margin-top:24px;justify-content:flex-start}strong{font-weight:500;color:#a14a33}
+@media(max-width:690px){section{grid-template-columns:1fr;gap:10px}h2{font-size:21px;display:inline;margin-right:12px}p{font-size:14px;margin-bottom:0}nav{gap:8px}nav label{width:100%}}
+</style>
+<main>
+<header><h1>Longroad</h1><small>Coastal walk &nbsp; / &nbsp; Motion study</small></header>
+<nav><button id="play" disabled>Play</button><input id="seek" aria-label="Playback position" type="range" min="0" max="12" step=".01" value="0">
+<output id="time">0.0 / 12 s</output><label><input id="cues" type="checkbox" checked> Include gestures</label></nav>
+<div id="rows"></div>
+<footer id="status" role="status">Loading the existing Longroad drawings…</footer>
+</main>
+<script src="motion.js"></script>
+<script>
+'use strict'
+const M=window.coastalMotion, find=id=>document.getElementById(id)
+const play=find('play'), seek=find('seek'), cues=find('cues')
+const base='../../../App/DrawnHome/', art={}, sources={}, images=new Map()
+const copy=[
+  ['Child','A stretch after slowing down. The path stops under both shoes.'],
+  ['Adult','A change of pace when the activity changes. The coat opens into the stride.'],
+  ['Older man','A brief pause with the cane planted before walking on.']
+]
+const captions={approach:'Slowing down',depart:'Stepping forward',stretch:'Stretching',run:'Running',walk:'Walking',cane:'Resting'}
+const rows=copy.map(([label,desc])=>{
+  const s=document.createElement('section')
+  s.innerHTML='<canvas width="1080" height="468" role="img" aria-label="'+label+' walking along the coast"></canvas><div><h2>'+label+'</h2><strong></strong><p>'+desc+'</p></div>'
+  find('rows').appendChild(s)
+  return {ctx:s.querySelector('canvas').getContext('2d'),caption:s.querySelector('strong')}
+})
+let table, sequences, time=0, run=false, epoch=0, token=0, tickID, ready=false
+async function get(url){
+  const r=await fetch(url)
+  if(!r.ok)throw Error(url)
+  return r
+}
+function arrange(){
+  sequences=M.order.map(age=>M.compose(table,age,cues.checked))
+}
+async function frame(f){
+  const key=f.clip+'#'+f.index
+  if(images.has(key)){
+    const pic=images.get(key)
+    images.delete(key);images.set(key,pic)
+    return pic
+  }
+  const [p,n]=table.clips[f.clip].frames[f.index]
+  const bitmap=await createImageBitmap(sources[f.clip].slice(p,p+n,'image/webp'))
+  if(images.has(key)){bitmap.close();return images.get(key)}
+  images.set(key,bitmap)
+  while(images.size>24){const first=images.keys().next().value;images.get(first).close();images.delete(first)}
+  return bitmap
+}
+async function paint(){
+  const id=++token
+  const states=sequences.map(list=>M.at(list,time))
+  const sprites=await Promise.all(states.map(frame))
+  if(id!==token)return
+  rows.forEach(({ctx,caption},i)=>{
+    M.paint(ctx,1080,468,M.order[i],states[i],table,art,sprites[i])
+    caption.textContent=captions[states[i].label]
+  })
+  find('time').value=time.toFixed(1)+' / 12 s'
+  seek.value=String(time)
+}
+function pause(){
+  run=false;cancelAnimationFrame(tickID);play.textContent=time>=M.duration?'Replay':'Play'
+}
+async function tick(){
+  time=Math.min((performance.now()-epoch)/1000,M.duration)
+  await paint()
+  if(time>=M.duration)pause()
+  else if(run)tickID=requestAnimationFrame(()=>tick().catch(fail))
+}
+function start(){
+  if(time>=M.duration)time=0
+  run=true;epoch=performance.now()-time*1000
+  play.textContent='Pause';tick().catch(fail)
+}
+function fail(err){
+  pause()
+  find('status').textContent='Could not read the packed frames. Serve the checkout over localhost as described in README.md.'
+  console.error(err)
+}
+async function init(){
+  table=await (await get(base+'drawn-home.json')).json()
+  arrange()
+  const keys=[...new Set(M.order.flatMap(age=>M.compose(table,age,true).map(item=>item.clip)))]
+  await Promise.all([
+    ...keys.map(async key=>{sources[key]=await (await get(base+table.clips[key].file)).blob()}),
+    ...['path','bank','bay','dunes'].map(async key=>{
+      art[key]=await createImageBitmap(await (await get('../Journey/'+key+(key==='bay'?'.jpg':'.png'))).blob())
+    })
+  ])
+  ready=true;arrange();await paint();play.disabled=false
+  find('status').textContent='Five existing clips. Cue timing is compressed for review. No live health data.'
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.hidden)start()
+}
+play.onclick=()=>run?pause():start()
+seek.oninput=()=>{if(ready){time=Number(seek.value);pause();paint().catch(fail)}}
+cues.onchange=()=>{if(ready){arrange();paint().catch(fail)}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+init().catch(fail)
+</script>
+</html>

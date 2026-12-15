@@ -1,0 +1,3 @@
+PASS   21 registered font names and metrics, 1,260 ligatures, 40 unique glyph frames, still matches frame 2.
+PASS   6,000 simulated timestamps, both lanes agree across seconds and minute wrap. Layout covers 24 geometry cases.
+No SpringBoard, CoreText timing, energy or memory measurements. The clock model assumes synchronized floor rounding.

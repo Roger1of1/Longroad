@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>Road Lab</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>LRShorePulse-Regular.ttf</string>
+		<string>LRShoreWalk0-Regular.ttf</string>
+		<string>LRShoreWalk1-Regular.ttf</string>
+		<string>LRShoreWalk10-Regular.ttf</string>
+		<string>LRShoreWalk11-Regular.ttf</string>
+		<string>LRShoreWalk12-Regular.ttf</string>
+		<string>LRShoreWalk13-Regular.ttf</string>
+		<string>LRShoreWalk14-Regular.ttf</string>
+		<string>LRShoreWalk15-Regular.ttf</string>
+		<string>LRShoreWalk16-Regular.ttf</string>
+		<string>LRShoreWalk17-Regular.ttf</string>
+		<string>LRShoreWalk18-Regular.ttf</string>
+		<string>LRShoreWalk19-Regular.ttf</string>
+		<string>LRShoreWalk2-Regular.ttf</string>
+		<string>LRShoreWalk3-Regular.ttf</string>
+		<string>LRShoreWalk4-Regular.ttf</string>
+		<string>LRShoreWalk5-Regular.ttf</string>
+		<string>LRShoreWalk6-Regular.ttf</string>
+		<string>LRShoreWalk7-Regular.ttf</string>
+		<string>LRShoreWalk8-Regular.ttf</string>
+		<string>LRShoreWalk9-Regular.ttf</string>
+	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>
