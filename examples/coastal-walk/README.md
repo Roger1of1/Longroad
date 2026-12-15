@@ -2,6 +2,8 @@
 
 **Recommended visual approach for Longroad, 14 December 2026.** Use a quiet watercolor setting with one distant landmark. Let each step move the road. Let the foreground pass faster than the slope. Keep the scarf and the coat as the clearest color accents. The iOS example and the movement study are independent of the shipping targets.
 
+**Character reference** · Follow [Three ages, v4](../../docs/ui-artist/three-ages/) for new artwork. This example still plays earlier drawings for motion review.
+
 ## Two ways to review
 
 **1. Review the gesture timing at three ages.** From the repository root, run the following command. Open [the local motion study](http://127.0.0.1:8843/examples/coastal-walk/MotionLab/) in a current browser on that computer. The study reads the checked-in frames from the local checkout. Stop the server with Control-C.

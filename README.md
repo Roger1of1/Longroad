@@ -29,6 +29,8 @@ Everything is computed on the phone. There is no server, no account and no third
 
 ## What it does
 
+**Character design baseline** · [Three ages, v4](docs/ui-artist/three-ages/) defines the figure for future animation. The coastal study below still uses earlier character drawings.
+
 **Recommended visual direction for the next prototype** · [Coastal walk](examples/coastal-walk/). Keep one quiet landmark, let the road follow the feet, and give each age one readable response. [Review the three-age action study](examples/coastal-walk/MOTION.md). The experiment is isolated from Release and awaits device validation.
 
 | | |
