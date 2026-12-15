@@ -3,7 +3,7 @@
 Audit note · 1 November 2026 · branch `claude/sleepy-meitner-fcf9up` (from `5b0c9d37`)
 
 > **Applied on 1 November 2026.** Roger approved the recommendations the same day (decision 12 in
-> [progress.md](../progress.md)). Done: F1 (the blood pressure push is gone; Apple Watch's notifications are still read and still
+> [progress-before-2026-11-06.md](../history/progress-before-2026-11-06.md)). Done: F1 (the blood pressure push is gone; Apple Watch's notifications are still read and still
 > widen body age's range; no in-app line added), F2 (nothing to change: three kinds is true again), F3 (one push per red
 > cluster; later red nights update the landing card through a new `notificationUpdated` event, no push), F4 (the push names the
 > breathing rate or skin temperature the gate saw), and the suggested wording for F5, F7 (Settings), F8–F11 (F11 also in
@@ -15,8 +15,8 @@ Audit note · 1 November 2026 · branch `claude/sleepy-meitner-fcf9up` (from `5b
 > **F6 and the hypertension read, done on 2 November 2026** (Roger approved the recommendation; AgeEngine 3.7.0): cuff blood
 > pressure no longer enters body age and Apple Watch's hypertension notifications are no longer read, so the row
 > `detail.bodyAge.metric.systolicBP`, Methods' blood pressure sentences, the purpose string's and the policy's blood pressure
-> sentence are gone (open question 3 is settled in favour of the research rule). See progress, "Body age without blood
-> pressure".
+> sentence are gone (open question 3 is settled in favour of the research rule). See docs/history/progress-before-2026-11-06.md, "Body age without
+> blood pressure".
 
 Scope: every user-facing sentence in Longroad, in English and Simplified Chinese, checked against the wellness
 (non-diagnostic) boundary. This is recommendation **PR-2** of the

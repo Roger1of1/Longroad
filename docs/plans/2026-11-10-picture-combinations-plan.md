@@ -164,7 +164,7 @@ the only part that answers "now, what am I doing", and Focus depends on it); sho
 
 - A run cycle for the running posture (workouts): not approved yet; it is a clip to make with the figure-motion tools.
 - The Home redesign discussed the same day (the picture as the whole screen, tappable parts, the notebook layer one level
-  down): under discussion, three questions open with Roger (progress, "Home direction, under discussion").
+  down): under discussion, three questions open with Roger (docs/history/progress-2026-11-06-to-2026-11-20.md, "Home direction, under discussion").
 
 ## 7. Order
 

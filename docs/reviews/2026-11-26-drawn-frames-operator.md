@@ -1,6 +1,6 @@
 # Drawn frames: the generation operator's phase 0 (26 November 2026, Seattle)
 
-The operator session for the figure's drawn frames (Roger's direction of 26 November 2026, `docs/progress.md`, "Drawn
+The operator session for the figure's drawn frames (Roger's direction of 26 November 2026, `docs/history/progress-2026-11-21-to-2026-11-30.md`, "Drawn
 frames for the two older bodies and the run"). Phase 0 is connect and unblock only: **nothing was paid for**. Every call
 below is a free read (`GET`); no prediction was created. Times are Seattle (PST); tools spoke UTC.
 

@@ -93,7 +93,7 @@ The brief: no point more than about 100 PSD px between two 30 fps frames, slowin
 Honest costs: the slowed moves spread over more frames, so the count of frames stepping over 60 px goes **up** for three of them
 (the motion is now drawn in more, smaller steps between 60 and 95 px); and the gestures lose some snap, most of all `cheer`, whose
 fling up is now about three times as long. The other way to the same smoothness is 60 fps during fast gestures, Roger's open
-decision ([progress](../progress.md), "Smooth player"; [`smooth/fps/`](../specs/ui-mocks/actions/smooth/fps/)).
+decision ([progress](../history/progress-before-2026-11-06.md), "Smooth player"; [`smooth/fps/`](../specs/ui-mocks/actions/smooth/fps/)).
 
 ### `cheer_calm` (欢呼（快处放慢）)
 

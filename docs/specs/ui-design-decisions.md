@@ -171,9 +171,9 @@
   1. Home leads with the one-line verdict: the picture and the "Today" sentence are the first read; slope and weather become one line each (tap opens the same detail pages); body age (weekly, veiled) moves to the bottom with "Tap to show" kept; today's road stays.
   2. Onboarding is cut from ten pages to five or six: the three "picture" pages become one; Health, profile and notifications merged or shortened where safe; trial and finale stay.
   3. Labels one size larger and darker, keeping the look.
-- **As built on `claude/ui-refresh`** (details and the page list in `docs/progress.md`, "UI refresh"): the verdict sentence 19.5 → 24 pt italic with more room around it; slope and weather as compact lines (icon, sentence, number, chevron); order slope, weather, today's road, body age. One tour page (one example picture, three rows: slope, sky, Start focus then walk); "About you" is a section of the Apple Health page; notifications, night data, duplicate steps, trial and finale unchanged; six pages in the usual public flow (five when already entitled, seven when WHOOP writes steps). Small-caps labels +1 pt (header 16, entry 13.5, margin 12.5); margin labels and stamps ink-2. The Live Activity keeps the mock's 12.5 pt label (its height is capped at 160 pt).
+- **As built on `claude/ui-refresh`** (details and the page list in `docs/history/progress-before-2026-11-06.md`, "UI refresh"): the verdict sentence 19.5 → 24 pt italic with more room around it; slope and weather as compact lines (icon, sentence, number, chevron); order slope, weather, today's road, body age. One tour page (one example picture, three rows: slope, sky, Start focus then walk); "About you" is a section of the Apple Health page; notifications, night data, duplicate steps, trial and finale unchanged; six pages in the usual public flow (five when already entitled, seven when WHOOP writes steps). Small-caps labels +1 pt (header 16, entry 13.5, margin 12.5); margin labels and stamps ink-2. The Live Activity keeps the mock's 12.5 pt label (its height is capped at 160 pt).
 - **Supersedes:** in D-UI-9's rules for readout entries, "every readout is a dated record of four parts" now holds for today's road and body age on Home; slope and weather are one line on Home and keep the four parts on their detail pages. The ink rule's "time stamps and margin labels in ink-3" becomes ink-2. The mock's type sizes for these labels and for the "Today" sentence. D-UI-10 item 17's three tour pages become one; item 3 (body age veiled by default, two switches) is unchanged.
-- **Open:** see the open questions under "UI refresh" in `docs/progress.md` (body age as a full entry at the bottom rather than one line; the tour's dropped two-sentence bodies; the notifications page kept).
+- **Open:** see the open questions under "UI refresh" in `docs/history/progress-before-2026-11-06.md` (body age as a full entry at the bottom rather than one line; the tour's dropped two-sentence bodies; the notifications page kept).
 
 ## D-UI-13 The picture follows the illustrator's painting: watercolor, her figure, no hat or backpack (24 October 2026)
 
@@ -183,7 +183,7 @@
   1. **Style reference:** this painting, not Old Man's Journey (D-UI-1, D-UI-6, D-UI-7's reference). Watercolor fill with pooled pigment and a thin, slightly broken dark contour, for the figure and everything around it.
   2. **The figure is hers, as painted:** with a face (D-UI-5 and D-UI-7's "no face" no longer hold), no hat, no backpack. D-UI-3's parts list (hat, three backpacks) and the animation plan's layer names give way to the pieces she delivers.
   3. **Sun and background in the same manner:** sky washes for clear, cloudy and rain, a hill wash, a sun with doodled rays, a cloud, rain strokes, light and dark. Until she paints them, they are generated procedurally to match (`tools/watercolor-art/build_scene_art.py`); D-UI-2's "drawn by a person" still stands for the final art, and her paintings replace the generated pieces file by file.
-- **As built (24 October 2026):** `WatercolorRenderer` draws every picture (Home, the onboarding tour's example, the Home Screen and Lock Screen widgets) with the placeholder's geometry and palette decisions (`PlaceholderLayout`, `PlaceholderPalette`), so every parameter reads as before; the placeholder stays as the fallback when the art cannot be read. Her PSD becomes five pieces (legs, torso with arms, head, scarf end, scarf collar). Body: the upper body bends at the hip by κ (as the placeholder leaned); no cane (below). Spirit: the head turns about the neck (up for Go, down for Recover). Posture: only walking is painted, so running leans, resting slumps and reading holds a book until she paints those poses. App-screen motion: the walk's bob, the breath and the scarf's swing. Monochrome families: ink silhouettes. Sketch states: colourless, lower half faded. The hill's line is drawn in pencil (warm near-black; chalk in the dark). Details in `docs/progress.md` ("Watercolor picture").
+- **As built (24 October 2026):** `WatercolorRenderer` draws every picture (Home, the onboarding tour's example, the Home Screen and Lock Screen widgets) with the placeholder's geometry and palette decisions (`PlaceholderLayout`, `PlaceholderPalette`), so every parameter reads as before; the placeholder stays as the fallback when the art cannot be read. Her PSD becomes five pieces (legs, torso with arms, head, scarf end, scarf collar). Body: the upper body bends at the hip by κ (as the placeholder leaned); no cane (below). Spirit: the head turns about the neck (up for Go, down for Recover). Posture: only walking is painted, so running leans, resting slumps and reading holds a book until she paints those poses. App-screen motion: the walk's bob, the breath and the scarf's swing. Monochrome families: ink silhouettes. Sketch states: colourless, lower half faded. The hill's line is drawn in pencil (warm near-black; chalk in the dark). Details in `docs/history/progress-before-2026-11-06.md` ("Watercolor picture").
 - **Affected:** spec 10.2 (axis one: ρ backpack and the stride σ have no carrier in the painted figure; κ and the cane remain), 10.8 (style and assets); D-UI-1, D-UI-3, D-UI-5, D-UI-6, D-UI-7 as above; the animation plan's part list and painter's spec (`docs/plans/2026-10-08-ui-animation-plan.md`, sections 4 and 6).
 - **Roger, same day (after the first watercolor build):** "This is the young figure, so there is no cane; with a cane, the older figure is used. This build is only to see the effect. The poses and everything else, the app icon included, will be supplied." So: the body tiers will choose between painted figures by age, and the cane belongs to the older figure's painting; this figure never carries one. Until the older figures exist every tier draws this one and κ alone carries the body axis. The other poses, the older figures, the body-age mark and the app icon come from the illustrator; nothing to decide now.
 
@@ -359,7 +359,7 @@
   一个行业顶尖高度，把整个app当做你的自己的产品，代码库当作自己的产业，家。去维护升级" ("raise the whole app's UI design, its
   interaction, the place where a person's data lives and every metric to the top of the industry; treat the app as your own
   product and the code base as your own home"). The lead reads "用户诗句中心" in his message as 用户数据中心. It answers what he
-  said on 10 November ("Home direction, under discussion" in docs/progress.md): Home is hard to read ("有点不知所云"), a tap leads
+  said on 10 November ("Home direction, under discussion" in docs/history/progress-2026-11-06-to-2026-11-20.md): Home is hard to read ("有点不知所云"), a tap leads
   to pages without a visual focus, some people dislike notebook-style apps, and his own idea was to let the background show
   the state.
 - **Status:** the lead's decisions under that mandate, each Roger's to overrule; Roger approved the direction on 13 November
@@ -546,7 +546,7 @@
        the idle gestures are keyed from beats with the eyes leading;
      - the illustrator's art is repaired only with her own pixels (the arm's shadow lifted out of the child's coat with her
        own wash, recorded as interim; D-UI-2 holds), and the art brief asks her for the part painted evenly.
-     What is in and what is still open: `docs/progress.md`, "The figure as our own animation".
+     What is in and what is still open: `docs/history/progress-2026-11-06-to-2026-11-20.md`, "The figure as our own animation".
 - **Left for later, said plainly:** the stretch at a focus session's end still starts from a stride without a bridge (a cued
   moment with its own path); the stop takes 0.4 to 1.3 s (the
   player's own, not retuned); rising from a seat to walking takes 5 to 6 s in all, which may feel slow on a phone; the leaders
@@ -613,7 +613,7 @@
 - **Unchanged:** the 30 frames a second cap, no third-party packages in the app, the privacy position, D-UI-19's structure.
 - **The Home Screen prototype (17–18 November 2026; the Internal and Beta builds only):** a second widget, "drawn figure
   (prototype)", draws the Hillside Walker's picture with the figure as one of six drawn stills of the child, chosen by the
-  figure's state (17 November; `docs/progress.md`, "The drawn figure on the Home Screen"). Roger, 18 November, after TestFlight
+  figure's state (17 November; `docs/history/progress-2026-11-06-to-2026-11-20.md`, "The drawn figure on the Home Screen"). Roger, 18 November, after TestFlight
   1826.2: "手机桌面上的widget完全不在动" (the widget on the Home Screen does not move at all) and "不是放了一个解法在git里面钻了一下篓子吗"
   (didn't we put a way through the gap in git?). Since then the walking drawing plays a one-second loop of AI-made frames (Veo 3.1
   image-to-video from her walking child, `Widget/DrawnFigure/PROVENANCE.md`) with that
@@ -648,7 +648,7 @@
 - **How to apply it.** Think from first principles: the real goal of the screen, its constraints, and what success looks like.
   Do not keep a label because apps usually have one.
 - **Status.** The rule is adopted. The audit of every screen's text and the per-screen changes follow, starting from the 2153.2
-  feedback (progress, 25 November 2026). Existing decisions that put words on a screen (D-UI-12's verdict and why line, D-UI-20's
+  feedback (docs/history/progress-2026-11-21-to-2026-11-30.md, 25 November 2026). Existing decisions that put words on a screen (D-UI-12's verdict and why line, D-UI-20's
   notes on the picture) stand until a change to them is decided. Both have since been changed: the why line on 28 November
   2026 (L1, below) and the notes on 1 December 2026 (D-UI-23: Roger removed them from the scene Home, so the picture carries the
   verdict alone).

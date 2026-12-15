@@ -9,8 +9,8 @@ widgets resolve it with the person's figure family (`AppPreferences.figureFamily
 one-line reason and a page with the three parts, the week strip (backfilled once for the last seven settled cycles) and the method
 sentence, the Methods page has a section, VoiceOver names it, and the Beta and Internal builds add a drawing-only preview. Not
 built: the child's-day moment (section 8, item 3) and a family picker. The text below is the proposal as Roger answered it; the
-phase 2 entry of `docs/progress.md` lists the choices made in building it. Roger answered "可以" to every recommendation of section 11 (docs/progress.md, "Takeover audit and
-fixes"). Phase 1 (no UI): the rule ships in Insights as `DailyFigureAge` (rules version 1.0.0; named so because FigureRig already has
+phase 2 entry of `docs/progress.md` lists the choices made in building it. Roger answered "可以" to every recommendation of section 11 (docs/history/progress-2026-11-06-to-2026-11-20.md, "Takeover audit
+and fixes"). Phase 1 (no UI): the rule ships in Insights as `DailyFigureAge` (rules version 1.0.0; named so because FigureRig already has
 a `FigureAge`, the resolver's age scale) with the level `FigureAgeLevel` in VitalsCore; each morning's settlement records the level
 once, in shadow, as a `figureAgeShadow` event (a separate append-only record, not yet a `DailyReport` field, so no stored report is
 rebuilt and nothing reads it); lr-inspect section 17 replays a copied store through it
@@ -46,7 +46,7 @@ proposal as Roger answered it.*
 
 ## 2. What Roger asked, and what it rules out
 
-Roger, 10 November 2026 (progress, "Roger's answers to the five questions", item 2; his words translated):
+Roger, 10 November 2026 (docs/history/progress-2026-11-06-to-2026-11-20.md, "Roger's answers to the five questions", item 2; his words translated):
 
 > "Age is relative to your own body's state. Everyone is different, and it changes every day. Don't make it dull and
 > one-dimensional; it should be playful. A young person who doesn't look after their body and diet can show as old; an older

@@ -335,7 +335,7 @@ Checked by checksum on 20 November 2026: the key poses sent to Replicate on 17 N
 
 So every shipped drawing except her walking still and the walk loop has a Dreamina web output among its sources. On 16
 November the project recorded that what the web product makes "is for looking at" and that frames that ship need a route
-whose terms allow it, still undecided (`docs/progress.md`, "The figure as drawn frames"). That is the first thing for Roger
+whose terms allow it, still undecided (`docs/history/progress-2026-11-06-to-2026-11-20.md`, "The figure as drawn frames"). That is the first thing for Roger
 to settle, below.
 
 ### The illustrator's agreement, as recorded

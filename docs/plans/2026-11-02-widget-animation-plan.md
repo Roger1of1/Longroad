@@ -12,7 +12,7 @@ a full-colour Home Screen (Roger glances for about five seconds, so a burst woul
 of step 3 below except Low Power Mode, which needs the timeline (unchanged). It is a prototype for judging the look: TestFlight
 internal builds are not App Reviewed, the Release build carries none of it (project.yml, the release harness,
 `BuildVariantGuardTests`), and the measures of gate 0 (frame delivery, memory, power) are still owed before anything reaches the
-Hillside Walker or Release. Details: `docs/progress.md`, "The drawn figure on the Home Screen".
+Hillside Walker or Release. Details: `docs/history/progress-2026-11-06-to-2026-11-20.md`, "The drawn figure on the Home Screen".
 **20 November 2026 (the outside review of 19 November, `docs/reviews/2026-11-20-fixes-widget.md`):** the prototype's loops
 left the exclusive lanes for the relay lanes its sequences play on (every frame change one timer's change, any timer up to a
 frame late: the exclusive lanes' two shutters meeting in one instant are what flickered on Roger's phone), so nothing of the
@@ -23,7 +23,7 @@ Settings row ("Moving widget figure (beta)"), so a tester's figure can be stoppe
 this plan's compile-time switch, not built.
 Branch `claude/player-smooth`. Basis: [How far a Home Screen widget can animate the watercolor figure](../research/2026-11-02-widget-animation-limits.md)
 (2 November), the [22 October feasibility spike](../research/2026-10-22-widget-animation-feasibility.md), the standalone MVP in
-[`examples/widget-animation-mvp/`](../../examples/widget-animation-mvp/), and the smooth-player round (`docs/progress.md`, top section).
+[`examples/widget-animation-mvp/`](../../examples/widget-animation-mvp/), and the smooth-player round (`docs/history/progress-before-2026-11-06.md`, "Smooth player: research, measurement and the first fixes").
 
 Roger (2 November): WidgetKit widgets cannot animate normally; the only way near 30 fps is the open-source timer-font technique.
 This plan is the best way to try it for Longroad: measure first, keep the still as the fallback everywhere, and move only the

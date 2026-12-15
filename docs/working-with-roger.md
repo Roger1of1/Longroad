@@ -1,6 +1,6 @@
 # Working with Roger
 
-What Claude learned about working with Roger, Longroad's owner, in the sessions of September and October 2026. It is
+What Claude learned about working with Roger, Longroad's owner, in the sessions since September 2026. It is
 kept here so that a new session, or a new Claude account, keeps it: Roger's first account was closed at the end of
 October 2026, and chat history does not move between accounts. The working rules are in [CLAUDE.md](../CLAUDE.md) and
 win over anything here; product decisions are in the [specification](specs/2026-09-12-dual-wearable-health-app-design.md),
@@ -209,7 +209,7 @@ preference.
   about two and a half hours (that one: the UI suite 85 minutes, the package tests 18), so the background wait here runs out
   once and is re-armed.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
-  whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round takes about 40 minutes, so batch
+  whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round with `--ui-tests --slow` takes about two and a half hours, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since
   8 November 2026 also type-checks every Mac-only test target, and `tools/figure-rig/ci-tests.sh --small-stack` for figure code).
   Since 12 November 2026 the first two also fail on slow type-checks (`tools/linux-check/typecheck-time.py`): the round on
@@ -414,6 +414,34 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
     stills come first and nothing is bought until the reviewer has looked at them whole, at the page's size, beside the
     approved version; and a brief gives the relation that must hold (the jaw on the scarf) and not a number that happens
     to produce it on another head (the skull's offset), because her head and the repaint's differ in size and chin.
+  - **Her outline is hers everywhere on the head** (28 November, 12:50, on round 9's walk): "他下巴完全是扁掉的，就是
+    头型都不对了". To make the jaw meet the scarf, the lower face had been filled to one smooth curve and "a spur in front
+    of the chin" removed; the spur was her chin. The reviewer had let it through as "edits below the mouth". There is no
+    such exception: nothing inside the head's drawn outline (forehead, nose, lips, chin, the jaw as far as she drew it)
+    is cut, filled or redrawn, and the placed head's silhouette is laid over hers before anything is shown. Where a new
+    pose uncovers what her flat drawing hides (the jaw's underside behind the collar), look in her layered parts first
+    (`examples/character-parts-lab/characters/<id>/face.png` holds the whole face outline); only what exists nowhere in
+    her art is completed in her line, and he is shown it as a completion. Her parts register to a loop at the loops'
+    own scale (0.48 px per canvas px) by the whole upper head; a fit that lets the scale float on a short stretch of
+    outline misleads (28 November: it put her chin 5.5 px too low, and a wrong brief went out on it for five minutes).
+  - **A review goes over the whole figure against her drawing, not only what the last verdict named** (the same
+    message): "他那个马甲下面有一个穿模的那一条，穿到了那个黄色的外衣上面". A band in the trousers' colour had lain across
+    the yellow sweater under the waistcoat since round 6, through four reviews that looked at the head and the neck.
+    Each new version is compared with his stand region by region (head, scarf, waistcoat, sweater, hands, trousers,
+    shoes, stick) at three times the size and at the page's size, and anything one has and the other lacks is listed,
+    asked about or fixed before he sees it.
+  - **The walk's posture and hands are decided** (the same message): "走路的姿势是可以的，就是手的位置啊，还有什么的都是
+    对的". Fixes to details leave them alone.
+  - **A loop is held to the still that passed, and a fix changes only what was wrong** (28 November, 15:11, the
+    reviewer's own lesson from round 10's first ninety frames; he never saw them). The waist's still had passed; the
+    build then measured the waist again from colour in every frame and drew the result, so the loop's frame 0 was worse
+    than the still: a hard stepped edge, dotted lines where the sleeve and the stick pass. And the still itself had
+    repainted the whole band paler when only a strip was wrong; nobody had laid the untouched part beside the last
+    version. So: the loop's frames go beside the passed still, same place, same size, before anything else; what a fix
+    was not meant to touch is the same bytes afterwards, or the reason is written down; a step number over a box finds
+    a frame that jumps, never a one-pixel edge or a fault that is in every frame, so every frame's region is looked at,
+    at three times the size; and a part that keeps one shape through a loop (measure it first) is fixed once, in its
+    own coordinates, and carried to the frames, never measured again in each frame.
   - **A review page shows the present version only.** He read the page's older, head-down loops as the present walk
     ("在那个文档里还是低头走路"). Superseded animations leave the page, or sit at the bottom under a plain label.
   - **Actions and ages are packs to be combined, and no set is final** (28 November, 00:12, while the first eight drawn
@@ -494,7 +522,8 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
 - The illustrator: a classmate of Roger's who paints in Procreate on iPad, and the main hand for the figure (D-UI-3,
   D-UI-13, [art collaboration note](artifacts/art-collaboration.md)).
 - An animation consultant session (24 October 2026) answered Roger's questions on Live2D and skeletal animation; its
-  work is on the branch `claude/animation` (the parts lab moved there with the walk; handoff [figure-animation.md](handoffs/figure-animation.md)).
+  work went to the branch `claude/animation` (the parts lab moved there with the walk), which is in `main` and has been deleted
+  since; handoff [figure-animation.md](handoffs/figure-animation.md).
 
 ## Moving to a new Claude account (26 October 2026)
 

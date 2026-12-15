@@ -9,7 +9,7 @@ and it answers open question 1 of the [wellness wording audit](2026-11-01-wellne
 **No code, string or test was changed.** Every change below is a proposal for Roger.
 
 > **Status, 2 November 2026.** Checklist items 2 and 3 (section 8) are done: Roger approved leaving cuff blood pressure out of
-> body age for 1.0 and no longer reading Apple Watch's hypertension notifications (AgeEngine 3.7.0; progress, "Body age without
+> body age for 1.0 and no longer reading Apple Watch's hypertension notifications (AgeEngine 3.7.0; docs/history/progress-before-2026-11-06.md, "Body age without
 > blood pressure"). Item 1 was done on 1 November (decision 12, F1).
 
 This is legal research for a product team, not legal advice. Where the law leaves a real choice (who is the GDPR controller of
@@ -511,7 +511,7 @@ into service after 9 December 2026" (Article 2(1)), so an EU launch after that d
 "death or personal injury, including medically recognised damage to psychological health" and "destruction or corruption of data
 that are not used for professional purposes" (Article 6(1)). For a manufacturer outside the EU, the importer, the authorised
 representative or the fulfilment service provider is also liable (Article 8(1)(c)). Nothing to file; but data loss counts as
-damage, so the backup and restore robustness work (progress, 29 October 2026) is also liability work. Presentation counts too: "the
+damage, so the backup and restore robustness work (docs/history/progress-before-2026-11-06.md, 29 October 2026) is also liability work. Presentation counts too: "the
 presentation and the characteristics of the product, including its labelling" (Article 7(2)(a)).
 
 ### 7.3 General Product Safety Regulation (Regulation (EU) 2023/988)

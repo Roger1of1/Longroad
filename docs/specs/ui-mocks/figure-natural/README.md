@@ -19,7 +19,7 @@ sheet of key frames beside it. The captions under a panel say what the figure do
 | `come-into-sight-sheet.mp4`, `-sheet.jpg` | a sheet over Home (the picture out of sight for 20 s) while the posture changes from walking to resting: before the figure sits down when the sheet closes, now it is seated already |
 
 What the media show, in numbers (`tools/figure-rig/app-probe/run.sh report-transitions`, seconds from the posture change; the
-child on the gentle slope; the other bodies and slopes are in `docs/progress.md`, "A calm figure"):
+child on the gentle slope; the other bodies and slopes are in `docs/history/progress-2026-11-06-to-2026-11-20.md`, "A calm figure"):
 
 | | before | now |
 |---|---|---|
@@ -85,7 +85,7 @@ a planted foot at 0.6 s; before, the figure then stood 0.83 s without moving and
 2.6 s into the clip, 4.6 s on this script); now the clip starts at once (3.83 s on this script), the hips land 2.6 s into it and it
 ends in the seat 3.8 s in (seated 4.4 s after the change, from 4.7 s before). The rise is 2.6 s until the stand takes over (3.3 s
 before) and the first step follows 0.33 s later (0.87 s before): the walk's rig is under way 4.0 s after the posture changes (5.3 s
-before). The other bodies and slopes are in `docs/progress.md`, "A calm figure".
+before). The other bodies and slopes are in `docs/history/progress-2026-11-06-to-2026-11-20.md`, "A calm figure".
 
 What is different, beat by beat, in the child's lowering (`sit_ground_down`; clip seconds): 0 to 0.5 the weight arrives (the hips
 dip and recover, the near arm swings on a few frames after them, the far arm later still); 0.3 to 0.95 the head and the eyes go
