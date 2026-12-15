@@ -326,8 +326,11 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
       kept as a record though running it would overwrite today's clips (F-31). [Rename, and move the record out of the tools, in
       a quiet week: other branches and the guard tests name these files.]
     - **Documents.** A fresh review guide before the next outside review (the guide of 19 November describes a branch 330
-      commits younger). `docs/specs/ui-mocks` is 282 MB of mock-ups and their media [keep; MP4 for new mocks, Next steps, item
-      9]. [No bulk translation of the Chinese that remains.]
+      commits younger). `docs/specs/ui-mocks` is about 280 MB of mock-ups and their media [keep; MP4 for new mocks, Next
+      steps, item 9]. The two design branches of other sessions would add about 270 MB more: `claude/old-redesign` 136 MB,
+      which its own last commit marks as superseded by Three Ages v4, and `claude/v4-motion` 134 MB (the checked-out tree
+      is 651 MB today). [Merge the family that is chosen; a superseded one stays on its branch as the record.] [No bulk
+      translation of the Chinese that remains.]
 
 ## Next steps (6 December 2026)
 
