@@ -12,7 +12,8 @@
 # 1. Harness needles. No file in the bundle contains any of NEEDLES, byte for byte. The DEBUG composition (`App/Debug/`) in a
 #    shipping build would void the entitlement (scripted purchases) and the data isolation (temporary store, in-memory credentials):
 #      DVUITest               the literal `UITestScenario.current` reads its launch argument with (nil in every other build)
-#      UITestComposition      the DEBUG composition's file and type
+#      UITestComposition      the DEBUG composition's file (`App/Debug/UITest/UITestComposition.swift`, an extension of
+#                             `AppEnvironment`; no type carries the name, so it is found only where the file's name is)
 #      ScriptedPurchaseStore  the scripted purchases (the type name shows up as a symbol or in metadata)
 #      UITestReadouts         the sample data behind the Home scenes of the UI tests (Field Notebook, D-UI-10 item 22)
 #      DVPublicBuild          the DEBUG launch argument that forces the public behaviour (`BuildVariant.forcesPublicBuild`); the
@@ -96,7 +97,7 @@
 #                             (`DrawnFigureStopwatchPage`), all under the flag. Its model and arithmetic are SceneRendering's
 #                             `DrawnFigureStopwatch` (both targets link it), in Release unreachable, as WidgetCore's drawn-figure types
 #                             are
-#    Not a needle, on purpose: the beta rows' words in the strings catalog (`settings.homeStyle.*`, `settings.agePreview.*`,
+#    Not a needle, on purpose: the beta rows' words in the strings catalog (`settings.agePreview.*`,
 #    `settings.widgetMotion.*`, `settings.widgetStopwatch.*`, `settings.widgetClip.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so
 #    those strings are in the Release bundle, unreachable (their rows are compiled only under the flag); taking them out needs a
 #    second, beta-only table (docs/reviews/2026-11-20-fixes-widget.md).

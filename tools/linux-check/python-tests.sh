@@ -21,11 +21,16 @@
 #   - the repository's hygiene (tools/repo-check/tests, 6 December 2026: each check on a small checkout, and this checkout
 #     clean: no conflict marker, broken link, secret, file over 5 MiB or Python the Mac's 3.9 cannot run); standard library
 #     only;
+#   - two tools' own self-tests (14 December 2026; until then no routine ran them): the string catalog tool's
+#     (tools/strings.py selftest: the merge driver, the checks) and the store screenshots helper's
+#     (tools/store-screenshots.py selftest: its PNG handling on synthetic data); standard library only, a fraction of a second;
 #   - the drawn Home's packer (tools/drawn-home/tests, 1 December 2026), which needs numpy and a Pillow that writes WebP,
 #     skipped likewise;
 #   - the widget bake's (tools/widget-bake/tests/test_widget_bake.py), which need numpy, Pillow and fontTools: skipped with a
 #     line saying so when this python3 lacks one, and a failure instead when LONGROAD_REQUIRE_IMAGING=1 (the CI workflow).
-# Run by tools/linux-check/run.sh, tools/mac-close-out.sh and .github/workflows/tools-linux.yml; PYTHON picks the interpreter
+# Run by tools/linux-check/run.sh, tools/mac-close-out.sh, .github/workflows/tools-linux.yml and tools/check.sh (twice: its
+# `python` step on the widget bake's pinned Python with LONGROAD_REQUIRE_IMAGING=1, its `python39` step on Python 3.9 with
+# LONGROAD_REQUIRE_IMAGING=0, where the imaging suites skip); PYTHON picks the interpreter
 # (default python3). Prints one line a suite ("python-tests: ..."), and the last lines of a suite that fails. Exit 1 when a
 # test fails or a required suite cannot run. Written for the bash 3.2 that macOS ships.
 set -euo pipefail
@@ -42,7 +47,8 @@ suite() {
   if "$@" >"${log}" 2>&1; then
     ran=$(grep -E '^Ran [0-9]+ tests? in' "${log}" | tail -1 || true)
     ok=$(grep -E '^OK' "${log}" | tail -1 | sed 's/^OK *//' || true)
-    echo "python-tests: ${name}: ${ran:-no unittest summary}${ok:+ ${ok}}"
+    # A suite that is not unittest's (a tool's `selftest`) has no "Ran N tests" line: its own last line stands for it.
+    echo "python-tests: ${name}: ${ran:-$(tail -1 "${log}")}${ok:+ ${ok}}"
   else
     tail -40 "${log}"
     echo "python-tests: ${name}: FAILED (its last lines above)" >&2
@@ -66,6 +72,10 @@ suite "the round's screenshots kept when unchanged (tools/screenshot-diff/tests)
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/screenshot-diff/tests" -p 'test_*.py'
 suite "the repository's hygiene (tools/repo-check/tests)" repo-check \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/repo-check/tests" -p 'test_*.py'
+suite "the string catalog tool's self-test (tools/strings.py selftest)" strings-selftest \
+  "${PYTHON}" -I -B "${ROOT}/tools/strings.py" selftest
+suite "the store screenshots helper's self-test (tools/store-screenshots.py selftest)" store-screenshots-selftest \
+  "${PYTHON}" -I -B "${ROOT}/tools/store-screenshots.py" selftest
 
 missing=$("${PYTHON}" -I -c 'import importlib.util as u; print(" ".join(m for m in ("numpy", "PIL", "fontTools") if u.find_spec(m) is None))')
 if [ -z "${missing}" ]; then

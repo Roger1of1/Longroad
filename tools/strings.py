@@ -236,11 +236,9 @@ def key_in_source(key: str, source: str) -> bool:
 # Where a view names a catalog key (outside review A-23, 20 November 2026): `Text("…")`, `LocalizedStringKey("…")`, and a
 # `case …: "…"` arm, the shape every key-returning switch in App/ has. Only literals that look like semantic keys count, so an
 # accessibility identifier ("scene.notebookButton", a `static let`) is never read as one.
-# Literals of a key's shape in a `case` arm that are not catalog keys, and why.
-NOT_CATALOG_KEYS = {
-    "widget.drawnFigure.prototype": "a defaults key of the widget's breadcrumb (DrawnFigureBreadcrumb.key), never shown",
-    "widget.drawnFigure.motionTest": "a defaults key of the widget's breadcrumb (DrawnFigureBreadcrumb.key), never shown",
-}
+# Literals of a key's shape in a `case` arm that are not catalog keys, and why (name -> reason). Empty since 14 December 2026:
+# its two entries were the defaults keys of the drawn widgets' breadcrumb, which the widgets stopped writing on 20 November 2026.
+NOT_CATALOG_KEYS: dict = {}
 KEY_USE_STARTS = [
     re.compile(r'Text\("(?=' + STEM + r')'),
     re.compile(r'LocalizedStringKey\("(?=' + STEM + r')'),

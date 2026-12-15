@@ -4,9 +4,11 @@ import SceneEngine
 /// The drawn-figure widget prototype (D-UI-21, 16 November 2026: AI-made frames are allowed for the figure; the Internal and Beta
 /// builds' "drawn figure (prototype)" widget, `Widget/DrawnFigure/`): the Hillside Walker's picture with the figure as one of
 /// six drawn stills in the illustrator's watercolour manner instead of the rig's figure, the still chosen by the figure's state;
-/// since 18 November 2026 each drawing also plays a baked clip on the Home Screen (`DrawnFigureLoops`, `DrawnFigureMotion`). Only the child is drawn so far: the widget shows the child whatever the day's body is. Five of
-/// the stills are AI-made; `walking` is her own hand-painted original, its colour brought to the others' (Roger, 17 November
-/// 2026; `Widget/DrawnFigure/PROVENANCE.md`).
+/// since 18 November 2026 each drawing also plays a baked clip on the Home Screen (`DrawnFigureLoops`, `DrawnFigureMotion`). The
+/// six stills are the child's. Since 28 November 2026 the grown-up and the older man have drawn packs of their own
+/// (`DrawnFigurePack`, `DrawnFigurePlays`): a day at their age plays the pack its state lists, and a state with no pack plays the
+/// child's drawings as before. Five of the stills are AI-made; `walking` is her own hand-painted original, its colour brought to
+/// the others' (Roger, 17 November 2026; `Widget/DrawnFigure/PROVENANCE.md`).
 public enum DrawnFigureDrawing: String, Sendable, CaseIterable, Hashable {
     /// Standing, looking along the road.
     case standing

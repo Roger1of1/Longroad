@@ -79,9 +79,11 @@ settings:
     SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
   configs:
     # LONGROAD_WHOOP compiles the WHOOP path in (Debug and Internal). LONGROAD_FREE compiles the purchase out (Internal and Beta):
-    # no trial, no unlock, no StoreKit. Both reach only the App and Widget targets, not the Swift packages: the App reads them once
-    # (`BuildVariant.whoopAvailable`, `BuildVariant.purchasesAvailable`) and passes plain Bools into the composition root; the widget
-    # reads LONGROAD_FREE in `WidgetStoreAccess`. Release (the App Store build) and Debug (the paywall UI tests) keep the purchase.
+    # no trial, no unlock, no StoreKit. Both reach only the App and Widget targets, not the Swift packages: the App decides the two
+    # variants once (`BuildVariant.whoopAvailable`, `BuildVariant.purchasesAvailable`) and passes plain Bools into the composition
+    # root. The other files that compile code under a flag (the beta builds' figure preview, scene Home and drawn-figure widgets;
+    # one intent's description) are listed in `BuildVariantGuardTests`. Release (the App Store build) and Debug (the paywall UI
+    # tests) keep the purchase.
     Debug:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG LONGROAD_WHOOP
     Internal:

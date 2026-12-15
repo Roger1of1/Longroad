@@ -3,9 +3,9 @@ import Testing
 
 /// Source guards for the public release scope (docs/plans/2026-10-22-public-release-apple-watch-only.md, section 3): the WHOOP
 /// path and the purchase are compile-time variants. Release (the App Store build) is public with the purchase; Internal and Debug
-/// carry `LONGROAD_WHOOP`; Internal and Beta carry `LONGROAD_FREE` (no purchase; decision of 27 October 2026). The App reads the
-/// flags in one place (`App/BuildVariant.swift`; the widget reads `LONGROAD_FREE` in `Widget/WidgetStoreAccess.swift`) and package
-/// code never sees them. Reads project.yml and the sources, so it runs on Linux too.
+/// carry `LONGROAD_WHOOP`; Internal and Beta carry `LONGROAD_FREE` (no purchase; decision of 27 October 2026). The App decides the
+/// two variants in one place (`App/BuildVariant.swift`); the few other files that compile code under a flag are the lists in the
+/// tests below, and package code never sees the flags. Reads project.yml and the sources, so it runs on Linux too.
 @Suite("Source: the WHOOP path and the purchase are compile-time variants")
 struct BuildVariantGuardTests {
 

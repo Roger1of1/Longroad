@@ -12,10 +12,12 @@ import Foundation
 ///   purchase.
 /// - **Debug** (`DEBUG LONGROAD_WHOOP`): WHOOP and the purchase, so the WHOOP and paywall UI tests keep running.
 ///
-/// `SWIFT_ACTIVE_COMPILATION_CONDITIONS` (project.yml) reaches only the App and Widget targets, so this is the one place in the App
-/// that reads `LONGROAD_WHOOP` and `LONGROAD_FREE` (the widget reads `LONGROAD_FREE` in `WidgetStoreAccess`). The composition root
-/// takes the results as plain `Bool`s (`AppEnvironment.production(whoopAvailable:purchasesAvailable:)`) and hands them to the models
-/// that need them; package code takes them as parameters and stays testable.
+/// `SWIFT_ACTIVE_COMPILATION_CONDITIONS` (project.yml) reaches only the App and Widget targets. This is where the App decides the
+/// two variants: the composition root takes the results as plain `Bool`s
+/// (`AppEnvironment.production(whoopAvailable:purchasesAvailable:)`) and hands them to the models that need them; package code
+/// takes them as parameters and stays testable. A few other files compile code under the same flags (the beta builds' figure
+/// preview, scene Home and drawn-figure widgets under `LONGROAD_FREE`; one intent's description under `LONGROAD_WHOOP`):
+/// `BuildVariantGuardTests` holds the complete lists, and a file outside them that names a flag fails that test.
 ///
 /// Debug builds also accept the launch arguments `-DVPublicBuild YES` (the public behaviour: no WHOOP) and `-DVFreeBuild YES` (no
 /// purchase), so UI tests and the screenshot tour can cover both; together they compose the Beta build. The literals are compiled into

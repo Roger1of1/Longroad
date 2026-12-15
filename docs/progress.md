@@ -368,6 +368,13 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   two moved, byte for byte, to `examples/character-parts-lab/lab/backdrop/`, and a motion preview and the lab's pages were built
   again to prove it (the pages' backdrop data is unchanged). `check_scene_picture.py` holds Home's figure against its mask as
   before (84 places, the mask at least 0.96 opaque under it) and the example's stills against their frame's bounds.
+- **The tools' leftovers, and comments that said what is no longer so.** `tools/strings.py`: `NOT_CATALOG_KEYS` named two
+  defaults keys the drawn widgets stopped writing on 20 November; it is empty now. `tools/linux-check/python-tests.sh` also runs
+  the self-tests of `strings.py` and `store-screenshots.py`, which no routine ran (under a second). Comments corrected: where
+  the build variants' flags are read (`BuildVariant.swift`, `project.yml`, `DrawnFigure.swift`, the guard test's header: the
+  guard's own lists are the truth), the drawn packs (the older man's walk was baked on 29 November, so all eight are in the
+  table, not "still being drawn"), the breadcrumb keys in `AppStateBackup`'s list, two needles' notes in
+  `check-release-harness.sh`.
 
 ## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
 

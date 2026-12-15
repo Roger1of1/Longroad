@@ -96,9 +96,8 @@ public struct DrawnFigurePlay: Sendable, Equatable {
 /// With the eight packs planned for the hand-over (the child's run, the grown-up's walk, stand, seat and run, the older man's
 /// walk, stand and seat) this is the mapping agreed on 28 November 2026, to be confirmed with Roger on the phone: seated the seat;
 /// standing the stand; walking the walk; running the run, else (the older man) the walk; recovering on foot the stand; tired as
-/// fine; the child his own drawings everywhere but the fine run. Seven of them are installed on 28 November 2026; the older man's
-/// walk is still being drawn, so until it joins the table his walking and running days play the child's drawings (today's
-/// choice), and it plays by itself once baked.
+/// fine; the child his own drawings everywhere but the fine run. Seven of them were installed on 28 November 2026 and the older
+/// man's walk on 29 November, so all eight are in the table (`drawn-loops.json`, `ages`).
 public enum DrawnFigurePlays {
 
     /// Each state's actions, first choice first.

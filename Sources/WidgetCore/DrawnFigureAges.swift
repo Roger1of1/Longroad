@@ -19,8 +19,7 @@ public struct DrawnFigureAction: RawRepresentable, Hashable, Sendable, Comparabl
 
     public static func < (lhs: DrawnFigureAction, rhs: DrawnFigureAction) -> Bool { lhs.rawValue < rhs.rawValue }
 
-    /// Walking (and running, where the age has no run). Baked 28 November 2026 for the grown-up; the older man's walk is still
-    /// being drawn and joins the table when it passes review (until then his walking day plays the child's drawings).
+    /// Walking (and running, where the age has no run). Baked 28 November 2026 for the grown-up and 29 November for the older man.
     public static let walk = DrawnFigureAction(rawValue: "walk")
     /// Standing. Baked 28 November 2026 for the grown-up and the older man.
     public static let stand = DrawnFigureAction(rawValue: "stand")

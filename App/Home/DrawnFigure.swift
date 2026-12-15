@@ -19,7 +19,8 @@ import WidgetKit
 ///   Release one) Settings offers "Figure preview (beta)", an age drawn instead of today's for the rest of the day
 ///   (`FigureAgePreviewSetting`, below). It changes the drawing only: no snapshot, record or report, and Home's words keep the
 ///   recorded age. The public Release build compiles none of it (`tools/check-release-harness.sh` looks for its name there).
-///   This file and `BuildVariant` are the app's only readers of `LONGROAD_FREE` (`BuildVariantGuardTests`).
+///   `BuildVariantGuardTests` lists the files that may read `LONGROAD_FREE` (in the app: this one, `BuildVariant` and
+///   `HomeStyle.swift`).
 /// - **The drawn widget's kill switch (beta)** (20 November 2026, the outside review's W-4): "Moving widget figure (beta)" turns
 ///   the drawn-figure widgets' moving figure off and on (`DrawnFigureMotionSetting`, below); compiled only with `LONGROAD_FREE`.
 /// - **The drawn widgets' stopwatch (beta)** (27 November 2026): "Widget start times (beta)" opens a page with each drawn widget's
@@ -29,7 +30,8 @@ import WidgetKit
 /// - **The drawn widget's clip preview (beta)** (28 November 2026): "Widget clip (beta)" picks one of the drawn packs the widget's
 ///   table holds (seven on 28 November 2026) for the drawn-figure prototype to play whatever the day
 ///   (`DrawnFigureClipPreviewSetting`, below), or follows the day (the default); compiled only with `LONGROAD_FREE`. The app
-///   itself plays no drawn clip: Home draws the rig's figure.
+///   plays none of the widget's baked clips: the classic Home draws the rig's figure, and the scene Home plays the drawn frames
+///   of the app's own bundle (`DrawnHome`, D-UI-23).
 enum DrawnFigure {
 
     /// The body for `parameters` at `date`; nil draws the reference figure. `previews`: a beta build's preview may apply (Home's
