@@ -34,7 +34,9 @@
 #                  once more on an iPhone 17 Pro Max at its own width, with its pictures (`fit_*`; 30 November 2026). Each
 #                  simulator's status bar is pinned at 9:41 for its pass, and a new picture that shows the same as the committed
 #                  one (within rendering noise) gets the committed bytes back (tools/screenshot-diff, 6 December 2026), so a
-#                  round adds to the history only the pictures that changed; those are listed in the commit message
+#                  round adds to the history only the pictures that changed; those are listed in the commit message. Both
+#                  passes write to their logs only (about 90 minutes and 10): tools/mac-progress.sh prints a line on the
+#                  terminal every five minutes meanwhile, the minutes so far and the tests ended (15 December 2026)
 #   --full-audit   Roger's full check ("全员检查"; implies --ui-tests): the UI tests also run the 18 accessibility audits added
 #                  on 8 November 2026 (UITests/AccessibilityAuditTests.swift, "The screens the tour reached without an audit",
 #                  about 10 more minutes), by exporting TEST_RUNNER_DV_FULL_AUDIT=1. Without it they are skipped, each with its
@@ -515,6 +517,16 @@ print(matches[-1][1] if matches else "")
     xcrun simctl status_bar "$1" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
       --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 >/dev/null 2>&1
   }
+  # A sign of life while a pass writes only to its log (tools/mac-progress.sh, 15 December 2026: Roger, at a terminal that had
+  # said nothing for an hour and a half, asked whether the round was stuck). $1: the pass's log.
+  progress_start() {
+    bash tools/mac-progress.sh "$1" "$$" &
+    PROGRESS_PID=$!
+  }
+  progress_stop() {
+    kill "${PROGRESS_PID}" 2>/dev/null || true
+    wait "${PROGRESS_PID}" 2>/dev/null || true
+  }
   PINNED=""
   SIM_ID=$(sim_udid "${SIM_NAME}")
   SIM_DESTINATION="platform=iOS Simulator,name=${SIM_NAME}"
@@ -526,6 +538,13 @@ print(matches[-1][1] if matches else "")
     PIN_SUMMARY="the status bar NOT pinned (its clock makes every screenshot a new file)"
   fi
   echo "== UI 测试（模拟器 ${SIM_NAME}，日志 ${LOG_DIR}/ui-tests.log）"
+  if [ -n "${LONGROAD_UI_ONLY:-}" ]; then
+    echo "   输出只写进日志；这里每 5 分钟报一次进度（the output goes to the log, a line here every 5 minutes）"
+  elif [ "${FULL_AUDIT}" = 1 ]; then
+    echo "   全员检查，整套 100 分钟以上，输出只写进日志；这里每 5 分钟报一次进度（over 100 minutes, a line here every 5）"
+  else
+    echo "   整套约 90 分钟，输出只写进日志；这里每 5 分钟报一次进度（about 90 minutes, a line here every 5）"
+  fi
   RESULT_BUNDLE="${LOG_DIR}/ui-tests.xcresult"
   SCREENSHOT_DIR="${LOG_DIR}/screenshots"
   rm -rf "${RESULT_BUNDLE}" "${SCREENSHOT_DIR}"
@@ -544,9 +563,11 @@ print(matches[-1][1] if matches else "")
   else
     unset TEST_RUNNER_DV_FULL_AUDIT
   fi
+  progress_start "${LOG_DIR}/ui-tests.log"
   # shellcheck disable=SC2086 # UI_ONLY_ARGS is a list of separate arguments.
   xcodebuild test -project Longroad.xcodeproj -scheme Longroad -destination "${SIM_DESTINATION}" \
     -derivedDataPath "${DERIVED_DATA_DIR}" ${UI_ONLY_ARGS} -resultBundlePath "${RESULT_BUNDLE}" >"${LOG_DIR}/ui-tests.log" 2>&1
+  progress_stop
   # The widest iPhone (30 November 2026; Roger: the Pro Max, and the normal, smaller and larger text sizes, must fit too):
   # UITests/NotebookFitTests again on an iPhone 17 Pro Max, at its own 440-pt width only (DV_FIT_WIDTHS=native; the main pass
   # above checks 320 pt and 402 pt), with each page's top as a picture (DV_FIT_SHOTS=1, `fit_*`). Not in a LONGROAD_UI_ONLY
@@ -558,6 +579,7 @@ print(matches[-1][1] if matches else "")
   if [ -z "${LONGROAD_UI_ONLY:-}" ] || [[ " ${LONGROAD_UI_ONLY} " == *" NotebookFitTests"* ]]; then
     if grep -qF "${WIDE_SIM} (" <<<"${SIMULATORS}"; then
       echo "== UI 测试：最宽的 iPhone（${WIDE_SIM}，NotebookFitTests，日志 ${LOG_DIR}/ui-tests-wide.log）"
+      echo "   约 10 分钟，输出只写进日志（about 10 minutes, the output goes to the log）"
       WIDE_ID=$(sim_udid "${WIDE_SIM}")
       WIDE_DESTINATION="platform=iOS Simulator,name=${WIDE_SIM}"
       [ -z "${WIDE_ID}" ] || WIDE_DESTINATION="platform=iOS Simulator,id=${WIDE_ID}"
@@ -566,9 +588,11 @@ print(matches[-1][1] if matches else "")
       else
         PIN_SUMMARY="${PIN_SUMMARY}; on the ${WIDE_SIM} NOT pinned"
       fi
+      progress_start "${LOG_DIR}/ui-tests-wide.log"
       TEST_RUNNER_DV_FIT_WIDTHS=native TEST_RUNNER_DV_FIT_SHOTS=1 xcodebuild test -project Longroad.xcodeproj -scheme Longroad \
         -destination "${WIDE_DESTINATION}" -derivedDataPath "${DERIVED_DATA_DIR}" \
         -only-testing:LongroadUITests/NotebookFitTests -resultBundlePath "${WIDE_BUNDLE}" >"${LOG_DIR}/ui-tests-wide.log" 2>&1
+      progress_stop
       WIDE_SUMMARY=$(grep -E 'TEST (SUCCEEDED|FAILED)|Executed [0-9]+ test' "${LOG_DIR}/ui-tests-wide.log" | tail -2 | tr '\n' ' ' || true)
       WIDE_SUMMARY="; on the ${WIDE_SIM}, NotebookFitTests: ${WIDE_SUMMARY:-no TEST result line}"
     else

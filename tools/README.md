@@ -51,6 +51,7 @@ check).
 | [mac-build-volume.sh](mac-build-volume.sh) | The build cache volume on Roger's T7 ("Longroad Build"), mounted and readable before a script uses it (28 November 2026) | Mac, called by the same scripts |
 | [mac-stay-awake.sh](mac-stay-awake.sh) | Keeps the Mac fully awake while a build runs (30 November 2026): `caffeinate -i` alone does not hold a dark wake | Mac, called by the same scripts |
 | [mac-disk-room.sh](mac-disk-room.sh) | Room on the Mac's own disk before a script builds (25 November 2026): with too little, clears the caches a round may clear, else stops with what to free | Mac, called by the same scripts |
+| [mac-progress.sh](mac-progress.sh) | A line every five minutes while the round's UI tests write only to their log (15 December 2026): the minutes so far and how many tests have ended, so a quiet terminal does not look stuck | Mac, started and stopped by `mac-close-out.sh` |
 | [xcode-cloud.py](xcode-cloud.py) | Reads and starts Xcode Cloud builds through the App Store Connect API ([docs/xcode-cloud.md](../docs/xcode-cloud.md)); the key comes from the environment, never from the repository | Anywhere the key is set (standard library, Python 3.9) |
 
 The other scripts in [watercolor-art/](watercolor-art/) (each says more in its docstring; run with `python3 -I`):

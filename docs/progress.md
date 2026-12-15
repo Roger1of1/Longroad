@@ -15,7 +15,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (7 December 2026, morning, Seattle; the cleanup lane and the list of branches as of the night of 14 to 15 December)
+## Current state (7 December 2026, morning, Seattle; the cleanup lane, its Mac round and the list of branches as of 15 December)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 520 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). Pushed on the evening of 6 December, once Roger had skipped
@@ -42,8 +42,10 @@
 - **A cleanup lane, not merged:** `claude/relaxed-curie-o7ykir` (14 December 2026, evening; from the work branch's head
   `8f60e44a`). Roger asked for an audit of the repository and a cleanup of what is not clean, bad for the long run or confirmed
   outdated. The entry of 14 December lists what was cleaned, commit by commit; Owner to-dos, item 17, lists what is left for him
-  to choose. It changes no engine output, stored name, catalog string or Release drawing. It comes into the work branch with his
-  yes, after a Mac round on it (it removes code and four image sets that only a Mac builds).
+  to choose. It changes no engine output, stored name, catalog string or Release drawing. Its Mac round was green on 15
+  December (at `cac87d7a`, results `828b8725`: "Checks" below and the entry of that day), so it comes into the work branch as
+  soon as Roger says yes. Since the round it gained tools and documents only, among them the round's own sign of life while
+  the UI tests run (`tools/mac-progress.sh`), which no Mac has run yet.
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -74,18 +76,20 @@
   drawn figure's lean into the slope, 3.34.0 the drawn widget's weather and slope; the numbering since product v3 is in
   [architecture.md](architecture.md) and the CHANGELOG).
 - **Checks:**
-  - **The latest Mac round, at `3d3d9aba`** (results `f53b9fa2`, 20:54 to 23:34 on 6 December 2026), was green, slow tests
-    included: 5,535 package tests in 847 suites with `DV_SLOW_TESTS=1` (2 known issues), the widget's render test of the bent
-    figure among them, 0 warnings in Debug, Release, Internal and Beta, the release harness clean (the 487 loop fonts in the
-    Internal and Beta widget and app, none in Release), and the UI suite (119 run, 20 skipped, 0 failures) with the Pro Max
-    fit test; 271 screenshots, the first with the status bar pinned at 9:41: 264 changed once, 7 new (the tour's slopes and
-    seats, looked at: the entry of that night). From the next round, only the pictures that change are committed. A merge
-    still needs a round on its final head.
-  - **Since that round:** `67ef1227` (the disk room's message, tools and docs), the round's record, and on 7 December the
-    moving widget's fix: no pale box round the figure, a shadow under it (SceneRendering 3.36.0; the entry of 7 December).
-    The fix is type-checked here against the stub SDK, not yet built on a Mac: its render tests run in the next round. Still
-    owed: that round, the widget's simulator check (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his
-    phone, on the next Beta.
+  - **The latest Mac round, at `cac87d7a` on the cleanup lane** (results `828b8725`, 12:30 to 15:20 on 15 December 2026), was
+    green, slow tests included: 5,535 package tests in 847 suites with `DV_SLOW_TESTS=1` (2 known issues), 0 warnings in
+    Debug, Release, Internal and Beta, the release harness clean (the 487 loop fonts in the Internal and Beta widget and app,
+    none in Release), and the UI suite (119 run, 20 skipped, 0 failures) with the Pro Max fit test. Of its 271 screenshots 61
+    changed, each for a cause that is not the cleanup (the entry of 15 December); only the pictures that change are
+    committed. That head holds the work branch's head `8f60e44a`, so it is also the round the moving widget's fix of 7
+    December owed (no pale box round the figure, a shadow under it; SceneRendering 3.36.0): the fix's three render tests ran
+    on a Mac for the first time, and passed. The round before it, at `3d3d9aba` on the work branch (results `f53b9fa2`, 20:54
+    to 23:34 on 6 December), was green too. A merge into `main` still needs a round on its final head.
+  - **Since that round**, on the lane: the round's record and `tools/mac-progress.sh`, which prints a line every five minutes
+    while a UI pass writes only to its log (the entry of 15 December). Tools and documents only: no app, widget or package
+    source changed after `cac87d7a`. The helper's nine tests pass here under bash 5.2 and under bash 3.2.57, the version macOS
+    ships (built from source for the purpose); its first run on a Mac is the next round. Still owed for the widget's fix: the
+    widget's simulator check (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his phone, on the next Beta.
   - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
     45, before a Mac round), all passed on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
     ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
@@ -338,13 +342,14 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 2. **Done: the Linux checks on GitHub** passed on the push of `3d3d9aba` (20:42 on 6 December), the first runs with
    `claude/ci-green`'s settings: "Figure (Linux)" in 14 minutes, "Tools and logic (Linux)" in 7, "Repository check" in
    under one.
-3. **The next Beta.** The round on `3d3d9aba` is green (20:54 to 23:34 on 6 December). Roger archives the branch's head and
-   uploads it from the Organizer: from the head with the widget's fix of 7 December, the Beta carries it (the build number is
-   the clone's commit count there); if he archived 2316.2 before that push, the fix rides the Beta after it. Its row goes into
-   [release/builds.md](release/builds.md). Then his look on his phone: the widget's figure without the pale box and with a
-   shadow under it, the lean in motion, the widget's weather and slope, and the swipe (item 4). A Mac round on the new head
-   (the fix's render tests) before a merge; the widget's simulator check (`tools/widget-sim-check.sh`, its memory step) can
-   follow it.
+3. **The next Beta.** Roger archives the work branch's head and uploads it from the Organizer: from the head with the
+   widget's fix of 7 December, the Beta carries it (the build number is the clone's commit count there); if he archived
+   2316.2 before that push, the fix rides the Beta after it; with the cleanup lane merged first (item 11), the Beta carries
+   the cleanup too. Its row goes into [release/builds.md](release/builds.md). Then his look on his phone: the widget's figure
+   without the pale box and with a shadow under it, the lean in motion, the widget's weather and slope, and the swipe (item
+   4). The rounds behind it are green: on `3d3d9aba` (20:54 to 23:34 on 6 December) and, with the fix and its render tests,
+   on the cleanup lane's head `cac87d7a` (12:30 to 15:20 on 15 December), which holds the work branch's head. Still owed:
+   the widget's simulator check (`tools/widget-sim-check.sh`, its memory step).
 4. **The swipe** (Roger, 4 December: the widget's picture changes only when he swipes to its page): his answer to the question
    of that night says which of three causes it is (the entry of 4 to 5 December).
 5. **The UI session's work** comes in from its own branch; this session stays out of the App's screens.
@@ -359,16 +364,19 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 9. **Repository weight (review D-14, partly done on 6 December).** The round's screenshots, 2.24 of the 2.82 GiB of history,
    no longer churn: the status bar is pinned and an unchanged picture keeps its committed bytes (`tools/screenshot-diff`,
    the entry of 6 December afternoon). Still open, each for its lane and Roger's yes: the tour's walking figure pinned like
-   the posture clips (the UI lane; most of the about 60 pictures a round still adds), MP4 instead of GIF for new mocks
-   (`docs/specs` is 283 MB, 121 MB of GIFs). No history rewrite.
+   the posture clips (the UI lane; most of the about 60 pictures a round still adds: 50 of the 61 on 15 December, beside 4
+   for the check-in's time of day, 2 for the build number in the diagnostics and 3 for the first-run headline), MP4 instead
+   of GIF for new mocks (`docs/specs` is 283 MB, 121 MB of GIFs). No history rewrite.
 10. **Update safety, the rest (proposed 6 December).** The stored names are pinned (`StoredNameGuardTests`); the events' own
     payloads are not. A "lived-in" store: the current version fills a store with every kind of row and App Group value,
     the store is kept in `Tests/` beside the Xcode 26.3 and 27.1 fixtures, and every later version must read every row back
     without loss. A Mac job of about an hour; after the next round, with Roger's yes.
-11. **The cleanup lane** (`claude/relaxed-curie-o7ykir`, 14 December 2026): a Mac round on it, then its merge into the work
-    branch with Roger's yes. One round serves both branches: the lane's head holds the work branch's head `8f60e44a`, whose
-    widget fix of 7 December still owes its round (item 3), and while the work branch stays at that commit the merge is a
-    fast-forward, so the head the round passed is the head that is merged. Its open choices: Owner to-dos, item 17.
+11. **The cleanup lane** (`claude/relaxed-curie-o7ykir`, 14 December 2026): its Mac round is done and green (at `cac87d7a`,
+    12:30 to 15:20 on 15 December; the entry of that day). Left: its merge into the work branch, with Roger's yes, a
+    fast-forward while the work branch stays at `8f60e44a`. One round served both branches: the lane's head holds the work
+    branch's head, whose widget fix of 7 December owed its round (item 3). What the lane gained after the round is tools and
+    documents (the round's record, the round script's sign of life), checked on Linux: the app that passed is the app that
+    is merged. Its open choices: Owner to-dos, item 17.
 
 ## For an outside review (20 November 2026)
 
@@ -381,6 +389,61 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   December 2026.
 
 ## The last two weeks: entries, newest first
+
+## The cleanup lane's Mac round: green (15 December 2026, Seattle; branch `claude/relaxed-curie-o7ykir`)
+
+- **The round.** Roger started it by hand, with CLAUDE.md's command and the lane's name: no Mac was reachable from the cloud
+  session (`list_computer_folders` empty). At `cac87d7a`, from 12:30 to 15:20, results `828b8725`, logs on the Mac in
+  `20261215-123021-cac87d7a`. All of it passed:
+  - the compile step, then the package's full suite with `DV_SLOW_TESTS=1`: 5,535 tests in 847 suites, 2 known issues, 30
+    minutes;
+  - the Python tools' tests;
+  - Debug, Release, Internal and Beta, each built with 0 warnings; the release harness clean for Release, Internal and Beta;
+  - the UI suite: 119 run, 20 skipped, 0 failures, 91 minutes; `NotebookFitTests` on the iPhone 17 Pro Max: 4 run, 0
+    failures, 10 minutes.
+- **The same count as on 6 December, for a reason.** 5,535 then and now: the widget's fix of 7 December added three tests (its
+  render tests in `SceneDrawnFigureTests`) and the lane removed three with the code they tested. So the fix's render tests
+  ran on a Mac for the first time here, and passed: this is the round the work branch's head `8f60e44a` owed.
+- **What the removals needed a Mac for.** AppCore, AppPresentation and SceneRendering built with their tests, the app and the
+  widget built in all four configurations without the four `tour-wash-*` image sets, and the screenshot tour ran through
+  with every picture taken: nothing the lane removed was still in use.
+- **The screenshots: 61 of 271 changed, none because of the cleanup.** 35 more were kept as committed (the same within
+  rendering noise) and 175 were the same bytes; none new, none deleted. The result commit touches 63 files, all in
+  `docs/ui-screenshots/`: the 61 pictures, the audit lab's text (two lines in another order, one probe's frame 2.67 pt
+  higher) and that probe's crop. Each of the 61 was measured against its committed version, and eleven were looked at side
+  by side:
+  - 50 are Home, scene, tour and figure pictures: the figure caught at another step of its walk or its idle move, and the
+    sun's rays or the stars at another phase (Next steps, item 9: the tour's walking figure is not pinned yet);
+  - 4 `checkIn*`: the time of day in the check-in's stamp ("10:54 PM" in the round of 6 December, "2:38 PM" now);
+  - 2 `settings-diagnostics_*`: the build number (2313 then, 2329 now);
+  - `sceneFirstRun_zh-Hans`: the history backfill's progress bar, at another point;
+  - `fit_notebook-today_en_AX5_440pt`: a hairline two pixels wide, at most 9 levels apart, where the noise rule allows 3;
+  - `focus_en`, `focus_zh-Hans` and `segmentRating_zh-Hans`: the first-run headline, the next bullet.
+- **A finding for the UI session: the first-run headline depends on timing.** Those three pictures show either "Getting your
+  history" with its progress line or "Your first hillside arrives after tomorrow morning's data", by whether the history
+  backfill has finished when the picture is taken (`SceneScreenModel`, `chrome == .firstRun(.fetchingHistory)`;
+  `FirstPictureOutlook.make`). Not new and not from this lane: by the pictures' history, `focus_en` and `focus_zh-Hans` have
+  flipped between rounds since 24 November and `segmentRating_en` did once, on 3 December; `segmentRating_zh-Hans` flipped
+  for the first time now. Not fixed here (the App's screens are the UI session's): the tour would have to hold the backfill
+  in one state before it takes these pictures.
+- **"为什么终端还没跑好，是卡了吗"** (Roger, at 14:56, two and a half hours into the round). It was not stuck. The steps before
+  the UI tests print as they go; the two UI passes send xcodebuild's output to their logs only, so after "== UI 测试" the
+  terminal had said nothing for over an hour and a half, in a round that was fine. Done about it, after the round:
+  - `tools/mac-close-out.sh` now says under each of the two headings how long the pass takes, and starts
+    `tools/mac-progress.sh` beside it: a line every five minutes with the minutes so far and how many tests the log has seen
+    end, stopped when the pass ends (and ending by itself if the round dies);
+  - its nine tests (`tools/mac-progress/tests`) run in `tools/linux-check/python-tests.sh`, so in every round and in CI's
+    tools job. They pass here under bash 5.2 and under bash 3.2.57, the version macOS ships, built from source for the
+    purpose; the three scripts touched parse under it too. No Mac has run the helper: the next round is its first. The round
+    does not read what the helper prints or returns, so a helper that failed would cost that round its progress lines, not
+    its result;
+  - the pitfall, and what to tell Roger when a round starts, in [working-with-roger.md](working-with-roger.md), "The Mac
+    rounds".
+- **Checks after these edits.** `tools/check.sh`: all seven steps passed (the hygiene check, the strings, the icons, the
+  figure, the drawn Home's packs, and the tools' tests on the bake's pinned Python and on Python 3.9).
+- **Where the lane stands.** Validated on a Mac at `cac87d7a`; after it only the round's pictures, this record and the tools
+  above. Its merge into the work branch waits for Roger's yes (Next steps, item 11), the audit's open choices for his answers
+  (Owner to-dos, item 17).
 
 ## The repository audited and cleaned (14 December 2026, evening, Seattle; branch `claude/relaxed-curie-o7ykir`)
 
@@ -482,7 +545,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **Before it merges:** a Mac round on this lane (CLAUDE.md's command with `claude/relaxed-curie-o7ykir`), because it removes
   code from AppCore, AppPresentation and SceneRendering and four image sets from the app, none of which Linux builds for real;
   then Roger's yes. It is also the round the work branch's head still owes for the widget fix of 7 December (Next steps, item
-  11). The choices the audit found and did not make are Owner to-dos, item 17.
+  11). The choices the audit found and did not make are Owner to-dos, item 17. **15 December:** the round ran and was green
+  (the entry above); Roger's yes is what remains.
 
 ## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
 

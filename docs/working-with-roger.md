@@ -208,6 +208,19 @@ preference.
   Mac session only once Remote Control is on again and a new bridge environment is listed. With `--ui-tests` a round takes
   about two and a half hours (that one: the UI suite 85 minutes, the package tests 18), so the background wait here runs out
   once and is re-armed.
+- **The terminal says nothing while the UI tests run (pitfall, 15 December 2026).** Roger started a round by hand at 12:30
+  PST and asked at 14:56: "为什么终端还没跑好，是卡了吗" (why is it not done, is it stuck). It was not: the round ended green at
+  15:20. Everything before the UI tests prints as it goes (about an hour of that round), but the two UI passes send
+  xcodebuild's output to `ui-tests.log` and `ui-tests-wide.log` only: about 90 minutes and 10 during which the terminal
+  showed its last heading, "== UI 测试（模拟器 …）", and nothing else. The silence reads as a hang.
+  - Since that day the round says under each of the two headings how long the pass takes, and `tools/mac-progress.sh` prints
+    a line every five minutes: the minutes so far and how many tests have ended. The same count on several lines is one long
+    test or a stuck one, and the log says which (`ls -lt /tmp/longroad-close-out/ | head -4` shows when the newest log was
+    last written; `tail` shows what it is doing). First run on a Mac: the round after 15 December.
+  - When a round starts, tell Roger when to expect its end: the start plus two and a half to three hours with
+    `--ui-tests --slow` (that round: 2 hours 50), and that the long quiet stretch is the UI tests.
+  - When he asks whether it is stuck, answer that first, then where the round is: the last "==" heading on his terminal names
+    the step.
 - Give the command as one copy-paste block (CLAUDE.md has the default; it pulls with `--rebase`, because a result commit
   whose push was refused stays on the Mac and a plain `git pull` then stops on "divergent branches"). A full round with `--ui-tests --slow` takes about two and a half hours, so batch
   fixes and validate them on Linux first (`tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, which since
