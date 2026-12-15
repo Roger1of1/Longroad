@@ -220,3 +220,161 @@ All on 15 December 2026 UTC (14 December, 22:52–23:18 Seattle).
 
 **Batch total: $9.151 of the $15.00 cap** (9 × $0.039 + 11 × $0.80). No call failed. All eight packs are done. The fixes of
 15 December (new windows for old-stand-v4, old-seat-v4a and old-seat-v4b) needed no new clip.
+
+## Round 2 (15 December 2026): still rests, blinks and real transitions
+
+Authorized by Roger on 15 December 2026 (about 12:20 Seattle). Cap: $15.00, separate from round 1. Everything is in
+`round2/`.
+
+### What Roger said about round 1
+
+On the coastal videos and the family GIF, verbatim:
+
+> 现在大人和老人做下来的动画，从我看到的情况下来看，就是大人会抽搐2下，然后突然画面一闪就变成坐下了，然后包括他坐下的时候肚子一鼓一鼓的，实在是太离谱了，这种小细节根本就不需要。然后其他也是同理，就是整体做的不够细致吧。然后老人这边的话，我喜欢 A， 因为 B 的话根本就不符合逻辑，然后再去优化一下吧。
+
+In short: the grown-up twitches twice, then the picture flashes and he is suddenly seated. Seated, his belly pulses,
+which is not wanted at all. The rest is likewise not refined enough. For the older man, seat A, not B.
+
+A minute later, verbatim:
+
+> 而且你要注意，老人也是走了一下后，突然突兀的停下，然后直接就闪下，然后坐下去了，就是完全没有衔接动作，也没有灵性，这就非常不好。
+
+In short: the older man too stops dead, flashes, and is seated, with no connecting movement and no life.
+
+### What changed, and why
+
+- **The rests are still.** Each rest (grown-up stand and seat, older man stand and seat A) is one picture, held:
+  `round2/rest-*/rest.png`, the round-1 pack's frame 00.
+  - There is no out-and-back breath any more: that was the "twitch" and the "belly pulsing".
+  - The same picture is used at every join.
+  - Seat B is dropped; its files stay.
+- **A blink for each rest** (`rest-*/blink/`, 7 to 9 frames, 0.23 to 0.30 s). It starts and ends on `rest.png`
+  exactly, and only the eye changes.
+  - Grown-up: his own clips' blinks (stand: `middle-stand-v4-c2` source 9–14; seat: `middle-seat-v4-c1` 65–69),
+    patched over the eye only (`tools/blink.py`).
+  - Older man: patched blinks doubled the glasses' rims, so the lid is painted on the eye only, in the eye's own
+    colours (`tools/lid_blink.py`).
+  - The app plays it every 3 to 6 s, irregularly (`build.json` `play`).
+- **Eight transitions**, each a Veo 3.1 clip with both a first and a last frame (`round2/keys/`, laid out so every
+  pack's origin sits where the coastal layout draws it, `tools/r2_keys.py`):
+  - Grown-up: `middle-stop`, `middle-start`, `middle-sit`, `middle-rise`, 4 s clips.
+  - Older man: `old-stop` and `old-start` (6 s clips), `old-sit` and `old-rise` (8 s clips).
+  - Prompts are in `round2/tools/prompts/v9_*.txt`. They ask for a strict side view, a static camera, no wind, eyes
+    open, mouth closed, the cane straight and never through him, no sliding, and calm, unhurried motion with intention:
+    he slows over his last steps; the older man glances out to sea, leans on the cane, lowers himself, lays the cane
+    in front of his feet and settles.
+- **The older man's walk** (`round2/old-walk-v4b`): the small sideways head step at the mended blink (frames 12–13)
+  is gone.
+  - The head of frames 6–13 is re-placed on a smooth path between the untouched frames 5 and 14
+    (`tools/head_path.py`); the vertical bob is kept.
+  - The repeated cycle's frames 51–58 are the same.
+- **One continuous scene per figure**, no cross-fades: `round2/coast-middle-v2.mp4` (27.1 s) and
+  `round2/coast-old-v2.mp4` (38.5 s), H.264 1280×720 30 fps, with GIFs 640 px wide.
+  - Order: walk → stop → stand still with one blink → sit down → seated still with two blinks → stand up → a moment
+    standing → start → walk.
+  - Timelines: `round2/timeline-*.json`; assembler: `tools/coast2.py`.
+
+### How a transition is made (`tools/r2_trans.py`, `tools/build_trans.sh`)
+
+1. **Matte and scale.** The clip is matted (lane `extract.py`; the older man's sit and rise with `--keep-near 0.6`
+   for the cane on the ground). Each frame is scaled to 0.48 px a unit about the stage origin, so it lands where the
+   packs are drawn.
+2. **Resample to 30 fps.** Each frame is the nearer source frame moved by its own optical flow to the sample time:
+   one picture per frame, never two mixed.
+   - The walking parts of stop and start play at the walk loop's own pace (`rateMap`). The older man's loop plays his
+     clip at 0.54× real time, so Veo's real-time walking would have doubled his speed just before he stopped.
+3. **End on the canonical picture.** Veo does not land exactly on the last frame it is given: the grown-up's rise
+   reached his rest stand at source 88, then drifted away. So the end is searched (`endSearch`, `joinsLoopAt`): the
+   source frame that best matches the rest picture, or any frame of the walk loop. The walk continues from that
+   loop frame.
+4. **Join by morph, not fade.** 4 frames at each join (2 at the grown-up's start-to-walk join) are morphed: each
+   picture moved along the optical flow towards the other, so there is no double image.
+   - Frame 0 and the last frame are the canonical pictures exactly.
+   - At a walk join, each frame is morphed with the loop's own frame at that moment, the loop going on.
+   - Residuals before the morph: 3.7 to 7.4 (mean abs grey 0–255 over the figure), all listed in each
+     `build.json`.
+5. **The road.** During stop and start, the planted foot's travel is measured (the backward flow in the lowest 6 px
+   the figure stands on) and written as `roadPxPerFrameList`.
+   - At walk joins it is eased from the loop's own speed.
+   - Dips at double support are filled only where the walk goes on at both sides.
+   - In the scene, the road moves by the walk loop's list while walking, by the transition's list during stop and
+     start, and not at all during sit, rise and the rests. The figure never moves, so a planted foot never slides.
+
+### Windows used
+
+| Transition | Clip | Source frames | Frames at 30 fps | Ends on | Notes |
+| --- | --- | --- | --- | --- | --- |
+| middle-stop | mstop-c1 | 0–64 | 73 (2.4 s) | rest stand | starts from walk loop frame 0 |
+| middle-start | mstart-c1 | 3–88 | 94 (3.1 s) | walk loop frame 0 | flow σ 1 at the leg crossing |
+| middle-sit | msit-c1 | 4–80 | 96 (3.2 s) | rest seat | |
+| middle-rise | mstand-c1 | 0–88 | 111 (3.7 s) | rest stand | source 88 is where Veo met the key |
+| old-stop | ostop-c1 | 0–95 | 176 (5.9 s) | rest stand | walking at 0.5 source frames a frame |
+| old-start | ostart-c1 | 10–136 | 245 (8.2 s) | walk loop frame 0 | eye patched, see below |
+| old-sit | osit-c2 | 2–185 | 230 (7.7 s) | rest seat A | take 2 |
+| old-rise | ostand-c1 | 0–186 | 234 (7.8 s) | rest stand | |
+
+### Checks
+
+- **Every frame of both scenes** (`round2/review/*.scan.json`): the figure layer's change from the frame before, road
+  excluded.
+  - No frame is above 3 times its local median (±7 frames); the largest change is 4.3 for the grown-up and 2.5 for
+    the older man.
+  - The first scan flagged four jumps of 13 in the grown-up's rise. The cause: two-digit frame names sorted
+    `frame-100` before `frame-11`. Transitions now use three digits.
+  - It also flagged 1–2 at the rest joins. The cause: each picture was scaled separately. The assembler now puts
+    every picture on one stage at whole pixels, so a rest picture and a transition's last frame give identical video
+    pixels.
+- **2× close-ups of every join** (`review/joins-*.png`).
+  - The first build blended still pictures into moving frames; walk-to-stop and seat-to-rise showed double legs.
+    That is why joins are now morphs, with the loop going on.
+  - Now none shows a double image, a jump or a pose swap.
+- **Faces** (`review/faces-*.png`, every 5th or 8th frame, the crop following the head; `review/blink-*.png`).
+  - Eyes are open, mouths closed, no talking.
+  - The grown-up blinks naturally a few times, inside the clips.
+  - The older man's start had two long closures: slowed to his walking pace, one blink lasted 39 frames. The eye is
+    opened with an eye-only patch from an open frame (`tools/eye_patch.py`), leaving one blink of 10 frames
+    (0.33 s).
+  - His rise squints while he pushes himself up (about 1.8 s). A patch could not follow his tilting head, so it is
+    left as drawn.
+- **Contact sheets and previews:** each transition has `contact.png` (every 4th or 8th frame) and `preview.gif`.
+- **The older man's sit, take 1 rejected:** while he bent, the scarf stood straight out behind him, as if blown, for
+  about a second (source 48–76), and there was no glance. Take 2's prompt says the tail hangs from his neck under its
+  own weight, and asks for the glance (about one second, looking far ahead) before he lowers himself.
+
+### What still falls short
+
+- **The older man's scene is 38.5 s, not 25–30.** His sit and rise are 7.7 and 7.8 s, and his walking in stop and start
+  is slowed to his pace. The rise ends with about 2 s of very slow settling (Veo easing into the key), steps of
+  about 1.2 grey levels a frame.
+- **The older man stops with a hesitation.** He pauses mid-stride for a moment (source 21–28, feet together, road
+  still), then takes two more steps and stops. It reads as an older man's pause, but it is not the even slowing the
+  brief describes.
+- **The older man walks a little faster in stop and start** (0.5 source frames a frame) than in his loop (0.433),
+  eased at the joins. Played at his loop's pace, the start would be about 9 s.
+- **The scarf in the older man's sit** still angles back a little while he is bent (take 2, source about 130–150). It
+  hangs, but not straight down.
+- **The older man's glance** in take 2 is small: he lifts his head slightly before lowering his gaze.
+- **The grown-up's start-to-walk join** keeps a faint softness at the feet for 2 or 3 frames, where his legs cross in
+  the clip (source 88–90).
+- **Mid-transition blinks are Veo's.** Inside the transitions, the blinks are the clips' own, not the rests' blinks.
+- **The rise squint** (above) is left as drawn.
+
+### Ledger, round 2 (Veo 3.1, 720p, 9:16, no audio, $0.20 a second)
+
+| Clip | Prediction | Created (UTC) | Seconds | Cost | Used |
+| --- | --- | --- | --- | --- | --- |
+| ostand-c1 | xazjnthnpsrmw0d2fdkrcqas70 | 20:31:31 | 8 | $1.60 | old-rise |
+| mstop-c1 | qc7sryy0nhrmy0d2fdkvj98ewm | 20:32:06 | 4 | $0.80 | middle-stop |
+| mstart-c1 | 7ddyfw9nmdrmy0d2fdmbrtz7fr | 20:32:36 | 4 | $0.80 | middle-start |
+| msit-c1 | 5ag3pcxd31rmr0d2fdmbbw7ye8 | 20:33:07 | 4 | $0.80 | middle-sit |
+| mstand-c1 | n1f0jy8zknrmy0d2fdmt9vx568 | 20:33:36 | 4 | $0.80 | middle-rise |
+| ostop-c1 | 1q9v3xwmh9rmr0d2fdmtrndtzm | 20:34:06 | 6 | $1.20 | old-stop |
+| ostart-c1 | zffnk4r9ynrmr0d2fdnbbh5hr4 | 20:34:36 | 6 | $1.20 | old-start |
+| osit-c1 | 6mwabm3zghrmr0d2fdnaem0hjg | 20:35:06 | 8 | $1.60 | no: the scarf blew out behind him, no glance |
+| osit-c2 | bkaw1npdm5rmw0d2fdvvs8fxe4 | 20:49:38 | 8 | $1.60 | old-sit |
+
+- Seven submissions were refused with HTTP 429 (rate limit) before any prediction was created. Nothing was charged
+  for them, and they were sent again one by one.
+- The blinks, the walk fix, the morphs and the scenes cost nothing.
+- **Round 2 total: $10.40 of $15.00.** Rounds 1 and 2 together: $19.551.
+- The records, with prompts and the sha256 of the first and last frames, are in `round2/clips/log.jsonl`.

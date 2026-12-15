@@ -21,7 +21,7 @@ from PIL import Image
 ap = argparse.ArgumentParser()
 ap.add_argument('out'); ap.add_argument('matte'); ap.add_argument('--fig', required=True); ap.add_argument('--win', required=True)
 ap.add_argument('--first', required=True); ap.add_argument('--last', required=True); ap.add_argument('--blend', type=int, default=4)
-ap.add_argument('--road', action='store_true'); ap.add_argument('--road-first', default=None); ap.add_argument('--road-last', default=None); ap.add_argument('--search-last', default=None, help='LO,HI: end the window at the source frame in LO..HI that best matches any frame of the --last loop (a directory)'); ap.add_argument('--keys', required=True); ap.add_argument('--first-loop-dir', default=None, help='the first picture is a frame of this walk loop: blend with its following frames'); ap.add_argument('--rate-map', default=None, help='T:R,... source frames per output frame (0.8 = real time at 30 fps), linear in source time'); ap.add_argument('--search-first', default=None, help='LO,HI: start at the source frame in LO..HI that best matches any frame of the --first loop (a directory)')
+ap.add_argument('--road', action='store_true'); ap.add_argument('--road-first', default=None); ap.add_argument('--road-last', default=None); ap.add_argument('--search-last', default=None, help='LO,HI: end the window at the source frame in LO..HI that best matches any frame of the --last loop (a directory)'); ap.add_argument('--keys', required=True); ap.add_argument('--flow-sigma', type=float, default=3.0, help='Gaussian smoothing of the resampling flow (pack px)'); ap.add_argument('--blend-last', type=int, default=None, help='frames morphed at the end join (default --blend)'); ap.add_argument('--last-static', action='store_true', help='at the end join morph with the one last picture, not the loop going back'); ap.add_argument('--first-loop-dir', default=None, help='the first picture is a frame of this walk loop: blend with its following frames'); ap.add_argument('--rate-map', default=None, help='T:R,... source frames per output frame (0.8 = real time at 30 fps), linear in source time'); ap.add_argument('--search-first', default=None, help='LO,HI: start at the source frame in LO..HI that best matches any frame of the --first loop (a directory)')
 a = ap.parse_args()
 A_, B_ = [int(v) for v in a.win.split(',')]
 if a.search_last: B_ = max(B_, int(a.search_last.split(',')[1]))
@@ -41,7 +41,7 @@ src = {i: load(i) for i in range(A_, B_ + 1)}
 def grey(p): return np.clip((p[..., :3].mean(2) + (1 - p[..., 3])) * 255, 0, 255).astype(np.uint8)
 def flow(i, j):
     f = cv2.calcOpticalFlowFarneback(grey(src[i]), grey(src[j]), None, 0.5, 4, 21, 3, 5, 1.2, 0)
-    return cv2.GaussianBlur(f, (0, 0), 3)
+    return cv2.GaussianBlur(f, (0, 0), a.flow_sigma) if a.flow_sigma > 0 else f
 def warp(p, f, t):                                   # move p by t * f (backward-mapped with the flow at the target)
     gx, gy = np.meshgrid(np.arange(CW, dtype=np.float32), np.arange(CH, dtype=np.float32))
     return cv2.remap(p, gx - t * f[..., 0], gy - t * f[..., 1], cv2.INTER_LINEAR, borderValue=0)
@@ -108,7 +108,7 @@ first_loop = last_loop = None
 if a.first_loop_dir:
     p, ox, oy = a.first.split(','); lf_ = sorted(f for f in os.listdir(a.first_loop_dir) if f.startswith('frame-'))
     first_loop = (a.first_loop_dir, lf_, lf_.index(os.path.basename(p)), ox, oy)
-if a.search_last and os.path.isdir(a.search_last_dir):
+if a.search_last and os.path.isdir(a.search_last_dir) and not a.last_static:
     p, ox, oy = a.last.split(','); lf_ = sorted(f for f in os.listdir(a.search_last_dir) if f.startswith('frame-'))
     last_loop = (a.search_last_dir, lf_, lf_.index(os.path.basename(p)), ox, oy)
 C0, C1 = canon(a.first), canon(a.last)
@@ -124,10 +124,13 @@ def first_pic(k):          # what the clip's frame k is blended with at the firs
 def last_pic(k):           # k frames before the end
     if not last_loop: return C1
     return canon(f'{last_loop[0]}/{last_loop[1][(last_loop[2] - k) % len(last_loop[1])]},{last_loop[3]},{last_loop[4]}')
-heads = [first_pic(k) for k in range(N)]; tails = [last_pic(k) for k in range(N)]
+NL = a.blend_last or N
+heads = [first_pic(k) for k in range(N)]; tails = [last_pic(k) for k in range(NL)]
 for k in range(N):
     w = k / N                                       # 0 at the first frame: the canonical picture exactly
     out[k] = heads[k] if k == 0 else morph(heads[k], out[k], w)
+for k in range(NL):
+    w = k / NL
     j = len(out) - 1 - k
     out[j] = tails[k] if k == 0 else morph(tails[k], out[j], w)
 road = None
@@ -177,7 +180,7 @@ b = dict(clip=os.path.basename(os.path.dirname(a.matte.rstrip('/'))), sourceWind
          originPx=[round(float(O[0] - x0), 2), round(float(O[1] - y0), 2)], resample='each frame the nearer source frame moved by its own optical flow to the sample time',
          first=os.path.basename(a.first.split(',')[0]), last=os.path.basename(a.last.split(',')[0]),
          joinResidual=dict(first=round(r0, 2), last=round(r1, 2), unit='mean abs grey difference 0-255 over the figure, before blending'),
-         blendFrames=N)
+         blendFrames=N, blendFramesLast=(a.blend_last or N))
 if start_join: b['startsFromLoopAt'] = start_join; b['first'] = os.path.basename(os.path.dirname(a.first.split(',')[0])) + '/' + os.path.basename(a.first.split(',')[0])
 if a.rate_map: b['rateMap'] = a.rate_map; b['rateNote'] = 'source frames per output frame by source time (0.8 = real time); the walking part at the walk loop\'s own pace'
 b['sourceTimes'] = [round(t, 3) for t in TS]
