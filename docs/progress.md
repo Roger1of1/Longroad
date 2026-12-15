@@ -360,7 +360,9 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     the store is kept in `Tests/` beside the Xcode 26.3 and 27.1 fixtures, and every later version must read every row back
     without loss. A Mac job of about an hour; after the next round, with Roger's yes.
 11. **The cleanup lane** (`claude/relaxed-curie-o7ykir`, 14 December 2026): a Mac round on it, then its merge into the work
-    branch with Roger's yes. Its open choices: Owner to-dos, item 17.
+    branch with Roger's yes. One round serves both branches: the lane's head holds the work branch's head `8f60e44a`, whose
+    widget fix of 7 December still owes its round (item 3), and while the work branch stays at that commit the merge is a
+    fast-forward, so the head the round passed is the head that is merged. Its open choices: Owner to-dos, item 17.
 
 ## For an outside review (20 November 2026)
 
@@ -466,7 +468,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   tests. That is the Mac round's.
 - **Before it merges:** a Mac round on this lane (CLAUDE.md's command with `claude/relaxed-curie-o7ykir`), because it removes
   code from AppCore, AppPresentation and SceneRendering and four image sets from the app, none of which Linux builds for real;
-  then Roger's yes. The choices the audit found and did not make are Owner to-dos, item 17.
+  then Roger's yes. It is also the round the work branch's head still owes for the widget fix of 7 December (Next steps, item
+  11). The choices the audit found and did not make are Owner to-dos, item 17.
 
 ## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
 
