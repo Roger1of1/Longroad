@@ -98,7 +98,7 @@ The full procedures are in `clips/POSES.md` ("From one sentence", "From a drawin
    - then `node tools/test_motion_tune.js && node tools/test_player.js && node tools/clip_check.js` (all pass; the walk's fingerprints
      in `test_player.js` must not change), `/usr/bin/python3 lab/build.py --review --actions`, the review GIF of a changed clip
      (`node tools/actions_review_media.js ../../docs/specs/ui-mocks/actions/actions-review.html ../../docs/specs/ui-mocks/actions <clip>`),
-     the Swift sync below, and a commit on the animation work branch (`feat(examples): …`, English).
+     the Swift sync below, and a commit on the current work branch (docs/progress.md names it) (`feat(examples): …`, English).
 
 ## Hard rules
 
@@ -107,9 +107,17 @@ The full procedures are in `clips/POSES.md` ("From one sentence", "From a drawin
 - **Never overwrite a canonical clip in `clips/` before Roger has chosen**; variants and new actions live outside `clips/` until then.
 - **Freeze before replacing**: copy the old file to `docs/specs/ui-mocks/actions/tuning-examples/sources/<name>.before-<date>.json` and
   point the earlier examples' edit lists at it (`"source": "sources/…"`), or `test_motion_tune.js` stops reproducing them.
-- **Swift goldens when a bundled clip changes or is added**: from the repo root `/usr/bin/python3 -I tools/figure-rig/sync_clips.py` and
-  `node tools/figure-rig/export_clip_poses.js`, then `export PATH=/opt/swift-root/usr/bin:$PATH; tools/linux-check/run.sh --filter
-  FigureRigTests`; commit the resources and fixtures with the clip.
+- **Swift goldens when a bundled clip changes or is added**: regenerate everything `tools/figure-rig/intake.py` regenerates (its
+  docstring, step 4), not a part of it, or `intake.py --check` stays red. For a delivery folder that is one command from the repo
+  root: `python3 -I tools/figure-rig/intake.py DELIVERY` (clips in `DELIVERY/clips/`; `--replace` to replace a lab clip of the
+  same name). For a clip already written to the lab's `clips/`, run the same step by hand: `python3 -I
+  tools/figure-rig/sync_clips.py`, `python3 -I tools/figure-rig/gen_art.py`, `python3 -I tools/watercolor-art/build_figure_parts.py`
+  (needs numpy and Pillow), `node tools/figure-rig/export_clip_poses.js`, and `node tools/figure-rig/export_clip_poses.js
+  --character <id>` for each of `test_elder`, `test_child`, `old` and `middle` (`intake.py`'s `GOLDEN_BODIES`; they write
+  `tools/figure-rig/fixtures/lab-character-<id>.json`, which `CharacterGoldenTests` reads). Then `python3 -I
+  tools/figure-rig/intake.py --check` (changes nothing; exits 1 when anything would regenerate differently) and
+  `tools/figure-rig/ci-tests.sh --small-stack` (FigureRig's and SceneEngine's tests with 512 KB stacks, as CI runs them); commit
+  the resources and fixtures with the clip.
 - **Transitions are part of an action**: `node tools/motion.js audit --transitions [clip]` plays each clip in context (walk in, stop,
   act, walk on; seated clips through `sit_down` … `stand_up`) and ranks speed jumps, snaps, crossfade gaps, feet slipping, hands
   cutting through or popping out of the head; check a changed or new clip with it before showing Roger ("衔接不自然").

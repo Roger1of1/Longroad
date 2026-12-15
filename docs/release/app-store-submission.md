@@ -1,4 +1,12 @@
-# App Store 提交材料（草稿，2026-10-09）
+# App Store submission material (draft, 9 October 2026)
+
+> **Status, 14 December 2026: the pricing here is not what launches.** The in-app purchase table (section 2) and the lines that
+> describe the one-time $12.99 unlock after a 14-day trial describe what today's code sells (`App/StoreKit/Longroad.storekit`,
+> `Sources/AppCore/Entitlement/EntitlementProduct.swift`). Roger's pricing baseline (19–20 November 2026) replaces it at launch
+> with three StoreKit 2 tiers: yearly $39.99 with a 14-day free trial (the default), monthly $7.99, and lifetime $99.99 with a
+> $59.99 early-bird price for the first three months. Their code waits on branch `claude/pricing-storekit`, to be merged only
+> when Roger says the app is ready to launch. See [CLAUDE.md](../../CLAUDE.md), "Pricing baseline", and
+> [docs/progress.md](../progress.md), "Pricing baseline". Redo the tables and the review notes below when that code merges.
 
 > 给 owner 填 App Store Connect 用。英文是商店页正文（美区，en-US），中文是说明。
 > 凡是写着 **owner** 的是人工项（要你的账号、你的判断或你的手）；其余照抄即可，改了文案只改这里。

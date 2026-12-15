@@ -1,5 +1,11 @@
 # Action pruning: the library by body state, and per-age packs (14 November 2026)
 
+**Status, 14 December 2026:** built on the work branch on 14–15 November 2026 from section 10 (the plan to build; lane B):
+FigureRig's `FigurePacks`, SceneEngine 3.13.0's `recovering`, SceneRendering 3.22.0 (`CHANGELOG.md`, "The action pruning, lane
+B"; [the figure-animation handoff](../handoffs/figure-animation.md), its first lines;
+[progress, 6 to 20 November 2026](../history/progress-2026-11-06-to-2026-11-20.md), "The action pruning and its lanes"). Not in
+`main`. The status as first written follows.
+
 Status: **proposal, phase 1** (an audit off `claude/sleepy-meitner-fcf9up` at `46e76da5`). Documentation only: no code, clip, art,
 manifest or engine output changed, nothing adopted. A reviewer checks this note; implementation lanes build it after Roger's
 answers to section 7.

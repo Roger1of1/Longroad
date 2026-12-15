@@ -1,5 +1,12 @@
 # Review guide: `claude/sleepy-meitner-fcf9up` on 20 November 2026
 
+**Status, 14 December 2026.** This guide is a snapshot of 20 November 2026. Since then the branch has grown from about 200 to
+more than 500 commits ahead of `main`. It does not cover the UI plan (21–24 November 2026), the drawn scene Home (D-UI-23,
+1 December 2026), the four slopes (D-UI-24) or the widget's weather and idle moves. The present state, the latest checks and
+the list of branches are in [docs/progress.md](../progress.md). The progress entries this guide cites by title are now in
+[docs/history/progress-2026-11-06-to-2026-11-20.md](../history/progress-2026-11-06-to-2026-11-20.md) (entries of 6 to
+20 November 2026) and [docs/history/progress-before-2026-11-06.md](../history/progress-before-2026-11-06.md) (older ones).
+
 Roger asked for everything to be on GitHub so another team can review it. This page is the way in. The working rules are in
 [CLAUDE.md](../../CLAUDE.md); the current state, owner decisions and blockers are in [docs/progress.md](../progress.md).
 
@@ -29,7 +36,7 @@ Roger asked for everything to be on GitHub so another team can review it. This p
 
 | Area | Where | What to look at |
 | --- | --- | --- |
-| Drawn-figure Home Screen widget (D-UI-21; Internal and Beta builds only) | `Widget/DrawnFigure/`, `Sources/WidgetCore/DrawnFigureLoops.swift`, `tools/widget-bake/` (`drawn_bake.py`, `lanes.py`), `tools/widget-sim-check/` | How it works now: [widget-animation.md](widget-animation.md). Animation by the timer-font technique (`Text(.timer)` with custom SVG fonts), used off-label; [widget animation plan](../plans/2026-11-02-widget-animation-plan.md) covers the App Review risk. The sequences now play on "relay lanes" at 10 fps (`7b4ff08d`, progress "The flicker on the phone: relay lanes"), meant to survive any timer up to 100 ms late. That is proven only by simulation (`lanes.simulate_sequence`) and the simulator. Roger's phone (TestFlight 1980.2) has not confirmed it yet. Sequence A draws 300 timer Texts, more than the 180 proven on a phone. Memory has not been measured on a device |
+| Drawn-figure Home Screen widget (D-UI-21; Internal and Beta builds only) | `Widget/DrawnFigure/`, `Sources/WidgetCore/DrawnFigureLoops.swift`, `tools/widget-bake/` (`drawn_bake.py`, `lanes.py`), `tools/widget-sim-check/` | How it works now: [widget-animation.md](widget-animation.md). Animation by the timer-font technique (`Text(.timer)` with custom SVG fonts), used off-label; [widget animation plan](../plans/2026-11-02-widget-animation-plan.md) covers the App Review risk. The sequences now play on "relay lanes" at 10 fps (`7b4ff08d`, [progress, 6 to 20 November 2026](../history/progress-2026-11-06-to-2026-11-20.md), "The flicker on the phone: relay lanes"), meant to survive any timer up to 100 ms late. That is proven only by simulation (`lanes.simulate_sequence`) and the simulator. Roger's phone (TestFlight 1980.2) has not confirmed it yet. Sequence A draws 300 timer Texts, more than the 180 proven on a phone. Memory has not been measured on a device |
 | Keeping the prototype out of Release | `project.yml` (`EXCLUDED_SOURCE_FILE_NAMES`), `tools/check-release-harness.sh`, `Tests/VitalsCoreTests/BuildVariantGuardTests.swift` | The Release binary must carry no `LRDrawn` font, table or needle; the harness checks every close-out |
 | Where the frames came from | `Widget/DrawnFigure/PROVENANCE.md`, `tools/widget-bake/drawn-frames/`, `tools/widget-bake/drawn-sequences/`, `tools/widget-bake/generation/` (the generation scripts, committed for provenance) | AI-generated frames (Google Veo 3.1 on Replicate) from the illustrator's originals, with her agreement (D-UI-21) |
 | The figure's actions as animation | `Sources/SceneRendering/` (3.24.0), `examples/character-parts-lab/`, research `2026-11-14-action-pruning.md` | Action packs by age, energy and recovery; cloth, the cane and readers; the seat's lowering and rise. Roger parked the in-app run ("姿势还是太猥琐了") |
@@ -67,4 +74,4 @@ Roger approved deleting them on 19 November 2026 (review D-18). Deleting one of 
   - his personal files.
 - **Other research for context:**
   - [idle animation for a glanceable pet](../research/2026-11-17-idle-animation-glanceable-pet.md), 17 November;
-  - [backend and prediction improvements](../research/2026-11-01-backend-prediction-improvements.md), 1 November. Many of its items have since been done; progress.md says which.
+  - [backend and prediction improvements](../research/2026-11-01-backend-and-prediction-research.md), 1 November. Many of its items have since been done; progress.md says which.

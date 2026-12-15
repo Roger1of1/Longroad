@@ -1,5 +1,10 @@
 # Ages lane: the grown-up's and the older man's drawn loops, and the run (26-27 November 2026, Seattle)
 
+> Today (14 December 2026): the lane's output, `tools/widget-bake/drawn-ages/` (its `NOTES.md` lists the clips chosen), is in
+> the work branch and ships in the Internal and Beta builds (the widget's fonts in `Widget/DrawnFigure/`, the scene Home's frames
+> through `tools/drawn-home/pack.py`). The notes below are the record of the lane's work from 26 November 2026 on, kept as written,
+> including the next paragraph about what was then not for the work branch.
+
 > **Not for the work branch as it stands.** `out/` (about 120 MB of clips, inputs, mattes and frame sequences) is the durable
 > copy of everything paid for, kept on `claude/drawn-frames-gen` only. Nothing of `out/clips/`, `out/prep/` or of a rejected
 > loop goes to the work branch; what goes there later is the chosen loops' frames, after the lead's review and Roger's yes.

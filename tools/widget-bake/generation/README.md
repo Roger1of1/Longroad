@@ -3,15 +3,18 @@
 These scripts made the frames in `tools/widget-bake/drawn-frames/` and `tools/widget-bake/drawn-sequences/` between 16 and
 19 November 2026 in a cloud session's scratch folder. They were committed on 20 November 2026 as they ran, then made
 runnable from a clean checkout the same day (the review of 19 November, items B-2 to B-6, B-28 to B-30, B-35, B-36, B-38,
-B-41). Nothing in the app, the widget or `bake.sh` imports them; their output is the input of `drawn_bake.py`.
+B-41). The ages lane (`ages/`) made the grown-up's and the older man's loops and the runs in `tools/widget-bake/drawn-ages/`
+from 26 November 2026; its tools, notes and ledger were brought into the repository on 27 November 2026. Nothing in the app, the widget or `bake.sh` imports them; their
+output is the input of `drawn_bake.py`.
 A new outfit: [RERUN.md](RERUN.md). Rights in what they made: `Widget/DrawnFigure/PROVENANCE.md`, "Rights".
 
 | Path | What |
 | --- | --- |
 | `lib/` | shared: `workdir.py` (`--work`, paths, exit codes), `replicate.py` (the API: token, versions, retries, records), `outfit.py` (the outfit's colours), `models.json` (model versions and prices), `extract.py` (decode and matte a clip), `build_loop.py` (frame helpers, the clean-up), `preview.py`, `colours.py`, `look.py` (checks) |
 | `outfits/` | one JSON file per outfit: the key colour, the coat's hue range, the colour-check regions, prompt wording (`child-yellow-coat.json`: the November child) |
-| `replicate/` | the stills lane of 17 November: `run.py` (the four-model video comparison and the Seedance in-betweens), `img.py` (Seedream 5 Pro) with its seven `specs/`, `poll.py` (pick up a prediction later) |
+| `replicate/` | the stills lane of 17 November: `run.py` (the four-model video comparison and the Seedance in-betweens), `img.py` (Seedream 5 Pro) with its seven `specs/`, `poll.py` (pick up a prediction later), `make_asset.py` (crop a matted still, scale it to the widget's resolution and record where figure space's origin falls: the lane's last step), `brighten_walk.py` (bring the illustrator's walking child to the generated drawings' colour) |
 | `loops/`, `loops2/`, `sequences/` | the lanes of 18 and 19 November: each `tools/` (its own steps), `NOTES.md` (every decision and measure), `ledger.md` (its paid generations); `sequences/plans/` the cut lists (`seatedStretch.json` is sequence C: made, `"used": false`, not baked) |
+| `ages/` | the ages lane, from 26 November 2026 (the grown-up, the older man and the runs; work folder `ages/`): `tools/` (first frames from the parts lab's rig, `keyposes.js` and `prep.py`; the paid clips, `gen.py`; then the rounds' clean-up and fixes), `review/` (the frame checks and the still-scarf note of 2 December 2026), `NOTES.md` (every decision and measure), `ledger.md` (its paid generations, a $40 budget) |
 | `generations.jsonl` | every paid generation, one JSON line: service, model, version, prediction, time, inputs by name and SHA-256, outputs, kept or discarded. The November lines are reconstructed (`"reconstructed": true`, unknowns listed); new runs append their own |
 | `ledger.md` | what the first outfit cost, by day, lane and model (estimates), and what a new one should |
 | `sources.sha256` | checksums and sizes of the paid source material (kept clips, uploaded inputs, mattes, records) as it lies in the scratch folder |
@@ -60,5 +63,5 @@ A new outfit: [RERUN.md](RERUN.md). Rights in what they made: `Widget/DrawnFigur
 - **AI marks** on every output (`Widget/DrawnFigure/PROVENANCE.md`, "Rights").
 - Not checked: the Replicate calls themselves (no paid call was made), the stills lane's Seedream and Seedance steps
   after `run.py` and `img.py` (the 17 November crops and mattes were made by hand with `tools/figure-frames/ingest/` and
-  `bake/tools/make_asset.py`, which is not in the repository; `loops2/tools/verify_stills.py` reproduces the shipped stills
-  from the mattes).
+  `bake/tools/make_asset.py`, committed as `replicate/make_asset.py`; `loops2/tools/verify_stills.py` reproduces the shipped
+  stills from the mattes).

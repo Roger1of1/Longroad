@@ -2,8 +2,9 @@
 
 Forward this page to pilot testers (plan: [plans/2026-11-03-testflight-pilot.md](../plans/2026-11-03-testflight-pilot.md)).
 Chinese first, English below. Written on 3 November 2026; the section "这一版要看什么" / "What to look at in this build" was
-added on 19 November 2026 (Seattle) for the Beta builds from 1980.2 on ([builds.md](builds.md)). Update that section with each
-build that changes what testers see.
+added on 19 November 2026 (Seattle) for the Beta builds from 1980.2 on ([builds.md](builds.md)); its lines on Home and the
+Notebook were brought up to Beta 2258.2 on 14 December 2026 (no notes on the picture, no Settings switch back to the classic
+Home, the Notebook opened by its handle). Update that section with each build that changes what testers see.
 
 ## 中文
 
@@ -20,9 +21,9 @@ build that changes what testers see.
 - 早上看一眼首页。App 问你"现在精力怎么样"时，顺手点一下。
 - 看到不对劲、看不懂、或者出错的地方：截个屏，用 TestFlight 的"发送反馈"写一句话。
 
-**这一版要看什么（测试版 1980.2 起）**
-- **首页是一整幅画。** 测试版的首页默认是一整幅画加几行标注。想换回原来的页面：设置 → 首页 → "原来的"。两种都可以试，告诉 Roger 你更喜欢哪个、为什么。
-- **笔记本。** 画面上的"笔记本"按钮打开笔记本：心率、HRV、睡眠等每一项的详细页。看看找不找得到你想看的东西。
+**这一版要看什么（测试版 2258.2）**
+- **首页是一整幅画。** 测试版的首页是一整幅画：小人在山坡上，下面只有一句话。告诉 Roger 这幅画你看不看得懂、喜不喜欢。
+- **笔记本。** 在首页底部往上滑（那里写着"上滑打开笔记本"），打开笔记本：心率、HRV、睡眠等每一项的详细页。看看找不找得到你想看的东西。
 - **会动的桌面小组件（测试版才有）。** 加小组件：
   1. 在主屏幕空白处长按，直到图标晃动；点左上角"编辑"→"添加小组件"。
   2. 搜索 Longroad。有三个：
@@ -65,11 +66,11 @@ and it does not diagnose anything.
 - Glance at Home in the morning. When the app asks how your energy is, answer with a tap.
 - Anything wrong, confusing or broken: take a screenshot and send a sentence with TestFlight's "Send Beta Feedback".
 
-**What to look at in this build (Beta 1980.2 and later)**
-- **Home is one picture.** In the test build, Home is a picture over the whole screen with a few notes on it. To go back to the
-  classic page: Settings → Home → Classic. Try both and tell Roger which you prefer, and why.
-- **The Notebook.** The "Notebook" button on the picture opens it: a detail page for each measure (heart rate, HRV, sleep and
-  the others). See whether you can find what you want to look at.
+**What to look at in this build (Beta 2258.2)**
+- **Home is one picture.** In the test build, Home is a picture over the whole screen: the figure on its hillside, with one
+  sentence under it. Tell Roger whether the picture makes sense to you and whether you like it.
+- **The Notebook.** Swipe up from the bottom of Home (the line there reads "Swipe up for the Notebook") to open it: a detail
+  page for each measure (heart rate, HRV, sleep and the others). See whether you can find what you want to look at.
 - **Moving Home Screen widgets (test builds only).** To add one:
   1. Touch and hold an empty spot of the Home Screen until the icons jiggle; tap Edit (top left) → Add Widget.
   2. Search for Longroad. There are three:

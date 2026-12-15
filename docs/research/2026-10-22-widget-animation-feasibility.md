@@ -181,7 +181,7 @@ Every loop also reports, in this order after any slope rounding, the body roundi
 
 ### 8.1 Handoff acceptance status
 
-Status per item of the handoff's acceptance list ([handoff](../handoffs/widget-animation.md#evidence-and-acceptance)). "Linux" means checked by pure tests or tools on this machine, not in WidgetKit; "untested" means nobody has checked it.
+Status per item of the handoff's acceptance list ([the sample's handoff](../../examples/widget-animation-mvp/ANIMATION_HANDOFF.md#evidence-and-acceptance); the October handoff in `docs/handoffs/` carried the same list until 19 November 2026, when that page became the drawn widget's). "Linux" means checked by pure tests or tools on this machine, not in WidgetKit; "untested" means nobody has checked it.
 
 | Acceptance item | Status | Evidence |
 | --- | --- | --- |

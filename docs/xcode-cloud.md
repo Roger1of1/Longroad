@@ -21,7 +21,7 @@ setup below is done by Roger with his Apple and GitHub accounts.
   write a fixture store with this Xcode and print it into the log (research ST-2). The steps, and how to rebuild the files from
   the downloaded log, are in `Tests/StorageTests/Fixtures/README.md`. A workflow whose name contains "store fixture" does this
   by itself after a Build action and runs only the `StorageTests` target (about ten minutes, no UI tests).
-- The `Longroad` scheme's test action runs the UI tests (`LongroadUITests`); the `LongroadKit-Package` scheme lists all 20
+- The `Longroad` scheme's test action runs the UI tests (`LongroadUITests`); the `LongroadKit-Package` scheme lists all 21
   package test targets (`ProjectSchemeGuardTests` keeps it so).
 
 ## Set up on 1 November 2026

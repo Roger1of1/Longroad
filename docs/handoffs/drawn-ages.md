@@ -4,6 +4,10 @@ The hand-over's one document for the main-line session. 28 November 2026, Seattl
 
 ## For the main-line session
 
+**Status, 14 December 2026: done.** `claude/drawn-frames-handover` (`c275b3a7`) was merged into the work branch on
+29 November 2026, about 01:15 (docs/history/progress-2026-11-21-to-2026-11-30.md, "Eight drawn packs in the work branch, for Roger's test build"), and the branch was
+deleted on 6 December 2026 (D-18). This section stays as the record of the hand-over.
+
 Read this section first. It is enough to merge, check and show the work. The sections after it are the detail.
 
 ### What the branch is
@@ -31,7 +35,7 @@ Read this section first. It is enough to merge, check and show the work. The sec
 - **The integration for the next Mac round** (28 November 2026): `claude/integrate-next` starts at this branch's `58a9c039`
   (and merges its later notes, `8cc66772`), merges `claude/mac-build-volume` (the T7's dead mount repaired before a Mac build)
   and adds one port: the stopwatch names a pack picked in "Widget clip (beta)" (`Event.clip`; never the day's own choice),
-  broader start-clip tests, and `DrawnFigurePrototypeTests` on Linux (docs/progress.md, "One integration for the next Mac round"). It also contains
+  broader start-clip tests, and `DrawnFigurePrototypeTests` on Linux (docs/history/progress-2026-11-21-to-2026-11-30.md, "One integration for the next Mac round"). It also contains
   `977ad308`, so it merges into the work branch the same way as this branch.
 
 - **The older man's walk** (28 November 2026, evening, the outside session): the branch fast-forwarded to the work branch's
@@ -81,7 +85,7 @@ WidgetCoreTests`: `DrawnFigureLoopsTests`, `DrawnFigureStartFrameTests`, `DrawnF
 28 November 2026 `DrawnFigurePrototypeTests`). It cannot build the rest of WidgetCore, the widget or the app; it type-checks them
 against stub SDKs. The scene-based tests (`DrawnFigureAgesSceneTests`, and `DrawnFigurePrototypeSceneTests`, the two scene tests
 that moved out of `DrawnFigurePrototypeTests`) ran on Linux only in a scratch package with a stand-in for SceneRendering
-(docs/progress.md, "Drawn frames: the hand-over is built"). The Mac's run is the real one.
+(docs/history/progress-2026-11-21-to-2026-11-30.md, "Drawn frames: the hand-over is built"). The Mac's run is the real one.
 
 1. `swift test --no-parallel --filter DrawnFigure`. `DrawnFigureAgesTests.bundledPacks` must pass: the table holds exactly
    the packs that `tools/widget-bake/drawn-ages/ages.json` lists, each usable, every font file beside it, each with a first
@@ -159,7 +163,7 @@ test builds.
 
 ### The older man's walk
 
-**In, since the evening of 28 November 2026.** Roger turned down four versions (27 and 28 November; `docs/progress.md` has each
+**In, since the evening of 28 November 2026.** Roger turned down four versions (27 and 28 November; `docs/history/progress-2026-11-21-to-2026-11-30.md` has each
 verdict in his words) and took `old-walk11-3s` at about 22:22 Seattle: "可以的看着". His head up and looking ahead, the
 illustrator's own head of the older man resting on the scarf, the band under the waistcoat mended. It came in as the hand-over
 said it would: **one entry in `ages.json`, its frames and a bake; no Swift change**.
@@ -192,8 +196,8 @@ said it would: **one entry in `ages.json`, its frames and a bake; no Swift chang
 28 November 2026, Seattle. Written on `claude/drawn-frames-handover-swift` (lane B of the hand-over, cut from
 `claude/drawn-frames-handover`), corrected in the close-out for the seven packs lane A installed. Lane A bakes the new clips
 into `Widget/DrawnFigure/drawn-loops.json` (`ages`) and documents the bake in `tools/widget-bake/drawn-ages/NOTES.md`; this
-lane is the Swift side that reads and plays them. The plan and its byte budget are in docs/progress.md, "Drawn frames: the
-whole set goes to the main line". Internal and Beta builds only: nothing here reaches the public Release build.
+lane is the Swift side that reads and plays them. The plan and its byte budget are in docs/history/progress-2026-11-21-to-2026-11-30.md, "Drawn frames:
+the whole set goes to the main line". Internal and Beta builds only: nothing here reaches the public Release build.
 
 ## Roger's requirement: packs, not a fixed set
 
@@ -388,8 +392,8 @@ WidgetCore, its tests, the widget and the app built only on macOS; on Linux they
 DrawnFigurePlays, DrawnFigurePrototype) and their tests (`DrawnFigureAgesTests`, `DrawnFigureLoopsTests`) were also run on Linux
 in a scratch package outside the repository, with a stand-in for SceneRendering's `figureEnergyBand` (band by eye brightness);
 that run is a preview, not the Mac's. The build-variant guard (VitalsCoreTests) runs on Linux. The close-out ran the same
-scratch package again on the merged branch, with the real table and fonts (docs/progress.md, "Drawn frames: the hand-over is
-built").
+scratch package again on the merged branch, with the real table and fonts (docs/history/progress-2026-11-21-to-2026-11-30.md, "Drawn frames: the hand-over
+is built").
 
 ## What the main-line session runs on the Mac
 

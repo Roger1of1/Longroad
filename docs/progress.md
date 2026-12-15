@@ -327,7 +327,9 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - the scripts that generated the drawn widget frames on Replicate, for provenance (`tools/widget-bake/generation/`, no token);
 - the two research reports that had stayed outside the repository (`docs/research/2026-11-01-backend-prediction-improvements.md`,
-  `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
+  `docs/research/2026-11-17-idle-animation-glanceable-pet.md`). The first was an older copy of
+  `docs/research/2026-11-01-backend-and-prediction-research.md`, in the repository since 1 November, and was removed on 14
+  December 2026.
 
 ## The last two weeks: entries, newest first
 
@@ -392,6 +394,18 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   on Home's two forms; CONTRIBUTING's third-party rule, which now matches CLAUDE.md's (approval of each by name);
   tools/README.md, which names every tool (the drawn bake first, its 487 fonts). The comments of `.gitattributes`, `.gitignore`,
   `tools/linux-check/run.sh` and `setup-swift.sh` too.
+- **Status lines that had stopped being true.** The root README (the pricing baseline, #6 in `main`, product v3, the latest
+  build and rounds); CHANGELOG.md (a section headed "Not yet in `main`" that has been in `main` since #6 now carries its date
+  and commit, and four "not yet on a Mac" lines the round of 6 December settled); the handoffs of the figure's animation, the
+  drawn ages and the widget's animation; the review guide; the product v3 plan, the UI plan and the action packs matrix; the
+  action pruning research; builds.md, app-store-submission.md and xcode-cloud.md (21 test targets); the pilot tester guide (Home
+  and the Notebook as Beta 2258.2 has them, in both languages); the guides of the figure rig, the parts lab, the widget bake and
+  the drawn ages; the figure-motion skill (two steps that no longer matched `intake.py`). Each got a dated status note or a
+  corrected line; no plan's decisions were rewritten. One report was in the repository twice:
+  `research/2026-11-01-backend-prediction-improvements.md` was an older copy of
+  [2026-11-01-backend-and-prediction-research.md](research/2026-11-01-backend-and-prediction-research.md) (every line of it is
+  in the latter) and is removed. The parts lab's README now says which of its tests no routine runs; run by hand, eight pass and
+  `test_pose_maker.js` finds `clips/poses.json` stale for three poses (Owner to-dos, item 17).
 
 ## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
 

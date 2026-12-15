@@ -1,13 +1,16 @@
 # The drawn-figure widget's animation: how it works now
 
-Handoff for whoever works on the moving figure in the Home Screen widget. State of the work branch
-`claude/sleepy-meitner-fcf9up` at `b528e6a1` (19 November 2026, Seattle; TestFlight 1980.2). It replaces the handoff of
+Handoff for whoever works on the moving figure in the Home Screen widget. Written at the work branch
+`claude/sleepy-meitner-fcf9up`'s `b528e6a1` (19 November 2026, Seattle; TestFlight 1980.2); the sections dated later were added
+since, the latest on 7 December 2026. It replaces the handoff of
 14 October 2026, which taught the October sample in `examples/widget-animation-mvp/` (still there, and still the origin of the
 technique; its own README explains the sample). The October handoff, with the sample's acceptance list that
 [the feasibility research](../research/2026-10-22-widget-animation-feasibility.md) cites, is in git history: `git show
-b528e6a1:docs/handoffs/widget-animation.md`. The day-by-day story is in [progress](../progress.md), newest first: "The flicker
-on the phone: relay lanes", "Sequences", "The prototype's black box", "The motion test moves but is blurry", "The drawn widget
-did not move". The fixes made after the outside review of 19 November 2026 are in `docs/reviews/2026-11-20-fixes-*.md`; where
+b528e6a1:docs/handoffs/widget-animation.md`. The day-by-day story to 20 November 2026 is in
+[progress, 6 to 20 November 2026](../history/progress-2026-11-06-to-2026-11-20.md), newest first: "The flicker on the phone:
+relay lanes", "Sequences", "The prototype's black box", "The motion test moves but is blurry", "The drawn widget did not move";
+later entries are in [progress, 21 to 30 November 2026](../history/progress-2026-11-21-to-2026-11-30.md) and
+[progress](../progress.md). The fixes made after the outside review of 19 November 2026 are in `docs/reviews/2026-11-20-fixes-*.md`; where
 they change what this page says (the seat and the knees, the lane cap, a master switch), update this page with them.
 
 ## What it is
@@ -15,7 +18,8 @@ they change what this page says (the seat and the knees, the lane cap, a master 
 - **Two widgets, Internal and Beta builds only** (compiled under `LONGROAD_FREE`, registered in `Widget/LongroadWidgetBundle.swift`):
   - "Longroad — drawn figure (prototype)" (`Widget/DrawnFigure/DrawnFigureWidget.swift`, small and medium): the Hillside
     Walker's widget with the figure drawn as one of six drawn stills of the child (D-UI-21), chosen by the entry's posture,
-    energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`). Where it may move, it shows a light picture (since 4
+    energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`); since 28 November 2026 the day's age plays its drawn
+    packs where it has them ("The drawn packs" below). Where it may move, it shows a light picture (since 4
     December 2026 the painted scene's sky, hill, line and sky's piece, each one plain picture; until then a plain gradient and
     the line) with the moving figure at the still's place and scale, bent to the slope, instead of the painted scene.
   - "Longroad — motion test (MVP)" (`Widget/DrawnFigure/MotionTestWidget.swift`): sequence A on a plain sky, whatever the
@@ -94,7 +98,7 @@ Before the first unlock after a restart, the store's marker is now "not readable
   start.
 - Phone: install a new build, add each drawn widget, and watch. The first thing should be the drawing, never a grey block.
 - Still open: the extension's cold start itself. It registers 313 fonts from `UIAppFonts` at launch (453 since 28 November
-  2026, with the drawn packs; "The drawn packs" below). Registering them on demand
+  2026, with the drawn packs; "The drawn packs" below; 487 on 14 December 2026). Registering them on demand
   needs a phone test first: the Home Screen, not the extension, draws the timers.
 
 ## Pitfall: a warm-up must look like the first frame (27 November 2026)
@@ -232,9 +236,10 @@ the tinted and clear ones as a one-ink figure), StandBy and Low Power Mode inclu
 line, because the system may slow its timers). Then the bundle: the drawing's sequence if its table entry, lanes and fonts are
 all there (`Sequence.isUsable`: a sequence without a pulse, or with the old 2F lanes, is refused); else the drawing's loop; else
 the still, saying why. A line (`DrawnFigureDiagnostic`) says which ("▶ sequence: walk, stop, stretch · full colour", "■ still:
-Reduce Motion is on", fonts missing, no table, a placeholder instead of the app's scene), and every drawn entry leaves a
-breadcrumb in the App Group (`widget.drawnFigure.prototype` and `.motionTest`: the line, the picture, the family, the dates),
-which nothing reads yet. **Since 2 December 2026 the line is drawn only over a still** (at the top of the prototype's painted
+Reduce Motion is on", fonts missing, no table, a placeholder instead of the app's scene). Until 20 November 2026 every drawn
+entry also left a breadcrumb in the App Group (`widget.drawnFigure.prototype` and `.motionTest`: the line, the picture, the
+family, the dates), which nothing read; none is written since, and the app removes what is left at launch
+(`DrawnFigure.clearWidgetBreadcrumbs`). **Since 2 December 2026 the line is drawn only over a still** (at the top of the prototype's painted
 scene, at the bottom of the motion test's still; Roger: "下面还有那一行字遮住", at the bottom of the moving picture it covered the
 figure's feet and the ground). Over a moving picture its words are the picture's accessibility label
 (`DrawnFigureLightScene.words`, the motion test's label), so VoiceOver reads them and the simulator check
@@ -266,7 +271,7 @@ corner on the pixel grid (`snapped`).
 | `App/Home/DrawnFigure.swift` | The beta Settings rows: the figure preview, the kill switch, the stopwatch's page (`DrawnFigureStopwatchPage`, "Widget start times (beta)") and its file's removal on Delete All Data, the clip preview ("Widget clip (beta)", 28 November 2026; its words also name a picked pack on the stopwatch's page) |
 | `Widget/DrawnFigure/MotionTestWidget.swift` | The motion test widget |
 | `Widget/Views/WidgetSample.swift` | `unredactedSample(_:)`: the placeholder, the gallery's sample, drawn as it is, not masked into grey blocks (26 November 2026; "Pitfall" above) |
-| `Widget/DrawnFigure/drawn-loops.json`, `LRDrawn*.ttf` | The baked table and its fonts: 283 fonts, 14.87 MB on 20 November 2026 (six loops of 20, A's 100, B's 60, three pulses; A's `overheadFrames` for the timed check); 313 fonts, 14,447,312 bytes before the packs; **453 fonts, 22,721,760 bytes since 28 November 2026** (the seven drawn packs under `ages` add 140). Written by the bake, never by hand |
+| `Widget/DrawnFigure/drawn-loops.json`, `LRDrawn*.ttf` | The baked table and its fonts: 283 fonts, 14.87 MB on 20 November 2026 (six loops of 20, A's 100, B's 60, three pulses; A's `overheadFrames` for the timed check); 313 fonts, 14,447,312 bytes before the packs; 453 fonts, 22,721,760 bytes on 28 November 2026 (the seven drawn packs under `ages` add 140); **487 fonts, 24,580,376 bytes on 14 December 2026** (eight packs, with the older man's walk, and the tired seated child's cycle; "Hold lanes" below). Written by the bake, never by hand |
 | `Widget/DrawnFigure/Info-Prototype.plist`, `App/Info-Prototype.plist` | Widget and app Info.plists of Internal and Beta, with every font in `UIAppFonts` (the app bundles them too since 18 November, so whichever process draws the timer finds them). Written by the bake |
 | `Widget/DrawnFigure/drawn-figure.json`, `drawn-*.png`, `PROVENANCE.md` | The six stills and where each came from (four AI-made, the walking one the illustrator's own painting) |
 | `SceneRendering`'s `SceneDrawnFigure`, `SceneDrawnMotionView`, `SceneDrawnLightView` | Where the still or the moving tile sits in the picture; the one-ink figure; the light picture |
@@ -279,12 +284,17 @@ corner on the pixel grid (`snapped`).
 
 ## Bake
 
-On Linux or a Mac, about 30 seconds for the loops (Python with the pinned build-time tools, in a scratch virtual environment; never
-an app dependency):
+On Linux or a Mac, about four minutes for the whole bake (timed with the drawn packs, before the cycles were added:
+`tools/widget-bake/drawn-ages/NOTES.md`, "How they are baked"; Python with the pinned build-time tools, in a scratch virtual
+environment; never an app dependency). The one command, as `tools/widget-bake/bake.sh`'s header gives it (14 December 2026):
 
 ```sh
-tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences --install
+tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences \
+  --sequences assembled --ages tools/widget-bake/drawn-ages --cycles tools/widget-bake/drawn-cycles --install
 ```
+
+Leave out none of these options: with `--install`, a bake without `--ages` or `--cycles` writes a table without the packs or
+the cycle that ship.
 
 It bakes the frames into fonts and the table, runs the checks (loop seams: the last step against 1.6 times the median, under 0.05
 levels whatever the median, or, since 2 December 2026, for a loop whose median step is at most 0.1 (one that barely moves, such as
@@ -629,6 +639,9 @@ wanted again, has to be baked into the glyphs.
 
 ## Known limits and open items (19 November 2026)
 
+Status, 14 December 2026: the items below are kept as written, with notes where they no longer hold; the items of 4 and
+7 December 2026 at the top are the newest.
+
 - **The pool and the unveiled figure (7 December 2026) not yet seen on a phone** ("The pool of shadow, and no veil" above).
   The pool is one small `Canvas` under the figure. If the moving widget turns black after it, switch the motion off in the beta
   Settings and say which weather and slope it showed.
@@ -641,9 +654,11 @@ wanted again, has to be baked into the glyphs.
   screen: the simulator check and Roger's phone confirm it. The stopwatch's numbers come from the phone only.
 - **Relay lanes not yet seen on a phone.** TestFlight 1980.2 carries them; until Roger has looked, the 100 ms bound is proven
   only by `lanes.simulate_sequence` (on time and with every timer up to 100 ms late, 11 runs a sequence; it fails at 150 ms) and
-  by the simulator.
+  by the simulator. *No longer so:* Roger looked at them on 2062.2 (23 November 2026; a slight flicker at the soft edges, fixed
+  by the binary alpha, "Two lane schemes" above).
 - **The seat and the knees still play the loop scheme** at 30 fps, whose two-timer frame changes are the loops' "sometimes"
-  flicker (review W-1: bake them as two-second relay sequences at 10 fps, 20 lanes and 60 Texts).
+  flicker (review W-1: bake them as two-second relay sequences at 10 fps, 20 lanes and 60 Texts). *Done 20 November 2026:* every
+  loop plays on relay lanes at 10 fps ("Two lane schemes" above).
 - **Sequence A asks for 300 timer Texts a second**, more than the 180 seen working on a phone (review W-7). If A turns black or
   freezes, the fallback is a 6 s A (60 lanes, 180 Texts).
 - **Memory measured on the simulator since 23 November 2026** (`tools/widget-sim-check.sh` step 5, `memory.py`): the extension's
@@ -654,7 +669,7 @@ wanted again, has to be baked into the glyphs.
   13.56 MB if a cache keeps both stored copies. A widget extension's limit is about 30 MB; the prototype's footprint was 17-26 MB
   on 18 November.
 - **The fonts are bundled twice** (13.37 MB in the widget on 19 November 2026; 22.72 MB since 28 November 2026, so about
-  45 MB in all; again in the Internal and Beta app) and registered by both processes
+  45 MB in all; 24.58 MB on 14 December 2026; again in the Internal and Beta app) and registered by both processes
   (review W-6), and the widget checks every font's registration at start (W-5).
 - **It plays all the time** the widget is on screen and allowed to move, StandBy and Low Power included (Roger's decision of 19
   November 2026); battery not yet measured (Instruments' Power Profiler: [xcode27-upgrade-and-energy.md](../release/xcode27-upgrade-and-energy.md),
@@ -662,7 +677,8 @@ wanted again, has to be baked into the glyphs.
   Release (review W-4 asks for a switch the Internal and Beta builds can flip).
 - **Only the child is drawn.** The grown-up and the older man show the child's drawings. **Changed 28 November 2026:** the
   grown-up's walk, stand, seat and run, the older man's stand and seat, and the child's run play as drawn packs ("The drawn
-  packs" below); the older man's walk is still being drawn.
+  packs" below); the older man's walk is still being drawn. *In since the evening of 28 November 2026*
+  ([drawn-ages.md](drawn-ages.md), "The older man's walk").
 - **App Review.** The technique uses `Text(.timer)` off-label; the plan's risk section covers the precedent and the fallback.
   Nothing of it is in the build submitted for review.
 - **iOS 27.** Timer-text drawing and WidgetKit's renderer are undocumented behaviour a new system can change: re-check after the

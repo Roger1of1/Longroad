@@ -45,7 +45,7 @@ Everything is computed on the phone. There is no server, no account and no third
 |---|---|
 | App Store name | Longroad: Daily Readiness |
 | Bundle ID prefix | `com.longroad.app` (App Group `group.com.longroad.app`, URL scheme `longroad://`) |
-| In-app purchase | One-time unlock (`com.longroad.app.unlock`, $12.99) with a 14-day free trial |
+| In-app purchase | One-time unlock (`com.longroad.app.unlock`, $12.99) with a 14-day free trial: what the code sells until launch. The three-tier pricing baseline replaces it then ([CLAUDE.md](CLAUDE.md), "Pricing baseline") |
 | Platform | iPhone, iOS 26 or later; features that need iOS 27 switch on automatically |
 
 ## Design principles
@@ -68,11 +68,15 @@ Everything is computed on the phone. There is no server, no account and no third
 | Gray-box UI: paywall, onboarding, settings, scene, focus, widget, methods (phase 6) | Done |
 | Final UI in the "Field Notebook" style, cards on every screen: home readouts and detail pages, focus, check-in, paywall, settings, methods, onboarding, Live Activity | Done |
 | Hand-drawn artwork | The illustrator's watercolor figure at three ages (the child, the grown-up in his coat, the older man with his cane) and the app icon are in; her next batch (the scenery, a hanging scarf tail, the five rating figures) waits on timing |
-| Figure animation | In `main` since 9 November 2026: one clip player, the walk, and a figure that breathes and acts in every posture. On the work branch: the run, sitting on the ground to rest and read, livelier picks, and the figure drawn at the day's age ([handoff](docs/handoffs/figure-animation.md)) |
-| TestFlight and App Store submission | First build (1.0.0) uploaded to App Store Connect on 27 October 2026; build 1594.2 in internal beta testing since 9 November 2026; the on-device checklist is open |
+| Figure animation | In `main` since 13 November 2026 (pull request #6): one clip player, the walk and the run, sitting on the ground to rest and read, a figure that breathes and acts in every posture, drawn at the day's age ([handoff](docs/handoffs/figure-animation.md)). On the work branch: the actions pruned by age and energy, four kinds of slope, and the illustrator's figure as drawn frames on the scene Home and in a moving Home Screen widget, both in the Internal and Beta builds only ([drawn Home](docs/handoffs/drawn-home.md), [widget animation](docs/handoffs/widget-animation.md)) |
+| Product v3 | On the work branch: the Notebook hub and the metric pages in every build; the scene as Home in the Internal and Beta builds, while the public build keeps the classic Home ([plan](docs/plans/2026-11-13-product-v3.md)) |
+| TestFlight and App Store submission | First build (1.0.0) uploaded to App Store Connect on 27 October 2026; the latest upload is Beta 1.0.0 (2258.2), 2 December 2026, from the work branch ([every upload](docs/release/builds.md)); the on-device checklist is open |
 
-Latest full verification before a merge into `main` (9 November 2026, on macOS, pull request #5): 4,881 package tests pass, the app and
-widget build with zero warnings in all four configurations, and all 98 UI tests pass (one skipped by design). Engine versions and the full history are in [CHANGELOG.md](CHANGELOG.md).
+Latest full verification before a merge into `main` (12 November 2026, on macOS, pull request #6): 5,187 package tests pass, the app and
+widget build with zero warnings in all four configurations, and the 100 UI tests that ran pass. `main` has not moved since; the work
+branch `claude/sleepy-meitner-fcf9up` is more than 500 commits ahead, and its latest full round (6 December 2026) passed 5,535 package
+tests and 119 UI tests with zero warnings. The current state is in [docs/progress.md](docs/progress.md); engine versions and the full
+history are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Getting started
 
@@ -144,7 +148,7 @@ The interface uses one design system, "Field Notebook": color tokens, bundled fo
 App/            iOS app: composition root, system-framework adapters, views (Field Notebook components in App/Notebook), debug-only UI test harness
 Widget/         WidgetKit widget and Live Activity
 Shared/         Shared by app and widget: Live Activity attributes, App Intents, String Catalog, Field Notebook fonts, marks, color tokens and rating figures
-Sources/        Swift package LongroadKit: 16 libraries and 2 Mac command-line tools
+Sources/        Swift package LongroadKit: 16 libraries and 3 command-line tools
 Tests/          One Swift Testing target per library, plus shared test support
 UITests/        XCUITest: key flows, screenshot tour, accessibility audit
 docs/           Specification, plans, architecture, progress, validation checklist, replay results, research
@@ -162,8 +166,10 @@ project.yml     Xcode project definition (XcodeGen)
 - [Builds](docs/release/builds.md): every upload to App Store Connect.
 - [Product v3 plan](docs/plans/2026-11-13-product-v3.md) and the [subscription and analytics plan](docs/plans/2026-11-20-subscription-analytics-plan.md) (a proposal; the pricing baseline is in CLAUDE.md).
 
-Most documentation written before 14 October 2026 is in Chinese; everything since, the handoffs, the
-standalone example, this README and the user interface are in English.
+The documents written before 14 October 2026 are in Chinese: the specification, the phase plans, the early research, the
+on-device checklist and the App Store submission material. Everything since is in English, and so are the guides (this README,
+[CONTRIBUTING](CONTRIBUTING.md), the architecture, the documentation index and the tools' guide, translated on 14 December 2026),
+the handoffs, the standalone example and the user interface.
 
 | Document | Contents |
 |---|---|

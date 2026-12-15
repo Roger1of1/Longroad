@@ -13,7 +13,8 @@ Each clip's frames are cropped to the box round the ink of all of them (one size
 with lossless alpha, and written one after another into one file per clip (`drawn-home-<clip>.frames`); the table
 (`drawn-home.json`) gives each frame's byte range, the clip's rate, size and origin pixel (figure space's origin, the ground point
 under the standing hip, one figure unit = one pixel of the illustrator's PSD, `pixelsPerUnit` pixels to a unit). The app reads
-the table and decodes each frame with ImageIO (App/Home/Scene/DrawnHomeFrames.swift); Release leaves every `drawn-home*` file out
+the table and decodes each frame with ImageIO (Sources/SceneRendering/SceneFigureFrames.swift, loaded by
+App/Home/Scene/DrawnHome.swift); Release leaves every `drawn-home*` file out
 (project.yml) and the release harness refuses one there.
 
     python3 tools/drawn-home/pack.py pack            # writes App/DrawnHome/

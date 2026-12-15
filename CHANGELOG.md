@@ -1,7 +1,9 @@
-# 变更记录
+# Changelog
 
-按阶段记 `main` 上的合入。逐任务的结论、裁定与回放数字见各阶段计划（[docs/plans/](docs/plans/)）与 [docs/replay-results.md](docs/replay-results.md)；
-完整历史：`git log --first-parent main`。引擎版本号见各包的 `version` 常量。
+The merges into `main`, by phase, under what is not yet in `main`. Each task's conclusions, rulings and replay numbers are in the
+phase plans ([docs/plans/](docs/plans/)) and in [docs/replay-results.md](docs/replay-results.md); the full history is
+`git log --first-parent main`. An engine's version number is its package's `version` constant. The entries of 9 October 2026
+and before are in Chinese, as they were written.
 
 **Changed outputs (since 1 November 2026; TS-5 in the
 [backend and prediction research](docs/research/2026-11-01-backend-and-prediction-research.md)).** Each entry ends with a "Changed
@@ -11,7 +13,7 @@ audited here. One line per versioned output that moved in the change set: an eng
 candidate, an analysis or a record version. Each line gives the old and new version and the commit, what output changed and why,
 which fingerprint or golden tests moved, and whether replay numbers move. A new versioned output gets a line too, and so does a
 change of stored bytes without a bump. Write "None" when nothing moved. The line goes in with the bump, in the same commit
-(CONTRIBUTING.md, "引擎与契约"). Entries before 31 October 2026 have no list.
+(CONTRIBUTING.md, "Engines and contracts"). Entries before 31 October 2026 have no list.
 
 ## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after #6 (`515231d2`)
 
@@ -42,7 +44,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     them), eased over 37 to 43 and 76 to 81; `pack.py grounds` rewrites only the table's grounds, and the packer refuses a move
     that would play a leaning frame;
   - the widget's figure stays upright (its whole-figure vertical shear of 4 December 2026);
-  - checked on Linux (`SceneFrameGroundTests`, the packer's tests, `pack.py check`); not yet on a Mac or the phone;
+  - checked on Linux (`SceneFrameGroundTests`, the packer's tests, `pack.py check`); green on the Mac in the round on `3d3d9aba`
+    (6 December 2026); not yet on the phone;
   - Changed outputs: SceneRendering 3.34.0 → 3.35.0 (the scene Home's drawn walks and runs on a slope; level ground, every
     other clip, the widget and Release draw as before, `release-poses` unchanged). No engine output, stored byte or replay
     number moves.
@@ -81,7 +84,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     `PlaceholderLayout.figureShear`, a `transformEffect`) and the line keeps its slope: the level landing of 2 December 2026
     covered nearly all of the small widget's slope. The landing now only straightens the line under the figure where the road
     turns (`groundPolyline(landingAt:from:to:join:slope:step:)`);
-  - checked on Linux (`SceneDrawnLandingTests`, 6 tests; the app type-check); not yet on a Mac or the phone.
+  - checked on Linux (`SceneDrawnLandingTests`, 6 tests; the app type-check); green on the Mac in the round on `3d3d9aba`
+    (6 December 2026); not yet on the phone.
   - Changed outputs: SceneRendering 3.33.0 → 3.34.0 (the drawn widget's moving picture in the Internal and Beta builds; Release
     draws none of it, `release-poses` unchanged). No engine output, stored byte or replay number moves.
 - The drawn widget's idle cycles, composed from the same table of moves (the night of 2 to 3 December 2026; the second half of
@@ -123,7 +127,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     playhead plays a move once from its first frame (`SceneFramePlayhead.Reel`);
   - today the child stretches standing, yawns standing tired and yawns on his seat tired; the other idle states play their
     loops until their packs are drawn. Replaces the idle minute of 2 December 2026 (`SceneIdleSchedule`, removed);
-  - checked on Linux (`SceneMovesTests`, 13 tests; the packer's 19); not yet on a Mac or the phone.
+  - checked on Linux (`SceneMovesTests`, 13 tests; the packer's 19); green on the Mac in the round on `3d3d9aba` (6 December
+    2026); not yet on the phone.
   - Changed outputs: SceneRendering 3.32.0 → 3.33.0 (the drawn figure's idle states on the scene Home in the Debug, Internal and
     Beta builds; Release draws none, `release-poses` unchanged). No engine output, stored byte or replay number moves.
 - The drawn figure meets the ground on every slope (2 December 2026; Roger: sitting and walking should meet the ground
@@ -142,12 +147,14 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - the drawn widget, whose timer fonts cannot bend, stands on a level landing in its ground line, easing into the line on each
     side (`SceneDrawnLanding`, `PlaceholderLayout.groundPolyline(landingAt:from:to:join:step:)`);
   - checked on Linux (`SceneFrameGroundTests`, `SceneDrawnLandingTests`, the packer's 15 tests) and by an outside review of every
-    frame of the 16 clips on the four slopes in the Python prototype; not yet on a Mac or the phone.
+    frame of the 16 clips on the four slopes in the Python prototype; green on the Mac in the round on `3d3d9aba` (6 December
+    2026); not yet on the phone.
   - Changed outputs: SceneRendering 3.31.0 → 3.32.0 (the drawn figure on the scene Home and the drawn widget's ground in the
     Internal and Beta builds; Release draws neither, `release-poses` unchanged). No engine output, stored byte or replay number
     moves.
 - Four kinds of slope: downhill, flat, uphill, very steep (2 December 2026; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡，然后选 A
-  就去测试吧"; D-UI-24; branch `claude/slope-four`, from the work branch at `487c8450`, not merged):
+  就去测试吧"; D-UI-24; branch `claude/slope-four`, from the work branch at `487c8450`; merged into the work branch on 2 December 2026, the
+  branch deleted on 6 December):
   - Go draws a downhill (−6°, descending to the right, the way the figure walks), Steady flat ground (0°; a missing tier too,
     dashed), Care an uphill (11°), Recover a very steep slope (18°); until now Go was flat (0°) and Steady a gentle slope (5°);
   - `SlopeTier`'s cases carry the morning tier's name (`go`, `steady`, `care`, `recover`); the raw values the stored snapshots,
@@ -659,11 +666,6 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     TEST-ONLY `figure-body-test_elder.json` the same. Goldens: `lab-character-test_elder.json` and `lab-character-test_child.json`
     change only in their `sources` hash of `character.json` (the re-import date); every frame as before. TEST-ONLY images in
     `App/Debug/FigureBodies` (Debug builds only) change. No engine version, replay number or stored byte moved.
-
-## Not yet in `main` · the work branch `claude/sleepy-meitner-fcf9up` after `7f087506`
-
-Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
-
 - The child's coat without the arm's painted shadow (14 November 2026; branch `claude/v3-figure-art`, lane of `claude/product-v3`;
   Roger: "主要是你要修补（隐去）一些根据特定动作儿发生的细节"): the illustrator's coat carried the near arm's shadow, which stayed behind as
   a stain wherever the arm left it (the walk's back swing, the run, every seat). `fill_coat_shadow.py` lifts it out with her own
@@ -749,6 +751,14 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     the framed picture, every widget and the onboarding example draw
     exactly as in 3.20.0. `release-poses`: none moved. Tests moved: `SceneRenderingPackageTests` (the version); new
     `FullScreenLayoutTests`, `SceneGeometryTests`. No engine version, replay number or stored byte moved.
+
+## 2026-11-13 · Art direction v2, the figure drawn at the day's age, the grown-up and the older man, the light through the day (`515231d2`)
+
+Merged into `main` as pull request #6 at 23:10 on 13 November 2026, Seattle (14 November UTC), with Roger's approval ("合到main"),
+after the merge-gate Mac round on `6efc4e73` (5,187 tests, 100 UI tests, 0 warnings). Details:
+[docs/history/progress-2026-11-06-to-2026-11-20.md](docs/history/progress-2026-11-06-to-2026-11-20.md), "Art direction v2
+integrated". Until 14 December 2026 this entry stood under a heading that still said "Not yet in `main` … after `7f087506`".
+
 - Art direction v2 (10–11 November 2026; branch `claude/aesthetic`, on the work branch since 11 November; Roger:
   "现在用你的判断来升级审美与动画（包括人物和app
   UI）", "主要显得顶尖设计而且没有ai味道"; D-UI-18): the figure is the subject of Home's picture with a pool of ground pigment under

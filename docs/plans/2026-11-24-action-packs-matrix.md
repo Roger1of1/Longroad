@@ -3,6 +3,14 @@
 Written and decided on the evening of 23 November 2026 in Seattle; the file name carries the UTC date (24 November). Dates
 below are Seattle dates.
 
+**Status, 14 December 2026:** `claude/action-packs-matrix` is wholly in the work branch and was deleted on 6 December 2026
+(D-18). Parts are built since. Row 7's first two steps: the drawn-figure widget plays the grown-up's walk, stand, seat and run
+and the older man's walk, stand and seat as drawn packs ([widget-animation.md](../handoffs/widget-animation.md), "The drawn
+packs"; [drawn-ages.md](../handoffs/drawn-ages.md)); no age's tell is drawn yet. Row 10 changed: the scene Home's figure plays
+drawn frames since 1 December 2026 (D-UI-23, [drawn-home.md](../handoffs/drawn-home.md)). Row 8 changed: since 4 December 2026
+the drawn widget's picture draws the weather and its figure is bent to the slope (widget-animation.md). The slope and weather
+channels of sections 3–5 are not checked here; see [progress](../progress.md). The status as first written follows.
+
 Status: **decided by Roger, not built.** He was shown what plays today, the proposal and the options
 ([the page](../specs/ui-mocks/action-packs/README.md), with the options played by the lab's rig), and answered every
 question at once: "先全部按推荐吧，每个年龄/坡度/天气有各自的合理的动作就行" (take every recommendation for now; it is enough that
@@ -32,7 +40,7 @@ the app really has can start it.
 | 7 | The widget's drawn clips: which first (section 8) | **The grown-up's walk, stand and seat, then the older man's, then each age's tell**, after his look at the flicker on his phone |
 | 8 | The widget's figure and the slope and weather | **It ignores both**; the picture around it shows them |
 | 9 | What the illustrator paints (section 9) | **The grown-up's and the older man's half-closed and closed eyes first**; nothing new for the slope and the weather |
-| 10 | The app's Home figure stays on the rig while this is built (section 11) | The premise, said to him in the same message and not contradicted; not a ruling of its own. **Changed on 26 November 2026:** Roger decided that generated frames go to Home's figure too, in a second step after the widget ("两处都用，分两步"; `docs/progress.md`, "Drawn frames for the two older bodies and the run") |
+| 10 | The app's Home figure stays on the rig while this is built (section 11) | The premise, said to him in the same message and not contradicted; not a ruling of its own. **Changed on 26 November 2026:** Roger decided that generated frames go to Home's figure too, in a second step after the widget ("两处都用，分两步"; `docs/history/progress-2026-11-21-to-2026-11-30.md`, "Drawn frames for the two older bodies and the run") |
 
 **The test he set**, in his words: "每个年龄/坡度/天气有各自的合理的动作". Each age, each slope and each weather must show its
 own sensible action. Section 6 answers it row by row; section 10 makes it the acceptance check.

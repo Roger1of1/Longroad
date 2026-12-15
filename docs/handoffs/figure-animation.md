@@ -1,5 +1,11 @@
 # Figure animation: handoff
 
+**Status, 14 December 2026: what this rig draws today.** The rig described here draws the figure on Release's classic Home,
+in the onboarding example and in the painted widget (`SceneWidget`). The scene Home (Internal and Beta builds) and the
+drawn-figure widget play the illustrator's figure as drawn frames instead, with no bone of the rig
+([D-UI-21 and D-UI-23](../specs/ui-design-decisions.md)). For those, read [drawn-home.md](drawn-home.md) (the scene Home),
+[drawn-ages.md](drawn-ages.md) (the drawn packs by age) and [widget-animation.md](widget-animation.md) (the drawn widget).
+
 Status words, the open questions and the backlog checked against the code on 12 November 2026 (done items marked done). Updated
 14 November 2026 (the action pruning, lane B: the trigger tables are FigureRig's `FigurePacks`, by the age drawn, the energy column
 and SceneEngine 3.13.0's `recovering`; the walk stops now and then by age and energy; the check-in's tell replaces the dead long-seat
@@ -19,9 +25,10 @@ integration and optimization pass: one moving-frame dispatch and one hold rule f
 each picture its own posture state, no whole-player copies; "Efficiency, measurement and CI");
 4 November 2026 (the figure alive: standing and resting breathe, the trigger table on, nine clips adopted; see
 [the figure-alive notes](../research/2026-11-04-figure-alive.md)); 3 November 2026 ("Dropping in new animation", "Efficiency,
-measurement and CI"; the other sections 31 October 2026). **Branch:** the work branch `claude/sleepy-meitner-fcf9up`, which since
-11 November 2026 holds `claude/aesthetic` (the two figure lines reconciled, picture 2) and waits for the Mac round; `main` has the
-one player and everything up to the figure alive since pull request #5 (`7f087506`, 9 November 2026). `claude/animation-main`
+measurement and CI"; the other sections 31 October 2026). **Branch:** the work branch `claude/sleepy-meitner-fcf9up`, which has
+held `claude/aesthetic` (the two figure lines reconciled, picture 2) since 11 November 2026; `main` has the one player since pull
+request #5 (`7f087506`, 9 November 2026) and `claude/aesthetic` since pull request #6 (`515231d2`, 13 November 2026). The latest
+Mac round is in [progress](../progress.md) ("Current state"). `claude/animation-main`
 (31 October 2026: `claude/animation` with `main` merged in) is where the one player began; it is history now. Start here
 when you pick up the figure's motion: the walk, the actions (sit, scratch, stretch, …), the illustrator's parts, and the
 tools. Roger (the owner) said on 29 October 2026: "这个还需要很多改进": this is a working base, not a finished feature.
@@ -47,8 +54,9 @@ player (versions 1 to 3) with `main`'s API ported into it (`update(by:)`, `still
 the input checks) and `main`'s stretch after a focus session kept as Roger approved it. **Since pull request #5 (9 November 2026)
 `main` has one player: this one.** Animation lanes now branch from the work branch `claude/sleepy-meitner-fcf9up` and merge back
 into it; `claude/animation` and `claude/animation-main` stopped taking work (the first merge commit of `claude/animation-main`
-lists how each of its 23 conflicts was resolved). **Do not delete `claude/animation`**: a cleanup of stale branches removed it
-once (31 October 2026) and it was pushed back.
+lists how each of its 23 conflicts was resolved). `claude/animation` was kept for a while (a cleanup removed it once, on
+31 October 2026, and it was pushed back); status, 14 December 2026: it was merged and has been deleted with the other merged
+branches (review item D-18, [the review response](../reviews/2026-11-19-review-response.md)).
 
 | To | Call | Where |
 | --- | --- | --- |
@@ -510,8 +518,8 @@ SceneRendering is now 3.7.0 (3.6.0 was the Metal path).
   and by hand on any other branch; `app-probe check` only on a push to `main` and by hand (5 December 2026, to stay within
   the free Actions minutes: a lane, and the work branch's session before a figure push, runs the steps itself). The probe
   takes about 23 minutes in a cloud session since its seam check was made faster on 5 December 2026 (more than an hour before).
-- **The integration pass** (8 November 2026; the review of `5b056efd`; progress, "The player's integration and optimization
-  pass"). What a new animation lane can rely on:
+- **The integration pass** (8 November 2026; the review of `5b056efd`; docs/history/progress-2026-11-06-to-2026-11-20.md, "The player's integration and
+  optimization pass"). What a new animation lane can rely on:
   - **Small values on small stacks.** Unoptimized test builds run on 512 KB worker threads on Apple platforms, and they copy a
     struct's whole `self` into a stack temporary at every call of a non-mutating method or computed property from a mutating
     one, and the whole of a value read through a property wrapper. The player's and the walking rig's largest members are boxed
@@ -891,5 +899,6 @@ first clip player and the stretch after a focus session; merged into `main` by R
 with `claude/player-smooth`) → `main` as pull request #5 (`7f087506`, 9 November 2026) → the 9–11 November lines on the work branch
 (`claude/run-cycle` and its lanes, the lively figure, the calm hands, the bodies, reconciled on `claude/aesthetic-figure`, then
 `claude/aesthetic`, which the work branch took on 11 November). Animation lanes now branch from the work branch ("For any
-agent"). The intermediate branches are all contained in it; deleting them from GitHub is listed in progress (section 5), except
-`claude/animation`, which stays.
+agent"). The intermediate branches are all contained in it; deleting them from GitHub was listed in progress (section 5, now in
+`docs/history/progress-before-2026-11-06.md`), except `claude/animation`, which stayed then; status, 14 December 2026: it has
+since been deleted with the other merged branches (D-18).

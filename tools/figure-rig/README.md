@@ -399,3 +399,38 @@ Apple does not document xctrace's export format, so a number that looks wrong sh
   ```sh
   node tools/figure-rig/export_clip_poses.js --lab examples/character-parts-lab
   ```
+
+- `tools/figure-rig/fixtures/lab-run-poses.json` is exported by `tools/figure-rig/export_lab_run.js` (9 November 2026): the
+  run's golden poses from the parts lab (`lab/rig.js` and the run in `walk-variants.json`'s `runs`), loaded straight into Node,
+  stepped at 1/240 s with the joints sampled every few steps and, for some cases, every part's skinned mesh at one step. A
+  build-time tool, never shipped and never run by the tests:
+
+  ```sh
+  node tools/figure-rig/export_lab_run.js [--lab <dir>] [--out <file>]
+  ```
+
+- `tools/figure-rig/intake.py` takes a delivery of new animation (clips, postures, attachments, a PSD or layer PNGs) into the
+  app in one command: it validates the clips and the art, copies them in, regenerates the bundled clips, the art tables, the
+  app's part images and the lab goldens (the steps above), runs the lab's player, character and motion-tuning tests and the
+  figure tests on Linux, and prints what changed. `--check` changes nothing and exits 1 when anything would regenerate
+  differently (CI: `.github/workflows/figure-linux.yml`; also `tools/check.sh`). Its docstring lists the steps; the handoff's
+  "Dropping in new animation" (`docs/handoffs/figure-animation.md`) describes a delivery:
+
+  ```sh
+  python3 -I tools/figure-rig/intake.py DELIVERY [--figure ID [--title T] [--age A]] [--replace] [--no-tests]
+  python3 -I tools/figure-rig/intake.py --check
+  ```
+
+- `tools/figure-rig/ci-tests.sh [--small-stack] [swift test arguments]` runs FigureRig's and SceneEngine's tests on Linux in a
+  scratch SwiftPM package outside the repository (`FIGURE_TESTS_DIR`, default `$TMPDIR/longroad-figure-tests`) that declares
+  only those packages and their tests, as `tools/linux-check/Package.swift.linux` declares them: for CI
+  (`.github/workflows/figure-linux.yml`) and for a quick look before the full `tools/linux-check/run.sh`. `--small-stack` runs
+  the tests under `ulimit -s 512`, the 512 KB thread stacks of Apple platforms, where an unoptimized test build can overflow.
+- `tools/figure-rig/film.py` draws a filmstrip of `app-probe/run.sh export-home` files: the figure's region at each time in a
+  grid with the time on each cell, each frame drawn by `tools/watercolor-art/render_scene_screen.py`; several `--poses` files
+  are stacked (old over new) and `--mp4` also writes a video of the same crop. For review by hand (needs Pillow; run with
+  `python3 -I`).
+- `tools/figure-rig/transition_jumps.py` reads an `app-probe/run.sh export-home` file and reports how smoothly the figure
+  changes posture: for each posture change, the clips that played after it, the largest frame-to-frame jump of any part and
+  the standing time. It reads files only; the figure's own checks are the tests (`GroundSitTests`, the pose source's posture
+  tests). For review by hand (standard library only; run with `python3 -I`).

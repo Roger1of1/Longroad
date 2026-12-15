@@ -35,14 +35,16 @@ uploaded the archive from Xcode's Organizer as "TestFlight Internal Only", becau
 | 2233.2 | Beta (`Longroad Beta`) | `093b23f9` | by 30 November 2026 | Uploaded (Organizer) |
 | 2258.2 | Beta (`Longroad Beta`) | `49332d05` | by 2 December 2026 | Uploaded (Organizer) |
 
-Every commit since 1594.2 is on the work branch `claude/sleepy-meitner-fcf9up`; 1567.2's `7f087506` is `main` at
-Roger1of1/Longroad#5; 872's `bd95f0c` is on `claude/gifted-ride-wodtmy`. "SDK warning": App Store Connect's "Upload completed
+Where each build's commit is (checked on 14 December 2026 with `git merge-base --is-ancestor`): every recorded commit up to
+1780.2 (`bd95f0c`, `1f5319ed`, `7f087506`, `ed94b617`, `2d127e99`) is in `main` (1567.2's `7f087506` is `main` at
+Roger1of1/Longroad#5); from 1826.2 (`a8348c23`) on, each is on the work branch `claude/sleepy-meitner-fcf9up` only. The branch
+872 was first recorded on, `claude/gifted-ride-wodtmy`, was merged and deleted. "SDK warning": App Store Connect's "Upload completed
 with warnings", because the build used the iOS 26.2 SDK (Xcode 26.3); from April 2027 it takes only builds made with the iOS 27
 SDK ([xcode27-upgrade-and-energy.md](xcode27-upgrade-and-energy.md)).
 
 ## Notes
 
-- **871:** App Store Connect's validation refused it: no `NSHealthUpdateUsageDescription` (progress history, "TestFlight
+- **871:** App Store Connect's validation refused it: no `NSHealthUpdateUsageDescription` (`docs/history/progress-before-2026-11-06.md`, "TestFlight
   upload").
 - **917, 918, 945.2:** uploaded between 27 October and 3 November 2026 and not written down at the time. Their commits cannot be
   worked out afterwards from a shallow clone's commit counts, so the cells stay "not recorded"; they still count for the floor.

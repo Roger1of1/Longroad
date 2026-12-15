@@ -54,12 +54,15 @@ seated, seatedYawn and knees have their scarf held still in place since 2 Decemb
 ## How they are baked
 
 `../drawn_bake.py bake ... --ages tools/widget-bake/drawn-ages`, which `bake.sh` passes with `--ages`. The prototype's whole
-bake (about 4 minutes; twice, byte-identical; installed and checked):
+bake (about 4 minutes; twice, byte-identical; installed and checked) is the command in `bake.sh`'s header. Today it is:
 
 ```sh
 tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences \
-  --sequences assembled --ages tools/widget-bake/drawn-ages --install
+  --sequences assembled --ages tools/widget-bake/drawn-ages --cycles tools/widget-bake/drawn-cycles --install
 ```
+
+Until 2 December 2026 the command had no `--cycles`. Run without it, the bake would install a table without the cycles that
+ship (`../drawn-cycles/`, the table's `cycles`), so take the command from `bake.sh`'s header, not from an older note.
 
 - A one-second loop is baked as the child's loops are: its drawn second twice over 2 s at 10 fps, 20 relay lanes, the shared
   shutter `LRDrawnPulse2-Regular`.
