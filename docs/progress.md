@@ -447,6 +447,9 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   [2026-11-01-backend-and-prediction-research.md](research/2026-11-01-backend-and-prediction-research.md) (every line of it is
   in the latter) and is removed. The parts lab's README now says which of its tests no routine runs; run by hand, eight pass and
   `test_pose_maker.js` finds `clips/poses.json` stale for three poses (Owner to-dos, item 17).
+- **The tools workflow's path filter.** `.github/workflows/tools-linux.yml` runs when a tool or what it reads changes; its list
+  had fallen behind. Added: `tools/store-screenshots.py`, every `Sources/WidgetCore/DrawnFigure*.swift` (it named one of them),
+  the widget example's tools, and three files of `tools/watercolor-art` the tests read. The last commit of the lane, on its own.
 - **Looked at and left alone.** The dated preregistrations and protocols (byte-frozen: they keep the Chinese titles they cite),
   the history files, WHOOP's code and tests, the pricing code on its branch, the eight folders of simulator evidence under
   `docs/ui-screenshots/` (about 20 MB, cited by the handoff and the entries), the generated review pages under

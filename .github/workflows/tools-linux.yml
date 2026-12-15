@@ -57,12 +57,20 @@ on:
       - "tools/repo-check/**"
       - "App/DrawnHome/**"
       - "tools/strings.py"
+      - "tools/store-screenshots.py"
       - "Shared/*.xcstrings"
       - "App/*.xcstrings"
       - "Widget/DrawnFigure/**"
       - "UITests/WidgetSimCheckTests.swift"
       - "Sources/WidgetCore/WidgetCopy.swift"
-      - "Sources/WidgetCore/DrawnFigureLoops.swift"
+      # What the widget bake's tests read beside tools/widget-bake (14 December 2026: a push that changed only one of these did
+      # not start the job): WidgetCore's drawn-figure sources (the loops, the cycles, the ages, the start frame), the MVP's font
+      # and lane tools, and the figure's parts as the rig path draws them
+      - "Sources/WidgetCore/DrawnFigure*.swift"
+      - "examples/widget-animation-mvp/Tools/**"
+      - "tools/watercolor-art/figure_parts.py"
+      - "tools/watercolor-art/figure-parts.json"
+      - "tools/watercolor-art/render_figure_still.py"
       - ".github/workflows/tools-linux.yml"
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
