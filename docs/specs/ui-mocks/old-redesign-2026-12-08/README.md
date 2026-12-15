@@ -1,5 +1,10 @@
 # Older-man redesign proposals (8 December 2026)
 
+> **Superseded on 14 December 2026.** Roger set Three Ages v4 as the character baseline:
+> `docs/ui-artist/three-ages/Three-Ages-v4.png` on `codex/recommended-coastal-walk`. On 14 December, at about 22:10 in
+> Seattle, he wrote "v4是对的，final那个已经过时了" ("v4 is right; the final is out of date"). The `final/` figures
+> below, and the packs built from them in `packs/`, follow the outdated design. New art and animation start from v4.
+
 > The folder date is the UTC date. The images were generated at about 19:34–19:35 on
 > 7 December 2026 in Seattle (03:33–03:35 UTC on 8 December).
 

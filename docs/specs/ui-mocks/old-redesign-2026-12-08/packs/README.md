@@ -1,5 +1,10 @@
 # The grown-up's four packs and the older man's stand and seat (10 December 2026)
 
+> **Out of date since 14 December 2026.** These packs were built from `final/`. Roger replaced that design with Three Ages
+> v4 (`docs/ui-artist/three-ages/` on `codex/recommended-coastal-walk`). They were never approved for the app. New packs
+> start from v4. The coastal example on that branch plays `middle-walk-new` and `middle-stand-new` (every second frame)
+> as stand-ins for the grown-up.
+
 > Made between about 16:45 and 17:15 on 10 December 2026 in Seattle (00:45–01:15 UTC on 11 December). These are AI-generated
 > proposals, not in the app. Nothing in the app, the widget, `tools/widget-bake/drawn-ages/` or the bake was changed. Each new
 > pack is meant to replace the current pack of the same kind, once the main line takes it.
