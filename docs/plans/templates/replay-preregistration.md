@@ -27,7 +27,7 @@ filled in. This document was written before any code change and before any repla
 run of the candidate.
 
 It follows CLAUDE.md (preregistration: objectives, constraints, candidates and tie rules are committed before any replay; the grid
-is not changed after results), CONTRIBUTING.md ("裁定与预注册") and section 6.2 of the phase 7 plan. Models: ____. Source: ____.
+is not changed after results), CONTRIBUTING.md ("Rulings and preregistration") and section 6.2 of the phase 7 plan. Models: ____. Source: ____.
 
 ## 1. Problem (traced in code)
 

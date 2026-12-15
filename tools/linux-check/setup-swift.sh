@@ -1,8 +1,11 @@
 #!/bin/bash
-# 云端（Linux）装 Swift 6.2 工具链（阻断 B2 的替代：download.swift.org 被网络策略拒绝）。
-# 从 Google 的 Docker Hub 镜像（mirror.gcr.io）取官方镜像 swift:6.2-noble（amd64）的工具链那一层，按摘要校验后解到 /opt/swift-root；
-# 运行依赖用 apt 装（本机与镜像同是 Ubuntu 24.04）。Docker Hub 本身对匿名拉取限流，ECR Public 也常 429，所以用 mirror.gcr.io。
-# 装好后：export PATH=/opt/swift-root/usr/bin:$PATH
+# Installs the Swift 6.2 toolchain in the cloud (Linux) (the workaround for blocker B2: the network policy refuses
+# download.swift.org).
+# Takes the toolchain layer of the official image swift:6.2-noble (amd64) from Google's Docker Hub mirror (mirror.gcr.io),
+# checks it against its digest and unpacks it into /opt/swift-root; the runtime dependencies are installed with apt (this
+# machine and the image are both Ubuntu 24.04). Docker Hub itself rate-limits anonymous pulls and ECR Public often answers
+# 429, hence mirror.gcr.io.
+# Once installed: export PATH=/opt/swift-root/usr/bin:$PATH
 set -euo pipefail
 LAYER=sha256:cfb19389a38fdab8e0793fe74a03a7f970c7294e6f7868c1262883db29dd857a   # swift 6.2.4-RELEASE，noble，amd64
 # Written last, so a run that stopped half-way (a failed package install after the toolchain was unpacked) is finished by the

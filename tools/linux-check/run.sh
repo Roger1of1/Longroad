@@ -1,7 +1,8 @@
 #!/bin/bash
-# 云端 Linux 自查：把当前工作区的 Sources / Tests / App / docs 同步进一个只含纯逻辑包与回放实验室的工作树（Package.swift.linux，
-# Ingestion 只收 import 纯的文件），编译并跑测试。
-# 用法：tools/linux-check/run.sh [swift test 的参数，如 --filter InsightsTests]；先跑过 setup-swift.sh。
+# The Linux self-check in the cloud: syncs the working tree's Sources / Tests / App / docs into a worktree that holds only the
+# pure-logic packages and the replay lab (Package.swift.linux; Ingestion takes only the files with pure imports), builds and
+# runs the tests.
+# Usage: tools/linux-check/run.sh [swift test arguments, such as --filter InsightsTests]; run setup-swift.sh first.
 # Every failure counts. Since TS-4 (1 November 2026) the bitwise fingerprint tests carry a glibc value beside the macOS one
 # (`Tests/TestSupport/PlatformFingerprint.swift`: Linux and macOS round some libm results differently in the last place, B3), and
 # the decisions they feed are pinned once for both platforms, so the run is expected to be fully green. The macOS values stay the
@@ -14,8 +15,9 @@ set -euo pipefail
 ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 CHECK=${LINUX_CHECK_DIR:-/tmp/longroad-linux-check}
 export PATH=/opt/swift-root/usr/bin:$PATH
-# Field Notebook 的记号与颜色令牌（D-UI-9）：Shared/Notebook.xcassets（imageset 与 colorset）与生成器逐字节一致才往下编
-#（导出物不手改；以 Linux 的输出为准，见 tools/notebook-icons/README.md）。
+# The Field Notebook's marks and color tokens (D-UI-9): the build goes on only when Shared/Notebook.xcassets (imagesets and
+# colorsets) matches the generator byte for byte (the exported files are never edited by hand; Linux's output is the
+# authority, see tools/notebook-icons/README.md).
 if ! python3 "$ROOT/tools/notebook-icons/build.py" --check; then
     exit 1
 fi
@@ -54,9 +56,10 @@ fi
 # ci_scripts/: the Xcode Cloud scripts, checked by ProjectSchemeGuardTests.
 for d in Sources Tests App Widget Shared UITests tools docs examples ci_scripts; do rsync -a --delete "$ROOT/$d/" "$CHECK/$d/"; done
 cp "$ROOT/tools/linux-check/Package.swift.linux" "$CHECK/Package.swift"
-# 源码守门要读工程声明（ThirdPartyDependencyGuardTests）；真的 Package.swift 只在 Mac 上读（这里是 Linux 清单）。
+# The source guards read the project's declarations (ThirdPartyDependencyGuardTests); the real Package.swift is read only on
+# the Mac (this is the Linux manifest).
 cp "$ROOT/project.yml" "$CHECK/project.yml"
-# HealthKitSource 的 os 替身（Package.swift.linux 的 `os` target）。
+# HealthKitSource's stand-in for os (Package.swift.linux's `os` target).
 mkdir -p "$CHECK/Sources/os"
 cp "$ROOT/tools/linux-check/os-shim/os.swift" "$CHECK/Sources/os/"
 # The system SQLite as the module `SQLite3` (Package.swift.linux's `SQLite3` target, 9 November 2026): Storage's index step and
@@ -67,8 +70,9 @@ if [ ! -f /usr/include/sqlite3.h ]; then
     echo "linux-check: no /usr/include/sqlite3.h (apt-get install libsqlite3-dev): the store index tests are left out of this run"
 fi
 cd "$CHECK"
-# 清单按目录现挑文件（Package.swift.linux），SwiftPM 的清单缓存只认清单本身的内容：新加的纯文件或测试不会被编进去
-#（只报 unhandled 警告）。所以每次都重新求值清单。
+# The manifest picks its files from the folders when it is evaluated (Package.swift.linux), and SwiftPM's manifest cache looks
+# only at the manifest's own text: a newly added pure file or test would not be built (only an "unhandled" warning). So the
+# manifest is evaluated afresh every time.
 if ! swift build --build-tests --manifest-cache none > build.log 2>&1; then
     grep -E "error:" build.log | sort -u | head -40
     exit 1

@@ -1,3 +1,4 @@
-# 阶段 6 裁定 R-P6-19：String Catalog 的并行合并走 tools/strings.py（按键三方合并）。一次性配置见 CONTRIBUTING.md「本地化」：
+# Phase 6 ruling R-P6-19: parallel merges of a String Catalog go through tools/strings.py (a three-way merge by key). The
+# one-time setup is in CONTRIBUTING.md, section "Localization":
 #   git config merge.xcstrings.driver "python3 tools/strings.py merge %O %A %B"
 *.xcstrings merge=xcstrings

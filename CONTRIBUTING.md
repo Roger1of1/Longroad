@@ -1,105 +1,109 @@
-# 开发约定
+# Contributing conventions
 
-写给参与这个仓库的人与 agent。产品与架构见 [README](README.md) 与 [docs/architecture.md](docs/architecture.md)，现状见 [docs/progress.md](docs/progress.md)。
+For the people and agents who work in this repository. The product and the architecture: [README](README.md) and [docs/architecture.md](docs/architecture.md); the current state: [docs/progress.md](docs/progress.md).
 
-## 分支与合入
+This guide was in Chinese until 14 December 2026. Older documents, the preregistrations among them, cite its sections by their
+former titles: 分支与合入 (Branches and merges), 提交 (Commits), 裁定与预注册 (Rulings and preregistration), 引擎与契约 (Engines and
+contracts), 本地化 (Localization), 隐私 (Privacy), 测试 (Testing), 验证 (Validation).
 
-- GitHub 账号只有一个：`Roger1of1`，仓库 `Roger1of1/Longroad`。
+## Branches and merges
+
+- There is one GitHub account, `Roger1of1`, and one repository, `Roger1of1/Longroad`.
 - Develop on a work branch (`claude/...`), never on `main`. `tools/mac-close-out.sh` validates the checked-out branch (or `LONGROAD_BRANCH`) and refuses `main`.
 - Publication, push and merge authorization, and the validation required before a merge into `main`: see [CLAUDE.md](CLAUDE.md) (the single source of working rules).
-- 不 rebase、不 force-push 已推送的分支。
+- Do not rebase or force-push a branch that has been pushed.
 
-## 提交
+## Commits
 
 - Language rules (English for team- and GitHub-facing material, plain Chinese explanations for Roger): see [CLAUDE.md](CLAUDE.md).
   - Keep the existing type/scope convention: `feat(<scope>): ...`, `fix(<scope>): ...`, `test(<scope>): ...`, `refactor(<scope>): ...`, `chore(<scope>): ...`, `docs(<scope>): ...`.
   - For an explicitly authorized merge, use `merge: ...` in English.
-- 每完成一步（提交、合入、跑完回放、owner 做出裁定、发现阻断），`docs/progress.md` 的状态与「下一步」与那一步的代码放在**同一个提交**里。
-- 提交里不出现个人健康数据、令牌或密钥（WHOOP 凭据只在钥匙串；`whoop_probe.py` 的令牌与日志已被 `.gitignore` 挡住）。
+- With each completed step (a commit, a merge, a finished replay, an owner ruling, a blocker found), the state and the next steps in `docs/progress.md` go in the **same commit** as that step's code.
+- No personal health data, tokens or keys in a commit (WHOOP credentials live only in the Keychain; `.gitignore` keeps out `whoop_probe.py`'s tokens and logs).
 
-## 裁定与预注册
+## Rulings and preregistration
 
-- **裁定**有编号：`R-P<阶段>-…`（计划的裁定表）、`R-F…`（实地核对）、`D-UI-…`（UI 定稿）。代码注释引用编号，不复述理由；新裁定先记进计划的裁定表或
-  `docs/progress.md` 第 3 节，再写代码。
-- **预注册**（[阶段 7 计划](docs/plans/2026-09-25-phase7-algorithms-and-data.md)第 6.2 节）：凡是会触发推送或通知的参数（急性层、确认层、长期层、
-  行为层的周报），先提交目标、约束、候选网格与平局规则，再在回放实验室里跑；看过结果后不改网格，要改就新预注册、换新种子。
-  只影响画面的参数（坡度档、带宽、样式、文案）可直接取文献值或看一轮调参种子定，写明依据、留出种子照跑确认（R-P7-I22 ⑤）。
+- **Rulings** are numbered: `R-P<phase>-…` (a plan's ruling table), `R-F…` (field checks), `D-UI-…` (final UI decisions). Code comments cite the number and do not repeat the reasoning. Record a new ruling in a plan's ruling table or in
+  section 3 of `docs/progress.md` first, then write the code.
+- **Preregistration** (section 6.2 of the [phase 7 plan](docs/plans/2026-09-25-phase7-algorithms-and-data.md)): for any parameter that can trigger a push or a notification (the acute, confirmation and long-term layers,
+  and the behaviour layer's weekly report), commit the objective, the constraints, the candidate grid and the tie rule first, then run it in the replay lab. Do not change the grid after seeing results; to change it, preregister again with a new seed.
+  Parameters that only affect the picture (slope tiers, band widths, styles, copy) may take a literature value or be set after one round on a tuning seed; write down the basis, and still run the holdout seed to confirm (R-P7-I22 ⑤).
 - Templates (1 November 2026): [replay preregistration](docs/plans/templates/replay-preregistration.md), whose evaluation-design
   section (Nestor et al. 2023's four criteria and the null set, EV-5) is required for any alert layer, and
   [validation targets](docs/plans/templates/validation-targets.md) for a readiness signal (EV-4).
-- 回放先在 Linux 上预览（[docs/replay-previews-linux.md](docs/replay-previews-linux.md)，非正式），正式数字在 macOS 上跑、写进
-  [docs/replay-results.md](docs/replay-results.md)（CLI 按节标记替换，节首写着命令）。
+- Preview replay on Linux first ([docs/replay-previews-linux.md](docs/replay-previews-linux.md), unofficial); official numbers run on macOS and go into
+  [docs/replay-results.md](docs/replay-results.md) (the CLI replaces it section by section by its markers; each section starts with its command).
 
-## 引擎与契约
+## Engines and contracts
 
-- 改了引擎输出就升该包的版本（`ModelEngine.version` 等），更新按位指纹测试，并在提交信息里写明升版的理由。
+- When an engine's output changes, bump that package's version (`ModelEngine.version` and the like), update the bitwise fingerprint tests, and give the reason for the bump in the commit message.
 - Every version bump (an engine, a shadow candidate, an analysis or a record version) adds one line, in the same commit, to the
   "Changed outputs" list of the current entry in [CHANGELOG.md](CHANGELOG.md): the old and new version, what output changed and why,
   which fingerprint or golden tests moved, and whether replay numbers move (TS-5; the convention is at the top of that file).
-- 存储与编码契约只追加：`FeatureKey` 追加在末尾、事件 detail 的 JSON 缺键按旧口径解、`lnRMSSD` 这类键名不改；回放实验室的随机流编号只追加。
-- 计算包（ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、FocusSession、Insights、FigureRig）不读时钟、不用系统随机源、
-  不 import SwiftData / HealthKit / os；时刻与种子从参数进来。
-- 新依赖写在 `Package.swift` 里，旁边一句理由；纯逻辑包同时更新 `tools/linux-check/Package.swift.linux`。不接任何第三方包、SDK 或预编译二进制
-  （owner 2026-10-08 裁定，`ThirdPartyDependencyGuardTests`）。app 与组件里唯一的第三方素材是 Field Notebook 的四种字体（SIL OFL 1.1，D-UI-9）：
-  是数据不是代码，原样随包、许可全文随包，`NotebookFontTests` 守。Exception: the standalone example `examples/widget-animation-mvp/`
+- Storage and encoding contracts are append-only: `FeatureKey` appends at the end, a missing key in an event detail's JSON decodes the old way, key names such as `lnRMSSD` do not change; the replay lab's random stream numbers are append-only.
+- The computation packages (ModelEngine, AgeEngine, SceneEngine, ActionEngine, Experiment, FocusSession, Insights, FigureRig) do not read the clock, do not use the system's random source,
+  and do not import SwiftData / HealthKit / os; times and seeds come in as parameters.
+- A new dependency goes in `Package.swift` with a one-line reason beside it; for a pure-logic package, also update `tools/linux-check/Package.swift.linux`. Third-party packages, SDKs or precompiled binaries
+  only with Roger's approval of each one by name (owner decision, 18 November 2026, replacing the blanket ban of 8 October 2026; `ThirdPartyDependencyGuardTests` is widened in the same commit that adds one). The approved ones are listed in [CLAUDE.md](CLAUDE.md), "Handoff discipline". The only third-party assets in the app and the widget are the Field Notebook's four fonts (SIL OFL 1.1, D-UI-9):
+  they are data, not code, bundled unchanged with their full licence text, and `NotebookFontTests` guards them. Exception: the standalone example `examples/widget-animation-mvp/`
   (not in `Package.swift` or `project.yml`, never linked into the app or widget) adapts MIT-licensed code from WidgetAnimation and
   Custom-Widgets, with the notices in its `Licenses/` folder; `ThirdPartyDependencyGuardTests` also refuses precompiled binaries there.
 
-## 本地化
+## Localization
 
-英文为主、简体中文第二。两套字，一种语言：
+English first, Simplified Chinese second. Two sets of strings, one language:
 
-- **后端句子**（动作、通知、会话句、方法页正文、场景词汇、组件句）：`VitalsCore.LocalizedCopy` 双语目录，服务按 `AppLanguage.current` 渲染。
-- **视图字**：String Catalog `Shared/Localizable.xcstrings`（app 与 widget 共用），一律用语义键，前缀按区：`common.` `root.` `onboarding.`
-  `paywall.` `locked.` `settings.` `scene.` `focus.` `landing.` `widget.` `methods.`，读数区与详情页 `home.` `detail.`；插值写成
-  `Text("paywall.price \(price)")`，目录键 `paywall.price %@`。新前缀四处一起加：`tools/strings.py` 的 `PREFIXES`、`StringCatalogFile.prefixes`、
-  本节、规格 11.8（`UIStringCatalogTests.toolListsMatchGuards` 核对前两处）。
-- **英文一律 sentence case**（D-UI-10 第 18 条）：只有句首与专有名词大写（Longroad、WHOOP、Apple Watch、Apple Health、App Store、iPhone、星期、月份…）；
-  句中提到按钮或开关时照它的标签写（「tap Start free trial」）。例外：App Intents 的英文句子键与 Siri 短语、`InfoPlist.xcstrings`、组件库里的组件名
-  照 Apple 的标题式大写。印戳、小注与铅笔旁注也句首大写（「Connected」「Page 3」）；英文值以小写字母开头的只许跟在数后面的单位（显式清单）、
-  以占位符开头的值与 iPhone——`UIStringCatalogTests.englishValuesStartUppercase` 与 `tools/strings.py check` 同规则，加单位键要两处的清单一起加。
-- **数字**：`scene.` `focus.` `landing.` `widget.` `onboarding.tour.` 除占位符外不许有数字；`home.` `detail.` `paywall.` `locked.` 可以有数字，但一律经占位符
-  进来（常数取引擎常量，不写死）。读数区只有 `detail.source.*` 可以点名 WHOOP（来源中立，`ReadoutCatalogTests`）。
-- 目录只经 `tools/strings.py` 改（`add` / `remove` / `format` / `check`）；并行分支合并目录走合并驱动，每个克隆配一次：
-  `git config merge.xcstrings.driver "python3 tools/strings.py merge %O %A %B"`。
-- 守门测试（`UIStringCatalogTests`、`XcodeCatalogTests`，按区另有 `OnboardingCatalogTests`、`PaywallCatalogTests`、`ReadoutCatalogTests`）：
-  两种语言齐全、占位符成对、没有死键、禁用词、源码里的本地化字面量都是语义键、界面字面量无中文（调试页、注释、`#Preview`、日志除外）。
+- **Backend sentences** (actions, notifications, session sentences, the Methods pages' body text, the scene vocabulary, the widget sentences): the bilingual `VitalsCore.LocalizedCopy` catalog, rendered by the services according to `AppLanguage.current`.
+- **View strings**: the string catalog `Shared/Localizable.xcstrings` (shared by the app and the widget), always with semantic keys, prefixed by area: `common.` `root.` `onboarding.`
+  `paywall.` `locked.` `settings.` `scene.` `focus.` `landing.` `widget.` `methods.`, and for the readouts and the detail pages `home.` `detail.`; interpolation is written
+  `Text("paywall.price \(price)")`, catalog key `paywall.price %@`. A new prefix is added in four places at once: `PREFIXES` in `tools/strings.py`, `StringCatalogFile.prefixes`,
+  this section, and section 11.8 of the specification (`UIStringCatalogTests.toolListsMatchGuards` checks the first two).
+- **English is always sentence case** (D-UI-10 item 18): only the first word of a sentence and proper nouns are capitalized (Longroad, WHOOP, Apple Watch, Apple Health, App Store, iPhone, weekdays, months…);
+  a button or toggle named in a sentence is written as its label ("tap Start free trial"). Exceptions: the English sentence keys and Siri phrases of App Intents, `InfoPlist.xcstrings`, and widget names in the widget gallery
+  follow Apple's title case. Stamps, small notes and pencil notes also start with a capital ("Connected", "Page 3"); an English value may start with a lowercase letter only if it is a unit following a number (an explicit list),
+  a value that starts with a placeholder, or iPhone. `UIStringCatalogTests.englishValuesStartUppercase` and `tools/strings.py check` apply the same rule; a new unit key is added to both lists.
+- **Numbers**: `scene.` `focus.` `landing.` `widget.` `onboarding.tour.` allow no digits except in placeholders; `home.` `detail.` `paywall.` `locked.` may hold numbers, but always through a placeholder
+  (constants come from the engines' constants, never hard-coded). In the readouts only `detail.source.*` may name WHOOP (source-neutral; `ReadoutCatalogTests`).
+- Change the catalog only through `tools/strings.py` (`add` / `remove` / `format` / `check`); catalogs from parallel branches merge through a merge driver, configured once per clone:
+  `git config merge.xcstrings.driver "python3 tools/strings.py merge %O %A %B"`.
+- The guard tests (`UIStringCatalogTests`, `XcodeCatalogTests`, and by area `OnboardingCatalogTests`, `PaywallCatalogTests`, `ReadoutCatalogTests`):
+  both languages complete, placeholders paired, no dead keys, no banned words, every localized literal in the source is a semantic key, and no Chinese in interface literals (except the debug pages, comments, `#Preview` and logs).
 
-## 隐私
+## Privacy
 
-- 加 HealthKit 读项：`HealthReadItem` 加一项（受众、两种语言的用途说明）→ 规格第 4 节 → 隐私政策两份逐字同步（`PrivacyPolicyContent` 与
-  [docs/privacy-policy.md](docs/privacy-policy.md)，`PrivacyPolicyContentTests` 比对）→ 实机清单加一项。
-- 日志按隐私分级（R-P5-B17），诊断报告只在用户点开预览后由本人分享。
-- 不把个人健康信息放进 iCloud（库排除备份；备份只有用户主动的加密导出）。
+- Adding a HealthKit read: add an item to `HealthReadItem` (audience, the purpose text in both languages) → section 4 of the specification → both copies of the privacy policy, word for word (`PrivacyPolicyContent` and
+  [docs/privacy-policy.md](docs/privacy-policy.md), compared by `PrivacyPolicyContentTests`) → add an item to the field validation list.
+- Logs follow the privacy levels (R-P5-B17); a diagnostics report is shared only by the person, after they open its preview.
+- Personal health information does not go into iCloud (the store is excluded from backups; the only backup is the encrypted export the person makes).
 
-## 测试
+## Testing
 
-- `swift test --no-parallel`（快速套件）；合入前 `DV_SLOW_TESTS=1 swift test --no-parallel`。慢测试写缩小版，完整版打 `.slowGate`。
-- 只能在 Mac 上编的测试：长的字面量与闭包组合先拆成显式类型的小步（类型检查超时会让整个测试 target 编不过）。
+- `swift test --no-parallel` (the fast suite); before a merge, `DV_SLOW_TESTS=1 swift test --no-parallel`. Write a reduced version of a slow test, and tag the full version `.slowGate`.
+- Tests that only compile on the Mac: split long combinations of literals and closures into small explicitly typed steps first (a type-check timeout stops the whole test target from compiling).
 - The same holds for code that also builds on Linux: the Mac's type checker is the slower one (the round on `78226561` stopped on a
   chained `map`/`reduce` that Linux compiled). Since 12 November 2026 `run.sh` and `app-typecheck/run-all.sh` fail on any expression
   over 2 s or function body over 6 s of Linux type-checking (`tools/linux-check/typecheck-time.py`); fix a reported line with a
   typed `let` per step or a plain loop, changing no behaviour.
-- Swift Testing 的已知坑：
-  - `#expect(a == 7 * 3_600)` 右边是纯整数字面量算式时按 `Int` 算，和左边的 `Double` 比较恒为假——写 `7.0 * 3_600`。
-  - `#expect` 里可选值对整数字面量比较会走 `AnyHashable`，值相等也判不等——先解包或写成同类型。
-  - `#expect` 里不能把键路径当谓词（`allSatisfy(\.x)`），宏展开报「call can throw」——改成闭包或先算出结果。
-- 删 `import` 之前在本文件里查遍它提供的符号：`os` 不只有 `Logger`，还有 `OSAllocatedUnfairLock`、`OSSignposter`（2026-10-09 第十一轮：删了
-  「没用」的 `import os`，HealthKit 那个文件在 Linux 上跳过、查不出来，Mac 上整个构建停在 HealthKitSource）。
-- UI：新屏要有 `AccessibilityID`、巡览站点（`ScreenshotTourTests`）与无障碍审计用例；审计规则与豁免写在 `AccessibilityAuditTests` 的类型注释里。
+- Known Swift Testing pitfalls:
+  - In `#expect(a == 7 * 3_600)`, a right-hand side made only of integer literals is computed as `Int`, and comparing it with a `Double` on the left is always false: write `7.0 * 3_600`.
+  - Inside `#expect`, comparing an optional with an integer literal goes through `AnyHashable` and fails even when the values are equal: unwrap first or use the same type.
+  - Inside `#expect`, a key path cannot be used as a predicate (`allSatisfy(\.x)`); the macro expansion reports "call can throw": use a closure or compute the result first.
+- Before deleting an `import`, search the whole file for the symbols it provides: `os` is not only `Logger` but also `OSAllocatedUnfairLock` and `OSSignposter` (the eleventh round, 9 October 2026: an "unused"
+  `import os` was deleted; the HealthKit file is skipped on Linux, so nothing caught it there, and on the Mac the whole build stopped in HealthKitSource).
+- UI: a new screen needs an `AccessibilityID`, a stop in the screenshot tour (`ScreenshotTourTests`) and an accessibility audit case; the audit's rules and exemptions are in the type comment of `AccessibilityAuditTests`.
 
-## 验证
+## Validation
 
-| 在哪 | 怎么跑 | 什么时候 |
+| Where | How to run | When |
 |---|---|---|
 | Anywhere off the Mac (a cloud session) | `tools/check.sh` (about 4 minutes); `tools/check.sh --full` (about 45: with the Swift package and the app's type-check) | Before every push (6 December 2026): the repository's hygiene (`tools/repo-check`: conflict markers, broken links, secrets, files over 5 MiB, Python the Mac's 3.9 cannot run), the string catalog, the generated files (icons, the figure's art and clips, the drawn Home), the Python tools' tests on the pinned imaging versions and on Python 3.9; it makes its pinned environments itself. `--full` before a Mac round that follows Swift, App or Widget changes. Ends with a table and what the unpushed commits add to the history |
-| 云端（Linux） | `tools/linux-check/setup-swift.sh` 一次，然后 `tools/linux-check/run.sh [--filter …]` | 每次提交前；since TS-4 (1 November 2026) fully green expected, every failure counts (fingerprints carry a glibc value beside the macOS one, `docs/architecture.md` sections 6 and 7); since 12 November 2026 slow type-checks fail it too (`typecheck-time.py`, about 1.5 minutes after the build; `LINUX_CHECK_TYPECHECK_TIME=0` skips them for a quick filtered run, never before a Mac round) |
-| 云端（Linux），stub SDKs | `tools/linux-check/app-typecheck/run-all.sh` (about 15 minutes on 4 cores) | Before a Mac round that follows App, Widget, UI-test or Mac-only package changes (`CLAUDE.md`): compile errors, warnings and slow type-checks in the code only the Mac builds ([its README](tools/linux-check/app-typecheck/README.md)) |
-| owner 的 Mac | `cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow` | 合入 `main` 前、预注册选参时（要回放就去掉 `--skip-replay`） |
-| GitHub Actions | `.github/workflows/macos-verify.yml`，只手动触发 | 备用：2026-10-02 起 macOS runner 不可用（阻断 B6） |
+| Cloud (Linux) | `tools/linux-check/setup-swift.sh` once, then `tools/linux-check/run.sh [--filter …]` | Before every commit; since TS-4 (1 November 2026) fully green expected, every failure counts (fingerprints carry a glibc value beside the macOS one, `docs/architecture.md` sections 6 and 7); since 12 November 2026 slow type-checks fail it too (`typecheck-time.py`, about 1.5 minutes after the build; `LINUX_CHECK_TYPECHECK_TIME=0` skips them for a quick filtered run, never before a Mac round) |
+| Cloud (Linux), stub SDKs | `tools/linux-check/app-typecheck/run-all.sh` (about 15 minutes on 4 cores) | Before a Mac round that follows App, Widget, UI-test or Mac-only package changes (`CLAUDE.md`): compile errors, warnings and slow type-checks in the code only the Mac builds ([its README](tools/linux-check/app-typecheck/README.md)) |
+| The owner's Mac | `cd ~/Longroad && git fetch origin && git checkout <work branch> && git pull --rebase && caffeinate -i tools/mac-close-out.sh --skip-replay --ui-tests --slow` | Before a merge into `main`, and when selecting parameters under a preregistration (drop `--skip-replay` when replay is needed) |
+| GitHub Actions | `.github/workflows/macos-verify.yml`, manual trigger only | Fallback: macOS runners have been unavailable since 2 October 2026 (blocker B6) |
 | GitHub Actions (Ubuntu) | `.github/workflows/figure-linux.yml`: FigureRig and SceneEngine tests (`tools/figure-rig/ci-tests.sh`), `node tools/test_player.js`, `intake.py --check`, `app-probe/run.sh check` | On a push to the work branch or `main` that touches the figure, a fork's pull request, or by hand on any branch; the app probe only on a push to `main` and by hand (5 December 2026, to stay within the free Actions minutes: a lane, and the work branch before a figure push, runs the three steps itself; the probe about 23 minutes in a cloud session since its seam check was made faster that night) |
 | GitHub Actions (Ubuntu) | `.github/workflows/tools-linux.yml`: `tools/strings.py check` and `tools/linux-check/python-tests.sh` (job `tools`); `tools/linux-check/run.sh` (job `logic`) | `tools`: on a push to the work branch or `main` that touches what it checks (a lane runs `python-tests.sh` and `strings.py check` itself); `logic`: on a pull request ready for review, or by hand (5 December 2026) |
 | GitHub Actions (Ubuntu) | `.github/workflows/repo-check.yml`: `tools/repo-check/repo_check.py` | On every push to the work branch or `main`, whatever it touches, and a pull request ready for review (6 December 2026; about 10 seconds) |
 
-Mac 的结果作为一条提交推回工作分支：测试摘要、失败行、编译错误与警告写在提交信息里，截图在 `docs/ui-screenshots/`。
-详见 [tools/README.md](tools/README.md)。
+The Mac's results go back to the work branch as one commit: the test summary, the failing lines, and compile errors and warnings in the commit message; the screenshots in `docs/ui-screenshots/`.
+Details: [tools/README.md](tools/README.md).

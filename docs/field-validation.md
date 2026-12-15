@@ -81,7 +81,7 @@
 
 调试页只看最新两个周期；`lr-inspect` 把手机上的库拷到 Mac，在**全部**入库周期上逐条核三件事——`cycle.start` 与最近一次非小睡入睡相差
 是否 ≤ 30 分钟、recovery 的 `sleep_id` 指向周期首还是周期末那一觉、strain 是否属于 [主睡眠结束, 下一周期开始) 的白天——给出
-「方向对 / 方向反 / 混合 / 无法判定」与反例清单（报告第 2 节）。用法见 tools/README.md「真实数据核对」：
+「方向对 / 方向反 / 混合 / 无法判定」与反例清单（报告第 2 节）。用法见 tools/README.md「Real-data check (`lr-inspect`)」：
 
     tools/pull-device-store.sh
     swift run -c release lr-inspect <脚本打印的目录> > report.md
@@ -741,7 +741,7 @@ Code limits behind these checks: LP1 preregistration addendum A4 (`docs/plans/20
 ## 57–69. The takeover fixes and launch preparation (31 October 2026)
 
 Device checks for the work merged on 31 October 2026 (`main` at `8373f6f`) and the launch-preparation branch after it
-(`docs/progress.md`, "Takeover audit and fixes"). Install the **Longroad Beta** scheme from the branch being checked on Roger's
+(`docs/history/progress-before-2026-11-06.md`, "Takeover audit and fixes"). Install the **Longroad Beta** scheme from the branch being checked on Roger's
 iPhone (Xcode → Product → Run, or a TestFlight build), wear the Apple Watch to sleep, and copy the store with `lr-inspect` where
 a check says so. Each line has a pass condition.
 
@@ -1048,7 +1048,7 @@ Before each item open the app and stay in Settings › Your data until the job h
 ## 78. Schema 5.0.0 over an existing store (decision 10, 1 November 2026)
 
 The first build with schema 5.0.0 migrates the store on the phone from 4.0.0: the three array columns become `Data`
-(`VitalsSchema.V4_1`, `docs/progress.md`, "Decision 10 (ST-1) done with option B"). Xcode Cloud checked the migration on
+(`VitalsSchema.V4_1`, `docs/history/progress-before-2026-11-06.md`, "Decision 10 (ST-1) done with option B"). Xcode Cloud checked the migration on
 macOS with Xcode 26.3 and 27.1; this item checks it on an iPhone. **The step is one way:** once a phone's store is at 5.0.0,
 an older build (4.0.0) cannot open it or import its backups, so after this item never install an older TestFlight build on
 that phone.
@@ -1160,7 +1160,7 @@ settlement records the level once (`figureAgeShadow` events), and `lr-inspect` s
 rule (`Insights.DailyFigureAge`). This item is that check. Record levels, counts, dates and agreement only, never a heart-rate, HRV
 or sleep value; the copied store and the report stay on the Mac and are deleted afterwards.
 
-Steps (the store copy is item 0c's and `tools/README.md`'s "真实数据核对"):
+Steps (the store copy is item 0c's and `tools/README.md`'s "Real-data check"):
 1. Install a build of the branch being checked on the iPhone and sleep with the Watch as usual. The phone's own records start with
    the next morning's settlement; the replay covers every earlier night too. Two weeks of mornings is the note's first look
    (question 2: "revisit after two weeks on Roger's phone").

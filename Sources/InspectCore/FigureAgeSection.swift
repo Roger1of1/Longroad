@@ -15,7 +15,7 @@ import VitalsCore
 /// written by builds from 10 November 2026 on): where the replay differs, the data changed after that morning. It prints no
 /// physiological value: dates, levels, ranks and parts in SDs of the person's own normal. Shadow only: nothing here reaches the app.
 ///
-/// **Running it on Roger's store** (`docs/field-validation.md`, item 82; the store-copy procedure is `tools/README.md`, "真实数据核对",
+/// **Running it on Roger's store** (`docs/field-validation.md`, item 82; the store-copy procedure is `tools/README.md`, "Real-data check",
 /// and item 0c):
 /// 1. The iPhone on a cable to the Mac, unlocked, Developer Mode on; Longroad swiped out of the app switcher (so the copied `-wal`
 ///    matches the main file).

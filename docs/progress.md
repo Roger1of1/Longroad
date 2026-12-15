@@ -383,6 +383,15 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   failures" (none since TS-4 of 1 November: the Linux run is expected fully green, and was here); "a full round takes roughly 40
   minutes" (about two and a half hours with `--ui-tests --slow`: the rounds of 1 and 6 December). One commit of its own, so that
   it can be taken back alone.
+- **The guides in English.** CONTRIBUTING.md, docs/architecture.md, docs/README.md, tools/README.md and
+  tools/notebook-icons/README.md were still in Chinese, against the rule of 14 October that team-facing documents are in
+  English. Translated in full: architecture.md keeps every code span and number (checked by script) and its section numbers, and
+  a note at the top of CONTRIBUTING.md, tools/README.md and architecture.md gives the former Chinese titles, because dated plans
+  and preregistrations cite them and stay as written. Brought up to date in the same pass: architecture.md's version rows
+  (FocusSession 3.2.0, AppCore 3.0.0, AppPresentation 1.0.0, the LP6 analysis 1.2.0, the forecast scoring 1.1.0) and a paragraph
+  on Home's two forms; CONTRIBUTING's third-party rule, which now matches CLAUDE.md's (approval of each by name);
+  tools/README.md, which names every tool (the drawn bake first, its 487 fonts). The comments of `.gitattributes`, `.gitignore`,
+  `tools/linux-check/run.sh` and `setup-swift.sh` too.
 
 ## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
 

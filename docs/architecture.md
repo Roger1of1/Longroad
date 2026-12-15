@@ -1,29 +1,39 @@
-# 架构
+# Architecture
 
-本文讲代码怎么分层、数据怎么流、哪些约束不能破。细节以[规格](specs/2026-09-12-dual-wearable-health-app-design.md)第 11 节为准，
-数字与口径以规格第 15 节参数总表为准；本文只做导航，与规格冲突时以规格为准。
+This document explains how the code is layered, how data flows, and which constraints must not be broken. For details, section 11
+of the [specification](specs/2026-09-12-dual-wearable-health-app-design.md) governs; for numbers and definitions, the parameter
+table in section 15 of the specification governs. This document only helps you find your way; where it conflicts with the
+specification, the specification wins.
 
-## 1. 总体
+This document was in Chinese until 14 December 2026; its section numbers did not change, so a citation of "architecture
+section 7" still finds its section.
 
-- **纯设备端**：没有服务器、没有账号、不接任何第三方 SDK（`ThirdPartyDependencyGuardTests` 守门）。数据从 WHOOP API v2 与 HealthKit 读进本机
-  SwiftData 库，引擎在主 app 进程里跑，组件只读一张快照表。
-- **两种用户，一套引擎**：Apple Watch 即可，WHOOP 可选。夜间来源二选一（`NightSource`）；Apple 的夜在 Ingestion 里组装成与 WHOOP 同形的
-  周期 / 睡眠 / 恢复记录（`AppleNightAssembler`、`AppleNightlyReader`），之后的结算、引擎、报告不分来源。
+## 1. Overview
+
+- **On the device only**: no server, no account, no third-party SDK (guarded by `ThirdPartyDependencyGuardTests`). Data is read
+  from the WHOOP API v2 and HealthKit into the local SwiftData store, the engines run in the main app process, and the widgets read
+  only one snapshot table.
+- **Two kinds of users, one set of engines**: an Apple Watch is enough; WHOOP is optional. The night source is one of the two
+  (`NightSource`). In Ingestion an Apple night is assembled into cycle / sleep / recovery records of the same shape as WHOOP's
+  (`AppleNightAssembler`, `AppleNightlyReader`); from then on settlement, engines and reports do not tell the sources apart.
   **Public release: Apple Watch only** ([public release scope](plans/2026-10-22-public-release-apple-watch-only.md), Roger,
   22–23 October 2026). The App Store build has one kind of user: Apple Watch is the only night source and WHOOP is neither visible
   nor reachable. WHOOP stays in the code, its tests and the Internal build (section 2, build variants).
-- **确定性**：计算包是纯值语义，不读时钟、不用系统随机源、不依赖 SwiftData / HealthKit / os。同样的观测重放到同一天，输出逐位相同；
-  这是检测器校准、实验事后分析、导入后重建与回放实验室的前提。
-- **规则可审计**：没有 LLM、没有黑箱模型。每个阈值在规格第 15 节有出处；凡是会触发推送或通知的参数，改之前先预注册、在合成人群上回放
-  （[阶段 7 计划](plans/2026-09-25-phase7-algorithms-and-data.md)第 6.2 节）。
+- **Determinism**: the computation packages have pure value semantics: they do not read the clock, do not use the system random
+  source, and do not depend on SwiftData / HealthKit / os. The same observations replayed up to the same day give bit-identical
+  output; this is what detector calibration, after-the-fact experiment analysis, the rebuild after an import and the replay lab
+  rest on.
+- **Auditable rules**: no LLM, no black-box model. Every threshold has its source in section 15 of the specification; any parameter
+  that can trigger a push or a notification is preregistered and replayed on a synthetic population before it changes
+  ([phase 7 plan](plans/2026-09-25-phase7-algorithms-and-data.md), section 6.2).
 
-## 2. 构建产物
+## 2. Build products
 
-| Xcode target（`project.yml`，xcodegen 生成工程） | 源码 | 链接的包 |
+| Xcode target (`project.yml`; xcodegen generates the project) | Sources | Linked packages |
 |---|---|---|
-| `Longroad`（iOS app） | `App/`、`Shared/` | 除 WidgetCore、工具包以外的全部库 |
-| `LongroadWidget`（WidgetKit + Live Activity） | `Widget/`、`Shared/` | 只有 Storage、SceneEngine、FocusSession、SceneRendering、VitalsCore、WidgetCore：不跑引擎、不调 WHOOP. FigureRig (the figure's pose, pure values) comes in with SceneRendering since 28 October 2026 |
-| `LongroadUITests`（XCUITest） | `UITests/`、`App/Chrome/AccessibilityID.swift` | — |
+| `Longroad` (iOS app) | `App/`, `Shared/` | Every library except WidgetCore and the tool packages |
+| `LongroadWidget` (WidgetKit + Live Activity) | `Widget/`, `Shared/` | Only Storage, SceneEngine, FocusSession, SceneRendering, VitalsCore, WidgetCore: it runs no engine and does not call WHOOP. FigureRig (the figure's pose, pure values) comes in with SceneRendering since 28 October 2026. Release registers the painted `SceneWidget` and the focus Live Activity only; the Internal and Beta builds (`LONGROAD_FREE`) also compile and register the drawn-figure widgets of `Widget/DrawnFigure/` (`DrawnFigureWidget`, `MotionTestWidget`; `Widget/LongroadWidgetBundle.swift`) |
+| `LongroadUITests` (XCUITest) | `UITests/`, `App/Chrome/AccessibilityID.swift` | — |
 
 **Build variants** (compile-time, never a runtime or remote switch; guideline 2.5.19). `SWIFT_ACTIVE_COMPILATION_CONDITIONS` in
 `project.yml` reaches only the App and Widget targets. The App reads `LONGROAD_WHOOP` and `LONGROAD_FREE` once (`App/BuildVariant.swift`)
@@ -42,7 +52,7 @@ purchase-free build. Package code never reads the flags.
 
 Swift package `LongroadKit` (`Package.swift`): 16 library products, 3 executables (`lr-inspect`, `EngineReplayCLI`, `CalibrationTrialCLI`) and 21 test targets, plus the test-only `TestSupport`, the `FigureRig` target that SceneRendering brings in, and the tool targets `InspectCore`, `EngineReplayLab`, `CalibrationTrial` and `ForecastScoring` (no products of their own).
 
-## 3. 包的分层
+## 3. Package layers
 
 ```mermaid
 flowchart TB
@@ -50,18 +60,18 @@ flowchart TB
     App["App"]
     Widget["Widget"]
   end
-  subgraph presentation["呈现"]
+  subgraph presentation["Presentation"]
     AppPresentation
     SceneRendering
     WidgetCore
   end
-  subgraph services["应用服务"]
+  subgraph services["App services"]
     AppCore
   end
-  subgraph orchestration["编排"]
+  subgraph orchestration["Orchestration"]
     Ingestion
   end
-  subgraph engines["计算引擎（纯值、确定性、Linux 可编）"]
+  subgraph engines["Compute engines (pure values, deterministic, build on Linux)"]
     ModelEngine
     AgeEngine
     SceneEngine
@@ -70,13 +80,13 @@ flowchart TB
     FocusSession
     Insights
   end
-  subgraph io["数据源与存储"]
+  subgraph io["Data sources and storage"]
     WhoopClient
     HealthKitSource
     Storage
   end
-  VitalsCore["VitalsCore（领域模型、日历、双语目录）"]
-  subgraph tools["Mac 端工具（不进 app）"]
+  VitalsCore["VitalsCore (domain model, calendar, bilingual catalog)"]
+  subgraph tools["Mac tools (not in the app)"]
     InspectCore["InspectCore / lr-inspect"]
     EngineReplayLab["EngineReplayLab / EngineReplayCLI"]
     CalibrationTrial["CalibrationTrial / CalibrationTrialCLI (LP6 trial analysis)"]
@@ -104,56 +114,74 @@ flowchart TB
   io --> VitalsCore
 ```
 
-（图里省略了传递依赖与指向 VitalsCore 的箭头；准确的依赖表在 `Package.swift`，每一条依赖旁边都写着它为什么在那里。）
+(The diagram leaves out transitive dependencies and the arrows to VitalsCore. The exact dependency table is in `Package.swift`,
+where every dependency has a note beside it saying why it is there.)
 
-| 层 | 包 | 职责 | 不许做的 |
+| Layer | Package | Responsibility | Must not |
 |---|---|---|---|
-| 基础 | **VitalsCore** | 领域模型与 DTO（`CycleRecord`、`AppleDailyRecord`、`UserStateTag`…）、日历与周期工具、假日表、后端句子的双语目录 `LocalizedCopy`; the figure's age level `FigureAgeLevel` (child / middle / old, encoded by name; here because the widget does not link Insights) | 依赖任何别的包 |
-| 数据源 | **WhoopClient** | OAuth（PKCE）、令牌 actor、v2 端点、分页、429 与退避 | 落库 |
-| | **HealthKitSource** | 读项清单与受众、来源过滤与去重、后台交付、Apple 夜间读项、日内 5 分钟桶 | 写 HealthKit |
-| 存储 | **Storage** | SwiftData `VersionedSchema`、单一写 actor `VitalsStore`、App Group 容器、加密导出 / 导入、清除 | 被 widget 写（widget 只读 `ReadOnlyVitalsStore`） |
-| 计算引擎 | **ModelEngine** | 折扣 DLM、滞后稳健基线、急性层 CUSUM、确认层、SWC 带与坡度档、长期层趋势检验、上下文标签; RD-1's band uncertainty (`SWCBandUncertainty`, shadow only: P(below / within / above) of the band position, outside every output and fingerprint); CY-1's temperature-anchored ovulation detector and cycle RHR amplitude (`TemperatureOvulationShadow`, shadow only, read by lr-inspect section 15); RD-2's changepoint shadow (`LevelShiftShadow` on `OnlineChangepoint`, shadow only: Bayesian online changepoint alarms for unlabelled level shifts in sleeping RHR and nightly HRV, read only by the replay lab's section 41 and lr-inspect section 16); the Apple acute-gap candidates' parts (`AcuteTuning.apple`, `AppleAcuteParts`; Stage A of [their preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md): lab tunings read only on Apple Watch profiles and off in production, run by the replay lab's section 42) | 读时钟、随机源、SwiftData、HealthKit、os |
-| | **AgeEngine** | 基准年龄、Δ_base、区间传播、微生命、寿命表 | 同上 |
-| | **SceneEngine** | 坡度 / 位置 / 精神头 / 两过程预报 / 姿态 → `SceneParameters`；活动识别、体型平滑、线稿态 | 同上 |
-| | **FocusSession** | 专注会话状态机、专注成本、自评 | 依赖 ActivityKit |
-| | **Experiment** | 个人随机化实验：按读段抽臂、中心化回归 + Newey–West、置信序列、有效性门 | 系统随机源（只用计数器式 SplitMix64） |
-| | **ActionEngine** | 日动作的触发、选择、粘性与安全降级、采纳判定、周动作 W | 推送（日动作永不推送） |
-| | **Insights** | 数据产品：每天一份 `DailyReport`（画面与详情的唯一来源）、置信与 haze、图表序列、周报 v2、行为关联、感觉打卡统计; since 10 November 2026 the figure's daily age (`DailyFigureAge`, rule A of [the design note](plans/2026-11-10-figure-daily-age-design.md), its own rules version; the settlement records it once per cycle, `FigureAgeShadow`; since phase 2, 11 November 2026, the picture draws the recorded level and Home's Notes say it, never a recomputation) | 依赖 Experiment / ActionEngine / SceneEngine（它们的状态由 AppCore 映射成中立输入） |
-| 编排 | **Ingestion** | 拉取与回填、按周期幂等的结算 `SettlementCoordinator`、建特征行、引擎服务（检查点续跑与全量重放）、年龄服务、Apple 夜组装、跨源检查、WHOOP 请求预算 | 画图、调度通知 |
-| 应用服务 | **AppCore** | 触发中枢 `TriggerHub`（前台、后台刷新、HealthKit 观察者、标签变化 → 同一条流水线）、场景 / 动作 / 实验 / 洞察 / 权益 / 通知 / 诊断 / 数据权利各服务 | import ActivityKit、WidgetKit、BackgroundTasks、UserNotifications（这些在 app target 的适配器里） |
-| 呈现 | **AppPresentation** | `@Observable @MainActor` 视图模型与纯函数判定；经 `Ports/` 里的 12 个端口协议读写组合根 | import SwiftUI、UIKit、HealthKit、StoreKit |
-| | **SceneRendering** | 只读 `SceneParameters` 画山坡与小人（SwiftUI）；美术接缝（R-P6-6）。Since 24 October 2026 (D-UI-13) the watercolor renderer (the illustrator's figure, watercolor sky and hill from the package's resources, `Resources/watercolor-*.png`), the placeholder as its fallback. Since 28 October 2026 the figure is the PSD's 20 parts (`Resources/figure-part-*.png`) in a `FigurePose` from a pose source (FigureRig), drawn strip by strip. Since 9 November 2026 (D-UI-17) a painted picture is lit by the local time of day the caller passes (`SceneRenderContext.daylight`, `SceneDaylight`), not by the appearance. Since 3.27.0 (21 November 2026) the full-screen composition of the scene Home also takes the screen's bottom safe-area inset (`SceneRenderContext.screenBottomInset`, `appFullScreen(screenBottomInset:)`): the ground's low end, at 0.75 of the height, keeps 112 pt over the foot's top, which follows from the inset and fixed metrics (`SceneLayoutMetrics.FullScreen.footTop`), never from a measure, so the picture never waits for the overlay; the picture and the host's `SceneGeometry` must be given the same inset. The Notebook's handle on the scene Home is a pure rule beside it (`SceneNotebookHandle`, Foundation only, tested on Linux): the host measures the caption and the foot and asks where the handle stands and how much of it shows (full, the grabber alone, nothing) | 读库；读时钟（时刻由调用方给） |
+| Foundation | **VitalsCore** | Domain model and DTOs (`CycleRecord`, `AppleDailyRecord`, `UserStateTag`…), calendar and cycle utilities, the holiday table, the bilingual catalog of backend sentences `LocalizedCopy`; the figure's age level `FigureAgeLevel` (child / middle / old, encoded by name; here because the widget does not link Insights) | Depend on any other package |
+| Data sources | **WhoopClient** | OAuth (PKCE), the token actor, v2 endpoints, paging, 429 and backoff | Write to the store |
+| | **HealthKitSource** | The list of read items and their audiences, source filtering and deduplication, background delivery, Apple night read items, intraday 5-minute buckets | Write to HealthKit |
+| Storage | **Storage** | SwiftData `VersionedSchema`, the single writer actor `VitalsStore`, the App Group container, encrypted export / import, erasure | Be written by the widget (the widget only reads, through `ReadOnlyVitalsStore`) |
+| Compute engines | **ModelEngine** | Discounted DLM, lag-robust baseline, acute-layer CUSUM, confirmation layer, SWC band and slope tiers, long-term trend tests, context labels; RD-1's band uncertainty (`SWCBandUncertainty`, shadow only: P(below / within / above) of the band position, outside every output and fingerprint); CY-1's temperature-anchored ovulation detector and cycle RHR amplitude (`TemperatureOvulationShadow`, shadow only, read by lr-inspect section 15); RD-2's changepoint shadow (`LevelShiftShadow` on `OnlineChangepoint`, shadow only: Bayesian online changepoint alarms for unlabelled level shifts in sleeping RHR and nightly HRV, read only by the replay lab's section 41 and lr-inspect section 16); the Apple acute-gap candidates' parts (`AcuteTuning.apple`, `AppleAcuteParts`; Stage A of [their preregistration](plans/2026-11-02-apple-acute-gap-preregistration.md): lab tunings read only on Apple Watch profiles and off in production, run by the replay lab's section 42) | Read the clock, a random source, SwiftData, HealthKit, os |
+| | **AgeEngine** | Baseline age, Δ_base, interval propagation, microlives, life tables | Same as above |
+| | **SceneEngine** | Slope / position / spirit / two-process forecast / posture → `SceneParameters`; activity recognition, body-shape smoothing, the sketch state | Same as above |
+| | **FocusSession** | The focus session's state machine, focus cost, self-rating | Depend on ActivityKit |
+| | **Experiment** | Personal randomized experiments: drawing an arm per reading segment, centered regression + Newey–West, confidence sequences, validity gates | Use the system random source (only the counter-based SplitMix64) |
+| | **ActionEngine** | The daily action's triggering, selection, stickiness and safe downgrade, the adoption judgement, the weekly action W | Push (the daily action is never pushed) |
+| | **Insights** | Data products: one `DailyReport` a day (the only source for the picture and the detail pages), confidence and haze, chart series, weekly report v2, behavior associations, feeling check-in statistics; since 10 November 2026 the figure's daily age (`DailyFigureAge`, rule A of [the design note](plans/2026-11-10-figure-daily-age-design.md), its own rules version; the settlement records it once per cycle, `FigureAgeShadow`; since phase 2, 11 November 2026, the picture draws the recorded level and Home's Notes say it, never a recomputation) | Depend on Experiment / ActionEngine / SceneEngine (AppCore maps their state into neutral inputs) |
+| Orchestration | **Ingestion** | Fetching and backfill, settlement idempotent per cycle (`SettlementCoordinator`), building feature rows, the engine service (resuming from checkpoints and full replay), the age service, Apple night assembly, cross-source checks, the WHOOP request budget | Draw, schedule notifications |
+| App services | **AppCore** | The trigger hub `TriggerHub` (foreground, background refresh, HealthKit observers, label changes → one and the same pipeline), the scene / action / experiment / insights / entitlement / notification / diagnostics / data-rights services | import ActivityKit, WidgetKit, BackgroundTasks, UserNotifications (those live in the app target's adapters) |
+| Presentation | **AppPresentation** | `@Observable @MainActor` view models and pure decision functions; reads and writes the composition root through the 12 port protocols in `Ports/` | import SwiftUI, UIKit, HealthKit, StoreKit |
+| | **SceneRendering** | Reads only `SceneParameters` and draws the hillside and the figure (SwiftUI); the art seam (R-P6-6). Since 24 October 2026 (D-UI-13) the watercolor renderer (the illustrator's figure, watercolor sky and hill from the package's resources, `Resources/watercolor-*.png`), the placeholder as its fallback. Since 28 October 2026 the figure is the PSD's 20 parts (`Resources/figure-part-*.png`) in a `FigurePose` from a pose source (FigureRig), drawn strip by strip. Since 9 November 2026 (D-UI-17) a painted picture is lit by the local time of day the caller passes (`SceneRenderContext.daylight`, `SceneDaylight`), not by the appearance. Since 3.27.0 (21 November 2026) the full-screen composition of the scene Home also takes the screen's bottom safe-area inset (`SceneRenderContext.screenBottomInset`, `appFullScreen(screenBottomInset:)`): the ground's low end, at 0.75 of the height, keeps 112 pt over the foot's top, which follows from the inset and fixed metrics (`SceneLayoutMetrics.FullScreen.footTop`), never from a measure, so the picture never waits for the overlay; the picture and the host's `SceneGeometry` must be given the same inset. The Notebook's handle on the scene Home is a pure rule beside it (`SceneNotebookHandle`, Foundation only, tested on Linux): the host measures the caption and the foot and asks where the handle stands and how much of it shows (full, the grabber alone, nothing). Since 1 December 2026 (D-UI-23) the scene Home's figure is drawn from the illustrator's drawn frames, not the rig: `SceneFigureFrames` reads the packed frames and draws, for the day's state and age, the clip `SceneFrameReels` chooses. Only the scene Home sets it (`sceneFigureFrames`); the classic Home, the onboarding example and the widgets keep the rig's figure ([handoffs/drawn-home.md](handoffs/drawn-home.md)) | Read the store; read the clock (the caller gives the time) |
 | | **FigureRig** | The walking figure (D-UI-13; the parts lab ported, `tools/figure-rig/README.md`): animation time and `WalkParameters` → `FigurePose`, the PSD's 20 parts as strips (a source rect and an affine map each) in figure space, which SceneRendering draws. Since 10 November 2026 per body (`FigureBody`: the reference by default; another age or build from its `figure-body-<id>.json`, measured, its clips retargeted, drawn in its own slots); `FigureBodyCatalog` is where the choice of body plugs in. Fixed 240 Hz steps, deterministic, Foundation only, built and tested on Linux | Read a clock or a random source; import SwiftUI or CoreGraphics |
-| | **WidgetCore** | widget 进程的纯逻辑：快照 → 时间线条目、占位判定、按钮状态 | 链接 AppCore |
-| 工具 | **InspectCore / lr-inspect** | 把手机上的库拷到 Mac、在真实历史上重放、出核对报告（第 0–17 节；section 14 is DQ-1's shadow, which replays the engine a second time with the shadow's values; section 15 is CY-1's, which replays it with the temperature-anchored LUTEAL labels; section 16 is RD-2's changepoint shadow over section 3's rows and the engine's labels, with what production did beside each alarm, and no second replay; section 17 is the figure's daily age over section 3's replay, the last 90 days as a strip with each day's parts, beside the phone's own shadow records) | 进 app 链接集合 |
-| | **EngineReplayLab / EngineReplayCLI** | 合成人群上的误报率与检出回放，预注册选参的唯一依据，写 `docs/replay-results.md` | 同上 |
+| | **WidgetCore** | The widget process's pure logic: snapshot → timeline entries, placeholder decisions, button state. Since 17 November 2026 (D-UI-21) also the logic of the drawn-figure widgets of the Internal and Beta builds: the table of baked loops (`DrawnFigureLoops`, read from `Widget/DrawnFigure/drawn-loops.json`), the drawn packs by age and the state that plays each (`DrawnFigureAges`, `DrawnFigurePlays`), the idle states' cycles (`DrawnFigureCycle`), the timelines' renewal and cold-start frame (`DrawnFigureTimeline`, `DrawnFigureStartFrame`) and the prototype's still (`DrawnFigurePrototype`). The loops play as timer fonts baked by `tools/widget-bake/bake.sh --drawn` ([handoffs/widget-animation.md](handoffs/widget-animation.md)) | Link AppCore |
+| Tools | **InspectCore / lr-inspect** | Copies the phone's store to a Mac, replays the real history and writes a check report (sections 0–17; section 14 is DQ-1's shadow, which replays the engine a second time with the shadow's values; section 15 is CY-1's, which replays it with the temperature-anchored LUTEAL labels; section 16 is RD-2's changepoint shadow over section 3's rows and the engine's labels, with what production did beside each alarm, and no second replay; section 17 is the figure's daily age over section 3's replay, the last 90 days as a strip with each day's parts, beside the phone's own shadow records) | Enter the app's link set |
+| | **EngineReplayLab / EngineReplayCLI** | False-alarm and detection replays on synthetic populations, the only basis for preregistered parameter selection; writes `docs/replay-results.md` | Same as above |
 | | **CalibrationTrial / CalibrationTrialCLI** | The LP6 personal-calibration trial analysis ([how to run it](plans/2026-10-31-lp6-trial-analysis.md)): matching, baselines, λ selection, the final metrics with bootstrap intervals, the promotion and stability reports, on neutral types with one adapter file for the stored records and check-ins. Pure, Foundation only, Linux-tested; `lr-inspect lp6` runs it on copied stores and encrypted exports | Read a clock or the system random source; enter the app's link set |
 | | **ForecastScoring** | EV-3's scoring harness ([research report](research/2026-11-01-backend-and-prediction-research.md)): the RPS and its skill scores (classical, and Weigel et al.'s debiased one for small ensembles), CORP reliability with the MCB/DSC/UNC decomposition for binary events, the Student-t and normal CRPS and log score, the PIT and counters for interval coverage and the PIT histogram. Pure, deterministic, Linux-tested, golden values from `tools/forecast_scoring_reference.py`; uses ModelEngine's Student-t CDF. Since 2 November 2026 (1.1.0) `IssuedTierEvaluation` scores RD-1's tier probabilities against tomorrow's issued tier, which lr-inspect section 12 shows as an operations view under the draft EV-4 targets ([plans/2026-11-02-rd1-slope-tier-validation-targets.md](plans/2026-11-02-rd1-slope-tier-validation-targets.md)); other probabilistic metrics wait for a preregistration (LP3 §6, LP6 §8.2, EV-4) | Enter the app's link set; change an engine's output |
 
-大包按功能分子目录（SwiftPM 递归编，子目录只为导航，不是模块边界）：AppCore 分 `Pipeline`（触发中枢、代际闸、后台刷新）、`Scene`、`Actions`、
-`Focus`、`Experiment`、`Insights`、`Notifications`、`WeeklyJobs`、`Entitlement`、`DataRights`、`Diagnostics`、`Settings`、`Constants`；
-Ingestion 分 `Settlement`、`Engine`、`Backfill`、`Whoop`、`AppleNight`、`Age`、`CrossSource`、`Reports`、`Profile`；ModelEngine 分 `Inputs`、`Filter`、
-`Baseline`、`Acute`、`LongTerm`、`Menstrual`、`Runner`、`Parameters`；Insights 分 `Report`、`Readiness`、`OffSignal`、`Series`、`Digest`、
-`Associations`、`CheckIn`、`Export`、`IssuedForecast`、`Constants`。新文件放进对应的子目录；包根只留入口（版本常量）与跨子目录共用的小类型。
+Large packages are split into subdirectories by feature (SwiftPM compiles them recursively; the subdirectories are only for
+navigation, not module boundaries): AppCore into `Pipeline` (the trigger hub, the generation gate, background refresh), `Scene`,
+`Actions`, `Focus`, `Experiment`, `Insights`, `Notifications`, `WeeklyJobs`, `Entitlement`, `DataRights`, `Diagnostics`,
+`Settings`, `Constants`; Ingestion into `Settlement`, `Engine`, `Backfill`, `Whoop`, `AppleNight`, `Age`, `CrossSource`, `Reports`,
+`Profile`, `Maintenance`; ModelEngine into `Inputs`, `Filter`, `Baseline`, `Acute`, `LongTerm`, `Menstrual`, `Runner`,
+`Parameters`; Insights into `Report`, `Readiness`, `OffSignal`, `Series`, `Digest`, `Associations`, `CheckIn`, `Export`,
+`IssuedForecast`, `FigureAge`, `Constants`. A new file goes into the matching subdirectory; the package root keeps only the entry
+point (the version constant) and small types shared across subdirectories.
 
-app target 自己只放组合根与系统框架的适配器：`App/AppEnvironment*.swift`（组合根，遵守全部端口）、`App/Adapters/`（HealthKit 授权、
-通知、后台任务、StoreKit、Live Activity…）、各区的视图（`App/Home`（首页与四个详情页）、`App/Focus`、`App/Screens`（首页的宿主、打卡、落点卡片）、
-`App/Onboarding`、`App/Paywall`、`App/Settings`、`App/Methods`、`App/Example`（"See an example", below)），以及只在 DEBUG 编进来的 UI 测试工装
-（`App/Debug/`，发布构建由 `tools/check-release-harness.sh` 查）。`App/Chrome/` 只剩 `AccessibilityID.swift`（UI 测试 target 按路径编它）。
+The app target itself holds only the composition root and the adapters to system frameworks: `App/AppEnvironment*.swift` (the
+composition root; it conforms to every port, in `App/Ports/`), `App/Adapters/` (HealthKit authorization, notifications,
+background tasks, StoreKit, Live Activity…), each area's views (`App/Home` (Home and its detail pages), `App/Focus`, `App/Screens`
+(Home's host, the check-in, the notification landing card), `App/Onboarding`, `App/Paywall`, `App/Settings`, `App/Methods`,
+`App/Example` ("See an example", below)), and the UI-test harness compiled in only under DEBUG (`App/Debug/`; release builds are
+checked by `tools/check-release-harness.sh`). `App/Chrome/` holds only `AccessibilityID.swift` (the UI test target compiles it by
+path).
 
-**Field Notebook 设计系统**（D-UI-9、D-UI-10，2026-10-10 起；app 外框的唯一一套样式，画面本身归画师与 SceneRendering）：
+Home has two forms (`App/Home/Scene/HomeStyle.swift`). Release, the App Store build, always draws the classic Home (`HomePage`),
+whose figure is FigureRig's rig. The Internal and Beta builds (`LONGROAD_FREE`) draw the scene Home (`App/Home/Scene/`), whose
+figure plays the illustrator's drawn frames: `App/Home/Scene/DrawnHome.swift` reads the frames that `tools/drawn-home/pack.py`
+packs into `App/DrawnHome/`, and Release's bundle leaves them out (`project.yml`). Handoff: [handoffs/drawn-home.md](handoffs/drawn-home.md);
+decisions D-UI-21 and D-UI-23 in [UI decisions](specs/ui-design-decisions.md).
 
-| 位置 | 内容 | 编进 |
+**The Field Notebook design system** (D-UI-9, D-UI-10, since 10 October 2026; the one set of styles for the app's frame; the
+picture itself belongs to the illustrator and SceneRendering):
+
+| Location | Contents | Compiled into |
 |---|---|---|
-| `Shared/Notebook/` | 颜色令牌 `NotebookColor`、字体 `NotebookFont`（唯一一处 `Font.custom(_:size:relativeTo:)`）与字样 `NotebookTextStyle`（`.notebookText(_:)`）、版面度量 `NotebookMetrics`、记号 `NotebookMark` / `MarkImage`、五个评分小人 `RatingFigureStrip`、纸上的方格与双页边线（`NotebookPaperShapes`） | app 与 widget（Live Activity 用同一套），只 import SwiftUI |
-| `Shared/Notebook.xcassets`、`Shared/Fonts/` | 记号与颜色的生成物（浅深两版 colorset、`AccentColor` = 钢笔蓝）；四个字族的 TTF 与各自的 OFL 许可，两个 target 的 Info.plist 都注册 | 同上 |
-| `App/Notebook/` | 只有 app 用的组件：纸与页边栏、读数条目、详情页框、斜线遮罩、铅笔圈、按钮（实心、描边、钢笔链接、锈红）、横线行、索引卡、页脚、胶带、索引页与几个跨屏共用件（试用条款、WHOOP 连接、健康授权、档案事实、选地区…），各带浅深 `#Preview` | app |
-| `tools/notebook-icons/` | 一个笔压模型生成全部记号；`tokens.json` 是颜色的唯一来源；`build.py --check` 逐字节核对生成物（`linux-check` 先跑它） | — |
+| `Shared/Notebook/` | Color tokens `NotebookColor`, the font `NotebookFont` (the one place that calls `Font.custom(_:size:relativeTo:)`) and the text styles `NotebookTextStyle` (`.notebookText(_:)`), layout metrics `NotebookMetrics`, the marks `NotebookMark` / `MarkImage`, the five rating figures `RatingFigureStrip`, the paper's grid and double margin lines (`NotebookPaperShapes`) | The app and the widget (the Live Activity uses the same set); imports only SwiftUI |
+| `Shared/Notebook.xcassets`, `Shared/Fonts/` | The generated marks and colors (light and dark colorsets, `AccentColor` = pen blue); the TTFs of four font families with their OFL licenses, registered in both targets' Info.plist | Same as above |
+| `App/Notebook/` | Components only the app uses: the paper and the margin bar, readout entries, the detail page frame, the hatched mask, the pencil circle, buttons (filled, outlined, pen link, rust red), ruled rows, index cards, the page footer, tape, the index page and a few pieces shared across screens (trial terms, WHOOP connection, Health authorization, profile facts, region picker…), each with light and dark `#Preview`s | The app |
+| `tools/notebook-icons/` | One pen-pressure model generates every mark; `tokens.json` is the only source of the colors; `build.py --check` checks the generated files byte for byte (`linux-check` runs it first) | — |
 
-读数与详情页的数据由 `HomeReadoutsModel`（AppPresentation，`@Observable @MainActor`，读 Insights / Scene / Experiment / HealthAccess / Settings 端口）给，
-判定都在 `Sources/AppPresentation/Readouts/` 的纯函数里（今天的报告、坡度与天气的读数、身体年龄的数与早期估计、校准门清单、回填细线、projected values' fit (`ProjectionLabelFit`)、
-数据来源行、首页版面……）。这些文件只 import 纯包（例外 E10：Foundation、VitalsCore、Insights、AgeEngine、SceneEngine、FocusSession），
-所以虽然 AppPresentation 整体只在 Mac 上编，它们可以在云端另搭的探测包里编译、跑测试。视图只排版：数字的格式化、字的选择、遮罩与否都来自模型与纯函数。
+The data of the readouts and the detail pages comes from `HomeReadoutsModel` (AppPresentation, `@Observable @MainActor`, reading
+the Insights / Scene / Experiment / HealthAccess / Settings ports). Its decisions are all pure functions in
+`Sources/AppPresentation/Readouts/` (today's report, the slope and weather readouts, the body age's number and early estimate, the
+calibration gate checklist, the backfill's thin line, projected values' fit (`ProjectionLabelFit`), the data source rows, Home's
+layout…). These files import only pure packages (exception E10: Foundation, VitalsCore, Insights, AgeEngine, SceneEngine,
+FocusSession), so although AppPresentation as a whole builds only on a Mac, they can be compiled and tested in a separately set-up
+probe package in the cloud. The views only lay out: number formatting, the choice of words and whether to mask all come from the
+models and the pure functions.
 
 **See an example** (Roger, 31 October 2026; App Review guideline 2.1, and 2.5.19 against hidden features): a visible pen link on the
 onboarding night-data page (Apple Watch path, in the footer) and on Home until the first settled picture (on the verdict card, or
@@ -165,37 +193,43 @@ service, and refuses every write. `App/Example/` draws it with Home's own views 
 mapping from launch scenarios (`App/Debug/UITest/UITestReadouts.swift`) stays in DEBUG, so the release harness check still finds
 none of its names in Release.
 
-## 4. 数据流
+## 4. Data flow
 
 ```mermaid
 flowchart LR
   WHOOP["WHOOP API v2"] --> Ingest
   HK["HealthKit"] --> Ingest
-  Ingest["拉取 / 回填<br/>（幂等，按 cycle_id 等键）"] --> Raw[("rawObservation")]
-  Raw --> Settle["结算<br/>SettlementCoordinator"]
-  Settle --> Engine["引擎服务<br/>ModelEngine：特征行 → DLM / 检测器"]
-  Settle --> Age["AgeEngine：年龄与微生命"]
-  Engine --> Report["Insights：DailyReport"]
+  Ingest["Fetch / backfill<br/>(idempotent, keyed by cycle_id and the like)"] --> Raw[("rawObservation")]
+  Raw --> Settle["Settlement<br/>SettlementCoordinator"]
+  Settle --> Engine["Engine service<br/>ModelEngine: feature rows → DLM / detectors"]
+  Settle --> Age["AgeEngine: age and microlives"]
+  Engine --> Report["Insights: DailyReport"]
   Age --> Report
-  Report --> DS[("DailySettlement + 事件表")]
-  DS --> Action["ActionEngine：今天的动作"]
-  DS --> Scene["SceneEngine：SceneParameters"]
+  Report --> DS[("DailySettlement + event log")]
+  DS --> Action["ActionEngine: today's action"]
+  DS --> Scene["SceneEngine: SceneParameters"]
   Action --> Scene
   Focus["FocusSession"] --> Scene
   Scene --> Snap[("SceneSnapshot")]
-  Snap --> Widget["组件 / Live Activity"]
-  Snap --> AppScreen["app 屏"]
-  DS --> Notify["通知（急性红、周报）"]
+  Snap --> Widget["Widgets / Live Activity"]
+  Snap --> AppScreen["App screens"]
+  DS --> Notify["Notifications (acute red, weekly report)"]
 ```
 
-- **触发**：`TriggerHub` 是唯一入口（回前台、后台刷新、HealthKit 观察者、身体不适标签变化; since 30 October 2026 also the live
-  refresh after each 5-minute bucket while the app is in the foreground and a recorded check-in, [update latency](research/2026-10-30-update-latency.md)）。同一时刻只有一条流水线在跑（代际闸
-  `PipelinePass`），删除与导入期间整条流水线停下（墓碑 + 写入栅栏）。
-- **结算**：按周期幂等；WHOOP 打分前先做临时结算，打分后重算并标 `rescored` / `corrected`。没有结算时场景照样画线稿态（T36）。
-- **引擎运行**：平日只推进新的天，从检查点续跑；口径变化（引擎版本、档案、换设备日期、假日表、身体不适标签）从受影响的那天续跑或整段重放。
-  **一天上屏的判定不回改**（R-P7-3），重算只追加记录。
-- **事件口径（R-17-2）**：每次运行把逐日输出写成事件表里的 `engineRun`（发现 `finding`、降级 `degraded`）；同一周期可以有多条，消费方一律取
-  记录时刻最新的一条。全量重放重写全部天的 `engineRun`，`finding` 与 `degraded` 只写新天、按键去重，不重复推送。
+- **Triggers**: `TriggerHub` is the only entry point (returning to the foreground, background refresh, HealthKit observers, a
+  change of the feeling-unwell label; since 30 October 2026 also the live
+  refresh after each 5-minute bucket while the app is in the foreground and a recorded check-in, [update latency](research/2026-10-30-update-latency.md)).
+  Only one pipeline runs at a time (the generation gate `PipelinePass`), and during a deletion or an import the whole pipeline
+  stops (tombstone + write fence).
+- **Settlement**: idempotent per cycle. Before WHOOP has scored a cycle a provisional settlement is made; after the score it is
+  recomputed and marked `rescored` / `corrected`. Without a settlement the scene still draws the sketch state (T36).
+- **Engine runs**: on an ordinary day only the new days are advanced, resuming from a checkpoint. A change of definitions (engine
+  version, profile, device-change date, holiday table, feeling-unwell label) resumes from the affected day or replays the whole
+  range. **A day's on-screen verdict is never revised** (R-P7-3); a recomputation only appends records.
+- **Event definitions (R-17-2)**: each run writes its day-by-day output as `engineRun` events in the event log (findings
+  `finding`, degradations `degraded`). One cycle can have several; every consumer takes the one with the latest recording time. A
+  full replay rewrites the `engineRun` of every day; `finding` and `degraded` are written for new days only, deduplicated by key,
+  and are not pushed again.
 - **Issued records** (scored later, never drawn): the energy forecast each snapshot issues (`issuedForecast`, LP3, one per
   30-minute slot) and, since 1 November 2026, the readiness tier as first drawn (`issuedReadiness`, EV-1): the scene's first
   drawing of a cycle's tier writes the `dailyReportShown` mark and this record in one store call (`IssuedReadinessLog`), one per
@@ -235,14 +269,17 @@ flowchart LR
   rules (a parity test holds it to `EngineRunner`); `AppPresentation.FirstPictureOutlook` turns that and the backfill's progress
   into the words of the last page, Home's first-run page and its line. No engine output, version or fingerprint moved.
   `entitlementChanged` (a trial admitted during onboarding) is unchanged and can still settle before "Get started".
-- **组件**：主 app 每次场景变化写一行 `SceneSnapshot`，widget 只读最新一行（内存目标 < 15 MB）。
+- **Widgets**: the main app writes one `SceneSnapshot` row at each change of the scene; the widget reads only the latest row
+  (memory target < 15 MB).
 
-## 5. 存储
+## 5. Storage
 
-SwiftData 单库，放在 App Group 容器（`group.com.longroad.app`）里，`cloudKitDatabase: .none`、排除 iCloud 备份；只有 app 进程能迁移。
-表分三层（规格 11.1）：原始观测（WHOOP / HealthKit 原样字段）、引擎状态（带 `engineVersion` 的快照与检查点）、只追加的事件表（superseded rows pruned weekly, below）；另有
-`DailySettlement` 与 `SceneSnapshot`。备份只有用户主动点的加密导出（AES-GCM，PBKDF2 派生密钥）；导入按键合并后整段重放重建引擎状态。
-WHOOP 凭据只在钥匙串里，永不进备份。
+One SwiftData store, in the App Group container (`group.com.longroad.app`), with `cloudKitDatabase: .none` and excluded from iCloud
+backup; only the app process can migrate it. The tables come in three layers (specification 11.1): raw observations (WHOOP /
+HealthKit fields as received), engine state (snapshots and checkpoints carrying `engineVersion`), and the append-only event log
+(superseded rows pruned weekly, below); besides these, `DailySettlement` and `SceneSnapshot`. The only backup is the encrypted
+export the person starts by hand (AES-GCM, the key derived with PBKDF2); an import merges by key, then replays the whole range to
+rebuild the engine state. WHOOP credentials live only in the Keychain and never go into a backup.
 
 **Export and backup formats** (TS-5, 2 November 2026): [schemas/](schemas/README.md) is the contract for every file a person's data
 leaves the phone in: the encrypted container's layout, JSON Schemas (draft 2020-12) for the backup envelope
@@ -306,7 +343,7 @@ widget's read-only container opens only a store whose marker is the current vers
 migrated a store, the widget shows its "open Longroad" placeholder. The committed 5.0.0 fixture stores are kept for good too. A
 later schema migrates on from V5 (`V5 → V6`), keeps the V4 floor tests and fixtures, and freezes V5's classes as V4's are frozen.
 
-**Indexes on the file, not in the model** (the data review's D5; Roger, 9 November 2026: "清理旧记录加索引"). Every read of the
+**Indexes on the file, not in the model** (the data review's D5; Roger, 9 November 2026: "清理旧记录加索引" (clean up old records, add indexes)). Every read of the
 event log names one `kind` and then a recording time or some cycles, and every read of the raw observations one `kind` and then the
 source's identifier or a time; without an index each was a scan of the whole table, details included. Four SQLite indexes serve
 them: `LR_EVENT_KIND_RECORDEDAT` (ZKIND, ZRECORDEDAT) and `LR_EVENT_KIND_CYCLEID` (ZKIND, ZCYCLEID) on `ZEVENTLOGENTRY`,
@@ -337,7 +374,7 @@ unique key), the newest-first reads (`latestDegradationReason`, whose holiday ca
 and the Apple night restamp, where two starts never tie), and `cycleEvents`, which splits its kinds apart. The export sorts the
 whole table, which no index orders, so backups are byte for byte as before.
 
-**Superseded rows are pruned** (the data review's D3; Roger, 9 November 2026: "清理旧记录加索引"; the one exception to the event
+**Superseded rows are pruned** (the data review's D3; Roger, 9 November 2026: "清理旧记录加索引" (clean up old records, add indexes); the one exception to the event
 log's append-only rule). Every semantic full replay records every day's `engineRun` again (about 10 KB each) and every engine, Age
 or Insights upgrade appends a revised `dailyReport` per cycle, so without a prune a three-year store could hold 40–60k rows. A
 weekly job (`SupersededEventPruneJob`, the last of the weekly jobs after a successful settlement: in the pipeline's pass and its
@@ -367,19 +404,24 @@ overwritten. After "Delete All Data" the erasure service leaves a `compact-pendi
 leaves the marker for the next launch; a VACUUM that runs out of time on three launches is given up; the container opens as before
 in every case. The widget's read-only path never compacts.
 
-## 6. 版本与确定性
+## 6. Versions and determinism
 
-| 包 | 版本 | 升版的后果 |
+| Package | Version | What a bump causes |
 |---|---|---|
-| ModelEngine | 2.19.0 | 全量重放、重写全部 `engineRun` |
-| AgeEngine | 3.7.0 | 年龄账本重算 (the bump expires `_ageWeekly`, so the current week is recomputed at the next settlement, `_ageLag` and `_bodyShape` are kept, and the stored daily reports are rebuilt once with their body age as shown); 3.7.0 (2 November 2026): body age no longer uses blood pressure, neither cuff readings nor Apple Watch's hypertension notifications, and the weekly SRI leaves out, after an unrecorded night, the minutes a sleep running past noon fills (open decision 11); stored estimates and lag states from 3.6.0 and earlier still decode, without the blood pressure entries (`AgeMetric.retiredRawValues`) |
-| SceneEngine | 3.14.0 | 场景参数口径；3.7.0 (LP2): forecast labels carry an outcome and only energy answers calibrate / score the forecast; 3.8.0 (LP1): the spirit forecast propagates sleep pressure through completed daytime sleep known at issue time (bitwise 3.7.0 without such sleep); 3.9.0 (30 October 2026, update latency): snapshots carry the pose's own changes while the user sits (`basePostureTimeline`: reading after 10 minutes, resting before bed, reading again as E(t) falls), so the widget changes the pose on time (bitwise 3.8.0 expansion without them); 3.10.0 (9 November 2026, Roger's figure-color decision): the figure is sketched only when the picture has none of today's data (no sleep record, no step sample, no score); calibration only locks the body and low watch wear changes nothing in the picture; 3.11.0 (10 November 2026, LP4 Step C): the figure's spirit follows current energy (`SpiritPolicy.currentEnergy` in the composition root: a valid energy answer, else the body's prediction, else unknown; never above steady on an acute yellow or red day), carried as `SceneParameters.spiritReading` and changed on time by the expansion from `SceneSnapshot.currentEnergyInputs`; the `.morningTier` rollback reproduces 3.10.0 apart from `sceneVersion`; 3.12.0 (11 November 2026, the figure's daily age, phase 2): `SettlementFacts.figureAge` (the cycle's recorded level) → `SceneParameters.figureAge` (a grown-up's day when body age is off, none while sketched), carried unchanged by the expansion; optional and not encoded when nil, so a composition without a level is bitwise 3.11.0 apart from `sceneVersion` (`MorningTierGoldenTests`, `FigureAgeSceneTests`); 3.13.0 (14 November 2026, the action pruning, `docs/research/2026-11-14-action-pruning.md` section 10): `SceneParameters.recovering`, true while E(t) of the last workout is above the resting threshold (0.1), whatever the posture, and `SceneSnapshot.recoveringUntil`, when it ends, so the expansion turns it off on time; both written only when set, so a composition at rest is bitwise 3.12.0 apart from `sceneVersion` (`MorningTierGoldenTests`; the recovering grid's own hash in `RecoveringSceneTests`); 3.14.0 (2 December 2026, D-UI-24, Roger's four kinds of slope): `SlopeTier.degrees` is −6° for Go (a downhill), 0° for Steady and a missing tier, 11° for Care and 18° for Recover (Go was 0°, Steady 5°); the tier each morning gets and `SlopeTier`'s raw values are unchanged, so every encoded snapshot is too and compositions and expansions are bitwise 3.13.0 apart from `sceneVersion` (`MorningTierGoldenTests`) |
-| ActionEngine | 1.2.0 | 新决定按新库；旧决定按旧模板重渲染 |
+| ModelEngine | 2.19.0 | A full replay, rewriting every `engineRun` |
+| AgeEngine | 3.7.0 | The age ledger is recomputed (the bump expires `_ageWeekly`, so the current week is recomputed at the next settlement, `_ageLag` and `_bodyShape` are kept, and the stored daily reports are rebuilt once with their body age as shown); 3.7.0 (2 November 2026): body age no longer uses blood pressure, neither cuff readings nor Apple Watch's hypertension notifications, and the weekly SRI leaves out, after an unrecorded night, the minutes a sleep running past noon fills (open decision 11); stored estimates and lag states from 3.6.0 and earlier still decode, without the blood pressure entries (`AgeMetric.retiredRawValues`) |
+| SceneEngine | 3.14.0 | The definitions of the scene parameters; 3.7.0 (LP2): forecast labels carry an outcome and only energy answers calibrate / score the forecast; 3.8.0 (LP1): the spirit forecast propagates sleep pressure through completed daytime sleep known at issue time (bitwise 3.7.0 without such sleep); 3.9.0 (30 October 2026, update latency): snapshots carry the pose's own changes while the user sits (`basePostureTimeline`: reading after 10 minutes, resting before bed, reading again as E(t) falls), so the widget changes the pose on time (bitwise 3.8.0 expansion without them); 3.10.0 (9 November 2026, Roger's figure-color decision): the figure is sketched only when the picture has none of today's data (no sleep record, no step sample, no score); calibration only locks the body and low watch wear changes nothing in the picture; 3.11.0 (10 November 2026, LP4 Step C): the figure's spirit follows current energy (`SpiritPolicy.currentEnergy` in the composition root: a valid energy answer, else the body's prediction, else unknown; never above steady on an acute yellow or red day), carried as `SceneParameters.spiritReading` and changed on time by the expansion from `SceneSnapshot.currentEnergyInputs`; the `.morningTier` rollback reproduces 3.10.0 apart from `sceneVersion`; 3.12.0 (11 November 2026, the figure's daily age, phase 2): `SettlementFacts.figureAge` (the cycle's recorded level) → `SceneParameters.figureAge` (a grown-up's day when body age is off, none while sketched), carried unchanged by the expansion; optional and not encoded when nil, so a composition without a level is bitwise 3.11.0 apart from `sceneVersion` (`MorningTierGoldenTests`, `FigureAgeSceneTests`); 3.13.0 (14 November 2026, the action pruning, `docs/research/2026-11-14-action-pruning.md` section 10): `SceneParameters.recovering`, true while E(t) of the last workout is above the resting threshold (0.1), whatever the posture, and `SceneSnapshot.recoveringUntil`, when it ends, so the expansion turns it off on time; both written only when set, so a composition at rest is bitwise 3.12.0 apart from `sceneVersion` (`MorningTierGoldenTests`; the recovering grid's own hash in `RecoveringSceneTests`); 3.14.0 (2 December 2026, D-UI-24, Roger's four kinds of slope): `SlopeTier.degrees` is −6° for Go (a downhill), 0° for Steady and a missing tier, 11° for Care and 18° for Recover (Go was 0°, Steady 5°); the tier each morning gets and `SlopeTier`'s raw values are unchanged, so every encoded snapshot is too and compositions and expansions are bitwise 3.13.0 apart from `sceneVersion` (`MorningTierGoldenTests`) |
+| ActionEngine | 1.2.0 | New decisions follow the new library; old decisions are re-rendered with their old templates |
 | SceneRendering | 3.36.0 | Drawing only: no stored data or engine output depends on it. A bump records a change in what a build draws (the picture, the figure's poses, a new body); each version's note is in `SceneRendering.swift`, the pin in `SceneRenderingPackageTests`, and `tools/figure-rig/app-probe/run.sh check`'s `release-poses` digests say which of Release's poses moved. Lanes that bump it in parallel take the next free number when they merge (3.16.0 to 3.18.0 and 3.19.0, 11 November 2026; product v3's 3.21.0 and 3.22.0, built in parallel with the work branch's own 3.21.0 and 3.22.0, are 3.23.0 and 3.24.0 since its merge into the work branch, 17 November 2026; the idle minute's and the four slopes' 3.30.0, built in parallel on 2 December 2026, are 3.30.0 and 3.31.0 since both met on `claude/drawn-frames-handover`; CHANGELOG) |
-| Experiment | 1.2.0 | 周分析口径 |
-| Insights | 1.4.0 | 历史报告重算一次; the figure's daily age carries its own rules version, `DailyFigureAge.version` 1.0.0 (10 November 2026: rule A of the design note, moved from the replay lab unchanged), recorded in every `figureAgeShadow` record; a change to its weights, clips, cuts, history or overrides bumps it, and it does not bump the package version while no report or other data product reads it (so no stored report is rebuilt); 1.4.0 (9 November 2026, engines review E1): the rows Insights rebuilds the engine's windows from carry each night's labels as the engine's later days read them (`DailyEngineOutput.persistentLabels(relabel:)`, `Ingestion.InsightsNightRows`), so an R1 night the next night did not confirm is back in the band, the typical ranges, the week's count and the charts from the next day on, as in the engine; 1.3.0: a night whose band position alone is unavailable shows Recover when the acute layer is yellow or red or "something's off" is likely (display only), and bedtimes wrap to 0, not 1440. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; kept at the 23 October lanes integration, which checked that only the charts read them; Roger may still reject it) |
+| Experiment | 1.2.0 | The definitions of the weekly analysis |
+| Insights | 1.4.0 | Past reports are recomputed once; the figure's daily age carries its own rules version, `DailyFigureAge.version` 1.0.0 (10 November 2026: rule A of the design note, moved from the replay lab unchanged), recorded in every `figureAgeShadow` record; a change to its weights, clips, cuts, history or overrides bumps it, and it does not bump the package version while no report or other data product reads it (so no stored report is rebuilt); 1.4.0 (9 November 2026, engines review E1): the rows Insights rebuilds the engine's windows from carry each night's labels as the engine's later days read them (`DailyEngineOutput.persistentLabels(relabel:)`, `Ingestion.InsightsNightRows`), so an R1 night the next night did not confirm is back in the band, the typical ranges, the week's count and the charts from the next day on, as in the engine; 1.3.0: a night whose band position alone is unavailable shows Recover when the acute layer is yellow or red or "something's off" is likely (display only), and bedtimes wrap to 0, not 1440. Chart-only values computed on read (`SeriesPoint.rolling7`) do not bump (LP5 G7 exception, recorded in `Insights.swift`; kept at the 23 October lanes integration, which checked that only the charts read them; Roger may still reject it) |
+| FocusSession | 3.2.0 | The focus session's definitions (state machine, cost, self-rating, the Live Activity's content model); each version's note is in `FocusSession.swift`, the pin in `FocusSessionPackageTests`. 3.1.0: `LiveActivityContent.upcomingWeather` became `[UpcomingWeather]` (the Codable shape of the ActivityKit content state changed; the app and the widget, compiled from the same source, change together). 3.2.0 (phase 4 Task 8, specification 9.2, per-pair rhythms): `FocusEvent.start` takes the per-pair rhythms `rhythms` and the experiment tag `experimentTag` (replacing the single `rhythm`); with one rhythm and no tag it is bitwise 3.1.0 |
+| AppCore | 3.0.0 | The service layer's version; its doc comment does not say what a bump covers. The diagnostics report it beside the engines' versions (`DiagnosticsCollector`); the pin in `AppCorePackageTests` |
+| AppPresentation | 1.0.0 | The presentation layer's version since phase 6 (R-P6-1); its doc comment does not say what a bump covers, and no test pins it |
+| CalibrationTrial | `lp6-analysis 1.2.0` | Tool only: printed in every LP6 trial report; bumped with any change to what a report computes (`TrialConstants.version`) |
+| ForecastScoring | `forecast-scoring 1.1.0` | Tool only: names the code that computed a report's scores; bumped with any change to what a score computes. No engine output depends on it |
 
-- 改引擎输出的提交必须升版，并在测试里更新按位指纹。Since TS-4 (1 November 2026) each bitwise fingerprint carries two values,
+- A commit that changes an engine's output must bump its version and update the bitwise fingerprints in the tests. Since TS-4 (1 November 2026) each bitwise fingerprint carries two values,
   selected by `PlatformFingerprint.expected(macOS:linux:)` (`Tests/TestSupport`), because Darwin's libm and glibc round some
   results differently in the last place (B3). The macOS value is the authority: re-pin it from a Mac run. The glibc value only
   guards the Linux check: recompute it on Linux from the same source. The decisions the fingerprints feed are pinned once for
@@ -388,10 +430,11 @@ in every case. The widget's read-only path never compacts.
   platforms fails on both. Swift does not fuse `a*b + c` into an FMA on either platform (checked 1 November 2026: separate
   multiply and add on arm64-apple-macosx and on x86_64 Linux, even for an FMA-capable CPU), so the libm calls are the only known
   source of the difference.
-- 编码与存储契约（`FeatureKey` 的原始值、`lnRMSSD` 等键名、事件 detail 的 JSON 形状）只追加、不改名；旧 JSON 缺键按旧口径解。
+- Encoding and storage contracts (the raw values of `FeatureKey`, key names such as `lnRMSSD`, the JSON shape of event details)
+  are append-only and never renamed; old JSON that lacks a key is decoded by the old definition.
   The exceptions are the pre-launch removal of schemas V1–V3 (28 October 2026), the pre-launch move of the three array columns to
   explicit `Data` in 5.0.0 (owner decision 10, 1 November 2026), which migrates every value and changes no engine output (section 5),
-  and the weekly prune of superseded `engineRun` and `dailyReport` rows (Roger, 9 November 2026: "清理旧记录加索引"; section 5),
+  and the weekly prune of superseded `engineRun` and `dailyReport` rows (Roger, 9 November 2026: "清理旧记录加索引" (clean up old records, add indexes); section 5),
   which removes only rows no reader reads any more and changes no output; otherwise schema changes are additive and the event log is
   append-only. The four indexes of 9 November 2026 live on the store file, not in the model (section 5), so they changed no schema
   version and no stored value. The backup envelope's JSON shape did not change with 5.0.0; its `schemaVersion` follows the schema's
@@ -401,24 +444,24 @@ in every case. The widget's read-only path never compacts.
   contribution or `interval.hypertensionUpperExtension`, and the lag state no longer a `systolicBP` level; `ageWeekly` events,
   `_ageWeekly` and `_ageLag` rows and backups written before still decode, the readers skipping those entries
   (`AgeMetric.retiredRawValues`, `AgeCodableTests`). Any other unknown metric still fails to decode.
-- 回放实验室的随机流编号只追加（R-P7-43），已用过的种子不复用于新的预注册。
-- macOS 的 debug 构建以 `-O` 编 ModelEngine 与 Experiment（缘由写在 `Package.swift`），不改语义。
+- The replay lab's random stream numbers are append-only (R-P7-43); a seed already used is not reused for a new preregistration.
+- macOS debug builds compile ModelEngine and Experiment with `-O` (the reason is in `Package.swift`); this does not change their
+  semantics.
 
-## 7. 平台边界
+## 7. Platform boundaries
 
-| 在 Linux 上编、测（云端自查 `tools/linux-check/`） | 只能在 macOS 上编 |
+| Built and tested on Linux (the cloud self-check, `tools/linux-check/`) | Builds only on macOS |
 |---|---|
-| VitalsCore、ModelEngine、AgeEngine、SceneEngine、ActionEngine、Experiment、Insights、FocusSession、FigureRig；HealthKitSource（配 `os` 替身，HealthKit 那几个文件跳过）；Ingestion 里只 import 纯包的文件；EngineReplayLab / CLI；CalibrationTrial / CLI and ForecastScoring；以及它们的测试；since TS-5 (2 November 2026) Storage's two Foundation-only envelope files (`ExportEnvelope*.swift`) with the export schema tests in `StorageTests/Schemas/` (all but the Mac-only `BackupContainerSchemaTests`); since D-UI-17 (9 November 2026) SceneRendering's picture light by the time of day (`SceneDaylight.swift` with its constants) and `SceneDaylightTests`; since picture 2 (10 November 2026) its composition, and since 21 November 2026 the Notebook handle's rule (`SceneNotebookHandle.swift`, `SceneNotebookHandleTests`); since 9 November 2026 Storage's index step (`VitalsStoreIndexes.swift`, Foundation and SQLite) with `StoreIndexesSQLiteTests` against the system SQLite, when libsqlite3-dev's header is installed (`tools/linux-check/sqlite3-shim/`); since 27 November 2026 WidgetCore's drawn-figure arithmetic (`DrawnFigureLoops`, `DrawnFigurePrototype`, `DrawnFigureTimeline`, `DrawnFigureStartFrame`: `pureWidgetCore`, with `DrawnFigureLoopsTests` and `DrawnFigureStartFrameTests`; since 28 November 2026 the drawn packs' `DrawnFigureAges` and `DrawnFigurePlays` with `DrawnFigureAgesTests` and `DrawnFigurePrototypeTests`, all but what reads a scene, `DrawnFigurePrototype+Scene.swift` and its tests `DrawnFigureAgesSceneTests` and `DrawnFigurePrototypeSceneTests`) and SceneRendering's `DrawnFigureStopwatch` with its tests。另可在探测包里编：AppPresentation 的 `Readouts/` 等只 import 纯包的纯函数（E10）与 WidgetCore 的 Live Activity 呈现 | Storage（SwiftData、CryptoKit）、WhoopClient、AppCore、AppPresentation、SceneRendering、WidgetCore、InspectCore / lr-inspect、Ingestion 的其余文件、App / Widget / UITests |
+| VitalsCore, ModelEngine, AgeEngine, SceneEngine, ActionEngine, Experiment, Insights, FocusSession, FigureRig; HealthKitSource (with an `os` stand-in, the HealthKit files skipped); the files of Ingestion that import only pure packages; EngineReplayLab / CLI; CalibrationTrial / CLI and ForecastScoring; and their tests; since TS-5 (2 November 2026) Storage's two Foundation-only envelope files (`ExportEnvelope*.swift`) with the export schema tests in `StorageTests/Schemas/` (all but the Mac-only `BackupContainerSchemaTests`); since D-UI-17 (9 November 2026) SceneRendering's picture light by the time of day (`SceneDaylight.swift` with its constants) and `SceneDaylightTests`; since picture 2 (10 November 2026) its composition, and since 21 November 2026 the Notebook handle's rule (`SceneNotebookHandle.swift`, `SceneNotebookHandleTests`); since 9 November 2026 Storage's index step (`VitalsStoreIndexes.swift`, Foundation and SQLite) with `StoreIndexesSQLiteTests` against the system SQLite, when libsqlite3-dev's header is installed (`tools/linux-check/sqlite3-shim/`); since 27 November 2026 WidgetCore's drawn-figure arithmetic (`DrawnFigureLoops`, `DrawnFigurePrototype`, `DrawnFigureTimeline`, `DrawnFigureStartFrame`: `pureWidgetCore`, with `DrawnFigureLoopsTests` and `DrawnFigureStartFrameTests`; since 28 November 2026 the drawn packs' `DrawnFigureAges` and `DrawnFigurePlays` with `DrawnFigureAgesTests` and `DrawnFigurePrototypeTests`, all but what reads a scene, `DrawnFigurePrototype+Scene.swift` and its tests `DrawnFigureAgesSceneTests` and `DrawnFigurePrototypeSceneTests`) and SceneRendering's `DrawnFigureStopwatch` with its tests. Also buildable in a probe package: AppPresentation's `Readouts/` and other pure functions that import only pure packages (E10), and WidgetCore's Live Activity presentation | Storage (SwiftData, CryptoKit), WhoopClient, AppCore, AppPresentation, SceneRendering, WidgetCore, InspectCore / lr-inspect, the rest of Ingestion's files, App / Widget / UITests |
 
-正式的回放数字与合入前的验证一律在 macOS 上跑（owner 的 Mac，`tools/mac-close-out.sh`）。
+Official replay numbers and the validation before a merge always run on macOS (the owner's Mac, `tools/mac-close-out.sh`).
 
 Since TS-4 (1 November 2026) the full Linux run (`tools/linux-check/run.sh`) is expected to be fully green. The bitwise
 fingerprint tests carry a glibc value beside the macOS one (section 6), so `run.sh` no longer skips tests named with 指纹 or 逐位:
 any failed test, a non-zero exit without a named test, or a run without the Swift Testing summary (a crash) fails it. Known
 issues (`withKnownIssue`) are not failures. The glibc values were computed with Swift 6.2.4 on Ubuntu 24.04 (glibc 2.39, x86_64
 with FMA), the image `setup-swift.sh` installs; another glibc or CPU may round differently again. Linux numbers stay previews:
-the macOS values remain the authority. `CLAUDE.md` still says that roughly 16 fingerprint tests are known Linux failures; that
-sentence is Roger's to update.
+the macOS values remain the authority.
 
 **Slow type-checks (12 November 2026).** The Mac's type checker is slower than Linux's on long chained expressions: the Mac round
 on `78226561` stopped at its compile step on one expression in `HomeLivelyTests` ("unable to type-check this expression in
@@ -437,33 +480,44 @@ explicitly typed steps (`CLAUDE.md`), with no change in behaviour. The guard can
 overloads), and a machine or toolchain change moves every time: measure again with low limits (the script's docstring) before
 moving them.
 
-## 8. 测试
+## 8. Tests
 
-- 每个库一个测试 target（Swift Testing）。必须 `swift test --no-parallel`：建 `ModelContainer` 的 suite 串行才稳。
-- **慢测试**：规模本身就是目的的测试（蒙特卡洛、多种子收敛、长序列）默认跑缩小版，完整版打 `.slowGate`，`DV_SLOW_TESTS=1` 才跑。
-- **源码守门**（`Tests/VitalsCoreTests`、`Tests/InsightsTests`）：字串目录的语义键与双语齐全、界面字面量无中文、不写死字号、
-  Insights 不读时钟 / 不用随机源、无第三方依赖、隐私清单「不追踪、不收集」、随包字体、记号目录与颜色令牌（`NotebookFontTests`、
-  `NotebookMarkCatalogTests`、`NotebookColorTests` 核对令牌表、colorset 与对比度，`NotebookTextStyleTests` 核对字样的缩放；
-  记号与颜色的生成物另由 `tools/notebook-icons/build.py --check` 逐字节核对）。Since research BG-1 (1 November 2026)
+- One test target per library (Swift Testing). `swift test --no-parallel` is required: the suites that build a `ModelContainer` are
+  stable only when they run serially.
+- **Slow tests**: tests whose scale is the point (Monte Carlo, convergence over many seeds, long sequences) run a reduced version by
+  default; the full version is tagged `.slowGate` and runs only with `DV_SLOW_TESTS=1`.
+- **Source guards** (`Tests/VitalsCoreTests`, `Tests/InsightsTests`): the string catalog's semantic keys with both languages
+  complete, no Chinese in UI literals, no hard-coded font sizes, Insights reads no clock and uses no random source, no third-party
+  dependencies, the privacy manifest's "no tracking, no collection", the bundled fonts, the mark catalog and the color tokens
+  (`NotebookFontTests`, `NotebookMarkCatalogTests`, `NotebookColorTests` checks the token table, the colorsets and the contrast,
+  `NotebookTextStyleTests` checks the text styles' scaling; the generated marks and colors are also checked byte for byte by
+  `tools/notebook-icons/build.py --check`). Since research BG-1 (1 November 2026)
   `SignpostGuardTests` keeps `os` and signposts out of the pure packages and every `OSSignposter` in its subsystem's one file
   (`AppCoreSignposts`, `IngestionSignposts`, `HealthKitSignposts`, `StorageSignposts`, `WidgetSignposts`: subsystem
   `com.longroad.app`, categories `pipeline`, `healthkit`, `engine`, `store`, `widget`).
-- **金标准**：实验分析与 Joseph 更新的期望值由 `tools/*.py` 参考实现生成，测试里写明出处。
-- **UI 测试**（`UITests/`）：app 以 `-DVUITest <场景>` 启动 DEBUG 专用组合（临时库、桩数据源、脚本化购买），只按 `AccessibilityID` 定位；
-  另有截图巡览与无障碍审计（审计规则写在 `AccessibilityAuditTests` 的类型注释里）。
+- **Golden values**: the expected values of the experiment analysis and of the Joseph update are generated by reference
+  implementations in `tools/*.py`; the tests name their source.
+- **UI tests** (`UITests/`): the app starts with `-DVUITest <scenario>` into a DEBUG-only composition (a temporary store, stub data
+  sources, scripted purchases) and finds elements only by `AccessibilityID`; there is also a screenshot tour and an accessibility
+  audit (the audit's rules are in the type comment of `AccessibilityAuditTests`).
 
-## 9. 扩展时照这几条做
+## 9. When you extend, follow these steps
 
-- **加一个 HealthKit 读项**：`HealthReadItem` 加一项（受众、用途说明两种语言）→ 读取与映射测试 → 规格第 4 节 → 隐私政策两份逐字同步
-  （`PrivacyPolicyContent` 与 `docs/privacy-policy.md`）→ 实机清单加一项。
-- **加一个引擎特征或改阈值**：先看规格第 15 节；会触发推送的，先在阶段 7 计划第 6.2 节的格式下预注册、再回放；`FeatureKey` 追加在末尾；
-  升 ModelEngine 版本；更新指纹。
-- **加一个屏**：视图模型进 AppPresentation，读写经端口协议，组合根在 `App/AppEnvironment` 里遵守；字串用语义键经 `tools/strings.py add`
-  （英文句首大写）；样子只用 Field Notebook 的令牌、字样与组件（`Shared/Notebook`、`App/Notebook`），不写死颜色与字号；
-  给 `AccessibilityID`、巡览站点与审计用例（深色另审一遍）。
-- **加一个后台任务或通知**：调度只在 app target 的适配器里；AppCore 只出决定。日动作永不推送。
+- **Add a HealthKit read item**: add a case to `HealthReadItem` (audience, purpose text in both languages) → read and mapping tests
+  → specification section 4 → keep the two copies of the privacy policy in sync word for word (`PrivacyPolicyContent` and
+  `docs/privacy-policy.md`) → add an item to the on-device checklist.
+- **Add an engine feature or change a threshold**: read specification section 15 first; anything that can trigger a push is first
+  preregistered in the format of the phase 7 plan's section 6.2, then replayed; append to `FeatureKey` at the end; bump the
+  ModelEngine version; update the fingerprints.
+- **Add a screen**: the view model goes into AppPresentation and reads and writes through port protocols, which the composition
+  root (`App/AppEnvironment.swift`) conforms to in `App/Ports/`; strings use semantic keys through `tools/strings.py add` (English
+  sentences start with a capital); the look uses only the Field Notebook's tokens, text styles and components (`Shared/Notebook`,
+  `App/Notebook`), with no hard-coded colors or font sizes; give it `AccessibilityID`s, a stop on the tour and audit cases (audit
+  dark mode separately).
+- **Add a background task or a notification**: scheduling lives only in the app target's adapters; AppCore only makes decisions.
+  The daily action is never pushed.
 - **Add or rename a name the phone keeps data under** (a defaults key, an event kind, a feature key, a file, a Keychain item, a
   widget kind, a notification prefix): add it to `StoredNameGuardTests` in the same commit; a rename moves the old value in a
   migration first (section 5, "Stored names").
-- **加一个包**：在 `Package.swift` 的依赖旁写明理由；纯逻辑包同时加进 `tools/linux-check/Package.swift.linux`；进不进 widget 的链接集合要在
-  `project.yml` 里显式决定。
+- **Add a package**: write the reason beside the dependency in `Package.swift`; add a pure-logic package to
+  `tools/linux-check/Package.swift.linux` too; decide explicitly in `project.yml` whether it enters the widget's link set.

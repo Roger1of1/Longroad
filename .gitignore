@@ -12,7 +12,8 @@ build/
 .build/
 .swiftpm/
 
-# 密钥：WHOOP 的 client_id / client_secret 只在钥匙串里，永不进仓库；tools/whoop_probe.py 的令牌与轮询日志同样不进。
+# Secrets: WHOOP's client_id / client_secret live only in the Keychain and never enter the repository; neither do
+# tools/whoop_probe.py's tokens and polling logs.
 *.secrets
 .env
 whoop_token*.json
@@ -31,19 +32,20 @@ tools/widget-bake/generation/work/
 *.xcarchive
 node_modules/
 
-# Python 缓存（tools/ 下的脚本）
+# Python caches (the scripts under tools/)
 __pycache__/
 
 # Personal health data — never commit
 *.health.json
 exports/
 
-# SDD 工作区（账本、简报、审查包）
+# The SDD workspace (ledgers, briefs, review packs)
 .superpowers/
 
-# xcodegen 生成物：project.yml 与 tools/generate-project.sh 才是真相，pbxproj 永不手改。
-# 按通配忽略：改名 Longroad（裁定 R-P6-33）之前生成的旧工程留在已有的检出里，也不出现在未跟踪文件中。
+# xcodegen's output: project.yml and tools/generate-project.sh are the source of truth; the pbxproj is never edited by hand.
+# Ignored by wildcard: the old projects generated before the rename to Longroad (ruling R-P6-33) stay in existing checkouts
+# and do not show up among the untracked files either.
 /*.xcodeproj/
 
-# Claude Code 的工作树与本地设置
+# Claude Code's worktrees and local settings
 .claude/worktrees/

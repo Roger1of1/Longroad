@@ -4,7 +4,7 @@
 (section "Readiness keeps the trial convention but lacks a scoreable record").*
 
 **How to use it.** Copy this file to `docs/plans/<date>-<signal>-validation-targets.md`, fill in every blank, and commit it
-before any record of the evaluation period is read. That is the preregistration rule (CLAUDE.md; CONTRIBUTING.md, "裁定与预注册").
+before any record of the evaluation period is read. That is the preregistration rule (CLAUDE.md; CONTRIBUTING.md, "Rulings and preregistration").
 After that commit the targets, endpoints, margins and minimums are not edited. A change is a new dated amendment, and it applies
 only to data collected after it. Delete the hints in italics once the blanks are filled in.
 
