@@ -12,21 +12,34 @@
  "scale": 0.7742,
  "canvas": [
   454,
-  721
+  718
  ],
  "originPx": [
   230.0,
-  707.0
+  708.0
  ],
  "resample": "each frame the nearer source frame moved by its own optical flow to the sample time",
  "first": "frame-00.png",
  "last": "frame-00.png",
  "joinResidual": {
-  "first": 5.59,
-  "last": 6.29,
+  "first": 7.78,
+  "last": 7.62,
   "unit": "mean abs grey difference 0-255 over the figure, before blending"
  },
  "blendFrames": 4,
+ "blendFramesLast": 4,
+ "groundSnapVideoPx": {
+  "8": -1.28,
+  "16": -3.34,
+  "24": -3.84,
+  "32": -4.61,
+  "40": -5.36,
+  "48": -5.12,
+  "56": 2.89,
+  "64": 2.06,
+  "72": 1.46,
+  "80": 0.9
+ },
  "sourceTimes": [
   4.0,
   4.8,

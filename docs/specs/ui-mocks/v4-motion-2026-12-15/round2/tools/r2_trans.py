@@ -21,7 +21,7 @@ from PIL import Image
 ap = argparse.ArgumentParser()
 ap.add_argument('out'); ap.add_argument('matte'); ap.add_argument('--fig', required=True); ap.add_argument('--win', required=True)
 ap.add_argument('--first', required=True); ap.add_argument('--last', required=True); ap.add_argument('--blend', type=int, default=4)
-ap.add_argument('--road', action='store_true'); ap.add_argument('--road-first', default=None); ap.add_argument('--road-last', default=None); ap.add_argument('--search-last', default=None, help='LO,HI: end the window at the source frame in LO..HI that best matches any frame of the --last loop (a directory)'); ap.add_argument('--keys', required=True); ap.add_argument('--flow-sigma', type=float, default=3.0, help='Gaussian smoothing of the resampling flow (pack px)'); ap.add_argument('--blend-last', type=int, default=None, help='frames morphed at the end join (default --blend)'); ap.add_argument('--last-static', action='store_true', help='at the end join morph with the one last picture, not the loop going back'); ap.add_argument('--first-loop-dir', default=None, help='the first picture is a frame of this walk loop: blend with its following frames'); ap.add_argument('--rate-map', default=None, help='T:R,... source frames per output frame (0.8 = real time at 30 fps), linear in source time'); ap.add_argument('--search-first', default=None, help='LO,HI: start at the source frame in LO..HI that best matches any frame of the --first loop (a directory)')
+ap.add_argument('--road', action='store_true'); ap.add_argument('--road-first', default=None); ap.add_argument('--road-last', default=None); ap.add_argument('--search-last', default=None, help='LO,HI: end the window at the source frame in LO..HI that best matches any frame of the --last loop (a directory)'); ap.add_argument('--keys', required=True); ap.add_argument('--skip-hard', action='store_true', help='join the --skip with a plain cut (when the two frames differ by about one ordinary step)'); ap.add_argument('--road-from', type=float, default=None, help='road travel counted only from this source time (before: something else lies on the ground, the cane)'); ap.add_argument('--skip', default=None, help='I:J: source time jumps from I to J (a stretch cut out), joined by a morph over 2 frames each side'); ap.add_argument('--snap-ground', action='store_true', help='each source frame moved up or down so its lowest point is on the ground line (offsets smoothed over time)'); ap.add_argument('--shift-ramp', default=None, help='K0:K1:DX video px: source frames moved sideways, 0 at K0 easing to DX at K1, DX after'); ap.add_argument('--flow-sigma', type=float, default=3.0, help='Gaussian smoothing of the resampling flow (pack px)'); ap.add_argument('--blend-last', type=int, default=None, help='frames morphed at the end join (default --blend)'); ap.add_argument('--last-static', action='store_true', help='at the end join morph with the one last picture, not the loop going back'); ap.add_argument('--first-loop-dir', default=None, help='the first picture is a frame of this walk loop: blend with its following frames'); ap.add_argument('--rate-map', default=None, help='T:R,... source frames per output frame (0.8 = real time at 30 fps), linear in source time'); ap.add_argument('--search-first', default=None, help='LO,HI: start at the source frame in LO..HI that best matches any frame of the --first loop (a directory)')
 a = ap.parse_args()
 A_, B_ = [int(v) for v in a.win.split(',')]
 if a.search_last: B_ = max(B_, int(a.search_last.split(',')[1]))
@@ -32,10 +32,26 @@ s = 0.48 / (0.62 if a.fig == 'mid' else 0.70)
 fs = sorted(os.listdir(a.matte))
 CW, CH = int(round(720 * s)) + 40, int(round(1280 * s)) + 40
 O = np.round(S0 * s) + 20                           # the stage origin on the work canvas (whole px: canonical pictures move by whole px)
-def load(i):
+def load_raw(i):
     m = np.asarray(Image.open(os.path.join(a.matte, fs[i])).convert('RGBA')).astype(np.float32) / 255
-    pm = np.dstack([m[..., :3] * m[..., 3:], m[..., 3]])          # premultiplied
-    M = np.float32([[s, 0, O[0] - S0[0] * s], [0, s, O[1] - S0[1] * s]])
+    return np.dstack([m[..., :3] * m[..., 3:], m[..., 3]])          # premultiplied
+def bottom(pm):
+    prof = pm[..., 3].max(1); ys = np.where(prof >= 0.5)[0]; y = ys[-1]
+    a0, a1 = prof[y], prof[y + 1] if y + 1 < len(prof) else 0.0
+    return y + 0.5 + (a0 - 0.5) / max(a0 - a1, 1e-6)
+RAW = {i: load_raw(i) for i in range(A_, B_ + 1)}
+DY = {i: 0.0 for i in RAW}; DXS = {i: 0.0 for i in RAW}
+if a.snap_ground:
+    ks = sorted(RAW); off = np.array([S0[1] - bottom(RAW[k]) for k in ks])
+    off = np.convolve(np.pad(off, 3, mode='edge'), np.exp(-0.5 * (np.arange(-3, 4) / 1.5) ** 2) / np.exp(-0.5 * (np.arange(-3, 4) / 1.5) ** 2).sum(), 'valid')
+    DY = {k: float(v) for k, v in zip(ks, off)}
+if a.shift_ramp:
+    k0, k1, dxr = [float(v) for v in a.shift_ramp.split(':')]
+    for k in RAW:
+        t = min(1.0, max(0.0, (k - k0) / (k1 - k0))); DXS[k] = dxr * (3 * t * t - 2 * t ** 3)
+def load(i):
+    pm = RAW[i]
+    M = np.float32([[s, 0, O[0] - S0[0] * s + DXS[i] * s], [0, s, O[1] - S0[1] * s + DY[i] * s]])
     return cv2.warpAffine(pm, M, (CW, CH), flags=cv2.INTER_AREA, borderValue=0)
 src = {i: load(i) for i in range(A_, B_ + 1)}
 def grey(p): return np.clip((p[..., :3].mean(2) + (1 - p[..., 3])) * 255, 0, 255).astype(np.uint8)
@@ -47,9 +63,13 @@ def warp(p, f, t):                                   # move p by t * f (backward
     return cv2.remap(p, gx - t * f[..., 0], gy - t * f[..., 1], cv2.INTER_LINEAR, borderValue=0)
 RM = [tuple(float(x) for x in kv.split(':')) for kv in a.rate_map.split(',')] if a.rate_map else [(0.0, 0.8)]
 def rate(t): return float(np.interp(t, [x[0] for x in RM], [x[1] for x in RM]))
+SK = [float(v) for v in a.skip.split(':')] if a.skip else None
 def times(A, B):
     ts = [float(A)]
-    while ts[-1] + rate(ts[-1]) < B - 1e-6: ts.append(ts[-1] + rate(ts[-1]))
+    while ts[-1] + rate(ts[-1]) < B - 1e-6:
+        t = ts[-1] + rate(ts[-1])
+        if SK and ts[-1] < SK[0] <= t: t = SK[1] + (t - SK[0])
+        ts.append(t)
     if B - ts[-1] > 0.25 * rate(ts[-1]): ts.append(float(B))
     else: ts[-1] = float(B)
     return ts
@@ -99,7 +119,17 @@ if a.search_last:
     print('search', walk_join)
     B_ = j
     a.last = f'{d}/{lf[kk]},{ox},{oy}'
+def morph(A, B, t):
+    """t = 0: A, t = 1: B; each moved along the optical flow towards the other (no double image)."""
+    F = cv2.calcOpticalFlowFarneback(grey(A), grey(B), None, 0.5, 4, 21, 3, 5, 1.2, 0); F = cv2.GaussianBlur(F, (0, 0), 2)
+    return (1 - t) * warp(A, F, t) + t * warp(B, -F, 1 - t)
 TS = times(A_, B_); out = render(TS)
+if SK and not a.skip_hard:
+    gap = SK[1] - SK[0]; m = next(k for k in range(1, len(TS)) if TS[k] - TS[k - 1] > gap * 0.5)
+    for k, w in ((m - 2, 0.2), (m - 1, 0.4)):
+        out[k] = morph(out[k], render([TS[k] + gap])[0], w)
+    for k, w in ((m, 0.6), (m + 1, 0.8)):
+        out[k] = morph(render([TS[k] - gap])[0], out[k], w)
 def loop_of(spec):
     p, ox, oy = spec.split(','); d = os.path.dirname(p); f = os.path.basename(p)
     if a.first_loop_dir is None and a.last_loop_dir is None: return None
@@ -114,10 +144,6 @@ if a.search_last and os.path.isdir(a.search_last_dir) and not a.last_static:
 C0, C1 = canon(a.first), canon(a.last)
 r0, r1 = resid(out[0], C0), resid(out[-1], C1)
 N = a.blend
-def morph(A, B, t):
-    """t = 0: A, t = 1: B; each moved along the optical flow towards the other (no double image)."""
-    F = cv2.calcOpticalFlowFarneback(grey(A), grey(B), None, 0.5, 4, 21, 3, 5, 1.2, 0); F = cv2.GaussianBlur(F, (0, 0), 2)
-    return (1 - t) * warp(A, F, t) + t * warp(B, -F, 1 - t)
 def first_pic(k):          # what the clip's frame k is blended with at the first join
     if not first_loop: return C0
     return canon(f'{first_loop[0]}/{first_loop[1][(first_loop[2] + k) % len(first_loop[1])]},{first_loop[3]},{first_loop[4]}')
@@ -164,6 +190,7 @@ if a.road:
     if e1 is not None:
         L = len(v) - 1
         for k in range(E): v[L - k] = e1 + (v[L - E] - e1) * k / E
+    if a.road_from is not None: v[np.array(TS[:len(v)]) < a.road_from] = 0.0
     road = dict(raw=[None if np.isnan(x) else round(float(x), 3) for x in raw], smooth=[round(float(x), 3) for x in v], filled=filled)
 # crop to the union of the frames
 al = np.max([o[..., 3] for o in out], 0) > 0.01
@@ -182,6 +209,9 @@ b = dict(clip=os.path.basename(os.path.dirname(a.matte.rstrip('/'))), sourceWind
          joinResidual=dict(first=round(r0, 2), last=round(r1, 2), unit='mean abs grey difference 0-255 over the figure, before blending'),
          blendFrames=N, blendFramesLast=(a.blend_last or N))
 if start_join: b['startsFromLoopAt'] = start_join; b['first'] = os.path.basename(os.path.dirname(a.first.split(',')[0])) + '/' + os.path.basename(a.first.split(',')[0])
+if a.snap_ground: b['groundSnapVideoPx'] = {str(k): round(v, 2) for k, v in DY.items() if k % 8 == 0}
+if a.shift_ramp: b['shiftRamp'] = a.shift_ramp
+if SK: b['skip'] = dict(sourceFrames=a.skip, join='plain cut' if a.skip_hard else 'morph over 2 frames each side', note='a stretch cut out (morph over 2 frames each side): the clip pauses mid-stride and his hand leaves the cane')
 if a.rate_map: b['rateMap'] = a.rate_map; b['rateNote'] = 'source frames per output frame by source time (0.8 = real time); the walking part at the walk loop\'s own pace'
 b['sourceTimes'] = [round(t, 3) for t in TS]
 if walk_join and len(lf) == 1: b['endSearch'] = walk_join

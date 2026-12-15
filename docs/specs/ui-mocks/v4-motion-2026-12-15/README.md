@@ -269,7 +269,7 @@ In short: the older man too stops dead, flashes, and is seated, with no connecti
     (`tools/head_path.py`); the vertical bob is kept.
   - The repeated cycle's frames 51–58 are the same.
 - **One continuous scene per figure**, no cross-fades: `round2/coast-middle-v2.mp4` (27.1 s) and
-  `round2/coast-old-v2.mp4` (38.5 s), H.264 1280×720 30 fps, with GIFs 640 px wide.
+  `round2/coast-old-v2.mp4` (32.0 s), H.264 1280×720 30 fps, a single keyframe, with GIFs 640 px wide.
   - Order: walk → stop → stand still with one blink → sit down → seated still with two blinks → stand up → a moment
     standing → start → walk.
   - Timelines: `round2/timeline-*.json`; assembler: `tools/coast2.py`.
@@ -279,26 +279,84 @@ In short: the older man too stops dead, flashes, and is seated, with no connecti
 1. **Matte and scale.** The clip is matted (lane `extract.py`; the older man's sit and rise with `--keep-near 0.6`
    for the cane on the ground). Each frame is scaled to 0.48 px a unit about the stage origin, so it lands where the
    packs are drawn.
-2. **Resample to 30 fps.** Each frame is the nearer source frame moved by its own optical flow to the sample time:
+2. **Ground snap** (sits and rises). Each frame is moved up or down so its lowest point is on the ground line
+   (offsets smoothed over time). The older man's rise floated up to 38 video px above the ground while he got up
+   (source 40–140), and the grown-up's sat up to 8 px below it.
+3. **Resample to 30 fps.** Each frame is the nearer source frame moved by its own optical flow to the sample time:
    one picture per frame, never two mixed.
    - The walking parts of stop and start play at the walk loop's own pace (`rateMap`). The older man's loop plays his
      clip at 0.54× real time, so Veo's real-time walking would have doubled his speed just before he stopped.
-3. **End on the canonical picture.** Veo does not land exactly on the last frame it is given: the grown-up's rise
+   - Stretches can be cut out (`skip`); see below.
+4. **End on the canonical picture.** Veo does not land exactly on the last frame it is given: the grown-up's rise
    reached his rest stand at source 88, then drifted away. So the end is searched (`endSearch`, `joinsLoopAt`): the
    source frame that best matches the rest picture, or any frame of the walk loop. The walk continues from that
    loop frame.
-4. **Join by morph, not fade.** 4 frames at each join (2 at the grown-up's start-to-walk join) are morphed: each
+5. **Join by morph, not fade.** 4 frames at each join (2 at the grown-up's start-to-walk join) are morphed: each
    picture moved along the optical flow towards the other, so there is no double image.
    - Frame 0 and the last frame are the canonical pictures exactly.
    - At a walk join, each frame is morphed with the loop's own frame at that moment, the loop going on.
-   - Residuals before the morph: 3.7 to 7.4 (mean abs grey 0–255 over the figure), all listed in each
-     `build.json`.
-5. **The road.** During stop and start, the planted foot's travel is measured (the backward flow in the lowest 6 px
-   the figure stands on) and written as `roadPxPerFrameList`.
+6. **The road.** During stop, start and the older man's rise, the planted foot's travel is measured (the backward
+   flow in the lowest 6 px the figure stands on) and written as `roadPxPerFrameList`.
    - At walk joins it is eased from the loop's own speed.
    - Dips at double support are filled only where the walk goes on at both sides.
-   - In the scene, the road moves by the walk loop's list while walking, by the transition's list during stop and
-     start, and not at all during sit, rise and the rests. The figure never moves, so a planted foot never slides.
+   - The figure never moves; the road moves under him.
+
+### Polish pass (15 December evening, after the outside session's frame-by-frame scan of a98e45f4; no new clips)
+
+1. **Encoder pulses.** x264's default keyframe every 250 frames changed the whole still picture for one frame
+   (round 1's "jump at 8.33 s" too). Now: `-preset slow -crf 16 -g 9999 -keyint_min 9999 -sc_threshold 0`. ffprobe
+   shows frame 0 as the only I frame in both videos.
+2. **Scenery glides.** Bay, dunes, path and bank are drawn at sub-pixel positions: whole pixels, then one shared
+   fraction by a cubic resample of the layer. A strip's tiles sit exactly one tile width apart, so a slow layer no
+   longer steps a pixel (the bay's 1.29 at frame 81, the road's 1.84 at 186). The figure stays on whole pixels.
+3. **Road bursts.** In stop and start the road speed is a centred 5-frame average (3 frames where 5 would let the
+   planted foot drift more than 1 px), with each transition's total travel kept. Largest drift of the foot off its
+   ground mark, in video px:
+
+   | Transition | Drift | Window |
+   | --- | --- | --- |
+   | middle-stop | 0.89 | 5 frames |
+   | middle-start | 0.80 | 3 frames |
+   | old-stop | 0.77 | 3 frames |
+   | old-start | 0.30 | 5 frames |
+   | old-rise | 0.10 | 5 frames |
+
+4. **The older man's rise: no slow settle, no slide.** His last 2 s were not settling: the whole standing figure slid
+   25 px left and sank 9 px (source 122–186) while Veo eased him onto the key. Now:
+   - each frame is snapped to the ground (above);
+   - the figure is moved 14 px back sideways while he rises (source 88–128, eased), so he is upright where the rest
+     stand is;
+   - the clip ends at source 152 (residual 9.8, then the 4-frame morph) instead of 186;
+   - from source 88 the road takes the planted feet's remaining travel (0.1 px drift).
+
+   The rise is 6.4 s (191 frames), not 7.8 s.
+5. **The older man's stop: the hesitation is cut.** Watched at full speed, source 18–27 read as a stutter:
+   - mid-stride he stops with his feet together;
+   - his near hand lets go of the cane and swings open beside it while the cane stands by itself;
+   - then he grabs it again.
+
+   Source 17 and 28 differ by 31, the size of one ordinary frame step there (20–32), so a plain cut joins them. It
+   plays as one step: a morph there doubled his legs and cane. He now slows over his last steps without a break
+   (`review/old-stop-cut.png`).
+6. **The older man's start: one stride cycle cut** to bring his scene near 32 s. His walk after setting off repeats
+   every 42 source frames: 77 and 119 differ by 9.9, less than one frame step (12–23). They are joined by a morph
+   over 2 frames each side; the join is clean at 2×. The eye patch was redone on the new frames (below).
+
+The older man's scene is now 32.0 s (961 frames):
+
+| Part | Frames |
+| --- | --- |
+| walk | 24 |
+| stop | 154 |
+| stand, one blink | 66 |
+| sit down | 230 |
+| seated, two blinks | 90 |
+| stand up | 191 |
+| standing | 15 |
+| start | 161 |
+| walk | 30 |
+
+The grown-up's scene stays 27.1 s.
 
 ### Windows used
 
@@ -306,35 +364,52 @@ In short: the older man too stops dead, flashes, and is seated, with no connecti
 | --- | --- | --- | --- | --- | --- |
 | middle-stop | mstop-c1 | 0–64 | 73 (2.4 s) | rest stand | starts from walk loop frame 0 |
 | middle-start | mstart-c1 | 3–88 | 94 (3.1 s) | walk loop frame 0 | flow σ 1 at the leg crossing |
-| middle-sit | msit-c1 | 4–80 | 96 (3.2 s) | rest seat | |
-| middle-rise | mstand-c1 | 0–88 | 111 (3.7 s) | rest stand | source 88 is where Veo met the key |
-| old-stop | ostop-c1 | 0–95 | 176 (5.9 s) | rest stand | walking at 0.5 source frames a frame |
-| old-start | ostart-c1 | 10–136 | 245 (8.2 s) | walk loop frame 0 | eye patched, see below |
-| old-sit | osit-c2 | 2–185 | 230 (7.7 s) | rest seat A | take 2 |
-| old-rise | ostand-c1 | 0–186 | 234 (7.8 s) | rest stand | |
+| middle-sit | msit-c1 | 4–80 | 96 (3.2 s) | rest seat | ground snap |
+| middle-rise | mstand-c1 | 0–88 | 111 (3.7 s) | rest stand | ground snap; source 88 is where Veo met the key |
+| old-stop | ostop-c1 | 0–95, 18–27 cut | 154 (5.1 s) | rest stand | walking at 0.5 source frames a frame |
+| old-start | ostart-c1 | 10–136, 78–118 cut | 161 (5.4 s) | walk loop frame 0 | eye patched |
+| old-sit | osit-c2 | 2–185 | 230 (7.7 s) | rest seat A | take 2; ground snap |
+| old-rise | ostand-c1 | 0–152 | 191 (6.4 s) | rest stand | ground snap, sideways ease, road from 88 |
+
+Residuals at the joins before the morph: 3.5 to 9.8 (mean abs grey 0–255 over the figure). Each `build.json` lists
+them.
 
 ### Checks
 
-- **Every frame of both scenes** (`round2/review/*.scan.json`): the figure layer's change from the frame before, road
-  excluded.
-  - No frame is above 3 times its local median (±7 frames); the largest change is 4.3 for the grown-up and 2.5 for
-    the older man.
-  - The first scan flagged four jumps of 13 in the grown-up's rise. The cause: two-digit frame names sorted
-    `frame-100` before `frame-11`. Transitions now use three digits.
+- **The final MP4s, every frame, the whole picture in four regions** (`tools/r2_scan_mp4.py`;
+  `review/*.mp4scan.json`). Regions: sky (y < 300), road right of the figure, bank (y ≥ 620), the figure's box. A
+  spike is a frame above 3 times its local median (±7 frames) and above 0.3.
+
+  | Region | Grown-up | Older man |
+  | --- | --- | --- |
+  | Sky | 0.31 | 0.40 |
+  | Road | none | none |
+  | Bank | 0.89 | 0.60 |
+  | Figure | none | none |
+
+  - The sky's are the bay gliding at about 0.4 px a frame: differences alternate about 0.07 / 0.3 with the sub-pixel
+    phase. Before, it stepped a whole pixel (1.29).
+  - The bank's are the road starting to move: the grown-up's start (frame 630), the older man's rise (676).
+  - Only I frame: frame 0, in both.
+- **The figure layer, every frame** (`review/*.scan.json`): none above 3 times its local median.
+  - The first scan (before this pass) flagged four jumps of 13 in the grown-up's rise. The cause: two-digit frame
+    names sorted `frame-100` before `frame-11`. Transitions now use three digits.
   - It also flagged 1–2 at the rest joins. The cause: each picture was scaled separately. The assembler now puts
     every picture on one stage at whole pixels, so a rest picture and a transition's last frame give identical video
     pixels.
-- **2× close-ups of every join** (`review/joins-*.png`).
+- **2× close-ups of every join** (`review/joins-*.png`) and of the two cuts (`review/old-stop-cut.png`; the start's
+  at scene frame 894).
   - The first build blended still pictures into moving frames; walk-to-stop and seat-to-rise showed double legs.
     That is why joins are now morphs, with the loop going on.
   - Now none shows a double image, a jump or a pose swap.
 - **Faces** (`review/faces-*.png`, every 5th or 8th frame, the crop following the head; `review/blink-*.png`).
   - Eyes are open, mouths closed, no talking.
   - The grown-up blinks naturally a few times, inside the clips.
-  - The older man's start had two long closures: slowed to his walking pace, one blink lasted 39 frames. The eye is
-    opened with an eye-only patch from an open frame (`tools/eye_patch.py`), leaving one blink of 10 frames
-    (0.33 s).
-  - His rise squints while he pushes himself up (about 1.8 s). A patch could not follow his tilting head, so it is
+  - The older man's start had a closure of over a second (his clip's blink, slowed to his pace). The eye is opened
+    with an eye-only patch from open frame 66 (`tools/eye_patch.py`), leaving one blink of 7 frames (0.23 s);
+    there the patch doubled the rim. A second closure fell in the cut stride; what remains of it is a 4-frame
+    blink.
+  - His rise squints while he pushes himself up (about 1.7 s). A patch could not follow his tilting head, so it is
     left as drawn.
 - **Contact sheets and previews:** each transition has `contact.png` (every 4th or 8th frame) and `preview.gif`.
 - **The older man's sit, take 1 rejected:** while he bent, the scarf stood straight out behind him, as if blown, for
@@ -343,19 +418,17 @@ In short: the older man too stops dead, flashes, and is seated, with no connecti
 
 ### What still falls short
 
-- **The older man's scene is 38.5 s, not 25–30.** His sit and rise are 7.7 and 7.8 s, and his walking in stop and start
-  is slowed to his pace. The rise ends with about 2 s of very slow settling (Veo easing into the key), steps of
-  about 1.2 grey levels a frame.
-- **The older man stops with a hesitation.** He pauses mid-stride for a moment (source 21–28, feet together, road
-  still), then takes two more steps and stops. It reads as an older man's pause, but it is not the even slowing the
-  brief describes.
 - **The older man walks a little faster in stop and start** (0.5 source frames a frame) than in his loop (0.433),
-  eased at the joins. Played at his loop's pace, the start would be about 9 s.
+  eased at the joins.
 - **The scarf in the older man's sit** still angles back a little while he is bent (take 2, source about 130–150). It
   hangs, but not straight down.
 - **The older man's glance** in take 2 is small: he lifts his head slightly before lowering his gaze.
+- **His rise ends with a morph across a residual of 9.8**, the largest of any join. At 2× it reads as him
+  straightening, but it is the least exact join.
 - **The grown-up's start-to-walk join** keeps a faint softness at the feet for 2 or 3 frames, where his legs cross in
   the clip (source 88–90).
+- **The grown-up's sit and rise:** after the ground snap, their join residuals are 7.5–7.8 (were 5.6–6.7). No double
+  image shows at 2×.
 - **Mid-transition blinks are Veo's.** Inside the transitions, the blinks are the clips' own, not the rests' blinks.
 - **The rise squint** (above) is left as drawn.
 
@@ -375,6 +448,6 @@ In short: the older man too stops dead, flashes, and is seated, with no connecti
 
 - Seven submissions were refused with HTTP 429 (rate limit) before any prediction was created. Nothing was charged
   for them, and they were sent again one by one.
-- The blinks, the walk fix, the morphs and the scenes cost nothing.
+- The blinks, the walk fix, the morphs, the polish pass and the scenes cost nothing.
 - **Round 2 total: $10.40 of $15.00.** Rounds 1 and 2 together: $19.551.
 - The records, with prompts and the sha256 of the first and last frames, are in `round2/clips/log.jsonl`.

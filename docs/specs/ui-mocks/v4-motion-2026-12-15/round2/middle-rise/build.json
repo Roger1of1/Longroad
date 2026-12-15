@@ -16,17 +16,32 @@
  ],
  "originPx": [
   221.0,
-  747.0
+  754.0
  ],
  "resample": "each frame the nearer source frame moved by its own optical flow to the sample time",
  "first": "frame-00.png",
  "last": "frame-00.png",
  "joinResidual": {
-  "first": 6.73,
-  "last": 3.78,
+  "first": 7.48,
+  "last": 3.47,
   "unit": "mean abs grey difference 0-255 over the figure, before blending"
  },
  "blendFrames": 4,
+ "blendFramesLast": 4,
+ "groundSnapVideoPx": {
+  "0": 0.79,
+  "8": 2.27,
+  "16": 1.72,
+  "24": 1.96,
+  "32": 0.42,
+  "40": -5.13,
+  "48": -9.52,
+  "56": -9.62,
+  "64": -7.26,
+  "72": -4.54,
+  "80": -1.97,
+  "88": -0.18
+ },
  "sourceTimes": [
   0.0,
   0.8,
@@ -143,6 +158,6 @@
  "endSearch": {
   "sourceFrame": 88,
   "loopFrame": 0,
-  "residual": 3.78
+  "residual": 3.47
  }
 }

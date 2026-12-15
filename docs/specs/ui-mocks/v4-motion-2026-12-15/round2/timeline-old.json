@@ -3,17 +3,17 @@
  "timeline": [
   {
    "walk": "old-walk-v4b",
-   "from": 60,
-   "frames": 30
+   "from": 66,
+   "frames": 24
   },
   {
    "trans": "old-stop"
   },
   {
    "rest": "rest-old-stand",
-   "frames": 75,
+   "frames": 66,
    "blinks": [
-    34
+    30
    ]
   },
   {
@@ -21,10 +21,10 @@
   },
   {
    "rest": "rest-old-seat",
-   "frames": 105,
+   "frames": 90,
    "blinks": [
-    24,
-    80
+    20,
+    62
    ]
   },
   {
@@ -40,7 +40,7 @@
   {
    "walk": "old-walk-v4b",
    "from": 1,
-   "frames": 45
+   "frames": 30
   }
  ]
 }
