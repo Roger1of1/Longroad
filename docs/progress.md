@@ -375,6 +375,14 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   guard's own lists are the truth), the drawn packs (the older man's walk was baked on 29 November, so all eight are in the
   table, not "still being drawn"), the breadcrumb keys in `AppStateBackup`'s list, two needles' notes in
   `check-release-harness.sh`.
+- **CLAUDE.md, facts only; for Roger to confirm.** No rule changed. Six statements were no longer true: "Read first" item 1
+  named one history file of three; item 2 said the work branch is about 200 commits ahead of `main` (true when the guide was
+  written; more than 500 by December); item 7 said the scene Home has a Settings row back to the classic Home (removed on 23
+  November 2026; it is the Internal and Beta builds' only Home, and DEBUG builds choose with `-DVHome scene|classic`); item 8
+  stopped at D-UI-23 (D-UI-24, the four kinds of slope, is of 2 December); "roughly 16 bitwise fingerprint tests are known Linux
+  failures" (none since TS-4 of 1 November: the Linux run is expected fully green, and was here); "a full round takes roughly 40
+  minutes" (about two and a half hours with `--ui-tests --slow`: the rounds of 1 and 6 December). One commit of its own, so that
+  it can be taken back alone.
 
 ## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
 
