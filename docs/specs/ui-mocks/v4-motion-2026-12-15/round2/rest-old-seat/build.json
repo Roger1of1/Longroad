@@ -1,0 +1,50 @@
+{
+ "rest": "old-seat",
+ "picture": "rest.png",
+ "fromPack": "old-seat-v4a/frame-00.png",
+ "clip": "old-seat-v4a-c1",
+ "sourceFrame": 80,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  392,
+  496
+ ],
+ "originPx": [
+  196.0,
+  489.0
+ ],
+ "fps": 30,
+ "play": "hold rest.png, still; every 3 to 6 s (irregular) play blink/frame-00 .. frame-06 once and return to rest.png",
+ "blink": {
+  "frames": 7,
+  "seconds": 0.23,
+  "firstAndLastAreRest": true,
+  "method": "lid painted on the eye only",
+  "eyeBox": [
+   169,
+   69,
+   179,
+   88
+  ],
+  "closure": [
+   0,
+   0.5,
+   1,
+   1,
+   0.65,
+   0.3,
+   0
+  ],
+  "skin": [
+   244.0,
+   230.0,
+   195.0
+  ],
+  "ink": [
+   27.0,
+   17.0,
+   2.0
+  ],
+  "source": "painted on the eye only (lid_blink.py), in the eye's own colours: patched from his clips' blinks, the glasses' rims doubled"
+ }
+}

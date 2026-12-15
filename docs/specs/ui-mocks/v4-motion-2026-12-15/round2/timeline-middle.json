@@ -1,0 +1,11 @@
+{"figure": "grown-up", "timeline": [
+ {"walk": "../middle-walk-v4", "from": 0, "frames": 120},
+ {"trans": "middle-stop"},
+ {"rest": "rest-middle-stand", "frames": 90, "blinks": [42]},
+ {"trans": "middle-sit"},
+ {"rest": "rest-middle-seat", "frames": 120, "blinks": [30, 93]},
+ {"trans": "middle-rise"},
+ {"rest": "rest-middle-stand", "frames": 18},
+ {"trans": "middle-start"},
+ {"walk": "../middle-walk-v4", "from": 1, "frames": 90}
+]}

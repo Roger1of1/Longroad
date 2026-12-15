@@ -1,0 +1,46 @@
+{
+ "figure": "older man",
+ "timeline": [
+  {
+   "walk": "old-walk-v4b",
+   "from": 60,
+   "frames": 30
+  },
+  {
+   "trans": "old-stop"
+  },
+  {
+   "rest": "rest-old-stand",
+   "frames": 75,
+   "blinks": [
+    34
+   ]
+  },
+  {
+   "trans": "old-sit"
+  },
+  {
+   "rest": "rest-old-seat",
+   "frames": 105,
+   "blinks": [
+    24,
+    80
+   ]
+  },
+  {
+   "trans": "old-rise"
+  },
+  {
+   "rest": "rest-old-stand",
+   "frames": 15
+  },
+  {
+   "trans": "old-start"
+  },
+  {
+   "walk": "old-walk-v4b",
+   "from": 1,
+   "frames": 45
+  }
+ ]
+}

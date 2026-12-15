@@ -1,0 +1,95 @@
+"""Round 2: one continuous scene per figure in the coastal layout (examples/coastal-walk/App/CoastalWalk.swift), for review.
+
+    coast2.py TIMELINE.json OUT.mp4 OUT.gif JOURNEY_DIR
+
+Layout as round 1's coast.py: the frame is 1000 scene units tall (1280 x 720 px), bay.jpg (0.061 x the road), dunes.png
+(0.29 x), path.png (1 x), the ground at y 723, a soft shadow at the feet, bank.png (1.18 x) over the figure; every picture is
+drawn with its build.json originPx at x = 0.435 w on the ground, 1,458 pack units = 281 scene units. No cross-fades: each
+frame shows exactly one picture of one element of the timeline, in order:
+  {"walk": DIR, "from": K, "frames": N}   loop frames K, K+1, ... (wrapping); the road moves by the loop's roadPxPerFrameList
+  {"trans": DIR}                           every frame of a transition; the road moves by its roadPxPerFrameList if it has
+                                           one (stop and start: the planted foot's travel), else it stays still
+  {"rest": DIR, "frames": N, "blinks": [F, ...]}  rest.png held N frames; at each frame offset F the blink plays once
+The road at frame k moves by element k's own travel (pack px -> scene units), so a planted foot never slides.
+Also writes OUT.mp4.scan.json: per frame the figure layer's change from the frame before (mean abs, 0-255, over the figure's
+box; the road excluded) and the frames above 3 x their local median (+-7 frames, floor 0.5)."""
+import json, os, subprocess, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+TL, out_mp4, out_gif, J = sys.argv[1:5]
+tl = json.load(open(TL))
+base_dir = os.path.dirname(os.path.abspath(TL))
+FPS, VW, VH = 30, 1280, 720
+U = VH / 1000.0; WU = VW / U; K = 281.0 / 1458.0; GROUND = 723.0; X = 0.435 * WU
+# every picture is put on one pack-space stage with its origin at the stage's origin (whole px), and the stage is scaled
+# as a whole: two pictures with the same pixels give the same video pixels, whatever their canvases
+STW, STH, SOX, SOY = 820, 900, 410, 860
+SC = K / 0.48 * U
+SW, SH = round(STW * SC), round(STH * SC)
+SPOS = (int(round(X * U - SOX * SC)), int(round(GROUND * U - SOY * SC)))
+cache = {}
+def pic(path, origin):
+    key = (path, tuple(origin))
+    if key not in cache:
+        im = Image.open(path).convert('RGBA'); st = Image.new('RGBA', (STW, STH), (0, 0, 0, 0))
+        assert abs(origin[0] - round(origin[0])) < 0.02 and abs(origin[1] - round(origin[1])) < 0.02, (path, origin)
+        st.paste(im, (SOX - int(round(origin[0])), SOY - int(round(origin[1]))))
+        cache.clear() if len(cache) > 400 else None
+        cache[key] = st.resize((SW, SH), Image.LANCZOS)
+    return cache[key], SPOS
+seq = []          # (picture path, origin, road pack px, label)
+for e in tl['timeline']:
+    if 'walk' in e:
+        d = os.path.join(base_dir, e['walk']); b = json.load(open(os.path.join(d, 'build.json')))
+        fs = sorted(f for f in os.listdir(d) if f.startswith('frame-')); road = b['roadPxPerFrameList']
+        for i in range(e['frames']):
+            k = (e['from'] + i) % len(fs); seq.append((os.path.join(d, fs[k]), b['originPx'], road[k], 'walk'))
+    elif 'trans' in e:
+        d = os.path.join(base_dir, e['trans']); b = json.load(open(os.path.join(d, 'build.json')))
+        fs = sorted(f for f in os.listdir(d) if f.startswith('frame-')); road = b.get('roadPxPerFrameList') or [0.0] * len(fs)
+        for k, f in enumerate(fs): seq.append((os.path.join(d, f), b['originPx'], road[k], os.path.basename(d)))
+    else:
+        d = os.path.join(base_dir, e['rest']); b = json.load(open(os.path.join(d, 'build.json')))
+        bl = sorted(os.listdir(os.path.join(d, 'blink'))); bl = [f for f in bl if f.startswith('frame-')]
+        frames = [os.path.join(d, 'rest.png')] * e['frames']
+        for f0 in e.get('blinks', []):
+            for j, f in enumerate(bl): frames[f0 + j] = os.path.join(d, 'blink', f)
+        for p in frames: seq.append((p, b['originPx'], 0.0, os.path.basename(d) + ('/blink' if '/blink/' in p else '')))
+def layer(name, w, h): return Image.open(os.path.join(J, name)).convert('RGBA').resize((round(w * U), round(h * U)), Image.LANCZOS)
+bay, dunes, path_, bank = layer('bay.jpg', 2571, 857), layer('dunes.png', 967, 148), layer('path.png', 1380, 132), layer('bank.png', 1547, 300)
+shadow = Image.new('RGBA', (VW, VH), (0, 0, 0, 0))
+ImageDraw.Draw(shadow).ellipse([(X - 50) * U, (GROUND - 4) * U, (X + 62) * U, (GROUND + 7) * U], fill=(120, 80, 40, 56))
+shadow = shadow.filter(ImageFilter.GaussianBlur(1.5))
+def strip(canvas, img, unit_w, top, shift):
+    start = -(shift % unit_w)
+    while start < WU:
+        canvas.alpha_composite(img, (int(round(start * U)), int(round(top * U)))); start += unit_w
+fd = out_mp4 + '.frames'; os.makedirs(fd, exist_ok=True)
+for f in os.listdir(fd): os.remove(os.path.join(fd, f))
+cam = 0.0; prev = None; diffs = []; box = (int(X * U - 140), int((GROUND - 300) * U), int(X * U + 160), int((GROUND + 8) * U))
+for k, (p, o, road, lab) in enumerate(seq):
+    cam += road / 0.48 * K
+    frame = Image.new('RGBA', (VW, VH), (255, 255, 255, 255))
+    lighthouse = WU * 0.86 - cam * 0.061
+    frame.alpha_composite(bay, (int(round((lighthouse - 1522.0 / 724.0 * 857.0) * U)), 0))
+    strip(frame, dunes, 967, 555, 236 + 0.29 * cam); strip(frame, path_, 1380, GROUND - 61, cam + 14)
+    frame.alpha_composite(shadow)
+    im, pos = pic(p, o)
+    fig = Image.new('RGBA', (VW, VH), (0, 0, 0, 0)); fig.alpha_composite(im, pos)
+    frame.alpha_composite(fig)
+    strip(frame, bank, 1547, GROUND - 18, 25 + 1.18 * cam)
+    frame.convert('RGB').save(os.path.join(fd, f'{k:04d}.png'))
+    fa = np.asarray(fig.crop(box)).astype(np.float32); g = fa[..., :3].mean(2) * fa[..., 3] / 255 + (255 - fa[..., 3])
+    diffs.append(0.0 if prev is None else float(np.abs(g - prev).mean())); prev = g
+d = np.array(diffs); flags = []
+for k in range(1, len(d)):
+    med = float(np.median(d[max(1, k - 7):k + 8]))
+    if d[k] > 3 * max(med, 0.5 / 3) and d[k] > 0.5: flags.append(dict(frame=k, t=round(k / FPS, 2), diff=round(d[k], 2), localMedian=round(med, 2), element=seq[k][3], prev=seq[k - 1][3]))
+json.dump(dict(frames=len(seq), seconds=round(len(seq) / FPS, 2), diff=[round(x, 3) for x in d], labels=[s[3] for s in seq],
+               road=[round(s[2], 3) for s in seq], flagged=flags), open(out_mp4 + '.scan.json', 'w'), indent=0)
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-i', os.path.join(fd, '%04d.png'), '-c:v', 'libx264',
+                '-pix_fmt', 'yuv420p', '-crf', '18', '-movflags', '+faststart', out_mp4], check=True)
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', out_mp4, '-vf',
+                'fps=15,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=160[p];[b][p]paletteuse=dither=none', out_gif], check=True)
+print(out_mp4, len(seq), 'frames', round(len(seq) / FPS, 2), 's; flagged', len(flags))
+for f in flags: print(' ', f)

@@ -1,0 +1,50 @@
+{
+ "rest": "middle-stand",
+ "picture": "rest.png",
+ "fromPack": "middle-stand-v4/frame-00.png",
+ "clip": "middle-stand-v4-c2",
+ "sourceFrame": 16,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  181,
+  716
+ ],
+ "originPx": [
+  92.0,
+  708.0
+ ],
+ "fps": 30,
+ "play": "hold rest.png, still; every 3 to 6 s (irregular) play blink/frame-00 .. frame-08 once and return to rest.png",
+ "blink": {
+  "frames": 9,
+  "seconds": 0.3,
+  "firstAndLastAreRest": true,
+  "donorOpen": 15,
+  "donorFrames": [
+   9,
+   10,
+   10,
+   11,
+   12,
+   13,
+   14
+  ],
+  "eyeInRest": [
+   147.0,
+   73.0
+  ],
+  "eyeInDonor": [
+   336.0,
+   216.0
+  ],
+  "eyeSize": [
+   22,
+   24
+  ],
+  "ellipse": [
+   11,
+   12
+  ],
+  "source": "middle-stand-v4-c2 source frames [9, 10, 10, 11, 12, 13, 14] (open frame 15), eye-only patch (blink.py)"
+ }
+}
