@@ -451,3 +451,130 @@ them.
 - The blinks, the walk fix, the morphs, the polish pass and the scenes cost nothing.
 - **Round 2 total: $10.40 of $15.00.** Rounds 1 and 2 together: $19.551.
 - The records, with prompts and the sha256 of the first and last frames, are in `round2/clips/log.jsonl`.
+
+## Belly (16 December)
+
+Roger, on the seated grown-up: "肚子太夸张" (the belly is far too big). On 16 December 2026, about 08:28 Seattle, he
+approved the fix: "可以改肚子". Budget: $1.00, google/nano-banana only. Everything is in `round2/belly/`.
+
+### What the belly was
+
+In `round2/rest-middle-seat/rest.png` (frame 0 of `middle-seat-v4-c1`, the key mseat-1), the coat's front edge leaves
+the collar notch, about pack px (205, 190), and slants forward to about (240, 265), where it meets the forearm and the
+knee. That wedge reads as a round belly. Below the forearm, the coat is hidden behind the thighs.
+
+### How the candidates were made
+
+1. **Plain edit: no change.** nano-banana was asked to make the belly smaller (three strengths, `edits/slight-1`,
+   `medium-1`, `flat-1`). It left the silhouette where it was, and removed the belt instead.
+2. **Guided edit: no change.** A red guide line was drawn where the new edge should run (`inputs/guide_*.png`). It left
+   the edge again, and kept part of the red line.
+3. **Cut, then clean-up (used).** I cut the wedge myself: everything right of the new edge line, between the scarf and
+   the forearm, painted the key blue, with the trousers kept (`inputs/cut_*.png`). nano-banana was asked only to draw
+   the thin brown contour along the cut and let the wash meet it (`tools/prompts/p_clean.txt`).
+   - **The shape of each candidate is my line; the drawing of the edge is nano-banana's.**
+4. **Composite** (`tools/belly_comp.py`):
+   - the edit is registered to the key and matted with the lane's own matte;
+   - it is taken to the pack exactly as the rest was;
+   - only a soft band about 5 px either side of the new edge, plus what the edit made transparent, comes from the
+     edit; everything else is `rest.png`, pixel for pixel (checked);
+   - loose dots and thin trails of the old outline, which nano-banana redrew, are removed inside the band;
+   - where the belly recedes, the gap is transparent.
+
+### The candidates
+
+The edge moves back at the forearm by the amounts below (pack px). The edge is unchanged at the collar.
+
+| Folder | Label for Roger | Edge moves back | Alpha removed | Edit |
+| --- | --- | --- | --- | --- |
+| `light/` | 轻一点 | 7.8 px | 233 px | `c-medium-1` |
+| `medium/` | 中等 | 12.6 px | 387 px | `c-mid2-1` |
+| `flat/` | 平 | 16.8 px | 472 px | `c-flat-1` |
+
+A first "slight" (`c-slight-1`, 1.5 px) could not be told from the current rest at the review scale, so it was
+dropped, and a stronger "medium" was made.
+
+**Recommendation: 平 (`flat/`).** The coat then falls nearly straight from the chest to where the arm crosses it, like
+the November seat's slim upright torso. The others still read as a rounded front at the size the figure is shown.
+
+Each candidate folder has:
+- `rest-middle-seat/rest.png`, with `belly-band.png` (the composite mask);
+- `rest-middle-seat/blink/frame-00` to `07`;
+- `middle-sit/` and `middle-rise/`: 30 fps, the same frame counts (96 and 111), canvas, origin and pxPerUnit as
+  `round2/middle-sit` and `round2/middle-rise`, so they repack unchanged;
+- `build.json` records on each.
+
+### The joins (`tools/belly_joins.py`)
+
+- **Ramps.** The belly change is carried into the sit's last frames (72–95, his settle) and the rise's first frames
+  (0–8, before he leans forward). Beyond those the pose is no longer close to the rest.
+- **Warp, not fade.** The coat's front edge is measured row by row on the old and new rest. Each frame is registered
+  to the rest by alpha. One smooth horizontal displacement field moves the edge back by `w` times the shift; `w`
+  eases in (smoothstep) towards the rest. The edge moves; nothing fades.
+- **At the joins:**
+  - the sit's last 8 frames settle into the new rest by a flow morph, with smoothstep weights;
+  - the rise's first 3 frames are morphed out of it, inside the belly band only;
+  - the sit's last frame and the rise's first frame are the new rest exactly.
+- **The settle is smoother than round 2's.** Round 2's sit got faster into the join: its last step into the rest was
+  the largest (0.54 against a local median of 0.05). The new sit's last steps rise gently, then fall to 0.017.
+
+### The blink
+
+The round-2 seat blink, eye only: an ellipse round (222, 77), 14 × 12 px, where the figure is opaque
+(`tools/belly_blink.py`). Every blink frame equals the new rest outside that ellipse, pixel for pixel (checked).
+
+This exposed a round-2 bug: the existing seat blink frames differ visibly from the rest in about 5,200 pixels outside
+the eye. `blink.py` saved colour composited on white with the rest's alpha, so the outline's semi-transparent pixels
+are lighter during a blink, a faint flicker of the outline. The new blinks do not have it. The grown-up's stand blink
+was made the same way and has the same flicker; it is not touched here.
+
+### For Roger
+
+- **Still:** `review/belly-candidates.png`: the current rest, then each candidate, same scale, on white, labelled
+  现在、轻一点、中等、平.
+- **Clips:** `clips/belly-now.mp4`, `belly-light.mp4`, `belly-medium.mp4`, `belly-flat.mp4`.
+  - Each is 9.3 s at 15 fps, in place on plain paper, no road: stand, sit down, seated with one blink, stand up,
+    stand.
+  - H.264 with one keyframe only (`keyint=infinite:scenecut=0`); ffprobe shows frame 0 as the only I frame.
+  - The flat clip is the one recommended; the others cost nothing.
+
+### Checks
+
+- **The figure, every frame of each candidate clip** (`clips/*.scan.json`): no spikes (above 3× the local median ±7
+  and 0.5). The current clip has one at the sit's last step (0.54), the round-2 settle above.
+- **Exact ends:** the sit's last frame and the rise's first frame equal the new rest exactly, in all three.
+- **Close-ups:** the torso through both ramps (`review/flat-joins-torso.png`) and the edge at 4× (`review/edges-4x.png`,
+  `review/flat-joins-edge-4x.png`).
+
+### Doubts
+
+- **A pale sliver at the bottom of the coat front.** It is about 6 px, for 2 or 3 frames at each join (sit 93, rise 1),
+  where the coat's old outline ran along the top of the forearm. The new rest has no such ledge, and the morph moves
+  most of it but not all.
+- **The ramps are short:** about 0.8 s into the seat and 0.3 s out of it. Earlier in the sit and later in the rise the
+  pose differs too much to carry the change, so the belly is round there, as before. In the sit he is still lowering
+  his arms at that point.
+- **The new edge's outline** is nano-banana's drawing on my cut. At 4× it is a clean, thin contour, slightly smoother
+  than the hand-painted outline elsewhere.
+- **Found, not fixed (round 2's `middle-rise`):** while he stands up, his height overshoots by 6.6%: 744 px against
+  698 for the rest stand, at rise frame 65. He then shrinks back over about 1.5 s, as Veo eases into the key. The
+  ground snap keeps his feet down, so this shows as a slow shrink. A per-frame scale correction (frames 55–110) would
+  fix it at no cost.
+
+### Ledger (google/nano-banana, $0.039 an image)
+
+| Edit | Prediction | Created (UTC) | Cost | Used |
+| --- | --- | --- | --- | --- |
+| slight-1 | 8jxnwwqgq1rmr0d2fysv5qtb3m | 16:33:48 | $0.039 | no: silhouette unchanged, belt removed |
+| medium-1 | z1939e8f9nrmr0d2fyt9r84yc8 | 16:33:56 | $0.039 | no: same |
+| flat-1 | krx6qk9eanrmr0d2fyta5jx548 | 16:34:04 | $0.039 | no: same |
+| g-slight-1 | 11648dxdg5rmw0d2fytryfhecc | 16:35:42 | $0.039 | no: guide ignored |
+| g-medium-1 | 8dry9weaysrmt0d2fytrkwb6rm | 16:35:50 | $0.039 | no: guide ignored |
+| g-flat-1 | p1ywq9qa35rmt0d2fyts2wdbeg | 16:35:58 | $0.039 | no: guide ignored, red left |
+| c-slight-1 | 1c55zm7js1rmt0d2fyv90b9y64 | 16:37:05 | $0.039 | no: too slight to see |
+| c-medium-1 | 4y0atngh1srmw0d2fyvrh719vg | 16:37:13 | $0.039 | `light/` |
+| c-flat-1 | b1p7hksge1rmy0d2fyvrrmb9h0 | 16:37:21 | $0.039 | `flat/` |
+| c-mid2-1 | x8k5cwnxnnrmr0d2fyxv941tt4 | 16:42:19 | $0.039 | `medium/` |
+
+- **Belly total: $0.39 of $1.00**, ten calls, all succeeded.
+- The records, with prompts and input sha256, are in `round2/belly/edits/log.jsonl`.
