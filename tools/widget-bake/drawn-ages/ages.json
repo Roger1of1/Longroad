@@ -1,14 +1,59 @@
 {
- "note": "The drawn ages' clips the widget plays (tools/widget-bake/drawn_bake.py bake --ages; NOTES.md beside this file). Key: <age>.<role>, the age a FigureAgeLevel raw value. loop: the folder here holding frame-NN.png and build.json (pxPerUnit, originPx, canvas), copied unchanged from tools/widget-bake/generation/ages/out/loops/<loop>/ on branch `from` at `commit` (`from` holds claude/drawn-frames-gen's history, where the first seven packs were made, so every commit here is on it). seconds: the drawn length at fps (a one-second loop plays twice over 2 s). originPx, where given, replaces build.json's.",
+ "note": "The drawn ages' clips (tools/widget-bake/drawn_bake.py bake --ages; NOTES.md beside this file). Key: <age>.<role>, the age a FigureAgeLevel raw value. ages: the moving packs, each baked for the widget as a relay loop and packed for the app's drawn Home. loop: the folder here holding frame-NN.png and build.json (pxPerUnit, originPx, canvas), copied unchanged from branch `from` at `commit` (the child's run from claude/drawn-frames-r9, which holds claude/drawn-frames-gen's history; the Three Ages v4 packs from claude/v4-motion, docs/specs/ui-mocks/v4-motion-2026-12-15/, approved by Roger on 15 December 2026). seconds: the drawn length at fps (a one-second loop plays twice over 2 s). originPx, where given, replaces build.json's. rests (16 December 2026, Three Ages v4): the still rests, each one picture held (folder/rest.png) and its blink (folder/blink/frame-NN.png at the folder's build.json fps, first and last frame the rest itself), never baked as a relay loop: the app's drawn Home packs the rest as a one-frame clip and the blink as the clip `blink` names, which the moves table plays (tools/drawn-moves/moves.json); the widget plays them only in the cycles of tools/widget-bake/drawn-cycles/cycles.json (the rest on hold lanes).",
  "from": "claude/drawn-frames-r9",
  "ages": {
-  "child.run":    {"loop": "child-run4-2s",  "fps": 30, "seconds": 2, "commit": "33711174"},
-  "middle.walk":  {"loop": "middle-walk2",   "fps": 30, "seconds": 1, "commit": "297fe26c"},
-  "middle.stand": {"loop": "middle-stand2b", "fps": 30, "seconds": 1, "commit": "2486fc9c"},
-  "middle.seat":  {"loop": "middle-seat-b",  "fps": 30, "seconds": 1, "commit": "2486fc9c"},
-  "middle.run":   {"loop": "middle-run2-2s", "fps": 30, "seconds": 2, "commit": "91b62f85"},
-  "old.walk":     {"loop": "old-walk11-3s",  "fps": 30, "seconds": 3, "commit": "3ecfcb91"},
-  "old.stand":    {"loop": "old-stand3b",    "fps": 30, "seconds": 2, "commit": "61205cb6"},
-  "old.seat":     {"loop": "old-seat3b",     "fps": 30, "seconds": 2, "commit": "61205cb6", "originPx": [158.0, 386.0]}
+  "child.run": {
+   "loop": "child-run4-2s",
+   "fps": 30,
+   "seconds": 2,
+   "commit": "33711174"
+  },
+  "middle.walk": {
+   "loop": "middle-walk-v4",
+   "fps": 30,
+   "seconds": 1,
+   "from": "claude/v4-motion",
+   "commit": "27c42e6"
+  },
+  "middle.run": {
+   "loop": "middle-run-v4",
+   "fps": 30,
+   "seconds": 2,
+   "from": "claude/v4-motion",
+   "commit": "ffd1420"
+  },
+  "old.walk": {
+   "loop": "old-walk-v4b",
+   "fps": 30,
+   "seconds": 3,
+   "from": "claude/v4-motion",
+   "commit": "3722692"
+  }
+ },
+ "rests": {
+  "middle.stand": {
+   "folder": "rest-middle-stand",
+   "blink": "middle.standBlink",
+   "from": "claude/v4-motion",
+   "commit": "3722692"
+  },
+  "middle.seat": {
+   "folder": "rest-middle-seat",
+   "blink": "middle.seatBlink",
+   "from": "claude/v4-motion",
+   "commit": "3722692"
+  },
+  "old.stand": {
+   "folder": "rest-old-stand",
+   "blink": "old.standBlink",
+   "from": "claude/v4-motion",
+   "commit": "3722692"
+  },
+  "old.seat": {
+   "folder": "rest-old-seat",
+   "blink": "old.seatBlink",
+   "from": "claude/v4-motion",
+   "commit": "3722692"
+  }
  }
 }

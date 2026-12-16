@@ -361,7 +361,7 @@ struct SceneMovesTests {
         #expect(composed == Set(moves.moves.keys).union(moves.planned))
     }
 
-    @Test("with the repository's frames the child stretches when he stands, yawns when he stands tired and yawns seated tired, each from his rest; the rest wait for their packs")
+    @Test("with the repository's frames the child stretches when he stands, yawns when he stands tired and yawns seated tired, each from his rest; the grown-up and the older man rest still and blink, standing, seated, tired or recovering; the rest wait for their packs")
     func repositoryCells() throws {
         let table = try #require(Self.table)
         let standing = try #require(table.idleCell(.standing, age: .child))
@@ -374,9 +374,41 @@ struct SceneMovesTests {
         #expect(seatedTired.rest == "child.seat" && seatedTired.picks.map(\.move) == ["child.seatYawn"])
         #expect(seatedTired.picks.first?.frames.count == 30)
         #expect(table.idleCell(.seated, age: .child) == nil && table.idleCell(.recovering, age: .child) == nil)
+        // Three Ages v4 (16 December 2026): the grown-up and the older man rest on one still picture in every idle state and
+        // blink (Roger approved the round-2 videos on 15 December 2026: still rests, a blink every 3 to 6 s, no breathing loop).
+        // Each blink holds the rest 0.4 s first (6 frames at 15 fps), so the move's dissolve in ends between identical pictures,
+        // and its closing frame is a rest frame too; the next lid falls 2.9 to 5.9 s after the last.
+        let idleStates: [SceneFrameState] = [.standing, .standingTired, .recovering, .seated, .seatedTired]
         for age in [SceneFrameAge.middle, .old] {
             for state in SceneFrameState.allCases {
-                #expect(table.idleCell(state, age: age) == nil, "\(age) \(state)")
+                let cell: SceneIdleCell? = table.idleCell(state, age: age)
+                guard idleStates.contains(state) else {
+                    #expect(cell == nil, "\(age) \(state)")
+                    continue
+                }
+                let seated: Bool = state == .seated || state == .seatedTired
+                let rest: String = "\(age.rawValue).\(seated ? "seat" : "stand")"
+                let blink: String = "\(age.rawValue).\(seated ? "seatBlink" : "blink")"
+                let found = try #require(cell, "\(age) \(state)")
+                #expect(found.rest == rest && found.picks.map(\.move) == [blink], "\(age) \(state)")
+                let pick = try #require(found.picks.first)
+                #expect(pick.clip == rest + "Blink" && pick.hold?.index == 0, "\(age) \(state)")
+                let anchor: TimeInterval = Self.minute + 7.3
+                var timeline = SceneIdleTimeline(cell: found, anchor: anchor, seed: SceneIdleTimeline.seed(key: found.key, anchor: anchor))
+                var plays: [SceneIdleTimeline.Play] = []
+                var time: TimeInterval = anchor
+                while plays.count < 12, let next = timeline.upcoming(after: time) {
+                    plays.append(next)
+                    time = next.start
+                }
+                #expect(plays.count == 12, "\(age) \(state)")
+                for play in plays {
+                    #expect(play.frames.prefix(7) == [0, 0, 0, 0, 0, 0, 0] && play.frames.last == pick.frames.last, "\(play.frames)")
+                }
+                for (before, after) in zip(plays, plays.dropFirst()) {
+                    let gap: TimeInterval = after.start - before.start
+                    #expect(gap >= 2.9 && gap <= 6.0, "\(age) \(state): a blink \(gap) s after the last")
+                }
             }
         }
         // Every glance at the standing child opens with his stretch within 1 to 3 s, and every frame it plays is drawn.

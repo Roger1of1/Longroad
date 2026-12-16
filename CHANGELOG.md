@@ -17,6 +17,18 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- Three Ages v4: the grown-up's and the older man's new drawings in the scene Home and the drawn widget (16 December 2026;
+  Roger approved the round-2 videos on 15 December 2026, "可以，放进去吧"; branch `claude/v4-integration`, a hand-over:
+  [docs/handoffs/v4-integration.md](docs/handoffs/v4-integration.md)). Internal and Beta only:
+  - the grown-up's walk and run and the older man's walk are the v4 loops (`tools/widget-bake/drawn-ages/`);
+  - their stand and seat are still pictures that blink every 3 to 6 s (Roger: no breathing loop), the older man seated as A,
+    the cane on the ground. In the app the blinks are moves of the moves table, each led in by the rest held 0.4 s; the rests
+    and blinks are packed lossless (20 clips, 13.13 MB). In the widget they are cycles named `stand` and `seat`, the rest on
+    hold lanes (415 fonts, 20,131,664 bytes; 487 and 24,580,376 before);
+  - the grown-up's blinks mended so that only the eye changes (`blink_mend.py`; the outline's semi-transparent pixels had
+    carried another colour).
+  - Changed outputs: None (data and tests only; no engine, SceneRendering or stored-data version moved; replay numbers do not
+    move).
 - The moving drawn widget's figure: no pale box round it, and a shadow under it (7 December 2026; Roger:
   "小人坐着的时候，他没有影子，反而是有一个透明的方框，就是淡颜色的"). Internal and Beta only; Release has no drawn widget:
   - the figure is drawn at full strength with nothing over it: the veil that faded it (the backdrop drawn again over the

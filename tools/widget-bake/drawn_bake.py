@@ -1455,6 +1455,11 @@ def cycle_sources(loops_folder: Path, ages_folder: Path, sequences_folder: Path 
         for key, entry in found.items():
             sources["pack:" + key] = {"paths": entry["paths"], "fps": entry["fps"], "pxPerUnit": entry["pxPerUnit"],
                                       "originPx": entry["originPx"]}
+        # The still rests and their blinks (ages.json's `rests`, Three Ages v4, 16 December 2026): sources of the cycles only,
+        # never relay loops of their own; the rest one picture, the blink its drawn frames.
+        for key, entry in moves_table.rest_clips(ages_folder).items():
+            sources["pack:" + key] = {"paths": entry["paths"], "fps": entry["fps"], "pxPerUnit": entry["pxPerUnit"],
+                                      "originPx": entry["originPx"]}
     return sources
 
 

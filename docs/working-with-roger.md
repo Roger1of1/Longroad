@@ -487,6 +487,29 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
   time and now and then do something its age and energy explain ("可以站起身，挠一挠后脑勺，然后继续慢慢走"). Where it meets
   the ground, sitting and walking, the contact must look natural on every slope ("跟地面的接触要自然一点"). And no tester's
   words over the picture: a diagnostic line that covers the figure is a fault, however useful to us.
+- 10 to 15 December 2026, the grown-up's and the older man's new animation (Three Ages v4; recorded on
+  `claude/v4-integration` on 16 December 2026 from the coordinating session's brief and the review page
+  `docs/specs/ui-mocks/v4-motion-2026-12-15/README.md` on `claude/v4-motion`):
+  - **New animation goes into code only after Roger has watched the videos and approved them** (10 December 2026). His own
+    words for this are not in the repository; the rule is as the coordinating session gave it. The v4 round followed it: he
+    reviewed the coastal videos on 15 December and, asked "这一版能交给主线放进 App 吗？" (can this version go to the main line
+    and into the app?), answered "可以，放进去吧" (yes, put it in), about 16:00 Seattle time.
+  - **Three Ages v4 is the character baseline** (14 December 2026): "v4是对的，final那个已经过时了" (v4 is right; the "final" one
+    is out of date). The older man is drawn at v4's own proportion, **96 % of the grown-up's height** (1,399 against 1,458
+    figure units), never fitted to older packs.
+  - **The older man's seat is A, the cane lying on the ground in front of his feet** (15 December 2026): "我喜欢 A，因为 B 的话
+    根本就不符合逻辑" (I like A; B makes no sense at all), B being the cane held upright in both hands while he sits.
+  - **A rest is a still picture; no breathing loop, no pulsing** (15 December 2026), on round 1's out-and-back stands and
+    seats: "大人会抽搐2下……坐下的时候肚子一鼓一鼓的，实在是太离谱了，这种小细节根本就不需要" (the grown-up twitches twice …
+    seated, his belly pulses: absurd; this kind of small detail is not needed at all). A rest holds one picture and blinks
+    now and then (every 3 to 6 s, irregularly); only the eye moves. Anything that swells, pulses or breathes visibly on a
+    still pose is a fault.
+  - **A change of pose is a movement with intention, never a cut or a fade between poses** (15 December 2026): "老人也是走了
+    一下后，突然突兀的停下，然后直接就闪下，然后坐下去了，就是完全没有衔接动作，也没有灵性，这就非常不好" (the older man walks,
+    stops dead, flashes, and is seated: no connecting movement and no life; very bad). Round 2, which he approved, drew it
+    so: walking to standing slows over its last steps and stops; sitting down is a lowering with a glance and a settle; standing up pushes up; setting off leans
+    into the first step. The road follows the feet while they move, so nothing slides. A dissolve between two poses is a
+    stand-in, never the finished work.
 
 ## People
 

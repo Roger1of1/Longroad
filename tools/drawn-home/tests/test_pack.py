@@ -4,7 +4,8 @@ moves with the crop; its frames follow one another in one file and decode at the
 that does not divide the drawn count is refused; each clip's ground (2 December 2026) follows its action and its age's height,
 and the walks and runs lean into the slope (6 December 2026), a clip that walks and stands frame by frame, never where a move
 plays it; the check finds a missing file, a cut-short file, bytes left over and a ground that is not the packer's; and the table the
-repository carries (App/DrawnHome/drawn-home.json) reads back clean against its files.
+repository carries (App/DrawnHome/drawn-home.json) reads back clean against its files; the still rests and their blinks (16
+December 2026) are lossless, and a blink changes only the eye.
 
     python3 -I tools/drawn-home/tests/test_pack.py
 """
@@ -18,6 +19,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
@@ -254,6 +256,74 @@ class MovesTests(unittest.TestCase):
                              [f"moves: not {pack.MOVES_FORMAT} version {pack.MOVES_VERSION}"])
         finally:
             pack.AGES_NAMED = ("child", "middle", "old")
+
+
+class RestTests(unittest.TestCase):
+    """The still rests and their blinks (Three Ages v4, 16 December 2026; tools/widget-bake/drawn-ages/ages.json's `rests`)."""
+
+    def test_a_blink_keeps_every_second_frame_and_ends_on_the_rest(self):
+        self.assertEqual(pack.moves_table.blink_frames(9, 2), [0, 2, 4, 6, 8])
+        self.assertEqual(pack.moves_table.blink_frames(8, 2), [0, 2, 4, 6, 7])
+        self.assertEqual(pack.moves_table.blink_frames(7, 2), [0, 2, 4, 6])
+        self.assertEqual(pack.moves_table.blink_frames(1, 2), [0])
+
+    def test_lossless_frames_decode_exactly(self):
+        picture = frame((60, 80), (10, 10, 50, 70), (180, 120, 60))
+        picture.putpixel((20, 20), (17, 99, 201, 128))
+        blob, entry = pack.pack_clip([picture], origin=(30.0, 70.0), lossless=True)
+        offset, length = entry["frames"][0]
+        decoded = Image.open(io.BytesIO(blob[offset:offset + length])).convert("RGBA")
+        self.assertEqual(pack.compare("x", 0, picture.crop((10, 10, 50, 70)), decoded, exact=True), [])
+        self.assertEqual(decoded.getpixel((10, 10)), (17, 99, 201, 128))
+
+    def test_the_repositorys_rests_are_still_and_their_blinks_change_only_the_eye(self):
+        """Each rest is one lossless picture; its blink starts and ends on it, decodes the same outside the eye (a box of
+        30 by 30 px at most), and meets the ground as the rest does."""
+        table = pack.read_table(pack.OUT)
+        rests = pack.moves_table.rest_clips(pack.AGES)
+        self.assertEqual(sorted(n for n, r in rests.items() if r["kind"] == "still"),
+                         ["middle.seat", "middle.stand", "old.seat", "old.stand"])
+
+        def decoded(name: str) -> list:
+            entry = table["clips"][name]
+            blob = (pack.OUT / entry["file"]).read_bytes()
+            return [np.asarray(Image.open(io.BytesIO(blob[o:o + n])).convert("RGBA")).astype(int) for o, n in entry["frames"]]
+
+        for blink, source in rests.items():
+            if source["kind"] != "blink":
+                continue
+            rest = source["rest"]
+            with self.subTest(blink=blink):
+                self.assertEqual(len(table["clips"][rest]["frames"]), 1)
+                self.assertTrue(table["clips"][rest].get("lossless") and table["clips"][blink].get("lossless"))
+                self.assertEqual(table["clips"][blink]["size"], table["clips"][rest]["size"])
+                self.assertEqual(table["clips"][blink]["originPx"], table["clips"][rest]["originPx"])
+                self.assertEqual(table["clips"][blink]["ground"], table["clips"][rest]["ground"])
+                still = decoded(rest)[0]
+                frames = decoded(blink)
+                self.assertTrue(np.array_equal(frames[0], still) and np.array_equal(frames[-1], still))
+                changed = [np.nonzero((np.abs(f - still).max(axis=2) > 0) & (still[..., 3] > 0)) for f in frames[1:-1]]
+                self.assertTrue(all(len(ys) for ys, _ in changed), "a blink frame equals the rest")
+                for ys, xs in changed:
+                    self.assertLessEqual(xs.max() - xs.min(), 30)
+                    self.assertLessEqual(ys.max() - ys.min(), 30)
+
+    def test_every_drawn_blink_is_a_move_its_compositions_play(self):
+        """The blinks are the grown-up's and the older man's moves in every idle state (the moves table), each led in by the
+        rest held 0.4 s so the move's 0.3 s dissolve in ends before the eye moves."""
+        moves = pack.load_json(pack.MOVES)
+        blinks = {name: move for name, move in moves["moves"].items() if move["clip"].endswith("Blink")}
+        self.assertEqual(sorted(blinks), ["middle.blink", "middle.seatBlink", "old.blink", "old.seatBlink"])
+        for name, move in blinks.items():
+            self.assertEqual(move["hold"]["frame"], 0)
+            self.assertGreaterEqual(move["hold"]["seconds"][0], 0.4)
+        for age in ("middle", "old"):
+            for state in ("standing", "standingTired", "recovering", "seated", "seatedTired"):
+                idle = moves["idles"][f"{age}.{state}"]
+                blink = f"{age}.seatBlink" if state.startswith("seated") else f"{age}.blink"
+                self.assertIn(blink, idle["moves"], f"{age}.{state}")
+                self.assertEqual(moves["moves"][blink]["clip"].replace("standBlink", "stand").replace("seatBlink", "seat"),
+                                 idle["rest"])
 
 
 class RepositoryTests(unittest.TestCase):

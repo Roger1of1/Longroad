@@ -1,0 +1,68 @@
+{
+ "rest": "middle-seat",
+ "picture": "rest.png",
+ "fromPack": "middle-seat-v4/frame-00.png",
+ "clip": "middle-seat-v4-c1",
+ "sourceFrame": 0,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  445,
+  505
+ ],
+ "originPx": [
+  221.0,
+  498.0
+ ],
+ "fps": 30,
+ "play": "hold rest.png, still; every 3 to 6 s (irregular) play blink/frame-00 .. frame-07 once and return to rest.png",
+ "blink": {
+  "frames": 8,
+  "seconds": 0.27,
+  "firstAndLastAreRest": true,
+  "donorOpen": 62,
+  "donorFrames": [
+   65,
+   66,
+   67,
+   68,
+   68,
+   69
+  ],
+  "eyeInRest": [
+   222.0,
+   77.0
+  ],
+  "eyeInDonor": [
+   262.0,
+   424.0
+  ],
+  "eyeSize": [
+   22,
+   18
+  ],
+  "ellipse": [
+   11,
+   9
+  ],
+  "source": "middle-seat-v4-c1 source frames [65, 66, 67, 68, 68, 69] (open frame 62), eye-only patch (blink.py)",
+  "mended": {
+   "what": "only the eye changes: each frame is rest.png, with the blink's pixels only where the rest is opaque inside the eye's box (tools/widget-bake/drawn-ages/blink_mend.py, 16 December 2026); the outline's semi-transparent pixels had carried another colour",
+   "box": [
+    200,
+    59,
+    244,
+    95
+   ],
+   "pixelsRestoredPerFrame": [
+    0,
+    135932,
+    135932,
+    135932,
+    135932,
+    135932,
+    135932,
+    0
+   ]
+  }
+ }
+}

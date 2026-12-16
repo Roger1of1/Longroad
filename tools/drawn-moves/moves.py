@@ -43,6 +43,40 @@ CHILD_SEQUENCES = {
 }
 
 
+def rest_clips(ages_folder: Path) -> dict:
+    """The still rests of the drawn ages (ages_folder/ages.json's `rests`, Three Ages v4, 16 December 2026), as clips under the
+    app's names: for each `<age>.<pose>` its rest, one picture held (`rest.png`, kind "still"), and its blink under the name
+    the entry gives (`blink/frame-NN.png` at build.json's fps, kind "blink"; first and last frame the rest itself). Each:
+    `paths`, `fps` (the rate drawn), `pxPerUnit`, `originPx` (build.json's), `folder`. Empty when the table has no rests."""
+    table_path = ages_folder / "ages.json"
+    if not table_path.is_file():
+        return {}
+    with table_path.open() as f:
+        rests = json.load(f).get("rests", {})
+    clips: dict = {}
+    for name, entry in sorted(rests.items()):
+        folder = ages_folder / entry["folder"]
+        with (folder / "build.json").open() as f:
+            build = json.load(f)
+        shared = {"fps": int(build["fps"]), "pxPerUnit": build["pxPerUnit"], "originPx": build["originPx"],
+                  "folder": entry["folder"]}
+        clips[name] = dict(shared, kind="still", paths=[folder / "rest.png"])
+        blink = sorted((folder / "blink").glob("frame-*.png"))
+        if not blink:
+            raise FileNotFoundError(f"{folder}: no blink/frame-*.png")
+        clips[entry["blink"]] = dict(shared, kind="blink", paths=blink, rest=name)
+    return clips
+
+
+def blink_frames(count: int, step: int) -> list[int]:
+    """The frames of a blink of `count` drawn frames played at 1/`step` of its rate: every `step`-th from the first, and the
+    last (the rest) always, so the blink ends on the rest picture."""
+    picked = list(range(0, count, step))
+    if picked[-1] != count - 1:
+        picked.append(count - 1)
+    return picked
+
+
 def load(path: Path = TABLE) -> dict:
     with path.open() as f:
         return json.load(f)

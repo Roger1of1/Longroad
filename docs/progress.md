@@ -38,6 +38,9 @@
     merged at launch). Another session brought that branch up to `0db3657b` on 5 December (01:02 to 01:34, Seattle).
   The way in for a reviewer: [handoffs/2026-11-20-review-guide.md](handoffs/2026-11-20-review-guide.md) (written on 19 November;
   the entries below say what came since).
+- **Three Ages v4** (16 December 2026): `claude/v4-integration`, from the work branch at `8f60e44a`, carries the grown-up's
+  and the older man's v4 drawings into the scene Home and the widget, waiting for a Mac round and a merge
+  ([handoffs/v4-integration.md](handoffs/v4-integration.md); the entry of 16 December).
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -319,6 +322,43 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## Three Ages v4 into the drawn Home and the widget: Phase 1, the drawings (16 December 2026, Seattle; branch `claude/v4-integration`)
+
+- **Why.** Roger approved the grown-up's and the older man's v4 animation on 15 December 2026, about 16:00 Seattle: asked
+  "这一版能交给主线放进 App 吗？", he answered "可以，放进去吧". The session that owns the drawn Home, the widget and the test
+  builds was not available, so an integration lane made a hand-over branch, `claude/v4-integration`, cut from the work branch
+  at `8f60e44a`: [handoffs/v4-integration.md](handoffs/v4-integration.md) (what changed, what only the Mac and the phone can
+  check, the conflicts to expect with `claude/relaxed-curie-o7ykir`). His standing rules for this animation went into
+  [working-with-roger.md](working-with-roger.md).
+- **Done (data and tests, no Swift code):**
+  - the sources: the grown-up's walk and run and the older man's walk (`old-walk-v4b`) as packs; the four rests (the
+    grown-up's and the older man's stand and seat, seat A) as still pictures with their blinks, under `ages.json`'s new
+    `rests`; the November folders removed;
+  - the grown-up's two blinks mended so that only the eye changes (`tools/widget-bake/drawn-ages/blink_mend.py`): as
+    delivered, about 5,600 semi-transparent outline pixels changed colour too, which would have flickered the outline;
+  - the app's drawn Home repacked: 20 clips, 13.13 MB; the rests one frame, the blinks at 15 fps ending on the rest, both
+    lossless (lossy, the blink decoded a level or two off the rest over the whole body: a shimmer at every blink);
+  - the moves table: the blinks as four moves in every idle composition of both ages, led in by the rest held 0.4 s (so the
+    move's 0.3 s dissolve in ends between identical pictures), a lid every 2.9 to 5.9 s; recovering included, which would
+    otherwise freeze on the still stand;
+  - the widget rebaked and installed: **415 fonts, 20,131,664 bytes** of the 25,000,000-byte budget (487, 24,580,376
+    before); the stand and seat are cycles named `stand` and `seat` (the rest on hold lanes, the blink on relay lanes), which
+    `DrawnFigurePlays` finds for every state that played those packs;
+  - three Swift tests updated for the repository's table (20 clips, the blinks' cells) and `test_pack.py`'s `RestTests`.
+- **Checked on Linux:** `pack.py check` (20 clips, 13.13 MB) and `test_pack.py` (26 OK); the moves' tests (5 OK);
+  `blink_mend.py check` (only the eye changes, all four); the widget's bake with every check, the second bake byte-identical
+  (415 fonts, 0 differ), installed (0 differ) and its tests after the install (98, 6 skipped, OK); `tools/linux-check/run.sh
+  --filter "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"` (457 tests in 74 suites passed, the Python suites and the
+  slow type-check guard clean; run with the pinned Pillow 12.3.0 and numpy 2.5.3, as `build_figure_parts --check` needs, and
+  with two skip-worktree files of this container's checkout written from HEAD); `tools/linux-check/app-typecheck/run-all.sh`
+  (status 0: the app and the widget in all four configurations 0 errors and 0 warnings, the UI tests only the six known
+  Linux-only errors the script allows, no slow type-check). No version moved (data only, as on 2 December).
+- **Owed:** a Mac round on this branch (UI tests and the slow suite), the widget's simulator check, the phone. **Phase 2**
+  (the scene Home's transitions: stop, start, sit, rise, with the road following the feet) follows on this branch.
+- **Open for Roger** (no action taken): the round-1 and round-2 keys of the seats and the run were made by google/nano-banana,
+  a service the rights section of `Widget/DrawnFigure/PROVENANCE.md` does not cover yet; his words for the 10 December rule
+  (videos before code) are not in the repository.
 
 ## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
 

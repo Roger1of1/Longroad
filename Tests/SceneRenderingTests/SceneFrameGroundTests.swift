@@ -523,11 +523,11 @@ struct SceneFrameGroundTests {
     func repositoryGrounds() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let table: SceneFrameTable = try SceneFrameTable.read(Data(contentsOf: root.appendingPathComponent("App/DrawnHome/drawn-home.json")))
-        #expect(table.clips.count == 16)
+        #expect(table.clips.count == 20)
         for (name, clip) in table.clips {
             let ground: SceneFrameGround = try #require(clip.ground, "\(name) has no ground")
             let action: Substring = name.split(separator: ".").last ?? ""
-            if action == "seat" || action == "seatYawn" {
+            if action == "seat" || action == "seatYawn" || action == "seatBlink" {
                 #expect(ground.bend == .turn && ground.body > 0 && ground.contact > 0, "\(name)")
             } else {
                 #expect(ground.bend == .shear && ground.from == 0 && ground.body == 0, "\(name)")

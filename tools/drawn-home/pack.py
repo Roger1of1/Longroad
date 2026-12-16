@@ -78,6 +78,10 @@ QUALITY = 90
 METHOD = 4
 # The most the colour may move on average over a frame's opaque pixels (0-255 levels, per channel).
 MAX_MEAN_ERROR = 3.0
+# The still rests and their blinks (16 December 2026) are encoded lossless: a lossy frame's noise is its own, so a lossy blink
+# would decode a level or two off the lossy rest over the whole body (hundreds of pixels more than 8 levels off) and the still
+# figure would shimmer at every blink. Lossless, every pixel but the eye decodes the same as the rest's.
+LOSSLESS_KINDS = ("still", "blink")
 
 # The child's loops (loops.json) and sequences (sequences.json) under the app's clip names (moves.py's, which the widget's bake
 # reads too, so a clip is named alike on both sides).
@@ -105,6 +109,9 @@ SEAT_BODY = 0.4
 SNAP = {
     "seat": (15.0, 6.0),
     "seatYawn": (15.0, 6.0),
+    # The rests' blinks (16 December 2026) meet the ground exactly as their rests do: the same pixels but the eye.
+    "seatBlink": (15.0, 6.0),
+    "standBlink": (15.0, 6.0),
     "stand": (15.0, 6.0),
     "standYawn": (15.0, 6.0),
     "tiredYawn": (15.0, 6.0),
@@ -114,6 +121,8 @@ SNAP = {
     "run": (0.0, 0.0),
 }
 DROP = {"walk": "never", "walkStopStretch": "never", "run": "raise"}
+# The seated actions, which turn with the slope; every other action shears its low body.
+SEATED = ("seat", "seatYawn", "seatBlink")
 
 # The lean into the slope (Roger chose A on 6 December 2026, "a看着可以", after the 18° sheet and the child's walk on 18°;
 # docs/reviews/2026-12-05-slope-lean-proposal.md): a walk or a run leans `LEAN` degrees a degree of slope from its ground point,
@@ -139,6 +148,7 @@ class Clip:
     fps: int
     origin: tuple[float, float]
     source: str
+    lossless: bool = False
 
 
 def load_json(path: Path) -> dict:
@@ -173,6 +183,21 @@ def clips_from_sources() -> list[Clip]:
         step = int(entry["fps"]) // 15
         clips.append(Clip(name, every(frame_paths(folder), step), 15, (float(origin[0]), float(origin[1])),
                           f"tools/widget-bake/drawn-ages/{entry['loop']} ({entry['fps']} fps, every {step})"))
+    # The still rests and their blinks (Three Ages v4, 16 December 2026; ages.json's `rests`): the rest one picture, the blink
+    # at 15 fps (every second drawn frame and the last, the rest itself; moves.py's `blink_frames`).
+    for name, rest in moves_table.rest_clips(AGES).items():
+        if abs(float(rest["pxPerUnit"]) - PIXELS_PER_UNIT) > 1e-9:
+            raise ValueError(f"{name}: {rest['pxPerUnit']} pixels a unit, not {PIXELS_PER_UNIT}")
+        origin = (float(rest["originPx"][0]), float(rest["originPx"][1]))
+        if rest["kind"] == "still":
+            clips.append(Clip(name, rest["paths"], 15, origin, f"tools/widget-bake/drawn-ages/{rest['folder']}/rest.png (still)",
+                              lossless=rest["kind"] in LOSSLESS_KINDS))
+            continue
+        step = int(rest["fps"]) // 15
+        picked = moves_table.blink_frames(len(rest["paths"]), step)
+        clips.append(Clip(name, [rest["paths"][i] for i in picked], 15, origin,
+                          f"tools/widget-bake/drawn-ages/{rest['folder']}/blink ({rest['fps']} fps, frames {picked})",
+                          lossless=rest["kind"] in LOSSLESS_KINDS))
     loops = load_json(LOOPS / "loops.json")["loops"]
     for given, name in sorted(CHILD_LOOPS.items()):
         entry = loops[given]
@@ -204,13 +229,17 @@ def ink_box(frames: list[Image.Image]) -> tuple[int, int, int, int]:
     return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
 
 
-def encode(frame: Image.Image, quality: int = QUALITY) -> bytes:
+def encode(frame: Image.Image, quality: int = QUALITY, lossless: bool = False) -> bytes:
     buffer = io.BytesIO()
-    frame.save(buffer, "WEBP", quality=quality, alpha_quality=100, method=METHOD)
+    if lossless:
+        frame.save(buffer, "WEBP", lossless=True, quality=100, method=METHOD, exact=True)
+    else:
+        frame.save(buffer, "WEBP", quality=quality, alpha_quality=100, method=METHOD)
     return buffer.getvalue()
 
 
-def pack_clip(frames: list[Image.Image], origin: tuple[float, float], quality: int = QUALITY) -> tuple[bytes, dict]:
+def pack_clip(frames: list[Image.Image], origin: tuple[float, float], quality: int = QUALITY,
+              lossless: bool = False) -> tuple[bytes, dict]:
     """One clip's frames cropped to their common ink box and encoded one after another: the bytes and the table's geometry."""
     sizes = {f.size for f in frames}
     if len(sizes) != 1:
@@ -219,7 +248,7 @@ def pack_clip(frames: list[Image.Image], origin: tuple[float, float], quality: i
     blob = bytearray()
     ranges: list[list[int]] = []
     for frame in frames:
-        data = encode(frame.crop(box), quality)
+        data = encode(frame.crop(box), quality, lossless)
         ranges.append([len(blob), len(data)])
         blob += data
     entry = {
@@ -268,7 +297,7 @@ def grounds(entries: dict[str, dict]) -> dict[str, dict]:
         if action not in SNAP:
             raise ValueError(f"{name}: no ground for the action {action!r} (pack.py, SNAP)")
         part, contact = SNAP[action]
-        if action in ("seat", "seatYawn"):
+        if action in SEATED:
             height = float(entry["originPx"][1])
             ground = {"bend": "turn", "from": round(SEAT_FROM * height, 1), "to": round(SEAT_TO * height, 1), "body": SEAT_BODY}
         else:
@@ -370,12 +399,14 @@ def cmd_pack(args) -> int:
     total = 0
     for clip in clips:
         frames = [Image.open(p).convert("RGBA") for p in clip.paths]
-        blob, entry = pack_clip(frames, clip.origin, args.quality)
+        blob, entry = pack_clip(frames, clip.origin, args.quality, clip.lossless)
         name = file_name(clip.name)
         (out / name).write_bytes(blob)
         keep.add(name)
         total += len(blob)
         table["clips"][clip.name] = dict(file=name, fps=clip.fps, loops=True, source=clip.source, **entry)
+        if clip.lossless:
+            table["clips"][clip.name]["lossless"] = True
         print(f"drawn-home: {clip.name:22} {len(frames):3} frames at {clip.fps:2} fps, {entry['size'][0]}x{entry['size'][1]}, "
               f"{len(blob) / 1e6:.2f} MB")
     for name, ground in grounds(table["clips"]).items():
@@ -449,19 +480,25 @@ def check_folder(folder: Path, clips: list[Clip] | None) -> list[str]:
         origin = [round(source.origin[0] - box[0], 2), round(source.origin[1] - box[1], 2)]
         if origin != entry["originPx"]:
             problems.append(f"{name}: origin {entry['originPx']}, the sources' {origin}")
+        if bool(entry.get("lossless")) != source.lossless:
+            problems.append(f"{name}: lossless {bool(entry.get('lossless'))}, the packer's {source.lossless}")
         for index, (frame, (offset, length)) in enumerate(zip(frames, entry["frames"])):
-            problems += compare(name, index, frame.crop(box), Image.open(io.BytesIO(blob[offset:offset + length])).convert("RGBA"))
+            problems += compare(name, index, frame.crop(box), Image.open(io.BytesIO(blob[offset:offset + length])).convert("RGBA"),
+                                exact=source.lossless)
     return problems
 
 
-def compare(name: str, index: int, source: Image.Image, packed: Image.Image) -> list[str]:
-    """The source frame against its packed copy: alpha exactly, colour on average where the source is opaque."""
+def compare(name: str, index: int, source: Image.Image, packed: Image.Image, exact: bool = False) -> list[str]:
+    """The source frame against its packed copy: alpha exactly, colour on average where the source is opaque; `exact` (a
+    lossless clip), every visible pixel's colour exactly."""
     a = np.asarray(source, dtype=np.int16)
     b = np.asarray(packed, dtype=np.int16)
     if a.shape != b.shape:
         return [f"{name} frame {index}: {b.shape} against the source's {a.shape}"]
     if not np.array_equal(a[..., 3], b[..., 3]):
         return [f"{name} frame {index}: the alpha differs from the source"]
+    if exact and not np.array_equal(a[..., :3][a[..., 3] > 0], b[..., :3][a[..., 3] > 0]):
+        return [f"{name} frame {index}: a lossless frame's colour differs from the source"]
     opaque = a[..., 3] == 255
     mean = float(np.abs(a[..., :3] - b[..., :3])[opaque].mean()) if opaque.any() else 0.0
     if mean > MAX_MEAN_ERROR:
