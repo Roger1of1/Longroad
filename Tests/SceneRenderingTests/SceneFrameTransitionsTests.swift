@@ -145,6 +145,41 @@ struct SceneFrameTransitionsTests {
         #expect(changes.plan.isEmpty)
     }
 
+    @Test("a focus walk that starts travelling while a change holds or plays ends it: the clip asked for settles at once, and the playhead dissolves out of a transition left part-way")
+    func travelEndsAChange() throws {
+        // The coordinating session's case: the older man last shown seated, a new glance asks for his walk (the rise, then the
+        // start), and a focus session's walk sets off within the first seconds.
+        let shapes: [String: (fps: Int, count: Int)] = [
+            "old.seat": (15, 1), "old.stand": (15, 1), "old.walk": (15, 45), "old.rise": (15, 96), "old.start": (15, 81),
+        ]
+        let shape: (String) -> (fps: Int, count: Int)? = { shapes[$0] }
+        let before: TimeInterval = Self.minute + 0.4
+        for (label, after) in [("holding", 0.5), ("playing", 9.0)] {
+            var changes = SceneFrameChanges()
+            _ = changes.show("old.seat", at: before, shape: shape)
+            let back: TimeInterval = before + 60
+            #expect(changes.show("old.walk", at: back, shape: shape) == .holding("old.seat"))
+            let rise = try #require(changes.plan.first)
+            #expect(changes.plan.map(\.clip) == ["old.rise", "old.start"])
+            let now: TimeInterval = label == "holding" ? back + after : rise.start + 2
+            if label == "holding" { #expect(now < rise.start) }
+            let showing = changes.show("old.walk", at: now, travels: true, shape: shape)
+            #expect(showing == .settled && changes.plan.isEmpty && changes.shown == "old.walk", "\(label)")
+            // And it stays so: no change plays later while he travels or once he stops travelling on his walk.
+            #expect(changes.show("old.walk", at: now + 5, travels: true, shape: shape) == .settled)
+            #expect(changes.show("old.walk", at: now + 30, shape: shape) == .settled && changes.plan.isEmpty)
+            // The playhead: into the rise it cut; left part-way, out of it dissolves.
+            if label == "playing" {
+                var playhead = SceneFramePlayhead()
+                _ = playhead.advance(.loop("old.seat", fps: 15, count: 1), at: rise.start - 0.03)
+                #expect(playhead.advance(.transition(rise, cuts: true), at: rise.start).previous == nil)
+                _ = playhead.advance(.transition(rise, cuts: true), at: now - 0.03)
+                let out = playhead.advance(.loop("old.walk", fps: 15, count: 45), at: now)
+                #expect(out.previous?.clip == "old.rise" && out.mix == 0 && out.current.clip == "old.walk")
+            }
+        }
+    }
+
     @Test("a request well before the latest starts afresh; a time that is not finite shows the clip as before")
     func anotherRequest() {
         var changes = SceneFrameChanges()

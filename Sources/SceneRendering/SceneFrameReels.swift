@@ -145,8 +145,8 @@ public struct SceneFramePlayhead: Sendable, Equatable {
         public let clip: String
         public let fps: Int
         public let kind: Kind
-        /// Whether a change into or out of it cuts instead of dissolving (16 December 2026): a transition of posture, whose
-        /// first and last frames are the pictures it joins (`SceneFrameTransitions`).
+        /// Whether a change into it, or out of it once it has played to its end, cuts instead of dissolving (16 December 2026):
+        /// a transition of posture, whose first and last frames are the pictures it joins (`SceneFrameTransitions`).
         public let cuts: Bool
 
         public init(name: String, clip: String, fps: Int, kind: Kind, cuts: Bool = false) {
@@ -226,7 +226,10 @@ public struct SceneFramePlayhead: Sendable, Equatable {
             self = SceneFramePlayhead()
         }
         if self.reel?.name != reel.name {
-            if let old = self.reel, let last = lastTime, time - last <= Self.recent, !old.cuts, !reel.cuts {
+            // Into a transition it cuts (its first frame is the picture it leaves); out of one only once it has played to its
+            // end (its last frame is the picture it joins): one left part-way dissolves, as any undrawn change.
+            let finished: Bool = self.reel.flatMap(\.end).map { time >= $0 } ?? false
+            if let old = self.reel, let last = lastTime, time - last <= Self.recent, !reel.cuts, !(old.cuts && finished) {
                 outgoing = old
                 changedAt = time
             } else {

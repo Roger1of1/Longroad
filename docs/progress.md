@@ -338,14 +338,20 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - **SceneRendering 3.37.0**: `SceneFrameTransitions` (the paths) and `SceneFrameChanges` (when they play), pure and
     seeded. A change plays once and is remembered. One seen at a glance's start waits a seeded 0.6 to 1.4 s; one during a
     glance waits only for the blink on screen. A stop starts on the walk's frame 0 and a start ends there. None plays while
-    a focus walk travels. Joins cut on level ground and dissolve on a slope;
+    a focus walk travels, and one that starts travelling ends a change holding or playing (fixed after the coordinating
+    session's review of `ea41663a`: the older man could otherwise rise while the focus walk carried him); a transition left
+    part-way dissolves out. Joins cut on level ground and dissolve on a slope;
   - the choices taken without asking, as the coordinating session asked, are listed in
     [handoffs/v4-integration.md](handoffs/v4-integration.md), "Phase 2"; the widget keeps its cuts.
 - **Checked on Linux:** `pack.py check` (28 clips) and `test_pack.py` (28 OK); `run.sh --filter
   "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"` (466 tests in 75 suites, the 8 new transition tests among them, the
   Python suites and the type-check guard clean); `app-typecheck/run-all.sh` (status 0, SceneRendering with full bodies clean,
-  the UI tests' six known Linux-only errors only); the widget's bake tests (98 OK); `tools/check.sh`.
-- **Owed:** the Mac round on this branch (SceneRendering's SwiftUI side, the UI tests, the release harness), then the phone.
+  the UI tests' six known Linux-only errors only); the widget's bake tests (98 OK); `tools/check.sh`. After the travel fix:
+  `run.sh --filter "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"` 467 tests in 75 suites passed (9 transition tests,
+  the new one for travel starting while a change holds or plays), the Python suites and the type-check guard clean;
+  `app-typecheck/run-all.sh` status 0, the UI tests' six known Linux-only errors only.
+- **Owed:** the Mac round on this branch (SceneRendering's SwiftUI side, the UI tests, the release harness), then the phone
+  (the hand-over's checklist, the older man's feet as he straightens among it).
 
 ## Three Ages v4 into the drawn Home and the widget: Phase 1, the drawings (16 December 2026, Seattle; branch `claude/v4-integration`)
 

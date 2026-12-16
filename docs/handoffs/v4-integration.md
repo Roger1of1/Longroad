@@ -161,9 +161,14 @@ So on the scene Home a change of posture now plays the drawn transition once, wh
   the walk then shows. Until the first transition starts, the old clip holds.
 - **A change asked while a path plays** waits for it to end, then plans from where it ended.
 - **While a focus walk moves the figure along the road**, no stop or start plays: the clip changes as before. A stop plays
-  once the travel is over, in place.
-- **Joins:** cut on level ground. On a slope they keep the 0.3 s dissolve: there a sit's standing end is sheared and the
-  seat it joins is turned, so the two stand differently.
+  once the travel is over, in place. A focus walk that starts travelling while a change holds or plays **ends it** (fixed on
+  16 December after the coordinating session's review of `ea41663a`): the clip asked for settles at once and nothing of the
+  change plays later. Before the fix, the older man could sit about 3 s, then rise for 6.4 s, while the focus walk carried
+  him along the road.
+- **Joins:** a transition cuts in (its first frame is the picture it leaves) and cuts out once it has played to its end (its
+  last frame is the picture it joins), on level ground. One left part-way (the focus walk above) dissolves out over 0.3 s, as
+  any undrawn change. On a slope the joins keep the 0.3 s dissolve: there a sit's standing end is sheared and the seat it
+  joins is turned, so the two stand differently.
 - **After a cold launch** nothing is remembered: the first picture shows the day's posture as it is.
 
 ### Choices taken without asking (as the coordinating session asked: keep today's Home behaviour, write it down)
@@ -189,8 +194,10 @@ So on the scene Home a change of posture now plays the drawn transition once, wh
 - `tools/linux-check/run.sh --filter "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"`: 466 tests in 75 suites passed,
   `SceneFrameTransitionsTests` among them (8 tests: the paths, a change during a glance and at a glance's start, the start's
   join, the queue, no transition while travelling, another request, the playhead's cuts, the repository's paths), the Python
-  suites and the slow type-check guard clean.
-- `tools/linux-check/app-typecheck/run-all.sh`: status 0; SceneRendering with full bodies and the app and the widget in all four
+  suites and the slow type-check guard clean. After the travel fix: `run.sh --filter "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"` 467 tests in 75 suites passed (9 transition tests,
+  the new one for travel starting while a change holds or plays), the Python suites and the type-check guard clean;
+  `app-typecheck/run-all.sh` status 0, the UI tests' six known Linux-only errors only.
+- `tools/linux-check/app-typecheck/run-all.sh`: status 0 (again after the travel fix); SceneRendering with full bodies and the app and the widget in all four
   configurations 0 errors and 0 warnings; the UI tests only the six known Linux-only errors; no slow type-check.
 - The widget's bake tests (98, 6 skipped, OK): the new `transitions` key leaves the widget's table as it was.
 - `tools/check.sh`: all passed (Python 3.9 not installed here).
@@ -204,7 +211,9 @@ So on the scene Home a change of posture now plays the drawn transition once, wh
     with no flash;
   - standing to seated: a lowering and a settle;
   - back up: a push up;
-  - setting off: a lean into the first step, and the walk goes on without a hitch.
+  - setting off: a lean into the first step, and the walk goes on without a hitch;
+  - watch the older man's feet as he straightens at the end of his rise (the 58 px of choice 2): if they visibly slide, say
+    so.
 - Leave Home for more than 10 s while the posture changes, and come back: the old pose shows for about a second, then the
   change plays once. Come back again and it doesn't replay.
 - On a slope the joins dissolve briefly. And memory: a transition decodes up to 116 frames as it plays, kept within the 24 MB

@@ -20,6 +20,8 @@ import Foundation
 ///   played twice). Until the first transition starts, the clip shown before holds (`Showing.holding`).
 /// - A change asked while a path plays waits for it to end, then plans from where it ended.
 /// - No path (another age, the child, the run, a clip not drawn, a focus walk that travels): the clip shown changes as before.
+///   A focus walk that starts travelling while a change is planned or playing ends it there: the clip asked for shows at once,
+///   dissolved from a transition left part-way.
 ///
 /// Pure and deterministic: the same requests at the same times plan the same plays.
 public enum SceneFrameTransitions {
@@ -106,6 +108,15 @@ public struct SceneFrameChanges: Sendable, Equatable {
         }
         let away: TimeInterval = time - asked
         asked = max(asked, time)
+        // A focus walk that moves the figure along the road ends any change planned or playing: a transition in place would
+        // slide while he travels. The playhead dissolves out of one left part-way (`SceneFramePlayhead`).
+        if travels {
+            plan = []
+            planFrom = nil
+            planTo = nil
+            shown = target
+            return .settled
+        }
         if let last = plan.last {
             if time < last.end { return showing(at: time) }
             shown = planTo

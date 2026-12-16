@@ -22,7 +22,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   [docs/handoffs/v4-integration.md](docs/handoffs/v4-integration.md)). Internal and Beta only:
   - the grown-up's and the older man's stop, start, sit and rise (two in a row between a walk and a seat), in place as the
     walk is; a stop from the walk's frame 0, a start into it; a change seen at a glance's start after a seeded pause, once;
-    none while a focus walk travels; cut at the joins on level ground, dissolved on a slope;
+    none while a focus walk travels, and a focus walk that starts travelling ends a change holding or playing (dissolved out
+    of a transition left part-way); cut at the joins on level ground, dissolved on a slope;
   - the drawn Home 28 clips, 29.35 MB (the eight transitions at 15 fps; a frame that is a rest lossless).
   - Changed outputs: SceneRendering 3.36.0 → 3.37.0 (the scene Home's drawn figure only: the transitions, the playhead's cuts;
     `SceneRenderingPackageTests` pins it; Release draws as in 3.36.0, `release-poses` unchanged; no engine, stored-data or
