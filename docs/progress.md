@@ -357,8 +357,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **Owed:** a Mac round on this branch (UI tests and the slow suite), the widget's simulator check, the phone. **Phase 2**
   (the scene Home's transitions: stop, start, sit, rise, with the road following the feet) follows on this branch.
 - **Open for Roger** (no action taken): the round-1 and round-2 keys of the seats and the run were made by google/nano-banana,
-  a service the rights section of `Widget/DrawnFigure/PROVENANCE.md` does not cover yet; his words for the 10 December rule
-  (videos before code) are not in the repository.
+  a service the rights section of `Widget/DrawnFigure/PROVENANCE.md` does not cover yet. (His words for the 10 December rule,
+  videos before code, are now quoted in working-with-roger.md.)
 
 ## The moving widget: no pale box round the figure, and a shadow under it (7 December 2026, morning, Seattle)
 

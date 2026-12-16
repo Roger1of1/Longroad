@@ -490,8 +490,9 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
 - 10 to 15 December 2026, the grown-up's and the older man's new animation (Three Ages v4; recorded on
   `claude/v4-integration` on 16 December 2026 from the coordinating session's brief and the review page
   `docs/specs/ui-mocks/v4-motion-2026-12-15/README.md` on `claude/v4-motion`):
-  - **New animation goes into code only after Roger has watched the videos and approved them** (10 December 2026). His own
-    words for this are not in the repository; the rule is as the coordinating session gave it. The v4 round followed it: he
+  - **New animation goes into code only after Roger has watched the videos and approved them** (10 December 2026, about 17:10
+    Seattle): "在正式融入代码之前，记得把视频给我过一下目，等我批准再说。" (before anything formally goes into the code, remember
+    to let me look over the videos, and wait until I approve). The v4 round followed it: he
     reviewed the coastal videos on 15 December and, asked "这一版能交给主线放进 App 吗？" (can this version go to the main line
     and into the app?), answered "可以，放进去吧" (yes, put it in), about 16:00 Seattle time.
   - **Three Ages v4 is the character baseline** (14 December 2026): "v4是对的，final那个已经过时了" (v4 is right; the "final" one
