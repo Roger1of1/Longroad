@@ -603,3 +603,83 @@ was made the same way and has the same flicker; it is not touched here.
 
 - **Belly total: $0.39 of $1.00**, ten calls, all succeeded.
 - The records, with prompts and input sha256, are in `round2/belly/edits/log.jsonl`.
+
+## Ground contact (16 December)
+
+Roger chose 平 (flat) for the belly on 16 December 2026, about 12:30 Seattle. He then saw: "现在坐着都出现了悬空问题"
+(now both seated poses float). The app drops every frame so that its lowest ink is on the ground line.
+
+- **The grown-up:** his coat's hem was the lowest ink, and his shoes hovered 12 px above it.
+- **The older man:** the cane lying below him was the lowest ink. His seat and shoes floated 49 px above it (pack
+  px), and in his sit he rose as the cane landed.
+
+No generation, no spend. Everything is in `round2/ground/`.
+
+### The grown-up (on the 平 candidate) — `tools/ground_feet.py`
+
+- **The warp.** Each frame's feet (the lowest ink in the right 120 px of the figure) are measured against the lowest
+  ink (the coat's hem, when seated). The gap is closed by a vertical warp:
+  - it rises smoothly from 0 at 150 px above the shoes' bottom to the full gap at 40 px above it, so the shins
+    lengthen a little and the shoes and ankles not at all;
+  - it fades in over 20 px left of the feet, so the coat never moves.
+- **Gaps.** They are smoothed over time (1.5 frames), with a 1 px dead zone so standing feet are not touched. In the
+  sit the gap grows from 0 as the coat reaches the ground (up to 20 px while he lands), then settles at 12; in the
+  rise it falls back to 0 by frame 8.
+- **The rest** moves 12 px at the shoes. The blink gets the rest's own warp, so it still differs only at the eye.
+- **Exact ends:** the sit's last frame and the rise's first are the new rest exactly (`tools/place_rest.py`).
+
+### The older man (seat A) — `tools/ground_old.py`
+
+- **The cane** lying on the floor is found as the ink not joined to his body, or, while he holds it, as the wood (and
+  its grey tip) in the band it lies in, never the hand.
+- **Lift and re-stand.** The cane on the floor is lifted by exactly the frame's move down, so it stays on the ground
+  line. Then the frame is moved down so his seat and shoes (the lowest trousers or shoes ink, away from the cane and
+  his hand) stand on the ground line. The moves are smoothed over 3 frames, so his landing is spread out and he
+  never rises as the cane lands.
+- **The rest:** the cane lifted 49 px, the figure moved down 49 px. It lies in front of his shoes and the bottom of his
+  trousers, as an object lying in front of him would; its crook, which curls down, touches the ground.
+- **The blink:** the same lift and move, so it differs only at the eye.
+- **Exact ends:** the sit's last frame and the rise's first are the new rest exactly.
+
+### Checks (`review/contact-*.json`, `clips/*.scan.json`)
+
+- **Ground contact, per frame**, only where it applies: the grown-up's seated frames (coat on the ground), the older
+  man's frames with the cane lying on the floor.
+
+  | Clip | Frames checked | Within 2 px | Before |
+  | --- | --- | --- | --- |
+  | middle-sit | 51 | 47 | 11 of 51 |
+  | middle-rise | 36 | 36 | 29 of 36 |
+  | old-sit | 86 | 85 (frame 125: 3 px) | most frames off by up to 49 px |
+  | old-rise | 43 | 43 | — |
+
+  - In the grown-up's sit, three frames are 3 px off and in frame 60 the hem reaches 6 px below the line. These come
+    from round 2's ground snap as he lands, not from the feet.
+- **The head's height above the ground:** no step, except 2 px once in old-sit (frame 134). The old rise's 8 px steps
+  at frames 46–47 are gone.
+- **Review clips:** no spikes. Each has one keyframe only. The sit's last and the rise's first frame equal the rests.
+
+### For Roger
+
+- **Stills:** `review/still-middle.png` and `review/still-old.png`, before and after, same scale, on white, with a thin
+  ground line, labelled 现在 / 修好.
+- **Clips:** `clips/ground-middle.mp4` (9.3 s) and `clips/ground-old.mp4` (16.4 s), with `-now` versions to compare.
+  - In place, 15 fps: stand, sit down, seated with one blink, stand up.
+  - A thin ground line and a soft shadow under whatever touches it.
+  - The older man's is longer than 9 s because his sit and rise alone take 7.7 s and 6.4 s.
+
+### Doubts
+
+- **His hand dips below the ground.** While he lays the cane down (sit 129–148) and picks it up (rise 34–48), his
+  hand holds the cane on Veo's floor. His arm is drawn reaching about 49 px below his seat, so with his seat on the
+  ground his hand goes up to 10 px (sit) and 14 px (rise) under the ground line, and is cut there. Nothing more than
+  2 px under the line is kept. The cane itself stays on the line. Making the hand meet the cane on his ground would
+  need the arm redrawn, which is generation, so it is left and reported.
+- **The cane in front of him** hides most of his shoes and the bottom of his trousers in the seated rest. Because its
+  crook curls down, its shaft lies about 22 px above the ground.
+- **The grown-up's shins** are a little longer while he sits (12 px over about 110 px). No stretch shows at the
+  ankle.
+
+### Ledger
+
+No calls; $0.00. The belly total stays $0.39 of $1.00.
