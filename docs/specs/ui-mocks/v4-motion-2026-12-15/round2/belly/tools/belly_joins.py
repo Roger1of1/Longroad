@@ -9,6 +9,9 @@ SRC_DIR: a transition (middle-sit ends on the rest: 'end'; middle-rise starts on
 - at the sit's end the last 8 frames then settle into the new rest by a flow morph (smoothstep weights) (they are within a few grey
   levels of it already; round 2's morph made the last step the largest); at the rise's start the 3 frames after the rest
   are morphed, inside the belly band only, out of the new rest. The frame at the join is the new rest exactly.
+Inside the wedge the belly leaves (old rest opaque, new rest clear, +2 px) each pixel is in or out (a threshold that follows the morph's weight, 35 % to 65 %; nothing thinner than 3 px
+kept), the edge antialiased by a 0.6 px blur:
+the edge is a crisp line at its interpolated place and the vacated area fully transparent; nothing is half there.
 Frames outside A..B are copied unchanged; canvas, origin and frame count are kept; build.json gains a 'belly' record."""
 import sys, os, json, shutil, numpy as np, cv2
 from PIL import Image
@@ -43,6 +46,7 @@ for yr in range(160, 292):
     ramp = np.clip((xs_ - L) / max(En - L, 1e-3), 0, 1) * np.clip((Eo + G - xs_) / max(G / 2, 1), 0, 1)
     D[yr] = d[yr] * ramp
 D = cv2.GaussianBlur(D, (0, 0), 1.5)
+WEDGE = cv2.dilate(((OLD[..., 3] > 200 / 255) & (NEW[..., 3] < 20 / 255)).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(np.float32)
 b = json.load(open(os.path.join(src, 'build.json'))); ox, oy = b['originPx']
 fs = sorted(f for f in os.listdir(src) if f.startswith('frame-'))
 os.makedirs(out, exist_ok=True)
@@ -82,16 +86,29 @@ for k, f in enumerate(fs):
     mapx, mapy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
     mapx = mapx + w * Df
     o = cv2.remap(pm, mapx, mapy, cv2.INTER_LINEAR, borderValue=0)
-    dist = abs(k - join)
+    o_warp = o.copy()
+    dist = abs(k - join); tw = 0.0                                 # the morph's weight towards the new rest
     if mode == 'end' and dist <= 7:                                 # the sit's last 8 frames settle into the new rest (smoothstep)
         t = (8 - dist) / 8.0; sw = t * t * (3 - 2 * t)
         nn = to_canvas(NEW, H, W); nn = np.dstack([nn[..., :3] * nn[..., 3:], nn[..., 3]])
-        o = morph(o, nn, sw)
+        o = morph(o, nn, sw); tw = sw
     elif dist <= 3:                                                   # the 3 frames next to the rest: into the new rest, band only
         bb = to_canvas(BAND, H, W)[..., None]
         nn = to_canvas(NEW, H, W); nn = np.dstack([nn[..., :3] * nn[..., 3:], nn[..., 3]])
-        mo = morph(o, nn, (4 - dist) / 4.0)
+        mo = morph(o, nn, (4 - dist) / 4.0); tw = (4 - dist) / 4.0
         o = o * (1 - bb) + mo * bb
+    # the wedge the belly leaves: only the edge warp's own picture there (a crisp line at its interpolated place, the
+    # vacated area background), never a mix of two pictures
+    wz = cv2.warpAffine(WEDGE, np.float32([[1, 0, dx_t + sx], [0, 1, dy_t + sy]]), (W, H), flags=cv2.INTER_NEAREST, borderValue=0)[..., None] > 0.5
+    # inside the wedge: the morph's shape (so the ledge along the forearm shrinks too), its alpha sharpened to a crisp
+    # edge (about 1.5 px of antialiasing), so nothing is half there
+    th = 0.35 + 0.3 * tw                                      # a half-and-half pixel follows the morph: kept early, gone late
+    a0 = o[..., 3:]
+    hard = cv2.morphologyEx((a0[..., 0] >= th).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))   # in or out; nothing thinner than 3 px
+    soft = cv2.GaussianBlur(hard.astype(np.float32), (0, 0), 0.6)[..., None]                                # antialiased edge
+    a1 = soft                                                 # solid inside, antialiased only at the edge
+    crisp = np.dstack([o[..., :3] * (a1 / np.maximum(a0, 1e-4)), a1])
+    o = np.where(wz, crisp, o)
     al = o[..., 3:]; rgb = np.where(al > 1e-4, o[..., :3] / np.maximum(al, 1e-4), 0)
     Image.fromarray(np.clip(np.dstack([rgb, al]) * 255 + 0.5, 0, 255).astype(np.uint8), 'RGBA').save(os.path.join(out, f))
     rec.append(dict(frame=k, w=round(w, 3), register=[round(sx, 2), round(sy, 2)], response=round(float(resp), 3)))

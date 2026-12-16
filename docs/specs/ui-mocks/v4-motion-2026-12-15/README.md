@@ -508,15 +508,39 @@ Each candidate folder has:
 
 - **Ramps.** The belly change is carried into the sit's last frames (72–95, his settle) and the rise's first frames
   (0–8, before he leans forward). Beyond those the pose is no longer close to the rest.
-- **Warp, not fade.** The coat's front edge is measured row by row on the old and new rest. Each frame is registered
-  to the rest by alpha. One smooth horizontal displacement field moves the edge back by `w` times the shift; `w`
-  eases in (smoothstep) towards the rest. The edge moves; nothing fades.
+- **The edge moves; nothing fades.** The coat's front edge is measured row by row on the old and new rest. Each frame
+  is registered to the rest by alpha. One smooth horizontal displacement field moves the edge back by `w` times the
+  shift; `w` eases in (smoothstep).
 - **At the joins:**
   - the sit's last 8 frames settle into the new rest by a flow morph, with smoothstep weights;
   - the rise's first 3 frames are morphed out of it, inside the belly band only;
   - the sit's last frame and the rise's first frame are the new rest exactly.
+- **The wedge the belly leaves** (old rest opaque, new rest clear, widened by 2 px). Every in-between pixel there is
+  decided, in or out:
+  - the threshold follows the morph's weight, from 35% to 65%, so the old shape is kept early and gone late;
+  - nothing thinner than 3 px is kept;
+  - the edge is anti-aliased by a 0.6 px blur.
+
+  So the outline is a crisp line at its interpolated place, the vacated area is fully transparent, and the ledge
+  where the old outline ran along the forearm shrinks as a shape.
 - **The settle is smoother than round 2's.** Round 2's sit got faster into the join: its last step into the rest was
   the largest (0.54 against a local median of 0.05). The new sit's last steps rise gently, then fall to 0.017.
+
+**Fix of 16 December** (the coordinating session's review of c1828223). In the first version the belly partly faded:
+the flow morph mixed the old and new shapes, leaving semi-transparent coat in the wedge. That showed as a pale smear
+near the arm-thigh junction, at the end of the sit and the start of the rise. In the flat sit it was 126–214
+partly transparent pixels in frames 88–93, up to 142 of them more than 1.5 px from the outline. Now:
+
+| | Partly transparent pixels in the wedge, per changed frame | More than 1.5 px from the outline |
+| --- | --- | --- |
+| light | 14–60 | 0 |
+| medium | 26–83 | 0 |
+| flat | 31–97 | 0 |
+
+- What remains is the outline's own anti-aliasing: about 1.5 px along an edge that crosses up to 57 rows. The
+  untouched frames just after the ramps have 23–57 of the same kind.
+- Per frame: `review/wedge-*.json` (`tools/belly_wedge.py`).
+- Zoomed torso tiles of every changing frame: `review/torso-tiles-*.png`.
 
 ### The blink
 
@@ -543,14 +567,15 @@ was made the same way and has the same flicker; it is not touched here.
 - **The figure, every frame of each candidate clip** (`clips/*.scan.json`): no spikes (above 3× the local median ±7
   and 0.5). The current clip has one at the sit's last step (0.54), the round-2 settle above.
 - **Exact ends:** the sit's last frame and the rise's first frame equal the new rest exactly, in all three.
-- **Close-ups:** the torso through both ramps (`review/flat-joins-torso.png`) and the edge at 4× (`review/edges-4x.png`,
-  `review/flat-joins-edge-4x.png`).
+- **Close-ups:** every changing frame of each candidate (`review/torso-tiles-*.png`; `flat-joins-torso.png` and
+  `flat-joins-edge-4x.png` are the flat set) and the rests' edges at 4× (`review/edges-4x.png`).
+- **The wedge, every frame:** `review/wedge-*.json`, as above. No partly transparent pixel lies more than 1.5 px from
+  the outline in any changed frame.
 
 ### Doubts
 
-- **A pale sliver at the bottom of the coat front.** It is about 6 px, for 2 or 3 frames at each join (sit 93, rise 1),
-  where the coat's old outline ran along the top of the forearm. The new rest has no such ledge, and the morph moves
-  most of it but not all.
+- **The ledge's last remnant.** Where the old outline ran along the top of the forearm, the last bit is a small solid
+  patch with no outline, about 6 px, for one frame (sit 91, rise 2), then gone. It is crisp, not a smear.
 - **The ramps are short:** about 0.8 s into the seat and 0.3 s out of it. Earlier in the sit and later in the rise the
   pose differs too much to carry the change, so the belly is round there, as before. In the sit he is still lowering
   his arms at that point.
