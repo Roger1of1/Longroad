@@ -3,7 +3,8 @@
 > Written on 16 December 2026 (Seattle) on `claude/v4-integration`, cut from the work branch `claude/sleepy-meitner-fcf9up` at
 > `8f60e44a`. A hand-over branch like `claude/drawn-frames-handover` of 28 November 2026 ([drawn-ages.md](drawn-ages.md)):
 > everything installed and checked as far as Linux allows, for one Mac round and a merge that belong to the session that
-> owns the drawn Home, the widget and the test builds.
+> owns the drawn Home, the widget and the test builds. Phase 1 (the drawings) is `508870cc`; Phase 2 (the transitions on the
+> scene Home) follows it, below.
 
 **Why.** Roger set Three Ages v4 as the character baseline on 14 December 2026 ("v4是对的，final那个已经过时了"). On 15
 December 2026, about 16:00 Seattle, after the round-2 videos (`docs/specs/ui-mocks/v4-motion-2026-12-15/` on
@@ -94,7 +95,7 @@ never a cut or a fade.
   - On a slope, the rests and blinks stand as before (one picture, so the blink cannot shift the feet), and the walks lean
     into the slope.
   - The widget: standing or seated, the figure blinks every few seconds; walking and running as on Home.
-  - **Until Phase 2:** a change of posture (walking to standing, standing to seated) still dissolves over 0.3 s.
+  - **Since Phase 2** (below), a change of posture plays its drawn transition; before it, it dissolved over 0.3 s.
 - **Memory:** a decoded rest is one frame, so the idle grown-up and older man hold less in memory than the loops did. Xcode's
   gauge with the scene Home open is the measure.
 
@@ -106,6 +107,105 @@ move to `docs/history/`), edits `CHANGELOG.md`, `docs/working-with-roger.md`, `d
 (the bake command, lines 54–66) and the docstring of `tools/drawn-home/pack.py`. Each overlap is in text: keep both sides,
 with this branch's entries on top. No code or data file of this branch is touched by that lane.
 
-## Phase 2: transitions on the scene Home
+## Phase 2: transitions on the scene Home (16 December 2026)
 
-Not started; it follows once Phase 1's checks pass (this file gets its section then).
+Roger, 15 December 2026, of a figure that stopped dead and flashed into a seat: "完全没有衔接动作，也没有灵性，这就非常不好".
+So on the scene Home a change of posture now plays the drawn transition once, where one is drawn.
+
+### What changed
+
+- **The sources** (`tools/widget-bake/drawn-ages/trans-<age>-<action>/`, `ages.json`'s new `transitions`): the eight round-2
+  transitions, `middle.stop`, `middle.start`, `middle.sit`, `middle.rise`, and the older man's four. Each entry names the
+  clip it starts on and the clip it ends on (`startsOn`, `endsOn`).
+  - Only the frames the app plays are kept: every second drawn frame and the last, 86.8 MB of the 171.5 MB delivered,
+    copied unchanged. `build.json` is whole, with a `keptFrames` record, and keeps every list as delivered:
+    `roadPxPerFrameList` per drawn frame, for a scrolling scene later.
+  - The rest stay on `claude/v4-motion`.
+- **The app's drawn Home** (`tools/drawn-home/pack.py`): 28 clips, **29.35 MB** (13.13 MB before).
+  - The transitions are at 15 fps. Every first and last frame is the picture it joins: a rest pixel for pixel, or the
+    walk's frame 0, all checked on the decoded files.
+  - A frame that is a rest is encoded lossless (`losslessFrames`), so the cut onto the lossless rest decodes the same
+    picture.
+  - **Ground:** a sit and a rise are held poses dropped onto the line frame by frame; round 2 already snapped them, so the
+    drop moves them by under a pixel. A stop and a start are not dropped, like the walk.
+  - **Lean on a slope:** a stop and a start lean like the walk at their walking end and are plumb where he stands, eased
+    smoothly between (at most 0.05 of the lean a frame). Where the ease starts and ends comes from where the road speed
+    falls under a tenth of the walking pace. The road speed itself dips at every step, so it doesn't drive the lean.
+- **SceneRendering 3.37.0.** `SceneFrameTransitions` is the table of paths. `SceneFrameChanges` plans when they play: pure,
+  seeded, tested. `SceneFigureFrames.shot` asks it and takes a new `travels` flag, which `WatercolorFigureLayer` sets from
+  the focus walk. The playhead cuts into and out of a transition (`SceneFramePlayhead.Reel.cuts`) and reports when a run on
+  screen ends (`busyUntil`). Release is unchanged: the drawn Home is not in it.
+- **The paths:**
+  - walking to standing: stop;
+  - standing to walking: start;
+  - standing to seated: sit;
+  - seated to standing: rise;
+  - walking to seated: stop, then sit;
+  - seated to walking: rise, then start.
+  They hold between the grown-up's and between the older man's walk, stand and seat. The tired and recovering states share
+  those clips, so a change between them plays nothing. None plays for the child, for the grown-up's run, or across ages: the
+  0.3 s dissolve stays there. The older man runs on his walk, so his run stops and starts like his walk.
+
+### The rules for when a change plays, settled here
+
+- **The posture last shown is remembered** (`shown`, in memory per picture). A change plays once. After it, the new posture
+  is the one remembered, so a later glance shows it as it is and never replays it.
+- **A change seen at the start of a glance** (the picture back after 10 s or more away, `SceneIdleGlances.newGlance`): the
+  old posture shows first. The transition starts after a pause of 0.6 to 1.4 s, drawn per change and moment
+  (mulberry32, seeded like the idle timeline), then the new posture settles.
+- **A change during a glance** plays at once, except that it does not cut into the idle move on screen: it waits for the
+  blink to end.
+- **A stop starts on the walk's frame 0.** The walk loop follows the clock, so the stop waits up to one walk cycle (1 s for
+  the grown-up, 3 s for the older man) while he goes on walking.
+- **A start is timed to end where the walk's frame 0 is due**, and leaves out its own last frame (the walk's frame 0), which
+  the walk then shows. Until the first transition starts, the old clip holds.
+- **A change asked while a path plays** waits for it to end, then plans from where it ended.
+- **While a focus walk moves the figure along the road**, no stop or start plays: the clip changes as before. A stop plays
+  once the travel is over, in place.
+- **Joins:** cut on level ground. On a slope they keep the 0.3 s dissolve: there a sit's standing end is sheared and the
+  seat it joins is turned, so the two stand differently.
+- **After a cold launch** nothing is remembered: the first picture shows the day's posture as it is.
+
+### Choices taken without asking (as the coordinating session asked: keep today's Home behaviour, write it down)
+
+1. **In place, no scrolling road** (the coordinating session's answer of 16 December): Home's walk plays in place over a
+   still picture, so stop and start do too. The brief's "the ground follows the feet" assumed a scrolling road, which Home
+   doesn't have; it doesn't apply here. The feet slide during stop and start just as they do in the walk, easing from the
+   walk's pace to none.
+2. **The older man's rise** also carries road travel (58 px, for the last part of his push-up). In place, his feet move
+   that much while he straightens: the same treatment as stop and start.
+3. **Only the played frames are kept** in the repository (86.8 MB instead of 171.5 MB). Packing at 30 fps would need the
+   others from `claude/v4-motion`.
+4. **Slopes dissolve at the joins** instead of cutting (above): a cut there would jump by the difference between the two
+   bends.
+5. **The memory is per picture and in memory only**: no stored "last posture" across launches. That would be a stored-data
+   change, outside this integration.
+6. **The run** (the grown-up's) has no transition: a change to or from it dissolves, as today.
+
+### Checked on Linux (16 December 2026)
+
+- `python3 tools/drawn-home/pack.py check`: 28 clips, 29.35 MB, clean; `test_pack.py`: 28 tests OK (`TransitionTests`: every
+  join decodes as the picture it joins, a rest exactly; the leans eased).
+- `tools/linux-check/run.sh --filter "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"`: 466 tests in 75 suites passed,
+  `SceneFrameTransitionsTests` among them (8 tests: the paths, a change during a glance and at a glance's start, the start's
+  join, the queue, no transition while travelling, another request, the playhead's cuts, the repository's paths), the Python
+  suites and the slow type-check guard clean.
+- `tools/linux-check/app-typecheck/run-all.sh`: status 0; SceneRendering with full bodies and the app and the widget in all four
+  configurations 0 errors and 0 warnings; the UI tests only the six known Linux-only errors; no slow type-check.
+- The widget's bake tests (98, 6 skipped, OK): the new `transitions` key leaves the widget's table as it was.
+- `tools/check.sh`: all passed (Python 3.9 not installed here).
+
+### What only the Mac and the phone can check
+
+- The Mac round on this branch: SceneRendering's SwiftUI side (`SceneFigureFrames`, `WatercolorFigureLayer`) builds with zero
+  warnings, the UI tests' frozen figure is unchanged (`-DVFigureAt` never plans a change), and the release harness.
+- On the phone (Beta), with a day whose posture changes, the grown-up's or the older man's:
+  - walking to standing: he walks on for up to a second (the older man up to three), slows over his last steps and stops,
+    with no flash;
+  - standing to seated: a lowering and a settle;
+  - back up: a push up;
+  - setting off: a lean into the first step, and the walk goes on without a hitch.
+- Leave Home for more than 10 s while the posture changes, and come back: the old pose shows for about a second, then the
+  change plays once. Come back again and it doesn't replay.
+- On a slope the joins dissolve briefly. And memory: a transition decodes up to 116 frames as it plays, kept within the 24 MB
+  budget.

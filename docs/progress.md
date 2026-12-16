@@ -39,7 +39,8 @@
   The way in for a reviewer: [handoffs/2026-11-20-review-guide.md](handoffs/2026-11-20-review-guide.md) (written on 19 November;
   the entries below say what came since).
 - **Three Ages v4** (16 December 2026): `claude/v4-integration`, from the work branch at `8f60e44a`, carries the grown-up's
-  and the older man's v4 drawings into the scene Home and the widget, waiting for a Mac round and a merge
+  and the older man's v4 drawings into the scene Home and the widget, and their transitions of posture into the scene Home
+  (SceneRendering 3.37.0 there), waiting for a Mac round and a merge
   ([handoffs/v4-integration.md](handoffs/v4-integration.md); the entry of 16 December).
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
@@ -322,6 +323,29 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## Three Ages v4: Phase 2, transitions of posture on the scene Home (16 December 2026, Seattle; branch `claude/v4-integration`)
+
+- **Why.** Roger, 15 December 2026: "完全没有衔接动作，也没有灵性，这就非常不好" (of a figure that stopped dead and flashed into a
+  seat). The coordinating session gave Phase 2 the go once Phase 1 (`508870cc`) was reviewed, and answered the one question
+  that came up: stop and start **play in place**, as Home's walk does over a still picture. The brief's "the ground follows
+  the feet" assumed a scrolling road, which Home does not have; it does not apply here. No scrolling road was added (that
+  would be a product change for Roger).
+- **Done:**
+  - the eight round-2 transitions, the grown-up's and the older man's stop, start, sit and rise, are packed as app clips.
+    The drawn Home is 28 clips, **29.35 MB** (13.13 MB before). Every join is the rest picture or the walk's frame 0 exactly.
+    The sources are the played frames only (86.8 MB), each `build.json` whole with its road per frame;
+  - **SceneRendering 3.37.0**: `SceneFrameTransitions` (the paths) and `SceneFrameChanges` (when they play), pure and
+    seeded. A change plays once and is remembered. One seen at a glance's start waits a seeded 0.6 to 1.4 s; one during a
+    glance waits only for the blink on screen. A stop starts on the walk's frame 0 and a start ends there. None plays while
+    a focus walk travels. Joins cut on level ground and dissolve on a slope;
+  - the choices taken without asking, as the coordinating session asked, are listed in
+    [handoffs/v4-integration.md](handoffs/v4-integration.md), "Phase 2"; the widget keeps its cuts.
+- **Checked on Linux:** `pack.py check` (28 clips) and `test_pack.py` (28 OK); `run.sh --filter
+  "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"` (466 tests in 75 suites, the 8 new transition tests among them, the
+  Python suites and the type-check guard clean); `app-typecheck/run-all.sh` (status 0, SceneRendering with full bodies clean,
+  the UI tests' six known Linux-only errors only); the widget's bake tests (98 OK); `tools/check.sh`.
+- **Owed:** the Mac round on this branch (SceneRendering's SwiftUI side, the UI tests, the release harness), then the phone.
 
 ## Three Ages v4 into the drawn Home and the widget: Phase 1, the drawings (16 December 2026, Seattle; branch `claude/v4-integration`)
 

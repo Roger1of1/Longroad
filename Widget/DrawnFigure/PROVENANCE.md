@@ -256,6 +256,17 @@ folder's branch and commit. Nothing was generated for the integration.
 | old.stand, old.standBlink | `drawn-ages/rest-old-stand/rest.png` and `blink/` 7 frames (243 x 688 px), from `3722692` | widget: the cycle `old.stand` (`LRDrawnCycleOldStand0`, 54 KB); app: `old.stand`, `old.standBlink` | AI: the v4 crop as the key, Veo 3.1 (`old-stand-v4-c3`, `w2mk0z7zzhrmr0d2f28ap19svg`, seed 5): the rest is source frame 76; the blink painted on the eye only in the eye's own colours (round 2's `lid_blink.py`), nothing generated |
 | old.seat, old.seatBlink | `drawn-ages/rest-old-seat/rest.png` and `blink/` 7 frames (392 x 496 px), from `3722692` | widget: the cycle `old.seat` (`LRDrawnCycleOldSeat0`, 56 KB); app: `old.seat`, `old.seatBlink` | AI: seat A, the cane on the ground; the key by google/nano-banana from the v4 crop (`oseatA-1`, `n0jmtvjkjnrmt0d2f1wrkrer1w`), Veo 3.1 (`old-seat-v4a-c1`, `332h32h5q5rmy0d2f1xsbvyk5g`, seed 11): the rest is source frame 80; the blink painted as old.standBlink's |
 
+**The transitions** (scene Home only, never the widget; `drawn-ages/trans-<age>-<action>/`, the frames the app plays at 15
+fps): each a Veo 3.1 clip (720p, 9:16, no audio) given both its first and its last frame (round 2's keys, laid out on the
+packs' origins), matted, scaled to 0.48 px a unit, resampled to 30 fps by optical flow (one picture a frame, never two mixed),
+and joined to the rest or the walk by a 2-to-4-frame morph, its first and last frame the picture it joins exactly
+(`docs/specs/ui-mocks/v4-motion-2026-12-15/README.md`, "How a transition is made"). Predictions (15 December 2026 UTC): middle.stop
+`qc7sryy0nhrmy0d2fdkvj98ewm` (mstop-c1, source 0–64), middle.start `7ddyfw9nmdrmy0d2fdmbrtz7fr` (mstart-c1, 3–88),
+middle.sit `5ag3pcxd31rmr0d2fdmbbw7ye8` (msit-c1, 4–80), middle.rise `n1f0jy8zknrmy0d2fdmt9vx568` (mstand-c1, 0–88), old.stop
+`1q9v3xwmh9rmr0d2fdmtrndtzm` (ostop-c1, 0–95, 18–27 cut), old.start `zffnk4r9ynrmr0d2fdnbbh5hr4` (ostart-c1, 10–136, 78–118 cut,
+an eye patched), old.sit `bkaw1npdm5rmw0d2fdvvs8fxe4` (osit-c2, 2–185), old.rise `xazjnthnpsrmw0d2fdkrcqas70` (ostand-c1,
+0–152, a sideways ease). The rejected take osit-c1 (`6mwabm3zghrmr0d2fdnaem0hjg`) is not used.
+
 The services are Replicate's google/veo-3.1 (version `2a3e73bb…`) and google/nano-banana, both called on 15 December 2026
 (UTC); round 1 cost $9.151 and round 2 $10.40 (`docs/specs/ui-mocks/v4-motion-2026-12-15/README.md` on `claude/v4-motion`,
 its ledgers; round 2's records with prompts and the sha256 of each first and last frame in its `round2/clips/log.jsonl`).

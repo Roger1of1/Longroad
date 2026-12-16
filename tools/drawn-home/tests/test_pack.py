@@ -326,6 +326,73 @@ class RestTests(unittest.TestCase):
                                  idle["rest"])
 
 
+class TransitionTests(unittest.TestCase):
+    """The transitions of posture (Three Ages v4 round 2, 16 December 2026; ages.json's `transitions`)."""
+
+    def test_the_lean_eases_from_the_walk_to_plumb_and_back(self):
+        stop = pack.transition_lean_weights("stop", [10, 9, 6, 8, 3, 0.5, 0.2, 0.1])
+        self.assertEqual((stop[0], stop[-1]), (1.0, 0.0))
+        self.assertTrue(all(a >= b for a, b in zip(stop, stop[1:])), stop)
+        start = pack.transition_lean_weights("start", [0, 0, 0.5, 3, 2, 6, 9, 10])
+        self.assertEqual((start[0], start[-1]), (0.0, 1.0))
+        self.assertTrue(all(a <= b for a, b in zip(start, start[1:])), start)
+        with self.assertRaises(ValueError):
+            pack.transition_lean_weights("stop", [0, 1, 2])
+
+    def test_the_repositorys_transitions_join_their_clips_exactly(self):
+        """Each transition's first and last frame decode as the clip it joins there (a rest exactly; the walk's frame 0, both
+        lossy, within the packer's colour error), placed by their origins; its kept frames are build.json's; a stop and a start
+        lean from the walk's whole lean to plumb, a sit and a rise not at all."""
+        table = pack.read_table(pack.OUT)
+        sources = pack.transition_sources()
+        self.assertEqual(sorted(sources), ["middle.rise", "middle.sit", "middle.start", "middle.stop", "old.rise", "old.sit",
+                                           "old.start", "old.stop"])
+
+        def decoded(name: str, index: int):
+            entry = table["clips"][name]
+            offset, length = entry["frames"][index]
+            blob = (pack.OUT / entry["file"]).read_bytes()
+            return np.asarray(Image.open(io.BytesIO(blob[offset:offset + length])).convert("RGBA")).astype(int), entry
+
+        for name, source in sources.items():
+            with self.subTest(transition=name):
+                entry = table["clips"][name]
+                self.assertEqual(len(entry["frames"]), len(source["paths"]))
+                for index, joined in ((0, source["startsOn"]), (len(entry["frames"]) - 1, source["endsOn"])):
+                    frame, mine = decoded(name, index)
+                    picture, theirs = decoded(joined, 0)
+                    dx = mine["originPx"][0] - theirs["originPx"][0]
+                    dy = mine["originPx"][1] - theirs["originPx"][1]
+                    self.assertEqual((dx, dy), (int(dx), int(dy)), "the origins are a whole pixel apart")
+                    # Both on one canvas, their origins on one point.
+                    ox = max(mine["originPx"][0], theirs["originPx"][0])
+                    oy = max(mine["originPx"][1], theirs["originPx"][1])
+                    places = [(int(ox - e["originPx"][0]), int(oy - e["originPx"][1])) for e in (mine, theirs)]
+                    height = max(y + a.shape[0] for (_, y), a in zip(places, (frame, picture)))
+                    width = max(x + a.shape[1] for (x, _), a in zip(places, (frame, picture)))
+                    mine_laid = np.zeros((height, width, 4), int)
+                    theirs_laid = np.zeros((height, width, 4), int)
+                    (x, y), (u, v) = places
+                    mine_laid[y:y + frame.shape[0], x:x + frame.shape[1]] = frame
+                    theirs_laid[v:v + picture.shape[0], u:u + picture.shape[1]] = picture
+                    self.assertTrue(np.array_equal(mine_laid[..., 3], theirs_laid[..., 3]), f"{joined}: the alpha differs")
+                    visible = theirs_laid[..., 3] > 0
+                    if index in source["restFrames"]:
+                        self.assertTrue(np.array_equal(mine_laid[visible], theirs_laid[visible]), f"{joined}: not the rest exactly")
+                    else:
+                        error = np.abs(mine_laid[..., :3] - theirs_laid[..., :3])[theirs_laid[..., 3] == 255].mean()
+                        self.assertLessEqual(error, 2 * pack.MAX_MEAN_ERROR, f"{joined}: colour off by {error:.2f}")
+                action = name.split(".")[1]
+                lean = entry["ground"].get("lean")
+                if action in ("stop", "start"):
+                    weights = lean["weights"]
+                    self.assertEqual((weights[0], weights[-1]), (1.0, 0.0) if action == "stop" else (0.0, 1.0))
+                    self.assertLessEqual(max(abs(a - b) for a, b in zip(weights, weights[1:])), 0.1)
+                else:
+                    self.assertIsNone(lean)
+                    self.assertEqual(entry["ground"]["drop"], "each")
+
+
 class RepositoryTests(unittest.TestCase):
     def test_the_apps_table_reads_back_clean(self):
         """The packed frames in App/DrawnHome against their own files (the sources' check is `pack.py check`)."""

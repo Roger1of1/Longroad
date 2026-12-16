@@ -523,7 +523,7 @@ struct SceneFrameGroundTests {
     func repositoryGrounds() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let table: SceneFrameTable = try SceneFrameTable.read(Data(contentsOf: root.appendingPathComponent("App/DrawnHome/drawn-home.json")))
-        #expect(table.clips.count == 20)
+        #expect(table.clips.count == 28)
         for (name, clip) in table.clips {
             let ground: SceneFrameGround = try #require(clip.ground, "\(name) has no ground")
             let action: Substring = name.split(separator: ".").last ?? ""
@@ -535,7 +535,8 @@ struct SceneFrameGroundTests {
                 let stand: SceneFrameTable.Clip = try #require(table.clips["\(age).stand"])
                 #expect(abs(ground.to - 0.47 * stand.originY) <= 0.05, "\(name): the hip \(ground.to)")
             }
-            let walks: Bool = action == "walk" || action == "walkStopStretch"
+            // A stop and a start walk at one end and are not dropped, as the walk is not (16 December 2026).
+            let walks: Bool = ["walk", "walkStopStretch", "stop", "start"].contains(action)
             let drop: SceneFrameGround.Drop = action == "run" ? .raise : (walks ? .never : .each)
             #expect(ground.drop == drop, "\(name)")
             #expect(ground.contact == (action == "run" ? 0 : 6), "\(name): the catch")
@@ -551,6 +552,14 @@ struct SceneFrameGroundTests {
                 #expect((0...37).allSatisfy { weights[$0] == 1 } && (81..<weights.count).allSatisfy { weights[$0] == 1 }, "\(name)")
                 // Eased: at most a third of the lean from one frame to the next (1.8° on Recover's 18°, at 10 frames a second).
                 #expect(zip(weights.dropFirst(), weights).allSatisfy { abs($0 - $1) <= 1.0 / 3 }, "\(name): a jump in the lean")
+            } else if action == "stop" || action == "start" {
+                // The walk's whole lean at its walking end, plumb where he stands (the rest it joins), eased between.
+                let weights: [Double] = try #require(ground.lean.weights, "\(name) has no weights")
+                #expect(weights.count == clip.frames.count, "\(name): \(weights.count) weights")
+                let walking: Double = action == "stop" ? weights[0] : weights[weights.count - 1]
+                let standing: Double = action == "stop" ? weights[weights.count - 1] : weights[0]
+                #expect(walking == 1 && standing == 0, "\(name): \(walking) walking, \(standing) standing")
+                #expect(zip(weights.dropFirst(), weights).allSatisfy { abs($0 - $1) <= 0.1 }, "\(name): a jump in the lean")
             } else {
                 #expect(ground.lean.weights == nil, "\(name)")
             }

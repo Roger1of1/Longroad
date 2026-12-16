@@ -25,6 +25,7 @@ sections below this one describe those and the child's run, which stays.
 | `rests` middle.seat | `rest-middle-seat` | `rest.png` and `blink/` (8 frames) | `3722692` |
 | `rests` old.stand | `rest-old-stand` | `rest.png` and `blink/` (7 frames) | `3722692` |
 | `rests` old.seat | `rest-old-seat` | seat A, the cane on the ground; `rest.png` and `blink/` (7 frames) | `3722692` |
+| `transitions` middle.stop … old.rise | `trans-<age>-<action>` (8) | stop, start, sit, rise; the played frames only (`keptFrames`), 86.8 MB; app only | `3722692`, `a98e45f`, `4cac953` |
 
 - **`rests`** (new in `ages.json`): a still pose is one picture held, and its blink starts and ends on that picture exactly
   (Roger, 15 December 2026: no breathing loop, "这种小细节根本就不需要"). A rest is never baked as a relay loop. The app packs

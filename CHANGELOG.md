@@ -17,6 +17,16 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- Three Ages v4, Phase 2: on the scene Home a change of posture plays its drawn transition once (16 December 2026; Roger:
+  "完全没有衔接动作，也没有灵性，这就非常不好"; branch `claude/v4-integration`,
+  [docs/handoffs/v4-integration.md](docs/handoffs/v4-integration.md)). Internal and Beta only:
+  - the grown-up's and the older man's stop, start, sit and rise (two in a row between a walk and a seat), in place as the
+    walk is; a stop from the walk's frame 0, a start into it; a change seen at a glance's start after a seeded pause, once;
+    none while a focus walk travels; cut at the joins on level ground, dissolved on a slope;
+  - the drawn Home 28 clips, 29.35 MB (the eight transitions at 15 fps; a frame that is a rest lossless).
+  - Changed outputs: SceneRendering 3.36.0 → 3.37.0 (the scene Home's drawn figure only: the transitions, the playhead's cuts;
+    `SceneRenderingPackageTests` pins it; Release draws as in 3.36.0, `release-poses` unchanged; no engine, stored-data or
+    replay number moves).
 - Three Ages v4: the grown-up's and the older man's new drawings in the scene Home and the drawn widget (16 December 2026;
   Roger approved the round-2 videos on 15 December 2026, "可以，放进去吧"; branch `claude/v4-integration`, a hand-over:
   [docs/handoffs/v4-integration.md](docs/handoffs/v4-integration.md)). Internal and Beta only:
