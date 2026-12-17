@@ -14,11 +14,13 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (17 December 2026, early morning, Seattle)
+## Current state (17 December 2026, morning, Seattle)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 540 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). Its latest additions: Three Ages v4 on the night of 16
-  December (`claude/v4-integration`, merged as `1ceb5c1f` at Roger's word; the next bullet); the moving widget's fix of 7
+  December (`claude/v4-integration`, merged as `1ceb5c1f` at Roger's word; the next bullet) and, on the morning of 17
+  December, a fix found while reading it against the scene Home (the words keep off the drawn figure at its drawn height,
+  SceneRendering 3.38.0); the moving widget's fix of 7
   December; and on 6 December, with Roger's approval, `claude/ci-green`, `claude/tour-slopes` and `claude/slope-lean`, the
   slope lean A adopted, and the repository kept for the long run (the round's unchanged screenshots kept as committed, one
   command for the checks and a hygiene check on every push, the names a phone keeps data under pinned by a test). The last
@@ -44,8 +46,10 @@
   15 December): the grown-up's and the older man's v4 drawings on the scene Home and the widget, as still rests that blink,
   and their drawn transitions of posture on the scene Home (SceneRendering 3.37.0). One page sums it up, with what the Mac
   round must check, the phone checklist, six choices made without Roger and one open point for him:
-  [handoffs/v4-integration.md](handoffs/v4-integration.md). **Owed:** the full Mac round on the merged head, then the
-  widget's simulator check and Roger's look on a Beta (Next steps, item 3).
+  [handoffs/v4-integration.md](handoffs/v4-integration.md). One fix since, on the morning of 17 December: v4's older man
+  is drawn taller than the space the scene Home's words left over the figure, so that space now follows the drawn frames'
+  height (SceneRendering 3.38.0; the entry of that morning). **Owed:** the full Mac round on the branch's head, the fix
+  included, then the widget's simulator check and Roger's look on a Beta (Next steps, item 3).
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -64,7 +68,8 @@
   pull request Roger1of1/Longroad#7 (`main` ← the work branch) is open for the outside team's line comments (D-15). A merge
   needs a green Mac round on the branch's final head and Roger's explicit approval.
 - **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
-  1.4.0, SceneRendering 3.37.0 (the drawn figure's transitions of posture, Three Ages v4, 16 December 2026; 3.36.0 the drawn
+  1.4.0, SceneRendering 3.38.0 (the scene Home's words kept off the drawn figure at its drawn height, 17 December 2026;
+  3.37.0 the drawn figure's transitions of posture, Three Ages v4, 16 December; 3.36.0 the drawn
   widget's shadow and its figure without the pale box, 3.35.0 the drawn figure's lean into the slope, 3.34.0 the drawn
   widget's weather and slope; the numbering since product v3 is in
   [architecture.md](architecture.md) and the CHANGELOG).
@@ -82,7 +87,11 @@
     the night of 16 December, Three Ages v4 (`claude/v4-integration`, six commits, merged as `1ceb5c1f`): no Mac has built
     it. On Linux the merged head passed all that Linux can run: `tools/check.sh`, the Swift package without a filter (3,402
     tests in 494 suites) and the app's type-check against the stub SDKs (no error, no warning); GitHub's three checks
-    passed on the push of `87545fa5` (the two entries of that night). Still owed: the full round on the merged head, the
+    passed on the push of `87545fa5` (the two entries of that night). On the morning of 17 December, the fix of the scene
+    Home's words and the drawn figure's height (SceneRendering 3.38.0): the tree with it passed the same three on Linux
+    (`tools/check.sh`; the Swift package without a filter, 3,406 tests in 494 suites; the app's type-check, no error and
+    no warning), and every bundled frame, stood on the four slopes by the app's own ground code, lies under its row (the
+    entry of that morning). No Mac has built it either. Still owed: the full round on the branch's head, the
     widget's simulator check (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his phone, on the next
     Beta.
   - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
@@ -104,8 +113,8 @@
     seen on Roger's phone (the entry of the night of 16 to 17 December).
 - **TestFlight:** the latest upload on record is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Beta 2290.2
   (`0db3657b`) was skipped (Roger, 20:41 on 6 December: "跳过"), and no upload from the heads of 6 and 7 December is
-  recorded. The next Beta comes from the head that records the round on the merged head, under the commit count there: it
-  carries the widget's fix of 7 December and Three Ages v4 (Next steps, item 3). Every upload:
+  recorded. The next Beta comes from the head that records the round on the branch's head, under the commit count there: it
+  carries the widget's fix of 7 December, Three Ages v4 and the fix of 17 December (Next steps, item 3). Every upload:
   [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps, the idle cycles on hold lanes composed
@@ -320,10 +329,16 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 2. **Done: the Linux checks on GitHub** passed on the push of `3d3d9aba` (20:42 on 6 December), the first runs with
    `claude/ci-green`'s settings: "Figure (Linux)" in 14 minutes, "Tools and logic (Linux)" in 7, "Repository check" in
    under one.
-3. **The round on the merged head, then the next Beta.** Three Ages v4 is merged (16 December). Owed, in this order:
-   - the full Mac round on the merged head, with the UI tests and the slow suite (Roger asked for it that night). It also
+3. **The round on the branch's head, then the next Beta.** Three Ages v4 is merged (16 December), and the fix of 17
+   December lies on top of it (the scene Home's words and the drawn figure's height, SceneRendering 3.38.0). Owed, in this
+   order:
+   - the full Mac round on the branch's head, with the UI tests and the slow suite (Roger asked for it on the night of 16
+     December; he starts it with CLAUDE.md's command, which pulls first, so the round takes the fix with it). It also
      runs, for the first time on a Mac, the render tests of the widget's fix of 7 December. What it must show for v4:
-     [handoffs/v4-integration.md](handoffs/v4-integration.md), "What the Mac round must check";
+     [handoffs/v4-integration.md](handoffs/v4-integration.md), "What the Mac round must check". For the fix:
+     `SceneRenderingPackageTests` (the version's pin) and `HomeTests.testSceneWordsNeverCoverTheFigure`, which compares
+     the words with the zones the fix raises (it does not look at the drawn pixels: `FigureReachTests` holds those to the
+     zones, on Linux too);
    - the widget's simulator check (`tools/widget-sim-check.sh`, its memory step). It films the child only (the entry of
      the night of 16 to 17 December): it shows that the 415 fonts register and the child still moves, not v4's grown-up
      or older man;
@@ -362,6 +377,78 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The scene Home's words kept off v4's drawn figure: the reach follows the drawn frames' height (17 December 2026, 04:35 to 06:00, Seattle)
+
+- **No result of the round yet.** At 04:34 the third two-hour wait ended with the work branch still at `dc4daf96`. Roger
+  has not answered since the command went to him (22:24 on 16 December, again about 02:35), and no Mac is attached to this
+  session (`list_environments`: the cloud Default only; `list_computer_folders`: empty, asked again at 04:34). A round
+  that reaches its end, green or red, pushes a result commit; one that stops at its first checks (the T7 not connected,
+  the disk short, another build's lock) leaves nothing here. Most likely none has started. A fourth wait runs from 04:35.
+- **Found while reading the UI tests against v4** (`HomeTests.testSceneWordsNeverCoverTheFigure`). The scene Home keeps its
+  words off the figure by `FigureReach`: for each body, posture group and slope, how far the figure's paint reaches from
+  its ground point, in shares of the body's height. That table was measured on the rig's frames (2 December,
+  `app-probe/run.sh check-reach`). The scene Home has drawn its figure from the drawn frames since 1 December (D-UI-23),
+  at the reference's scale whatever the body, and nothing held those frames to the table.
+  - v4 made the older man 0.96 of the grown-up's height (Roger, 14 December). His drawn walk rises to 1.219 of the rig's
+    older man's height and his stand to 1.210, and his row's top was 1.100: on a 402 x 874 pt screen his head stood 23 pt
+    over the row. At `8f60e44a` his walk rose to 1.063 and his stand to 1.037, inside it.
+  - The grown-up's run rises to 1.140 and his rise, new with v4, to 1.122, against a row of 1.075: 15 and 11 pt. The run
+    was over its row before v4 too (1.118 at `8f60e44a`, 10 pt), and the child's stretch (1.284 against 1.240, 9 pt): this
+    session's omission when the drawn frames came to Home.
+  - What it did on screen: the text column stands on the picture while its bottom keeps 8 pt over the row's top, and
+    otherwise scrolls in a view that ends there (`SceneTextColumn`). So where the column comes down to the figure (a
+    large text size, a three-line verdict on a small screen, a landing card), its words lay up to 15 pt into the older
+    man's head. At the usual sizes the column ends far above, and nothing showed.
+- **The fix (SceneRendering 3.38.0).** `FigureReach.drawnUp` gives, for each body and posture group, how high the bundled
+  drawn frames rise, and `FigureReach.of` raises a row's top to it where it is higher (`raised(to:)`). The tops now: the
+  child's 1.285 upright and 1.075 seated (1.240; 1.065 to 1.070), the grown-up's 1.145 upright (1.075 to 1.080; his
+  seated rows stay, the drawn frames lie under them), the older man's 1.220 upright and seated (1.100; 1.085). A seated
+  row also holds what shows before the seat while it is already in force: the stand or the walk that holds until the
+  change plays, the stop and the sit (5.2 and 5.4 s for the older man). The sides and the foot stay the rig's: the
+  words read only the zones' top.
+- **A check that reads the bundled frames** (`FigureReachTests`, four new tests, on Linux and on the Mac). The written
+  table must lie at or just over the top of the frames in `App/DrawnHome/drawn-home.json` (a clip is cropped to its ink, so
+  its origin's row is its highest paint); every row must hold them on every slope; and on three screens the older man's
+  stand and walk, the grown-up's run and the child's stretch must lie under the zones' top. A taller drawing now fails,
+  with the value to write. Tried with a wrong table (the older man at 1.200 and 1.235): 20 issues, each naming the value
+  to write; then restored. The fourth test holds what the UI test relies on when it launches the walking days only: no
+  seat's row is higher than its body's upright row.
+- **Every bundled frame stood on the four slopes** (a one-off program: Pillow decodes, the app's own
+  `SceneFrameGround.stand` stands each frame of the 28 clips on −6°, 0°, 11° and 18°; not in the repository). No stood
+  frame rises over its row. The walks, the stops, the starts, the runs and the stretch keep their packed top exactly; a
+  stand, a sit or a rise is moved by its drop, 0.8 px at most (a quarter of a point); a seat turns with the road, up to
+  4.5 px higher on Go's downhill, far under its row. The older man's seat on level ground is lifted by 1 px, as the v4
+  hand-over says. The foot was measured the same way and is not changed: the numbers are in
+  [handoffs/drawn-home.md](handoffs/drawn-home.md), "Limits and open points" (the seated child's hand reaches 12 pt under
+  his row's foot on Recover's slope; it shows only where the figure sits at the road's low end).
+- **What does not move.** Nothing is drawn differently, and Release has no scene Home. At the usual text sizes the words
+  stand where they stood: every top stays inside the composition's headroom (1.49 child heights; the highest is the
+  grown-up's, 1.36), and `SceneTextColumnTests` pass unchanged. Where the column comes down to the figure, it now ends
+  higher by what the row rose: 9 pt over the child upright (1 to 2 pt seated), 15 to 16 pt over the grown-up upright, 23
+  pt over the older man upright and 26 pt seated. Not held: a frame a dissolve is still fading out of where no
+  transition is drawn (the child sitting down out of a stretch, the grown-up out of a run), a fraction of a second.
+- **Checked on Linux, on the tree with the fix:**
+  - `tools/linux-check/run.sh` without a filter, on the final sources: status 0, 3,406 tests in 494 suites passed (the
+    3,402 of the merged head and the four new ones), the 40 modules type-checked with no slow expression. A first whole
+    run, before the fourth test and before one sentence of a comment in `FigureReach.swift` was corrected from the slopes'
+    measurement (it said a slope does not move the top at all), had passed with 3,405;
+  - `tools/linux-check/app-typecheck/run-all.sh`: status 0, every module with no error and no warning but the UI tests'
+    six known Linux-only errors, which the script allows; 58 logs, no slow type-check. It ran before those two changes
+    and before a comment in `UITests/HomeTests.swift` was brought up to date; of the three, only the new test is code,
+    and it is in the Swift package, which the first line covers;
+  - `tools/check.sh`: all seven steps passed, on the final tree before the push.
+  - Not run here: `SceneRenderingPackageTests`, the version's pin, is Mac-only (one string changed, 3.37.0 to 3.38.0), and
+    the UI test of the words and the figure runs in the round.
+- **Why code is pushed while the round is owed** (the two entries below said it would not be). Nothing shows that a round
+  has started. The round's command pulls before it builds, so a round Roger starts after this push validates v4 and the
+  fix together and saves a second round of two and a half hours. If a round is running after all, its result names the
+  head it built (`dc4daf96`), the fix then needs a round of its own, and that is the same number of rounds as waiting
+  would have cost. The risk taken: a red round would have to be read for which of the two caused it. The fix is small
+  for that: one pure file of SceneRendering (the same code on Linux and on a Mac) and its tests, and the Mac-only edits
+  are the pin's string and a comment in the UI test.
+- **Owed, as before:** the full Mac round on the branch's head (Next steps, item 3). Roger starts it with CLAUDE.md's
+  command, the terminal kept open and the T7 connected.
 
 ## The merged head checked on Linux and on GitHub; the Mac-only tests read ahead of the round (the night of 16 to 17 December 2026, 22:23 to 02:34, Seattle)
 
@@ -413,7 +500,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 - **Why this entry is pushed while the round is owed.** A round's result commit adds only `docs/ui-screenshots` and,
   after a replay, `docs/replay-results.md`, and the script rebases it over what the cloud pushed meanwhile
   (`tools/mac-close-out.sh`, its last step). A commit of documents cannot collide with it. Code is not pushed before the
-  result arrives: the result would then describe an older head.
+  result arrives: the result would then describe an older head. (Set aside once, on the morning of 17 December, for the
+  fix of the entry above, which says why.)
 
 ## Three Ages v4 merged into the work branch; the round's command given to Roger (16 December 2026, about 22:10 to 22:23, Seattle)
 
@@ -433,7 +521,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   (`list_environments`: the cloud Default only; `list_computer_folders`: empty), so Roger got CLAUDE.md's command for the
   branch, with the UI tests and the slow suite, to paste in the Mac's Terminal
   ([working-with-roger.md](working-with-roger.md), "The Mac rounds"). A background wait here watches for the round's result
-  commit; no code is pushed to the branch until it arrives (documents may be: the entry above says why).
+  commit; no code is pushed to the branch until it arrives (documents may be: the entry above says why). (One fix was
+  pushed before it, on the morning of 17 December: the entry of that morning.)
 - **What the round must show for v4** (the hand-over's list): the app and the widget built with no warning; the release
   harness (Release carries nothing of `App/DrawnHome` and none of the drawn fonts, Internal and Beta register all 415);
   the UI tests with their frozen figure; the Mac-only suites `DrawnFigureAgesSceneTests`, `DrawnFigurePrototypeSceneTests`

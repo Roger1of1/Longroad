@@ -17,6 +17,18 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The scene Home's words keep off the drawn figure at its drawn height (17 December 2026; found reading Three Ages v4 against
+  the words' rule before its Mac round; the rule is Roger's of 26 November 2026, when words over the figure spoiled the
+  reading on his phone). Internal and Beta only; Release has no scene Home:
+  - the space the words keep off (`FigureReach`) was measured on the rig's frames, and the scene Home plays drawn frames.
+    Since v4 the older man is 0.96 of the grown-up's height: his head stood 23 pt over his row on a 402 x 874 pt screen, the
+    grown-up's run 15 pt and rise 11 pt, the child's stretch 9 pt. At a large text size the text's scroll view ended 8 pt
+    over the row, on the older man's head;
+  - a row's top is now raised to the drawn frames' (`FigureReach.drawnUp`), and `FigureReachTests` holds that table to the
+    frames the app bundles (`App/DrawnHome/drawn-home.json`): a taller drawing fails the check until the table follows.
+  - Changed outputs: SceneRendering 3.37.0 → 3.38.0 (the zones round the scene Home's figure: the tops of the child's rows,
+    of the grown-up's upright rows and of the older man's rows; `SceneRenderingPackageTests` pins it; nothing is drawn
+    differently, `release-poses` unchanged; no engine, stored-data or replay number moves).
 - Three Ages v4, the older man's seat redone (17 December 2026; Roger, 16 December about 19:15 Seattle: "现在坐着是改好了做的
   可以", then a quicker rhythm, "节奏可以快一点"; about 19:20: "做好了打包成新推送，结合所有新内容给我一个最新版本"): his seat
   and blink (his body on the line, his own cane flat on it in front of his feet, made from the painting) and his sit and

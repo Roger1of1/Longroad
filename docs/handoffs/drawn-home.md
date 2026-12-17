@@ -210,6 +210,10 @@ into the table.
    what each state plays with the repository's table.
 4. The widget's bake is separate (`tools/widget-bake/bake.sh`), with its own font cap (about 0.42 MB left on 3 December 2026).
    A move of the moves table joins the widget's cycles that compose it at that bake (tools/drawn-moves/README.md, "The widget").
+5. The words keep off the figure by height (`FigureReach`, 17 December 2026). A clip that rises higher than its age's other
+   clips fails `FigureReachTests.drawnFrames`, which reads the packed table: write the value it prints into
+   `FigureReach.drawnUp`, with a SceneRendering version note. Until then the scene Home's words could come down onto the new
+   drawing at a large text size.
 
 ## Limits and open points
 
@@ -219,6 +223,23 @@ into the table.
   next drawn clips (Roger's plan page of 1 December 2026, item 2): small gestures for each age (the table's `planned`), the
   grown-up's and the older man's tired and recovering clips, the sit-down and stand-up, the older man's run.
 - No book: reading draws the seat.
+- The space the words keep off the figure (`FigureReach`) holds the drawn frames in height only (SceneRendering 3.38.0, 17
+  December 2026): its sides and its foot are still the rig's, which nothing reads for the words (the text column reads the
+  zones' top, the Notebook's handle their foot). Measured on 17 December 2026 with the app's own `SceneFrameGround.stand` on
+  every frame of the 28 clips, on the four slopes (a one-off program, not in the repository; points on a 402 x 874 pt
+  screen):
+  - **The top.** No stood frame rises over its row. The walks, the stops, the starts, the runs and the stretch keep their
+    packed top exactly. A stand, a sit or a rise is moved by its drop, 0.8 px at most over it (a quarter of a point). A seat
+    turns with the road, up to 4.5 px higher on Go's downhill, far under its row.
+  - **The foot.** On level ground and on Go's downhill every frame lies inside the rig's rows. On an uphill a seat turns
+    with the road, and its far end on the line lies lower than the row's foot: the seated child's hand behind him 4 pt under
+    it on Care's 11° and 12 pt on Recover's 18°. On Recover's also, by less: the grown-up's sit and rise (1.8 pt), his seat
+    (0.3 pt), the child's walk (0.4 pt) and the first step of his stretch clip (1.8 pt). The older man's nowhere. Not
+    changed: it shows only where the figure sits at the road's low end, where the handle's band begins at the zones' foot
+    (`SceneNotebookHandle.bandTop`), and the handle stands in the middle of that band with 12 pt of air or more over its
+    grabber.
+  - A frame a dissolve is still fading out of is not held either (the child sitting down out of a stretch, the grown-up
+    out of a run).
 - The child's November drawings are flat-washed; his run and the older bodies are textured.
 - Size: the Debug, Internal and Beta app grows by about 14 MB. Release carries none of it.
 - Rights: the illustrator's consent was settled on 5 December 2026 (owner to-do 3); the drawn figure reaches the App Store

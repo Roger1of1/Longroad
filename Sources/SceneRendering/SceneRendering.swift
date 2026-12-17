@@ -558,6 +558,18 @@ import SwiftUI
 /// Its joins cut on level ground (`SceneFramePlayhead.Reel.cuts`) and dissolve on a slope. In place, as the walk: the picture
 /// does not scroll. Only the Internal and Beta builds' scene Home draws the drawn figure; Release is drawn as in 3.36.0
 /// (`release-poses` unchanged).
+/// 3.38.0 (17 December 2026; found reading Three Ages v4 against the scene Home's words, before its Mac round): the space the
+/// words keep off the figure (`FigureReach`, the rig's frames as the probe measures them) also holds, in height, the drawn
+/// frames the scene Home plays (`FigureReach.drawnUp`, held to `App/DrawnHome/drawn-home.json` by `FigureReachTests`). Since v4
+/// the older man is 0.96 of the grown-up's height: his drawn walk rises to 1.219 of the rig's older man, his row's top was
+/// 1.100, 23 pt lower on a 402 x 874 pt screen; the grown-up's run stood 15 pt over the row and the rise 11 pt, the child's
+/// stretch 9 pt. At a large text size the text column's scroll view ended 8 pt over the row, on the older man's head. The
+/// rows' tops are now 1.285 upright and 1.075 seated for the child (1.240, and 1.065 to 1.070), 1.145 upright for the grown-up
+/// (1.075 to 1.080; the seated row stays) and 1.220 for the older man (1.100 upright, 1.085 seated). Every top stays inside
+/// the composition's headroom (1.49 child heights at the top of a slope; the highest is the grown-up's, 1.36), and a column
+/// that ends at a quarter of the height stands on the picture on every screen, slope, body and place, as before
+/// (`SceneTextColumnTests`). Only the scene Home (Internal and Beta) reads the reach; nothing is drawn differently, and
+/// Release is as in 3.37.0 (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.37.0"
+    public static let version = "3.38.0"
 }

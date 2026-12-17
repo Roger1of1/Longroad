@@ -27,6 +27,12 @@ import SceneEngine
 ///   `FigureReach+Measured.swift`, written from the probe's output.
 /// - **Not held:** the stretch after a focus session (the arms out and overhead for about 3 s, up to 1.25 of the height and 0.46
 ///   ahead), which plays while the session's summary sheet covers most of the picture.
+/// - **The drawn frames' height** (17 December 2026). The scene Home draws the figure from drawn frames (D-UI-23), which the probe
+///   does not play, at the reference's scale whatever the body. Since Three Ages v4 the older man is 0.96 of the grown-up's
+///   height (Roger, 14 December 2026), 1.22 of the rig's older man: his head stood 23 pt over his row on a 402 x 874 pt screen,
+///   and at a large text size the words came down onto it. So a row's top is raised to the drawn frames' where they rise higher
+///   (`drawnUp`, `of(bodyID:posture:slope:)`), and `FigureReachTests` holds `drawnUp` to the frames the app bundles. Its sides
+///   and its foot stay the rig's: only the top and the foot of the zones are read (the text column, the Notebook's handle).
 /// - Shares of the body's own standing height (`SceneGeometry.figureHeight`), ahead being the way it walks (to the right, up an
 ///   uphill and down Go's downhill).
 public struct FigureReach: Sendable, Equatable {
@@ -97,17 +103,24 @@ public struct FigureReach: Sendable, Equatable {
         return zones
     }
 
-    /// The reach of the body `bodyID` (nil: the reference, the child) in `posture` on a road of `slope`. A body the table does
-    /// not hold gets the widest row of its group on that slope in every band, which errs wide, never over the figure.
+    /// The reach of the body `bodyID` (nil: the reference, the child) in `posture` on a road of `slope`: its measured row, its
+    /// top raised to the scene Home's drawn frames where they rise higher (`drawnUp`). A body the table does not hold gets the
+    /// widest row of its group on that slope in every band, which errs wide, never over the figure.
     public static func of(bodyID: String?, posture: Posture, slope: SlopeTier) -> FigureReach {
         let group = Group(posture)
-        if let row = measured[bodyID ?? reference]?[group]?[slope] { return row }
+        if let row = held(bodyID ?? reference, group, slope) { return row }
         return widest(group, slope)
     }
 
-    /// Every band of every body's row in `group` on `slope` at its widest.
+    /// The row of `body` in `group` on `slope` with its top raised to the body's drawn frames (`drawnUp`); nil for a body the
+    /// table does not hold.
+    static func held(_ body: String, _ group: Group, _ slope: SlopeTier) -> FigureReach? {
+        measured[body]?[group]?[slope].map { $0.raised(to: drawnUp[body]?[group]) }
+    }
+
+    /// Every band of every body's row in `group` on `slope` at its widest, the drawn frames' tops included.
     static func widest(_ group: Group, _ slope: SlopeTier) -> FigureReach {
-        let rows: [FigureReach] = measured.values.compactMap { $0[group]?[slope] }
+        let rows: [FigureReach] = measured.keys.compactMap { held($0, group, slope) }
         func most(_ value: (FigureReach) -> Double) -> Double { rows.map(value).max() ?? 0 }
         return FigureReach(
             up: most(\.up), down: most(\.down),
@@ -116,6 +129,36 @@ public struct FigureReach: Sendable, Equatable {
         )
     }
 
+    /// This reach with its top at `top` where that is higher; nil, not a number or not higher: unchanged. The bands the row
+    /// did not reach take the sides of its highest band (`banded`).
+    func raised(to top: Double?) -> FigureReach {
+        guard let top, top.isFinite, top > up else { return self }
+        return FigureReach(up: top, down: down, ahead: ahead, behind: behind)
+    }
+
     /// The table's key for the reference body (the child, the illustrator's first PSD).
     static let reference = "reference"
+
+    /// How high the scene Home's drawn frames rise over the ground point, by body and posture group: shares of the body's own
+    /// standing height, as `up`, each rounded up to the next 0.005. Written from the table the app bundles
+    /// (`App/DrawnHome/drawn-home.json`, tools/drawn-home/pack.py), which `FigureReachTests` reads back: a clip is cropped to
+    /// its ink, so its origin's row over its `pixelsPerUnit` is its highest paint in figure units; over the body's standing
+    /// height in them (the reference's 1168, `FigurePartArt.figureHeight`, times `FigureBodyFit`'s ratio: the frames are drawn
+    /// at the reference's scale whatever the body) it is a share. A slope moves it by less than a pixel: the lean shears
+    /// sideways, the low body's shear ends at the hip, and the drop moves a stand, a sit or a rise by 0.8 px at most; a seat
+    /// turns with the road, far under its row (`SceneFrameGround`; every frame stood on the four slopes on 17 December 2026,
+    /// docs/handoffs/drawn-home.md, "Limits and open points").
+    ///
+    /// - **Upright** holds every clip of the age: the child's stretch (1.284, his standing idle plays it), the grown-up's run
+    ///   (1.140) and rise (1.122), the older man's walk (1.219).
+    /// - **Seated** holds the seats and what shows before one while the seated row is already in force: the stand or the walk
+    ///   that holds until the change plays (`SceneFrameChanges`: up to `glanceDelay`, a walk on to its frame 0), the stop and the
+    ///   sit. For the grown-up that lies under the rig's row, which stays.
+    /// - **Not held:** a frame a dissolve is still fading out of where no transition is drawn (the child sitting down out of a
+    ///   stretch, the grown-up out of a run): a fraction of a second.
+    static let drawnUp: [String: [Group: Double]] = [
+        reference: [.upright: 1.285, .seated: 1.075],
+        "middle": [.upright: 1.145, .seated: 1.060],
+        "old": [.upright: 1.220, .seated: 1.220],
+    ]
 }

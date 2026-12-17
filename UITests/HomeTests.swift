@@ -212,8 +212,9 @@ final class HomeTests: XCTestCase {
             // Care's uphill (D-UI-24) on a grown-up's day: the tallest body, so the reach the words keep off is his.
             ("care uphill", LaunchScenario(.homeCareUphill).sceneHome()),
             // The seated days (`homeCareUphillSeat`, `homeGoDownhillSeat`, `homeSteepRainSeat`) are not here: on this layout
-            // each seat reaches no higher than its day's walking case above, under the same sentence (the grown-up's seat as high
-            // as his walk at the same u, the child's about 20 and 44 pt lower), so the words that clear the walk clear the seat.
+            // each seat reaches no higher than its day's walking case above, under the same sentence, so the words that clear
+            // the walk clear the seat. Since 17 December 2026 `FigureReachTests.seatsNoHigherThanWalks` holds it for every body
+            // and slope (the older man's seated row as high as his walking one, the grown-up's and the child's lower).
         ] {
             var marked: LaunchScenario = scenario
             marked.extraArguments += marks
