@@ -683,3 +683,111 @@ No generation, no spend. Everything is in `round2/ground/`.
 ### Ledger
 
 No calls; $0.00. The belly total stays $0.39 of $1.00.
+
+## Older man's seat, redone (17 December)
+
+Roger saw the cane-laying frames of `round2/ground/`:
+- with the shaft lifted, the cane tore and left white streaks;
+- its tip seemed to break off;
+- his fingers were cut at the ground line.
+
+On 16 December 2026, about 17:10 Seattle, he approved "老人重做": regenerate the older man's seated pose, his sit and
+his rise, with the cane on his own ground. Budget: $10.00. Everything is in `round2/old-seat2/`.
+
+### The seat (`rest-old-seat/`, `tools/seat2_cane.py`)
+
+- **nano-banana could not do it.** Asked twice to add a cane lying flat on his ground (`edits/cane-1`, `cane-2`), it
+  drew the crook curling below the ground both times, the old problem.
+- **So the seat is made from the painting itself:**
+  - his body moves down 49 px (pack) onto the ground line;
+  - the rest's own cane is laid flat on the same line in front of his feet, its crook cut at the shaft's lower
+    edge, so the handle's rounded top stays and nothing dips below the ground;
+  - his shoes stay readable above the shaft.
+- **Head and blink.** His head, face and eye are the old ones moved by a whole 49 px, so the painted blink still
+  fits; it differs from the new rest only at the eye (checked).
+- **The Veo key.** It is the same change on the source frame on blue (`keys/key-old-seat2.png`: body down 72 px,
+  the cane's shaft on row 1102, the stand key's ground).
+
+### The sit and the rise (Veo first and last frames)
+
+- **Prompts** (`tools/prompts/v10_*.txt`):
+  - the cane laid flat in front of his feet, and picked up again;
+  - his hand going down only as far as the ground his seat and feet rest on, and nothing ever below that line;
+  - the scarf hanging straight down when he bends;
+  - his eyes open, never squinting, even when he makes an effort;
+  - a glance far ahead of about one second;
+  - a calm settle at the end.
+- **Drafts first, at half price.** Veo 3.1 Fast takes first and last frames at $0.10/s: two 8 s drafts, $1.60.
+  - Both drafts got the ground right: his hand lays the cane down and picks it up at the ground line, and his eyes
+    stay open through the rise.
+- **One full Veo 3.1 take of the sit** ($1.60), to compare the scarf. It was worse: the scarf streamed straight out
+  behind him for half a second (`review/full_mid.png`).
+- **So the two Fast drafts are the finals.**
+- **Pipeline.** Round 2's pipeline: matte, 0.48 px a unit, 30 fps by optical flow, ground snap. The ends are searched
+  against the rests (`endSearch`). The joins morph over 10 frames with smoothstep weights, so the still clip settles
+  into the rest, and the end frames equal the rests exactly.
+  - old-sit: source 0–190, 239 frames. Residuals 7.9 (stand) and 11.2 (seat).
+  - old-rise: source 0–187, 235 frames. Residuals 11.5 (seat) and 7.2 (stand).
+
+### Checks (`review/contact-*.json`, `clips/old-seat2.scan.json`)
+
+- **Nothing under the ground:** deepest ink 0 px (sit) and 1 px (rise, antialiasing). Round 2's was 5 px, and the
+  hand was cut.
+- **Ground contact, where the cane lies on the floor:**
+
+  | Clip | Within 2 px of one line | Notes |
+  | --- | --- | --- |
+  | old-sit | 13 of 21 | frames 122–142, 2–9 px |
+  | old-rise | 9 of 10 | frame 31, 3 px |
+
+  - In the sit, while he lays the cane down, the check reads his seat 5–9 px above the cane in a few frames. There the
+    cane lies along the bottom of his seat and hides its edge from the check; at 2× he is seated on it.
+  - His hand, when down, is 0–6 px above the ground, resting on the cane.
+- **The head's height** (the top of the figure over 25 px thick, so the cane held above him does not count): no step
+  but 2 px once in each, and 6 px at rise frame 98, where the cane's crook passes his head.
+- **Review clip:** no spikes, one keyframe, and the sit's last and the rise's first frames equal the new rest.
+
+### For Roger
+
+- **Still:** `review/still-old-seat.png`, before and after, on white, with a ground line, labelled 现在 / 修好.
+- **Clip:** `clips/old-seat2.mp4`, 18.1 s at 15 fps: stand, sit down, seated with one blink, stand up. It has a ground
+  line, a soft shadow and one keyframe. His sit and rise take 8.0 and 7.8 s, so it is longer than 16 s.
+
+### What still falls short
+
+- **The scarf.** It still angles back behind him while he bends in the sit (Fast take, about frames 60–75), less than
+  in the full take.
+- **The cane's handle.** It is the old crook cut flat: a short rounded end rather than a hook lying on its side.
+
+### Cheaper video models on Replicate (prices read from the model pages on 17 December 2026; no calls)
+
+| Model | Price | First and last frame |
+| --- | --- | --- |
+| google/veo-3.1 | $0.20/s without audio ($0.40 with) | yes (`image`, `last_frame`) |
+| google/veo-3.1-fast | $0.10/s without audio ($0.15 with) | yes (`image`, `last_frame`) |
+| kwaivgi/kling-v2.5-turbo-pro | $0.07/s | yes (`start_image`, `end_image`) |
+| kwaivgi/kling-v2.1 | price not shown on the page | yes (`start_image`, `end_image`) |
+| minimax/hailuo-02 | $0.27 a 6 s video at 768p, $0.45 for 10 s; $0.48 a 6 s video at 1080p; $0.10 / $0.15 at 512p | yes (`first_frame_image`, `last_frame_image`) |
+| minimax/hailuo-02-fast | $0.10 a 6 s video, $0.15 for 10 s (512p) | yes |
+| bytedance/seedance-1-lite | $0.036/s at 720p ($0.018 at 480p, $0.072 at 1080p) | yes (`image`, `last_frame_image`) |
+| wan-video/wan-2.2-i2v-fast | $0.11 a video at 720p ($0.05 at 480p) | yes (`image`, `last_image`) |
+| pixverse/pixverse-v5 | $0.30 for 5 s at 360p (a units table) | yes (`image`, `last_frame_image`) |
+| lightricks/ltx-2-fast | $0.04/s at 1080p | no (`image` only) |
+
+- Veo 3.1 Fast is already in use: half the price, and here it did better than the full model.
+- For drafts, Seedance 1 Lite (about $0.29 for 8 s at 720p), Wan 2.2 i2v fast ($0.11 a video) and Kling 2.5 Turbo Pro
+  ($0.56 for 8 s) all take first and last frames. They are untried on this watercolour figure, whose look must not
+  drift.
+
+### Ledger
+
+| Call | Model | Prediction | Created (UTC) | Cost | Used |
+| --- | --- | --- | --- | --- | --- |
+| cane-1 | google/nano-banana | xvtj3gxjghrmr0d2g6a9m08sv8 | 01:18:55 | $0.039 | no: the crook dips below the ground |
+| cane-2 | google/nano-banana | dx7cbk68z1rmw0d2g6aaq0j3rg | 01:19:01 | $0.039 | no: same |
+| osit-fast-1 | google/veo-3.1-fast, 8 s | nd5zmjnb3srmt0d2g6b858z9eg | 01:21:04 | $0.80 | old-sit |
+| ostand-fast-1 | google/veo-3.1-fast, 8 s | xmjhjtfpjhrmt0d2g6b8hfwqtm | 01:21:24 | $0.80 | old-rise |
+| osit-full-1 | google/veo-3.1, 8 s | y7x9qxxj0xrmy0d2g6cbp6zqxg | 01:23:17 | $1.60 | no: the scarf streamed out behind him |
+
+- **Total: $3.278 of $10.00.**
+- The records, with prompts and the sha256 of the first and last frames, are in `round2/old-seat2/clips/log.jsonl`.

@@ -1,0 +1,3 @@
+# round 2b: the older man's new sit and rise (r2_trans.py), from the Veo 3.1 Fast takes
+$SCRATCH/venv/bin/python $SCRATCH/scripts/r2_trans.py $SCRATCH/os2/old-sit $SCRATCH/w8/ages/work/os2-osit-fast-1/matte --fig old --win 0,150 --first $PACKS/old-stand-v4/frame-00.png,122,680 --last $SCRATCH/os2/rest.png,196,489 --search-last 150,191 --snap-ground --blend 10 --ease --keys $SCRATCH/r2/keys/keys.json
+$SCRATCH/venv/bin/python $SCRATCH/scripts/r2_trans.py $SCRATCH/os2/old-rise $SCRATCH/w8/ages/work/os2-ostand-fast-1/matte --fig old --win 0,170 --first $SCRATCH/os2/rest.png,196,489 --last $PACKS/old-stand-v4/frame-00.png,122,680 --search-last 170,191 --snap-ground --blend 10 --ease --keys $SCRATCH/r2/keys/keys.json
