@@ -92,7 +92,9 @@
     (`tools/check.sh`; the Swift package without a filter, 3,406 tests in 494 suites; the app's type-check, no error and
     no warning), and every bundled frame, stood on the four slopes by the app's own ground code, lies under its row (the
     entry of that morning). On its push (`679e3d62`) GitHub's two checks that started passed: "Repository check" and
-    "Figure (Linux)". No Mac has built it either. Still owed: the full round on the branch's head, the
+    "Figure (Linux)". On the pushed head `7dc8d12a` the app's type-check passed again and the app probe's whole check
+    passed by hand (GitHub runs the probe only on `main`). No Mac has built it either. Still owed: the full round on
+    the branch's head, the
     widget's simulator check (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his phone, on the next
     Beta.
   - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
@@ -379,7 +381,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## The scene Home's words kept off v4's drawn figure: the reach follows the drawn frames' height (17 December 2026, 04:35 to 06:15, Seattle)
+## The scene Home's words kept off v4's drawn figure: the reach follows the drawn frames' height (17 December 2026, 04:35 to 09:05, Seattle)
 
 - **No result of the round yet.** At 04:34 the third two-hour wait ended with the work branch still at `dc4daf96`. Roger
   has not answered since the command went to him (22:24 on 16 December, again about 02:35), and no Mac is attached to this
@@ -437,14 +439,23 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   - `tools/linux-check/app-typecheck/run-all.sh`: status 0, every module with no error and no warning but the UI tests'
     six known Linux-only errors, which the script allows; 58 logs, no slow type-check. It ran before those two changes
     and before a comment in `UITests/HomeTests.swift` was brought up to date; of the three, only the new test is code,
-    and it is in the Swift package, which the first line covers;
-  - `tools/check.sh`: all seven steps passed, on the final tree before the push.
+    and it is in the Swift package, which the first line covers. Run again after the push, on the head `7dc8d12a`, the
+    tree a round builds (08:19 to 08:35): status 0, the same six errors and nothing else, 58 logs, no slow type-check;
+  - `tools/check.sh`: all seven steps passed, on the final tree before the push;
+  - the app probe, by hand on `7dc8d12a` (08:35 to 09:00). GitHub runs it only on `main`, and it compiles
+    `FigureReach.swift` among its sources, so a merge would have been its first run with the fix.
+    `tools/figure-rig/app-probe/run.sh check-reach` passed: it holds the rig's frames to `FigureReach.measured`, which
+    the fix leaves alone. Then the whole `check`, in 18 minutes on a built probe: "app-probe check: all passed", every
+    seam check within the allowed. Of all the probe compiles or reads (its own two files, the 32 files of SceneRendering
+    it lists, the three packages, the clips, `tools/watercolor-art`), `FigureReach.swift` is the only file changed since
+    the last green Mac round's head (`3d3d9aba`).
   - Not run here: `SceneRenderingPackageTests`, the version's pin, is Mac-only (one string changed, 3.37.0 to 3.38.0), and
     the UI test of the words and the figure runs in the round.
 - **Pushed as `679e3d62`** (05:58). GitHub's checks on that push: "Repository check" passed in under a minute and "Figure
   (Linux)" in 16 minutes. "Tools and logic (Linux)" did not start: its path filter names the tools' own folders, which
   this push does not touch (it ran on the merge's push because v4 changed `tools/widget-bake`). A fifth wait for the
-  round's result runs from 05:58, from that head.
+  round's result ran from 05:58, from that head, and again from 06:19, from `7dc8d12a`, the record of those checks: a
+  push of this session's own moves the head the wait watches, so each one starts the wait again.
 - **Why code is pushed while the round is owed** (the two entries below said it would not be). Nothing shows that a round
   has started. The round's command pulls before it builds, so a round Roger starts after this push validates v4 and the
   fix together and saves a second round of two and a half hours. If a round is running after all, its result names the
@@ -452,6 +463,20 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   would have cost. The risk taken: a red round would have to be read for which of the two caused it. The fix is small
   for that: one pure file of SceneRendering (the same code on Linux and on a Mac) and its tests, and the Mac-only edits
   are the pin's string and a comment in the UI test.
+- **Still no result at 09:00.** The wait from 06:19 ended at 08:17 with the branch at `7dc8d12a`, and it is there at
+  09:00. Roger has not written since his request at about 22:10 on 16 December, and no Mac is attached to this session
+  (asked again at 08:17 and at 09:00). He was told at 06:20 what was found and fixed and that the code went up before
+  the round, given the command again, and asked whether a round was started (again at 08:42): one that stops at its
+  first checks leaves nothing here, and the terminal's last lines would say why. A sixth wait ran from 08:18 and starts
+  again from this record's push.
+- **What only a Mac runs, read again before the round** (08:20 to 08:45).
+  - The four test files that build a `SceneGeometry` (`FigureReachTests`, `SceneGeometryTests`,
+    `SceneNotebookHandleTests`, `SceneTextColumnTests`) all run on Linux, so no Mac-only unit test reads the zones.
+  - In the UI tests only `HomeTests` reads them, through the marks the app lays from the same zones.
+    `testSceneWordsNeverCoverTheFigure` holds by construction: the scroll view ends 8 pt over the zones and the test
+    allows 7. The last pull of `testNotebookHandleOpensTheNotebook` starts 40 pt under the text's scroll view, which now
+    ends about 7 pt higher for the child on the smallest layout: still on the picture, over the strip.
+  - `SceneRenderingPackageTests` holds the only pin of the version.
 - **Owed, as before:** the full Mac round on the branch's head (Next steps, item 3). Roger starts it with CLAUDE.md's
   command, the terminal kept open and the T7 connected.
 
