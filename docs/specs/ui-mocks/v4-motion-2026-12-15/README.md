@@ -729,7 +729,7 @@ his rise, with the cane on his own ground. Budget: $10.00. Everything is in `rou
   - old-sit: source 0–190, 239 frames. Residuals 7.9 (stand) and 11.2 (seat).
   - old-rise: source 0–187, 235 frames. Residuals 11.5 (seat) and 7.2 (stand).
 
-### Checks (`review/contact-*.json`, `clips/old-seat2.scan.json`)
+### Checks (`clips/old-seat2-slow.scan.json`; the contact files were replaced by the retime below)
 
 - **Nothing under the ground:** deepest ink 0 px (sit) and 1 px (rise, antialiasing). Round 2's was 5 px, and the
   hand was cut.
@@ -750,7 +750,7 @@ his rise, with the cane on his own ground. Budget: $10.00. Everything is in `rou
 ### For Roger
 
 - **Still:** `review/still-old-seat.png`, before and after, on white, with a ground line, labelled 现在 / 修好.
-- **Clip:** `clips/old-seat2.mp4`, 18.1 s at 15 fps: stand, sit down, seated with one blink, stand up. It has a ground
+- **Clip:** `clips/old-seat2-slow.mp4` (it was `clips/old-seat2.mp4` until the retime below), 18.1 s at 15 fps: stand, sit down, seated with one blink, stand up. It has a ground
   line, a soft shadow and one keyframe. His sit and rise take 8.0 and 7.8 s, so it is longer than 16 s.
 
 ### What still falls short
@@ -791,3 +791,62 @@ his rise, with the cane on his own ground. Budget: $10.00. Everything is in `rou
 
 - **Total: $3.278 of $10.00.**
 - The records, with prompts and the sha256 of the first and last frames, are in `round2/old-seat2/clips/log.jsonl`.
+
+## Older man's seat, quicker rhythm (17 December)
+
+Roger, about 19:15 on 16 December (Seattle), on the clip above: "停顿时间太长了才坐下，节奏可以快一点". He waits too long
+before he sits down; the rhythm can be quicker. This is a retime of the same two Veo 3.1 Fast takes: no generation and
+no spend. The ledger above is unchanged at $3.278.
+
+### What changed (`tools/build-retime.sh`)
+
+- **The rate map.** `r2_trans.py --rate-map` sets how many source frames each output frame advances (0.8 is real
+  time, 24 to 30 fps), linear between the points, so the speed changes smoothly and nothing jumps.
+- **The cuts are in the still parts.** The lowering, the laying down and the picking up of the cane, and the push up
+  all run at real time (0.8), so his careful pace in the effort is kept.
+- **old-sit:**
+  - the still lead-in (source 0–16) runs at 3.0 and eases to real time by 21: about 0.2 s out of the stand;
+  - the pause in the deep squat (101–110) runs at 1.6;
+  - the small settle (132–141) at 1.2;
+  - the still tail (146–190) at 5.0, so it is about 0.3 s;
+  - the end is the same source frame as before (190), on the seat rest.
+- **old-rise:**
+  - the start is kept, at real time;
+  - the first dip (28–35) runs at 1.5 and the second (58–71) at 1.0;
+  - the still tail (133 on) at 5.0;
+  - the end search now looks in source 135–160 and finds 159, before a slight late shift. That shift (source 160–173)
+    read as a twitch once it was compressed, a 1-unit spike in the scan. The end morph is 10 frames (6 in the sit).
+
+| Clip | Before | After |
+| --- | --- | --- |
+| old-sit | 239 frames, 8.0 s (source 0–190) | 161 frames, 5.4 s (source 0–190) |
+| old-rise | 235 frames, 7.8 s (source 0–187) | 160 frames, 5.3 s (source 0–159) |
+| review clip | 18.1 s | 13.3 s |
+
+- The sit is a little over the 5 s asked for, and the rise a little under 5.5 s. The lowering and the push up at real
+  time take most of each; cutting more would mean speeding up his effort.
+- The two folders `old-sit/` and `old-rise/` are replaced in place: frames, `build.json` (with the `rateMap`),
+  `contact.png`, `preview.gif`. The frames past the new counts are removed.
+
+### Checks (`review/contact-old-*.json`, `clips/old-seat2.scan.json`)
+
+- **The ends are exact.** The first and the last frame of each equal the rests, to the pixel (premultiplied): the stand
+  pack frame and the new seat rest.
+- **Nothing under the ground:** deepest ink 0 px (sit) and 1 px (rise, antialiasing), as before.
+- **Ground contact** where the coat or the cane lies on the floor:
+  - old-sit: 7 of 16 within 2 px. The others are the same artefact as before: the cane along the bottom of his seat,
+    read 1–7 px off.
+  - old-rise: 5 of 7. Frame 31 is 3 px, as before. Frame 41 is the moment he starts to lift the cane: one end is
+    already off the floor.
+- **The head's height:** no steps, except 8 px at rise frame 90, where the crook passes his head (6 px at frame 98
+  before; it moves a little faster now).
+- **Frame to frame:** no spikes in either transition.
+- **Review clip:** no spikes, one keyframe, and the sit's last and the rise's first frames equal the seat rest.
+
+### For Roger
+
+- `clips/old-seat2.mp4`, 13.3 s at 15 fps: stand, sit down, seated with one blink, stand up. It has a ground line, a
+  soft shadow and one keyframe, labelled 加快.
+- `clips/old-seat2-before-after.mp4`, 18.1 s: the old timing on the left (之前) and the new on the right (之后). They
+  start together, with a clock on each, and the new one holds its last frame until the old ends.
+- `tools/side_by_side.py` makes it.
