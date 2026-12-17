@@ -14,17 +14,16 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (7 December 2026, morning, Seattle)
+## Current state (16 December 2026, night, Seattle)
 
-- **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 520 commits ahead of `main` (Roger,
-  17 November 2026: a TestFlight build should have everything). Pushed on the evening of 6 December, once Roger had skipped
-  Beta 2290.2 ("跳过", 20:41), with everything since the round of 3 December (`0db3657b`): the drawn widget's weather and
-  slope (`815cc6e3`), the Linux checks fixed and the night's cleanup (5 December), and on 6 December, with Roger's approval,
-  `claude/ci-green`, `claude/tour-slopes` and `claude/slope-lean` merged and the slope lean A adopted (the entries of 4 to 6
-  December); that afternoon, the repository kept for the long run: the round's unchanged screenshots kept as committed, one
-  command for the checks and a hygiene check on every push, and the names a phone keeps data under pinned by a test (the
-  entry of 6 December afternoon). The Mac round on that head was green the same night (results `f53b9fa2`). What the branch
-  holds, by area:
+- **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 540 commits ahead of `main` (Roger,
+  17 November 2026: a TestFlight build should have everything). Its latest additions: Three Ages v4 on the night of 16
+  December (`claude/v4-integration`, merged as `1ceb5c1f` at Roger's word; the next bullet); the moving widget's fix of 7
+  December; and on 6 December, with Roger's approval, `claude/ci-green`, `claude/tour-slopes` and `claude/slope-lean`, the
+  slope lean A adopted, and the repository kept for the long run (the round's unchanged screenshots kept as committed, one
+  command for the checks and a hygiene check on every push, the names a phone keeps data under pinned by a test). The last
+  green Mac round was on `3d3d9aba` (6 December, results `f53b9fa2`); nothing since has been built on a Mac ("Checks"
+  below). What the branch holds, by area:
   - the action pruning: the figure's packs by age, energy and recovery (14-15 November);
   - product v3 (merged 17 November): the scene Home in Internal and Beta (their default), the Notebook hub and the metric pages
     in every build, the public one included (Roger, 19 November: the Notebook is for everyone);
@@ -34,14 +33,19 @@
     [handoffs/widget-animation.md](handoffs/widget-animation.md));
   - the four kinds of slope and the drawn figure on the ground (2 December), the idle moves composed from one table (2 and 3
     December), the slopes and seats in the screenshot tour (5 December) and the drawn figure's lean into the slope (6 December);
+  - Three Ages v4 (16 December): the grown-up's and the older man's new drawings, their rests that blink and their drawn
+    changes of posture ([handoffs/v4-integration.md](handoffs/v4-integration.md));
   - the pricing baseline and the subscription plan, as documents only (below; the code is on `claude/pricing-storekit`,
     merged at launch). Another session brought that branch up to `0db3657b` on 5 December (01:02 to 01:34, Seattle).
   The way in for a reviewer: [handoffs/2026-11-20-review-guide.md](handoffs/2026-11-20-review-guide.md) (written on 19 November;
   the entries below say what came since).
-- **Three Ages v4** (16 December 2026): `claude/v4-integration`, from the work branch at `8f60e44a`, carries the grown-up's
-  and the older man's v4 drawings into the scene Home and the widget, and their transitions of posture into the scene Home
-  (SceneRendering 3.37.0 there), waiting for a Mac round and a merge
-  ([handoffs/v4-integration.md](handoffs/v4-integration.md); the entry of 16 December).
+- **Three Ages v4** is in the work branch since the night of 16 December 2026 (Roger, about 22:10: merge
+  `claude/v4-integration`, run the full Mac round, report). It is the character baseline (Roger, 14 December; "可以，放进去吧",
+  15 December): the grown-up's and the older man's v4 drawings on the scene Home and the widget, as still rests that blink,
+  and their drawn transitions of posture on the scene Home (SceneRendering 3.37.0). One page sums it up, with what the Mac
+  round must check, the phone checklist, six choices made without Roger and one open point for him:
+  [handoffs/v4-integration.md](handoffs/v4-integration.md). **Owed:** the full Mac round on the merged head, then the
+  widget's simulator check and Roger's look on a Beta (Next steps, item 3).
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -60,8 +64,9 @@
   pull request Roger1of1/Longroad#7 (`main` ← the work branch) is open for the outside team's line comments (D-15). A merge
   needs a green Mac round on the branch's final head and Roger's explicit approval.
 - **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
-  1.4.0, SceneRendering 3.36.0 (the drawn widget's shadow and its figure without the pale box, 7 December 2026; 3.35.0 the
-  drawn figure's lean into the slope, 3.34.0 the drawn widget's weather and slope; the numbering since product v3 is in
+  1.4.0, SceneRendering 3.37.0 (the drawn figure's transitions of posture, Three Ages v4, 16 December 2026; 3.36.0 the drawn
+  widget's shadow and its figure without the pale box, 3.35.0 the drawn figure's lean into the slope, 3.34.0 the drawn
+  widget's weather and slope; the numbering since product v3 is in
   [architecture.md](architecture.md) and the CHANGELOG).
 - **Checks:**
   - **The latest Mac round, at `3d3d9aba`** (results `f53b9fa2`, 20:54 to 23:34 on 6 December 2026), was green, slow tests
@@ -73,9 +78,11 @@
     still needs a round on its final head.
   - **Since that round:** `67ef1227` (the disk room's message, tools and docs), the round's record, and on 7 December the
     moving widget's fix: no pale box round the figure, a shadow under it (SceneRendering 3.36.0; the entry of 7 December).
-    The fix is type-checked here against the stub SDK, not yet built on a Mac: its render tests run in the next round. Still
-    owed: that round, the widget's simulator check (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his
-    phone, on the next Beta.
+    The fix is type-checked here against the stub SDK, not yet built on a Mac: its render tests run in the next round. On
+    the night of 16 December, Three Ages v4 (`claude/v4-integration`, six commits, merged as `1ceb5c1f`): no Mac has built
+    it. Its lane checked the same tree on Linux (the entries of 16 December), and `tools/check.sh` passed on the merged head
+    (the entry of that night). Still owed: the full round on the merged head, the widget's simulator check
+    (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his phone, on the next Beta.
   - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
     45, before a Mac round), all passed on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
     ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
@@ -90,18 +97,22 @@
   - **The widget's simulator check** at `7b4ff08d`: both drawn widgets draw the figure in every screenshot and
     change action; the timed check found 88 of 88 screenshots in the sequence's phase
     (`docs/ui-screenshots/widget-sim-7b4ff08d/`). The simulator cannot show the phone's flicker.
-- **TestFlight:** the latest upload is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Beta 2290.2 (`0db3657b`) was
-  skipped (Roger, 20:41 on 6 December: "跳过"). The next was to be Beta 1.0.0 (2316.2) from the head that records the round of
-  6 December; archived from the head with the widget's fix of 7 December instead, it carries that too, under the commit count
-  there: Next steps, item 3. Every upload: [release/builds.md](release/builds.md).
+- **TestFlight:** the latest upload on record is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Beta 2290.2
+  (`0db3657b`) was skipped (Roger, 20:41 on 6 December: "跳过"), and no upload from the heads of 6 and 7 December is
+  recorded. The next Beta comes from the head that records the round on the merged head, under the commit count there: it
+  carries the widget's fix of 7 December and Three Ages v4 (Next steps, item 3). Every upload:
+  [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps, the idle cycles on hold lanes composed
   from the app's moves table (3 December), and since `815cc6e3` the painted scene's sky, hill and weather behind the moving
   figure, with the figure bent to the slope; since 7 December the figure at full strength with no pale box round it, and the
-  painted scene's shadow under it. Open:
+  painted scene's shadow under it. Since 16 December the grown-up's and the older man's packs are the v4 walks and run, and
+  their stand and seat are cycles (the still rest on hold lanes, its blink on relay lanes): 415 fonts, 20,129,856 bytes of
+  the 25,000,000-byte budget (487 fonts and 24,580,376 bytes before). Open:
   - the phone's verdict on all of it, memory and battery on a device;
-  - the older man only sits (Roger, 7 December): his idle moves are not drawn yet, nor the grown-up's (only the child's three);
-    drawing them is a paid generation, waiting for Roger's go (Owner to-dos, item 16);
+  - the older man only sits (Roger, 7 December): since v4 his rest is one still picture that blinks (Roger's rule of 15
+    December: no breathing loop), and no idle move of his or the grown-up's is drawn (only the child's three); which moves
+    come first, and their cost, wait for Roger (Owner to-dos, item 16);
   - Roger's report of 4 December that the picture changes only when he swipes to its page: a question to him (the entry of 4
     to 5 December) decides whether iOS's snapshot or the widget is at fault.
 - **Toolchain:** the Mac builds with Xcode 26.3 (iOS 26.2 SDK), so every upload warns; from April 2027 App Store Connect takes
@@ -234,7 +245,9 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
    can share the load.
 7. **The Xcode 27 date (D-5).** Upgrade macOS (Tahoe 26.6 or later) and Xcode in December 2026, after freeing disk space
    ([release/xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md)).
-8. **A look at the widget on the next Beta** (2290.2 was skipped on 6 December): the seated figure without the pale box and
+8. **A look at the widget on the next Beta** (2290.2 was skipped on 6 December): Three Ages v4 by its phone checklist
+   ([handoffs/v4-integration.md](handoffs/v4-integration.md), "The phone checklist (Beta)"); the seated figure without the
+   pale box and
    with a shadow under it (the entry of 7 December); and the question of 4 December about the swipe: does the figure move
    while he watches and only jump as the page arrives (the system shows the page's last picture during the swipe), or stay
    still until he swipes away and back (a bug of ours)? The entry of 4 to 5 December. A screenshot of the box as it was, if
@@ -274,25 +287,43 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     the work branch with its next push.
 16. **The older man's and the grown-up's idle moves (a paid generation).** Roger, 7 December 2026: the widget's figure acts
     too rarely ("我一直看着那个老人是在坐着"). Only the child's idle moves are drawn (3 of the 24 planned in
-    `tools/drawn-moves/moves.json`); the older man's 8 and the grown-up's 10 are planned, not drawn. Drawing them is paid
+    `tools/drawn-moves/moves.json`); the older man's 8 and the grown-up's 10 are planned, not drawn, and since Three Ages v4
+    (16 December) their rests are still pictures that only blink, so whatever is drawn is drawn in v4. Drawing is paid
     generation (Veo 3.1 on Replicate, 0.80 dollars a 4-second clip; the ages lane spent about 2.90 dollars a delivered pack):
-    about 25 dollars for the older man's 8 (about 9 for his three seated ones alone: the deep breath, the doze, the yawn),
-    about 30 for the grown-up's 10. Recommendation: the older man's 8 first, then the grown-up's; then the widget's cycles for
-    both ages and a Mac round. Nothing is generated before his go.
+    about 25 dollars for the older man's 8, about 30 for the grown-up's 10. Talked over with Roger on 14 and 15 December,
+    nothing decided:
+    - the seated moves first, the older man's before the others: a figure sits once the person has been still for ten
+      minutes (`PostureMapper`), so the seat is what a glance at the phone mostly shows;
+    - a few moves of character (adjusting the red scarf, a look into the distance) beside the moves that show the body's
+      state, which would amend his rule of 14 November 2026, and moves played in a set order as short phrases (code only);
+    - the widget takes a new move only with a larger font budget and a memory reading on a phone: a move of 3 to 4 seconds
+      is about 1 MB or more.
 
-## Next steps (6 December 2026)
+    Recommendation: after the v4 round and his look at v4 on his phone, the older man's seated moves first. Nothing is
+    generated before his go.
+17. **Three Ages v4: six choices to confirm, and one open point** ([handoffs/v4-integration.md](handoffs/v4-integration.md),
+    "Choices made without Roger" and "Open for Roger"). The choices: no scrolling road on Home (stops and starts play in
+    place); the joins dissolve on a slope instead of cutting; the last posture is kept in memory only; the grown-up's run has
+    no transition; only the played frames of the transitions are in the repository; the tired and recovering rests blink
+    too. The open point: `google/nano-banana` made several keys and the belly edit, and the rights section of
+    `Widget/DrawnFigure/PROVENANCE.md` does not cover that service yet. Recommendation: keep the six as built, and add the
+    service's terms to that section before any public release.
+
+## Next steps (16 December 2026)
 
 1. **Done: Beta 2290.2 skipped** (Roger, 20:41 on 6 December: "跳过") and the branch pushed that evening.
 2. **Done: the Linux checks on GitHub** passed on the push of `3d3d9aba` (20:42 on 6 December), the first runs with
    `claude/ci-green`'s settings: "Figure (Linux)" in 14 minutes, "Tools and logic (Linux)" in 7, "Repository check" in
    under one.
-3. **The next Beta.** The round on `3d3d9aba` is green (20:54 to 23:34 on 6 December). Roger archives the branch's head and
-   uploads it from the Organizer: from the head with the widget's fix of 7 December, the Beta carries it (the build number is
-   the clone's commit count there); if he archived 2316.2 before that push, the fix rides the Beta after it. Its row goes into
-   [release/builds.md](release/builds.md). Then his look on his phone: the widget's figure without the pale box and with a
-   shadow under it, the lean in motion, the widget's weather and slope, and the swipe (item 4). A Mac round on the new head
-   (the fix's render tests) before a merge; the widget's simulator check (`tools/widget-sim-check.sh`, its memory step) can
-   follow it.
+3. **The round on the merged head, then the next Beta.** Three Ages v4 is merged (16 December). Owed, in this order:
+   - the full Mac round on the merged head, with the UI tests and the slow suite (Roger asked for it that night). It also
+     runs, for the first time on a Mac, the render tests of the widget's fix of 7 December. What it must show for v4:
+     [handoffs/v4-integration.md](handoffs/v4-integration.md), "What the Mac round must check";
+   - the widget's simulator check (`tools/widget-sim-check.sh`, its memory step);
+   - the Beta: Roger archives the head that records the round and uploads it from the Organizer (the build number is the
+     clone's commit count there). Its row goes into [release/builds.md](release/builds.md);
+   - his look on his phone: the v4 phone checklist (the same page), the widget's figure without the pale box and with a
+     shadow under it, the lean in motion, the widget's weather and slope, and the swipe (item 4).
 4. **The swipe** (Roger, 4 December: the widget's picture changes only when he swipes to its page): his answer to the question
    of that night says which of three causes it is (the entry of 4 to 5 December).
 5. **The UI session's work** comes in from its own branch; this session stays out of the App's screens.
@@ -323,6 +354,37 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## Three Ages v4 merged into the work branch; the round's command given to Roger (16 December 2026, about 22:10 to 22:35, Seattle)
+
+- **Roger**, about 22:10, of `claude/v4-integration` (head `06e66276`): "Please merge it into your work branch, run the full
+  Mac close-out with UI tests and the slow suite, and report the results. Merging into main still needs my approval."
+- **The merge.** The branch was six commits ahead of the work branch's head `8f60e44a` and none behind. It came in as a merge
+  commit, `1ceb5c1f`, with no conflict: the merged tree is `06e66276`'s exactly. 1,318 files change, nearly all of them
+  drawings and baked data (1,113 under `tools/widget-bake`, 161 under `Widget/DrawnFigure`, 20 under `App/DrawnHome`), with
+  five source files and five test files of SceneRendering and the documents; the history grows by 165.6 MiB, its largest
+  file 3.2 MiB. What v4 is: the four entries below and [handoffs/v4-integration.md](handoffs/v4-integration.md).
+- **Checked here before the push:** `tools/check.sh` on the merged head, all seven steps passed (the repository check, the
+  strings, the icons, the figure, the drawn Home's 28 clips at 27.87 MB, the Python tools' tests, and the same on Python
+  3.9). The lane's own checks of this tree are in the entry below (`app-typecheck/run-all.sh` status 0; `run.sh` with three
+  filters, 467 tests). Both were started again here before the push, `run.sh` without a filter this time; their result
+  goes in with the round's.
+- **The round is not started from here.** This session sees no Remote Control environment and no folder of the Mac
+  (`list_environments`: the cloud Default only; `list_computer_folders`: empty), so Roger got CLAUDE.md's command for the
+  branch, with the UI tests and the slow suite, to paste in the Mac's Terminal
+  ([working-with-roger.md](working-with-roger.md), "The Mac rounds"). A background wait here watches for the round's result
+  commit; nothing more is pushed to the branch until it arrives.
+- **What the round must show for v4** (the hand-over's list): the app and the widget built with no warning; the release
+  harness (Release carries nothing of `App/DrawnHome` and none of the drawn fonts, Internal and Beta register all 415);
+  the UI tests with their frozen figure; the Mac-only suites `DrawnFigureAgesSceneTests`, `DrawnFigurePrototypeSceneTests`
+  and `BuildVariantGuardTests`. It is also the first Mac build of the widget's fix of 7 December.
+- **Then:** the widget's simulator check, the Beta and Roger's phone checklist (Next steps, item 3). Owner to-dos 16 (the
+  idle moves, now to be drawn in v4) and 17 (v4's six choices and one open point) are his. A merge into `main` waits for
+  his approval.
+- **Expected later:** `claude/relaxed-curie-o7ykir`, a cleanup lane cut from the same `8f60e44a` (14 commits at `f8ed5236`),
+  is not merged and was not asked for. A trial merge here conflicts in documents only: this page,
+  `docs/architecture.md` and `docs/handoffs/widget-animation.md`. Keep both sides, v4's entries on top (the hand-over's
+  last section).
 
 ## Three Ages v4: the older man's seat redone, and the branch as one latest version (16 December 2026, night, Seattle; branch `claude/v4-integration`)
 
