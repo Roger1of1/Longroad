@@ -324,6 +324,27 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Three Ages v4: the grown-up's seat with the flat belly, on the ground (16 December 2026, evening, Seattle; branch `claude/v4-integration`)
+
+- **Roger**, 16 December 2026, about 17:10 Seattle: "大人放进去老人重做" (put the grown-up in, redo the older man). He had
+  chosen the flat belly (平) that day, about 12:30, after "肚子太夸张", and then saw "现在坐着都出现了悬空问题": the grown-up's
+  shoes hovered 12 px above his coat's hem, so the app's drop (the lowest ink onto the line) left his feet in the air.
+- **Done:** the grown-up's seat (rest and blink), sit and rise from `claude/v4-motion` at `31d082b`
+  (`round2/ground/middle/`): the belly a nano-banana edit composited on the belly only ($0.39 in all), the feet warped down
+  with no generation. The blink differs from the rest at the eye only as delivered (no mend). Repacked: the drawn Home 28
+  clips, **29.35 MB**; the widget's `middle.seat` cycle rebaked: 415 fonts, **20,131,712 bytes** of 25,000,000. The older
+  man's seat, blink, sit and rise are left as they were; they are being redone.
+- **The ground, checked with the app's own code** (`SceneFrameGround.stand` run on the decoded frames, level ground and the four
+  slopes, −6°, 0°, 11°, 18°): in the seat, every blink frame, the sit's last nine frames and the rise's first six, the coat's
+  hem and the shoes both lie on the line within 0.5 px; nothing hovers. The app's rules undo none of it. One thing in the
+  drawing itself: in the rise's frames 6 and 7 at 15 fps (drawn 12 and 14), as he starts to push up, the feet are 3 px over the
+  line on every slope alike, joined to the coat's ground part, so the snap leaves them.
+- **Checked on Linux:** `pack.py check` (28 clips, 29.35 MB) and `test_pack.py` (28 OK, the joins of the new sit and rise
+  decoding as the new seat exactly); `blink_mend.py check` (only the eye changes); the widget's bake (every check, byte-identical
+  twice, installed, its 98 tests OK); `run.sh --filter "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"` (467 tests in 75
+  suites, the Python suites and the type-check guard clean); `app-typecheck/run-all.sh` (status 0, the UI tests' six known
+  Linux-only errors only).
+
 ## Three Ages v4: Phase 2, transitions of posture on the scene Home (16 December 2026, Seattle; branch `claude/v4-integration`)
 
 - **Why.** Roger, 15 December 2026: "完全没有衔接动作，也没有灵性，这就非常不好" (of a figure that stopped dead and flashed into a

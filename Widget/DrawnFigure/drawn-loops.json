@@ -2487,10 +2487,10 @@
     "windowFont": "LRDrawnWindow30-Regular",
     "windowFile": "LRDrawnWindow30-Regular.ttf",
     "windowSeconds": 30,
-    "fontBytes": 93168,
-    "framesDigest": "ec7cb6ec3c6255c0",
-    "fontsDigest": "4c7f025d814f4889",
-    "inputDigest": "be7602120041329a",
+    "fontBytes": 93216,
+    "framesDigest": "190eeb8516ad2a44",
+    "fontsDigest": "c55a0710ea2f100b",
+    "inputDigest": "a7cc417628837b2a",
     "moves": "middle.seated",
     "plays": [
      {

@@ -17,6 +17,12 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- Three Ages v4, the grown-up's seat (17 December 2026; Roger, 16 December about 17:10 Seattle: "大人放进去老人重做", put the
+  grown-up in, redo the older man): his seat, its blink, his sit and his rise with the flat belly he chose (平, after "肚子太夸张")
+  and his shoes on the ground with his coat's hem ("现在坐着都出现了悬空问题"), from `claude/v4-motion` at `31d082b`. The
+  older man's seat, sit and rise are unchanged here; they come back redone. The drawn Home 28 clips, 29.35 MB; the widget 415
+  fonts, 20,131,712 bytes.
+  - Changed outputs: None (data only).
 - Three Ages v4, Phase 2: on the scene Home a change of posture plays its drawn transition once (16 December 2026; Roger:
   "完全没有衔接动作，也没有灵性，这就非常不好"; branch `claude/v4-integration`,
   [docs/handoffs/v4-integration.md](docs/handoffs/v4-integration.md)). Internal and Beta only:

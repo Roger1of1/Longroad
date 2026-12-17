@@ -107,6 +107,27 @@ move to `docs/history/`), edits `CHANGELOG.md`, `docs/working-with-roger.md`, `d
 (the bake command, lines 54–66) and the docstring of `tools/drawn-home/pack.py`. Each overlap is in text: keep both sides,
 with this branch's entries on top. No code or data file of this branch is touched by that lane.
 
+## The grown-up's seat redone (16 December 2026, evening)
+
+Roger, about 17:10 Seattle: "大人放进去老人重做" (put the grown-up in, redo the older man). The grown-up's seat, its blink, his
+sit and his rise now come from `claude/v4-motion` at `31d082b` (`round2/ground/middle/`):
+- **The belly** is the flat one he chose (平), a google/nano-banana edit composited on the belly only.
+- **The shoes** are warped down onto the ground his coat's hem rests on, with no generation. Before, they hovered 12 px.
+
+The packing rules hold: every second frame and the last; the rest and blink lossless; the joins decode exactly. The blink
+differed from the rest only at the eye as delivered. **The older man's seat, blink, sit and rise are unchanged here**; his
+redone ones replace them in a later step.
+
+**The ground, with the app's own code** (`SceneFrameGround.stand` on the decoded frames; level ground, −6°, 11° and 18°):
+- In the seat, all five blink frames, the sit's last nine frames and the rise's first six, the hem and the shoes both lie on
+  the line within 0.5 px. Nothing hovers, and the drop, snap and turn undo none of it.
+- In the rise's frames 6 and 7 (drawn 12 and 14), as he starts to push up, his feet are 3 px over the line, on every slope
+  alike. That is in the drawing; the snap leaves them because they join the coat's ground part.
+
+**Sizes:** the drawn Home 28 clips, 29.35 MB; the widget 415 fonts, 20,131,712 bytes (the `middle.seat` cycle rebaked).
+
+On the phone: the seated grown-up, his belly flatter and his shoes on the ground with his coat, on every slope.
+
 ## Phase 2: transitions on the scene Home (16 December 2026)
 
 Roger, 15 December 2026, of a figure that stopped dead and flashed into a seat: "完全没有衔接动作，也没有灵性，这就非常不好".

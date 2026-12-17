@@ -41,7 +41,8 @@
    "folder": "rest-middle-seat",
    "blink": "middle.seatBlink",
    "from": "claude/v4-motion",
-   "commit": "3722692"
+   "commit": "31d082b",
+   "path": "docs/specs/ui-mocks/v4-motion-2026-12-15/round2/ground/middle/rest-middle-seat"
   },
   "old.stand": {
    "folder": "rest-old-stand",
@@ -79,7 +80,8 @@
    "endsOn": "middle.seat",
    "fps": 30,
    "from": "claude/v4-motion",
-   "commit": "4cac953"
+   "commit": "31d082b",
+   "path": "docs/specs/ui-mocks/v4-motion-2026-12-15/round2/ground/middle/middle-sit"
   },
   "middle.rise": {
    "folder": "trans-middle-rise",
@@ -87,7 +89,8 @@
    "endsOn": "middle.stand",
    "fps": 30,
    "from": "claude/v4-motion",
-   "commit": "4cac953"
+   "commit": "31d082b",
+   "path": "docs/specs/ui-mocks/v4-motion-2026-12-15/round2/ground/middle/middle-rise"
   },
   "old.stop": {
    "folder": "trans-old-stop",
