@@ -55,9 +55,9 @@
 - **The widgets a build offers** (17 December 2026; Roger, about 13:05: "能不能把多余的widget删掉就只剩下成品"). Release:
   the Hillside Walker alone, as ever. Beta, the build testers get: the Hillside Walker and "Longroad — drawn figure
   (prototype)". Internal: those two and "Longroad — motion test (MVP)", a test widget that the simulator check films there
-  (`LONGROAD_MOTION_TEST`, project.yml). Until that day Beta offered the test widget too. Checked on Linux; no Mac has
-  built it yet, and it is not in the Beta Roger archives from `4f3792f8` (the entry of that afternoon). **Open, for Roger:**
-  which of the two that remain is the finished one, and its name (Owner to-dos, item 18).
+  (`LONGROAD_MOTION_TEST`, project.yml). Until that day Beta offered the test widget too. Checked on Linux and pushed as
+  `2fe46b65`; no Mac has built it yet, and it is not in the Beta Roger archives from `4f3792f8` (the entry of that
+  afternoon). **Open, for Roger:** which of the two that remain is the finished one, and its name (Owner to-dos, item 18).
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -465,6 +465,9 @@ on a Home Screen is left without its widget by the update (an empty tile, or gon
 - the whole Linux suite (`tools/linux-check/run.sh`): 3,407 tests in 494 suites passed, after the generators' checks and
   the tools' Python tests (the simulator check's 80 among them, with the gallery names it looks for);
 - `tools/check.sh` on this tree: all seven steps passed.
+
+**Pushed** as `2fe46b65` at 14:17. GitHub on that push: "Repository check" passed in under a minute and "Tools and logic
+(Linux)" in six; "Figure (Linux)" does not start for these paths.
 
 **Owed.** A Mac round on the head that carries this before any Beta from it (the short one: the package tests, the four
 configurations with zero warnings, the release harness), then the widget's simulator check, then the archive. It is not
