@@ -367,7 +367,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## The Mac round on Three Ages v4 and the fix of the words: green (17 December 2026, 09:42 to 12:45, Seattle)
+## The Mac round on Three Ages v4 and the fix of the words: green (17 December 2026, 09:42 to 12:40, Seattle)
 
 - **Roger started the round by hand at 09:42** ("还没跑 现在启动": none had run before, the command of the night was
   never started). It pulled first and built `9d93520a`: Three Ages v4 (`1ceb5c1f`), the fix of that morning (`679e3d62`)
@@ -432,6 +432,8 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   memory on a device.
 - **The round's commit** touched only `docs/ui-screenshots/`: 66 files changed, none added or deleted (the 64 pictures,
   24 MB, the audit lab's text and one of its pictures).
+- **This record** was pushed as `01a6813b` (12:37), after `tools/check.sh` passed on its tree; GitHub's "Repository
+  check" passed on that push in under a minute.
 - **Next** (Next steps, item 3): the widget's simulator check, the Beta from the head that records this round, then
   Roger's look on his phone by the v4 checklist. A merge into `main` needs his approval.
 
