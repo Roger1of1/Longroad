@@ -54,7 +54,8 @@
    "folder": "rest-old-seat",
    "blink": "old.seatBlink",
    "from": "claude/v4-motion",
-   "commit": "3722692"
+   "commit": "085b8c5",
+   "path": "docs/specs/ui-mocks/v4-motion-2026-12-15/round2/old-seat2/rest-old-seat"
   }
  },
  "transitions": {
@@ -114,7 +115,8 @@
    "endsOn": "old.seat",
    "fps": 30,
    "from": "claude/v4-motion",
-   "commit": "4cac953"
+   "commit": "085b8c5",
+   "path": "docs/specs/ui-mocks/v4-motion-2026-12-15/round2/old-seat2/old-sit"
   },
   "old.rise": {
    "folder": "trans-old-rise",
@@ -122,7 +124,8 @@
    "endsOn": "old.stand",
    "fps": 30,
    "from": "claude/v4-motion",
-   "commit": "4cac953"
+   "commit": "085b8c5",
+   "path": "docs/specs/ui-mocks/v4-motion-2026-12-15/round2/old-seat2/old-rise"
   }
  }
 }

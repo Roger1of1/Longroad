@@ -45,6 +45,11 @@
    17.0,
    2.0
   ],
-  "source": "painted on the eye only (lid_blink.py), in the eye's own colours: patched from his clips' blinks, the glasses' rims doubled"
+  "source": "painted on the eye only (lid_blink.py), in the eye's own colours: patched from his clips' blinks, the glasses' rims doubled; then the same move (seat2_cane.py), so it differs only at the eye"
+ },
+ "seat2": {
+  "note": "round 2b: his body moved down 49 px onto the ground line; the rest's own cane, its crook cut at the shaft's lower edge, lying flat on the same line in front of his feet (seat2_cane.py)",
+  "bodyShiftPx": 49,
+  "caneShaftRestsOnRow": 488
  }
 }

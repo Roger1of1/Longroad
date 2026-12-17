@@ -3371,11 +3371,11 @@
     "alpha": "dithered",
     "scale": 3,
     "widthPx": 130,
-    "heightPx": 165,
+    "heightPx": 149,
     "pxPerUnit": 0.157192,
     "originPx": [
      65.0,
-     161.4234
+     145.2363
     ],
     "fonts": [
      "LRDrawnCycleOldSeat0-Regular"
@@ -3913,10 +3913,10 @@
     "windowFont": "LRDrawnWindow30-Regular",
     "windowFile": "LRDrawnWindow30-Regular.ttf",
     "windowSeconds": 30,
-    "fontBytes": 56172,
-    "framesDigest": "20482e1b4978e760",
-    "fontsDigest": "9d04a7adb48e090c",
-    "inputDigest": "2c9980a2fba5ba60",
+    "fontBytes": 54316,
+    "framesDigest": "4918f812f794700d",
+    "fontsDigest": "bf6272e5584e2341",
+    "inputDigest": "ea3561babe5f5e2d",
     "moves": "old.seated",
     "plays": [
      {

@@ -324,6 +324,30 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Three Ages v4: the older man's seat redone, and the branch as one latest version (16 December 2026, night, Seattle; branch `claude/v4-integration`)
+
+- **Roger**, 16 December 2026: about 19:15 Seattle, "现在坐着是改好了做的可以" (the older man's redone seat is good), with a
+  quicker rhythm asked for ("停顿时间太长了才坐下，节奏可以快一点", since done); about 19:20, "做好了打包成新推送，结合所有新内容
+  给我一个最新版本" (when it is done, package it as a new push with all the new content: one latest version).
+- **Done:** the older man's seat and blink, sit and rise from `claude/v4-motion` at `085b8c5` (`round2/old-seat2/`): the seat
+  made from the painting (his body moved down 49 px onto the line, his own cane flat on it in front of his feet); the sit
+  and rise Veo 3.1 Fast first-and-last-frame takes retimed to 5.4 s and 5.3 s, their ends the rests exactly; the redo cost
+  $3.278. The blink changes only the eye (its recorded eye box predates the move; `blink_mend.py` now applies
+  `seat2.bodyShiftPx`). Repacked: the drawn Home 28 clips, **27.87 MB**; the widget's `old.seat` cycle rebaked: 415 fonts,
+  **20,129,856 bytes** of 25,000,000.
+- **The ground, with the app's own code** (`SceneFrameGround.stand` on every decoded frame of the seat, the blink, the sit and
+  the rise; level ground, −6°, 11° and 18°): nothing more than half a pixel under the line anywhere (sit frame 31 on −6° by
+  0.54 px), so his hand reaches only the ground while he lays the cane down and picks it up; the seat, the shoes and the
+  cane form one ground part on the line. The crook's end reaches 1 px under his origin row, so the drop lifts the picture
+  by 1 px: in the app the seat's lowest ink is 1 px and the cane's shaft about 3 px over the line, where the painting's
+  crook curls (less than a point on the phone); the snap leaves them, the part already touching.
+- **The hand-over** ([handoffs/v4-integration.md](handoffs/v4-integration.md)) is rewritten as one summary for the main line.
+- **Checked on Linux:** `pack.py check` (28 clips, 27.87 MB) and `test_pack.py` (28 OK, the joins of the new sit and rise
+  decoding as the new seat and stand exactly); `blink_mend.py check` (all four, only the eye); the widget's bake (every check,
+  byte-identical twice, installed, its 98 tests OK); `run.sh --filter "WidgetCoreTests|SceneRenderingTests|VitalsCoreTests"`
+  (467 tests in 75 suites, the Python suites and the type-check guard clean); `app-typecheck/run-all.sh` (status 0, the UI
+  tests' six known Linux-only errors only); `repo-check` clean.
+
 ## Three Ages v4: the grown-up's seat with the flat belly, on the ground (16 December 2026, evening, Seattle; branch `claude/v4-integration`)
 
 - **Roger**, 16 December 2026, about 17:10 Seattle: "大人放进去老人重做" (put the grown-up in, redo the older man). He had

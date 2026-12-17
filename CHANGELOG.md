@@ -17,6 +17,12 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- Three Ages v4, the older man's seat redone (17 December 2026; Roger, 16 December about 19:15 Seattle: "现在坐着是改好了做的
+  可以", then a quicker rhythm, "节奏可以快一点"; about 19:20: "做好了打包成新推送，结合所有新内容给我一个最新版本"): his seat
+  and blink (his body on the line, his own cane flat on it in front of his feet, made from the painting) and his sit and
+  rise (Veo 3.1 Fast first-and-last-frame takes, retimed to 5.4 s and 5.3 s), from `claude/v4-motion` at `085b8c5`. The drawn
+  Home 28 clips, 27.87 MB; the widget 415 fonts, 20,129,856 bytes.
+  - Changed outputs: None (data only; `blink_mend.py` reads the seat's recorded move).
 - Three Ages v4, the grown-up's seat (17 December 2026; Roger, 16 December about 17:10 Seattle: "大人放进去老人重做", put the
   grown-up in, redo the older man): his seat, its blink, his sit and his rise with the flat belly he chose (平, after "肚子太夸张")
   and his shoes on the ground with his coat's hem ("现在坐着都出现了悬空问题"), from `claude/v4-motion` at `31d082b`. The

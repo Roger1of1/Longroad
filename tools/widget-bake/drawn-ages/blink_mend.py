@@ -41,6 +41,10 @@ def eye_box(build: dict, shape: tuple[int, int]) -> tuple[slice, slice]:
     else:  # the older man's painted lid: its own box (left, top, right, bottom), a margin of 4
         left, top, right, bottom = blink["eyeBox"]
         left, top, right, bottom = left - 4, top - 4, right + 4, bottom + 4
+        # His seat redone (round 2b, 16 December 2026): the body moved down onto the line by `seat2.bodyShiftPx`, the eye box
+        # recorded before the move.
+        shift = int(build.get("seat2", {}).get("bodyShiftPx", 0))
+        top, bottom = top + shift, bottom + shift
     return slice(max(top, 0), min(bottom, shape[0])), slice(max(left, 0), min(right, shape[1]))
 
 

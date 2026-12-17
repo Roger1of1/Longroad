@@ -24,8 +24,8 @@ sections below this one describe those and the child's run, which stays.
 | `rests` middle.stand | `rest-middle-stand` | `rest.png` and `blink/` (9 frames at 30 fps) | `3722692` |
 | `rests` middle.seat | `rest-middle-seat` | `rest.png` and `blink/` (8 frames); the flat belly (平) and the feet on the ground since 17 December 2026 (`round2/ground/middle/`) | `31d082b` (`3722692` before) |
 | `rests` old.stand | `rest-old-stand` | `rest.png` and `blink/` (7 frames) | `3722692` |
-| `rests` old.seat | `rest-old-seat` | seat A, the cane on the ground; `rest.png` and `blink/` (7 frames) | `3722692` |
-| `transitions` middle.stop … old.rise | `trans-<age>-<action>` (8) | stop, start, sit, rise; the played frames only (`keptFrames`); app only. The grown-up's sit and rise since 17 December 2026 from `round2/ground/middle/` (the flat belly, the feet on the ground) | `3722692`, `a98e45f`, `4cac953`; `31d082b` for middle.sit and middle.rise |
+| `rests` old.seat | `rest-old-seat` | seat A redone on 17 December 2026 (`round2/old-seat2/`): his body on the line, his own cane flat on it in front of his feet; `rest.png` and `blink/` (7 frames; its `eyeBox` predates the 49 px move, `blink_mend.py` applies `seat2.bodyShiftPx`) | `085b8c5` (`3722692` before) |
+| `transitions` middle.stop … old.rise | `trans-<age>-<action>` (8) | stop, start, sit, rise; the played frames only (`keptFrames`); app only. The grown-up's sit and rise since 17 December 2026 from `round2/ground/middle/` (the flat belly, the feet on the ground) | `3722692`, `a98e45f`, `4cac953`; `31d082b` for middle.sit and middle.rise; `085b8c5` for old.sit and old.rise (the redone seat, the quicker rhythm: 161 and 160 frames, 5.4 s and 5.3 s) |
 
 - **`rests`** (new in `ages.json`): a still pose is one picture held, and its blink starts and ends on that picture exactly
   (Roger, 15 December 2026: no breathing loop, "这种小细节根本就不需要"). A rest is never baked as a relay loop. The app packs
