@@ -1,7 +1,8 @@
 #!/bin/bash
 # Step 5: type-check the App target (App/ + Shared/, module Longroad, LONGROAD_APP) and the widget target (Widget/ + Shared/,
 # module LongroadWidget) in the four configurations of project.yml: debug (DEBUG LONGROAD_WHOOP), release (none), internal
-# (LONGROAD_WHOOP LONGROAD_FREE) and beta (LONGROAD_FREE). `#Preview` blocks become plain functions.
+# (LONGROAD_WHOOP LONGROAD_FREE LONGROAD_MOTION_TEST) and beta (LONGROAD_FREE); BuildVariantGuardTests compares the flags here
+# and in silcheck.sh with project.yml's. `#Preview` blocks become plain functions.
 # Usage: typecheck.sh [app|widget|all] [debug|release|both]   (release = the three release-type configurations)
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -41,14 +42,14 @@ if [ "$which" = all ] || [ "$which" = app ]; then
     prep "$OUT/src-app" App Shared
     if [ "$configs" != release ]; then check Longroad "$OUT/src-app" debug -D DEBUG -D LONGROAD_APP -D LONGROAD_WHOOP || status=1; fi
     if [ "$configs" != debug ]; then check Longroad "$OUT/src-app" release -D LONGROAD_APP || status=1; fi
-    if [ "$configs" != debug ]; then check Longroad "$OUT/src-app" internal -D LONGROAD_APP -D LONGROAD_WHOOP -D LONGROAD_FREE || status=1; fi
+    if [ "$configs" != debug ]; then check Longroad "$OUT/src-app" internal -D LONGROAD_APP -D LONGROAD_WHOOP -D LONGROAD_FREE -D LONGROAD_MOTION_TEST || status=1; fi
     if [ "$configs" != debug ]; then check Longroad "$OUT/src-app" beta -D LONGROAD_APP -D LONGROAD_FREE || status=1; fi
 fi
 if [ "$which" = all ] || [ "$which" = widget ]; then
     prep "$OUT/src-widget" Widget Shared
     if [ "$configs" != release ]; then check LongroadWidget "$OUT/src-widget" debug -D DEBUG -D LONGROAD_WHOOP || status=1; fi
     if [ "$configs" != debug ]; then check LongroadWidget "$OUT/src-widget" release || status=1; fi
-    if [ "$configs" != debug ]; then check LongroadWidget "$OUT/src-widget" internal -D LONGROAD_WHOOP -D LONGROAD_FREE || status=1; fi
+    if [ "$configs" != debug ]; then check LongroadWidget "$OUT/src-widget" internal -D LONGROAD_WHOOP -D LONGROAD_FREE -D LONGROAD_MOTION_TEST || status=1; fi
     if [ "$configs" != debug ]; then check LongroadWidget "$OUT/src-widget" beta -D LONGROAD_FREE || status=1; fi
 fi
 if [ "$which" = uitests ]; then

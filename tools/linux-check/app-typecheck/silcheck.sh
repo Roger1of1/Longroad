@@ -28,13 +28,13 @@ status=0
 if [ "$which" = all ] || [ "$which" = app ]; then
     if [ "$configs" != release ]; then sil Longroad "$OUT/src-app" debug -D DEBUG -D LONGROAD_APP -D LONGROAD_WHOOP || status=1; fi
     if [ "$configs" != debug ]; then sil Longroad "$OUT/src-app" release -D LONGROAD_APP || status=1; fi
-    if [ "$configs" != debug ]; then sil Longroad "$OUT/src-app" internal -D LONGROAD_APP -D LONGROAD_WHOOP -D LONGROAD_FREE || status=1; fi
+    if [ "$configs" != debug ]; then sil Longroad "$OUT/src-app" internal -D LONGROAD_APP -D LONGROAD_WHOOP -D LONGROAD_FREE -D LONGROAD_MOTION_TEST || status=1; fi
     if [ "$configs" != debug ]; then sil Longroad "$OUT/src-app" beta -D LONGROAD_APP -D LONGROAD_FREE || status=1; fi
 fi
 if [ "$which" = all ] || [ "$which" = widget ]; then
     if [ "$configs" != release ]; then sil LongroadWidget "$OUT/src-widget" debug -D DEBUG -D LONGROAD_WHOOP || status=1; fi
     if [ "$configs" != debug ]; then sil LongroadWidget "$OUT/src-widget" release || status=1; fi
-    if [ "$configs" != debug ]; then sil LongroadWidget "$OUT/src-widget" internal -D LONGROAD_WHOOP -D LONGROAD_FREE || status=1; fi
+    if [ "$configs" != debug ]; then sil LongroadWidget "$OUT/src-widget" internal -D LONGROAD_WHOOP -D LONGROAD_FREE -D LONGROAD_MOTION_TEST || status=1; fi
     if [ "$configs" != debug ]; then sil LongroadWidget "$OUT/src-widget" beta -D LONGROAD_FREE || status=1; fi
 fi
 if [ "$which" = all ] || [ "$which" = packages ]; then

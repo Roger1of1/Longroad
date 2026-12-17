@@ -17,6 +17,18 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- The Beta's widget gallery without the test widget (17 December 2026; Roger: "能不能把多余的widget删掉就只剩下成品"). The
+  test builds offered three widgets: the Hillside Walker, "Longroad — drawn figure (prototype)" and "Longroad — motion test
+  (MVP)". The third is a test of the technique, so it is now compiled and registered in the Internal build alone
+  (`LONGROAD_MOTION_TEST`, project.yml), where the widget's simulator check films it beside the prototype. Beta, the build
+  testers get, keeps the first two; Release is as it was (the Hillside Walker alone):
+  - `tools/check-release-harness.sh` fails a Beta or a Release build that holds the test widget (its type name and its
+    name's "(MVP)"); `tools/testflight-upload.sh` runs it on the archive, so such a build is not uploaded;
+  - a motion test already on a Home Screen is left without its widget by the update (an empty tile, or gone) and is removed
+    by hand (the tester guide says so);
+  - which of the two that remain is the finished one, and under what name, is Roger's to say: nothing of that is changed.
+  - Changed outputs: None (no engine, rendering version, stored name or replay number moves; the Internal build compiles
+    what it did).
 - The scene Home's words keep off the drawn figure at its drawn height (17 December 2026; found reading Three Ages v4 against
   the words' rule before its Mac round; the rule is Roger's of 26 November 2026, when words over the figure spoiled the
   reading on his phone). Internal and Beta only; Release has no scene Home:

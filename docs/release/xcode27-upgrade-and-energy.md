@@ -32,8 +32,9 @@ This section, in English, comes after the October steps below and wins where the
      validation");
   2. `tools/widget-sim-check.sh` and `tools/widget-sim-check/timed_check.py` on the iOS 27 simulator, compared with the
      evidence of 19 November (`docs/ui-screenshots/widget-sim-7b4ff08d/`);
-  3. a Beta build made with Xcode 27 on Roger's phone, still on iOS 26, and on an iOS 27 phone when one is available: the
-     motion test and the prototype for flicker, blank or doubled frames, and a black tile;
+  3. a build made with Xcode 27 on Roger's phone, still on iOS 26, and on an iOS 27 phone when one is available: the
+     motion test and the prototype for flicker, blank or doubled frames, and a black tile (an Internal build: since 17
+     December 2026 the Beta has the prototype without its motion test);
   4. the release harness on the archive (it reads every font the table names).
 - **What the upgrade compiles for the first time:** the two iOS 27 code paths of section 2 below, and the Swift 6.4 warnings
   (the four configurations must stay at 0).

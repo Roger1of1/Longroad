@@ -82,10 +82,14 @@ settings:
     # no trial, no unlock, no StoreKit. Both reach only the App and Widget targets, not the Swift packages: the App reads them once
     # (`BuildVariant.whoopAvailable`, `BuildVariant.purchasesAvailable`) and passes plain Bools into the composition root; the widget
     # reads LONGROAD_FREE in `WidgetStoreAccess`. Release (the App Store build) and Debug (the paywall UI tests) keep the purchase.
+    # LONGROAD_MOTION_TEST (17 December 2026) compiles the drawn widget's motion test in, on top of LONGROAD_FREE (Internal alone):
+    # a test widget (`Widget/DrawnFigure/MotionTestWidget.swift`) for the simulator check (tools/widget-sim-check.sh builds
+    # Internal) and Roger's own build. Beta, the build testers get, has no test widget in its gallery (Roger, that day: "把多余的
+    # widget删掉就只剩下成品"); tools/check-release-harness.sh fails a Beta or a Release build that holds it.
     Debug:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG LONGROAD_WHOOP
     Internal:
-      SWIFT_ACTIVE_COMPILATION_CONDITIONS: LONGROAD_WHOOP LONGROAD_FREE
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: LONGROAD_WHOOP LONGROAD_FREE LONGROAD_MOTION_TEST
       # Internal uploads get their own build numbers (Roger, 23 October 2026, plan section 7 item 1): the build number plus ".1",
       # so an Internal and a public build of the same commit never share a build number in App Store Connect.
       CURRENT_PROJECT_VERSION: ${CURRENT_PROJECT_VERSION}.1
@@ -387,10 +391,10 @@ schemes:
       config: Beta
 
   # The simulator check of the Internal and Beta widgets (the night of 18 November 2026; tools/widget-sim-check.sh): the Internal
-  # configuration (the one with the drawn prototype and the motion test, LONGROAD_FREE) with a test action, so one UI test
-  # (`LongroadUITests/WidgetSimCheckTests`, skipped unless the script asks for it) can put both widgets on the simulator's Home
-  # Screen. The `Longroad` scheme's UI tests stay in Debug, and no other scheme or configuration changes. Not for archiving:
-  # Internal and Beta are archived with their own schemes above.
+  # configuration (the one build with both the drawn prototype and its motion test: LONGROAD_FREE and, since 17 December 2026,
+  # LONGROAD_MOTION_TEST) with a test action, so one UI test (`LongroadUITests/WidgetSimCheckTests`, skipped unless the script
+  # asks for it) can put both widgets on the simulator's Home Screen. The `Longroad` scheme's UI tests stay in Debug, and no
+  # other scheme or configuration changes. Not for archiving: Internal and Beta are archived with their own schemes above.
   Longroad Widget Check:
     build:
       targets:

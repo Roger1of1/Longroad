@@ -7,8 +7,9 @@ import XCTest
 /// prototype did not move on his phone): puts "Longroad — motion test (MVP)" and "Longroad — drawn figure (prototype)", both
 /// small, on the simulator's Home Screen by driving SpringBoard as a person would (long-press, Edit, Add Widget, search
 /// "Longroad", find the widget, Add Widget, Done), then reports where each landed. tools/widget-sim-check.sh runs it on the
-/// Internal configuration (the `Longroad Widget Check` scheme: only Internal and Beta register these widgets) and then films the
-/// Home Screen with `xcrun simctl io screenshot` to count how many different pictures each widget shows.
+/// Internal configuration (the `Longroad Widget Check` scheme: Internal alone registers both widgets since 17 December 2026,
+/// when the motion test left the Beta, `LONGROAD_MOTION_TEST`) and then films the Home Screen with `xcrun simctl io screenshot`
+/// to count how many different pictures each widget shows.
 ///
 /// Skipped unless the script asks for it (`TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1`, which reaches the test as
 /// `LONGROAD_WIDGET_SIM_CHECK`): the close-out's UI tests run in Debug, which has neither widget, and must leave the simulator's

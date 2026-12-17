@@ -4,7 +4,8 @@
 #   1. generate the project and pick (or create) a simulator of its own, "Longroad Widget Check" (an iPhone 17 Pro, or the first
 #      iPhone, on the newest iOS runtime), erased so its Home Screen is the default one, booted, its status bar pinned (9:41,
 #      full battery) so the clock does not count as motion;
-#   2. build the Internal configuration (the only one, with Beta, that has the motion test and the drawn prototype) and run one
+#   2. build the Internal configuration (the only one that has both the drawn prototype and its motion test: Beta has the
+#      prototype alone since 17 December 2026, `LONGROAD_MOTION_TEST` in project.yml) and run one
 #      UI test on it, `LongroadUITests/WidgetSimCheckTests` (the `Longroad Widget Check` scheme: Internal, with a test action):
 #      it drives SpringBoard to put "Longroad — motion test (MVP)" and "Longroad — drawn figure (prototype)", both small, on the
 #      Home Screen, logging every step with a screenshot, and reports where each widget landed;

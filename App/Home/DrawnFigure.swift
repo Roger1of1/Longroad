@@ -221,10 +221,11 @@ private struct FigureAgePreviewRefresh: ViewModifier {
 }
 
 /// The drawn-figure widgets' kill switch (20 November 2026, the outside review's W-4; the widget animation plan's "if review or
-/// iOS breaks it, turn the switch off"): on, the beta builds' "drawn figure (prototype)" and motion test widgets draw their
-/// stills instead of the moving figure, and say so on their line. Stored in the App Group, where the widget reads it first
-/// (`DrawnFigureMotionSwitch` in Widget/DrawnFigure/DrawnFigureWidget.swift, the same key); absent, the figure moves. Never in a
-/// backup (it is not an `AppPreferences` field); Delete All Data clears it with the App Group's other defaults.
+/// iOS breaks it, turn the switch off"): on, the beta builds' "drawn figure (prototype)" widget and the Internal build's motion
+/// test (in Beta too until 17 December 2026) draw their stills instead of the moving figure, and say so on their line. Stored
+/// in the App Group, where the widget reads it first (`DrawnFigureMotionSwitch` in Widget/DrawnFigure/DrawnFigureWidget.swift,
+/// the same key); absent, the figure moves. Never in a backup (it is not an `AppPreferences` field); Delete All Data clears it
+/// with the App Group's other defaults.
 @Observable @MainActor
 final class DrawnFigureMotionSetting {
     /// The App Group key (the widget reads the same one). `tools/check-release-harness.sh` fails a Release build that contains it.

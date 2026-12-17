@@ -241,7 +241,8 @@ Nobody has bought the unlock (the app is not on the App Store yet), so it can be
      again when the web step starts, with the Supreme Court's decision near: if the switch is still wanted then, ask about it
      at an App Review appointment first, as the release plan does for WHOOP, and write the review note.
 8. **Build variants for testing the subscription.** Today `LONGROAD_FREE` compiles the purchase out of Internal and Beta, and
-   the same flag also carries the drawn-figure widget prototype and the motion test, the app's copy of their fonts, and the
+   the same flag also carries the drawn-figure widget prototype (its motion test too until 17 December 2026; since then that
+   is the Internal build's alone, under `LONGROAD_MOTION_TEST`), the app's copy of their fonts, and the
    scene Home's switch (`project.yml`, `App/BuildVariant.swift`, `App/Home/Scene/HomeStyle.swift`,
    `Widget/LongroadWidgetBundle.swift`; `BuildVariantGuardTests` holds every use). So "Internal gets purchases" would also
    take the prototypes out of Internal, or put purchases into Beta.

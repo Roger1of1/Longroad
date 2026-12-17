@@ -1,18 +1,24 @@
-#if LONGROAD_FREE
+#if LONGROAD_FREE && LONGROAD_MOTION_TEST
 import Foundation
 import SceneRendering
 import SwiftUI
+import VitalsCore
 import WidgetCore
 import WidgetKit
 
 /// The motion test (the night of 18 November 2026; Roger, after TestFlight 1953.2: "widget还是没动 … 只要让widget动起来我看到效果"):
-/// "Longroad — motion test (MVP)", small and medium, Internal and Beta builds only (`LONGROAD_FREE`, registered beside the drawn
-/// prototype in `LongroadWidgetBundle`; the release harness looks for its kind and its name in Release). Sequence A (or the drawn
-/// walk, the prototype's own clips and fonts, `DrawnFigureClipView`) always playing on a plain sky: no scene, no snapshot, no
-/// state, no decision but whether the bundle can play it (`DrawnFigureMotion.motionTest`), with the prototype's diagnostic line
-/// (`DrawnFigureDiagnostic`, starting with "TEST", with the clip's lane count). It plays through every rendering mode, StandBy and
-/// Always-On on purpose, saying so on the line; since 20 November 2026 Reduce Motion and the beta Settings' kill switch stop it
-/// (the outside review's W-12: the Beta build carries it too, so a tester who turned on Reduce Motion gets a still).
+/// "Longroad — motion test (MVP)", small and medium, the Internal build only since 17 December 2026 (`LONGROAD_MOTION_TEST` on
+/// top of `LONGROAD_FREE`, project.yml; registered beside the drawn prototype in `LongroadWidgetBundle`; the release harness
+/// looks for its type and its name in Release and in Beta). Until then the Beta carried it too; Roger, that day: "把多余的widget
+/// 删掉就只剩下成品": it is a test, so it stays where tests are run, the simulator check (tools/widget-sim-check.sh builds
+/// Internal and films it beside the prototype) and Roger's own build, and the gallery of the build testers get has none.
+///
+/// What it draws: sequence A (or the drawn walk, the prototype's own clips and fonts, `DrawnFigureClipView`) always playing on a
+/// plain sky: no scene, no snapshot, no state, no decision but whether the bundle can play it (`DrawnFigureMotion.motionTest`),
+/// with the prototype's diagnostic line (`DrawnFigureDiagnostic`, starting with "TEST", with the clip's lane count). It plays
+/// through every rendering mode, StandBy and Always-On on purpose, saying so on the line; since 20 November 2026 Reduce Motion
+/// and the beta Settings' kill switch stop it (the outside review's W-12: the Beta build carried it too then, so a tester who
+/// turned on Reduce Motion got a still).
 ///
 /// What it tells: if it moves on the phone and the prototype does not, the prototype's gating is the cause; if neither moves, the
 /// technique is. It moved on Roger's phone (TestFlight 1962.2, 18 November 2026) but looked soft ("清晰度感觉差（模糊）"): the 2x
@@ -64,6 +70,18 @@ struct MotionTestWidget: Widget {
         .supportedFamilies([.systemSmall, .systemMedium])
         .contentMarginsDisabled()
     }
+}
+
+/// The motion test's name and description in the widget gallery (the night of 18 November 2026): the drawn figure always
+/// playing on a plain sky, so a look tells whether the Home Screen plays it at all. Beside the prototype's words in
+/// `DrawnFigureDiagnostic.swift` until 17 December 2026; here they are in the Internal build alone, as the test is, and
+/// tools/check-release-harness.sh fails a Beta or a Release build that holds the name's "(MVP)".
+extension DrawnFigureCopy {
+    static let motionTestName = LocalizedCopy(en: "Longroad — motion test (MVP)", zhHans: "Longroad 动画测试（MVP）")
+    static let motionTestDescription = LocalizedCopy(
+        en: "A test: the drawn figure walks without stopping, to see whether the Home Screen plays it.",
+        zhHans: "测试：手绘小人一直走，看主屏幕能不能播。"
+    )
 }
 
 /// The motion test's entry: when it was made (the lanes count from its day, `DrawnFigureSequenceLanes.reference`), whether it is

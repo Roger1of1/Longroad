@@ -25,10 +25,10 @@ build that changes what testers see.
 - **笔记本。** 画面上的"笔记本"按钮打开笔记本：心率、HRV、睡眠等每一项的详细页。看看找不找得到你想看的东西。
 - **会动的桌面小组件（测试版才有）。** 加小组件：
   1. 在主屏幕空白处长按，直到图标晃动；点左上角"编辑"→"添加小组件"。
-  2. 搜索 Longroad。有三个：
+  2. 搜索 Longroad。有两个：
      - "山坡小人"：正式版也有的小组件，不动；
-     - "Longroad 手绘小人（原型）"：手绘的小人，会按你身体的状态换动作（走、停下伸懒腰、累了打哈欠、坐下、扶膝）；
-     - "Longroad 动画测试（MVP）"：只放一段走、停、伸懒腰，用来看动画本身顺不顺。
+     - "Longroad 手绘小人（原型）"：手绘的小人，会按你身体的状态换动作（走、停下伸懒腰、累了打哈欠、坐下、扶膝）。
+     - 以前还有第三个，"Longroad 动画测试（MVP）"，只是测试用的，2026 年 12 月 17 日之后的测试版里没有了。如果你的主屏幕上还放着它，更新后它会变成空白或者消失：长按它，点"移除小组件"就行。
   3. 选小号或中号，点"添加小组件"。
 - **请留意：** 小人动得顺不顺；有没有闪（一瞬间空白、两个小人叠在一起、突然跳到别的姿势）；是不是变成一块黑色。小组件最下面有一行小字，说它现在在放什么，或者为什么不动。遇到问题，截一张带这行小字的图，用 TestFlight 发反馈。
 - **正常的情况，不是问题：** 打开了"减弱动态效果"（设置 → 辅助功能 → 动态效果）时小人不动；息屏常亮时小人不动。
@@ -72,11 +72,13 @@ and it does not diagnose anything.
   the others). See whether you can find what you want to look at.
 - **Moving Home Screen widgets (test builds only).** To add one:
   1. Touch and hold an empty spot of the Home Screen until the icons jiggle; tap Edit (top left) → Add Widget.
-  2. Search for Longroad. There are three:
+  2. Search for Longroad. There are two:
      - "Hillside Walker": the widget the public app has too; it does not move;
      - "Longroad — drawn figure (prototype)": the drawn figure, which changes what it does with your body's state (walking,
-       stopping to stretch, a tired yawn, sitting, hands on the knees);
-     - "Longroad — motion test (MVP)": one walk, stop and stretch, only to judge the animation itself.
+       stopping to stretch, a tired yawn, sitting, hands on the knees).
+     - There used to be a third, "Longroad — motion test (MVP)", a test only; test builds after 17 December 2026 no longer
+       have it. If it is still on your Home Screen, it goes blank or disappears after the update: touch and hold it and tap
+       Remove Widget.
   3. Pick small or medium and tap Add Widget.
 - **Please watch for:** whether the figure moves smoothly; any flicker (a blank moment, two figures on each other, a sudden jump
   to another pose); a black box instead of the picture. A line of small text at the widget's bottom edge says what it is

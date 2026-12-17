@@ -31,14 +31,18 @@ and passes plain `Bool`s into the composition root (`AppEnvironment.production(w
 the models (`OnboardingModel`, `MethodsModel`, `SettingsSection`), to the pure night-source rule (`Ingestion.NightSourceResolution`) and
 to the entitlement service (`EntitlementService.purchaseFree` when there is no purchase). The widget reads `LONGROAD_FREE` itself
 (`Widget/WidgetStoreAccess.swift`, `WidgetCore.EntitlementAccess.current`), so it never depends on the App Group's access cache in a
-purchase-free build. Package code never reads the flags.
+purchase-free build. Package code never reads the flags. A third flag, `LONGROAD_MOTION_TEST` (17 December 2026; Internal alone,
+on top of `LONGROAD_FREE`), compiles the drawn widget's motion test in (`Widget/DrawnFigure/MotionTestWidget.swift`, registered in
+`Widget/LongroadWidgetBundle.swift`): a test widget for the simulator check and Roger's own build, so the gallery of the Beta,
+the build testers get, shows no test widget. Only those two widget files read it; `tools/check-release-harness.sh` fails a Beta
+or a Release build that holds the test.
 
 | Configuration | Conditions | WHOOP | Purchase (trial, unlock) | Build number | What it is |
 |---|---|---|---|---|---|
 | Debug | `DEBUG LONGROAD_WHOOP` | yes | yes | `<commits>` | Development, UI tests. DEBUG launch arguments compose the other variants for UI tests and the screenshot tour: `-DVPublicBuild YES` (no WHOOP), `-DVFreeBuild YES` (no purchase), both together (Beta) |
 | Release | (none) | no | yes | `<commits>` | **Public**, the App Store build (scheme `Longroad`, archive), the only one App Review sees. Night source fixed to Apple Watch; the WHOOP reader, authorizer, keychain credential store, traffic governor and revoke transport are not constructed (`WhoopUnavailable` placeholders); no WHOOP screen, row or wording |
 | Beta | `LONGROAD_FREE` | no | no | `<commits>.2` | The public experience without any purchase, for TestFlight (scheme `Longroad Beta`; decision of 27 October 2026). Unlocked for good: no trial page, lock card, paywall, "Longroad Unlock" section, price or restore; the StoreKit purchase store is not constructed and `Transaction.updates` is not observed. Never added to an App Store version |
-| Internal | `LONGROAD_WHOOP LONGROAD_FREE` | yes | no | `<commits>.1` | Release + WHOOP, without the purchase: Roger's own build (scheme `Longroad Internal`; Xcode install or TestFlight internal only). Never submitted for App Store review |
+| Internal | `LONGROAD_WHOOP LONGROAD_FREE LONGROAD_MOTION_TEST` | yes | no | `<commits>.1` | Release + WHOOP, without the purchase, with the drawn widget's motion test: Roger's own build (scheme `Longroad Internal`; Xcode install or TestFlight internal only) and the one the widget's simulator check builds. Never submitted for App Store review |
 
 Swift package `LongroadKit` (`Package.swift`): 16 library products, 3 executables (`lr-inspect`, `EngineReplayCLI`, `CalibrationTrialCLI`) and 21 test targets, plus the test-only `TestSupport`, the `FigureRig` target that SceneRendering brings in, and the tool targets `InspectCore`, `EngineReplayLab`, `CalibrationTrial` and `ForecastScoring` (no products of their own).
 

@@ -71,13 +71,17 @@
 #                             of Release and gives only Internal and Beta the widget and app Info.plists that register them
 #      widget.motion-test     the prototype's motion test (the night of 18 November 2026): its kind,
 #                             `com.longroad.app.widget.motion-test` (`Widget/DrawnFigure/MotionTestWidget.swift`, compiled and
-#                             registered only under `#if LONGROAD_FREE`); found in Release, the public build would offer a test widget
-#      DrawnFigureCopy … (MVP)  the two widgets' own words (20 November 2026, the outside review's W-2: they were in WidgetCore,
-#                             which every build links, so the public build carried the names "Longroad — drawn figure (prototype)"
-#                             and "Longroad — motion test (MVP)" and the diagnostic line's sentences, unreachable): now
-#                             `DrawnFigureCopy` and `DrawnFigureDiagnostic` in `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`
-#                             under the flag; the needles are their type names (in the binary's metadata wherever they are
-#                             compiled) and two words of the names. What stays in the package is arithmetic and decisions
+#                             registered only in Internal, below; the Internal and Beta app names the kind too, for the label
+#                             of its stopwatch page, `App/Home/DrawnFigure.swift`, which is why it is no needle for Beta);
+#                             found in Release, the public build would offer a test widget
+#      DrawnFigureCopy … (prototype)  the two widgets' own words (20 November 2026, the outside review's W-2: they were in
+#                             WidgetCore, which every build links, so the public build carried the names "Longroad — drawn
+#                             figure (prototype)" and "Longroad — motion test (MVP)" and the diagnostic line's sentences,
+#                             unreachable): now `DrawnFigureCopy` and `DrawnFigureDiagnostic` in
+#                             `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` under the flag; the needles are their type names
+#                             (in the binary's metadata wherever they are compiled) and a word of the prototype's name (the
+#                             motion test's word is a needle for Beta too, below). What stays in the package is arithmetic and
+#                             decisions
 #                             (WidgetCore's `DrawnFigureLoops`, `DrawnFigureMotion`, `DrawnFigureSequenceLanes`, `DrawnFigureDrawing`):
 #                             their type names and the clips' raw names (`walkStopStretch`, `tiredYawn`) are in Release, unreachable,
 #                             because the widget's decisions are tested there (WidgetCoreTests) and a package cannot see the flag
@@ -96,6 +100,14 @@
 #                             (`DrawnFigureStopwatchPage`), all under the flag. Its model and arithmetic are SceneRendering's
 #                             `DrawnFigureStopwatch` (both targets link it), in Release unreachable, as WidgetCore's drawn-figure types
 #                             are
+#    Release and Beta (RELEASE_AND_BETA_NEEDLES): what the Internal build alone compiles in on purpose, and neither the public
+#    build nor the build testers get must contain (17 December 2026; Roger: "把多余的widget删掉就只剩下成品"):
+#      MotionTestWidget … (MVP)  the drawn prototype's motion test, a test widget (`Widget/DrawnFigure/MotionTestWidget.swift`,
+#                             compiled and registered only under `#if LONGROAD_FREE && LONGROAD_MOTION_TEST`, which project.yml
+#                             sets for Internal alone; the simulator check builds Internal and films it): its type name and a
+#                             word of its name in the gallery, "Longroad — motion test (MVP)" (`DrawnFigureCopy`, under the same
+#                             flags); found in Beta, the TestFlight build would offer the test widget in its gallery again.
+#                             tools/testflight-upload.sh runs this check on the archive, so such a build is not uploaded
 #    Not a needle, on purpose: the beta rows' words in the strings catalog (`settings.homeStyle.*`, `settings.agePreview.*`,
 #    `settings.widgetMotion.*`, `settings.widgetStopwatch.*`, `settings.widgetClip.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so
 #    those strings are in the Release bundle, unreachable (their rows are compiled only under the flag); taking them out needs a
@@ -150,7 +162,9 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(FigureAgePreview NotebookOpensCount LongroadNotebookOpens drawn-prototype drawn-standing widget.motion-test LRDrawn DrawnFigureCopy DrawnFigureDiagnostic '(prototype)' '(MVP)' LongroadDrawnFigureStill drawn-figure-stopwatch DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
+RELEASE_ONLY_NEEDLES=(FigureAgePreview NotebookOpensCount LongroadNotebookOpens drawn-prototype drawn-standing widget.motion-test LRDrawn DrawnFigureCopy DrawnFigureDiagnostic '(prototype)' LongroadDrawnFigureStill drawn-figure-stopwatch DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
+# Searched in Release and in Beta (see 1. above): compiled into Internal alone on purpose.
+RELEASE_AND_BETA_NEEDLES=(MotionTestWidget '(MVP)')
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # The drawn-figure prototype (see 3. above): its table, where the Internal and Beta builds carry it, and the repository's copy.
 DRAWN_FIGURE_TABLE=drawn-figure.json
@@ -247,6 +261,9 @@ check_needles() {
   needles=("${NEEDLES[@]}")
   if [ "${config}" = Release ]; then
     needles+=("${RELEASE_ONLY_NEEDLES[@]}")
+  fi
+  if [ "${config}" != Internal ]; then
+    needles+=("${RELEASE_AND_BETA_NEEDLES[@]}")
   fi
   for needle in "${needles[@]}"; do
     status=0
@@ -556,10 +573,16 @@ for config in ${CONFIGS}; do
   check_drawn_figure "${config}" "${app}"
   check_drawn_home "${config}" "${app}"
   if [ "${FINDINGS}" = "${before}" ]; then
+    # The needles searched in this configuration (check_needles).
+    searched=${#NEEDLES[@]}
+    if [ "${config}" != Internal ]; then
+      searched=$((searched + ${#RELEASE_AND_BETA_NEEDLES[@]}))
+    fi
     if [ "${config}" = Release ]; then
-      echo "   ${config}: clean ($((${#NEEDLES[@]} + ${#RELEASE_ONLY_NEEDLES[@]})) needles absent; privacy manifests complete; no drawn-figure file; no drawn Home file)"
+      searched=$((searched + ${#RELEASE_ONLY_NEEDLES[@]}))
+      echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; no drawn-figure file; no drawn Home file)"
     else
-      echo "   ${config}: clean (${#NEEDLES[@]} needles absent; privacy manifests complete; the drawn figure's tables, drawings and registered loop fonts in the widget and the app; the drawn Home's frames in the app)"
+      echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; the drawn figure's tables, drawings and registered loop fonts in the widget and the app; the drawn Home's frames in the app)"
     fi
   fi
   CHECKED="${CHECKED}${CHECKED:+, }${config}"

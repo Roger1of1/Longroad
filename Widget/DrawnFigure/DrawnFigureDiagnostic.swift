@@ -6,7 +6,9 @@ import WidgetCore
 /// The drawn-figure widgets' own words, compiled only into the Internal and Beta builds (`LONGROAD_FREE`): their names and
 /// descriptions in the widget gallery and their diagnostic line. In WidgetCore, which every build links, until 20 November 2026
 /// (the outside review's W-2: the public build carried the prototype's names and sentences, though nothing showed them); here
-/// they are not in the Release build at all, and tools/check-release-harness.sh fails a Release build that holds them.
+/// they are not in the Release build at all, and tools/check-release-harness.sh fails a Release build that holds them. The
+/// motion test's name and description are with the test, in `MotionTestWidget.swift`, since 17 December 2026 (an extension of
+/// this type, in the Internal build alone, as the test is).
 enum DrawnFigureCopy {
     /// The drawn-figure prototype's name and description in the widget gallery (D-UI-21). The name is the one Roger is given,
     /// written as the prototype's label rather than in title case.
@@ -14,14 +16,6 @@ enum DrawnFigureCopy {
     static let prototypeDescription = LocalizedCopy(
         en: "The figure as a drawing: standing, sitting or catching its breath, as your day goes.",
         zhHans: "画出来的小人：随你的状态站着、坐着或歇口气。"
-    )
-
-    /// The motion test's name and description in the widget gallery (the night of 18 November 2026, `MotionTestWidget`): the
-    /// drawn figure always playing on a plain sky, so a look tells whether the Home Screen plays it at all.
-    static let motionTestName = LocalizedCopy(en: "Longroad — motion test (MVP)", zhHans: "Longroad 动画测试（MVP）")
-    static let motionTestDescription = LocalizedCopy(
-        en: "A test: the drawn figure walks without stopping, to see whether the Home Screen plays it.",
-        zhHans: "测试：手绘小人一直走，看主屏幕能不能播。"
     )
 }
 

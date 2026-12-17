@@ -12,17 +12,25 @@ they change what this page says (the seat and the knees, the lane cap, a master 
 
 ## What it is
 
-- **Two widgets, Internal and Beta builds only** (compiled under `LONGROAD_FREE`, registered in `Widget/LongroadWidgetBundle.swift`):
+- **Two widgets, neither in the public build** (registered in `Widget/LongroadWidgetBundle.swift`): the drawn figure's in the
+  Internal and Beta builds (compiled under `LONGROAD_FREE`), its motion test in the Internal build alone since 17 December 2026
+  (`LONGROAD_MOTION_TEST` on top of `LONGROAD_FREE`, project.yml).
   - "Longroad — drawn figure (prototype)" (`Widget/DrawnFigure/DrawnFigureWidget.swift`, small and medium): the Hillside
     Walker's widget with the figure drawn as one of six drawn stills of the child (D-UI-21), chosen by the entry's posture,
     energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`). Where it may move, it shows a light picture (since 4
     December 2026 the painted scene's sky, hill, line and sky's piece, each one plain picture; until then a plain gradient and
     the line) with the moving figure at the still's place and scale, bent to the slope, instead of the painted scene.
   - "Longroad — motion test (MVP)" (`Widget/DrawnFigure/MotionTestWidget.swift`): sequence A on a plain sky, whatever the
-    environment and the app's data, to show that the technique works on a phone.
+    environment and the app's data, to show that the technique works on a phone. A test widget: in Beta too until 17 December
+    2026, when Roger asked for a gallery with only the finished widgets ("把多余的widget删掉就只剩下成品"). It stays where
+    tests run: `tools/widget-sim-check.sh` builds Internal and films it beside the prototype, and a failed check still tells
+    the technique from the prototype's gating. To look at it on a phone, install the Internal build (scheme `Longroad
+    Internal`). Its probe's 30 fonts (`LRDrawnProbeSeated*`, 1.63 MB in the widget and again in the app) still ship in Beta,
+    unused there: taking them out needs a second widget Info.plist and a harness rule of its own, not done.
 - **Release carries none of it**: no drawing, table or `LRDrawn` font, and no widget kind (project.yml's
-  `EXCLUDED_SOURCE_FILE_NAMES`; `tools/check-release-harness.sh` looks for each in the Release archive; `BuildVariantGuardTests`
-  holds every use of the flag). WidgetCore, which every configuration builds, holds the pure arithmetic and the diagnostic text,
+  `EXCLUDED_SOURCE_FILE_NAMES`; `tools/check-release-harness.sh` looks for each in the Release archive, and for the motion
+  test's type and name in the Beta archive too; `BuildVariantGuardTests`
+  holds every use of the flags). WidgetCore, which every configuration builds, holds the pure arithmetic and the diagnostic text,
   but no font name (the outside review's W-2 is about what of it still reaches Release).
 - **Who decided:** D-UI-21 (16 November 2026: AI-made frames allowed for the figure's animation, a prototype first), the widget
   animation plan ([plans/2026-11-02-widget-animation-plan.md](../plans/2026-11-02-widget-animation-plan.md), approved 4 November;
