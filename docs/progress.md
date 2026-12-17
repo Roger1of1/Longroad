@@ -14,9 +14,9 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (17 December 2026, morning, Seattle)
+## Current state (17 December 2026, midday, Seattle)
 
-- **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 540 commits ahead of `main` (Roger,
+- **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 550 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). Its latest additions: Three Ages v4 on the night of 16
   December (`claude/v4-integration`, merged as `1ceb5c1f` at Roger's word; the next bullet) and, on the morning of 17
   December, a fix found while reading it against the scene Home (the words keep off the drawn figure at its drawn height,
@@ -24,8 +24,8 @@
   December; and on 6 December, with Roger's approval, `claude/ci-green`, `claude/tour-slopes` and `claude/slope-lean`, the
   slope lean A adopted, and the repository kept for the long run (the round's unchanged screenshots kept as committed, one
   command for the checks and a hygiene check on every push, the names a phone keeps data under pinned by a test). The last
-  green Mac round was on `3d3d9aba` (6 December, results `f53b9fa2`); nothing since has been built on a Mac ("Checks"
-  below). What the branch holds, by area:
+  green Mac round was on `9d93520a` (17 December, results `c49c4b0d`): it built all of that, and only records lie on top
+  of it ("Checks" below). What the branch holds, by area:
   - the action pruning: the figure's packs by age, energy and recovery (14-15 November);
   - product v3 (merged 17 November): the scene Home in Internal and Beta (their default), the Notebook hub and the metric pages
     in every build, the public one included (Roger, 19 November: the Notebook is for everyone);
@@ -48,8 +48,9 @@
   round must check, the phone checklist, six choices made without Roger and one open point for him:
   [handoffs/v4-integration.md](handoffs/v4-integration.md). One fix since, on the morning of 17 December: v4's older man
   is drawn taller than the space the scene Home's words left over the figure, so that space now follows the drawn frames'
-  height (SceneRendering 3.38.0; the entry of that morning). **Owed:** the full Mac round on the branch's head, the fix
-  included, then the widget's simulator check and Roger's look on a Beta (Next steps, item 3).
+  height (SceneRendering 3.38.0; the entry of that morning). The full Mac round Roger asked for ran on 17 December on
+  `9d93520a`, v4 and the fix together, and was green (the entry of that midday). **Owed:** the widget's simulator check,
+  then Roger's look on a Beta (Next steps, item 3).
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -74,29 +75,17 @@
   widget's weather and slope; the numbering since product v3 is in
   [architecture.md](architecture.md) and the CHANGELOG).
 - **Checks:**
-  - **The latest Mac round, at `3d3d9aba`** (results `f53b9fa2`, 20:54 to 23:34 on 6 December 2026), was green, slow tests
-    included: 5,535 package tests in 847 suites with `DV_SLOW_TESTS=1` (2 known issues), the widget's render test of the bent
-    figure among them, 0 warnings in Debug, Release, Internal and Beta, the release harness clean (the 487 loop fonts in the
-    Internal and Beta widget and app, none in Release), and the UI suite (119 run, 20 skipped, 0 failures) with the Pro Max
-    fit test; 271 screenshots, the first with the status bar pinned at 9:41: 264 changed once, 7 new (the tour's slopes and
-    seats, looked at: the entry of that night). From the next round, only the pictures that change are committed. A merge
-    still needs a round on its final head.
-  - **Since that round:** `67ef1227` (the disk room's message, tools and docs), the round's record, and on 7 December the
-    moving widget's fix: no pale box round the figure, a shadow under it (SceneRendering 3.36.0; the entry of 7 December).
-    The fix is type-checked here against the stub SDK, not yet built on a Mac: its render tests run in the next round. On
-    the night of 16 December, Three Ages v4 (`claude/v4-integration`, six commits, merged as `1ceb5c1f`): no Mac has built
-    it. On Linux the merged head passed all that Linux can run: `tools/check.sh`, the Swift package without a filter (3,402
-    tests in 494 suites) and the app's type-check against the stub SDKs (no error, no warning); GitHub's three checks
-    passed on the push of `87545fa5` (the two entries of that night). On the morning of 17 December, the fix of the scene
-    Home's words and the drawn figure's height (SceneRendering 3.38.0): the tree with it passed the same three on Linux
-    (`tools/check.sh`; the Swift package without a filter, 3,406 tests in 494 suites; the app's type-check, no error and
-    no warning), and every bundled frame, stood on the four slopes by the app's own ground code, lies under its row (the
-    entry of that morning). On its push (`679e3d62`) GitHub's two checks that started passed: "Repository check" and
-    "Figure (Linux)". On the pushed head `7dc8d12a` the app's type-check passed again and the app probe's whole check
-    passed by hand (GitHub runs the probe only on `main`). No Mac has built it either. Still owed: the full round on
-    the branch's head, the
-    widget's simulator check (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his phone, on the next
-    Beta.
+  - **The latest Mac round, at `9d93520a`** (results `c49c4b0d`, 09:42 to 12:22 on 17 December 2026; Roger started it by
+    hand), was green, slow tests included: 5,552 package tests in 848 suites with `DV_SLOW_TESTS=1` (2 known issues), 0
+    warnings in Debug, Release, Internal and Beta, the release harness clean (the 415 loop fonts and the 28 frame files of
+    the drawn Home in Internal and Beta, none in Release), and the UI suite (119 run, 20 skipped, 0 failures) with the Pro
+    Max fit test. It built Three Ages v4, the fix of 17 December and the widget's fix of 7 December for the first time on
+    a Mac. Of 271 screenshots 64 changed: 6 show v4's grown-up and older man on the scene Home, the other 58 what moves
+    in every round (the weather's animation in 46, the classic Home's walking step, a clock time, the build number, a
+    progress dot, the first run's timing). The entry of that midday has every number. A merge still needs a round on its
+    final head.
+  - **Since that round:** only its record (documents). Still owed: the widget's simulator check
+    (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his phone, on the next Beta.
   - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
     45, before a Mac round), all passed on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
     ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
@@ -116,7 +105,7 @@
     seen on Roger's phone (the entry of the night of 16 to 17 December).
 - **TestFlight:** the latest upload on record is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Beta 2290.2
   (`0db3657b`) was skipped (Roger, 20:41 on 6 December: "跳过"), and no upload from the heads of 6 and 7 December is
-  recorded. The next Beta comes from the head that records the round on the branch's head, under the commit count there: it
+  recorded. The next Beta comes from the head that records the green round of 17 December, under the commit count there: it
   carries the widget's fix of 7 December, Three Ages v4 and the fix of 17 December (Next steps, item 3). Every upload:
   [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
@@ -332,19 +321,12 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 2. **Done: the Linux checks on GitHub** passed on the push of `3d3d9aba` (20:42 on 6 December), the first runs with
    `claude/ci-green`'s settings: "Figure (Linux)" in 14 minutes, "Tools and logic (Linux)" in 7, "Repository check" in
    under one.
-3. **The round on the branch's head, then the next Beta.** Three Ages v4 is merged (16 December), and the fix of 17
-   December lies on top of it (the scene Home's words and the drawn figure's height, SceneRendering 3.38.0). Owed, in this
-   order:
-   - the full Mac round on the branch's head, with the UI tests and the slow suite (Roger asked for it on the night of 16
-     December; he starts it with CLAUDE.md's command, which pulls first, so the round takes the fix with it). It also
-     runs, for the first time on a Mac, the render tests of the widget's fix of 7 December. What it must show for v4:
-     [handoffs/v4-integration.md](handoffs/v4-integration.md), "What the Mac round must check". For the fix:
-     `SceneRenderingPackageTests` (the version's pin) and `HomeTests.testSceneWordsNeverCoverTheFigure`, which compares
-     the words with the zones the fix raises (it does not look at the drawn pixels: `FigureReachTests` holds those to the
-     zones, on Linux too);
-   - the widget's simulator check (`tools/widget-sim-check.sh`, its memory step). It films the child only (the entry of
-     the night of 16 to 17 December): it shows that the 415 fonts register and the child still moves, not v4's grown-up
-     or older man;
+3. **After the green round, the next Beta.** Three Ages v4 (16 December) and the fix of 17 December (the scene Home's
+   words and the drawn figure's height, SceneRendering 3.38.0) passed the full Mac round on `9d93520a` on 17 December,
+   with the UI tests and the slow suite (results `c49c4b0d`; the entry of that midday). Owed, in this order:
+   - the widget's simulator check (`tools/widget-sim-check.sh`, its memory step; Roger starts it on the Mac, and its
+     last line is the verdict). It films the child only (the entry of the night of 16 to 17 December): it shows that the
+     415 fonts register and the child still moves, not v4's grown-up or older man;
    - the Beta: Roger archives the head that records the round and uploads it from the Organizer (the build number is the
      clone's commit count there). Its row goes into [release/builds.md](release/builds.md);
    - his look on his phone: the v4 phone checklist (the same page), with each v4 pack put on the widget by Settings'
@@ -353,8 +335,8 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 4. **The swipe** (Roger, 4 December: the widget's picture changes only when he swipes to its page): his answer to the question
    of that night says which of three causes it is (the entry of 4 to 5 December).
 5. **The UI session's work** comes in from its own branch; this session stays out of the App's screens.
-6. **Before a merge into `main`:** a green round on the final head (the slow tests ran on `2f3645ee`), Roger's approval for that
-   merge.
+6. **Before a merge into `main`:** a green round on the final head (the round of 17 December ran on `9d93520a`, slow tests
+   included; only records lie on top of it), Roger's approval for that merge.
 7. **Before launch:** the Xcode 27 upgrade and the widget re-checked on it; the prototype's code and copy kept out of Release or the claim corrected (W-2, A-38); the StoreKit 2 pricing code on `claude/pricing-storekit`, merged
    only when Roger says the app is ready; the two retired promises reworded (plan decision 9); the App Store material
    ([release/app-store-submission.md](release/app-store-submission.md), section 8).
@@ -363,9 +345,13 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
    6f check of LP4 Step C on Roger's store.
 9. **Repository weight (review D-14, partly done on 6 December).** The round's screenshots, 2.24 of the 2.82 GiB of history,
    no longer churn: the status bar is pinned and an unchanged picture keeps its committed bytes (`tools/screenshot-diff`,
-   the entry of 6 December afternoon). Still open, each for its lane and Roger's yes: the tour's walking figure pinned like
-   the posture clips (the UI lane; most of the about 60 pictures a round still adds), MP4 instead of GIF for new mocks
-   (`docs/specs` is 283 MB, 121 MB of GIFs). No history rewrite.
+   the entry of 6 December afternoon). Still open, each for its lane and Roger's yes: a pin for what still moves in the
+   tour's pictures, and MP4 instead of GIF for new mocks (`docs/specs` is 283 MB, 121 MB of GIFs). The round of 17
+   December, the first to be compared with pinned pictures, added 64 (24 MB), and measured what moves: the weather's
+   animation alone in 46 of them (the sun's rays, the rain, the stars; nothing pins it), the classic Home's walking step
+   in 3 (the walk is not pinned, the posture clips are), a clock time, the build number and a progress dot in 7, and the
+   first run caught before or after its history fetch ends in 2. Pinning the weather like the figure (`-DVFigureAt`)
+   would leave about 12 a round besides real changes. No history rewrite.
 10. **Update safety, the rest (proposed 6 December).** The stored names are pinned (`StoredNameGuardTests`); the events' own
     payloads are not. A "lived-in" store: the current version fills a store with every kind of row and App Group value,
     the store is kept in `Tests/` beside the Xcode 26.3 and 27.1 fixtures, and every later version must read every row back
@@ -380,6 +366,74 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The Mac round on Three Ages v4 and the fix of the words: green (17 December 2026, 09:42 to 12:45, Seattle)
+
+- **Roger started the round by hand at 09:42** ("还没跑 现在启动": none had run before, the command of the night was
+  never started). It pulled first and built `9d93520a`: Three Ages v4 (`1ceb5c1f`), the fix of that morning (`679e3d62`)
+  and their records. This session pushed nothing while it ran. The result came at 12:22 as `c49c4b0d`, after 2 hours 40
+  minutes (macOS 15.7.7, Xcode 26.3, 10 cores).
+- **Green, every part:**
+  - the compile step built the package with its tests, and the app and the widget for the simulator;
+  - `swift test` with `DV_SLOW_TESTS=1`: 5,552 tests in 848 suites passed in 1,698 s, 2 known issues, exit status 0.
+    That is every `@Test` line in `Tests/` (5,552; at `3d3d9aba` both numbers were 5,535), so no test was left out. The
+    17 new ones: the 3 render tests of the widget's fix of 7 December (`SceneDrawnFigureTests`, on a Mac for the first
+    time), v4's 10 (`SceneFrameTransitionsTests`) and the fix's 4 (`FigureReachTests`);
+  - the Python tools' tests passed; the widget bake's were skipped as in every round (the Mac's python3 has no
+    fontTools);
+  - the app and the widget built with 0 warnings in Debug, Release, Internal and Beta;
+  - the release harness is clean. Release carries no drawn-figure file and no drawn Home file. Internal and Beta carry
+    `drawn-loops.json` and the 415 fonts it names, each registered, in the widget and in the app, `drawn-figure.json`
+    and its 6 drawings, and `drawn-home.json` and its 28 frame files;
+  - the UI tests: 119 run, 20 skipped, 0 failures in 5,281 s; `NotebookFitTests` on the iPhone 17 Pro Max, 4 tests, 0
+    failures. The 20 skipped are the 18 full-check audits, the widget's simulator check and the store screenshots,
+    which only their own scripts run. So all nine `HomeTests` ran, `testSceneWordsNeverCoverTheFigure` and
+    `testNotebookHandleOpensTheNotebook` among them;
+  - the audit lab: the same four "Text clipped" findings as in every round since 29 November.
+- **Against the hand-over's list** ([handoffs/v4-integration.md](handoffs/v4-integration.md), "What the Mac round must
+  check"):
+  - zero warnings, SceneRendering's SwiftUI side among them: yes, in the four configurations;
+  - the release harness: yes, none of the drawn Home or the drawn fonts in Release, all 415 registered in Internal and
+    Beta;
+  - the UI tests' frozen figure: the suite passed, and the pictures agree. The three of `FigureActionsTests` and every
+    scene Home picture of the child differ from the committed ones only in the weather (below): the frozen figure
+    draws as it did before v4;
+  - the Mac-only suites `DrawnFigureAgesSceneTests` (3 tests), `DrawnFigurePrototypeSceneTests` (2) and
+    `BuildVariantGuardTests` (16): part of the package's run, which passed whole. The round's summary gives totals; a
+    line for each suite is in the Mac's log (`/Volumes/Longroad Build/close-out-logs/20261217-094218-9d93520a`);
+  - for the fix of the morning: `SceneRenderingPackageTests` (the pin, 3.38.0) is in the same run, and the two
+    `HomeTests` above ran and passed;
+  - still owed from that list: the widget's simulator check.
+- **The screenshots: 271, of which 64 changed, 0 new, 19 kept as committed, 188 the same bytes.** Each of the 64 was
+  compared with its committed version (where a channel differs by more than 3 levels), and the larger changes looked at:
+  - **6 show v4.** `home-scene-oldTimer` (3): the older man walking, white hair, round glasses, red scarf, yellow vest,
+    his cane, his feet on the line. `home-scene-careUphill` (2): the grown-up in the lemon trench coat walking up Care's
+    hill. `home-scene-careUphillSeat` (1): the grown-up seated on the slope, knees up, his shoes and his coat's hem on
+    the line. In all six the words stand far above the figure and the handle is where it was. The older man's seat is in
+    no stop of the tour: it is seen on the phone;
+  - **46 differ only in the weather**, which is animated and not pinned: the sun's rays on the classic and the scene
+    Home, the rain's drops, the stars by the moon. 4 to 930 pixels each, all inside the glyph;
+  - **3** (`home-oldTimer`): the classic Home's older man at another step of his walk. The classic Home draws the rig's
+    older man as before: v4 is the scene Home's and the widget's;
+  - **4** (`checkIn`): the clock time in the text. **2** (`settings-diagnostics`): the build number, 2313 to 2329.
+    **1** (`segmentRating_zh-Hans`): a progress dot;
+  - **2** (`focus_en`, `sceneFirstRun_zh-Hans`): the first run caught after its history fetch ended ("Your first
+    hillside arrives after tomorrow morning's data"), where the committed picture caught it during the fetch ("Getting
+    your history"). Over their last eight versions (26 November to today) both pictures went back and forth between
+    the two (`focus_en` showed today's state in 6 of 8, `sceneFirstRun_zh-Hans` in 2 of 8): a race in the tour, older
+    than this round;
+  - the largest text (`home-scene-largestText`, three pictures) is as committed but for the sun's rays and the stars.
+    The verdict still runs over the sun and the action card over the figure's legs, both on record (the entries of 24
+    November and 1 December).
+    The fix shows nowhere in the tour: at every stop the words end above the zones, so they stand on the picture as
+    before, and no scene Home picture moved outside the figure and the weather.
+- **What the round does not show:** v4 in motion (the tour's pictures are stills: the transitions, the blinks and the
+  joins are for the phone), the older man's seat, the v4 packs on the widget (the simulator check films the child), and
+  memory on a device.
+- **The round's commit** touched only `docs/ui-screenshots/`: 66 files changed, none added or deleted (the 64 pictures,
+  24 MB, the audit lab's text and one of its pictures).
+- **Next** (Next steps, item 3): the widget's simulator check, the Beta from the head that records this round, then
+  Roger's look on his phone by the v4 checklist. A merge into `main` needs his approval.
 
 ## The scene Home's words kept off v4's drawn figure: the reach follows the drawn frames' height (17 December 2026, 04:35 to 09:05, Seattle)
 

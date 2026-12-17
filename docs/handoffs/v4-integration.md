@@ -158,6 +158,14 @@ The full close-out on `claude/v4-integration` (CLAUDE.md, "Build and validation"
 - then the widget simulator check (`tools/widget-sim-check.sh`), on a grown-up's and an older man's standing or seated day
   if the round can set one.
 
+**Done on 17 December 2026, but for the simulator check.** After the merge into `claude/sleepy-meitner-fcf9up`, the full
+round ran there on `9d93520a` (results `c49c4b0d`) and was green: 5,552 package tests in 848 suites with the slow ones, 0
+warnings in the four configurations, the release harness clean (none of the drawn Home or the drawn fonts in Release; the
+415 fonts and the 28 frame files in Internal and Beta), 119 UI tests run with 0 failures, the three Mac-only suites in the
+package's run. Its pictures show v4's older man and grown-up walking on the scene Home, and the grown-up seated on Care's
+hill; the older man's seat is in no stop of the tour. The whole record: [progress.md](../progress.md), the entry of that
+midday. The simulator check is still owed; it cannot set an age or a posture, so it films the child.
+
 ## The phone checklist (Beta)
 
 - **The look:** the grown-up and the older man look like the v4 sheet (the lemon trench coat, the yellow vest, the round
