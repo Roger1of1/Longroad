@@ -14,7 +14,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (16 December 2026, night, Seattle)
+## Current state (17 December 2026, early morning, Seattle)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 540 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). Its latest additions: Three Ages v4 on the night of 16
@@ -80,9 +80,11 @@
     moving widget's fix: no pale box round the figure, a shadow under it (SceneRendering 3.36.0; the entry of 7 December).
     The fix is type-checked here against the stub SDK, not yet built on a Mac: its render tests run in the next round. On
     the night of 16 December, Three Ages v4 (`claude/v4-integration`, six commits, merged as `1ceb5c1f`): no Mac has built
-    it. Its lane checked the same tree on Linux (the entries of 16 December), and `tools/check.sh` passed on the merged head
-    (the entry of that night). Still owed: the full round on the merged head, the widget's simulator check
-    (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his phone, on the next Beta.
+    it. On Linux the merged head passed all that Linux can run: `tools/check.sh`, the Swift package without a filter (3,402
+    tests in 494 suites) and the app's type-check against the stub SDKs (no error, no warning); GitHub's three checks
+    passed on the push of `87545fa5` (the two entries of that night). Still owed: the full round on the merged head, the
+    widget's simulator check (`tools/widget-sim-check.sh`, its memory step), and Roger's look on his phone, on the next
+    Beta.
   - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
     45, before a Mac round), all passed on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
     ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
@@ -96,7 +98,10 @@
     ([xcode-cloud.md](xcode-cloud.md)).
   - **The widget's simulator check** at `7b4ff08d`: both drawn widgets draw the figure in every screenshot and
     change action; the timed check found 88 of 88 screenshots in the sequence's phase
-    (`docs/ui-screenshots/widget-sim-7b4ff08d/`). The simulator cannot show the phone's flicker.
+    (`docs/ui-screenshots/widget-sim-7b4ff08d/`). The simulator cannot show the phone's flicker. The check cannot set an
+    age or a posture either: its erased simulator has no snapshot, so both widgets draw the child. After v4 it still shows
+    that the fonts register and the child moves within the memory limit; the grown-up's and the older man's v4 packs are
+    seen on Roger's phone (the entry of the night of 16 to 17 December).
 - **TestFlight:** the latest upload on record is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Beta 2290.2
   (`0db3657b`) was skipped (Roger, 20:41 on 6 December: "跳过"), and no upload from the heads of 6 and 7 December is
   recorded. The next Beta comes from the head that records the round on the merged head, under the commit count there: it
@@ -309,7 +314,7 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     `Widget/DrawnFigure/PROVENANCE.md` does not cover that service yet. Recommendation: keep the six as built, and add the
     service's terms to that section before any public release.
 
-## Next steps (16 December 2026)
+## Next steps (17 December 2026)
 
 1. **Done: Beta 2290.2 skipped** (Roger, 20:41 on 6 December: "跳过") and the branch pushed that evening.
 2. **Done: the Linux checks on GitHub** passed on the push of `3d3d9aba` (20:42 on 6 December), the first runs with
@@ -319,11 +324,14 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
    - the full Mac round on the merged head, with the UI tests and the slow suite (Roger asked for it that night). It also
      runs, for the first time on a Mac, the render tests of the widget's fix of 7 December. What it must show for v4:
      [handoffs/v4-integration.md](handoffs/v4-integration.md), "What the Mac round must check";
-   - the widget's simulator check (`tools/widget-sim-check.sh`, its memory step);
+   - the widget's simulator check (`tools/widget-sim-check.sh`, its memory step). It films the child only (the entry of
+     the night of 16 to 17 December): it shows that the 415 fonts register and the child still moves, not v4's grown-up
+     or older man;
    - the Beta: Roger archives the head that records the round and uploads it from the Organizer (the build number is the
      clone's commit count there). Its row goes into [release/builds.md](release/builds.md);
-   - his look on his phone: the v4 phone checklist (the same page), the widget's figure without the pale box and with a
-     shadow under it, the lean in motion, the widget's weather and slope, and the swipe (item 4).
+   - his look on his phone: the v4 phone checklist (the same page), with each v4 pack put on the widget by Settings'
+     "Widget clip (beta)" row; the widget's figure without the pale box and with a shadow under it; the lean in motion;
+     the widget's weather and slope; and the swipe (item 4).
 4. **The swipe** (Roger, 4 December: the widget's picture changes only when he swipes to its page): his answer to the question
    of that night says which of three causes it is (the entry of 4 to 5 December).
 5. **The UI session's work** comes in from its own branch; this session stays out of the App's screens.
@@ -355,7 +363,59 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## Three Ages v4 merged into the work branch; the round's command given to Roger (16 December 2026, about 22:10 to 22:35, Seattle)
+## The merged head checked on Linux and on GitHub; the Mac-only tests read ahead of the round (the night of 16 to 17 December 2026, 22:23 to 02:34, Seattle)
+
+- **No result of the round yet.** At 02:24 on 17 December the work branch was still at `87545fa5`, and Roger had not
+  answered the command given at 22:24. Whether a round is running cannot be seen from here: the script pushes nothing when
+  it starts. No Mac is attached to this session (`list_environments`: the cloud Default only; `list_computer_folders`:
+  empty, asked again at 02:24). The background wait goes on in two-hour pieces.
+- **The two long Linux checks on the merged head `1ceb5c1f`, both passed.**
+  - `tools/linux-check/app-typecheck/run-all.sh`: status 0 after 15 minutes. Every module ends with no error and no
+    warning; 58 logs, no expression over 2,000 ms and no function body over 6,000 ms.
+  - `tools/linux-check/run.sh` without a filter: status 0 after 22 minutes. 3,402 tests in 494 suites passed; the 40
+    modules type-checked in 97 s. `BuildVariantGuardTests`, one of the three suites the hand-over names for the Mac round,
+    is among them: it has run and passed here.
+- **GitHub's checks on the push of `87545fa5`** (22:23 on 16 December), all three passed: "Figure (Linux)" in 16 minutes,
+  "Tools and logic (Linux)" in 6, "Repository check" in under one.
+- **The Mac-only tests, read against what v4 changed.** Nothing found that v4 should break. This is a reading, not a run:
+  the round decides.
+  - `DrawnFigureAgesSceneTests` and `DrawnFigurePrototypeSceneTests` build their own tables in code
+    (`DrawnFigureAgesTests.ages(without:)`, `loop(family:)`) and do not read the baked table. The merge changed no Swift in
+    `Sources/WidgetCore`, `Widget/` or `App/Home`: for the widget, v4 is data only.
+  - `DrawnFigureTimelineTests` reads the baked `Widget/DrawnFigure/drawn-loops.json` for its probe test. The table's
+    `loops`, `sequences` and `probes` are what they were at `8f60e44a`, value for value, and each thing the test asks of
+    the `seated15` probe was checked by hand on the table: 15 fps, 2 s, 30 lanes, 30 frames, its fonts' names, its size,
+    origin and pulse font equal to the seated loop's, all 30 files present. The tests that run on Linux decode the same
+    table and find nothing unreadable in it.
+  - `SceneRenderingPackageTests`, the one Mac-only test file v4 changed, expects version 3.37.0, which is what
+    `SceneRendering.version` says. No other Mac-only test of SceneRendering names a type v4 changed (`SceneFigureFrames`,
+    `SceneFramePlayhead`, `SceneFrameChanges`, `SceneFrameTransitions`).
+  - The release harness's conditions on the drawn fonts (`tools/check-release-harness.sh`), tried by hand on the tree: its
+    pattern finds 415 font names in the table, the same 415 files are on disk and no other, both prototype plists list
+    every one (`Widget/DrawnFigure/Info-Prototype.plist`, `App/Info-Prototype.plist`), and each file carries the name it
+    is filed under. No test and no script pins the old count of 487.
+- **What v4 changed in the widget's table.** `middle.run`, `middle.walk` and `old.walk` are baked again. The packs
+  `middle.seat`, `middle.stand`, `old.seat` and `old.stand` are gone, replaced by cycles of the same names: the
+  grown-up's seat (60 s, 3 pictures on 80 lanes) and stand (30 s), the older man's seat (60 s, 2 pictures on 60 lanes)
+  and stand (20 s). The code reaches them as before, through `.seat` and `.stand` in `DrawnFigurePlays.table`, in the
+  tired and recovering states too. The child's run and his cycle are unchanged. One thing is new for a phone: the table
+  at `8f60e44a` held one cycle, the child's of 30 s, so the cycles of 20 s and of 60 s, with their shutters
+  (`LRDrawnPulse20`, `LRDrawnPulse60`, `LRDrawnWindow10Of20`, `LRDrawnWindow30`), are first seen on a device with v4. The
+  cycle's own rule accepts them (a window no longer than half the period); how they look is for the phone checklist.
+- **A limit of the widget's simulator check, found on the way.** `tools/widget-sim-check.sh` has no way to set an age or a
+  posture. On its erased simulator the widgets draw the day with no snapshot, the child, whose data v4 left as it was.
+  After the round the check therefore shows that the 415 fonts register and that the child still moves and changes
+  action within the memory limit. It does not show the grown-up's or the older man's v4 rests and seats, nor the shadow
+  of 7 December under the older man. Those are seen on Roger's phone, where the Beta's "Widget clip (beta)" row in
+  Settings puts each pack on the widget. The hand-over asks for the check "on a grown-up's and an older man's standing or
+  seated day if the round can set one": it cannot yet. Letting the check film a chosen pack needs a launch argument in
+  the Beta app, so it waits for Roger's yes and is not started.
+- **Why this entry is pushed while the round is owed.** A round's result commit adds only `docs/ui-screenshots` and,
+  after a replay, `docs/replay-results.md`, and the script rebases it over what the cloud pushed meanwhile
+  (`tools/mac-close-out.sh`, its last step). A commit of documents cannot collide with it. Code is not pushed before the
+  result arrives: the result would then describe an older head.
+
+## Three Ages v4 merged into the work branch; the round's command given to Roger (16 December 2026, about 22:10 to 22:23, Seattle)
 
 - **Roger**, about 22:10, of `claude/v4-integration` (head `06e66276`): "Please merge it into your work branch, run the full
   Mac close-out with UI tests and the slow suite, and report the results. Merging into main still needs my approval."
@@ -368,12 +428,12 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   strings, the icons, the figure, the drawn Home's 28 clips at 27.87 MB, the Python tools' tests, and the same on Python
   3.9). The lane's own checks of this tree are in the entry below (`app-typecheck/run-all.sh` status 0; `run.sh` with three
   filters, 467 tests). Both were started again here before the push, `run.sh` without a filter this time; their result
-  goes in with the round's.
+  is in the entry above.
 - **The round is not started from here.** This session sees no Remote Control environment and no folder of the Mac
   (`list_environments`: the cloud Default only; `list_computer_folders`: empty), so Roger got CLAUDE.md's command for the
   branch, with the UI tests and the slow suite, to paste in the Mac's Terminal
   ([working-with-roger.md](working-with-roger.md), "The Mac rounds"). A background wait here watches for the round's result
-  commit; nothing more is pushed to the branch until it arrives.
+  commit; no code is pushed to the branch until it arrives (documents may be: the entry above says why).
 - **What the round must show for v4** (the hand-over's list): the app and the widget built with no warning; the release
   harness (Release carries nothing of `App/DrawnHome` and none of the drawn fonts, Internal and Beta register all 415);
   the UI tests with their frozen figure; the Mac-only suites `DrawnFigureAgesSceneTests`, `DrawnFigurePrototypeSceneTests`
