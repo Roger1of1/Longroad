@@ -71,5 +71,11 @@ baked into fonts (docs/handoffs/widget-animation.md, "Hold lanes: a period that 
   pack of tools/widget-bake/drawn-ages/ages.json. A move whose frames the widget does not have is left out.
 - A hold shorter than 1.1 s (with its frame) is not played: it would cost a lane a frame.
 
-Which compositions have a cycle is cycles.json's choice: today only the tired seated child's (`child.idleTiredSeat`, a seated
-yawn twice every 30 s). The standing child keeps sequences A and B, which move more than his one-move compositions would.
+Which compositions have a cycle is cycles.json's choice: the tired seated child's (`child.idleTiredSeat`, a seated yawn twice
+every 30 s), and since 16 December 2026 (Three Ages v4) the grown-up's and the older man's standing and seated ones, named
+`middle.stand`, `middle.seat`, `old.stand` and `old.seat` after the packs they replace: the still rest on hold lanes and the
+blink every few seconds. The standing child keeps sequences A and B, which move more than his one-move compositions would.
+
+**A still rest and its blink** (16 December 2026): a rest may be one picture (tools/widget-bake/drawn-ages/ages.json's `rests`).
+Its blink is a move like any other, with one rule: it holds its first frame, the rest itself, 0.4 s (`hold` on frame 0), so the
+app's 0.3 s dissolve into the move ends before the eye moves. The widget leaves that hold out (too short for hold lanes).

@@ -1,0 +1,50 @@
+{
+ "rest": "old-stand",
+ "picture": "rest.png",
+ "fromPack": "old-stand-v4/frame-00.png",
+ "clip": "old-stand-v4-c3",
+ "sourceFrame": 76,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  243,
+  688
+ ],
+ "originPx": [
+  122.0,
+  680.0
+ ],
+ "fps": 30,
+ "play": "hold rest.png, still; every 3 to 6 s (irregular) play blink/frame-00 .. frame-06 once and return to rest.png",
+ "blink": {
+  "frames": 7,
+  "seconds": 0.23,
+  "firstAndLastAreRest": true,
+  "method": "lid painted on the eye only",
+  "eyeBox": [
+   162,
+   66,
+   171,
+   84
+  ],
+  "closure": [
+   0,
+   0.5,
+   1,
+   1,
+   0.65,
+   0.3,
+   0
+  ],
+  "skin": [
+   250.0,
+   238.0,
+   210.0
+  ],
+  "ink": [
+   14.0,
+   6.0,
+   0.0
+  ],
+  "source": "painted on the eye only (lid_blink.py), in the eye's own colours: patched from his clips' blinks, the glasses' rims doubled"
+ }
+}

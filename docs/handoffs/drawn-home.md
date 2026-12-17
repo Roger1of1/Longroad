@@ -4,6 +4,14 @@ Decision: [D-UI-23](../specs/ui-design-decisions.md) (Roger, 1 December 2026: th
 not the rig; the widget plays a reduced version of the same animation). Before it: [D-UI-21](../specs/ui-design-decisions.md)
 (AI-made frames allowed for the figure's animation), the widget's drawn packs ([widget-animation.md](widget-animation.md)).
 
+**Since 16 December 2026 (Three Ages v4, [v4-integration.md](v4-integration.md)):** the grown-up's and the older man's walks
+and run are the v4 loops, and their stand and seat are still pictures (one frame each, packed lossless) that blink: the blink
+is each idle composition's one drawn move (`middle.blink`, `middle.seatBlink`, `old.blink`, `old.seatBlink`), led in by the
+rest held 0.4 s, a lid every 2.9 to 5.9 s. What this page says below of their loops and of "no drawn move yet" predates it.
+And a change of their posture plays its drawn transition (stop, start, sit, rise; SceneRendering 3.37.0, `SceneFrameTransitions`,
+`SceneFrameChanges`; v4-integration.md, "Phase 2"): where this page says a change of clip dissolves, that holds only where no
+transition is drawn (the child, the run, across ages) and at a transition's joins on a slope.
+
 ## What it does
 
 On the scene Home (the Home of the Debug, Internal and Beta builds) the figure is drawn from drawn frames, moving and still. No

@@ -232,6 +232,56 @@ below. What each call was and cost: `tools/widget-bake/generation/ages/NOTES.md`
 `tools/widget-bake/generation/generations.jsonl`. `old.seat`'s origin is set in `ages.json` so he sits where the child sits
 (`tools/widget-bake/drawn-ages/NOTES.md`); that moved no pixel.
 
+**Replaced on 16 December 2026 by Three Ages v4** (below): the rows above for middle.run, middle.seat, middle.stand,
+middle.walk, old.seat, old.stand and old.walk record what shipped until then; their frame folders left
+`tools/widget-bake/drawn-ages/` with the replacement (they stay in git history and on `claude/drawn-frames-r9`). child.run is
+unchanged.
+
+### Three Ages v4: the grown-up and the older man (16 December 2026)
+
+Roger set Three Ages v4 as the character baseline on 14 December 2026 ("v4是对的，final那个已经过时了"; the sheet
+`docs/ui-artist/three-ages/Three-Ages-v4.png` on `codex/recommended-coastal-walk`, `a07aa0f2`: the grown-up 100 %, the older
+man 96 %, the child 86 %), and on 15 December 2026, about 16:00 Seattle time, approved the round-2 videos for the app ("可以，
+放进去吧"). The frames come from `claude/v4-motion`, `docs/specs/ui-mocks/v4-motion-2026-12-15/` (its README holds the method,
+the checks and both ledgers), copied into `tools/widget-bake/drawn-ages/` by `claude/v4-integration`; `ages.json` gives each
+folder's branch and commit. Nothing was generated for the integration.
+
+| Clip | Frames | Where it plays | Made by |
+| --- | --- | --- | --- |
+| middle.walk | `drawn-ages/middle-walk-v4/` 30 frames (350 x 719 px), from `27c42e6` | widget: `LRDrawnMiddleWalk0` ... `19`, 1,093 KB; app: `middle.walk` | AI: the v4 grown-up crop matted off white (no generation for the key), animated by Veo 3.1 (`middle-walk-v4-c1`, prediction `a0demkfyp9rmt0d2f1xazwhx40`, seed 23, 15 December 2026 06:54 UTC), one cycle of source 58–89 |
+| middle.run | `drawn-ages/middle-run-v4/` 60 frames (444 x 776 px), from `ffd1420` | widget: `LRDrawnMiddleRun0` ... `19`, 1,383 KB; app: `middle.run` | AI: the key by google/nano-banana from the v4 crop (`mrun-2`, prediction `r773vgaff9rmw0d2f1wrgnvsa8`), Veo 3.1 (`middle-run-v4-c1`, `qag6cf8e71rmr0d2f1xvxa7ez8`, seed 11), one cycle of source 10–32 played twice |
+| old.walk | `drawn-ages/old-walk-v4b/` 90 frames (327 x 693 px), from `3722692` | widget: `LRDrawnOldWalk0` ... `29`, 1,747 KB; app: `old.walk` | AI: the v4 older man's crop matted (no generation for the key), Veo 3.1 (`old-walk-v4-c1`, `fdrc8wryzsrmr0d2f1xth74x8w`, seed 7), one cycle of source 38–77 played twice; composited, nothing generated: a blink mended with the head of the neighbouring frames, then the head of frames 6–13 laid on a smooth path (round 2's `head_path.py`) |
+| middle.stand, middle.standBlink | `drawn-ages/rest-middle-stand/rest.png` and `blink/` 9 frames (181 x 716 px), from `3722692` | widget: the cycle `middle.stand` (`LRDrawnCycleMiddleStand0`, 69 KB); app: `middle.stand`, `middle.standBlink` | AI: the v4 crop as the key, Veo 3.1 (`middle-stand-v4-c2`, `dh7yk3tahxrmy0d2f26ahzjsd8`, seed 7): the rest is source frame 16; the blink is the same clip's own (source 9–14) patched over the eye only (round 2's `blink.py`). Mended on 16 December 2026, nothing generated: every pixel but the eye's opaque ones put back to the rest's (`drawn-ages/blink_mend.py`; the outline's semi-transparent pixels had carried another colour) |
+| middle.seat, middle.seatBlink | `drawn-ages/rest-middle-seat/rest.png` and `blink/` 8 frames (445 x 505 px), from `31d082b` (`round2/ground/middle/`, 17 December 2026; `3722692` before) | widget: the cycle `middle.seat` (`LRDrawnCycleMiddleSeat0`); app: `middle.seat`, `middle.seatBlink` | AI: the key by google/nano-banana from the v4 crop (`mseat-1`, `fzedye23x5rmy0d2f1wtfmd384`), Veo 3.1 (`middle-seat-v4-c1`, `3qvjjv06jxrmr0d2f1xsxfm7vc`, seed 23): the rest is source frame 0; the blink the clip's own (source 65–69) on the eye only. Then the belly flattened (Roger's 平, 16 December 2026, about 12:30 Seattle, after "肚子太夸张"): a google/nano-banana edit (`c-flat-1`, `b1p7hksge1rmy0d2fyvrrmb9h0`; ten edit calls in all, $0.39, `round2/belly/edits/log.jsonl` on `claude/v4-motion`) composited on the belly only; the feet warped down onto the ground the coat rests on (`round2/ground/tools/ground_feet.py`, no generation; Roger: "现在坐着都出现了悬空问题"); the blink with the rest's own warp, so it differs from the rest at the eye only (as delivered: `blink_mend.py check` passes, no mend) |
+| old.stand, old.standBlink | `drawn-ages/rest-old-stand/rest.png` and `blink/` 7 frames (243 x 688 px), from `3722692` | widget: the cycle `old.stand` (`LRDrawnCycleOldStand0`, 54 KB); app: `old.stand`, `old.standBlink` | AI: the v4 crop as the key, Veo 3.1 (`old-stand-v4-c3`, `w2mk0z7zzhrmr0d2f28ap19svg`, seed 5): the rest is source frame 76; the blink painted on the eye only in the eye's own colours (round 2's `lid_blink.py`), nothing generated |
+| old.seat, old.seatBlink | `drawn-ages/rest-old-seat/rest.png` and `blink/` 7 frames (392 x 496 px), from `085b8c5` (`round2/old-seat2/`, 17 December 2026; `3722692` before) | widget: the cycle `old.seat` (`LRDrawnCycleOldSeat0`); app: `old.seat`, `old.seatBlink` | AI: seat A, the cane on the ground; the key by google/nano-banana from the v4 crop (`oseatA-1`, `n0jmtvjkjnrmt0d2f1wrkrer1w`), Veo 3.1 (`old-seat-v4a-c1`, `332h32h5q5rmy0d2f1xsbvyk5g`, seed 11): the rest is source frame 80; the blink painted as old.standBlink's. Redone on 16 December 2026 (Roger: "老人重做"), nothing generated: his body moved down 49 px onto the ground line and his own cane laid flat on the same line in front of his feet, its crook cut at the shaft's lower edge (`round2/old-seat2/tools/seat2_cane.py`); the head and eye moved by a whole 49 px, so the painted blink still differs from the rest only at the eye. Two nano-banana tries at a lying cane (`cane-1` `xvtj3gxjghrmr0d2g6a9m08sv8`, `cane-2` `dx7cbk68z1rmw0d2g6aaq0j3rg`, $0.078) were not used |
+
+**The transitions** (scene Home only, never the widget; `drawn-ages/trans-<age>-<action>/`, the frames the app plays at 15
+fps): each a Veo 3.1 clip (720p, 9:16, no audio) given both its first and its last frame (round 2's keys, laid out on the
+packs' origins), matted, scaled to 0.48 px a unit, resampled to 30 fps by optical flow (one picture a frame, never two mixed),
+and joined to the rest or the walk by a 2-to-4-frame morph, its first and last frame the picture it joins exactly
+(`docs/specs/ui-mocks/v4-motion-2026-12-15/README.md`, "How a transition is made"). Predictions (15 December 2026 UTC): middle.stop
+`qc7sryy0nhrmy0d2fdkvj98ewm` (mstop-c1, source 0–64), middle.start `7ddyfw9nmdrmy0d2fdmbrtz7fr` (mstart-c1, 3–88),
+middle.sit `5ag3pcxd31rmr0d2fdmbbw7ye8` (msit-c1, 4–80), middle.rise `n1f0jy8zknrmy0d2fdmt9vx568` (mstand-c1, 0–88) (both
+since 17 December 2026 from `31d082b`, `round2/ground/middle/`: the belly flattened (Roger's 平, 16 December 2026, about 12:30 Seattle, after "肚子太夸张"): a google/nano-banana edit (`c-flat-1`, `b1p7hksge1rmy0d2fyvrrmb9h0`; ten edit calls in all, $0.39, `round2/belly/edits/log.jsonl` on `claude/v4-motion`) composited on the belly only; the feet warped down onto the ground the coat rests on (`round2/ground/tools/ground_feet.py`, no generation; Roger: "现在坐着都出现了悬空问题"); their seated ends are the new seat exactly), old.stop
+`1q9v3xwmh9rmr0d2fdmtrndtzm` (ostop-c1, 0–95, 18–27 cut), old.start `zffnk4r9ynrmr0d2fdnbbh5hr4` (ostart-c1, 10–136, 78–118 cut,
+an eye patched). The older man's sit and rise since 17 December 2026 (`085b8c5`, `round2/old-seat2/`; Roger, 16 December:
+"老人重做", then "节奏可以快一点"): Veo 3.1 Fast first-and-last-frame takes from the redone seat and his stand (old.sit
+`nd5zmjnb3srmt0d2g6b858z9eg`, osit-fast-1; old.rise `xmjhjtfpjhrmt0d2g6b8hfwqtm`, ostand-fast-1; $0.80 each), retimed by a rate
+map to 5.4 s and 5.3 s (the effort at real time, the still parts shortened; no generation), their ends the rests exactly. A full
+Veo 3.1 take of the sit (`y7x9qxxj0xrmy0d2g6cbp6zqxg`, $1.60) was not used; the redo cost $3.278 in all
+(`round2/old-seat2/clips/log.jsonl`). Before that (16 December): old.sit `bkaw1npdm5rmw0d2fdvvs8fxe4` (osit-c2) and old.rise
+`xazjnthnpsrmw0d2fdkrcqas70` (ostand-c1); the rejected take osit-c1 (`6mwabm3zghrmr0d2fdnaem0hjg`) was never used.
+
+The services are Replicate's google/veo-3.1 (version `2a3e73bb…`) and google/nano-banana, both called on 15 December 2026
+(UTC); round 1 cost $9.151 and round 2 $10.40 (`docs/specs/ui-mocks/v4-motion-2026-12-15/README.md` on `claude/v4-motion`,
+its ledgers; round 2's records with prompts and the sha256 of each first and last frame in its `round2/clips/log.jsonl`).
+**google/nano-banana is a service this file's rights section below does not cover yet** (it reviews Seedream and Veo on
+Replicate): its terms for shipped frames are an open point for Roger, with the rest of the rights questions before the App
+Store build carries the drawn figure. The widget's cycles are baked from these frames by `bake.sh` (its header's command, with
+`--cycles`), each the rest on hold lanes and the blink on relay lanes; the app's drawn Home packs the rests and blinks lossless
+(`tools/drawn-home/pack.py`).
+
 ## Rights (recorded 20 November 2026)
 
 What the repository and the generation records show about the rights in these drawings, and what is still open (the

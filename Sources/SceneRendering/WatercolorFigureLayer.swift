@@ -156,8 +156,13 @@ struct WatercolorFigureLayer: View {
             posture: parameters.posture, band: parameters.figureEnergyBand, recovering: parameters.recovering
         )
         let age = SceneFrameAge(bodyAge: sceneFigureBody?.body.age)
+        // A focus walk that moves the figure along the road plays no stop or start (Three Ages v4, 16 December 2026).
+        let travels: Bool = time.map {
+            FigureHold.travels(showsGround: layout.showsGround, travel: travel, at: Date(timeIntervalSinceReferenceDate: $0))
+        } ?? false
         let shotted: SceneFigureFrames.Shot? = frames.shot(
-            frameState, age: age, time: time, freezeAt: figurePreview?.postureFreezeAt, slopeDegrees: layout.figureSlopeDegrees
+            frameState, age: age, time: time, freezeAt: figurePreview?.postureFreezeAt, slopeDegrees: layout.figureSlopeDegrees,
+            travels: travels
         )
         if let shot = shotted {
             let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)

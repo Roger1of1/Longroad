@@ -78,6 +78,10 @@ QUALITY = 90
 METHOD = 4
 # The most the colour may move on average over a frame's opaque pixels (0-255 levels, per channel).
 MAX_MEAN_ERROR = 3.0
+# The still rests and their blinks (16 December 2026) are encoded lossless: a lossy frame's noise is its own, so a lossy blink
+# would decode a level or two off the lossy rest over the whole body (hundreds of pixels more than 8 levels off) and the still
+# figure would shimmer at every blink. Lossless, every pixel but the eye decodes the same as the rest's.
+LOSSLESS_KINDS = ("still", "blink")
 
 # The child's loops (loops.json) and sequences (sequences.json) under the app's clip names (moves.py's, which the widget's bake
 # reads too, so a clip is named alike on both sides).
@@ -105,6 +109,9 @@ SEAT_BODY = 0.4
 SNAP = {
     "seat": (15.0, 6.0),
     "seatYawn": (15.0, 6.0),
+    # The rests' blinks (16 December 2026) meet the ground exactly as their rests do: the same pixels but the eye.
+    "seatBlink": (15.0, 6.0),
+    "standBlink": (15.0, 6.0),
     "stand": (15.0, 6.0),
     "standYawn": (15.0, 6.0),
     "tiredYawn": (15.0, 6.0),
@@ -112,8 +119,17 @@ SNAP = {
     "walk": (15.0, 6.0),
     "walkStopStretch": (15.0, 6.0),
     "run": (0.0, 0.0),
+    # The transitions (16 December 2026): stop and start walk at one end, sit and rise are held poses that move.
+    "stop": (15.0, 6.0),
+    "start": (15.0, 6.0),
+    "sit": (15.0, 6.0),
+    "rise": (15.0, 6.0),
 }
-DROP = {"walk": "never", "walkStopStretch": "never", "run": "raise"}
+# A stop or a start is not dropped, as its walk is not; a sit or a rise is a pose dropped onto the line frame by frame (round 2
+# snapped every frame of them to the ground already, so the drop moves them by under a pixel).
+DROP = {"walk": "never", "walkStopStretch": "never", "run": "raise", "stop": "never", "start": "never"}
+# The seated actions, which turn with the slope; every other action shears its low body.
+SEATED = ("seat", "seatYawn", "seatBlink")
 
 # The lean into the slope (Roger chose A on 6 December 2026, "a看着可以", after the 18° sheet and the child's walk on 18°;
 # docs/reviews/2026-12-05-slope-lean-proposal.md): a walk or a run leans `LEAN` degrees a degree of slope from its ground point,
@@ -126,7 +142,13 @@ DROP = {"walk": "never", "walkStopStretch": "never", "run": "raise"}
 # 109) as he sets off: so plumb over 43 to 76, which hold the stretch his standing idle plays (frames 44 to 74,
 # tools/drawn-moves/moves.json's `child.stretch`).
 LEAN = {"uphill": 0.3, "downhill": 0.3}
-LEAN_ACTIONS = ("walk", "walkStopStretch", "run")
+LEAN_ACTIONS = ("walk", "walkStopStretch", "run", "stop", "start")
+# The transitions that walk at one end (16 December 2026): their lean follows their own road speed (build.json's
+# roadPxPerFrameList at the frames played): the whole lean at the walking end, none where he stands, eased between, so a stop
+# eases from the walk's lean to plumb and a start back (`transition_lean_weights`).
+ROAD_LEAN = ("stop", "start")
+# The share of the walking end's road speed under which he counts as standing (`transition_lean_weights`).
+MOVING = 0.1
 PLUMB = {"walkStopStretch": ((37, 43), (76, 81))}
 
 
@@ -139,6 +161,10 @@ class Clip:
     fps: int
     origin: tuple[float, float]
     source: str
+    lossless: bool = False
+    # Frames of a lossy clip encoded lossless (a transition's frames that are a rest picture exactly, 16 December 2026: the cut
+    # onto the lossless rest then decodes the same picture).
+    lossless_frames: tuple[int, ...] = ()
 
 
 def load_json(path: Path) -> dict:
@@ -173,6 +199,30 @@ def clips_from_sources() -> list[Clip]:
         step = int(entry["fps"]) // 15
         clips.append(Clip(name, every(frame_paths(folder), step), 15, (float(origin[0]), float(origin[1])),
                           f"tools/widget-bake/drawn-ages/{entry['loop']} ({entry['fps']} fps, every {step})"))
+    # The still rests and their blinks (Three Ages v4, 16 December 2026; ages.json's `rests`): the rest one picture, the blink
+    # at 15 fps (every second drawn frame and the last, the rest itself; moves.py's `blink_frames`).
+    for name, rest in moves_table.rest_clips(AGES).items():
+        if abs(float(rest["pxPerUnit"]) - PIXELS_PER_UNIT) > 1e-9:
+            raise ValueError(f"{name}: {rest['pxPerUnit']} pixels a unit, not {PIXELS_PER_UNIT}")
+        origin = (float(rest["originPx"][0]), float(rest["originPx"][1]))
+        if rest["kind"] == "still":
+            clips.append(Clip(name, rest["paths"], 15, origin, f"tools/widget-bake/drawn-ages/{rest['folder']}/rest.png (still)",
+                              lossless=rest["kind"] in LOSSLESS_KINDS))
+            continue
+        step = int(rest["fps"]) // 15
+        picked = moves_table.blink_frames(len(rest["paths"]), step)
+        clips.append(Clip(name, [rest["paths"][i] for i in picked], 15, origin,
+                          f"tools/widget-bake/drawn-ages/{rest['folder']}/blink ({rest['fps']} fps, frames {picked})",
+                          lossless=rest["kind"] in LOSSLESS_KINDS))
+    # The transitions (Three Ages v4 round 2, 16 December 2026; ages.json's `transitions`): their kept frames at 15 fps, a
+    # frame that is its end's rest picture exactly encoded lossless.
+    for name, transition in transition_sources().items():
+        if abs(float(transition["pxPerUnit"]) - PIXELS_PER_UNIT) > 1e-9:
+            raise ValueError(f"{name}: {transition['pxPerUnit']} pixels a unit, not {PIXELS_PER_UNIT}")
+        origin = (float(transition["originPx"][0]), float(transition["originPx"][1]))
+        clips.append(Clip(name, transition["paths"], 15, origin,
+                          f"tools/widget-bake/drawn-ages/{transition['folder']} (30 fps, every second frame and the last)",
+                          lossless_frames=tuple(transition["restFrames"])))
     loops = load_json(LOOPS / "loops.json")["loops"]
     for given, name in sorted(CHILD_LOOPS.items()):
         entry = loops[given]
@@ -195,6 +245,49 @@ def clips_from_sources() -> list[Clip]:
     return sorted(clips, key=lambda c: c.name)
 
 
+def transition_sources() -> dict:
+    """ages.json's `transitions`, each with its kept frames' paths (build.json's keptFrames, checked against the folder), its
+    origin, its road per played frame (`roadPxPerFrameList` at the kept frames, or none) and the played frames that are a rest
+    picture of its age exactly (its first or last frame where `startsOn` or `endsOn` is a rest of ages.json's `rests`)."""
+    table = load_json(AGES / "ages.json")
+    rests = set(table.get("rests", {}))
+    out: dict = {}
+    for name, entry in sorted(table.get("transitions", {}).items()):
+        folder = AGES / entry["folder"]
+        build = load_json(folder / "build.json")
+        kept = build["keptFrames"]["kept"]
+        paths = frame_paths(folder)
+        if len(paths) != len(kept) or int(entry["fps"]) != 2 * 15 or kept != moves_table.blink_frames(build["frames"], 2):
+            raise ValueError(f"{name}: {len(paths)} frames kept, build.json keeps {kept} of {build['frames']}")
+        road = build.get("roadPxPerFrameList")
+        rest_frames = ([0] if entry["startsOn"] in rests else []) + ([len(paths) - 1] if entry["endsOn"] in rests else [])
+        out[name] = {"paths": paths, "folder": entry["folder"], "originPx": build["originPx"], "pxPerUnit": build["pxPerUnit"],
+                     "road": [float(road[i]) for i in kept] if road else None, "restFrames": rest_frames,
+                     "startsOn": entry["startsOn"], "endsOn": entry["endsOn"]}
+    return out
+
+
+def transition_lean_weights(action: str, road: list[float]) -> list[float]:
+    """A stop's or a start's share of the walk's lean, frame by frame: an ease (smoothstep) over the frames he moves, from the
+    whole lean at its walking end (a stop's first frame, a start's last) to none where he stands. He moves from its first frame
+    to the last whose road speed is at least `MOVING` of the walking end's (a stop), or from the first such frame to its last
+    (a start). The road speed itself dips at every step, so it sets only where the ease starts and ends. Three decimals."""
+    pace = road[0] if action == "stop" else road[-1]
+    if pace <= 0:
+        raise ValueError(f"{action}: no road speed at its walking end")
+    moving = [i for i, r in enumerate(road) if r >= MOVING * pace]
+
+    def smooth(t: float) -> float:
+        t = min(1.0, max(0.0, t))
+        return t * t * (3 - 2 * t)
+
+    if action == "stop":
+        end = max(moving[-1], 1)
+        return [round(1 - smooth(i / end), 3) for i in range(len(road))]
+    begin = min(moving[0], len(road) - 2)
+    return [round(smooth((i - begin) / (len(road) - 1 - begin)), 3) for i in range(len(road))]
+
+
 def ink_box(frames: list[Image.Image]) -> tuple[int, int, int, int]:
     """The box round every frame's ink (alpha above 0), as (left, top, right, bottom)."""
     boxes = [f.getchannel("A").getbbox() for f in frames]
@@ -204,13 +297,17 @@ def ink_box(frames: list[Image.Image]) -> tuple[int, int, int, int]:
     return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
 
 
-def encode(frame: Image.Image, quality: int = QUALITY) -> bytes:
+def encode(frame: Image.Image, quality: int = QUALITY, lossless: bool = False) -> bytes:
     buffer = io.BytesIO()
-    frame.save(buffer, "WEBP", quality=quality, alpha_quality=100, method=METHOD)
+    if lossless:
+        frame.save(buffer, "WEBP", lossless=True, quality=100, method=METHOD, exact=True)
+    else:
+        frame.save(buffer, "WEBP", quality=quality, alpha_quality=100, method=METHOD)
     return buffer.getvalue()
 
 
-def pack_clip(frames: list[Image.Image], origin: tuple[float, float], quality: int = QUALITY) -> tuple[bytes, dict]:
+def pack_clip(frames: list[Image.Image], origin: tuple[float, float], quality: int = QUALITY,
+              lossless: bool = False, lossless_frames: tuple[int, ...] = ()) -> tuple[bytes, dict]:
     """One clip's frames cropped to their common ink box and encoded one after another: the bytes and the table's geometry."""
     sizes = {f.size for f in frames}
     if len(sizes) != 1:
@@ -218,8 +315,8 @@ def pack_clip(frames: list[Image.Image], origin: tuple[float, float], quality: i
     box = ink_box(frames)
     blob = bytearray()
     ranges: list[list[int]] = []
-    for frame in frames:
-        data = encode(frame.crop(box), quality)
+    for index, frame in enumerate(frames):
+        data = encode(frame.crop(box), quality, lossless or index in lossless_frames)
         ranges.append([len(blob), len(data)])
         blob += data
     entry = {
@@ -268,7 +365,7 @@ def grounds(entries: dict[str, dict]) -> dict[str, dict]:
         if action not in SNAP:
             raise ValueError(f"{name}: no ground for the action {action!r} (pack.py, SNAP)")
         part, contact = SNAP[action]
-        if action in ("seat", "seatYawn"):
+        if action in SEATED:
             height = float(entry["originPx"][1])
             ground = {"bend": "turn", "from": round(SEAT_FROM * height, 1), "to": round(SEAT_TO * height, 1), "body": SEAT_BODY}
         else:
@@ -281,6 +378,11 @@ def grounds(entries: dict[str, dict]) -> dict[str, dict]:
             lean: dict = dict(LEAN)
             if action in PLUMB:
                 lean["weights"] = lean_weights(len(entry["frames"]), PLUMB[action])
+            if action in ROAD_LEAN:
+                road = transition_sources().get(name, {}).get("road")
+                if not road or len(road) != len(entry["frames"]):
+                    raise ValueError(f"{name}: no road speed for each of its {len(entry['frames'])} frames")
+                lean["weights"] = transition_lean_weights(action, road)
             ground["lean"] = lean
         out[name] = ground
     return out
@@ -370,12 +472,16 @@ def cmd_pack(args) -> int:
     total = 0
     for clip in clips:
         frames = [Image.open(p).convert("RGBA") for p in clip.paths]
-        blob, entry = pack_clip(frames, clip.origin, args.quality)
+        blob, entry = pack_clip(frames, clip.origin, args.quality, clip.lossless, clip.lossless_frames)
         name = file_name(clip.name)
         (out / name).write_bytes(blob)
         keep.add(name)
         total += len(blob)
         table["clips"][clip.name] = dict(file=name, fps=clip.fps, loops=True, source=clip.source, **entry)
+        if clip.lossless:
+            table["clips"][clip.name]["lossless"] = True
+        if clip.lossless_frames:
+            table["clips"][clip.name]["losslessFrames"] = list(clip.lossless_frames)
         print(f"drawn-home: {clip.name:22} {len(frames):3} frames at {clip.fps:2} fps, {entry['size'][0]}x{entry['size'][1]}, "
               f"{len(blob) / 1e6:.2f} MB")
     for name, ground in grounds(table["clips"]).items():
@@ -449,19 +555,27 @@ def check_folder(folder: Path, clips: list[Clip] | None) -> list[str]:
         origin = [round(source.origin[0] - box[0], 2), round(source.origin[1] - box[1], 2)]
         if origin != entry["originPx"]:
             problems.append(f"{name}: origin {entry['originPx']}, the sources' {origin}")
+        if bool(entry.get("lossless")) != source.lossless:
+            problems.append(f"{name}: lossless {bool(entry.get('lossless'))}, the packer's {source.lossless}")
+        if entry.get("losslessFrames", []) != list(source.lossless_frames):
+            problems.append(f"{name}: lossless frames {entry.get('losslessFrames', [])}, the packer's {list(source.lossless_frames)}")
         for index, (frame, (offset, length)) in enumerate(zip(frames, entry["frames"])):
-            problems += compare(name, index, frame.crop(box), Image.open(io.BytesIO(blob[offset:offset + length])).convert("RGBA"))
+            problems += compare(name, index, frame.crop(box), Image.open(io.BytesIO(blob[offset:offset + length])).convert("RGBA"),
+                                exact=source.lossless or index in source.lossless_frames)
     return problems
 
 
-def compare(name: str, index: int, source: Image.Image, packed: Image.Image) -> list[str]:
-    """The source frame against its packed copy: alpha exactly, colour on average where the source is opaque."""
+def compare(name: str, index: int, source: Image.Image, packed: Image.Image, exact: bool = False) -> list[str]:
+    """The source frame against its packed copy: alpha exactly, colour on average where the source is opaque; `exact` (a
+    lossless clip), every visible pixel's colour exactly."""
     a = np.asarray(source, dtype=np.int16)
     b = np.asarray(packed, dtype=np.int16)
     if a.shape != b.shape:
         return [f"{name} frame {index}: {b.shape} against the source's {a.shape}"]
     if not np.array_equal(a[..., 3], b[..., 3]):
         return [f"{name} frame {index}: the alpha differs from the source"]
+    if exact and not np.array_equal(a[..., :3][a[..., 3] > 0], b[..., :3][a[..., 3] > 0]):
+        return [f"{name} frame {index}: a lossless frame's colour differs from the source"]
     opaque = a[..., 3] == 255
     mean = float(np.abs(a[..., :3] - b[..., :3])[opaque].mean()) if opaque.any() else 0.0
     if mean > MAX_MEAN_ERROR:

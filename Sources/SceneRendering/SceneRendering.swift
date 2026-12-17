@@ -550,6 +550,14 @@ import SwiftUI
 /// by the picture's light), on the hill and under the line, its pigment multiplied by the hill's own colour beforehand
 /// (`WatercolorArt.Shadow.hillTint`) and laid plainly, with no blend. Only the Internal and Beta builds' drawn widget draws it;
 /// the app, the painted widgets and Release are drawn as in 3.35.0 (`release-poses` unchanged).
+/// 3.37.0 (16 December 2026; Three Ages v4, Roger approved the round-2 videos on 15 December 2026, "可以，放进去吧"; "完全没有
+/// 衔接动作，也没有灵性，这就非常不好" of a figure that stopped dead and flashed into a seat): on the scene Home a change of
+/// posture plays its drawn transition once where one is drawn (`SceneFrameTransitions`, `SceneFrameChanges`): stop, start, sit,
+/// rise, or two of them, for the grown-up and the older man. A stop starts at the walk's frame 0 and a start ends there; a change
+/// seen at a glance's start waits a seeded 0.6 to 1.4 s, then plays once and is remembered; none while a focus walk travels.
+/// Its joins cut on level ground (`SceneFramePlayhead.Reel.cuts`) and dissolve on a slope. In place, as the walk: the picture
+/// does not scroll. Only the Internal and Beta builds' scene Home draws the drawn figure; Release is drawn as in 3.36.0
+/// (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.36.0"
+    public static let version = "3.37.0"
 }

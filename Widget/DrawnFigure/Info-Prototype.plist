@@ -387,46 +387,6 @@
 		<string>LRDrawnMiddleRun17-Regular.ttf</string>
 		<string>LRDrawnMiddleRun18-Regular.ttf</string>
 		<string>LRDrawnMiddleRun19-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat0-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat1-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat2-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat3-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat4-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat5-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat6-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat7-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat8-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat9-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat10-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat11-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat12-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat13-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat14-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat15-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat16-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat17-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat18-Regular.ttf</string>
-		<string>LRDrawnMiddleSeat19-Regular.ttf</string>
-		<string>LRDrawnMiddleStand0-Regular.ttf</string>
-		<string>LRDrawnMiddleStand1-Regular.ttf</string>
-		<string>LRDrawnMiddleStand2-Regular.ttf</string>
-		<string>LRDrawnMiddleStand3-Regular.ttf</string>
-		<string>LRDrawnMiddleStand4-Regular.ttf</string>
-		<string>LRDrawnMiddleStand5-Regular.ttf</string>
-		<string>LRDrawnMiddleStand6-Regular.ttf</string>
-		<string>LRDrawnMiddleStand7-Regular.ttf</string>
-		<string>LRDrawnMiddleStand8-Regular.ttf</string>
-		<string>LRDrawnMiddleStand9-Regular.ttf</string>
-		<string>LRDrawnMiddleStand10-Regular.ttf</string>
-		<string>LRDrawnMiddleStand11-Regular.ttf</string>
-		<string>LRDrawnMiddleStand12-Regular.ttf</string>
-		<string>LRDrawnMiddleStand13-Regular.ttf</string>
-		<string>LRDrawnMiddleStand14-Regular.ttf</string>
-		<string>LRDrawnMiddleStand15-Regular.ttf</string>
-		<string>LRDrawnMiddleStand16-Regular.ttf</string>
-		<string>LRDrawnMiddleStand17-Regular.ttf</string>
-		<string>LRDrawnMiddleStand18-Regular.ttf</string>
-		<string>LRDrawnMiddleStand19-Regular.ttf</string>
 		<string>LRDrawnMiddleWalk0-Regular.ttf</string>
 		<string>LRDrawnMiddleWalk1-Regular.ttf</string>
 		<string>LRDrawnMiddleWalk2-Regular.ttf</string>
@@ -447,46 +407,6 @@
 		<string>LRDrawnMiddleWalk17-Regular.ttf</string>
 		<string>LRDrawnMiddleWalk18-Regular.ttf</string>
 		<string>LRDrawnMiddleWalk19-Regular.ttf</string>
-		<string>LRDrawnOldSeat0-Regular.ttf</string>
-		<string>LRDrawnOldSeat1-Regular.ttf</string>
-		<string>LRDrawnOldSeat2-Regular.ttf</string>
-		<string>LRDrawnOldSeat3-Regular.ttf</string>
-		<string>LRDrawnOldSeat4-Regular.ttf</string>
-		<string>LRDrawnOldSeat5-Regular.ttf</string>
-		<string>LRDrawnOldSeat6-Regular.ttf</string>
-		<string>LRDrawnOldSeat7-Regular.ttf</string>
-		<string>LRDrawnOldSeat8-Regular.ttf</string>
-		<string>LRDrawnOldSeat9-Regular.ttf</string>
-		<string>LRDrawnOldSeat10-Regular.ttf</string>
-		<string>LRDrawnOldSeat11-Regular.ttf</string>
-		<string>LRDrawnOldSeat12-Regular.ttf</string>
-		<string>LRDrawnOldSeat13-Regular.ttf</string>
-		<string>LRDrawnOldSeat14-Regular.ttf</string>
-		<string>LRDrawnOldSeat15-Regular.ttf</string>
-		<string>LRDrawnOldSeat16-Regular.ttf</string>
-		<string>LRDrawnOldSeat17-Regular.ttf</string>
-		<string>LRDrawnOldSeat18-Regular.ttf</string>
-		<string>LRDrawnOldSeat19-Regular.ttf</string>
-		<string>LRDrawnOldStand0-Regular.ttf</string>
-		<string>LRDrawnOldStand1-Regular.ttf</string>
-		<string>LRDrawnOldStand2-Regular.ttf</string>
-		<string>LRDrawnOldStand3-Regular.ttf</string>
-		<string>LRDrawnOldStand4-Regular.ttf</string>
-		<string>LRDrawnOldStand5-Regular.ttf</string>
-		<string>LRDrawnOldStand6-Regular.ttf</string>
-		<string>LRDrawnOldStand7-Regular.ttf</string>
-		<string>LRDrawnOldStand8-Regular.ttf</string>
-		<string>LRDrawnOldStand9-Regular.ttf</string>
-		<string>LRDrawnOldStand10-Regular.ttf</string>
-		<string>LRDrawnOldStand11-Regular.ttf</string>
-		<string>LRDrawnOldStand12-Regular.ttf</string>
-		<string>LRDrawnOldStand13-Regular.ttf</string>
-		<string>LRDrawnOldStand14-Regular.ttf</string>
-		<string>LRDrawnOldStand15-Regular.ttf</string>
-		<string>LRDrawnOldStand16-Regular.ttf</string>
-		<string>LRDrawnOldStand17-Regular.ttf</string>
-		<string>LRDrawnOldStand18-Regular.ttf</string>
-		<string>LRDrawnOldStand19-Regular.ttf</string>
 		<string>LRDrawnOldWalk0-Regular.ttf</string>
 		<string>LRDrawnOldWalk1-Regular.ttf</string>
 		<string>LRDrawnOldWalk2-Regular.ttf</string>
@@ -518,12 +438,20 @@
 		<string>LRDrawnOldWalk28-Regular.ttf</string>
 		<string>LRDrawnOldWalk29-Regular.ttf</string>
 		<string>LRDrawnCycleChildIdleTiredSeat0-Regular.ttf</string>
+		<string>LRDrawnCycleMiddleSeat0-Regular.ttf</string>
+		<string>LRDrawnCycleMiddleStand0-Regular.ttf</string>
+		<string>LRDrawnCycleOldSeat0-Regular.ttf</string>
+		<string>LRDrawnCycleOldStand0-Regular.ttf</string>
 		<string>LRDrawnPulse2-Regular.ttf</string>
 		<string>LRDrawnPulse10-Regular.ttf</string>
 		<string>LRDrawnPulse6-Regular.ttf</string>
 		<string>LRDrawnPulse3-Regular.ttf</string>
 		<string>LRDrawnPulse30-Regular.ttf</string>
 		<string>LRDrawnWindow15Of30-Regular.ttf</string>
+		<string>LRDrawnPulse60-Regular.ttf</string>
+		<string>LRDrawnWindow30-Regular.ttf</string>
+		<string>LRDrawnPulse20-Regular.ttf</string>
+		<string>LRDrawnWindow10Of20-Regular.ttf</string>
 	</array>
 </dict>
 </plist>

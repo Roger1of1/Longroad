@@ -107,10 +107,12 @@ public enum SceneFrameReels {
 /// The clip on screen and the one it dissolves from (`SceneFigureFrames` keeps one for Home's picture). A clip either loops,
 /// read at the clock's own time (`index(at:fps:count:)`), so it shows the same frame whenever it is asked at the same moment and
 /// a change of clip starts the new one wherever its loop is then, or plays a run of its frames once from a moment (an idle
-/// state's move, `SceneIdleTimeline`, 2 December 2026), from its first frame, its last held after it ends. The drawings have no
-/// in-betweens from one clip to another (no sit-down, no stand-up), so a change is a dissolve of `dissolve` seconds (Roger's plan
-/// page, item 1, 1 December 2026); a move starts and ends at its rest, so its dissolves join like drawings. A change after a gap
-/// longer than `recent` (the app was away, the picture hidden) cuts: nobody watched the old clip.
+/// state's move, `SceneIdleTimeline`, 2 December 2026), from its first frame, its last held after it ends. Where no in-between
+/// is drawn from one clip to another, a change is a dissolve of `dissolve` seconds (Roger's plan page, item 1, 1 December 2026);
+/// a move starts and ends at its rest, so its dissolves join like drawings. A transition of posture (Three Ages v4, 16 December
+/// 2026, `SceneFrameTransitions`) starts and ends on the pictures it joins, so a change into or out of it cuts where its reel
+/// says so (`Reel.cuts`: on level ground). A change after a gap longer than `recent` (the app was away, the picture hidden)
+/// cuts: nobody watched the old clip.
 public struct SceneFramePlayhead: Sendable, Equatable {
     /// One frame of a clip.
     public struct Frame: Sendable, Equatable {
@@ -143,12 +145,16 @@ public struct SceneFramePlayhead: Sendable, Equatable {
         public let clip: String
         public let fps: Int
         public let kind: Kind
+        /// Whether a change into it, or out of it once it has played to its end, cuts instead of dissolving (16 December 2026):
+        /// a transition of posture, whose first and last frames are the pictures it joins (`SceneFrameTransitions`).
+        public let cuts: Bool
 
-        public init(name: String, clip: String, fps: Int, kind: Kind) {
+        public init(name: String, clip: String, fps: Int, kind: Kind, cuts: Bool = false) {
             self.name = name
             self.clip = clip
             self.fps = fps
             self.kind = kind
+            self.cuts = cuts
         }
 
         /// `clip`'s `count` frames looping at `fps`, named after the clip.
@@ -160,6 +166,18 @@ public struct SceneFramePlayhead: Sendable, Equatable {
         public static func run(_ play: SceneIdleTimeline.Play) -> Reel {
             let kind: Kind = .run(frames: play.frames, start: play.start)
             return Reel(name: "\(play.move)@\(play.start)", clip: play.clip, fps: play.fps, kind: kind)
+        }
+
+        /// A transition of posture as it plays (`SceneFrameChanges`), named after its clip and start; `cuts` at its joins.
+        public static func transition(_ play: SceneFrameChanges.Play, cuts: Bool) -> Reel {
+            let kind: Kind = .run(frames: play.frames, start: play.start)
+            return Reel(name: "\(play.clip)@\(play.start)", clip: play.clip, fps: play.fps, kind: kind, cuts: cuts)
+        }
+
+        /// When a run's last frame ends; nil for a loop.
+        public var end: TimeInterval? {
+            guard case .run(let frames, let start) = kind, fps > 0 else { return nil }
+            return start + Double(frames.count) / Double(fps)
         }
 
         /// Its frame at `time`.
@@ -189,6 +207,9 @@ public struct SceneFramePlayhead: Sendable, Equatable {
 
     public init() {}
 
+    /// When the run on screen (an idle move, a transition) ends; nil while a loop plays.
+    public var busyUntil: TimeInterval? { reel?.end }
+
     /// The frame of a loop of `count` frames at `fps` frames a second at `time` (seconds, any epoch): frame 0 at every whole
     /// multiple of the loop's length. 0 for an empty loop or a time that is not a finite number.
     public static func index(at time: TimeInterval, fps: Int, count: Int) -> Int {
@@ -205,7 +226,10 @@ public struct SceneFramePlayhead: Sendable, Equatable {
             self = SceneFramePlayhead()
         }
         if self.reel?.name != reel.name {
-            if let old = self.reel, let last = lastTime, time - last <= Self.recent {
+            // Into a transition it cuts (its first frame is the picture it leaves); out of one only once it has played to its
+            // end (its last frame is the picture it joins): one left part-way dissolves, as any undrawn change.
+            let finished: Bool = self.reel.flatMap(\.end).map { time >= $0 } ?? false
+            if let old = self.reel, let last = lastTime, time - last <= Self.recent, !reel.cuts, !(old.cuts && finished) {
                 outgoing = old
                 changedAt = time
             } else {

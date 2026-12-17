@@ -8,6 +8,43 @@ Roger, 28 November 2026 (about 00:12), on how they must be shaped:
 So each clip here is a **pack**: one action drawn for one age. Today's set is not final; packs are added, swapped and mixed
 later. Nothing in the bake knows the actions by name.
 
+## Three Ages v4: what is here since 16 December 2026
+
+Roger approved the grown-up's and the older man's v4 animation on 15 December 2026, about 16:00 Seattle ("可以，放进去吧"),
+after the round-2 videos (`docs/specs/ui-mocks/v4-motion-2026-12-15/` on `claude/v4-motion`; the hand-over:
+[docs/handoffs/v4-integration.md](../../../docs/handoffs/v4-integration.md)). It replaces their seven November packs; the
+sections below this one describe those and the child's run, which stays.
+
+| Key | Folder | What | From `claude/v4-motion` |
+| --- | --- | --- | --- |
+| `ages` child.run | `child-run4-2s` | unchanged (2 s, 60 frames) | (`claude/drawn-frames-r9`, `33711174`) |
+| `ages` middle.walk | `middle-walk-v4` | 30 frames, 1 s; road 13.0 px a frame (`roadPxPerFrameList`) | `27c42e6` |
+| `ages` middle.run | `middle-run-v4` | 60 frames, one cycle twice in 2 s | `ffd1420` |
+| `ages` old.walk | `old-walk-v4b` | 90 frames, one cycle twice in 3 s; the head step mended (round 2) | `3722692` |
+| `rests` middle.stand | `rest-middle-stand` | `rest.png` and `blink/` (9 frames at 30 fps) | `3722692` |
+| `rests` middle.seat | `rest-middle-seat` | `rest.png` and `blink/` (8 frames); the flat belly (平) and the feet on the ground since 17 December 2026 (`round2/ground/middle/`) | `31d082b` (`3722692` before) |
+| `rests` old.stand | `rest-old-stand` | `rest.png` and `blink/` (7 frames) | `3722692` |
+| `rests` old.seat | `rest-old-seat` | seat A redone on 17 December 2026 (`round2/old-seat2/`): his body on the line, his own cane flat on it in front of his feet; `rest.png` and `blink/` (7 frames; its `eyeBox` predates the 49 px move, `blink_mend.py` applies `seat2.bodyShiftPx`) | `085b8c5` (`3722692` before) |
+| `transitions` middle.stop … old.rise | `trans-<age>-<action>` (8) | stop, start, sit, rise; the played frames only (`keptFrames`); app only. The grown-up's sit and rise since 17 December 2026 from `round2/ground/middle/` (the flat belly, the feet on the ground) | `3722692`, `a98e45f`, `4cac953`; `31d082b` for middle.sit and middle.rise; `085b8c5` for old.sit and old.rise (the redone seat, the quicker rhythm: 161 and 160 frames, 5.4 s and 5.3 s) |
+
+- **`rests`** (new in `ages.json`): a still pose is one picture held, and its blink starts and ends on that picture exactly
+  (Roger, 15 December 2026: no breathing loop, "这种小细节根本就不需要"). A rest is never baked as a relay loop. The app packs
+  the rest as a one-frame clip and the blink as the clip its entry names (`middle.standBlink`, …), lossless, and the moves
+  table plays the blink every 3 to 6 s (`tools/drawn-moves/moves.json`). The widget plays both only inside the cycles named
+  `middle.stand`, `middle.seat`, `old.stand` and `old.seat` (`../drawn-cycles/cycles.json`): the rest on hold lanes, the
+  blink on relay lanes. `tools/drawn-moves/moves.py`'s `rest_clips` is the one reader of `rests`.
+- **The grown-up's blinks are mended** (`blink_mend.py` here, 16 December 2026): as copied, each blink frame carried another
+  colour under about 5,600 semi-transparent pixels round the whole outline (up to 60 levels once premultiplied), so the
+  outline would flicker at every blink. Alpha and every opaque pixel outside the eye were already the rest's, so each frame is
+  now the rest with the blink's pixels only where the rest is opaque in the eye's box. `python3 -I blink_mend.py check
+  rest-*` proves it for all four; the older man's painted blinks needed nothing.
+- **Frames copied unchanged otherwise**: `frame-NN.png`, `rest.png` and `build.json` as on `claude/v4-motion`; only the
+  pictures and per-frame records the bake and the packer read (no contact sheets, GIFs or videos: those stay on the design
+  branch). The walks' `build.json` carry `roadPxPerFrameList`, which the scene Home's transitions will use.
+- **Bytes (16 December 2026):** the widget's fonts are 415, **20,131,664 bytes** under the 25,000,000-byte budget (487 fonts,
+  24,580,376 bytes before): the four packs 5.25 MB (the child's run 1.02, the grown-up's walk 1.09 and run 1.38, the older
+  man's walk 1.75), the four cycles 0.27 MB. The app's drawn Home: 20 clips, 13.13 MB (14.2 MB before).
+
 ## What this folder holds
 
 - `ages.json`: the manifest. One entry per pack, keyed `<age>.<action>`:

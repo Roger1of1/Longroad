@@ -64,6 +64,7 @@ public final class SceneFigureFrames: @unchecked Sendable {
     private struct State {
         var playhead = SceneFramePlayhead()
         var glances = SceneIdleGlances()
+        var changes = SceneFrameChanges()
         var files: [String: Data] = [:]
         var images: [Key: Decoded] = [:]
         var recency: [Key] = []
@@ -108,10 +109,13 @@ public final class SceneFigureFrames: @unchecked Sendable {
     /// `-DVFigureAt`), the clip's frame at that time alone (0: its first). An idle state whose composition has a drawn move
     /// (`SceneFrameTable.idleCell(_:age:)`, 2 December 2026) rests on its rest clip and plays its moves from each glance on
     /// (`SceneIdleGlances`, `SceneIdleTimeline`); its still is the rest clip's. Each frame stands on ground rising to the right at
-    /// `slopeDegrees` (the figure's slope, `PlaceholderLayout.figureSlopeDegrees`; a downhill below 0). Nil when no clip of the
-    /// table plays the state or a frame cannot be decoded.
+    /// `slopeDegrees` (the figure's slope, `PlaceholderLayout.figureSlopeDegrees`; a downhill below 0). A change of posture plays
+    /// its drawn transition where there is one (`SceneFrameChanges`, Three Ages v4, 16 December 2026), cut in and out on level
+    /// ground and dissolved on a slope (there the transition and the pose it joins stand differently); none while `travels` (a
+    /// focus walk moves the figure along the road). Nil when no clip of the table plays the state or a frame cannot be decoded.
     public func shot(
-        _ frameState: SceneFrameState, age: SceneFrameAge, time: TimeInterval?, freezeAt: Double? = nil, slopeDegrees: Double = 0
+        _ frameState: SceneFrameState, age: SceneFrameAge, time: TimeInterval?, freezeAt: Double? = nil, slopeDegrees: Double = 0,
+        travels: Bool = false
     ) -> Shot? {
         let clips: [String: SceneFrameTable.Clip] = table.clips
         let has: (String) -> Bool = { clips[$0] != nil }
@@ -120,33 +124,58 @@ public final class SceneFigureFrames: @unchecked Sendable {
             return nil
         }
         let rest: SceneFramePlayhead.Reel = .loop(name, fps: clip.fps, count: clip.frames.count)
+        let slope: Int = Self.slopeKey(slopeDegrees)
         let played: SceneFramePlayhead.Shot
         let soon: SceneIdleTimeline.Play?
+        var changing: SceneFramePlayhead.Frame?
         if let time, freezeAt == nil {
-            let advanced: (shot: SceneFramePlayhead.Shot, soon: SceneIdleTimeline.Play?) = state.withLock { state in
-                var reel: SceneFramePlayhead.Reel = rest
-                var upcoming: SceneIdleTimeline.Play?
-                if let cell {
-                    let moving: (now: SceneIdleTimeline.Play?, next: SceneIdleTimeline.Play?) = state.glances.play(cell, at: time)
-                    if let now = moving.now { reel = .run(now) }
-                    if let next = moving.next, next.start - time <= Self.prefetch { upcoming = next }
-                } else {
-                    state.glances.leave()
+            let shape: (String) -> (fps: Int, count: Int)? = { name in clips[name].map { (fps: $0.fps, count: $0.frames.count) } }
+            let advanced: (shot: SceneFramePlayhead.Shot, soon: SceneIdleTimeline.Play?, next: SceneFramePlayhead.Frame?) =
+                state.withLock { state in
+                    var reel: SceneFramePlayhead.Reel = rest
+                    var upcoming: SceneIdleTimeline.Play?
+                    let notBefore: TimeInterval = state.playhead.busyUntil ?? -Double.infinity
+                    let showing: SceneFrameChanges.Showing = state.changes.show(
+                        name, at: time, notBefore: notBefore, travels: travels, shape: shape
+                    )
+                    switch showing {
+                    case .settled:
+                        if let cell {
+                            let moving: (now: SceneIdleTimeline.Play?, next: SceneIdleTimeline.Play?) = state.glances.play(cell, at: time)
+                            if let now = moving.now { reel = .run(now) }
+                            if let next = moving.next, next.start - time <= Self.prefetch { upcoming = next }
+                        } else {
+                            state.glances.leave()
+                        }
+                    case .holding(let held):
+                        state.glances.leave()
+                        if let heldClip = clips[held] { reel = .loop(held, fps: heldClip.fps, count: heldClip.frames.count) }
+                    case .playing(let play):
+                        state.glances.leave()
+                        reel = .transition(play, cuts: slope == 0)
+                    }
+                    var next: SceneFramePlayhead.Frame?
+                    if showing != .settled, let coming = state.changes.upcoming(after: time), coming.start - time <= Self.prefetch,
+                       let first = coming.frames.first {
+                        next = SceneFramePlayhead.Frame(clip: coming.clip, index: first)
+                    }
+                    return (state.playhead.advance(reel, at: time), upcoming, next)
                 }
-                return (state.playhead.advance(reel, at: time), upcoming)
-            }
             played = advanced.shot
             soon = advanced.soon
+            changing = advanced.next
         } else {
             let at: TimeInterval = time == nil && freezeAt == nil ? 0 : (freezeAt ?? time ?? 0)
             played = SceneFramePlayhead.Shot(current: rest.frame(at: at), previous: nil, mix: 1)
             soon = nil
         }
-        let slope: Int = Self.slopeKey(slopeDegrees)
         guard let current = figure(played.current, slope: slope) else { return nil }
         let previous: SceneDrawnFigure? = played.previous.flatMap { figure($0, slope: slope) }
         if let playing = clips[played.current.clip] {
             decodeAhead(after: played.current, in: playing, slope: slope)
+        }
+        if let changing, let upcoming = clips[changing.clip] {
+            decodeAhead(after: changing, in: upcoming, slope: slope, including: true)
         }
         if let soon, let first = soon.frames.first, let upcoming = clips[soon.clip] {
             decodeAhead(after: SceneFramePlayhead.Frame(clip: soon.clip, index: first), in: upcoming, slope: slope, including: true)

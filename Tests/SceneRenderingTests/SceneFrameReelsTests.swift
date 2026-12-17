@@ -71,10 +71,26 @@ struct SceneFrameReelsTests {
         #expect(SceneFrameReels.clip(.recovering, age: .child, has: has) == "child.knees")
     }
 
-    @Test("the repository's table: 16 clips at 10 or 15 fps, each frame of its clip's size, the grown-up's walk 15 frames")
+    @Test("the repository's table: 28 clips at 10 or 15 fps, each frame of its clip's size, the grown-up's walk 15 frames; the grown-up's and the older man's stand and seat one still picture each, with a blink; their eight transitions")
     func repositoryTable() throws {
         let table = try #require(Self.table)
-        #expect(table.clips.count == 16)
+        #expect(table.clips.count == 28)
+        for age in ["middle", "old"] {
+            for action in ["stop", "start", "sit", "rise"] {
+                let transition = try #require(table.clips["\(age).\(action)"], "\(age).\(action)")
+                #expect(transition.fps == 15 && transition.frames.count > 30, "\(age).\(action)")
+            }
+        }
+        // Three Ages v4 (16 December 2026): the rests are still pictures (Roger: no breathing loop), each with its blink, a few
+        // frames that start and end on the rest (tools/widget-bake/drawn-ages/ages.json's `rests`).
+        for rest in ["middle.stand", "middle.seat", "old.stand", "old.seat"] {
+            let still = try #require(table.clips[rest], "\(rest)")
+            let blink = try #require(table.clips[rest + "Blink"], "\(rest)Blink")
+            #expect(still.frames.count == 1 && still.fps == 15, "\(rest)")
+            #expect((4...5).contains(blink.frames.count) && blink.fps == 15, "\(rest)Blink")
+            #expect(blink.width == still.width && blink.height == still.height, "\(rest)Blink")
+            #expect(blink.originX == still.originX && blink.originY == still.originY && blink.ground == still.ground, "\(rest)Blink")
+        }
         #expect(table.pixelsPerUnit == 0.48)
         #expect(table.clips.values.allSatisfy { [10, 15].contains($0.fps) && !$0.frames.isEmpty })
         let walk = try #require(table.clips["middle.walk"])
