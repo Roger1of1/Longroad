@@ -482,6 +482,28 @@ above; `tools/check.sh`, all seven steps passed (the Python tests that read the 
 lock's, the build volume's, the Mac kept awake's). The one Swift guard that reads the script looks for its call of the
 release harness, which is unchanged. No Mac has run the changed script.
 
+**After the push** (`f0a0c5d6`, 15:27): GitHub's two push checks passed on it, "Repository check" in one minute and
+"Tools and logic (Linux)" in five. The `pull_request` runs read "skipped", as on every push while draft PR #7 is open.
+
+**The next line, given to Roger at about 15:40.** He pastes the simulator check's last lines when it ends; when the
+last one reads `CHECK PASSED` he goes on with this, and with anything else he waits for a fix:
+
+```sh
+cd ~/Longroad && git fetch origin && git checkout claude/sleepy-meitner-fcf9up && git pull --rebase && LONGROAD_DERIVED_DATA="/Volumes/Longroad Build/DerivedData-LongroadCloseOut" LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs" caffeinate -i tools/mac-close-out.sh --with-app --skip-tests --skip-replay && LONGROAD_DERIVED_DATA="/Volumes/Longroad Build/DerivedData-LongroadCloseOut" LONGROAD_LOG_ROOT="/Volumes/Longroad Build/close-out-logs" caffeinate -i tools/testflight-upload.sh
+```
+
+- Each flag was read in the script's usage first (the rule above). `--with-app`: Release, Internal and Beta with their
+  warning counts, then the harness on the ones that built. `--skip-tests`: no `swift test`, no package compile, no
+  Python tests (all three ran green on this code in `c806f1c8`); the Debug build stays. Left out on purpose: the UI
+  tests and the slow suite, which the round before a merge into `main` runs.
+- The round's exit status is 0 unless Debug does not compile or the result cannot be pushed: a shipping build that
+  fails, a warning or a harness finding is in its result commit only, and the archive starts all the same. That is
+  safe for this Beta, because the archive builds Beta itself and stops on a finding in the archived app. The result
+  commit is read as soon as it arrives (a wait for it runs in the cloud session), and Roger is told before he uploads
+  if it shows anything.
+- The archive stops with the Organizer open at the new build; Roger uploads it (Distribute App, TestFlight Internal
+  Only) and pastes the row the script printed.
+
 **Owed, in this order** (Next steps, item 3): the simulator check's verdict; the shipping builds and the harness; the
 archive and Roger's upload; his look on the phone.
 
