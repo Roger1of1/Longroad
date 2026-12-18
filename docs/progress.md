@@ -64,10 +64,11 @@
     (`LONGROAD_MOTION_TEST`, project.yml).
   - Until 17 December Beta's Home Screen gallery had three: the still Hillside Walker, "Longroad — drawn figure
     (prototype)" and the motion test.
-  - Both changes are checked on Linux and pushed (the entries of 17 December, afternoon, and of 18 December); no Mac has
-    built either, and neither is in the Beta Roger archives from `4f3792f8`. **Owed:** one Mac round and the widget's
-    simulator check on the head, then the Beta that carries both (Next steps, item 3). **Open, for Roger:** whether the
-    finished widget keeps its line of diagnosis over a still picture (Owner to-dos, item 18).
+  - Both changes are checked on Linux and pushed (`2fe46b65` and `6f278c77`; the entries of 17 December, afternoon, and
+    of 18 December); no Mac has built either, and neither is in the Beta Roger archives from `4f3792f8`. **Owed:** one
+    Mac round and the widget's simulator check on the head, then the Beta that carries both (Next steps, item 3): Roger
+    was given the command for the first two at about 09:50 on 18 December. **Open, for Roger:** whether the finished
+    widget keeps its line of diagnosis over a still picture (Owner to-dos, item 18).
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -135,8 +136,9 @@
   the commit count there. Roger, at about 13:00 that day: he pushes it to TestFlight once the widget's simulator check,
   then running, is done ("做好了就推testflight，现在在跑"); whether it went up is not yet known here. It carries the
   widget's fix of 7 December, Three Ages v4 and the fix of 17 December (Next steps, item 3), and still the three Home
-  Screen widgets of before: the gallery with one Hillside Walker comes with the Beta after. Every upload:
-  [release/builds.md](release/builds.md).
+  Screen widgets of before: the gallery with one Hillside Walker comes with the Beta after. Asked again at about 09:50
+  on 18 December, with a recommendation: if 2332.2 has not gone up, skip it and archive once from the head that carries
+  both gallery changes, after its Mac round. Every upload: [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps, the idle cycles on hold lanes composed
   from the app's moves table (3 December), and since `815cc6e3` the painted scene's sky, hill and weather behind the moving
@@ -513,10 +515,20 @@ has never looked for "Hillside Walker": if SpringBoard's gallery shows that name
 step and prints the labels it saw. What iOS does with a widget whose size is gone is known only from the tester guide's
 caution.
 
+**Pushed** as `6f278c77` at 09:42. GitHub on that push: "Repository check" passed in under a minute and "Tools and logic
+(Linux)" in six; "Figure (Linux)" does not start for these paths.
+
 **Owed.** One Mac round on the head that carries both changes (the short one: the package tests, the four
 configurations with zero warnings, the release harness), then the widget's simulator check, then the archive of the next
 Beta (Next steps, item 3). Still not known here: the simulator check's verdict on `4f3792f8` and whether Beta 2332.2 went
 up (the work branch on GitHub had no new commit at 09:14).
+
+**Asked of Roger at about 09:50.** The Mac was not connected to this session (no Remote Control environment listed), so
+he was given one line for his terminal: the short round on the work branch with the T7's variables, and after it
+`tools/widget-sim-check.sh`; he pastes the check's last lines, the round pushes its own result. The check on this head
+also stands in for the one on `4f3792f8`: it builds everything that head had. And one question: whether Beta 2332.2 went
+up. Recommended, if it did not: skip it and archive once, from this head after its round, so testers get the gallery
+with one Hillside Walker and never the one with three.
 
 **Still open, for Roger** (Owner to-dos, item 18): whether the finished widget keeps the line it writes over a still
 picture. Recommended: keep it while the builds are test builds. Not asked yet.
