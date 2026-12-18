@@ -14,7 +14,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (18 December 2026, morning, Seattle)
+## Current state (18 December 2026, afternoon, Seattle)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 550 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). Its latest additions: on the morning of 18 December the
@@ -25,9 +25,10 @@
   words keep off the drawn figure at its drawn height, SceneRendering 3.38.0); the moving widget's fix of 7 December; and
   on 6 December, with Roger's approval, `claude/ci-green`, `claude/tour-slopes` and `claude/slope-lean`, the slope lean A
   adopted, and the repository kept for the long run (the round's unchanged screenshots kept as committed, one command for
-  the checks and a hygiene check on every push, the names a phone keeps data under pinned by a test). The last green Mac
+  the checks and a hygiene check on every push, the names a phone keeps data under pinned by a test). The last full green Mac
   round was on `9d93520a` (17 December, results `c49c4b0d`): it built all of that but the two changes to the widgets' gallery
-  (17 and 18 December), which no Mac has built yet; besides them only records lie on top of the round ("Checks" below).
+  (17 and 18 December). A shorter round on 18 December (`c806f1c8`, at `90bf4a71`) ran the package tests on them, green,
+  and built Debug; their Release, Internal and Beta builds and the release harness are still owed ("Checks" below).
   What the branch holds, by area:
   - the action pruning: the figure's packs by age, energy and recovery (14-15 November);
   - product v3 (merged 17 November): the scene Home in Internal and Beta (their default), the Notebook hub and the metric pages
@@ -65,10 +66,11 @@
   - Until 17 December Beta's Home Screen gallery had three: the still Hillside Walker, "Longroad — drawn figure
     (prototype)" and the motion test.
   - Both changes are checked on Linux and pushed (`2fe46b65` and `6f278c77`; the entries of 17 December, afternoon, and
-    of 18 December); no Mac has built either, and neither is in the Beta Roger archives from `4f3792f8`. **Owed:** one
-    Mac round and the widget's simulator check on the head, then the Beta that carries both (Next steps, item 3): Roger
-    was given the command for the first two at about 09:50 on 18 December. **Open, for Roger:** whether the finished
-    widget keeps its line of diagnosis over a still picture (Owner to-dos, item 18).
+    of 18 December, morning). On a Mac so far: the package tests, green, and the Debug build (the round of 18 December,
+    14:44 to 15:16). **Owed:** Release, Internal and Beta with zero warnings and the release harness (that round's
+    command lacked `--with-app`: the entry of 18 December, afternoon); the widget's simulator check (running on Roger's
+    Mac from 15:17; its verdict comes by his paste); then the one Beta that carries both (Next steps, item 3). **Open,
+    for Roger:** whether the finished widget keeps its line of diagnosis over a still picture (Owner to-dos, item 18).
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -103,15 +105,20 @@
     progress dot, the first run's timing). The entry of that midday has every number. A merge still needs a round on its
     final head.
   - **Since that round:** its record (documents) and two changes to the widgets' gallery, each checked on Linux (its
-    entry) and not built on a Mac: on the afternoon of 17 December the motion test's own compile flag (project.yml, the
-    widget's bundle and the test's file, the release harness, the guard tests); on the morning of 18 December the
-    Hillside Walker's sizes by build and the drawn widget's name (the two widgets' declarations, the release harness's
-    needles, the guard tests, the simulator check's gallery name). Before the Beta that carries them: a Mac round (the
-    four configurations with zero warnings, the harness on Release, Internal and Beta) and the widget's simulator check,
-    whose UI test now looks for the drawn widget under "Hillside Walker" (its first run with that name). Still owed for
-    the head the round ran on: the widget's simulator check (`tools/widget-sim-check.sh`, its memory step; running on
-    Roger's Mac at about 13:00 on 17 December, its verdict not yet known here), and Roger's look on his phone, on the
-    next Beta.
+    entry): on the afternoon of 17 December the motion test's own compile flag (project.yml, the widget's bundle and the
+    test's file, the release harness, the guard tests); on the morning of 18 December the Hillside Walker's sizes by
+    build and the drawn widget's name (the two widgets' declarations, the release harness's needles, the guard tests,
+    the simulator check's gallery name).
+  - **The round of 18 December, at `90bf4a71`** (results `c806f1c8`, 14:44 to 15:16; Roger started it by hand): the
+    package with its tests and the Debug app and widget built, 0 warnings; the fast suite green, 5,554 tests in 848
+    suites with 2 known issues, which is every `@Test` line of `Tests/`; the Python tools' tests passed. It did **not**
+    build Release, Internal or Beta and did not run the release harness: its command had `--skip-replay` alone, and
+    those come with `--with-app` (the entry of that afternoon; [working-with-roger.md](working-with-roger.md), "A round
+    without `--ui-tests` builds Debug alone"). Owed before the Beta: those three builds with zero warnings and the
+    harness (`--with-app --skip-tests --skip-replay`), and the widget's simulator check, whose UI test looks for the
+    drawn widget under "Hillside Walker" for the first time (chained after the round, running from 15:17; its verdict
+    comes by Roger's paste; it also stands in for the check on `4f3792f8`, whose verdict was never reported here). Then
+    Roger's look on his phone, on that Beta.
   - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
     45, before a Mac round), all passed on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
     ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
@@ -132,13 +139,12 @@
     seen on Roger's phone (the entry of the night of 16 to 17 December).
 - **TestFlight:** the latest upload on record is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Beta 2290.2
   (`0db3657b`) was skipped (Roger, 20:41 on 6 December: "跳过"), and no upload from the heads of 6 and 7 December is
-  recorded. The next Beta comes from `4f3792f8`, the head that records the green round of 17 December: 1.0.0 (2332.2) by
-  the commit count there. Roger, at about 13:00 that day: he pushes it to TestFlight once the widget's simulator check,
-  then running, is done ("做好了就推testflight，现在在跑"); whether it went up is not yet known here. It carries the
-  widget's fix of 7 December, Three Ages v4 and the fix of 17 December (Next steps, item 3), and still the three Home
-  Screen widgets of before: the gallery with one Hillside Walker comes with the Beta after. Asked again at about 09:50
-  on 18 December, with a recommendation: if 2332.2 has not gone up, skip it and archive once from the head that carries
-  both gallery changes, after its Mac round. Every upload: [release/builds.md](release/builds.md).
+  recorded. Beta 2332.2 (`4f3792f8`, the head that records the green round of 17 December) was never uploaded
+  (Roger, about 14:46 on 18 December: "2332.2 还没传") and is skipped, as recommended to him that morning: one Beta
+  instead of two. The next Beta comes from the work branch's head once its shipping builds, the release harness and the
+  widget's simulator check have passed ("Checks" above); its number is the commit count there. It carries the widget's
+  fix of 7 December, Three Ages v4, the fix of 17 December and the gallery with one Hillside Walker (Next steps, item
+  3). Every upload: [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps, the idle cycles on hold lanes composed
   from the app's moves table (3 December), and since `815cc6e3` the painted scene's sky, hill and weather behind the moving
@@ -362,26 +368,27 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
 2. **Done: the Linux checks on GitHub** passed on the push of `3d3d9aba` (20:42 on 6 December), the first runs with
    `claude/ci-green`'s settings: "Figure (Linux)" in 14 minutes, "Tools and logic (Linux)" in 7, "Repository check" in
    under one.
-3. **After the green round, the next Beta.** Three Ages v4 (16 December) and the fix of 17 December (the scene Home's
-   words and the drawn figure's height, SceneRendering 3.38.0) passed the full Mac round on `9d93520a` on 17 December,
-   with the UI tests and the slow suite (results `c49c4b0d`; the entry of that midday). Owed, in this order:
-   - the widget's simulator check (`tools/widget-sim-check.sh`, its memory step; Roger starts it on the Mac, and its
-     last line is the verdict). It films the child only (the entry of the night of 16 to 17 December): it shows that the
-     415 fonts register and the child still moves, not v4's grown-up or older man;
-   - the Beta: Roger archives the head that records the round, `4f3792f8`, and uploads it from the Organizer: 1.0.0
-     (2332.2). He said at about 13:00 on 17 December that he does so once the check is done. Its row goes into
-     [release/builds.md](release/builds.md);
-   - his look on his phone: the v4 phone checklist (the same page), with each v4 pack put on the widget by Settings'
+3. **The next Beta: one, with everything since 2 December.** Three Ages v4 (16 December) and the fix of 17 December
+   (the scene Home's words and the drawn figure's height, SceneRendering 3.38.0) passed the full Mac round on `9d93520a`
+   on 17 December, with the UI tests and the slow suite (results `c49c4b0d`). The two changes to the widgets' gallery
+   (no test widget in the Beta, 17 December; one Hillside Walker on the Home Screen, the drawn one, 18 December; Roger:
+   "只留会动的") passed the package tests on a Mac on 18 December (`c806f1c8`). Beta 2332.2 is skipped (Roger, 18
+   December: not uploaded). Owed, in this order:
+   - the widget's simulator check on the head (`tools/widget-sim-check.sh`; chained after the round of 18 December,
+     running from 15:17; Roger pastes its last lines). Its UI test looks for the drawn widget under "Hillside Walker"
+     for the first time: a failure to find it stops the check at that step, with the labels SpringBoard showed. It
+     films the child only (the entry of the night of 16 to 17 December): it shows that the 415 fonts register and the
+     child still moves, not v4's grown-up or older man;
+   - the shipping builds and the release harness, which the round of 18 December left out:
+     `tools/mac-close-out.sh --with-app --skip-tests --skip-replay` (Release, Internal and Beta with zero warnings; the
+     harness, which now also refuses a Beta with the test widget);
+   - the Beta: Roger archives the head (`tools/testflight-upload.sh`, which checks the archived app with the harness
+     once more) and uploads it from the Organizer. Its row goes into [release/builds.md](release/builds.md);
+   - his look on his phone: the Home Screen gallery shows one "山坡小人", which moves; a drawn widget placed before is
+     still there; a still one placed before is blank or gone. Then the v4 phone checklist
+     ([handoffs/v4-integration.md](handoffs/v4-integration.md)), with each v4 pack put on the widget by Settings'
      "Widget clip (beta)" row; the widget's figure without the pale box and with a shadow under it; the lean in motion;
-     the widget's weather and slope; and the swipe (item 4);
-   - the Beta after it, with one Hillside Walker on the Home Screen: the gallery cleared of the test widget (17
-     December, afternoon) and of the still Hillside Walker's Home Screen sizes, the drawn widget under the Hillside
-     Walker's name (18 December; Roger: "只留会动的"). First a Mac round on the head that carries both (the short one is
-     enough: the package tests, the four configurations with zero warnings and the release harness, which now also
-     refuses a Beta with the test widget), then the widget's simulator check (its UI test looks for the drawn widget
-     under "Hillside Walker" for the first time; a failure to find it stops the check at that step, with the labels
-     SpringBoard showed), then the archive. On the phone after that Beta: the Home Screen gallery shows one "山坡小人",
-     which moves; a drawn widget placed before is still there; a still one placed before is blank or gone.
+     the widget's weather and slope; and the swipe (item 4).
 4. **The swipe** (Roger, 4 December: the widget's picture changes only when he swipes to its page): his answer to the question
    of that night says which of three causes it is (the entry of 4 to 5 December).
 5. **The UI session's work** comes in from its own branch; this session stays out of the App's screens.
@@ -420,6 +427,63 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The Mac round on the two gallery changes: the tests green, the shipping builds left out (18 December 2026, 14:44 to about 15:40, Seattle)
+
+**Roger, about 14:44:** "Mac 开跑了". He started the line of that morning by hand: the round, then the widget's
+simulator check. The cloud session's container restarted at 14:53; the wait for the result commit was armed again
+(nothing else was lost).
+
+**The round's result** came at 15:16 as `c806f1c8`, after 32 minutes, at `90bf4a71` (macOS 15.7.7, Xcode 26.3, 10
+cores; no file in the commit, as no UI test ran):
+
+- the compile step built the package with its tests, and the app and the widget for the simulator in Debug, 0 warnings;
+- `swift test`, the fast suite: 5,554 tests in 848 suites passed in 1,116 s, 2 known issues, exit status 0. That is
+  every `@Test` line in `Tests/` (5,554), two more than the round of 17 December: the guard of each gallery change
+  (`2fe46b65`, `6f278c77`). So `BuildVariantGuardTests.hillsideWalkerSizesByBuild` and the suites only a Mac runs passed
+  on a Mac;
+- the Python tools' tests passed (the simulator check's 82 among them); the widget bake's were skipped as in every round.
+
+**What it did not do: my mistake in the command.** The line given to Roger at 09:50 ran `tools/mac-close-out.sh
+--skip-replay`. Release, Internal and Beta are built, and the release harness is run, only with `--with-app`, which
+`--ui-tests` implies. I had taken `--ui-tests --slow` out of CLAUDE.md's command to make the round short, and went on
+describing it as "the package tests, the four configurations with zero warnings, the release harness". That
+description fits `--with-app --skip-replay`. So no round has built either gallery change in Release, Internal or Beta,
+and the harness has not run on them. The result showed it in one place only: "App and widget: Debug: BUILD SUCCEEDED",
+with no other configuration named.
+
+**What covers the gap.**
+
+- The widget's simulator check, chained after the round, started at 15:17: it builds Internal with the UI tests' target.
+  Its verdict comes by Roger's paste. It also stands in for the check on `4f3792f8`, whose verdict was never reported.
+- The archive builds Beta for the device and runs the harness on the archived app, so a Beta that holds the test widget
+  is not uploaded.
+- Still to run: Release, Internal and Beta for the simulator with their warning counts, and the harness on the three:
+  `tools/mac-close-out.sh --with-app --skip-tests --skip-replay` (the tests are green on this head already). Release is
+  what neither of the two steps above builds.
+
+**So that it does not happen again.**
+
+- `tools/mac-close-out.sh`: a round that builds no shipping variant now says so in its summary and its result commit
+  ("Shipping builds: Release, Internal and Beta NOT built and the release harness check NOT run …"), unless it stopped
+  after the compile step, which has its own line. Checked on Linux: `bash -n`, and the changed block run alone in three
+  situations (no `--with-app`: the new line; stopped after the compile step: nothing added; `--with-app` with nothing
+  built: the old words).
+- [working-with-roger.md](working-with-roger.md), "The Mac rounds": the pitfall, and the shorter rounds listed by what
+  each checks. Before a command goes to Roger, the script's usage is read for each flag left in and each one taken out.
+- This page's current state, "Checks" and Next steps item 3 name the flags now.
+
+**Roger, about 14:46:** "2332.2 还没传". Beta 1.0.0 (2332.2), from `4f3792f8`, never went up. As recommended to him at
+09:50, it is skipped: his Mac is on the new head already, and one Beta goes out with everything since 2 December and
+the gallery with one Hillside Walker.
+
+**Checks of this commit, on Linux:** `bash -n tools/mac-close-out.sh`; the changed block alone in the three situations
+above; `tools/check.sh`, all seven steps passed (the Python tests that read the close-out script among them: the build
+lock's, the build volume's, the Mac kept awake's). The one Swift guard that reads the script looks for its call of the
+release harness, which is unchanged. No Mac has run the changed script.
+
+**Owed, in this order** (Next steps, item 3): the simulator check's verdict; the shipping builds and the harness; the
+archive and Roger's upload; his look on the phone.
 
 ## One Hillside Walker on the test builds' Home Screen: the one that moves (18 December 2026, 08:35 to about 09:50, Seattle)
 

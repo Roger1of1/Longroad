@@ -7,7 +7,9 @@
 #   3. swift test --no-parallel (--slow: the full suite); a run that crashes or never prints its summary is triaged
 #      (tools/swift-test-triage.sh): the test in flight, the crash report, and every test target re-run in its own process;
 #      then the Python tools' own tests (tools/linux-check/python-tests.sh, since 20 November 2026);
-#   4. optional: the shipping builds and the release harness check, the UI tests and the screenshot tour on a simulator;
+#   4. optional: the shipping builds and the release harness check (--with-app, or --ui-tests / --full-audit, which imply it:
+#      a round without one of them builds Debug alone, and its result says so), the UI tests and the screenshot tour on a
+#      simulator;
 #   5. optional: the final replay --final in four parts (sections 37 / 37h / 37a / 37ah);
 #   6. commit the results (docs/replay-results.md, docs/ui-screenshots/) and push them to the work branch, with the summary,
 #      the failing lines, compile errors and warnings in the commit message. A cloud session reads it to fix failures, compare
@@ -471,6 +473,11 @@ if [ -n "${RELEASE_CONFIGS}" ]; then
       *) HARNESS_SUMMARY="${HARNESS_SUMMARY}; ${CONFIG} not checked (its build failed)" ;;
     esac
   done
+elif [ -z "${STOPPED}" ]; then
+  # A round without --with-app builds Debug alone, and its result says so (18 December 2026: a round meant to check the Beta's
+  # widget gallery before an archive was started with --skip-replay alone, and nothing in its result said that Release,
+  # Internal and Beta had not been built: only the one "Debug: BUILD SUCCEEDED" showed it).
+  HARNESS_SUMMARY="Shipping builds: Release, Internal and Beta NOT built and the release harness check NOT run (this round had no --with-app, --ui-tests or --full-audit)"
 fi
 
 # ---- 4. UI tests and the screenshot tour --------------------------------------------------------------------------------

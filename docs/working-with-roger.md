@@ -234,6 +234,21 @@ preference.
   full round, or before merging a lane, run the quick check: the same command with `--compile-only` instead of the other flags
   (about 10 minutes; a "Mac compile check" result commit; exit status 1 when something did not compile). Name the branch:
   `caffeinate -i tools/mac-close-out.sh --compile-only` after the usual fetch, checkout and `pull --rebase`.
+- **A round without `--ui-tests` builds Debug alone (pitfall, 18 December 2026).** Release, Internal and Beta (zero
+  warnings) and the release harness check come with `--with-app`, which `--ui-tests` and `--full-audit` imply. Take
+  `--ui-tests` out of CLAUDE.md's command to make a round shorter and those builds go with it, silently: put `--with-app`
+  in its place. On 18 December a round meant to check the Beta's widget gallery before an archive was given to Roger as
+  `--skip-replay` alone. It ran the package tests (5,554, green) and built Debug, and nothing in its result said that
+  the three shipping builds had not been made. The shorter rounds, by what they check:
+  - `--with-app --skip-replay`: the package tests, the four configurations with zero warnings, the release harness on
+    Release, Internal and Beta. This is the round before a Beta's archive.
+  - `--with-app --skip-tests --skip-replay`: the four configurations and the harness alone, after a round that already
+    ran the tests on the same head.
+  - `--compile-only`: the package with its tests, Debug and Release, the harness on Release (the bullet above).
+  - `--skip-replay` alone: the package tests and Debug. Not enough before an archive.
+
+  Since that day a round that builds no shipping variant says so in its result ("Shipping builds: Release, Internal and
+  Beta NOT built …"). Before giving Roger a command, read the script's usage for each flag left in and each one taken out.
 - Roger's 全员检查 (9 November 2026: "检查不用多检查，就是等我说全员检查的时候再去"): the 18 accessibility audits added on
   8 November run only when he asks for a full check; then add `--full-audit` to the close-out command (it implies `--ui-tests`).
 - A round's logs are kept in `<log root>/<date>-<time>-<commit>/` (the log root is `/Volumes/Longroad Build/close-out-logs`
