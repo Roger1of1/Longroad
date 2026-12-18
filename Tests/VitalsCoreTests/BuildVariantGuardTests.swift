@@ -153,8 +153,9 @@ struct BuildVariantGuardTests {
     /// `Widget/DrawnFigure/DrawnFigureWidget.swift` holds the whole widget, `LongroadWidgetBundle` registers it; since 18 November
     /// 2026 its moving loop is `Widget/DrawnFigure/DrawnFigureLoopView.swift`, compiled under the flag too, and since that
     /// night its motion test, `Widget/DrawnFigure/MotionTestWidget.swift`; since 20 November 2026 their words and diagnostic line,
-    /// `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (until then in WidgetCore).
-    @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, DrawnFigure and HomeStyle, the widget only in WidgetStoreAccess and the drawn-figure prototype")
+    /// `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (until then in WidgetCore). Since 18 December 2026 `Widget/SceneWidget.swift`
+    /// reads it too, for the sizes the painted scene's widget offers (`hillsideWalkerSizesByBuild`).
+    @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, DrawnFigure and HomeStyle, the widget only in WidgetStoreAccess, the scene widget's sizes and the drawn-figure widget")
     func freeFlagReadInOnePlacePerTarget() throws {
         let packages = try RepositorySources.swiftFiles(in: ["Sources"]).filter { $0.source.contains(Self.freeFlag) }.map(\.path)
         #expect(packages.isEmpty, "package code reads the build flag: \(packages)")
@@ -163,9 +164,59 @@ struct BuildVariantGuardTests {
         let expected: Set<String> = [
             "App/BuildVariant.swift", "App/Home/DrawnFigure.swift", "App/Home/Scene/HomeStyle.swift", "Widget/WidgetStoreAccess.swift",
             "Widget/LongroadWidgetBundle.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/DrawnFigure/DrawnFigureLoopView.swift",
-            "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift",
+            "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "Widget/SceneWidget.swift",
         ]
         #expect(Set(targets) == expected, "\(targets)")
+    }
+
+    /// One Hillside Walker on the Home Screen (18 December 2026; Roger, asked which of the two widgets is the finished one:
+    /// "只留会动的"). In the Internal and Beta builds the widget that moves, the drawn figure's, is the Hillside Walker's Home
+    /// Screen widget: it shows the Hillside Walker's name and description and offers the two Home Screen sizes, and the painted
+    /// scene's widget offers the three Lock Screen sizes only, so the gallery never shows a still Hillside Walker beside the
+    /// moving one (two widgets under one name; the simulator check finds the drawn one by that name). The public Release build,
+    /// which has no drawn widget, keeps all five sizes on the painted scene's: lose that branch and the App Store build has no
+    /// Home Screen widget at all. And the word "prototype" is in no name a person is shown.
+    @Test("The Hillside Walker's sizes: Internal and Beta give the Home Screen's two to the drawn widget, under the Hillside Walker's name, and keep the Lock Screen's three on the scene widget; Release keeps all five on the scene widget")
+    func hillsideWalkerSizesByBuild() throws {
+        let scene = try String(contentsOf: RepositorySources.root.appendingPathComponent("Widget/SceneWidget.swift"), encoding: .utf8)
+        let code: [String] = scene.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.hasPrefix("//") && !$0.isEmpty }
+        let opening: Int = try #require(code.firstIndex(of: "#if LONGROAD_FREE"), "the scene widget no longer reads the flag")
+        let otherwise: Int = try #require(code[opening...].firstIndex(of: "#else"))
+        let closing: Int = try #require(code[otherwise...].firstIndex(of: "#endif"))
+        #expect(code.filter { $0.hasPrefix("#if") || $0.hasPrefix("#elseif") }.count == 1, "one condition, the sizes'")
+        let lockScreen: [String] = [".accessoryRectangular", ".accessoryCircular", ".accessoryInline"]
+        let homeScreen: [String] = [".systemSmall", ".systemMedium"]
+        func families(_ lines: ArraySlice<String>) throws -> [String] {
+            #expect(lines.count == 1, "\(lines)")
+            let line: String = try #require(lines.first)
+            let prefix = "static var families: [WidgetFamily] { ["
+            let suffix = "] }"
+            #expect(line.hasPrefix(prefix) && line.hasSuffix(suffix), "\(line)")
+            return line.dropFirst(prefix.count).dropLast(suffix.count).split(separator: ",")
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+        }
+        let inTestBuilds: [String] = try families(code[(opening + 1)..<otherwise])
+        let inRelease: [String] = try families(code[(otherwise + 1)..<closing])
+        #expect(inTestBuilds == lockScreen, "Internal and Beta: the Lock Screen sizes only")
+        #expect(inRelease == homeScreen + lockScreen, "Release: all five sizes")
+        #expect(code.filter { $0.contains("supportedFamilies(") } == [".supportedFamilies(Self.families)"])
+
+        let drawn = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("Widget/DrawnFigure/DrawnFigureWidget.swift"), encoding: .utf8
+        )
+        let configuration: String = WidgetPlaceholderGuardTests.text(of: drawn, from: "struct DrawnFigureWidget: Widget {", to: "\n}\n")
+        #expect(configuration.contains(".configurationDisplayName(WidgetCopy.displayName.text(WidgetLanguage.current))"))
+        #expect(configuration.contains(".description(WidgetCopy.description.text(WidgetLanguage.current))"))
+        #expect(configuration.contains(".supportedFamilies([" + homeScreen.joined(separator: ", ") + "])"), "the drawn widget's sizes")
+        #expect(configuration.contains("static let kind = \"com.longroad.app.widget.drawn-prototype\""), "its kind is a stored name")
+
+        // No name a person is shown says "prototype" (the gallery's did until this day): no code line of the targets or the package.
+        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
+            let shown: [String] = file.source.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.hasPrefix("//") && ($0.contains("(prototype)") || $0.contains("（原型）")) }
+            #expect(shown.isEmpty, "\(file.path): \(shown)")
+        }
     }
 
     /// Only `SceneScreenContent` chooses which Home is drawn, through `SceneHome.isChosen` (false in the public build). The beta
@@ -314,13 +365,15 @@ struct BuildVariantGuardTests {
     @Test("The drawn-figure prototype widget, its words and its kill switch are compiled only under LONGROAD_FREE and its motion test only under LONGROAD_MOTION_TEST too (none of it in the package), its drawings ship only in Internal and Beta (and must be there), its provenance in none, and the release harness looks for the prototype in Release only and for the motion test in Release and Beta")
     func drawnFigurePrototypeIsBetaOnly() throws {
         // The motion test's own names (17 December 2026): compiled only where both flags are set, the Internal build.
-        let motionTestTokens: [String] = ["MotionTestWidget", "MotionTestView", "MotionTestProbes", "MotionTestProvider", "(MVP)"]
+        let motionTestTokens: [String] = [
+            "MotionTestWidget", "MotionTestView", "MotionTestProbes", "MotionTestProvider", "MotionTestCopy", "(MVP)",
+        ]
         // The prototype's, and the motion test's kind (the beta app names it too, for the label of its stopwatch page).
         let prototypeTokens: [String] = [
             "DrawnFigureWidget", "DrawnFigureEntryView", "DrawnFigureArt", "drawn-prototype", "DrawnFigureClipView",
             "motion-test", "DrawnFigureDiagnosticLine", "DrawnFigureLightScene",
-            "DrawnFigureCopy", "DrawnFigureDiagnostic", "DrawnFigureMotionSwitch", "DrawnFigureMotionSetting", "DrawnFigureMotionRow",
-            "LongroadDrawnFigureStill", "(prototype)", "DrawnFigureTimelineProvider", "DrawnFigureWarmUp",
+            "DrawnFigureDiagnostic", "DrawnFigureMotionSwitch", "DrawnFigureMotionSetting", "DrawnFigureMotionRow",
+            "LongroadDrawnFigureStill", "DrawnFigureTimelineProvider", "DrawnFigureWarmUp",
             // The drawn widgets' stopwatch (27 November 2026): the widget's writer, the app's reader, row and page, the file's name.
             "DrawnFigureStopwatchLog", "DrawnFigureStopwatchFile", "DrawnFigureStopwatchRow", "DrawnFigureStopwatchPage",
             "drawn-figure-stopwatch", "DrawnFigureFirstFrame",
@@ -418,7 +471,7 @@ struct BuildVariantGuardTests {
         let releaseOnly = try #require(scriptLines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
         let needles = try #require(scriptLines.first { $0.hasPrefix("NEEDLES=(") })
         let releaseOnlyNeedles: [String] = [
-            "drawn-prototype", "drawn-standing", "widget.motion-test", "DrawnFigureCopy", "DrawnFigureDiagnostic", "'(prototype)'",
+            "drawn-prototype", "drawn-standing", "widget.motion-test", "DrawnFigureDiagnostic",
             "LongroadDrawnFigureStill", "drawn-figure-stopwatch", "DrawnFigureStopwatchLog", "DrawnFigureStopwatchPage",
         ]
         for needle in releaseOnlyNeedles {

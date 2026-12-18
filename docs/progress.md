@@ -14,19 +14,21 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (17 December 2026, afternoon, Seattle)
+## Current state (18 December 2026, morning, Seattle)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 550 commits ahead of `main` (Roger,
-  17 November 2026: a TestFlight build should have everything). Its latest additions: on the afternoon of 17 December the
-  drawn widget's motion test taken out of the Beta's gallery (Roger: "把多余的widget删掉就只剩下成品"; the bullet on the
-  widgets below); Three Ages v4 on the night of 16 December (`claude/v4-integration`, merged as `1ceb5c1f` at Roger's
+  17 November 2026: a TestFlight build should have everything). Its latest additions: on the morning of 18 December the
+  drawn widget made the test builds' one Home Screen widget, under the Hillside Walker's name (Roger: "只留会动的"), and on
+  the afternoon of 17 December its motion test taken out of the Beta's gallery (Roger: "把多余的widget删掉就只剩下成品"; the
+  bullet on the widgets below); Three Ages v4 on the night of 16 December (`claude/v4-integration`, merged as `1ceb5c1f` at Roger's
   word; the next bullet) and, on the morning of 17 December, a fix found while reading it against the scene Home (the
   words keep off the drawn figure at its drawn height, SceneRendering 3.38.0); the moving widget's fix of 7 December; and
   on 6 December, with Roger's approval, `claude/ci-green`, `claude/tour-slopes` and `claude/slope-lean`, the slope lean A
   adopted, and the repository kept for the long run (the round's unchanged screenshots kept as committed, one command for
   the checks and a hygiene check on every push, the names a phone keeps data under pinned by a test). The last green Mac
-  round was on `9d93520a` (17 December, results `c49c4b0d`): it built all of that but the afternoon's change, which no Mac
-  has built yet; besides it only records lie on top of the round ("Checks" below). What the branch holds, by area:
+  round was on `9d93520a` (17 December, results `c49c4b0d`): it built all of that but the two changes to the widgets' gallery
+  (17 and 18 December), which no Mac has built yet; besides them only records lie on top of the round ("Checks" below).
+  What the branch holds, by area:
   - the action pruning: the figure's packs by age, energy and recovery (14-15 November);
   - product v3 (merged 17 November): the scene Home in Internal and Beta (their default), the Notebook hub and the metric pages
     in every build, the public one included (Roger, 19 November: the Notebook is for everyone);
@@ -52,12 +54,20 @@
   height (SceneRendering 3.38.0; the entry of that morning). The full Mac round Roger asked for ran on 17 December on
   `9d93520a`, v4 and the fix together, and was green (the entry of that midday). **Owed:** the widget's simulator check
   (running on Roger's Mac at about 13:00 that day), then Roger's look on a Beta (Next steps, item 3).
-- **The widgets a build offers** (17 December 2026; Roger, about 13:05: "能不能把多余的widget删掉就只剩下成品"). Release:
-  the Hillside Walker alone, as ever. Beta, the build testers get: the Hillside Walker and "Longroad — drawn figure
-  (prototype)". Internal: those two and "Longroad — motion test (MVP)", a test widget that the simulator check films there
-  (`LONGROAD_MOTION_TEST`, project.yml). Until that day Beta offered the test widget too. Checked on Linux and pushed as
-  `2fe46b65`; no Mac has built it yet, and it is not in the Beta Roger archives from `4f3792f8` (the entry of that
-  afternoon). **Open, for Roger:** which of the two that remain is the finished one, and its name (Owner to-dos, item 18).
+- **The widgets a build offers.** Roger, about 13:05 on 17 December 2026: "能不能把多余的widget删掉就只剩下成品"; asked
+  which of the two left is the finished one, about 08:35 on 18 December: "只留会动的".
+  - Release: the Hillside Walker alone, the painted scene in all five sizes, as ever.
+  - Beta, the build testers get: one Hillside Walker on the Home Screen, the drawn figure that moves (small and medium:
+    the drawn widget under the Hillside Walker's name and description), and the painted scene's Hillside Walker in the
+    three Lock Screen sizes only.
+  - Internal: the same, and "Longroad — motion test (MVP)", a test widget that the simulator check films there
+    (`LONGROAD_MOTION_TEST`, project.yml).
+  - Until 17 December Beta's Home Screen gallery had three: the still Hillside Walker, "Longroad — drawn figure
+    (prototype)" and the motion test.
+  - Both changes are checked on Linux and pushed (the entries of 17 December, afternoon, and of 18 December); no Mac has
+    built either, and neither is in the Beta Roger archives from `4f3792f8`. **Owed:** one Mac round and the widget's
+    simulator check on the head, then the Beta that carries both (Next steps, item 3). **Open, for Roger:** whether the
+    finished widget keeps its line of diagnosis over a still picture (Owner to-dos, item 18).
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -91,12 +101,16 @@
     in every round (the weather's animation in 46, the classic Home's walking step, a clock time, the build number, a
     progress dot, the first run's timing). The entry of that midday has every number. A merge still needs a round on its
     final head.
-  - **Since that round:** its record (documents) and, on the afternoon of 17 December, the motion test's own compile flag
-    (project.yml, the widget's bundle and the test's file, the release harness, the guard tests): checked on Linux (the
-    entry of that afternoon), not built on a Mac. Before the Beta that carries it: a Mac round (the four configurations
-    with zero warnings, the harness on Release, Internal and Beta) and the widget's simulator check. Still owed for the
-    head the round ran on: the widget's simulator check (`tools/widget-sim-check.sh`, its memory step; running on Roger's
-    Mac at about 13:00 on 17 December, its verdict not yet known here), and Roger's look on his phone, on the next Beta.
+  - **Since that round:** its record (documents) and two changes to the widgets' gallery, each checked on Linux (its
+    entry) and not built on a Mac: on the afternoon of 17 December the motion test's own compile flag (project.yml, the
+    widget's bundle and the test's file, the release harness, the guard tests); on the morning of 18 December the
+    Hillside Walker's sizes by build and the drawn widget's name (the two widgets' declarations, the release harness's
+    needles, the guard tests, the simulator check's gallery name). Before the Beta that carries them: a Mac round (the
+    four configurations with zero warnings, the harness on Release, Internal and Beta) and the widget's simulator check,
+    whose UI test now looks for the drawn widget under "Hillside Walker" (its first run with that name). Still owed for
+    the head the round ran on: the widget's simulator check (`tools/widget-sim-check.sh`, its memory step; running on
+    Roger's Mac at about 13:00 on 17 December, its verdict not yet known here), and Roger's look on his phone, on the
+    next Beta.
   - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
     45, before a Mac round), all passed on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
     ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
@@ -120,8 +134,9 @@
   recorded. The next Beta comes from `4f3792f8`, the head that records the green round of 17 December: 1.0.0 (2332.2) by
   the commit count there. Roger, at about 13:00 that day: he pushes it to TestFlight once the widget's simulator check,
   then running, is done ("做好了就推testflight，现在在跑"); whether it went up is not yet known here. It carries the
-  widget's fix of 7 December, Three Ages v4 and the fix of 17 December (Next steps, item 3), and still the test widget:
-  the gallery without it comes with the Beta after. Every upload: [release/builds.md](release/builds.md).
+  widget's fix of 7 December, Three Ages v4 and the fix of 17 December (Next steps, item 3), and still the three Home
+  Screen widgets of before: the gallery with one Hillside Walker comes with the Beta after. Every upload:
+  [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps, the idle cycles on hold lanes composed
   from the app's moves table (3 December), and since `815cc6e3` the painted scene's sky, hill and weather behind the moving
@@ -328,18 +343,18 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     too. The open point: `google/nano-banana` made several keys and the belly edit, and the rights section of
     `Widget/DrawnFigure/PROVENANCE.md` does not cover that service yet. Recommendation: keep the six as built, and add the
     service's terms to that section before any public release.
-18. **Which widget is the finished one** (Roger, about 13:05 on 17 December 2026: "能不能把多余的widget删掉就只剩下成品").
-    The test widget, "Longroad — motion test (MVP)", is out of the Beta (the entry of that afternoon). Two remain in the
-    Beta's gallery: the Hillside Walker (the public build's widget: a still picture, and the only one with the Lock Screen
-    sizes) and "Longroad — drawn figure (prototype)" (the moving figure, small and medium). Asked at about 13:20 that day:
-    which of the two is the finished one. Recommendation: on the Home Screen only the moving one, without "(prototype)" in
-    its name; the still one keeps the Lock Screen sizes in the test builds and everything in the public build, which has
-    no drawn figure (D-UI-21). What it changes besides the name: the simulator check finds the widget by its gallery
-    name, the release harness looks for "(prototype)" in Release, the tester guide names the widgets, and a still
-    Hillside Walker already on a tester's Home Screen is left without its size and is removed by hand. One more question
-    comes with it: whether the finished widget still writes its line of diagnosis over a still picture.
+18. **The finished widget's line of diagnosis.** Which widget is the finished one is settled: asked at about 13:20 on 17
+    December 2026 (after "能不能把多余的widget删掉就只剩下成品"), Roger answered at about 08:35 on 18 December: "只留会动的",
+    the recommended way. Built that morning (the entry of 18 December): on the test builds' Home Screen only the moving
+    widget, named "Hillside Walker" / "山坡小人"; the still one keeps its Lock Screen sizes there and everything in the public
+    build. **Still his to say:** when its figure cannot move (the beta Settings' switch, Reduce Motion, the Always-On
+    display, a clip the build cannot play), the widget draws a still picture and writes one line at its top edge that says
+    why ("■ still: Reduce Motion is on · full colour"). Keep that line on the finished widget, or take it out?
+    Recommendation: keep it while the builds are test builds (it is the only thing on a tester's phone that says why a
+    figure stands still, and the tester guide asks for it in screenshots), and take it out when the drawn figure goes to
+    the public build. Not asked yet (one question at a time: first the Mac round on this change).
 
-## Next steps (17 December 2026)
+## Next steps (18 December 2026)
 
 1. **Done: Beta 2290.2 skipped** (Roger, 20:41 on 6 December: "跳过") and the branch pushed that evening.
 2. **Done: the Linux checks on GitHub** passed on the push of `3d3d9aba` (20:42 on 6 December), the first runs with
@@ -357,20 +372,26 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
    - his look on his phone: the v4 phone checklist (the same page), with each v4 pack put on the widget by Settings'
      "Widget clip (beta)" row; the widget's figure without the pale box and with a shadow under it; the lean in motion;
      the widget's weather and slope; and the swipe (item 4);
-   - the Beta after it, with the gallery cleared of the test widget (17 December, afternoon; the entry of that
-     afternoon): first a Mac round on the head that carries it (the short one is enough: the package tests, the four
-     configurations with zero warnings and the release harness, which now also refuses a Beta with the test widget),
-     then the widget's simulator check (its Internal build compiles what it did), then the archive. Roger's answer on
-     which widget is the finished one (Owner to-dos, item 18) may add to that head first.
+   - the Beta after it, with one Hillside Walker on the Home Screen: the gallery cleared of the test widget (17
+     December, afternoon) and of the still Hillside Walker's Home Screen sizes, the drawn widget under the Hillside
+     Walker's name (18 December; Roger: "只留会动的"). First a Mac round on the head that carries both (the short one is
+     enough: the package tests, the four configurations with zero warnings and the release harness, which now also
+     refuses a Beta with the test widget), then the widget's simulator check (its UI test looks for the drawn widget
+     under "Hillside Walker" for the first time; a failure to find it stops the check at that step, with the labels
+     SpringBoard showed), then the archive. On the phone after that Beta: the Home Screen gallery shows one "山坡小人",
+     which moves; a drawn widget placed before is still there; a still one placed before is blank or gone.
 4. **The swipe** (Roger, 4 December: the widget's picture changes only when he swipes to its page): his answer to the question
    of that night says which of three causes it is (the entry of 4 to 5 December).
 5. **The UI session's work** comes in from its own branch; this session stays out of the App's screens.
 6. **Before a merge into `main`:** a green round on the final head (the round of 17 December ran on `9d93520a`, slow tests
-   included; its records and the motion test's compile flag of that afternoon lie on top of it), Roger's approval for
-   that merge.
-7. **Before launch:** the Xcode 27 upgrade and the widget re-checked on it; the prototype's code and copy kept out of Release or the claim corrected (W-2, A-38); the StoreKit 2 pricing code on `claude/pricing-storekit`, merged
-   only when Roger says the app is ready; the two retired promises reworded (plan decision 9); the App Store material
-   ([release/app-store-submission.md](release/app-store-submission.md), section 8).
+   included; its records and the two changes to the widgets' gallery of 17 and 18 December lie on top of it), Roger's
+   approval for that merge.
+7. **Before launch:** the Xcode 27 upgrade and the widget re-checked on it; the drawn widget's code and copy kept out of
+   Release or the claim corrected (W-2, A-38); if the drawn figure goes to the public build, which widget kind draws its
+   Home Screen sizes and whether the line of diagnosis stays ([handoffs/widget-animation.md](handoffs/widget-animation.md),
+   "One Hillside Walker on the Home Screen"; Owner to-dos, item 18); the StoreKit 2 pricing code on
+   `claude/pricing-storekit`, merged only when Roger says the app is ready; the two retired promises reworded (plan
+   decision 9); the App Store material ([release/app-store-submission.md](release/app-store-submission.md), section 8).
 8. **Device checks** still owed from earlier work: [field-validation.md](field-validation.md) items 76–79 and those the wave
    notes list (the walk's 30 fps and battery, the stretch, a time-zone change, a second Watch, the update latency), the lr-inspect
    6f check of LP4 Step C on Roger's store.
@@ -397,6 +418,108 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## One Hillside Walker on the test builds' Home Screen: the one that moves (18 December 2026, 08:35 to about 09:50, Seattle)
+
+**Roger, about 08:35:** "只留会动的". It answers the question of the day before (about 13:20 on 17 December, after
+"能不能把多余的widget删掉就只剩下成品"): which of the two widgets left in the Beta's gallery is the finished one, the still
+Hillside Walker or the moving "Longroad — drawn figure (prototype)". He chose the recommended way, as it was put to him:
+on the Home Screen only the moving one, named "山坡小人" without "（原型）"; the still one keeps only the Lock Screen's
+sizes; the public build as it is.
+
+**What a build offers now.**
+
+- **Release:** the Hillside Walker, the painted scene, in all five sizes. Nothing changed.
+- **Beta and Internal, the Home Screen and StandBy:** one "Hillside Walker" / "山坡小人", small and medium: the drawn
+  figure that moves.
+- **Beta and Internal, the Lock Screen:** the painted scene's Hillside Walker in its three sizes, as before.
+- **Internal only:** "Longroad — motion test (MVP)" (17 December).
+
+**How it is built: both widget kinds stay, a name and a list of sizes change.**
+
+- **The drawn widget takes the Hillside Walker's name and description** in the gallery (`WidgetCopy.displayName`,
+  `.description`). Its own name and sentence are deleted with the type that held them (`DrawnFigureCopy`); the motion
+  test's words are a small type in the test's own file (`MotionTestCopy`). The description, "Today's slope, how far
+  you've come, and your energy ahead.", is true of the moving picture too: it draws the day's slope, the figure's place
+  on it and the weather.
+- **The painted scene's widget offers only its Lock Screen sizes in Internal and Beta** (`SceneWidget.families`, one
+  `#if LONGROAD_FREE` in `Widget/SceneWidget.swift`), all five otherwise. Without that the Home Screen gallery would show
+  two widgets named "山坡小人", a still one and a moving one.
+- **The other way, not taken:** one kind, the public one, drawing the moving figure itself in the test builds. A public
+  build with the drawn figure would most naturally look like that, and a still Hillside Walker on a tester's Home Screen
+  would start to move where it is. But every drawn widget placed so far would go empty once (the tester guide told
+  testers to add the drawn one, and Roger's own is one), the stopwatch's records and the warm-up marks are kept by kind,
+  and the change is several times larger, on the eve of a Beta. It is left for the day the drawn figure goes public, to
+  be decided once ([handoffs/widget-animation.md](handoffs/widget-animation.md), "One Hillside Walker on the Home
+  Screen"; Next steps, item 7).
+
+**On a phone that updates.** A drawn widget already on the Home Screen stays where it is and keeps moving: only its name
+in the gallery changed. A still Hillside Walker in a small or medium size has lost its size: it goes blank or disappears
+and is removed by hand; which of the two iOS does was not tried on a device. The Lock Screen's widgets are untouched.
+The tester guide says all of this in both languages, and no longer says the line of diagnosis is at the widget's bottom
+edge (since 2 December it is at the top, and only over a still picture).
+
+**What keeps the word "prototype".** Only names nobody is shown: the kind `com.longroad.app.widget.drawn-prototype` (a
+stored name, `StoredNameGuardTests`: a kind cannot be renamed without emptying the widgets placed under it), the
+simulator check's tag, file names and report lines, the diagnostic's subject, the app's
+`DrawnFigureStopwatchFile.prototypeKind`, `Info-Prototype.plist`. Renaming the rest would change nothing a person sees.
+
+**The checks that follow the name.**
+
+- **The release harness** (`tools/check-release-harness.sh`): two Release-only needles went, `DrawnFigureCopy` and
+  `(prototype)`, because no source holds either any more. The drawn widget is still looked for in Release by its kind,
+  its drawings' table, its fonts, its diagnostic's type, its stopwatch and its Settings keys.
+- **The guards** (`BuildVariantGuardTests`): a new test, `hillsideWalkerSizesByBuild`, holds the two lists of sizes (the
+  three Lock Screen ones under the flag, all five otherwise: lose the second and the App Store build has no Home Screen
+  widget), the drawn widget's name, description, sizes and kind, and that no code line of the targets or the package
+  says "(prototype)" or "（原型）". `Widget/SceneWidget.swift` joins the files that may read `LONGROAD_FREE`.
+- **The simulator check** finds the drawn widget in the gallery by its English name, now "Hillside Walker"
+  (`UITests/WidgetSimCheckTests.swift`). `tools/widget-sim-check/tests/test_names.py` ties that name to
+  `WidgetCopy.displayName`, checks that each widget shows the name the UI test looks for, and that the painted scene's
+  widget offers no Home Screen size in the build the check films, so the name finds one widget.
+- **The documents:** the widget's handoff (a bullet of its own, with what is left for launch day), D-UI-21 (the owner's
+  decision), architecture (the flag's third use), the tester guide, the Xcode 27 plan's widget step, the changelog, and the
+  phone steps of the pack handoff ([handoffs/drawn-ages.md](handoffs/drawn-ages.md)): the widget's name, and a sentence
+  that still said the widget's bottom line names a pack picked in Settings. Since 2 December the line is written only
+  over a still picture, at the top, so a moving pack carries none; the steps say so now.
+
+**Checks, all on Linux** (no Mac has built this):
+
+- the simulator check's names (`python3 -I tools/widget-sim-check/tests/test_names.py`): 5 tests passed, 2 of them new;
+- the guard suites (`tools/linux-check/run.sh --filter 'BuildVariantGuardTests|StoredNameGuardTests|
+  WidgetPlaceholderGuardTests|DynamicTypeSourceGuardTests|PrivacyManifestGuardTests'`): 31 tests in 5 suites passed, the
+  new one among `BuildVariantGuardTests`' 18;
+- two breaks made on purpose and undone:
+  - a type error put into the list of sizes under the flag: the widget's internal and beta configurations failed with
+    that one error, debug and release passed. So the two test builds compile that list, and the public build the other;
+  - the two lists swapped and the drawn widget's name set back to its old words: `test_names.py` failed 2 of its 5
+    tests, and `BuildVariantGuardTests` failed with 4 issues, all in the new test (each list, the name's line, the line
+    that says "(prototype)"); its other 17 passed;
+- the app's type-check (`tools/linux-check/app-typecheck/run-all.sh`): status 0; the App and the widget in debug,
+  release, internal and beta each with 0 errors and 0 warnings, their SIL diagnostics too; the UI tests' six known
+  Linux-only errors and no other; no slow expression. After the breaks were undone, the widget alone once more in the
+  four configurations (`typecheck.sh widget both`): 0 errors, 0 warnings in each;
+- the harness's needle search, run with the script's own lists and functions on made-up app folders: a Release that
+  holds the drawn widget's kind and its diagnostic's type gives 2 findings; a Release that holds only the name
+  "Hillside Walker" none (that name is in every build on purpose); an Internal or a Beta none in either case;
+- the whole Linux suite (`tools/linux-check/run.sh`): 3,408 tests in 494 suites passed (one more than the day before, the
+  new guard), after the generators' checks and the tools' Python tests (the simulator check's 82 among them, 2 new; the
+  widget bake's skipped, as in every run here: this python3 has no fontTools);
+- `tools/check.sh` on this tree: all seven steps passed;
+- the repository's hygiene (`tools/repo-check/repo_check.py`): clean.
+
+**Not checked, and where it will show.** No Mac has built either change to the gallery. The simulator check's UI test
+has never looked for "Hillside Walker": if SpringBoard's gallery shows that name differently, the check stops at that
+step and prints the labels it saw. What iOS does with a widget whose size is gone is known only from the tester guide's
+caution.
+
+**Owed.** One Mac round on the head that carries both changes (the short one: the package tests, the four
+configurations with zero warnings, the release harness), then the widget's simulator check, then the archive of the next
+Beta (Next steps, item 3). Still not known here: the simulator check's verdict on `4f3792f8` and whether Beta 2332.2 went
+up (the work branch on GitHub had no new commit at 09:14).
+
+**Still open, for Roger** (Owner to-dos, item 18): whether the finished widget keeps the line it writes over a still
+picture. Recommended: keep it while the builds are test builds. Not asked yet.
 
 ## The Beta's gallery without the test widget (17 December 2026, 13:00 to about 14:30, Seattle)
 

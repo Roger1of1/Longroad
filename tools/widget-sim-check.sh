@@ -4,11 +4,13 @@
 #   1. generate the project and pick (or create) a simulator of its own, "Longroad Widget Check" (an iPhone 17 Pro, or the first
 #      iPhone, on the newest iOS runtime), erased so its Home Screen is the default one, booted, its status bar pinned (9:41,
 #      full battery) so the clock does not count as motion;
-#   2. build the Internal configuration (the only one that has both the drawn prototype and its motion test: Beta has the
-#      prototype alone since 17 December 2026, `LONGROAD_MOTION_TEST` in project.yml) and run one
+#   2. build the Internal configuration (the only one that has both the drawn widget and its motion test: Beta has the
+#      drawn widget alone since 17 December 2026, `LONGROAD_MOTION_TEST` in project.yml) and run one
 #      UI test on it, `LongroadUITests/WidgetSimCheckTests` (the `Longroad Widget Check` scheme: Internal, with a test action):
-#      it drives SpringBoard to put "Longroad — motion test (MVP)" and "Longroad — drawn figure (prototype)", both small, on the
-#      Home Screen, logging every step with a screenshot, and reports where each widget landed;
+#      it drives SpringBoard to put "Longroad — motion test (MVP)" and the drawn widget, both small, on the Home Screen,
+#      logging every step with a screenshot, and reports where each widget landed. The drawn widget is "Hillside Walker" in
+#      the gallery since 18 December 2026 (Roger: "只留会动的"; until then "Longroad — drawn figure (prototype)"); this check's
+#      tag for it, its file names and its report still say `prototype`, as the widget's kind does;
 #   3. take 48 screenshots of the Home Screen one after another, at most one every 0.25 s (tools/widget-sim-check/film.py:
 #      `xcrun simctl io <device> screenshot --type=bmp`, each stopped after 20 s, the clock read before and after each in
 #      shots/times.json; about 15 s, more than a whole 10 s sequence), and count, for each widget's rectangle, how many different

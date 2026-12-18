@@ -65,20 +65,21 @@ struct MotionTestWidget: Widget {
                     MotionTestSky()
                 }
         }
-        .configurationDisplayName(DrawnFigureCopy.motionTestName.text(WidgetLanguage.current))
-        .description(DrawnFigureCopy.motionTestDescription.text(WidgetLanguage.current))
+        .configurationDisplayName(MotionTestCopy.name.text(WidgetLanguage.current))
+        .description(MotionTestCopy.description.text(WidgetLanguage.current))
         .supportedFamilies([.systemSmall, .systemMedium])
         .contentMarginsDisabled()
     }
 }
 
 /// The motion test's name and description in the widget gallery (the night of 18 November 2026): the drawn figure always
-/// playing on a plain sky, so a look tells whether the Home Screen plays it at all. Beside the prototype's words in
-/// `DrawnFigureDiagnostic.swift` until 17 December 2026; here they are in the Internal build alone, as the test is, and
+/// playing on a plain sky, so a look tells whether the Home Screen plays it at all. Beside the drawn widget's words in
+/// `DrawnFigureDiagnostic.swift` until 17 December 2026 (`DrawnFigureCopy`, which went on 18 December, when the drawn widget
+/// took the Hillside Walker's name); here they are in the Internal build alone, as the test is, and
 /// tools/check-release-harness.sh fails a Beta or a Release build that holds the name's "(MVP)".
-extension DrawnFigureCopy {
-    static let motionTestName = LocalizedCopy(en: "Longroad — motion test (MVP)", zhHans: "Longroad 动画测试（MVP）")
-    static let motionTestDescription = LocalizedCopy(
+enum MotionTestCopy {
+    static let name = LocalizedCopy(en: "Longroad — motion test (MVP)", zhHans: "Longroad 动画测试（MVP）")
+    static let description = LocalizedCopy(
         en: "A test: the drawn figure walks without stopping, to see whether the Home Screen plays it.",
         zhHans: "测试：手绘小人一直走，看主屏幕能不能播。"
     )
@@ -176,7 +177,7 @@ struct MotionTestView: View {
             kind: MotionTestWidget.kind, family: family, entry: entry.date, startsStill: entry.startsStill, picture: shown
         )
         let reference: Date = DrawnFigureSequenceLanes.reference(for: entry.date)
-        let name: String = DrawnFigureCopy.motionTestName.text(WidgetLanguage.current)
+        let name: String = MotionTestCopy.name.text(WidgetLanguage.current)
         // The probes move too: where the test is still (Reduce Motion, the kill switch, its first second), they are not drawn.
         let probes: Bool = family == .systemMedium && picture.clip != nil
         let besideProbes: Bool = family == .systemMedium && picture.besideProbes

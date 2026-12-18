@@ -631,6 +631,15 @@
   (beta)"), Reduce Motion, Always-On and a clip the bundle cannot play. Release compiles none of the widgets' code or words and
   bundles none of their drawings and fonts; its package code holds their arithmetic and decisions, unreachable, and its strings
   catalog the beta Settings rows' words (`tools/check-release-harness.sh`, section 1).
+- **The drawn widget is the test builds' one Home Screen widget (Roger, 18 December 2026).** The day before he had asked for a
+  gallery with only the finished widgets ("能不能把多余的widget删掉就只剩下成品"); asked which of the two left is the finished
+  one, the still Hillside Walker or the moving drawn widget, he answered: "只留会动的" (keep only the one that moves). So in
+  the Internal and Beta builds the drawn widget is the Hillside Walker on the Home Screen: it carries that name ("Hillside
+  Walker" / "山坡小人", no "prototype" in it) and its description, and the painted scene's widget keeps only its Lock Screen
+  sizes there. The motion test is in the Internal build alone (17 December). The public Release build is unchanged: its
+  Hillside Walker is the painted scene in all five sizes, and none of the drawn widget ships in it. Not decided by this:
+  taking the drawn figure to the public build, and which widget kind would draw it there
+  ([handoff](../handoffs/widget-animation.md), "One Hillside Walker on the Home Screen").
 
 ## D-UI-22 Let the layout explain: no secondary text the layout or the control already says (25 November 2026)
 

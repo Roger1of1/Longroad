@@ -12,11 +12,13 @@ import Synchronization
 import WidgetCore
 import WidgetKit
 
-/// The drawn-figure widget, a prototype (D-UI-21, 16 November 2026: AI-made frames are allowed for the figure; WidgetCore's
-/// `DrawnFigureDrawing`). Compiled and registered only in the Internal and Beta builds (`LONGROAD_FREE`, `LongroadWidgetBundle`):
-/// project.yml leaves its drawings, its clips' fonts and their table out of the Release and Debug bundles and gives Internal and
-/// Beta the widget Info.plist that registers the fonts (`Info-Prototype.plist`), and tools/check-release-harness.sh looks for its
-/// kind, its words and its fonts in Release and for its tables, drawings and registered fonts in Internal's and Beta's widget.
+/// The drawn-figure widget (D-UI-21, 16 November 2026: AI-made frames are allowed for the figure; WidgetCore's
+/// `DrawnFigureDrawing`): a prototype until 18 December 2026, since then the Hillside Walker's Home Screen widget in the builds
+/// that have it (the last paragraph). Compiled and registered only in the Internal and Beta builds (`LONGROAD_FREE`,
+/// `LongroadWidgetBundle`): project.yml leaves its drawings, its clips' fonts and their table out of the Release and Debug
+/// bundles and gives Internal and Beta the widget Info.plist that registers the fonts (`Info-Prototype.plist`), and
+/// tools/check-release-harness.sh looks for its kind, its diagnostic's words and its fonts in Release and for its tables,
+/// drawings and registered fonts in Internal's and Beta's widget.
 ///
 /// The Hillside Walker's picture (`SceneWidget`: the same provider, entries and views), on the Home Screen only, with the figure
 /// drawn as one of six stills instead of the rig's figure (SceneRendering's `sceneDrawnFigure`), chosen by the entry's posture,
@@ -65,6 +67,14 @@ import WidgetKit
 /// clip's own first frame (WidgetCore's `DrawnFigureStartFrame`), at the clip's place and scale, so the move begins with no
 /// visible switch; the drawing's still only where that frame cannot be drawn. Each request and each entry drawn is timed into the
 /// App Group (`DrawnFigureStopwatchLog`), which the beta Settings show ("Widget start times (beta)").
+///
+/// The Hillside Walker's Home Screen widget in these builds since 18 December 2026 (Roger, asked which of the two widgets is the
+/// finished one: "只留会动的"): the gallery shows it under the Hillside Walker's own name and description (`WidgetCopy`; until
+/// then "Longroad — drawn figure (prototype)" and a sentence of its own), and `SceneWidget` keeps only its Lock Screen sizes
+/// there, so the Home Screen gallery has one Hillside Walker, the one that moves. Its kind keeps the word "prototype": a stored
+/// name, so a drawn widget already on a Home Screen stays where it is through the update. The simulator check's tag for it, the
+/// diagnostic's subject and the stopwatch's kind constant keep the word with it. The public Release build has none of this: its
+/// Hillside Walker is the painted scene in all five sizes.
 struct DrawnFigureWidget: Widget {
     static let kind = "com.longroad.app.widget.drawn-prototype"
 
@@ -79,8 +89,9 @@ struct DrawnFigureWidget: Widget {
                     SceneContainerBackground()
                 }
         }
-        .configurationDisplayName(DrawnFigureCopy.prototypeName.text(WidgetLanguage.current))
-        .description(DrawnFigureCopy.prototypeDescription.text(WidgetLanguage.current))
+        // The Hillside Walker's name and description (18 December 2026): in these builds this is its Home Screen widget.
+        .configurationDisplayName(WidgetCopy.displayName.text(WidgetLanguage.current))
+        .description(WidgetCopy.description.text(WidgetLanguage.current))
         .supportedFamilies([.systemSmall, .systemMedium])
         .contentMarginsDisabled()
     }

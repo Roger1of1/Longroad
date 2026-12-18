@@ -3,22 +3,6 @@ import Foundation
 import VitalsCore
 import WidgetCore
 
-/// The drawn-figure widgets' own words, compiled only into the Internal and Beta builds (`LONGROAD_FREE`): their names and
-/// descriptions in the widget gallery and their diagnostic line. In WidgetCore, which every build links, until 20 November 2026
-/// (the outside review's W-2: the public build carried the prototype's names and sentences, though nothing showed them); here
-/// they are not in the Release build at all, and tools/check-release-harness.sh fails a Release build that holds them. The
-/// motion test's name and description are with the test, in `MotionTestWidget.swift`, since 17 December 2026 (an extension of
-/// this type, in the Internal build alone, as the test is).
-enum DrawnFigureCopy {
-    /// The drawn-figure prototype's name and description in the widget gallery (D-UI-21). The name is the one Roger is given,
-    /// written as the prototype's label rather than in title case.
-    static let prototypeName = LocalizedCopy(en: "Longroad — drawn figure (prototype)", zhHans: "Longroad 手绘小人（原型）")
-    static let prototypeDescription = LocalizedCopy(
-        en: "The figure as a drawing: standing, sitting or catching its breath, as your day goes.",
-        zhHans: "画出来的小人：随你的状态站着、坐着或歇口气。"
-    )
-}
-
 /// The line the Internal and Beta builds' drawn-figure widgets write at an edge (the night of 18 November 2026; Roger,
 /// after TestFlight 1953.2: "widget还是没动，这个问题注意"): what the widget is doing and why, in plain words in the widget's
 /// language, so a look at the phone tells the cause when the figure does not move. Written by the drawn prototype and by the
@@ -31,8 +15,11 @@ enum DrawnFigureCopy {
 /// motion test plays through it), and, for the prototype, when the picture is not the app's scene but a
 /// placeholder (no snapshot yet, an old one, the store unreadable: then the widget is not in step with the app, and says why).
 /// Not copy in the catalog's sense: never in a public build, so it lives outside `WidgetCopy` and its rules (it may name a
-/// count and a setting). In WidgetCore until 20 November 2026 (the review's W-2), with its tests; the decisions it words stay
-/// there and are tested (`DrawnFigureMotion`).
+/// count and a setting). In WidgetCore until 20 November 2026 (the review's W-2: the public build carried these sentences,
+/// though nothing showed them), with its tests; the decisions it words stay there and are tested (`DrawnFigureMotion`). Here it
+/// is not in the Release build at all, and tools/check-release-harness.sh fails a Release build that holds it. The two widgets'
+/// gallery names stood beside it until 18 December 2026 (`DrawnFigureCopy`): the drawn widget shows the Hillside Walker's own
+/// name since then (`WidgetCopy`), and the motion test's name is with the test (`MotionTestCopy`).
 struct DrawnFigureDiagnostic: Equatable {
 
     enum Subject: Equatable {

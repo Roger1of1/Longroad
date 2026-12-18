@@ -31,7 +31,11 @@ and passes plain `Bool`s into the composition root (`AppEnvironment.production(w
 the models (`OnboardingModel`, `MethodsModel`, `SettingsSection`), to the pure night-source rule (`Ingestion.NightSourceResolution`) and
 to the entitlement service (`EntitlementService.purchaseFree` when there is no purchase). The widget reads `LONGROAD_FREE` itself
 (`Widget/WidgetStoreAccess.swift`, `WidgetCore.EntitlementAccess.current`), so it never depends on the App Group's access cache in a
-purchase-free build. Package code never reads the flags. A third flag, `LONGROAD_MOTION_TEST` (17 December 2026; Internal alone,
+purchase-free build. The same flag compiles the drawn-figure widget in (`Widget/DrawnFigure/`, D-UI-21) and, since 18 December
+2026 (Roger: "只留会动的"), decides the Hillside Walker's sizes: in Internal and Beta the drawn widget is its Home Screen widget
+(small and medium, under the Hillside Walker's name) and the painted scene's widget keeps the three Lock Screen sizes
+(`SceneWidget.families`); Release keeps all five sizes on the painted scene's widget and has no drawn widget. The two widget
+kinds are the same in every build. Package code never reads the flags. A third flag, `LONGROAD_MOTION_TEST` (17 December 2026; Internal alone,
 on top of `LONGROAD_FREE`), compiles the drawn widget's motion test in (`Widget/DrawnFigure/MotionTestWidget.swift`, registered in
 `Widget/LongroadWidgetBundle.swift`): a test widget for the simulator check and Roger's own build, so the gallery of the Beta,
 the build testers get, shows no test widget. Only those two widget files read it; `tools/check-release-harness.sh` fails a Beta

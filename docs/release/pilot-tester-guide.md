@@ -25,12 +25,12 @@ build that changes what testers see.
 - **笔记本。** 画面上的"笔记本"按钮打开笔记本：心率、HRV、睡眠等每一项的详细页。看看找不找得到你想看的东西。
 - **会动的桌面小组件（测试版才有）。** 加小组件：
   1. 在主屏幕空白处长按，直到图标晃动；点左上角"编辑"→"添加小组件"。
-  2. 搜索 Longroad。有两个：
-     - "山坡小人"：正式版也有的小组件，不动；
-     - "Longroad 手绘小人（原型）"：手绘的小人，会按你身体的状态换动作（走、停下伸懒腰、累了打哈欠、坐下、扶膝）。
-     - 以前还有第三个，"Longroad 动画测试（MVP）"，只是测试用的，2026 年 12 月 17 日之后的测试版里没有了。如果你的主屏幕上还放着它，更新后它会变成空白或者消失：长按它，点"移除小组件"就行。
+  2. 搜索 Longroad，选"山坡小人"。2026 年 12 月 18 日之后的测试版里，主屏幕上只有这一个：手绘的小人，会按你身体的状态换动作（走、停下伸懒腰、累了打哈欠、坐下、扶膝）。
   3. 选小号或中号，点"添加小组件"。
-- **请留意：** 小人动得顺不顺；有没有闪（一瞬间空白、两个小人叠在一起、突然跳到别的姿势）；是不是变成一块黑色。小组件最下面有一行小字，说它现在在放什么，或者为什么不动。遇到问题，截一张带这行小字的图，用 TestFlight 发反馈。
+  - 以前加过"Longroad 手绘小人（原型）"：它就是现在的"山坡小人"，只是改了名字，不用动它。
+  - 以前加过不会动的"山坡小人"（小号或中号），或者"Longroad 动画测试（MVP）"：更新后它会变成空白或者消失。长按它，点"移除小组件"，再按上面的步骤加一个新的。
+  - 锁屏上的"山坡小人"照旧，不受影响。
+- **请留意：** 小人动得顺不顺；有没有闪（一瞬间空白、两个小人叠在一起、突然跳到别的姿势）；是不是变成一块黑色。小人不动的时候，小组件顶上会有一行小字，说为什么不动。遇到问题，截一张图（有这行小字就带上），用 TestFlight 发反馈。
 - **正常的情况，不是问题：** 打开了"减弱动态效果"（设置 → 辅助功能 → 动态效果）时小人不动；息屏常亮时小人不动。
 - **耗电：** 用几天后，看一眼 设置 → 电池，Longroad 有没有排在前面。告诉 Roger 你看到的。
 
@@ -70,19 +70,19 @@ and it does not diagnose anything.
   classic page: Settings → Home → Classic. Try both and tell Roger which you prefer, and why.
 - **The Notebook.** The "Notebook" button on the picture opens it: a detail page for each measure (heart rate, HRV, sleep and
   the others). See whether you can find what you want to look at.
-- **Moving Home Screen widgets (test builds only).** To add one:
+- **The moving Home Screen widget (test builds only).** To add it:
   1. Touch and hold an empty spot of the Home Screen until the icons jiggle; tap Edit (top left) → Add Widget.
-  2. Search for Longroad. There are two:
-     - "Hillside Walker": the widget the public app has too; it does not move;
-     - "Longroad — drawn figure (prototype)": the drawn figure, which changes what it does with your body's state (walking,
-       stopping to stretch, a tired yawn, sitting, hands on the knees).
-     - There used to be a third, "Longroad — motion test (MVP)", a test only; test builds after 17 December 2026 no longer
-       have it. If it is still on your Home Screen, it goes blank or disappears after the update: touch and hold it and tap
-       Remove Widget.
+  2. Search for Longroad and choose "Hillside Walker". In test builds after 18 December 2026 it is the only one on the Home
+     Screen: the drawn figure, which changes what it does with your body's state (walking, stopping to stretch, a tired yawn,
+     sitting, hands on the knees).
   3. Pick small or medium and tap Add Widget.
+  - If you added "Longroad — drawn figure (prototype)" before: it is today's "Hillside Walker" under a new name. Leave it.
+  - If you added the still "Hillside Walker" (small or medium) or "Longroad — motion test (MVP)" before: it goes blank or
+    disappears after the update. Touch and hold it, tap Remove Widget, and add a new one with the steps above.
+  - The "Hillside Walker" on the Lock Screen is as before.
 - **Please watch for:** whether the figure moves smoothly; any flicker (a blank moment, two figures on each other, a sudden jump
-  to another pose); a black box instead of the picture. A line of small text at the widget's bottom edge says what it is
-  playing, or why it is still. When something is wrong, take a screenshot that shows that line and send it with TestFlight's
+  to another pose); a black box instead of the picture. When the figure is still, a line of small text at the widget's top
+  edge says why. When something is wrong, take a screenshot (with that line, if it shows) and send it with TestFlight's
   feedback.
 - **Expected, not a fault:** the figure stays still with Reduce Motion on (Settings → Accessibility → Motion) and on the
   Always-On display.

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """The names the simulator check relies on stay in step (20 November 2026, review B-40: the UI test copied the widgets' gallery
-names from the source, and nothing failed when one changed): the UI test's widgets (UITests/WidgetSimCheckTests.swift) are
-widgets' English gallery names (`DrawnFigureCopy.motionTestName`, `DrawnFigureCopy.prototypeName`: the prototype's in
-Widget/DrawnFigure/DrawnFigureDiagnostic.swift since 20 November 2026, review W-2, until then WidgetCore's `WidgetCopy`; the
-motion test's in Widget/DrawnFigure/MotionTestWidget.swift since 17 December 2026, when the test became the Internal build's
-alone; the UI test target cannot import the widget), under the tags tools/widget-sim-check.sh expects; and the words the UI
-test finds the widgets by (the diagnostic line's ▶ and ■, the motion test's "TEST") are the ones DrawnFigureDiagnostic writes.
-On Linux, before a Mac round.
+names from the source, and nothing failed when one changed): the UI test's widgets (UITests/WidgetSimCheckTests.swift) are the
+widgets' English gallery names, under the tags tools/widget-sim-check.sh expects (the UI test target cannot import the widget):
+the motion test's is `MotionTestCopy.name` in Widget/DrawnFigure/MotionTestWidget.swift (there since 17 December 2026, when the
+test became the Internal build's alone), and the drawn widget's is the Hillside Walker's own, WidgetCore's
+`WidgetCopy.displayName`, since 18 December 2026 (Roger: "只留会动的"; until then a name of its own, "Longroad — drawn figure
+(prototype)"; its tag stays `prototype`, as its kind does). That name finds one widget only because the painted scene's widget
+offers no Home Screen size in the builds that have the drawn one (`SceneWidget.families` under LONGROAD_FREE), which is checked
+here too. And the words the UI test finds the widgets by (the diagnostic line's ▶ and ■, the motion test's "TEST") are the ones
+DrawnFigureDiagnostic writes. On Linux, before a Mac round.
 
     python3 -I tools/widget-sim-check/tests/test_names.py
 """
@@ -18,9 +20,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 UI_TEST = ROOT / "UITests" / "WidgetSimCheckTests.swift"
-COPY = ROOT / "Widget" / "DrawnFigure" / "DrawnFigureDiagnostic.swift"
+WIDGET_COPY = ROOT / "Sources" / "WidgetCore" / "WidgetCopy.swift"
 MOTION_TEST = ROOT / "Widget" / "DrawnFigure" / "MotionTestWidget.swift"
-DIAGNOSTIC = COPY
+DRAWN_WIDGET = ROOT / "Widget" / "DrawnFigure" / "DrawnFigureWidget.swift"
+SCENE_WIDGET = ROOT / "Widget" / "SceneWidget.swift"
+DIAGNOSTIC = ROOT / "Widget" / "DrawnFigure" / "DrawnFigureDiagnostic.swift"
 SCRIPT = ROOT / "tools" / "widget-sim-check.sh"
 
 
@@ -32,18 +36,41 @@ def ui_test_widgets() -> list[tuple[str, str]]:
     return re.findall(r'\(\s*"([^"]+)",\s*"([^"]+)"\s*\)', block.group(1))
 
 
-def english_name(constant: str, source: Path = COPY) -> str:
+def english_name(constant: str, source: Path) -> str:
     found = re.search(rf'static let {constant} = LocalizedCopy\(en: "([^"]+)"', source.read_text())
     if found is None:
         raise AssertionError(f"{source}: no {constant}")
     return found.group(1)
 
 
+def free_build_families() -> list[str]:
+    """The sizes `SceneWidget` offers in the Internal and Beta builds: the list under `#if LONGROAD_FREE`."""
+    found = re.search(r"#if LONGROAD_FREE\n(?:\s*///[^\n]*\n)*\s*static var families: \[WidgetFamily\] \{ \[([^\]]*)\] \}\n\s*#else",
+                      SCENE_WIDGET.read_text())
+    if found is None:
+        raise AssertionError(f"{SCENE_WIDGET}: no `static var families` under `#if LONGROAD_FREE`")
+    return [family.strip() for family in found.group(1).split(",")]
+
+
 class Names(unittest.TestCase):
 
-    def test_the_ui_tests_widgets_are_widgetcopys_names(self):
-        self.assertEqual(ui_test_widgets(), [(english_name("motionTestName", MOTION_TEST), "motion-test"),
-                                             (english_name("prototypeName"), "prototype")])
+    def test_the_ui_tests_widgets_are_the_gallery_names(self):
+        self.assertEqual(ui_test_widgets(), [(english_name("name", MOTION_TEST), "motion-test"),
+                                             (english_name("displayName", WIDGET_COPY), "prototype")])
+
+    def test_each_widget_shows_the_name_the_ui_test_looks_for(self):
+        self.assertIn(".configurationDisplayName(MotionTestCopy.name.text(WidgetLanguage.current))", MOTION_TEST.read_text())
+        self.assertIn(".configurationDisplayName(WidgetCopy.displayName.text(WidgetLanguage.current))", DRAWN_WIDGET.read_text())
+
+    def test_the_drawn_widget_is_the_only_hillside_walker_in_the_home_screen_gallery(self):
+        # The painted scene's widget shows the same name: in the build this check films, it must offer no Home Screen size, or
+        # the gallery would have two widgets under one name and the UI test could add the still one.
+        families = free_build_families()
+        self.assertTrue(families, "the scene widget offers no size at all in the Internal and Beta builds")
+        self.assertEqual([family for family in families if not family.startswith(".accessory")], [])
+        self.assertIn(".supportedFamilies(Self.families)", SCENE_WIDGET.read_text())
+        names = [name for name, _ in ui_test_widgets()]
+        self.assertEqual(len(names), len(set(names)), "two widgets under one gallery name")
 
     def test_the_script_expects_the_ui_tests_tags(self):
         found = re.search(r'^WIDGETS="([^"]+)"$', SCRIPT.read_text(), re.M)

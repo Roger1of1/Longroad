@@ -99,7 +99,8 @@ that moved out of `DrawnFigurePrototypeTests`) ran on Linux only in a scratch pa
 
 ### What changes for a person with the Beta build
 
-Only the "Longroad — drawn figure (prototype)" widget changes. Internal and Beta only.
+Only the drawn-figure widget changes ("Hillside Walker" in the gallery since 18 December 2026, when it became the test
+builds' one Home Screen widget; "Longroad — drawn figure (prototype)" until then). Internal and Beta only.
 
 - **It follows the day's age.** On a grown-up's day it plays the grown-up's packs: walk, stand, seat, run. On an older man's
   day it plays his walk, his stand and his seat (running, he walks).
@@ -116,13 +117,16 @@ The full mapping, state by state, is in "The plays table" below.
 
 ### How Roger looks at each pack on his phone
 
-1. Put the "Longroad — drawn figure (prototype)" widget on the Home Screen (small or medium).
+1. Put the "Hillside Walker" widget on the Home Screen (small or medium; in builds before 18 December 2026 it is named
+   "Longroad — drawn figure (prototype)").
 2. Open Longroad. Go to Settings, then "Scene & focus" ("画面与专注").
 3. Tap the row "Widget clip (beta)" ("组件动作（测试版）"). Each tap shows the next pack, for example "Grown-up · Walk"
    ("大人 · 走路"), then "Old-timer · Stand" ("老人 · 站着"). With eight packs there are nine steps: "Follow the day" and the
    eight.
-4. Go back to the Home Screen. Within a few seconds the widget plays that pack. Its bottom line names it and says "picked in
-   Settings" ("设置里选的").
+4. Go back to the Home Screen. Within a few seconds the widget plays that pack. No line names it while it moves: since
+   2 December 2026 the widget writes its line only over a still picture, at the top edge, and then the line names the pack
+   and says "picked in Settings" ("设置里选的"); over a moving picture those words are its VoiceOver label. Step 6 shows
+   which pack was drawn.
 5. To go back to normal, tap the row until it shows "Follow the day" ("跟着今天"). This choice does not lapse at midnight.
 6. To see how fast a picked pack started: remove the widget, add it again, then open "Widget start times (beta)" ("组件启动计时
    （测试版）") in the same section. The entries it drew carry the line "Picked in Settings: Grown-up · Walk" ("设置里选的：大人 ·
@@ -349,11 +353,12 @@ day's own choice. The kill switch, Reduce Motion and Always-On still keep the st
 
 **How Roger uses it on the phone:**
 
-1. Put the "Longroad — drawn figure (prototype)" widget on the Home Screen (small or medium).
+1. Put the "Hillside Walker" widget on the Home Screen (small or medium; in builds before 18 December 2026 it is named
+   "Longroad — drawn figure (prototype)").
 2. Open Longroad, then Settings, then "Scene & focus".
 3. Tap "Widget clip (beta)" until it shows the pack to look at, for example "Old-timer · Walk".
-4. Go back to the Home Screen. The widget plays that pack within a few seconds. Its bottom line names it and says
-   "picked in Settings".
+4. Go back to the Home Screen. The widget plays that pack within a few seconds. A line names it and says "picked in
+   Settings" only when the picture is still (at the top edge, since 2 December 2026); a moving pack carries no line.
 5. Tap the row again for the next pack. Tap until it shows "Follow the day" to go back to the day's own choice.
 
 ## Recipes

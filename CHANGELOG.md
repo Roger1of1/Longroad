@@ -17,6 +17,23 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- One Hillside Walker on the test builds' Home Screen, the one that moves (18 December 2026; Roger, asked which of the two
+  widgets left is the finished one: "只留会动的"). Internal and Beta only; Release is as it was (the painted scene's Hillside
+  Walker in all five sizes, no drawn widget):
+  - the drawn-figure widget shows the Hillside Walker's name and description in the gallery ("Hillside Walker" / "山坡小人";
+    until now "Longroad — drawn figure (prototype)" and a sentence of its own, both removed with `DrawnFigureCopy`);
+  - the painted scene's widget offers only its three Lock Screen sizes in those builds (`SceneWidget.families` under
+    `LONGROAD_FREE`), so the Home Screen gallery, and StandBy, have one Hillside Walker;
+  - both widget kinds stay as they are: a drawn widget already on a Home Screen stays through the update; a still Hillside
+    Walker in a small or medium size loses its size (blank, or gone) and is removed by hand (the tester guide says so);
+  - `tools/check-release-harness.sh` no longer looks for `DrawnFigureCopy` and `(prototype)` in Release (no source holds
+    either); the drawn widget is still looked for by its kind, its drawings, its fonts and its diagnostic;
+  - `BuildVariantGuardTests.hillsideWalkerSizesByBuild` holds the two size lists (lose Release's and the App Store build has
+    no Home Screen widget) and that no name a person is shown says "prototype"; the simulator check finds the drawn widget
+    by its new name (`tools/widget-sim-check/tests/test_names.py` ties the name to the sources and checks it is the only
+    widget of that name in the Home Screen gallery).
+  - Changed outputs: None (no engine, rendering version, stored name or replay number moves; the two kinds and every stored
+    key are as they were).
 - The Beta's widget gallery without the test widget (17 December 2026; Roger: "能不能把多余的widget删掉就只剩下成品"). The
   test builds offered three widgets: the Hillside Walker, "Longroad — drawn figure (prototype)" and "Longroad — motion test
   (MVP)". The third is a test of the technique, so it is now compiled and registered in the Internal build alone
@@ -26,7 +43,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     name's "(MVP)"); `tools/testflight-upload.sh` runs it on the archive, so such a build is not uploaded;
   - a motion test already on a Home Screen is left without its widget by the update (an empty tile, or gone) and is removed
     by hand (the tester guide says so);
-  - which of the two that remain is the finished one, and under what name, is Roger's to say: nothing of that is changed.
+  - which of the two that remain is the finished one, and under what name, was Roger's to say: he said so the next day
+    (the entry above).
   - Changed outputs: None (no engine, rendering version, stored name or replay number moves; the Internal build compiles
     what it did).
 - The scene Home's words keep off the drawn figure at its drawn height (17 December 2026; found reading Three Ages v4 against

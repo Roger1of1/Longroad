@@ -1,8 +1,8 @@
 import Foundation
 import VitalsCore
 
-/// The drawn-figure widget prototype's moving loops (18 November 2026, D-UI-21; Roger, after TestFlight 1826.2: "手机桌面上的
-/// widget完全不在动"): where a drawing has a baked loop, the Internal and Beta builds' "drawn figure (prototype)" widget plays it on
+/// The drawn-figure widget's moving loops (18 November 2026, D-UI-21; Roger, after TestFlight 1826.2: "手机桌面上的
+/// widget完全不在动"): where a drawing has a baked loop, the Internal and Beta builds' drawn-figure widget plays it on
 /// the Home Screen with the timer-font technique (`examples/widget-animation-mvp/`) at the still's place, and the still
 /// everywhere else. Since 20 November 2026 (the outside review's W-1) a loop plays on relay lanes as the sequences do
 /// (`DrawnFigureSequenceLanes`): its drawn second twice over two seconds at 10 frames a second, 20 lanes and 60 timers, where the

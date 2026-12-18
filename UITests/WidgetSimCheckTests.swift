@@ -4,12 +4,14 @@ import UIKit
 import XCTest
 
 /// The simulator check of the drawn-figure widgets (the night of 18 November 2026; Roger, after TestFlight 1953.2: the drawn
-/// prototype did not move on his phone): puts "Longroad — motion test (MVP)" and "Longroad — drawn figure (prototype)", both
-/// small, on the simulator's Home Screen by driving SpringBoard as a person would (long-press, Edit, Add Widget, search
-/// "Longroad", find the widget, Add Widget, Done), then reports where each landed. tools/widget-sim-check.sh runs it on the
-/// Internal configuration (the `Longroad Widget Check` scheme: Internal alone registers both widgets since 17 December 2026,
-/// when the motion test left the Beta, `LONGROAD_MOTION_TEST`) and then films the Home Screen with `xcrun simctl io screenshot`
-/// to count how many different pictures each widget shows.
+/// prototype did not move on his phone): puts "Longroad — motion test (MVP)" and the drawn widget, "Hillside Walker" (until 18
+/// December 2026 "Longroad — drawn figure (prototype)"; its tag here stays `prototype`, as its kind does), both small, on the
+/// simulator's Home Screen by driving SpringBoard as a person would (long-press, Edit, Add Widget, search "Longroad", find the
+/// widget, Add Widget, Done), then reports where each landed. tools/widget-sim-check.sh runs it on the Internal configuration
+/// (the `Longroad Widget Check` scheme: Internal alone registers both widgets since 17 December 2026, when the motion test left
+/// the Beta, `LONGROAD_MOTION_TEST`) and then films the Home Screen with `xcrun simctl io screenshot` to count how many
+/// different pictures each widget shows. In that build the Home Screen gallery has one page named "Hillside Walker" per size,
+/// the drawn widget's: the painted scene's widget keeps only its Lock Screen sizes there (`SceneWidget.families`).
 ///
 /// Skipped unless the script asks for it (`TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1`, which reaches the test as
 /// `LONGROAD_WIDGET_SIM_CHECK`): the close-out's UI tests run in Debug, which has neither widget, and must leave the simulator's
@@ -22,13 +24,13 @@ import XCTest
 /// time (review B-40, 20 November 2026): a slow simulator gets the time it needs and a fast one does not wait.
 final class WidgetSimCheckTests: XCTestCase {
 
-    /// The widgets to place, in order: the gallery name (`WidgetCopy.motionTestName` and `WidgetCopy.drawnPrototypeName` in
-    /// English, the simulator's language; this target cannot import WidgetCore) and the tag the script reports the rectangle
-    /// under (tools/widget-sim-check.sh's `WIDGETS`). tools/widget-sim-check/tests/test_names.py fails on Linux when either
-    /// list moves without this one.
+    /// The widgets to place, in order: the gallery name (the widget's `MotionTestCopy.name` and WidgetCore's
+    /// `WidgetCopy.displayName`, which the drawn widget shows, in English, the simulator's language; this target cannot import
+    /// either) and the tag the script reports the rectangle under (tools/widget-sim-check.sh's `WIDGETS`).
+    /// tools/widget-sim-check/tests/test_names.py fails on Linux when either list moves without this one.
     static let widgets: [(name: String, tag: String)] = [
         ("Longroad — motion test (MVP)", "motion-test"),
-        ("Longroad — drawn figure (prototype)", "prototype"),
+        ("Hillside Walker", "prototype"),
     ]
     static let springboardIdentifier = "com.apple.springboard"
     static let timeout: TimeInterval = 10

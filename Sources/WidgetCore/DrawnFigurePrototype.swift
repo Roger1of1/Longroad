@@ -1,8 +1,9 @@
 import Foundation
 import SceneEngine
 
-/// The drawn-figure widget prototype (D-UI-21, 16 November 2026: AI-made frames are allowed for the figure; the Internal and Beta
-/// builds' "drawn figure (prototype)" widget, `Widget/DrawnFigure/`): the Hillside Walker's picture with the figure as one of
+/// The drawn-figure widget (D-UI-21, 16 November 2026: AI-made frames are allowed for the figure; the Internal and Beta builds'
+/// drawn widget, `Widget/DrawnFigure/`, a prototype named "drawn figure (prototype)" in the gallery until 18 December 2026 and
+/// the Hillside Walker's Home Screen widget in those builds since): the Hillside Walker's picture with the figure as one of
 /// six drawn stills in the illustrator's watercolour manner instead of the rig's figure, the still chosen by the figure's state;
 /// since 18 November 2026 each drawing also plays a baked clip on the Home Screen (`DrawnFigureLoops`, `DrawnFigureMotion`). Only the child is drawn so far: the widget shows the child whatever the day's body is. Five of
 /// the stills are AI-made; `walking` is her own hand-painted original, its colour brought to the others' (Roger, 17 November

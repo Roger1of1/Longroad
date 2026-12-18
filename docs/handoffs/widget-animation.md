@@ -15,11 +15,13 @@ they change what this page says (the seat and the knees, the lane cap, a master 
 - **Two widgets, neither in the public build** (registered in `Widget/LongroadWidgetBundle.swift`): the drawn figure's in the
   Internal and Beta builds (compiled under `LONGROAD_FREE`), its motion test in the Internal build alone since 17 December 2026
   (`LONGROAD_MOTION_TEST` on top of `LONGROAD_FREE`, project.yml).
-  - "Longroad — drawn figure (prototype)" (`Widget/DrawnFigure/DrawnFigureWidget.swift`, small and medium): the Hillside
-    Walker's widget with the figure drawn as one of six drawn stills of the child (D-UI-21), chosen by the entry's posture,
-    energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`). Where it may move, it shows a light picture (since 4
-    December 2026 the painted scene's sky, hill, line and sky's piece, each one plain picture; until then a plain gradient and
-    the line) with the moving figure at the still's place and scale, bent to the slope, instead of the painted scene.
+  - The drawn figure's widget (`Widget/DrawnFigure/DrawnFigureWidget.swift`, small and medium), in the gallery "Hillside
+    Walker" / "山坡小人" since 18 December 2026 (until then "Longroad — drawn figure (prototype)"; the next bullet): the
+    Hillside Walker's widget with the figure drawn as one of six drawn stills of the child (D-UI-21), chosen by the entry's
+    posture, energy band and `recovering` (WidgetCore's `DrawnFigureDrawing`). Where it may move, it shows a light picture
+    (since 4 December 2026 the painted scene's sky, hill, line and sky's piece, each one plain picture; until then a plain
+    gradient and the line) with the moving figure at the still's place and scale, bent to the slope, instead of the painted
+    scene.
   - "Longroad — motion test (MVP)" (`Widget/DrawnFigure/MotionTestWidget.swift`): sequence A on a plain sky, whatever the
     environment and the app's data, to show that the technique works on a phone. A test widget: in Beta too until 17 December
     2026, when Roger asked for a gallery with only the finished widgets ("把多余的widget删掉就只剩下成品"). It stays where
@@ -27,6 +29,25 @@ they change what this page says (the seat and the knees, the lane cap, a master 
     the technique from the prototype's gating. To look at it on a phone, install the Internal build (scheme `Longroad
     Internal`). Its probe's 30 fonts (`LRDrawnProbeSeated*`, 1.63 MB in the widget and again in the app) still ship in Beta,
     unused there: taking them out needs a second widget Info.plist and a harness rule of its own, not done.
+- **One Hillside Walker on the Home Screen (18 December 2026).** Roger, asked which of the two widgets is the finished one:
+  "只留会动的". In the Internal and Beta builds the drawn widget is the Hillside Walker's Home Screen widget:
+  - it shows the Hillside Walker's own name and description in the gallery (`WidgetCopy.displayName`, `.description`; the
+    description is true of the moving picture, which draws the day's slope, the figure's place on it and the weather), and
+    its own name and sentence are gone (`DrawnFigureCopy` was removed);
+  - the painted scene's widget (`SceneWidget`) offers only its three Lock Screen sizes there (`SceneWidget.families` under
+    `LONGROAD_FREE`), so the Home Screen gallery, and StandBy, have one Hillside Walker, the one that moves. Release keeps all
+    five sizes on the painted scene's widget; `BuildVariantGuardTests.hillsideWalkerSizesByBuild` holds both lists;
+  - both kinds stay as they are. So a drawn widget already on a Home Screen stays where it is through the update, and a
+    still Hillside Walker in a small or medium size loses its size: it goes blank or disappears, and is removed by hand
+    (the tester guide says so). What iOS does with it was not tried on a device;
+  - the word "prototype" stays in names nobody is shown: the kind (`com.longroad.app.widget.drawn-prototype`, a stored name),
+    the simulator check's tag and file names (`prototype`), `DrawnFigureDiagnostic.Subject.prototype`, the app's
+    `DrawnFigureStopwatchFile.prototypeKind`, the Info.plists' file names;
+  - **left for the day the drawn figure goes public:** which kind draws the public build's Home Screen sizes. Keeping this
+    split (the drawn kind for the Home Screen, the scene kind for the Lock Screen) changes nothing on testers' phones, and the
+    public kind's string then says "prototype", which nobody sees. Letting the scene kind draw the moving figure itself (one
+    kind, as the public build has always had) empties every drawn widget placed until then, once. No public user is affected
+    either way while the app is in TestFlight only.
 - **Release carries none of it**: no drawing, table or `LRDrawn` font, and no widget kind (project.yml's
   `EXCLUDED_SOURCE_FILE_NAMES`; `tools/check-release-harness.sh` looks for each in the Release archive, and for the motion
   test's type and name in the Beta archive too; `BuildVariantGuardTests`
@@ -268,9 +289,9 @@ corner on the pixel grid (`snapped`).
 | `Sources/WidgetCore/DrawnFigurePrototype+Scene.swift` | The two choices read from a scene (`DrawnFigureDrawing(parameters:)`, `decide(parameters:)`), apart so the rest of the drawn figure's WidgetCore files build on Linux (27 November 2026) |
 | `Sources/SceneRendering/DrawnFigureStopwatch.swift` | The stopwatch's record (27 November 2026): its events, encoding, trimming, and a widget's latest start with each step's ms. In SceneRendering because the app links it and not WidgetCore |
 | `Sources/WidgetCore/DrawnFigurePrototype.swift` | The six drawings and their choice from the scene |
-| `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` | The widgets' names and descriptions (`DrawnFigureCopy`) and the diagnostic line's text (in WidgetCore until 20 November 2026) |
+| `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` | The diagnostic line's text (in WidgetCore until 20 November 2026). The widgets' gallery names stood here until 18 December 2026 (`DrawnFigureCopy`): the drawn widget shows `WidgetCopy`'s since, the motion test's are `MotionTestCopy` in its own file |
 | `Widget/DrawnFigure/DrawnFigureLoopView.swift` | The SwiftUI lanes (`DrawnFigureClipView`), timer Texts masked by their shutters; a clip's first frame without timers (`DrawnFigureFirstFrame`, the same glyph view) |
-| `Widget/DrawnFigure/DrawnFigureWidget.swift` | The prototype widget, its light picture (`DrawnFigureLightScene`), the kill switch's reader, the drawings' loader, the font-registration check, the request log and the stopwatch's writer (`DrawnFigureRequestLog`, `DrawnFigureStopwatchLog`) |
+| `Widget/DrawnFigure/DrawnFigureWidget.swift` | The drawn widget (the Hillside Walker's Home Screen sizes in Internal and Beta), its light picture (`DrawnFigureLightScene`), the kill switch's reader, the drawings' loader, the font-registration check, the request log and the stopwatch's writer (`DrawnFigureRequestLog`, `DrawnFigureStopwatchLog`) |
 | `App/Home/DrawnFigure.swift` | The beta Settings rows: the figure preview, the kill switch, the stopwatch's page (`DrawnFigureStopwatchPage`, "Widget start times (beta)") and its file's removal on Delete All Data, the clip preview ("Widget clip (beta)", 28 November 2026; its words also name a picked pack on the stopwatch's page) |
 | `Widget/DrawnFigure/MotionTestWidget.swift` | The motion test widget |
 | `Widget/Views/WidgetSample.swift` | `unredactedSample(_:)`: the placeholder, the gallery's sample, drawn as it is, not masked into grey blocks (26 November 2026; "Pitfall" above) |
