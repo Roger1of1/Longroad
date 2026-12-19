@@ -569,7 +569,15 @@ message on it, as a round's result has always been. So a report is held to a str
   remote reached over ssh asks for a passphrase at the terminal, past git's own switch, and a report that waited
   would keep its step and the build lock alive. The report's fetch and push now run ssh in batch mode, unless the
   Mac names an ssh command of its own (one more test, 47 in all; the fault of leaving it out fails it). The suite
-  passed again on Python 3.9 with bash 5 and with bash 3.2.57, and the repository check is clean.
+  passed again on Python 3.9 with bash 5 and with bash 3.2.57, and the repository check is clean. Pushed as
+  `e290a2c9` at 00:43; on GitHub "Repository check" (00:43 to 00:44) and "Tools and logic (Linux)" (00:43 to 00:51)
+  passed on it.
+- The status line, tried as Roger would run it, on a stand-in for the Mac as that night left it: a checkout of the
+  real repository at `cb9597f3` (commit count 2343, no `tools/mac-report.sh` in it), a bare remote at `e290a2c9`,
+  bash 3.2.57, an environment with nothing set, stand-ins for the Mac's tools and a made-up archive folder and log
+  root. The line fetched, ran the remote's copy from the pipe and pushed one empty commit to the stand-in remote:
+  "this checkout is 0 ahead and 3 behind", no uncommitted change, both archives, the simulator check's verdict
+  lines and the archive attempt's outcome. The checkout was as before. The real remote was not touched.
 - Not run: the Swift package's tests and the app's type-check. No Swift file changed; the one Swift test that reads
   a Mac script (`BuildVariantGuardTests`, the round's call of the release harness) looks for a line that is still
   there.
