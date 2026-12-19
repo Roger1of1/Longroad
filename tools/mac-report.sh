@@ -23,15 +23,15 @@
 #
 # The commit is made on the remote branch's head with git's plumbing (commit-tree, then a push of that commit). The Mac's
 # checkout, its index and its local branch are never touched: a report cannot dirty the tree an archive is built from, cannot
-# conflict, and leaves nothing behind when its push fails (it is tried three times). The local branch is then one commit behind
-# the remote. The next `git pull --rebase` brings it level (every command given to Roger starts with one), and a round that
-# pushes its result over a report rebases once, as it does over a push from the cloud.
+# conflict, and leaves nothing behind when its push fails (it is tried three times at most). The local branch is then one
+# commit behind the remote. The next `git pull --rebase` brings it level (every command given to Roger starts with one), and a
+# round that pushes its result over a report rebases once, as it does over a push from the cloud.
 #
 # Nothing secret goes into the message. The team ID (the environment, ~/.config/longroad/asc.env, the signing certificate, as
 # tools/testflight-upload.sh finds it) and the App Store Connect key and issuer IDs (the environment, that file,
 # LONGROAD_REPORT_REDACT), signing identities, e-mail addresses and the home folder's name are taken out of every line; in a
 # distribution record, the value of a key that names a person, an account, a team or a signing item is not shown; the key
-# files are never read; git's own error text, which can hold a remote's address, is never printed.
+# files are never read; git's own error text, which can hold a remote's address, is never put into a report.
 # The script reads. On the Mac it changes git's remote-tracking ref, and leaves a copy of the report in the step's log folder
 # (mac-report.txt); nothing else. The repository is public, and a path the head does not hold (untracked, or new in the index)
 # is Roger's own file name until he commits it: the report gives its folder and its kind, never its name. Device and other
@@ -55,11 +55,23 @@
 # Exit status: 0 whether or not the report could be pushed (a report is a help, not a condition; its last line says which), 1
 #   when this is not a Mac, 2 on a usage error. Written for the bash 3.2 that macOS ships. Tested on Linux with stand-ins for
 #   the Mac's tools and a bare repository for the remote (tools/mac-report/tests).
+# When the report cannot be pushed (the remote cannot be asked, or refuses, or the login may not push), it is printed on the
+#   terminal instead, between two rules, with the same things taken out: one paste hands it over. The last lines say why. The
+#   kind of the failure is read from git's words, which are not shown (for a kind this script does not know: its first two
+#   lines, with every address taken out). When the IDs cannot be taken out, nothing of the report is shown or pushed. A
+#   script that stops by itself (a mistake in it that `set -u` catches, a signal) says what it was doing and keeps bash's
+#   exit status.
+# What the Mac's tools write to their error stream while the report is gathered is a part of the report ("What the Mac's
+#   tools complained of"): a tool of macOS that does not behave as Linux's shows there by itself.
 # The whole script is wrapped in { ... }: bash reads it to the end before running it. So it can be read from a pipe (the
 # second usage line) while its commands' input is closed, and a pull that changes this file cannot make it run half old and
 # half new lines.
 {
 set -u
+# Every tool below reads bytes and speaks English, whatever the Mac's language is. In a UTF-8 locale macOS's cut, sed and tr
+# stop at a line that is not UTF-8 ("Illegal byte sequence"), and a build's log can hold one; git's words are read for the
+# kind of a failure (why_git_failed).
+export LC_ALL=C
 # No command below reads the terminal or, when bash reads this script from a pipe, the rest of the script (ssh would).
 exec </dev/null
 
@@ -96,11 +108,69 @@ if [ "${LONGROAD_NO_REPORT:-}" = 1 ] && [ "${PRINT_ONLY}" = 0 ]; then
   exit 0
 fi
 
-# Why no report could be made or pushed: one line for Roger, who then pastes the terminal as before.
+SAID=0             # 1 once the script has said whether the report went
+STAGE="starting"   # what the script is doing, for a stop it did not plan
+WRITING=0          # 1 while the report is written: its errors go to a file then, and the terminal's are kept as number 3
+WORK=""
+REDACT_WORDS=""
+
+# Why no report could be made or pushed, for Roger. When the report itself was written, it is printed first, between two
+# rules: one paste of those lines hands over what the push would have (it holds what a pushed report holds, no more).
 not_reported() {
-  echo "== 这一步的结果没能自动报到分支上：$*" >&2
-  echo "   (mac-report: nothing was pushed. Please paste the terminal's last screen to the cloud session.)" >&2
+  SAID=1
+  if [ -n "${WORK}" ] && [ -s "${WORK}/message" ]; then
+    {
+      echo "---------- mac-report: the report that could not be pushed ----------"
+      sed 's/^/  | /' "${WORK}/message"
+      echo "---------- mac-report: end of the report ----------"
+      echo "== 这一步的结果没能自动报到分支上：$*"
+      echo "   报告就在上面两条横线之间：请把那一段贴到云端会话。"
+      echo "   (mac-report: nothing was pushed. Please paste the lines between the two rules above to the cloud session.)"
+    } >&2
+  else
+    {
+      echo "== 这一步的结果没能自动报到分支上：$*"
+      echo "   请把终端最后一屏贴到云端会话。"
+      echo "   (mac-report: nothing was pushed. Please paste the terminal's last screen to the cloud session.)"
+    } >&2
+  fi
   exit 0
+}
+
+# The words of the list further down (the team, the key and issuer IDs) and the home folder's name, taken out of a line with
+# the shell alone: for the few lines of a tool's own complaint that are shown on the terminal, where sed or its patterns may be
+# what failed.
+scrubbed() {
+  local line word tilde='~'
+  while IFS= read -r line || [ -n "${line}" ]; do
+    [ -z "${HOME:-}" ] || line=${line//"${HOME}"/${tilde}}
+    set -f
+    for word in ${REDACT_WORDS}; do
+      line=${line//"${word}"/<removed>}
+    done
+    set +f
+    printf '%s\n' "${line}"
+  done
+}
+
+# The script's way out. When it ends without having said whether the report went (a mistake in it that `set -u` stops, a
+# signal), it says so: what it was doing, and the last complaints of that step, where bash's own words name the line.
+# A signal that ends the script while the report is written leaves the error stream on that part's file: the terminal's own
+# is taken back first.
+ending() {
+  local status=$?
+  if [ "${SAID}" = 0 ]; then
+    [ "${WRITING}" = 0 ] || exec 2>&3
+    {
+      echo "== 这一步的结果没能自动报到分支上：报告脚本自己中途停了 (mac-report stopped while ${STAGE}, exit status ${status})"
+      if [ -n "${WORK}" ] && [ -s "${WORK}/complaints" ]; then
+        tail -n 4 "${WORK}/complaints" 2>/dev/null | cut -c1-300 | scrubbed | sed 's/^/   | /'
+      fi
+      echo "   请把这几行贴到云端会话。"
+      echo "   (mac-report: nothing was pushed. Please paste these lines to the cloud session.)"
+    } >&2
+  fi
+  [ -z "${WORK}" ] || rm -rf "${WORK}"
 }
 
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || not_reported "这里不是 git 仓库 (not in a git checkout)"
@@ -113,7 +183,8 @@ if [ "${PRINT_ONLY}" = 0 ]; then
   git remote get-url origin >/dev/null 2>&1 || not_reported "没有 origin 远端 (no remote named origin)"
 fi
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/longroad-mac-report.XXXXXX") || not_reported "建不了临时目录 (no temporary folder)"
-trap 'rm -rf "${WORK}"' EXIT
+trap ending EXIT
+STAGE="reading the checkout"
 
 # Git asks nothing at the terminal (a report runs at the end of an unattended step) and gives up on a stalled transfer.
 export GIT_TERMINAL_PROMPT=0
@@ -124,9 +195,59 @@ if [ -z "${GIT_SSH_COMMAND:-}" ] && [ -z "${GIT_SSH:-}" ] && [ -z "$(git config 
   export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=20"
 fi
 
+# What git said when its last fetch, commit or push failed. Its words are never shown as they are (they can hold the remote's
+# address, and an address can hold a password): they are read for the kind of the failure, which the last lines name so that
+# Roger can act on it without a round trip.
+GIT_ERROR="${WORK}/git-error"
+git_said() {
+  grep -q -E "$1" "${GIT_ERROR}" 2>/dev/null
+}
+# A wrong login is asked first: git says "unable to access" of that one too.
+git_failure_kind() {
+  if git_said 'Authentication failed|could not read (Username|Password)|terminal prompts disabled|Permission denied \(publickey|Permission to .* denied|Invalid username or (password|token)|Bad credentials|returned error: 40[13]'; then
+    echo login
+  elif git_said "[Cc]ouldn't find remote ref"; then
+    echo no-branch
+  elif git_said 'protected branch|GH0[0-9][0-9]|hook declined|push declined'; then
+    echo refused
+  elif git_said 'non-fast-forward|fetch first|cannot lock ref|stale info|\[rejected\]'; then
+    echo moved
+  elif git_said 'Could not resolve host|Failed to connect|Connection (timed out|refused|reset)|Network is unreachable|timed out|early EOF|RPC failed|returned error: [45][0-9][0-9]|SSL|TLS|ssh: connect to host|unexpected disconnect|hung up unexpectedly|transfer closed|Empty reply|Recv failure|unable to access'; then
+    echo network
+  elif git_said 'tell me who you are|empty ident|auto-detect email|no email was given'; then
+    echo identity
+  elif git_said 'does not appear to be a git repository|[Rr]epository .*not found'; then
+    echo no-repository
+  else
+    echo unknown
+  fi
+}
+# For a failure of no known kind: git's first two lines, cut, with every address taken out.
+git_error_shown() {
+  local shown
+  shown=$(head -2 "${GIT_ERROR}" 2>/dev/null | cut -c1-200 \
+    | sed -E -e 's#[A-Za-z][A-Za-z0-9+.-]*://[^[:space:]]*#<address>#g' -e 's#[^[:space:]]*@[^[:space:]]*#<address>#g' \
+    | scrubbed | paste -s -d ' ' -)
+  [ -z "${shown}" ] || printf '%s' "; its first words, with every address taken out: ${shown}"
+}
+# The kind in Roger's words and in English, with the fix of its cause where there is one. What Roger is asked to do is the
+# same whatever the kind (not_reported: paste the report): "run it again" would mean a whole archive after some steps.
+why_git_failed() {
+  case "$(git_failure_kind)" in
+    login) echo "这台 Mac 上 git 现在登录的 GitHub 账号推不了这个仓库。多半是 gh 切到了别的账号，修法：gh auth switch --user Roger1of1 (git: a login failure)" ;;
+    no-branch) echo "远端没有这个分支 (git: no such branch on the remote)" ;;
+    refused) echo "远端拒收了这次推送：分支保护、仓库规则或钩子 (git: the remote refused the push)" ;;
+    moved) echo "这几秒里分支连着被别人推过，每次都没抢上 (git: the branch moved each time)" ;;
+    network) echo "连不上 GitHub，像是网络的问题 (git: a network failure)" ;;
+    identity) echo "git 的 user.name / user.email 没设 (git: no committer identity)" ;;
+    no-repository) echo "origin 的地址不对，或这个账号看不到仓库 (git: no such repository)" ;;
+    *) echo "git 没说出这个脚本认得的原因 (git: a failure of a kind this script does not know$(git_error_shown))" ;;
+  esac
+}
+
 # The remote branch's head, fetched into the remote-tracking ref: the report's parent. Empty when the remote cannot be reached.
 remote_head() {
-  git "${GIT_NET[@]}" fetch -q origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}" >/dev/null 2>&1 || return 1
+  git "${GIT_NET[@]}" fetch -q origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}" >/dev/null 2>"${GIT_ERROR}" || return 1
   git rev-parse --verify -q "refs/remotes/origin/${BRANCH}^{commit}"
 }
 
@@ -139,15 +260,23 @@ DIRTY_COUNT=$(printf '%s' "${DIRTY}" | grep -c . || true)
 REMOTE_SHA=""
 REMOTE_LINE="the remote branch was not asked (--print)"
 if [ "${PRINT_ONLY}" = 0 ]; then
+  STAGE="asking the remote"
   REMOTE_SHA=$(remote_head || true)
+  # A network that was asleep at the end of a long step: once more. A failure of any other kind would only repeat itself.
+  if [ -z "${REMOTE_SHA}" ] && [ "$(git_failure_kind)" = network ]; then
+    sleep 3
+    REMOTE_SHA=$(remote_head || true)
+  fi
   if [ -n "${REMOTE_SHA}" ]; then
     AHEAD=$(git rev-list --count "${REMOTE_SHA}..HEAD" 2>/dev/null || echo "?")
     BEHIND=$(git rev-list --count "HEAD..${REMOTE_SHA}" 2>/dev/null || echo "?")
     REMOTE_LINE="origin/${BRANCH} is at $(git rev-parse --short "${REMOTE_SHA}"): this checkout is ${AHEAD} ahead and ${BEHIND} behind"
   else
-    not_reported "连不上 origin 的 ${BRANCH}（网络、登录，或远端没有这个分支；在终端跑 git fetch origin 看原因）(git fetch failed)"
+    # The report is written all the same and printed on the terminal (not_reported, after the IDs are taken out).
+    REMOTE_LINE="origin/${BRANCH} could not be asked (the fetch failed): how this checkout stands to it is not known"
   fi
 fi
+STAGE="gathering the Mac's state"
 
 BUILD_VOLUME=${LONGROAD_BUILD_VOLUME:-"/Volumes/Longroad Build"}
 if [ -n "${LONGROAD_LOG_ROOT:-}" ]; then
@@ -344,7 +473,7 @@ sim_check_lines() {
     echo "    no run.log in it"
     return 0
   fi
-  lines=$(grep -E '^widget-sim-check: (VERDICT|CHECK (PASSED|FAILED)|FAILED)' "$1/run.log" | tail -8 | cut -c1-420)
+  lines=$(grep -a -E '^widget-sim-check: (VERDICT|CHECK (PASSED|FAILED)|FAILED)' "$1/run.log" | tail -8 | cut -c1-420)
   if [ -z "${lines}" ]; then
     echo "    no verdict line in its run.log (a check that is running, or one that was stopped); its last lines:"
     lines=$(tail -n 3 "$1/run.log" | cut -c1-420)
@@ -357,17 +486,17 @@ archive_attempt_lines() {
   local line
   echo "    files: $(ls -1 "$1" 2>/dev/null | tr '\n' ' ')"
   if [ -f "$1/archive.log" ]; then
-    line=$(grep -E '\*\* ARCHIVE (SUCCEEDED|FAILED) \*\*' "$1/archive.log" | tail -1)
+    line=$(grep -a -E '\*\* ARCHIVE (SUCCEEDED|FAILED) \*\*' "$1/archive.log" | tail -1)
     echo "    archive.log: ${line:-neither ARCHIVE SUCCEEDED nor ARCHIVE FAILED (a build that is running, or one that was stopped)}"
-    grep -E 'error:' "$1/archive.log" | sort -u | head -8 | cut -c1-300 | sed 's/^/      /'
+    grep -a -E 'error:' "$1/archive.log" | sort -u | head -8 | cut -c1-300 | sed 's/^/      /'
   else
     echo "    no archive.log: the script stopped before xcodebuild archive"
   fi
   if [ -f "$1/release-harness.log" ]; then
-    grep -E '^(FAIL |Release harness:)' "$1/release-harness.log" | head -12 | cut -c1-300 | sed 's/^/    /'
+    grep -a -E '^(FAIL |Release harness:)' "$1/release-harness.log" | head -12 | cut -c1-300 | sed 's/^/    /'
   fi
   if [ -f "$1/export.log" ]; then
-    grep -E 'EXPORT (SUCCEEDED|FAILED)|Upload succeeded|error:' "$1/export.log" | tail -4 | cut -c1-300 | sed 's/^/    export.log: /'
+    grep -a -E 'EXPORT (SUCCEEDED|FAILED)|Upload succeeded|error:' "$1/export.log" | tail -4 | cut -c1-300 | sed 's/^/    export.log: /'
   fi
 }
 
@@ -421,6 +550,7 @@ logs_lines() {
 }
 
 # ---- What is taken out of every line --------------------------------------------------------------------------------------
+STAGE="listing what is taken out of every line"
 # The non-secret IDs of ~/.config/longroad/asc.env, read as tools/testflight-upload.sh reads them (not sourced).
 CONFIG_FILE="${HOME}/.config/longroad/asc.env"
 config_value() {
@@ -458,11 +588,13 @@ certificate_team() {
       *[!A-Za-z0-9_-]* | '' | ? | ?? | ??? | ???? | ?????) continue ;;
     esac
     echo "s/${word}/<removed>/g"
+    REDACT_WORDS="${REDACT_WORDS} ${word}"
   done
   set +f
 } >"${WORK}/redact.sed"
 
 # ---- The message ----------------------------------------------------------------------------------------------------------
+STAGE="gathering the Mac's state"
 # The month in English whatever the Mac's language is (the report is read in English).
 NOW_LOCAL=$(LC_ALL=C date '+%H:%M:%S %Z on %e %B %Y' | sed 's/  */ /g')
 NOW_UTC=$(date -u '+%Y-%m-%d %H:%M UTC')
@@ -471,6 +603,10 @@ if [ "${STEP}" = status ]; then
 else
   TITLE="docs(progress): Mac step report: ${STEP}, exit status ${STATUS} (${BRANCH:-no branch} at ${HEAD_SHA})"
 fi
+# The terminal's error stream under a number of its own while the report is written (ending). Only then: a helper that git
+# or ssh leaves running must not hold it open, and the fetch and the push run without it.
+exec 3>&2
+WRITING=1
 {
   echo "${TITLE}"
   echo
@@ -513,46 +649,73 @@ fi
   fi
   echo "The log root, ${LOG_ROOT}, newest first (at most 10):"
   logs_lines
+} >"${WORK}/raw" 2>"${WORK}/complaints"
+WRITING=0
+exec 3>&-
+# What the Mac's tools said to their error stream above. There is usually nothing; a line here names a tool that does not
+# work on this Mac as this script takes it to (written and tested on Linux), so the first report shows it by itself.
+{
+  if [ -s "${WORK}/complaints" ]; then
+    echo
+    echo "What the Mac's tools complained of while this was gathered (at most 8 lines; usually there is none):"
+    head -8 "${WORK}/complaints" | cut -c1-300 | sed 's/^/  /'
+  fi
   echo
   echo "Generated by tools/mac-report.sh: an empty commit on the remote branch's head; the Mac's checkout was not touched."
   echo "It shows what the Mac held when it was made. An upload is on record only where a line above shows one."
-} >"${WORK}/raw" 2>/dev/null
+} >>"${WORK}/raw" 2>/dev/null
 # A log's tail can hold bytes that are not text (a NUL, which git refuses in a message; a colour code; a carriage return): the
 # control bytes go, tabs and line ends stay. Both commands read bytes (LC_ALL=C), so a byte that is not UTF-8 stops neither:
 # the patterns are ASCII, and every other byte passes as it is.
-if ! LC_ALL=C tr -d '\000-\010\013-\037\177' <"${WORK}/raw" 2>/dev/null | LC_ALL=C sed -E -f "${WORK}/redact.sed" >"${WORK}/message" 2>/dev/null \
+# When either command fails, nothing of the report is shown or pushed: what is shown is the command's own complaint, which
+# names the pattern's line and not its words.
+STAGE="taking the IDs out"
+if ! LC_ALL=C tr -d '\000-\010\013-\037\177' <"${WORK}/raw" 2>"${WORK}/redact-error" \
+  | LC_ALL=C sed -E -f "${WORK}/redact.sed" >"${WORK}/message" 2>>"${WORK}/redact-error" \
   || [ ! -s "${WORK}/message" ]; then
-  not_reported "报告没写成 (the report could not be written)"
+  rm -f "${WORK}/message"
+  not_reported "报告没写成，去掉各种 ID 的那一步出了错 (the report could not be written: $(head -2 "${WORK}/redact-error" 2>/dev/null \
+    | cut -c1-200 | scrubbed | paste -s -d ' ' -))"
 fi
 # Kept beside the step's own logs too.
 if [ -n "${STEP_DIR}" ] && [ -d "${STEP_DIR}" ]; then
   cp "${WORK}/message" "${STEP_DIR}/mac-report.txt" 2>/dev/null || true
 fi
 if [ "${PRINT_ONLY}" = 1 ]; then
+  SAID=1
   cat "${WORK}/message"
   exit 0
 fi
+# The remote could not be asked: there is no head to put the report on. It is printed (not_reported), with the kind of failure.
+[ -n "${REMOTE_SHA}" ] || not_reported "连不上 origin 的 ${BRANCH}：$(why_git_failed)"
 
 # ---- The commit, on the remote's head, and its push -----------------------------------------------------------------------
+# Three tries at most: the branch can move between the fetch and the push (the cloud pushes too), and a network can come back.
+STAGE="pushing the report"
 PUSHED=""
-attempt=1
-while [ "${attempt}" -le 3 ]; do
-  if [ "${attempt}" -gt 1 ]; then
+tries=0
+while [ "${tries}" -lt 3 ]; do
+  if [ "${tries}" -gt 0 ]; then
+    # A failure that a second try cannot change ends the tries: Roger hears of it ten seconds sooner.
+    case "$(git_failure_kind)" in
+      login | identity | refused | no-branch | no-repository) break ;;
+    esac
     sleep 3
     REMOTE_SHA=$(remote_head || true)
   fi
-  attempt=$((attempt + 1))
+  tries=$((tries + 1))
   [ -n "${REMOTE_SHA}" ] || continue
   TREE=$(git rev-parse --verify -q "${REMOTE_SHA}^{tree}") || continue
-  COMMIT=$(git commit-tree "${TREE}" -p "${REMOTE_SHA}" -F "${WORK}/message" 2>/dev/null) || continue
-  if git "${GIT_NET[@]}" push -q origin "${COMMIT}:refs/heads/${BRANCH}" >/dev/null 2>&1; then
+  COMMIT=$(git commit-tree "${TREE}" -p "${REMOTE_SHA}" -F "${WORK}/message" 2>"${GIT_ERROR}") || continue
+  if git "${GIT_NET[@]}" push -q origin "${COMMIT}:refs/heads/${BRANCH}" >/dev/null 2>"${GIT_ERROR}"; then
     PUSHED=${COMMIT}
     break
   fi
 done
 if [ -z "${PUSHED}" ]; then
-  not_reported "推了三次都没推上去（网络、登录，或 git 的 user.name / user.email 没设）(the push failed three times)"
+  not_reported "没推上去，试了 ${tries} 次：$(why_git_failed)"
 fi
+SAID=1
 echo "== 这一步的结果已自动报到分支上，不用贴终端。回云端会话说一声就行。"
 echo "   (mac-report: ${STEP} reported to ${BRANCH} as $(git rev-parse --short "${PUSHED}"))"
 exit 0

@@ -21,7 +21,7 @@
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 550 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). Its latest additions: in the small hours of 19 December
   a report that the Mac's steps push to the branch by themselves (`tools/mac-report.sh`: tools and documents only; the
-  entry of that night); on the morning of 18 December the
+  two entries of that night, the tool and what it does when it cannot push); on the morning of 18 December the
   drawn widget made the test builds' one Home Screen widget, under the Hillside Walker's name (Roger: "只留会动的"), and on
   the afternoon of 17 December its motion test taken out of the Beta's gallery (Roger: "把多余的widget删掉就只剩下成品"; the
   bullet on the widgets below); Three Ages v4 on the night of 16 December (`claude/v4-integration`, merged as `1ceb5c1f` at Roger's
@@ -144,9 +144,10 @@
     `StoredNameGuardTests` keeps an update from losing what a phone holds under a renamed key, kind or file.
   - **The Mac steps' own report** (`tools/mac-report.sh`, 19 December; its entry): the widget's simulator check and
     the upload script leave their outcome on the work branch as an empty commit, and a round does when it stops before
-    its result is pushed. Written and tested on Linux only: 47 tests with stand-ins for the Mac's tools, on bash 5 and
-    on the bash 3.2 that macOS ships. **Owed:** its first run on Roger's Mac, which also shows what Xcode writes into
-    an archive when it is uploaded (Next steps, item 12).
+    its result is pushed. A report that cannot be pushed is printed on the terminal instead, with the kind of the
+    failure in Roger's words (a login that may not push names its fix). Written and tested on Linux only: 60 tests
+    with stand-ins for the Mac's tools, on bash 5 and on the bash 3.2 that macOS ships. **Owed:** its first run on
+    Roger's Mac, which also shows what Xcode writes into an archive when it is uploaded (Next steps, item 12).
   - **GitHub Actions** has runners again since 1 December; it had none from 14 to 30 November, as the month's minutes were
     spent by 14 November (review D-1). `claude/ci-green`, merged on 6 December, makes both Linux workflows pass and run less,
     about 1,200 to 1,400 minutes a month, within the 2,000 of GitHub Free: the figure job's app probe only on `main` and by
@@ -407,7 +408,8 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
       was made and what Xcode wrote into it; it builds nothing and changes nothing on the Mac:
       `cd ~/Longroad && git fetch origin && git show origin/claude/sleepy-meitner-fcf9up:tools/mac-report.sh | bash`
       Given to him at about 00:55 on 19 December; asked whether to run it then, he answered at about 01:08: "晚点再跑"
-      (later). Do not ask again: the report shows on the branch when he has run it.
+      (later). Do not ask again: the report shows on the branch when he has run it. If it cannot be pushed, the
+      terminal says why and shows the report between two rules: that part is what he pastes.
     - **To know:** the repository is public, and a report is a commit message on it, as a round's result has always
       been. A report holds no team or key ID, no signing identity, no e-mail address, no home-folder or file name of
       his own. Recommendation, and the default: keep the reports on. He may turn them off for a command
@@ -486,7 +488,8 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
       was made, and what Xcode wrote into it:
       `cd ~/Longroad && git fetch origin && git show origin/claude/sleepy-meitner-fcf9up:tools/mac-report.sh | bash`;
     - a reading of that first report against what was assumed here: the names of an archive's `Info.plist` keys,
-      the layout PlistBuddy prints, and whether an upload from the Organizer leaves a distribution record;
+      the layout PlistBuddy prints, whether an upload from the Organizer leaves a distribution record, and the
+      report's own "complained of" part, where a tool of macOS that differs from Linux's shows itself;
     - then, if it does, the upload seen by itself (a report that says "uploaded" from that record), so that Roger's
       word is no longer the only evidence of an upload. Not built until the first report shows the record.
 
@@ -499,6 +502,88 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## A Mac report that cannot be pushed is printed, and says why (19 December 2026, 03:00 to about 04:50, Seattle)
+
+**Why.** The report tool of the entry below is owed its first run on Roger's Mac: the status line, which Roger will
+run later ("晚点再跑", 01:08). The watch of the branch ended at 03:00 with no change, as expected at that hour. The
+script was read once more for what that first run does when it goes wrong, and it said too little in four ways:
+- A push that failed left two lines on the terminal and no report. "Paste the terminal's last screen" then handed
+  over nothing, and the reason was a list of three guesses. The likeliest failure on that Mac is known: more than
+  one GitHub account is signed in to `gh` ([working-with-roger.md](working-with-roger.md)), and a public repository
+  fetches with any of them, so a wrong one shows only at the push.
+- A remote that could not be asked stopped the script before the report was written.
+- A mistake in the script that `set -u` stops, while the report is written, ended it with nothing on the terminal:
+  errors went to `/dev/null` there.
+- A tool of macOS that does not behave as Linux's left an empty line in the report and no word of why.
+
+Each would have cost Roger one more paste and one more round of questions.
+
+**What changed** (`tools/mac-report.sh`, its tests and the documents; no app, widget or package source, and none of
+the three scripts that call it):
+- **Printed instead.** A report that cannot be pushed is printed on the terminal between two rules, with the IDs
+  taken out as in a pushed one. The last lines ask for that part to be pasted, the same ask whatever failed. A remote
+  that cannot be asked no longer stops the report from being written.
+- **The kind of the failure, in Roger's words.** Git's words are kept in a file and read for their kind. A login that
+  may not push names its fix (`gh auth switch --user Roger1of1`). The other kinds: the network, a branch that moved
+  at every try, a push the remote refuses, a branch or a repository the remote does not have, no committer identity.
+- **Tries.** Three at most, as before. A failure that a second try cannot change is tried once, so Roger hears of it
+  ten seconds sooner. A fetch the network fails is asked once more before the report is written.
+- **A stop the script did not plan** (an unset variable, a signal) says what it was doing and what bash said last.
+  While the report is written its errors go to a file, so the terminal's own error stream is kept under a number of
+  its own for that part, and only for that part: the fetch and the push run without it, so a helper that git or ssh
+  leaves running cannot hold it open.
+- **When the IDs cannot be taken out** (`sed` itself fails), nothing of the report is shown or pushed. `sed`'s own
+  complaint is shown, which names the pattern's line and not its words.
+- **The report shows its own trouble.** What the Mac's tools write to their error stream while the report is
+  gathered is a part of it ("What the Mac's tools complained of", eight lines at most, usually absent). A mistake
+  inside a command substitution, which bash does not stop for, shows there too.
+- **Bytes.** The script's tools run in the `C` locale. In a UTF-8 one macOS's `cut`, `sed` and `tr` stop at a line
+  that is not UTF-8 ("Illegal byte sequence"), a build's log can hold one, and git's words must be English to be
+  read. Logs are searched as text (`grep -a`): with one NUL in a log, grep said "binary file matches" in place of
+  the verdict lines.
+
+**Decided here.** Git's own words are still never put into a report. On the terminal only their kind is named. For a
+failure of no known kind, git's first two lines are shown with every address taken out (a URL, anything with an
+`@`): a terminal's text is pasted into this session, not published, and a password inside an address is the one
+thing that must not be pasted.
+
+**Checks, all on Linux.**
+- **The tool's own tests** (`tools/mac-report/tests`): 60, of which 41 are the report's (13 of them new) and 19 the
+  three callers'. They pass under bash 5.2 and under bash 3.2.57 (built here; the version macOS ships), each with
+  Python 3.13 and with Python 3.9.
+- **Faults put into the script one at a time**, each run against both test files:
+  - A first list of 43, while the tests were being written: 39 caught. The four that were not: no `C` locale; the way
+    out writing to the error stream of the moment; a URL shown for a failure of no known kind; the report kept after
+    `sed` had failed. Each got a test, or a stronger one.
+  - The list again on the final tests, 49 by then: 47 caught. Of the other two, one did not match the script's text
+    (corrected and run again: caught). The other took out a line that emptied the file of git's words before a try.
+    Every git command of a try writes that file anew, so no test could see the line: it was dead, and was taken out
+    of the script.
+  - After that: both test files again (both bash versions, both Pythons), and the corrected fault with the six around
+    the push's tries: 7 of 7 caught.
+- **The status line as Roger runs it** (`git show origin/…:tools/mac-report.sh | bash`), on a stand-in for the Mac as
+  the night of 18 December left it: a clone at `cb9597f3`, a bare repository for the remote that held this script, an
+  empty environment, bash 3.2.57, a Chinese locale named.
+  - The push denied to another account: the report between the two rules, "试了 1 次", the `gh auth switch` line and
+    the ask to paste; exit status 0; the remote unchanged.
+  - The push allowed: the two lines of a report that went, one empty commit on the stand-in remote, the checkout
+    untouched.
+  - This was made before the dead line was taken out. The suite's own test of the piped form passed after it.
+- `tools/linux-check/python-tests.sh`: every suite passed. `tools/check.sh` on the staged tree: all 7 steps passed
+  (5 minutes).
+- **Not run:** the Swift package's tests and the app's type-check (no Swift file changed). GitHub's checks follow the
+  push.
+
+**Limits.**
+- Nothing of the tool has run on a Mac yet; this entry changes that for none of it. `grep -a` and the `C` locale on
+  macOS are from knowledge of its tools, not seen there. The report's "complained of" part is the net under that.
+- The kinds are read from the English words git and GitHub print today. A wording that is not in the list falls to
+  "a kind this script does not know", which shows it.
+
+**Roger.** Told in a few lines when this was pushed: nothing for him to do, the line to run is the same, and what the
+terminal shows if the report cannot be pushed. The branch is looked at again in the morning (a check-in set for
+about 09:15), and nothing is asked of him before he has run the line.
 
 ## The Mac's steps report their own outcome (the night of 18 to 19 December 2026, 23:40 to about 00:50, Seattle)
 

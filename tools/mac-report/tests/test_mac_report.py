@@ -5,7 +5,7 @@ Mac's checkout a clone of it, and the Mac's tools are stand-ins (uname says Darw
 PlistBuddy and sleep answer from this file). The home folder, the log root, the build volume and the build lock are folders
 of the test. So these tests show what the report holds, that it is one empty commit on the remote branch's head, that the
 Mac's checkout, index and branch are left as they were, what is taken out of every line, and that a report that cannot be
-made or pushed says so in one line and fails nothing.
+made or pushed fails nothing, says why in words Roger can act on, and is printed on the terminal instead.
 
     python3 -I tools/mac-report/tests/test_mac_report.py
 """
@@ -205,12 +205,49 @@ class Fixture(unittest.TestCase):
         self.assertIn("== 这一步的结果已自动报到分支上，不用贴终端。", done.stdout)
         self.assertEqual(done.stderr, "")
 
-    def assert_not_reported(self, done, why, head):
+    def assert_not_reported(self, done, why, head, printed=False):
+        """Nothing was pushed and the terminal says why; `printed`: the report itself is on the terminal, between two rules."""
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout, "")
         self.assertIn("== 这一步的结果没能自动报到分支上：", done.stderr)
         self.assertIn(why, done.stderr)
-        self.assertIn("Please paste the terminal's last screen", done.stderr)
+        if printed:
+            self.assertIn("   报告就在上面两条横线之间：请把那一段贴到云端会话。\n"
+                          "   (mac-report: nothing was pushed. Please paste the lines between the two rules above to the cloud "
+                          "session.)\n", done.stderr)
+            self.assertTrue(self.printed_report(done))
+        else:
+            self.assertIn("   请把终端最后一屏贴到云端会话。\n"
+                          "   (mac-report: nothing was pushed. Please paste the terminal's last screen to the cloud session.)\n",
+                          done.stderr)
+            self.assertNotIn("----------", done.stderr, "no report on the terminal")
         self.assertEqual(self.remote_head(), head, "nothing was pushed")
+
+    def printed_report(self, done):
+        """The report a step printed because it could not push it: the lines between the two rules, as the push would hold them."""
+        start = "---------- mac-report: the report that could not be pushed ----------\n"
+        end = "---------- mac-report: end of the report ----------\n"
+        self.assertEqual((done.stderr.count(start), done.stderr.count(end)), (1, 1), done.stderr)
+        self.assertTrue(done.stderr.startswith(start), "the rules and the report come first, the reason last")
+        body = done.stderr.split(start, 1)[1].split(end, 1)[0]
+        lines = body.splitlines()
+        for line in lines:
+            self.assertTrue(line.startswith("  | "), line)
+        return "\n".join(line[4:] for line in lines)
+
+    def git_that_fails(self, what, words, times=99):
+        """A stand-in git whose `what` (fetch, push, commit-tree) fails its first `times` times, saying `words`. The variables."""
+        self.stand_in("git", '#!/bin/sh\nfor a in "$@"; do\n  if [ "$a" = "${FAKE_GIT_FAILS:-}" ]; then\n'
+                             '    n=$(cat "$FAKE_GIT_COUNT")\n    if [ "$n" -lt "$FAKE_GIT_TIMES" ]; then\n'
+                             '      echo $((n + 1)) > "$FAKE_GIT_COUNT"\n      cat "$FAKE_GIT_WORDS" >&2\n      exit 128\n'
+                             '    fi\n  fi\ndone\nexec "$REAL_GIT" "$@"\n')
+        words_file, count = self.tmp / "git-words.txt", self.tmp / "git-count.txt"
+        words_file.write_text(words, encoding="utf-8")
+        count.write_text("0\n")
+        if self.calls_file.exists():
+            self.calls_file.unlink()
+        return {"FAKE_GIT_FAILS": what, "FAKE_GIT_WORDS": str(words_file), "FAKE_GIT_COUNT": str(count),
+                "FAKE_GIT_TIMES": str(times)}
 
 
 class Report(Fixture):
@@ -288,6 +325,7 @@ class Report(Fixture):
         self.assertIn("  no uncommitted change", message)
         self.assertIn(f"The log root, {self.logs}, newest first (at most 10):\n  no such folder", message)
         self.assertNotIn("This step's folder", message)
+        self.assertNotIn("complained", message, "no tool complained: the report has no such part")
         self.assertIn("(mac-report: status reported to", done.stdout)
 
     def test_a_checkout_ahead_and_behind_reports_on_the_remotes_head_and_pushes_no_local_commit(self):
@@ -337,6 +375,24 @@ class Report(Fixture):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("widget-sim-check on Roger's Mac ended with exit status 0: CHECK PASSED", done.stdout)
 
+    def test_every_tool_runs_in_the_c_locale_whatever_the_mac_s_language_is(self):
+        # In a UTF-8 locale macOS's cut, sed and tr stop at a line that is not UTF-8, and git may not speak English, whose
+        # words the script reads for the kind of a failure. Linux's tools do neither, so the test asks the tools what they see.
+        seen = self.tmp / "locale.log"
+        self.stand_in("sw_vers", '#!/bin/sh\necho "sw_vers: ${LC_ALL:-unset}" >> "$FAKE_LOCALE_SEEN"\necho 15.7.7\n')
+        self.stand_in("git", '#!/bin/sh\nfor a in "$@"; do\n  case "$a" in fetch | push | commit-tree | status) '
+                             'echo "git $a: ${LC_ALL:-unset}" >> "$FAKE_LOCALE_SEEN" ;; esac\ndone\nexec "$REAL_GIT" "$@"\n')
+        # A locale this machine may not have: bash itself warns of one it cannot set (LC_ALL), which is not the script's word.
+        for variables in ({"LANG": "zh_CN.UTF-8"}, {"LC_ALL": "en_US.UTF-8", "LANGUAGE": "zh_CN:zh"}):
+            with self.subTest(variables=variables):
+                seen.write_text("")
+                done = self.report(FAKE_LOCALE_SEEN=str(seen), **variables)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertIn("== 这一步的结果已自动报到分支上，不用贴终端。", done.stdout)
+                self.assertEqual([line for line in done.stderr.splitlines() if "setlocale" not in line], [])
+                self.assertEqual(sorted(set(seen.read_text().splitlines())),
+                                 ["git commit-tree: C", "git fetch: C", "git push: C", "git status: C", "sw_vers: C"])
+
     def test_no_command_of_the_script_reads_its_input(self):
         # A command that read the input would take the rest of a script read from a pipe, or wait at the terminal.
         done = subprocess.run(["bash", str(self.script)], cwd=self.repo, env=self.env, input="a line nobody reads\n",
@@ -361,6 +417,17 @@ class Report(Fixture):
         self.assertEqual(commands(GIT_SSH="/usr/bin/ssh"), ["fetch: unset", "push: unset"])
         self.git("config", "core.sshCommand", "ssh -i ~/.ssh/third")
         self.assertEqual(commands(), ["fetch: unset", "push: unset"], "git's own setting is left to git")
+
+    def test_the_terminal_s_error_stream_kept_for_the_way_out_is_not_handed_to_the_fetch_or_the_push(self):
+        # While the report is written the terminal's error stream is kept under number 3. A helper that git or ssh leaves
+        # running (a credential cache, a shared connection) would hold it open, and a step whose output is read through a
+        # pipe would then never end: the fetch and the push run without it.
+        seen = self.tmp / "streams.log"
+        self.stand_in("git", '#!/bin/sh\nfor a in "$@"; do\n  case "$a" in fetch | push)\n'
+                             '    if (: >&3) 2>/dev/null; then echo "$a: 3 is open" >> "$FAKE_STREAMS_SEEN"; '
+                             'else echo "$a: 3 is closed" >> "$FAKE_STREAMS_SEEN"; fi ;;\n  esac\ndone\nexec "$REAL_GIT" "$@"\n')
+        self.assert_reported(self.report(FAKE_STREAMS_SEEN=str(seen)))
+        self.assertEqual(seen.read_text().splitlines(), ["fetch: 3 is closed", "push: 3 is closed"])
 
     def test_two_reports_in_a_row_from_a_checkout_that_did_not_pull(self):
         first = self.report("widget-sim-check", "0", "CHECK PASSED")
@@ -513,6 +580,51 @@ class Report(Fixture):
                      "      not UTF-8: \u00ff\u00fe here\n", "      中文也在：编译失败\n"):
             self.assertIn(line, message)
         self.assertIn(b"      not UTF-8: \xff\xfe here\n", (folder / "mac-report.txt").read_bytes())
+
+    def test_a_log_with_a_byte_that_is_not_text_is_still_searched_for_its_lines(self):
+        # grep calls a file with a NUL in it binary and says "binary file matches" in place of the lines: the logs are read
+        # as text whatever they hold.
+        check = self.logs / "widget-sim-20261219-080000-cb9597f3"
+        check.mkdir(parents=True)
+        (check / "run.log").write_bytes(b"widget-sim-check: step 01\nxcodebuild said \x00\xff this\n"
+                                        b"widget-sim-check: VERDICT FIRST FRAMES CLEAN\n"
+                                        b"widget-sim-check: CHECK PASSED: prototype: it moves\n")
+        attempt = self.logs / "upload-20261219-090000-cb9597f3"
+        attempt.mkdir()
+        (attempt / "archive.log").write_bytes(b"a NUL \x00 early\n/x/Home.swift:3:1: error: cannot find 'x' in scope\n"
+                                              b"** ARCHIVE FAILED **\n")
+        (attempt / "release-harness.log").write_bytes(b"\x00\nFAIL Beta: a needle is present\nRelease harness: FAILED\n")
+        (attempt / "export.log").write_bytes(b"\x00\n** EXPORT FAILED **\n")
+        message = self.report("--print").stdout
+        self.assertIn("    widget-sim-check: VERDICT FIRST FRAMES CLEAN\n"
+                      "    widget-sim-check: CHECK PASSED: prototype: it moves\n", message)
+        self.assertIn("    archive.log: ** ARCHIVE FAILED **\n      /x/Home.swift:3:1: error: cannot find 'x' in scope\n"
+                      "    FAIL Beta: a needle is present\n    Release harness: FAILED\n"
+                      "    export.log: ** EXPORT FAILED **\n", message)
+        self.assertNotIn("inary file", message)
+
+    def test_what_a_tool_complains_of_is_part_of_the_report(self):
+        # A tool of the Mac that does not take an option this script gives it: the line that tool would have filled is empty,
+        # and the report says why by itself. (Written and tested on Linux; the first report from the Mac is the test of this.)
+        self.archive("2026-12-18", "Longroad Beta 1.0.0 (2343.2) cb9597f3", distributions=DISTRIBUTIONS)
+        self.stand_in("paste", '#!/bin/sh\ncat >/dev/null\n'
+                               'echo "paste: illegal option -- s (in /Users/somebody/bin, for A1B2C3D4E5)" >&2\nexit 1\n')
+        done = self.report(LONGROAD_REPORT_REDACT="A1B2C3D4E5")
+        self.assert_reported(done)
+        message = self.remote_message()
+        self.assertIn("Info.plist keys: none read; distribution record: present, with no value read\n", message)
+        self.assertIn("\n\nWhat the Mac's tools complained of while this was gathered (at most 8 lines; usually there is none):\n"
+                      "  paste: illegal option -- s (in ~/bin, for <removed>)\n"
+                      "  paste: illegal option -- s (in ~/bin, for <removed>)\n\n"
+                      "Generated by tools/mac-report.sh:", message)
+        self.assertEqual(message.splitlines()[-1], "It shows what the Mac held when it was made. An upload is on record only "
+                                                   "where a line above shows one.")
+        # Eight lines at most.
+        self.stand_in("awk", '#!/bin/sh\ncat >/dev/null\nfor n in 1 2 3 4 5 6 7 8 9 10 11 12; do echo "awk: complaint $n" >&2; done\n')
+        printed = self.report("--print").stdout
+        self.assertIn("  the Mac's own disk: not known (df gave nothing)\n", printed)
+        part = printed.split("usually there is none):\n", 1)[1].split("\n\n", 1)[0]
+        self.assertEqual(part.splitlines(), [f"  awk: complaint {n}" for n in range(1, 9)])
 
     def test_nothing_secret_goes_out(self):
         team, key, issuer = "A1B2C3D4E5", "KEY1234567", "69a6de70-03db-47e3-e053-5b8c7c11a4d1"
@@ -709,7 +821,8 @@ class Report(Fixture):
 
 
 class NoReport(Fixture):
-    """A report that cannot be made or pushed: one line, exit status 0, nothing pushed, the checkout as it was."""
+    """A report that cannot be made or pushed: exit status 0, nothing pushed, the checkout as it was, and the terminal says why.
+    When the report itself was written, it is on the terminal too, between two rules."""
 
     def test_main_and_a_detached_head_are_refused(self):
         head = self.remote_head()
@@ -739,8 +852,16 @@ class NoReport(Fixture):
         head = self.remote_head()
         self.git("remote", "set-url", "origin", str(self.tmp / "gone.git"))
         done = self.report("widget-sim-check", "0", "CHECK PASSED")
-        self.assert_not_reported(done, f"连不上 origin 的 {BRANCH}", head)
+        self.assert_not_reported(done, f"连不上 origin 的 {BRANCH}：origin 的地址不对，或这个账号看不到仓库 (git: no such repository)",
+                                 head, printed=True)
         self.assertNotIn("gone.git", done.stdout + done.stderr, "git's own words, which can hold the remote's address, are not shown")
+        # The report was written all the same: one paste of the terminal hands it over.
+        report = self.printed_report(done)
+        short = self.git("rev-parse", "--short", "HEAD")
+        self.assertEqual(report.splitlines()[0], f"docs(progress): Mac step report: widget-sim-check, exit status 0 ({BRANCH} at {short})")
+        self.assertIn("widget-sim-check on Roger's Mac ended with exit status 0: CHECK PASSED", report)
+        self.assertIn(f"  origin/{BRANCH} could not be asked (the fetch failed): how this checkout stands to it is not known", report)
+        self.assertEqual(self.calls(), [], "a failure that is not the network's is not tried again")
         self.git("remote", "remove", "origin")
         done = self.report()
         self.assert_not_reported(done, "没有 origin 远端", head)
@@ -749,10 +870,11 @@ class NoReport(Fixture):
         head = self.remote_head()
         self.git("checkout", "-q", "-b", "claude/never-pushed")
         done = self.report()
-        self.assert_not_reported(done, "连不上 origin 的 claude/never-pushed", head)
-        self.assertIn("远端没有这个分支", done.stderr)
+        self.assert_not_reported(done, "连不上 origin 的 claude/never-pushed：远端没有这个分支 (git: no such branch on the remote)",
+                                 head, printed=True)
+        self.assertEqual(self.calls(), [])
 
-    def test_a_push_that_is_refused_three_times(self):
+    def test_a_push_the_remote_refuses_is_tried_once_and_the_report_is_printed(self):
         head = self.remote_head()
         hook = self.origin / "hooks" / "pre-receive"
         hook.write_text("#!/bin/sh\necho 'refused by the test' >&2\nexit 1\n")
@@ -763,12 +885,200 @@ class NoReport(Fixture):
 
         done = self.report("testflight-upload", "0", "archived")
 
-        self.assert_not_reported(done, "推了三次都没推上去", head)
+        self.assert_not_reported(done, "没推上去，试了 1 次：远端拒收了这次推送：分支保护、仓库规则或钩子 (git: the remote refused the push)",
+                                 head, printed=True)
         self.assertNotIn("refused by the test", done.stdout + done.stderr)
-        self.assertEqual(self.calls(), ["sleep 3", "sleep 3"])
+        self.assertEqual(self.calls(), [], "a second try cannot change it: no pause, no second push")
         self.assertEqual(self.git("status", "--porcelain"), status)
         self.assertEqual(self.git("for-each-ref"), refs, "no ref left behind")
         self.assertEqual(self.git("rev-parse", "HEAD"), head)
+        report = self.printed_report(done)
+        short = self.git("rev-parse", "--short", "HEAD")
+        self.assertEqual(report.splitlines()[0], f"docs(progress): Mac step report: testflight-upload, exit status 0 ({BRANCH} at {short})")
+        self.assertIn(f"  origin/{BRANCH} is at {short}: this checkout is 0 ahead and 0 behind", report)
+        self.assertIn("     M file.txt\n", report)
+        self.assertEqual(report.splitlines()[-1], "It shows what the Mac held when it was made. An upload is on record only where a "
+                                                  "line above shows one.")
+
+    def test_the_report_printed_in_place_of_a_push_holds_what_the_push_would_and_nothing_secret(self):
+        team, key = "A1B2C3D4E5", "KEY1234567"
+        hook = self.origin / "hooks" / "pre-receive"
+        hook.write_text("#!/bin/sh\nexit 1\n")
+        hook.chmod(0o755)
+        step = self.log_folder("upload-20261219-000001-aaaaaaaa", {
+            "archive.log": ("error: Signing with Apple Distribution: Somebody Example (M5N6P7Q8R9) failed\n"
+                            "error: the account somebody@example.com has no access\n"
+                            f"error: /Users/somebody/Longroad/project.yml: no such team as {team}, key {key}\n"
+                            "error: Device (00008110-001A2B3C4D5E6F78) is not in profile 6C1E2A7B-1234-4ABC-8DEF-0123456789AB\n"
+                            "** ARCHIVE FAILED **\n"),
+            "report-notes.txt": f"The team is {team}.\n"})
+        (self.repo / "passport-scan.png").write_text("x\n")
+        head = self.remote_head()
+        done = self.report("testflight-upload", "1", f"the archive failed for team {team}", str(step),
+                           LONGROAD_REPORT_REDACT=f"{team} {key}")
+        self.assert_not_reported(done, "没推上去，试了 1 次", head, printed=True)
+        for secret in (team, key, "M5N6P7Q8R9", "Somebody Example", "somebody@example.com", "/Users/somebody",
+                       "00008110-001A2B3C4D5E6F78", "6C1E2A7B-1234-4ABC-8DEF-0123456789AB", "passport-scan"):
+            self.assertNotIn(secret, done.stdout + done.stderr)
+        report = self.printed_report(done)
+        self.assertEqual(report, (step / "mac-report.txt").read_text().rstrip("\n"), "the copy in the step's folder is the same")
+        for line in ("ended with exit status 1: the archive failed for team <team>", "  The team is <removed>.",
+                     "      error: Signing with <signing identity> failed", "      error: the account <e-mail> has no access",
+                     "      error: ~/Longroad/project.yml: no such team as <removed>, key <removed>",
+                     "      error: Device (<device id>) is not in profile <uuid>", "    ?? in the checkout's root: .png (1)"):
+            self.assertIn(line + "\n", report + "\n")
+
+    def test_the_kind_of_a_failure_is_named_from_git_s_words_which_are_not_shown(self):
+        # What git and GitHub say in each case (the address, the other account and the token are made up), what Roger reads, and
+        # how many times the push was tried: a failure a second try cannot change is tried once.
+        address = "https://someone-else:ghp_MadeUpToken0123456789@github.com/Roger1of1/Longroad.git/"
+        login = ("这台 Mac 上 git 现在登录的 GitHub 账号推不了这个仓库。多半是 gh 切到了别的账号，修法：gh auth switch --user Roger1of1 "
+                 "(git: a login failure)")
+        network = "连不上 GitHub，像是网络的问题 (git: a network failure)"
+        cases = (
+            ("push", "remote: Permission to Roger1of1/Longroad.git denied to someone-else.\n"
+                     f"fatal: unable to access '{address}': The requested URL returned error: 403\n", login, 1),
+            ("push", "fatal: could not read Username for 'https://github.com': terminal prompts disabled\n", login, 1),
+            ("push", "remote: Invalid username or token. Password authentication is not supported for Git operations.\n"
+                     f"fatal: Authentication failed for '{address}'\n", login, 1),
+            ("push", "git@github.com: Permission denied (publickey).\nfatal: Could not read from remote repository.\n", login, 1),
+            ("push", f"fatal: unable to access '{address}': Could not resolve host: github.com\n", network, 3),
+            ("push", "error: RPC failed; curl 56 Recv failure: Connection reset by peer\n"
+                     "fatal: the remote end hung up unexpectedly\n", network, 3),
+            ("push", f"fatal: unable to access '{address}': The requested URL returned error: 503\n", network, 3),
+            ("push", "ssh: connect to host github.com port 22: Operation timed out\n"
+                     "fatal: Could not read from remote repository.\n", network, 3),
+            ("push", f"To {address}\n ! [rejected]        0a1b2c3 -> {BRANCH} (fetch first)\n"
+                     f"error: failed to push some refs to '{address}'\n",
+             "这几秒里分支连着被别人推过，每次都没抢上 (git: the branch moved each time)", 3),
+            ("push", f"remote: error: GH006: Protected branch update failed for refs/heads/{BRANCH}.\n"
+                     f" ! [remote rejected] 0a1b2c3 -> {BRANCH} (protected branch hook declined)\n",
+             "远端拒收了这次推送：分支保护、仓库规则或钩子 (git: the remote refused the push)", 1),
+            ("push", f"remote: Repository not found.\nfatal: repository '{address}' not found\n",
+             "origin 的地址不对，或这个账号看不到仓库 (git: no such repository)", 1),
+            ("commit-tree", "\n*** Please tell me who you are.\n\nfatal: unable to auto-detect email address "
+                            "(got 'someone-else@Mac-mini.(none)')\n",
+             "git 的 user.name / user.email 没设 (git: no committer identity)", 1),
+        )
+        for what, words, reads, tries in cases:
+            with self.subTest(words=words.splitlines()[0][:60]):
+                head = self.remote_head()
+                done = self.report("widget-sim-check", "0", "CHECK PASSED", **self.git_that_fails(what, words))
+                self.assert_not_reported(done, f"没推上去，试了 {tries} 次：{reads}\n", head, printed=True)
+                self.assertEqual(self.calls(), ["sleep 3"] * (tries - 1))
+                for shown in ("ghp_MadeUpToken0123456789", "someone-else", "github.com/Roger1of1", "0a1b2c3", "publickey"):
+                    self.assertNotIn(shown, done.stdout + done.stderr)
+
+    def test_a_failure_of_no_known_kind_shows_git_s_first_words_without_any_address(self):
+        words = ("fatal: something nobody has seen, at https://someone-else:ghp_MadeUpToken0123456789@github.com/x/y.git "
+                 "and for git@github.com:x/y.git, see ssh://internal.example/secret-path\n"
+                 f"hint: look in {self.home}/notes, team A1B2C3D4E5\nhint: a third line that is not shown\n")
+        head = self.remote_head()
+        done = self.report(LONGROAD_REPORT_REDACT="A1B2C3D4E5", **self.git_that_fails("push", words))
+        self.assert_not_reported(done, "没推上去，试了 3 次：git 没说出这个脚本认得的原因 (git: a failure of a kind this script does not "
+                                       "know; its first words, with every address taken out: fatal: something nobody has seen, at "
+                                       "<address> and for <address> see <address> hint: look in ~/notes, team <removed>)", head, printed=True)
+        for shown in ("ghp_MadeUpToken0123456789", "someone-else", "github.com", "a third line", "A1B2C3D4E5", str(self.home),
+                      "internal.example", "secret-path"):
+            self.assertNotIn(shown, done.stdout + done.stderr)
+        # Git that fails and says nothing.
+        done = self.report(**self.git_that_fails("push", ""))
+        self.assert_not_reported(done, "试了 3 次：git 没说出这个脚本认得的原因 (git: a failure of a kind this script does not know)",
+                                 head, printed=True)
+
+    def test_a_network_that_was_asleep_is_asked_once_more_before_the_report_is_written(self):
+        asleep = "fatal: unable to access 'https://github.com/Roger1of1/Longroad.git/': Could not resolve host: github.com\n"
+        head = self.remote_head()
+        done = self.report("testflight-upload", "0", "archived", **self.git_that_fails("fetch", asleep, times=1))
+        self.assert_reported(done)
+        self.assertEqual(self.calls(), ["sleep 3"])
+        self.assertEqual(self.git("rev-parse", f"{self.remote_head()}^", cwd=self.origin), head)
+        self.assertIn(f"  origin/{BRANCH} is at {head[:7]}: this checkout is 0 ahead and 0 behind", self.remote_message())
+        # Still asleep the second time: the report is written and printed, and no push is tried.
+        head = self.remote_head()
+        done = self.report("testflight-upload", "0", "archived", **self.git_that_fails("fetch", asleep))
+        self.assert_not_reported(done, f"连不上 origin 的 {BRANCH}：连不上 GitHub，像是网络的问题 (git: a network failure)",
+                                 head, printed=True)
+        self.assertEqual(self.calls(), ["sleep 3"])
+        self.assertIn("could not be asked (the fetch failed)", self.printed_report(done))
+        # A wrong login at the fetch is not the network's failure: no second try.
+        denied = "fatal: unable to access 'https://github.com/Roger1of1/Longroad.git/': The requested URL returned error: 403\n"
+        done = self.report(**self.git_that_fails("fetch", denied))
+        self.assert_not_reported(done, f"连不上 origin 的 {BRANCH}：这台 Mac 上 git 现在登录的 GitHub 账号推不了这个仓库", head, printed=True)
+        self.assertEqual(self.calls(), [])
+
+    def test_a_branch_that_moves_at_every_try_is_tried_three_times(self):
+        # The real thing, not git's words: the cloud pushes before each of this report's pushes.
+        other = self.another_clone()
+        race = self.tmp / "race.sh"
+        race.write_text(f'cd "{other}" && "$REAL_GIT" pull -q --rebase origin {BRANCH} && '
+                        f'"$REAL_GIT" commit -q --allow-empty -m "docs: pushed in between" && "$REAL_GIT" push -q origin {BRANCH}\n')
+        self.stand_in("git", '#!/bin/sh\nfor a in "$@"; do\n  if [ "$a" = push ]; then\n    sh "$FAKE_RACE" >/dev/null 2>&1\n'
+                             '    break\n  fi\ndone\nexec "$REAL_GIT" "$@"\n')
+        done = self.report("widget-sim-check", "0", "CHECK PASSED", FAKE_RACE=str(race))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("没推上去，试了 3 次：这几秒里分支连着被别人推过，每次都没抢上 (git: the branch moved each time)", done.stderr)
+        self.assertEqual(self.calls(), ["sleep 3", "sleep 3"])
+        self.assertEqual(self.git("log", "--format=%s", "-3", self.remote_head(), cwd=self.origin).splitlines(),
+                         ["docs: pushed in between"] * 3, "the three pushes from the cloud, and no report forced over them")
+
+    def test_a_report_whose_ids_cannot_be_taken_out_is_neither_pushed_nor_shown(self):
+        # sed itself fails (a pattern macOS's sed does not take), after it let every line through as it came: nothing of the
+        # report leaves the Mac or reaches the terminal, and sed's own words say which line of the patterns it was.
+        real_sed = shutil.which("sed")
+        self.stand_in("sed", '#!/bin/sh\nfor a in "$@"; do\n  if [ "$a" = -f ]; then\n    cat\n'
+                             '    echo "sed: 3: /Users/somebody/T/redact.sed: RE error: invalid repetition count(s) near A1B2C3D4E5" >&2\n'
+                             f'    exit 1\n  fi\ndone\nexec "{real_sed}" "$@"\n')
+        step = self.log_folder("upload-20261219-000001-aaaaaaaa", {"archive.log": "error: no such team as A1B2C3D4E5\n"})
+        head = self.remote_head()
+        done = self.report("testflight-upload", "1", "the archive failed", str(step), LONGROAD_REPORT_REDACT="A1B2C3D4E5")
+        self.assert_not_reported(done, "报告没写成，去掉各种 ID 的那一步出了错 (the report could not be written: sed: 3: "
+                                       "/Users/somebody/T/redact.sed: RE error: invalid repetition count(s) near <removed>)", head)
+        self.assertNotIn("A1B2C3D4E5", done.stdout + done.stderr)
+        self.assertNotIn("no such team", done.stdout + done.stderr)
+        self.assertFalse((step / "mac-report.txt").exists(), "no copy either")
+
+    def test_a_script_that_stops_by_itself_says_where_and_what_bash_said(self):
+        # A mistake in the script that `set -u` stops, while the report is written (its output and errors go to files then).
+        text = self.script.read_text(encoding="utf-8")
+        anchor = '  echo "Reported at ${NOW_LOCAL} (${NOW_UTC})."\n'
+        self.assertEqual(text.count(anchor), 1)
+        self.script.write_text(text.replace(anchor, anchor + '  : "${A_NAME_WITH_SECRETWORD99}"\n'), encoding="utf-8")
+        head = self.remote_head()
+        done = self.report("widget-sim-check", "0", "CHECK PASSED", HOME=str(self.tmp), LONGROAD_REPORT_REDACT="SECRETWORD99")
+        self.assertEqual((done.returncode, done.stdout), (1, ""))
+        self.assertIn("== 这一步的结果没能自动报到分支上：报告脚本自己中途停了 (mac-report stopped while gathering the Mac's state, "
+                      "exit status 1)\n   | ~/repo/tools/mac-report.sh: line ", done.stderr)
+        self.assertIn(": A_NAME_WITH_<removed>: unbound variable\n   请把这几行贴到云端会话。\n"
+                      "   (mac-report: nothing was pushed. Please paste these lines to the cloud session.)\n", done.stderr)
+        self.assertNotIn("----------", done.stderr)
+        self.assertEqual(self.remote_head(), head)
+        self.assertEqual(list(self.tmp.glob("longroad-mac-report.*")), [])
+
+    def test_a_signal_while_the_report_is_written_still_reaches_the_terminal(self):
+        # While the report is written its errors go to a file, and a way out that wrote to "the error stream" would write
+        # there: it writes to the terminal's, kept under a number of its own. The stand-in for sw_vers, which the script runs
+        # in that part, ends the script (its parent is the subshell of a command substitution, whose parent is the script).
+        self.stand_in("sw_vers", '#!/bin/sh\nkill -TERM "$(ps -o ppid= -p "$PPID" | tr -d " ")"\n')
+        head = self.remote_head()
+        done = self.report("widget-sim-check", "0", "CHECK PASSED", TMPDIR=str(self.tmp))
+        self.assertIn(done.returncode, (-15, 143))
+        self.assertIn("== 这一步的结果没能自动报到分支上：报告脚本自己中途停了 (mac-report stopped while gathering the Mac's state, "
+                      "exit status ", done.stderr)
+        self.assertIn("Please paste these lines to the cloud session.", done.stderr)
+        self.assertEqual(self.remote_head(), head)
+        self.assertEqual(list(self.tmp.glob("longroad-mac-report.*")), [])
+
+    def test_a_script_that_a_signal_stops_says_where(self):
+        # The pause between two tries ends the script as the end of its terminal would.
+        self.stand_in("sleep", '#!/bin/sh\nkill -TERM "$PPID"\n')
+        head = self.remote_head()
+        done = self.report(TMPDIR=str(self.tmp), **self.git_that_fails("push", "fatal: unable to access 'x': Could not resolve host: x\n"))
+        self.assertIn(done.returncode, (-15, 143))
+        self.assertIn("== 这一步的结果没能自动报到分支上：报告脚本自己中途停了 (mac-report stopped while pushing the report, exit status ",
+                      done.stderr)
+        self.assertEqual(self.remote_head(), head)
+        self.assertEqual(list(self.tmp.glob("longroad-mac-report.*")), [], "its temporary folder is gone all the same")
 
     def test_longroad_no_report(self):
         head = self.remote_head()

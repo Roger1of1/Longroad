@@ -109,13 +109,32 @@ terminal. On 17 and 18 December nothing was pasted: the record spoke for two day
   identities, e-mail addresses, the home folder's name, UUIDs, device identifiers and a key file's name are taken out of
   every line. In an archive's distribution record, the value of a key that names a person, an account, a team, an
   identifier or a signing item is not shown. A path the Mac's head does not hold (untracked, or new in the index) is given
-  by its folder and its kind, never by its name. Git's own error text is never printed, and no key file is read.
-- **A report is a help, not a condition.** One that cannot be made or pushed prints one line, asks for the terminal to be
-  pasted as before, and changes neither the step's exit status nor anything on the Mac. `LONGROAD_NO_REPORT=1` turns the
-  report off; `tools/mac-report.sh --print` prints it and pushes nothing. Nothing goes to `main`.
+  by its folder and its kind, never by its name. Git's own error text is never put into a report, and no key file is read.
+- **A report is a help, not a condition.** One that cannot be made or pushed changes neither the step's exit status nor
+  anything on the Mac. `LONGROAD_NO_REPORT=1` turns the report off; `tools/mac-report.sh --print` prints it and pushes
+  nothing. Nothing goes to `main`.
+- **A report that cannot be pushed is printed instead**, between two rules, with the IDs taken out as in a pushed one. The
+  last lines on the terminal say why, in words Roger can act on, and ask for the part between the rules to be pasted: one
+  paste hands over what the push would have.
+  - The kind of the failure is read from git's words, which are not shown: they can hold the remote's address. A login that
+    may not push names the remedy (`gh auth switch --user Roger1of1`: more than one account is signed in on the Mac). The
+    others: the network, a branch that moved at every try, a push the remote refuses, a branch or a repository the remote
+    does not have, no committer identity. For a failure of no known kind, git's first two lines are shown with every
+    address taken out.
+  - A push is tried three times at most (the branch can move, a network can come back). A failure that a second try cannot
+    change is tried once. A fetch the network fails is asked once more before the report is written.
+  - When the IDs cannot be taken out (`sed` itself fails), nothing of the report is shown or pushed: only `sed`'s own
+    complaint, which names the pattern's line.
+  - A script that stops by itself (a mistake in it that `set -u` catches, a signal) says what it was doing and what bash
+    said last.
+- **The report shows its own trouble.** What the Mac's tools wrote to their error stream while the report was gathered is a
+  part of it ("What the Mac's tools complained of", eight lines at most, usually absent). The script runs its tools in the
+  `C` locale: in a UTF-8 one, macOS's `cut`, `sed` and `tr` stop at a line that is not UTF-8, and a build's log can hold
+  one. Logs are searched as text whatever bytes they hold (`grep -a`).
 - **Not yet seen on a Mac** (written and tested on Linux, with stand-ins for the Mac's tools and a bare repository for the
   remote, on bash 5 and on the bash 3.2 that macOS ships): the names of an archive's `Info.plist` keys and the layout of its
-  distribution record are what the first real report will show.
+  distribution record are what the first real report will show, and its "complained of" part is where a tool of macOS that
+  differs from Linux's will show.
 
 ## App Store screenshots
 

@@ -278,7 +278,9 @@ preference.
   - Who calls it: the widget's simulator check and `tools/testflight-upload.sh` on every way out, and a round when it
     stops before its result commit is pushed. The title is `docs(progress): Mac step report: <step>, exit status <N>
     (…)`. So after giving Roger a command, watch the branch: a report or a result commit is the evidence. His paste is
-    needed only when the terminal says the report could not be pushed ("这一步的结果没能自动报到分支上").
+    needed only when the terminal says the report could not be pushed ("这一步的结果没能自动报到分支上"). The terminal then
+    says why in his words (a login that may not push names `gh auth switch --user Roger1of1`) and shows the report itself
+    between two rules: ask for that part, and for nothing else.
   - **An upload made by hand in the Organizer is still not reported**: the script has ended by then, and the archive's
     report says so. The evidence is Roger's word, or the next report, which shows what Xcode wrote into the archive's
     `Info.plist`. What Xcode writes there had not been seen on his Mac when this was written: read the first real
