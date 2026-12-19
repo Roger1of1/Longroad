@@ -56,8 +56,9 @@
   [handoffs/v4-integration.md](handoffs/v4-integration.md). One fix since, on the morning of 17 December: v4's older man
   is drawn taller than the space the scene Home's words left over the figure, so that space now follows the drawn frames'
   height (SceneRendering 3.38.0; the entry of that morning). The full Mac round Roger asked for ran on 17 December on
-  `9d93520a`, v4 and the fix together, and was green (the entry of that midday). **Owed:** the widget's simulator check
-  (running on Roger's Mac at about 13:00 that day), then Roger's look on a Beta (Next steps, item 3).
+  `9d93520a`, v4 and the fix together, and was green (the entry of that midday); the widget's simulator check passed
+  that afternoon on `4f3792f8` and again on 18 December on `c806f1c8` ("Checks" below). **Owed:** Roger's look on a
+  Beta (Next steps, item 3).
 - **The widgets a build offers.** Roger, about 13:05 on 17 December 2026: "能不能把多余的widget删掉就只剩下成品"; asked
   which of the two left is the finished one, about 08:35 on 18 December: "只留会动的".
   - Release: the Hillside Walker alone, the painted scene in all five sizes, as ever.
@@ -70,10 +71,12 @@
     (prototype)" and the motion test.
   - Both changes are checked on Linux and pushed (`2fe46b65` and `6f278c77`; the entries of 17 December, afternoon, and
     of 18 December, morning). On a Mac so far: the package tests, green, and the Debug build (the round of 18 December,
-    14:44 to 15:16). **Owed:** Release, Internal and Beta with zero warnings and the release harness (that round's
-    command lacked `--with-app`: the entry of 18 December, afternoon); the widget's simulator check (running on Roger's
-    Mac from 15:17; its verdict comes by his paste); then the one Beta that carries both (Next steps, item 3). **Open,
-    for Roger:** whether the finished widget keeps its line of diagnosis over a still picture (Owner to-dos, item 18).
+    14:44 to 15:16), and the widget's simulator check on the head with both changes, passed (`c806f1c8`, from 15:17:
+    its UI test, which looks for the drawn widget under "Hillside Walker" since `6f278c77`, placed it and filmed it
+    moving). **Owed:** Release, Internal and Beta with zero warnings and the release harness (that round's command
+    lacked `--with-app`: the entry of 18 December, afternoon), then the one Beta that carries both; Roger started the
+    one command for the two at 23:09 on 18 December (Next steps, item 3). **Open, for Roger:** whether the finished
+    widget keeps its line of diagnosis over a still picture (Owner to-dos, item 18).
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -118,10 +121,8 @@
     build Release, Internal or Beta and did not run the release harness: its command had `--skip-replay` alone, and
     those come with `--with-app` (the entry of that afternoon; [working-with-roger.md](working-with-roger.md), "A round
     without `--ui-tests` builds Debug alone"). Owed before the Beta: those three builds with zero warnings and the
-    harness (`--with-app --skip-tests --skip-replay`), and the widget's simulator check, whose UI test looks for the
-    drawn widget under "Hillside Walker" for the first time (chained after the round, running from 15:17; its verdict
-    comes by Roger's paste; it also stands in for the check on `4f3792f8`, whose verdict was never reported here). Then
-    Roger's look on his phone, on that Beta.
+    harness (`--with-app --skip-tests --skip-replay`; started by Roger at 23:09 on 18 December, with the archive
+    chained after it). Then Roger's look on his phone, on that Beta.
   - **The harness's needles, searched on Linux** (the night of 18 December; its entry): the archive's harness check
     would be the first to search a Beta for the motion test's needles, so the App and the Widget were compiled to
     object code here in Release, Internal and Beta and searched for the harness's lists: none found, and each needle
@@ -139,21 +140,30 @@
     December) all three passed: "Figure (Linux)" in 14 minutes (without the app probe, as (b) sets), "Tools and logic
     (Linux)" in 7, "Repository check" in under one. Xcode Cloud's weekend check builds on Xcode 27.1
     ([xcode-cloud.md](xcode-cloud.md)).
-  - **The widget's simulator check** at `7b4ff08d` (it builds Internal, since 17 December the only build with both
-    drawn widgets): both draw the figure in every screenshot and change action; the timed check found 88 of 88
-    screenshots in the sequence's phase
-    (`docs/ui-screenshots/widget-sim-7b4ff08d/`). The simulator cannot show the phone's flicker. The check cannot set an
+  - **The widget's simulator check** (it builds Internal, since 17 December the only build with both drawn widgets)
+    passed on `c806f1c8`, the head with both gallery changes (18 December, from 15:17, chained after the round), and
+    before it on `4f3792f8` (17 December, from 12:59). On `c806f1c8`: "CHECK PASSED: motion-test, prototype: each
+    moves, changes action and shows the figure in every screenshot"; the drawn widget showed 46 distinct pictures
+    with 4 changes of action and no blank screenshot; every widget's first settled picture came within the film and
+    stayed; the widget extension peaked at 54.9 MB of the 58 MB budget (steady 46.1 MB). Its UI test looks for the
+    drawn widget under "Hillside Walker" since `6f278c77`, and placed it. Both verdicts are known from Roger's paste
+    of the two reports (23:01 on 18 December; the entry of that night): the check pushes nothing, and its pictures
+    stay on the Mac (the last ones committed: `docs/ui-screenshots/widget-sim-7b4ff08d/`, where the timed check found
+    88 of 88 screenshots in the sequence's phase). The simulator cannot show the phone's flicker. The check cannot set an
     age or a posture either: its erased simulator has no snapshot, so both widgets draw the child. After v4 it still shows
     that the fonts register and the child moves within the memory limit; the grown-up's and the older man's v4 packs are
     seen on Roger's phone (the entry of the night of 16 to 17 December).
-- **TestFlight:** the latest upload on record is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Beta 2290.2
-  (`0db3657b`) was skipped (Roger, 20:41 on 6 December: "跳过"), and no upload from the heads of 6 and 7 December is
-  recorded. Beta 2332.2 (`4f3792f8`, the head that records the green round of 17 December) was never uploaded
-  (Roger, about 14:46 on 18 December: "2332.2 还没传") and is skipped, as recommended to him that morning: one Beta
-  instead of two. The next Beta comes from the work branch's head once its shipping builds, the release harness and the
-  widget's simulator check have passed ("Checks" above); its number is the commit count there. It carries the widget's
-  fix of 7 December, Three Ages v4, the fix of 17 December and the gallery with one Hillside Walker (Next steps, item
-  3). Every upload: [release/builds.md](release/builds.md).
+- **TestFlight:** the latest upload on record is Beta 1.0.0 (2258.2) from `49332d05` (2 December 2026). Two archives
+  were made since, and no upload of either is on record: Beta 2290.2 (`0db3657b`, 3 December; skipped, Roger, 20:41
+  on 6 December: "跳过") and Beta 2316.2 (`9d384bfa`, 7 December, 07:25: the head of the night of 6 December, so
+  without the widget's fix of 7 December, Three Ages v4 or the gallery changes). They were the Mac's two newest
+  archives at 22:57 on 18 December (Roger's paste of the archive folder). No archive was made on 17 or 18 December
+  before that: the "Beta 2332.2" this page called archived and skipped never existed (the entry of that night). The
+  next Beta comes from the work branch's head: Roger started the command for it at 23:09 on 18 December (Release,
+  Internal and Beta with the release harness, then the archive, which opens the Organizer at the new archive for his
+  upload); its number is the commit count there. It carries the widget's fix of 7 December, Three Ages v4, the fix of
+  17 December and the gallery with one Hillside Walker (Next steps, item 3). Every upload:
+  [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
   stretch, 10 s) and B (a tired yawn, 6 s) and the six loops on relay lanes at 10 fps, the idle cycles on hold lanes composed
   from the app's moves table (3 December), and since `815cc6e3` the painted scene's sky, hill and weather behind the moving
@@ -382,21 +392,21 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
    (the scene Home's words and the drawn figure's height, SceneRendering 3.38.0) passed the full Mac round on `9d93520a`
    on 17 December, with the UI tests and the slow suite (results `c49c4b0d`). The two changes to the widgets' gallery
    (no test widget in the Beta, 17 December; one Hillside Walker on the Home Screen, the drawn one, 18 December; Roger:
-   "只留会动的") passed the package tests on a Mac on 18 December (`c806f1c8`). Beta 2332.2 is skipped (Roger, 18
-   December: not uploaded). Owed, in this order:
-   - the widget's simulator check on the head (`tools/widget-sim-check.sh`; chained after the round of 18 December,
-     running from 15:17; Roger pastes its last lines). Its UI test looks for the drawn widget under "Hillside Walker"
-     for the first time: a failure to find it stops the check at that step, with the labels SpringBoard showed. It
-     films the child only (the entry of the night of 16 to 17 December): it shows that the 415 fonts register and the
-     child still moves, not v4's grown-up or older man;
+   "只留会动的") passed the package tests on a Mac on 18 December (`c806f1c8`), and the widget's simulator check
+   passed on that head (from 15:17 that day; known since Roger's paste of 23:01): the drawn widget, found under
+   "Hillside Walker", moves and changes action within the memory limit. It films the child only (the entry of the
+   night of 16 to 17 December): it shows that the 415 fonts register and the child still moves, not v4's grown-up or
+   older man. No archive has been made since 2316.2 of 7 December. Owed, in this order:
    - the shipping builds and the release harness, which the round of 18 December left out:
      `tools/mac-close-out.sh --with-app --skip-tests --skip-replay` (Release, Internal and Beta with zero warnings; the
      harness, which now also refuses a Beta with the test widget). Ahead of it, on the night of 18 December, the
      harness's needles were searched on Linux in the three builds' object code, none found (the entry of that night):
      the code holds no word that would stop the archive; the builds themselves and the bundles' resources are the
      Mac's to show;
-   - the Beta: Roger archives the head (`tools/testflight-upload.sh`, which checks the archived app with the harness
-     once more) and uploads it from the Organizer. Its row goes into [release/builds.md](release/builds.md);
+   - the Beta: the archive of the head (`tools/testflight-upload.sh`, which checks the archived app with the harness
+     once more and opens the Organizer at the new archive) and Roger's upload from the Organizer. Its row goes into
+     [release/builds.md](release/builds.md). Roger started both steps in one command at 23:09 on 18 December: the
+     round's result commit comes to the branch, the archive's outcome by his paste of the terminal's last lines;
    - his look on his phone: the Home Screen gallery shows one "山坡小人", which moves; a drawn widget placed before is
      still there; a still one placed before is blank or gone. Then the v4 phone checklist
      ([handoffs/v4-integration.md](handoffs/v4-integration.md)), with each v4 pack put on the widget by Settings'
@@ -436,6 +446,13 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     `ScriptedPurchaseStore`, `UITestReadouts`). To settle once the Beta is out, the harness being a script the Mac's
     command runs: say so in the harness's own list, or give it a word the composition's code holds. The Linux step
     lists the needle as held by no code until then (`NOT_IN_CODE`).
+12. **The Mac's steps report their own outcome (18 December, night).** A round pushes its result; the widget's
+    simulator check and the archive push nothing, so for two days nobody here knew that the check had passed twice
+    and that no archive had been made. To build: a report of the Mac's state (its head and tree, the newest archives,
+    the newest log folders, the check's verdict lines, the archive's outcome, the disk's room) pushed to the work
+    branch as an empty result commit, at the end of the simulator check and of the upload script, and by one short
+    line on its own; no secret and no signing identity in it; tested on Linux like the other Mac tools. Pushed only
+    when no command is running on the Mac.
 
 ## For an outside review (20 November 2026)
 
@@ -447,6 +464,83 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## No archive since 7 December: the record corrected; the simulator check passed twice (18 December 2026, 22:51 to about 23:40, Seattle)
+
+**What Roger wrote, and how it was read.** At 22:32 he had been asked for the simulator check's last line. 22:51:
+"我没看到检查，直接跳出来我装到test flight". 22:54: "你直接跳出来，我找不到". Both were read as a report (a window came
+up and he uploaded a build), and he was asked twice which build. They read at least as well as a request: he saw no
+check, so pop the upload window up and he puts the build on TestFlight; pop it up, because he cannot find it. No
+upload of that night is in evidence, and none is recorded.
+
+**What his Mac showed** (his pastes of two read-only lines, 22:57 and 23:01; the Mac is not connected to this session):
+
+- The archive folder's two newest: `Longroad Beta 1.0.0 (2316.2) 9d384bfa` (7 December) and `Longroad Beta 1.0.0
+  (2290.2) 0db3657b` (3 December). Nothing from 17 or 18 December.
+- The log folder: the newest two upload folders are of 7 December (`9d384bfa`, 07:25) and 3 December (`0db3657b`);
+  the simulator checks of 18 December (`c806f1c8`, from 15:17) and 17 December (`4f3792f8`, from 12:59) are there.
+  `tools/testflight-upload.sh` did not get as far as its log folder on 17 or 18 December. The paste's first lines (the
+  Mac's head, its tree, the room on its disk) were cut off and are not known.
+- **The simulator check passed both times.** Its own lines:
+  - `c806f1c8` (both gallery changes): "CHECK PASSED: motion-test, prototype: each moves, changes action and shows
+    the figure in every screenshot"; "VERDICT widget prototype at (26, 89) 164 x 164 pt: 46 distinct picture(s), 47
+    change(s): MOVES; 4 change(s) of action: CHANGES ACTION (figure 19-37 pt wide, 59-74 pt high; changes at [3.74,
+    6.34, 6.85, 7.89] s); 0 blank screenshot(s)"; "FIRST FRAMES CLEAN: every widget's first settled picture came
+    within the film and stayed"; "MEMORY OK: the widget extension's peak 54.9 MB, steady 46.1 MB (budget 58 MB)".
+  - `4f3792f8`: "CHECK PASSED" in the same words; 41 distinct pictures, 47 changes, 3 changes of action at [2.03,
+    5.16, 8.22] s, no blank screenshot; first frames clean; peak 55.6 MB, steady 46.5 MB.
+
+  The check of 18 December is the first whose UI test looked for the drawn widget under "Hillside Walker"
+  (`6f278c77`): it placed it and filmed it moving. What the morning's entry feared, SpringBoard showing that name
+  another way, did not happen.
+
+**The mistake.** This page, the task list and the messages to Roger spoke of "Beta 2332.2, archived from `4f3792f8`
+on 17 December" as a fact, and the entry below built its argument on it. Nothing ever showed that archive. What
+there was: Roger's "做好了就推testflight，现在在跑" (17 December, 13:00: what he meant to do), the number this session
+worked out for the build that head would make, and his "2332.2 还没传" (18 December, 14:46), which repeated the
+number he had been given and was read as "archived, not uploaded". So:
+
+- the afternoon's chain of 18 December did run to its end: the round green (`c806f1c8`), then the simulator check,
+  passed;
+- the line that builds Release, Internal and Beta, runs the harness and archives (given at about 15:40) came to no
+  result: no result commit after `c806f1c8`, no upload folder, no new archive. Most likely it was never started: he
+  had not seen the check end ("我没看到检查"). A round stopped in its first steps (the build lock, a tree that is not
+  clean, the T7's volume, the disk's room) would leave no trace either;
+- 2316.2, the newest archive, is the head of the night of 6 December (`9d384bfa`, 23:48): no Three Ages v4, no
+  widget fix of 7 December (committed at 10:57 that day, after the archive of 07:25), neither gallery change. Whether
+  it was ever uploaded is not recorded ([release/builds.md](release/builds.md)).
+
+**Corrected in place:** the current state (the TestFlight bullet, "Checks", the widgets, Three Ages v4), Next steps
+item 3, the line in the entry below ("The risk") and the line of the afternoon's entry; the entry of 17 December
+that first named the number has a note; [release/builds.md](release/builds.md) names the two archives.
+
+**So that it does not happen again.**
+
+- [working-with-roger.md](working-with-roger.md), "The Mac rounds": a step on the Mac is a fact only with evidence (a
+  commit on the branch, Roger's paste, a file he sent); without it the record and the messages say "not known". And
+  "Talking to Roger": a short line of his may be a request and not a report.
+- The cause under it: the simulator check and the upload script push nothing, so their outcome reaches this session
+  only when Roger pastes it, and on both days he had not seen it himself. A step that reports the Mac's state to the
+  branch comes next (Next steps, item 12). It changes scripts the Mac runs, so it is pushed only when no command is
+  running there.
+
+**The command, given again at 23:08** (the line of 15:40; each flag read again in the script's usage, and its exit
+rule: the round ends with status 1 only when Debug does not compile or its result cannot be pushed). Roger, 23:09:
+"现在跑". The round's result commit comes to the branch; the archive ends with the Organizer open at the new build; he
+uploads and pastes the terminal's last lines. The build's number is the commit count of the Mac's head then: 2342.2
+if the round's result is the next commit, one more for each push from here before it.
+
+**Checked once more before the command:** that the Beta's two needles cannot fire on a Mac for a reason Linux does
+not see. Every line of the shipped sources that holds `MotionTestWidget` or `(MVP)`, outside the motion test's own
+file, is a comment, but the bundle's registration (`Widget/LongroadWidgetBundle.swift`), which is under the flag. And
+a file fenced out whole leaves no name in a build: `DrawnFigureDiagnostic.swift`, wholly under `LONGROAD_FREE`, has a
+Release-only needle for a name, and the round of 17 December read "Release harness: clean (Release, Internal, Beta)".
+
+**Also on record:** GitHub's "Repository check" passed on `b27a6b32`, the push of the entry below (22:30 to 22:31); no
+other push workflow starts for its paths.
+
+**Not known:** whether anything went to TestFlight that night; the room on the Mac's disk and the state of its
+checkout before the command (the round checks both first and stops with a message).
+
 ## The release harness's needles searched on Linux, ahead of the archive (18 December 2026, 21:16 to about 22:40, Seattle)
 
 No word from Roger and no result from his Mac since the afternoon: the branch did not move between 19:25 and 21:16, and
@@ -455,9 +549,10 @@ likely to cost him an evening.
 
 - **The risk.** `tools/testflight-upload.sh` checks the archived app with the release harness, and a finding stops it
   with nothing uploaded. The harness has searched a Beta for needles of its own only since `2fe46b65` (17 December:
-  `MotionTestWidget` and `(MVP)`), and no Mac has built a shipping variant since: Beta 2332.2 was archived from
-  `4f3792f8`, the commit before it, and the round of 18 December built Debug alone. The archive Roger is about to make
-  would be the first build those two needles are searched in.
+  `MotionTestWidget` and `(MVP)`), and no Mac has built a Beta since: the full round of 17 December ran on
+  `9d93520a`, before it, and the round of 18 December built Debug alone. The archive Roger is about to make
+  would be the first build those two needles are searched in. (Corrected later that night: this line said "Beta
+  2332.2 was archived from `4f3792f8`, the commit before it". No such archive was ever made: the entry above.)
 - **Searched by hand first (21:20 to about 21:30).** The App and the Widget were compiled to object code here, against the
   type-check's stub modules, without optimisation, under the conditions of Release, Internal and Beta, and the objects
   searched for the harness's three lists by its rule: none of 46 needles in Release, none of 30 in Internal, none of 32
@@ -499,7 +594,7 @@ likely to cost him an evening.
   errors, the needles with 0 findings); `needles.sh --self-test`, 4 of 4, and 1 of 4 with one object taken away (a
   missing object is reported, never read as clean); `tools/linux-check/run.sh`, 3,408 tests in 494 suites passed, the
   changed guard suite among them; `tools/check.sh`, all seven steps passed; the repository check again with the new
-  file tracked, clean. GitHub's checks on the push are in the next note. No Mac has run any of it: the step is
+  file tracked, clean. GitHub's check on the push is in the entry above. No Mac has run any of it: the step is
   Linux's own, and the changed guard test runs on the Mac with the next round that runs the tests.
 - **Why it is pushed while the Mac's command is owed.** A Linux-only script with its README, one line of the Linux
   run, one guard test and this page: nothing the Mac's command builds or runs. The round in that command has
@@ -574,7 +669,9 @@ with no other configuration named.
 
 **Roger, about 14:46:** "2332.2 还没传". Beta 1.0.0 (2332.2), from `4f3792f8`, never went up. As recommended to him at
 09:50, it is skipped: his Mac is on the new head already, and one Beta goes out with everything since 2 December and
-the gallery with one Hillside Walker.
+the gallery with one Hillside Walker. (Corrected on the night of 18 December: 2332.2 never went up because it was
+never archived. The number was this session's, worked out from the commit count, and Roger's line repeated it; the
+Mac's newest archive was 2316.2 of 7 December. The entry of that night.)
 
 **Checks of this commit, on Linux:** `bash -n tools/mac-close-out.sh`; the changed block alone in the three situations
 above; `tools/check.sh`, all seven steps passed (the Python tests that read the close-out script among them: the build
@@ -722,7 +819,8 @@ picture. Recommended: keep it while the builds are test builds. Not asked yet.
 
 **Roger, about 13:00:** "做好了就推testflight，现在在跑". The widget's simulator check was running on his Mac, and he pushes
 the Beta once it is done. He was given the upload's command and the Organizer's steps: the head is `4f3792f8`, the build
-1.0.0 (2332.2). Neither the check's verdict nor the upload is known here yet.
+1.0.0 (2332.2). Neither the check's verdict nor the upload is known here yet. (Known since the night of 18 December:
+the check passed, and the upload's command was not run, so no build 2332.2 was ever made. The entry of that night.)
 
 **Roger, about 13:05:** "能不能把多余的widget删掉就只剩下成品": can the surplus widgets go, so that only the finished one
 remains.

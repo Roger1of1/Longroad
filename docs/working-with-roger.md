@@ -21,6 +21,12 @@ preference.
   了吗". Answer with the state, what Roger has to do, and an honest time estimate. When Roger asks for an assessment
   ("实话"), give it straight, without flattery.
 - "快问快答" means one or two lines per answer.
+- **A short line may be a request, not a report (pitfall, 18 December 2026).** Roger's Chinese often leaves out the
+  subject and the tense. "我没看到检查，直接跳出来我装到test flight" and "你直接跳出来，我找不到" were read as "a window
+  came up and I uploaded a build", and he was asked twice which build. They read at least as well as "I saw no check:
+  pop the upload window up and I will put the build on TestFlight; pop it up, I cannot find it". When a line of his
+  can be either, do not build on the report: take the step that serves both readings (that night, the one command
+  that ends with the Organizer open at the new build) and say in one sentence which reading was taken.
 - **Answers go straight into the chat, as plain text, no pages** (Roger, 4 December 2026: "就是你直接贴在那儿，不要搞那种花里胡哨
   的文件文档了", after an HTML page explaining the slope, the age and the weather that he could not follow: "没看懂"). Explain
   in the chat itself, in short Chinese sentences with examples, even when the answer is long: no HTML artifact and no document
@@ -249,6 +255,22 @@ preference.
 
   Since that day a round that builds no shipping variant says so in its result ("Shipping builds: Release, Internal and
   Beta NOT built …"). Before giving Roger a command, read the script's usage for each flag left in and each one taken out.
+- **A step on the Mac is a fact only with evidence (pitfall, 18 December 2026).** A round pushes its result; the
+  widget's simulator check and `tools/testflight-upload.sh` push nothing. For two days the record and the messages to
+  Roger spoke of "Beta 2332.2, archived on 17 December". The number had been worked out here from the commit count;
+  Roger had said he would push the Beta once the check was done ("做好了就推testflight"); his "2332.2 还没传" was read
+  as "archived, not uploaded". No archive had been made since 7 December, and nobody had seen the check's verdict
+  (it had passed twice). So:
+  - an archive, an upload, a check's verdict or a round is written down, and told to Roger, as done only when a
+    commit on the branch, his paste or a file he sent shows it. "He said he would" and "the command was given" are
+    not evidence: until there is some, the record and the message say "not known";
+  - a number worked out here for a thing that may not exist yet (a build number from the commit count) is "the build
+    that head would make", never "the build";
+  - when a step's outcome matters and nothing reports it, ask for it with one read-only line whose output he pastes.
+    The two that worked that night: `ls -1dt ~/Library/Developer/Xcode/Archives/*/Longroad\ *.xcarchive | head -3`
+    (the newest archives; the name holds the build number and the commit), and a listing of the log root's newest
+    folders with the last lines of the newest `widget-sim-*/report.txt`. Asking him to find a number in the Organizer
+    did not work ("我找不到").
 - Roger's 全员检查 (9 November 2026: "检查不用多检查，就是等我说全员检查的时候再去"): the 18 accessibility audits added on
   8 November run only when he asks for a full check; then add `--full-audit` to the close-out command (it implies `--ui-tests`).
 - A round's logs are kept in `<log root>/<date>-<time>-<commit>/` (the log root is `/Volumes/Longroad Build/close-out-logs`
