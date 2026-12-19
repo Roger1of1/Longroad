@@ -144,7 +144,7 @@
     `StoredNameGuardTests` keeps an update from losing what a phone holds under a renamed key, kind or file.
   - **The Mac steps' own report** (`tools/mac-report.sh`, 19 December; its entry): the widget's simulator check and
     the upload script leave their outcome on the work branch as an empty commit, and a round does when it stops before
-    its result is pushed. Written and tested on Linux only: 46 tests with stand-ins for the Mac's tools, on bash 5 and
+    its result is pushed. Written and tested on Linux only: 47 tests with stand-ins for the Mac's tools, on bash 5 and
     on the bash 3.2 that macOS ships. **Owed:** its first run on Roger's Mac, which also shows what Xcode writes into
     an archive when it is uploaded (Next steps, item 12).
   - **GitHub Actions** has runners again since 1 December; it had none from 14 to 30 November, as the month's minutes were
@@ -498,7 +498,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## The Mac's steps report their own outcome (the night of 18 to 19 December 2026, 23:40 to about 00:55, Seattle)
+## The Mac's steps report their own outcome (the night of 18 to 19 December 2026, 23:40 to about 00:50, Seattle)
 
 **Why.** Of the Mac's steps only a round that reached its end pushed anything. The widget's simulator check, the
 archive, and a round stopped in its first steps left their outcome on the terminal, and it reached this session when
@@ -539,7 +539,7 @@ message on it, as a round's result has always been. So a report is held to a str
 - git's own error text, which can hold a remote's address, is never printed; no key file is read.
 
 **Checks, all on Linux** (stand-ins for the Mac's tools, a bare repository for the remote):
-- `tools/mac-report/tests/test_mac_report.py`, 27 tests: the commit and what it leaves alone; ahead and behind; the
+- `tools/mac-report/tests/test_mac_report.py`, 28 tests: the commit and what it leaves alone; ahead and behind; the
   pipe form on a checkout that is behind and not clean; a push that loses a race, made again and never forced; the
   archives and their records; the log root; a log whose tail is not text (a NUL, a colour code, bytes that are not
   UTF-8); nothing secret going out, by each of the four sources of the IDs; new paths never named; and every way a
@@ -551,10 +551,10 @@ message on it, as a round's result has always been. So a report is held to a str
   ends with the Organizer open and its row. A simulator check that passes, fails, or stops at a step.
 - Both files pass on bash 5 and on bash 3.2.57, the version macOS ships (built here from source), and `bash -n` of
   the four scripts is clean on both.
-- Mutations: 25 deliberate faults, one changed line each, in the report tool (17) and its callers (8): the push
+- Mutations: 26 deliberate faults, one changed line each, in the report tool (18) and its callers (8): the push
   forced; the commit made on the local tree; one attempt only; `main` allowed; git's errors shown; each redaction
   left out in turn; a new path named; the control bytes kept; a trap removed; the exit status changed; the verdict
-  not passed on. 24 failed at least one test. One did not: the upload script's own passing of the team and key IDs
+  not passed on. 25 failed at least one test. One did not: the upload script's own passing of the team and key IDs
   to the report, because the report finds them from the same sources itself. It is kept as a second guard.
 - `tools/check.sh` on the staged tree, at about 00:30 on 19 December: all seven steps passed (the repository's
   hygiene: 7,651 files, no finding; the string catalog; the icons; the figure's intake; the drawn Home's 28 clips;
@@ -562,6 +562,14 @@ message on it, as a round's result has always been. So a report is held to a str
   `tools/linux-check/python-tests.sh` with bash 3.2.57 as the shell: every suite passed (the widget bake's skipped,
   that Python having no fontTools). The first run of `tools/check.sh` that night had failed on one finding, the new
   tool missing from the tools' index; its row is in this commit.
+- Pushed as `4779cbae` at 00:33 on 19 December. On GitHub "Repository check" passed on it (00:32 to 00:33), and
+  "Tools and logic (Linux)" passed (00:33 to 00:40): its log shows the new suite's 46 tests run twice, on the pinned
+  imaging versions and on Python 3.9, on a machine that is not this one.
+- A second commit that night, after reading the script once more for what could make a step wait at its end: a
+  remote reached over ssh asks for a passphrase at the terminal, past git's own switch, and a report that waited
+  would keep its step and the build lock alive. The report's fetch and push now run ssh in batch mode, unless the
+  Mac names an ssh command of its own (one more test, 47 in all; the fault of leaving it out fails it). The suite
+  passed again on Python 3.9 with bash 5 and with bash 3.2.57, and the repository check is clean.
 - Not run: the Swift package's tests and the app's type-check. No Swift file changed; the one Swift test that reads
   a Mac script (`BuildVariantGuardTests`, the round's call of the release harness) looks for a line that is still
   there.

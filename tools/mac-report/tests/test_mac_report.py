@@ -343,6 +343,25 @@ class Report(Fixture):
                               capture_output=True, text=True, timeout=120)
         self.assert_reported(done)
 
+    def test_a_remote_over_ssh_is_never_waited_for_at_the_terminal(self):
+        # ssh asks for a passphrase at the terminal, past git's own switch: the report's fetch and push run it in batch mode,
+        # unless the Mac names an ssh command of its own.
+        seen = self.tmp / "ssh-command.log"
+        self.stand_in("git", '#!/bin/sh\nfor a in "$@"; do\n  case "$a" in fetch | push) '
+                             'echo "$a: ${GIT_SSH_COMMAND:-unset}" >> "$FAKE_SSH_SEEN" ;; esac\ndone\nexec "$REAL_GIT" "$@"\n')
+
+        def commands(**variables):
+            seen.write_text("")
+            self.assert_reported(self.report(FAKE_SSH_SEEN=str(seen), **variables))
+            return sorted(set(seen.read_text().splitlines()))
+
+        batch = "ssh -o BatchMode=yes -o ConnectTimeout=20"
+        self.assertEqual(commands(), [f"fetch: {batch}", f"push: {batch}"])
+        self.assertEqual(commands(GIT_SSH_COMMAND="ssh -i ~/.ssh/other"), ["fetch: ssh -i ~/.ssh/other", "push: ssh -i ~/.ssh/other"])
+        self.assertEqual(commands(GIT_SSH="/usr/bin/ssh"), ["fetch: unset", "push: unset"])
+        self.git("config", "core.sshCommand", "ssh -i ~/.ssh/third")
+        self.assertEqual(commands(), ["fetch: unset", "push: unset"], "git's own setting is left to git")
+
     def test_two_reports_in_a_row_from_a_checkout_that_did_not_pull(self):
         first = self.report("widget-sim-check", "0", "CHECK PASSED")
         self.assert_reported(first)

@@ -118,6 +118,11 @@ trap 'rm -rf "${WORK}"' EXIT
 # Git asks nothing at the terminal (a report runs at the end of an unattended step) and gives up on a stalled transfer.
 export GIT_TERMINAL_PROMPT=0
 GIT_NET=(-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30)
+# A remote reached over ssh asks for a passphrase at the terminal itself, past git: in batch mode it fails instead of waiting,
+# and a report that waited would keep its step, and the build lock, alive. Left alone when the Mac names its own ssh command.
+if [ -z "${GIT_SSH_COMMAND:-}" ] && [ -z "${GIT_SSH:-}" ] && [ -z "$(git config --get core.sshCommand 2>/dev/null || true)" ]; then
+  export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=20"
+fi
 
 # The remote branch's head, fetched into the remote-tracking ref: the report's parent. Empty when the remote cannot be reached.
 remote_head() {
