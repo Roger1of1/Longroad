@@ -29,6 +29,7 @@ else
     fi
 fi
 bash "$HERE/silcheck.sh" all both || status=1       # same configurations + AppPresentation / WidgetCore / AppCore through SIL diagnostics
+bash "$HERE/needles.sh" || status=1                 # the release harness's needles, searched in each configuration's object code
 # Slow type-checks (12 November 2026): every expression or function body over the limits in env.sh's $TIMING, from all the logs
 # (each step above already failed on its warnings; this lists them in one place, with repository paths).
 python3 -I "$HERE/../typecheck-time.py" report --root "$WT" --label app-typecheck "$OUT"/logs/*.log || status=1

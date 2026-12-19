@@ -16,7 +16,7 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (18 December 2026, afternoon, Seattle)
+## Current state (18 December 2026, night, Seattle)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 550 commits ahead of `main` (Roger,
   17 November 2026: a TestFlight build should have everything). Its latest additions: on the morning of 18 December the
@@ -122,8 +122,14 @@
     drawn widget under "Hillside Walker" for the first time (chained after the round, running from 15:17; its verdict
     comes by Roger's paste; it also stands in for the check on `4f3792f8`, whose verdict was never reported here). Then
     Roger's look on his phone, on that Beta.
+  - **The harness's needles, searched on Linux** (the night of 18 December; its entry): the archive's harness check
+    would be the first to search a Beta for the motion test's needles, so the App and the Widget were compiled to
+    object code here in Release, Internal and Beta and searched for the harness's lists: none found, and each needle
+    found where it is compiled in on purpose. It is now a step of the app's type-check
+    (`tools/linux-check/app-typecheck/needles.sh`). It searches code only and stands in for no Mac build.
   - **Before every push:** `tools/check.sh` (about 3 minutes; `--full` adds the Swift package and the app's type-check, about
-    45, before a Mac round), all passed on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
+    45, before a Mac round; the type-check ends with the search for the harness's needles since 18 December), all passed
+    on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
     ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
     `StoredNameGuardTests` keeps an update from losing what a phone holds under a renamed key, kind or file.
   - **GitHub Actions** has runners again since 1 December; it had none from 14 to 30 November, as the month's minutes were
@@ -385,7 +391,10 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
      child still moves, not v4's grown-up or older man;
    - the shipping builds and the release harness, which the round of 18 December left out:
      `tools/mac-close-out.sh --with-app --skip-tests --skip-replay` (Release, Internal and Beta with zero warnings; the
-     harness, which now also refuses a Beta with the test widget);
+     harness, which now also refuses a Beta with the test widget). Ahead of it, on the night of 18 December, the
+     harness's needles were searched on Linux in the three builds' object code, none found (the entry of that night):
+     the code holds no word that would stop the archive; the builds themselves and the bundles' resources are the
+     Mac's to show;
    - the Beta: Roger archives the head (`tools/testflight-upload.sh`, which checks the archived app with the harness
      once more) and uploads it from the Organizer. Its row goes into [release/builds.md](release/builds.md);
    - his look on his phone: the Home Screen gallery shows one "山坡小人", which moves; a drawn widget placed before is
@@ -421,6 +430,12 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     payloads are not. A "lived-in" store: the current version fills a store with every kind of row and App Group value,
     the store is kept in `Tests/` beside the Xcode 26.3 and 27.1 fixtures, and every later version must read every row back
     without loss. A Mac job of about an hour; after the next round, with Roger's yes.
+11. **The harness's `UITestComposition` needle (found 18 December).** It is a source file's name and no type's (the
+    DEBUG composition is `extension AppEnvironment`), so the harness can find it only in a build that carries debug
+    information, which an archive does not. The code is guarded all the same, by the needles beside it (`DVUITest`,
+    `ScriptedPurchaseStore`, `UITestReadouts`). To settle once the Beta is out, the harness being a script the Mac's
+    command runs: say so in the harness's own list, or give it a word the composition's code holds. The Linux step
+    lists the needle as held by no code until then (`NOT_IN_CODE`).
 
 ## For an outside review (20 November 2026)
 
@@ -431,6 +446,66 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The release harness's needles searched on Linux, ahead of the archive (18 December 2026, 21:16 to about 22:40, Seattle)
+
+No word from Roger and no result from his Mac since the afternoon: the branch did not move between 19:25 and 21:16, and
+the Mac is not connected to this session (asked again at 21:17: no folder listed). The wait went to the step most
+likely to cost him an evening.
+
+- **The risk.** `tools/testflight-upload.sh` checks the archived app with the release harness, and a finding stops it
+  with nothing uploaded. The harness has searched a Beta for needles of its own only since `2fe46b65` (17 December:
+  `MotionTestWidget` and `(MVP)`), and no Mac has built a shipping variant since: Beta 2332.2 was archived from
+  `4f3792f8`, the commit before it, and the round of 18 December built Debug alone. The archive Roger is about to make
+  would be the first build those two needles are searched in.
+- **Searched by hand first (21:20 to about 21:30).** The App and the Widget were compiled to object code here, against the
+  type-check's stub modules, without optimisation, under the conditions of Release, Internal and Beta, and the objects
+  searched for the harness's three lists by its rule: none of 46 needles in Release, none of 30 in Internal, none of 32
+  in Beta. The controls were found: Internal's widget holds both of the motion test's needles; Beta and Internal each
+  hold the 12 Release-only needles that are code; the Debug App holds 28 of the 30 every-build needles (the other two
+  are no code: below). Read beside it:
+  - the motion test's whole file is under both flags, from its first line to its last;
+  - a file compiled empty leaves no name in a bundle: `UITestComposition.swift` and `DrawnFigureDiagnostic.swift` are
+    such files in Release, their names are needles, and the rounds have been clean;
+  - no tracked file but the motion test's own, the tests, the tools and the documents holds either word, binary
+    files included (`git grep`);
+  - the two gallery commits changed the package every build links in comments only.
+- **Kept as a step of the app's type-check:** `tools/linux-check/app-typecheck/needles.sh`, which `run-all.sh` runs
+  after the SIL diagnostics (about two minutes: eight objects, the App and the Widget in the four configurations).
+  - It reads the three lists from the harness itself, so a needle added there is searched here with no second list.
+  - Each needle must also be found where its code is compiled in on purpose (the every-build ones in Debug, the
+    Release-only ones in Beta and Internal, the motion test's in Internal). One found nowhere guards nothing: its word
+    left the source, and the harness would pass a build that holds the code.
+  - `BuildVariantGuardTests` compares the step's `-D` flags with project.yml's, as it does the type-check's.
+  - The folder's README says how to read a finding and what the step does not search.
+- **Tried on planted mistakes.** One run with three: `-D LONGROAD_MOTION_TEST` given to Beta's widget in the step, a
+  line holding `"DVClock"` at the end of `Widget/SceneWidget.swift`, and a needle `ZZNoSuchNeedle` in the harness's
+  Release-only list. Reported: 7 findings (`DVClock` in the widget of Release, Internal and Beta; `MotionTestWidget`
+  and `(MVP)` in Beta's; the control for `ZZNoSuchNeedle` in Beta and in Internal), exit status 1; and the guard test
+  failed on the flag ("needles.sh: LongroadWidget beta is compiled with …"). All three were taken out again.
+  `needles.sh --self-test`, which puts objects in another configuration's place: 4 of 4 cases as expected.
+- **Found on the way: a needle that cannot fire in an archive.** The harness describes `UITestComposition` as "the
+  DEBUG composition's file and type", but the file declares `extension AppEnvironment` and no type of that name, and
+  no source holds the word. The Mac can find it only where a build carries debug information, which an archive does
+  not. Nothing is exposed: the same code is guarded by the needles beside it (`DVUITest`, `ScriptedPurchaseStore`,
+  `UITestReadouts`). Left as it is tonight, the harness being a script Roger's Mac may be running (Next steps, item
+  11).
+- **What this does not show.** It is not the Mac's check. The packages' object code, the resources (the strings
+  catalog, Info.plists, tables, fonts, drawings) and what Apple's toolchain puts in a bundle are not searched, and the
+  harness's other parts (privacy manifests, the drawn figure's files) are not run. Release, Internal and Beta with zero
+  warnings and the harness on them are still owed (Next steps, item 3).
+- **Checks, on the final files:** `run-all.sh` from scratch with the new step, status 0 in 20 minutes 27 seconds (the App
+  and the Widget in the four configurations with 0 errors and 0 warnings, the UI tests with their six known Linux-only
+  errors, the needles with 0 findings); `needles.sh --self-test`, 4 of 4, and 1 of 4 with one object taken away (a
+  missing object is reported, never read as clean); `tools/linux-check/run.sh`, 3,408 tests in 494 suites passed, the
+  changed guard suite among them; `tools/check.sh`, all seven steps passed; the repository check again with the new
+  file tracked, clean. GitHub's checks on the push are in the next note. No Mac has run any of it: the step is
+  Linux's own, and the changed guard test runs on the Mac with the next round that runs the tests.
+- **Why it is pushed while the Mac's command is owed.** A Linux-only script with its README, one line of the Linux
+  run, one guard test and this page: nothing the Mac's command builds or runs. The round in that command has
+  `--skip-tests`, so it compiles no test, and the archive builds none. A round that is running now rebases its result
+  commit over this push.
+- **Also on record:** GitHub's "Repository check" passed on `b668eb2d`, the push of the entry below (19:25 to 19:26).
 
 ## This page back to its last two weeks (18 December 2026, about 19:20 to 19:50, Seattle)
 

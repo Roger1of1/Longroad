@@ -14,12 +14,14 @@ Built in the cloud sessions of 22–24 October 2026 and kept in the session scra
 Needs the Linux Swift 6.2 toolchain at `/opt/swift-root` (`tools/linux-check/setup-swift.sh`) and python3.
 
 ```sh
-tools/linux-check/app-typecheck/run-all.sh          # every step from scratch, about 15 minutes on 4 cores
+tools/linux-check/app-typecheck/run-all.sh          # every step from scratch, about 20 minutes on 4 cores
 tools/linux-check/app-typecheck/typecheck.sh app debug   # after a full run: one target, one configuration
 tools/linux-check/app-typecheck/build-tests.sh StorageTests  # after a full run: one test target (or package body) again
 python3 -I tools/linux-check/app-typecheck/stub-guard.py # no stub declares an API the iOS SDK lacks (sdk-absent.txt)
 tools/linux-check/app-typecheck/silcheck.sh widget both  # SIL-stage diagnostics (data races, definite initialization)
 tools/linux-check/app-typecheck/silcheck.sh packages     # SIL diagnostics for AppPresentation, WidgetCore, AppCore
+tools/linux-check/app-typecheck/needles.sh               # after a full run: the release harness's needles in object code
+tools/linux-check/app-typecheck/needles.sh --self-test   # after needles.sh: misplaced objects must be reported
 tools/linux-check/app-typecheck/sanity.sh                # self-test: injected errors must be reported
 python3 tools/linux-check/app-typecheck/missing.py       # rough list of identifiers no source and no stub declares
 ```
@@ -37,7 +39,8 @@ AppPresentationTests, WidgetCoreTests, InspectCoreTests, WhoopClientTests, Stora
 HealthKitSourceTests' HealthKit files and VitalsCoreTests' CryptoKit file, each in DEBUG against Swift Testing as `swift test`
 builds them; the packages are emitted with `-enable-testing` for their `@testable import`s), `typecheck.sh` (App and Widget in
 Debug, Release, Internal and Beta, each with that configuration's compilation conditions from `project.yml`; UITests;
-`preview.py` turns `#Preview` blocks into functions), `silcheck.sh`, and last `typecheck-time.py report` over every log (the
+`preview.py` turns `#Preview` blocks into functions), `silcheck.sh`, `needles.sh` (18 December 2026: the release harness's
+needles, below), and last `typecheck-time.py report` over every log (the
 slow type-checks, below).
 
 ## Slow type-checks
@@ -73,6 +76,36 @@ re-exports QuartzCore, as the SDK's does, and `stubs/ui/SwiftUIMore4.swift` adds
 `ImageRenderer`. With them `canImport(Metal)`, `canImport(QuartzCore)` and `canImport(UIKit)` are true here, so the iOS-only
 `FigureMetalView` is checked too. Code that needs the Objective-C runtime (the display link's target and selector) sits under
 `#if _runtime(_ObjC)` and is read, not compiled, on Linux.
+
+## The release harness's needles, ahead of the Mac
+
+`tools/check-release-harness.sh` fails a shipping build whose bundle holds one of its needles, byte for byte: a DEBUG harness
+in any of them, what the test builds alone compile in found in the public build, the motion test found in Beta. It runs on
+the Mac only, on the round's shipping builds and on the archive, where a finding stops `tools/testflight-upload.sh` with
+nothing uploaded. On 18 December 2026 two changes to the widgets' gallery had given Beta needles of its own and no Mac had
+built a shipping variant since, so the first to find a stray word would have been the archive, on Roger's evening.
+
+`needles.sh` looks earlier. It compiles the App and the Widget to object code (nothing is linked) in the four
+configurations, with the conditions `typecheck.sh` uses, and searches the objects for the harness's own three lists by its
+own rule: `NEEDLES` in Release, Internal and Beta, `RELEASE_ONLY_NEEDLES` in Release, `RELEASE_AND_BETA_NEEDLES` in Release and
+Beta. The objects are made without optimisation, so they hold every literal and every type a configuration compiles: more
+than the Mac's optimised build keeps, never less. About two minutes.
+
+- **Controls.** Each needle must also be found where its code is compiled in on purpose: the every-build needles in Debug,
+  the Release-only ones in Beta and in Internal, the Release-and-Beta ones in Internal. A needle found nowhere guards
+  nothing: its word left the source (a renamed type, a renamed key) and the harness would pass a build that holds the code.
+  The four needles no code holds are listed in the script (`NOT_IN_CODE`), each with the file that shows why: three are
+  resources' text, and `UITestComposition` is a source file's name and no type's, so the Mac finds it only where a build
+  carries debug information.
+- **A finding** reads `FAIL beta: needle '(MVP)' in LongroadWidget's object code`: move the word under the configuration's
+  flag (or, if the build is meant to hold it, change the harness's lists and `BuildVariantGuardTests` with it). A failed
+  control reads `FAIL control: needle '…' is in no object code of beta, which compiles its code in`: give the harness the
+  new name.
+- **An object that does not compile** although the type-check passed is a stub gap at code generation (none so far): read
+  `$OUT/logs/needles-<module>-<configuration>.log`.
+- **Not searched:** the packages' object code (the same in every configuration: a package cannot see the flags), resources
+  (the strings catalog, Info.plists, tables, fonts, drawings), what Apple's toolchain adds to a bundle, and the harness's
+  other parts (privacy manifests, the drawn figure's files). The Mac's check is the one that counts.
 
 ## Keeping the stubs honest
 

@@ -96,8 +96,10 @@ struct BuildVariantGuardTests {
             conditions[name] = Set(value.split(separator: " ").map(String.init))
         }
         #expect(Set(conditions.keys) == ["debug", "release", "internal", "beta"], "\(conditions.keys.sorted())")
-        let step = try Regex(#"(check|sil) (Longroad|LongroadWidget) "\$OUT/src-(app|widget)" (debug|release|internal|beta)((?: -D [A-Z_]+)*) \|\|"#)
-        for name in ["typecheck.sh", "silcheck.sh"] {
+        // needles.sh (18 December 2026) compiles the same eight to object code and searches them for the release harness's
+        // needles: with other conditions it would search a build no Mac makes.
+        let step = try Regex(#"(check|sil|emit) (Longroad|LongroadWidget) "\$OUT/src-(app|widget)" (debug|release|internal|beta)((?: -D [A-Z_]+)*) \|\|"#)
+        for name in ["typecheck.sh", "silcheck.sh", "needles.sh"] {
             let script = try String(
                 contentsOf: RepositorySources.root.appendingPathComponent("tools/linux-check/app-typecheck/\(name)"), encoding: .utf8
             )
@@ -109,13 +111,13 @@ struct BuildVariantGuardTests {
                     String(try #require(match.output[5].substring)).split(separator: " ").map(String.init).filter { $0 != "-D" }
                 )
                 let own: Set<String> = module == "Longroad" ? ["LONGROAD_APP"] : []
-                #expect(flags == (conditions[config] ?? []).union(own), "\(name): \(module) \(config) is type-checked with \(flags.sorted())")
+                #expect(flags == (conditions[config] ?? []).union(own), "\(name): \(module) \(config) is compiled with \(flags.sorted())")
                 seen.append("\(module) \(config)")
             }
             let all: [String] = ["Longroad", "LongroadWidget"].flatMap { module in
                 ["debug", "release", "internal", "beta"].map { "\(module) \($0)" }
             }
-            #expect(seen == all, "\(name) type-checks \(seen)")
+            #expect(seen == all, "\(name) compiles \(seen)")
         }
     }
 
