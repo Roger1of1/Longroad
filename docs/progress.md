@@ -572,8 +572,9 @@ thing that must not be pasted.
   - This was made before the dead line was taken out. The suite's own test of the piped form passed after it.
 - `tools/linux-check/python-tests.sh`: every suite passed. `tools/check.sh` on the staged tree: all 7 steps passed
   (5 minutes).
-- **Not run:** the Swift package's tests and the app's type-check (no Swift file changed). GitHub's checks follow the
-  push.
+- **GitHub**, on the pushed commit `e55c3dfe`: "Repository check" passed at 04:40 and "Tools and logic (Linux)" at
+  04:46.
+- **Not run:** the Swift package's tests and the app's type-check (no Swift file changed).
 
 **Limits.**
 - Nothing of the tool has run on a Mac yet; this entry changes that for none of it. `grep -a` and the `C` locale on
@@ -581,9 +582,9 @@ thing that must not be pasted.
 - The kinds are read from the English words git and GitHub print today. A wording that is not in the list falls to
   "a kind this script does not know", which shows it.
 
-**Roger.** Told in a few lines when this was pushed: nothing for him to do, the line to run is the same, and what the
-terminal shows if the report cannot be pushed. The branch is looked at again in the morning (a check-in set for
-about 09:15), and nothing is asked of him before he has run the line.
+**Roger.** Told in a few lines when this was pushed (`e55c3dfe`, 04:39): nothing for him to do, the line to run is
+the same, and what the terminal shows if the report cannot be pushed. The branch is looked at again in the morning (a
+check-in set for 09:15), and nothing is asked of him before he has run the line.
 
 ## The Mac's steps report their own outcome (the night of 18 to 19 December 2026, 23:40 to about 00:50, Seattle)
 
