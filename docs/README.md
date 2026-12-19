@@ -8,6 +8,7 @@
 | [progress.md](progress.md) | The current state on one page (the work branch and `main`, builds and checks, owner to-dos and decisions, the pricing baseline, blockers, next steps), then the last two weeks' entries | Current; updated with every step |
 | [history/progress-before-2026-11-06.md](history/progress-before-2026-11-06.md) | progress.md's entries before 6 November 2026 and its old sections 1, 2, 5 and 6, moved verbatim on 19 November 2026 | Record |
 | [history/progress-2026-11-06-to-2026-11-20.md](history/progress-2026-11-06-to-2026-11-20.md) | progress.md's entries from 6 to 20 November 2026, moved verbatim on 5 December 2026 | Record |
+| [history/progress-2026-11-21-to-2026-12-03.md](history/progress-2026-11-21-to-2026-12-03.md) | progress.md's entries from 21 November to 3 December 2026, moved verbatim on 18 December 2026 | Record |
 | [handoffs/2026-11-20-review-guide.md](handoffs/2026-11-20-review-guide.md) | The way in to the work branch for an outside review: the areas, the latest validation, the branches not merged | Current |
 | [handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md) | Hand-over of the UI plan branch `claude/ui-plan` to the work branch's session: what it holds, what the next Mac round and a phone must show, what is open | Current |
 | [reviews/](reviews/) | The outside review of 19 November 2026 and what was done about each item, one note per lane (`2026-11-20-fixes-*.md`) | Record |
