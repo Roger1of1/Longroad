@@ -406,6 +406,8 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     - **To run once, when convenient,** in the Mac's terminal. It shows whether the archive of the night of 18 December
       was made and what Xcode wrote into it; it builds nothing and changes nothing on the Mac:
       `cd ~/Longroad && git fetch origin && git show origin/claude/sleepy-meitner-fcf9up:tools/mac-report.sh | bash`
+      Given to him at about 00:55 on 19 December; asked whether to run it then, he answered at about 01:08: "晚点再跑"
+      (later). Do not ask again: the report shows on the branch when he has run it.
     - **To know:** the repository is public, and a report is a commit message on it, as a round's result has always
       been. A report holds no team or key ID, no signing identity, no e-mail address, no home-folder or file name of
       his own. Recommendation, and the default: keep the reports on. He may turn them off for a command
@@ -599,6 +601,11 @@ message on it, as a round's result has always been. So a report is held to a str
 nothing, so nothing from the Mac was expected on the branch after the round's result (23:35), and nothing came; no
 paste or word has come either. The status line above is the one action that shows it. This push cannot change that
 archive: the round had ended, and the upload script does not pull.
+
+**Told to Roger** at about 00:55, in a few lines: the steps report by themselves from the next command on; the
+repository is public, and what a report never holds; the sentence of 23:08 that spoke of a build "uploaded tonight"
+had no evidence behind it; the one line to run when convenient, which is also this tool's first run on a Mac. Asked
+whether to run it then, he answered at about 01:08: "晚点再跑". Nothing else is owed from him until then.
 
 ## The shipping builds and the release harness pass on a Mac (18 December 2026, 23:09 to 23:35, Seattle)
 
