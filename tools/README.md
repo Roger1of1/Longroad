@@ -3,8 +3,8 @@
 | 脚本 | 用途 | 在哪跑 |
 |---|---|---|
 | [generate-project.sh](generate-project.sh) | Generates `Longroad.xcodeproj` from `project.yml` (xcodegen), with `VERSION`, `DEVELOPMENT_TEAM` and the build number: `LONGROAD_BUILD_NUMBER`, else Xcode Cloud's `CI_BUILD_NUMBER`, else the commit count in a full clone (a shallow clone is refused); a number at or below the last upload ([docs/release/builds.md](../docs/release/builds.md)) is a warning, and an error with `LONGROAD_REQUIRE_UPLOADABLE=1` | Mac |
-| [testflight-upload.sh](testflight-upload.sh) | Archives a shipping scheme (default `Longroad Beta`) into `~/Library/Developer/Xcode/Archives/` (the Organizer lists it), runs the release harness check on the archived app, and uploads it to TestFlight with an App Store Connect API key on the Mac (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, IDs from the environment or `~/.config/longroad/asc.env`) and [release/ExportOptions-testflight.plist](release/ExportOptions-testflight.plist); without a key it stops after the archive with the Organizer's steps. Prints the row for `docs/release/builds.md` | Mac |
-| [mac-close-out.sh](mac-close-out.sh) | The Mac round in one go: compile first (the package with its tests, the app for the iOS Simulator; a failure stops the round), tests, the shipping builds and the release harness check, UI tests and screenshots, the optional final replay; the results go back to the work branch as one commit, the logs to `~/longroad-close-out-logs/` ([below](#mac-上的验证)) | Mac |
+| [testflight-upload.sh](testflight-upload.sh) | Archives a shipping scheme (default `Longroad Beta`) into `~/Library/Developer/Xcode/Archives/` (the Organizer lists it), runs the release harness check on the archived app, and uploads it to TestFlight with an App Store Connect API key on the Mac (`~/.appstoreconnect/private_keys/AuthKey_<KEY ID>.p8`, IDs from the environment or `~/.config/longroad/asc.env`) and [release/ExportOptions-testflight.plist](release/ExportOptions-testflight.plist); without a key it stops after the archive with the Organizer's steps. Prints the row for `docs/release/builds.md`, and leaves its outcome on the work branch by itself (`mac-report.sh`, [below](#what-a-mac-step-leaves-on-the-branch-by-itself)) | Mac |
+| [mac-close-out.sh](mac-close-out.sh) | The Mac round in one go: compile first (the package with its tests, the app for the iOS Simulator; a failure stops the round), tests, the shipping builds and the release harness check, UI tests and screenshots, the optional final replay; the results go back to the work branch as one commit, the logs to `~/longroad-close-out-logs/` ([below](#mac-上的验证)); a round that stops before that commit is pushed leaves a report instead (`mac-report.sh`) | Mac |
 | [swift-test-triage.sh](swift-test-triage.sh) | Crash triage for `swift test`: the tests that started and never finished, the signal, the newest test-process crash report, and every test target re-run in its own process (`mac-close-out.sh` runs it when the test process dies) | Mac, Linux |
 | [check-release-harness.sh](check-release-harness.sh) | Builds the three shipping variants (Release, Internal, Beta) and checks each bundle: no DEBUG or UI-test harness (`DVUITest`, `UITestComposition`, `ScriptedPurchaseStore`, the DEBUG launch arguments, …), and a privacy manifest that declares every required-reason API the executable references. Run it before archiving; `mac-close-out.sh --with-app` runs it (`--no-build`) on its own builds, and `testflight-upload.sh` on the archived app (`--app <Longroad.app> <configuration>`) | Mac |
 | [name-screenshots.py](name-screenshots.py) | 把 `xcresulttool` 导出的截图按 `<屏>_<语言>_<深浅>_<字号>.png` 改名（`mac-close-out.sh` 调用） | Mac |
@@ -42,11 +42,12 @@
 | [drawn-home/](drawn-home/) | `pack.py` (1 December 2026, D-UI-23): packs the drawn figure's frames for the scene Home from the sources the widget's bake reads (the eight age packs, played at 15 fps); `pack.py check` checks the packed frames against those sources ([handoffs/drawn-home.md](../docs/handoffs/drawn-home.md)) | Linux or Mac, in the bake's pinned environment (`tools/check.sh` runs the check) |
 | [drawn-moves/](drawn-moves/) | `moves.json`, the one table of the drawn figure's idle moves (2 December 2026), and `moves.py`, its reader and checks; the app's scheduler and the widget's idle cycles are composed from it ([README](drawn-moves/README.md)) | Linux or Mac |
 | [figure-frames/ingest/](figure-frames/ingest/) | `matte.py` (with `fflib.py`): a figure on a plain background becomes the figure with a soft alpha; the widget bake's generation kit mattes its clips with it (`widget-bake/generation/lib/extract.py`) | Linux or Mac (Pillow, NumPy) |
-| [widget-sim-check.sh](widget-sim-check.sh) | The drawn widgets' simulator check (18 November 2026): a simulator of its own with the status bar pinned, the Internal build, one UI test that places both drawn widgets, then the screenshots' analysis (`widget-sim-check/`: in phase, first frames, memory) | Mac |
+| [widget-sim-check.sh](widget-sim-check.sh) | The drawn widgets' simulator check (18 November 2026): a simulator of its own with the status bar pinned, the Internal build, one UI test that places both drawn widgets, then the screenshots' analysis (`widget-sim-check/`: in phase, first frames, memory); its verdict goes to the work branch by itself (`mac-report.sh`) | Mac |
 | [mac-build-lock.sh](mac-build-lock.sh) | One Longroad build at a time on the Mac (27 November 2026): the scripts that build take this lock before anything else | Mac, called by the round, the upload and the widget check |
 | [mac-build-volume.sh](mac-build-volume.sh) | The build cache volume on Roger's T7 ("Longroad Build"), mounted and readable before a script uses it (28 November 2026) | Mac, called by the same scripts |
 | [mac-stay-awake.sh](mac-stay-awake.sh) | Keeps the Mac fully awake while a build runs (30 November 2026): `caffeinate -i` alone does not hold a dark wake | Mac, called by the same scripts |
 | [mac-disk-room.sh](mac-disk-room.sh) | Room on the Mac's own disk before a script builds (25 November 2026): with too little, clears the caches a round may clear, else stops with what to free | Mac, called by the same scripts |
+| [mac-report.sh](mac-report.sh) | What a step on the Mac leaves on the work branch by itself (19 December 2026): the step's outcome and the Mac's state (the checkout, a build that is running, the newest archives and log folders, the room) as the message of one empty commit, with the IDs and names taken out; also one line Roger can run alone ([below](#what-a-mac-step-leaves-on-the-branch-by-itself)); tests in `mac-report/tests/` | Mac, called by the round, the upload and the widget check, or alone |
 | [xcode-cloud.py](xcode-cloud.py) | Reads and starts Xcode Cloud builds through the App Store Connect API ([docs/xcode-cloud.md](../docs/xcode-cloud.md)); the key comes from the environment, never from the repository | Anywhere the key is set (standard library, Python 3.9) |
 
 ## Mac 上的验证
@@ -76,6 +77,45 @@ thread's first 30 frames go into the commit), and re-runs every test target in i
 '^<Target>\.'`), so one crash no longer hides the other targets' results. The UI tests are skipped when the Debug app build
 failed. The result commit and its summary lines are in English; the known CoreData checksum noise is left out of the failing
 lines.
+
+## What a Mac step leaves on the branch by itself
+
+Since 19 December 2026 (`mac-report.sh`). Until then only a round that reached its last step pushed anything. The widget's
+simulator check, the archive, and a round stopped in its first steps (the build lock, the T7's volume, a checkout that is not
+clean, the disk's room) left their outcome on the terminal alone, and the cloud session learned it when Roger pasted the
+terminal. On 17 and 18 December nothing was pasted: the record spoke for two days of an archive that had never been made
+([docs/progress.md](../docs/progress.md), the night of 18 December).
+
+| Step | What reaches the work branch |
+|---|---|
+| `mac-close-out.sh` | Its result commit, as before. A round that stops before that commit is pushed (a refused argument, a failed push and ^C included): a report with how far it got |
+| `widget-sim-check.sh` | A report on every way out: the verdict line, or the step that failed |
+| `testflight-upload.sh` | A report on every way out: what stopped it, or the archive's name and the row for `docs/release/builds.md`. An upload made by hand in the Organizer comes after the script has ended, so this report cannot see it; the next report shows what Xcode wrote into the archive |
+| `mac-report.sh` alone | The Mac's state now, with no step |
+
+- **The report** is the message of one empty commit, titled `docs(progress): Mac step report: <step>, exit status <N> (…)` or
+  `docs(progress): Mac status report (…)`. It is made on the remote branch's head with git's plumbing, so the Mac's checkout,
+  index and local branch are never touched: it cannot dirty the tree an archive is built from and cannot conflict. The Mac's
+  branch is then one commit behind, and the next `git pull --rebase` brings it level. A report commit counts in the commit
+  count like any other, so a build made after one has a higher number.
+- **The line for Roger**, when a command's outcome is not known. It needs no pull, runs the remote branch's copy of the script
+  and works on a checkout that is behind or not clean:
+
+  ```sh
+  cd ~/Longroad && git fetch origin && git show origin/<work branch>:tools/mac-report.sh | bash
+  ```
+
+- **What it never holds.** The repository is public. The team ID, the App Store Connect key and issuer IDs, signing
+  identities, e-mail addresses, the home folder's name, UUIDs, device identifiers and a key file's name are taken out of
+  every line. In an archive's distribution record, the value of a key that names a person, an account, a team, an
+  identifier or a signing item is not shown. A path the Mac's head does not hold (untracked, or new in the index) is given
+  by its folder and its kind, never by its name. Git's own error text is never printed, and no key file is read.
+- **A report is a help, not a condition.** One that cannot be made or pushed prints one line, asks for the terminal to be
+  pasted as before, and changes neither the step's exit status nor anything on the Mac. `LONGROAD_NO_REPORT=1` turns the
+  report off; `tools/mac-report.sh --print` prints it and pushes nothing. Nothing goes to `main`.
+- **Not yet seen on a Mac** (written and tested on Linux, with stand-ins for the Mac's tools and a bare repository for the
+  remote, on bash 5 and on the bash 3.2 that macOS ships): the names of an archive's `Info.plist` keys and the layout of its
+  distribution record are what the first real report will show.
 
 ## App Store screenshots
 

@@ -255,8 +255,9 @@ preference.
 
   Since that day a round that builds no shipping variant says so in its result ("Shipping builds: Release, Internal and
   Beta NOT built …"). Before giving Roger a command, read the script's usage for each flag left in and each one taken out.
-- **A step on the Mac is a fact only with evidence (pitfall, 18 December 2026).** A round pushes its result; the
-  widget's simulator check and `tools/testflight-upload.sh` push nothing. For two days the record and the messages to
+- **A step on the Mac is a fact only with evidence (pitfall, 18 December 2026).** A round pushed its result; the
+  widget's simulator check and `tools/testflight-upload.sh` pushed nothing then (the next bullet is what changed). For
+  two days the record and the messages to
   Roger spoke of "Beta 2332.2, archived on 17 December". The number had been worked out here from the commit count;
   Roger had said he would push the Beta once the check was done ("做好了就推testflight"); his "2332.2 还没传" was read
   as "archived, not uploaded". No archive had been made since 7 December, and nobody had seen the check's verdict
@@ -266,11 +267,37 @@ preference.
     not evidence: until there is some, the record and the message say "not known";
   - a number worked out here for a thing that may not exist yet (a build number from the commit count) is "the build
     that head would make", never "the build";
-  - when a step's outcome matters and nothing reports it, ask for it with one read-only line whose output he pastes.
-    The two that worked that night: `ls -1dt ~/Library/Developer/Xcode/Archives/*/Longroad\ *.xcarchive | head -3`
-    (the newest archives; the name holds the build number and the commit), and a listing of the log root's newest
-    folders with the last lines of the newest `widget-sim-*/report.txt`. Asking him to find a number in the Organizer
-    did not work ("我找不到").
+  - when a step's outcome matters and nothing has reported it, ask for it with one line. Since 19 December 2026 that
+    is the status line of the next bullet, which pushes its answer to the branch by itself. Two read-only lines whose
+    output he pasted worked that night, and still do when a report cannot be pushed:
+    `ls -1dt ~/Library/Developer/Xcode/Archives/*/Longroad\ *.xcarchive | head -3` (the newest archives; the name
+    holds the build number and the commit), and a listing of the log root's newest folders with the last lines of the
+    newest `widget-sim-*/report.txt`. Asking him to find a number in the Organizer did not work ("我找不到").
+- **The Mac's steps report their own outcome (since 19 December 2026).** `tools/mac-report.sh` writes a step's outcome
+  and the Mac's state into the message of one empty commit on the work branch. The Mac's checkout is not touched.
+  - Who calls it: the widget's simulator check and `tools/testflight-upload.sh` on every way out, and a round when it
+    stops before its result commit is pushed. The title is `docs(progress): Mac step report: <step>, exit status <N>
+    (…)`. So after giving Roger a command, watch the branch: a report or a result commit is the evidence. His paste is
+    needed only when the terminal says the report could not be pushed ("这一步的结果没能自动报到分支上").
+  - **An upload made by hand in the Organizer is still not reported**: the script has ended by then, and the archive's
+    report says so. The evidence is Roger's word, or the next report, which shows what Xcode wrote into the archive's
+    `Info.plist`. What Xcode writes there had not been seen on his Mac when this was written: read the first real
+    report before building on it.
+  - When nothing has come and the outcome matters, give him this one line. It needs no pull, runs the remote branch's
+    copy of the script and works on a checkout that is behind or not clean:
+
+    ```sh
+    cd ~/Longroad && git fetch origin && git show origin/<work branch>:tools/mac-report.sh | bash
+    ```
+
+  - The repository is public. A report holds no ID, no person's name and no file name of Roger's own: the list is in
+    [tools/README.md](../tools/README.md), "What a Mac step leaves on the branch by itself". Keep it so when a report
+    gains a line: whatever is read from the Mac goes through the script's redaction, with a test that a made-up secret
+    does not come out.
+  - A report commit counts in the commit count, so an archive made after one has a higher build number than the head
+    before it would give. Say "the build that head would make" (the rule above) until a report names the archive.
+  - A report that cannot be made or pushed changes nothing: one line on the terminal, the step's exit status as it
+    was. `LONGROAD_NO_REPORT=1` turns it off.
 - Roger's 全员检查 (9 November 2026: "检查不用多检查，就是等我说全员检查的时候再去"): the 18 accessibility audits added on
   8 November run only when he asks for a full check; then add `--full-audit` to the close-out command (it implies `--ui-tests`).
 - A round's logs are kept in `<log root>/<date>-<time>-<commit>/` (the log root is `/Volumes/Longroad Build/close-out-logs`
@@ -286,6 +313,9 @@ preference.
   Since 1 December 2026 it also opens the Organizer at the new archive itself (Roger: "给我弹出那个推的页面", pop the upload
   page up for me). For an archive made before that, give him one line that opens it: `open` on the `.xcarchive` in
   `~/Library/Developer/Xcode/Archives/<date>/` opens the Organizer with it selected.
+  Since 19 December 2026 the script leaves its outcome on the work branch by itself (`tools/mac-report.sh`, above): what
+  stopped it, or the archive's name and the row for `docs/release/builds.md`. The upload from the Organizer comes after
+  the script has ended and is not in that report.
   The archive builds in the T7's DerivedData (24 November 2026: the Beta from `b02b1d52` built in Xcode's default DerivedData,
   filled the Mac's disk and failed three times). Only the archive itself is written to the Mac's disk.
   - After a good archive, the older Longroad archives move to `/Volumes/Longroad Build/Xcode Archives (from the Mac)/`, and the

@@ -16,10 +16,12 @@
 > When the current state changes, rewrite the lines below instead of adding a "Before that" chain: the story belongs in the
 > dated entries.
 
-## Current state (18 December 2026, night, Seattle)
+## Current state (19 December 2026, early morning, Seattle)
 
 - **The work branch** `claude/sleepy-meitner-fcf9up` carries all the recent work, about 550 commits ahead of `main` (Roger,
-  17 November 2026: a TestFlight build should have everything). Its latest additions: on the morning of 18 December the
+  17 November 2026: a TestFlight build should have everything). Its latest additions: in the small hours of 19 December
+  a report that the Mac's steps push to the branch by themselves (`tools/mac-report.sh`: tools and documents only; the
+  entry of that night); on the morning of 18 December the
   drawn widget made the test builds' one Home Screen widget, under the Hillside Walker's name (Roger: "只留会动的"), and on
   the afternoon of 17 December its motion test taken out of the Beta's gallery (Roger: "把多余的widget删掉就只剩下成品"; the
   bullet on the widgets below); Three Ages v4 on the night of 16 December (`claude/v4-integration`, merged as `1ceb5c1f` at Roger's
@@ -29,8 +31,9 @@
   adopted, and the repository kept for the long run (the round's unchanged screenshots kept as committed, one command for
   the checks and a hygiene check on every push, the names a phone keeps data under pinned by a test). The last full green Mac
   round was on `9d93520a` (17 December, results `c49c4b0d`): it built all of that but the two changes to the widgets' gallery
-  (17 and 18 December). A shorter round on 18 December (`c806f1c8`, at `90bf4a71`) ran the package tests on them, green,
-  and built Debug; their Release, Internal and Beta builds and the release harness are still owed ("Checks" below).
+  (17 and 18 December). Two shorter rounds on 18 December covered those: the package tests, green, and Debug (results
+  `c806f1c8`, at `90bf4a71`), then Release, Internal and Beta with zero warnings and the release harness, clean (results
+  `cb9597f3`, at `b27a6b32`; "Checks" below). A merge still needs a full round on the final head.
   What the branch holds, by area:
   - the action pruning: the figure's packs by age, energy and recovery (14-15 November);
   - product v3 (merged 17 November): the scene Home in Internal and Beta (their default), the Notebook hub and the metric pages
@@ -139,6 +142,11 @@
     on 6 December. GitHub then runs `tools/repo-check/repo_check.py` on every push
     ("Repository check", new on 6 December: conflict markers, broken links, secrets, large files, Python 3.9).
     `StoredNameGuardTests` keeps an update from losing what a phone holds under a renamed key, kind or file.
+  - **The Mac steps' own report** (`tools/mac-report.sh`, 19 December; its entry): the widget's simulator check and
+    the upload script leave their outcome on the work branch as an empty commit, and a round does when it stops before
+    its result is pushed. Written and tested on Linux only: 46 tests with stand-ins for the Mac's tools, on bash 5 and
+    on the bash 3.2 that macOS ships. **Owed:** its first run on Roger's Mac, which also shows what Xcode writes into
+    an archive when it is uploaded (Next steps, item 12).
   - **GitHub Actions** has runners again since 1 December; it had none from 14 to 30 November, as the month's minutes were
     spent by 14 November (review D-1). `claude/ci-green`, merged on 6 December, makes both Linux workflows pass and run less,
     about 1,200 to 1,400 minutes a month, within the 2,000 of GitHub Free: the figure job's app probe only on `main` and by
@@ -153,7 +161,8 @@
     with 4 changes of action and no blank screenshot; every widget's first settled picture came within the film and
     stayed; the widget extension peaked at 54.9 MB of the 58 MB budget (steady 46.1 MB). Its UI test looks for the
     drawn widget under "Hillside Walker" since `6f278c77`, and placed it. Both verdicts are known from Roger's paste
-    of the two reports (23:01 on 18 December; the entry of that night): the check pushes nothing, and its pictures
+    of the two reports (23:01 on 18 December; the entry of that night): the check pushed nothing then (from its next
+    run it leaves its verdict on the branch by itself, the next line), and its pictures
     stay on the Mac (the last ones committed: `docs/ui-screenshots/widget-sim-7b4ff08d/`, where the timed check found
     88 of 88 screenshots in the sequence's phase). The simulator cannot show the phone's flicker. The check cannot set an
     age or a posture either: its erased simulator has no snapshot, so both widgets draw the child. After v4 it still shows
@@ -169,7 +178,8 @@
   half, the round, passed and pushed its result at 23:35 ("Checks"); its second half, the archive, follows by itself
   and opens the Organizer at the new archive for his upload. The Mac's head is then `cb9597f3`, commit count 2343:
   the build that head makes is Beta 1.0.0 (2343.2). **Not known yet:** that the archive was made, and that it was
-  uploaded (the archive pushes nothing; Roger's paste or word says). It carries the widget's fix of 7 December,
+  uploaded. The upload script's copy on the Mac that night pushes nothing: Roger's paste or word says, or the status
+  line of `tools/mac-report.sh`, which needs no pull (Next steps, item 12). It carries the widget's fix of 7 December,
   Three Ages v4, the fix of 17 December and the gallery with one Hillside Walker (Next steps, item 3). Every upload:
   [release/builds.md](release/builds.md).
 - **The drawn widget** (details: [handoffs/widget-animation.md](handoffs/widget-animation.md)): sequences A (walk, stop,
@@ -389,8 +399,19 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     Recommendation: keep it while the builds are test builds (it is the only thing on a tester's phone that says why a
     figure stands still, and the tester guide asks for it in screenshots), and take it out when the drawn figure goes to
     the public build. Not asked yet (one question at a time: first the Mac round on this change).
+19. **The Mac's steps report by themselves: one line to run, and one thing to know** (19 December 2026; the entry of
+    that night). Roger's two lines of the night of 18 December ("我没看到检查，直接跳出来…", "你直接跳出来，我找不到") came
+    from steps that told nobody their outcome. From the next command on, the widget's check and the archive leave it on
+    the work branch themselves, and nothing has to be pasted.
+    - **To run once, when convenient,** in the Mac's terminal. It shows whether the archive of the night of 18 December
+      was made and what Xcode wrote into it; it builds nothing and changes nothing on the Mac:
+      `cd ~/Longroad && git fetch origin && git show origin/claude/sleepy-meitner-fcf9up:tools/mac-report.sh | bash`
+    - **To know:** the repository is public, and a report is a commit message on it, as a round's result has always
+      been. A report holds no team or key ID, no signing identity, no e-mail address, no home-folder or file name of
+      his own. Recommendation, and the default: keep the reports on. He may turn them off for a command
+      (`LONGROAD_NO_REPORT=1` before it) or for good (say so, and the three scripts stop calling it).
 
-## Next steps (18 December 2026)
+## Next steps (19 December 2026)
 
 1. **Done: Beta 2290.2 skipped** (Roger, 20:41 on 6 December: "跳过") and the branch pushed that evening.
 2. **Done: the Linux checks on GitHub** passed on the push of `3d3d9aba` (20:42 on 6 December), the first runs with
@@ -412,7 +433,8 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
      harness once more and opens the Organizer at the new archive) and Roger's upload from the Organizer. Its row
      goes into [release/builds.md](release/builds.md). The archive was chained after that round in Roger's one
      command of 23:09, on the head `cb9597f3`: the build that head makes is Beta 1.0.0 (2343.2). Its outcome comes
-     by his paste of the terminal's last lines, or his word;
+     by his paste of the terminal's last lines, his word, or the status line of item 12 (that night's copy of the
+     script reports nothing by itself);
    - his look on his phone: the Home Screen gallery shows one "山坡小人", which moves; a drawn widget placed before is
      still there; a still one placed before is blank or gone. Then the v4 phone checklist
      ([handoffs/v4-integration.md](handoffs/v4-integration.md)), with each v4 pack put on the widget by Settings'
@@ -452,13 +474,19 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     `ScriptedPurchaseStore`, `UITestReadouts`). To settle once the Beta is out, the harness being a script the Mac's
     command runs: say so in the harness's own list, or give it a word the composition's code holds. The Linux step
     lists the needle as held by no code until then (`NOT_IN_CODE`).
-12. **The Mac's steps report their own outcome (18 December, night).** A round pushes its result; the widget's
-    simulator check and the archive push nothing, so for two days nobody here knew that the check had passed twice
-    and that no archive had been made. To build: a report of the Mac's state (its head and tree, the newest archives,
-    the newest log folders, the check's verdict lines, the archive's outcome, the disk's room) pushed to the work
-    branch as an empty result commit, at the end of the simulator check and of the upload script, and by one short
-    line on its own; no secret and no signing identity in it; tested on Linux like the other Mac tools. Pushed only
-    when no command is running on the Mac.
+12. **The Mac's steps report their own outcome (built on the night of 18 to 19 December; its entry).** A round
+    pushed its result; the widget's simulator check and the archive pushed nothing, so for two days nobody here knew
+    that the check had passed twice and that no archive had been made. Since `tools/mac-report.sh` those two leave
+    their outcome on the work branch as an empty commit, a round does when it stops before its result is pushed, and
+    one line gives the Mac's state with no pull ([tools/README.md](../tools/README.md), "What a Mac step leaves on the
+    branch by itself"). Owed, in this order:
+    - its first run on Roger's Mac. The status line shows at once whether the archive of the night of 18 December
+      was made, and what Xcode wrote into it:
+      `cd ~/Longroad && git fetch origin && git show origin/claude/sleepy-meitner-fcf9up:tools/mac-report.sh | bash`;
+    - a reading of that first report against what was assumed here: the names of an archive's `Info.plist` keys,
+      the layout PlistBuddy prints, and whether an upload from the Organizer leaves a distribution record;
+    - then, if it does, the upload seen by itself (a report that says "uploaded" from that record), so that Roger's
+      word is no longer the only evidence of an upload. Not built until the first report shows the record.
 
 ## For an outside review (20 November 2026)
 
@@ -469,6 +497,92 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The Mac's steps report their own outcome (the night of 18 to 19 December 2026, 23:40 to about 00:55, Seattle)
+
+**Why.** Of the Mac's steps only a round that reached its end pushed anything. The widget's simulator check, the
+archive, and a round stopped in its first steps left their outcome on the terminal, and it reached this session when
+Roger pasted it. On 17 and 18 December nothing was pasted: the record spoke of an archive that had never been made,
+and Roger's two lines of that night ("我没看到检查，直接跳出来我装到test flight", "你直接跳出来，我找不到") were what that
+looked like from his side (the entry below the next). He was told at 23:00 and 23:08 that those steps would report by
+themselves ("以后不用你贴"). This is that.
+
+**What was built** (tools and documents only; no app, widget or package source changed):
+- `tools/mac-report.sh` writes a step's outcome and the Mac's state into the message of one empty commit and pushes
+  it to the work branch. What it holds: the step, its exit status and how far it got; the checkout (branch, head,
+  commit count, what is uncommitted, how it stands to the remote); a build that is running (the build lock's owner);
+  macOS, Xcode and the room on both disks; the newest four Longroad archives with the names of their `Info.plist`
+  keys and any distribution record; the step's own log folder, and the log root's newest folders with the newest
+  simulator check's verdict lines and the newest archive attempt's outcome.
+- The commit is made on the remote branch's head with git's plumbing (`commit-tree`, then a push of that commit,
+  never forced, tried three times). The Mac's checkout, index and local branch are never touched, so a report cannot
+  dirty the tree an archive is built from and cannot conflict. It refuses `main` and a detached head.
+- The three scripts call it from a trap set on their first lines, so every way out is covered, a refused argument
+  and ^C included: `tools/widget-sim-check.sh` and `tools/testflight-upload.sh` always, `tools/mac-close-out.sh`
+  only when its result commit was not pushed. The step's exit status is never changed. A report that cannot be made
+  or pushed prints one line that asks for the terminal to be pasted, as before.
+- One line gives the Mac's state with no step and no pull. It runs the remote branch's copy of the script, so it works
+  on a checkout that is behind, not clean, or from before this change:
+  `cd ~/Longroad && git fetch origin && git show origin/claude/sleepy-meitner-fcf9up:tools/mac-report.sh | bash`
+- The rules for the next session are in [working-with-roger.md](working-with-roger.md) ("The Mac's steps report their
+  own outcome") and the tool's page in [tools/README.md](../tools/README.md).
+
+**Decided here, for Roger to overrule** (Owner to-dos, item 19). The repository is public, and a report is a commit
+message on it, as a round's result has always been. So a report is held to a stricter rule than a round's result:
+- taken out of every line: the team ID (the environment, `~/.config/longroad/asc.env`, the signing certificate), the
+  App Store Connect key and issuer IDs, signing identities, e-mail addresses, the home folder's name, UUIDs, device
+  identifiers, a key file's name;
+- in an archive's distribution record, the value of a key that names a person, an account, a team, an identifier or
+  a signing item is not shown;
+- a path the Mac's head does not hold (untracked, or new in the index) is Roger's own file name until he commits it:
+  the report gives its nearest tracked folder and its kind ("?? in docs/ui-screenshots/: .png (3)"), never its name;
+- git's own error text, which can hold a remote's address, is never printed; no key file is read.
+
+**Checks, all on Linux** (stand-ins for the Mac's tools, a bare repository for the remote):
+- `tools/mac-report/tests/test_mac_report.py`, 27 tests: the commit and what it leaves alone; ahead and behind; the
+  pipe form on a checkout that is behind and not clean; a push that loses a race, made again and never forced; the
+  archives and their records; the log root; a log whose tail is not text (a NUL, a colour code, bytes that are not
+  UTF-8); nothing secret going out, by each of the four sources of the IDs; new paths never named; and every way a
+  report is not made (`main`, no remote, a remote that cannot be reached, a push refused three times, not a Mac).
+- `tools/mac-report/tests/test_callers.py`, 19 tests: the three scripts with the report in place. A round given an
+  unknown argument, stopped by the lock, the Swift version, a checkout that is not clean, the disk's room; a round
+  that pushes its result leaves no report; one whose push is refused says its result stays on the Mac. An archive
+  stopped before it builds, one that fails (its errors shown, the team removed), one the harness refuses, one that
+  ends with the Organizer open and its row. A simulator check that passes, fails, or stops at a step.
+- Both files pass on bash 5 and on bash 3.2.57, the version macOS ships (built here from source), and `bash -n` of
+  the four scripts is clean on both.
+- Mutations: 25 deliberate faults, one changed line each, in the report tool (17) and its callers (8): the push
+  forced; the commit made on the local tree; one attempt only; `main` allowed; git's errors shown; each redaction
+  left out in turn; a new path named; the control bytes kept; a trap removed; the exit status changed; the verdict
+  not passed on. 24 failed at least one test. One did not: the upload script's own passing of the team and key IDs
+  to the report, because the report finds them from the same sources itself. It is kept as a second guard.
+- `tools/check.sh` on the staged tree, at about 00:30 on 19 December: all seven steps passed (the repository's
+  hygiene: 7,651 files, no finding; the string catalog; the icons; the figure's intake; the drawn Home's 28 clips;
+  the Python tools' tests on the pinned imaging versions and again on Python 3.9, the new suite's 46 tests in each).
+  `tools/linux-check/python-tests.sh` with bash 3.2.57 as the shell: every suite passed (the widget bake's skipped,
+  that Python having no fontTools). The first run of `tools/check.sh` that night had failed on one finding, the new
+  tool missing from the tools' index; its row is in this commit.
+- Not run: the Swift package's tests and the app's type-check. No Swift file changed; the one Swift test that reads
+  a Mac script (`BuildVariantGuardTests`, the round's call of the release harness) looks for a line that is still
+  there.
+
+**Limits, and what is owed.**
+- Nothing here has run on a Mac. The shell is covered (bash 3.2.57); macOS's own `sed`, `df`, `ps`, `date` and `ls`
+  are not, and the script keeps to options both families have. The tests run in a Mac round too
+  (`tools/linux-check/python-tests.sh`): a failure there shows as lines in the round's result and does not change
+  its exit status.
+- What Xcode writes into an archive's `Info.plist` when it is uploaded, and the layout PlistBuddy prints, are from
+  memory. That is why a report lists the keys' names, and says "no distribution record", never "not uploaded".
+- An upload made by hand in the Organizer comes after the upload script has ended: its report cannot see it. The
+  next report shows the archive's record, if Xcode leaves one. Seeing an upload by itself is built only after a
+  first real report (Next steps, item 12).
+- A report commit counts in the commit count, so the build number of the next archive is higher than the head
+  before it would give.
+
+**The archive of the night of 18 December: still not known.** That night's copy of the upload script pushes
+nothing, so nothing from the Mac was expected on the branch after the round's result (23:35), and nothing came; no
+paste or word has come either. The status line above is the one action that shows it. This push cannot change that
+archive: the round had ended, and the upload script does not pull.
 
 ## The shipping builds and the release harness pass on a Mac (18 December 2026, 23:09 to 23:35, Seattle)
 

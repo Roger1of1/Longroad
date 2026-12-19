@@ -19,7 +19,11 @@
 #   3. tools/check-release-harness.sh --app on the archived app (no DEBUG harness, complete privacy manifests); a finding stops;
 #   4. with a key: `xcodebuild -exportArchive` with tools/release/ExportOptions-testflight.plist (destination upload), authenticated
 #      by the key; without one, or with --archive-only: the Organizer, opened at the archive, and its steps;
-#   5. prints the row for docs/release/builds.md (add it in the commit that records the upload).
+#   5. prints the row for docs/release/builds.md (add it in the commit that records the upload);
+#   6. on every way out, a stop before anything is built included, tools/mac-report.sh pushes one empty commit to the work
+#      branch that says how far the script got, with the row after a good archive (19 December 2026: the script pushed
+#      nothing until then, and for two days the record spoke of an archive that had never been made). It cannot see an upload
+#      made by hand in the Organizer. LONGROAD_NO_REPORT=1 turns it off.
 #
 # The App Store Connect API key (App Store Connect → Users and Access → Integrations → Team Keys, role App Manager; a key of its
 # own for uploads) stays on the Mac and never in the repository:
@@ -43,6 +47,33 @@
 #   First of all it takes the Mac's build lock (tools/mac-build-lock.sh, 27 November 2026), and stops while a round or a widget
 #   check is building with the same cache.
 set -euo pipefail
+
+# The outcome goes to the work branch by itself (tools/mac-report.sh, 19 December 2026; step 6 above), from the script's first
+# line on: an argument it does not know is an outcome too. STAGE is how far the script got, in words; NOTES are the lines it
+# leaves for the report (the archive's name, the row). The report never changes this script's exit status.
+STAGE="stopped at its start: an argument or the scheme was refused (the line is on the terminal)"
+NOTES=""
+report_outcome() {
+  local status=$?
+  trap - EXIT
+  case "${status}" in
+    129) STAGE="${STAGE} (the terminal was closed)" ;;
+    130) STAGE="${STAGE} (stopped with ^C)" ;;
+    143) STAGE="${STAGE} (terminated)" ;;
+  esac
+  if [ -f tools/mac-report.sh ] && [ "$(uname -s)" = Darwin ]; then
+    if [ -n "${NOTES}" ] && [ -n "${LOG_DIR:-}" ] && [ -d "${LOG_DIR:-}" ]; then
+      printf '%s\n' "${NOTES}" >"${LOG_DIR}/report-notes.txt" || true
+    fi
+    LONGROAD_REPORT_REDACT="${TEAM:-} ${KEY_ID:-} ${ISSUER_ID:-} ${LONGROAD_REPORT_REDACT:-}" \
+      bash tools/mac-report.sh testflight-upload "${status}" "${STAGE}" "${LOG_DIR:-}" || true
+  fi
+  exit "${status}"
+}
+trap report_outcome EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 SCHEME="Longroad Beta"
 ARCHIVE_ONLY=0
@@ -75,10 +106,13 @@ if [ "$(uname -s)" != Darwin ]; then
   exit 1
 fi
 cd "$(git rev-parse --show-toplevel)"
+STAGE="stopped before anything was built"
 # The Mac fully awake until the archive ends (tools/mac-stay-awake.sh, 30 November 2026).
 bash tools/mac-stay-awake.sh testflight-upload "$$" || true
 # One Longroad build at a time on this Mac (tools/mac-build-lock.sh, 27 November 2026): the archive builds with the rounds' cache.
+STAGE="nothing built: this Mac's build lock is held (another round, widget check or archive is running)"
 bash tools/mac-build-lock.sh testflight-upload "$$" || exit 1
+STAGE="nothing built: the checkout has uncommitted changes"
 if [ -n "$(git status --porcelain)" ]; then
   echo "testflight-upload: the checkout has uncommitted changes; an upload is built from a commit:" >&2
   git status --short >&2
@@ -94,6 +128,7 @@ BRANCH=$(git symbolic-ref --quiet --short HEAD || echo "detached")
 # volume that cannot be had stops the script here, not later on a mkdir.
 BUILD_VOLUME=${LONGROAD_BUILD_VOLUME:-"/Volumes/Longroad Build"}
 VOLUME_READY=0
+STAGE="nothing built: the T7's build volume cannot be used, and a variable points into it"
 if bash tools/mac-build-volume.sh testflight-upload; then
   VOLUME_READY=1
 else
@@ -119,6 +154,7 @@ else
     echo "testflight-upload: warning: ${BUILD_VOLUME} cannot be used; the archive builds in Xcode's default DerivedData on the Mac's own disk" >&2
   fi
 fi
+STAGE="nothing built: the log folder could not be made"
 LOG_DIR="${LONGROAD_LOG_ROOT:-${DEFAULT_LOG_ROOT}}/upload-$(date +%Y%m%d-%H%M%S)-${SHA}"
 mkdir -p "${LOG_DIR}"
 DERIVED_DATA_DIR=${LONGROAD_DERIVED_DATA:-${DEFAULT_DERIVED_DATA}}
@@ -128,12 +164,14 @@ if [ -n "${DERIVED_DATA_DIR}" ]; then
 fi
 # The archive itself (the app, the widget and their symbols, a few hundred MB) is written on the Mac's own disk, where the
 # Organizer lists it: stop before building anything when that disk has too little room.
+STAGE="nothing built: too little room on the Mac's own disk"
 if ! bash tools/mac-disk-room.sh testflight-upload "${LONGROAD_ARCHIVE_MIN_FREE_MB:-1536}"; then
   echo "testflight-upload: nothing was built" >&2
   exit 1
 fi
 
 # The non-secret IDs: the environment first, then ~/.config/longroad/asc.env (read, not sourced).
+STAGE="nothing built: no signing team (DEVELOPMENT_TEAM, or LONGROAD_TEAM_ID in ~/.config/longroad/asc.env)"
 CONFIG_FILE="${HOME}/.config/longroad/asc.env"
 config_value() {
   [ -f "${CONFIG_FILE}" ] || return 0
@@ -168,8 +206,10 @@ if [ -n "${KEY_PATH}" ]; then
 fi
 
 echo "== ${SCHEME} (${CONFIG}) from ${BRANCH} at ${SHA}; team ${TEAM}; logs ${LOG_DIR}"
+STAGE="nothing built: the project was not generated (xcodegen, or a build number that is not above the floor in docs/release/builds.md)"
 command -v xcodegen >/dev/null || brew install xcodegen
 LONGROAD_REQUIRE_UPLOADABLE=1 DEVELOPMENT_TEAM="${TEAM}" tools/generate-project.sh
+STAGE="nothing built: the version and the build number could not be read from the generated project"
 SETTINGS=$(xcodebuild -project Longroad.xcodeproj -scheme "${SCHEME}" -configuration "${CONFIG}" -destination 'generic/platform=iOS' \
   -showBuildSettings 2>/dev/null)
 setting() { awk -F ' = ' -v key="$1" '$1 ~ "^ *" key "$" { print $2; exit }' <<<"${SETTINGS}"; }
@@ -181,12 +221,14 @@ if [ -z "${VERSION}" ] || [ -z "${BUILD}" ]; then
 fi
 ARCHIVE_DIR="${HOME}/Library/Developer/Xcode/Archives/$(date +%Y-%m-%d)"
 ARCHIVE="${ARCHIVE_DIR}/Longroad ${CONFIG} ${VERSION} (${BUILD}) ${SHA}.xcarchive"
+STAGE="nothing built: an archive of ${CONFIG} ${VERSION} (${BUILD}) from ${SHA} exists already"
 if [ -e "${ARCHIVE}" ]; then
   echo "testflight-upload: ${ARCHIVE} exists already; remove it or ship a new commit" >&2
   exit 1
 fi
 mkdir -p "${ARCHIVE_DIR}"
 
+STAGE="the archive of ${CONFIG} ${VERSION} (${BUILD}) from ${SHA} failed (xcodebuild archive); nothing uploaded"
 echo "== Archive: ${VERSION} (${BUILD}) → ${ARCHIVE} (log ${LOG_DIR}/archive.log)"
 CACHE_SHOWN=${DERIVED_DATA_DIR:-"the default of Xcode"}
 echo "== Build cache (DerivedData): ${CACHE_SHOWN}"
@@ -202,6 +244,7 @@ if [ "${ARCHIVE_STATUS}" != 0 ] || [ ! -d "${ARCHIVE}/Products/Applications/Long
   exit 1
 fi
 
+STAGE="${CONFIG} ${VERSION} (${BUILD}) was archived from ${SHA}, but the archived app failed the release harness check; nothing uploaded"
 echo "== Release harness check on the archived app (log ${LOG_DIR}/release-harness.log)"
 if ! tools/check-release-harness.sh --app "${ARCHIVE}/Products/Applications/Longroad.app" "${CONFIG}" >"${LOG_DIR}/release-harness.log" 2>&1; then
   grep -E '^(FAIL |Release harness:)' "${LOG_DIR}/release-harness.log" >&2 || tail -20 "${LOG_DIR}/release-harness.log" >&2
@@ -209,6 +252,9 @@ if ! tools/check-release-harness.sh --app "${ARCHIVE}/Products/Applications/Long
   exit 1
 fi
 tail -1 "${LOG_DIR}/release-harness.log"
+STAGE="${CONFIG} ${VERSION} (${BUILD}) archived from ${SHA}, the release harness clean"
+NOTES="The archive: $(basename "${ARCHIVE_DIR}")/$(basename "${ARCHIVE}")
+$(tail -1 "${LOG_DIR}/release-harness.log")"
 
 # The older Longroad archives go to the T7, the newest two stay in the Organizer (Roger, 25 November 2026: "把多余的放在t7").
 # They are kept, not deleted: their symbols read a TestFlight crash report. A move that fails leaves the archive where it was.
@@ -246,17 +292,21 @@ if [ -z "${KEY_PATH}" ] || [ "${ARCHIVE_ONLY}" = 1 ]; then
   if [ "$(uname -s)" = Darwin ] && [ "${LONGROAD_NO_ORGANIZER:-}" != 1 ]; then
     if open "${ARCHIVE}"; then
       echo "== The Organizer is open at ${VERSION} (${BUILD})."
+      STAGE="${STAGE}; the Organizer was opened at it"
     else
       echo "testflight-upload: warning: could not open the Organizer; open it from Xcode's Window menu as above" >&2
     fi
   fi
   ROW_RESULT="Uploaded from the Organizer (${DESTINATION})"
+  STAGE="${STAGE}; the upload is by hand from the Organizer (${DESTINATION}), and this report cannot see it"
 else
   OPTIONS="${LOG_DIR}/ExportOptions.plist"
   cp tools/release/ExportOptions-testflight.plist "${OPTIONS}"
   /usr/libexec/PlistBuddy -c "Add :teamID string ${TEAM}" "${OPTIONS}"
   [ "${EXTERNAL}" = 0 ] || /usr/libexec/PlistBuddy -c "Set :testFlightInternalTestingOnly false" "${OPTIONS}"
   echo "== Upload: ${DESTINATION} (log ${LOG_DIR}/export.log)"
+  ARCHIVED=${STAGE}
+  STAGE="${ARCHIVED}; the upload with the API key failed (xcodebuild -exportArchive)"
   set +e
   xcodebuild -exportArchive -archivePath "${ARCHIVE}" -exportOptionsPlist "${OPTIONS}" -exportPath "${LOG_DIR}/export" \
     -allowProvisioningUpdates "${AUTH_ARGS[@]}" >"${LOG_DIR}/export.log" 2>&1
@@ -270,7 +320,12 @@ else
   fi
   grep -E 'EXPORT SUCCEEDED|Upload succeeded|Uploaded' "${LOG_DIR}/export.log" | tail -2 || true
   ROW_RESULT="Uploaded with tools/testflight-upload.sh (${DESTINATION})"
+  STAGE="${ARCHIVED}, and uploaded with the API key (${DESTINATION})"
 fi
+ROW="| ${BUILD} | ${CONFIG} (\`${SCHEME}\`) | \`${SHA}\` (\`${BRANCH}\`) | $(date '+%e %B %Y' | sed 's/^ //') | ${ROW_RESULT} |"
+NOTES="${NOTES}
+The row for docs/release/builds.md, to add once the build shows in App Store Connect:
+${ROW}"
 echo
 echo "Add this row to docs/release/builds.md (it raises the floor) once the build shows in App Store Connect:"
-echo "| ${BUILD} | ${CONFIG} (\`${SCHEME}\`) | \`${SHA}\` (\`${BRANCH}\`) | $(date '+%e %B %Y' | sed 's/^ //') | ${ROW_RESULT} |"
+echo "${ROW}"

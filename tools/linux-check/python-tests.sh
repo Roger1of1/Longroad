@@ -13,6 +13,9 @@
 #     where the three build scripts call it); standard library only;
 #   - the room on the Mac's own disk (tools/mac-disk-room/tests, 6 December 2026: tools/mac-disk-room.sh with a stand-in df
 #     and a scratch HOME: what it clears, what it only names, and the one command it prints); standard library only;
+#   - the Mac steps' own report (tools/mac-report/tests, 19 December 2026: tools/mac-report.sh with a bare repository for
+#     the remote, what it takes out of every line, and what the round, the archive and the simulator check leave on the
+#     branch on each way out); standard library only;
 #   - the drawn figure's moves table (tools/drawn-moves/tests, 2 December 2026: moves.py, the one reader the app's packer and
 #     the widget's bake share, its seeded draws the app's); standard library only;
 #   - the round's screenshots kept when unchanged (tools/screenshot-diff/tests, 6 December 2026: its PNG reader against
@@ -60,6 +63,8 @@ suite "the Mac kept awake (tools/mac-stay-awake/tests)" mac-stay-awake \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-stay-awake/tests" -p 'test_*.py'
 suite "the room on the Mac's own disk (tools/mac-disk-room/tests)" mac-disk-room \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-disk-room/tests" -p 'test_*.py'
+suite "the Mac steps' own report (tools/mac-report/tests)" mac-report \
+  "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-report/tests" -p 'test_*.py'
 suite "the drawn figure's moves table (tools/drawn-moves/tests)" drawn-moves \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/drawn-moves/tests" -p 'test_*.py'
 suite "the round's screenshots kept when unchanged (tools/screenshot-diff/tests)" screenshot-diff \

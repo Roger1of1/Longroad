@@ -14,6 +14,10 @@
 #   6. commit the results (docs/replay-results.md, docs/ui-screenshots/) and push them to the work branch, with the summary,
 #      the failing lines, compile errors and warnings in the commit message. A cloud session reads it to fix failures, compare
 #      with the Linux previews and merge into main (with Roger's approval).
+# A round that stops before that push (the build lock, the T7's volume, the Swift version, a checkout that is not clean, the
+# pull, the disk's room, a command that fails, ^C) leaves a report on the branch instead, since 19 December 2026: how far it got
+# and the Mac's state, as an empty commit (tools/mac-report.sh). Until then such a stop left nothing, and the cloud session
+# waited for a result that never came. LONGROAD_NO_REPORT=1 turns the report off.
 #
 # Usage (at the repository root): tools/mac-close-out.sh [--compile-only] [--with-app] [--ui-tests] [--full-audit] [--skip-tests] [--skip-replay] [--slow]
 #   --compile-only compile and stop, about 10 minutes, for a quick check before a full round or before merging a lane: the
@@ -85,12 +89,37 @@
 {
 set -euo pipefail
 
+# A round that stops before its result is pushed says so on the branch (tools/mac-report.sh, 19 December 2026; the header
+# above), from its first line on: an argument it does not know is such a stop too. STAGE is where the round is, in words; the
+# report never changes the round's exit status. `exec` (the copy run after a pull) does not run this trap.
+STAGE="at its start"
+RESULT_PUSHED=0
+report_a_stop() {
+  local status=$?
+  trap - EXIT
+  if [ "${RESULT_PUSHED}" != 1 ] && [ -f tools/mac-report.sh ] && [ "$(uname -s)" = Darwin ]; then
+    case "${status}" in
+      129) STAGE="${STAGE} (the terminal was closed)" ;;
+      130) STAGE="${STAGE} (stopped with ^C)" ;;
+      143) STAGE="${STAGE} (terminated)" ;;
+    esac
+    bash tools/mac-report.sh mac-close-out "${status}" "the round stopped before its result was pushed, ${STAGE}" "${LOG_DIR:-}" || true
+  fi
+  exit "${status}"
+}
+trap report_a_stop EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 BRANCH=${LONGROAD_BRANCH:-$(git symbolic-ref --quiet --short HEAD || true)}
+STAGE="at its start: this Mac is on '${BRANCH:-a detached head}', and a round needs a work branch"
 if [ -z "${BRANCH}" ] || [ "${BRANCH}" = main ]; then
   echo "Name the work branch to validate, for example: LONGROAD_BRANCH=claude/<branch> tools/mac-close-out.sh …" >&2
   echo "(this Mac is on '${BRANCH:-a detached HEAD}'; a round pushes its result commit to the branch, never to main)" >&2
   exit 2
 fi
+STAGE="at its start: reading its arguments"
 SCRIPT_PATH="tools/mac-close-out.sh"
 WITH_APP=0
 RUN_UI_TESTS=0
@@ -111,7 +140,11 @@ for arg in "$@"; do
     --skip-tests) RUN_TESTS=0; TESTS_SKIPPED=1 ;;
     --skip-replay) RUN_REPLAY=0 ;;
     --slow) SLOW_TESTS=1 ;;
-    *) echo "不认识的参数（unknown argument）：${arg}" >&2; exit 2 ;;
+    *)
+      echo "不认识的参数（unknown argument）：${arg}" >&2
+      STAGE="at its start: an argument it does not know (${arg})"
+      exit 2
+      ;;
   esac
 done
 if [ "${COMPILE_ONLY}" = 1 ]; then
@@ -128,7 +161,9 @@ if [ "$(uname -s)" != "Darwin" ]; then
   echo "这个脚本要在 Mac 上跑（现在是 $(uname -s)）。" >&2
   exit 1
 fi
+STAGE="at its start: the repository's root was not found"
 cd "$(git rev-parse --show-toplevel)"
+STAGE="before the build lock"
 # The Mac fully awake until the round ends (tools/mac-stay-awake.sh, 30 November 2026): a round started while the Mac slept ran
 # in a dark wake and kept falling asleep. The copy run after a pull (`exec`, the same PID) is already held.
 if [ -z "${LONGROAD_CLOSE_OUT_REEXEC:-}" ]; then
@@ -137,7 +172,9 @@ fi
 # One Longroad build at a time on this Mac (tools/mac-build-lock.sh, 27 November 2026): taken before the pull, so a second round
 # neither moves the checkout nor shares the build cache under a first one. The copy run after a pull (`exec`, the same PID)
 # finds the lock already its own.
+STAGE="at the build lock: another round, widget check or archive is running on this Mac"
 bash tools/mac-build-lock.sh mac-close-out "$$" || exit 1
+STAGE="at the T7's build volume, which cannot be used"
 # The build cache on Roger's T7 (docs/working-with-roger.md, 18 November 2026), once the lock is held and before the pull:
 # tools/mac-build-volume.sh mounts its image when the T7 is connected, and repairs a dead mount (28 November 2026). A variable
 # that points into a volume that cannot be had stops the round here, not later on a mkdir.
@@ -160,6 +197,7 @@ else
     exit 1
   fi
 fi
+STAGE="at the Swift version check"
 SCRIPT_HASH=$(git hash-object "${SCRIPT_PATH}")
 # Command output is captured before it is matched: under pipefail, `grep -q` stops reading at the first match and the writer's
 # SIGPIPE fails the whole pipeline, so `producer | grep -q` can read as "no match".
@@ -170,12 +208,14 @@ if ! grep -qE 'Swift version 6\.([2-9]|[1-9][0-9])' <<<"${SWIFT_VERSION}"; then
   echo "装好 Xcode 26 后：sudo xcode-select -s /Applications/Xcode.app" >&2
   exit 1
 fi
+STAGE="at the clean-checkout check: the checkout has uncommitted changes"
 if [ -n "$(git status --porcelain)" ]; then
   echo "工作区有未提交的改动，先提交或 stash 再跑：" >&2
   git status --short >&2
   exit 1
 fi
 
+STAGE="at the pull of the work branch"
 echo "== 拉工作分支 ${BRANCH}"
 git fetch origin "${BRANCH}"
 git checkout "${BRANCH}"
@@ -190,6 +230,7 @@ if [ "$(git hash-object "${SCRIPT_PATH}")" != "${SCRIPT_HASH}" ] && [ -z "${LONG
   echo "== ${SCRIPT_PATH} changed with this pull; running the branch's copy"
   LONGROAD_CLOSE_OUT_REEXEC=1 LONGROAD_BRANCH="${BRANCH}" exec bash "${SCRIPT_PATH}" "$@"
 fi
+STAGE="after the pull, before anything was built"
 HEAD_SHA=$(git rev-parse --short HEAD)
 XCODE_VERSION=$(xcodebuild -version 2>/dev/null | head -1 || true)
 MAC_INFO="macOS $(sw_vers -productVersion) / ${XCODE_VERSION:-Xcode ?} / $(sysctl -n hw.ncpu) cores"
@@ -248,6 +289,7 @@ echo "== 日志（logs）：${LOG_DIR}"
 # Room on the Mac's own disk (tools/mac-disk-room.sh, 25 November 2026): the package's .build folder, the simulators and the UI
 # tests' app data are still written there. The round stops before its compile step rather than fill the disk; on 24 November
 # 2026 a full disk stopped the Mac session itself. LONGROAD_MIN_FREE_MB sets the floor (6 GB).
+STAGE="at the room check: too little room on the Mac's own disk"
 if ! bash tools/mac-disk-room.sh mac-close-out "${LONGROAD_MIN_FREE_MB:-6144}"; then
   echo "这一轮没有开始：Mac 自己的盘空间不够（the round did not start: too little room on the Mac's own disk）。" >&2
   exit 1
@@ -260,6 +302,7 @@ LINK_PATTERN='link command failed|Undefined symbols|duplicate symbol'
 LINKER_LINES='Undefined symbols|duplicate symbol|ld: |linker command failed'
 
 # ---- 1. Compile first ---------------------------------------------------------------------------------------------------
+STAGE="in the compile step"
 # The package with every test target, for the macOS host (what swift test builds, so the test run below does not build again),
 # and the app scheme for the iOS Simulator in Debug (the build the UI tests use; `--with-app` reuses it as its Debug build). Each
 # runs only when the round needs it: the package unless --skip-tests, the app unless the round runs neither tests nor app builds
@@ -355,6 +398,7 @@ if [ "${COMPILE_FAILED}" = 1 ]; then
 fi
 
 # ---- 2. swift test ------------------------------------------------------------------------------------------------------
+STAGE="in swift test or the Python tools' tests"
 TEST_SUMMARY=""
 [ "${TESTS_SKIPPED}" = 0 ] || TEST_SUMMARY="not run (--skip-tests)"
 TEST_FAILURES=""
@@ -422,6 +466,7 @@ if [ "${RUN_TESTS}" = 1 ]; then
 fi
 
 # ---- 3. Shipping builds and the release harness check -------------------------------------------------------------------
+STAGE="in the shipping builds or the release harness check"
 # The three shipping variants (docs/plans/2026-10-22-public-release-apple-watch-only.md, sections 5 and 9): Release is the public
 # App Store build (no WHOOP, with the purchase), Internal is Release + LONGROAD_WHOOP + LONGROAD_FREE, Beta is Release +
 # LONGROAD_FREE (no purchase, for TestFlight). All must build with zero warnings. --compile-only builds Release alone.
@@ -481,6 +526,7 @@ elif [ -z "${STOPPED}" ]; then
 fi
 
 # ---- 4. UI tests and the screenshot tour --------------------------------------------------------------------------------
+STAGE="in the UI tests or the screenshot tour"
 UI_SUMMARY=""
 UI_FAILURES=""
 SHOTS_CHANGED=""
@@ -680,6 +726,7 @@ print(matches[-1][1] if matches else "")
 fi
 
 # ---- 5. The final replay ------------------------------------------------------------------------------------------------
+STAGE="in the final replay"
 REPLAY_FAILED=""
 if [ "${RUN_REPLAY}" = 1 ]; then
   echo "== 终版全量回放（--final 四段，日志 ${LOG_DIR}/replay.log）"
@@ -697,6 +744,7 @@ if [ "${RUN_REPLAY}" = 1 ]; then
 fi
 
 # ---- 6. Summary, result commit, push ------------------------------------------------------------------------------------
+STAGE="while writing its result commit"
 echo "== Summary"
 [ -z "${STOPPED}" ] || echo "${STOPPED}"
 [ -z "${COMPILE_SUMMARY}" ] || echo "Compile step: ${COMPILE_SUMMARY}"
@@ -807,6 +855,7 @@ if [ -d docs/ui-screenshots ] || git ls-files --error-unmatch docs/ui-screenshot
   git add -A docs/ui-screenshots
 fi
 git commit -q --allow-empty -F "${MESSAGE_FILE}"
+STAGE="at the push of its result commit, which stays on this Mac (the next round pushes it first)"
 echo "== 推回 ${BRANCH}"
 # The cloud may have pushed commits (docs, fixes) while the round ran: when the push is refused, rebase onto the remote and push
 # once more (a result commit touches only docs/replay-results.md and docs/ui-screenshots/, or nothing, so it does not conflict).
@@ -820,6 +869,7 @@ if ! git push origin "${BRANCH}"; then
     exit 1
   fi
 fi
+RESULT_PUSHED=1
 # The exit status says whether everything compiled (step 1, and with --compile-only also the Release build); test results are
 # in the commit.
 if [ "${COMPILE_FAILED}" = 1 ] || { [ "${COMPILE_ONLY}" = 1 ] && [ "${BUILT_CONFIGS}" != " Release" ]; }; then

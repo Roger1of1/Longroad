@@ -49,6 +49,8 @@ on:
       - "tools/mac-stay-awake/**"
       - "tools/mac-disk-room.sh"
       - "tools/mac-disk-room/**"
+      - "tools/mac-report.sh"
+      - "tools/mac-report/**"
       - "tools/mac-close-out.sh"
       - "tools/testflight-upload.sh"
       - "tools/drawn-moves/**"

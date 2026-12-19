@@ -42,7 +42,13 @@
 # drawn widgets were found, each MOVES and CHANGES ACTION, neither shows a blank screenshot (B-9), the extension's memory
 # peak is within its budget (23 November 2026; not measured, when no process was found, is said and does not fail), and each
 # filmed widget's first seconds settle on a picture with no grey box, no sky without its figure once the gallery has gone, and
-# never go back (26 November 2026; not filmed, by a UI test of before that day, is said and does not fail). It is the last line.
+# never go back (26 November 2026; not filmed, by a UI test of before that day, is said and does not fail). It is the last line
+# the check itself says; the report's two lines (the next paragraph) follow it on the terminal.
+#
+# The outcome goes to the work branch by itself (19 December 2026): on every way out, a stop before anything is started
+# included, tools/mac-report.sh pushes one empty commit that holds the verdict's lines, or the step that failed. Until then the
+# check pushed nothing, and its verdicts of 17 and 18 December 2026 (both passed) were unknown to the cloud session until Roger
+# pasted them a day later. The report never changes the check's exit status; LONGROAD_NO_REPORT=1 turns it off.
 #
 # Usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S] [--report-only] [--keep-bmp]
 #   --no-erase    keep the simulator's Home Screen as it is (by default it is erased first)
@@ -71,6 +77,29 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+# What tools/mac-report.sh is told on the way out (the header above), from the script's first line on: the verdict's line, or
+# the step that failed, or that an argument was refused.
+REPORT_WHAT=""
+# shellcheck disable=SC2317 # run by the EXIT traps
+report_outcome() {
+  local what=${REPORT_WHAT}
+  [ -f tools/mac-report.sh ] || return 0
+  [ "$(uname -s)" = Darwin ] || return 0
+  if [ -z "${what}" ]; then
+    case "$1" in
+      0) what="ended without a verdict line" ;;
+      2) what="stopped at its start: an argument or a variable was refused (the line is on the terminal)" ;;
+      129) what="stopped: the terminal was closed" ;;
+      130) what="stopped with ^C" ;;
+      143) what="terminated" ;;
+      *) what="a step failed before the verdict" ;;
+    esac
+  fi
+  bash tools/mac-report.sh widget-sim-check "$1" "${what}" "${OUT:-}" || true
+}
+# Until the run's folder exists and `cleanup` takes over.
+trap 'status=$?; trap - EXIT; report_outcome "${status}"; exit "${status}"' EXIT
 
 ERASE=1
 RUN_TEST=1
@@ -135,6 +164,7 @@ RUN_STARTED=$(date '+%Y-%m-%d %H:%M:%S')
 if ! LOCK_LINE=$(bash tools/mac-build-lock.sh widget-sim-check "$$" 2>&1); then
   echo "${LOCK_LINE}" >&2
   echo "widget-sim-check: FAILED: another Longroad build is running on this Mac; nothing was started" >&2
+  REPORT_WHAT="FAILED: another Longroad build is running on this Mac; nothing was started"
   exit 1
 fi
 # Roger's T7 build-cache volume (tools/mac-build-volume.sh, 28 November 2026): mounted when the T7 is connected, a dead mount
@@ -154,6 +184,7 @@ else
   if [ -n "${NEEDS_VOLUME}" ]; then
     echo "${VOLUME_LINE}" >&2
     echo "widget-sim-check: FAILED: pointing into ${BUILD_VOLUME}, which cannot be used now:${NEEDS_VOLUME}; nothing was started" >&2
+    REPORT_WHAT="FAILED: the T7's build volume cannot be used now, and a variable points into it:${NEEDS_VOLUME}; nothing was started"
     exit 1
   fi
 fi
@@ -234,13 +265,16 @@ cleanup() {
     fi
     [ "${KEEP_BMP}" = 1 ] || rm -f "${bmp}"
   done
+  report_outcome "${status}"
   exit "${status}"
 }
 trap cleanup EXIT
+trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
 die() {
+  REPORT_WHAT=$(printf 'FAILED: %s' "$*" | cut -c1-400)
   echo "widget-sim-check: FAILED: $*" | tee -a "${LOG}" >&2
   keep_screen failed
   echo "widget-sim-check: the run's folder: ${OUT}" >&2
@@ -499,6 +533,7 @@ say "VERDICT ${prototype}"
 say "VERDICT ${first_line}"
 say "VERDICT ${memory_line}"
 say "${verdict}"
+REPORT_WHAT=$(printf '%s' "${verdict}" | cut -c1-400)
 if [ "${analyzed}" = 3 ]; then
   if [ "${REPORT_ONLY}" = 1 ]; then
     say "(--report-only: exit 0 whatever the verdict)"
