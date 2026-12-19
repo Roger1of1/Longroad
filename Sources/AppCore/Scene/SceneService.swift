@@ -779,6 +779,14 @@ public actor SceneService {
             predictedSpirit: context.predictedSpirit
         )
         let base = SceneComposer.compose(inputs)
+        // SceneEngine 3.13.0: when the base's `recovering` ends, to the end of the widget's timeline, from the same E(t).
+        var recoveringUntil: Date? = nil
+        if base.recovering {
+            let horizon: Date = WidgetReloadRecord.widgetHorizon(after: now, calendar: calendar)
+            recoveringUntil = BasePostureSchedule.recoveryEnd(
+                exerciseRecovery: { exerciseRecovery(context, at: $0) }, from: now, until: horizon
+            )
+        }
         let snapshot = SceneSnapshot(
             base: base,
             generatedAt: now,
@@ -798,7 +806,8 @@ public actor SceneService {
             ),
             // LP4 (31 October 2026): the current-energy reading's inputs, undrawn under `.morningTier`; the check-in's exposure
             // takes the shadow reading from them at the check-in's opening (`SceneSnapshot.spiritReading(at:)`).
-            currentEnergyInputs: CurrentEnergyInputs(inputs)
+            currentEnergyInputs: CurrentEnergyInputs(inputs),
+            recoveringUntil: recoveringUntil
         )
         let row = SceneSnapshotSnapshot(
             cycleID: context.cycleID, generatedAt: now, reason: reason,

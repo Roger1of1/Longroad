@@ -159,16 +159,18 @@ struct MethodsContentTests {
         for fact in [
             "\(Exit.scoredNights) scored nights", "\(Exit.sriValidWeeks) valid weeks of sleep regularity",
             "in the last \(weeks) weeks with at least \(Exit.vo2MaxSamples) in total", "at least \(Exit.walkingSpeedWeeks) of the last \(weeks) weeks",
-            "\(weeks) weeks after the first scored day", "\"Early estimate\"", "one confidence mark", "on Mondays", "±10 years",
+            "\(weeks) weeks after the first scored day", "\"Early estimate\"", "on Mondays", "±10 years",
         ] {
             #expect(english.contains(fact), "英文缺「\(fact)」")
         }
         for fact in [
             "打分夜满 \(Exit.scoredNights) 晚", "满 \(Exit.sriValidWeeks) 个有效周", "累计至少 \(Exit.vo2MaxSamples) 条",
-            "至少 \(Exit.walkingSpeedWeeks) 周有样本", "满 \(weeks) 周", "「早期估计」", "一道刻痕", "每周一", "±10 岁",
+            "至少 \(Exit.walkingSpeedWeeks) 周有样本", "满 \(weeks) 周", "「早期估计」", "每周一", "±10 岁",
         ] {
             #expect(chinese.contains(fact), "中文缺「\(fact)」")
         }
+        // The early estimate is marked in words only: the tally mark is gone from the UI (Roger, 20 November 2026).
+        #expect(!english.contains("confidence mark") && !chinese.contains("刻痕"), "the page still describes the tally mark")
         // 每个信号值几岁：与「每个系数的文献」同一组 HR。
         for hazard in ["HR 0.87", "HR 1.12", "HR 0.88"] {
             #expect(english.contains(hazard) && chinese.contains(hazard), "缺「\(hazard)」")

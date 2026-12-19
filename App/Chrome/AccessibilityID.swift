@@ -34,9 +34,13 @@ enum AccessibilityID {
         /// 每一步的容器（`OnboardingStep` 的 rawValue：tour、whoop、health、profile、whoopWrites、notifications、trial、finale）。
         /// Since 23 October 2026 `profile` is the "About you" section inside the `health` page (no page of its own).
         static func step(_ rawValue: String) -> String { "onboarding.step." + rawValue }
-        /// 价值说明那一串小格（`TourPage`：slope、weather、focus）。Three pages until 23 October 2026; now the three rows of the one
-        /// tour page, inside `step("tour")`.
+        /// 价值说明那一串小格（`TourPage`：slope、weather）。Three pages until 23 October 2026, then three rows of the one tour page,
+        /// two since U-10 (21 November 2026; `focus` is gone), inside `step("tour")`.
         static func tourPage(_ name: String) -> String { "onboarding.tourPage." + name }
+        /// The last page's road card by the first day's outlook (UI plan lane 3, `FirstPictureOutlook`): `checking`, `noHistory`,
+        /// `today` (a history with last night on record and scored), `incomplete` (last night there but not scored) or `tomorrow`
+        /// (a history without last night).
+        static func finaleForm(_ name: String) -> String { "onboarding.finaleForm." + name }
     }
 
     enum Paywall {
@@ -73,23 +77,52 @@ enum AccessibilityID {
         static let landingNotRelevant = "scene.landingNotRelevant"
         static let landingUseful = "scene.landingUseful"
         static let settingsButton = "scene.settingsButton"
+        /// Home's header button that opens the Notebook hub.
+        static let notebookButton = "scene.notebookButton"
+        /// The Notebook's handle on the scene Home's sand (`SceneNotebookHandleView`, 21 November 2026): hidden from VoiceOver (the
+        /// header's button is the control it meets), so the UI tests find it by DEBUG's mark of its place (`handleMark`), not by
+        /// this identifier.
+        static let notebookHandle = "scene.notebookHandle"
         static let setupPrompt = "scene.setupPrompt"
         static let trialEndingSoon = "scene.trialEndingSoon"
         /// 首页唯一的专注按钮空闲时（「Start focus」；会话中同一颗按钮换成 `Focus.endButton`，A1）。
         static let startFocusButton = "scene.startFocusButton"
         /// 首页身体年龄条目里的「Tap to show」（A4：每次进入首页默认遮住）。
         static let bodyAgeReveal = "scene.bodyAgeReveal"
-        /// Home's summary line under the verdict (D-UI-14: slope, sky and today's road in words), there once the readouts are read.
+        /// The classic Home's summary line under the verdict (D-UI-14: slope, sky and today's road in words), there once the
+        /// readouts are read. The scene Home has no line under its verdict since 28 November 2026 (Roger, the UI text audit's
+        /// L1): its tests wait for the day's verdict instead (`dayVerdict`).
         static let summary = "scene.summary"
+        /// The scene Home's verdict when it is the settled day's own sentence (`SceneChromeState.subtitle` with a settled picture):
+        /// there only once a settled picture is in, never on the first run, a notice, a setup prompt or the trial's last day (its
+        /// container is `chromeLine` in every state). What the scene Home's UI tests and screenshot stops wait for since its notes
+        /// went (1 December 2026, D-UI-23; until then the Recovery note, there once the readouts were read).
+        static let dayVerdict = "scene.dayVerdict"
         /// Home's "Notes" toggle (D-UI-14), which unfolds the readout entries in place.
         static let notesToggle = "scene.notesToggle"
         /// "See an example" on Home until the first settled picture: on the verdict card, or under the lock card
         /// (`ExampleEntry.offersOnHome`).
         static let exampleLink = "scene.exampleLink"
+        /// "What comes when" beside "See an example" on the scene Home's first run (UI plan lane 3 part 2): opens the first-run page.
+        static let firstRunWhenLink = "scene.firstRunWhenLink"
 
         /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
         /// Notes section since D-UI-14 (open it first: `notesToggle`).
         static func entry(_ rawValue: String) -> String { "scene.entry." + rawValue }
+        /// The picture's own taps on the scene Home: the sky's piece opens the Energy page, the figure today's age. Hidden from
+        /// VoiceOver (the Notebook is its way to the same pages), so no query finds them.
+        static let skyPiece = "scene.skyPiece"
+        static let figure = "scene.figure"
+        /// The scene Home's text column (the date, a landing card, the verdict) in a scroll view that ends above the figure, where on
+        /// the picture it would come down onto it (a large text size; `SceneTextColumn`). Until 1 December 2026 it was the notes'
+        /// list, `scene.notesList` (outside review A-1); the notes left the scene Home that day (D-UI-23).
+        static let textScroll = "scene.textScroll"
+        /// DEBUG's marks for the scene Home's UI tests (`-DVSceneMarks YES`; nothing to see or touch): where the figure's frames
+        /// reach, one element per zone, `scene.figureReach.0` the highest; and where the Notebook's handle takes its touches
+        /// (`handleMark`), which the handle itself, hidden from VoiceOver, cannot tell a test.
+        static func figureReach(_ index: Int) -> String { figureReachPrefix + String(index) }
+        static let figureReachPrefix = "scene.figureReach."
+        static let handleMark = "scene.handleMark"
     }
 
     /// "See an example" (31 October 2026): Home on sample data, over the onboarding page or the Home it was opened from. Inside
@@ -108,6 +141,20 @@ enum AccessibilityID {
         static let actions = "example.actions"
     }
 
+    /// The Notebook hub: a sheet over Home with every reading in one anatomy, and the week's ledger.
+    enum Notebook {
+        static let sheet = "notebook.sheet"
+        static let close = "notebook.close"
+        /// The two tabs; `tab("today")` is "notebook.tab.today".
+        static func tab(_ raw: String) -> String { "notebook.tab.\(raw)" }
+        /// A reading's card on the Today tab, by its entry's raw value.
+        static func card(_ raw: String) -> String { "notebook.card.\(raw)" }
+        /// The week's ledger.
+        static let week = "notebook.week"
+        /// "Tap to show" on the veiled body-age card.
+        static let bodyAgeReveal = "notebook.bodyAgeReveal"
+    }
+
     /// 首页读数的详情页（Field Notebook 第 2 步，计划第 4 节）：一个弹层，四页按条目换。
     enum Detail {
         static let sheet = "detail.sheet"
@@ -123,6 +170,9 @@ enum AccessibilityID {
         /// The "Today's age" page's week strip, and one of its days (`detail.figureAgeDay.<n>`, 0 the oldest, 6 today).
         static let figureAgeWeek = "detail.figureAgeWeek"
         static func figureAgeDay(_ index: Int) -> String { "detail.figureAgeDay." + String(index) }
+        /// The Recovery chart's range choice (7 / 28 / 90 nights): the group, and one choice (`detail.slopeRange.<nights>`).
+        static let slopeRangeGroup = "detail.slopeRange"
+        static func slopeRange(_ nights: Int) -> String { "detail.slopeRange." + String(nights) }
     }
 
     /// 「我的感觉」（2026-10-08）。
@@ -143,8 +193,12 @@ enum AccessibilityID {
     enum Focus {
         static let endButton = "focus.endButton"
         static let endSheet = "focus.endSheet"
+        /// Focus taught at its first use (UI plan lane 3, U-10): the session entry's two lines until a walk has begun once.
+        static let firstUse = "focus.firstUse"
         static let okButton = "focus.okButton"
         static let panel = "focus.panel"
+        /// The session entry's timer shape: one element, the stretch's progress word as its value (28 November 2026, L13).
+        static let progress = "focus.progress"
         static let segmentRatingStrip = "focus.segmentRatingStrip"
         static let skipButton = "focus.skipButton"
 

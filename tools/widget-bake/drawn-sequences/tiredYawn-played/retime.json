@@ -1,0 +1,447 @@
+{
+ "sequence": "tiredYawn",
+ "fps": 10,
+ "seconds": 6,
+ "frames": 60,
+ "drawnFps": 12,
+ "method": "the nearer drawn frame moved to the played time along its own optical flow (OpenCV DIS, medium preset, lib/build_loop.py), the flow smoothed with an alpha-weighted Gaussian; no two pictures laid together",
+ "flowSigmaPx": 8.0,
+ "minPiecePx": 40,
+ "canvas": [
+  341,
+  625
+ ],
+ "pxPerUnit": 0.48,
+ "originPx": [
+  164.0,
+  615.0
+ ],
+ "tools": {
+  "python": "3.13.17",
+  "opencv": "5.1.0",
+  "numpy": "2.5.5",
+  "pillow": "13.0.0"
+ },
+ "played": [
+  {
+   "frame": 0,
+   "drawnTime": 0.0,
+   "moved": 0,
+   "towards": null,
+   "by": 0.0
+  },
+  {
+   "frame": 1,
+   "drawnTime": 1.2,
+   "moved": 1,
+   "towards": 2,
+   "by": 0.2
+  },
+  {
+   "frame": 2,
+   "drawnTime": 2.4,
+   "moved": 2,
+   "towards": 3,
+   "by": 0.4
+  },
+  {
+   "frame": 3,
+   "drawnTime": 3.6,
+   "moved": 4,
+   "towards": 3,
+   "by": 0.4
+  },
+  {
+   "frame": 4,
+   "drawnTime": 4.8,
+   "moved": 5,
+   "towards": 4,
+   "by": 0.2
+  },
+  {
+   "frame": 5,
+   "drawnTime": 6.0,
+   "moved": 6,
+   "towards": null,
+   "by": 0.0
+  },
+  {
+   "frame": 6,
+   "drawnTime": 7.2,
+   "moved": 7,
+   "towards": 8,
+   "by": 0.2
+  },
+  {
+   "frame": 7,
+   "drawnTime": 8.4,
+   "moved": 8,
+   "towards": 9,
+   "by": 0.4
+  },
+  {
+   "frame": 8,
+   "drawnTime": 9.6,
+   "moved": 10,
+   "towards": 9,
+   "by": 0.4
+  },
+  {
+   "frame": 9,
+   "drawnTime": 10.8,
+   "moved": 11,
+   "towards": 10,
+   "by": 0.2
+  },
+  {
+   "frame": 10,
+   "drawnTime": 12.0,
+   "moved": 12,
+   "towards": null,
+   "by": 0.0
+  },
+  {
+   "frame": 11,
+   "drawnTime": 13.2,
+   "moved": 13,
+   "towards": 14,
+   "by": 0.2
+  },
+  {
+   "frame": 12,
+   "drawnTime": 14.4,
+   "moved": 14,
+   "towards": 15,
+   "by": 0.4
+  },
+  {
+   "frame": 13,
+   "drawnTime": 15.6,
+   "moved": 16,
+   "towards": 15,
+   "by": 0.4
+  },
+  {
+   "frame": 14,
+   "drawnTime": 16.8,
+   "moved": 17,
+   "towards": 16,
+   "by": 0.2
+  },
+  {
+   "frame": 15,
+   "drawnTime": 18.0,
+   "moved": 18,
+   "towards": null,
+   "by": 0.0
+  },
+  {
+   "frame": 16,
+   "drawnTime": 19.2,
+   "moved": 19,
+   "towards": 20,
+   "by": 0.2
+  },
+  {
+   "frame": 17,
+   "drawnTime": 20.4,
+   "moved": 20,
+   "towards": 21,
+   "by": 0.4
+  },
+  {
+   "frame": 18,
+   "drawnTime": 21.6,
+   "moved": 22,
+   "towards": 21,
+   "by": 0.4
+  },
+  {
+   "frame": 19,
+   "drawnTime": 22.8,
+   "moved": 23,
+   "towards": 22,
+   "by": 0.2
+  },
+  {
+   "frame": 20,
+   "drawnTime": 24.0,
+   "moved": 24,
+   "towards": null,
+   "by": 0.0
+  },
+  {
+   "frame": 21,
+   "drawnTime": 25.2,
+   "moved": 25,
+   "towards": 26,
+   "by": 0.2
+  },
+  {
+   "frame": 22,
+   "drawnTime": 26.4,
+   "moved": 26,
+   "towards": 27,
+   "by": 0.4
+  },
+  {
+   "frame": 23,
+   "drawnTime": 27.6,
+   "moved": 28,
+   "towards": 27,
+   "by": 0.4
+  },
+  {
+   "frame": 24,
+   "drawnTime": 28.8,
+   "moved": 29,
+   "towards": 28,
+   "by": 0.2
+  },
+  {
+   "frame": 25,
+   "drawnTime": 30.0,
+   "moved": 30,
+   "towards": null,
+   "by": 0.0
+  },
+  {
+   "frame": 26,
+   "drawnTime": 31.2,
+   "moved": 31,
+   "towards": 32,
+   "by": 0.2
+  },
+  {
+   "frame": 27,
+   "drawnTime": 32.4,
+   "moved": 32,
+   "towards": 33,
+   "by": 0.4
+  },
+  {
+   "frame": 28,
+   "drawnTime": 33.6,
+   "moved": 34,
+   "towards": 33,
+   "by": 0.4
+  },
+  {
+   "frame": 29,
+   "drawnTime": 34.8,
+   "moved": 35,
+   "towards": 34,
+   "by": 0.2
+  },
+  {
+   "frame": 30,
+   "drawnTime": 36.0,
+   "moved": 36,
+   "towards": null,
+   "by": 0.0
+  },
+  {
+   "frame": 31,
+   "drawnTime": 37.2,
+   "moved": 37,
+   "towards": 38,
+   "by": 0.2
+  },
+  {
+   "frame": 32,
+   "drawnTime": 38.4,
+   "moved": 38,
+   "towards": 39,
+   "by": 0.4
+  },
+  {
+   "frame": 33,
+   "drawnTime": 39.6,
+   "moved": 40,
+   "towards": 39,
+   "by": 0.4
+  },
+  {
+   "frame": 34,
+   "drawnTime": 40.8,
+   "moved": 41,
+   "towards": 40,
+   "by": 0.2
+  },
+  {
+   "frame": 35,
+   "drawnTime": 42.0,
+   "moved": 42,
+   "towards": null,
+   "by": 0.0
+  },
+  {
+   "frame": 36,
+   "drawnTime": 43.2,
+   "moved": 43,
+   "towards": 44,
+   "by": 0.2
+  },
+  {
+   "frame": 37,
+   "drawnTime": 44.4,
+   "moved": 44,
+   "towards": 45,
+   "by": 0.4
+  },
+  {
+   "frame": 38,
+   "drawnTime": 45.6,
+   "moved": 46,
+   "towards": 45,
+   "by": 0.4
+  },
+  {
+   "frame": 39,
+   "drawnTime": 46.8,
+   "moved": 47,
+   "towards": 46,
+   "by": 0.2
+  },
+  {
+   "frame": 40,
+   "drawnTime": 48.0,
+   "moved": 48,
+   "towards": null,
+   "by": 0.0
+  },
+  {
+   "frame": 41,
+   "drawnTime": 49.2,
+   "moved": 49,
+   "towards": 50,
+   "by": 0.2
+  },
+  {
+   "frame": 42,
+   "drawnTime": 50.4,
+   "moved": 50,
+   "towards": 51,
+   "by": 0.4
+  },
+  {
+   "frame": 43,
+   "drawnTime": 51.6,
+   "moved": 52,
+   "towards": 51,
+   "by": 0.4
+  },
+  {
+   "frame": 44,
+   "drawnTime": 52.8,
+   "moved": 53,
+   "towards": 52,
+   "by": 0.2
+  },
+  {
+   "frame": 45,
+   "drawnTime": 54.0,
+   "moved": 54,
+   "towards": null,
+   "by": 0.0
+  },
+  {
+   "frame": 46,
+   "drawnTime": 55.2,
+   "moved": 55,
+   "towards": 56,
+   "by": 0.2
+  },
+  {
+   "frame": 47,
+   "drawnTime": 56.4,
+   "moved": 56,
+   "towards": 57,
+   "by": 0.4
+  },
+  {
+   "frame": 48,
+   "drawnTime": 57.6,
+   "moved": 58,
+   "towards": 57,
+   "by": 0.4
+  },
+  {
+   "frame": 49,
+   "drawnTime": 58.8,
+   "moved": 59,
+   "towards": 58,
+   "by": 0.2
+  },
+  {
+   "frame": 50,
+   "drawnTime": 60.0,
+   "moved": 60,
+   "towards": null,
+   "by": 0.0
+  },
+  {
+   "frame": 51,
+   "drawnTime": 61.2,
+   "moved": 61,
+   "towards": 62,
+   "by": 0.2
+  },
+  {
+   "frame": 52,
+   "drawnTime": 62.4,
+   "moved": 62,
+   "towards": 63,
+   "by": 0.4
+  },
+  {
+   "frame": 53,
+   "drawnTime": 63.6,
+   "moved": 64,
+   "towards": 63,
+   "by": 0.4
+  },
+  {
+   "frame": 54,
+   "drawnTime": 64.8,
+   "moved": 65,
+   "towards": 64,
+   "by": 0.2
+  },
+  {
+   "frame": 55,
+   "drawnTime": 66.0,
+   "moved": 66,
+   "towards": null,
+   "by": 0.0
+  },
+  {
+   "frame": 56,
+   "drawnTime": 67.2,
+   "moved": 67,
+   "towards": 68,
+   "by": 0.2
+  },
+  {
+   "frame": 57,
+   "drawnTime": 68.4,
+   "moved": 68,
+   "towards": 69,
+   "by": 0.4
+  },
+  {
+   "frame": 58,
+   "drawnTime": 69.6,
+   "moved": 70,
+   "towards": 69,
+   "by": 0.4
+  },
+  {
+   "frame": 59,
+   "drawnTime": 70.8,
+   "moved": 71,
+   "towards": 70,
+   "by": 0.2
+  }
+ ]
+}

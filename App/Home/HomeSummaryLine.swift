@@ -3,8 +3,8 @@ import SceneEngine
 import SwiftUI
 import VitalsCore
 
-/// Home's summary line under the verdict (D-UI-14, mock A2): the slope, the sky and today's road in plain words, "Gentle slope ·
-/// Clear · 62% of today's road" (Chinese "缓坡 · 晴 · 今天的路走了 62%"), in Home's upright type (`homeSummary`, 17 pt, ink-2,
+/// Home's summary line under the verdict (D-UI-14, mock A2): the slope, the sky and today's road in plain words, "Flat ·
+/// Clear · 62% of today's road" (Chinese "平地 · 晴 · 今天的路走了 62%"), in Home's upright type (`homeSummary`, 17 pt, ink-2,
 /// lining figures). Which parts are there is `HomeSummary`'s decision; the numbers stay one tap deeper, under "Notes".
 ///
 /// - One text, wrapping when it is long, never truncated; VoiceOver reads it as one line with commas between the parts
@@ -52,13 +52,14 @@ struct HomeSummaryLine: View {
         }
     }
 
-    /// The slope in the picture ("Gentle slope"; the tier's word is in Notes and on the detail page).
+    /// The slope in the picture ("Flat"; D-UI-24's four kinds: downhill, flat, uphill, very steep; the tier's word is in Notes and on
+    /// the detail page).
     static func slopeWord(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
-        case .flat: "scene.summary.slope.flat"
-        case .gentle: "scene.summary.slope.gentle"
-        case .uphill: "scene.summary.slope.uphill"
-        case .steep: "scene.summary.slope.steep"
+        case .go: "scene.summary.slope.downhill"
+        case .steady: "scene.summary.slope.flat"
+        case .care: "scene.summary.slope.uphill"
+        case .recover: "scene.summary.slope.steep"
         }
     }
 
@@ -77,10 +78,10 @@ struct HomeSummaryLine: View {
 private struct HomeSummaryLinePreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HomeSummaryLine(summary: HomeSummary(parts: [.slope(.gentle), .sky(.clear), .road(percent: 62)]))
-            HomeSummaryLine(summary: HomeSummary(parts: [.age(.old), .slope(.gentle), .sky(.clear), .road(percent: 62)]))
+            HomeSummaryLine(summary: HomeSummary(parts: [.slope(.steady), .sky(.clear), .road(percent: 62)]))
+            HomeSummaryLine(summary: HomeSummary(parts: [.age(.old), .slope(.steady), .sky(.clear), .road(percent: 62)]))
             HomeSummaryLine(summary: HomeSummary(parts: [.road(percent: 12)]))
-            HomeSummaryLine(summary: HomeSummary(parts: [.slope(.steep), .sky(.cloudy), .road(percent: 100)]))
+            HomeSummaryLine(summary: HomeSummary(parts: [.slope(.recover), .sky(.cloudy), .road(percent: 100)]))
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .padding(.top, 24)

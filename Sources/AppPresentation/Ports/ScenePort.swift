@@ -18,6 +18,9 @@ public protocol ScenePort: AnyObject {
     /// 首次回填的进度记录（阶段、各类资源拉到哪、白天聚合处理了几天）；还没判定为 nil。首跑那一句与随回填填满的细线读它
     ///（A11，例外 E3：替换只给阶段的 `backfillPhase()`；裁定 R-P6-24 的首跑状态仍按其中的阶段）。
     func backfillProgress() async -> BackfillProgress?
+    /// What the watch already holds (UI plan lane 3; the probe the onboarding's last page read, read only): Home's first-run page
+    /// and line say the same as that page from it (`FirstPictureOutlook`). nil while it cannot answer.
+    func nightHistory() async -> NightHistorySummary?
     /// 今天的步数、5 分钟桶、步速、按此刻步速推到睡前的步数、步数上限、习惯入睡与天气时刻表右端（例外 E5，`SceneService.todayDetail(at:)`，
     /// 只读）；设备锁定或读库失败为 nil。
     func todayDetail() async -> SceneTodayDetail?

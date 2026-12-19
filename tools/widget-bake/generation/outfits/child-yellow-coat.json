@@ -1,0 +1,34 @@
+{
+ "name": "child-yellow-coat",
+ "note": "The illustrator's child as painted (yellow coat, red scarf, brown trousers, grey shoes), the outfit every frame of November 2026 was made for. The numbers are the ones the November scripts had written into them; with this file the scripts give the same results. A new outfit copies this file and changes what differs (tools/widget-bake/generation/RERUN.md).",
+ "key": {
+  "background": "blue",
+  "rgb": [8, 60, 250],
+  "word": "blue",
+  "maxKeyColouredShare": 0.005
+ },
+ "anchor": {
+  "what": "the coat: the largest single-colour garment, used to place a clip's frames (its centroid) and to measure them",
+  "hue": [30, 65],
+  "minSaturation": 0.3,
+  "minValue": 0.6,
+  "minPixels": 200
+ },
+ "regionsNote": "Colour checks only (colours.py): hue ranges in degrees, saturation and value 0..1, bounds strict; a bound of 0, or of 1 for saturation and value, is open.",
+ "regions": {
+  "coat": {"hue": [[35, 60]], "saturation": [0.35, 1.0], "value": [0.75, 1.0]},
+  "scarf": {"hue": [[0, 12], [345, 360]], "saturation": [0.55, 1.0], "value": [0.45, 0.9]},
+  "trousers": {"hue": [[5, 30]], "saturation": [0.35, 1.0], "value": [0.25, 0.55]},
+  "skin": {"hue": [[10, 40]], "saturation": [0.08, 0.35], "value": [0.88, 1.0]}
+ },
+ "scarfRegion": "scarf",
+ "walkColourMatch": {
+  "note": "The colour change Roger chose on 17 November 2026 for her walking painting (drawn-walking.png): value x1.05, yellows turned 4 degrees towards yellow with saturation x1.12, every other hue saturation x1.25. Set to null for an outfit whose stills need no change.",
+  "valueGain": 1.05,
+  "yellowHue": [25, 60],
+  "yellowTurn": 4,
+  "yellowSaturationGain": 1.12,
+  "otherSaturationGain": 1.25
+ },
+ "promptPhrases": {}
+}

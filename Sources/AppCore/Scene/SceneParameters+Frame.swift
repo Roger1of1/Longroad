@@ -20,7 +20,8 @@ extension SceneParameters {
             ageLine: ageLine,
             sceneVersion: sceneVersion,
             spiritReading: spiritReading,
-            figureAge: figureAge
+            figureAge: figureAge,
+            recovering: recovering
         )
     }
 }

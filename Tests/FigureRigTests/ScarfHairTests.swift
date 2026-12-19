@@ -14,7 +14,7 @@ import Testing
 /// measured against the chest's axis.
 @Suite("The scarf and the hair")
 struct ScarfHairTests {
-    static let slopes: [Double] = [0, 5, 11, 18]
+    static let slopes: [Double] = [-6, 0, 11, 18]
 
     /// Each tail segment's trail angle: degrees from straight down, + towards the back (figure space: PSD px, y down).
     static func trails(_ j: FigureJoints) -> [Double] {

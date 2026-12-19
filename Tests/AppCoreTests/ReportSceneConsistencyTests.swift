@@ -71,7 +71,7 @@ struct ReportSceneConsistencyTests {
             #expect(scene.spirit == SpiritMapper.spirit(for: report.displayTier))
             #expect(scene.sketch == InsightsHazeParityTests.sketch(for: report.haze), "\(Self.hazeCases[index].name) \(tier)")
             if report.displayTier == nil {
-                #expect(scene.slopeTier == .gentle && scene.sketch.contains(.dashedGround), "显示档 nil（haze 全）→ 虚线坡、Steady")
+                #expect(scene.slopeTier == .steady && scene.sketch.contains(.dashedGround), "显示档 nil（haze 全）→ 虚线坡、Steady")
             }
         }
     }
@@ -102,11 +102,11 @@ struct ReportSceneConsistencyTests {
             let stale = Self.compose(SceneInputsBuilder.facts(settlement: settlement, report: report, freshness: .stale, language: .zhHans))
             let staleHaze = Haze.full(Array(Set(report.haze.reasons).union([.stale])))
             #expect(stale.sketch == InsightsHazeParityTests.sketch(for: staleHaze))
-            #expect(stale.slopeTier == .gentle)
+            #expect(stale.slopeTier == .steady)
             let pending = Self.compose(SceneInputsBuilder.facts(
                 settlement: settlement, report: report, freshness: .pendingNewerCycle(hasSleepRecord: true), language: .zhHans
             ))
-            #expect(pending.sketch.contains(.dashedGround) && pending.slopeTier == .gentle)
+            #expect(pending.sketch.contains(.dashedGround) && pending.slopeTier == .steady)
         }
     }
 
@@ -182,7 +182,7 @@ struct ReportSceneConsistencyTests {
         try await appendReport(report, store: harness.store, at: Fixture.at(day: 0, hour: 7.5))
 
         try await harness.service.refreshAfterSettlement()
-        #expect(try await harness.latestSnapshot().snapshot.base.slopeTier == .flat)
+        #expect(try await harness.latestSnapshot().snapshot.base.slopeTier == .go)
         #expect(try await harness.service.currentFacts()?.statusTier == .go, "会话节奏与实验协变量读的也是报告的显示档")
         harness.clock.advance(by: 600)
         try await harness.service.refreshPosition(reason: .postureOrPosition)
@@ -221,7 +221,7 @@ struct ReportSceneConsistencyTests {
         try await appendReport(Self.report(haze: Self.facts(band: false, week: false), tier: .go), store: harness.store, at: Fixture.at(day: 0, hour: 7.5))
         try await harness.service.refreshAfterSettlement()
         let dashed = try await harness.latestSnapshot().snapshot.base
-        #expect(dashed.slopeTier == .gentle && dashed.sketch.contains(.dashedGround))
+        #expect(dashed.slopeTier == .steady && dashed.sketch.contains(.dashedGround))
         #expect(try await harness.store.events(kind: ReportShown.eventKind).isEmpty)
 
         // 结算在 09:00 重写（修正），报告核心没建成：库里只有 07:30 那份 → 不读它，按结算的 Care 画。
@@ -229,7 +229,7 @@ struct ReportSceneConsistencyTests {
         harness.clock.advance(by: 600)
         try await harness.service.refreshAfterSettlement()
         let fallback = try await harness.latestSnapshot().snapshot.base
-        #expect(fallback.slopeTier == .uphill && !fallback.sketch.contains(.dashedGround))
+        #expect(fallback.slopeTier == .care && !fallback.sketch.contains(.dashedGround))
     }
 
     @Test("常驻不变式：连续 40 天（每天随机的档与 haze、偶有报告缺失），每天快照的坡度档 = 报告显示档、线稿态 = 映射；缺报告的天 = 结算的档")

@@ -1,5 +1,6 @@
 import AppPresentation
 import Foundation
+import Ingestion
 import Observation
 
 /// 假引导端口：完成标志可改；`completeOnboarding` 置真并记一次。
@@ -14,6 +15,25 @@ final class FakeOnboardingPort: OnboardingPort {
             await withCheckedContinuation { heldCompletions.append($0) }
         }
         onboardingCompleted = true
+    }
+
+    // MARK: - The first day (UI plan lane 3)
+
+    /// The probe's answer (nil: it cannot answer yet) and the reading's progress; the early reads started.
+    @ObservationIgnored var history: NightHistorySummary?
+    @ObservationIgnored var readingProgress: BackfillProgress?
+    @ObservationIgnored private(set) var earlyReads = 0
+
+    func nightHistory() async -> NightHistorySummary? {
+        history
+    }
+
+    func historyReadingProgress() async -> BackfillProgress? {
+        readingProgress
+    }
+
+    func readHistoryEarly() {
+        earlyReads += 1
     }
 
     // MARK: - 收尾挂起（阶段 6 Task 5：「收尾进行中再点不再调用」）

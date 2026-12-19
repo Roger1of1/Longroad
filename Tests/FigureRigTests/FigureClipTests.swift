@@ -15,6 +15,15 @@ struct FigureClipTests {
         let library = try FigureClipLibrary.loadBundled()
         #expect(Set(library.names).isSuperset(of: ["scratch_head", "sit_down", "sit_idle", "stand_up", "stretch"]))
         #expect(FigureClipLibrary.bundled == library)
+        // None is skipped (20 November 2026, the outside review's F-46: `bundled` leaves out a file that does not read, and a file
+        // whose `format` is misspelled is passed over as not a clip, both silently): every clip file of the lab's, which
+        // sync_clips.py bundles, is in the library by its name.
+        let lab = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../examples/character-parts-lab/clips")
+        let labClips: [String] = try FileManager.default.contentsOfDirectory(atPath: lab.path).filter { $0.hasSuffix(".json") }.compactMap { file in
+            let object = try JSONSerialization.jsonObject(with: Data(contentsOf: lab.appendingPathComponent(file))) as? [String: Any]
+            return object?["format"] as? String == FigureClip.format ? String(file.dropLast(5)) : nil
+        }
+        #expect(labClips.count >= 40 && Set(labClips) == Set(library.names), "\(Set(labClips).symmetricDifference(library.names).sorted())")
         let sitDown = try #require(library["sit_down"])
         #expect(sitDown.next == "sit_idle" && sitDown.track == .body && sitDown.mode == .override)
         #expect(sitDown.fadeIn == 0.2 && sitDown.fadeOut == 0.3 && sitDown.entry == .stand)

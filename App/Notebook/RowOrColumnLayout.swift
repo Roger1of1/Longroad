@@ -18,6 +18,9 @@ import SwiftUI
 ///   (`.spread`, the `HStack` with a `Spacer` between two pieces); the pieces line up on `rowAlignment`.
 /// - Wrapped, each piece is offered the whole line (`wrappedColumns` 1, the `VStack(alignment: .leading)`) or its column of a
 ///   grid (`wrappedColumns` 2: the `Grid` with two columns, each as wide as its widest piece, top-leading), `columnSpacing` apart.
+///   A grid whose columns, at their widest pieces, would be wider than the line is laid out one piece a line instead (30 November
+///   2026): the slope page's four tier cells grow with the text (each at least its 40-pt glyph scaled as footnote and 12 pt), and
+///   two of them side by side took 233 pt at AX3 and 301 pt at AX5 of a 216-pt column on a 320-pt layout, past the screen's edge.
 struct RowOrColumnLayout: Layout {
     /// How a line of pieces uses spare width.
     enum Distribution: Sendable {
@@ -91,10 +94,18 @@ struct RowOrColumnLayout: Layout {
         return arrangement
     }
 
-    /// One piece per line (`wrappedColumns` 1) or a grid of `wrappedColumns` columns, top-leading.
+    /// A grid of `wrappedColumns` columns while it fits the line, else one piece per line.
     private func wrapped(_ subviews: Subviews, width: CGFloat) -> RowOrColumnArrangement {
+        let preferred: Int = max(wrappedColumns, 1)
+        let grid: RowOrColumnArrangement = wrapped(subviews, width: width, columns: preferred)
+        guard preferred > 1, grid.size.width > width + 0.5 else { return grid }
+        return wrapped(subviews, width: width, columns: 1)
+    }
+
+    /// One piece per line (`columns` 1) or a grid of `columns` columns, top-leading.
+    private func wrapped(_ subviews: Subviews, width: CGFloat, columns requested: Int) -> RowOrColumnArrangement {
         var arrangement = RowOrColumnArrangement()
-        let columns: Int = max(wrappedColumns, 1)
+        let columns: Int = max(requested, 1)
         let columnWidth: CGFloat = columns == 1 ? width : max((width - rowSpacing * CGFloat(columns - 1)) / CGFloat(columns), 0)
         let offer = ProposedViewSize(width: columnWidth, height: nil)
         let sizes: [CGSize] = subviews.map { subview in subview.sizeThatFits(offer) }

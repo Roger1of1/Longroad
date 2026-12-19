@@ -100,7 +100,7 @@ struct HomeReadoutsModelTests {
             Issue.record("今天的报告有准备度应出读数")
             return
         }
-        #expect(readout.tier == .steady && readout.confidenceMarks == 3)
+        #expect(readout.tier == .steady)
     }
 
     @Test("A time-zone change with the process alive moves today at the next read: after flying east the report waking on the new day is read and picked, not yesterday's (8 November 2026)")
@@ -228,7 +228,7 @@ struct HomeReadoutsModelTests {
             Issue.record("校准中应给早期估计")
             return
         }
-        #expect(early.figures.point == 37 && early.figures.likelyRange == 34...40 && early.confidenceMarks == 1)
+        #expect(early.figures.point == 37 && early.figures.likelyRange == 34...40)
         let checklist = try #require(h.model.calibration)
         #expect(checklist.passedCount == 2)
         #expect(h.model.bodyAgeFactors.map(\.metric) == [.vo2Max, .sleepRHR, .sleepRegularity, .walkingSpeed])
@@ -531,5 +531,29 @@ struct ReadoutsIngestionParityTests {
         #expect(BackfillFill.fraction(progress) == nil)
         progress.phase = .notNeeded
         #expect(BackfillFill.fraction(progress) == nil)
+    }
+
+    @Test("The 90 nights' stamp state: not needed within 28, reading until a read comes back, then read or unavailable (A-4)")
+    @MainActor
+    func longSeriesState() async throws {
+        let h = try HomeReadoutsModelTests.Harness()
+        h.insights.reports = [ReadoutFixtures.report()]
+        await h.model.load()
+        #expect(h.model.longHRVSeriesState(for: .month) == .notNeeded)
+        #expect(h.model.longHRVSeriesState(for: .quarter) == .reading, "asked for, not yet read: the stamp says reading")
+        await h.model.loadLongHRVSeries()
+        #expect(h.model.longHRVSeriesState(for: .quarter) == .unavailable, "the store had none")
+        let anchor = ReadoutFixtures.today.adding(days: -1)
+        h.insights.seriesByMetric[.hrv] = MetricSeries(
+            metric: .hrv, style: MetricStyleCatalog.style(for: .hrv), days: anchor...anchor,
+            points: [SeriesPoint.logarithmic(
+                day: anchor, value: 44, rolling7: log(46.0), band: log(41.0)...log(55.0), uncertainty: nil, outlier: nil,
+                excludedFromBaseline: false, source: .appleWatch, deviceEpoch: 0, annotationIDs: [], hrvMeasure: .sdnn
+            )],
+            annotations: [],
+            summary: SeriesSummary(latestWeekMean: nil, previousFourWeekMean: nil, change: nil, verdict: .notEnoughChangeToCall, validDays: 1, coverage: 1)
+        )
+        await h.model.loadLongHRVSeries()
+        #expect(h.model.longHRVSeriesState(for: .quarter) == .read)
     }
 }

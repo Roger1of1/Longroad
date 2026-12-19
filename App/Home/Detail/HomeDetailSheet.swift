@@ -71,26 +71,35 @@ struct HomeDetailSheet: View {
         if HomeLayout.opensFirstRunPage(
             page, firstRun: values.firstRun, slope: values.slope, weather: values.weather, bodyAge: values.bodyAge
         ) {
-            FirstRunDetailPage(page: page, backfillFill: scene.backfillFill(under: chrome), model: readouts, close: close)
+            FirstRunDetailPage(
+                page: page, backfillFill: scene.backfillFill(under: chrome), firstPicture: scene.firstPicture, model: readouts, close: close
+            )
         } else {
             let drawn: SceneSnapshot? = scene.drawnSnapshot(under: chrome)
+            let verdict: String? = verdictSentence(under: chrome)
             switch page {
             case .slope:
-                SlopeDetailPage(readouts: values, model: readouts, drawn: drawn, close: close)
-            case .weather:
-                WeatherDetailPage(readouts: values, model: readouts, drawn: drawn, close: close)
+                SlopeDetailPage(readouts: values, model: readouts, drawn: drawn, verdict: verdict, close: close)
+            case .weather, .energy:
+                // One page for the forecast and the state now; each entry keeps its own label, identifier and data sources.
+                EnergyDetailPage(entry: page, readouts: values, model: readouts, drawn: drawn, close: close)
             case .bodyAge:
                 BodyAgeDetailPage(readouts: values, model: readouts, revealed: $bodyAgeRevealed, close: close)
             case .road:
-                RoadDetailPage(readouts: values, model: readouts, drawn: drawn, close: close)
-            case .energy:
-                EnergyDetailPage(readouts: values, model: readouts, close: close)
+                RoadDetailPage(readouts: values, model: readouts, drawn: drawn, verdict: verdict, close: close)
             case .figureAge:
                 FigureAgeDetailPage(
                     page: readouts.figureAgePage(drawn: drawn), family: scene.figureFamily, model: readouts, close: close
                 )
             }
         }
+    }
+
+    /// Home's verdict line as one sentence (the action on a page's "What it means today"); nil when Home draws none or says
+    /// something other than the day's subtitle (a notice, the first-run status).
+    private func verdictSentence(under chrome: SceneChromeState) -> String? {
+        guard let line = scene.verdictLine(under: chrome), case .subtitle(let text) = line.state, !text.isEmpty else { return nil }
+        return text
     }
 }
 

@@ -2,10 +2,12 @@
 the Swift so the review renders are the app's picture.
 
 It mirrors, value for value:
-- `SceneLayoutMetrics` (`METRICS`, `FIGURE_HEIGHT`, `FIGURE_HEADROOM`, the projection's lift, the focus track's lengths);
+- `SceneLayoutMetrics` (`METRICS`, `FULL_SCREEN`, `FIGURE_HEIGHT`, `FIGURE_HEADROOM`, the projection's lift, the focus track's
+  lengths);
 - `PlaceholderLayout` (`Layout`): the slope at its tier's angle inside the scene's rect, shortened at that angle where the drawn
   figure would not fit under the top margin; the ground point at u; the weather place, mirrored once the figure has passed
-  the middle (`weather_place`);
+  the middle (`weather_place`); and, for the scene Home (product v3, 13 November 2026), the picture over the whole screen
+  (`composition="fullScreen"`, `SceneLayoutMetrics.FullScreen`);
 - `WatercolorSky` (`sky_pieces`): which pieces a weather's sky is painted with and where each sheet is drawn;
 - `FigureGroundShadow` (`shadow_cover`, `shadow_pool`, `shadow_lit`): the pool of ground pigment under the figure, from the
   pose's contact with the ground and the light.
@@ -33,6 +35,19 @@ METRICS = {
     "appScreen": dict(slopeStartX=0.267, slopeEndX=0.733, baselineY=0.82, topMarginY=0.12, figureSize=0.345,
                       weatherCenterX=0.84, weatherCenterY=0.12, weatherSize=0.185, figureCenterX=0.5, figureCenterY=0.5),
 }
+# SceneLayoutMetrics.FullScreen: the scene Home's picture over the whole screen (fractions of the screen's width and height). Since
+# SceneRendering 3.27.0 (21 November 2026) the ground's low end is at 0.75 (0.707 before) and keeps `groundRoom` pt over the foot's
+# top, which follows from the screen's bottom safe-area inset and fixed metrics (`foot_top`).
+FULL_SCREEN = dict(groundY=0.75, roadStartX=86.0 / 402, roadEndX=316.0 / 402, childHeight=196.0 / 874, childHeightOfWidth=196.0 / 402,
+                   weatherX=0.79, weatherY=0.364, sunWidthOfWidth=92.0 / 402, topClearY=0.29, sideMargin=16.0, bottomFree=150.0,
+                   groundRoom=112.0, footReach=78.0, footInsetOverlap=6.0,
+                   reachAhead=0.62, reachBehind=0.47, headroom=1.49, sideChangeX=0.48)
+
+
+def foot_top(height: float, bottom_inset: float) -> float:
+    """`SceneLayoutMetrics.FullScreen.footTop(height:bottomInset:)`: the actions strip's nominal top (pt from the screen's top)."""
+    f = FULL_SCREEN
+    return height - max(bottom_inset - f["footInsetOverlap"], 0) - f["footReach"]
 FIGURE_HEIGHT = 1.2            # SceneLayoutMetrics.figureHeight: the drawn figure's height over its box
 FIGURE_HEADROOM = 1.29         # SceneLayoutMetrics.figureHeadroom: the hair's reach over the drawn height
 PROJECTION_LIFT = 4.0          # SceneLayoutMetrics.projectionLift (pt)
@@ -49,8 +64,12 @@ PICTURE_1 = dict(slopeStartX=0.1, slopeEndX=0.84, baselineY=0.7, topMarginY=0.12
 PICTURE_2A = dict(slopeStartX=0.215, slopeEndX=0.785, baselineY=0.82, topMarginY=0.12, figureSize=0.383,
                   weatherCenterX=0.82, weatherCenterY=0.12, weatherSize=0.2, figureCenterX=0.5, figureCenterY=0.5)
 
-# SceneConstants.Scene.Slope (SceneEngine): the four tiers' screen angles, by `SlopeTier` raw value.
-SLOPE_DEGREES = dict(flat=0.0, gentle=5.0, uphill=11.0, steep=18.0)
+# SceneConstants.Scene.Slope (SceneEngine): the four tiers' screen angles, by `SlopeTier` raw value (what the stored snapshots and the
+# probe's exports carry). Since SceneEngine 3.14.0 (2 December 2026, D-UI-24) the raw values are those of September 2026 and no longer
+# say what is drawn: "flat" is Go's downhill, "gentle" Steady's flat ground, "uphill" Care's uphill, "steep" Recover's very steep slope.
+SLOPE_DEGREES = dict(flat=-6.0, gentle=0.0, uphill=11.0, steep=18.0)
+# The same angles by the tier's name (`SlopeTier`'s cases since 3.14.0).
+TIER_SLOPE = dict(go="flat", steady="gentle", care="uphill", recover="steep")
 
 # SceneCanvas.referenceSize (pt).
 REFERENCE_SIZE = dict(systemSmall=(170, 170), systemMedium=(364, 170), accessoryRectangular=(172, 76), accessoryCircular=(76, 76),
@@ -76,11 +95,29 @@ SHEET = dict(sun=(360, 360), moon=(360, 360), cloud=(420, 260), rain=(360, 220))
 PAINT = dict(sun=(0, 0, 1, 1), moon=(0, 0, 1, 1), cloud=(0.10, 0.10, 0.83, 0.84), rain=(0.10, 0.10, 0.74, 0.63))
 
 
+def road_span(nominal: float, available_rise: float, tangent: float) -> float:
+    """`PlaceholderLayout.span(nominal:availableRise:tangent:)`: the road shortened where its high end (the left one on a
+    downhill) would rise more than `available_rise` over its low end."""
+    steepness = abs(tangent)
+    return min(nominal, available_rise / steepness) if steepness > 1e-9 else nominal
+
+
+def end_rises(span: float, tangent: float):
+    """`PlaceholderLayout.rises(span:tangent:)`: how far the left and right ends rise over the baseline. The low end (the left on an
+    uphill, the right on a downhill) stands on it."""
+    return (span * -tangent, 0.0) if tangent < 0 else (0.0, span * tangent)
+
+
 class Layout:
     """`PlaceholderLayout(size:canvas:slope:insets:)`. `insets`: points (top, leading, bottom, trailing) inside `size`, as
-    `SceneLayoutInsets` holds them in fractions. `picture` 1 draws the app screen as it was (see `PICTURE_1`)."""
+    `SceneLayoutInsets` holds them in fractions. `picture` 1 draws the app screen as it was (see `PICTURE_1`). `bottom_inset`: the
+    screen's bottom safe-area inset (`SceneRenderContext.screenBottomInset`), read by the full-screen composition only."""
 
-    def __init__(self, size, canvas: str = "appScreen", slope_degrees: float = 5.0, insets=(0, 0, 0, 0), picture: int = 2):
+    def __init__(self, size, canvas: str = "appScreen", slope_degrees: float = 5.0, insets=(0, 0, 0, 0), picture: int = 2,
+                 composition: str = "framed", bottom_inset: float = 0.0):
+        if canvas == "appScreen" and composition == "fullScreen":
+            self._full_screen(size, slope_degrees, bottom_inset)
+            return
         top, leading, bottom, trailing = insets
         whole = (max(size[0], 0), max(size[1], 0))
         x0, y0 = leading, top
@@ -97,22 +134,70 @@ class Layout:
         room = figure if picture == 1 else drawn * (1.08 if picture == 3 else FIGURE_HEADROOM)
         rise = max(baseline - height * m["topMarginY"] - room, 0)
         tangent = math.tan(radians)
-        span = min(nominal, rise / tangent) if tangent > 1e-9 else nominal
+        span = road_span(nominal, rise, tangent)
+        start_rise, end_rise = end_rises(span, tangent)
 
         self.size = whole
         self.canvas = canvas
+        self.composition = "framed"
         self.picture = picture
         self.rect = (x0, y0, width, height)
         self.slope_degrees = slope_degrees
         self.slope_radians = radians
-        self.ground_start = (x0 + start_x, y0 + baseline)
-        self.ground_end = (x0 + start_x + span, y0 + baseline - span * tangent)
+        self.ground_start = (x0 + start_x, y0 + baseline - start_rise)
+        self.ground_end = (x0 + start_x + span, y0 + baseline - end_rise)
         self.figure_size = figure
         self.figure_height = drawn
         self.scene_mid_x = x0 + width / 2
+        self.side_change_x = x0 + width / 2
         self.weather_center = (x0 + width * m["weatherCenterX"], y0 + height * m["weatherCenterY"])
         self.weather_size = short * m["weatherSize"]
         self.figure_center = (x0 + width * m["figureCenterX"], y0 + height * m["figureCenterY"])
+        self.figure_from, self.figure_to = 0.0, 1.0
+
+    def _full_screen(self, size, slope_degrees: float, bottom_inset: float = 0.0) -> None:
+        """`PlaceholderLayout(fullScreen:slope:bottomInset:)`: the picture over the whole screen, from fractions with bounds."""
+        f = FULL_SCREEN
+        width, height = max(size[0], 0), max(size[1], 0)
+        radians = math.radians(slope_degrees)
+        child = min(f["childHeight"] * height, f["childHeightOfWidth"] * width)
+        box = child / FIGURE_HEIGHT
+        margin = f["sideMargin"]
+        inset = max(bottom_inset, 0.0) if math.isfinite(bottom_inset) else 0.0
+        over_foot = max(foot_top(height, inset) - f["groundRoom"], 0)
+        baseline = min(height * f["groundY"], max(height - f["bottomFree"], 0), over_foot)
+        start_x = max(width * f["roadStartX"], margin)
+        end_x = min(width * f["roadEndX"], width - margin)
+        nominal = max(end_x - start_x, 0)
+        top = height * f["topClearY"]
+        rise = max(baseline - top - child * f["headroom"], 0)
+        tangent = math.tan(radians)
+        span = road_span(nominal, rise, tangent)
+        start_rise, end_rise = end_rises(span, tangent)
+        reach_up = (f["weatherY"] - f["topClearY"]) * height
+        sun = min(f["sunWidthOfWidth"] * width, 2 * reach_up)
+
+        self.size = (width, height)
+        self.canvas = "appScreen"
+        self.composition = "fullScreen"
+        self.picture = 2
+        self.rect = (0, 0, width, height)
+        self.slope_degrees = slope_degrees
+        self.slope_radians = radians
+        self.ground_start = (start_x, baseline - start_rise)
+        self.ground_end = (start_x + span, baseline - end_rise)
+        self.figure_size = box
+        self.figure_height = child
+        self.scene_mid_x = width / 2
+        self.side_change_x = width * f["sideChangeX"]
+        self.weather_center = (width * f["weatherX"], height * f["weatherY"])
+        self.weather_size = sun / SUN_WIDTH
+        self.figure_center = (width / 2, height / 2)
+        walk_from = max(start_x, margin + f["reachBehind"] * child)
+        walk_to = min(start_x + span, width - margin - f["reachAhead"] * child)
+        share = lambda x: min(max((x - start_x) / span, 0.0), 1.0) if span > 0 else 0.0
+        self.figure_from = share(walk_from)
+        self.figure_to = max(share(walk_to), self.figure_from)
 
     @property
     def shows_ground(self) -> bool:
@@ -121,12 +206,13 @@ class Layout:
     def ground_point(self, u: float):
         """`groundPoint(at:)`: the point of the ground line at u, clamped to [0, 1]."""
         t = min(max(u, 0.0), 1.0) if math.isfinite(u) else 0.0
+        t = self.figure_from + (self.figure_to - self.figure_from) * t
         (ax, ay), (bx, by) = self.ground_start, self.ground_end
         return (ax + (bx - ax) * t, ay + (by - ay) * t)
 
     def weather_place(self, u: float):
         """`weatherPlace(figureAt:)`: the centre of the sky's piece and its side (1 at the weather place, -1 mirrored)."""
-        if self.picture == 1 or not self.shows_ground or not self.ground_point(u)[0] - self.scene_mid_x > 1e-6:
+        if self.picture == 1 or not self.shows_ground or not self.ground_point(u)[0] - self.side_change_x > 1e-6:
             return self.weather_center, 1
         return (2 * self.scene_mid_x - self.weather_center[0], self.weather_center[1]), -1
 
@@ -141,8 +227,13 @@ class Layout:
         return (-math.sin(self.slope_radians), -math.cos(self.slope_radians))
 
     @property
+    def ground_low_y(self) -> float:
+        """`groundLowY`: the ground line's lowest point (the left end on an uphill, the right end on a downhill)."""
+        return max(self.ground_start[1], self.ground_end[1])
+
+    @property
     def slope_direction(self):
-        """`slopeDirection`: the unit vector up the slope."""
+        """`slopeDirection`: the unit vector along the road towards u = 1 (up an uphill, down a downhill)."""
         return (math.cos(self.slope_radians), -math.sin(self.slope_radians))
 
     def projection_segment(self, u: float, projected: float):
@@ -152,9 +243,16 @@ class Layout:
         return ((a[0] + nx * PROJECTION_LIFT, a[1] + ny * PROJECTION_LIFT), (b[0] + nx * PROJECTION_LIFT, b[1] + ny * PROJECTION_LIFT))
 
 
+def slope_degrees(slope: str | float) -> float:
+    """A tier's angle by its raw value ("gentle") or its name ("steady"), or an angle in degrees as given."""
+    if isinstance(slope, str):
+        return SLOPE_DEGREES[TIER_SLOPE.get(slope, slope)]
+    return slope
+
+
 def home_layout(slope: str | float = "gentle", picture: int = 2) -> Layout:
     """Home's picture: the app screen's composition inside Home's frame."""
-    degrees = SLOPE_DEGREES[slope] if isinstance(slope, str) else slope
+    degrees = slope_degrees(slope)
     return Layout(HOME_FRAME, "appScreen", degrees, SCENE_INSETS, picture)
 
 
@@ -183,7 +281,7 @@ def sky_pieces(weather: str, layout: Layout, u: float):
 SHADOW = dict(contactFull=-0.010, contactNone=0.100, coverStep=1 / 256, coverMostSteps=2048, centerLowness=5, lengthBase=0.44,
               lengthMargin=0.16, lengthLifted=0.7, depth=0.066, depthLifted=0.75, strengthLifted=0.45, opacity=0.9, dayShift=0.10,
               glowStretch=0.8, glowSoftening=0.3, nightStrength=0.25, cloudyStrength=0.8, cloudyDirection=0.5, rainStrength=0.65,
-              blankStrength=0.9)
+              blankStrength=0.9, seatedContact=0.5, spanContact=0.25, spanMargin=0.08)
 # WatercolorArt.Shadow: the sprite's sheet (px) and the row of the ground line in it (tools/watercolor-art/build_scene_art.py).
 SHADOW_SHEET = (384, 96)
 SHADOW_LINE = 8
@@ -203,7 +301,7 @@ def shadow_cover(pose, slope_degrees: float, body_height: float):
     `pose`: parts back to front as tools/figure-rig/app-probe exports them ({"part", "strips": [[sx, sy, sw, sh, a, b, c, d, tx,
     ty]]}, a hidden part with "attachment": "none"). The arithmetic is in the Swift's order, so the two agree to the last bits."""
     if not (body_height > 0 and math.isfinite(body_height)):
-        return 0.0, 0.0, 0.0
+        return 0.0, 0.0, 0.0, 0.0, 0.0
     tangent = math.tan(slope_degrees * math.pi / 180) if math.isfinite(slope_degrees) else 0.0
     step = body_height * SHADOW["coverStep"]
     top = body_height * SHADOW["contactNone"]
@@ -211,18 +309,22 @@ def shadow_cover(pose, slope_degrees: float, body_height: float):
     outlines = []
     lowest, first_step, last_step = math.inf, None, None
     mass = mass_moment = 0.0
+    hips_lowest = math.inf
     for part in pose:
         if part.get("attachment") == "none":
             continue
         image = part.get("image") or ""
         if any(image == name or image.startswith(name + ".") for name in ("skirt", "cane")):
             continue            # FigureGroundShadow.bearsOnGround: a coat's hem and a cane are not what touches the ground
+        is_hips = any(image == name or image.startswith(name + ".") for name in ("pelvis", "torso"))
         for sx, sy, sw, sh, a, b, c, d, tx, ty in part["strips"]:
             corners = [(a * x + c * y + tx, b * x + d * y + ty) for x, y in ((sx, sy), (sx + sw, sy), (sx + sw, sy + sh), (sx, sy + sh))]
             if not all(math.isfinite(v) for corner in corners for v in corner):
                 continue
             xs = [px for px, _ in corners]
             hs = [-px * tangent - py for px, py in corners]
+            if is_hips:
+                hips_lowest = min(hips_lowest, min(hs))
             if not (min(xs) > -reach and max(xs) < reach):
                 continue
             # The strip's painted area, the heavier the lower its middle is.
@@ -244,7 +346,7 @@ def shadow_cover(pose, slope_degrees: float, body_height: float):
     center = mass_moment / mass if mass > 0 else 0.0
     strongest = shadow_contact(lowest, body_height)
     if first_step is None:
-        return 0.0, center, strongest
+        return 0.0, center, strongest, 0.0, 0.0
     heights = [math.inf] * (last_step - first_step + 1)
     for xs, hs, first, last in outlines:
         for index in range(first, last + 1):
@@ -262,20 +364,35 @@ def shadow_cover(pose, slope_degrees: float, body_height: float):
             if height < heights[index - first_step]:
                 heights[index - first_step] = height
     weight = 0.0
-    for height in heights:
-        weight += shadow_contact(height, body_height) * step
-    return weight, center, strongest
+    low, high = math.inf, -math.inf
+    seated = shadow_contact(hips_lowest, body_height) >= SHADOW["seatedContact"]
+    for index, height in enumerate(heights):
+        touching = shadow_contact(height, body_height)
+        weight += touching * step
+        if seated and touching >= SHADOW["spanContact"]:
+            low = min(low, (first_step + index) * step)
+            high = max(high, (first_step + index + 1) * step)
+    return weight, center, strongest, (low if math.isfinite(low) else 0.0), (high if math.isfinite(high) else 0.0)
 
 
 def shadow_pool(cover, body_height: float) -> dict:
     """`FigureGroundShadow.pool(over:bodyHeight:)`: center, length, depth (figure units) and strength."""
-    weight, center, contact = cover
+    weight, center, contact = cover[:3]
+    low, high = cover[3:5] if len(cover) >= 5 else (0.0, 0.0)
     height = max(body_height, 0.0)
     contact = min(max(contact, 0.0), 1.0)
     share = max(weight, 0.0) / height if height > 0 else 0.0
+    length = (height * max(SHADOW["lengthBase"], share + SHADOW["lengthMargin"])
+              * (SHADOW["lengthLifted"] + (1 - SHADOW["lengthLifted"]) * contact))
+    # Seated, the pool reaches out to what touches the ground (the feet), as far as the span needs.
+    if high > low:
+        start, end = center - length / 2, center + length / 2
+        if low < start or high > end:
+            margin = height * SHADOW["spanMargin"]
+            frm, to = min(start, low - margin), max(end, high + margin)
+            center, length = (frm + to) / 2, to - frm
     return dict(center=center,
-                length=height * max(SHADOW["lengthBase"], share + SHADOW["lengthMargin"])
-                * (SHADOW["lengthLifted"] + (1 - SHADOW["lengthLifted"]) * contact),
+                length=length,
                 depth=height * SHADOW["depth"] * (SHADOW["depthLifted"] + (1 - SHADOW["depthLifted"]) * contact),
                 strength=SHADOW["strengthLifted"] + (1 - SHADOW["strengthLifted"]) * contact)
 

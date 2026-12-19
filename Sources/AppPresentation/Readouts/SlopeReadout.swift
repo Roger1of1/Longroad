@@ -12,7 +12,8 @@ import VitalsCore
 ///   报告还没补齐带（`InsightsService.afterSettlement` 之前）时退回序列里最近一夜的带（同一个 swc28）。只有 SDNN 的夜标成 SDNN（T38）。
 /// - **在不在平常范围**：按带位置（(均值 − 带中心) / 半宽）：< −1 低于、> +1 高于、其余在内（带是闭区间，端点算在内）。这句说的是 HRV，
 ///   不是档位——档位有滞回与显示调整，「在范围内」可以与陡坡并存，照实写。
-/// - **置信刻痕**：报告的置信三档（`ConfidenceTally`，D-UI-10 第 5 条）。
+/// - **No confidence shown** (Roger, 20 November 2026: "用户要确定性"): the report's confidence is not carried here; the engine's
+///   low confidence still holds the slope at Steady's flat ground (`displayAdjustment`, `Conclusion.lowConfidence`).
 public struct SlopeReadout: Sendable, Equatable {
 
     /// HRV 相对平常范围。
@@ -48,8 +49,6 @@ public struct SlopeReadout: Sendable, Equatable {
     public let bandWord: BandWord?
     /// 这几夜读的是 SDNN（只有 SDNN 的 Apple Watch 的夜，T38）：标题与说明写 SDNN。
     public let isSDNN: Bool
-    /// 置信刻痕（1–3）；nil 不画。
-    public let confidenceMarks: Int?
     /// The engine's tier before the display rules (`ReadinessSummary.sustainedTier`, R-P7-6): the same as `tier` unless
     /// `displayAdjustment` is set.
     public let sustainedTier: StatusTier
@@ -60,7 +59,7 @@ public struct SlopeReadout: Sendable, Equatable {
     public let changedToday: Bool
 
     public init(
-        tier: StatusTier, milliseconds: Double?, usualRange: ClosedRange<Double>?, bandWord: BandWord?, isSDNN: Bool, confidenceMarks: Int?,
+        tier: StatusTier, milliseconds: Double?, usualRange: ClosedRange<Double>?, bandWord: BandWord?, isSDNN: Bool,
         sustainedTier: StatusTier? = nil, displayAdjustment: DisplayAdjustment? = nil, changedToday: Bool = false
     ) {
         self.tier = tier
@@ -69,7 +68,6 @@ public struct SlopeReadout: Sendable, Equatable {
         self.usualRange = usualRange
         self.bandWord = bandWord
         self.isSDNN = isSDNN
-        self.confidenceMarks = confidenceMarks
         self.sustainedTier = sustainedTier ?? tier
         self.displayAdjustment = displayAdjustment
         self.changedToday = changedToday
@@ -93,7 +91,6 @@ public struct SlopeReadout: Sendable, Equatable {
             usualRange: range,
             bandWord: bandWord(position: readiness.bandPosition, value: value, range: range),
             isSDNN: hrvMeasure == .sdnn,
-            confidenceMarks: ConfidenceTally.marks(report.confidence),
             sustainedTier: readiness.sustainedTier,
             displayAdjustment: readiness.displayAdjustment,
             changedToday: readiness.tierChange?.evaluableDaysHeld == 1
@@ -141,34 +138,36 @@ public struct SlopeReadout: Sendable, Equatable {
     // MARK: - The conclusion in plain words (detail page)
 
     /// Why the slope is what it is today, in the terms the detail page's one-line conclusion uses (D-UI-14, mock E/F: "46 sits
-    /// inside 41–55: no clear shift, so the slope is gentle"). Every case is true of the engine's rules, not only of the usual day:
+    /// inside 41–55: no clear shift, so the slope is flat"). Every case is true of the engine's rules, not only of the usual day.
+    /// The slopes are those drawn since SceneEngine 3.14.0 (D-UI-24): Go downhill, Steady flat, Care uphill, Recover very steep:
     ///
     /// - The usual range is the SWC band: the mean of ln rMSSD over the 28 nights before last night ± max(0.5 × SD, 0.06)
     ///   (`SWCBand.computeBand`); the value is the mean over the last 7 nights (`SWCBand.rolling7Mean`). `bandWord` places the
     ///   value against the band's edges.
     /// - The slope follows a sustained position with hysteresis (`SustainedBandState`, m = 0.1, n = 1): from inside, the average
     ///   has to pass an edge by 0.1 half-widths before the slope moves; from outside, it has to come 0.1 half-widths inside an
-    ///   edge before the slope comes back. So an average just outside the range can leave the slope gentle, and one just back
-    ///   inside can leave it flat or uphill (`nearEdge`).
-    /// - Inside → gentle, below → uphill, above → flat (`StatusItem.tier`); a high sleeping heart rate over recent nights (the
-    ///   yellow or the confirmed red of the overnight layer) → steep, whatever the average (`sleepingHeartRate`).
-    /// - Display rules (`ReadinessPolicy.displayTier`): low confidence pulls flat or uphill to gentle (`lowConfidence`);
-    ///   "something may be off" caps flat at gentle (`possiblyOff`); a confirmed red in the past 7 days sets steep (`offThisWeek`).
+    ///   edge before the slope comes back. So an average just outside the range can leave the slope flat, and one just back
+    ///   inside can leave it downhill or uphill (`nearEdge`).
+    /// - Inside → flat, below → uphill, above → downhill (`StatusItem.tier`); a high sleeping heart rate over recent nights (the
+    ///   yellow or the confirmed red of the overnight layer) → very steep, whatever the average (`sleepingHeartRate`).
+    /// - Display rules (`ReadinessPolicy.displayTier`): low confidence pulls downhill or uphill to flat (`lowConfidence`);
+    ///   "something may be off" caps downhill at flat (`possiblyOff`); a confirmed red in the past 7 days sets very steep
+    ///   (`offThisWeek`).
     public enum Conclusion: Sendable, Equatable {
-        /// The average is inside the range and the slope is gentle.
+        /// The average is inside the range and the slope is flat.
         case inside(changedToday: Bool)
-        /// The average is outside the range on the side that set the slope: above and flat, or below and uphill.
+        /// The average is outside the range on the side that set the slope: above and downhill, or below and uphill.
         case outside(BandWord, changedToday: Bool)
         /// The average sits within the hysteresis margin around an edge, so the slope has not moved: just outside the range with
-        /// the slope gentle, or just inside it with the slope flat or uphill.
+        /// the slope flat, or just inside it with the slope downhill or uphill.
         case nearEdge(slope: SlopeTier)
-        /// Steep, set by the overnight layer: the sleeping heart rate has run well above its usual lately.
+        /// Very steep, set by the overnight layer: the sleeping heart rate has run well above its usual lately.
         case sleepingHeartRate
-        /// Low confidence holds the slope at gentle.
+        /// Low confidence holds the slope at flat.
         case lowConfidence
-        /// "Something may be off" holds the slope at gentle instead of flat.
+        /// "Something may be off" holds the slope at flat instead of downhill.
         case possiblyOff
-        /// A confirmed run of high sleeping heart rate in the past week sets the slope steep for now.
+        /// A confirmed run of high sleeping heart rate in the past week sets the slope very steep for now.
         case offThisWeek
     }
 
@@ -184,11 +183,11 @@ public struct SlopeReadout: Sendable, Equatable {
     ) -> Conclusion? {
         switch adjustment {
         case .lowConfidence?:
-            // Rule 2: only flat (go) and uphill (care) are pulled to gentle.
+            // Rule 2: only downhill (go) and uphill (care) are pulled to flat (steady).
             guard tier == .steady, sustainedTier == .go || sustainedTier == .care else { return nil }
             return .lowConfidence
         case .possibleOffSignal?:
-            // Rule 1 (likely → steep) or rule 3 (possible caps flat at gentle).
+            // Rule 1 (likely → very steep) or rule 3 (possible caps downhill at flat).
             if tier == .recover, sustainedTier != .recover { return .offThisWeek }
             if tier == .steady, sustainedTier == .go { return .possiblyOff }
             return nil
@@ -201,9 +200,9 @@ public struct SlopeReadout: Sendable, Equatable {
         case (.steady, .within): return .inside(changedToday: changedToday)
         case (.go, .above): return .outside(.above, changedToday: changedToday)
         case (.care, .below): return .outside(.below, changedToday: changedToday)
-        case (.steady, .above), (.steady, .below): return .nearEdge(slope: .gentle)
-        case (.go, .within): return .nearEdge(slope: .flat)
-        case (.care, .within): return .nearEdge(slope: .uphill)
+        case (.steady, .above), (.steady, .below): return .nearEdge(slope: .steady)
+        case (.go, .within): return .nearEdge(slope: .go)
+        case (.care, .within): return .nearEdge(slope: .care)
         case (.go, .below), (.care, .above), (.recover, _): return nil
         }
     }

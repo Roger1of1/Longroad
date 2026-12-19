@@ -18,6 +18,12 @@
  "arms": {
   "far": "still"
  },
+ "seat": {
+  "feetAhead": [
+   410,
+   360
+  ]
+ },
  "holds": {
   "hand": "near",
   "prop": "cane",

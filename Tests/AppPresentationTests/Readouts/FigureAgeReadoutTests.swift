@@ -15,7 +15,7 @@ struct FigureAgeReadoutTests {
 
     static func snapshot(_ level: FigureAgeLevel?) -> SceneSnapshot {
         let base = SceneParameters(
-            slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: .clear, body: .level,
+            slopeTier: .steady, position: 0.4, projectedPosition: nil, weather: .clear, body: .level,
             spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .walking, keyframePhase: 0, sketch: [], figureOpacity: 1,
             subtitle: "", ageLine: "", sceneVersion: SceneEngine.version, figureAge: level
         )

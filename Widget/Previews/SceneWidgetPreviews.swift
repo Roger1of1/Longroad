@@ -22,24 +22,24 @@ private enum PreviewEntries {
         ))
     }
 
-    static let ordinary = scene(SceneSamples.parameters(slope: .uphill, position: 0.45, projectedPosition: 0.7, weather: .cloudy))
+    static let ordinary = scene(SceneSamples.parameters(slope: .care, position: 0.45, projectedPosition: 0.7, weather: .cloudy))
     static let withSubtitle = scene(SceneParameters(
-        slopeTier: .gentle, position: 0.3, projectedPosition: nil, weather: .clear, body: .level,
-        spirit: SceneSamples.spirit(for: .gentle), posture: .standing, keyframePhase: 0,
+        slopeTier: .steady, position: 0.3, projectedPosition: nil, weather: .clear, body: .level,
+        spirit: SceneSamples.spirit(for: .steady), posture: .standing, keyframePhase: 0,
         sketch: [.dashedGround], figureOpacity: 1, subtitle: "Waiting on sleep data", ageLine: "Calibrating", sceneVersion: SceneEngine.version
     ))
     static let ageLine = scene(SceneParameters(
-        slopeTier: .flat, position: 0.6, projectedPosition: 0.9, weather: .clear, body: SceneSamples.body(tier: 1),
-        spirit: SceneSamples.spirit(for: .flat), posture: .walking, keyframePhase: 0,
+        slopeTier: .go, position: 0.6, projectedPosition: 0.9, weather: .clear, body: SceneSamples.body(tier: 1),
+        spirit: SceneSamples.spirit(for: .go), posture: .walking, keyframePhase: 0,
         sketch: [], figureOpacity: 1, subtitle: "", ageLine: "Your age −3 yrs (35–39)", sceneVersion: SceneEngine.version
     ), showsAgeLine: true)
     static let reading = scene(
-        SceneSamples.parameters(slope: .steep, position: 0.35, projectedPosition: nil, weather: .rain, posture: .reading),
+        SceneSamples.parameters(slope: .recover, position: 0.35, projectedPosition: nil, weather: .rain, posture: .reading),
         focusActive: true,
         timer: SceneFocusTimer(kind: .reading, interval: now.addingTimeInterval(-600)...now.addingTimeInterval(900), travel: nil)
     )
     static let walking = scene(
-        SceneSamples.parameters(slope: .gentle, position: 0.5, projectedPosition: nil, posture: .walking),
+        SceneSamples.parameters(slope: .steady, position: 0.5, projectedPosition: nil, posture: .walking),
         focusActive: true,
         timer: SceneFocusTimer(
             kind: .walking, interval: now.addingTimeInterval(-60)...now.addingTimeInterval(240),

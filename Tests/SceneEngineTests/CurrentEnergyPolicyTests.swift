@@ -262,11 +262,11 @@ struct CurrentEnergyCompositionTests {
     func recoverMorningHighAfterNap() {
         let facts = SceneFixtures.facts(statusTier: .recover)
         let result = Self.compose(facts: facts, reports: [F.report(5, at: F.at(14, 40))], sleeps: [F.at(13.5)], now: F.at(15))
-        #expect(result.parameters.slopeTier == .steep)
+        #expect(result.parameters.slopeTier == .recover)
         #expect(result.parameters.spirit == SceneConstants.Scene.SpiritByTier.go)
         #expect(result.reading.expiresAt == F.at(17, 40))
         let later = Self.compose(facts: facts, reports: [F.report(5, at: F.at(14, 40))], sleeps: [F.at(13.5)], now: F.at(17.75))
-        #expect(later.reading.noReport == .expired && later.parameters.slopeTier == .steep)
+        #expect(later.reading.noReport == .expired && later.parameters.slopeTier == .recover)
     }
 
     @Test("Go morning, no answer: flat slope; spirit predicted when the sky is drawn, else neutral (unknown)")
@@ -274,7 +274,7 @@ struct CurrentEnergyCompositionTests {
         let facts = SceneFixtures.facts(statusTier: .go)
         let predicted = [SpiritTransition(at: F.at(7), band: .high), SpiritTransition(at: F.at(9.5), band: .steady)]
         let estimated = Self.compose(facts: facts, reports: [], now: F.at(10), predicted: predicted)
-        #expect(estimated.parameters.slopeTier == .flat)
+        #expect(estimated.parameters.slopeTier == .go)
         #expect(estimated.reading.source == .predicted && estimated.reading.band == .steady)
         let unknown = Self.compose(facts: facts, reports: [], now: F.at(10))
         #expect(unknown.reading == SpiritReading(source: .unknown, noReport: .notReported))
@@ -289,11 +289,11 @@ struct CurrentEnergyCompositionTests {
         let provisional = Self.compose(
             facts: SceneFixtures.facts(statusTier: .go, isProvisional: true), reports: [F.report(2, at: F.at(7, 50))], now: F.at(8)
         )
-        #expect(provisional.parameters.slopeTier == .gentle && provisional.parameters.sketch.contains(.dashedGround))
+        #expect(provisional.parameters.slopeTier == .steady && provisional.parameters.sketch.contains(.dashedGround))
         #expect(provisional.parameters.spirit == SceneConstants.Scene.SpiritByTier.care)
         #expect(provisional.reading.expiresAt == F.at(10, 50))
         let travel = Self.compose(facts: SceneFixtures.facts(statusTier: .care, isTravel: true), reports: [F.report(5, at: 9)], now: F.at(10))
-        #expect(travel.parameters.slopeTier == .gentle && travel.parameters.sketch.contains(.dashedGround))
+        #expect(travel.parameters.slopeTier == .steady && travel.parameters.sketch.contains(.dashedGround))
         #expect(travel.parameters.spirit == SceneConstants.Scene.SpiritByTier.go)
     }
 
@@ -303,7 +303,7 @@ struct CurrentEnergyCompositionTests {
             facts: SceneFixtures.facts(statusTier: .recover), reports: [F.report(5, at: 10)], now: F.at(10.5),
             activity: SceneFixtures.sedentaryActivity(sinceMinutesAgo: 20)
         )
-        #expect(result.parameters.slopeTier == .steep)
+        #expect(result.parameters.slopeTier == .recover)
         #expect(result.parameters.spirit == SceneConstants.Scene.SpiritByTier.go)
         #expect(result.parameters.posture == .resting)
         #expect(result.reading.expiresAt == F.at(13))

@@ -50,18 +50,8 @@ public enum BasePostureSchedule {
         if let bedtime = habitualBedtime {
             instants.append(bedtime.addingTimeInterval(-rule.restingBeforeBedtime))
         }
-        if exerciseRecovery(from) > rule.restingRecoveryThreshold {
-            // On whole steps of the reference clock, not of `from`: refreshes seconds apart find the same instant, so the widget's
-            // timeline does not change (and reload) for nothing.
-            let step = rule.recoveryScanStep
-            var time = Date(timeIntervalSinceReferenceDate: (from.timeIntervalSinceReferenceDate / step).rounded(.down) * step)
-            while time < until {
-                time = time.addingTimeInterval(step)
-                if exerciseRecovery(time) <= rule.restingRecoveryThreshold {
-                    instants.append(time)
-                    break
-                }
-            }
+        if let end = recoveryEnd(exerciseRecovery: exerciseRecovery, from: from, until: until) {
+            instants.append(end)
         }
 
         var current = posture(at: from)
@@ -81,5 +71,22 @@ public enum BasePostureSchedule {
                 positionDelta: 0
             )
         }
+    }
+
+    /// The first whole step of the reference clock (`SceneConstants.Activity.PostureRule.recoveryScanStep`, a minute) after `from`
+    /// and before `until` at which E(t) is at or below the resting threshold, when it is above it at `from`; nil otherwise (no
+    /// recovery under way, or it lasts past `until`). On whole steps of the reference clock, not of `from`: refreshes seconds apart
+    /// find the same instant, so the widget's timeline does not change (and reload) for nothing. E decays monotonically after a
+    /// workout, so it crosses once. The base posture's reading-again instant (3.9.0) and `SceneSnapshot.recoveringUntil` (3.13.0).
+    public static func recoveryEnd(exerciseRecovery: (Date) -> Double, from: Date, until: Date) -> Date? {
+        let rule = SceneConstants.Activity.PostureRule.self
+        guard exerciseRecovery(from) > rule.restingRecoveryThreshold else { return nil }
+        let step = rule.recoveryScanStep
+        var time = Date(timeIntervalSinceReferenceDate: (from.timeIntervalSinceReferenceDate / step).rounded(.down) * step)
+        while time < until {
+            time = time.addingTimeInterval(step)
+            if exerciseRecovery(time) <= rule.restingRecoveryThreshold { return time }
+        }
+        return nil
     }
 }

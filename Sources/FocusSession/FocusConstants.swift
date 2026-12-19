@@ -8,16 +8,17 @@ import VitalsCore
 /// `plannedSegments(kind:start:rhythms:)` 注入，这里只是默认表。
 public enum FocusConstants {
 
-    // MARK: - 规格 10.5 走动节奏表（由今晨坡度定；平地 50/5 与陡坡 25/10 是锚点，中间两档线性插值、置信低）
+    // MARK: - 规格 10.5 走动节奏表（由今晨坡度定；Go 50/5 与 Recover 25/10 是锚点，中间两档线性插值、置信低；the slopes drawn since
+    // 2 December 2026, D-UI-24: Go downhill, Steady flat, Care uphill, Recover very steep）
 
     public enum Rhythms {
-        /// Go 平地：读 50 min / 走 5 min。
+        /// Go（下坡）：读 50 min / 走 5 min。
         public static let go = Rhythm(readingMinutes: 50, walkingMinutes: 5)
-        /// Steady 缓坡：读 40 min / 走 5 min；状态档缺失（nil）也取这一档。
+        /// Steady（平地）：读 40 min / 走 5 min；状态档缺失（nil）也取这一档。
         public static let steady = Rhythm(readingMinutes: 40, walkingMinutes: 5)
-        /// Care 上坡：读 30 min / 走 10 min。
+        /// Care（上坡）：读 30 min / 走 10 min。
         public static let care = Rhythm(readingMinutes: 30, walkingMinutes: 10)
-        /// Recover 陡坡：读 25 min / 走 10 min。
+        /// Recover（很陡的坡）：读 25 min / 走 10 min。
         public static let recover = Rhythm(readingMinutes: 25, walkingMinutes: 10)
     }
 

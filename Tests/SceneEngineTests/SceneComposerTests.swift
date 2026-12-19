@@ -11,8 +11,9 @@ struct SceneConstantsTests {
     @Test("常量表逐条与规格 10.1 / 10.2 / 10.6 / 15、简报一致")
     func constantsMatchBrief() {
         typealias S = SceneConstants.Scene
+        // The four kinds of slope (2 December 2026, D-UI-24): downhill, flat, uphill, very steep.
+        #expect(S.Slope.downhillDegrees == -6)
         #expect(S.Slope.flatDegrees == 0)
-        #expect(S.Slope.gentleDegrees == 5)
         #expect(S.Slope.uphillDegrees == 11)
         #expect(S.Slope.steepDegrees == 18)
 
@@ -42,23 +43,26 @@ struct SceneConstantsTests {
 @Suite("SlopeTier / SpiritMapper")
 struct SlopeAndSpiritTests {
 
-    @Test("坡度四档角度与缺档取缓坡加虚线")
+    @Test("The four kinds of slope (3.14.0): Go downhill, Steady flat, Care uphill, Recover very steep; a missing tier flat and dashed")
     func slopeTiers() {
-        #expect(SlopeTier(tier: .go) == .flat && SlopeTier.flat.degrees == 0)
-        #expect(SlopeTier(tier: .steady) == .gentle && SlopeTier.gentle.degrees == 5)
-        #expect(SlopeTier(tier: .care) == .uphill && SlopeTier.uphill.degrees == 11)
-        #expect(SlopeTier(tier: .recover) == .steep && SlopeTier.steep.degrees == 18)
-        #expect(SlopeTier(tier: nil) == .gentle)
+        #expect(SlopeTier(tier: .go) == .go && SlopeTier.go.degrees == -6)
+        #expect(SlopeTier(tier: .steady) == .steady && SlopeTier.steady.degrees == 0)
+        #expect(SlopeTier(tier: .care) == .care && SlopeTier.care.degrees == 11)
+        #expect(SlopeTier(tier: .recover) == .recover && SlopeTier.recover.degrees == 18)
+        #expect(SlopeTier(tier: nil) == .steady)
 
-        // 合成：缺档 → 缓坡 + dashedGround；有档 → 无虚线。
+        // Composed: a missing tier → Steady's flat ground + dashedGround; a tier → no dashes.
         let missing = SceneComposer.compose(SceneFixtures.inputs(facts: SceneFixtures.facts(statusTier: nil)))
-        #expect(missing.slopeTier == .gentle && missing.slopeDegrees == 5)
+        #expect(missing.slopeTier == .steady && missing.slopeDegrees == 0)
         #expect(missing.sketch.contains(.dashedGround))
         let recover = SceneComposer.compose(SceneFixtures.inputs(facts: SceneFixtures.facts(statusTier: .recover)))
-        #expect(recover.slopeTier == .steep && recover.slopeDegrees == 18)
+        #expect(recover.slopeTier == .recover && recover.slopeDegrees == 18)
         #expect(!recover.sketch.contains(.dashedGround))
         let go = SceneComposer.compose(SceneFixtures.inputs(facts: SceneFixtures.facts(statusTier: .go)))
-        #expect(go.slopeTier == .flat && go.slopeDegrees == 0)
+        #expect(go.slopeTier == .go && go.slopeDegrees == -6)
+        // The raw values the stored snapshots carry are those of September 2026 (SlopeTier's type doc).
+        #expect(SlopeTier.allCases.map(\.rawValue) == ["flat", "gentle", "uphill", "steep"])
+        #expect(SlopeTier.allCases.map(\.degrees) == [-6, 0, 11, 18])
     }
 
     @Test("Legacy .morningTier policy (the fixtures' default): spirit four tiers and nil → Steady, from the same tier as the slope")
@@ -74,7 +78,7 @@ struct SlopeAndSpiritTests {
         // 临时结算把 Recover 档也压成 Steady（坡度同理）。
         let provisional = SceneComposer.compose(SceneFixtures.inputs(facts: SceneFixtures.facts(statusTier: .recover, isProvisional: true)))
         #expect(provisional.spirit == SceneConstants.Scene.SpiritByTier.steady)
-        #expect(provisional.slopeTier == .gentle)
+        #expect(provisional.slopeTier == .steady)
     }
 }
 
@@ -171,7 +175,7 @@ struct SketchStateTests {
         #expect(parameters.sketch == row.expectedFlags)
         // 虚线行：坡度与精神头取 Steady。
         if row.expectedFlags.contains(.dashedGround) && row.facts.hasSleepRecord {
-            #expect(parameters.slopeTier == .gentle)
+            #expect(parameters.slopeTier == .steady)
             #expect(parameters.spirit == SceneConstants.Scene.SpiritByTier.steady)
         }
         // 天空：空白行天气为 nil，其余照常。

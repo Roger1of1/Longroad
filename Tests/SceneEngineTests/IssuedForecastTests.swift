@@ -11,7 +11,7 @@ struct IssuedForecastTests {
 
     private static func base(weather: Weather?, sketch: SketchFlags = []) -> SceneParameters {
         SceneParameters(
-            slopeTier: .gentle, position: 0.5, projectedPosition: 0.7, weather: weather,
+            slopeTier: .steady, position: 0.5, projectedPosition: 0.7, weather: weather,
             body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing,
             keyframePhase: 0, sketch: sketch, figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
         )

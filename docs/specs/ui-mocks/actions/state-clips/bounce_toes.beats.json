@@ -1,0 +1,100 @@
+{
+  "format": "longroad-motion-beats",
+  "version": 1,
+  "prompt": "小孩精神好，站着踮两下脚尖，脚不离地，轻轻地弹一弹",
+  "name": "bounce_toes",
+  "title": "踮脚弹两下",
+  "note": "A child with energy to spare, standing (the action pruning, 14 November 2026: the child pack's fine pick, replacing kick_stone, whose stone is never drawn). A small dip, then up onto the balls of both feet (the heels peel, the toes stay where they stand: foot targets in ground space whose roll alone is keyed, as look_around's rise), the chin up and the arms giving a little forward with the rise; down with a small give at the knees; a second, smaller bounce; settle. About two bounces a second, the rhythm of a child bouncing on the spot. The hips' and the arms' moves come from the beat sheet; the feet's rolls are added by bounce_toes.feet.js beside it (the compiler keys no foot roll).",
+  "reference": "shift_weight",
+  "labels": [
+    "换重心",
+    "踮脚弹两下"
+  ],
+  "start": "stand",
+  "options": {
+    "anticipation": 0,
+    "followThrough": 0.06
+  },
+  "beats": [
+    {
+      "pose": {
+        "hip.y": 2.0676,
+        "hip.x": 0.13,
+        "chest.rot": 0.8,
+        "head.rot": -2.4,
+        "uarm0.rot": 1,
+        "uarm1.rot": -6
+      },
+      "at": 0.27
+    },
+    {
+      "pose": {
+        "hip.y": 2.1566,
+        "hip.x": 0.17,
+        "chest.rot": -1.6,
+        "neck.rot": -0.6,
+        "head.rot": -5.2,
+        "uarm0.rot": 11,
+        "farm0.rot": 16,
+        "uarm1.rot": 5,
+        "farm1.rot": 13
+      },
+      "at": 0.57,
+      "hold": 0.1
+    },
+    {
+      "pose": {
+        "hip.y": 2.0646,
+        "hip.x": 0.14,
+        "chest.rot": 0.6,
+        "neck.rot": 0,
+        "head.rot": -2.2,
+        "uarm0.rot": 2,
+        "farm0.rot": 9,
+        "uarm1.rot": -5,
+        "farm1.rot": 7
+      },
+      "at": 0.93
+    },
+    {
+      "pose": {
+        "hip.y": 2.1366,
+        "hip.x": 0.165,
+        "chest.rot": -1.2,
+        "neck.rot": -0.4,
+        "head.rot": -4.4,
+        "uarm0.rot": 9,
+        "farm0.rot": 14,
+        "uarm1.rot": 3,
+        "farm1.rot": 11
+      },
+      "at": 1.23,
+      "hold": 0.07
+    },
+    {
+      "pose": {
+        "hip.y": 2.0706,
+        "hip.x": 0.12,
+        "chest.rot": 0.4,
+        "neck.rot": 0,
+        "head.rot": -2.6,
+        "uarm0.rot": 3,
+        "farm0.rot": 10,
+        "uarm1.rot": -4,
+        "farm1.rot": 8
+      },
+      "at": 1.6
+    },
+    {
+      "pose": "rest",
+      "at": 2.3
+    }
+  ],
+  "edits": [
+    {
+      "op": "delay",
+      "bones": "arm1",
+      "frames": 2
+    }
+  ]
+}

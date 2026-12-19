@@ -1,0 +1,20 @@
+{
+  "format": "longroad-motion-beats", "version": 1,
+  "prompt": "老人停下来，两只手都扶到拐杖上，身子往拐杖上靠一靠，喘口气，再直起来",
+  "name": "cane_rest", "title": "拄拐歇一下",
+  "note": "The older man's pause on his cane (the action pruning, 14 November 2026: the old pack's standing pick and its walking pause). His near hand holds the cane, whose tip stays planted where the stand puts it (character.json holds, RigSkeleton.holdArm and plantArm: the near arm is the cane's whatever a clip does); the far hand comes forward and joins it on the shaft just under the handle (a target in root space, the old body's grip divided by its legs' scale, 1.108), the hips ease a little forward and down and the back rounds onto the cane as he lets his breath out, a slow breath in and out with the eyes half closed, then he straightens and the far hand goes back to his side. Written for the older man: on the reference the far arm, drawn foreshortened, cannot reach the cane and stops at full reach in front of the body. On a slope the root space's height is above the ground under the hand while the tip stands further ahead, so on 18 degrees the far hand holds the shaft about 25 PSD px lower (still on it).",
+  "reference": "deep_breath", "labels": ["深呼吸", "拄拐歇一下"],
+  "start": "stand",
+  "beats": [
+    { "pose": { "uarm1.rot": 18, "farm1.rot": 30, "hand1.rot": 4 }, "on": "arm1", "adjust": { "hip.x": 0.015, "chest.rot": 2 }, "after": 0.5 },
+    { "pose": { "uarm1.rot": 34, "farm1.rot": 42, "hand1.rot": 10 }, "on": "arm1", "after": 0.65, "hold": 0.1,
+      "adjust": { "hip.x": 0.03, "hip.y": -0.016, "pelvis.rot": 3, "chest.rot": 4.5, "neck.rot": -1.5, "head.rot": -4, "shoulder0.y": -0.012, "shoulder1.y": -0.012 },
+      "contacts": [{ "hand": 1, "space": "root", "x": 0.396, "y": 1.994, "blend": 0.55, "fold": "forward" }], "eye": "half" },
+    { "adjust": { "chest.rot": -1.8, "head.rot": -1.2, "shoulder0.y": 0.02, "shoulder1.y": 0.018 }, "after": 0.85, "eye": null,
+      "contacts": [{ "hand": 1, "space": "root", "x": 0.396, "y": 1.994, "blend": 0.55, "fold": "forward" }] },
+    { "adjust": { "chest.rot": 2.4, "head.rot": 1.6, "shoulder0.y": -0.024, "shoulder1.y": -0.022 }, "after": 0.95, "hold": 0.2, "eye": "half",
+      "contacts": [{ "hand": 1, "space": "root", "x": 0.396, "y": 1.994, "blend": 0.55, "fold": "forward" }] },
+    { "pose": { "uarm1.rot": 8, "farm1.rot": 14, "hand1.rot": 6 }, "on": "arm1", "adjust": { "hip.x": -0.035, "hip.y": 0.012, "pelvis.rot": -2.5, "chest.rot": -4.6, "neck.rot": 1.2, "head.rot": 3, "shoulder0.y": 0.014, "shoulder1.y": 0.014 }, "after": 0.75, "eye": null },
+    { "pose": "rest", "after": 0.6 }
+  ]
+}

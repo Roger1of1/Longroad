@@ -17,18 +17,18 @@ public enum SceneSamples {
         )
     }
 
-    /// 精神头与坡度同出今晨状态档（规格 10.2 轴二）：平地 Go、缓坡 Steady、上坡 Care、陡坡 Recover。
+    /// 精神头与坡度同出今晨状态档（规格 10.2 轴二）：since 2 December 2026 (D-UI-24) Go downhill, Steady flat, Care uphill, Recover very steep。
     public static func spirit(for slope: SlopeTier) -> Spirit {
         switch slope {
-        case .flat: SceneConstants.Scene.SpiritByTier.go
-        case .gentle: SceneConstants.Scene.SpiritByTier.steady
-        case .uphill: SceneConstants.Scene.SpiritByTier.care
-        case .steep: SceneConstants.Scene.SpiritByTier.recover
+        case .go: SceneConstants.Scene.SpiritByTier.go
+        case .steady: SceneConstants.Scene.SpiritByTier.steady
+        case .care: SceneConstants.Scene.SpiritByTier.care
+        case .recover: SceneConstants.Scene.SpiritByTier.recover
         }
     }
 
     public static func parameters(
-        slope: SlopeTier = .gentle,
+        slope: SlopeTier = .steady,
         position: Double = 0.4,
         projectedPosition: Double? = 0.7,
         weather: Weather? = .clear,

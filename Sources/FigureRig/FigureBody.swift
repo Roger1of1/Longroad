@@ -142,8 +142,9 @@ public final class FigureBody: Sendable {
             character.holds = (Vec2(x: holds.tip[0], y: holds.tip[1]), holds.pose.stand.angles, holds.pose.walk.angles)
             if let plant = holds.plant {
                 let numbers = [plant.stance, plant.ahead, plant.lift, plant.stand.ahead, plant.stand.tilt] + plant.tilt
+                // (The lift must be above 0: the seated stick's arc divides by it, `RigSkeleton.plantSeated`; 20 November 2026.)
                 guard plant.with == "far" || plant.with == "near", plant.tilt.count == 2, numbers.allSatisfy(\.isFinite),
-                      plant.stance > 0, plant.stance < 1
+                      plant.stance > 0, plant.stance < 1, plant.lift > 0
                 else { throw refuse("\(file.id): holds.plant is not a step of its prop") }
                 let unit = RigSkeleton.unit
                 character.plant = RigSkeleton.Plant(
@@ -153,12 +154,24 @@ public final class FigureBody: Sendable {
                 )
             }
         }
+        if let seat = file.seat {
+            guard seat.feetAhead.count == 2, seat.feetAhead.allSatisfy({ $0.isFinite && $0 > 0 }) else {
+                throw refuse("\(file.id): seat.feetAhead is not two distances")
+            }
+            character.seatFeet = (seat.feetAhead[0] / RigSkeleton.unit, seat.feetAhead[1] / RigSkeleton.unit)
+        }
         if let far = file.arms?.far {
             guard far == "still" || far == "swing" else { throw refuse("\(file.id): arms.far is neither still nor swing") }
             character.farArmStill = far == "still"
         }
-        if let skirt = images[FigureSlot.skirt.rawValue] { character.skirtBottom = skirt.box.y + skirt.box.height }
+        if let skirt = images[FigureSlot.skirt.rawValue] {
+            character.skirtBottom = skirt.box.y + skirt.box.height
+            character.skirtSides = (skirt.box.x, skirt.box.x + skirt.box.width)
+            character.skirtBox = skirt.box
+        }
         let skeleton = RigSkeleton(landmarks: landmarks, character: character)
+        // A held prop has a length (its tip away from the hand): the seated stick divides by it (`RigSkeleton.plantSeated`).
+        if character.holds != nil, !(skeleton.propLength > 0) { throw refuse("\(file.id): holds.tip is where the hand holds the prop") }
         id = file.id
         title = file.title ?? file.id
         age = file.age
@@ -333,6 +346,11 @@ private struct FigureBodyFile: Decodable {
         let plant: Plant?
     }
 
+    /// The seat on the ground (character.json `seat`): how far ahead of the hip the front and the back foot's ankle sit (PSD px).
+    struct Seat: Decodable {
+        let feetAhead: [Double]
+    }
+
     /// How the arms move in the walk and the stand (character.json `arms`): the far arm "still" (as drawn against the chest) or
     /// "swing" (the default).
     struct Arms: Decodable {
@@ -351,6 +369,7 @@ private struct FigureBodyFile: Decodable {
     let stand: Stand?
     let arms: Arms?
     let holds: Holds?
+    let seat: Seat?
     let canvas: [Double]?
     let ground: [Double]?
     let landmarks: [String: [Double]]

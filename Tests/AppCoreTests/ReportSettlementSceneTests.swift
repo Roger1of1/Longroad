@@ -41,7 +41,7 @@ struct ReportSettlementSceneTests {
         #expect(report?.displayTier == .go, "找得到这行结算自己的报告")
 
         try await harness.scene.service.refreshAfterSettlement()
-        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .flat)
+        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .go)
         let mark = try await DailyReportLog.shownMark(store: harness.store, cycleID: CycleID("cycle-0"))
         #expect(mark?.displayTier == .go, "场景记了上屏")
         let generatedAt = try #require(try await DailyReportLog.latest(store: harness.store, cycleID: CycleID("cycle-0"))).generatedAt
@@ -61,7 +61,7 @@ struct ReportSettlementSceneTests {
         #expect(pinned.revision?.shownTier == .go && pinned.revision?.recomputedTier == .care && pinned.revision?.reason == .whoopRescored)
         #expect(try await DailyReportLog.current(store: harness.store, settlement: corrected) == pinned)
         try await harness.scene.service.refreshAfterSettlement()
-        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .flat, "画面仍是上屏的 Go")
+        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .go, "画面仍是上屏的 Go")
         #expect(try await harness.store.events(kind: ReportShown.eventKind).count == 1)
     }
 
@@ -70,7 +70,7 @@ struct ReportSettlementSceneTests {
         let harness = try await ReportSettlementHarness(now: Self.morning(day: 0))
         #expect(await harness.settle(day: 0, band: .above, at: Self.morning(day: 0)) == .settled(CycleID("cycle-0")))
         try await harness.scene.service.refreshAfterSettlement()
-        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .flat)
+        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .go)
 
         let next = Self.morning(day: 1)
         #expect(try Self.roundTrip(next) < next, "前提：这个时刻经 CanonicalJSON 往返会变小")
@@ -83,7 +83,7 @@ struct ReportSettlementSceneTests {
 
         try await harness.scene.service.refreshAfterSettlement()
         let base = try await harness.scene.latestSnapshot().snapshot.base
-        #expect(base.slopeTier == .gentle, "Steady，不是列上的 Go")
+        #expect(base.slopeTier == .steady, "Steady，不是列上的 Go")
         #expect(base.sketch.contains(.dashedGround))
         #expect(try await DailyReportLog.shownMark(store: harness.store, cycleID: CycleID("cycle-1")) == nil)
     }
@@ -105,7 +105,7 @@ struct ReportSettlementSceneTests {
         #expect(try await DailyReportLog.reports(store: harness.store, cycleID: CycleID("cycle-0")).count == 1)
 
         try await harness.scene.service.refreshAfterSettlement()
-        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .flat)
+        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .go)
         #expect(try await harness.store.events(kind: ReportShown.eventKind).isEmpty, "按结算画不记上屏")
     }
 
@@ -130,6 +130,6 @@ struct ReportSettlementSceneTests {
         #expect(try await harness.scene.degradedCount(key: SettlementDegradation.reportFailed) == 1)
         #expect(try await DailyReportLog.current(store: harness.store, settlement: settlement) == nil)
         try await harness.scene.service.refreshAfterSettlement()
-        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .flat)
+        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .go)
     }
 }

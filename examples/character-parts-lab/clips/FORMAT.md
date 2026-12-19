@@ -213,7 +213,19 @@ its target about 0.27 units higher than the surface; the lints warn when the dra
 or the seat (`tools/clip_check.js`). And an option `fold`: `forward` or `back`, the elbow's side (the
 forearm turned counter-clockwise from the upper arm, as a positive `farm.rot`, or clockwise), instead of the solution nearer the
 FK elbow, which can flip in one step while the FK pose is ambiguous (an arm overhead). A hand target on a knee: `space: "thigh0"`, `y` 1.0. Hands are
-solved in the order the clip lists them; a hand in the other arm's space reads that arm as solved so far.
+solved in the order the clip lists them; a hand in the other arm's space reads that arm as solved so far. A hand target in a thigh's
+or a shin's space (a hand resting on a leg) whose arm would throw its elbow more than 56 degrees back of straight down, more than 75
+in front of it, or fold it sharper than 40 degrees is carried round the knee until it lies along the shin, then down the shin, the
+least that holds those limits, as the hips come down (none from 1.7 lab units of hip height up on the reference, all of it under
+0.5, scaled by the leg: since the merge, 17 November 2026, a standing figure's hands on its knees keep their targets) (`restingOnLeg`
+in `lab/rig.js`, `ClipKinematics.resting(onLeg:)`; 14 November 2026, the calm
+figure's seat); and with the hips low (under 1.7 lab units on the reference, scaled by the leg) a hand below its shoulder whose arm
+would break them rests further out along the line from the shoulder (`openedHand`, `ClipKinematics.opened`). It happens on a body
+whose knee comes up to its shoulder (the grown-up's long thighs and forearm on the ground seat's steeper tiers, and as he sits down
+and stands up; the older man's far hand as he stands up on them); the child's seat is within the limits. (On the work branch, from
+14 November 2026 until the merge of `claude/product-v3` on 17 November, a target nearer the shoulder than the arm reaches with its
+wrist a hand's length clear of its fold floor rested further down the shin instead, `restOnLeg` and `clearReach`: the same
+seats, product v3's rule kept.)
 
 Spaces (`x` forward, `y` up):
 
@@ -286,7 +298,12 @@ is a target in the `chest` space instead. A seated clip without a seat belongs t
 (`SEAT_CHAINS` in `tools/clip_check.js`, `FigureActionStage.seatChain(of:)`). Within such a chain, a target a clip holds at its end
 is held at weight 1 by the clip after it from its start (any space), since an override chain keeps the old clip's targets at full
 weight until the new one has faded in and then drops them (and the new clip's target, at weight 1, carries the limb over during the
-fade). A hand target's `rot` is dropped with it, so the clip after one keeps that hand's angle in its channel instead.
+fade). Where the new clip's own target on that effector lets go while it fades in (its weight `b` falls below its highest so far,
+`p`, before a fade that the gap stretched is over: the grown-up's stand-up on the steep tier), the old clip's target gives way with
+it: its weight times (1 − w) / (1 − w · b / p), `w` the new clip's fade, so the limb is the crossfade of the two clips' results and
+nothing ends in one step when the old clip leaves (15 November 2026; `coverTargets` in `lab/rig.js`, `FigureActionPlayer.coverTargets`;
+while the new clip's target holds or takes hold, as the book's hand does when reading begins, the factor is 1). A hand target's
+`rot` is dropped with it, so the clip after one keeps that hand's angle in its channel instead.
 
 ### Look-at (v2)
 
@@ -295,7 +312,10 @@ the rest, so that the gaze from the eye (the pupil in the first PSD, PSD px 1000
 head is at REST_HEAD) passes through the target, the head's axis kept within 55° up and 45° down of the chest's; then the turn is
 applied with the target's weight. Past the upper limit by more than 8°, the eyes look up: the swap `eye: up` (unless a clip shows
 its own eyes, a blink is on, or `eyes: false`). A target more than 100° from the face's forward direction fades out by 140°. An
-unkeyed `x`/`y` captures the point one unit along the current gaze (a held gaze). Numbers: `rig.consts.LOOK`.
+unkeyed `x`/`y` captures the point one unit along the current gaze (a held gaze). Numbers: `rig.consts.LOOK`. A look leaves with its
+clip: an override clip crossfading in over it on its track takes the look's weight by how far it is in (14 November 2026), and an
+override clip on the gesture track whose mask turns the head takes the body track's look by its weight times its head mask (17
+November 2026, the merge of `claude/product-v3`: the reading hold's look on the book held the head down through the seated yawn).
 
 ## Part swaps and draw order
 
@@ -400,7 +420,7 @@ or squeezes one below 0.3 at rest, or names a part the art lacks, and warns past
 
 ## Player
 
-`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades, c2Weights, idle, blinkShape, breath, breeze })` in
+`createActionPlayer(ART, WALKS, { walk, body, spirit, slope, seed, clips, breathing, blinks, secondary, gapFades, c2Weights, idle, blinkShape, breath, breeze, blinkProfile })` in
 `lab/rig.js`. `c2Weights` (opt-in, 1 November 2026; Swift `Options.c2Weights`): an IK weight or a foot lock (`pins`) segment that is
 `smooth` and leaves and arrives flat (both slopes 0, as every 0 → 1 ramp has) follows the quintic `smoother` instead of the cubic, so
 the limb starts and ends its blend with no step in its acceleration; its middle is 25 % steeper (1.875 against 1.5 times the average
@@ -462,12 +482,25 @@ Automatic motion (the numbers are `PLAYER_DEFAULTS` and the constants in `second
   `blinkShape: 'asymmetric'` (opt-in, 1 November 2026; Swift `Options.blinkShape`; the default is `'even'`, as above): closing fast
   and opening slowly, as people blink: the blink lasts 1.6 times the drawn length (0.16 to 0.24 s), `eyesHalf` for its first 20 %,
   `eyesClosed` to 50 %, `eyesHalf` for the last 50 %. The draws are the same, so the blinks come at the same times.
+  `blinkProfile: 'heavy'` (14 November 2026, the action pruning: a tired body's blinks; Swift `Options.blinkProfile`, `.heavy`;
+  `'normal'`, the default, is everything above): each blink lasts `blinkHeavyLength` (2.4) times the drawn length (0.24 to 0.36 s),
+  `eyesHalf` for its first 15 %, `eyesClosed` to 55 %, `eyesHalf` for the rest; then, with probability `blinkHeavyHoldChance` (0.3),
+  the lid stays half closed for `blinkHeavyHold` (0.6 to 1.2) s before it opens, and the next gap counts from there. Unlike the other
+  options it changes on a live player: `setBlinkProfile('heavy' | 'normal')` (Swift `setBlinkProfile(_:)`, and
+  `FigureActionStage.setBlinkProfile(_:)` on a stage, whose player's options are fixed when it is made); the next blink to start
+  takes it, a blink under way ends as it began, and `reset()` keeps it. The blink draws are the same, so the blinks start at the
+  same times until the first longer one has passed.
 - **Random numbers**: mulberry32 (`a = a + 0x6D2B79F5` mod 2³²; `t = imul(a ^ a >>> 15, a | 1)`;
   `t ^= t + imul(t ^ t >>> 7, t | 61)`; result `((t ^ t >>> 14) >>> 0) / 2³²`), seeded with `seed` for the blinks and with
-  `seed ^ 0x9E3779B9` for the breaths. Draw order: blinks: first gap; per blink: duration, double; then the next gap.
+  `seed ^ 0x9E3779B9` for the breaths. Draw order: blinks: first gap; per blink: duration, double; then the next gap. A heavy blink
+  draws whether it holds and the hold's length (two draws, in that order) from a generator of its own, seeded with
+  `seed ^ 0x2C1B3C6D`.
 - **Follow-through** (only where clips own the bones; the walk and stand keep their own): the forearm trails the upper arm
   (`−0.05 × ` its angular velocity in °/s, ±12°, spring 2.5 Hz, damping 0.55), the hand trails the forearm (`−0.07`, ±22°,
-  3 Hz, 0.45), the arm bows (`−0.0005`, ±0.06, 3 Hz, 0.6); the head nods with the neck's vertical acceleration and lags the
+  3 Hz, 0.45), the arm bows (`−0.0005`, ±0.06, 3 Hz, 0.6) as the arm ends folded allows: all of its bow up to 95° of the elbow's
+  fold (either way), none from 115°, `1 − smoother((fold − 95) / 20)` between (`rig.kin.bowRoom`, `BOW_FOLD`; 15 November 2026: the
+  bow bends the limb's drawn curve sideways at its middle, which on a folded arm lies in the fold, and past about 115° the bowed curve
+  crosses itself and tears the sleeve open as the arm swings; a fast swing at a fixed fold tears nowhere with the bow off); the head nods with the neck's vertical acceleration and lags the
   chest's turn (`0.3 · a − 0.03 · ω`, ±6°, 2.5 Hz, 0.5). Springs are `v += (−ω²(x − target) − 2ζωv) dt; x += v dt`.
 - **Hair**: rigid with the head (9 November 2026, Roger: "头发没必要动"): the `hair` spring's `mix` is 0. A clip or the player's
   `springs` option may still ask for the follow-through with a `mix` above 0: the hair then turns about a point inside the top of
@@ -605,6 +638,7 @@ and the Swift goldens are unchanged).
 | The stand's hip height | `stand.hipHeight` of `LEG` (bent knees below 0.975) | 0.975 of `LEG` |
 | `FIG_H`, `HEAD_SIZE` | from its `crown` landmark (the hair's top) | from the first PSD's 288 px |
 | The eye, the hair's pivot, the tufts' roots | its `eye`, `hairPivot`, `tuftBack`, `tuftFront` landmarks | the first PSD's points |
+| The face a hand reaches for (`FACE`, `FACE_MAP`) | its `mouth` and `brow` landmarks (the middles of its painted mouth and brow), against the reference's | `mouth` and `brow` in `art/landmarks.json`; no map |
 
 **Retargeting a clip** (`retargetMap` and `retargetClip` in `lab/rig.js`; the player does it when a clip is added, `addClip` and
 `evalStatic` too). With `k` = the body's `LEG` over the reference's, and `S`, `S2` the still stands' channels (stand front 0) on
@@ -618,7 +652,7 @@ the reference and on the body:
 | `pelvis`, `chest`, `neck`, `head`, `uarm`, `farm`, `hand` `.rot` | + (`S2` − `S`) of that channel: a channel keeps its difference from the stand (a stooped body keeps its stoop and its gaze) |
 | the legs' `.rot` | as written (their contacts are kept below) |
 | IK targets in `ground`, `root`, `seat` | `x`, `y` × `k`; a `hip` target's `y` in `root` or `ground` space as `hip.y` |
-| IK targets in `head` | × the heads' sizes' ratio (head base to crown) |
+| IK targets in `head` | where both bodies have a `mouth` and a `brow` landmark (15 November 2026): × the face's size (mouth to brow), and the player's head space is the body's face (`FACE_MAP`: the head's frame turned and moved so the reference's mouth and brow land on the body's; the older man's face is painted turned down about 18° from the head's axis); else × the heads' sizes' ratio (head base to crown) |
 | IK targets in a bone space (`pelvis`, `neck`, `thigh0/1`, `shin0/1`, `uarm`, `farm`, `hand`) | × that bone's lengths' ratio |
 | `stage.seat` | `x`, `height`, `depth` × `k` (a seat the scene sets with `setSeat` is the scene's, in world units) |
 | additive clips without `layer.reference` | rotations as written, translations × their scale |
@@ -645,7 +679,8 @@ by dt / tempo; fades stay in seconds); `style.spirit` is the spirit its pages wa
 `node tools/character_check.js lint <id>` plays every clip and pose on a body and marks what the reference does too.
 
 **Limits.** A body drawn in another pose than the first PSD's is measured from its pivots, but the head's axis is assumed drawn as
-on the reference (no pivot gives it). The follow-through springs work on angles and units the same on every body (an arm's bow, the
+on the reference (no pivot gives it); a hand target in the head's space follows the body's face instead where the body has the
+`mouth` and `brow` landmarks (above). The follow-through springs work on angles and units the same on every body (an arm's bow, the
 hair and the scarf respond to accelerations, which do not scale). Hand targets in `ground` or `root` space scale by the legs, so
 on a body whose arms are relatively shorter they can reach full stretch (a lint warning). Joint limits (`rig.JOINT_LIMITS`, each joint
 against its parent; a thigh's as the hip's, `thigh.rot + pelvis.rot`, since the thigh channel is a world angle) are angles and the same for

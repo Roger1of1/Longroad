@@ -52,6 +52,12 @@ Feet: the lowest row of ink (alpha over 40) of each shoe, at the mean x of that 
 on passes midway between them, where the five-piece figure stood (its `feet`). The drawn pose's origin is the point of that
 ground under the hip, as the walk's is (FigureRig's `FigureOrigin`, 30 October 2026).
 
+Interim (14 November 2026): the reference figure's `torso` is built from her part with the near arm's shadow lifted out of the coat
+(tools/watercolor-art/fill_coat_shadow.py: the wash is her own flat coat colour, her outline and edge are kept, the alpha is
+untouched), because the shadow stays behind when the arm moves (the walk's back swing, the run, the seated postures). The lab's
+`art/torso.png` and `art/original/torso.png` stay hers; the table's `interim` entry says so. Skipped with `--ref` (a revision's own
+parts) and for the other bodies. Remove it when she paints the coat evenly under the arm (docs/ui-artist/parts-v2-spec.md).
+
 Everything is deterministic: the same parts, numpy and Pillow give the same pixels. `--check` compares decoded pixels (so a
 different zlib does not matter) and the two text files byte for byte.
 """
@@ -68,6 +74,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fill_coat_shadow  # noqa: E402  (interim: the near arm's baked shadow lifted out of the child's coat)
+
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 RESOURCES = ROOT / "Sources" / "SceneRendering" / "Resources"
@@ -77,10 +86,11 @@ LAB_REF = "origin/claude/character-parts-lab"
 LAB_ART = "examples/character-parts-lab/art"
 # The rig v2 stand-ins' maker (its `lid_eye` cuts the eye attachments here as it cuts the slots' eyes there).
 MAKE_STANDINS = ROOT / "examples" / "character-parts-lab" / "tools" / "make_standins.py"
-# The eye stand-ins as makeEyeStandIns makes them (lab/figure-gl.js; make_standins.py's face_parts): the upper lid dropped by
-# `drop` PSD px and the eye cleared down to `keep_from` (rows of the features layer), and the eye white cleared above the half
-# lid.
-EYE_HALF = {"drop": 13, "keep_from": 58}
+# The eye stand-ins as makeEyeStandIns makes them (lab/figure-gl.js; make_standins.py's face_parts and its EYE_HALF): the upper
+# lid dropped by `drop` PSD px and the eye cleared down to `keep_from` (rows of the features layer: 55, where the lowered lid
+# ends, so her pupil goes on right under it; 58 until 14 November 2026, which showed a band of the eye white across the pupil),
+# and the eye white cleared above the half lid. The app draws eye_hi under features, as her PSD layers them.
+EYE_HALF = {"drop": 13, "keep_from": 55}
 EYE_CLOSED_DROP = 27
 EYE_WHITE_HALF_BELOW_LID = 6
 # The hand slots whose rig v2 stand-ins keep their names as the first PSD's attachments (ArtSet's aliases drop `relaxed`).
@@ -257,7 +267,7 @@ def attachment_art(table, sources, real, boxes, standins, standin_table):
     return out
 
 
-def build(table, sources, attachments=None):
+def build(table, sources, attachments=None, interim=()):
     names = sorted(table["parts"], key=lambda n: table["parts"][n]["layerIndex"])
     if set(names) != set(CASES):
         raise SystemExit(f"expected the 20 parts of FigurePart, found {sorted(names)}")
@@ -265,6 +275,8 @@ def build(table, sources, attachments=None):
     for name in names:
         box = table["parts"][name]["bbox"]
         part = sources[name]
+        if name in interim:
+            part = fill_coat_shadow.repair(part)
         if part.size != (box[2] - box[0], box[3] - box[1]):
             raise SystemExit(f"{name}: image {part.size} does not match its box {box}")
         grid = scaled_grid(box)
@@ -295,6 +307,8 @@ def build(table, sources, attachments=None):
         "parts": parts,
         "attachments": extras,
     }
+    if interim:
+        record["interim"] = {name: fill_coat_shadow.INTERIM[name] for name in sorted(interim)}
     return images, record
 
 
@@ -481,6 +495,24 @@ def json_table(record) -> str:
 
 # --- main ---------------------------------------------------------------------------------------------------------------------
 
+# The versions the repository's images were made with: the CI jobs install exactly these (.github/workflows/figure-linux.yml and
+# tools-linux.yml). Another Pillow resamples differently, so --check fails on every resized part with nothing wrong in the
+# repository (28 November 2026: Pillow 13.0.0, the widget bake's pin, gave 9 false differences up to 255).
+PINNED_VERSIONS = {"numpy": "2.5.3", "Pillow": "12.3.0"}
+
+
+def version_note() -> str:
+    """One line for a failed check: whether this python3's numpy and Pillow are the pinned ones."""
+    import PIL
+    found = {"numpy": np.__version__, "Pillow": PIL.__version__}
+    other = [f"{name} {found[name]} (pinned {pin})" for name, pin in PINNED_VERSIONS.items() if found[name] != pin]
+    if not other:
+        return f"numpy {found['numpy']} and Pillow {found['Pillow']} are the pinned versions, so the differences are real."
+    return ("This python3 has " + ", ".join(other) + ": differences may come from the versions alone. Check again with "
+            + " and ".join(f"{name.lower()}=={pin}" for name, pin in PINNED_VERSIONS.items())
+            + " before regenerating anything.")
+
+
 def check(images, record) -> int:
     problems = []
     for name, image in images.items():
@@ -508,6 +540,7 @@ def check(images, record) -> int:
         for problem in problems:
             print("  " + problem)
         print("Generated files are not edited by hand; run python3 -I tools/watercolor-art/build_figure_parts.py")
+        print(version_note())
         return 1
     parts = [name for name in images if "@" not in name]
     extras = [name for name in images if "@" in name]
@@ -530,11 +563,13 @@ def main() -> int:
     if args.ref:
         table, sources = read_from_git(args.ref)
         attachments = {}  # a revision's lab folder: the parts only
+        interim = ()
     else:
         folder = args.parts or ROOT / LAB_ART
         table, sources = read_from_folder(folder)
         attachments = attachment_art(table, sources, *read_attachments_from_folder(folder))
-    images, record = build(table, sources, attachments)
+        interim = tuple(fill_coat_shadow.INTERIM)
+    images, record = build(table, sources, attachments, interim)
     if args.check:
         return check(images, record)
 

@@ -55,6 +55,28 @@ function validate(schema, value, root, at, errs) {
   return errs;
 }
 
+// The frame grid (20 November 2026, the outside review's F-3): every key of a clip file, its bones', IK targets', pins', springs'
+// mixes', swaps', draw order's, deformations' and events' times, on the clip's 1/fps grid (within a hundredth of a frame: the
+// writer rounds times to four decimals, so 8/30 s is written 0.2667). The editor and tools/motion.js key whole frames, and
+// test_motion_tune.js holds every edit to it; a script that adds keys of its own (bounce_toes.feet.js put the heels' rolls at
+// 0.31 s and 0.57 s until that day) must too.
+function offGrid(raw) {
+  const fps = raw.fps || 30, off = [];
+  const keys = (where, list) => {
+    if (!Array.isArray(list)) return;
+    for (const k of list) if (k && typeof k.t === 'number' && Math.abs(k.t * fps - Math.round(k.t * fps)) >= 0.01) off.push(`${where} at ${k.t} s`);
+  };
+  for (const [b, chans] of Object.entries(raw.bones || {})) for (const [ch, list] of Object.entries(chans || {})) keys(`bones.${b}.${ch}`, list);
+  for (const [e, s] of Object.entries(raw.ik || {})) for (const [ch, list] of Object.entries(s || {})) keys(`ik.${e}.${ch}`, list);
+  for (const [f, list] of Object.entries(raw.pins || {})) keys(`pins.${f}`, list);
+  for (const [s, set] of Object.entries(raw.springs || {})) keys(`springs.${s}.mix`, set && set.mix);
+  for (const [p, list] of Object.entries(raw.swaps || {})) keys(`swaps.${p}`, list);
+  for (const [p, d] of Object.entries(raw.deform || {})) for (const [n, list] of Object.entries((d && d.weight) || {})) keys(`deform.${p}.weight.${n}`, list);
+  keys('order', raw.order);
+  keys('events', raw.events);
+  return off;
+}
+
 function load() {
   const walks = JSON.parse(fs.readFileSync(path.join(ROOT, 'walk-variants.json'), 'utf8'));
   return { ART: require('./load_art.js').loadArt(), WALKS: walks };
@@ -297,6 +319,7 @@ if (require.main === module) {
     const errs = schema ? validate(schema, raw) : [];
     try { clips[raw.name] = R.parseClip(raw); } catch (e) { errs.push(e.message); }
     if (path.basename(f, '.json') !== raw.name) errs.push(`file name ${path.basename(f)} does not match name "${raw.name}"`);
+    for (const o of offGrid(raw)) errs.push(`key off the 1/${raw.fps || 30} s grid: ${o}`);
     console.log(`${errs.length ? 'FAIL' : 'ok  '} ${path.basename(f)}${errs.length ? '\n  ' + errs.join('\n  ') : ''}`);
     bad += errs.length ? 1 : 0;
   }
@@ -348,4 +371,4 @@ if (require.main === module) {
 // A held loop is released 2 s after it starts (frame-counted, so the check is deterministic)
 function setTimeoutLike(fn) { timers.push({ n: 60, fn }); }
 function tickTimers() { timers = timers.filter(x => { if (--x.n <= 0) { x.fn(); return false; } return true; }); }
-module.exports = { validate, lintClip, LINT, SEAT_CHAINS, seatChainOf };
+module.exports = { validate, lintClip, offGrid, LINT, SEAT_CHAINS, seatChainOf };

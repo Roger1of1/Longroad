@@ -17,9 +17,10 @@ final class OnboardingFlowTests: XCTestCase {
         let app = AppLaunch.launch(LaunchScenario(.fresh))
         XCTAssertTrue(step("tour", in: app).waitForExistence(timeout: AppLaunch.timeout))
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.tourExample, in: app).exists, "价值说明有示例场景")
-        for row in ["slope", "weather", "focus"] {
-            XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.tourPage(row), in: app).exists, "价值说明一页有三排：\(row)")
+        for row in ["slope", "weather"] {
+            XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.tourPage(row), in: app).exists, "价值说明一页有两排：\(row)")
         }
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.tourPage("focus"), in: app).exists, "U-10: no focus row in the tour")
         tapPrimary(in: app)
 
         XCTAssertTrue(step("whoop", in: app).waitForExistence(timeout: AppLaunch.timeout))
@@ -128,4 +129,50 @@ final class OnboardingFlowTests: XCTestCase {
     private func step(_ rawValue: String, in app: XCUIApplication) -> XCUIElement {
         AppLaunch.onboardingStep(rawValue, in: app)
     }
+
+    // MARK: - U-10 and the first day (UI plan lane 3)
+
+    /// The tour's picture page is one screen (U-10): both rows and Continue are on it without scrolling, on this simulator and in
+    /// the smallest phone's layout (375 x 667, `-DVLayoutWidth 375x667`); the focus row is gone.
+    @MainActor
+    func testTourFitsOneScreen() {
+        var small: LaunchScenario = LaunchScenario(.fresh, step: "tour")
+        small.extraArguments += LaunchScenario.smallestPhoneLayout
+        for (name, scenario) in [("standard", LaunchScenario(.fresh, step: "tour")), ("375x667", small)] {
+            let app = AppLaunch.launch(scenario)
+            XCTAssertTrue(step("tour", in: app).waitForExistence(timeout: AppLaunch.timeout), "\(name): the tour")
+            let primary = AppLaunch.element(AccessibilityID.Onboarding.primaryButton, in: app)
+            XCTAssertTrue(primary.waitForExistence(timeout: AppLaunch.timeout) && primary.isHittable, "\(name): Continue")
+            let example = AppLaunch.element(AccessibilityID.Onboarding.tourExample, in: app)
+            XCTAssertTrue(example.exists && example.isHittable, "\(name): the example picture is on screen")
+            for row in ["slope", "weather"] {
+                let cells = AppLaunch.element(AccessibilityID.Onboarding.tourPage(row), in: app)
+                XCTAssertTrue(cells.exists, "\(name): the \(row) row")
+                XCTAssertTrue(cells.frame.maxY <= primary.frame.minY, "\(name): the \(row) row ends above Continue, unscrolled (\(cells.frame))")
+            }
+            XCTAssertFalse(AppLaunch.element(AccessibilityID.Onboarding.tourPage("focus"), in: app).exists, "\(name): no focus row")
+            app.terminate()
+        }
+    }
+
+    /// The last page follows the first day's outlook (`-DVFirstPicture`, DEBUG): today's page without a history, checking, the
+    /// history read today (reading and read), and a history without last night; Get started is there in every form.
+    @MainActor
+    func testFinaleFollowsTheFirstPicture() {
+        let cases: [(canned: String, form: String)] = [
+            ("none", "noHistory"), ("checking", "checking"), ("reading", "today"), ("done", "today"), ("own", "today"),
+            ("stale", "tomorrow"), ("incomplete", "incomplete"),
+        ]
+        for one in cases {
+            var scenario: LaunchScenario = LaunchScenario(.fresh, step: "finale")
+            scenario.extraArguments += ["-DVFirstPicture", one.canned]
+            let app = AppLaunch.launch(scenario)
+            XCTAssertTrue(step("finale", in: app).waitForExistence(timeout: AppLaunch.timeout), "\(one.canned): the last page")
+            let form = AppLaunch.element(AccessibilityID.Onboarding.finaleForm(one.form), in: app)
+            XCTAssertTrue(form.waitForExistence(timeout: AppLaunch.timeout), "\(one.canned): the \(one.form) form")
+            XCTAssertTrue(AppLaunch.element(AccessibilityID.Onboarding.primaryButton, in: app).exists, "\(one.canned): Get started")
+            app.terminate()
+        }
+    }
+
 }

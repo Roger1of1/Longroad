@@ -111,7 +111,7 @@ struct RunMotionTests {
         return out
     }
 
-    @Test("contacts hold, no sole in the ground, a flight every step with both feet clear", arguments: [0.0, 5, 11, 18])
+    @Test("contacts hold, no sole in the ground, a flight every step with both feet clear", arguments: [-6.0, 0, 11, 18])
     func contacts(_ slope: Double) {
         for (body, spirit) in [(0, 0), (0, 1), (2, 2), (4, 3)] {
             let c = Self.contacts(Self.steps(Self.run(body: body, spirit: spirit, slope: slope), seconds: 1.5), slope: slope)
@@ -121,7 +121,7 @@ struct RunMotionTests {
         }
     }
 
-    @Test("knees and elbows within the rig's limits, never bent backwards", arguments: [0.0, 5, 11, 18])
+    @Test("knees and elbows within the rig's limits, never bent backwards", arguments: [-6.0, 0, 11, 18])
     func jointLimits(_ slope: Double) {
         for (body, spirit) in [(0, 0), (0, 1), (2, 2), (4, 3)] {
             let all = Self.steps(Self.run(body: body, spirit: spirit, slope: slope), seconds: 1).map(Self.flexion)
@@ -139,7 +139,7 @@ struct RunMotionTests {
     /// pendulum rather than a paddle (the hand's path no wide loop, nearly at rest at each end, no velocity jump of a pop's size).
     /// Before, the arms trailed the legs by a quarter cycle (correlation -0.11 to +0.20) and the hand paddled a loop 87–141 px wide.
     @Test("the run's arms swing against the legs, the hands from the hip to the chest, elbows near a right angle, smoothly",
-          arguments: [0.0, 5, 11, 18])
+          arguments: [-6.0, 0, 11, 18])
     func arms(_ slope: Double) {
         func fromDown(_ a: Vec2, _ b: Vec2) -> Double { atan2(b.x - a.x, a.y - b.y) / RigMath.degree }
         func correlation(_ a: [Double], _ b: [Double]) -> Double {
@@ -243,7 +243,7 @@ struct RunMotionTests {
     }
 
     @Test("the walk changing into the run and back: feet planted, no velocity jump above the gaits' own, the phase running on",
-          arguments: [0.0, 5, 11, 18])
+          arguments: [-6.0, 0, 11, 18])
     func change(_ slope: Double) {
         for (body, spirit) in [(0, 1), (1, 0), (2, 2), (3, 3)] {
             let walk = WalkParameters(labBody: body, labSpirit: spirit, gait: .c, slopeDegrees: slope)

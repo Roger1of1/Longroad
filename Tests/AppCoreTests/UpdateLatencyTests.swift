@@ -75,7 +75,7 @@ struct UpdateLatencyTests {
     func endedTimelineCountsAsChanged() throws {
         let record = WidgetReloadRecord(defaults: makeDefaults())
         let base = SceneParameters(
-            slopeTier: .gentle, position: 0.4, projectedPosition: nil, weather: .clear, body: .level,
+            slopeTier: .steady, position: 0.4, projectedPosition: nil, weather: .clear, body: .level,
             spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .reading, keyframePhase: 0, sketch: [], figureOpacity: 1,
             subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
         )

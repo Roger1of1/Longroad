@@ -18,6 +18,10 @@ import Foundation
 /// 3.11.0 (LP4 Step C): when `base.spiritReading` is set (production, `.currentEnergy`), the expansion draws the spirit from these
 /// inputs at every entry (`CurrentEnergyInputs.drawnReading(at:)`, with the strain-day `ceiling`), so they are the snapshot's spirit
 /// timeline (LP4 addendum, deviation 4). The encoding is unchanged apart from the new optional keys (`spiritReading`, `ceiling`).
+///
+/// 3.13.0 (the action pruning, `docs/research/2026-11-14-action-pruning.md` section 10): `recoveringUntil`, when the base's
+/// `recovering` ends (E(t) at or below the resting threshold), so the expansion turns it off on time with no refresh. Absent in
+/// older snapshots and nil (not written) whenever the base is not recovering or stays so past the window.
 public struct SceneSnapshot: Sendable, Equatable, Codable {
     /// `SceneComposer.compose` 在 `generatedAt` 的结果。
     public let base: SceneParameters
@@ -42,10 +46,15 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
     /// The current-energy reading's inputs this snapshot was composed with (`CurrentEnergyInputs(inputs)`, under every spirit policy);
     /// nil = not recorded (older snapshots, fixtures). Not drawn under `.morningTier` (type doc).
     public let currentEnergyInputs: CurrentEnergyInputs?
+    /// 3.13.0: the first whole minute at which the base's `recovering` ends (`BasePostureSchedule.recoveryEnd`, the instant E(t) of
+    /// the last workout falls to the resting threshold), computed at `generatedAt`; the expansion draws `recovering` false from it.
+    /// nil = the base's `recovering` holds over the expansion (older snapshots, no workout, a recovery past the window).
+    public let recoveringUntil: Date?
 
     /// `eveningSubtitle` **不给缺省值**：逐字段复制快照的地方（WidgetCore 的年龄行两处）在编译期就必须带上它——给缺省会静默丢字段
     ///（阶段 4b 计划附录 B 第 2 条）。`basePostureTimeline` and `currentEnergyInputs` have a default (nil) so that the many fixtures
-    /// need not change; copies of a snapshot go through `replacing(base:ageLineUntil:)`, which carries every field.
+    /// need not change; copies of a snapshot go through `replacing(base:ageLineUntil:)`, which carries every field. So does
+    /// `recoveringUntil` (3.13.0).
     public init(
         base: SceneParameters,
         generatedAt: Date,
@@ -55,7 +64,8 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         ageLineUntil: Date?,
         eveningSubtitle: String?,
         basePostureTimeline: [PostureInterval]? = nil,
-        currentEnergyInputs: CurrentEnergyInputs? = nil
+        currentEnergyInputs: CurrentEnergyInputs? = nil,
+        recoveringUntil: Date? = nil
     ) {
         self.base = base
         self.generatedAt = generatedAt
@@ -66,6 +76,7 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         self.eveningSubtitle = eveningSubtitle
         self.basePostureTimeline = basePostureTimeline
         self.currentEnergyInputs = currentEnergyInputs
+        self.recoveringUntil = recoveringUntil
     }
 
     /// This snapshot with another base and age-line end, every other field carried (the widget's age-line copies).
@@ -73,7 +84,7 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         SceneSnapshot(
             base: base, generatedAt: generatedAt, weatherTimeline: weatherTimeline, postureTimeline: postureTimeline,
             eveningEntryAt: eveningEntryAt, ageLineUntil: ageLineUntil, eveningSubtitle: eveningSubtitle,
-            basePostureTimeline: basePostureTimeline, currentEnergyInputs: currentEnergyInputs
+            basePostureTimeline: basePostureTimeline, currentEnergyInputs: currentEnergyInputs, recoveringUntil: recoveringUntil
         )
     }
 
@@ -96,5 +107,6 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         eveningSubtitle = try container.decodeIfPresent(String.self, forKey: .eveningSubtitle)
         basePostureTimeline = try container.decodeIfPresent([PostureInterval].self, forKey: .basePostureTimeline)
         currentEnergyInputs = try container.decodeIfPresent(CurrentEnergyInputs.self, forKey: .currentEnergyInputs)
+        recoveringUntil = try container.decodeIfPresent(Date.self, forKey: .recoveringUntil)
     }
 }

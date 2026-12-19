@@ -19,7 +19,7 @@ import VitalsCore
 public enum InspectReport {
 
     /// 各章节的标题（`## ` 之后的文字），顺序即报告顺序。
-    public static let sectionTitles = [
+    public static let sectionTitles: [String] = [
         "1. 数据覆盖",
         "2. 第 0 项：WHOOP 周期模型方向",
         "3. 引擎全量重放",

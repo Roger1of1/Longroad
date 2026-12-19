@@ -23,7 +23,8 @@ struct OnboardingScreen: View {
                 settings: environment,
                 whoopAvailable: environment.whoopAvailable,
                 purchasesAvailable: environment.purchasesAvailable,
-                start: DebugLaunchScreen.onboardingStep
+                start: DebugLaunchScreen.onboardingStep,
+                now: { AppClock.now() }
             )
         )
     }

@@ -1,0 +1,387 @@
+{
+ "format": "longroad-run-variants",
+ "version": 1,
+ "comment": "Candidate runs for Roger (18 November 2026, \"目前跑步姿势完全不自然要改\"; examples/character-parts-lab/clips/TUNING-LOG.md). Each is a whole run set in walk-variants.json's keys; `changes` lists what it changes against walk-variants.json `runs.run` [current, candidate]. leanHip and wristDrop are the run-only keys lab/rig.js gained on 18 November 2026 (README, \"The run\"); FigureRig does not read them yet. None is adopted: adopting one replaces `runs.run` (README, \"The run\", \"Adopting a candidate\").",
+ "base": "walk-variants.json runs.run at claude/sleepy-meitner-fcf9up 09cc2532",
+ "recommended": "A",
+ "runs": {
+  "A": {
+   "label": "A",
+   "caption": "A：自然慢跑",
+   "cycle": 0.7,
+   "stepLen": 1.1,
+   "stride": 1.9,
+   "beta": 0.31,
+   "bias": -0.46,
+   "biasSlope": 0.9,
+   "lift": 0.215,
+   "liftBase": 0.19,
+   "liftPeak": 0.35,
+   "rollIn": 0.12,
+   "heelRise": 0.42,
+   "strike": 8,
+   "push": -38,
+   "bobAmp": 0.11,
+   "bobPhase": 0.175,
+   "hipReach": 0.945,
+   "footReach": 0.99,
+   "hipSoft": 0.04,
+   "hipTrack": true,
+   "ikSoft": 0.975,
+   "lean": 12,
+   "leanSway": 1.2,
+   "leanSlope": 0.35,
+   "strideSlope": 0.6,
+   "cadenceGain": 0.6,
+   "airReach": 0.06,
+   "followThrough": 0.2,
+   "armAmp": 30,
+   "armOffset": -16,
+   "elbow": 78,
+   "elbowSwing": 6.5,
+   "armLead": 1,
+   "wristDrop": 20,
+   "leanHip": 0.8
+  },
+  "B": {
+   "label": "B",
+   "caption": "B：更有劲",
+   "cycle": 0.66,
+   "stepLen": 1.15,
+   "stride": 1.9,
+   "beta": 0.31,
+   "bias": -0.46,
+   "biasSlope": 0.9,
+   "lift": 0.215,
+   "liftBase": 0.19,
+   "liftPeak": 0.35,
+   "rollIn": 0.12,
+   "heelRise": 0.42,
+   "strike": 8,
+   "push": -38,
+   "bobAmp": 0.11,
+   "bobPhase": 0.175,
+   "hipReach": 0.945,
+   "footReach": 0.99,
+   "hipSoft": 0.04,
+   "hipTrack": true,
+   "ikSoft": 0.975,
+   "lean": 15,
+   "leanSway": 1.2,
+   "leanSlope": 0.35,
+   "strideSlope": 0.6,
+   "cadenceGain": 0.4,
+   "airReach": 0.06,
+   "followThrough": 0.2,
+   "armAmp": 31.5,
+   "armOffset": -16,
+   "elbow": 78,
+   "elbowSwing": 6.5,
+   "armLead": 1,
+   "wristDrop": 20,
+   "leanHip": 0.8
+  },
+  "C": {
+   "label": "C",
+   "caption": "C：孩子气一点",
+   "cycle": 0.62,
+   "stepLen": 1,
+   "stride": 1.9,
+   "beta": 0.31,
+   "bias": -0.46,
+   "biasSlope": 0.9,
+   "lift": 0.215,
+   "liftBase": 0.19,
+   "liftPeak": 0.35,
+   "rollIn": 0.12,
+   "heelRise": 0.42,
+   "strike": 8,
+   "push": -38,
+   "bobAmp": 0.12,
+   "bobPhase": 0.175,
+   "hipReach": 0.945,
+   "footReach": 0.99,
+   "hipSoft": 0.04,
+   "hipTrack": true,
+   "ikSoft": 0.975,
+   "lean": 9,
+   "leanSway": 1.2,
+   "leanSlope": 0.35,
+   "strideSlope": 0.6,
+   "cadenceGain": 0.6,
+   "airReach": 0.06,
+   "followThrough": 0.2,
+   "armAmp": 32,
+   "armOffset": -16,
+   "elbow": 75,
+   "elbowSwing": 7,
+   "armLead": 1,
+   "wristDrop": 25,
+   "leanHip": 0.75
+  }
+ },
+ "changes": {
+  "A": {
+   "beta": [
+    0.33,
+    0.31
+   ],
+   "bias": [
+    -0.38,
+    -0.46
+   ],
+   "biasSlope": [
+    0.6,
+    0.9
+   ],
+   "lift": [
+    0.55,
+    0.215
+   ],
+   "liftBase": [
+    0.05,
+    0.19
+   ],
+   "liftPeak": [
+    0.4,
+    0.35
+   ],
+   "push": [
+    -40,
+    -38
+   ],
+   "bobAmp": [
+    0.07,
+    0.11
+   ],
+   "hipReach": [
+    0.92,
+    0.945
+   ],
+   "footReach": [
+    0.98,
+    0.99
+   ],
+   "ikSoft": [
+    0.98,
+    0.975
+   ],
+   "lean": [
+    8,
+    12
+   ],
+   "leanSlope": [
+    0.5,
+    0.35
+   ],
+   "airReach": [
+    0.08,
+    0.06
+   ],
+   "armOffset": [
+    -19.3,
+    -16
+   ],
+   "elbow": [
+    80,
+    78
+   ],
+   "elbowSwing": [
+    6,
+    6.5
+   ],
+   "wristDrop": [
+    null,
+    20
+   ],
+   "leanHip": [
+    null,
+    0.8
+   ]
+  },
+  "B": {
+   "cycle": [
+    0.7,
+    0.66
+   ],
+   "stepLen": [
+    1.1,
+    1.15
+   ],
+   "beta": [
+    0.33,
+    0.31
+   ],
+   "bias": [
+    -0.38,
+    -0.46
+   ],
+   "biasSlope": [
+    0.6,
+    0.9
+   ],
+   "lift": [
+    0.55,
+    0.215
+   ],
+   "liftBase": [
+    0.05,
+    0.19
+   ],
+   "liftPeak": [
+    0.4,
+    0.35
+   ],
+   "push": [
+    -40,
+    -38
+   ],
+   "bobAmp": [
+    0.07,
+    0.11
+   ],
+   "hipReach": [
+    0.92,
+    0.945
+   ],
+   "footReach": [
+    0.98,
+    0.99
+   ],
+   "ikSoft": [
+    0.98,
+    0.975
+   ],
+   "lean": [
+    8,
+    15
+   ],
+   "leanSlope": [
+    0.5,
+    0.35
+   ],
+   "cadenceGain": [
+    0.6,
+    0.4
+   ],
+   "airReach": [
+    0.08,
+    0.06
+   ],
+   "armAmp": [
+    30,
+    31.5
+   ],
+   "armOffset": [
+    -19.3,
+    -16
+   ],
+   "elbow": [
+    80,
+    78
+   ],
+   "elbowSwing": [
+    6,
+    6.5
+   ],
+   "wristDrop": [
+    null,
+    20
+   ],
+   "leanHip": [
+    null,
+    0.8
+   ]
+  },
+  "C": {
+   "cycle": [
+    0.7,
+    0.62
+   ],
+   "stepLen": [
+    1.1,
+    1
+   ],
+   "beta": [
+    0.33,
+    0.31
+   ],
+   "bias": [
+    -0.38,
+    -0.46
+   ],
+   "biasSlope": [
+    0.6,
+    0.9
+   ],
+   "lift": [
+    0.55,
+    0.215
+   ],
+   "liftBase": [
+    0.05,
+    0.19
+   ],
+   "liftPeak": [
+    0.4,
+    0.35
+   ],
+   "push": [
+    -40,
+    -38
+   ],
+   "bobAmp": [
+    0.07,
+    0.12
+   ],
+   "hipReach": [
+    0.92,
+    0.945
+   ],
+   "footReach": [
+    0.98,
+    0.99
+   ],
+   "ikSoft": [
+    0.98,
+    0.975
+   ],
+   "lean": [
+    8,
+    9
+   ],
+   "leanSlope": [
+    0.5,
+    0.35
+   ],
+   "airReach": [
+    0.08,
+    0.06
+   ],
+   "armAmp": [
+    30,
+    32
+   ],
+   "armOffset": [
+    -19.3,
+    -16
+   ],
+   "elbow": [
+    80,
+    75
+   ],
+   "elbowSwing": [
+    6,
+    7
+   ],
+   "wristDrop": [
+    null,
+    25
+   ],
+   "leanHip": [
+    null,
+    0.75
+   ]
+  }
+ }
+}

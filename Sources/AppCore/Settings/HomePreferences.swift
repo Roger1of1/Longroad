@@ -10,11 +10,14 @@ public struct HomePreferences: Sendable, Equatable {
     public let selfRatingEnabled: Bool
     /// The figure's family, which Home's picture resolves the day's body in (the daily age's phase 2; `AppPreferences.figureFamily`).
     public let figureFamily: String
+    /// Focus has been taught (`AppPreferences.focusIntroduced`): the session entry's first-use lines are gone.
+    public let focusIntroduced: Bool
 
     public init(_ preferences: AppPreferences) {
         bodyAgeOptOut = preferences.bodyAgeOptOut
         hidesAgeLine = preferences.hidesAgeLine
         selfRatingEnabled = preferences.selfRatingEnabled
         figureFamily = preferences.figureFamily
+        focusIntroduced = preferences.focusIntroduced
     }
 }

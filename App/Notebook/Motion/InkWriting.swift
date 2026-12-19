@@ -34,9 +34,9 @@ struct InkState: Sendable, Equatable {
     }
 
     /// The animation a part runs on when the ink is written: its beat, or none while nothing is being written.
-    func animation(_ beat: NotebookMotion.Ink.Beat, tallyMarks: Int = 3) -> Animation? {
+    func animation(_ beat: NotebookMotion.Ink.Beat) -> Animation? {
         guard isRunning else { return nil }
-        return NotebookMotion.Ink.beat(beat, tallyMarks: tallyMarks).animation(after: lead)
+        return NotebookMotion.Ink.beat(beat).animation(after: lead)
     }
 }
 
@@ -69,12 +69,11 @@ extension View {
 
     /// Made by hand with the card's ink: revealed along `path` on `beat`, as it was written (a margin note left to right, an
     /// underline, a ring swept once round). `edge` is the soft edge of the reveal in points: a few points for a small mark, the
-    /// default for a line of handwriting. `tallyMarks`: how many marks a `.tally` beat draws.
+    /// default for a line of handwriting.
     func inkRevealed(
-        _ path: InkRevealPath = .leadingToTrailing, beat: NotebookMotion.Ink.Beat,
-        edge: CGFloat = CGFloat(NotebookMotion.Ink.revealEdge), tallyMarks: Int = 3
+        _ path: InkRevealPath = .leadingToTrailing, beat: NotebookMotion.Ink.Beat, edge: CGFloat = CGFloat(NotebookMotion.Ink.revealEdge)
     ) -> some View {
-        modifier(InkReveal(path: path, beat: beat, edge: edge, tallyMarks: tallyMarks))
+        modifier(InkReveal(path: path, beat: beat, edge: edge))
     }
 }
 
@@ -155,7 +154,6 @@ private struct InkReveal: ViewModifier {
     let path: InkRevealPath
     let beat: NotebookMotion.Ink.Beat
     let edge: CGFloat
-    let tallyMarks: Int
 
     @Environment(\.notebookInk) private var ink
 
@@ -166,7 +164,7 @@ private struct InkReveal: ViewModifier {
                 .mask {
                     InkRevealMask(progress: ink.isWritten ? 1 : 0, path: path, edge: edge)
                 }
-                .animation(ink.animation(beat, tallyMarks: tallyMarks), value: ink.isWritten)
+                .animation(ink.animation(beat), value: ink.isWritten)
         } else {
             content
         }
@@ -175,7 +173,7 @@ private struct InkReveal: ViewModifier {
 
 /// The way a hand-made mark is revealed as it is written.
 enum InkRevealPath: Sendable, Equatable {
-    /// Left to right: handwriting, an underline, a brace, a check, a row of tally marks.
+    /// Left to right: handwriting, an underline, a brace, a check.
     case leadingToTrailing
     /// Top to bottom: a bracket.
     case topToBottom

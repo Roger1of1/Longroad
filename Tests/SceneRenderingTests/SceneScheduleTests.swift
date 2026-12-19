@@ -12,7 +12,7 @@ struct SceneScheduleTests {
 
     private static func snapshot(generatedAt: Date, weather: [WeatherTransition], postures: [PostureInterval], evening: Date?) -> SceneSnapshot {
         SceneSnapshot(
-            base: SceneSamples.parameters(slope: .gentle, weather: .clear, posture: .standing),
+            base: SceneSamples.parameters(slope: .steady, weather: .clear, posture: .standing),
             generatedAt: generatedAt, weatherTimeline: weather, postureTimeline: postures,
             // 晚间条目换一句字幕：画面变了，组件时间线才会留下这一条（相同画面的相邻条目被去掉）。
             eveningEntryAt: evening, ageLineUntil: nil, eveningSubtitle: evening == nil ? nil : "Wind down tonight"

@@ -53,7 +53,7 @@ struct SceneScreenModelTests {
 
     private static func snapshot(subtitle: String = "Walk 25 min today", ageLine: String = "Your age −3 yrs (35–39)") -> SceneSnapshot {
         let base = SceneParameters(
-            slopeTier: .uphill, position: 0.4, projectedPosition: 0.6, weather: .cloudy, body: .level,
+            slopeTier: .care, position: 0.4, projectedPosition: 0.6, weather: .cloudy, body: .level,
             spirit: SceneConstants.Scene.SpiritByTier.care, posture: .standing, keyframePhase: 0, sketch: [], figureOpacity: 1,
             subtitle: subtitle, ageLine: ageLine, sceneVersion: SceneEngine.version
         )
@@ -402,6 +402,41 @@ struct SceneScreenModelTests {
         await h.model.load()
         #expect(h.model.chrome == .firstRun(.waitingForFirstScore))
         #expect(h.model.backfillFill(under: h.model.chrome) == nil)
+    }
+
+    @Test("The first day (UI plan lane 3): with last night on record, the first-run line says the first picture arrives today; a settled snapshot clears the outlook")
+    func firstPictureToday() async throws {
+        let h = try Harness()
+        var finished = Self.backfillInNightHistory()
+        finished.phase = .completed
+        h.scene.progress = finished
+        h.scene.history = NightHistorySummary(
+            nightsFound: 21, scoredNightsBeforeLatest: 18, latestNightScored: true,
+            latestNightEnd: h.clock.now.addingTimeInterval(-3 * 3600), bandExpectedOnLatestDay: false
+        )
+        await h.model.load()
+        #expect(h.model.chrome == .firstRun(.waitingForFirstScore))
+        #expect(h.model.firstPicture?.picturesToday == true)
+        #expect(h.model.verdictLine(under: h.model.chrome)?.firstPictureDay == .today)
+
+        // Last night not on record: the line says the last page's "tomorrow" (lead's review C).
+        h.scene.history = NightHistorySummary(
+            nightsFound: 21, scoredNightsBeforeLatest: 18, latestNightScored: true,
+            latestNightEnd: h.clock.now.addingTimeInterval(-3 * 86_400), bandExpectedOnLatestDay: false
+        )
+        await h.model.load()
+        #expect(h.model.verdictLine(under: h.model.chrome)?.firstPictureDay == .tomorrow)
+
+        // The probe cannot answer: no outlook, the line as before.
+        h.scene.history = nil
+        await h.model.load()
+        #expect(h.model.firstPicture == nil)
+        #expect(h.model.verdictLine(under: h.model.chrome)?.firstPictureDay == nil)
+
+        h.scene.history = .empty
+        h.scene.snapshotResult = .success(Self.snapshot(subtitle: "A 25-min walk will do"))
+        await h.model.load()
+        #expect(h.model.firstPicture == nil, "a settled snapshot ends the first run")
     }
 
     @Test("有已结算的快照：不读回填进度、不出首跑、不画线；字幕是动作行时小标 today、系统状态句时 now")

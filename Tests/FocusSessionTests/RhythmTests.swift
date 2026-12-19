@@ -23,7 +23,7 @@ struct RhythmTests {
         #expect(Rhythm.standard(for: nil) == Rhythm(readingMinutes: 40, walkingMinutes: 5))
     }
 
-    @Test("锚点：平地 50/5 与陡坡 25/10 互不相同、陡坡读段更短走动更长")
+    @Test("锚点：Go 50/5 与 Recover 25/10 互不相同、Recover 读段更短走动更长")
     func anchorsAreOrdered() {
         let flat = Rhythm.standard(for: .go)
         let steep = Rhythm.standard(for: .recover)

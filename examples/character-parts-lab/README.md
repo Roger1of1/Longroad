@@ -36,7 +36,8 @@ The illustrator's first PSD (layered parts cut at the joints) driven by the code
 | `tools/make_standins.py` | Makes `art/standins/` from the first PSD's parts (Pillow, NumPy); `--check` compares with the committed ones. |
 | `tools/joint_lines.py` | Makes `art/*.png` from `art/original/`: the joint lines softened (`--check`, `measure`, `weights`, `poses`); run it, then `make_standins.py`, then `tools/watercolor-art/build_figure_parts.py`. |
 | `tools/art_fill.py`, `tools/art_fill_review.js` | Interim art derived from her paint (round 6): rig v2's limbs with their covered joint ends filled to the spec's lengths (the stand-ins' `fills`; the version 1 parts and the pose maker's masks keep her drawing), hand shapes and eye and mouth states by warps of her hands and strokes; `measure` checks the ends against the spec. The review page with before and after: [`docs/specs/ui-mocks/art-fill/`](../../docs/specs/ui-mocks/art-fill/index.html). |
-| `tools/load_art.js`, `tools/rig_page.js` | The art as the pages embed it (v1 parts, v2 images and slots) for the Node tools; a Chromium page with the rig and renderer for render checks and stills. |
+| `tools/load_art.js`, `tools/rig_page.js` | The art as the pages embed it (v1 parts, v2 images and slots) for the Node tools; a Chromium page with the rig and renderer for render checks and stills. `loadArt({ override: dir })` (or `LONGROAD_ART_OVERRIDE`) lays a lab-only override in the stand-ins' format over the art; without it the art loads as before. |
+| `tools/optd/` | Option D, generated parts (lab only, never `art/`; [the prototype](../../docs/research/2026-11-14-option-d-prototype.md)): `reference.py` rebuilds the reference boy Roger edits; `cut.py` registers an edit to her parts and cuts eye and mouth attachments or a whole head, refusing images that are not edits of her figure; `hands.py` places a sheet of generated hands on her wrists; `hidden.py` fills the areas her arms cover from an edit without them; `assemble.py` lays the cuts out as an override; `preview.js` renders clips with her art and with the override side by side; `test_optd.py`. |
 | `tools/rig_hash.js`, `tools/fixtures/clips-v1/` | Fingerprints of the walk, its meshes, its metrics and the player on the frozen version 1 clips; `test_player.js` holds the goldens. |
 | `lab/motion-tune.js`, `tools/motion.js`, `tools/motion/`, `tools/test_motion_tune.js` | Clip edits by intent for agents tuning an action from a prompt in words ([`docs/handoffs/prompt-to-motion.md`](../../docs/handoffs/prompt-to-motion.md), the repo skill `.claude/skills/figure-motion`): retime, amplitude, offset, hold, ease, anticipate, overshoot, delay, pose, touch, look, mirror, micro-motion, vary, as pure operations and edit lists; `stats` (moves, ranges, speeds and the animation-principle checks in plain words), and `preview` / `compare` (the review scene as a GIF, a contact sheet, motion paths; variants side by side). Prompts and outcomes: [`clips/TUNING-LOG.md`](clips/TUNING-LOG.md). |
 | `lab/pose-maker.js`, `tools/pose.js`, `tools/pose/`, `tools/test_pose_maker.js`, `lab/pose-fit.html` | The pose maker ([`clips/POSES.md`](clips/POSES.md)): a pose from a recipe in words (a base posture and part settings, solved on the character's own rig with balance, contact and limit checks) or from points marked on a drawing (a fitter, and the annotation page `build/pose-fit.html`); the catalogue of 133 poses in `clips/pose-recipes/`, compiled into `clips/poses.json`; contact sheets in [`docs/specs/ui-mocks/poses/`](../../docs/specs/ui-mocks/poses/). |
@@ -273,6 +274,70 @@ jumps more than the gaits' own in one 1/240 s step (`run_metrics.js --change`). 
 matches within 0.01 px (`tools/figure-rig/export_lab_run.js`, `RunGoldenTests`). The lab page's posture buttons (走路, 跑) change it
 live.
 
+### Candidates after Roger's look (18 November 2026; none adopted)
+
+Roger, after watching TestFlight 1826.2 on his phone: "目前跑步姿势完全不自然要改" (the run looks completely unnatural; change it). The
+child (the reference figure on a child day, Steady, level ground and slopes), drawn by the app's own pose source at 30 fps
+(`tools/figure-rig/app-probe` built in a scratch folder, `render_figure_walk.py`, `render_figure_home.py`) and read frame by frame:
+
+1. **No lean.** The trunk leans 5–7° (hip to neck), but she painted the coat leaning 13°, so the coat is turned 6–8° back from her
+   drawing: it stands as upright as the walk's (10° back). A larger `lean` alone does not cure it: the walk's split (pelvis 35 %,
+   chest 45 %, neck 20 %) tips the chest and leaves the hem, so the coat bends at the waist, the hunch Roger rejects.
+2. **The legs work in front of a low hip.** Thigh −12° to +62° (people at a jog about −20° to +45°); knee 37° at strike, 54° at
+   mid-stance, 30° at toe-off, never straighter than 24° (people about 15–25°, 40–45°, 15–20°); the ankle lands 115 px ahead of the
+   hip. Under the upright coat that reads as a high-kneed prance, not a run.
+3. **A small bounce.** The hip rises and falls 3.2 % of the height (a jog about 4–6 %, a child more), so the flight hardly shows.
+4. **A pushing hand.** Her open hand continues the forearm, so at the front of the swing it points ahead and up, like a hand held
+   out to stop something, not a runner's relaxed one.
+
+Not at fault: the arms swing against the legs (the 9 November fix), planted feet slide 0.25 px, no knee or elbow bends backwards,
+the far leg stays drawn, the loop's seam is 0 px.
+
+**Two run-only keys** (lab/rig.js; no set has them yet, and a set without them takes the arithmetic exactly as before:
+`test_player.js`'s walk and run fingerprints are unchanged): `leanHip`, the pelvis's share of the lean (0.35, the walk's; the chest
+takes the rest of the pelvis's and chest's 0.8, the neck its 0.2), so with 0.8 the trunk tilts from the hip as one piece; and
+`wristDrop`, degrees the hand hangs below the forearm's line (0, the walk's).
+
+**The candidates** (whole run sets in [`run-variants.json`](../../docs/specs/ui-mocks/run/run-variants.json), the films and sheets
+beside it). The legs come from a grid search against human jogging at Steady 5°, with the bounce's shape held (one low a step, at
+mid-stance; no hop after toe-off; the hip's fastest rise within 1.4 times a sine's) and then the matrix's corners (bodies 0, 2 and 4
+× Go and Recover × 0°, 11° and 18°: no contact, flight, sole, knee or reach check of `test_run.js` failing); the trunk, arms and hands
+by eye on the app's drawing, the child first, then the grown-up and the older man. The run's lean adds to his painted stoop, so the
+tilt comes from `leanHip`: A leans him 3° more than now, where `lean` 16 alone would add 7°.
+
+| Young body, Steady, 5° | Now | A 自然慢跑 | B 更有劲 | C 孩子气一点 | A jog |
+| --- | --- | --- | --- | --- | --- |
+| Cadence; duty; flight a step | 171; 0.36; 0.10 s | 171; 0.33; 0.12 s | 182; 0.32; 0.12 s | 194; 0.34; 0.10 s | 160–180 (a child more); 0.30–0.40; 0.08–0.12 s |
+| Speed at a 0.85 m leg | 2.9 m/s | 2.9 | 3.2 | 2.9 | 2.5–3.5 |
+| Hip bob, % of height | 3.2 | 4.7 | 4.6 | 5.2 | about 4–6 |
+| Thigh; at strike | −12…+62°; 34° | −16…+52°; 25° | −17…+53°; 26° | −12…+52°; 23° | about −20…+45°; 20–25° |
+| Knee: strike, mid-stance, toe-off, swing | 37, 54, 30, 113° | 27, 50, 22, 99° | 25, 50, 21, 98° | 25, 52, 28, 99° | 15–25, 40–45, 15–20, 90–110° |
+| Ankle ahead of the hip at strike | 115 px | 91 | 100 | 78 | |
+| Trunk (hip to neck); the coat against her drawing | 5–7°; 6–8° back | 10–12°; 1–3° back | 12–15°; 1° back to 2° on | 7–10°; 4–6° back | 5–10° more than walking |
+| Upper arm; elbow; forearm at the front | −48…+13°; 79–93°; 15° up | −44…+16°; 77–92°; 17° | −45…+18°; 77–92°; 19° | −47…+18°; 74–90°; 17° | 50–80° of swing; 80–100° |
+| The hand below the forearm's line | 0° (ahead) | 20° | 20° | 25° | relaxed |
+| Planted foot slide; sole in the ground; both feet clear mid-flight | 0.25; 1.4; 9.2 px | 0.25; 0.9; 12.6 px | 0.09; 0.5; 12.7 px | 0.07; 1.6; 11.9 px | |
+| Largest velocity jump; pops (the run / walk → run → walk, `motion.js smooth`'s scenes) | 288 px/s; 12 (549) / 11 (557) | 354; 25 (623) / 12 (620) | 416; 35 (698) / 16 (783) | 380; 44 (781) / 18 (786) | |
+
+The pops are the toe tips just after toe-off, as now, and a knee once a step at 354–573 px/s (under the 600 px/s at which
+`transitions.js` reads a pop); none an arm's, no C1 break. In a 30 fps frame through walk ↔ run no arm moves more than 1.2 times the
+steady gaits' fastest point (A 82 against 71 px). Over the whole matrix (`test_run.js`'s checks as if adopted), A passes all but the
+young body's trunk-lean bound (the redesign), a duty of 0.327 in one case (Steady, 11°) and the arms' opposition on the lab's oldest
+body row (κ 0.5: −0.59 against −0.6); B also its faster run's longer flight (duty to 0.317) and the forearm's 20° bound by 0.4°; C
+its cadence (205 at Go against 190).
+
+**Adopting a candidate** (only when Roger picks; until then `chosenRun` and the Swift port stay as they are):
+
+1. `walk-variants.json`: `runs.run` becomes the chosen set; `runComment` names the ten run keys.
+2. FigureRig: `WalkGait` gains `leanHip` (default 0.35) and `wristDrop` (0) (stored, coded, mixed in `mixed`); `WalkSolver` carries
+   the gait in force's values in `Lower`, splits the lean by `leanHip` only when it differs from `RigSkeleton.leanSplit.hip` and
+   subtracts `wristDrop` from the hand's angle only when it is not 0 (the lab's rule, so every walk set and the stand stay bit for
+   bit); `WalkGait.run` takes the chosen values. A scratch port written that way matched the lab's run fixture for A within
+   0.00001 px on `export_lab_run.js`'s six cases (the run on four slopes, bodies and spirits; two walk ↔ run changes).
+3. Goldens and tests: `node tools/figure-rig/export_lab_run.js`; `test_player.js`'s `run` and `runMeshes` fingerprints (the walk's
+   stay); `test_run.js`'s bounds above, as the choice moves them, and the Swift `RunMotionTests` alike; the app probe's
+   `release-poses` (the two running cases); SceneRendering's version (the drawn run changes); then a Mac round.
+
 ## Actions (28 October 2026)
 
 Roger asked for human actions next: smooth, natural and expressive gestures ("要自然传神啊"), starting with sitting down and
@@ -474,6 +539,13 @@ rig scales them to each body's legs, so a set describes the gait's shape against
 | `lean` (walking, °) | 2 | 3 | 6 | 1 |
 | `armAmp` / `elbow` | 26 / 14° | 23 / 16° | 15 / 22° | 28 / 12° |
 | Measured (`walk_metrics.js`, young body, Steady, 5°): stride / hip height; speed at a 0.85 m leg; knee at mid-stance; arm swing | 1.67; 1.32 m/s; 14°; 48° | 1.63; 1.24 m/s; 17°; 43° | 1.50; 1.10 m/s; 24°; 28° | 1.67 (on the child's legs, about 1.1 m/s); 14°; 49° |
+
+**`childDay`** (14 November 2026, the action pruning; [the note](../../docs/research/2026-11-14-action-pruning.md), section 5): the
+reference figure's walk on a child day, C with about half the way to `child` in each key, since `child`'s 0.84 s beat scurries on
+the reference's adult legs: `cycle` 1.00 s (120 steps/min), `beta` 0.595, `lift` 0.28, `strike` / `push` 19 / −57.5°, `bobAmp` 0.052,
+`lean` 1.5°, `leanSway` 0.9, `armAmp` / `elbow` 28 / 13°, the rest as C. Measured as above: stride over hip height 1.67, 1.42 m/s at a
+0.85 m leg, the knee 14° at mid-stance, an arm swing of 51°, no foot miss, kink ratios between C's and `child`'s. `byAge` keeps C for
+the reference without a level; the scene picks `childDay` by the day's age (Swift `WalkGait.childDay`).
 
 No variant has a foot miss over 0.6 px or a velocity kink over the existing ones in `walk_metrics.js --matrix` (5 bodies × 4
 spirits × 4 slopes). What the numbers follow:

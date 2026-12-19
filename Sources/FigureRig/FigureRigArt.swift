@@ -55,6 +55,8 @@ enum FigureRigArt {
         static let wristF = Vec2(x: 1065, y: 925)
         static let scarfKnot = Vec2(x: 833, y: 572)
         static let scarfTip = Vec2(x: 566, y: 725)
+        static let mouth = Vec2(x: 1015, y: 495)
+        static let brow = Vec2(x: 1010, y: 391)
 
         /// The same by the lab's names, as another body's landmarks are read (`RigSkeleton`, `FigureBody`).
         static let byName: [String: Vec2] = [
@@ -77,6 +79,8 @@ enum FigureRigArt {
             "wristF": wristF,
             "scarfKnot": scarfKnot,
             "scarfTip": scarfTip,
+            "mouth": mouth,
+            "brow": brow,
         ]
     }
 
@@ -302,7 +306,7 @@ enum FigureRigArt {
                 """))
         case "eye.half":
             SlotImage(box: RigRect(x: 967, y: 383, width: 51, height: 78), standIn: true, paint: PaintMask(columns: 13, rows: 20, hex: """
-                ffe7ffbffe03f0000000000000000000000003e07f83f83fe1ff0ff83fc1fc03c
+                ffe7ffbffe03f0000000000000000000000003e07f87fc3fe1ff0ff83fc1fc03c
                 """))
         case "eye.open":
             SlotImage(box: RigRect(x: 967, y: 383, width: 51, height: 78), standIn: true, paint: PaintMask(columns: 13, rows: 20, hex: """

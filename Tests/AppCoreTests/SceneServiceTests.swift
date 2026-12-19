@@ -133,7 +133,7 @@ struct SceneServiceTests {
         #expect(snapshot.postureTimeline.isEmpty)
         #expect(snapshot.ageLineUntil == nil)
         // 基参数：Steady 缓坡、有位置（36 桶 × 100 步 = 3600 步）、天空非空。
-        #expect(snapshot.base.slopeTier == .gentle)
+        #expect(snapshot.base.slopeTier == .steady)
         #expect(snapshot.base.sketch.isEmpty)
         #expect(snapshot.base.weather != nil)
         #expect(snapshot.base.position > 0)
@@ -467,6 +467,10 @@ struct SceneServiceTests {
         let (row, after) = try await harness.latestSnapshot()
         #expect(row.reason == "exerciseEnd")
         #expect(after.base.posture == .resting, "运动后回落窗内 E(t) > 0.1 → 歇着")
+        // SceneEngine 3.13.0: the same E(t) makes the body recovering, and the snapshot says when that ends (E(t) at 0.1).
+        #expect(!before.base.recovering && before.recoveringUntil == nil)
+        #expect(after.base.recovering)
+        #expect(after.recoveringUntil.map { $0 > after.generatedAt } == true, "\(String(describing: after.recoveringUntil))")
         #expect(await harness.service.recognitionState().lastExerciseEnd == Fixture.at(day: 0, hour: 9.9))
         let counts = await harness.budget.countsToday()
         #expect(counts[.exerciseEnd] == 1)

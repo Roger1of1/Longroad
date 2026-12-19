@@ -233,6 +233,88 @@ def key_in_source(key: str, source: str) -> bool:
     return re.search(pattern, source) is not None
 
 
+# Where a view names a catalog key (outside review A-23, 20 November 2026): `Text("…")`, `LocalizedStringKey("…")`, and a
+# `case …: "…"` arm, the shape every key-returning switch in App/ has. Only literals that look like semantic keys count, so an
+# accessibility identifier ("scene.notebookButton", a `static let`) is never read as one.
+# Literals of a key's shape in a `case` arm that are not catalog keys, and why.
+NOT_CATALOG_KEYS = {
+    "widget.drawnFigure.prototype": "a defaults key of the widget's breadcrumb (DrawnFigureBreadcrumb.key), never shown",
+    "widget.drawnFigure.motionTest": "a defaults key of the widget's breadcrumb (DrawnFigureBreadcrumb.key), never shown",
+}
+KEY_USE_STARTS = [
+    re.compile(r'Text\("(?=' + STEM + r')'),
+    re.compile(r'LocalizedStringKey\("(?=' + STEM + r')'),
+    re.compile(r'^[ \t]*case [^:\n]+: "(?=' + STEM + r')', re.MULTILINE),
+]
+
+
+def literal_parts(source: str, start: int) -> list[str] | None:
+    """The text parts of the string literal that starts at `start` (just after its opening quote), split at each `\\(…)`
+    interpolation (nested parentheses and string literals inside one are skipped); None when it is not closed on its line."""
+    parts: list[str] = []
+    current: list[str] = []
+    index = start
+    while index < len(source):
+        char = source[index]
+        if char == "\n":
+            return None
+        if char == '"':
+            parts.append("".join(current))
+            return parts
+        if char == "\\" and source.startswith("\\(", index):
+            parts.append("".join(current))
+            current = []
+            depth = 1
+            index += 2
+            in_string = False
+            while index < len(source) and depth > 0:
+                inner = source[index]
+                if inner == "\n":
+                    return None
+                if inner == '"':
+                    in_string = not in_string
+                elif not in_string and inner == "(":
+                    depth += 1
+                elif not in_string and inner == ")":
+                    depth -= 1
+                index += 1
+            continue
+        if char == "\\":
+            current.append(source[index:index + 2])
+            index += 2
+            continue
+        current.append(char)
+        index += 1
+    return None
+
+
+def used_keys(source: str) -> set[tuple[str, ...]]:
+    """The keys the views name, as the text between their interpolations (`("detail.slope.chart.title ", "")`)."""
+    found: set[tuple[str, ...]] = set()
+    for pattern in KEY_USE_STARTS:
+        for match in pattern.finditer(source):
+            parts = literal_parts(source, match.end())
+            if parts is not None:
+                found.add(tuple(parts))
+    return found
+
+
+def missing_keys(source: str, keys: set[str]) -> list[str]:
+    """Keys a view names that the catalog lacks (the screen would show the key itself). An interpolation matches any specifier."""
+    missing: list[str] = []
+    for parts in sorted(used_keys(source)):
+        literal = "\\(…)".join(parts)
+        if len(parts) == 1:
+            if literal not in keys and literal not in NOT_CATALOG_KEYS:
+                missing.append(literal)
+            continue
+        any_specifier: str = r"(?:" + SPECIFIER + r")"
+        pattern = re.compile("^" + any_specifier.join(re.escape(part) for part in parts) + "$")
+        if not any(pattern.match(key) for key in keys):
+            missing.append(literal)
+    return missing
+
+
 def check(root: Path, catalog: dict | None = None) -> list[str]:
     catalog = catalog if catalog is not None else load(root / "Shared" / "Localizable.xcstrings")
     problems: list[str] = []
@@ -242,6 +324,8 @@ def check(root: Path, catalog: dict | None = None) -> list[str]:
         problems.extend(entry_problems(key, strings[key]))
         if is_semantic(key) and not key_in_source(key, source):
             problems.append(f"{key}: 死键（App / Shared / Widget / AppPresentation 源码里没有）")
+    for literal in missing_keys(source, set(strings)):
+        problems.append(f"{literal}: used in the source but not in the catalog (the screen would show the key)")
     if (root / "tools" / "ui-strings-legacy.txt").exists():
         problems.append("tools/ui-strings-legacy.txt 在阶段 6 收口时已清空删除，不许再加回来（新文件直接写语义键）")
     return problems
@@ -433,6 +517,22 @@ def selftest() -> int:
         written = load(paths[1])
         expect(status == 0 and "scene.theirsOnly" in written["strings"], "merge 没把结果写回 ours")
         expect(paths[1].read_text(encoding="utf-8") == dumps(written), "merge 写回的不是 Xcode 格式")
+
+    # A key a view names that the catalog lacks (outside review A-23): plain, interpolated (nested parentheses), or a case arm;
+    # an accessibility identifier of the same shape in a `static let` is no key.
+    source = "\n".join([
+        'Text("home.present")',
+        'Text("home.absent")',
+        'Text("detail.when \\(date, format: .dateTime.hour().minute())")',
+        'Text("detail.gone \\(count)")',
+        '        case .one: "scene.arm.missing"',
+        'static let id = "scene.notAKey"',
+    ])
+    keys = {"home.present", "detail.when %@"}
+    expect(
+        missing_keys(source, keys) == ["detail.gone \\(…)", "home.absent", "scene.arm.missing"],
+        f"missing_keys: {missing_keys(source, keys)}",
+    )
 
     for failure in failures:
         print("selftest 失败：" + failure, file=sys.stderr)

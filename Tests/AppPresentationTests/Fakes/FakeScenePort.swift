@@ -14,6 +14,8 @@ final class FakeScenePort: ScenePort {
     /// 最新快照是还没有任何结算时写的（T36）。
     var snapshotIsUnsettled = false
     var progress: BackfillProgress?
+    /// The first day's probe (not in `calls`: older tests count the reads they expect).
+    var history: NightHistorySummary?
     var detail: SceneTodayDetail?
     private(set) var feedback: [(notificationID: String, useful: Bool)] = []
     private(set) var calls: [String] = []
@@ -31,6 +33,10 @@ final class FakeScenePort: ScenePort {
     func backfillProgress() async -> BackfillProgress? {
         calls.append("backfillProgress")
         return progress
+    }
+
+    func nightHistory() async -> NightHistorySummary? {
+        history
     }
 
     func todayDetail() async -> SceneTodayDetail? {

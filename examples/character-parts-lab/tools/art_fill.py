@@ -32,12 +32,18 @@ curling fingers shorten), fanned or thickened, and for a hook the fingers bent r
 the palm. The warps are composed and her pixels sampled once, so her outline keeps its weight. The wrist end stays as she drew
 it. `SHIP` and `RATING` record which shapes ship and how they rate; `ATTEMPTS`, the ones tried and left for her.
 
-Eyes and mouth (`face_pieces`): eye.up raises the black of her eye under her lid and eye white; eye.smile raises and bows her
-closed-eye stroke; mouth.yawn is her mouth stroke as both lips of an open O, filled with a deep red from her scarf.
+Eyes and mouth (`face_pieces`): eye.up raises the black of her eye under her lid, over her eye white; eye.smile raises and bows
+her closed-eye stroke; mouth.yawn is her mouth stroke as both lips of an open O, filled with a deep red from her scarf.
 
-Deterministic: the same parts give the same pixels. Build-time only (Pillow, NumPy).
+Deterministic: the same parts give the same pixels, whatever the CPU (5 December 2026; checked with OpenBLAS's AVX-512 and AVX2
+kernels and numpy's own SIMD paths on and off). A length is taken in plain IEEE steps (`length`), not by np.linalg.norm: numpy
+hands its sum of squares to BLAS, and OpenBLAS picks its kernel by the CPU (on an AVX-512 machine it rounds the sum once, a fused
+multiply-add; on an AVX2 one, such as GitHub's AMD runners, twice), so the near hand's frame came out a last bit apart. And a fully
+transparent pixel is written without colour (`Layer.image`): whether a sample at the paint's edge came to 0 or to a few ulps rests
+on that last bit, and gave such pixels a colour on one machine and none on another. Build-time only (Pillow, NumPy).
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -79,11 +85,18 @@ def smoothstep(x):
     return x * x * (3 - 2 * x)
 
 
+def length(v):
+    """A 2D vector's length, the same to the last bit on every machine (np.linalg.norm's goes through BLAS: see the module's
+    docstring)."""
+    x, y = float(v[0]), float(v[1])
+    return math.sqrt(x * x + y * y)
+
+
 def landmarks():
     L = {k: np.array(v, float) for k, v in json.loads((ART / "landmarks.json").read_text()).items()}
     for s in ("N", "F"):
         d = L["wrist" + s] - L["elbow" + s]
-        L["hand" + s] = L["wrist" + s] + d / np.linalg.norm(d) * HAND_BONE
+        L["hand" + s] = L["wrist" + s] + d / length(d) * HAND_BONE
     return L
 
 
@@ -140,6 +153,9 @@ class Layer:
         al = c[..., 3:4]
         rgb = np.where(al > 0, c[..., :3] / np.maximum(al, 1e-12), 0)
         out = np.round(np.clip(np.concatenate([rgb, al], axis=2), 0, 1) * 255).astype(np.uint8)
+        # A pixel whose alpha rounds to 0 has no colour: its colour would be a sample's residue (a weight of exactly 0 or of a few
+        # ulps, by the geometry's last bit), unseen and not the same on every machine (the module's docstring)
+        out[out[..., 3] == 0] = 0
         return Image.fromarray(out, "RGBA"), [x0 + self.ox, y0 + self.oy, x1 + self.ox, y1 + self.oy]
 
 
@@ -195,7 +211,7 @@ def paint_field(a, rim=5, sigma=3.0):
 
 def frame(pivot, other):
     """Unit vectors at a joint: u outwards past the pivot (away from the bone's other end), n across."""
-    u = (pivot - other) / np.linalg.norm(pivot - other)
+    u = (pivot - other) / length(pivot - other)
     return u, np.array([-u[1], u[0]])
 
 
@@ -344,7 +360,7 @@ def joint_ends(meta, L):
 class HandFrame:
     def __init__(self, wrist, tip):
         self.w = np.asarray(wrist, float)
-        self.ax = (np.asarray(tip, float) - self.w) / np.linalg.norm(np.asarray(tip, float) - self.w)
+        self.ax = (np.asarray(tip, float) - self.w) / length(np.asarray(tip, float) - self.w)
         self.bx = np.array([-self.ax[1], self.ax[0]])
 
     def ab(self, X, Y):
@@ -611,14 +627,15 @@ def hand_pieces(meta, L, wanted):
 
 
 # ---------- Eyes and mouth ----------
-# Her features layer: the eye (her upper-lid stroke, the black of the eye under it, the eye white `eye_hi` laid over) and the mouth
-# (one curved stroke). Rows and columns from the features box, as make_standins.LID.
+# Her features layer: the eye (her upper-lid stroke and the black of the eye under it, laid over the eye white `eye_hi`, which her
+# PSD puts under the features) and the mouth (one curved stroke). Rows and columns from the features box, as make_standins.LID.
 EYE = {"x0": 12, "x1": 56, "lid1": 45, "bottom": 77}
 
 
 def eye_up(feat, white, drop=5):
-    """Looking up: the black of her eye below the lid moved up `drop` px under the lid, her eye white over it as drawn (so less
-    black shows at the bottom and the eye reads as turned up). feat, white: Layers of the features and eye_hi parts."""
+    """Looking up: the black of her eye below the lid moved up `drop` px under the lid, laid over her eye white as her PSD
+    layers them (so the white shows under the raised black and the eye reads as turned up; until 14 November 2026 the white was
+    laid over the black and hid most of it). feat, white: Layers of the features and eye_hi parts."""
     f = feat.a.copy()
     x0, x1, l1, bt = EYE["x0"], EYE["x1"], EYE["lid1"], EYE["bottom"]
     under = f[l1:bt + 1, x0:x1].copy()
@@ -629,7 +646,7 @@ def eye_up(feat, white, drop=5):
     top = f[:l1, x0:x1]
     f[:l1, x0:x1] = lid + top * (1 - lid[..., 3:4])
     eye = Layer(f, feat.ox, feat.oy)
-    return over_layers(white, eye)
+    return over_layers(eye, white)
 
 
 def layer_from(im, box):
@@ -678,7 +695,7 @@ def face_pieces(meta, standin_layers):
     up = eye_up(feat, white)
     keep_rows = (np.arange(up.a.shape[0]) + up.oy) < meta["parts"]["features"]["bbox"][1] + 90
     up.a[~keep_rows] = 0
-    out["eye.up"] = (up, {"method": "her eye with the black under the lid raised 5 px under her eye white (a crop and move of her "
+    out["eye.up"] = (up, {"method": "her eye with the black under the lid raised 5 px, over her eye white (a crop and move of her "
                                      "features layer)", "sources": ["features", "eye_hi"]})
     closed = standin_layers["eye.closed"]
     fb = meta["parts"]["features"]["bbox"]

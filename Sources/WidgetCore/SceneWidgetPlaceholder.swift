@@ -45,7 +45,7 @@ public enum SceneWidgetPlaceholder: String, Sendable, Equatable, CaseIterable {
 
     /// 占位线稿（规格 10.6 线稿态表逐条叠加）：坡面虚线、坡角取 Steady、天空空白、小人线稿停在起点、体型锁持平、站着看路。
     public static let parameters = SceneParameters(
-        slopeTier: .gentle,
+        slopeTier: .steady,
         position: 0,
         projectedPosition: nil,
         weather: nil,

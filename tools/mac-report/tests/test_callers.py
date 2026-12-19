@@ -1,0 +1,422 @@
+"""tools/mac-close-out.sh, tools/testflight-upload.sh and tools/widget-sim-check.sh with tools/mac-report.sh (19 December 2026).
+
+Standard library only, so it runs on the Mac's own python3 too. Each script runs from a copy in a temporary checkout whose
+remote is a bare repository, with stand-ins for the Mac's tools and for the other Longroad tools it calls (the build lock, the
+build volume, the disk room, the project's generation, the release harness). So these tests show what reaches the branch by
+itself: a round that stops before its result is pushed (an argument it does not know, the lock, the Swift version, a checkout
+that is not clean, the disk's room, a push that is refused) leaves a report and a round that pushes its result leaves none;
+an archive leaves its outcome whether it stops early, fails or ends with the Organizer open, with its row and without the
+team's ID; the simulator check leaves its verdict's line. And that no report changes a script's exit status, its checkout or
+what it prints before.
+
+    python3 -I tools/mac-report/tests/test_callers.py
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_mac_report import BRANCH, REAL_GIT, ROOT, Fixture  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "tools" / "widget-sim-check" / "tests"))
+import test_script  # noqa: E402
+
+TEAM = "T3AM1D2345"
+
+# The other Longroad tools the round and the archive call: stand-ins in the checkout, committed with it.
+TOOLS = {
+    "mac-stay-awake.sh": '#!/bin/sh\necho "awake $1" >> "$FAKE_CALLS"\n',
+    "mac-build-lock.sh": ('#!/bin/sh\necho "lock $1" >> "$FAKE_CALLS"\nif [ -n "${FAKE_LOCK_HELD:-}" ]; then\n'
+                          '  echo "$1: another Longroad build is running (a stand-in)" >&2\n  exit 1\nfi\n'
+                          'echo "== $1: holds the build lock (a stand-in)"\n'),
+    "mac-build-volume.sh": ('#!/bin/sh\necho "volume $1" >> "$FAKE_CALLS"\n'
+                            'echo "$1: the build cache volume cannot be used (a stand-in)" >&2\nexit 1\n'),
+    "mac-disk-room.sh": ('#!/bin/sh\necho "room $1" >> "$FAKE_CALLS"\nif [ -n "${FAKE_NO_ROOM:-}" ]; then\n'
+                         '  echo "$1: too little room (a stand-in)" >&2\n  exit 1\nfi\necho "== $1: room enough (a stand-in)"\n'),
+    "generate-project.sh": '#!/bin/sh\necho "generate" >> "$FAKE_CALLS"\n',
+    "check-release-harness.sh": ('#!/bin/sh\necho "harness $1 $3" >> "$FAKE_CALLS"\nif [ -n "${FAKE_HARNESS_FINDS:-}" ]; then\n'
+                                 '  echo "FAIL Beta: Longroad.app holds MotionTestWidget"\n'
+                                 '  echo "Release harness: 1 finding(s) (Beta)"\n  exit 1\nfi\n'
+                                 'echo "   Beta: clean (32 needles absent)"\necho "Release harness: clean (Beta)"\n'),
+}
+
+# The Mac's tools these scripts call beyond those of test_mac_report.py.
+PATH_STAND_INS = {
+    "swift": '#!/bin/sh\necho "swift $*" >> "$FAKE_CALLS"\necho "Swift version ${FAKE_SWIFT:-6.2} (a stand-in)"\n',
+    "sysctl": '#!/bin/sh\necho 10\n',
+    "xcodegen": '#!/bin/sh\nexit 0\n',
+    "open": '#!/bin/sh\necho "open $(basename "$1")" >> "$FAKE_CALLS"\n',
+    # The round's link in /tmp to its newest log folder: said, not made (it would repoint a real round's link).
+    "ln": '#!/bin/sh\necho "ln $*" >> "$FAKE_LN"\n',
+    "xcodebuild": r'''#!/bin/sh
+case "$1" in
+  -version) printf "Xcode 26.3\nBuild version 17C529\n" ;;
+  -project) printf "    MARKETING_VERSION = 1.0.0\n    CURRENT_PROJECT_VERSION = 2343.2\n" ;;
+  archive)
+    echo "xcodebuild archive" >> "$FAKE_CALLS"
+    path="" prev="" team=""
+    for a in "$@"; do
+      [ "$prev" != -archivePath ] || path=$a
+      case "$a" in DEVELOPMENT_TEAM=*) team=${a#*=} ;; esac
+      prev=$a
+    done
+    if [ -n "${FAKE_ARCHIVE_FAILS:-}" ]; then
+      echo "/Users/somebody/Longroad/Widget/X.swift:9:3: error: cannot find 'y' in scope"
+      echo "error: No profiles for 'com.longroad.app' were found for team ID \"$team\""
+      echo "error: the profile belongs to $team"
+      echo "** ARCHIVE FAILED **"
+      exit 65
+    fi
+    mkdir -p "$path/Products/Applications/Longroad.app"
+    echo "Signing Identity: \"Apple Distribution: Somebody Example ($team)\""
+    echo "** ARCHIVE SUCCEEDED **"
+    ;;
+esac
+''',
+}
+
+
+class Callers(Fixture):
+
+    script_names = ("mac-report.sh", "mac-close-out.sh", "testflight-upload.sh")
+
+    def prepare_checkout(self):
+        for name, body in TOOLS.items():
+            path = self.repo / "tools" / name
+            path.write_text(body, encoding="utf-8")
+            path.chmod(0o755)
+
+    def setUp(self):
+        super().setUp()
+        for name, body in PATH_STAND_INS.items():
+            self.stand_in(name, body)
+        self.env.update(FAKE_LN=str(self.tmp / "ln.log"))
+        self.head = self.remote_head()
+
+    def run_tool(self, script, *args, **variables):
+        env = dict(self.env, **variables)
+        return subprocess.run(["bash", str(self.repo / "tools" / script), *args], cwd=self.repo, env=env, capture_output=True,
+                              text=True, timeout=180)
+
+    def new_commits(self):
+        """The subjects of what reached the remote branch since the fixture's head, oldest first."""
+        return self.git("log", "--reverse", "--format=%s", f"{self.head}..{self.remote_head()}", cwd=self.origin).splitlines()
+
+    def the_report(self, step, status):
+        """The one commit that reached the branch: a report of `step` with `status`; its message."""
+        short = self.git("rev-parse", "--short", "HEAD")
+        self.assertEqual(self.new_commits(), [f"docs(progress): Mac step report: {step}, exit status {status} ({BRANCH} at {short})"])
+        self.assertEqual(self.git("rev-parse", f"{self.remote_head()}^", cwd=self.origin), self.head)
+        return self.remote_message()
+
+    def assert_no_word_of_a_report(self, done):
+        for words in ("mac-report:", "自动报到分支上"):
+            self.assertNotIn(words, done.stdout + done.stderr)
+
+    def assert_checkout_untouched(self):
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.head)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    # ---- the round ----
+
+    def test_a_round_given_an_argument_it_does_not_know(self):
+        # 18 December 2026: a round's command lacked --with-app. A flag that is misspelled stops the round at once, and with
+        # `&&` the archive after it: the branch says so by itself.
+        done = self.run_tool("mac-close-out.sh", "--with-apps", "--skip-tests", "--skip-replay")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("不认识的参数（unknown argument）：--with-apps", done.stderr)
+        message = self.the_report("mac-close-out", 2)
+        self.assertIn("mac-close-out on Roger's Mac ended with exit status 2: the round stopped before its result was pushed, "
+                      "at its start: an argument it does not know (--with-apps)", message)
+        self.assertEqual(self.calls(), [], "nothing was started")
+        self.assert_checkout_untouched()
+
+    def test_a_round_stopped_by_the_build_lock(self):
+        done = self.run_tool("mac-close-out.sh", "--skip-replay", FAKE_LOCK_HELD="1")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        message = self.the_report("mac-close-out", 1)
+        self.assertIn("the round stopped before its result was pushed, at the build lock: another round, widget check or "
+                      "archive is running on this Mac", message)
+        self.assertEqual(self.calls(), ["awake mac-close-out", "lock mac-close-out"])
+
+    def test_a_round_stopped_by_the_swift_version(self):
+        done = self.run_tool("mac-close-out.sh", "--skip-replay", FAKE_SWIFT="5.10")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("要 Swift 6.2 以上", done.stderr)
+        self.assertIn("the round stopped before its result was pushed, at the Swift version check",
+                      self.the_report("mac-close-out", 1))
+        # What the round printed is what it printed before, and the report's two lines come last.
+        self.assertEqual(done.stdout.splitlines()[-2], "== 这一步的结果已自动报到分支上，不用贴终端。回云端会话说一声就行。")
+
+    def test_a_round_stopped_by_a_checkout_that_is_not_clean(self):
+        (self.repo / "file.txt").write_text("changed on the Mac\n")
+        (self.repo / "left-behind.txt").write_text("x\n")
+        done = self.run_tool("mac-close-out.sh", "--skip-replay")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("工作区有未提交的改动", done.stderr)
+        message = self.the_report("mac-close-out", 1)
+        self.assertIn("at the clean-checkout check: the checkout has uncommitted changes", message)
+        self.assertIn("  2 uncommitted path(s): one this head holds is named (at most 12), a new one is counted by its folder "
+                      "and kind:\n     M file.txt\n    ?? in the checkout's root: .txt (1)\n", message)
+        self.assertNotIn("left-behind", message)
+        self.assertEqual(self.git("status", "--porcelain"), "M file.txt\n?? left-behind.txt", "as it was (the helper strips)")
+
+    def test_a_round_stopped_by_the_disks_room_names_its_log_folder(self):
+        done = self.run_tool("mac-close-out.sh", "--skip-tests", "--skip-replay", FAKE_NO_ROOM="1")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        message = self.the_report("mac-close-out", 1)
+        self.assertIn("at the room check: too little room on the Mac's own disk", message)
+        folders = list(self.logs.glob("20*"))
+        self.assertEqual(len(folders), 1)
+        self.assertIn(f"This step's folder, {folders[0]}:\n    files: \n", message)
+        self.assertEqual(self.calls()[-1], "room mac-close-out")
+
+    def test_a_round_that_pushes_its_result_leaves_no_report(self):
+        done = self.run_tool("mac-close-out.sh", "--skip-tests", "--skip-replay")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        short = self.git("rev-parse", "--short", self.head)
+        self.assertEqual(self.new_commits(), [f"docs(progress): Mac validation results ({BRANCH} at {short})"])
+        self.assertEqual(done.stdout.strip().splitlines()[-1], "完成。回到云端会话说一声「Mac 跑完了」即可。")
+        self.assert_no_word_of_a_report(done)
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.remote_head())
+        self.assertIn("Shipping builds: Release, Internal and Beta NOT built", self.remote_message())
+
+    def test_a_round_whose_result_is_refused_says_that_it_stays_on_the_mac(self):
+        # The remote refuses the round's result (and nothing else): its push fails, the rebase finds nothing new, the second
+        # push fails. The result commit stays on the Mac, and the branch says so.
+        hook = self.origin / "hooks" / "pre-receive"
+        hook.write_text('#!/bin/sh\nwhile read -r old new ref; do\n'
+                        '  case "$(git log -1 --format=%s "$new")" in *"Mac validation results"*) exit 1 ;; esac\ndone\n')
+        hook.chmod(0o755)
+        done = self.run_tool("mac-close-out.sh", "--skip-tests", "--skip-replay")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("还是没推上去。结果提交留在这台 Mac 上", done.stderr)
+        short = self.git("rev-parse", "--short", "HEAD")
+        self.assertEqual(self.new_commits(), [f"docs(progress): Mac step report: mac-close-out, exit status 1 ({BRANCH} at {short})"])
+        message = self.remote_message()
+        self.assertIn("the round stopped before its result was pushed, at the push of its result commit, which stays on this "
+                      "Mac (the next round pushes it first)", message)
+        self.assertIn(f"(commit count 2): docs(progress): Mac validation results ({BRANCH} at ", message)
+        self.assertIn("this checkout is 1 ahead and 0 behind", message)
+        # The next round's pull replays the result over the report and pushes it, as the script says.
+        hook.unlink()
+        again = self.run_tool("mac-close-out.sh", "--skip-tests", "--skip-replay")
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertIn("== 推上一轮没推上去的结果", again.stdout)
+        subjects = self.new_commits()
+        self.assertEqual(len(subjects), 3)
+        self.assertIn("Mac step report: mac-close-out, exit status 1", subjects[0])
+        self.assertIn("Mac validation results", subjects[1])
+        self.assertIn("Mac validation results", subjects[2])
+
+    def test_a_round_on_main_or_with_no_report_wanted_pushes_nothing(self):
+        done = self.run_tool("mac-close-out.sh", "--skip-replay", FAKE_SWIFT="5.10", LONGROAD_NO_REPORT="1")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("== mac-report: no report (LONGROAD_NO_REPORT=1)", done.stdout)
+        self.assertEqual(self.new_commits(), [])
+        self.git("checkout", "-q", "-b", "main")
+        done = self.run_tool("mac-close-out.sh", "--skip-replay")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("Name the work branch to validate", done.stderr)
+        self.assertIn("报告只推到工作分支，不推 main", done.stderr)
+        self.assertEqual(self.new_commits(), [])
+
+    def test_exec_does_not_run_the_exit_trap(self):
+        # The round runs the branch's copy of itself after a pull that changed it (`exec bash`): the copy reports, not the
+        # shell that became it.
+        done = subprocess.run(["bash", "-c", 'trap "echo the trap ran" EXIT; exec true'], capture_output=True, text=True, timeout=30)
+        self.assertEqual((done.returncode, done.stdout), (0, ""))
+
+    def test_a_script_without_the_report_tool_runs_as_before(self):
+        # A checkout of before 19 December 2026 run by a newer script, or the copies other tests make: no tools/mac-report.sh.
+        self.git("rm", "-q", "tools/mac-report.sh")
+        self.git("commit", "-q", "-m", "fixture: no report tool")
+        self.git("push", "-q", "origin", BRANCH)
+        self.head = self.remote_head()
+        done = self.run_tool("mac-close-out.sh", "--skip-replay", FAKE_SWIFT="5.10")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        archive = self.run_tool("testflight-upload.sh", FAKE_NO_ROOM="1")
+        self.assertEqual(archive.returncode, 1, archive.stdout + archive.stderr)
+        self.assertEqual(self.new_commits(), [])
+        self.assert_no_word_of_a_report(done)
+        self.assert_no_word_of_a_report(archive)
+
+    # ---- the archive ----
+
+    def test_an_archive_stopped_before_it_builds(self):
+        for variables, stage in (
+                ({"FAKE_LOCK_HELD": "1"}, "nothing built: this Mac's build lock is held (another round, widget check or archive is running)"),
+                ({"FAKE_NO_ROOM": "1"}, "nothing built: too little room on the Mac's own disk"),
+                ({"DEVELOPMENT_TEAM": ""}, "nothing built: no signing team (DEVELOPMENT_TEAM, or LONGROAD_TEAM_ID in ~/.config/longroad/asc.env)")):
+            with self.subTest(stage=stage):
+                self.head = self.remote_head()
+                self.git("pull", "-q", "--rebase", "origin", BRANCH)
+                done = self.run_tool("testflight-upload.sh", **dict({"DEVELOPMENT_TEAM": TEAM}, **variables))
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                message = self.the_report("testflight-upload", 1)
+                self.assertIn(f"testflight-upload on Roger's Mac ended with exit status 1: {stage}\n", message)
+                self.assertNotIn("xcodebuild archive", self.calls())
+                self.assertNotIn(TEAM, message)
+
+    def test_an_archive_given_an_argument_it_does_not_know(self):
+        done = self.run_tool("testflight-upload.sh", "--scheme", "Longroad Bet", DEVELOPMENT_TEAM=TEAM)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("stopped at its start: an argument or the scheme was refused (the line is on the terminal)",
+                      self.the_report("testflight-upload", 2))
+
+    def test_an_archive_that_fails_says_so_with_its_errors_and_without_the_team(self):
+        done = self.run_tool("testflight-upload.sh", DEVELOPMENT_TEAM=TEAM, FAKE_ARCHIVE_FAILS="1")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("testflight-upload: the archive failed (exit status 65;", done.stderr)
+        message = self.the_report("testflight-upload", 1)
+        short = self.git("rev-parse", "--short", "HEAD")
+        self.assertIn(f"ended with exit status 1: the archive of Beta 1.0.0 (2343.2) from {short} failed (xcodebuild archive); "
+                      "nothing uploaded\n", message)
+        self.assertIn("    archive.log: ** ARCHIVE FAILED **\n"
+                      "      ~/Longroad/Widget/X.swift:9:3: error: cannot find 'y' in scope\n"
+                      "      error: No profiles for 'com.longroad.app' were found for team ID \"<team>\"\n"
+                      "      error: the profile belongs to <removed>\n", message)
+        for text in (message, done.stdout.split("== 这一步的结果")[1]):
+            self.assertNotIn(TEAM, text)
+        self.assertNotIn("/Users/somebody", message)
+        self.assert_checkout_untouched()
+
+    def test_an_archive_that_the_harness_refuses(self):
+        done = self.run_tool("testflight-upload.sh", DEVELOPMENT_TEAM=TEAM, FAKE_HARNESS_FINDS="1")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        message = self.the_report("testflight-upload", 1)
+        self.assertIn("was archived from", message)
+        self.assertIn("but the archived app failed the release harness check; nothing uploaded\n", message)
+        self.assertIn("    FAIL Beta: Longroad.app holds MotionTestWidget\n    Release harness: 1 finding(s) (Beta)\n", message)
+        self.assertNotIn("open", " ".join(self.calls()), "the Organizer is not opened at an archive the harness refused")
+
+    def test_an_archive_that_ends_with_the_organizer_open_leaves_its_row(self):
+        done = self.run_tool("testflight-upload.sh", DEVELOPMENT_TEAM=TEAM)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        short = self.git("rev-parse", "--short", "HEAD")
+        name = f"Longroad Beta 1.0.0 (2343.2) {short}.xcarchive"
+        self.assertEqual(self.calls(), ["awake testflight-upload", "lock testflight-upload", "volume testflight-upload",
+                                        "room testflight-upload", "generate", "xcodebuild archive", "harness --app Beta",
+                                        f"open {name}"])
+        message = self.the_report("testflight-upload", 0)
+        self.assertIn(f"testflight-upload on Roger's Mac ended with exit status 0: Beta 1.0.0 (2343.2) archived from {short}, the "
+                      "release harness clean; the Organizer was opened at it; the upload is by hand from the Organizer "
+                      "(TestFlight Internal Only), and this report cannot see it\n", message)
+        day = [line for line in message.splitlines() if line.startswith("  The archive: ")][0].split(": ")[1].split("/")[0]
+        self.assertIn(f"From the step:\n  The archive: {day}/{name}\n  Release harness: clean (Beta)\n"
+                      "  The row for docs/release/builds.md, to add once the build shows in App Store Connect:\n"
+                      f"  | 2343.2 | Beta (`Longroad Beta`) | `{short}` (`{BRANCH}`) | ", message)
+        self.assertIn("| Uploaded from the Organizer (TestFlight Internal Only) |\n", message)
+        self.assertIn(f"Longroad archives on the Mac, newest first (at most 4):\n  {day}/{name}: holds Longroad.app; ", message)
+        self.assertIn("    archive.log: ** ARCHIVE SUCCEEDED **\n    Release harness: clean (Beta)\n", message)
+        self.assertNotIn(TEAM, message)
+        # The terminal: the row as before, then the report's two lines.
+        lines = done.stdout.strip().splitlines()
+        self.assertTrue(lines[-3].startswith("| 2343.2 | Beta (`Longroad Beta`) |"), lines[-3:])
+        self.assertEqual(lines[-2], "== 这一步的结果已自动报到分支上，不用贴终端。回云端会话说一声就行。")
+        self.assert_checkout_untouched()
+        # A second archive of the same commit is refused, and says which exists.
+        self.head = self.remote_head()
+        again = self.run_tool("testflight-upload.sh", DEVELOPMENT_TEAM=TEAM)
+        self.assertEqual(again.returncode, 1, again.stdout + again.stderr)
+        self.assertIn(f"nothing built: an archive of Beta 1.0.0 (2343.2) from {short} exists already\n",
+                      self.the_report("testflight-upload", 1))
+
+
+class SimulatorCheck(Fixture):
+    """tools/widget-sim-check.sh end to end, as tools/widget-sim-check/tests/test_script.py runs it, in a checkout with a remote."""
+
+    def setUp(self):
+        super().setUp()
+        # That test's scene (its stand-ins film a synthetic Home Screen), without its tests.
+        self.scene = test_script.Script("test_two_widgets_that_move_and_change_action_pass")
+        self.scene.setUp()
+        self.addCleanup(self.scene.doCleanups)
+        repo = self.scene.tmp / "repo"
+        shutil.copy(ROOT / "tools" / "mac-report.sh", repo / "tools")
+        # As the repository's own .gitignore has it: the check's Python tools leave their cache beside them.
+        (repo / ".gitignore").write_text("__pycache__/\n")
+        self.repo = repo
+        self.origin = self.scene.tmp / "origin.git"
+        self.git("init", "-q", "--bare", str(self.origin), cwd=self.scene.tmp)
+        for args in (["init", "-q"], ["config", "user.name", "Longroad test"], ["config", "user.email", "test@example.invalid"],
+                     ["config", "commit.gpgsign", "false"], ["checkout", "-q", "-b", BRANCH], ["add", "-A"],
+                     ["commit", "-q", "-m", "fixture: the head the check runs on"], ["remote", "add", "origin", str(self.origin)],
+                     ["push", "-q", "-u", "origin", BRANCH]):
+            self.git(*args)
+        self.head = self.remote_head()
+        # The report's own tools beside that scene's: its xcodebuild is the UI test, so `-version` is answered before it.
+        scene_bin = self.scene.tmp / "bin"
+        (scene_bin / "xcodebuild").rename(scene_bin / "xcodebuild-ui-test")
+        for name, body in (("sw_vers", '#!/bin/sh\necho 15.7.7\n'),
+                           ("xcodebuild", '#!/bin/sh\nif [ "$1" = -version ]; then echo "Xcode 26.3"; exit 0; fi\n'
+                                          'exec "$(dirname "$0")/xcodebuild-ui-test" "$@"\n')):
+            (scene_bin / name).write_text(body)
+            (scene_bin / name).chmod(0o755)
+        for key in [key for key in self.scene.env if key.startswith(("GIT_", "ASC_")) or key == "DEVELOPMENT_TEAM"]:
+            del self.scene.env[key]
+        self.scene.env.update(HOME=str(self.home), LONGROAD_LOG_ROOT=str(self.logs), LONGROAD_BUILD_LOCK=str(self.lock),
+                              LONGROAD_PLISTBUDDY=str(self.bin / "PlistBuddy"))
+
+    def the_report(self, status):
+        short = self.git("rev-parse", "--short", "HEAD")
+        subjects = self.git("log", "--format=%s", f"{self.head}..{self.remote_head()}", cwd=self.origin).splitlines()
+        self.assertEqual(subjects, [f"docs(progress): Mac step report: widget-sim-check, exit status {status} ({BRANCH} at {short})"])
+        return self.remote_message()
+
+    def test_a_check_that_passes_leaves_its_verdict(self):
+        self.scene.frames(test_script.FILM)
+        done, out = self.scene.run_script()
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+        lines = done.stdout.strip().splitlines()
+        self.assertIn("widget-sim-check: CHECK PASSED", lines[-3])
+        self.assertEqual(lines[-2], "== 这一步的结果已自动报到分支上，不用贴终端。回云端会话说一声就行。")
+        message = self.the_report(0)
+        self.assertIn("widget-sim-check on Roger's Mac ended with exit status 0: CHECK PASSED: motion-test, prototype: each moves, "
+                      "changes action and shows the figure in every screenshot\n", message)
+        self.assertIn(f"This step's folder, {out}:\n    widget-sim-check: VERDICT ", message)
+        self.assertIn("\n    widget-sim-check: CHECK PASSED: motion-test, prototype: each moves", message)
+        self.assertEqual((out / "mac-report.txt").read_text().strip(), message)
+        self.scene.assert_cleaned_up(out)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_a_check_that_fails_leaves_its_verdict_and_keeps_its_exit_status(self):
+        prototype = list(test_script.FILM)
+        prototype[25] = (0, 0)
+        self.scene.frames(test_script.FILM, prototype)
+        done, _ = self.scene.run_script()
+        self.assertEqual(done.returncode, 3, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("ended with exit status 3: CHECK FAILED: prototype: 1 blank screenshot(s), at [25]", self.the_report(3))
+
+    def test_a_step_that_fails_is_named(self):
+        self.scene.frames(test_script.FILM)
+        (self.scene.state / "xcodebuild-status").write_text("65\n")
+        done, out = self.scene.run_script()
+        self.assertEqual(done.returncode, 1, done.stdout[-3000:] + done.stderr[-2000:])
+        message = self.the_report(1)
+        self.assertIn("widget-sim-check on Roger's Mac ended with exit status 1: FAILED: ", message)
+        self.assertIn(f"This step's folder, {out}:\n", message)
+        self.assertIn("\n    widget-sim-check: FAILED: ", message)
+
+    def test_a_check_stopped_by_the_build_lock_or_an_argument(self):
+        (self.scene.state / "lock-held").write_text("")
+        done, _ = self.scene.run_script()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        message = self.the_report(1)
+        self.assertIn("ended with exit status 1: FAILED: another Longroad build is running on this Mac; nothing was started\n",
+                      message)
+        self.assertNotIn("This step's folder", message)
+        (self.scene.state / "lock-held").unlink()
+        self.head = self.remote_head()
+        self.git("pull", "-q", "--rebase", "origin", BRANCH)
+        done, _ = self.scene.run_script("--shot", "5")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("ended with exit status 2: stopped at its start: an argument or a variable was refused", self.the_report(2))
+
+
+if __name__ == "__main__":
+    import unittest
+    unittest.main(verbosity=1)

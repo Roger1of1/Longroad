@@ -1,5 +1,5 @@
 {
- "_note": "The grown-up's skeleton (canvas px, y down), set by hand from his parts' overlaps (his file has no pivots layer; docs/handoffs/characters.md, 'An unnamed Procreate export'): each joint at the middle of the overlap two parts share, the waist at the belt. He stands upright in a side view with the feet together: the far leg a few px behind the near one, as painted; the far arm (not painted) on the near arm's pivots moved 8 px back and 6 down, where its stand-in copy is placed. The points not listed (crown, hair pivot, tufts) are carried over by the importer.",
+ "_note": "The grown-up's skeleton (canvas px, y down), set by hand from his parts' overlaps (his file has no pivots layer; docs/handoffs/characters.md, 'An unnamed Procreate export'): each joint at the middle of the overlap two parts share, the waist at the belt. He stands upright in a side view with the feet together: the far leg a few px behind the near one, as painted; the far arm (not painted) on the near arm's pivots moved 8 px back and 6 down, where its stand-in copy is placed. The points not listed (crown, hair pivot, tufts) are carried over by the importer. The mouth and the brow (15 November 2026) are the middles of his painted mouth and brow, where a hand to the face lands (the player's head space on his face, clips/FORMAT.md, \"Characters and retargeting\").",
  "hip": [945, 850],
  "waist": [945, 690],
  "neckBase": [925, 335],
@@ -20,5 +20,7 @@
  "toeF": [1035, 1553],
  "scarfKnot": [880, 392],
  "scarfTip": [668, 740],
- "eye": [1003, 236]
+ "eye": [1003, 236],
+ "mouth": [1007.5, 297.5],
+ "brow": [1005, 202]
 }

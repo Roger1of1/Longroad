@@ -90,7 +90,7 @@ struct BasePostureScheduleTests {
     // MARK: - Expansion
 
     private static let base = SceneParameters(
-        slopeTier: .gentle, position: 0.5, projectedPosition: nil, weather: .clear,
+        slopeTier: .steady, position: 0.5, projectedPosition: nil, weather: .clear,
         body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing,
         keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
     )

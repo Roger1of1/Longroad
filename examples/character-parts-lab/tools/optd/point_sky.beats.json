@@ -1,0 +1,14 @@
+{
+  "format": "longroad-motion-beats",
+  "version": 1,
+  "prompt": "look up and point at the sky (option D preview only)",
+  "name": "optd_point_sky",
+  "title": "指天上",
+  "note": "Option D preview only: the near arm rises to point_up, holds, and comes back down; the pointing hand is swapped in by tools/optd/preview.js.",
+  "start": "stand",
+  "end": "stand",
+  "beats": [
+    { "pose": "point_up", "after": 0.7, "hold": 1.3 },
+    { "pose": "rest", "after": 0.7 }
+  ]
+}

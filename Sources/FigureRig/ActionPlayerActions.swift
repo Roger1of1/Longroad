@@ -208,6 +208,8 @@ struct Instance: Sendable {
     var wrapped = false
     var exiting = false
     var captures = [Capture?](repeating: nil, count: FigureClip.Effector.allCases.count)
+    /// Each target's weight at its highest so far (`FigureActionPlayer.coverTargets` tells a target letting go from one taking hold).
+    var peaks = [Double](repeating: 0, count: FigureClip.Effector.allCases.count)
     /// The clip that follows: its `next`, or (version 2) the one drawn from its weighted list when it started.
     let next: String?
     /// Version 2, an additive clip with `layer.reference`: each channel's reference value (the others are unused).
@@ -250,10 +252,11 @@ struct TargetSample: Sendable {
     let eyes: Bool?
     /// Version 3: the keyed channels are offsets from the capture.
     let relative: Bool
-    /// The instance's track and position, and the effective weight (the clip's weight × the instance's).
+    /// The instance's track and position, and the effective weight (the clip's weight × the instance's; a covered clip's
+    /// target may give way, `FigureActionPlayer.coverTargets`).
     let track: Int
     let instance: Int
-    let weight: Double
+    var weight: Double
 
     /// Whether the target follows the head (a hand in the head's or the neck's space): solved after a look-at turns it.
     var onHead: Bool { space == .head || space == .neck }
@@ -290,7 +293,14 @@ struct TargetSpaces: Sendable {
         case .root: return .level(x: p[ChannelPose.rootX])
         case .seat: return seat.map { .seatTop(x: $0.x, y: groundY($0.x) + $0.height) }
         case .head:
-            return j.map { .frame(ClipKinematics.Axes($0.headBase, angle: $0.headAngle), turn: -($0.headAngle - skeleton.restHeadAngle)) }
+            guard let j else { return nil }
+            let head = ClipKinematics.Axes(j.headBase, angle: j.headAngle)
+            // On a body whose face is drawn otherwise than the reference's, the head's space is its face's (`RigSkeleton.faceMap`):
+            // the head's frame turned and moved so the reference's mouth and brow land on the body's.
+            guard let face = skeleton.faceMap else { return .frame(head, turn: -(j.headAngle - skeleton.restHeadAngle)) }
+            let angle: Double = j.headAngle + face.turn
+            return .frame(ClipKinematics.Axes(head.point(x: face.origin.x, y: face.origin.y), angle: angle),
+                          turn: -(angle - skeleton.restHeadAngle))
         case .chest:
             return j.map { j in
                 let a = ClipKinematics.angleUp(j.spineMid, j.neck)
@@ -714,10 +724,14 @@ extension FigureActionPlayer {
     }
 
     /// A hand towards its target (the lab's `reachHand`): version 1's wrist IK, or (version 2) with the hand's angle set (its
-    /// `rot` plus the space's turn) or its end landing on the target; `fold` fixes the elbow's side.
+    /// `rot` plus the space's turn) or its end landing on the target; `fold` fixes the elbow's side. A hand resting on a leg or
+    /// below the shoulder keeps the elbow's limits (`ClipKinematics.resting(onLeg:)`, `opened`).
     mutating func reachHand(_ j: inout LabJoints, _ s: TargetSample, _ p: ChannelPose) {
         guard let tg = resolve(s, p, j) else { return }
-        let point = world(tg.origin, tg.x, tg.y), side = s.effector.side
+        let side = s.effector.side
+        let onLeg = kin.resting(onLeg: world(tg.origin, tg.x, tg.y), space: s.space, arm: side, hand: s.reach == .hand, rot: s.rot.map { $0 + tg.origin.turn },
+                                fold: s.fold, soft: Tuning.armSoft, j)
+        let point = kin.opened(onLeg, arm: side, hand: s.reach == .hand, rot: s.rot.map { $0 + tg.origin.turn }, fold: s.fold, soft: Tuning.armSoft, j)
         if s.rot == nil && s.reach != .hand {
             kin.arm(&j, side, to: point, weight: s.weight, soft: Tuning.armSoft, fold: s.fold)
         } else {
@@ -728,6 +742,47 @@ extension FigureActionPlayer {
 
     // MARK: - One step's pose
 
+    /// A clip covered by an override clip fading in over it on its track keeps its IK targets at full weight until that clip is in
+    /// and then leaves, so the new clip's targets carry the limbs over (clips/FORMAT.md, "Sitting on the ground"). Where the new
+    /// clip's own target on the same effector is letting go while it fades in (its weight `b` below its highest so far, `p`), the
+    /// covered target gives way with it: its weight times (1 − w) / (1 − w · b / p), `w` the new clip's fade, so the limb is the
+    /// crossfade of the two clips' results and nothing is left to end in one step when the covered clip leaves (the lab's
+    /// `coverTargets`; 15 November 2026: on the grown-up on the steep tier the stand-up's fade in, stretched by the gap from his
+    /// seat, outlasts its far hand's hold on the knee, and the rest's knee target ended in one frame, the far hand dropping 68 PSD
+    /// px). While the new clip's target holds or takes hold (`b` at its peak: the book's hand coming up as reading begins) the factor
+    /// is 1, as before.
+    func coverTargets(_ targets: inout [TargetSample]) {
+        for tr in 0..<2 {
+            let list = tracks[tr]
+            for top in list.indices.dropFirst() {
+                let instance = list[top]
+                guard instance.fadeIn != nil, instance.fadeOut == nil, instance.clip.clip.mode != .additive else { continue }
+                let w = instance.weight
+                for g in targets where g.track == tr && g.instance == top && g.clipWeight < instance.peaks[g.effector.index] {
+                    let k = (1 - w) / (1 - w * g.clipWeight / instance.peaks[g.effector.index])
+                    for n in targets.indices where targets[n].track == tr && targets[n].instance < top && targets[n].effector == g.effector
+                        && list[targets[n].instance].fadeOut == nil {
+                        targets[n].weight *= k
+                    }
+                }
+            }
+        }
+    }
+
+    /// The seat the stick leans in for this step, or nil (`FigureActionPlayer.seatCane`); the tip's place is worked out once per
+    /// slope.
+    mutating func seatCaneNow(_ targets: [TargetSample]) -> RigSkeleton.SeatCane? {
+        guard skeleton.hold?.plant != nil else { return nil }
+        let tracks = self.tracks
+        return Self.seatCane(targets, anchor: { tracks[$0.track][$0.instance].anchorX }, tipOffset: {
+            let slope = parameters.slopeDegrees
+            if let hit = seatTipCache[slope] { return hit }
+            let offset = Self.seatTipOffset(parameters: parameters, body: body)
+            if let offset { seatTipCache[slope] = offset }
+            return offset
+        })
+    }
+
     /// The lab's `compose`: the locomotion, the tracks layered over it, follow-through on what the clips own, breathing, the
     /// hip targets, forward kinematics, the feet (the transition's or the stand's, then the clips'), the hands and the look-at,
     /// then the swaps, the draw order and the blink.
@@ -735,7 +790,7 @@ extension FigureActionPlayer {
         typealias C = ChannelPose
         // What does not change while the step is composed, read once: in a mutating method an unoptimized build copies the
         // whole player into a stack temporary at every read of a computed property, and this frame read these some forty times.
-        // (Only the targets' captures change here, in `resolve`.)
+        // (Only the targets' captures, in `resolve`, and their peaks change here.)
         let options: Options = self.options, kin: ClipKinematics = self.kin, skeleton: RigSkeleton = self.skeleton
         let retarget: ClipRetarget? = self.retarget, auto: Automatic = self.auto, spaces: TargetSpaces = self.spaces
         let base = locomotionPose()
@@ -750,6 +805,26 @@ extension FigureActionPlayer {
         var deform: [String: [DeformTerm]]?
         for tr in 0..<2 {
             let below = p
+            // A clip's look-at leaves with the clip (the hand-over, 14 November 2026): the instances above an override clip, crossfading in
+            // over it, take its look's weight by how far they are in (an old hold keeps weight 1 under the entering clip, and its look would
+            // drop in one step when it ends: the reader's head jumped 82 px as he rose). `lookShare`: the product of (1 - weight) over the
+            // override instances above.
+            var lookShare = [Double](repeating: 1, count: tracks[tr].count)
+            var above = 1.0
+            for k in tracks[tr].indices.reversed() {
+                lookShare[k] = above
+                if tracks[tr][k].clip.clip.mode != .additive { above *= 1 - tracks[tr][k].weight }
+            }
+            // And the body track's look gives way to an override gesture that turns the head, by its weight and its mask's share of
+            // the head (17 November 2026, the merge: the reading hold's look on the book held the head down through the seated yawn,
+            // so the hand that came to the mouth folded the arm shut, a 290 px pop on the grown-up).
+            if tr == 0 {
+                var gesture = 1.0
+                for instance in tracks[1] where instance.clip.clip.mode != .additive {
+                    gesture *= 1 - instance.weight * (instance.clip.clip.mask[.head] ?? 0)
+                }
+                for k in lookShare.indices { lookShare[k] *= gesture }
+            }
             for k in tracks[tr].indices {
                 let instance = tracks[tr][k], clip = instance.clip, w = instance.weight, t = instance.t, seam = clip.seam
                 let lagIK = clip.overlapWeights(instance.targets, at: t, c2Weights: options.c2Weights), wrapped = instance.wrapped
@@ -785,10 +860,11 @@ extension FigureActionPlayer {
                         roll: target.roll.map { FigureClip.value(of: $0, at: t, seam: seam) },
                         rot: target.rot.map { FigureClip.value(of: $0, at: t, seam: seam) },
                         reach: target.reach, fold: target.fold, eyes: target.eyes, relative: target.relative == true,
-                        track: tr, instance: k, weight: clipWeight * w
+                        track: tr, instance: k, weight: clipWeight * w * (e == .look ? lookShare[k] : 1)
                     ))
                     // Activation edges: an unkeyed channel is captured afresh each time the weight rises from zero.
                     if clipWeight <= 0 { tracks[tr][k].captures[e.index] = nil }
+                    tracks[tr][k].peaks[e.index] = max(tracks[tr][k].peaks[e.index], clipWeight)
                 }
                 if w >= 0.5 {
                     for (slot, keys) in clip.swaps {
@@ -829,6 +905,7 @@ extension FigureActionPlayer {
             }
             deform = layered.isEmpty ? nil : layered
         }
+        coverTargets(&targets)
         let springs = springBase.blended(springList)
         let secondary = parameters.secondary
         // Follow-through of what the clips move (the walk and the stand bring their own): forearm and hand trail, the head
@@ -902,15 +979,25 @@ extension FigureActionPlayer {
             for s in targets where s.effector.isHand && s.weight > 0 && s.onHead { reachHand(&j, s, p) }
         }
         retarget?.restHands(&j, kin: kin, tangent: tangent, armSoft: Tuning.armSoft)
+        // The clips' bow as the arm ends folded (`ClipKinematics.bowRoom`: a folded arm does not bow); the walk's and the stand's
+        // own, under no clip, as before.
+        if secondary {
+            for i in 0...1 {
+                let owned = own[FigureClip.Bone.upperArm(i).index]
+                let room: Double = owned > 0 ? ClipKinematics.bowRoom(j.arms[i]) : 1
+                if room < 1 {
+                    j.arms[i].bow = RigMath.lerp(base.bow[i], auto.bow[i].x * springs[.bow(i)].mix * room, owned)
+                }
+            }
+        }
         // A body holding a prop: the near arm on it, whatever the walk and the clips did (the lab's `holdArm`), planted where the
         // locomotion puts its tip (`plantNow`).
         let plan = plantNow(walkShare: base.walkShare, rootX: p[C.rootX], ownRoot: own[FigureClip.Bone.root.index])
-        let free = j.arms.near
-        skeleton.plantArm(&j, plan: plan, walk: base.walkShare, tangent: tangent)
-        // The prop laid down while the figure sits on the ground: the near arm is the clips' again, and so is its hand.
-        let laid = skeleton.caneDownShare(j)
-        skeleton.releaseProp(&j, free: free, share: laid)
-        if skeleton.hold != nil && laid < 0.5 { swaps.remove(FigureSlot.handNear.rawValue) }
+        // Down on the ground the stick leans on his near shoulder, its tip set once and kept (`RigSkeleton.plantSeated`); the near arm
+        // is the clips' there when they bring that hand to the chest (the book).
+        let seat = seatCaneNow(targets)
+        skeleton.plantSeated(&j, plan: plan, seat: seat, walk: base.walkShare, tangent: tangent)
+        if skeleton.hold != nil && (seat?.release ?? 0) < 0.5 { swaps.remove(FigureSlot.handNear.rawValue) }
         j.phase = loco.mode == .walk ? loco.walk.phase : 0
         return PlayerFrame(joints: j, hairRotation: 0, tuftRotation: Sides(0, 0), channels: p, swaps: swaps,
                            blink: auto.blinkState(clock: clock, shape: options.blinkShape), look: look, drawOrder: drawOrder, walkShare: base.walkShare,

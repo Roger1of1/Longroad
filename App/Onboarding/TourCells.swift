@@ -2,9 +2,10 @@ import AppPresentation
 import SceneEngine
 import SwiftUI
 
-/// 价值说明每一排下面的一串小格（样稿 first-launch 的 `.tiers`；one page with three rows since 23 October 2026）：坡度那一排是四档坡度
-///（`TourSlopeTiers`，示例那一档铅笔圈上），天空那一排是三种天气，专注那一排是「读 → 走」两格中间一个箭头。每格一个记号、一个名字
-///（14 中等）、一句小字（12.5）。The strip sits right under its row's sentence (8 pt; it was 18 under a page's lead).
+/// 价值说明每一排下面的一串小格（样稿 first-launch 的 `.tiers`；one page since 23 October 2026, two rows since U-10, 21 November
+/// 2026）：坡度那一排是四档坡度（`TourSlopeTiers`，示例那一档铅笔圈上），天空那一排是三种天气。每格一个记号、一个名字（14 中等）、
+/// 一句小字（12.5）。The strip sits right under its row's sentence (4 pt since U-10, the mock's; it was 8, and 18 under a page's
+/// lead), each cell 5 pt above and below its words (7 before U-10), so that the page fits one screen.
 ///
 /// - 一行几格平分正文列（左 66、右 22）；无障碍字号下改成一格一行（记号在左、两行字在右），不挤、不截断。
 /// - 每格读屏当一句读（「Steep, Recover」）；铅笔圈那一格另带「Example」。整排是一个容器，坡度那一排带一个名字（「The four slopes」）。
@@ -21,7 +22,7 @@ struct TourCellStrip<Cells: View>: View {
 
     var body: some View {
         layout
-            .padding(.top, 8)
+            .padding(.top, 4)
             .padding(.leading, 66)
             .padding(.trailing, 22)
             .accessibilityElement(children: .contain)
@@ -80,7 +81,7 @@ struct TourCell: View {
 
     var body: some View {
         content
-            .padding(.vertical, 7)
+            .padding(.vertical, 5)
             .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 8 : 0)
             .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : .infinity, alignment: .leading)
             .pencilCircled(isCurrent)
@@ -188,45 +189,16 @@ struct TourWeatherCells: View {
     }
 }
 
-/// 专注那一排的两格（样稿 `cells(…, 'two')`）：「读 · 坐着」→「走 · 几分钟」，中间一个最淡的墨的箭头（装饰，读屏不读）。只有词，没有时长（A2）。
-struct TourFocusCells: View {
-    @ScaledMetric(relativeTo: .footnote) private var chevronSize: CGFloat = NotebookMetrics.chevron
-
-    var body: some View {
-        TourCellStrip {
-            TourCell(
-                mark: .focus,
-                markSize: CGSize(width: 26, height: 26),
-                name: Text("onboarding.tour.focus.read"),
-                hint: Text("onboarding.tour.focus.readHint")
-            )
-            MarkImage(.chevron)
-                .frame(width: chevronSize, height: chevronSize)
-                .foregroundStyle(NotebookColor.ink3.color)
-                .padding(.top, 12)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-            TourCell(
-                mark: .walk,
-                markSize: CGSize(width: 26, height: 26),
-                name: Text("onboarding.tour.focus.walk"),
-                hint: Text("onboarding.tour.focus.walkHint")
-            )
-        }
-    }
-}
-
 #if DEBUG
-/// 预览：价值说明的示例画（画进纸里、「Example」、两处铅笔旁注）与三串小格；浅色与深色各一份。
+/// The preview: the tour's example (the rounded piece and "Example"; no notes since 1 December 2026) and the two strips of cells,
+/// light and dark.
 private struct TourCellsPreview: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                TourExample()
-                TourSlopeTiers(example: .steep)
+                TourExample(height: 204)
+                TourSlopeTiers(example: .recover)
                 TourWeatherCells()
-                    .padding(.top, 24)
-                TourFocusCells()
                     .padding(.top, 24)
             }
             .padding(.bottom, 24)

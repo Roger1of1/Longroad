@@ -44,6 +44,8 @@ struct SceneScreenContent: View {
     /// 打开设置时直达的子页（今天一行「需要本人处理」的链接）；页眉的设置按钮打开首页（nil）。
     @State private var settingsRoute: SettingsRoute?
     @State private var detail: HomeDetailRoute?
+    /// The Notebook hub is open over Home.
+    @State private var showsNotebook = false
     /// 首页的身体年龄此刻显出（每次进入首页默认遮住）。
     @State private var bodyAgeRevealed = false
     /// Home's Notes section (D-UI-14): closed on every entry to Home, like the body-age veil; open, and whether its rows have been
@@ -165,6 +167,18 @@ struct SceneScreenContent: View {
             .sheet(isPresented: $showsCheckIn, onDismiss: { otherSheetDismissed() }) {
                 CheckInSheet(port: environment, exposure: checkInExposure)
             }
+            // Every opening of the Notebook, by any route, counts toward the end of the scene Home's handle line.
+            .onChange(of: showsNotebook) { _, shows in
+                if shows { SceneHome.notebookOpened() }
+            }
+            .sheet(isPresented: $showsNotebook, onDismiss: { otherSheetDismissed() }) {
+                NotebookHubSheet(
+                    scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: environment.now,
+                    homeFrame: { date in homeFrame(at: date) }
+                ) {
+                    showsNotebook = false
+                }
+            }
             .sheet(item: $detail, onDismiss: { otherSheetDismissed() }) { route in
                 HomeDetailSheet(page: route.page, scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: environment.now) {
                     detail = nil
@@ -191,6 +205,11 @@ struct SceneScreenContent: View {
                 openPaywallFromCard: { openSheet { model.requestPaywall(from: .locked) } },
                 openIncludedFromCard: { openSheet { model.requestPaywall(from: .lockedIncluded) } }
             )
+        } else if showsSceneHome {
+            HomeScenePage(
+                model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
+                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions
+            )
         } else {
             HomePage(
                 model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
@@ -198,6 +217,14 @@ struct SceneScreenContent: View {
                 mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, notesRowsArrived: notesUnfold.rowsArrived
             )
         }
+    }
+
+    /// The scene Home (the picture over the whole screen with its notes on it, product v3) takes the place of the classic Home where it
+    /// is chosen (`SceneHome`: the Beta builds' default, DEBUG's `-DVHome scene`, never the public build) and Home is not locked. Since
+    /// UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it draws its own first run, its morning without a sleep record and the
+    /// entitlement's pending seconds (`SceneHomeSketch`); only the locked Home keeps its own page.
+    private var showsSceneHome: Bool {
+        SceneHome.isChosen && lockReason == nil
     }
 
     private var lockReason: LockReason? {
@@ -265,7 +292,7 @@ struct SceneScreenContent: View {
 
     /// A sheet other than the session-end sheet is up or on its way (the example's full-screen cover counts as one).
     private var otherSheetPresented: Bool {
-        paywallPresented.wrappedValue || showsSettings || showsCheckIn || detail != nil || showsExample
+        paywallPresented.wrappedValue || showsSettings || showsCheckIn || showsNotebook || detail != nil || showsExample
     }
 
     /// Opens one of Home's other sheets (`open` sets its state) and tells the model in the same main-actor turn. Left to
@@ -343,7 +370,8 @@ struct SceneScreenContent: View {
                 Task { await model.rateSegment(prompt, rating: rating) }
             },
             seeExample: { openSheet { showsExample = true } },
-            notesRowsAppeared: { notesUnfold.rowsAppeared() }
+            notesRowsAppeared: { notesUnfold.rowsAppeared() },
+            openNotebook: { openSheet { showsNotebook = true } }
         )
     }
 
@@ -370,6 +398,7 @@ struct SceneScreenContent: View {
         case .scene:
             showsSettings = false
             detail = nil
+            showsNotebook = false
             showsExample = false
         case .whoopCallback:
             // 不记 URL：里面带授权码。
@@ -397,6 +426,8 @@ struct SceneScreenContent: View {
             notesUnfold = HomeNotesUnfold(isOpen: true)
         case .example, .exampleRain:
             openSheet { showsExample = true }
+        case .notebook, .notebookWeek:
+            openSheet { showsNotebook = true }
         case let screen?:
             if let page = screen.detailPage { openSheet { detail = HomeDetailRoute(page: page) } }
         case nil:

@@ -12,7 +12,7 @@ struct EveningSubtitleTests {
 
     private static func base(subtitle: String) -> SceneParameters {
         SceneParameters(
-            slopeTier: .gentle, position: 0.5, projectedPosition: 0.7, weather: .clear,
+            slopeTier: .steady, position: 0.5, projectedPosition: 0.7, weather: .clear,
             body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .standing,
             keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: subtitle, ageLine: "比实际 −3 岁 (35–39)",
             sceneVersion: SceneEngine.version

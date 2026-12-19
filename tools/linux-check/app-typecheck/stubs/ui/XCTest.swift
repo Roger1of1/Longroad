@@ -32,6 +32,11 @@ open class XCTWaiter: NSObject {
     open func wait(for expectations: [XCTestExpectation], timeout seconds: TimeInterval) -> XCTWaiter.Result { .completed }
 }
 @MainActor public final class XCUIScreenshot { public var image: UIImage { UIImage() } }
+/// The SDK's `XCUIScreen` (UITests/WidgetSimCheckTests: the whole screen's screenshot, SpringBoard included).
+@MainActor public final class XCUIScreen {
+    public static var main: XCUIScreen { XCUIScreen() }
+    public func screenshot() -> XCUIScreenshot { XCUIScreenshot() }
+}
 open class XCTAttachment: NSObject {
     public enum Lifetime: Int { case keepAlways, deleteOnSuccess }
     @MainActor public init(screenshot: XCUIScreenshot) {}
@@ -45,9 +50,23 @@ public struct XCUIGestureVelocity: Sendable { public init(_ v: CGFloat) {}; publ
     public func tap() {}
     public func withOffset(_ vector: CGVector) -> XCUICoordinate { self }
     public func press(forDuration duration: TimeInterval, thenDragTo other: XCUICoordinate, withVelocity velocity: XCUIGestureVelocity, thenHoldForDuration holdDuration: TimeInterval) {}
+    /// The SDK's long press and press-and-drag (UITests/WidgetSimCheckTests: SpringBoard's edit mode and the gallery's pages).
+    public func press(forDuration duration: TimeInterval) {}
+    public func press(forDuration duration: TimeInterval, thenDragTo other: XCUICoordinate) {}
+}
+/// The SDK's `XCUIElementAttributes` and `XCUIElementSnapshot` (UITests/WidgetSimCheckTests reads SpringBoard's tree in one
+/// snapshot), with the members the tests use.
+public protocol XCUIElementAttributes {
+    var identifier: String { get }
+    var frame: CGRect { get }
+    var label: String { get }
+    var elementType: XCUIElement.ElementType { get }
+}
+public protocol XCUIElementSnapshot: XCUIElementAttributes {
+    var children: [any XCUIElementSnapshot] { get }
 }
 @MainActor open class XCUIElement: NSObject {
-    public enum ElementType: UInt { case any = 0, other = 1, button = 9, staticText = 48 }
+    public enum ElementType: UInt { case any = 0, other = 1, button = 9, image = 43, icon = 44, searchField = 45, staticText = 48, menuItem = 54, cell = 75 }
     public var exists: Bool { false }
     public var isHittable: Bool { false }
     public var isEnabled: Bool { false }
@@ -61,6 +80,13 @@ public struct XCUIGestureVelocity: Sendable { public init(_ v: CGFloat) {}; publ
     public func typeText(_ text: String) {}
     public func swipeUp() {}
     public func coordinate(withNormalizedOffset: CGVector) -> XCUICoordinate { XCUICoordinate() }
+    public func press(forDuration duration: TimeInterval) {}
+    public func snapshot() throws -> any XCUIElementSnapshot { throw XCTSkip() }
+    /// `XCUIElementTypeQueryProvider` in the SDK.
+    public var buttons: XCUIElementQuery { XCUIElementQuery() }
+    public var staticTexts: XCUIElementQuery { XCUIElementQuery() }
+    public var searchFields: XCUIElementQuery { XCUIElementQuery() }
+    public var icons: XCUIElementQuery { XCUIElementQuery() }
     public func screenshot() -> XCUIScreenshot { XCUIScreenshot() }
     /// `XCUIElementTypeQueryProvider` in the SDK, which every element (the application included) adopts.
     public func descendants(matching type: XCUIElement.ElementType) -> XCUIElementQuery { XCUIElementQuery() }
@@ -87,6 +113,7 @@ public struct XCUIAccessibilityAuditType: OptionSet, Sendable {
 }
 @MainActor open class XCUIApplication: XCUIElement {
     public override init() {}
+    public init(bundleIdentifier: String) {}
     public var launchArguments: [String] = []
     public func launch() {}
     public func activate() {}

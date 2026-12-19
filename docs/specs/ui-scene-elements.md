@@ -2,6 +2,8 @@
 
 > 2026-10-08 整理：四路读代码与规格、每路一名核查员逐条对代码，再汇总（云端设计会话的工作流产出）。全部定义取自 app 已有的代码与规格，本文**没有新增定义**；要新加的定义以后记在 `ui-design-decisions.md`，标「新增」。
 
+> **2 December 2026 (SceneEngine 3.14.0, SceneRendering 3.31.0; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡", D-UI-24):** four kinds of slope. Go draws a **downhill** (−6°, descending from the upper left to the lower right, the way the figure walks), Steady **flat ground** (0°), Care an **uphill** (11°), Recover a **very steep** slope (18°); a missing tier draws Steady's flat ground, dashed. Until then Go was flat (0°) and Steady a gentle slope (5°). The tier each morning gets is unchanged, and so are the stored values (`SlopeTier`'s raw values "flat", "gentle", "uphill", "steep"; its cases are named `go`, `steady`, `care`, `recover` since then). The line's low end stands on the same ground line on every tier: the left end on an uphill, the right end on a downhill. Words: "Downhill / Flat / Uphill / Very steep" (下坡 / 平地 / 上坡 / 很陡的坡). The 坡度 section below is updated; elsewhere in this document "平地" for Go and "缓坡" for Steady or for a missing tier describe the drawing before that day (Go is now the downhill, Steady and the dashed ground flat), and "陡坡" is Recover's very steep slope.
+
 > **10 November 2026 (SceneEngine 3.11.0, LP4 Step C, Roger's go in `docs/plans/2026-11-10-picture-combinations-plan.md` §3):** the figure's spirit follows the person's energy **now** (an answer to "How do you feel?" for up to 3 hours, else the body's estimate from the sky's forecast, else unknown), no longer the morning's slope tier; on an acute yellow or red day it is never above steady. It changes during the day, on time in the widgets. The 精神头 section and the overview row below say how; "一天的状态看坡度和小人的精神头" in the next paragraph now holds for the slope only.
 
 > **10–11 November 2026 (the figure's daily age: rule A adopted 10 November, drawn since phase 2 on 11 November; SceneEngine 3.12.0, SceneRendering 3.16.0–3.18.0):** which painting of the person's figure family is drawn (a child, a grown-up, an old-timer) is today's age against the person's own recent days, set each morning (the section "日尺度：the figure's age" below). It replaces body age's build as the picture's choice of figure, so "**几个月**的变化看小人的体型" in the next paragraph and the 体型 section describe the earlier rule. What the code still takes from body age's smoothed Δ (checked 12 November 2026): the rig's walk reads κ (the spine's lean) and σ (the stride's length) from `SceneParameters.body` (`RigPoseSource.parameters(for:)`); ρ (the backpack) and the cane at Δ ≥ +5 have no carrier (the older man's cane is his own painting's).
@@ -22,15 +24,15 @@
 | The figure's age (since 11 November 2026, the daily age's phase 2) | Which painting of the person's figure family is drawn: a child, a grown-up or an old-timer (the reference on a child's day, the grown-up on a grown-up's day, the older man on an old-timer's day: all three painted since 11 November 2026) | Today against the person's own recent days: last night's heart and sleep, yesterday's steps | Set once each morning at settlement, fixed for the day | No record (no level that morning, a stale or pending picture) or the no-data sketch: the reference figure; body age off: a grown-up every day |
 | 体型 | 脊柱前倾、步幅、背包、拄杖 | 几个月尺度上身体偏年轻还是偏老（since 10 November 2026 the figure's age above chooses the painting; the rig's walk still takes κ's lean and σ's stride from it, ρ and the cane have no carrier） | 每周挪一小步，约 3 个月看得出 | 持平档 |
 | 不透明度 α | 小人从略虚到全实（0.7–1.0） | 身体年龄估计的把握 | 每周 | 线稿时改用 0.55 |
-| 坡度 | 坡角 0° / 5° / 11° / 18° | 今天身体的阻力，和自己最近 4 周比 | 每天结算一次，上屏后当天不变 | 缓坡 5° + 虚线 |
+| 坡度 | 坡角 −6° / 0° / 11° / 18° (downhill, flat, uphill, very steep; since 2 December 2026, D-UI-24) | 今天身体的阻力，和自己最近 4 周比 | 每天结算一次，上屏后当天不变 | Steady's flat ground (0°) + 虚线 |
 | 精神头 | 眼睛高光、抬头或低头、抬脚高度、步频 | The person's energy now (since LP4 Step C, 10 November 2026; until then the slope's tier): the latest answer to "How do you feel?" while valid, else the body's estimate | At an answer, at its end (3 h, a recorded sleep, 04:00) and at each predicted change; on time in the widgets | The Steady vector; text says "not known yet" |
 | 线稿态总览 | 四个标志：坡面虚线、天空空白、小人线稿、体型锁 | 今天哪部分还不知道 | 随结算和场景刷新 | 本身就是缺数据的画法 |
-| 坡面虚线 | 细、淡、不填色的 5° 虚线坡 | 今天的坡还没判断 | 随快照 | — |
+| 坡面虚线 | 细、淡、不填色的虚线地面 (flat, 0°, since 2 December 2026; a 5° slope before) | 今天的坡还没判断 | 随快照 | — |
 | 小人线稿与体型锁 | 半透明、下半身淡出的小人；体型固定持平 | 小人身上的数据暂时不可信 | 随快照 | — |
 | 陈旧、待打分、组件过期 | 退回虚线坡、空天空、线稿小人，字幕换成系统句 | 画面上的判断不是今天的 | 36 h、新周期、当地 04:00 | — |
-| 「有点不对劲」 | 无独立画面；possible 把平地收成缓坡，likely 画陡坡 | 夜间几项指标偏离你的平常范围 | 每次结算 | 缺的通道不计 |
+| 「有点不对劲」 | 无独立画面；possible caps Go's downhill at Steady's flat ground，likely 画很陡的坡 (Recover) | 夜间几项指标偏离你的平常范围 | 每次结算 | 缺的通道不计 |
 | 急性黄 / 红 | 无独立画面；陡坡 + 静坐画歇着; the spirit follows current energy but never above steady (LP4 Step C, plan row R3)；红色另发推送 | 像身体在对抗感染一类的负荷 | 每晚 | 7 日窗不足时是虚线，不是陡坡 |
-| 置信 | 无独立画面；只有 low 会把平地、上坡收成缓坡 | 今天的判断有多大把握 | 每次结算 | haze 为全时没有置信 |
+| 置信 | 无独立画面；只有 low 会把 Go's downhill and Care's uphill 收成 Steady's flat ground | 今天的判断有多大把握 | 每次结算 | haze 为全时没有置信 |
 | 当日冻结与修订 | 无独立画面 | 已上屏的坡当天不改，修订只记在详情层 | 每次重算 | — |
 | 晴 | 右上角一枚固定的太阳 | 接下来至少 90 分钟头脑清醒 | 按时刻表在 5 分钟格上换 | 天空空白 |
 | 多云 | 云遮住半个太阳 | 低谷 90 分钟内会来，或正在线附近 | 同上 | 同上 |
@@ -311,16 +313,20 @@ recorded; the public Release build has none of it.
 
 #### 坡度（坡角与坡面）
 
-**画面上**：画面主对角线（左下到右上）上的一面坡，有四档屏幕视角下的角度：
+**画面上**：画面主对角线上的一面坡，有四档屏幕视角下的角度。Since 2 December 2026 (Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡",
+D-UI-24; SceneEngine 3.14.0) the four kinds of slope:
 
 | 档 | 坡 | 角度 |
 |---|---|---|
-| Go | 平地 | 0° |
-| Steady | 缓坡 | 5° |
-| Care | 上坡 | 11° |
-| Recover | 陡坡 | 18° |
+| Go | Downhill (下坡) | −6° |
+| Steady | Flat (平地) | 0° |
+| Care | Uphill (上坡) | 11° |
+| Recover | Very steep (很陡的坡) | 18° |
 
-这些角度是初值，置信低，不是物理坡度。
+Until then Go was flat (平地, 0°) and Steady a gentle slope (缓坡, 5°). 这些角度是初值，置信低，不是物理坡度。A downhill descends from
+the upper left to the lower right, the way the figure faces and walks; u = 0 is still the left end, so on a Go day the figure starts at
+the top and walks down. The line's low end stands on the composition's ground line on every tier (the left end on an uphill, the right
+end on a downhill: `PlaceholderLayout`), so what stands under the ground (the Notebook's handle, a widget's bottom edge) keeps its room.
 
 哪里画坡：
 - app 满屏、systemSmall、systemMedium、StandBy（沿用 systemSmall）、锁屏 accessoryRectangular（单色 vibrant）都画。
@@ -330,22 +336,22 @@ recorded; the public Release build has none of it.
 画法规则：
 - 占位渲染按真实的屏幕角度画坡线；画布放不下时缩短坡长，角度不变。
 - 单色和着色模式只靠角度读出档位，不靠颜色。
-- 按 D-UI-3，最终美术由程序把同一块手绘草坡纹理按 0 / 5 / 11 / 18° 裁出来，不分别画四张。
-- 拿不到档时固定画 5° 缓坡，并改成虚线（见「坡面虚线」）。
+- 按 D-UI-3，最终美术由程序把同一块手绘草坡纹理按 −6 / 0 / 11 / 18° 裁出来，不分别画四张（the hill's wash is masked by the ground line, whatever its angle）。
+- 拿不到档时画 Steady 的平地（0°; a 5° gentle slope until 2 December 2026），并改成虚线（见「坡面虚线」）。
 
 **代表什么**：身体今天的「阻力」。
-- 平地：状态好，可以冲。
-- 缓坡：平常。
-- 上坡：比你最近 4 周的常态差，放慢。
-- 陡坡：身体可能正在对抗什么（急性预警期），该休息。
+- Downhill (下坡, Go)：状态好，可以冲。
+- Flat (平地, Steady)：平常。
+- Uphill (上坡, Care)：比你最近 4 周的常态差，放慢。
+- Very steep (很陡的坡, Recover)：身体可能正在对抗什么（急性预警期），该休息。
 
 比较对象只是你自己最近 4 周，不和别人比。
 
 **白话算法**：
-- 把最近 7 晚的夜间心率变异性（HRV）取平均，和你自己过去 4 周的正常范围比。明显高于范围给平地，在范围内给缓坡，明显低于范围给上坡。
-- 急性层亮了黄灯，或最近 7 天里有过一次确认的红色预警，直接给陡坡。前提是今天这个「7 晚平均 vs 4 周范围」本身算得出来；算不出来就画虚线。
+- 把最近 7 晚的夜间心率变异性（HRV）取平均，和你自己过去 4 周的正常范围比。明显高于范围给 Go（下坡），在范围内给 Steady（平地），明显低于范围给 Care（上坡）。
+- 急性层亮了黄灯，或最近 7 天里有过一次确认的红色预警，直接给 Recover（很陡的坡）。前提是今天这个「7 晚平均 vs 4 周范围」本身算得出来；算不出来就画虚线。
 - 为了不来回跳，要越过范围边沿再多一点才换档。
-- 数据把握不够，或者「有点不对劲」时，只会往缓坡那边收。
+- 数据把握不够，或者「有点不对劲」时，只会往 Steady（平地）那边收。
 
 **精确算法**：
 - **① 每晚的输入**：FeatureRow.swcHRV = lnRMSSD ?? lnSDNN。
@@ -394,7 +400,7 @@ recorded; the public Release build has none of it.
 - **⑩ 映射到场景**（SceneEngine 3.5.0）：
   - SettlementFacts.statusTier = 报告的显示档。没有报告的旧周期退回结算列的值。
   - effectiveStatusTier 在临时、未打分或 TRAVEL 时为 nil。这里用的是新鲜度改写之后的事实位。
-  - SlopeTier：go → 平地 0°；steady 或 nil → 缓坡 5°；care → 上坡 11°；recover → 陡坡 18°。nil 时另外置 dashedGround。
+  - SlopeTier (SceneEngine 3.14.0, 2 December 2026)：go → downhill −6°；steady 或 nil → flat 0°；care → uphill 11°；recover → very steep 18°。nil 时另外置 dashedGround。(Until then go → 平地 0°, steady 或 nil → 缓坡 5°. The raw values the snapshots store, "flat", "gentle", "uphill", "steep", did not change.)
 - **只戴 Apple Watch（没有 WHOOP）的差异**：
   - 夜由 HealthKit 合成，周期号以 aw- 开头。
   - 手表没同步到起床之后 = PENDING（虚线）；已同步但算不出睡眠 RHR = UNSCORABLE（`AppleNightScoring.swift:15`）。
@@ -410,7 +416,7 @@ recorded; the public Release build has none of it.
 - 以下情况回到虚线：app 的库里出现比结算更新的周期（WHOOP 一入睡就开新周期，同步到手机后就会出现）；或者结算超过 36 h。
 - 组件快照过了生成后第一个当地 04:00，先回到占位线稿，等新的结算。
 
-**缺数据**：拿不到档 → 画 5° 缓坡加坡面虚线，绝不拿昨天的档冒充；锁屏单行写「坡还没定」。触发情形：
+**缺数据**：拿不到档 → 画 Steady 的平地（0°; a 5° gentle slope until 2 December 2026）加坡面虚线，绝不拿昨天的档冒充；锁屏单行写「坡还没定」。触发情形：
 - 等待打分或临时结算；无法评分。
 - 跨时区出行（TRAVEL）：时区偏移变化 ≥ 2 h；向东每个时区算 1 天，向西 0.5 天，上限 7 天。
 - 7 日窗的合格夜不足，包括急性黄灯、红色的夜。
@@ -1836,7 +1842,7 @@ recorded; the public Release build has none of it.
 #### 锁屏一行 accessoryInline（坡度词、天气符号、「坡还没定」）
 
 **画面上**：锁屏日期旁的一行，用 Label(text, systemImage:) 画。
-- 天气 SF Symbol（晴 sun.max.fill / 多云 cloud.sun.fill / 雨 cloud.rain.fill）+ 坡度词「平地 / 缓坡 / 上坡 / 陡坡」。英文为 Flat / Gentle slope / Uphill / Steep。
+- 天气 SF Symbol（晴 sun.max.fill / 多云 cloud.sun.fill / 雨 cloud.rain.fill）+ 坡度词「下坡 / 平地 / 上坡 / 很陡的坡」。英文为 Downhill / Flat / Uphill / Very steep (since 2 December 2026, D-UI-24; until then 平地 / 缓坡 / 上坡 / 陡坡, Flat / Gentle slope / Uphill / Steep)。
 - 坡面虚线时，坡度词换成「坡还没定」（Slope not set yet）。
 - 天空空白时不给天气符号。没有睡眠记录时两者同时成立，只剩「坡还没定」四个字。
 - 组件占位时整行只有占位句，没有符号：「打开 Longroad」（没有场景、快照过期、库打不开），或「打开 Longroad 完成更新」（需要更新 app）。
@@ -1851,7 +1857,7 @@ recorded; the public Release build has none of it.
   - 有占位 → symbol = nil，text = 占位句。needsAppUpdate → WidgetCopy.openToUpdate「打开 Longroad 完成更新」；noScene、stale、unavailable → openApp「打开 Longroad」。
   - 否则 text = sketch 含 dashedGround ?「坡还没定」: slopeWord(slopeTier)。
   - symbol = sketch 含 emptySky ? nil : SceneSymbols.weather(weather)。
-- slopeWord：flat 平地，gentle 缓坡，uphill 上坡，steep 陡坡。
+- slopeWord (since 2 December 2026)：go 下坡 Downhill，steady 平地 Flat，care 上坡 Uphill，recover 很陡的坡 Very steep。
 
 **更新节奏**：随组件时间线条目。坡度当天不变，天气符号按预先算好的转换时刻换。
 

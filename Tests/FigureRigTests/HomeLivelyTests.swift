@@ -91,11 +91,13 @@ struct HomeLivelyTests {
 
     @Test("every standing pick starts and ends over Home's hold without a pop: no frame kicks more than the clip itself does")
     func picksOverTheHold() {
-        // The standing table's picks, and the two calm hands that table does not draw (a yawn, wiping the brow: the main line's
-        // resting picks while resting stood).
-        let picks = Set(FigureActionTriggers.recommended.idle.map(\.clip) + ["wipe_sweat", "yawn"]).sorted()
+        // Every standing pick of every cell of the packs (the yawn and the brow wipe among them since 14 November 2026).
+        let picks = Set(FigurePackCell.all.flatMap { FigurePacks.product.triggers(for: $0)!.table(for: "standing")!.idle.map(\.clip) }).sorted()
         for name in picks {
-            let clip = FigureClipLibrary.bundled[name]!
+            guard let clip = FigureClipLibrary.bundled[name] else {
+                Issue.record("\(name) is not bundled yet (lane A's standing clips)")
+                continue
+            }
             let table = FigureActionTriggers(idleWait: 3...3, idle: [.init(name)])
             var over = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
             let played = Self.frames(&over, seconds: 3.5 + clip.duration + 1.5)
@@ -121,7 +123,7 @@ struct HomeLivelyTests {
 
     @Test("Home's standing hold plays the deeper breath and the breeze, and so does a seated hold (without the layered idle); the other programs do not")
     func holdOptions() {
-        let standing = FigureActionStage(program: .posture(Self.breathing, triggers: .recommended), time: Self.t0).engine.options
+        let standing = FigureActionStage(program: .posture(Self.breathing, triggers: PacksTests.standing), time: Self.t0).engine.options
         #expect(standing.idle == FigureActionStage.standingIdle && standing.breath == FigureActionStage.standingBreath
                 && standing.breeze == FigureActionStage.standingBreeze)
         #expect(FigureActionStage.standingBreath == 2 && FigureActionStage.standingBreeze == 1)
@@ -183,7 +185,7 @@ struct HomeLivelyTests {
 
     @Test("Home's standing figure: a pick within 1–3 s, then one after every 3–8 s of the hold, never the same twice in a row, all of them in time")
     func picksPaceAndVariety() {
-        let table = FigureActionTriggers.recommended
+        let table = PacksTests.standing
         var stage = FigureActionStage(program: .posture(Self.breathing, triggers: table), time: Self.t0)
         let frames = Self.frames(&stage, seconds: 600)
         var picks: [(start: Double, clip: String)] = []
@@ -202,20 +204,21 @@ struct HomeLivelyTests {
         }
         #expect(picks.first.map { $0.start >= 1 && $0.start <= 3.1 } == true, "the first pick: \(picks.first.map { "\($0)" } ?? "none")")
         for (a, b) in zip(picks, picks.dropFirst()) { #expect(a.clip != b.clip, "\(a.clip) twice in a row at \(b.start) s") }
-        #expect(Set(picks.map(\.clip)).count >= 8, "variety in ten minutes: \(Set(picks.map(\.clip)).sorted())")
+        #expect(Set(picks.map(\.clip)) == Set(table.idle.map(\.clip)), "every pick in ten minutes: \(Set(picks.map(\.clip)).sorted())")
         // Each pick after the first follows 3–8 s of the hold alone (a tick's slack), so the figure is never long without one.
         #expect(waits.count >= picks.count - 2, "\(waits.count) waits for \(picks.count) picks")
         for wait in waits {
             #expect(wait >= table.idleWait.lowerBound - 0.1 && wait <= table.idleWait.upperBound + 0.1, "the hold alone for \(wait) s")
         }
-        #expect(picks.count >= 50, "\(picks.count) picks in ten minutes")
+        // (The pruned picks are longer, 3.6–6 s, than the looks and nods they replaced, so about one every 11 s.)
+        #expect(picks.count >= 45, "\(picks.count) picks in ten minutes")
     }
 
     // MARK: - Seated on the ground (resting and reading, 10 November 2026)
 
     /// The seated postures: the manifest's clips and the product's table.
     static let seats: [(name: String, clips: FigurePostures.Clips, table: FigureActionTriggers)] = [
-        ("resting", GroundSitTests.rest, .resting), ("reading", GroundSitTests.read, .reading),
+        ("resting", GroundSitTests.rest, PacksTests.resting), ("reading", GroundSitTests.read, PacksTests.reading),
     ]
 
     /// A stage of a seated posture on Home's gentle slope, advanced until its hold is first held alone (the figure has sat down;

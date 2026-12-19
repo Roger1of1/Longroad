@@ -218,7 +218,7 @@ struct FigurePlacementTests {
 
     @Test("Without ground (the circular family) the drawn figure is centred in the figure box, on the level")
     func circular() {
-        let layout = PlaceholderLayout(size: CGSize(width: 76, height: 76), canvas: .accessoryCircular, slope: .steep)
+        let layout = PlaceholderLayout(size: CGSize(width: 76, height: 76), canvas: .accessoryCircular, slope: .recover)
         #expect(layout.figureSlopeDegrees == 0)
         let placement = FigurePlacement.scene(layout, at: 0.9)
         let bounds = placement.rect(FigurePartArt.restBounds)

@@ -1,0 +1,4 @@
+89 screenshots, one every 0.35 s; sequence walkStopStretch: 10 s at 10 fps, arms overhead 5.1-6.7 s (from drawn-loops.json overheadFrames)
+ink height 65.0-80.0 pt, stretch from 72.5 pt
+agree with the sequence's phase: 82 of 82 judged (1.0); left out within 0.3 s of a change; 0 blank screenshot(s)
+VERDICT IN ORDER  [sheet-by-phase.png: the screenshots sorted by phase]

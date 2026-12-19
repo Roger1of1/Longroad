@@ -30,15 +30,19 @@ public struct SceneFigurePreview: Sendable, Equatable {
         return SceneFigurePreview(actions: FigureActions(program: .director, freezeAt: freezeAt))
     }
 
-    /// The recommended trigger table (`FigureActionTriggers.recommended`) as Home plays it on a standing figure, whatever the
-    /// posture: the bundled standing posture's breathing hold with a seeded idle pick every 20–40 s over it (or, if the bundled
-    /// manifest draws standing, the table on the player's stand). Its cues need the app's moments, which a preview does not have.
+    /// The product's standing table of the reference with no level at steady energy (`FigurePacks.product`, the young cell) as
+    /// Home plays it on a standing figure, whatever the posture: the bundled standing posture's breathing hold with its seeded
+    /// picks over it (or, if the bundled manifest draws standing, the table on the player's stand). Its cues need the app's
+    /// moments, which a preview does not have.
     public static func triggers(freezeAt: Double? = nil) -> SceneFigurePreview {
+        let cell = FigurePackCell(age: .young, energy: .steady)
+        let table: FigureActionTriggers = FigurePacks.product.triggers(for: cell)?.table(for: "standing")
+            ?? FigureActionTriggers(idleWait: 3...8, idle: [.init("deep_breath")])
         let program: FigureActionStage.Program
         if case .clips(let clips) = FigurePostures.bundled.plan("standing") {
-            program = .posture(clips, triggers: .recommended)
+            program = .posture(clips, triggers: table)
         } else {
-            program = .triggers(.recommended)
+            program = .triggers(table)
         }
         return SceneFigurePreview(actions: FigureActions(program: program, freezeAt: freezeAt))
     }

@@ -31,6 +31,11 @@ still leaves a few, and its doubled outlines at the folds are more than the walk
 may have in one pose) and `--doubled-per-pose` hold those cases to their measured level (app-probe/run.sh check); the defaults
 are the walk's (none, none, 2).
 
+The poses are checked in parallel (`--jobs`; by default one a processor), and the report is the same with any number of jobs.
+Each part's strips are cut once for both drawings, the holes and doubled outlines are counted in the part's neighbourhood only,
+and loose paint from each row's runs (5 December 2026: the 289 poses of a 240 Hz window took 102 s, now 27 s on one processor
+and 7 s on four; the 77 checks of `app-probe/run.sh check` print the same reports as before, byte for byte).
+
 Deterministic; Pillow only.
 """
 from __future__ import annotations
@@ -38,6 +43,9 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import multiprocessing
+import os
+import re
 import sys
 from pathlib import Path
 
@@ -60,20 +68,31 @@ SPECK = 128                                   # a shoe's paint, as the widget ba
 
 def measure(part, scale: float, size, origin):
     """(holes, doubled pixels) of one part with several strips."""
-    reach = figure_parts.seam_reach(part, REACH_PT * K)
     app = Image.new("RGBA", size, (0, 0, 0, 0))
-    figure_parts.draw_pose(app, [part], origin, scale, REACH_PT * K)
-    # The reference and the most opaque strip at each pixel, from the same aliased clips.
+    strips: list = []
+    figure_parts.draw_pose(app, [part], origin, scale, REACH_PT * K, strips_out=strips)
+    # The reference and the most opaque strip at each pixel, from the same aliased clips: the strips the app's drawing cut
+    # (with the part's seam reach, `figure_parts.seam_reach`), each once.
     reference = Image.new("RGBA", size, (0, 0, 0, 0))
     strongest = Image.new("L", size, 0)
-    for _, _, image, clip, left, top in figure_parts.strip_layers([part], origin, scale, reach, antialiased=False):
+    for image, clip, left, top in strips:
         box = (left, top, left + image.width, top + image.height)
         alpha = ImageChops.multiply(image.getchannel("A"), clip)
         strongest.paste(ImageChops.lighter(strongest.crop(box), alpha), box)
         image.putalpha(alpha)
         reference.alpha_composite(image, (left, top))
     drawn = app.getchannel("A")
-    interior = reference.getchannel("A").point(lambda v: 255 if v >= OPAQUE else 0).filter(ImageFilter.MinFilter(INTERIOR_RING))
+    covered = reference.getchannel("A")
+    # Only the part's neighbourhood counts: a hole lies inside the reference's paint, a doubled pixel inside the app's. A margin
+    # of empty pixels (or the sheet's own edge) round it lets the interior's filter read there what it reads on the whole sheet.
+    boxes = [box for box in (drawn.getbbox(), covered.getbbox()) if box]
+    if not boxes:
+        return 0, 0
+    margin = INTERIOR_RING // 2 + 1
+    box = (max(0, min(b[0] for b in boxes) - margin), max(0, min(b[1] for b in boxes) - margin),
+           min(size[0], max(b[2] for b in boxes) + margin), min(size[1], max(b[3] for b in boxes) + margin))
+    drawn, covered, strongest = drawn.crop(box), covered.crop(box), strongest.crop(box)
+    interior = covered.point(lambda v: 255 if v >= OPAQUE else 0).filter(ImageFilter.MinFilter(INTERIOR_RING))
     holes = ImageChops.multiply(interior, drawn.point(lambda v: 255 if v < HOLE else 0)).histogram()[255]
     doubled = ImageChops.subtract(drawn, strongest).point(lambda v: 255 if v > DOUBLED else 0).histogram()[255]
     return holes, doubled
@@ -100,30 +119,87 @@ def specks(part, scale: float, origin) -> int:
     left, top = math.floor(min(xs)) - 4, math.floor(min(ys)) - 4
     sheet = Image.new("RGBA", (math.ceil(max(xs)) + 4 - left, math.ceil(max(ys)) + 4 - top), (0, 0, 0, 0))
     figure_parts.draw_pose(sheet, [part], (ox - left, oy - top), scale, reach)
-    width, height = sheet.size
-    alpha = sheet.getchannel("A").tobytes()
-    seen = bytearray(width * height)
-    total, largest = 0, 0
-    for start in range(width * height):
-        if alpha[start] < SPECK or seen[start]:
+    return loose_pixels(sheet.getchannel("A"))
+
+
+RUN = re.compile(rb"\x01+")
+
+
+def loose_pixels(alpha: Image.Image) -> int:
+    """The pixels of `alpha` at least SPECK opaque that are not in its largest 8-connected patch at that opacity. Each row's
+    runs of such pixels are joined to the runs of the row above that they touch, at a side or a corner."""
+    width, height = alpha.size
+    mask = alpha.point(lambda v: 1 if v >= SPECK else 0).tobytes()
+    parent: list[int] = []
+    size: list[int] = []
+
+    def root(run: int) -> int:
+        while parent[run] != run:
+            parent[run] = parent[parent[run]]
+            run = parent[run]
+        return run
+
+    above: list[tuple[int, int, int]] = []
+    for y in range(height):
+        row = []
+        offset = y * width
+        for match in RUN.finditer(mask, offset, offset + width):
+            start, end = match.start() - offset, match.end() - offset
+            run = len(parent)
+            parent.append(run)
+            size.append(end - start)
+            row.append((start, end, run))
+        # The runs above, in order: one touches [start, end) when it ends at start or later and starts at end or sooner.
+        first = 0
+        for start, end, run in row:
+            while first < len(above) and above[first][1] < start:
+                first += 1
+            k = first
+            while k < len(above) and above[k][0] <= end:
+                a, b = root(run), root(above[k][2])
+                if a != b:
+                    if size[a] < size[b]:
+                        a, b = b, a
+                    parent[b] = a
+                    size[a] += size[b]
+                k += 1
+        above = row
+    patches = [size[run] for run in range(len(parent)) if parent[run] == run]
+    return sum(patches) - max(patches, default=0)
+
+
+def processors() -> int:
+    """The processors this process may run on."""
+    return len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
+
+
+# What every pose is checked with (`check_pose`), set in each worker by `setup`.
+_CHECK: dict = {}
+
+
+def setup(body, scale: float, size, origin, all_parts: bool, specks_only: bool) -> None:
+    figure_parts.use_body(body)
+    _CHECK.update(scale=scale, size=size, origin=origin, all_parts=all_parts, specks_only=specks_only)
+
+
+def check_pose(pose):
+    """One pose's findings, its parts in order: [(part, hole px)], [(part, speck px)], doubled outline px."""
+    scale, size, origin = _CHECK["scale"], _CHECK["size"], _CHECK["origin"]
+    holes, torn, doubled = [], [], 0
+    for part in pose:
+        if len(part["strips"]) < 2:
             continue
-        seen[start] = 1
-        stack, count = [start], 0
-        while stack:
-            p = stack.pop()
-            count += 1
-            y, x = divmod(p, width)
-            for dy in (-1, 0, 1):
-                for dx in (-1, 0, 1):
-                    yy, xx = y + dy, x + dx
-                    if 0 <= yy < height and 0 <= xx < width:
-                        q = yy * width + xx
-                        if not seen[q] and alpha[q] >= SPECK:
-                            seen[q] = 1
-                            stack.append(q)
-        total += count
-        largest = max(largest, count)
-    return total - largest
+        if (_CHECK["all_parts"] or part["part"] in figure_parts.SHOES) and part.get("attachment") != "none":
+            loose = specks(part, scale, origin)
+            if loose:
+                torn.append((part["part"], loose))
+        if _CHECK["specks_only"]:
+            continue
+        found, twice = measure(part, scale, size, origin)
+        doubled += twice
+        if found:
+            holes.append((part["part"], found))
+    return holes, torn, doubled
 
 
 def main() -> int:
@@ -136,9 +212,12 @@ def main() -> int:
     parser.add_argument("--speck-px", type=int, default=0, help="the most speck pixels a part may have in one pose (default none)")
     parser.add_argument("--doubled-per-pose", type=float, default=DOUBLED_PER_POSE,
                         help=f"doubled outline pixels allowed a pose on average (default {DOUBLED_PER_POSE})")
+    parser.add_argument("--jobs", type=int, default=0, help="poses checked at once (default one a processor)")
     args = parser.parse_args()
 
     document = json.loads(args.poses.read_text())
+    # Another body (export-home --body ID): its parts are drawn from its own images, as the app draws it.
+    body = document.get("body") if isinstance(document, dict) else None
     # A frame is a pose, or (export-focus-end, export-alive) a record holding one under "pose" (export-alive's frames outside
     # its windows hold none).
     poses = [(f"frame {index}", frame["pose"] if isinstance(frame, dict) else frame)
@@ -153,20 +232,21 @@ def main() -> int:
     holes: dict[str, list] = {}
     torn: dict[str, list] = {}
     doubled = 0
-    for name, pose in poses:
-        for part in pose:
-            if len(part["strips"]) < 2:
-                continue
-            if (args.all_parts or part["part"] in figure_parts.SHOES) and part.get("attachment") != "none":
-                loose = specks(part, scale, origin)
-                if loose:
-                    torn.setdefault(part["part"], []).append((name, loose))
-            if args.specks_only:
-                continue
-            found, twice = measure(part, scale, size, origin)
-            doubled += twice
-            if found:
-                holes.setdefault(part["part"], []).append((name, found))
+    settings = (body, scale, size, origin, args.all_parts, args.specks_only)
+    jobs = min(args.jobs or processors(), len(poses))
+    if jobs > 1:
+        with multiprocessing.Pool(jobs, initializer=setup, initargs=settings) as pool:
+            found = pool.map(check_pose, [pose for _, pose in poses], chunksize=1)
+    else:
+        setup(*settings)
+        found = [check_pose(pose) for _, pose in poses]
+    # In the poses' order, as one process would find them.
+    for (name, _), (pose_holes, pose_torn, pose_doubled) in zip(poses, found):
+        for part, n in pose_torn:
+            torn.setdefault(part, []).append((name, n))
+        for part, n in pose_holes:
+            holes.setdefault(part, []).append((name, n))
+        doubled += pose_doubled
 
     allowed = round(args.doubled_per_pose * len(poses))
     state = document.get("state", "no state recorded")

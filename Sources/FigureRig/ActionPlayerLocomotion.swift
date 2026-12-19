@@ -83,6 +83,13 @@ enum PlayerTuning {
     static let blinkDuration = (0.1, 0.15)
     static let blinkDouble = 0.15
     static let blinkDoubleGap = 0.15
+    /// The heavy blink profile (`FigureActionPlayer.BlinkProfile.heavy`; the lab's `blinkHeavy…`): the blink's length over the drawn
+    /// one, the share of it half closed before the lid closes and the share at which it starts to open, the chance that the lid then
+    /// holds half closed, and how long (s). Longer blinks and a slow reopening mark sleepiness (Schleicher et al. 2008).
+    static let heavyBlinkLength = 2.4
+    static let heavyBlinkPhases = (0.15, 0.55)
+    static let heavyBlinkHoldChance = 0.3
+    static let heavyBlinkHold = (0.6, 1.2)
     /// Soft reach of the clips' IK: legs and arms.
     static let legSoft = 0.997
     static let armSoft = 0.99
@@ -168,7 +175,7 @@ extension FigureActionPlayer {
         let th = parameters.slopeDegrees
         let planted = kin.contact(j.legs[lead], support: th, ground: tangent), trailing = kin.contact(j.legs[1 - lead], support: th, ground: tangent)
         let root = planted.x - K.standFeet.front, h0 = loco.walk.hipX, v = g.distance / g.cycle, d = root - h0
-        let duration = min(0.8, max(0.35, 2 * d / v))
+        let duration = min(0.8, max(0.35, 2 * d / v, Self.downhillStop(parameters, K)))
         warmStand(x: root, front: lead)
         loco.mode = .toStand
         loco.stopRequested = false
@@ -176,6 +183,18 @@ extension FigureActionPlayer {
         loco.transition = Loco.Transition(t: -Self.dt, duration: duration, x0: h0, x1: root, m0: v * duration, m1: 0, foot: lead)
         loco.pins[lead] = .planted(x: planted.x)
         loco.pins[1 - lead] = .step(from: trailing, toX: root + K.standFeet.back, toRoll: 0, off: 0.1, land: 0.85, push: min(trailing.roll, -20))
+    }
+
+    /// The least time a stop takes on a downhill (2 December 2026, Go's downhill, D-UI-24): as long as the same stop takes on level
+    /// ground, braking from where the walk's heel lands there; 0 on level ground and uphill, which are as before, bit for bit. The
+    /// walk's heel lands nearer the hip on a downhill (`WalkGait.biasSlope`, the lab's uphill rate carried below level), so braking
+    /// over the shorter way ended the stop sooner, and the trailing foot, stepping up beside the planted one over the same share of
+    /// the stop, swung up faster than any stride (`CalmFigureTests.walkToSeat`: 74 PSD px in a 30 fps frame on −6°, against the
+    /// stride's 56; 64.5 with this).
+    static func downhillStop(_ parameters: WalkParameters, _ K: RigSkeleton) -> Double {
+        guard parameters.slopeDegrees < 0 else { return 0 }
+        let level = WalkSolver.stepGeometry(parameters, slope: 0, skeleton: K)
+        return 2 * (level.c0 - K.standFeet.front) / level.speed
     }
 
     /// Start walking with one step (the lab's `beginWalk`): the back foot pushes off and steps to where the walk's heel strikes,
@@ -317,12 +336,13 @@ extension FigureActionPlayer {
     func plantNow(walkShare w: Double, rootX: Double, ownRoot: Double) -> RigSkeleton.PlantPlan? {
         let K = skeleton
         guard let plant = K.hold?.plant else { return nil }
-        let stand = loco.mode == .walk ? nil : K.plantPlan(walking: false, hipX: RigMath.lerp(loco.stand.hipX, rootX, ownRoot), phase: 0, distance: 0)
+        let stand = loco.mode == .walk ? nil : K.plantPlan(walking: false, hipX: RigMath.lerp(loco.stand.hipX, rootX, ownRoot), phase: 0, distance: 0,
+                                                           tangent: tangent)
         if loco.mode == .stand { return stand }
         // The run (no lab counterpart: the lab's player walks): the cane keeps version 1's pose, as `WalkSolver.step` has it.
         if parameters.gait.isRun { return nil }
         let distance = WalkSolver.stepGeometry(parameters, slope: parameters.slopeDegrees, skeleton: K).distance
-        guard let walk = K.plantPlan(walking: true, hipX: loco.walk.hipX, phase: loco.walk.phase, distance: distance) else { return nil }
+        guard let walk = K.plantPlan(walking: true, hipX: loco.walk.hipX, phase: loco.walk.phase, distance: distance, tangent: tangent) else { return nil }
         guard let stand else { return walk }
         let dx = walk.x - stand.x, h = plant.lift
         return RigSkeleton.PlantPlan(x: RigMath.lerp(stand.x, walk.x, w),

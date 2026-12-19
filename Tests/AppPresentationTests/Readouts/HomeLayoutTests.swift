@@ -71,7 +71,7 @@ struct HomeLayoutTests {
     @Test("首跑的详情页（A11，批评 C7）：只有这一页的读数还在等才是首跑页；未结算快照有预报、已有早期估计或正式值就开正常的页；今天的路与不在首跑从不换")
     func firstRunPageOnlyWhileItsReadoutWaits() {
         let reading = SlopeReadout.State.reading(
-            SlopeReadout(tier: .steady, milliseconds: 46, usualRange: 41...55, bandWord: nil, isSDNN: false, confidenceMarks: 2)
+            SlopeReadout(tier: .steady, milliseconds: 46, usualRange: 41...55, bandWord: nil, isSDNN: false)
         )
         let forecast = WeatherReadout.make(snapshot: ReadoutFixtures.snapshot(), at: ReadoutFixtures.now)
         let emptySky = WeatherReadout.make(snapshot: ReadoutFixtures.snapshot(sketch: [.emptySky]), at: ReadoutFixtures.now)

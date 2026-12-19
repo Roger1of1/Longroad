@@ -7,16 +7,20 @@ import Synchronization
 struct FigurePoseRequest: Sendable, Equatable {
     /// The picture's parameters: the walk reads posture, body (κ) and spirit (head pitch, foot lift, cadence) from them.
     var parameters: SceneParameters
-    /// The ground's screen angle under the figure (degrees, positive = rising the way the figure walks, to the right); 0 where
-    /// the family has no ground (the circular widget).
+    /// The ground's screen angle under the figure (degrees, positive = rising the way the figure walks, to the right; negative = a
+    /// downhill, Go's since SceneEngine 3.14.0); 0 where the family has no ground (the circular widget).
     var slopeDegrees: Double
     /// Seconds on the renderer's clock (`Date.timeIntervalSinceReferenceDate`) while the figure moves; nil asks for the settled
     /// still pose: widgets, Reduce Motion and the onboarding example (spec 10.2, no limb animation outside the app screen).
     var time: TimeInterval?
     /// When the focus session shown last ended, on the same clock (`SceneRenderContext.focusEnd`); nil while one runs or when
     /// none has ended. A moving walk stretches from that moment, then walks on (`RigPoseSource`); a still ignores it. The trigger
-    /// table's `focusEnded` cue (`FigurePoseSources.triggers`, the standing figure's) reads it too.
+    /// tables' `focusEnded` cue (`FigurePoseSources.packs`, a standing figure's) reads it too.
     var focusEnd: TimeInterval? = nil
+    /// Whether a focus session's walking segment moves the figure along the road at this frame (`SceneFocusTimer.Travel`,
+    /// `FigureHold.travels`): its position is linear in time, so the walk never stops while it moves (a stop would slide; the
+    /// action pruning's decision 4). Set by the moving frames of `WatercolorFigureLayer` and `FigureMetalScene`; a still ignores it.
+    var travels: Bool = false
     /// Actions the figure plays instead of its posture while it moves (a DEBUG preview, `SceneFigurePreview`), or nil: the
     /// posture as the manifest says (the walk, the drawn pose, or a posture's clips; the standing figure's with the trigger table).
     var actions: FigureActions? = nil
@@ -84,36 +88,44 @@ extension FigurePoseSource {
 /// postures manifest's clips for standing (4 November 2026) and for resting and reading on the ground (9 November 2026), the
 /// drawn pose for a posture the manifest draws (none in the bundled manifest since 9 November 2026).
 enum FigurePoseSources {
-    static let current: any FigurePoseSource = RigPoseSource(triggers: triggers)
+    static let current: any FigurePoseSource = RigPoseSource(packs: packs)
 
-    /// The pose source of `body`: `current` for the reference; another body's own `RigPoseSource` (the same trigger tables, an
-    /// older body's calmer standing picks: `FigurePostureTriggers.forAge`), made once per body and kept, so its walks and stages
-    /// live on from frame to frame. Only a `SceneFigureBody` in the environment asks for another body (DEBUG `-DVFigureBody`,
-    /// until the choice of body is wired).
+    /// The pose source of `body`: `current` for the reference; another body's own `RigPoseSource` (the same packs: the cell
+    /// follows the body drawn, `FigurePackCell.age(body:level:)`), made once per body and kept, so its walks and stages live on
+    /// from frame to frame. Home's picture and the widgets ask for the day's body (`SceneFigureBody.resolved(family:level:)`).
     static func source(for body: FigureBody) -> any FigurePoseSource {
         guard !body.isReference else { return current }
         return bodySources.withLock { sources -> RigPoseSource in
             if let known = sources.first(where: { $0.body === body }) { return known }
-            let made = RigPoseSource(triggers: triggers?.forAge(body.age), body: body)
+            let made = RigPoseSource(packs: packs, body: body)
             sources.append(made)
             return made
         }
     }
 
+    /// Whether the moving figure of `parameters`, drawn as `body`, stops now and then on its walk (`FigurePacks.walkBreaks`), so
+    /// VoiceOver can say so (`SceneVocabulary.accessibilityLabel(for:language:walkStops:)`): walking, with a cell that stops.
+    static func walkStops(_ parameters: SceneParameters, body: FigureBody = .reference) -> Bool {
+        guard parameters.posture == .walking, let packs else { return false }
+        return packs.walkBreaks(for: RigPoseSource.cell(parameters, body: body)) != nil
+    }
+
     /// The other bodies' sources made so far.
     private static let bodySources = Mutex<[RigPoseSource]>([])
 
-    /// When the figure plays actions in the product (the figure-animation handoff, "Triggers"): the recommended tables, which
-    /// Roger turned on on 4 November 2026 ("全面开干") and made livelier on 9 November 2026 ("现在首页还是没在动，你尝试让它动起来我
-    /// 看看") and again on 10 November 2026 ("不够在手机里活动度，感觉有时候卡住了也不确定"), reconciled with the ground seat the
-    /// same day. `RigPoseSource` plays each posture's table over its hold, which breathes deeper and plays a light breeze in the
-    /// scarf (`FigureActionStage.standingBreath`, `standingBreeze`, and the seat's `seatedBreath`, `seatedBreeze`): standing
-    /// (`FigureActionTriggers.recommended`) a calm pick within 1–3 s of Home showing the figure, then after every 3–8 s of the
-    /// hold, from ten clips, and a stretch when a session ends while the figure stands (the walk stretches by itself); resting
-    /// and reading, seated on the ground (`.resting`, `.reading`), within 2–5 s, then after every 5–12 s, only gestures that are
-    /// right for a seated figure and keep the seat, the hips and the feet where they are; never the same clip twice in a row.
-    /// No standing clip plays over a seat. nil turns them off. Widgets and Reduce Motion keep their stills either way.
-    static let triggers: FigurePostureTriggers? = .recommended
+    /// When the figure plays actions in the product (the figure-animation handoff, "Triggers"): the product's packs
+    /// (`FigurePacks.product`, the action pruning of 14 November 2026: only actions that show the body's state, a pack for each
+    /// age, by energy and by whether the body is recovering from a workout; Roger had turned the tables on on 4 November 2026,
+    /// "全面开干", and made them livelier on 9 and 10 November 2026, "不够在手机里活动度，感觉有时候卡住了也不确定"). `RigPoseSource`
+    /// plays the cell's table of each posture over its hold, which breathes deeper and plays a light breeze in the scarf
+    /// (`FigureActionStage.standingBreath`, `standingBreeze`, and the seat's `seatedBreath`, `seatedBreeze`): standing, a pick
+    /// within 1–3 s of Home showing the figure, then after every 3–8 s of the hold (the tired column 4–9 s, the older man a second
+    /// calmer), from at least three body-state clips, a stretch when a session ends while the figure stands (the walk stretches
+    /// by itself) and the check-in's tell; resting and reading, seated on the ground, within 2–5 s, then after every 5–12 s, only
+    /// gestures that keep the seat; never the same clip twice in a row. A walk of a cell that stops (the child tired, the
+    /// grown-up, the older man) stops now and then on the way (`FigureWalkBreaks`). No standing clip plays over a seat. nil turns
+    /// them off. Widgets and Reduce Motion keep their stills either way.
+    static let packs: FigurePacks? = .product
 }
 
 /// The illustrator's own picture: every part at its box in the PSD, one strip covering the whole part, in the PSD's layer order.
@@ -128,7 +140,7 @@ enum FigurePoseSources {
 ///
 /// What a posture change still moves is the pose itself, against the walk's still (measured 30 October 2026; Home draws about
 /// 0.095 pt per PSD px): the drawn hip stands 16–48 px lower, its legs spread wider than the walk's contact pose (18 px for the
-/// young body on level ground, 48 for the old body's short stride); the drawn spine leans 13° from hip to neck where the walk's
+/// young body on level ground, 48 for the old body's short stride; up to 54 on Go's downhill, where the walk's steps are shorter); the drawn spine leans 13° from hip to neck where the walk's
 /// leans 1–16° with body and slope; and the drawn soles lie 11 px either side of their line (the far foot drawn in
 /// perspective). Smoothing that is a transition's work (the clip player, the figure-animation handoff), not the origin's.
 struct RestPoseProvider: FigurePoseSource {

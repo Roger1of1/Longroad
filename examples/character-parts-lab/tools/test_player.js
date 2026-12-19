@@ -191,11 +191,21 @@ test('blinks: on schedule, 100-150 ms, and a clip showing its own eyes wins', ()
 // little ahead (`armGait`). Over the run's, the walk's, the stand's and the
 // change of gait's cases, every joint but the arms' (shoulder, elbow, wrist, hand, bow) and every part's mesh but the arms' are bit
 // for bit as they were (a comparison of the two rigs, 26 cases of 1,200 steps); walk, meshes, metrics and player are unchanged.
+// player, 14 November 2026 (claude/v3-figure-motion; was ab6d2cfc…): the ground seat's lowering and rise are new choreography
+// (sit_ground_down and sit_ground_up, clips/choreo/), and the scarf's tail falls faster once it hangs more than 12 degrees further
+// out than where it is going (lab/rig.js, SCARF.fall*). The walk, its meshes, its metrics and the run are bit for bit as they were.
+// player, 15 November 2026 (a folded arm does not bow, rig.kin.bowRoom; was ab6d2cfc…): the clips' bow fades as an arm owned by a
+// clip folds past 95 degrees (none from 115), so the version 1 head scratch's raised arm bows less; every joint is as it was (the bow
+// bends only the drawn limb), and with the fade turned off the hash is the old one. walk, meshes, metrics, run and runMeshes are
+// unchanged.
+// player, 17 November 2026 (claude/product-v3 merged into the work branch; was 1d21136d… there, 966b7d67… here): the two changes
+// above together, with the work branch's covered targets giving way (coverTargets) and the face map over product v3's seat, coat,
+// stick and look-at. walk, meshes, metrics, run and runMeshes are unchanged.
 const GOLDEN = {
   walk: '53cee1ec772b5dd304c7b543f4ab288c982bd7150c8f12ad9c83ce586ce5b9d4',
   meshes: '255aea019dc7ecc0c3e1051141dba295f6b9335d0fa8a623828ad631b9f1f385',
   metrics: 'e3c374c3ee1823073040ff835f9e8a1890c1d9f63effeb72142a517ba8b49d59',
-  player: 'ab6d2cfcaa4e6874525566c60c52c792288cba88708d5303480e05e43d99460a',
+  player: 'fe4c77cff987fe2e6012bafd63fb70f69a067b5e2afc6bab3c31af9f2f327782',
   run: '01e9db1b59d427364f5833422b373cdcce2559588c625c207789bedc45fc6208',
   runMeshes: 'a0cd444b94977a3c408ab65672939ed3bca01192ecfd9adca1bd7d413c721a32',
 };
@@ -855,6 +865,37 @@ test('blinkShape asymmetric (opt-in): closing fast, opening slowly, 0.16-0.24 s;
     assert(closed / n < 0.22 && (n - reopen - 1) / n > 0.45, `half ${closed} closed to ${reopen} of ${n}`);
   }
   assert.throws(() => R.createActionPlayer(ART, WALKS, { blinkShape: 'slow' }), /blinkShape/);
+});
+
+test('blinkProfile heavy: longer blinks that close fast and open slowly, now and then a half-lid hold; normal as before; setBlinkProfile on a live player', () => {
+  const runs = (blinkProfile, change) => { const p = R.createActionPlayer(ART, WALKS, { slope: 0, seed: 3, clips: {}, ...(blinkProfile ? { blinkProfile } : {}) }); p.startStanding(0);
+    const out = []; for (let k = 0; k < 240 * 60; k++) { if (change && k === change.at) p.setBlinkProfile(change.to); out.push(p.update(1 / 240).swaps.features || null); } return { out, p }; };
+  const blinks = seq => { const list = []; let cur = null; seq.forEach((v, k) => { if (v && !cur) { cur = { start: k, states: [] }; list.push(cur); } if (cur) { if (v) cur.states.push(v); else cur = null; } }); return list; };
+  const normal = runs(undefined).out, plain = runs('normal').out;
+  assert.deepStrictEqual(plain, normal, 'blinkProfile normal is the default');
+  const heavy = blinks(runs('heavy').out), even = blinks(normal);
+  assert(heavy.length >= 8, `${heavy.length} heavy blinks in a minute`);
+  let held = 0;
+  for (const b of heavy) {
+    const closed = b.states.indexOf('eyesClosed'), reopen = b.states.lastIndexOf('eyesClosed'), shut = (reopen - closed + 1) / 240;
+    // Closed for 0.40 of 0.24-0.36 s (0.096-0.144 s, against 0.04-0.06 s), the half lid first for 0.15 and after for 0.45 at least
+    assert(closed >= 0 && shut >= 0.095 && shut <= 0.145, `closed for ${shut} s`);
+    assert(closed / 240 <= 0.36 * 0.15 + 1e-9, `half ${closed / 240} s before closing`);
+    const after = (b.states.length - reopen - 1) / 240;
+    if (after > 0.36 * 0.45 + 0.01) { held++; assert(after >= 0.6 + 0.24 * 0.45 - 0.01 && after <= 1.2 + 0.36 * 0.45 + 0.01, `a hold of ${after} s`); }
+  }
+  assert(held >= 1 && held <= heavy.length / 2, `${held} half-lid holds in ${heavy.length} blinks`);
+  assert(Math.max(...even.map(b => b.states.length)) / 240 <= 0.151, 'normal blinks stay 0.10-0.15 s');
+  // Switched on a live player: the blinks up to the switch are the normal ones, every blink that starts after it is heavy
+  const at = 240 * 20, { out: switched, p } = runs(undefined, { at, to: 'heavy' });
+  assert.strictEqual(p.blinkProfile, 'heavy');
+  assert.deepStrictEqual(switched.slice(0, at), normal.slice(0, at), 'before the switch: as the normal player');
+  for (const b of blinks(switched).filter(x => x.start > at + 240)) assert(b.states.length / 240 >= 0.239, `a blink after the switch lasts ${b.states.length / 240} s`);
+  // Deterministic: the same seed and calls give the same eyes; reset keeps the profile
+  assert.deepStrictEqual(runs('heavy').out, runs('heavy').out);
+  p.reset(); assert.strictEqual(p.blinkProfile, 'heavy');
+  assert.throws(() => R.createActionPlayer(ART, WALKS, { blinkProfile: 'sleepy' }), /blinkProfile/);
+  assert.throws(() => p.setBlinkProfile('drowsy'), /blinkProfile/);
 });
 
 test('rig data: bone labels and groups, rotation limits, joints with their covered ends', () => {

@@ -11,7 +11,7 @@ struct WatercolorSkyTests {
     private static let homeSize = CGSize(width: 386, height: 428)
     private static let homeInsets = SceneLayoutInsets(top: 22.0 / 428, leading: 16.0 / 386, bottom: 16.0 / 428, trailing: 16.0 / 386)
 
-    private static func home(_ slope: SlopeTier = .gentle) -> PlaceholderLayout {
+    private static func home(_ slope: SlopeTier = .steady) -> PlaceholderLayout {
         PlaceholderLayout(size: homeSize, canvas: .appScreen, slope: slope, insets: homeInsets)
     }
 

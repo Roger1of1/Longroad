@@ -10,7 +10,7 @@ import Testing
 struct RigPoseSourceTests {
 
     private static func request(
-        slope: SlopeTier = .gentle, bodyTier: Int = 0, posture: Posture = .walking, time: TimeInterval? = nil
+        slope: SlopeTier = .steady, bodyTier: Int = 0, posture: Posture = .walking, time: TimeInterval? = nil
     ) -> FigurePoseRequest {
         FigurePoseRequest(
             parameters: SceneSamples.parameters(slope: slope, bodyTier: bodyTier, posture: posture), slopeDegrees: slope.degrees,
@@ -27,21 +27,52 @@ struct RigPoseSourceTests {
                 let parameters = request.parameters
                 #expect(walk.spineCurvature == parameters.body.spineCurvature)
                 #expect(walk.strideScale == parameters.body.strideScale)
-                #expect(walk.headPitchDegrees == parameters.spirit.headPitchDegrees)
-                #expect(walk.footLift == parameters.spirit.footLift)
+                // (The drained walk's floor since 20 November 2026, `tiredFloor` below: the steep tier's Recover vector walks with
+                // its head at -4 degrees and its feet at 0.55; every other tier's vector is above it.)
+                #expect(walk.headPitchDegrees == max(parameters.spirit.headPitchDegrees, RigPoseSource.tiredFloor.headPitchDegrees))
+                #expect(walk.footLift == max(parameters.spirit.footLift, RigPoseSource.tiredFloor.footLift))
                 #expect(walk.cadenceScale == parameters.spirit.cadenceScale)
                 #expect(walk.slopeDegrees == slope.degrees)
                 #expect(walk.gait == .c && walk.loopSeconds == nil && walk.secondary)
             }
         }
-        // The lab's rows are the spec's tables: the young body on a gentle Steady day is the rig's own normal walk.
-        #expect(RigPoseSource.walk(for: Self.request()) == WalkParameters())
+        // The lab's rows are the spec's tables: the young body on a Steady day is the rig's own normal walk, on Steady's slope
+        // (flat since SceneEngine 3.14.0; the rig's default is the lab's 5 degrees).
+        #expect(RigPoseSource.walk(for: Self.request()) == WalkParameters(slopeDegrees: SlopeTier.steady.degrees))
+    }
+
+    /// Roger's decision 2 of the action pruning (approved 20 November 2026; `docs/research/2026-11-14-action-pruning.md`): the
+    /// drained walk reads tired, not sad. The head no lower than -4 degrees and the feet no lower than 0.55 of their lift, on the
+    /// walk and the stand (both read `parameters(for:)`); SceneEngine's vectors are unchanged, so Recover's -8 degrees and 0.4 are
+    /// drawn at the floor and Care's -3 degrees and 0.6 as they are.
+    @Test("The drained walk keeps the floor: the head no lower than -4 degrees, the foot lift no lower than 0.55")
+    func tiredFloor() throws {
+        #expect(RigPoseSource.tiredFloor.headPitchDegrees == -4 && RigPoseSource.tiredFloor.footLift == 0.55)
+        func walk(_ spirit: Spirit, posture: Posture = .walking) -> WalkParameters {
+            let parameters = SceneParameters(
+                slopeTier: .recover, position: 0.5, projectedPosition: nil, weather: nil, body: .level, spirit: spirit, posture: posture,
+                keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: ""
+            )
+            return RigPoseSource.parameters(for: FigurePoseRequest(parameters: parameters, slopeDegrees: 18, time: nil))
+        }
+        let tiers = SceneConstants.Scene.SpiritByTier.self
+        for posture in [Posture.walking, .standing] {
+            let recover = walk(tiers.recover, posture: posture)
+            #expect(recover.headPitchDegrees == -4 && recover.footLift == 0.55, "\(posture)")
+            #expect(recover.cadenceScale == tiers.recover.cadenceScale, "\(posture): only the head and the feet")
+        }
+        let care = walk(tiers.care), steady = walk(tiers.steady)
+        #expect(care.headPitchDegrees == tiers.care.headPitchDegrees && care.footLift == tiers.care.footLift)
+        #expect(steady.headPitchDegrees == tiers.steady.headPitchDegrees && steady.footLift == tiers.steady.footLift)
+        // Below the floor and not finite: the floor, and Steady's.
+        let low = walk(Spirit(eyeBrightness: 0.4, headPitchDegrees: -15, footLift: 0, cadenceScale: 0.8))
+        #expect(low.headPitchDegrees == -4 && low.footLift == 0.55)
     }
 
     @Test("Values out of range are clamped; values that are not finite take the level body's or Steady's")
     func clamping() throws {
         let parameters = SceneParameters(
-            slopeTier: .gentle, position: 0.5, projectedPosition: nil, weather: nil,
+            slopeTier: .steady, position: 0.5, projectedPosition: nil, weather: nil,
             body: BodyShape(spineCurvature: -1, strideScale: .infinity, backpackWeight: 0, usesCane: false),
             spirit: Spirit(eyeBrightness: 1, headPitchDegrees: 90, footLift: .nan, cadenceScale: 7),
             posture: .walking, keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: ""
@@ -58,7 +89,7 @@ struct RigPoseSourceTests {
     @Test("Running runs; standing breathes, its still the stand; resting and reading sit on the ground, their stills seated; a drawn posture draws the drawn pose")
     func otherPostures() {
         let source = RigPoseSource()
-        let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
+        let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.steady.degrees)
         for posture in [Posture.standing, .reading, .resting] {
             #expect(RigPoseSource.walk(for: Self.request(posture: posture)) == nil, "\(posture)")
         }
@@ -110,8 +141,10 @@ struct RigPoseSourceTests {
                 drops.append(hip.y - walkHip.y)
             }
         }
-        // The height is the art's (RestPoseProvider): the drawn hip stands 16–48 px below the walk's still.
-        #expect(drops.allSatisfy { $0 >= 0 && $0 <= 50 }, "\(drops)")
+        // The height is the art's (RestPoseProvider): the drawn hip stands 16–48 px below the walk's still on level ground and
+        // uphill, and up to 54 px on Go's downhill (since 2 December 2026, D-UI-24), where the walk's steps are shorter and its
+        // still's hip higher (the shortest stride's build, tier 4); tools/figure-rig/app-probe holds the same bound.
+        #expect(drops.allSatisfy { $0 >= 0 && $0 <= 55 }, "\(drops)")
     }
 
     /// The bundled manifest with reading drawing the PSD's pose, as before 9 November 2026.
@@ -133,7 +166,8 @@ struct RigPoseSourceTests {
         let source = RigPoseSource()
         let still = source.pose(for: Self.request())
         let settled = FigureRig.settledPose(
-            phase: RigPoseSource.stillPhase, parameters: WalkParameters(), stripTolerance: RigPoseSource.stripTolerance
+            phase: RigPoseSource.stillPhase, parameters: WalkParameters(slopeDegrees: SlopeTier.steady.degrees),
+            stripTolerance: RigPoseSource.stripTolerance
         )
         #expect(still == settled)
         #expect(source.pose(for: Self.request()) == still)
@@ -145,7 +179,9 @@ struct RigPoseSourceTests {
         let source = RigPoseSource()
         let t0 = 800_000_000.0
         let first = source.pose(for: Self.request(time: t0))
-        let fromRest = FigureRig(parameters: WalkParameters(), stripTolerance: RigPoseSource.stripTolerance, time: t0).pose()
+        let fromRest = FigureRig(
+            parameters: WalkParameters(slopeDegrees: SlopeTier.steady.degrees), stripTolerance: RigPoseSource.stripTolerance, time: t0
+        ).pose()
         #expect(first != fromRest, "a new walk starts mid-walk")
         let later = source.pose(for: Self.request(time: t0 + 0.5))
         #expect(later != first)
@@ -164,7 +200,7 @@ struct RigPoseSourceTests {
         var caches = RigPoseSource.Caches()
         let t0 = 800_000_000.0
         let steady = WalkParameters()
-        let care = try #require(RigPoseSource.walk(for: Self.request(slope: .uphill, bodyTier: 2)))
+        let care = try #require(RigPoseSource.walk(for: Self.request(slope: .care, bodyTier: 2)))
         _ = caches.walkingPose(steady, at: t0)
         _ = caches.walkingPose(steady, at: t0 + 0.4)
         let shown: Double = try #require(caches.walks.last).phase(at: t0 + 0.4 + 1.0 / 30)
@@ -250,8 +286,8 @@ struct RigPoseSourceTests {
         let steady = try #require(RigPoseSource.walk(for: Self.request()))
         let older = try #require(RigPoseSource.walk(for: Self.request(bodyTier: 1)))
         let care = FigurePoseRequest(
-            parameters: SceneSamples.parameters(slope: .gentle, bodyTier: 0, spirit: SceneConstants.Scene.SpiritByTier.care),
-            slopeDegrees: SlopeTier.gentle.degrees, time: nil
+            parameters: SceneSamples.parameters(slope: .steady, bodyTier: 0, spirit: SceneConstants.Scene.SpiritByTier.care),
+            slopeDegrees: SlopeTier.steady.degrees, time: nil
         )
         let tired = try #require(RigPoseSource.walk(for: care))
         #expect(older != steady && tired != steady && tired.slopeDegrees == steady.slopeDegrees)

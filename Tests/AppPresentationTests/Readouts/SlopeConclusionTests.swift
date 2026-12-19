@@ -29,10 +29,10 @@ struct SlopeConclusionTests {
         #expect(Self.conclusion(.care, band: .below, changedToday: true) == .outside(.below, changedToday: true))
         // The sustained band moves only 0.1 half-widths past an edge (SustainedBandState): gentle just outside, flat or uphill
         // just back inside.
-        #expect(Self.conclusion(.steady, band: .above) == .nearEdge(slope: .gentle))
-        #expect(Self.conclusion(.steady, band: .below) == .nearEdge(slope: .gentle))
-        #expect(Self.conclusion(.go, band: .within) == .nearEdge(slope: .flat))
-        #expect(Self.conclusion(.care, band: .within) == .nearEdge(slope: .uphill))
+        #expect(Self.conclusion(.steady, band: .above) == .nearEdge(slope: .steady))
+        #expect(Self.conclusion(.steady, band: .below) == .nearEdge(slope: .steady))
+        #expect(Self.conclusion(.go, band: .within) == .nearEdge(slope: .go))
+        #expect(Self.conclusion(.care, band: .within) == .nearEdge(slope: .care))
     }
 
     @Test("Steep without a display rule comes from the overnight layer, whatever the average does")

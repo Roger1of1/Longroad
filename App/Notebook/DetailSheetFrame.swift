@@ -46,6 +46,8 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
     let mark: NotebookMark?
     let label: Text
     let stamp: Text?
+    /// The label and stamp are the sheet's heading for VoiceOver: a sheet with no title (the session's end, 28 November 2026).
+    let labelIsHeading: Bool
     let title: Text?
     let close: NotebookCloseAction?
     let identifier: String?
@@ -56,6 +58,7 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
         mark: NotebookMark? = nil,
         label: Text,
         stamp: Text? = nil,
+        labelIsHeading: Bool = false,
         title: Text? = nil,
         close: NotebookCloseAction? = nil,
         identifier: String? = nil,
@@ -65,6 +68,7 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
         self.mark = mark
         self.label = label
         self.stamp = stamp
+        self.labelIsHeading = labelIsHeading
         self.title = title
         self.close = close
         self.identifier = identifier
@@ -74,16 +78,23 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            DetailSheetHeader(mark: mark, label: label, stamp: stamp, close: close)
+            DetailSheetHeader(mark: mark, label: label, stamp: stamp, isHeading: labelIsHeading, close: close)
             ScrollView {
                 sheetBody
             }
             .scrollIndicators(.hidden)
             footer
         }
+        #if DEBUG
+        // `-DVLayoutWidth 320`: the sheet laid out as a 320-pt layout lays it out (`DebugSheetLayoutWidth`; the UI tests).
+        .modifier(DebugSheetLayoutWidth())
+        #endif
         // 纸只垫一层（弹层的背景）：再垫一层 `.background` 会把方格叠成两层、颜色加深。
         .presentationBackground {
             NotebookPaper(.sheet)
+                #if DEBUG
+                .modifier(DebugSheetLayoutWidth(isPaper: true))
+                #endif
         }
         .presentationCornerRadius(NotebookMetrics.sheetCornerRadius)
         .presentationDragIndicator(.hidden)
@@ -113,12 +124,16 @@ extension DetailSheetFrame where Footer == EmptyView {
         mark: NotebookMark? = nil,
         label: Text,
         stamp: Text? = nil,
+        labelIsHeading: Bool = false,
         title: Text? = nil,
         close: NotebookCloseAction? = nil,
         identifier: String? = nil,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(mark: mark, label: label, stamp: stamp, title: title, close: close, identifier: identifier, content: content) {
+        self.init(
+            mark: mark, label: label, stamp: stamp, labelIsHeading: labelIsHeading, title: title, close: close, identifier: identifier,
+            content: content
+        ) {
             EmptyView()
         }
     }
@@ -147,6 +162,7 @@ private struct DetailSheetHeader: View {
     let mark: NotebookMark?
     let label: Text
     let stamp: Text?
+    let isHeading: Bool
     let close: NotebookCloseAction?
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
@@ -208,13 +224,17 @@ private struct DetailSheetHeader: View {
         .padding(.bottom, 13)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isHeading ? .isHeader : [])
     }
 
+    /// The close button in the header's last column, 54 pt (the mock's `.sheet-top` grid), or the button's own width when that is
+    /// more: its mark grows with the text (69 pt at AX5), and in a fixed 54-pt column it ran 15 pt past the sheet's right edge
+    /// (30 November 2026).
     @ViewBuilder
     private var closeButton: some View {
         if let close {
             NotebookCloseButton(close: close)
-                .frame(width: 54, alignment: .leading)
+                .frame(minWidth: 54, alignment: .leading)
         } else {
             Color.clear
                 .frame(width: 54, height: NotebookMetrics.minimumHitTarget)
@@ -272,7 +292,7 @@ struct DetailSheetFooter<Content: View>: View {
 }
 
 #if DEBUG
-/// 预览：一个详情页（关闭键、标题、大读数与置信、一段说明、来源行）与一个带页脚的弹层；浅色与深色各一份。
+/// 预览：一个详情页（关闭键、标题、一段说明、来源行）与一个带页脚的弹层；浅色与深色各一份。
 private struct DetailSheetFramePreview: View {
     let showsFooter: Bool
 
@@ -300,11 +320,9 @@ private struct DetailSheetFramePreview: View {
         } else {
             DetailSheetFrame(
                 mark: .slope, label: Text(verbatim: "Slope"), stamp: Text(verbatim: "since Fri, Oct 3"),
-                title: Text(verbatim: "Gentle slope · Steady"),
+                title: Text(verbatim: "Flat · Steady"),
                 close: NotebookCloseAction(identifier: "preview.close", action: {}), identifier: "preview.sheet"
             ) {
-                ConfidenceMarks(marks: 3, words: Text(verbatim: "High confidence"))
-                    .padding(.bottom, 16)
                 Text(verbatim: "We compare your last 7 nights of HRV with your own past 4 weeks.")
                     .notebookText(.body)
                     .fixedSize(horizontal: false, vertical: true)

@@ -14,7 +14,7 @@ struct RigPoseSourceStretchTests {
     private static let end: Double = 800_000_000
 
     private static func request(
-        slope: SlopeTier = .gentle, bodyTier: Int = 0, posture: Posture = .walking, time: TimeInterval?, focusEnd: TimeInterval? = end
+        slope: SlopeTier = .steady, bodyTier: Int = 0, posture: Posture = .walking, time: TimeInterval?, focusEnd: TimeInterval? = end
     ) -> FigurePoseRequest {
         FigurePoseRequest(
             parameters: SceneSamples.parameters(slope: slope, bodyTier: bodyTier, posture: posture), slopeDegrees: slope.degrees,
@@ -139,7 +139,7 @@ struct RigPoseSourceStretchTests {
         // on a standing figure is FigureActionsRenderingTests'). Only a posture that plays the walk stretches: running runs
         // since 9 November 2026 and does not; a manifest that has running play the walk (as Release's did for a day before
         // the run cycle) stretches as walking does.
-        let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
+        let drawn: FigurePose = RestPoseProvider.pose(slopeDegrees: SlopeTier.steady.degrees)
         var walkingRun = FigurePostures.bundled
         walkingRun.figures["young"]?.postures["running"] = .walk
         #expect(RigPoseSource(postures: walkingRun).pose(for: Self.request(posture: .running, time: Self.end + 1))

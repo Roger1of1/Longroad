@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Longroad First Day</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Reddit+Mono:wght@300;400;500&family=Reenie+Beanie&display=swap">
+<style>
+/* The first day (UI plan lane 3, U-2 and U-10; docs/reviews/2026-11-21-ui-plan-first-day.md). One phone screen fills the
+   window, as the app draws it on the aged pad (D-UI-15 v3): the onboarding's last page by the first picture's outlook, the
+   tour's picture page with two rows, and focus taught at its first use. Same tokens and fonts as the other Field Notebook mocks.
+   Query: screen=finale|tour|focus, case=none|checking|reading|done|stale|incomplete (finale) or first|after (focus), n (scored nights so
+   far), second=own|togo|enough (finale; derived from n when absent), fill (0..1, the reading rule), lang=en|zh. */
+:root{
+  --paper:#F4F1E6;
+  --piece:#FBF8EF;
+  --ink:#262C38;
+  --ink-2:#525B6C;
+  --ink-3:#7A8292;
+  --pen:#34498A;
+  --rule:#E3DCCB;
+  --grid:rgba(111,127,166,.10);
+  --margin:#E2B396;
+  --f-text:"Alegreya Sans","Seravek","Gill Sans",sans-serif;
+  --f-sc:"Alegreya Sans SC","Alegreya Sans","Seravek",sans-serif;
+  --f-num:"Reddit Mono","SF Mono",ui-monospace,Menlo,monospace;
+  --f-hand:"Reenie Beanie","Bradley Hand",cursive;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-text);-webkit-font-smoothing:antialiased;overflow:hidden}
+.screen{position:relative;width:100vw;height:100vh;display:flex;flex-direction:column;overflow:hidden;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:16px 16px}
+.screen.pad::before{content:"";position:absolute;top:0;bottom:0;left:60px;width:4px;border-left:1px solid var(--margin);border-right:1px solid var(--margin);opacity:.7;pointer-events:none}
+.status{flex:none;height:54px;display:flex;align-items:center;justify-content:space-between;padding:8px 32px 0 52px;font:600 16.5px/1 -apple-system,system-ui,sans-serif;color:var(--ink)}
+.small .status{height:22px;padding:2px 14px 0 20px;font-size:13px}
+.status i{font-style:normal;letter-spacing:2px}
+.hdr{flex:none;height:44px;display:flex;align-items:center;position:relative}
+.hdr .back{width:44px;margin-left:12px;font:400 22px/1 var(--f-text);color:var(--ink)}
+.hdr .lbl{margin-left:16px;font:500 15px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.hdr .pg{margin-left:9px;font:400 11px/1 var(--f-num);color:var(--ink-2)}
+.hdr .tally{margin-left:auto;margin-right:22px;font:500 15px/1 var(--f-num);color:var(--pen);letter-spacing:-1px}
+.body{flex:1;min-height:0;position:relative;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+.screen:not(.pad) .body{-webkit-mask-image:none;mask-image:none}
+.foot{flex:none;padding:10px 0 30px 72px}
+.small .foot{padding:8px 0 14px 72px}
+.btn{display:inline-block;padding:13px 21px;border:1.5px solid var(--pen);border-radius:10px;font:500 18px/1 var(--f-text);color:var(--pen);background:transparent}
+.otitle{margin:8px 20px 8px 72px;font:500 28px/1.14 var(--f-text);color:var(--ink);text-wrap:balance}
+.lead{margin:0 24px 0 72px;font:400 17px/1.45 var(--f-text);color:var(--ink-2);text-wrap:pretty}
+.card{position:relative;margin:0 16px;background:var(--piece);border-radius:16px;
+  box-shadow:0 0 0 .5px rgba(38,44,56,.05),0 2px 10px -4px rgba(38,44,56,.18)}
+/* the road timeline (FinaleStep) */
+.road{list-style:none;margin:0;padding:6px 0 4px}
+.stop{position:relative;padding:10px 16px 12px 56px}
+.stop+.stop::before{content:"";position:absolute;left:56px;right:16px;top:0;height:1px;background:var(--rule)}
+.stop .dot{position:absolute;left:16px;top:13px;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink-3);background:var(--piece);z-index:1}
+.stop.now .dot{border:0;background:var(--pen)}
+.stop .seg{position:absolute;left:21px;width:0;border-left:1.5px dashed var(--ink-3);top:0;bottom:0}
+.stop:first-child .seg{top:18px}
+.stop:last-child .seg{bottom:auto;height:18px}
+.stop .when{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px}
+.stop .lab{font:500 15px/1.2 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.stop.now .lab{color:var(--pen)}
+.stop .stamp{font:400 12.5px/1.2 var(--f-num);color:var(--ink-2)}
+.stop .say{margin-top:6px;display:flex;gap:10px;align-items:flex-start}
+.stop .say p{flex:1;margin:0;font:400 16.2px/1.45 var(--f-text);color:var(--ink)}
+.stop .note{flex:none;margin-top:12px;font:400 19px/1 var(--f-hand);color:var(--pen);transform:rotate(-4deg);white-space:nowrap}
+:lang(zh-Hans) .stop .note{font:400 14.5px/1.2 "PingFang SC","Noto Sans CJK SC",sans-serif;transform:none;margin-top:10px}
+:lang(zh-Hans) .stop .say p,:lang(zh-Hans) .disc p{font-size:15.5px}
+.rule{margin-top:9px;height:2px;background:var(--rule);position:relative}
+.rule b{position:absolute;left:0;top:0;bottom:0;background:var(--pen)}
+.disc{padding:14px 16px 16px 56px;position:relative}
+.disc .i{position:absolute;left:13px;top:13px;width:18px;height:18px;border:1.4px solid var(--ink);border-radius:50%;font:700 11px/16px var(--f-text);text-align:center}
+.disc .lab{font:500 15px/1.2 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.disc p{margin:9px 0 0;font:400 16.2px/1.45 var(--f-text);color:var(--ink)}
+/* the tour's example: the scene Home's picture in a soft rounded piece */
+.example{position:relative;margin:6px 8px 0;border-radius:18px;overflow:hidden;
+  box-shadow:0 0 0 .5px rgba(38,44,56,.06),0 2px 10px -4px rgba(38,44,56,.2)}
+.example svg{display:block;width:100%;height:100%}
+.example .tag{position:absolute;left:18px;top:14px;font:500 13px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.snote{position:absolute;white-space:nowrap;font:400 15px/1 var(--f-text);color:var(--ink-2)}
+.snote b{font-weight:500;color:var(--ink)}
+.rows{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.row{padding:12px 0 6px}
+.row .head{display:flex;align-items:center;padding-left:20px}
+.row .head svg{width:22px;height:22px;flex:none}
+.row .head span{margin-left:22px;font:500 17.5px/1.25 var(--f-text);color:var(--ink)}
+.cells{display:grid;margin:4px 22px 0 66px;gap:2px}
+.cells.four{grid-template-columns:repeat(4,1fr)}
+.cells.three{grid-template-columns:repeat(3,1fr)}
+.cell{display:flex;flex-direction:column;align-items:center;padding:6px 0;text-align:center;position:relative}
+.cell svg{width:34px;height:22px;margin-bottom:3px}
+.cell b{font:500 14px/1.15 var(--f-text);color:var(--ink-2)}
+.cell small{font:400 12.5px/1.25 var(--f-text);color:var(--ink-2)}
+.cell.cur b{color:var(--ink)}
+.cell.cur::after{content:"";position:absolute;inset:-4px 2px -2px;border:1.6px solid var(--pen);border-radius:50% 48% 52% 50%/56% 50% 50% 46%;transform:rotate(-3deg)}
+/* the focus session card (SessionEntry, .ownCard) over the scene Home */
+.scenebg{position:absolute;inset:0;background:linear-gradient(180deg,#C9CEE3 0%,#E9D9CC 52%,#D9BE93 70%,#CDAE7E 100%)}
+.verdict{position:absolute;left:24px;right:24px;top:72px}
+.verdict .d{font:500 13px/1 var(--f-sc);letter-spacing:.09em;color:var(--ink-2)}
+.verdict h2{margin:12px 0 6px;font:500 28px/1.15 var(--f-text)}
+.verdict p{margin:0;font:400 17px/1.4 var(--f-text);color:var(--ink-2)}
+.session{position:absolute;left:16px;right:16px;bottom:96px;background:var(--piece);border-radius:16px;padding:13px 20px 14px 0;
+  box-shadow:0 2px 12px -4px rgba(38,44,56,.25)}
+.small .session{bottom:76px}
+.session .eye{margin-left:60px;display:flex;gap:9px;align-items:baseline}
+.session .eye b{font:500 15px/1.2 var(--f-sc);letter-spacing:.07em;color:var(--ink-2)}
+.session .eye span{font:400 12.5px/1 var(--f-num);color:var(--ink-2)}
+.session .tt{display:flex;align-items:center;margin-top:4px}
+.session .tt svg{width:22px;height:22px;margin:0 22px 0 16px;flex:none}
+.session .tt span{font:500 17.5px/1.25 var(--f-text)}
+.session .intro{margin:6px 0 0 60px;font:400 16px/1.4 var(--f-text);color:var(--ink)}
+.session .fine{margin:8px 0 0 60px;font:400 13.5px/1.38 var(--f-text);color:var(--ink-2)}
+.session .pagetimer{margin:10px 0 0 60px;height:46px;border:1px solid var(--rule);border-radius:2px;position:relative;background:repeating-linear-gradient(transparent 0 14px,var(--rule) 14px 15px)}
+.session .pagetimer::before{content:"";position:absolute;left:12px;top:8px;width:1.5px;height:12px;background:var(--pen)}
+.session .prog{margin:8px 0 0 60px;display:flex;gap:6px;align-items:baseline}
+.session .prog b{font:500 14px/1 var(--f-sc);letter-spacing:.07em;color:var(--ink)}
+.session .prog span{font:400 14px/1 var(--f-text);color:var(--ink-2)}
+.bar{position:absolute;left:16px;right:16px;bottom:22px;height:62px;background:var(--piece);border-radius:16px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;
+  box-shadow:0 2px 12px -4px rgba(38,44,56,.25)}
+.small .bar{bottom:8px}
+.bar .end{padding:12px 18px;border:1.5px solid var(--pen);border-radius:10px;font:500 17px/1 var(--f-text);color:var(--pen)}
+.bar .feel{font:400 17px/1 var(--f-text);color:var(--pen)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const screen = q.get('screen') || 'finale';
+  const lang = q.get('lang') === 'zh' ? 'zh' : 'en';
+  const kase = q.get('case') || (screen === 'focus' ? 'first' : 'none');
+  const n = Math.max(0, parseInt(q.get('n') || '64', 10));
+  const fill = Math.min(1, Math.max(0, parseFloat(q.get('fill') || '0.45')));
+  const small = window.innerHeight < 700;
+  document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
+
+  // The words, as the catalog will hold them (keys in the lane note). %n is the count; plural forms where English needs them.
+  const W = {
+    en: {
+      finaleLabel: 'First weeks', page: 'Page', getStarted: 'Get started',
+      title: 'The first weeks are a sketch',
+      lead: 'Longroad needs a few weeks to learn your normal. Until then the slope is an unfinished sketch: an honest "not yet," not an error.',
+      tomorrow: 'Tomorrow morning', tomorrowBody: "Your first hillside arrives after tomorrow morning's data.", seeYou: 'See you then',
+      checking: 'Looking for earlier nights.',
+      weeks: 'The first few weeks', weeksStamp: 'While calibrating', weeksBody: "The slope stays dashed while Longroad calibrates. The figure's place on the path follows your steps from day one.",
+      month: 'After about a month', monthStamp: 'After 28 nights', monthBody: 'The slope follows your own normal.',
+      later: 'The months after', laterStamp: 'With enough data', laterBody: 'Body age starts as an early estimate and firms up as data builds. Slower changes come into view after that.',
+      disclaimerLabel: 'Wellness reference', disclaimer: 'For general wellness only. Not a medical device. Talk with your doctor about medical decisions.',
+      hTitleToday: 'Your first picture arrives today', hLeadToday: 'Your watch already has a record of your nights. Longroad starts from there.',
+      hTitleStale: 'Your first picture arrives tomorrow', hLeadStale: 'Your watch has a record of your nights, but none from last night. Wear it tonight.',
+      hLeadIncomplete: "Your watch has a record of your nights, but last night's isn't complete. Wear it tonight.",
+      today: 'Today', reading: 'Reading your last 90 days.', inAMoment: 'In a moment', read: 'Your last 90 days are read.', allSet: 'All set',
+      staleBody: 'The first picture, drawn from tonight and the nights before it.',
+      fromToday: 'From today', fromFirst: 'From the first picture', onRecord: (k) => `${k} ${k === 1 ? 'night' : 'nights'} on record`,
+      soFar: (k) => `${k} ${k === 1 ? 'night' : 'nights'} so far`,
+      own: 'The slope follows your own normal.',
+      togo: (k) => k === 1 ? 'After 1 more night' : `After ${k} more nights`,
+      togoBody: "The slope starts to follow your own normal. Until then it's drawn dashed.",
+      enough: 'Once there is enough on record',
+      enoughBody: "When the nights on record are enough, the slope follows your own normal. Until then it's drawn dashed.",
+      tourLabel: 'The picture', example: 'Example', continue: 'Continue',
+      tourTitle: 'Your day in one picture', tourLead: 'Each morning Longroad reads last night and draws your day.',
+      slopeRow: "The slope is today's resistance", skyRow: 'The sky is the next few hours',
+      tiers: [['Flat', 'Go'], ['Gentle', 'Steady'], ['Uphill', 'Care'], ['Steep', 'Recover']],
+      skies: [['Clear', 'Focus now'], ['Cloudy', 'A dip ahead'], ['Rain', 'Take a walk']],
+      skyName: 'Sky', skyValue: 'Next few hours', slopeName: 'Slope', slopeValue: 'Steep today',
+      dateLine: 'Thursday, October 15', verdict: 'A 25-min walk will do', why: 'Recovery is steady, and your energy is clear until 2:39 PM.',
+      readingStage: 'Reading', since: 'Since 10:30 AM', readTitle: 'Read till the page is full',
+      introBody: 'When the page fills, stand up and walk, then come back to the book.',
+      introFine: 'The lengths change a little each time, so Longroad learns which rhythm suits you. You can turn this off in Settings.',
+      justStarted: 'Just started', thenWalk: '· then walk 5 min', endFocus: 'End focus', feel: 'How do you feel?',
+    },
+    zh: {
+      finaleLabel: '最初几周', page: '第', getStarted: '开始使用',
+      title: '前几周会是线稿',
+      lead: 'Longroad 要花几周学你的常态。在那之前，坡是没描完的线稿——这是诚实的「还不知道」，不是出了错。',
+      tomorrow: '明天早上', tomorrowBody: '明早的数据进来之后，第一张画就到了。', seeYou: '明早见',
+      checking: '正在找之前的记录。',
+      weeks: '前几周', weeksStamp: '校准期间', weeksBody: 'Longroad 在校准，坡保持虚线；小人在路上的位置从第一天起就跟着你的步数走。',
+      month: '大约一个月后', monthStamp: '28 夜之后', monthBody: '坡度开始按你自己的常态画。',
+      later: '之后的几个月', laterStamp: '数据够了之后', laterBody: '身体年龄先给早期估计，数据越攒越稳；更慢的变化要再往后才看得出。',
+      disclaimerLabel: '健康参考', disclaimer: '仅供健康参考，非医疗器械；医疗决定请咨询医生。',
+      hTitleToday: '第一张画，今天就到', hLeadToday: '你的手表里已经有夜里的记录，Longroad 就从这些记录画起。',
+      hTitleStale: '第一张画，明早就到', hLeadStale: '你的手表里有夜里的记录，只是昨晚没有。今晚戴着睡吧。',
+      hLeadIncomplete: '你的手表里有夜里的记录，只是昨晚的还不完整。今晚戴着睡吧。',
+      today: '今天', reading: '正在读最近 90 天的记录。', inAMoment: '一会儿见', read: '最近 90 天读完了。', allSet: '好了',
+      staleBody: '第一张画，从今晚和之前的夜画起。',
+      fromToday: '从今天起', fromFirst: '从第一张画起', onRecord: (k) => `已有 ${k} 晚记录`, soFar: (k) => `已有 ${k} 晚`,
+      own: '坡度按你自己的常态画。',
+      togo: (k) => `再戴 ${k} 晚`,
+      togoBody: '坡度开始按你自己的常态画。在那之前，坡画成虚线。',
+      enough: '等记录够了',
+      enoughBody: '夜里的记录够了，坡度就按你自己的常态画。在那之前，坡画成虚线。',
+      tourLabel: '这幅画', example: '示例', continue: '继续',
+      tourTitle: '一幅画看懂今天', tourLead: '每天早上，Longroad 读昨晚的数据，画出你的这一天。',
+      slopeRow: '坡度是今天的阻力', skyRow: '天空是接下来几个小时',
+      tiers: [['平地', '放开走'], ['缓坡', '稳着来'], ['上坡', '悠着点'], ['陡坡', '歇一歇']],
+      skies: [['晴', '适合专注'], ['多云', '低谷将至'], ['雨', '起身走走']],
+      skyName: '天空', skyValue: '接下来几小时', slopeName: '坡度', slopeValue: '今天是陡坡',
+      dateLine: '10月15日 星期四', verdict: '走 25 分钟就够', why: '恢复平稳，精力清爽到下午 2:39。',
+      readingStage: '读书', since: '10:30 起', readTitle: '读到这一页写满',
+      introBody: '这一页写满了，就起身走走，再回来接着读。',
+      introFine: '每次读与走的时长会略有变化，Longroad 借此学出哪种节奏适合你。可以在设置里关掉。',
+      justStarted: '刚开始', thenWalk: '· 然后走 5 分钟', endFocus: '结束专注', feel: '感觉怎么样？',
+    },
+  }[lang];
+
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const day = (offset) => {
+    const d = new Date(2026, 9, 15 + offset);
+    return d.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  };
+  const status = `<div class="status"><span>9:41</span><i>▮▮▮ ◠ ▭</i></div>`;
+  const header = (label, page, back) => `<div class="hdr">${back ? '<span class="back">‹</span>' : '<span style="width:56px"></span>'}` +
+    `<span class="lbl">${esc(label)}</span><span class="pg">${lang === 'zh' ? `第 ${page} 页` : `Page ${page}`}</span>` +
+    `<span class="tally">${'|'.repeat(page)}</span></div>`;
+
+  function stop(o) {
+    return `<li class="stop${o.now ? ' now' : ''}"><span class="seg"></span><span class="dot"></span>` +
+      `<div class="when"><span class="lab">${esc(o.label)}</span>${o.stamp ? `<span class="stamp">${esc(o.stamp)}</span>` : ''}</div>` +
+      `<div class="say"><p>${esc(o.body)}</p>${o.note ? `<span class="note">${esc(o.note)}</span>` : ''}</div>` +
+      (o.fill != null ? `<div class="rule" aria-hidden="true"><b style="width:${(o.fill * 100).toFixed(0)}%"></b></div>` : '') + `</li>`;
+  }
+
+  function finale() {
+    const history = ['reading', 'done', 'stale', 'incomplete'].includes(kase);
+    let title = W.title, lead = W.lead, stops;
+    if (!history) {
+      stops = [
+        { now: true, label: W.tomorrow, stamp: day(1), body: kase === 'checking' ? W.checking : W.tomorrowBody, note: W.seeYou },
+        { label: W.weeks, stamp: W.weeksStamp, body: W.weeksBody },
+        { label: W.month, stamp: W.monthStamp, body: W.monthBody },
+        { label: W.later, stamp: W.laterStamp, body: W.laterBody },
+      ];
+    } else {
+      // The second stop by the outlook: n is the scored nights so far (the latest included).
+      const second = q.get('second') || (n >= 29 ? 'own' : 'togo');
+      const togo = Math.max(1, 29 - n);
+      const stale = kase === 'stale' || kase === 'incomplete';
+      title = stale ? W.hTitleStale : W.hTitleToday;
+      lead = kase === 'incomplete' ? W.hLeadIncomplete : stale ? W.hLeadStale : W.hLeadToday;
+      const first = stale
+        ? { now: true, label: W.tomorrow, stamp: day(1), body: W.staleBody, note: W.seeYou }
+        : kase === 'reading'
+          ? { now: true, label: W.today, stamp: day(0), body: W.reading, note: W.inAMoment, fill }
+          : { now: true, label: W.today, stamp: day(0), body: W.read, note: W.allSet };
+      let mid;
+      if (second === 'own') mid = { label: stale ? W.fromFirst : W.fromToday, stamp: W.onRecord(n), body: W.own };
+      // "From the first picture" only for a band expected on the first picture's day; a count keeps its count (review A).
+      else if (second === 'enough') mid = { label: W.enough, stamp: W.soFar(n), body: W.enoughBody };
+      else mid = { label: W.togo(togo), stamp: W.soFar(n), body: W.togoBody };
+      stops = [first, mid, { label: W.later, stamp: W.laterStamp, body: W.laterBody }];
+    }
+    return `<div class="screen pad${small ? ' small' : ''}">${status}${header(W.finaleLabel, 6, true)}<div class="body">` +
+      `<h1 class="otitle">${esc(title)}</h1><p class="lead">${esc(lead)}</p>` +
+      `<div class="card" style="margin-top:18px"><ul class="road">${stops.map(stop).join('')}</ul></div>` +
+      `<div class="card" style="margin-top:12px"><div class="disc"><span class="i">i</span><div class="lab">${esc(W.disclaimerLabel)}</div><p>${esc(W.disclaimer)}</p></div></div>` +
+      `</div><div class="foot"><span class="btn">${esc(W.getStarted)}</span></div></div>`;
+  }
+
+  const slopeGlyph = (k) => `<svg viewBox="0 0 40 24"><path d="M2 21 L${[38, 38, 38, 38][k]} ${[19, 14, 9, 3][k]}" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M2 22 H38" stroke="currentColor" stroke-width="1" opacity=".5"/></svg>`;
+  const skyGlyph = (k) => k === 0
+    ? `<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M13 3 v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" transform="rotate(${a} 13 13)"/>`).join('')}</svg>`
+    : k === 1
+      ? `<svg viewBox="0 0 26 26"><path d="M7 18 h12 a4 4 0 0 0 0-8 a6 6 0 0 0-11 1 a3.5 3.5 0 0 0-1 7z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`
+      : `<svg viewBox="0 0 26 26"><path d="M7 14 h12 a4 4 0 0 0 0-8 a6 6 0 0 0-11 1 a3.5 3.5 0 0 0-1 7z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 18 l-1 3 M13 18 l-1 3 M17 18 l-1 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+
+  function tour() {
+    // The example: the scene Home's medium composition, in a soft rounded piece (no torn wash). Its height gives way on a small phone.
+    const w = innerWidth - 16;
+    const h = Math.round(Math.min(w * 204 / 386, innerHeight * (small ? 0.24 : 0.25)));
+    const sun = { x: w * 0.80, y: h * 0.33 };
+    const slopeTouch = { x: w * 0.33, y: h * 0.70 };
+    const scene = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CBD0E4"/><stop offset=".7" stop-color="#EBD8C6"/></linearGradient>
+      <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6B98B"/><stop offset="1" stop-color="#C9A774"/></linearGradient></defs>
+      <rect width="${w}" height="${h}" fill="url(#sky)"/>
+      <path d="M0 ${h * 0.86} L${w * 0.16} ${h * 0.86} L${w * 0.56} ${h * 0.56} L${w} ${h * 0.56} L${w} ${h} L0 ${h}Z" fill="url(#gr)"/>
+      <path d="M0 ${h * 0.86} L${w * 0.16} ${h * 0.86} L${w * 0.56} ${h * 0.56} L${w} ${h * 0.56}" stroke="#3B3530" stroke-width="1.5" fill="none"/>
+      <circle cx="${sun.x}" cy="${sun.y}" r="${h * 0.075}" fill="#E1B54C"/>
+      ${[0, 40, 80, 120, 160, 200, 240, 280, 320].map((a) => `<path d="M${sun.x} ${sun.y - h * 0.11} v${-h * 0.05}" stroke="#D88A3A" stroke-width="1.4" stroke-linecap="round" transform="rotate(${a} ${sun.x} ${sun.y})"/>`).join('')}
+      <g transform="translate(${w * 0.27} ${h * 0.40})"><circle cx="6" cy="4" r="5" fill="#7A4B32"/><rect x="0" y="10" width="12" height="16" rx="4" fill="#E2B53F"/><path d="M3 26 l-3 13 M9 26 l4 12" stroke="#5B3E33" stroke-width="4" stroke-linecap="round"/><path d="M2 12 q-6 6-4 12" stroke="#B0332E" stroke-width="3" fill="none"/></g>
+      <path d="M${sun.x - h * 0.13} ${sun.y} H${sun.x - h * 0.13 - 16}" stroke="#262C38" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/>
+      <circle cx="${sun.x - h * 0.13}" cy="${sun.y}" r="2.2" fill="#262C38" fill-opacity=".72"/>
+      <path d="M${slopeTouch.x} ${slopeTouch.y} V${slopeTouch.y + 16}" stroke="#262C38" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/>
+      <circle cx="${slopeTouch.x}" cy="${slopeTouch.y}" r="2.2" fill="#262C38" fill-opacity=".72"/>
+    </svg>`;
+    const skyNoteRight = w - (sun.x - h * 0.13 - 16) + 14;
+    const notes = `<span class="snote" style="right:${skyNoteRight}px;top:${sun.y - 8}px">${esc(W.skyName)} · <b>${esc(W.skyValue)}</b></span>` +
+      `<span class="snote" style="left:${slopeTouch.x - 20}px;top:${slopeTouch.y + 20}px">${esc(W.slopeName)} · <b>${esc(W.slopeValue)}</b></span>`;
+    const tiers = W.tiers.map((t, k) => `<div class="cell${k === 3 ? ' cur' : ''}" style="color:${k === 3 ? 'var(--ink)' : 'var(--ink-3)'}">${slopeGlyph(k)}<b>${esc(t[0])}</b><small>${esc(t[1])}</small></div>`).join('');
+    const skies = W.skies.map((t, k) => `<div class="cell" style="color:var(--ink)">${skyGlyph(k).replace('<svg', '<svg style="width:26px;height:26px"')}<b>${esc(t[0])}</b><small>${esc(t[1])}</small></div>`).join('');
+    return `<div class="screen pad${small ? ' small' : ''}">${status}${header(W.tourLabel, 1, false)}<div class="body">` +
+      `<div class="example" style="height:${h}px">${scene}<span class="tag">${esc(W.example)}</span>${notes}</div>` +
+      `<h1 class="otitle" style="margin-top:${small ? 12 : 18}px">${esc(W.tourTitle)}</h1><p class="lead">${esc(W.tourLead)}</p>` +
+      `<div class="rows" style="margin-top:${small ? 12 : 18}px">` +
+      `<div class="card row"><div class="head">${slopeGlyph(3).replace('<svg', '<svg style="color:var(--ink)"')}<span>${esc(W.slopeRow)}</span></div><div class="cells four">${tiers}</div></div>` +
+      `<div class="card row"><div class="head">${skyGlyph(0).replace('<svg', '<svg style="color:var(--ink)"')}<span>${esc(W.skyRow)}</span></div><div class="cells three">${skies}</div></div>` +
+      `</div></div><div class="foot"><span class="btn">${esc(W.continue)}</span></div></div>`;
+  }
+
+  function focus() {
+    const first = kase !== 'after';
+    const book = `<svg viewBox="0 0 26 26"><path d="M3 6 q5-2 10 1 q5-3 10-1 v14 q-5-2-10 1 q-5-3-10-1z M13 7 v14" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+    return `<div class="screen${small ? ' small' : ''}"><div class="scenebg"></div>${status}<div class="body">` +
+      `<div class="verdict"><div class="d">${esc(W.dateLine.toUpperCase())}</div><h2>${esc(W.verdict)}</h2><p>${esc(W.why)}</p></div>` +
+      `<div class="session"><div class="eye"><b>${esc(W.readingStage)}</b><span>${esc(W.since)}</span></div>` +
+      `<div class="tt">${book}<span>${esc(W.readTitle)}</span></div>` +
+      (first ? `<p class="intro">${esc(W.introBody)}</p>` : '') +
+      `<div class="pagetimer"></div><div class="prog"><b>${esc(W.justStarted)}</b><span>${esc(W.thenWalk)}</span></div>` +
+      (first ? `<p class="fine">${esc(W.introFine)}</p>` : '') + `</div>` +
+      `<div class="bar"><span class="end">▢ ${esc(W.endFocus)}</span><span class="feel">✎ ${esc(W.feel)}</span></div>` +
+      `</div></div>`;
+  }
+
+  document.getElementById('root').innerHTML = screen === 'tour' ? tour() : screen === 'focus' ? focus() : finale();
+})();
+</script>
+</body>
+</html>

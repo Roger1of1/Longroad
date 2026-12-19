@@ -23,20 +23,27 @@
 //   export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget]
 //                             the sit chain within the strip budget (or the rule until 1 November 2026), for
 //                             render_figure_pair.py
-//   export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--pick CLIP] [FROM-TO ...]
-//                             Release's figure through a posture script ("walking:3,standing:45"), as Home's clock asks it
+//   export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [CELL] [FROM-TO ...]
+//                             Release's figure through a posture script ("walking:3,standing:45"; "away:30" is the picture out of
+//                             sight for 30 s, no frame asked for), as Home's clock asks it
 //                             (the 4 November 2026 tables and manifest with --before; with --pick, every posture of clips
-//                             picking that one clip, to look at a candidate pick over a hold), for render_figure_home.py
+//                             picking that one clip, to look at a candidate pick over a hold), for render_figure_home.py;
+//                             CELL: --band high|steady|low|drained, --level child|middle|old|none (the body follows it as
+//                             Release picks it), --recovering, --seed N (Home opened N s later), --floor (decision 2's
+//                             floor, Release's own since SceneRendering 3.26.0: no change; kept for older command lines)
+//   export-cell OUT.json --posture P [--seconds S] [the same options]
+//                             the same, Home opened on one posture for S seconds (default 30)
 //   export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run]
 //                             Release's running figure on Home (9 November 2026), or a script of postures, with Chinese
 //                             captions, for render_figure_walk.py
 import FigureRig
 import Foundation
 import SceneEngine
+import VitalsCore
 
 // MARK: - Scene parameters as the app's samples make them (SceneSamples lives in SceneRendering, which needs SwiftUI)
 
-func sceneParameters(slope: SlopeTier = .gentle, bodyTier: Int = 0, spirit: Spirit? = nil, posture: Posture = .walking) -> SceneParameters {
+func sceneParameters(slope: SlopeTier = .steady, bodyTier: Int = 0, spirit: Spirit? = nil, posture: Posture = .walking) -> SceneParameters {
     let table = SceneConstants.Scene.Body.self
     let index = min(max(bodyTier, 0), table.spineCurvature.count - 1)
     let body = BodyShape(
@@ -44,8 +51,8 @@ func sceneParameters(slope: SlopeTier = .gentle, bodyTier: Int = 0, spirit: Spir
         backpackWeight: table.backpackWeight[index], usesCane: index == table.spineCurvature.count - 1
     )
     let spirits: [SlopeTier: Spirit] = [
-        .flat: SceneConstants.Scene.SpiritByTier.go, .gentle: SceneConstants.Scene.SpiritByTier.steady,
-        .uphill: SceneConstants.Scene.SpiritByTier.care, .steep: SceneConstants.Scene.SpiritByTier.recover,
+        .go: SceneConstants.Scene.SpiritByTier.go, .steady: SceneConstants.Scene.SpiritByTier.steady,
+        .care: SceneConstants.Scene.SpiritByTier.care, .recover: SceneConstants.Scene.SpiritByTier.recover,
     ]
     return SceneParameters(
         slopeTier: slope, position: 0.62, projectedPosition: 0.86, weather: .clear, body: body,
@@ -74,12 +81,18 @@ let drawnReading: FigurePostures = {
 let novemberFourth: (postures: FigurePostures, triggers: FigurePostureTriggers) = {
     var manifest = drawnReading
     manifest.figures["young"]?.postures["running"] = .drawn
+    // (Its long-seat cue never played and went with the action pruning of 14 November 2026.)
     let table = FigureActionTriggers(
         idleWait: 20...40, idle: [.init("idle_breathe"), .init("look_around"), .init("nod"), .init("shift_weight")],
-        cues: [.focusEnded: "stretch", .longSeated: "scratch_head"], longSeatedSeconds: 25 * 60
+        cues: [.focusEnded: "stretch"]
     )
     return (manifest, .standing(table))
 }()
+
+/// The product's tables of the reference with no level at steady energy (`FigurePacks.product`, the young cell at rest): what the
+/// probe's default parameters play (Steady's slope and spirit, no daily age, no workout).
+let youngSteady: FigurePostureTriggers = FigurePacks.product.triggers(for: FigurePackCell(age: .young, energy: .steady))!
+let youngSteadyStanding: FigureActionTriggers = youngSteady.table(for: "standing")!
 
 // MARK: - Release's poses, digested
 
@@ -113,8 +126,8 @@ struct PoseDigest {
     var hex: String { String(format: "%016llx", value) }
 }
 
-/// What Release draws, as digests, each case on a fresh pose source as Release makes it (with its trigger table,
-/// `FigurePoseSources.triggers`; no posture changes within a case): every posture's still on three slopes and two bodies; every
+/// What Release draws, as digests, each case on a fresh pose source as Release makes it (with its packs,
+/// `FigurePoseSources.packs`; no posture changes within a case): every posture's still on three slopes and two bodies; every
 /// posture moving for a second; the walk for three seconds on two bodies and slopes; the stretch at a focus session's end and
 /// the walk after it; a walk changing body. The same code gives the same digests on the same platform (Linux: libm's last bits
 /// differ from the Mac's).
@@ -123,12 +136,12 @@ func releasePoses() -> [String] {
     var lines: [String] = []
     func run(_ name: String, _ body: (RigPoseSource, inout PoseDigest) -> Void) {
         var digest = PoseDigest()
-        body(RigPoseSource(triggers: FigurePoseSources.triggers), &digest)
+        body(RigPoseSource(packs: FigurePoseSources.packs), &digest)
         lines.append("\(name) \(digest.hex)")
     }
     for posture in Posture.allCases {
         run("still \(posture.rawValue)") { source, d in
-            for slope in [SlopeTier.flat, .gentle, .uphill] {
+            for slope in [SlopeTier.go, .steady, .care] {
                 for tier in [0, 2] { d.add(source.pose(for: request(sceneParameters(slope: slope, bodyTier: tier, posture: posture), time: nil))) }
             }
         }
@@ -136,7 +149,7 @@ func releasePoses() -> [String] {
             for frame in 0..<30 { d.add(source.pose(for: request(sceneParameters(posture: posture), time: t0 + Double(frame) / 30))) }
         }
     }
-    for (slope, tier) in [(SlopeTier.gentle, 0), (.uphill, 2)] {
+    for (slope, tier) in [(SlopeTier.steady, 0), (.care, 2)] {
         run("walk \(slope) body \(tier)") { source, d in
             for frame in 0..<90 { d.add(source.pose(for: request(sceneParameters(slope: slope, bodyTier: tier), time: t0 + Double(frame) / 30))) }
         }
@@ -161,8 +174,78 @@ func releasePoses() -> [String] {
             for frame in 0..<(seconds * 30) { d.add(source.pose(for: request(sceneParameters(posture: posture), time: t0 + Double(frame) / 30))) }
         }
     }
+    lines += releasePosesByAge(t0: t0)
     return lines
 }
+
+/// The cases of `releasePoses()` on the other painted bodies and days (20 November 2026, the outside review's F-6: until then every
+/// case was the reference's on a day with no level, so the grown-up's coat, the older man's stick and face, the child day's pack
+/// and every walk's stops could change with no digest moving). On a day of each level, as Release draws it (`HomeCell`: the
+/// level's body, `HomeCell.body(level:)`, and its cell of the packs): the grown-up (`middle`) and the older man (`old`), each
+/// posture's still on three slopes and two body tiers and a second of it moving, and Home opened standing for 20 s, resting for
+/// 20 s and reading for 45 s; the child day on the reference (its gait and its pack: `bounce_toes` among the picks), standing for
+/// 20 s and walking for 3 s; and a minute of the drained walk with its stops on each age's body (the young figure's `deep_breath`
+/// stops, the grown-up's `hand_on_back`, the older man's `cane_rest` pauses and his sits on the ground).
+func releasePosesByAge(t0: Double) -> [String] {
+    var lines: [String] = []
+    func record(_ name: String, figure: FigureBody, _ body: (RigPoseSource, inout PoseDigest) -> Void) {
+        var digest = PoseDigest()
+        body(RigPoseSource(packs: FigurePoseSources.packs, body: figure), &digest)
+        lines.append("\(name) \(digest.hex)")
+    }
+    for level in [FigureAgeLevel.middle, .old] {
+        let figure: FigureBody = HomeCell.body(level: level)
+        let cell = HomeCell(level: level)
+        for posture in Posture.allCases {
+            record("\(level.rawValue) still \(posture.rawValue)", figure: figure) { source, d in
+                for slope in [SlopeTier.go, .steady, .care] {
+                    for tier in [0, 2] {
+                        d.add(source.pose(for: request(cell.parameters(sceneParameters(slope: slope, bodyTier: tier, posture: posture)), time: nil)))
+                    }
+                }
+            }
+            record("\(level.rawValue) moving \(posture.rawValue)", figure: figure) { source, d in
+                for frame in 0..<30 {
+                    d.add(source.pose(for: request(cell.parameters(sceneParameters(posture: posture)), time: t0 + Double(frame) / 30)))
+                }
+            }
+        }
+        for (posture, seconds) in [(Posture.standing, 20), (.resting, 20), (.reading, 45)] {
+            record("\(level.rawValue) home \(posture.rawValue) \(seconds) s", figure: figure) { source, d in
+                for frame in 0..<(seconds * 30) {
+                    d.add(source.pose(for: request(cell.parameters(sceneParameters(posture: posture)), time: t0 + Double(frame) / 30)))
+                }
+            }
+        }
+    }
+    let child = HomeCell(level: .child)
+    record("child home standing 20 s", figure: .reference) { source, d in
+        for frame in 0..<600 {
+            d.add(source.pose(for: request(child.parameters(sceneParameters(posture: .standing)), time: t0 + Double(frame) / 30)))
+            releasePosesSeen["child home standing 20 s", default: []].formUnion(stageTops(source))
+        }
+    }
+    record("child walk 3 s", figure: .reference) { source, d in
+        for frame in 0..<90 { d.add(source.pose(for: request(child.parameters(sceneParameters()), time: t0 + Double(frame) / 30))) }
+    }
+    for level in [FigureAgeLevel?.none, .middle, .old] {
+        let figure: FigureBody = level.map { HomeCell.body(level: $0) } ?? .reference
+        let cell = HomeCell(band: .drained, level: level)
+        let name = "walk stops \(level?.rawValue ?? "young") drained 60 s"
+        record(name, figure: figure) { source, d in
+            for frame in 0..<1_800 {
+                d.add(source.pose(for: request(cell.parameters(sceneParameters()), time: t0 + Double(frame) / 30)))
+                let drawn = drawnNow(source)
+                releasePosesSeen[name, default: []].formUnion([drawn.kind] + drawn.clips)
+            }
+        }
+    }
+    return lines
+}
+
+/// What the cases of `releasePosesByAge` drew, by case: a walk's stops' kinds (`stand`, `seat`) and clips (`drawnNow`), the child
+/// day's picks (`stageTops`); `checkReleasePoses` holds each case to the stop or pick it is there to pin.
+nonisolated(unsafe) var releasePosesSeen: [String: Set<String>] = [:]
 
 // MARK: - check
 
@@ -218,7 +301,7 @@ func checkBodies() {
             expect(false, "\(id): its table reads")
             continue
         }
-        let source = RigPoseSource(triggers: FigurePoseSources.triggers?.forAge(body.age), body: body)
+        let source = RigPoseSource(packs: FigurePoseSources.packs, body: body)
         let keys = Set(body.imageKeys)
         var poses: [FigurePose] = []
         for (posture, from) in [(Posture.walking, 0.0), (.standing, 3.0), (.reading, 12.0), (.resting, 20.0)] {
@@ -232,15 +315,16 @@ func checkBodies() {
         expect(named, "\(id): every part of its poses is one of its own images")
         expect(poses.allSatisfy { $0.parts.allSatisfy { $0.strips.allSatisfy { $0.transform.tx.isFinite && $0.transform.ty.isFinite } } },
                "\(id): finite strips")
-        // A long coat's skirt (the grown-up): drawn in every pose, over the near leg and under the pelvis.
+        // A long coat's skirt (the grown-up): drawn in every pose, over the near leg and under the pelvis, or, once it is squeezed to a band on
+        // the ground (the seat), right over the pelvis, so the two overlap and no seam shows the trousers behind them.
         if keys.contains("skirt") {
             let ordered = poses.allSatisfy { pose in
                 let images = pose.parts.compactMap(\.image)
                 guard let skirt = images.firstIndex(of: "skirt"), let thigh = images.firstIndex(of: "thigh_near"),
                       let pelvis = images.firstIndex(of: "pelvis") else { return false }
-                return thigh < skirt && skirt < pelvis
+                return thigh < skirt && (skirt < pelvis || skirt == pelvis + 1)
             }
-            expect(ordered, "\(id): the skirt in every pose, between the near thigh and the pelvis")
+            expect(ordered, "\(id): the skirt in every pose, over the near thigh and under the pelvis (or right over it seated)")
         }
         // Its walk is its own: the older, middle or the child's beat, on its legs.
         let walk = source.walkParameters(for: request(sceneParameters(), time: 1))
@@ -279,21 +363,25 @@ func check() -> Int32 {
             }
             expect(walk.spineCurvature == parameters.body.spineCurvature, "κ for tier \(tier)")
             expect(walk.strideScale == parameters.body.strideScale, "σ for tier \(tier)")
-            expect(walk.headPitchDegrees == parameters.spirit.headPitchDegrees, "head pitch on \(slope)")
-            expect(walk.footLift == parameters.spirit.footLift, "foot lift on \(slope)")
+            // The drained walk's floor (F-7, approved on 20 November 2026): SceneEngine's Recover vector (-8 degrees, 0.4) is
+            // drawn at RigPoseSource.tiredFloor; every other spirit passes through unchanged.
+            let floor = RigPoseSource.tiredFloor
+            expect(walk.headPitchDegrees == max(parameters.spirit.headPitchDegrees, floor.headPitchDegrees), "head pitch on \(slope)")
+            expect(walk.footLift == max(parameters.spirit.footLift, floor.footLift), "foot lift on \(slope)")
             expect(walk.cadenceScale == parameters.spirit.cadenceScale, "cadence on \(slope)")
             expect(walk.slopeDegrees == slope.degrees, "slope \(slope)")
             expect(walk.gait == WalkParameters.defaultGait && walk.gait == .c, "walk set C")
             expect(walk.loopSeconds == nil && walk.secondary, "the normal walk, secondary motion on")
         }
     }
-    // The lab's rows are the spec's: the young body on a gentle Steady day is the rig's own default walk.
+    // The lab's rows are the spec's: the young body on a Steady day is the rig's own default walk, on Steady's slope (flat since
+    // SceneEngine 3.14.0; the rig's default is the lab's 5 degrees).
     let normal = RigPoseSource.walk(for: request(sceneParameters(), time: nil))
-    expect(normal == WalkParameters(), "young, Steady, 5° is WalkParameters()")
+    expect(normal == WalkParameters(slopeDegrees: SlopeTier.steady.degrees), "young, Steady is WalkParameters() on Steady's slope")
     for posture in [Posture.standing, .reading, .resting] {
         expect(RigPoseSource.walk(for: request(sceneParameters(posture: posture), time: 3)) == nil, "\(posture) does not walk")
         let drawnPlan: Bool = RigPoseSource().plan(for: request(sceneParameters(posture: posture), time: 3)) == .drawn
-        let drawsRest: Bool = RigPoseSource().pose(for: request(sceneParameters(posture: posture), time: 3)) == RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
+        let drawsRest: Bool = RigPoseSource().pose(for: request(sceneParameters(posture: posture), time: 3)) == RestPoseProvider.pose(slopeDegrees: SlopeTier.steady.degrees)
         expect(drawsRest == drawnPlan, "\(posture) draws the rest pose exactly when the manifest says drawn")
     }
     expect(RigPoseSource().plan(for: request(sceneParameters(posture: .standing), time: 3)) != .drawn, "standing breathes (4 November 2026)")
@@ -304,7 +392,7 @@ func check() -> Int32 {
     // Clamping: out of range to the range, not finite to the level body's or Steady's.
     let wild = Spirit(eyeBrightness: 1, headPitchDegrees: 90, footLift: .nan, cadenceScale: 7)
     let odd = SceneParameters(
-        slopeTier: .gentle, position: 0.5, projectedPosition: nil, weather: nil,
+        slopeTier: .steady, position: 0.5, projectedPosition: nil, weather: nil,
         body: BodyShape(spineCurvature: -1, strideScale: .infinity, backpackWeight: 0, usesCane: false), spirit: wild,
         posture: .walking, keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: ""
     )
@@ -318,10 +406,11 @@ func check() -> Int32 {
 
     // Stills: the settled walk at the still phase, once per walk.
     let source = RigPoseSource()
-    let gentle = request(sceneParameters(), time: nil)
-    let still = source.pose(for: gentle)
-    expect(still == FigureRig.settledPose(phase: RigPoseSource.stillPhase, parameters: WalkParameters(), stripTolerance: RigPoseSource.stripTolerance), "the still is the settled walk")
-    expect(source.pose(for: gentle) == still, "the still is cached")
+    let steady = request(sceneParameters(), time: nil)
+    let still = source.pose(for: steady)
+    let steadyWalk = WalkParameters(slopeDegrees: SlopeTier.steady.degrees)
+    expect(still == FigureRig.settledPose(phase: RigPoseSource.stillPhase, parameters: steadyWalk, stripTolerance: RigPoseSource.stripTolerance), "the still is the settled walk")
+    expect(source.pose(for: steady) == still, "the still is cached")
     expect(still.parts.count == 20 && Set(still.parts.map(\.part)) == Set(FigurePart.allCases), "every part once")
 
     // Moving: already walking at its first frame, never backwards, frames shared.
@@ -339,7 +428,7 @@ func check() -> Int32 {
         return min(d, 1 - d)
     }
     var replacing = RigPoseSource.Caches()
-    let care = RigPoseSource.walk(for: request(sceneParameters(slope: .uphill, bodyTier: 2), time: nil))!
+    let care = RigPoseSource.walk(for: request(sceneParameters(slope: .care, bodyTier: 2), time: nil))!
     _ = replacing.walkingPose(WalkParameters(), at: t0)
     _ = replacing.walkingPose(WalkParameters(), at: t0 + 0.4)
     let shown = replacing.walks.last!.phase(at: t0 + 0.4 + 1.0 / 30)
@@ -360,7 +449,8 @@ func check() -> Int32 {
     // A posture change (walking to the drawn pose) keeps the hip over the ground point and the drawn soles balanced on the
     // ground (FigureOrigin): the walk's still against the drawn pose, on every slope and body. Until 30 October 2026 the drawn
     // hip stood 43.25 px behind the walk's. Its height is the art's: the drawn hip stands 16–48 px lower than the walk's still
-    // (RestPoseProvider).
+    // (RestPoseProvider) on level ground and uphill, and up to 54 px on Go's downhill (since 2 December 2026), where the walk's
+    // steps are shorter and its still's hip higher (the shortest stride's build, tier 4).
     let soles = FigureJoints.Point(x: FigurePartArt.groundX, y: FigurePartArt.groundY)
     var drops: [Double] = []
     for slope in SlopeTier.allCases {
@@ -379,7 +469,7 @@ func check() -> Int32 {
             drops.append(hip.y - walkHip.y)
         }
     }
-    expect(drops.allSatisfy { $0 >= 0 && $0 <= 50 }, "the drawn hip's drop below the walk's still: \(drops)")
+    expect(drops.allSatisfy { $0 >= 0 && $0 <= 55 }, "the drawn hip's drop below the walk's still: \(drops)")
     print(String(format: "app-probe check: across a posture change the hip stays over the ground point; it drops %.1f–%.1f px",
                  drops.min() ?? 0, drops.max() ?? 0))
 
@@ -434,15 +524,15 @@ func check() -> Int32 {
     }
     _ = acting.pose(for: acted(.walking, t0, actions))
     let seated = acting.pose(for: acted(.walking, t0 + 3.5, actions))
-    var stage = FigureActionStage(program: .clip("sit_down"), parameters: WalkParameters(), states: FigureStates.bundled,
-                                  stripTolerance: RigPoseSource.stripTolerance, time: t0)
+    var stage = FigureActionStage(program: .clip("sit_down"), parameters: WalkParameters(slopeDegrees: SlopeTier.steady.degrees),
+                                  states: FigureStates.bundled, stripTolerance: RigPoseSource.stripTolerance, time: t0)
     var budget = RigPoseSource.stripBudget
     budget.advance(&stage, to: t0 + 3.5)
     expect(seated == stage.pose(stripTolerance: budget.tolerance), "actions: the stage's pose within the budget")
     expect(budget.isCoarse && seated.stripCount < 360, "a seated pose is cut coarser: \(seated.stripCount) strips")
     expect(seated != RigPoseSource().pose(for: request(sceneParameters(), time: t0 + 3.5)), "actions: not the walk")
     expect(acting.pose(for: acted(.walking, nil, actions)) == still, "actions: a still stays the walk's still")
-    let drawn = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
+    let drawn = RestPoseProvider.pose(slopeDegrees: SlopeTier.steady.degrees)
     expect(acting.pose(for: acted(.standing, t0 + 4, actions)) != drawn, "actions on any posture")
     // A preview plays over the stretch after a focus session too: from the preview's first request, as without the session.
     var ended = acted(.walking, t0 + 3.5, actions)
@@ -450,28 +540,31 @@ func check() -> Int32 {
     let previewed = RigPoseSource()
     _ = previewed.pose(for: acted(.walking, t0, actions))
     expect(previewed.pose(for: ended) == seated, "actions: a preview plays over the stretch")
-    expect(FigurePoseSources.triggers == .recommended, "the product's trigger tables are the recommended ones (Roger, 4 and 9 November 2026)")
-    let triggered = RigPoseSource(triggers: .recommended)
+    expect(FigurePoseSources.packs == .product, "the product's packs are the action pruning's (Roger, 14 November 2026)")
+    let triggered = RigPoseSource(packs: .product)
     expect(triggered.pose(for: request(sceneParameters(posture: .standing), time: t0)) != drawn, "triggers: the stand breathes")
     expect(triggered.pose(for: request(sceneParameters(posture: .standing), time: nil)) == RigPoseSource().pose(for: request(sceneParameters(posture: .standing), time: nil)),
            "triggers: stills stay the posture's still")
     expect(triggered.actions(for: request(sceneParameters(posture: .standing), time: t0)) == nil, "triggers: no actions, the posture plays")
     expect(triggered.actions(for: request(sceneParameters(), time: t0)) == nil, "triggers: the walk stays the walk")
-    // Each posture of clips plays its own table (9 and 10 November 2026): standing the standing picks; resting and reading, seated
-    // on the ground, their own of clips that keep the seat.
-    for (posture, want) in [(Posture.standing, FigureActionTriggers.recommended), (.resting, .resting), (.reading, .reading)] {
-        if case .posture(_, let staged) = triggered.source(for: request(sceneParameters(posture: posture), time: t0)),
-           case .posture(_, let table) = staged.program {
-            expect(table == want, "triggers: \(posture)'s stage plays its table")
+    // Each posture of clips plays its cell's own table (9, 10 and 14 November 2026): standing the standing picks; resting and
+    // reading, seated on the ground, their own of clips that keep the seat. The probe's default parameters are the young cell at
+    // steady energy.
+    for posture in [Posture.standing, .resting, .reading] {
+        let asked = request(sceneParameters(posture: posture), time: t0)
+        expect(triggered.cell(asked) == FigurePackCell(age: .young, energy: .steady), "packs: the default parameters' cell")
+        if case .posture(_, let staged) = triggered.source(for: asked), case .posture(_, let table) = staged.program {
+            expect(table == youngSteady.table(for: posture.rawValue), "packs: \(posture)'s stage plays its cell's table")
         } else {
-            expect(false, "triggers: \(posture) plays a posture's stage")
+            expect(false, "packs: \(posture) plays a posture's stage")
         }
     }
     expect(triggered.source(for: request(sceneParameters(posture: .standing), time: t0)).kind
            != triggered.source(for: request(sceneParameters(posture: .reading), time: t0)).kind,
            "triggers: standing and reading are different stages (reading sits on the ground)")
-    expect(triggered.isSeated(request(sceneParameters(posture: .resting), time: t0)) && triggered.isSeated(request(sceneParameters(posture: .reading), time: t0))
-        && !triggered.isSeated(request(sceneParameters(posture: .standing), time: t0)), "triggers: resting and reading count as seated, standing does not")
+    // The cell follows the spirit drawn (the uphill slope's Care is low: tired) and the day's age on the body drawn.
+    let tired = request(sceneParameters(slope: .care, posture: .standing), time: t0)
+    expect(triggered.cell(tired) == FigurePackCell(age: .young, energy: .low), "packs: the Care spirit is the tired column")
     // Attachments: the table's stand-ins, how a part's art is chosen, where it lies.
     let keys = Set(FigurePartArt.attachmentKeys)
     // (the eyes cut from her lid stroke; the hands tools/art_fill.py derives from hers, round 6; the hands' other shapes are copies)
@@ -519,6 +612,18 @@ func checkReleasePoses() {
     let got = releasePoses()
     expect(want == got, "release poses differ from \(path): \(zip(want, got).filter { $0 != $1 }.map { "\($0.1) (was \($0.0))" })")
     print("release poses: \(got.count) cases \(want == got ? "as before" : "CHANGED")")
+    // The cases that pin a walk's stops and the child day's pack must hold them (20 November 2026): a change of seeds or tables
+    // that moved them out of the minute would leave those digests pinning a plain walk.
+    let wanted: [(String, [String])] = [
+        ("child home standing 20 s", ["bounce_toes"]), ("walk stops young drained 60 s", ["stand", "deep_breath"]),
+        ("walk stops middle drained 60 s", ["stand", "hand_on_back"]), ("walk stops old drained 60 s", ["stand", "cane_rest", "seat"]),
+    ]
+    for (name, things) in wanted {
+        let seen: Set<String> = releasePosesSeen[name] ?? []
+        expect(things.allSatisfy(seen.contains), "release poses: \(name) draws \(seen.sorted()), not all of \(things)")
+    }
+    let drawn: [String] = wanted.map { "\($0.0): \((releasePosesSeen[$0.0] ?? []).sorted().joined(separator: ", "))" }
+    print("release poses drew " + drawn.joined(separator: "; "))
 }
 
 /// The drawn hip's point of the torso in figure space (PSD px), through the strip that holds it.
@@ -579,6 +684,9 @@ func checkPostures() {
 
     checkStanding()
     checkGroundSit()
+    checkWalkStops()
+    checkPackWiring()
+    checkCalm()
 
     // The stretch's hand-over found ahead (off the main thread in the app) gives the same frames as one found on its first frame.
     let walk = RigPoseSource.parameters(for: request(sceneParameters(), time: t0)), clip = FigureActionClips.stretch!
@@ -620,7 +728,7 @@ func stageTops(_ source: RigPoseSource) -> [String] {
 /// The standing figure as Release plays it (4 November 2026): the breath held, the trigger table's picks over it. Walking, then
 /// standing for `standing` frames, then walking again for `after` frames, at 30 fps from `t0`; the picks with the time they
 /// started (seconds after standing began), every frame's pose, and whether the walk is drawn alone at the end.
-func standingRun(_ source: RigPoseSource, t0: Double = 2_000, standing: Int = 1800, after: Int = 45)
+func standingRun(_ source: RigPoseSource, t0: Double = 2_000, standing: Int = 1800, after: Int = 120)
     -> (frames: [FigurePose], picks: [(Double, String)], walkingAtEnd: Bool, joints: [FigureJoints]) {
     var frames: [FigurePose] = [], picks: [(Double, String)] = [], last: [String] = [], joints: [FigureJoints] = []
     var k = 0
@@ -656,11 +764,11 @@ func checkStanding() {
     let walker = RigPoseSource()
     for k in 0..<60 { walkFrames.append(walker.pose(for: request(sceneParameters(), time: 2_000 + Double(k) / 30))) }
     let walkStep = largestStep(walkFrames)
-    let table = FigureActionTriggers.recommended, product = FigurePostureTriggers.recommended
+    let table = youngSteadyStanding, product = FigurePacks.product
     let firstWait = table.firstWait ?? table.idleWait
     for seconds in [60, 180] {
-        let run = standingRun(RigPoseSource(triggers: product), standing: seconds * 30)
-        let quiet = standingRun(RigPoseSource(triggers: nil), standing: seconds * 30)
+        let run = standingRun(RigPoseSource(packs: product), standing: seconds * 30)
+        let quiet = standingRun(RigPoseSource(packs: nil), standing: seconds * 30)
         let step = largestStep(run.frames)
         print(String(format: "standing %d s with the table: picks %@; torso's largest step %.1f px (the walk's own %.1f)", seconds,
                      run.picks.map { String(format: "%@ at %.1f s", $0.1, $0.0) }.joined(separator: ", "), step, walkStep))
@@ -670,18 +778,19 @@ func checkStanding() {
         expect(Array(run.frames[30..<alone]) == Array(quiet.frames[30..<alone]), "standing: the breath alone until the first wait's shortest")
         expect(run.picks.allSatisfy { p in table.idle.contains { $0.clip == p.1 } }, "standing: only the table's idle clips")
         if let first = run.picks.first {
-            expect(first.0 >= firstWait.lowerBound && first.0 <= 0.5 + firstWait.upperBound + 0.2,
-                   "standing: the first pick after a first wait, after the blend (\(first.0) s)")
+            // (The stride stops on a planted foot first, 13 November 2026: up to about 1.6 s.)
+            expect(first.0 >= firstWait.lowerBound && first.0 <= 1.6 + firstWait.upperBound + 0.2,
+                   "standing: the first pick after a first wait, after the stop (\(first.0) s)")
         }
         for (a, b) in zip(run.picks, run.picks.dropFirst()) {
             expect(b.0 - a.0 >= table.idleWait.lowerBound, "standing: a whole wait between picks (\(a.0) s, \(b.0) s)")
         }
-        expect(run.walkingAtEnd && quiet.walkingAtEnd, "standing: the walk alone 1.5 s after it is asked for")
+        expect(run.walkingAtEnd && quiet.walkingAtEnd, "standing: the walk alone 4 s after it is asked for (a beat, a step, the blend)")
         if seconds == 180 { expect(run.picks.count >= 6, "standing: picks within three minutes (\(run.picks.count))") }
     }
     // The hand-overs between the breath and the picks: no joint's velocity jumps more than the picks' own do, played alone from
     // the stand (each through its own fade in and out).
-    let long = standingRun(RigPoseSource(triggers: product), standing: 180 * 30, after: 0)
+    let long = standingRun(RigPoseSource(packs: product), standing: 180 * 30, after: 0)
     let together = motionPeaks(long.joints, dt: 1.0 / 30)
     var alone = (step: 0.0, velocityJump: 0.0)
     let parameters = RigPoseSource.parameters(for: request(sceneParameters(posture: .standing), time: 0))
@@ -700,11 +809,11 @@ func checkStanding() {
                  together.step, together.velocityJump, alone.step, alone.velocityJump))
     expect(together.velocityJump <= 1.25 * alone.velocityJump + 30, "standing: the hand-overs jump no more than the picks themselves")
     // Leaving mid-pick: find a pick, ask for the walk half a second into it.
-    let probe = standingRun(RigPoseSource(triggers: product), standing: 180 * 30, after: 0)
+    let probe = standingRun(RigPoseSource(packs: product), standing: 180 * 30, after: 0)
     if let pick = probe.picks.first {
         let into = Int(((pick.0 + 0.5) * 30).rounded())
-        let cut = standingRun(RigPoseSource(triggers: product), standing: into, after: 45)
-        expect(cut.walkingAtEnd, "standing: a pick (\(pick.1)) is cut when the walk is asked for: walking 1.5 s later")
+        let cut = standingRun(RigPoseSource(packs: product), standing: into, after: 120)
+        expect(cut.walkingAtEnd, "standing: a pick (\(pick.1)) is cut when the walk is asked for: walking 4 s later")
         expect(largestStep(cut.frames) <= 1.5 * walkStep + 1, "standing: cutting the pick jumps nothing (\(largestStep(cut.frames)) px)")
     } else {
         expect(false, "standing: no pick in three minutes")
@@ -713,14 +822,33 @@ func checkStanding() {
 
 // MARK: - Sitting on the ground (9 November 2026)
 
-/// The book SceneRendering draws in the far hand while the figure reads (`WatercolorArt.bookHand`, `bookSize`, `FigureDrawing`'s
-/// `drawBook`): its corners in figure space through the far hand's strip that holds the grip.
-func bookCorners(_ pose: FigurePose) -> [(x: Double, y: Double)]? {
-    let grip = (x: 50.0, y: 55.0), size = (w: 88.0, h: 60.0)
-    guard let hand = pose.parts.first(where: { $0.part == .handFar }),
-          let strip = hand.strips.first(where: { $0.source.contains(x: grip.x, y: grip.y) }) ?? hand.strips.first else { return nil }
-    let x0 = grip.x - size.w * 0.7, y0 = grip.y - size.h * 0.9
-    return [(x0, y0), (x0 + size.w, y0), (x0, y0 + size.h), (x0 + size.w, y0 + size.h)].map { strip.transform.apply(x: $0.0, y: $0.1) }
+/// The book SceneRendering draws in the far hand while the figure reads (`WatercolorArt.bookGrip`, `bookSize`, `bookReach`,
+/// `bookTilt` and `FigureDrawing.bookCorners`, equal to these numbers): the cover's corners (lower left, lower right, upper right,
+/// upper left) in figure space through the far hand's strip that holds the grip. `scale`: the book's size over the reference's,
+/// as `WatercolorFigure` draws it on a body, the body's height over the reference's (`bookScale`, `FigureBodyFit.fit(of:).height`;
+/// `bookScale(_:)`); until 20 November 2026 (the outside review's F-20) this copy drew every body's book at the reference's size.
+func bookCorners(_ pose: FigurePose, scale: Double = 1) -> [(x: Double, y: Double)]? {
+    let size = (w: 150.0 * scale, h: 110.0 * scale), reach = (x: 0.55, y: 0.05), tilt = -30.0
+    guard let hand = pose.parts.first(where: { $0.part == .handFar }), !hand.strips.isEmpty else { return nil }
+    // the grip in shares of the hand's drawn box (the reference's hand is 101 x 109, the grip at 50, 55)
+    let box = (w: hand.strips.map { $0.source.x + $0.source.width }.max() ?? 0, h: hand.strips.map { $0.source.y + $0.source.height }.max() ?? 0)
+    let grip = (x: box.w * 50.0 / 101, y: box.h * 55.0 / 109)
+    guard let strip = hand.strips.first(where: { $0.source.contains(x: grip.x, y: grip.y) }) ?? hand.strips.first else { return nil }
+    let left = grip.x - size.w * reach.x, right = grip.x + size.w * (1 - reach.x)
+    let bottom = grip.y + size.h * reach.y, top = bottom - size.h
+    let corners = [(left, bottom), (right, bottom), (right, top), (left, top)]
+    // turned about the grip so that its lower edge lies at `tilt` on the page (WatercolorArt.bookTilt, FigureDrawing.bookTurn)
+    let a = strip.transform.apply(x: corners[0].0, y: corners[0].1), b = strip.transform.apply(x: corners[1].0, y: corners[1].1)
+    let turn = (tilt - atan2(b.y - a.y, b.x - a.x) * 180 / Double.pi) * Double.pi / 180
+    return corners.map { corner in
+        let dx = corner.0 - grip.x, dy = corner.1 - grip.y
+        return strip.transform.apply(x: grip.x + dx * cos(turn) - dy * sin(turn), y: grip.y + dx * sin(turn) + dy * cos(turn))
+    }
+}
+
+/// The book's size on `body` over the reference's, as `WatercolorFigure` draws it (`bookScale`): 1 for the reference.
+func bookScale(_ body: FigureBody) -> Double {
+    body.isReference ? 1 : FigureBodyFit.fit(of: body).height
 }
 
 /// Resting and reading on the ground as Release plays them (the bundled manifest, the trigger tables on), on every slope tier:
@@ -732,15 +860,18 @@ func bookCorners(_ pose: FigurePose) -> [(x: Double, y: Double)]? {
 /// soon after the seat is reached (resting), the seat holding throughout.
 func checkGroundSit() {
     for slope in SlopeTier.allCases {
-        let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+        let source = RigPoseSource(packs: FigurePoseSources.packs)
         let t0 = 5_000.0, tangent = tan(slope.degrees * .pi / 180)
         var frames: [FigurePose] = [], seen: [String] = [], gestures: Set<String> = [], k = 0
         var hipLow = Double.infinity, hipHigh = -Double.infinity, slip = 0.0, feet: [FigureJoints.Point]? = nil
         var bookLow = Double.infinity, bookAboveKnee = Double.infinity, bookAhead = Double.infinity, bookBelowHead = Double.infinity
         var tiltLow = Double.infinity, tiltHigh = -Double.infinity
-        for (posture, seconds) in [(Posture.walking, 1.0), (.resting, 12), (.reading, 16), (.walking, 7)] {
+        for (posture, seconds) in [(Posture.walking, 1.0), (.resting, 14), (.reading, 16), (.walking, 12)] {
+            // The walk at Steady (the tier's spirit would make a tired walk stop on the way, `checkWalkStops`), the seat at the
+            // tier's own.
+            let spirit: Spirit? = posture == .walking ? SceneConstants.Scene.SpiritByTier.steady : nil
             for _ in 0..<Int(seconds * 30) {
-                let pose = source.pose(for: request(sceneParameters(slope: slope, posture: posture), time: t0 + Double(k) / 30))
+                let pose = source.pose(for: request(sceneParameters(slope: slope, spirit: spirit, posture: posture), time: t0 + Double(k) / 30))
                 frames.append(pose)
                 // The posture's own chain on the body track, and the table's picks over it (gestures).
                 let playing: [FigureActionPlayer.Playing] = source.caches.withLock { $0.stages.last?.stage.engine.playing ?? [] }
@@ -749,7 +880,7 @@ func checkGroundSit() {
                 let t = Double(k) / 30
                 k += 1
                 // Seated holds: from 5 s (the sit down done) to the end of reading, the stage's joints (figure space, y down).
-                guard t >= 5, t < 29, let joints = source.caches.withLock({ $0.stages.last?.stage.engineNow().joints() }) else { continue }
+                guard t >= 7, t < 31, let joints = source.caches.withLock({ $0.stages.last?.stage.engineNow().joints() }) else { continue }
                 let height = -joints.hip.x * tangent - joints.hip.y
                 hipLow = min(hipLow, height)
                 hipHigh = max(hipHigh, height)
@@ -757,7 +888,7 @@ func checkGroundSit() {
                 if let feet { slip = max(slip, zip(ankles, feet).map { hypot($0.x - $1.x, $0.y - $1.y) }.max() ?? 0) } else { feet = ankles }
                 // The book while the figure reads and holds it up (from 2.5 s after reading begins), in the pose's figure space
                 // (the stage's pose is placed on its ground offset, its joints are not: compare against the pose's own torso).
-                guard t >= 15.5, let corners = bookCorners(pose), let ground = source.caches.withLock({ $0.stages.last?.stage.groundDistance }) else { continue }
+                guard t >= 17.5, let corners = bookCorners(pose), let ground = source.caches.withLock({ $0.stages.last?.stage.groundDistance }) else { continue }
                 let shift = (x: ground * cos(slope.degrees * .pi / 180), y: -ground * sin(slope.degrees * .pi / 180))
                 let knee = joints.legs.map { $0.knee.y + shift.y }.min()!
                 let bottom = corners.map(\.y).max()!, top = corners.map(\.y).min()!
@@ -782,19 +913,27 @@ func checkGroundSit() {
                      bookLow, bookAboveKnee, bookAhead, bookBelowHead, tiltLow, tiltHigh))
         expect(seen == ["sit_ground_down", "sit_ground_idle", "read_ground_idle", "sit_ground_up"],
                "ground sit \(slope): sits down, rests, reads without standing up between, stands up before the walk: \(seen)")
-        let seatedPicks: Set<String> = Set(FigureActionTriggers.resting.clips + FigureActionTriggers.reading.clips)
-        expect(gestures.isSubset(of: seatedPicks) && gestures.contains("nod"),
-               "ground sit \(slope): over the seat only the seated tables' gestures, resting's first small nod among them: \(gestures.sorted())")
+        // (The seat plays the tier's spirit's cell: tired on the uphill and steep tiers.)
+        var seatedPicks: Set<String> = []
+        for energy in FigureEnergy.allCases {
+            let cell = FigurePacks.product.triggers(for: FigurePackCell(age: .young, energy: energy))!
+            seatedPicks.formUnion(cell.table(for: "resting")!.clips + cell.table(for: "reading")!.clips)
+        }
+        expect(gestures.isSubset(of: seatedPicks) && gestures.contains("seat_deep_breath"),
+               "ground sit \(slope): over the seat only the seated tables' gestures, resting's first deep breath among them: \(gestures.sorted())")
         expect(hipLow > seated - 0.6 && hipHigh < seated + 0.6, "ground sit \(slope): the hips on the ground at their own x (\(hipLow)…\(hipHigh) px)")
         expect(slip < 0.5, "ground sit \(slope): the feet planted while seated (\(slip) px)")
         expect(torsoStep < 30, "ground sit \(slope): no frame jumps the torso (\(torsoStep) px)")
-        expect(walking, "ground sit \(slope): walking again 7 s after it is asked for")
-        expect(bookAboveKnee > 20 && bookAhead > 100 && bookBelowHead > 80, "ground sit \(slope): the book held over the knees, in front, below the head")
+        expect(walking, "ground sit \(slope): walking again 12 s after it is asked for (stands up, a beat, a step)")
+        // (14 November 2026: the book a reader holds, held closer to the chest and higher than the old tick: 82 px ahead of the hip, 20 to 63 px over the knees, 56 to 62 px under the head base.
+        // Since the picks lane hung it 0.12 lower in the chest's space, for the gaze on every body: 68 px ahead of the hip, 98 px under the head base, 27 px over the knees on the
+        // flat to 15 px under their top on the steep slope, where the knees rise to the book: the allowance over the knees moved from 12 px to -25 px)
+        expect(bookAboveKnee > -25 && bookAhead > 50 && bookBelowHead > 40, "ground sit \(slope): the book held at the knees, in front, below the head")
         expect(tiltLow > 5 && tiltHigh < 45, "ground sit \(slope): the book's top towards the face (\(tiltLow)…\(tiltHigh)°)")
     }
-    for (posture, table) in [(Posture.resting, FigureActionTriggers.resting), (.reading, .reading)] {
-        let source = RigPoseSource(triggers: FigurePoseSources.triggers)
-        let t0 = 6_000.0, tangent = tan(SlopeTier.gentle.degrees * .pi / 180)
+    for (posture, table) in [(Posture.resting, youngSteady.table(for: "resting")!), (.reading, youngSteady.table(for: "reading")!)] {
+        let source = RigPoseSource(packs: FigurePoseSources.packs)
+        let t0 = 6_000.0, tangent = tan(SlopeTier.steady.degrees * .pi / 180)
         var picks: [(Double, String)] = [], last: Set<String> = [], settledAt: Double? = nil
         var hipLow = Double.infinity, hipHigh = -Double.infinity, slip = 0.0, feet: [FigureJoints.Point]? = nil
         var faceStep = 0.0, lastFace: (x: Double, y: Double)? = nil
@@ -848,6 +987,115 @@ func checkGroundSit() {
     }
 }
 
+// MARK: - The walk's stops (14 November 2026, the action pruning)
+
+/// `parameters` with the day's age `level` (`SceneParameters.figureAge`) and the energy reading of `band` (a prediction, so no
+/// check-in's tell is cued).
+func withCell(_ parameters: SceneParameters, level: FigureAgeLevel?, band: SpiritBand) -> SceneParameters {
+    SceneParameters(
+        slopeTier: parameters.slopeTier, position: parameters.position, projectedPosition: parameters.projectedPosition,
+        weather: parameters.weather, body: parameters.body, spirit: band.spirit, posture: parameters.posture,
+        keyframePhase: parameters.keyframePhase, sketch: parameters.sketch, figureOpacity: parameters.figureOpacity,
+        subtitle: parameters.subtitle, ageLine: parameters.ageLine, sceneVersion: parameters.sceneVersion,
+        spiritReading: SpiritReading(source: .predicted, band: band), figureAge: level, recovering: parameters.recovering
+    )
+}
+
+/// Release's walk on each body, fine and tired, for two minutes from Home showing it (`walkRun`): what the source drew at every
+/// frame (the walk, a stand stop or a seat), and the stage's clips.
+func walkRun(_ source: RigPoseSource, level: FigureAgeLevel?, band: SpiritBand, seconds: Double = 120, t0: Double = 9_000,
+             travels: Bool = false) -> (drawn: [String], clips: Set<String>, poses: [FigurePose], seated: Double) {
+    var drawn: [String] = [], clips: Set<String> = [], poses: [FigurePose] = [], seatFrames = 0
+    for k in 0..<Int(seconds * 30) {
+        var asked = request(withCell(sceneParameters(), level: level, band: band), time: t0 + Double(k) / 30)
+        asked.travels = travels
+        poses.append(source.pose(for: asked))
+        let kind: String = source.caches.withLock { c -> String in
+            guard let shown = c.shown?.source else { return "none" }
+            switch shown {
+            case .walk: return "walk"
+            case .drawn: return "drawn"
+            case .posture(_, let actions):
+                if case .posture(let clips, _) = actions.program { return clips.enter == nil ? "stand" : "seat" }
+                return "stage"
+            }
+        }
+        if drawn.last != kind { drawn.append(kind) }
+        if kind == "seat" { seatFrames += 1 }
+        for name in stageTops(source) { clips.insert(name) }
+    }
+    return (drawn, clips, poses, Double(seatFrames) / (seconds * 30))
+}
+
+/// The walk's stops as Release plays them: the reference walks on when fine and stops for a deep breath when tired; the
+/// grown-up stops (his hand on his back once lane A's clip is bundled); the older man pauses on his cane and sits down on the
+/// ground, getting up before he walks on; the same seconds give the same poses on a fresh source (seeded by the second the walk
+/// began showing); never while a focus session's walk moves him; and the drained older man sits more than the fine one.
+func checkWalkStops() {
+    let fine = walkRun(RigPoseSource(packs: .product), level: nil, band: .steady)
+    expect(fine.drawn == ["walk"], "walk stops: the reference at steady walks on (\(fine.drawn))")
+    let tired = walkRun(RigPoseSource(packs: .product), level: nil, band: .drained)
+    expect(tired.drawn.contains("stand") && !tired.drawn.contains("seat") && tired.clips.contains("deep_breath"),
+           "walk stops: the drained reference stops for a deep breath (\(tired.drawn), \(tired.clips.sorted()))")
+    guard let old = try? FigureBody.load(contentsOf: bodyURL("old")), let middle = try? FigureBody.load(contentsOf: bodyURL("middle")) else {
+        expect(false, "walk stops: the older man's and the grown-up's tables read")
+        return
+    }
+    let grownUp = walkRun(RigPoseSource(packs: .product, body: middle), level: .middle, band: .low)
+    expect(grownUp.drawn.contains("stand") && !grownUp.drawn.contains("seat"), "walk stops: the grown-up stops and stands (\(grownUp.drawn))")
+    var shares: [SpiritBand: Double] = [:]
+    for band in [SpiritBand.steady, .drained] {
+        let run = walkRun(RigPoseSource(packs: .product, body: old), level: .old, band: band, seconds: 300)
+        expect(run.drawn.contains("seat") && run.clips.isSuperset(of: ["sit_ground_down", "sit_ground_idle"]),
+               "walk stops: the older man at \(band) sits on the ground (\(run.drawn), \(run.clips.sorted()))")
+        expect(run.clips.contains("sit_ground_up"), "walk stops: he gets up before he walks on (\(run.clips.sorted()))")
+        // The same seconds on a fresh source: the same poses (the schedule is seeded by the second the walk began showing).
+        let again = walkRun(RigPoseSource(packs: .product, body: old), level: .old, band: band, seconds: 300)
+        expect(again.poses == run.poses, "walk stops: reproducible at \(band)")
+        shares[band] = run.seated
+    }
+    print(String(format: "walk stops: the older man seated %.0f %% of five minutes at steady, %.0f %% drained",
+                 100 * (shares[.steady] ?? 0), 100 * (shares[.drained] ?? 0)))
+    expect((shares[.drained] ?? 0) > 1.5 * (shares[.steady] ?? 1), "walk stops: drained sits more (\(shares))")
+    // A focus session's walk that moves him: never a stop.
+    let travelling = walkRun(RigPoseSource(packs: .product, body: old), level: .old, band: .drained, travels: true)
+    expect(travelling.drawn == ["walk"], "walk stops: none while a session's walk moves him (\(travelling.drawn))")
+}
+
+/// Lane A's pieces wired by the packs (14 November 2026): the tired column's stages blink heavily and the fine column's normally,
+/// switched on the stage drawn when the band crosses, not by a new stage; the reference walks the child day's walk on a child
+/// day and C with no level or on another day; another body its own walk.
+func checkPackWiring() {
+    let source = RigPoseSource(packs: .product)
+    func profile() -> FigureActionPlayer.BlinkProfile? { source.caches.withLock { $0.stages.last?.stage.blinkProfile } }
+    let t0 = 11_000.0
+    for k in 0..<60 { _ = source.pose(for: request(withCell(sceneParameters(posture: .standing), level: nil, band: .steady), time: t0 + Double(k) / 30)) }
+    expect(profile() == .normal, "wiring: steady blinks normally (\(String(describing: profile())))")
+    let stages: Int = source.caches.withLock { $0.stages.count }
+    for k in 60..<120 { _ = source.pose(for: request(withCell(sceneParameters(posture: .standing), level: nil, band: .low), time: t0 + Double(k) / 30)) }
+    expect(profile() == .heavy, "wiring: low blinks heavily (\(String(describing: profile())))")
+    expect(source.caches.withLock { $0.stages.count } == stages, "wiring: the same stage takes the heavy blinks")
+    for k in 120..<180 { _ = source.pose(for: request(withCell(sceneParameters(posture: .standing), level: nil, band: .high), time: t0 + Double(k) / 30)) }
+    expect(profile() == .normal, "wiring: high blinks normally again")
+    expect(RigPoseSource(packs: nil).blinkProfile(request(withCell(sceneParameters(), level: nil, band: .drained), time: t0)) == .normal,
+           "wiring: without packs, normal blinks")
+    // The walks.
+    let reference = RigPoseSource(packs: .product)
+    let child = reference.walkParameters(for: request(withCell(sceneParameters(), level: .child, band: .steady), time: t0))
+    let none = reference.walkParameters(for: request(withCell(sceneParameters(), level: nil, band: .steady), time: t0))
+    let middleDay = reference.walkParameters(for: request(withCell(sceneParameters(), level: .middle, band: .steady), time: t0))
+    expect(child.gait == .childDay && none.gait == WalkParameters.defaultGait && middleDay.gait == WalkParameters.defaultGait,
+           "wiring: the reference walks childDay on a child day, C otherwise")
+    if let old = try? FigureBody.load(contentsOf: bodyURL("old")) {
+        let walk = RigPoseSource(packs: .product, body: old).walkParameters(for: request(withCell(sceneParameters(), level: .child, band: .steady), time: t0))
+        expect(walk.gait == old.gait, "wiring: the older man walks his own walk whatever the level")
+    }
+    // A child day's walk moves on the child day's beat (a cycle of 1.00 s, C's 1.08).
+    expect(abs(child.cycleDuration - none.cycleDuration) > 0.01, "wiring: the child day's beat differs from C's (\(child.cycleDuration), \(none.cycleDuration))")
+    print(String(format: "pack wiring: heavy blinks on the tired column, normal on the fine; the child day walks a %.2f s cycle (C %.2f s)",
+                 child.cycleDuration, none.cycleDuration))
+}
+
 // MARK: - export-alive, measure-alive: the figure as Release plays it through Home's postures (4 November 2026)
 
 /// The figure-alive notes' script: walking, standing (the breath, the trigger table's picks), resting (since 9 November 2026 the
@@ -865,13 +1113,13 @@ let tourScript: [(Posture, Double)] = [(.walking, 4), (.standing, 30), (.resting
 /// export-alive's named scripts (`--script NAME`; the default is `alive`).
 let aliveScripts: [String: [(Posture, Double)]] = ["alive": aliveScript, "sit": sitScript, "tour": tourScript]
 
-/// Release's pose source (`RigPoseSource(triggers: FigurePoseSources.triggers)`) asked every frame at `fps` through `script`, as
+/// Release's pose source (`RigPoseSource(packs: FigurePoseSources.packs)`) asked every frame at `fps` through `script`, as
 /// Home's clock asks it, on `slope`; every frame's time, posture, the clips on the stage it drew (the standing figure's picks, a
 /// posture's clips) and whether the book is drawn (reading, `WatercolorFigureStyle.holdsBook`); the poses of the frames inside
 /// `windows` (seconds from the start), for tools/watercolor-art/render_figure_alive.py.
-func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windows: [ClosedRange<Double>], slope: SlopeTier = .gentle,
-                 what: String = "export-alive") -> Int32 {
-    let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windows: [ClosedRange<Double>], slope: SlopeTier = .steady,
+                 what: String = "export-alive", body: FigureBody = .reference) -> Int32 {
+    let source = body.isReference ? RigPoseSource(packs: FigurePoseSources.packs) : RigPoseSource(packs: FigurePoseSources.packs, body: body)
     let t0 = 800_000_000.0
     var frames: [[String: Any]] = []
     var picks: [String] = []
@@ -893,11 +1141,86 @@ func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windo
     print("app-probe \(what): clips started \(picks.joined(separator: ", "))")
     let document: [String: Any] = [
         "state": String(format: "young body, %@, %@ slope (%.0f°), Release's pose source (the trigger table on), %.0f fps",
-                        slope == .gentle ? "Steady" : "the tier's spirit", slope.rawValue, slope.degrees, fps),
-        "slopeDegrees": slope.degrees, "fps": fps, "script": script.map { ["posture": $0.0.rawValue, "seconds": $0.1] },
+                        slope == .steady ? "Steady" : "the tier's spirit", slope.rawValue, slope.degrees, fps),
+        "slopeDegrees": slope.degrees, "fps": fps, "body": body.id, "script": script.map { ["posture": $0.0.rawValue, "seconds": $0.1] },
         "picks": picks, "frames": frames,
     ]
     return write(document, to: path, what: what)
+}
+
+/// The cell of the packs an `export-home` or `export-cell` run asks for (the review media of the per-age packs, 15 November 2026;
+/// `docs/research/2026-11-14-action-pruning.md` section 10). Every field left at its default asks what `export-home` asked
+/// before: the slope tier's spirit, no reading, no level, not recovering.
+struct HomeCell {
+    /// `--band`: the energy reading (a prediction, so no check-in's tell is cued) and its band's spirit vector
+    /// (`SpiritBand.spirit`: high the Go vector, steady Steady, low Care, drained Recover); nil, the slope tier's spirit, no reading.
+    var band: SpiritBand?
+    /// `--level`: the day's age (`SceneParameters.figureAge`); nil, no level.
+    var level: FigureAgeLevel?
+    /// `--recovering`: the body is recovering from a workout (`SceneParameters.recovering`).
+    var recovering = false
+    /// `--floor`: Roger's decision 2 ("the drained walk reads tired, not sad"), previewed by clamping the spirit's head pitch to at
+    /// least `floorHeadPitch` and its foot lift to at least `floorFootLift` before the pose source sees it (on the walk and on the
+    /// stand, both of which read the spirit). Roger approved it on 20 November 2026 and Release draws the same floor since
+    /// SceneRendering 3.26.0 (`RigPoseSource.tiredFloor`), so this changes nothing now; kept for older command lines.
+    var floor = false
+
+    static let floorHeadPitch: Double = -4
+    static let floorFootLift: Double = 0.55
+
+    /// Whether any field asks for something `export-home` did not ask before.
+    var isSet: Bool { band != nil || level != nil || recovering || floor }
+
+    /// `parameters` in this cell.
+    func parameters(_ parameters: SceneParameters) -> SceneParameters {
+        let spirit: Spirit = band?.spirit ?? parameters.spirit
+        let drawn: Spirit = floor
+            ? Spirit(eyeBrightness: spirit.eyeBrightness, headPitchDegrees: max(spirit.headPitchDegrees, Self.floorHeadPitch),
+                     footLift: max(spirit.footLift, Self.floorFootLift), cadenceScale: spirit.cadenceScale)
+            : spirit
+        let reading: SpiritReading? = band.map { SpiritReading(source: .predicted, band: $0) } ?? parameters.spiritReading
+        return SceneParameters(
+            slopeTier: parameters.slopeTier, position: parameters.position, projectedPosition: parameters.projectedPosition,
+            weather: parameters.weather, body: parameters.body, spirit: drawn, posture: parameters.posture,
+            keyframePhase: parameters.keyframePhase, sketch: parameters.sketch, figureOpacity: parameters.figureOpacity,
+            subtitle: parameters.subtitle, ageLine: parameters.ageLine, sceneVersion: parameters.sceneVersion,
+            spiritReading: reading, figureAge: level ?? parameters.figureAge, recovering: recovering || parameters.recovering
+        )
+    }
+
+    /// The body Release draws on a day of `level` in the default family: the catalog's painting at that age, its nearest painted
+    /// age, or the reference (`SceneFigureBody.resolved(family:level:)`, which builds only on the Mac, resolves the same way).
+    static func body(level: FigureAgeLevel) -> FigureBody {
+        let age = FigureAge(level: level)
+        let entry = FigureBodyCatalog.bundled.resolve(family: FigureBodyCatalog.referenceFamily, age: age)
+        guard entry.id != FigureBodyCatalog.referenceEntry.id else { return .reference }
+        return FigureBody.bundled(entry.id) ?? .reference
+    }
+
+    /// The cell for the document.
+    var json: [String: Any] {
+        ["band": band?.rawValue ?? NSNull(), "level": level?.rawValue ?? NSNull(), "recovering": recovering, "floor": floor]
+    }
+}
+
+/// What the source drew last: the walk, a stand (the standing posture, or a walk's stand stop), a seat (the ground seat, or a
+/// walk's sit stop), the drawn pose or a DEBUG stage; while a posture change lets the old posture go (its exit: a sit stop's
+/// getting up), the old one; and the clips on top of that stage's tracks.
+func drawnNow(_ source: RigPoseSource) -> (kind: String, clips: [String]) {
+    source.caches.withLock { c -> (kind: String, clips: [String]) in
+        let leaving: RigPoseSource.Source? = c.transition.flatMap { $0.blendStart == nil ? $0.from : nil }
+        guard let shown = leaving ?? c.shown?.source else { return ("none", []) }
+        switch shown {
+        case .walk: return ("walk", [])
+        case .drawn: return ("drawn", [])
+        case .posture(_, let actions):
+            var kind = "stage"
+            if case .posture(let clips, _) = actions.program { kind = clips.enter == nil ? "stand" : "seat" }
+            guard let staged = c.stages.first(where: { $0.actions == actions }) else { return (kind, []) }
+            let playing = staged.stage.engine.playing
+            return (kind, FigureClip.Track.allCases.compactMap { track in playing.last { $0.track == track }?.clip })
+        }
+    }
 }
 
 /// Release's pose source asked every frame at `fps` through `script` (postures and seconds), as Home's clock asks it, on `slope`
@@ -907,45 +1230,69 @@ func exportAlive(_ path: String, fps: Double, script: [(Posture, Double)], windo
 /// 9 November 2026 (`novemberFourth`), the same frames as that build's with no gap in them. `pick`: instead of the product's
 /// tables, every posture of clips picks this one clip a second after it settles in its hold and every two seconds from then on,
 /// to look at a candidate pick over a hold (the stage's own guard still applies: a clip that would not keep a seated hold's seat
-/// is not played, `FigureActionStage.keepsSeat(_:over:)`).
+/// is not played, `FigureActionStage.keepsSeat(_:over:)`). `cell`: the band, level, recovering and floor asked (`HomeCell`); a
+/// level draws the body Release draws at it unless `body` is given. `seed`: Home opened `seed` seconds later (every stage and a
+/// walk's stops are seeded by the second they start, `Staged.seed(startingAt:)`), to choose a run. Each frame also says what the
+/// source drew (`drawnNow`): a walking posture's stops show as a stand or a seat with their clips.
 func exportHome(_ path: String, script: [(Posture, Double)], slope: SlopeTier, fps: Double, before: Bool, windows: [ClosedRange<Double>],
-                body: FigureBody = .reference, clip: String? = nil, pick: String? = nil) -> Int32 {
+                body: FigureBody = .reference, clip: String? = nil, pick: String? = nil, cell: HomeCell = HomeCell(),
+                seed: Int = 0) -> Int32 {
     // `clip`: the DEBUG preview's actions instead of the postures (`-DVFigureClip`): the clip again and again through its chain.
     let actions: FigureActions? = clip.map { FigureActions(program: .clip($0), freezeAt: nil) }
     let postures: FigurePostures = before ? novemberFourth.postures : .bundled
-    var triggers: FigurePostureTriggers? = before ? novemberFourth.triggers : FigurePoseSources.triggers?.forAge(body.age)
+    var packs: FigurePacks? = before ? .fixed(novemberFourth.triggers) : FigurePoseSources.packs
     if let pick {
         let table = FigureActionTriggers(idleWait: 2...2, firstWait: 1...1, idle: [.init(pick)])
-        triggers = FigurePostureTriggers(Dictionary(uniqueKeysWithValues: Posture.allCases.map { ($0.rawValue, table) }))
+        packs = .fixed(FigurePostureTriggers(Dictionary(uniqueKeysWithValues: Posture.allCases.map { ($0.rawValue, table) })))
     }
-    let source = RigPoseSource(triggers: triggers, postures: postures, body: body)
-    let t0 = 800_000_000.0
+    let source = RigPoseSource(packs: packs, postures: postures, body: body)
+    let t0 = 800_000_000.0 + Double(seed)
     var frames: [[String: Any]] = []
-    var picks: [String] = []
-    var k = 0, last: [String] = []
+    var picks: [String] = [], changes: [String] = []
+    var k = 0, last: [String] = [], lastKind = ""
     for (posture, seconds) in script {
+        // A negative time is the picture out of sight (the app in the background, a sheet over Home): that long with no frame asked for.
+        if seconds < 0 {
+            k += Int((-seconds * fps).rounded())
+            continue
+        }
         let staged: Bool = { if case .clips = postures.plan(posture.rawValue) { return true } else { return false } }()
         let book: Bool = posture == .reading && postures.readingHoldsBook()
+        let plan: FigurePostures.Plan = postures.plan(posture.rawValue)
         for _ in 0..<Int((seconds * fps).rounded()) {
             let t = Double(k) / fps
-            var asked = request(sceneParameters(slope: slope, posture: posture), time: t0 + t)
+            var asked = request(cell.parameters(sceneParameters(slope: slope, posture: posture)), time: t0 + t)
             asked.actions = actions
             let pose = source.pose(for: asked)
-            let tops = staged || actions != nil ? stageTops(source) : []
+            let drawn = drawnNow(source)
+            // A walk's stop draws a stage of its own: its clips are the stop's.
+            let stops: Bool = plan == .walk && actions == nil && (drawn.kind == "stand" || drawn.kind == "seat")
+            // A stage draws while the posture plays clips and also while a change to the walk is under way (the seat rising, standing a
+            // beat, stepping off: 13 November 2026), when the requested posture is the walk's.
+            let stageDraws: Bool = actions == nil && source.caches.withLock { c in !c.stages.isEmpty && !(c.transition == nil && c.shown?.source.kind == .walk) }
+            let onStage: Bool = staged || stageDraws
+            let tops = onStage || actions != nil ? stageTops(source) : stops ? drawn.clips : []
             for name in tops where !last.contains(name) && name != "idle_breathe" { picks.append(String(format: "%@ at %.2f s", name, t)) }
+            if drawn.kind != lastKind { changes.append(String(format: "%@ at %.2f s", drawn.kind, t)) }
             last = tops
+            lastKind = drawn.kind
             var frame: [String: Any] = ["t": (t * 1e4).rounded() / 1e4, "posture": posture.rawValue, "clips": tops, "book": book,
-                                        "plays": staged ? "clips" : (postures.plan(posture.rawValue) == .walk ? "walk" : postures.plan(posture.rawValue) == .run ? "run" : "drawn")]
+                                        "plays": onStage || stops ? "clips" : (plan == .walk ? "walk" : plan == .run ? "run" : "drawn"),
+                                        "drawn": drawn.kind]
+            if onStage, let loco = source.caches.withLock({ $0.stages.last?.stage.engine.locomotion.rawValue }) { frame["loco"] = loco }
             if windows.isEmpty || windows.contains(where: { $0.contains(t) }) { frame["pose"] = json(pose) }
             frames.append(frame)
             k += 1
         }
     }
-    print("app-probe export-home\(before ? " --before" : "")\(pick.map { " --pick \($0)" } ?? ""): clips started \(picks.isEmpty ? "none" : picks.joined(separator: ", "))")
+    let options: String = (before ? " --before" : "") + (pick.map { " --pick \($0)" } ?? "") + (seed != 0 ? " --seed \(seed)" : "")
+    print("app-probe export-home\(options): clips started \(picks.isEmpty ? "none" : picks.joined(separator: ", "))")
+    if cell.isSet { print("app-probe export-home: drawn \(changes.joined(separator: ", "))") }
     let document: [String: Any] = [
         "state": "\(before ? "Release 4–9 November 2026" : "Release"), \(body.isReference ? "the young figure" : "the body \(body.id)"), young body, \(slope) (\(slope.degrees)°), \(fps) fps",
         "slopeDegrees": slope.degrees, "fps": fps, "before": before, "body": body.id, "clip": clip ?? NSNull(),
         "script": script.map { ["posture": $0.0.rawValue, "seconds": $0.1] }, "picks": picks, "frames": frames,
+        "cell": cell.json, "seed": seed, "drawnChanges": changes,
     ]
     return write(document, to: path, what: "export-home")
 }
@@ -955,10 +1302,10 @@ func exportHome(_ path: String, script: [(Posture, Double)], slope: SlopeTier, f
 /// figure and the reading one (sitting down on the ground and the seat, 9 November 2026), each on a fresh source after a second
 /// of walking (the change's blend included).
 func measureAlive() -> Int32 {
-    print("Release's pose source, young, Steady, 5°: strips per pose (mean, max) and a frame's time (mean / max, ms), Linux, optimized")
+    print("Release's pose source, young, Steady (\(SlopeTier.steady.degrees)°): strips per pose (mean, max) and a frame's time (mean / max, ms), Linux, optimized")
     for fps in [30.0, 15.0] {
         for (posture, seconds) in [(Posture.walking, 10.0), (.running, 10), (.standing, 64), (.resting, 30), (.reading, 30)] {
-            let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+            let source = RigPoseSource(packs: FigurePoseSources.packs)
             let t0 = 800_000_000.0
             var counts: [Int] = []
             var total = 0.0, worst = 0.0, k = 0
@@ -1060,12 +1407,12 @@ func checkMeshPoses() {
         expect(mesh.frame.items.allSatisfy(\.isDrawable), "\(label): drawable")
     }
     // The drawn pose's vertices are its strips' maps applied to the mesh's own points (reading drawn, as until 9 November 2026).
-    let drawn = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
+    let drawn = RestPoseProvider.pose(slopeDegrees: SlopeTier.steady.degrees)
     expect(RigPoseSource(postures: drawnReading).meshPose(for: request(sceneParameters(posture: .reading), time: end + 9))?.frame
            == FigureMesh.standard.frame(rigid: drawn), "the drawn pose as a mesh frame")
     expect(meshes.meshPose(for: request(sceneParameters(), time: nil)) == nil, "a still has no mesh frame")
     // The trigger table on a standing figure, and a frozen preview, which holds once frozen.
-    let table = RigPoseSource(triggers: .recommended), tableStrips = RigPoseSource(triggers: .recommended)
+    let table = RigPoseSource(packs: .product), tableStrips = RigPoseSource(packs: .product)
     for k in 0..<30 {
         let r = request(sceneParameters(posture: .standing), time: t0 + Double(k) / 10)
         if let mesh = table.meshPose(for: r) {
@@ -1183,8 +1530,9 @@ func walkChange(from: WalkParameters, to: WalkParameters, phase: Double, switchA
 /// of the cycle: with the blend, no joint's velocity changes by more than 600 px/s between two 240 Hz steps (the transition
 /// audit's threshold), and no tracked joint moves more in a 30 fps frame than the walks' own fastest point (sampled at the same
 /// moments; 0.05 px of slack for the sampling). A new slope moves the feet onto the steeper ground (about 40 px at the swing foot
-/// from 5° to 11°), which the half-second blend adds to the walk's own motion: it may exceed the walks' fastest by up to 10 %
-/// (measured: 61.3 px against 56.5), smoothly. Prints the cut each replaced.
+/// from 5° to 11°), which the half-second blend adds to the walk's own motion: it may exceed the walks' fastest by up to 20 %,
+/// smoothly (measured: 61.3 px against 56.5 from Steady's 5° to Care's 11°; since 2 December 2026, D-UI-24, Steady's flat ground
+/// is 11° below Care's: 65.1 against 56.5). Prints the cut each replaced.
 func checkWalkChanges() {
     // The blend starts from the walk shown and ends in the new walk's own pose; a walk not on screen is not blended
     // (SceneRenderingTests' RigPoseSourceTests.blendEnds).
@@ -1217,8 +1565,8 @@ func checkWalkChanges() {
          RigPoseSource.walk(for: request(sceneParameters(bodyTier: 2), time: nil))!),
         ("spirit Go → Steady", RigPoseSource.walk(for: request(sceneParameters(spirit: SceneConstants.Scene.SpiritByTier.go), time: nil))!, steady),
         ("spirit Steady → Care", steady, RigPoseSource.walk(for: request(sceneParameters(spirit: SceneConstants.Scene.SpiritByTier.care), time: nil))!),
-        (String(format: "slope %.0f° → %.0f°", steady.slopeDegrees, SlopeTier.uphill.degrees), steady,
-         RigPoseSource.walk(for: request(sceneParameters(slope: .uphill, spirit: SceneConstants.Scene.SpiritByTier.steady), time: nil))!),
+        (String(format: "slope %.0f° → %.0f°", steady.slopeDegrees, SlopeTier.care.degrees), steady,
+         RigPoseSource.walk(for: request(sceneParameters(slope: .care, spirit: SceneConstants.Scene.SpiritByTier.steady), time: nil))!),
     ]
     let start = 800_000_000.0
     for (name, from, to) in changes {
@@ -1238,7 +1586,7 @@ func checkWalkChanges() {
             blended = (max(blended.step, a30.step), max(blended.jump, a240.velocityJump))
             cut = (max(cut.step, c30.step), max(cut.jump, c240.velocityJump))
         }
-        let allowed = from.slopeDegrees == to.slopeDegrees ? own30 + 0.05 : own30 * 1.1
+        let allowed = from.slopeDegrees == to.slopeDegrees ? own30 + 0.05 : own30 * 1.2
         expect(blended.step <= allowed, String(format: "%@: a joint moves %.2f px in a frame (the walks' own fastest: %.2f)", name, blended.step, own30))
         expect(blended.jump <= 600, String(format: "%@: a velocity jump of %.0f px/s", name, blended.jump))
         print(String(format: "app-probe check: walk change %@: the cut moved a joint %5.1f px in a frame, velocity jump %5.0f px/s; blended %5.2f px (walks' own fastest %5.2f), %4.0f px/s (own %3.0f)",
@@ -1268,11 +1616,11 @@ func meshVelocityJump(_ frames: [FigureMeshFrame], dt: Double) -> Double {
 /// into it from standing blends into a walk that speeds up. Prints the numbers.
 func checkRun() {
     let t0 = 800_000_000.0
-    let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+    let source = RigPoseSource(packs: FigurePoseSources.packs)
     let still = request(sceneParameters(posture: .running), time: nil)
     expect(source.plan(for: still) == .run, "running plays the run")
     let run = RigPoseSource.parameters(for: still, gait: .run)
-    expect(run.gait == .run && run == { var w = WalkParameters(); w.gait = .run; return w }(), "the young body's run on a gentle Steady day")
+    expect(run.gait == .run && run == { var w = WalkParameters(slopeDegrees: SlopeTier.steady.degrees); w.gait = .run; return w }(), "the young body's run on a Steady day")
     expect(source.pose(for: still) == FigureRig.settledPose(phase: RigPoseSource.runStillPhase, parameters: run,
                                                             stripTolerance: RigPoseSource.stripTolerance), "the run's still: the settled run mid-flight")
     for k in 0..<30 {
@@ -1281,9 +1629,9 @@ func checkRun() {
         expect(!source.isSettled(r), "the run never holds a frame")
     }
 
-    // Walking to running and back on screen: the same rig, its gait changed.
+    // Walking to running and back on screen: the same rig, its gait changed (on Steady's slope, as the run above).
     var caches = RigPoseSource.Caches()
-    let walk = WalkParameters()
+    let walk = WalkParameters(slopeDegrees: SlopeTier.steady.degrees)
     _ = caches.walkingPose(walk, at: t0)
     _ = caches.walkingPose(walk, at: t0 + 1.0 / 30)
     let phase = caches.walks.last!.phase(at: t0 + 2.0 / 30)
@@ -1321,7 +1669,7 @@ func checkRun() {
     // Running to standing and back on the app screen (Release's pose source, the mesh path at 240 Hz): no vertex's velocity jumps
     // above what the run itself does.
     func frames(_ script: [(Posture, Double)], from start: Double) -> [FigureMeshFrame] {
-        let meshes = RigPoseSource(triggers: FigurePoseSources.triggers)
+        let meshes = RigPoseSource(packs: FigurePoseSources.packs)
         var out: [FigureMeshFrame] = [], t = start
         for (posture, seconds) in script {
             for _ in 0..<Int((seconds * 240).rounded()) {
@@ -1351,12 +1699,12 @@ let runScripts: [String: [(Posture, Double)]] = [
 /// Release's running figure on Home (the pose source as Release makes it), `seconds` at `fps`, or a script of postures, as
 /// poses for render_figure_walk.py with a caption a frame (Chinese, for Roger).
 func exportRun(_ path: String, slope: SlopeTier, bodyTier: Int, seconds: Double, fps: Double, script: [(Posture, Double)]?) -> Int32 {
-    let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+    let source = RigPoseSource(packs: FigurePoseSources.packs)
     let t0 = 800_000_000.0
     let steps = script ?? [(.running, seconds)]
     let name: [Posture: String] = [.walking: "走", .running: "跑", .standing: "站", .reading: "读", .resting: "歇"]
     let bodies = ["年轻", "年轻一级", "持平", "偏老一级", "偏老二级"]
-    let spirits: [SlopeTier: String] = [.flat: "Go", .gentle: "Steady", .uphill: "Care", .steep: "Recover"]
+    let spirits: [SlopeTier: String] = [.go: "Go", .steady: "Steady", .care: "Care", .recover: "Recover"]
     var poses: [[[String: Any]]] = [], captions: [String] = []
     var t = 0.0, previous: Posture?, since = 0.0
     for (posture, length) in steps {
@@ -1389,8 +1737,8 @@ let homeScales: [(name: String, k: Double)] = [("402 pt", 0.26 * 354 * 1.2 / 116
 func measure() -> Int32 {
     let walks: [(String, WalkParameters)] = [
         ("young, Steady, 5°", WalkParameters()),
-        ("level, Care, 11°", RigPoseSource.walk(for: request(sceneParameters(slope: .uphill, bodyTier: 2), time: nil))!),
-        ("old, Recover, 18°", RigPoseSource.walk(for: request(sceneParameters(slope: .steep, bodyTier: 4), time: nil))!),
+        ("level, Care, 11°", RigPoseSource.walk(for: request(sceneParameters(slope: .care, bodyTier: 2), time: nil))!),
+        ("old, Recover, 18°", RigPoseSource.walk(for: request(sceneParameters(slope: .recover, bodyTier: 4), time: nil))!),
     ]
     print("Settled cycle at 30 fps; strips per pose, a pose's time (optimized), and the device pixels the strips' clips cover at")
     print("@3x on Home (the clip grown by 0.5 pt) over those of the parts' boxes: the overdraw the overlap costs.")
@@ -1834,7 +2182,7 @@ func exportActions(_ path: String, program: FigureActionStage.Program, seconds: 
         return json(source.pose(for: r))
     }
     let document: [String: Any] = [
-        "state": "young body, Steady, gentle slope (5°), actions \(program), strip budget", "slopeDegrees": parameters.slopeTier.degrees,
+        "state": "young body, Steady (\(parameters.slopeTier.degrees)°), actions \(program), strip budget", "slopeDegrees": parameters.slopeTier.degrees,
         "fps": 30, "frames": poses,
     ]
     do {
@@ -1861,7 +2209,7 @@ func export(_ path: String, frames: Int) -> Int32 {
         stills[String(format: "%.2f", phase)] = json(FigureRig.settledPose(phase: phase, parameters: walk, stripTolerance: RigPoseSource.stripTolerance))
     }
     let document: [String: Any] = [
-        "state": "young body, Steady, gentle slope (5°), walk set C, strip tolerance \(RigPoseSource.stripTolerance) px",
+        "state": "young body, Steady (\(parameters.slopeTier.degrees)°), walk set C, strip tolerance \(RigPoseSource.stripTolerance) px",
         "slopeDegrees": parameters.slopeTier.degrees, "fps": 30, "stillPhase": RigPoseSource.stillPhase,
         "frames": poses, "stills": stills,
         "rest": json(RestPoseProvider.pose(slopeDegrees: parameters.slopeTier.degrees)),
@@ -2028,7 +2376,7 @@ func checkStretch() {
         let after = RigPoseSource().pose(for: request(sceneParameters(posture: posture), time: end + 1, focusEnd: end))
         expect(after == RigPoseSource().pose(for: request(sceneParameters(posture: posture), time: end + 1)), "\(posture) after a session: no stretch")
         if RigPoseSource().plan(for: request(sceneParameters(posture: posture), time: end + 1)) == .drawn {
-            expect(after == RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees), "\(posture) after a session keeps the drawn pose")
+            expect(after == RestPoseProvider.pose(slopeDegrees: SlopeTier.steady.degrees), "\(posture) after a session keeps the drawn pose")
         }
     }
     // A manifest that has running play the walk (as Release's did for a day before the run cycle) stretches as walking does.
@@ -2061,7 +2409,7 @@ func checkStretch() {
 }
 
 func measureStretch() {
-    print("The stretch at a focus session's end on Home (young, Steady, 5°), 30 fps, optimized:")
+    print("The stretch at a focus session's end on Home (young, Steady, \(SlopeTier.steady.degrees)°), 30 fps, optimized:")
     let parameters = sceneParameters()
     let source = RigPoseSource()
     let end = 800_000_000.0
@@ -2099,7 +2447,7 @@ func exportFocusEnd(_ path: String) -> Int32 {
         frames.append(["pose": json(pose), "book": before, "stage": stage, "t": (elapsed * 1e4).rounded() / 1e4])
     }
     let document: [String: Any] = [
-        "state": "Home at a focus session's end: reading, then (posture walking, focusEnd set) the stretch, one step, the walk; young body, Steady, 5°",
+        "state": "Home at a focus session's end: reading, then (posture walking, focusEnd set) the stretch, one step, the walk; young body, Steady (\(walking.slopeTier.degrees)°)",
         "slopeDegrees": walking.slopeTier.degrees, "fps": 30, "handover": handover.elapsed, "blend": RigPoseSource.Handover.blend,
         "frames": frames,
     ]
@@ -2298,7 +2646,7 @@ func exportSeated(_ path: String, rate: Double, from: Double, to: Double, legacy
 /// One stretch of a scripted Home for `replayHold`: the figure asked for `frames` frames at 30 fps.
 struct HoldStep {
     var posture: Posture
-    var slope: SlopeTier = .gentle
+    var slope: SlopeTier = .steady
     var bodyTier: Int = 0
     var frames: Int
     /// The picture out of sight: the clock's other pauses (the app not active, a sheet over Home, scrolled away).
@@ -2405,11 +2753,11 @@ func checkHold() {
         HoldStep(posture: .reading, frames: 300),                              // blends into the drawn pose, then held
         HoldStep(posture: .walking, frames: 90),                               // from the held pose: blended, as before
         HoldStep(posture: .standing, frames: 120),
-        HoldStep(posture: .standing, slope: .uphill, frames: 60),              // a new slope: drawn once, held at once
-        HoldStep(posture: .standing, slope: .uphill, frames: 45, hidden: true),
-        HoldStep(posture: .standing, slope: .uphill, frames: 60),              // back in sight: drawn afresh, then held
-        HoldStep(posture: .walking, slope: .uphill, frames: 30, hidden: true), // a change out of sight: no blend after, as before
-        HoldStep(posture: .walking, slope: .uphill, frames: 90),
+        HoldStep(posture: .standing, slope: .care, frames: 60),              // a new slope: drawn once, held at once
+        HoldStep(posture: .standing, slope: .care, frames: 45, hidden: true),
+        HoldStep(posture: .standing, slope: .care, frames: 60),              // back in sight: drawn afresh, then held
+        HoldStep(posture: .walking, slope: .care, frames: 30, hidden: true), // a change out of sight: no blend after, as before
+        HoldStep(posture: .walking, slope: .care, frames: 90),
         HoldStep(posture: .resting, frames: 60, travels: true),                // travelling: every frame drawn
         HoldStep(posture: .resting, frames: 60),
         HoldStep(posture: .walking, frames: 150, focusEnd: end),              // the stretch after a session, then the walk
@@ -2438,12 +2786,12 @@ func checkHold() {
     let unflagged = replay({ RigPoseSource(postures: drawnSeats) }, stale: 0)
     expect(!unflagged.mismatches.isEmpty, "without resumesHold the posture change after a hold would differ (it would cut)")
     print("without resumesHold: \(unflagged.mismatches.count) frames would differ (the walk after a hold would cut)")
-    let triggered = replay { RigPoseSource(triggers: .recommended, postures: drawnSeats) }
+    let triggered = replay { RigPoseSource(packs: .product, postures: drawnSeats) }
     expect(triggered.mismatches.isEmpty, "the hold with the trigger tables: \(triggered.mismatches.prefix(5))")
     expect(triggered.skipped > 0 && triggered.skipped == product.skipped,
            "with the trigger tables the same frames are left out (the stand breathes either way; a drawn reading figure holds): \(triggered.skipped)")
     // Release since 9 November 2026: every posture moves, so nothing is left out, and every frame is drawn as before.
-    let release = replay { RigPoseSource(triggers: FigurePoseSources.triggers) }
+    let release = replay { RigPoseSource(packs: FigurePoseSources.packs) }
     expect(release.mismatches.isEmpty && release.skipped == 0, "Release's figure moves in every posture: \(release.skipped) left out")
     let clips = FigurePostures.Clips(enter: "sit_down", hold: "sit_idle", exit: "stand_up", stillClip: "sit_idle", stillAt: 1)
     var manifest = drawnSeats
@@ -2493,12 +2841,12 @@ func checkHold() {
     expect(holdsDiffer == 0, "a mesh frame holds exactly when the Canvas clock's rule says so: \(holdsDiffer) differ")
     expect(meshSkipped == product.skipped, "the display link skips what the Canvas clock skips: \(meshSkipped) against \(product.skipped)")
     print("the Metal path's hold: \(meshSkipped) mesh frames left out, every drawn frame as before")
-    let seatedTable = RigPoseSource(triggers: .recommended, postures: drawnSeats)
+    let seatedTable = RigPoseSource(packs: .product, postures: drawnSeats)
     _ = seatedTable.meshPose(for: request(sceneParameters(posture: .reading), time: 3_000))
     expect(seatedTable.meshPose(for: request(sceneParameters(posture: .reading), time: 3_001))?.holds == true,
            "with the trigger table a drawn reading mesh frame holds (its long-seated cue waits for a seated hold)")
     // The UI tests' pin (DEBUG `-DVFigureAt 0`): the standing figure's clips stop at their first frame and the frame holds.
-    let pinned = RigPoseSource(triggers: .recommended)
+    let pinned = RigPoseSource(packs: .product)
     var frozen = request(sceneParameters(posture: .standing), time: 3_000)
     frozen.postureFreezeAt = 0
     let first = pinned.pose(for: frozen)
@@ -2550,7 +2898,7 @@ func checkPictures() {
         return r
     }
     func alone(_ picture: FigurePicture?) -> [FigurePose] {
-        let source = RigPoseSource(triggers: .recommended)
+        let source = RigPoseSource(packs: .product)
         var out: [FigurePose] = [], k = 0
         for (posture, count, end) in script {
             for _ in 0..<count {
@@ -2564,7 +2912,7 @@ func checkPictures() {
     expect(alone(FigurePicture()) == shared, "pictures: a picture with its own state draws what one without draws (\(shared.count) frames)")
     // Two pictures at once: the script, and a reading figure beside it, asked at the same times.
     func together(_ a: FigurePicture?, _ b: FigurePicture?) -> (a: [FigurePose], b: [FigurePose]) {
-        let source = RigPoseSource(triggers: .recommended)
+        let source = RigPoseSource(packs: .product)
         var first: [FigurePose] = [], second: [FigurePose] = [], k = 0
         for (posture, count, end) in script {
             for _ in 0..<count {
@@ -2576,7 +2924,7 @@ func checkPictures() {
         return (first, second)
     }
     let readingAlone: [FigurePose] = {
-        let source = RigPoseSource(triggers: .recommended)
+        let source = RigPoseSource(packs: .product)
         return (0..<shared.count).map { source.pose(for: asked(.reading, $0, focusEnd: nil, picture: nil)) }
     }()
     let own = together(FigurePicture(), FigurePicture())
@@ -2630,7 +2978,7 @@ func checkHomeAlive() {
         return source.pose(for: r)
     }
     // A clock set back by a minute after 5 s of standing.
-    let product = RigPoseSource(triggers: FigurePoseSources.triggers)
+    let product = RigPoseSource(packs: FigurePoseSources.packs)
     var before: [FigurePose] = []
     for k in 0..<150 { before.append(standing(product, at: t0 + Double(k) / 30)) }
     var after: [FigurePose] = []
@@ -2641,7 +2989,7 @@ func checkHomeAlive() {
     expect(jump < 5, "home alive: the first frame after the clock was set back follows the last before it (\(jump) px)")
     // Seeds: the same times give the same frames; another second, other picks; a frozen stage, the same still.
     func picks(startingAt start: Double) -> [String] {
-        let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+        let source = RigPoseSource(packs: FigurePoseSources.packs)
         var out: [String] = [], last: [String] = []
         for k in 0..<(60 * 30) {
             _ = standing(source, at: start + Double(k) / 30)
@@ -2654,10 +3002,10 @@ func checkHomeAlive() {
     let here = picks(startingAt: t0), again = picks(startingAt: t0), elsewhere = picks(startingAt: t0 + 7)
     expect(here == again, "home alive: the same times give the same picks")
     expect(here != elsewhere, "home alive: Home opened at another second picks in another order (\(here) and \(elsewhere))")
-    let frozen = [t0, t0 + 7, t0 + 123].map { start in standing(RigPoseSource(triggers: FigurePoseSources.triggers), at: start, freezeAt: 0) }
+    let frozen = [t0, t0 + 7, t0 + 123].map { start in standing(RigPoseSource(packs: FigurePoseSources.packs), at: start, freezeAt: 0) }
     expect(frozen.dropFirst().allSatisfy { $0 == frozen[0] }, "home alive: a frozen stage draws the same still whenever it starts")
     // Never still: in every second of a minute of standing, some joint (the head, a hand, the scarf's tip) moves at least 1 pt.
-    let source = RigPoseSource(triggers: FigurePoseSources.triggers)
+    let source = RigPoseSource(packs: FigurePoseSources.packs)
     var points: [[FigureJoints.Point]] = []
     for k in 0..<(60 * 30) {
         _ = standing(source, at: t0 + Double(k) / 30)
@@ -2679,12 +3027,276 @@ func checkHomeAlive() {
     expect(stillest >= 10.5, "home alive: some part moves at least 1 pt in every second (\(stillest) px)")
 }
 
+
+// MARK: - A calm figure (13 November 2026)
+
+/// What the stage the source drew last plays, and how its legs move: the clips on top of its tracks, its locomotion, and whether it
+/// has left its posture (nil: no stage, the walk's rig draws).
+func stageState(_ source: RigPoseSource) -> (clips: [String], locomotion: FigureActionPlayer.Locomotion, hasLeft: Bool)? {
+    source.caches.withLock { c -> (clips: [String], locomotion: FigureActionPlayer.Locomotion, hasLeft: Bool)? in
+        guard let staged = c.stages.last else { return nil }
+        return (staged.stage.engine.playing.map(\.clip), staged.stage.engine.locomotion, staged.stage.hasLeft)
+    }
+}
+
+/// One frame of `playCalm`: the posture asked for, what the stage drawn plays (empty while the walk's rig draws), its locomotion
+/// (nil while the rig draws) and the torso's step since the frame before.
+struct CalmFrame {
+    var t: Double
+    var posture: Posture
+    var clips: [String]
+    var locomotion: FigureActionPlayer.Locomotion?
+    var hasLeft: Bool
+    var step: Double
+}
+
+/// Frames of a script of (posture, seconds) from `t0`; a nil posture is the picture out of sight for that long.
+func playCalm(_ source: RigPoseSource, _ script: [(Posture?, Double)], slope: SlopeTier = .steady, tier: Int = 0) -> [CalmFrame] {
+    let t0 = 2_000.0, fps = 30.0
+    var frames: [CalmFrame] = []
+    var k = 0
+    var last: (x: Double, y: Double)?
+    for (posture, seconds) in script {
+        guard let posture else {
+            k += Int((seconds * fps).rounded())
+            last = nil
+            continue
+        }
+        for _ in 0..<Int((seconds * fps).rounded()) {
+            let t = Double(k) / fps
+            let pose = source.pose(for: request(sceneParameters(slope: slope, bodyTier: tier, posture: posture), time: t0 + t))
+            let c = torsoCentre(pose)
+            let state = stageState(source)
+            let byStage = source.caches.withLock { !($0.transition == nil && $0.shown?.source.kind == .walk) }
+            frames.append(CalmFrame(t: t, posture: posture, clips: byStage ? (state?.clips ?? []) : [], locomotion: byStage ? state?.locomotion : nil,
+                                    hasLeft: state?.hasLeft ?? false, step: last.map { hypot(c.x - $0.x, c.y - $0.y) } ?? 0))
+            last = c
+            k += 1
+        }
+    }
+    return frames
+}
+
+/// Roger, 13 November 2026 ("走着走着突然蹲下来，就是非常不自然"): the figure never sits down from a stride (the stride finishes, slows and
+/// stops on a planted foot, the figure stands a beat, then lowers itself); rises, stands a beat and steps off instead of a blend
+/// from the seat into mid-stride; and a posture change nobody watched (a cold launch, the picture out of sight) is not acted out.
+func checkCalm() {
+    let t0 = 2_000.0, fps = 30.0
+    var walkStep = 0.0
+    do {
+        let walker = RigPoseSource()
+        var last: (x: Double, y: Double)?
+        for k in 0..<90 {
+            let c = torsoCentre(walker.pose(for: request(sceneParameters(), time: t0 + Double(k) / fps)))
+            if let last { walkStep = max(walkStep, hypot(c.x - last.x, c.y - last.y)) }
+            last = c
+        }
+    }
+    let bound = 1.5 * walkStep + 1
+    func first(_ frames: [CalmFrame], from: Double = 0, _ test: (CalmFrame) -> Bool) -> Double? {
+        frames.first { $0.t >= from && test($0) }?.t
+    }
+
+    // Walk -> resting and reading, watched: the stage takes over from the stride, stops, stands a beat, lowers itself.
+    let down = FigureClipLibrary.bundled["sit_ground_down"]!
+    expect(down.duration >= 2.5, "calm: the lowering is unhurried (\(down.duration) s)")
+    for (slope, tier) in [(SlopeTier.go, 0), (.steady, 0), (.care, 1), (.recover, 2)] {
+        for posture in [Posture.resting, .reading] {
+            let label = "\(posture.rawValue) on \(slope.rawValue), body \(tier)"
+            let run = playCalm(RigPoseSource(packs: .product), [(.walking, 1), (posture, 9)], slope: slope, tier: tier)
+            let change = 1.0
+            let stood = first(run, from: change) { $0.locomotion == .standing }
+            let lowers = first(run, from: change) { $0.clips.contains("sit_ground_down") }
+            expect(stood != nil && lowers != nil, "calm: \(label): it stops (\(String(describing: stood))) and lowers itself (\(String(describing: lowers)))")
+            guard let stood, let lowers else { continue }
+            expect(stood - change <= 1.6, "calm: \(label): the stride finishes and stops within \(stood - change) s")
+            // (14 November 2026: the beat is the clip's own, so only a tick or two stand between the stop and the lowering)
+            expect(lowers - stood >= FigureActionStage.standBeat - 0.05 && lowers - stood <= 0.3, "calm: \(label): stands \(lowers - stood) s before it lowers itself")
+            expect(run.filter { $0.t >= change && $0.t < lowers && $0.locomotion != .standing }.allSatisfy { $0.clips.isEmpty },
+                   "calm: \(label): no clip over a stride")
+            let worst = run.filter { $0.t >= change && $0.t < lowers + 0.1 }.map(\.step).max() ?? 0
+            expect(worst <= bound, "calm: \(label): the torso moves \(worst) px a frame on the way to the seat (the walk's \(walkStep))")
+            print(String(format: "calm walk -> %@: stride stops %.2f s after the change, stands %.2f s, lowers itself for %.1f s (largest torso step %.1f px, the walk's %.1f)",
+                         label, stood - change, lowers - stood, down.duration, worst, walkStep))
+        }
+    }
+    // Walk -> standing: the stride stops on a planted foot too.
+    do {
+        let run = playCalm(RigPoseSource(packs: .product), [(.walking, 1), (.standing, 6)])
+        let stood = first(run, from: 1) { $0.locomotion == .standing }
+        expect(stood.map { $0 - 1 <= 1.6 } == true, "calm: walk -> standing: the stride stops (\(String(describing: stood)))")
+        expect(run.filter { $0.t >= 1 && $0.locomotion != .standing && $0.t < (stood ?? 99) }.allSatisfy { $0.clips.isEmpty },
+               "calm: walk -> standing: nothing over the stride")
+        expect((run.filter { $0.t >= 1 }.map(\.step).max() ?? 0) <= bound, "calm: walk -> standing: no jump")
+    }
+    // Resting -> walking, watched: rise, stand a beat, step off, the walk's rig takes over.
+    for (slope, tier) in [(SlopeTier.go, 0), (.recover, 2)] {
+        let label = "on \(slope.rawValue), body \(tier)"
+        let run = playCalm(RigPoseSource(packs: .product), [(.walking, 1), (.resting, 12), (.walking, 9)], slope: slope, tier: tier)
+        let leave = 13.0
+        let rose = first(run, from: leave) { $0.clips.contains("sit_ground_up") }
+        let left = first(run, from: leave) { $0.hasLeft && $0.locomotion == .standing }
+        let steps = first(run, from: leave) { $0.locomotion == .starting }
+        let walks = first(run, from: leave) { $0.locomotion == nil && $0.posture == .walking }
+        expect(rose != nil && left != nil && steps != nil && walks != nil,
+               "calm: seat -> walk \(label): rose \(String(describing: rose)), stood \(String(describing: left)), stepped \(String(describing: steps)), walks \(String(describing: walks))")
+        guard let left, let steps, let walks else { continue }
+        // (14 November 2026: the rise ends in its balance, so the beat before the step is `stepOffBeat`)
+        expect(steps - left >= FigureActionStage.stepOffBeat - 0.05 && steps - left <= FigureActionStage.stepOffBeat + 0.2, "calm: seat -> walk \(label): stands \(steps - left) s before the first step")
+        let worst = run.filter { $0.t >= left }.map(\.step).max() ?? 0
+        expect(worst <= bound, "calm: seat -> walk \(label): the torso moves \(worst) px a frame from the stand to the stride (the walk's \(walkStep))")
+        print(String(format: "calm resting -> walk %@: rises (%.1f s), stands %.2f s, steps off %.2f s later, the rig walks %.1f s after the change (largest torso step %.1f px)",
+                     label, left - leave, steps - left, walks - steps, walks - leave, worst))
+    }
+
+    // Coming into sight: a cold launch, the app back from the background, a sheet closing over the picture.
+    for posture in [Posture.resting, .reading, .standing] {
+        let hold: String = posture == .resting ? "sit_ground_idle" : posture == .reading ? "read_ground_idle" : "idle_breathe"
+        // A cold launch: the first frame is in the posture, and no frame of the next 12 s lowers it.
+        let coldSource = RigPoseSource(packs: .product)
+        let clock = ContinuousClock()
+        let cold = clock.measure { _ = coldSource.pose(for: request(sceneParameters(posture: posture), time: t0 - 50)) }
+        let coldMs = (Double(cold.components.seconds) + Double(cold.components.attoseconds) * 1e-18) * 1000
+        print(String(format: "calm: the first frame of a cold launch on %@ takes %.1f ms (the settled stage runs its enter chain first; Linux, optimized)", posture.rawValue as NSString, coldMs))
+        expect(coldMs < 250, "calm: a cold launch on \(posture.rawValue): the first frame takes \(coldMs) ms")
+        let launch = playCalm(RigPoseSource(packs: .product), [(posture, 12)])
+        expect(launch[0].clips == [hold], "calm: a cold launch of \(posture.rawValue): the hold at the first frame (\(launch[0].clips))")
+        expect(launch.allSatisfy { !$0.clips.contains("sit_ground_down") }, "calm: a cold launch of \(posture.rawValue) never sits down")
+        // Away (30 s with no frame), the posture changed meanwhile: it is already there when the picture comes back.
+        let away = playCalm(RigPoseSource(packs: .product), [(.walking, 3), (nil, 30), (posture, 12)])
+        let back = away.first { $0.t >= 33 }
+        expect(back.map { $0.clips == [hold] } == true, "calm: \(posture.rawValue) after 30 s out of sight: the hold at once (\(String(describing: back?.clips)))")
+        expect(away.filter { $0.t >= 33 }.allSatisfy { !$0.clips.contains("sit_ground_down") && $0.locomotion != .stopping && $0.locomotion != .starting },
+               "calm: \(posture.rawValue) after 30 s out of sight: not acted out")
+        // Seated and away, the posture changes to walking meanwhile: no stand-up is played for a change nobody watched.
+        if posture != .standing {
+            let walkAfter = playCalm(RigPoseSource(packs: .product), [(posture, 12), (nil, 30), (.walking, 3)])
+            expect(walkAfter.filter { $0.t >= 42 }.allSatisfy { !$0.clips.contains("sit_ground_up") && $0.locomotion == nil },
+                   "calm: the walk after \(posture.rawValue) and 30 s away: no stand-up")
+            // The same posture before and after the gap: the stage goes on (no new stage), it neither sits down again nor restarts.
+            let same = RigPoseSource(packs: .product)
+            _ = playCalm(same, [(posture, 12)])
+            let stagesBefore = same.caches.withLock { $0.stages.count }
+            let again = playCalm(same, [(nil, 42.0), (posture, 3)])
+            expect(again.allSatisfy { !$0.clips.contains("sit_ground_down") && !$0.clips.contains("sit_ground_up") }, "calm: \(posture.rawValue) after a gap: the seat is kept")
+            expect(same.caches.withLock { $0.stages.count } == stagesBefore, "calm: \(posture.rawValue) after a gap: the same stage")
+        }
+    }
+    // Left as it was, and reported (not asserted): the walk's stretch at a focus session's end still cuts from the stride to the stand
+    // (a function of the session's end alone, `Stretch`; the session's end is its cause).
+    do {
+        let source = RigPoseSource(packs: .product)
+        var last: (x: Double, y: Double)?, worst = 0.0
+        for k in 0..<75 {
+            var r = request(sceneParameters(), time: t0 + Double(k) / fps)
+            if k >= 30 { r.focusEnd = t0 + 1 }
+            let c = torsoCentre(source.pose(for: r))
+            if let last, k >= 29 && k <= 33 { worst = max(worst, hypot(c.x - last.x, c.y - last.y)) }
+            last = c
+        }
+        print(String(format: "calm (left as it was) walk -> focus-end stretch: the torso's step at the cut %.1f px (the walk's own %.1f)", worst, walkStep))
+    }
+    // A sheet that hides the picture while the figure walks, the posture changing to resting beneath it: already seated afterwards.
+    let sheet = playCalm(RigPoseSource(packs: .product), [(.walking, 3), (nil, 20), (.resting, 8)])
+    expect(sheet.filter { $0.t >= 23 }.allSatisfy { !$0.clips.contains("sit_ground_down") }, "calm: a sheet over the walk, resting beneath: already seated")
+}
+
+
+/// `report-transitions` (13 November 2026): what the posture changes of Release's figure are, per slope tier and body (`reference`,
+/// `middle`, `old`; the tiers' body shapes 0, 1 and 2), as numbers: walk -> resting and resting -> walk, watched. For each: how
+/// long the stride takes to stop (nil: the stage never walked, the stride was cut), how long the figure stands before it lowers
+/// itself, how long the lowering lasts, the time from the change to the seat held, the time from leaving the seat to the walk
+/// alone, and the torso's largest step in a frame (PSD px; Home draws 0.095 pt per px) in the window of each change. Runs on any
+/// checkout that has `PostureMapper`'s postures and the pose source, so it reports the before and the after of a change.
+func reportTransitions() -> Int32 {
+    let t0 = 2_000.0, fps = 30.0
+    /// One point for each part of the legs and the torso: the centre of its first strip's source rectangle through the strip's
+    /// transform (the scarf, the hair and the arms sway and swing on their own, whatever the posture).
+    func lowerPoints(_ pose: FigurePose) -> [FigurePart: (x: Double, y: Double)] {
+        var out: [FigurePart: (x: Double, y: Double)] = [:]
+        for part in pose.parts where !part.isHidden {
+            guard [FigurePart.shoeNear, .shoeFar, .shinNear, .shinFar, .thighNear, .thighFar, .torso].contains(part.part),
+                  let strip = part.strips.first else { continue }
+            out[part.part] = strip.transform.apply(x: strip.source.x + strip.source.width / 2, y: strip.source.y + strip.source.height / 2)
+        }
+        return out
+    }
+    func largestStep(_ a: [FigurePart: (x: Double, y: Double)]?, _ b: [FigurePart: (x: Double, y: Double)]) -> Double {
+        guard let a else { return 0 }
+        return b.map { part, q in a[part].map { hypot(q.x - $0.x, q.y - $0.y) } ?? 0 }.max() ?? 0
+    }
+    print("slope   body       | walk -> resting: stop stand lower seated | resting -> walk: up stand-to-step walks | largest leg or torso step in a frame, px: down | up | the walk's own")
+    for slope in SlopeTier.allCases {
+        for (tier, id) in [(0, "reference"), (1, "middle"), (2, "old")] {
+            guard let body = id == "reference" ? FigureBody.reference : FigureBody.bundled(id) else { continue }
+            func run(_ script: [(Posture, Double)]) -> [(t: Double, posture: Posture, clips: [String], loco: FigureActionPlayer.Locomotion?, left: Bool, step: Double)] {
+                let source = RigPoseSource(packs: FigurePoseSources.packs, body: body)
+                var out: [(t: Double, posture: Posture, clips: [String], loco: FigureActionPlayer.Locomotion?, left: Bool, step: Double)] = []
+                var k = 0
+                var last: [FigurePart: (x: Double, y: Double)]?
+                for (posture, seconds) in script {
+                    for _ in 0..<Int((seconds * fps).rounded()) {
+                        let t = Double(k) / fps
+                        let c = lowerPoints(source.pose(for: request(sceneParameters(slope: slope, bodyTier: tier, posture: posture), time: t0 + t)))
+                        let state = source.caches.withLock { c -> (clips: [String], loco: FigureActionPlayer.Locomotion, left: Bool)? in
+                            c.stages.last.map { ($0.stage.engine.playing.map(\.clip), $0.stage.engine.locomotion, $0.stage.hasLeft) }
+                        }
+                        let rig = source.caches.withLock { $0.transition == nil && $0.shown?.source.kind == .walk }
+                        out.append((t, posture, rig ? [] : (state?.clips ?? []), rig ? nil : state?.loco, state?.left ?? false,
+                                    largestStep(last, c)))
+                        last = c
+                        k += 1
+                    }
+                }
+                return out
+            }
+            let walkOnly = run([(.walking, 3)]).map(\.step).max() ?? 0
+            let down = run([(.walking, 1), (.resting, 10)])
+            let stood = down.first { $0.t >= 1 && $0.loco == .standing }?.t
+            let lowers = down.first { $0.t >= 1 && $0.clips.contains("sit_ground_down") }?.t
+            let seated = down.first { $0.t >= 1 && $0.clips == ["sit_ground_idle"] }?.t
+            let jumpDown = down.filter { $0.t >= 1 && $0.t < (seated ?? 11) }.map(\.step).max() ?? 0
+            let up = run([(.walking, 1), (.resting, 12), (.walking, 12)])
+            let rose = up.first { $0.t >= 13 && $0.left && $0.loco == .standing }?.t
+            let steps = up.first { $0.t >= 13 && $0.loco == .starting }?.t
+            let walks = up.first { $0.t >= 13 && $0.loco == nil && $0.posture == .walking && $0.clips.isEmpty }?.t
+            let jumpUp = up.filter { $0.t >= 13 }.map(\.step).max() ?? 0
+            func f(_ v: Double?, from: Double = 0) -> String { v.map { String(format: "%5.2f", $0 - from) } ?? "  nil" }
+            let standFor: Double? = lowers.flatMap { l in stood.map { l - $0 } }
+            let lowerFor: Double? = lowers.map { _ in FigureClipLibrary.bundled["sit_ground_down"]!.duration }
+            let stepsAfter: Double? = steps.flatMap { s in rose.map { s - $0 } }
+            let walksAfter: Double? = walks.map { $0 - 13 }
+            let jumps = String(format: "%6.1f | %6.1f | %5.1f", jumpDown, jumpUp, walkOnly)
+            print("\(slope.rawValue.padding(toLength: 7, withPad: " ", startingAt: 0)) \(id.padding(toLength: 10, withPad: " ", startingAt: 0)) | "
+                  + "\(f(stood, from: 1)) \(f(standFor)) \(f(lowerFor)) \(f(seated, from: 1)) | \(f(rose, from: 13)) \(f(stepsAfter)) \(f(walksAfter)) | " + jumps)
+        }
+    }
+    // The walk's stretch at a focus session's end (left as it was): the walk is cut to the stand at the session's end.
+    for slope in [SlopeTier.steady, .recover] {
+        let source = RigPoseSource(packs: FigurePoseSources.packs)
+        var last: [FigurePart: (x: Double, y: Double)]?, cut = 0.0, own = 0.0
+        for k in 0..<90 {
+            var r = request(sceneParameters(slope: slope), time: t0 + Double(k) / fps)
+            if k >= 30 { r.focusEnd = t0 + 1 }
+            let now = lowerPoints(source.pose(for: r))
+            let step = largestStep(last, now)
+            if k == 30 { cut = step } else if k < 30 { own = max(own, step) }
+            last = now
+        }
+        print(String(format: "focus end while walking on %@ (left as it was): the leg and torso step at the cut %.1f px (the walk's own %.1f)", slope.rawValue as NSString, cut, own))
+    }
+    return 0
+}
+
+
 // MARK: - main
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 switch arguments.first {
 case "check":
     exit(check())
+case "report-transitions":
+    exit(reportTransitions())
 case "export-focus-end" where arguments.count >= 2:
     exit(exportFocusEnd(arguments[1]))
 case "export-clips" where arguments.count >= 2:
@@ -2728,7 +3340,7 @@ case "seated":
     exit(0)
 case "export-actions" where arguments.count >= 4:
     let program: FigureActionStage.Program = arguments[2] == "director" ? .director
-        : arguments[2] == "triggers" ? .triggers(.recommended) : .clip(arguments[2])
+        : arguments[2] == "triggers" ? .triggers(youngSteadyStanding) : .clip(arguments[2])
     exit(exportActions(arguments[1], program: program, seconds: Double(arguments[3]) ?? 5,
                        freezeAt: arguments.count >= 5 ? Double(arguments[4]) : nil))
 case "export-walk-change" where arguments.count >= 2:
@@ -2776,29 +3388,54 @@ case "export-alive" where arguments.count >= 2:
                      what: scriptName == "alive" ? "export-alive" : "export-alive --script \(scriptName)"))
 case "export-sit" where arguments.count >= 2:
     // export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...]: walking, resting and reading on the ground, walking (sitScript).
-    var slope: SlopeTier = .gentle, fps = 30.0, windows: [ClosedRange<Double>] = []
+    var slope: SlopeTier = .steady, fps = 30.0, windows: [ClosedRange<Double>] = [], body = FigureBody.reference
     var rest = Array(arguments.dropFirst(2))
     while let first = rest.first {
         rest.removeFirst()
         if first == "--slope", let value = rest.first { slope = SlopeTier(rawValue: value) ?? slope; rest.removeFirst() }
+        else if first == "--body", let id = rest.first {
+            guard let found = FigureBody.bundled(id) ?? (try? FigureBody.load(contentsOf: bodyURL(id))) else {
+                print("export-sit: --body names no body (FigureRig's resources or App/Debug/FigureBodies)")
+                exit(2)
+            }
+            body = found
+            rest.removeFirst()
+        }
         else if first == "--fps", let value = rest.first { fps = Double(value) ?? fps; rest.removeFirst() }
         else {
             let ends = first.split(separator: "-").compactMap { Double($0) }
             if ends.count == 2 && ends[0] <= ends[1] { windows.append(ends[0]...ends[1]) }
         }
     }
-    exit(exportAlive(arguments[1], fps: fps, script: sitScript, windows: windows.isEmpty ? [0...1e9] : windows, slope: slope, what: "export-sit"))
-case "export-home" where arguments.count >= 3:
-    // export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [FROM-TO ...]; SCRIPT
-    // "walking:3,standing:45".
-    let script: [(Posture, Double)] = arguments[2].split(separator: ",").compactMap { item in
+    exit(exportAlive(arguments[1], fps: fps, script: sitScript, windows: windows.isEmpty ? [0...1e9] : windows, slope: slope, what: "export-sit", body: body))
+case "export-home" where arguments.count >= 3, "export-cell" where arguments.count >= 2:
+    // export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [CELL ...]
+    //     [FROM-TO ...]; SCRIPT "walking:3,standing:45".
+    // export-cell OUT.json --posture walking|standing|resting|reading|running [--seconds S] [the same options]: one posture for S
+    //     seconds (default 30), Home opened on it.
+    // CELL (HomeCell): --band high|steady|low|drained, --level child|middle|old|none (the body follows the level as Release
+    //     picks it, unless --body), --recovering, --seed N (Home opened N seconds later: another run of the seeded picks and
+    //     stops), --floor (decision 2's floor, Release's own since SceneRendering 3.26.0: no change).
+    let what: String = arguments[0]
+    var script: [(Posture, Double)] = what == "export-cell" ? [] : arguments[2].split(separator: ",").compactMap { item in
         let parts = item.split(separator: ":")
-        guard parts.count == 2, let posture = Posture(rawValue: String(parts[0])), let seconds = Double(parts[1]) else { return nil }
+        guard parts.count == 2, let seconds = Double(parts[1]) else { return nil }
+        // "away:30": the picture out of sight for 30 s (no frames asked for), then the next posture.
+        if parts[0] == "away" { return (.standing, -seconds) }
+        guard let posture = Posture(rawValue: String(parts[0])) else { return nil }
         return (posture, seconds)
     }
-    var slope = SlopeTier.gentle, fps = 30.0, before = false, windows: [ClosedRange<Double>] = [], body = FigureBody.reference
-    var clip: String?, pick: String? = nil
-    var rest = Array(arguments.dropFirst(3))
+    var slope = SlopeTier.steady, fps = 30.0, before = false, windows: [ClosedRange<Double>] = [], body: FigureBody? = nil
+    var clip: String?, pick: String? = nil, cell = HomeCell(), seed = 0, posture: Posture?, seconds = 30.0
+    var rest = Array(arguments.dropFirst(what == "export-cell" ? 2 : 3))
+    func value(_ flag: String) -> String {
+        guard let first = rest.first else {
+            print("\(what): \(flag) needs a value")
+            exit(2)
+        }
+        rest.removeFirst()
+        return first
+    }
     while let argument = rest.first {
         rest.removeFirst()
         switch argument {
@@ -2809,7 +3446,7 @@ case "export-home" where arguments.count >= 3:
         case "--body":
             // Another body's table (`figure-body-<id>.json`): FigureRig's bundle, else App/Debug/FigureBodies (TEST-ONLY bodies).
             guard let id = rest.first, let found = FigureBody.bundled(id) ?? (try? FigureBody.load(contentsOf: bodyURL(id))) else {
-                print("export-home: --body names no body (FigureRig's resources or App/Debug/FigureBodies)")
+                print("\(what): --body names no body (FigureRig's resources or App/Debug/FigureBodies)")
                 exit(2)
             }
             body = found
@@ -2817,20 +3454,62 @@ case "export-home" where arguments.count >= 3:
         case "--clip":
             clip = rest.first
             if !rest.isEmpty { rest.removeFirst() }
+        case "--band":
+            guard let band = SpiritBand(rawValue: value(argument)) else {
+                print("\(what): --band is one of \(SpiritBand.allCases.map(\.rawValue).joined(separator: ", "))")
+                exit(2)
+            }
+            cell.band = band
+        case "--level":
+            let name = value(argument)
+            guard name == "none" || FigureAgeLevel(rawValue: name) != nil else {
+                print("\(what): --level is one of \(FigureAgeLevel.allCases.map(\.rawValue).joined(separator: ", ")), none")
+                exit(2)
+            }
+            cell.level = FigureAgeLevel(rawValue: name)
+        case "--recovering": cell.recovering = true
+        case "--floor": cell.floor = true
+        case "--seed":
+            guard let n = Int(value(argument)), abs(n) < 1_000_000_000 else {
+                print("\(what): --seed is a whole number of seconds")
+                exit(2)
+            }
+            seed = n
+        case "--posture":
+            guard let named = Posture(rawValue: value(argument)) else {
+                print("\(what): --posture is one of \(Posture.allCases.map(\.rawValue).joined(separator: ", "))")
+                exit(2)
+            }
+            posture = named
+        case "--seconds":
+            guard let s = Double(value(argument)), s > 0, s.isFinite else {
+                print("\(what): --seconds is a positive number")
+                exit(2)
+            }
+            seconds = s
         default:
             let ends = argument.split(separator: "-").compactMap { Double($0) }
             if ends.count == 2 && ends[0] <= ends[1] { windows.append(ends[0]...ends[1]) }
         }
+    }
+    if what == "export-cell" {
+        guard let posture else {
+            print("export-cell: --posture names the posture Home is opened on")
+            exit(2)
+        }
+        script = [(posture, seconds)]
     }
     guard !script.isEmpty else {
         print("export-home: SCRIPT is postures and seconds, e.g. walking:3,standing:45")
         exit(2)
     }
     if let pick, FigureClipLibrary.bundled[pick] == nil {
-        print("export-home: --pick is a bundled clip, not \(pick)")
+        print("\(what): --pick is a bundled clip, not \(pick)")
         exit(2)
     }
-    exit(exportHome(arguments[1], script: script, slope: slope, fps: fps, before: before, windows: windows, body: body, clip: clip, pick: pick))
+    let drawnBody: FigureBody = body ?? cell.level.map { HomeCell.body(level: $0) } ?? .reference
+    exit(exportHome(arguments[1], script: script, slope: slope, fps: fps, before: before, windows: windows, body: drawnBody, clip: clip,
+                    pick: pick, cell: cell, seed: seed))
 case "measure-alive":
     exit(measureAlive())
 case "export-run" where arguments.count >= 2:
@@ -2850,6 +3529,11 @@ case "export-run" where arguments.count >= 2:
     exit(exportRun(arguments[1], slope: slope, bodyTier: option("--body").flatMap { Int($0) } ?? 0,
                    seconds: option("--seconds").flatMap { Double($0) } ?? 2.1, fps: option("--fps").flatMap { Double($0) } ?? 30,
                    script: script))
+case "check-reach":
+    // Only the figure's reach round its ground point (`FigureReach`, picture.swift), with the table it measures, as Swift.
+    checkFigureReach()
+    print(failures == 0 ? "check-reach: all passed" : "check-reach: \(failures) failed")
+    exit(failures == 0 ? 0 : 1)
 case "check-picture":
     // Only the picture's composition and the shadows (picture.swift): the quick loop for retuning SceneLayoutMetrics.
     checkPicture()
@@ -2860,8 +3544,12 @@ case "export-layout" where arguments.count >= 2:
     exit(exportLayout(arguments[1]))
 case "release-poses":
     for line in releasePoses() { print(line) }
+    // What the by-age cases drew, on stderr (the digests on stdout are the fixture's lines).
+    for (name, seen) in releasePosesSeen.sorted(by: { $0.key < $1.key }) {
+        FileHandle.standardError.write(Data("# \(name) draws \(seen.sorted().joined(separator: ", "))\n".utf8))
+    }
     exit(0)
 default:
-    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run] | export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour] | export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [FROM-TO ...] | measure-alive | check-picture | export-layout OUT.json | release-poses")
+    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run] | export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour] | export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [CELL] [FROM-TO ...] | export-cell OUT.json --posture P [--seconds S] [OPTIONS] | measure-alive | report-transitions | check-picture | check-reach | export-layout OUT.json | release-poses")
     exit(2)
 }

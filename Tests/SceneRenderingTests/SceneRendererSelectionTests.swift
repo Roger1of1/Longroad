@@ -83,7 +83,7 @@ struct SceneRendererSelectionTests {
 
     @Test("冒烟：每个尺寸族 × 深浅两色按参考尺寸渲出图，同一参数两次渲染像素相同（容抗锯齿 1 LSB 抖动）")
     func rendersEveryCanvasDeterministically() throws {
-        let parameters = SceneSamples.parameters(slope: .uphill, weather: .rain, bodyTier: 4, posture: .walking)
+        let parameters = SceneSamples.parameters(slope: .care, weather: .rain, bodyTier: 4, posture: .walking)
         for canvas in SceneCanvas.allCases {
             for scheme in [ColorScheme.light, .dark] {
                 // One render first, thrown away: the SDK of Xcode 27.1 loads an SF Symbol the first time a process draws it, and
@@ -108,8 +108,8 @@ struct SceneRendererSelectionTests {
 
     @Test("冒烟的容差分得开「另一张画」：姿态不同的两次渲染差得远超容差")
     func toleranceStillSeparatesDifferentPictures() throws {
-        let walking = SceneSamples.parameters(slope: .uphill, weather: .rain, bodyTier: 4, posture: .walking)
-        let reading = SceneSamples.parameters(slope: .uphill, weather: .rain, bodyTier: 4, posture: .reading)
+        let walking = SceneSamples.parameters(slope: .care, weather: .rain, bodyTier: 4, posture: .walking)
+        let reading = SceneSamples.parameters(slope: .care, weather: .rain, bodyTier: 4, posture: .reading)
         let a = try #require(Self.render(walking, canvas: .systemSmall, scheme: .light))
         let b = try #require(Self.render(reading, canvas: .systemSmall, scheme: .light))
         let delta = try #require(Self.maxChannelDelta(a, b))

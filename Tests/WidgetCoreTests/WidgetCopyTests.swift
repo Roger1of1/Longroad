@@ -104,8 +104,8 @@ struct WidgetCopyTests {
     @Test("锁屏一行：坡度词、坡还没定、占位句都按语言")
     func inlineLine() {
         let gallery = SceneWidgetEntry.gallery(at: Fixture.at(hour: 10))
-        #expect(SceneWidgetInline(entry: gallery, language: .en).text == "Gentle slope")
-        #expect(SceneWidgetInline(entry: gallery, language: .zhHans).text == "缓坡")
+        #expect(SceneWidgetInline(entry: gallery, language: .en).text == "Flat")
+        #expect(SceneWidgetInline(entry: gallery, language: .zhHans).text == "平地")
         let placeholder = SceneWidgetEntry.placeholder(.noScene, at: Fixture.at(hour: 10))
         #expect(SceneWidgetInline(entry: placeholder, language: .en).text == "Open Longroad")
         #expect(SceneWidgetInline(entry: placeholder, language: .en).symbol == nil)

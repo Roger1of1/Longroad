@@ -21,20 +21,97 @@
 # Home opened on a standing or resting figure for 20 s and on a reading one for 45 s (the breath, or the sit-down and the seat,
 # and each posture's own table's first picks). The main line's reading that stood and running that walked (9 and 10 November)
 # are not in this file any more: reading sits and running runs.
-still standing 8299cc0a27bf766a
-moving standing 89e2128e5f965996
-still walking 2f6bf09380c6df82
-moving walking 97af8ca4c7b8f7d1
-still reading c256a0b630ff17f9
-moving reading f79f6c24439a7430
-still running 1beb0aa739ff3c77
-moving running 8c6cfd1154c1e219
-still resting 67ab90c2ea16a7d9
-moving resting f79f6c24439a7430
-walk gentle body 0 e8a45e1a16bf1ae7
-walk uphill body 2 815ab70c05cd85bb
-focus end, stretch and walk 4f199d771bdeb864
-walk changing body e9f2cc6cf8bc4318
-home standing 20 s e2eb80e422d955dd
-home resting 20 s 85d0646a5390cf16
-home reading 45 s 6b2aa4557f4ca130
+# Since the calm figure (13 November 2026; Roger: "这个人物得去掉有一些莫名其妙的动作，比如说走着走着突然蹲下来，就是非常不自然";
+# claude/v3-figure-calm, SceneRendering 3.22.0): the moving cases of a posture of clips and the three "home" cases changed (a
+# stage made at the first frame begins in its posture, somewhere in its loop, so the first frames are no longer a sit-down, and
+# its picks are the new tables': a look around, a shift of the weight, a deep breath, a look up; resting without the nod). Every
+# still, the walk, the run, the stretch at a focus session's end and the walk changing body are as before.
+# Since the motion lane (14 November 2026; Roger: "这个姿势还是穿透模型了 … 现在这些动作还远远不够，过于僵硬", claude/v3-figure-motion):
+# `moving resting`, `moving reading`, `home resting 20 s` and `home reading 45 s` moved (the ground seat's lowering and rise are new
+# choreography, the stage's beats moved into the clips, the scarf's tail falls faster once it is unsupported); `moving standing`,
+# `home standing 20 s`, every still, the walk, the run, the stretch and the walk changing body are as before.
+# Then the reading seat (14 November 2026, the motion lane, round 2): `still reading`, `moving reading` and `home reading 45 s` moved
+# (the book a reader holds, in side view, in place of a 6 px white tick; the hands closer to the chest and lower; the gaze a look-at
+# on the book, so the head is no longer bowed into the collar; the book turned to 30 degrees on the page, its line softer; the nod 0.88 of
+# its swing; the phase 2 seated picks); every other case as before.
+# Then the picks lane (14 November 2026, claude/v3-figure-picks, merged into claude/v3-figure-integration): `read_ground_idle`'s look is aimed
+# at the far hand's space and the book hangs 0.12 lower in the chest's space (the reader looks at the book on every body): `still reading`,
+# `moving reading` and `home reading 45 s` moved; every other case as before.
+# Since the action pruning (14 November 2026, SceneRendering 3.22.0,
+# docs/research/2026-11-14-action-pruning.md section 10) the tables are FigurePacks' cells: "home standing 20 s" and "home reading
+# 45 s" play the young steady cell's picks (the looks and the nod retired); every other case as before. Since a folded arm stopped
+# bowing (15 November 2026, SceneRendering 3.22.0, FigureRig's ClipKinematics.bowRoom: the clips' follow-through bow fades as an arm
+# folds past 95 degrees, none from 115; a bowed arm folded past about 115 degrees drew its sleeve across itself and tore it), "home
+# resting 20 s" and "home reading 45 s" draw the end of the sit-down (the near arm folding onto the knee at 112-122 degrees,
+# bowing up to 0.06 units before) and the seated picks' folded arms unbowed; the joints, and every other case, as before.
+# Since claude/product-v3 was merged into the work branch (17 November 2026, SceneRendering 3.24.0): `moving reading`, `moving
+# resting`, `home standing 20 s`, `home resting 20 s` and `home reading 45 s` moved against both lines (the packs' tables over
+# product v3's settled stages, re-keyed picks and seat; the work branch's folded arms unbowed and covered targets giving way on
+# product v3's lowering and rise); `moving standing` and `still reading` are product v3's (its settled stand; its book), new against
+# the work branch; every other still, the walk, the run, the stretch and the walk changing body as on both.
+# Then (2 December 2026, SceneRendering 3.30.0; Roger: "那个路的坡度要有下坡、平地、上坡和很陡坡", D-UI-24, claude/slope-four) the
+# four kinds of slope: Go's tier draws a downhill at -6 degrees and Steady's flat ground at 0 (they were 0 and 5), and the rig
+# takes a downhill (a stop as long as on level ground, the older man's stick nearer him, a resting hand carried straight down the
+# shin). Every case on Go's or Steady's slope moved: the stills on three tiers, the moving cases, the walk on Steady's slope, the
+# focus end, the body change, the "home" cases and the by-age cases, which draw the probe's Steady day. `walk care body 2`, on
+# Care's 11 degrees, is as before, digit for digit (the rig's downhill rules change nothing on level ground or uphill); the walks'
+# stops still draw what they must.
+still standing 0a33865b5166debe
+moving standing 07eb74a5501f84f0
+still walking 0402296c00456cf4
+moving walking 31b07130f3e79ee3
+still reading 053fc8b992ca3fdc
+moving reading 1a51dfb0f68bb531
+still running 55cee1a4c0c826b8
+moving running 5298262829469254
+still resting c456fefe7413e08b
+moving resting 122702efe14875ca
+walk steady body 0 0acb226e8542cf06
+walk care body 2 815ab70c05cd85bb
+focus end, stretch and walk 67efabd9beb9ebea
+walk changing body 52a828ee553151b1
+home standing 20 s 56c6db692adf5d4c
+home resting 20 s 474314077ee96856
+home reading 45 s 8a8c55870ab7074e
+# The other bodies and days (20 November 2026, the outside review's F-6; recorded on Linux from b528e6a1, no drawing changed): the
+# grown-up (`middle`) and the older man (`old`) on a day of their level, each posture's still and a second of it moving, and Home
+# opened standing, resting and reading; the child day on the reference (its gait and pack, `bounce_toes` among the picks); and a
+# minute of the drained walk with its stops on each age's body (`releasePosesByAge`; `check` also holds each of these to the stop
+# or pick it is there to pin). Then (20 November 2026, SceneRendering 3.25.0, the review's F-3) `bounce_toes` keys its heels' rolls
+# on whole frames: `child home standing 20 s` moved; every other case as before. Then (20 November 2026, SceneRendering 3.26.0,
+# the review's F-7, Roger's decision 2) the drained walk's floor (the head no lower than -4 degrees, the feet no lower than 0.55):
+# the three `walk stops ... drained 60 s` moved; every other case as before (none of the others draws the Recover spirit).
+# Then (26 November 2026, SceneRendering 3.28.0; Roger on TestFlight: the grown-up shakes and stutters as he walks) his coat
+# trades thighs over 0.8 of the thigh's length (`FigureSkin.skirtCross`, 0.08 lab units before): every `middle` case and
+# `walk stops middle drained 60 s` moved (the coat is in every frame of his); every other case as before.
+middle still standing 5f70fc78332f1878
+middle moving standing 6f0d623505c2c1e9
+middle still walking 7426b027afb6db3b
+middle moving walking 5b01ead9bd7314bd
+middle still reading b3446b9e20b82d94
+middle moving reading 419d8569327131d5
+middle still running d9b3eb02e3c82e75
+middle moving running 2a7c09d5a0a6247d
+middle still resting 865d78a067ee5da1
+middle moving resting a156bf98b334ed52
+middle home standing 20 s 53c9aecaf4aa1d06
+middle home resting 20 s b5a9f3275ff40af9
+middle home reading 45 s a0d096fa0adf5ac4
+old still standing 20d41f2258a23b69
+old moving standing de8ee157008884ae
+old still walking 656ea89534e972ca
+old moving walking 1e2ddeaeaba97b4c
+old still reading ce31ae0cce54a928
+old moving reading 03d681a503e71900
+old still running 2b9b14391174ff0f
+old moving running c06216fd7a9bd6b4
+old still resting 116e49074beea88e
+old moving resting 3b2bd433a143843f
+old home standing 20 s 4989100f6214de9d
+old home resting 20 s af602e0f11641999
+old home reading 45 s fff707b6a2b9a8b2
+child home standing 20 s b8968f08b9e0c29f
+child walk 3 s 832bd5d57c68c8b4
+walk stops young drained 60 s 8daf7b5e4cc57bac
+walk stops middle drained 60 s 99a0c53475412776
+walk stops old drained 60 s 8b76aa3323844b67

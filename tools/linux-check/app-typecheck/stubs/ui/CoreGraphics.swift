@@ -39,10 +39,16 @@ public final class CGImage: @unchecked Sendable {
     public var bitsPerPixel: Int { 0 }
     public var bitsPerComponent: Int { 0 }
     public var dataProvider: CGDataProvider? { nil }
+    /// The picture's own colour space (7 December 2026: `SceneDrawnFigureTests` averages the hill's wash in it, unconverted).
+    public var colorSpace: CGColorSpace? { nil }
     public func cropping(to rect: CGRect) -> CGImage? { nil }
+}
+public enum CGColorSpaceModel: Int32, Sendable {
+    case unknown = -1, monochrome, rgb, cmyk, lab, deviceN, indexed, pattern, XYZ
 }
 public final class CGColorSpace: @unchecked Sendable {
     public init?(name: CFString) {}
+    public var model: CGColorSpaceModel { .rgb }
     public static let sRGB: CFString = "kCGColorSpaceSRGB" as NSString
     public static let displayP3: CFString = "kCGColorSpaceDisplayP3" as NSString
 }
@@ -56,8 +62,14 @@ public final class CGDataProvider: @unchecked Sendable {
 public enum CGImageAlphaInfo: UInt32, Sendable {
     case none = 0, premultipliedLast, premultipliedFirst, last, first, noneSkipLast, noneSkipFirst, alphaOnly
 }
+public final class CGColor: @unchecked Sendable {
+    public init(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {}
+}
 public final class CGContext: @unchecked Sendable {
     public init?(data: UnsafeMutableRawPointer?, width: Int, height: Int, bitsPerComponent: Int, bytesPerRow: Int, space: CGColorSpace, bitmapInfo: UInt32) {}
     public func draw(_ image: CGImage, in rect: CGRect, byTiling: Bool = false) {}
     public func makeImage() -> CGImage? { nil }
+    public func clear(_ rect: CGRect) {}
+    public func setFillColor(_ color: CGColor) {}
+    public func fill(_ rect: CGRect) {}
 }

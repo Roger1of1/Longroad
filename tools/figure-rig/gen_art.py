@@ -348,6 +348,8 @@ def body_record(lab, entry, walks):
         **({'arms': info['arms']} if info.get('arms') else {}),
         # a prop held in the near hand (character.json `holds`: the hand, the prop's slot, its tip, the arm's poses, its step), if any
         **({'holds': info['holds']} if info.get('holds') else {}),
+        # how it sits on the ground (character.json `seat`: where the feet sit ahead of the hip), if given
+        **({'seat': info['seat']} if info.get('seat') else {}),
         'canvas': meta.get('canvas'), 'ground': ground,
         'landmarks': json.load(open(os.path.join(art, 'landmarks.json'), encoding='utf-8')),
         'images': out_images,

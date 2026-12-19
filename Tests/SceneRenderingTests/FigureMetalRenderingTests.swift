@@ -22,7 +22,7 @@ struct FigureMetalRenderingTests {
     private static func request(posture: Posture = .walking, time: TimeInterval?, actions: FigureActions? = nil,
                                 focusEnd: TimeInterval? = nil) -> FigurePoseRequest {
         FigurePoseRequest(
-            parameters: SceneSamples.parameters(posture: posture), slopeDegrees: SlopeTier.gentle.degrees, time: time,
+            parameters: SceneSamples.parameters(posture: posture), slopeDegrees: SlopeTier.steady.degrees, time: time,
             focusEnd: focusEnd, actions: actions
         )
     }
@@ -65,7 +65,7 @@ struct FigureMetalRenderingTests {
     @Test("A frame at scene time t is the Canvas path's frame at t: the same request and placement, in a pixel-aligned layer")
     func sceneInputs() throws {
         let parameters = SceneSamples.parameters(position: 0.3)
-        let layout = PlaceholderLayout(size: CGSize(width: 386, height: 428), canvas: .appScreen, slope: .gentle,
+        let layout = PlaceholderLayout(size: CGSize(width: 386, height: 428), canvas: .appScreen, slope: .steady,
                                        insets: SceneLayoutInsets(top: 22 / 428, leading: 16 / 386, bottom: 16 / 428, trailing: 16 / 386))
         let start = Date(timeIntervalSinceReferenceDate: Self.t0)
         let travel = SceneFocusTimer.Travel(interval: start...start.addingTimeInterval(300), from: 0.3, to: 0.7)
@@ -75,8 +75,11 @@ struct FigureMetalRenderingTests {
                                      pixelsPerPoint: 3)
         let time = Self.t0 + 150
         let request = scene.request(at: time)
+        // (While the segment runs the request says the figure travels, so the walk does not stop: the action pruning's decision
+        // 4, `FigurePoseRequest.travels`; once it has ended, not.)
         #expect(request == FigurePoseRequest(parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time,
-                                             focusEnd: end.timeIntervalSinceReferenceDate, actions: actions))
+                                             focusEnd: end.timeIntervalSinceReferenceDate, travels: true, actions: actions))
+        #expect(!scene.request(at: Self.t0 + 300).travels)
         #expect(abs(scene.position(at: time) - 0.5) < 1e-9, "half way along the segment")
         #expect(scene.travels(at: time) && scene.travels(at: Self.t0 - 10), "before and while the segment runs")
         #expect(!scene.travels(at: Self.t0 + 300), "a segment that has ended: the drawn pose may hold")
@@ -194,7 +197,7 @@ struct FigureMetalRenderingTests {
         #expect(renderer.art.parts.count == FigurePart.allCases.count, "every part's texture")
         #expect(renderer.art.attachments.count == FigurePartArt.attachmentKeys.count, "every attachment's texture")
         // The drawn pose: no bend, only the filtering differs.
-        let drawn = RestPoseProvider.pose(slopeDegrees: SlopeTier.gentle.degrees)
+        let drawn = RestPoseProvider.pose(slopeDegrees: SlopeTier.steady.degrees)
         try Self.compare("drawn", drawn, FigureMesh.standard.frame(rigid: drawn), renderer: renderer, within: .drawn)
         // Home's walk at the golden frames (`MeshGoldenTests`): 1, 6 and 22 (the push-offs), 14.
         var rig = FigureRig(parameters: WalkParameters(), stripTolerance: RigPoseSource.stripTolerance)

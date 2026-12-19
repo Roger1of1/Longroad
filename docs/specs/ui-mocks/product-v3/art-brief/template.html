@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Longroad full-screen picture: painting template</title>
+<style>
+  html, body { margin: 0; background: #fff; }
+  svg { display: block; font-family: "WenQuanYi Zen Hei", "PingFang SC", sans-serif; }
+  .z { font-size: 21px; fill: #262C38; }
+  .s { font-size: 16px; fill: #4D5566; }
+  .n { font-size: 14px; fill: #5F6677; font-family: monospace; }
+</style>
+<!-- 660 x 1434 here, shot at 2x: the canvas is 1320 x 2868 px. Every number below is in canvas px / 2. -->
+<svg width="660" height="1434" viewBox="0 0 660 1434" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#34498A" stroke-width="1.2" opacity=".28"/></pattern>
+    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#8A6B3C" opacity=".45"/></pattern>
+  </defs>
+  <!-- sky and ground -->
+  <rect x="0" y="0" width="660" height="1434" fill="#EEF0F6"/>
+  <polygon points="0,1014 141,1014 519,891.5 660,891.5 660,1434 0,1434" fill="#E9DDC6"/>
+  <polygon points="0,1014 141,1014 519,891.5 660,891.5 660,1434 0,1434" fill="url(#dots)"/>
+
+  <!-- the words' zone -->
+  <rect x="0" y="0" width="660" height="416" fill="url(#hatch)"/>
+  <line x1="0" y1="416" x2="660" y2="416" stroke="#34498A" stroke-width="1.5" stroke-dasharray="8 6"/>
+  <text x="30" y="150" class="z">文字区：上面 29%（0 – 832 px）</text>
+  <text x="30" y="182" class="s">这里放一句大字和一行小字。请画得干净、平缓：</text>
+  <text x="30" y="206" class="s">不要有深浅跳变的云块或重笔触。白天的字是深色，夜里的字是浅色。</text>
+  <text x="648" y="408" class="n" text-anchor="end">y = 832</text>
+
+  <!-- the sky's piece, both places -->
+  <circle cx="521.4" cy="522" r="76" fill="none" stroke="#C4872F" stroke-width="2" stroke-dasharray="6 5"/>
+  <circle cx="138.6" cy="522" r="76" fill="none" stroke="#C4872F" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="521" y="516" class="s" text-anchor="middle">太阳 / 月亮</text>
+  <text x="521" y="538" class="s" text-anchor="middle">云 / 雨</text>
+  <text x="139" y="516" class="s" text-anchor="middle">或者</text>
+  <text x="139" y="538" class="s" text-anchor="middle">在这边</text>
+  <text x="330" y="640" class="s" text-anchor="middle">天上的小件由程序摆在这两个位置之一（人物在哪边，它就去另一边）。</text>
+  <text x="330" y="664" class="s" text-anchor="middle">所以天空这一带不要画太阳、月亮和大块的云。</text>
+  <text x="521" y="620" class="n" text-anchor="middle">中心 (1043, 1044)</text>
+
+  <!-- the ground line, four tiers -->
+  <polyline points="0,1014 660,1014" fill="none" stroke="#262C38" stroke-width="1.6"/>
+  <polyline points="0,1014 141,1014 519,980.9 660,980.9" fill="none" stroke="#262C38" stroke-width="1.6" opacity=".55"/>
+  <polyline points="0,1014 141,1014 519,940.5 660,940.5" fill="none" stroke="#262C38" stroke-width="1.6" opacity=".55"/>
+  <polyline points="0,1014 141,1014 519,891.2 660,891.2" fill="none" stroke="#262C38" stroke-width="2.2"/>
+  <text x="648" y="1008" class="n" text-anchor="end">平地 y = 2028</text>
+  <text x="648" y="975" class="n" text-anchor="end">缓坡 +66</text>
+  <text x="648" y="935" class="n" text-anchor="end">上坡 +147</text>
+  <text x="648" y="885" class="n" text-anchor="end">陡坡 +245（坡顶 y = 1783）</text>
+  <line x1="141" y1="1014" x2="141" y2="1060" stroke="#5F6677" stroke-width="1"/>
+  <line x1="519" y1="891" x2="519" y2="1060" stroke="#5F6677" stroke-width="1"/>
+  <text x="141" y="1078" class="n" text-anchor="middle">x = 282</text>
+  <text x="519" y="1078" class="n" text-anchor="middle">x = 1038</text>
+  <text x="330" y="1110" class="s" text-anchor="middle">坡线由程序画，共四种坡度。地面这张图画满即可，</text>
+  <text x="330" y="1134" class="s" text-anchor="middle">程序沿坡线把它裁出来；纹理不要有明显的方向。</text>
+
+  <!-- the figure: child and grown-up at the middle of the road on the steep slope -->
+  <g opacity=".9">
+    <rect x="262" y="664" width="96" height="287" rx="40" fill="#F0C64B" opacity=".5" stroke="#8A6B3C" stroke-width="1.5"/>
+    <rect x="385" y="535" width="104" height="383" rx="44" fill="#F0C64B" opacity=".28" stroke="#8A6B3C" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <text x="310" y="800" class="s" text-anchor="middle">小孩</text>
+    <text x="310" y="822" class="n" text-anchor="middle">高约 640</text>
+    <text x="437" y="716" class="s" text-anchor="middle">大人</text>
+    <text x="437" y="738" class="n" text-anchor="middle">高约 765</text>
+  </g>
+  <text x="30" y="760" class="s">人物不用重画。</text>
+  <text x="30" y="784" class="s">它站在坡线上，是画面里</text>
+  <text x="30" y="808" class="s">最鲜的颜色（黄、红）。</text>
+
+  <!-- the buttons' zone -->
+  <rect x="0" y="1209" width="660" height="225" fill="url(#hatch)"/>
+  <line x1="0" y1="1209" x2="660" y2="1209" stroke="#34498A" stroke-width="1.5" stroke-dasharray="8 6"/>
+  <text x="30" y="1300" class="z">按钮区：最下面（2418 px 以下）</text>
+  <text x="30" y="1330" class="s">这里盖着一条浅色的按钮栏，画得平一点即可。</text>
+
+  <!-- the canvas -->
+  <rect x="1" y="1" width="658" height="1432" fill="none" stroke="#262C38" stroke-width="2"/>
+  <text x="30" y="60" class="z">画布 1320 × 2868 px（竖）</text>
+  <text x="30" y="90" class="s">其他手机会略微裁掉左右或上下，四边各留 60 px 不放重要内容。</text>
+</svg>

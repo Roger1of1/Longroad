@@ -27,7 +27,7 @@ struct IssuedReadinessSceneTests {
         let drawnAt = Self.morning(day: 0).addingTimeInterval(30)
         harness.scene.clock.set(drawnAt)
         try await harness.scene.service.refreshAfterSettlement()
-        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .flat, "Go drawn")
+        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .go, "Go drawn")
         let mark = try #require(try await DailyReportLog.shownMark(store: harness.store, cycleID: CycleID("cycle-0")))
         let records = try await IssuedReadinessLog.records(store: harness.store)
         #expect(records.count == 1)
@@ -54,7 +54,7 @@ struct IssuedReadinessSceneTests {
         let pinned = try #require(try await DailyReportLog.latest(store: harness.store, cycleID: CycleID("cycle-0")))
         #expect(pinned.displayTier == .go && pinned.revision?.recomputedTier == .care, "the revision lives in the report log")
         try await harness.scene.service.refreshAfterSettlement()
-        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .flat)
+        #expect(try await harness.scene.latestSnapshot().snapshot.base.slopeTier == .go)
         #expect(try await harness.store.events(kind: IssuedReadiness.eventKind).map(\.detail) == stored.map(\.detail))
         #expect(try await IssuedReadinessLog.records(store: harness.store) == [record])
     }

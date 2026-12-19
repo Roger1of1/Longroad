@@ -16,7 +16,7 @@ struct SceneTimelineComparisonTests {
         position: Double = 0.5, projected: Double? = 0.7, posture: Posture = .reading, subtitle: String = ""
     ) -> SceneParameters {
         SceneParameters(
-            slopeTier: .gentle, position: position, projectedPosition: projected, weather: .clear,
+            slopeTier: .steady, position: position, projectedPosition: projected, weather: .clear,
             body: .level, spirit: SceneConstants.Scene.SpiritByTier.steady, posture: posture,
             keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: subtitle, ageLine: "", sceneVersion: SceneEngine.version
         )

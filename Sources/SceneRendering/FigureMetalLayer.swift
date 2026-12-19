@@ -66,8 +66,8 @@ struct FigureMetalScene: Equatable {
     /// The pose request of the frame at scene time `time` (`WatercolorFigureLayer.figure(at:time:)`'s).
     func request(at time: Double) -> FigurePoseRequest {
         FigurePoseRequest(
-            parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time, focusEnd: focusEnd, actions: actions,
-            postureFreezeAt: postureFreezeAt, picture: picture
+            parameters: parameters, slopeDegrees: layout.figureSlopeDegrees, time: time, focusEnd: focusEnd, travels: travels(at: time),
+            actions: actions, postureFreezeAt: postureFreezeAt, picture: picture
         )
     }
 

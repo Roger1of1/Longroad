@@ -1,0 +1,94 @@
+{
+  "$schema": "./clip.schema.json",
+  "format": "longroad-clip",
+  "version": 2,
+  "name": "seat_doze",
+  "title": "坐着打盹",
+  "note": "Nodding off on the ground seat (the action pruning, 14 November 2026: a drained body resting; never over the person's own reading session, by the tables). An additive gesture of the chest, the neck and the head (reference: stand), so the seat, the hands and the book stay where the seat holds them. The eyes go half closed, the head sinks slowly forward over two and a half seconds (the neck about 10 degrees, the head 14, the chest 3: the pose library's nap_seated head), the eyes closing on the way; then the catch: the head comes up in about a quarter of a second to a little past level, the eyes open, the head leading and the chest two frames behind; it settles back a little with a blink, and a slower second blink; the head eases back to the seat's own over about two seconds. The drop and the catch are judgement (the nodding-off of a reader in the afternoon dip or before bed), the catch kept within the calm-hands limit. Composed from a beat sheet (tools/motion.js compose): pose at 0.6 s, pose at 1.8 s, pose at 3.3 s, pose at 3.633 s, pose at 4.033 s (hold 0.067), pose at 4.3 s, pose at 5 s, pose at 5.3 s (hold 0.1), pose at 5.7 s, rest at 7 s.",
+  "duration": 7.1667,
+  "fps": 30,
+  "loop": null,
+  "layer": {
+    "track": "gesture",
+    "mode": "additive",
+    "reference": "stand",
+    "mask": { "chest": 1, "neck": 1, "head": 1 }
+  },
+  "fade": { "in": 0.12, "out": 0.2 },
+  "entry": { "locomotion": "any" },
+  "exit": { "next": null },
+  "stage": { "slope": 0, "seat": null },
+  "bones": {
+    "chest": {
+      "rot": [
+        { "t": 0, "v": 0 },
+        { "t": 0.1667, "v": 0 },
+        { "t": 0.7667, "v": 0.4, "ease": "in" },
+        { "t": 1.9667, "v": 2, "ease": "inOut" },
+        { "t": 3.4667, "v": 5 },
+        { "t": 3.8, "v": -0.6 },
+        { "t": 4.2, "v": 0.2 },
+        { "t": 4.2667, "v": 0.212 },
+        { "t": 4.4667, "v": 0.4 },
+        { "t": 5.1667, "v": 0.8 },
+        { "t": 5.4667, "v": 1.1 },
+        { "t": 5.5667, "v": 1.088 },
+        { "t": 5.8667, "v": 0.9 },
+        { "t": 7.1667, "v": 0 }
+      ]
+    },
+    "neck": {
+      "rot": [
+        { "t": 0, "v": 0 },
+        { "t": 0.0667, "v": 0 },
+        { "t": 0.6667, "v": 0.8, "ease": "in" },
+        { "t": 1.8667, "v": 6, "ease": "inOut" },
+        { "t": 3.3667, "v": 16 },
+        { "t": 3.7, "v": -1.2 },
+        { "t": 4.1, "v": 0.6 },
+        { "t": 4.1667, "v": 0.624 },
+        { "t": 4.3667, "v": 1 },
+        { "t": 5.0667, "v": 1.7 },
+        { "t": 5.3667, "v": 2.2 },
+        { "t": 5.4667, "v": 2.164 },
+        { "t": 5.7667, "v": 1.6 },
+        { "t": 7.0667, "v": 0 }
+      ]
+    },
+    "head": {
+      "rot": [
+        { "t": 0, "v": -3 },
+        { "t": 0.1, "v": -3 },
+        { "t": 0.7, "v": -1.8, "ease": "in" },
+        { "t": 1.9, "v": 6, "ease": "inOut" },
+        { "t": 3.4, "v": 21 },
+        { "t": 3.7333, "v": -6.5 },
+        { "t": 4.1333, "v": -3.6 },
+        { "t": 4.2, "v": -3.558 },
+        { "t": 4.4, "v": -2.9 },
+        { "t": 5.1, "v": -1.4 },
+        { "t": 5.4, "v": -0.4 },
+        { "t": 5.5, "v": -0.454 },
+        { "t": 5.8, "v": -1.3 },
+        { "t": 7.1667, "v": -3 }
+      ]
+    }
+  },
+  "ik": {},
+  "swaps": {
+    "eye": [
+      { "t": 0.4333, "v": "half" },
+      { "t": 1.6333, "v": "closed" },
+      { "t": 3.4667, "v": null },
+      { "t": 3.8667, "v": "closed" },
+      { "t": 4.1667, "v": null },
+      { "t": 4.8333, "v": "half" },
+      { "t": 5.1333, "v": "closed" },
+      { "t": 5.5333, "v": null }
+    ]
+  },
+  "order": [],
+  "events": [
+    { "t": 5.7, "name": "canInterrupt" }
+  ]
+}

@@ -57,20 +57,26 @@ struct WatercolorGroundShadow: View {
         )
     }
 
-    /// The sprite, in a context whose origin is `origin` of the scene: clipped to the ground, turned to the slope about the
-    /// pool's middle on the line, the sheet's ground line on the scene's.
+    /// The sprite, in a context whose origin is `origin` of the scene: clipped to the ground (`ground`, scene points: the area
+    /// under the line the picture draws; nil, the layout's), turned to the slope about the pool's middle on the line, the sheet's
+    /// ground line on the scene's. `tint`: a colour its pigment is multiplied by first (the widget's light picture lays the pool
+    /// plainly, its pigment multiplied by the hill's own colour beforehand); nil, the pigment as painted (the painted scene
+    /// multiplies the whole sprite over the hill).
     static func draw(
         _ pool: FigureGroundShadow, sprite: Image, placement: FigurePlacement, layout: PlaceholderLayout, origin: CGPoint,
-        in context: inout GraphicsContext
+        ground: Path? = nil, tint: Color? = nil, in context: inout GraphicsContext
     ) {
         let anchor: CGPoint = anchor(of: pool, placement: placement, layout: layout)
         let size: CGSize = spriteSize(of: pool, placement: placement)
         guard size.width > 0, size.height > 0 else { return }
         context.translateBy(x: -origin.x, y: -origin.y)
-        context.clip(to: WatercolorBackdrop.groundArea(layout))
+        context.clip(to: ground ?? WatercolorBackdrop.groundArea(layout))
         context.translateBy(x: anchor.x, y: anchor.y)
         context.rotate(by: .radians(-layout.slopeRadians))
         context.opacity = pool.opacity
+        if let tint {
+            context.addFilter(.colorMultiply(tint))
+        }
         let above: CGFloat = size.height * WatercolorArt.Shadow.line / WatercolorArt.Shadow.sheet.height
         context.draw(sprite, in: CGRect(x: -size.width / 2, y: -above, width: size.width, height: size.height))
     }

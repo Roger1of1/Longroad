@@ -181,7 +181,9 @@ def main():
             b = BODIES[name]
             d = delivery(name, base / name)
             print(f"{name}: delivery written to {d}")
-            ns = argparse.Namespace(inputs=[str(d)], name=name, title=b["title"], age=b["age"], walk=None, note=b["note"], test_only=True, replace=True)
+            # Every option character.py add reads (it gained --family, --map and --landmarks after this tool was written)
+            ns = argparse.Namespace(inputs=[str(d)], name=name, title=b["title"], age=b["age"], walk=None, note=b["note"], family=None,
+                                    map=None, landmarks=None, test_only=True, replace=True)
             character.add(ns)
             character.update(name, {"stand": b["stand"]})
 

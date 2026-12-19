@@ -203,7 +203,7 @@ struct FigureGroundShadowTests {
     @Test("Through the skeleton's walk the pool keeps its size and strength, holds the planted shoes, and lies still")
     func throughTheWalk() {
         let h = Self.height
-        for slope in [0.0, 5, 11, 18] {
+        for slope in [-6.0, 0, 11, 18] {
             var parameters = WalkParameters()
             parameters.slopeDegrees = slope
             // One rig walked through a cycle after its springs have settled, as the app's clock walks it.

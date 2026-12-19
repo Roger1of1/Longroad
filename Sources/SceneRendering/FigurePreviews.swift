@@ -15,7 +15,7 @@ import SwiftUI
         HStack(alignment: .top, spacing: 16) {
             FigureStripGrid(title: "Drawn pose: one strip per part", pose: RestPoseProvider.pose)
             FigureStripGrid(title: "Cut into four slices: no seams", pose: FigureStripGrid.sliced(RestPoseProvider.pose, into: 4))
-            FigureStripGrid(title: "Walk set C at phase 0: the rig's tiles", pose: FigurePhasePreview.pose(phase: 0, slope: .gentle))
+            FigureStripGrid(title: "Walk set C at phase 0: the rig's tiles", pose: FigurePhasePreview.pose(phase: 0, slope: .steady))
         }
         .padding()
     }

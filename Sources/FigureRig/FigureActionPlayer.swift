@@ -56,7 +56,8 @@ public struct FigureActionPlayer: Sendable {
     /// opens. `breath` (the lab's, 1 by default): the breath's depth, a factor on the chest's, the shoulders' and the head's
     /// breathing. `breeze` (the lab's, 0 by default: off): a light breeze's strength, a slowly varying gust (`Automatic.gust`) that
     /// lifts the scarf's tail back and waves it, and lifts the hair's tips (FORMAT.md, "Player"; Home's standing holds play with
-    /// both, `FigureActionStage.standingBreath` and `standingBreeze`).
+    /// both, `FigureActionStage.standingBreath` and `standingBreeze`). `blinkProfile` (the lab's, `.normal` by default): the blink
+    /// profile the player starts with; unlike the other options it can change on a live player (`setBlinkProfile(_:)`).
     public struct Options: Sendable, Equatable {
         public var breathing: Bool
         public var blinks: Bool
@@ -67,10 +68,11 @@ public struct FigureActionPlayer: Sendable {
         public var blinkShape: BlinkShape
         public var breath: Double
         public var breeze: Double
+        public var blinkProfile: BlinkProfile
 
         public init(breathing: Bool = true, blinks: Bool = true, springs: [FigureClip.SpringName: [FigureClip.SpringField: Double]] = [:],
                     gapFades: Bool = true, c2Weights: Bool = false, idle: Double = 0, blinkShape: BlinkShape = .even,
-                    breath: Double = 1, breeze: Double = 0) {
+                    breath: Double = 1, breeze: Double = 0, blinkProfile: BlinkProfile = .normal) {
             self.breathing = breathing
             self.blinks = blinks
             self.springs = springs
@@ -80,7 +82,20 @@ public struct FigureActionPlayer: Sendable {
             self.blinkShape = blinkShape
             self.breath = breath.isFinite ? max(0, breath) : 1
             self.breeze = breeze.isFinite ? max(0, breeze) : 0
+            self.blinkProfile = blinkProfile
         }
+    }
+
+    /// How heavy the blinks are (the lab's `blinkProfile`; the action pruning, 14 November 2026: a tired body's blinks).
+    public enum BlinkProfile: String, Sendable, Equatable, CaseIterable {
+        /// The blinks as `Options.blinkShape` makes them (the default).
+        case normal
+        /// A tired body's: each blink 2.4 times the drawn length (0.24–0.36 s), closing fast and opening slowly (half closed for
+        /// its first 15 %, closed to 55 %, half for the rest), and now and then (three blinks in ten, from a generator of its own)
+        /// the lid held half closed for 0.6–1.2 s before it opens (`PlayerTuning.heavyBlink…`). The blinks come on the same draws, so
+        /// they start at the same times until the first longer one has passed. Only a body with painted half and closed lids shows
+        /// it (the reference figure; the other bodies' lids are stand-ins of the open eye until the illustrator's paint arrives).
+        case heavy
     }
 
     /// How a blink closes and opens (the lab's `blinkShape`).
@@ -152,6 +167,8 @@ public struct FigureActionPlayer: Sendable {
     }
     public let seed: UInt32
     public var options: Options { fixed.options }
+    /// The blink profile now: `Options.blinkProfile` until `setBlinkProfile(_:)` changes it (and `reset()` keeps it).
+    public var blinkProfile: BlinkProfile { auto.blinkProfile }
     /// The clips `play(clip:)` and clips' `next` can name.
     public internal(set) var library: FigureClipLibrary
     /// The animation time of the current pose (s).
@@ -208,6 +225,8 @@ public struct FigureActionPlayer: Sendable {
     var pendingEvents: [Event] = []
     /// The stills the gap fades measure against (the lab's `stillOf`), by clip name, time, front and slope.
     var stillCache: [String: (joints: LabJoints, rootX: Double)] = [:]
+    /// Where the older man's stick is set for the seat on the ground, by slope (`seatTipOffset`).
+    var seatTipCache: [Double: Double] = [:]
 
     // MARK: Kept small inline
 
@@ -281,7 +300,7 @@ public struct FigureActionPlayer: Sendable {
         // Each boxed value is made in the box's own frame (`making:`), not in this one, which stays on the stack while the
         // player places itself (`placeStanding()`: a whole step).
         boxedLoco = CopyOnWriteBox(making: Loco(slope: walk.slopeDegrees))
-        boxedAuto = CopyOnWriteBox(making: Automatic(seed: seed))
+        boxedAuto = CopyOnWriteBox(making: Automatic(seed: seed, blinkProfile: options.blinkProfile))
         springBase = SpringTable.base(options.springs)
         boxedPrevious = CopyOnWriteBox(making: PlayerFrame.empty)
         boxedCurrent = CopyOnWriteBox(making: PlayerFrame.empty)
@@ -363,8 +382,8 @@ public struct FigureActionPlayer: Sendable {
     static func fade(_ fade: Double?) -> Double? { fade.map { $0.isFinite ? max(0, $0) : 0 } }
 
     /// Rig v2: back to the state the player was made in (the lab's `reset`): no clips playing or queued, the clock, the
-    /// generators and the springs restarted, the seat set from outside, standing at x = 0; it keeps its clips, options, slope
-    /// and the animation time. Place the figure next as wanted.
+    /// generators and the springs restarted, the seat set from outside, standing at x = 0; it keeps its clips, options, slope,
+    /// blink profile and the animation time. Place the figure next as wanted.
     public mutating func reset() {
         clock = 0
         seatPlace = userSeat
@@ -373,7 +392,7 @@ public struct FigureActionPlayer: Sendable {
         loco = Loco(slope: parameters.slopeDegrees)
         tracks = [[], []]
         queue = []
-        auto = Automatic(seed: seed)
+        auto = Automatic(seed: seed, blinkProfile: auto.blinkProfile)
         placeStanding()
     }
 
@@ -391,6 +410,12 @@ public struct FigureActionPlayer: Sendable {
 
     static func isValid(_ s: FigureClip.Seat) -> Bool {
         s.x.isFinite && s.height.isFinite && s.depth.isFinite && s.height >= 0 && s.depth > 0
+    }
+
+    /// Changes the blink profile on the live player (the lab's `setBlinkProfile`): the next blink to start takes it, a blink under
+    /// way ends as it began. Deterministic as the blinks are: the same calls at the same times give the same eyes.
+    public mutating func setBlinkProfile(_ profile: BlinkProfile) {
+        auto.blinkProfile = profile
     }
 
     /// The ground's slope (degrees), at once for the walk, the stand and the clips (the lab's `setSlope`).

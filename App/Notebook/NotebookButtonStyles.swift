@@ -140,9 +140,17 @@ struct NotebookLinkButtonStyle: ButtonStyle {
 
     var size: Size = .small
     var showsChevron: Bool = false
+    /// The link's ink. nil (the default): the pen, which follows the appearance, pressed on `pen-wash`, as everywhere on paper.
+    /// Given: the label (and its chevron) in that ink and the pressed wash that ink at `inkWashOpacity`; for a link that lies on a
+    /// painted picture, whose words take the painting's ink by the daylight it is lit at, not the appearance's pen (D-UI-17; the
+    /// scene Home's first-run links over a painted, unsettled picture, `SceneHomeSketch.Plan.penTakesWordsInk`).
+    var ink: Color? = nil
+
+    /// The pressed wash under a link in a given ink: that ink at this opacity (as faint as `pen-wash` is under the pen).
+    static let inkWashOpacity: Double = 0.08
 
     func makeBody(configuration: Configuration) -> some View {
-        NotebookLinkButtonBody(configuration: configuration, size: size, showsChevron: showsChevron)
+        NotebookLinkButtonBody(configuration: configuration, size: size, showsChevron: showsChevron, ink: ink)
     }
 }
 
@@ -150,8 +158,21 @@ private struct NotebookLinkButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let size: NotebookLinkButtonStyle.Size
     let showsChevron: Bool
+    let ink: Color?
 
     @ScaledMetric(relativeTo: .footnote) private var chevronSize: CGFloat = NotebookMetrics.linkChevron
+
+    /// The label's ink: the given one, else the pen.
+    private var labelInk: Color {
+        ink ?? NotebookColor.pen.color
+    }
+
+    /// The pressed wash: the given ink, faint, else `pen-wash`; nothing while not pressed.
+    private var wash: Color {
+        guard configuration.isPressed else { return Color.clear }
+        guard let ink else { return NotebookColor.penWash.color }
+        return ink.opacity(NotebookLinkButtonStyle.inkWashOpacity)
+    }
 
     var body: some View {
         HStack(spacing: 2) {
@@ -163,12 +184,12 @@ private struct NotebookLinkButtonBody: View {
             }
         }
         .notebookFont(size == .small ? NotebookFont.link : NotebookFont.secondaryButton)
-        .foregroundStyle(NotebookColor.pen.color)
+        .foregroundStyle(labelInk)
         .padding(.horizontal, 6)
         .frame(minWidth: NotebookMetrics.minimumHitTarget, minHeight: NotebookMetrics.minimumHitTarget, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: 6)
-                .fill(configuration.isPressed ? NotebookColor.penWash.color : Color.clear)
+                .fill(wash)
         }
         .contentShape(.rect)
     }
@@ -318,9 +339,11 @@ extension ButtonStyle where Self == NotebookSecondaryButtonStyle {
 }
 
 extension ButtonStyle where Self == NotebookLinkButtonStyle {
-    /// 钢笔链接。
-    static func notebookLink(_ size: NotebookLinkButtonStyle.Size = .small, showsChevron: Bool = false) -> NotebookLinkButtonStyle {
-        NotebookLinkButtonStyle(size: size, showsChevron: showsChevron)
+    /// 钢笔链接。`ink`: nil (the default) for the pen; a link on a painted picture passes the words' ink (`NotebookLinkButtonStyle.ink`).
+    static func notebookLink(
+        _ size: NotebookLinkButtonStyle.Size = .small, showsChevron: Bool = false, ink: Color? = nil
+    ) -> NotebookLinkButtonStyle {
+        NotebookLinkButtonStyle(size: size, showsChevron: showsChevron, ink: ink)
     }
 }
 

@@ -161,7 +161,9 @@ function makeEyeStandIns(ART) {
     })();
     // The illustrator's own drawings (art/attachments/) win over the stand-ins
     ART.attachments = Object.assign({
-      'features:eyesHalf': { src: make(13, 58), standIn: true },
+      // the half eye keeps her eye from row 55, where the lowered lid ends (until 14 November 2026 from row 58: a band of eye
+      // white across the pupil under the lid); make_standins.py's EYE_HALF and build_figure_parts.py's are the same numbers
+      'features:eyesHalf': { src: make(13, 55), standIn: true },
       'features:eyesClosed': { src: make(27, EYE.bottom), standIn: true },
       'eye_hi:eyesHalf': { src: half, standIn: true },
     }, ART.attachments || {});

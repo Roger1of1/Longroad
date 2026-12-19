@@ -3,18 +3,9 @@ import Insights
 import Testing
 @testable import AppPresentation
 
-/// 几个小的版式与日子算术：置信刻痕（D-UI-10 第 5 条）、小刻度值域、昨晚在床时段、周序号的星期一、今天一行的小标。
-@Suite("Readouts：置信刻痕、小刻度、在床时段、周一、今天一行小标")
+/// 几个小的版式与日子算术：小刻度值域、昨晚在床时段、周序号的星期一、今天一行的小标。
+@Suite("Readouts：小刻度、在床时段、周一、今天一行小标")
 struct SmallReadoutsTests {
-
-    @Test("置信刻痕：高 3、中 2、低 1、没有不画；早期估计一道")
-    func confidenceTally() {
-        #expect(ConfidenceTally.marks(.high) == 3)
-        #expect(ConfidenceTally.marks(.medium) == 2)
-        #expect(ConfidenceTally.marks(.low) == 1)
-        #expect(ConfidenceTally.marks(nil) == nil)
-        #expect(ConfidenceTally.earlyEstimate == 1 && ConfidenceTally.maximum == 3)
-    }
 
     @Test("小刻度：带两端各外扩半个带宽（41–55 → 34–62，批准稿的刻度）；读数点与参照在外时框进来、留四分之一带宽")
     func microMarkContainsValueAndBand() throws {

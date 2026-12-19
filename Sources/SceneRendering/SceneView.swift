@@ -17,6 +17,7 @@
 // time after.
 // 画面上不出现任何数字；字幕行与点小人出现的年龄行由调用方叠在场景外（`.sceneFigureOverlay` 给出小人的位置）。
 
+import FigureRig
 import SceneEngine
 import SwiftUI
 import VitalsCore
@@ -30,6 +31,8 @@ public struct SceneView: View {
     @Environment(\.copyLanguage) private var language
     /// Low Power Mode and heat (`SceneEnergy`): critically hot, the still, as under Reduce Motion.
     @Environment(\.sceneEnergy) private var energy
+    /// The body drawn (nil: the reference), whose pack says whether the walk stops (`walkStops`).
+    @Environment(\.sceneFigureBody) private var sceneFigureBody
 
     public init(parameters: SceneParameters, context: SceneRenderContext) {
         self.parameters = parameters
@@ -43,8 +46,18 @@ public struct SceneView: View {
             theme: SceneTheme.resolve(colorScheme)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(SceneVocabulary.accessibilityLabel(for: parameters, language: language)))
+        .accessibilityLabel(Text(SceneVocabulary.accessibilityLabel(for: parameters, language: language, walkStops: walkStops)))
         // 分层叠画时只让含背景的那一层发声，免得旁白把同一张画读两遍。
         .accessibilityHidden(!context.layers.contains(.backdrop))
+    }
+
+    /// Whether the moving figure stops now and then on its walk, for VoiceOver (`SceneVocabulary.accessibilityLabel(for:language:walkStops:)`):
+    /// only where the figure moves (not a widget's still, Reduce Motion or critical heat), never during a focus session's walk
+    /// (which moves the figure along the road without a stop), and only when the body's pack stops on this walk.
+    private var walkStops: Bool {
+        let resolved: SceneRenderContext = context.resolved(reduceMotion: reduceMotion, energy: energy)
+        guard resolved.animatesLimbs, resolved.focusTimer?.travel == nil else { return false }
+        let body: FigureBody = sceneFigureBody.flatMap { $0.isComplete ? $0.body : nil } ?? .reference
+        return FigurePoseSources.walkStops(parameters, body: body)
     }
 }

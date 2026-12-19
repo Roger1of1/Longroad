@@ -76,6 +76,16 @@ extension GraphicsContext {
     public func draw(_ image: Image, in rect: CGRect, style: FillStyle = FillStyle()) {}
     public func draw(_ image: Image, at point: CGPoint, anchor: UnitPoint = .center) {}
     public mutating func concatenate(_ matrix: CGAffineTransform) {}
+    /// The widget's light picture lays the pool of shadow plainly (7 December 2026): its pigment multiplied by the hill's colour.
+    public struct Filter: Sendable {
+        public static func colorMultiply(_ color: Color) -> GraphicsContext.Filter { Filter() }
+    }
+    public struct FilterOptions: OptionSet, Sendable {
+        public let rawValue: UInt32
+        public init(rawValue: UInt32) { self.rawValue = rawValue }
+        public init() { rawValue = 0 }
+    }
+    public mutating func addFilter(_ filter: GraphicsContext.Filter, options: GraphicsContext.FilterOptions = FilterOptions()) {}
     /// The context's own blend modes (the walk, 28 October 2026: a part's strips replace each other with `.copy`).
     public struct BlendMode: RawRepresentable, Equatable {
         public let rawValue: Int32

@@ -13,6 +13,12 @@ public enum WidgetCopy {
         en: "Today's slope, how far you've come, and your energy ahead.", zhHans: "今天的坡、走到了哪、接下来的精神。"
     )
 
+    // The Internal and Beta builds' drawn-figure widget shows this name and description too (18 December 2026; Roger: "只留会
+    // 动的"): it is the Hillside Walker's Home Screen widget there (`Widget/DrawnFigure/DrawnFigureWidget.swift`), and
+    // `SceneWidget` keeps the Lock Screen sizes. Its motion test's name is with the test, in the Internal build only
+    // (`MotionTestCopy`), and the diagnostic line's words in `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (the outside
+    // review's W-2, 20 November 2026: none of them in the package, which every build links).
+
     /// 专注按钮（规格 10.5、10.6：组件上唯一的按钮）。
     public static let startFocus = LocalizedCopy(en: "Start focus", zhHans: "开始专注")
     public static let endFocus = LocalizedCopy(en: "End focus", zhHans: "结束专注")

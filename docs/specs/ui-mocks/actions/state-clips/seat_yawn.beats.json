@@ -1,0 +1,156 @@
+{
+  "format": "longroad-motion-beats",
+  "version": 1,
+  "prompt": "坐在地上打个哈欠：慢慢吸气头往后仰，前面那只手捂住嘴，哈欠完手放回膝盖，眼皮沉沉地眨一下",
+  "name": "seat_yawn",
+  "title": "坐着打哈欠",
+  "note": "The ground seat's yawn (the action pruning, 14 November 2026: a tired body seated, resting or reading). The hips, the feet and the far hand stay where the seat holds them (the far hand on its knee or under the book): a gesture of the near arm, the chest, the neck and the head. A slow breath in tips the head back with the eyes going half closed; the near hand leaves its knee and comes up over about a second to cover the mouth (a target in the head's space, drawn in front of the face, its weight rising over the whole reach so the arm turns from the seat's hold to the mouth on an arc), so no mouth art is needed; the peak with the eyes closed and a small tremble in the shoulders; the hand goes back down to its knee over a second as the head sinks a little past level; a slow drowsy blink; settle. The near arm's channels hold the ground seat's own arm (sit_ground_idle and read_ground_idle key it alike), so the seat's hand target and this one turn the same arm and no body's contacts step in as the clip fades: it is a pick for the ground seat, not for the stand. Timing from the library's standing yawn (a yawn lasts about 6 s, Provine 1986), its hand moves slowed so the hand moves no more than about 2 pt in a frame over the seat.",
+  "reference": "yawn",
+  "labels": [
+    "站着打哈欠",
+    "坐着打哈欠"
+  ],
+  "start": "stand",
+  "beats": [
+    {
+      "adjust": {
+        "chest.rot": -3,
+        "neck.rot": -3,
+        "head.rot": -6
+      },
+      "after": 0.85,
+      "eye": "half"
+    },
+    {
+      "adjust": {
+        "chest.rot": -1,
+        "neck.rot": -1,
+        "head.rot": -3
+      },
+      "after": 1.2,
+      "hold": 0.1,
+      "contacts": [
+        {
+          "hand": 0,
+          "space": "head",
+          "x": 0.43,
+          "y": -0.12,
+          "blend": 1.2,
+          "fold": "forward"
+        }
+      ],
+      "swaps": {
+        "hand_near": "open",
+        "mouth": "yawn"
+      },
+      "order": "nearHandFront"
+    },
+    {
+      "adjust": {
+        "shoulder0.y": 0.012,
+        "head.rot": -1
+      },
+      "after": 0.3,
+      "hold": 0.2,
+      "eye": "closed",
+      "contacts": [
+        {
+          "hand": 0,
+          "space": "head",
+          "x": 0.435,
+          "y": -0.115,
+          "blend": 1.2,
+          "fold": "forward",
+          "touch": false
+        }
+      ]
+    },
+    {
+      "adjust": {
+        "shoulder0.y": -0.005,
+        "chest.rot": 0.6,
+        "head.rot": -0.8
+      },
+      "after": 0.3,
+      "hold": 0.1,
+      "contacts": [
+        {
+          "hand": 0,
+          "space": "head",
+          "x": 0.44,
+          "y": -0.11,
+          "blend": 1.2,
+          "fold": "forward",
+          "touch": false
+        }
+      ]
+    },
+    {
+      "adjust": {
+        "shoulder0.y": -0.006,
+        "head.rot": 1.5
+      },
+      "after": 0.3,
+      "swaps": {
+        "mouth": null
+      },
+      "contacts": [
+        {
+          "hand": 0,
+          "space": "head",
+          "x": 0.43,
+          "y": -0.12,
+          "blend": 1.2,
+          "fold": "forward",
+          "touch": false
+        }
+      ]
+    },
+    {
+      "adjust": {
+        "chest.rot": 5,
+        "neck.rot": 5,
+        "head.rot": 10.5,
+        "shoulder0.y": -0.008
+      },
+      "after": 1.2,
+      "eye": "half",
+      "swaps": {
+        "hand_near": null
+      },
+      "order": null
+    },
+    {
+      "after": 0.35,
+      "eye": "closed"
+    },
+    {
+      "after": 0.2,
+      "hold": 0.15,
+      "eye": "half"
+    },
+    {
+      "pose": "rest",
+      "after": 0.8,
+      "eye": null
+    }
+  ],
+  "edits": [
+    {
+      "op": "offset",
+      "channels": [
+        "uarm0.rot"
+      ],
+      "by": -17.6985,
+      "keepEnds": false
+    },
+    {
+      "op": "offset",
+      "channels": [
+        "farm0.rot"
+      ],
+      "by": 96.2245,
+      "keepEnds": false
+    }
+  ]
+}

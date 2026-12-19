@@ -54,6 +54,16 @@ struct SceneWidgetLoaderTests {
         #expect(timeline.policy == .never)
     }
 
+    @Test("A marker that cannot be read yet (before the first unlock after a restart) is the store not readable yet: no open, asked again in 30 minutes, not a version mismatch")
+    func unreadableMarkerRetries() async throws {
+        let opens = Counter()
+        let row = try Fixture.row(Fixture.snapshot())
+        let timeline = await loader(gate: .unreadable, opens: opens) { FakeSource(snapshotRow: .success(row)) }.timeline()
+        #expect(opens.count == 0)
+        #expect(timeline.entries.map(\.placeholder) == [.unavailable])
+        #expect(timeline.policy == .after(now.addingTimeInterval(WidgetCoreConstants.unavailableRetryInterval)))
+    }
+
     @Test("打开时仍抛 needsMigrationByApp → 按版本不符；其它错误 → 暂时打不开，30 分钟后再要")
     func openFailures() async {
         let migration = await loader { throw VitalsSchemaError.needsMigrationByApp }.timeline()
@@ -120,6 +130,15 @@ struct SceneWidgetLoaderTests {
 
         try VitalsStoreLocation.writeSchemaMarker(inStoreDirectory: directory, version: VitalsSchema.schema.version)
         #expect(SceneWidgetStoreGate.evaluate(storeDirectory: directory) == .ready)
+
+        // A marker that is malformed is a mismatch; one that is there and cannot be read (here a folder in its place, as a
+        // protected file before the first unlock cannot be opened) is unreadable (23 November 2026).
+        let marker: URL = directory.appendingPathComponent(VitalsStoreLocation.schemaMarkerFileName)
+        try Data("not a version".utf8).write(to: marker)
+        #expect(SceneWidgetStoreGate.evaluate(storeDirectory: directory) == .mismatch)
+        try FileManager.default.removeItem(at: marker)
+        try FileManager.default.createDirectory(at: marker, withIntermediateDirectories: false)
+        #expect(SceneWidgetStoreGate.evaluate(storeDirectory: directory) == .unreadable)
     }
 
     @Test("端到端：主 app 写（VitalsStore + SceneSnapshotCodec）→ 组件只读读（ReadOnlyVitalsStore）→ 条目与直接展开逐条相同")

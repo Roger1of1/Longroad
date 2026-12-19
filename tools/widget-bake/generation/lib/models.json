@@ -1,0 +1,10 @@
+{
+ "note": "The Replicate models the generation used, the version each was on when its schema was saved (rep/model_*.json in the 17 November 2026 scratch folder, fetched 2026-11-17 03:44 UTC) and the price per unit the lanes budgeted with. All are Replicate 'official' models, which track their latest version: before a paid call lib/replicate.py reads the model's latest version (a free GET) and refuses to spend when it is not `version` below, unless the caller passes --accept-version NEW (then record NEW here in the same commit). Prices are estimates, not Replicate's bill: 'lane' = the figure the lanes were given in November 2026; 'search' = a web search result quoting Replicate's model page, not fetched from replicate.com (blocked from the session); check them on the model's pricing tab.",
+ "models": {
+  "google/veo-3.1": {"version": "2a3e73bb959fcfa3500e33a287ca93aa70b2ca1f6b57b32d8f62d649cf569a3a", "versionCreated": "2026-11-18T02:34:50Z", "previousVersion": "9c6ca0c25d89ac6102278405a0673fd929b7793856870d2718e3a84a5aa4ad4d", "price": 0.20, "unit": "second", "priceSource": "model page, read 2026-11-26 (720p or 1080p, no audio; $0.40 with audio)"},
+  "bytedance/seedance-2.0": {"version": "e0b34a0c00ac0ad448b9dc4b3dbeef9f86d05f35ceed4276b46b22775d3b2662", "versionCreated": "2026-11-10T20:55:03Z", "price": 0.18, "unit": "second", "priceSource": "lane (720p)"},
+  "bytedance/seedance-2.5": {"version": "859db97ab28df8fa05efb5136ce5432b050c69706549bd98fd08265f9612574f", "versionCreated": "2026-11-10T20:53:47Z", "price": 0.2312, "unit": "second", "priceSource": "search (720p, no video input; secondary sources)"},
+  "kwaivgi/kling-v2.5-turbo-pro": {"version": "929c6b4f1c1f866725e29309396d73fba11307902c743c9a870c5bf784858e87", "versionCreated": "2026-11-10T20:48:19Z", "price": 0.07, "unit": "second", "priceSource": "lane"},
+  "bytedance/seedream-5-pro": {"version": "dca1bd47527165960f61e67c290135f2589a7c5817cac08aed9251d24bfb59a8", "versionCreated": "2026-11-10T20:43:34Z", "price": 0.09, "unit": "image", "priceSource": "search (2K; 1K is $0.045)"}
+ }
+}

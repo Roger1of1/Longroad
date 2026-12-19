@@ -1,0 +1,88 @@
+{
+  "format": "longroad-motion-beats",
+  "version": 1,
+  "prompt": "中年人走着走着扶一下腰：手放到后腰，胸口往后挺一点，呼一口气，手再放下来",
+  "name": "hand_on_back",
+  "title": "扶腰",
+  "note": "The grown-up's hand on his lower back (the action pruning, 14 November 2026: a working-age back that has been on its feet; the middle pack's standing pick and its tired stop). The near arm swings back on an arc and the palm settles on the lower back (a target in the pelvis's space at the lumbar), the chest arches back a little on a slow breath in while the shoulders let down on the breath out, the eyes half close at the top of the arch, then the hand comes off and the arm swings down past rest and settles. A gesture of the near arm, the chest, the neck and the head, so it plays over the stand (and over the walk).",
+  "reference": "deep_breath",
+  "labels": [
+    "深呼吸",
+    "扶腰"
+  ],
+  "start": "stand",
+  "beats": [
+    {
+      "pose": {
+        "uarm0.rot": -18,
+        "farm0.rot": 30,
+        "hand0.rot": -6
+      },
+      "on": "arm0",
+      "after": 0.35
+    },
+    {
+      "pose": {
+        "uarm0.rot": -45,
+        "farm0.rot": 75,
+        "hand0.rot": -25
+      },
+      "on": "arm0",
+      "after": 0.45,
+      "hold": 0.1,
+      "contacts": [
+        {
+          "hand": 0,
+          "space": "pelvis",
+          "x": -0.42,
+          "y": -0.06
+        }
+      ],
+      "swaps": {
+        "hand_near": "open"
+      }
+    },
+    {
+      "adjust": {
+        "chest.rot": -6,
+        "neck.rot": -1.2,
+        "head.rot": -3.5
+      },
+      "after": 0.75,
+      "hold": 0.25,
+      "eye": "half",
+      "contacts": [
+        {
+          "hand": 0,
+          "space": "pelvis",
+          "x": -0.42,
+          "y": -0.04,
+          "touch": false
+        }
+      ]
+    },
+    {
+      "adjust": {
+        "chest.rot": 6.8,
+        "neck.rot": 1.8,
+        "head.rot": 4.2
+      },
+      "after": 0.7,
+      "hold": 0.08,
+      "eye": null,
+      "contacts": [
+        {
+          "hand": 0,
+          "space": "pelvis",
+          "x": -0.42,
+          "y": -0.06,
+          "touch": false
+        }
+      ]
+    },
+    {
+      "pose": "rest",
+      "after": 0.55
+    }
+  ]
+}

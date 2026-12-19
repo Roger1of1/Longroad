@@ -19,6 +19,13 @@ whoop_token*.json
 whoop_poll*.jsonl
 # App Store Connect API keys live in ~/.appstoreconnect/private_keys/ (tools/testflight-upload.sh), never here.
 *.p8
+# The Replicate API token is read from the environment (REPLICATE_API_TOKEN), never from a file here; a copy of the
+# November scratch layout's token folder, or any token file, is ignored in case one lands in the tree.
+tools/widget-bake/generation/rep/
+*.token
+.token
+# Generation work folders belong outside the repository (tools/widget-bake/generation/README.md); their usual names are ignored.
+tools/widget-bake/generation/work/
 
 # Archives go to ~/Library/Developer/Xcode/Archives/ (tools/testflight-upload.sh); Node tools install their packages locally.
 *.xcarchive

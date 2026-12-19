@@ -1,0 +1,693 @@
+{
+  "testIdentifier" : "HomeTests/testSceneAnnotationsOpenTheirPages()",
+  "testIdentifierURL" : "test://com.apple.xcode/Longroad/LongroadUITests/HomeTests/testSceneAnnotationsOpenTheirPages",
+  "testName" : "testSceneAnnotationsOpenTheirPages()",
+  "testRuns" : [
+    {
+      "activities" : [
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Screen Recording 2026-11-17 at 03.24.19 上午.mp4",
+              "payloadId" : "0~oB_e00j0Het-5WRvHY-rv15F2KJGsIikzN1R9fuwzjvaD0CYTjBvOvvEtl0xg3YJ0Oc9ZbDo8PcPtvM0uZ6aFw==",
+              "timestamp" : 1794914659.781,
+              "uuid" : "FA8FF190-394C-4460-8936-4D41E6641DBF"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914659.781,
+              "title" : "kXCTAttachmentScreenRecording"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914659.741,
+          "title" : "Start Test at 2026-11-17 03:24:19.740"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914659.781,
+          "title" : "Set Up"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914659.782,
+                  "title" : "Terminate com.longroad.app:82767"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914661.052,
+                  "title" : "Setting up automation session"
+                },
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914661.731,
+                  "title" : "Wait for com.longroad.app to idle"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914659.782,
+              "title" : "Launch com.longroad.app"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914659.782,
+          "title" : "Open com.longroad.app"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914664.691,
+                  "title" : "Checking existence of `\"scene.summary\" Any`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914664.69,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"scene.summary\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914663.647,
+          "title" : "Waiting 30.0s for \"scene.summary\" Any to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914664.761,
+          "title" : "Checking existence of `\"scene.canvas\" Any`"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914665.817,
+                  "title" : "Checking existence of `\"scene.annotation.weather\" Any`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914665.817,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"scene.annotation.weather\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914664.768,
+          "title" : "Waiting 30.0s for \"scene.annotation.weather\" Any to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914665.858,
+          "title" : "Find the \"scene.annotation.weather\" Any"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2026-11-17 at 03.24.26 上午",
+              "payloadId" : "0~EY9If41CaQl1kXV1UgJ3VGr6A5HZz0DE88154scTErwyRozr_dRJzzmL_pO8rSkrGt7U1FiWe3qD0OnygSSqfQ==",
+              "timestamp" : 1794914666.286,
+              "uuid" : "BF903242-6B63-4987-AB95-2ABB975138C8"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914665.938,
+              "title" : "Wait for com.longroad.app to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914665.939,
+              "title" : "Find the \"scene.annotation.weather\" Button"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914665.956,
+              "title" : "Check for interrupting elements affecting \"scene.annotation.weather\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2026-11-17 at 03.24.26 上午",
+                  "payloadId" : "0~EY9If41CaQl1kXV1UgJ3VGr6A5HZz0DE88154scTErwyRozr_dRJzzmL_pO8rSkrGt7U1FiWe3qD0OnygSSqfQ==",
+                  "timestamp" : 1794914666.286,
+                  "uuid" : "BF903242-6B63-4987-AB95-2ABB975138C8"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914666.286,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914665.999,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914666.286,
+              "title" : "Wait for com.longroad.app to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914665.938,
+          "title" : "Tap \"scene.annotation.weather\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914667.412,
+                  "title" : "Checking existence of `\"detail.sheet\" Any`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914667.411,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"detail.sheet\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914666.364,
+          "title" : "Waiting 30.0s for \"detail.sheet\" Any to exist"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914668.545,
+                  "title" : "Checking existence of `\"detail.weather\" Any`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914668.544,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"detail.weather\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914667.497,
+          "title" : "Waiting 30.0s for \"detail.weather\" Any to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2026-11-17 at 03.24.28 上午",
+              "payloadId" : "0~i4jenoA1meuYNdmSdbQocTMSfuppTl2ODzTO1QMgDAQhp74ulMG6US9k9WLLbk-_2HghnxpZboUWVUe9T4051A==",
+              "timestamp" : 1794914668.98,
+              "uuid" : "C6E399B7-288C-447F-8F26-F08FBEB965DA"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914668.615,
+              "title" : "Wait for com.longroad.app to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914668.617,
+              "title" : "Find the \"detail.close\" Any"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914668.662,
+              "title" : "Check for interrupting elements affecting \"detail.close\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2026-11-17 at 03.24.28 上午",
+                  "payloadId" : "0~i4jenoA1meuYNdmSdbQocTMSfuppTl2ODzTO1QMgDAQhp74ulMG6US9k9WLLbk-_2HghnxpZboUWVUe9T4051A==",
+                  "timestamp" : 1794914668.98,
+                  "uuid" : "C6E399B7-288C-447F-8F26-F08FBEB965DA"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914668.98,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914668.702,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914668.981,
+              "title" : "Wait for com.longroad.app to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914668.615,
+          "title" : "Tap \"detail.close\" Any"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914670.511,
+              "title" : "Checking existence of `\"detail.sheet\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914670.511,
+          "title" : "Checking `Expect predicate `exists == 0` for object \"detail.sheet\" Any`"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914671.619,
+                  "title" : "Checking existence of `\"scene.annotation.slope\" Any`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914671.619,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"scene.annotation.slope\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914670.574,
+          "title" : "Waiting 30.0s for \"scene.annotation.slope\" Any to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914671.669,
+          "title" : "Find the \"scene.annotation.slope\" Any"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2026-11-17 at 03.24.32 上午",
+              "payloadId" : "0~JFCVe0OSVhedN5FM6ftNS0NUosZi4tWgSk1gt5B4aBqjhhJ8fqlMDKEmtYdARmO0llvbyFPPo5SBFTCqEmt9qQ==",
+              "timestamp" : 1794914672.164,
+              "uuid" : "C3371755-A3B1-4A6F-8374-461BB9EBA726"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914671.735,
+              "title" : "Wait for com.longroad.app to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914671.737,
+              "title" : "Find the \"scene.annotation.slope\" Button"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914671.753,
+              "title" : "Check for interrupting elements affecting \"scene.annotation.slope\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2026-11-17 at 03.24.32 上午",
+                  "payloadId" : "0~JFCVe0OSVhedN5FM6ftNS0NUosZi4tWgSk1gt5B4aBqjhhJ8fqlMDKEmtYdARmO0llvbyFPPo5SBFTCqEmt9qQ==",
+                  "timestamp" : 1794914672.164,
+                  "uuid" : "C3371755-A3B1-4A6F-8374-461BB9EBA726"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914672.164,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914671.883,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914672.164,
+              "title" : "Wait for com.longroad.app to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914671.735,
+          "title" : "Tap \"scene.annotation.slope\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914673.706,
+                  "title" : "Checking existence of `\"detail.sheet\" Any`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914673.705,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"detail.sheet\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914672.671,
+          "title" : "Waiting 30.0s for \"detail.sheet\" Any to exist"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914674.86,
+                  "title" : "Checking existence of `\"detail.slope\" Any`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914674.859,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"detail.slope\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914673.812,
+          "title" : "Waiting 30.0s for \"detail.slope\" Any to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2026-11-17 at 03.24.35 上午",
+              "payloadId" : "0~i4jenoA1meuYNdmSdbQocTMSfuppTl2ODzTO1QMgDAQhp74ulMG6US9k9WLLbk-_2HghnxpZboUWVUe9T4051A==",
+              "timestamp" : 1794914675.327,
+              "uuid" : "34DDB39B-7902-45A5-930A-B9F9B17B404C"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914674.957,
+              "title" : "Wait for com.longroad.app to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914674.959,
+              "title" : "Find the \"detail.close\" Any"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914675.003,
+              "title" : "Check for interrupting elements affecting \"detail.close\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2026-11-17 at 03.24.35 上午",
+                  "payloadId" : "0~i4jenoA1meuYNdmSdbQocTMSfuppTl2ODzTO1QMgDAQhp74ulMG6US9k9WLLbk-_2HghnxpZboUWVUe9T4051A==",
+                  "timestamp" : 1794914675.327,
+                  "uuid" : "34DDB39B-7902-45A5-930A-B9F9B17B404C"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914675.327,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914675.044,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914675.327,
+              "title" : "Wait for com.longroad.app to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914674.957,
+          "title" : "Tap \"detail.close\" Any"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914676.809,
+              "title" : "Checking existence of `\"detail.sheet\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914676.809,
+          "title" : "Checking `Expect predicate `exists == 0` for object \"detail.sheet\" Any`"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914677.909,
+                  "title" : "Checking existence of `\"scene.annotation.road\" Any`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914677.909,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"scene.annotation.road\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914676.875,
+          "title" : "Waiting 30.0s for \"scene.annotation.road\" Any to exist"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914677.954,
+          "title" : "Find the \"scene.annotation.road\" Any"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2026-11-17 at 03.24.38 上午",
+              "payloadId" : "0~2XaRhQSlpty9LECglInk81zJ21n5El6O9lB-OBfpXAgEwmLLlkiJPY93SsNq2BGLuzqlr0itnHSgor8PbFqhYw==",
+              "timestamp" : 1794914678.473,
+              "uuid" : "EC4CA9B0-4639-4B10-9F90-397723728AC2"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914678.066,
+              "title" : "Wait for com.longroad.app to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914678.068,
+              "title" : "Find the \"scene.annotation.road\" Button"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914678.101,
+              "title" : "Check for interrupting elements affecting \"scene.annotation.road\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2026-11-17 at 03.24.38 上午",
+                  "payloadId" : "0~2XaRhQSlpty9LECglInk81zJ21n5El6O9lB-OBfpXAgEwmLLlkiJPY93SsNq2BGLuzqlr0itnHSgor8PbFqhYw==",
+                  "timestamp" : 1794914678.473,
+                  "uuid" : "EC4CA9B0-4639-4B10-9F90-397723728AC2"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914678.473,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914678.185,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914678.473,
+              "title" : "Wait for com.longroad.app to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914678.065,
+          "title" : "Tap \"scene.annotation.road\" Button"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914679.993,
+                  "title" : "Checking existence of `\"detail.sheet\" Any`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914679.992,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"detail.sheet\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914678.945,
+          "title" : "Waiting 30.0s for \"detail.sheet\" Any to exist"
+        },
+        {
+          "childActivities" : [
+            {
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914681.119,
+                  "title" : "Checking existence of `\"detail.road\" Any`"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914681.118,
+              "title" : "Checking `Expect predicate `existsNoRetry == 1` for object \"detail.road\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914680.092,
+          "title" : "Waiting 30.0s for \"detail.road\" Any to exist"
+        },
+        {
+          "attachments" : [
+            {
+              "lifetime" : "deleteOnSuccess",
+              "name" : "Synthesized Event 2026-11-17 at 03.24.41 上午",
+              "payloadId" : "0~i4jenoA1meuYNdmSdbQocTMSfuppTl2ODzTO1QMgDAQhp74ulMG6US9k9WLLbk-_2HghnxpZboUWVUe9T4051A==",
+              "timestamp" : 1794914681.576,
+              "uuid" : "6947DECC-788C-4824-881A-813C7C1DECDC"
+            }
+          ],
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914681.207,
+              "title" : "Wait for com.longroad.app to idle"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914681.209,
+              "title" : "Find the \"detail.close\" Any"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914681.253,
+              "title" : "Check for interrupting elements affecting \"detail.close\" Button"
+            },
+            {
+              "attachments" : [
+                {
+                  "lifetime" : "deleteOnSuccess",
+                  "name" : "Synthesized Event 2026-11-17 at 03.24.41 上午",
+                  "payloadId" : "0~i4jenoA1meuYNdmSdbQocTMSfuppTl2ODzTO1QMgDAQhp74ulMG6US9k9WLLbk-_2HghnxpZboUWVUe9T4051A==",
+                  "timestamp" : 1794914681.576,
+                  "uuid" : "6947DECC-788C-4824-881A-813C7C1DECDC"
+                }
+              ],
+              "childActivities" : [
+                {
+                  "isAssociatedWithFailure" : false,
+                  "startTime" : 1794914681.576,
+                  "title" : "kXCTAttachmentLegacySynthesizedEvent"
+                }
+              ],
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914681.289,
+              "title" : "Synthesize event"
+            },
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914681.576,
+              "title" : "Wait for com.longroad.app to idle"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914681.207,
+          "title" : "Tap \"detail.close\" Any"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "startTime" : 1794914683.113,
+              "title" : "Checking existence of `\"detail.sheet\" Any`"
+            }
+          ],
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914683.112,
+          "title" : "Checking `Expect predicate `exists == 0` for object \"detail.sheet\" Any`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914683.226,
+          "title" : "Checking existence of `\"scene.notebookButton\" Any`"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914683.237,
+          "title" : "Find the \"scene.notebookButton\" Any"
+        },
+        {
+          "childActivities" : [
+            {
+              "isAssociatedWithFailure" : false,
+              "title" : "HomeTests.testSceneAnnotationsOpenTheirPages()"
+            }
+          ],
+          "isAssociatedWithFailure" : true,
+          "startTime" : 1794914683.286,
+          "title" : "XCTAssertTrue failed - the notebook button"
+        },
+        {
+          "isAssociatedWithFailure" : false,
+          "startTime" : 1794914683.288,
+          "title" : "Tear Down"
+        }
+      ],
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "164E5A02-CB90-42EE-82DC-C8FD285C2E37",
+        "deviceName" : "iPhone 17 Pro",
+        "modelName" : "iPhone 17 Pro",
+        "osBuildNumber" : "23C54",
+        "osVersion" : "26.2",
+        "platform" : "iOS Simulator"
+      },
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ]
+}

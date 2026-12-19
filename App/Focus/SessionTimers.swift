@@ -3,7 +3,9 @@ import SwiftUI
 
 // 会话条目的三种计时形状（A2：计时只画形状、不出数字；样稿 focus-and-feeling 的 `pageTimer`、`roadTimer`、`trailTimer`）。
 // 都随这一段过去的时间填满（`FocusPanelState.fraction(of:at:)`，0…1）：读段一页横线按阅读顺序写满、走动段「今天的路」的标记往书那头挪、
-// 运动的小径没有终点。进度只用词说（「Just started / Halfway through / Almost done」，会话条目印在形状下面），形状本身读屏不读。
+// 运动的小径没有终点。The shape is the progress: since 28 November 2026 (Roger, the UI text audit's L13) the words「Just started /
+// Halfway through / Almost done」are no longer printed under it; the session entry makes the shape one VoiceOver element that
+// says them (`SessionEntry`), so the shapes here carry no accessibility of their own.
 // 几何按样稿的 viewBox（读段 270 × 62、走动 270 × 26、运动 270 × 40）等比缩放到条目的宽；形状的 `path(in:)` 是 nonisolated 的，
 // 只读本身的 `let`（同 `App/Notebook/` 的写法）。
 // The session entry is always on a card (D-UI-15 v3: the verdict card, or its own on the locked Home), so the shapes take the
@@ -31,7 +33,6 @@ struct PageTimer: View {
                 .stroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
         }
         .aspectRatio(CGFloat(ReadingPage.width / ReadingPage.height), contentMode: .fit)
-        .accessibilityHidden(true)
     }
 }
 
@@ -173,7 +174,6 @@ struct RoadTimer: View {
                 .foregroundStyle(NotebookColor.ink2.color)
         }
         .aspectRatio(TrackGeometry.width / TrackGeometry.roadHeight, contentMode: .fit)
-        .accessibilityHidden(true)
     }
 }
 
@@ -198,7 +198,6 @@ struct TrailTimer: View {
                 .padding(.trailing, 8)
         }
         .aspectRatio(TrackGeometry.width / TrackGeometry.trailHeight, contentMode: .fit)
-        .accessibilityHidden(true)
     }
 }
 

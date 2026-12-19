@@ -135,10 +135,13 @@ def grabber():
 
 
 def tier(rise):
-    """坡度四档的小坡：同一条地平线（seed 130），坡线按档位抬高（seed 131 + 抬高的整数部分）。"""
+    """坡度四档的小坡：同一条地平线（seed 130），坡线按档位抬高（seed 131 + 抬高的整数部分）。A negative rise is a downhill (Go's since
+    2 December 2026, D-UI-24): the line starts high at the left and comes down to the horizon at the right, as Home's road falls the
+    way the figure walks. A rise of 0 lies on the horizon (Steady's flat ground). The rising marks are drawn exactly as before."""
     def build():
+        left, right = (20.8, 20.8 - rise) if rise >= 0 else (20.8 + rise, 20.8)
         return [stroke(line((2.5, 21.2), (37.5, 21.0), 0.15, 14), w=1.7, seed=130),
-                stroke(catmull([(3.5, 20.8), (20, 20.8 - rise*0.5), (36.5, 20.8 - rise)], 10), w=2.2, seed=131 + int(rise), press=0.25)]
+                stroke(catmull([(3.5, left), (20, 20.8 - abs(rise)*0.5), (36.5, right)], 10), w=2.2, seed=131 + int(abs(rise)), press=0.25)]
     return build
 
 
@@ -161,8 +164,10 @@ MARKS = [
     Mark('close', close, *ICON, APP, 'home'),
     Mark('chevron', chevron, *ICON, APP, 'home'),
     Mark('grabber', grabber, (40, 6), 1.0, 'mark', APP, 'home'),
-    Mark('tier-flat', tier(3.2), (40, 24), 1.0, 'mark', APP, 'home'),
-    Mark('tier-gentle', tier(8.0), (40, 24), 1.0, 'mark', APP, 'home'),
+    # The four kinds of slope (D-UI-24): Go's downhill, Steady's flat ground, Care's uphill, Recover's very steep slope. Until
+    # 2 December 2026: tier-flat (a rise of 3.2, Go), tier-gentle (8.0, Steady), tier-uphill, tier-steep.
+    Mark('tier-downhill', tier(-9.0), (40, 24), 1.0, 'mark', APP, 'home'),
+    Mark('tier-flat', tier(0.0), (40, 24), 1.0, 'mark', APP, 'home'),
     Mark('tier-uphill', tier(13.5), (40, 24), 1.0, 'mark', APP, 'home'),
     Mark('tier-steep', tier(19.0), (40, 24), 1.0, 'mark', APP, 'home'),
     # 样稿里横向拉伸着用（preserveAspectRatio="none"）：MarkImage 的 stretches 参数。

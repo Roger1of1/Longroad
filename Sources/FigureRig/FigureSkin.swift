@@ -18,8 +18,11 @@ enum BoneID: Int, CaseIterable, Sendable {
     /// ahead of the other (`skirtCross`), the one behind turned to hang from the hip unturned as the hip flexes (`skirtSit`); and the
     /// same for the hem below the knees, each leg's thigh map turned towards its shin's as the hip flexes (`skirtHang`).
     case skirtFront, skirtBack, skirtFrontHem, skirtBackHem
-    /// A held prop (the cane): the near hand's bone, or lying on the ground beside the near foot as the figure sits (`LabJoints.caneDown`).
+    /// A held prop (the cane): the near hand's bone, or (the older man down on the ground) its own line from the shoulder to the ground (`LabJoints.cane`).
     case cane
+    /// A skirt's top (the lab's `skirtT`): the pelvis's map, squeezed like the hung coat when that is (`FigureSkin.init`), so the cloth under
+    /// the belt keeps its order down to the hung coat; the pelvis's own map otherwise.
+    case skirtTop
 
     static func thigh(_ side: Int) -> BoneID { side == 0 ? .thighNear : .thighFar }
     static func shin(_ side: Int) -> BoneID { side == 0 ? .shinNear : .shinFar }
@@ -125,15 +128,35 @@ struct FigureSkin {
         .scarfTail, .handNear, .upperArmNear, .forearmNear, .face, .eyeHighlight, .features, .hair, .scarfCollar,
     ]
 
-    /// A skirt's legs (the lab's `SKIRT_CROSS`, `SKIRT_HANG`): how far one knee is ahead of the other (lab units, either side) over
-    /// which the front and back thighs trade places, and the hip's flexion (degrees) over which the hem turns from hanging on the
-    /// thigh to hanging from the knee along the shin.
-    static let skirtCross = 0.08
-    /// The most a seated coat's back turns back about the hip (radians, 28 degrees); beyond it the panel is shortened instead.
-    static let skirtTurn = 28 * RigMath.degree
-    /// A prop put down: its tip behind the hips (lab units) and how far its top leans in towards the back.
-    static let caneBehind = 0.65
-    static let caneLean = 5 * RigMath.degree
+    /// A skirt's legs (the lab's `SKIRT_CROSS`, `SKIRT_HANG`): how far one knee is ahead of the other (a share of the thigh's length,
+    /// either side) over which the front and back thighs trade places, and the hip's flexion (degrees) over which the hem turns from
+    /// hanging on the thigh to hanging from the knee along the shin.
+    ///
+    /// The trade must span the knees' own travel as they pass (26 November 2026, Roger on TestFlight: the grown-up "shakes and
+    /// stutters" as he walks). It was 0.08 lab units: the grown-up's knees pass at about 10 units a second, so the coat's front and
+    /// back changed thighs within a 240 Hz step, while the two thighs swung opposite ways. Each edge of the coat then reversed in
+    /// one step: its back hem corner came forward 100 PSD px in a 30 fps frame and went back 32 px in the next, twice a stride
+    /// (the lab's kink measure on the coat 31 to 73 over the walk and the run, on the legs' own meshes 8 to 14). Over 0.8 of the
+    /// thigh (1.0 units on him) the trade is a smooth function of the stride: the coat measures 7 to 8, and a full stride still
+    /// opens it as wide as before (`BodyMotionTests`, `CoatTests`).
+    static let skirtCross = 0.8
+    /// The longest tail of a seated coat lying on the ground behind the hip (lab units; the lab's `SKIRT_TAIL`), how far the coat's front
+    /// edge may open from its back (radians, 12 degrees on top of the 34 the coat is cut with; `SKIRT_FLARE`), the hips' height over the coat's length between which that
+    /// limit comes in (`SKIRT_CLAMP`; a run's hips stay above 1.35), and the turn of the thigh past it over which the front then joins the hanging coat (`SKIRT_FOLLOW`).
+    static let skirtTail = 0.25
+    /// The skirt is drawn over the hip part under this squeeze of the coat (1: it hangs whole, 0: the hem at the hips).
+    static let skirtOver = 0.5
+    static let skirtFlare = 12 * RigMath.degree
+    static let skirtClamp = (from: 1.1, to: 1.33)
+    static let skirtFollow = 25 * RigMath.degree
+    /// The hip flexion (degrees, `SKIRT_DROP`) over which, in the descent and the rise, the back of the coat comes to hang from the hip.
+    static let skirtDrop = (from: 15.0, to: 60.0)
+    /// The flexion of the smaller of the two hips (degrees, `SKIRT_BOTH`) over which the coat counts as lowered whatever the hips' height: both thighs up (the
+    /// hands on the knees); a steep slope's walk bends the smaller to 52.
+    static let skirtBoth = (from: 60.0, to: 80.0)
+    /// How far under the ground (lab units, `SKIRT_DIP`) the coat's hem may go before the coat hangs from the hip to keep it above (from), and where it
+    /// hangs whole (to); what is left lifts the coat.
+    static let skirtDip = (from: 0.04, to: 0.3)
     static let skirtHang = (from: 40.0, to: 80.0)
     /// The hip's flexion (degrees, the lab's `SKIRT_SIT`) over which the coat's back turns from the thigh behind to hanging from
     /// the hip (its rest pose carried with the hip, unturned): seated or crouching it hangs down instead of folding over the hips.
@@ -318,6 +341,10 @@ struct FigureSkin {
     /// The body's skeleton the bones are posed from.
     let skeleton: RigSkeleton
     private(set) var bones: [RigAffine] = []
+    /// Whether a long coat's skirt is drawn over the hip part (the pelvis's image), not under it: once the coat is squeezed to a band on
+    /// the ground (the seat, the crouch), the band covers the hip part's lower edge, so no seam of the two shows the trousers behind
+    /// (the lab's skin has no draw order: `StripLayout.slotPose` moves the skirt).
+    private(set) var skirtOverHip = false
     private(set) var curves: [LimbCurve] = []
 
     /// The posed bones and curves for `joints` on the body whose skeleton is `skeleton` (the lab's `bones(J)` and `chains(J)`).
@@ -375,29 +402,22 @@ struct FigureSkin {
             b[BoneID.hand(side).rawValue] = bone(drawn.wrist, drawn.wrist + (drawn.wrist - drawn.elbow), arm.wrist,
                                                  arm.wrist + (arm.hand - arm.wrist).normalized * forearm, stretch: false)
         }
-        // The held prop: the near hand's map, or the prop standing behind the seated figure, its tip on the ground behind the hips and
-        // its top leaning in towards his back (the lab's `b.cane`), a rigid turn of the drawn prop; the two placements blended by
-        // turning and moving the prop, not by mixing their matrices. (In front of him it would cross his face and the book, and
-        // lying down it would reach 1.6 times the body's own reach.)
+        // The held prop: the near hand's map, or (the older man down on the ground, `RigSkeleton.plantSeated`) a rigid turn of the
+        // drawn prop that puts its drawn wrist at the handle's point and its tip at the tip on the ground.
         var cane = b[BoneID.handNear.rawValue]
-        if K.hold != nil, j.caneDown > 0 {
-            let tipX = j.hip.x - Self.caneBehind, ground = j.groundY + j.tangent * (tipX - j.originX), lean = Self.caneLean
-            let tip = Vec2(x: tipX, y: ground), length = K.propLength, g0 = K.arms.near.wrist
-            let grip = Vec2(x: tip.x + length * sin(lean), y: tip.y + length * cos(lean))
-            // the drawn prop runs from the grip to the tip along `propDirection`; here from the grip down to the tip
-            let turn = atan2(tip.y - grip.y, tip.x - grip.x) - K.propDirection
-            let held = cane
-            let heldTurn = atan2(held.b, held.a), heldGrip = held.apply(g0)
-            let angle = heldTurn + ScarfModel.wrapRadians(turn - heldTurn) * j.caneDown
-            let place = RigMath.lerp(heldGrip, grip, j.caneDown), ca = cos(angle), sa = sin(angle)
-            cane = RigAffine(a: ca, b: sa, c: -sa, d: ca, tx: place.x - (ca * g0.x - sa * g0.y), ty: place.y - (sa * g0.x + ca * g0.y))
+        if K.hold != nil, let line = j.cane {
+            let turn = atan2(line.tip.y - line.grip.y, line.tip.x - line.grip.x) - K.propDirection
+            let g0 = K.arms.near.wrist, ca = cos(turn), sa = sin(turn)
+            cane = RigAffine(a: ca, b: sa, c: -sa, d: ca, tx: line.grip.x - (ca * g0.x - sa * g0.y), ty: line.grip.y - (sa * g0.x + ca * g0.y))
         }
         b[BoneID.cane.rawValue] = cane
         // Rig v2, a skirt's legs (the lab's `bones`): the two thighs' maps blended by how far the near knee is ahead of the far
         // one along the pelvis's forward direction (the one behind turned to hang from the hip as its hip flexes), and for the hem each
         // thigh's map turned towards its shin's as the hip flexes.
         let up = (j.spineMid - j.hip).normalized, forward = Vec2(x: up.y, y: -up.x)
-        let ahead = RigMath.ramp((j.legs.near.knee - j.legs.far.knee).dot(forward), -Self.skirtCross, Self.skirtCross)
+        let thighLength = ((K.restKnees.near - K.restHip).length + (K.restKnees.far - K.restHip).length) / 2
+        let cross = Self.skirtCross * thighLength
+        let ahead = RigMath.ramp((j.legs.near.knee - j.legs.far.knee).dot(forward), -cross, cross)
         let flexion = [0, 1].map { side -> Double in
             let d = j.legs[side].knee - j.hip
             return atan2(d.dot(forward), -d.dot(up)) / RigMath.degree
@@ -406,53 +426,138 @@ struct FigureSkin {
             b[BoneID.thigh(side).rawValue].mixed(b[BoneID.shin(side).rawValue], RigMath.ramp(flexion[side], Self.skirtHang.from, Self.skirtHang.to))
         }
         // the rest pose carried with the hip, unturned: hanging
-        var hung = RigAffine(a: 1, b: 0, c: 0, d: 1, tx: j.hip.x - K.restHip.x, ty: j.hip.y - K.restHip.y)
+        let hung = RigAffine(a: 1, b: 0, c: 0, d: 1, tx: j.hip.x - K.restHip.x, ty: j.hip.y - K.restHip.y)
+        // The coat seated is cloth on the ground, not a board (14 November 2026; the lab's `bones`): when the hips come near the ground
+        // (`hipHeight` under the coat's length `skirtHem`, a little more on a slope) the hung coat is one band from the hip to the
+        // ground. It is squeezed vertically (`squeeze`) about a point under the belt (`skirtDepth` of the thigh below the hip, or half
+        // the hips' height when that is lower) until its hem lies on the ground line, the hem's slope following the ground's
+        // (`follow`), and its back is drawn in towards the hip (a tail of at most `skirtTail` behind it: the coat lying on the ground
+        // behind him, blunt). Above that, and in a walk or a run, it is the rest pose carried with the hip, unturned, as before.
+        let hipHeight = j.hip.y - (j.groundY + j.tangent * (j.hip.x - j.originX))
+        var overHip = false
+        var hungFront = hung, hungBack = hung, hungBackHem = hung, skirtTop = b[BoneID.pelvis.rawValue]
         if K.skirtHem > 0 {
-            // A coat's back that would hang below the ground (seated on it): turned back about the hip by at most `skirtTurn`, then
-            // shortened along its hang until its hem is on the ground, so the coat pools in a fold at the hips instead of standing
-            // out behind (the lab's `hung`); a bisection of 40 halvings each.
-            let hem = K.skirtHem
-            func over(_ turn: Double, _ scale: Double) -> Double {
-                let ground = j.groundY + j.tangent * (j.hip.x - hem * scale * sin(turn) - j.originX)
-                return j.hip.y - hem * scale * cos(turn) - ground
-            }
-            if over(0, 1) < 0 {
-                var lo = 0.0, hi = Self.skirtTurn
-                if over(hi, 1) < 0 {
-                    lo = hi
-                } else {
-                    for _ in 0..<40 {
-                        let mid = 0.5 * (lo + hi)
-                        if over(mid, 1) < 0 { lo = mid } else { hi = mid }
-                    }
+            let coat = K.skirtHem, reach = abs(j.tangent) * max(K.skirtFront, K.skirtBack)
+            let follow = reach > 1e-9 ? 1 - RigMath.clamp((hipHeight - coat) / reach, 0, 1) : (hipHeight < coat ? 1 : 0)
+            let pivot = min(SlotSkin.skirtDepth * thighLength, 0.5 * max(hipHeight, 0))
+            let squeeze = RigMath.clamp((hipHeight - pivot) / (coat - pivot), 0, 1)
+            overHip = squeeze < Self.skirtOver
+            if follow > 0 || squeeze < 1 {
+                let tail = 1 - (1 - min(1, Self.skirtTail / K.skirtBack)) * RigMath.ramp(1 - squeeze, 0, 0.5)   // the whole tail once the coat is half squeezed
+                func pooled(_ width: Double) -> RigAffine {
+                    let slant = follow * j.tangent * width
+                    return RigAffine(a: width, b: slant, c: 0, d: squeeze, tx: j.hip.x - width * K.restHip.x,
+                                     ty: j.hip.y - pivot * (1 - squeeze) - squeeze * K.restHip.y - slant * K.restHip.x)
                 }
-                let turn = hi
-                var scale = 1.0
-                if over(turn, 1) < 0 {
-                    var low = 0.0, high = 1.0
-                    for _ in 0..<40 {
-                        let mid = 0.5 * (low + high)
-                        if over(turn, mid) < 0 { high = mid } else { low = mid }
-                    }
-                    scale = low
+                hungFront = pooled(1)
+                hungBack = pooled(1)
+                hungBackHem = pooled(tail)
+                if squeeze < 1 {   // the pelvis's map after the same squeeze of the rest pose
+                    let m = skirtTop, shift = K.restHip.y * (1 - squeeze)   // about the hip: the top row stays under the belt
+                    skirtTop = RigAffine(a: m.a, b: m.b, c: m.c * squeeze, d: m.d * squeeze, tx: m.tx + m.c * shift, ty: m.ty + m.d * shift)
                 }
-                let c = cos(turn), s = sin(turn)
-                hung = RigAffine(a: c, b: -s, c: s * scale, d: c * scale, tx: j.hip.x - (c * K.restHip.x + s * scale * K.restHip.y),
-                                 ty: j.hip.y - (-s * K.restHip.x + c * scale * K.restHip.y))
             }
         }
-        let back = [0, 1].map { side -> RigAffine in
-            b[BoneID.thigh(side).rawValue].mixed(hung, RigMath.ramp(flexion[side], Self.skirtSit.from, Self.skirtSit.to))
+        // A long coat is cloth, not a board on the thigh (14 November 2026, the grown-up's seat: the front rode up the raised thigh and
+        // ballooned past the knee, the hem broke into shards in the lowering and the rise, a dark ellipse of the thigh's top showed under
+        // a straight cut of the hip part). Once the hips are down towards the ground (`seated`: 0 above 1.7 lab units, 1 under 0.5: a
+        // walk and a run never go there) the front and the hem stop following the thigh and the shin and hang from the hip too, the
+        // same hung map as the back, so the whole skirt is one piece, never torn between a front and a back that hang differently:
+        // seated, a short band of coat from the hips to the ground over the thigh's top, the legs coming out of its front.
+        // (On the height as it is, not scaled by the body's leg as `ClipKinematics.seatedShare` scales it: scaling it would move the
+        // grown-up's coat, an output change left for a lane of its own; the outside review's F-16, 20 November 2026.)
+        let seated = 1 - RigMath.ramp(hipHeight, ClipKinematics.seatedHips.seated, ClipKinematics.seatedHips.standing)
+        // In the descent and the rise (`lowered`: the hips under `skirtClamp` of the coat's length) the back, with its hem, hangs from the
+        // hip as soon as its thigh comes up (`skirtDrop`), or the knees' band between the back and the hem tears (the hem would go to the
+        // shin, the back stay on the thigh); in a walk and a run (`lowered` 0) it is as it was.
+        let lowered = K.skirtHem > 0 ? max(1 - RigMath.ramp(hipHeight, Self.skirtClamp.from * K.skirtHem, Self.skirtClamp.to * K.skirtHem),
+                                           RigMath.ramp(min(flexion[0], flexion[1]), Self.skirtBoth.from, Self.skirtBoth.to)) : 0
+        let asBefore = [0, 1].map { max(RigMath.ramp(flexion[$0], Self.skirtSit.from, Self.skirtSit.to), seated) }
+        let hangs = [0, 1].map { max(asBefore[$0], RigMath.ramp(flexion[$0], Self.skirtDrop.from, Self.skirtDrop.to)) }
+        // the back's share of the hung coat, and its hem's the same where `lowered` is 1, so the knees' band holds
+        let hangBack = [0, 1].map { asBefore[$0] + lowered * (hangs[$0] - asBefore[$0]) }
+        let hangHem = [0, 1].map { seated + lowered * (hangs[$0] - seated) }
+        let back = [0, 1].map { b[BoneID.thigh($0).rawValue].mixed(hungBack, hangBack[$0]) }
+        let front = [0, 1].map { side in b[BoneID.thigh(side).rawValue].mixed(hungFront, seated) }
+        let hemFront = [0, 1].map { hem[$0].mixed(hungFront, seated) }, hemBack = [0, 1].map { hem[$0].mixed(hungBackHem, hangHem[$0]) }
+        var skirtFront = front[1].mixed(front[0], ahead)
+        var skirtBack = back[0].mixed(back[1], ahead)
+        var skirtFrontHem = hemFront[1].mixed(hemFront[0], ahead)
+        var skirtBackHem = hemBack[0].mixed(hemBack[1], ahead)
+        // The coat's flare (14 November 2026, the crouch; the lab's `bones`): the cloth between its front edge and its back is only so
+        // wide, so the front edge follows the thigh only until it has turned `skirtFlare` from the back; further the coat's front (its
+        // hem with it, or the two would tear apart at the knees) hangs from the hip at that flare, over `skirtFollow` of the thigh's turn
+        // past it, and the thigh and the knee come out through the front of the coat (the legs are drawn before the skirt). Only in the
+        // descent and the rise, the hips under `skirtClamp` of the coat's length (a walk or a run keeps its stride's wide opening).
+        if K.skirtHem > 0 {
+            let gate = lowered
+            if gate > 0 {
+                func turn(_ m: RigAffine) -> Double { atan2(-m.c, m.d) }
+                let turnBack = turn(skirtBack), excess = turn(skirtFront) - turnBack - Self.skirtFlare
+                if excess > 0 {
+                    // the hung front turned about the hip to the flare
+                    let angle = turnBack + Self.skirtFlare, cs = cos(angle), sn = sin(angle), r = hungFront, o = j.hip
+                    let flared = RigAffine(a: cs * r.a - sn * r.b, b: sn * r.a + cs * r.b, c: cs * r.c - sn * r.d, d: sn * r.c + cs * r.d,
+                                           tx: o.x + cs * (r.tx - o.x) - sn * (r.ty - o.y), ty: o.y + sn * (r.tx - o.x) + cs * (r.ty - o.y))
+                    let share = gate * RigMath.ramp(excess, 0, Self.skirtFollow)
+                    skirtFrontHem = skirtFrontHem.mixed(flared, share)
+                    skirtFront = skirtFront.mixed(flared, share)
+                }
+            }
         }
-        b[BoneID.skirtFront.rawValue] = b[BoneID.thighFar.rawValue].mixed(b[BoneID.thighNear.rawValue], ahead)
-        b[BoneID.skirtBack.rawValue] = back[0].mixed(back[1], ahead)
-        b[BoneID.skirtFrontHem.rawValue] = hem[1].mixed(hem[0], ahead)
-        b[BoneID.skirtBackHem.rawValue] = hem[0].mixed(hem[1], ahead)
+        // The hem never goes under the ground (14 November 2026; the lab's `bones`): where it would (a leg behind in a crouch, a seat on a
+        // slope) the coat hangs from the hip as far as that takes (the hung coat's hem lies on the ground), and what is left, a few
+        // hundredths, lifts the coat. The hem is sampled at 29 points across the skirt's width.
+        if K.skirtHem > 0, lowered > 0, let box = K.skirtBox {
+            let row = (0...28).map { i -> (point: Vec2, binding: Binding) in
+                let point = StripLayout.rest(Vec2(x: box.width * Double(i) / 28, y: box.height), box: box)
+                return (point, SlotSkin.skirtBinding(at: point, box: box, K))
+            }
+            func clearance() -> Double {
+                var maps = b
+                maps[BoneID.skirtTop.rawValue] = skirtTop
+                maps[BoneID.skirtFront.rawValue] = skirtFront
+                maps[BoneID.skirtBack.rawValue] = skirtBack
+                maps[BoneID.skirtFrontHem.rawValue] = skirtFrontHem
+                maps[BoneID.skirtBackHem.rawValue] = skirtBackHem
+                var lowest = Double.infinity
+                for sample in row {
+                    let at = Self.blend(sample.point, sample.binding, maps)
+                    lowest = min(lowest, at.y - (j.groundY + j.tangent * (at.x - j.originX)))
+                }
+                return lowest
+            }
+            var under = clearance()
+            if under < 0 {
+                let share = RigMath.ramp(-under, Self.skirtDip.from, Self.skirtDip.to)
+                if share > 0 {
+                    skirtFront = skirtFront.mixed(hungFront, share)
+                    skirtFrontHem = skirtFrontHem.mixed(hungFront, share)
+                    skirtBack = skirtBack.mixed(hungBack, share)
+                    skirtBackHem = skirtBackHem.mixed(hungBackHem, share)
+                    under = clearance()
+                }
+                if under < 0 {
+                    func lifted(_ m: RigAffine) -> RigAffine { RigAffine(a: m.a, b: m.b, c: m.c, d: m.d, tx: m.tx, ty: m.ty - under) }
+                    skirtTop = lifted(skirtTop)
+                    skirtFront = lifted(skirtFront)
+                    skirtBack = lifted(skirtBack)
+                    skirtFrontHem = lifted(skirtFrontHem)
+                    skirtBackHem = lifted(skirtBackHem)
+                }
+            }
+        }
+        b[BoneID.skirtTop.rawValue] = skirtTop
+        b[BoneID.skirtFront.rawValue] = skirtFront
+        b[BoneID.skirtBack.rawValue] = skirtBack
+        b[BoneID.skirtFrontHem.rawValue] = skirtFrontHem
+        b[BoneID.skirtBackHem.rawValue] = skirtBackHem
         let tailIDs: [BoneID] = [.tail0, .tail1, .tail2]
         for i in 0..<3 { b[tailIDs[i].rawValue] = bone(K.restTailPoints[i], K.restTailPoints[i + 1], j.tail[i], j.tail[i + 1], stretch: false) }
         let rigidTip = j.tail[0] + Vec2(x: cos(j.tailAngles[1]) * K.tailLength, y: sin(j.tailAngles[1]) * K.tailLength)
         b[BoneID.tailRigid.rawValue] = bone(K.restTailPoints[0], K.restTailPoints[3], j.tail[0], rigidTip, stretch: false)
         bones = b
+        skirtOverHip = overHip
 
         curves = ChainID.allCases.map { chain in
             switch chain {
@@ -469,6 +574,21 @@ struct FigureSkin {
     }
 
     func bone(_ id: BoneID) -> RigAffine { bones[id.rawValue] }
+
+    /// Where the rest point `p` lands under `binding` on the maps `maps` (by bone raw value): the bones' blend, as `deform` without a limb curve.
+    static func blend(_ p: Vec2, _ binding: Binding, _ maps: [RigAffine]) -> Vec2 {
+        var x = 0.0, y = 0.0
+        func add(_ bone: Int, _ w: Double) {
+            let m = maps[bone]
+            x += (m.a * p.x + m.c * p.y + m.tx) * w
+            y += (m.b * p.x + m.d * p.y + m.ty) * w
+        }
+        add(binding.bones.0, binding.weights.0)
+        if binding.count > 1 { add(binding.bones.1, binding.weights.1) }
+        if binding.count > 2 { add(binding.bones.2, binding.weights.2) }
+        if binding.count > 3 { add(binding.bones.3, binding.weights.3) }
+        return Vec2(x: x / binding.total, y: y / binding.total)
+    }
 
     /// Where the rest point `p` (lab space) of a part lands (lab space): its bones blended, then, on a limb, `flex` of the way
     /// onto the limb's curve (the lab's `skin` with mesh bending).

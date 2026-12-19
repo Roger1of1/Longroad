@@ -27,7 +27,7 @@ struct FigureOriginTests {
     }
 
     /// Before 30 October 2026 the drawn pose's origin was the soles' midpoint, which put its hip 43.25 px behind the walk's.
-    @Test("walking to the drawn pose: the hip stays over the ground point, the soles' line runs through it", arguments: [0.0, 5, 11, 18])
+    @Test("walking to the drawn pose: the hip stays over the ground point, the soles' line runs through it", arguments: [-6.0, 0, 11, 18])
     func postureChange(slope: Double) throws {
         let soles = try Self.drawnSoles()
         let map = FigureOrigin.drawnMap(ground: soles, slopeDegrees: slope)
@@ -43,7 +43,7 @@ struct FigureOriginTests {
         let walkHip = rig.joints().hip
         #expect(abs(hip.x - walkHip.x) <= 1, "slope \(slope): the drawn hip at x \(hip.x), the walk's at \(walkHip.x)")
         // The height is the art's: the drawn legs spread wider than the walk's contact pose, so the drawn hip stands lower
-        // (about 16–27 px for this body; 48 px at most over the app's bodies and slopes, RestPoseProvider).
+        // (about 16–27 px for this body; 48 px at most over the app's bodies and slopes, 54 on Go's downhill, RestPoseProvider).
         let drop = hip.y - walkHip.y
         #expect(drop >= 0 && drop <= 50, "slope \(slope): the drawn hip \(drop) px below the walk's")
     }

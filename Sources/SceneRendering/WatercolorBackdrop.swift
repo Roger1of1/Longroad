@@ -170,12 +170,28 @@ struct WatercolorBackdrop: View {
     @ViewBuilder
     private func hillWash(_ image: CGImage, ground: Path, shade: SceneColor) -> some View {
         ZStack(alignment: .topLeading) {
-            Image(decorative: image, scale: 1)
-                .resizable()
-                .scaledToFill()
-                .frame(width: layout.size.width, height: layout.size.height)
-                .clipped()
+            if layout.hillTop > 0 {
+                // The picture over the whole screen (`SceneComposition.fullScreen`): the hill wash fills the band the hill can
+                // occupy, from its highest point to the bottom, in its own proportions, not the whole screen's height (a 2x
+                // enlargement of a 420-px wash).
+                ZStack(alignment: .topLeading) {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: layout.size.width, height: layout.size.height - layout.hillTop)
+                        .clipped()
+                        .offset(y: layout.hillTop)
+                }
+                .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
                 .mask { ground }
+            } else {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: layout.size.width, height: layout.size.height)
+                    .clipped()
+                    .mask { ground }
+            }
             if parameters.weather == .rain && !parameters.sketch.contains(.emptySky) {
                 ground
                     .fill(shade.color.opacity(WatercolorArt.rainHillShade))

@@ -1,0 +1,420 @@
+{
+ "name": "tiredYawn",
+ "frames": 72,
+ "fps": 12,
+ "seconds": 6.0,
+ "canvas": [
+  341,
+  625
+ ],
+ "pxPerUnit": 0.48,
+ "originPx": [
+  164.0,
+  615.0
+ ],
+ "segments": [
+  {
+   "name": "yawn",
+   "range": [
+    0,
+    50
+   ],
+   "source": "yawn-v2 frames 0..100 every 2nd (Veo 3.1, first = last = standing still): hand up to the mouth, head back, eyes shut, mouth wide; held; hand down; stands"
+  },
+  {
+   "name": "breath-sway",
+   "range": [
+    51,
+    71
+   ],
+   "source": "lane 1 stand-v2 (loops/clips/stand-v2.mp4, Veo 3.1) source frames 0..9 and back, one source frame per output frame (held twice at the turn): the scarf's hanging end drifts out and back; cross-fades (0.5) from yawn-v2 frame 102 in and into yawn-v2 frame 0 out (the loop seam)"
+  }
+ ],
+ "cuts": [],
+ "origins": {
+  "yawn-v2": {
+   "mode": "first",
+   "first": [
+    318.097,
+    1125.481
+   ],
+   "last": [
+    317.588,
+    1124.987
+   ]
+  }
+ },
+ "sources": [
+  {
+   "clip": "yawn-v2",
+   "f": 0
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 2
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 4
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 6
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 8
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 10
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 12
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 14
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 16
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 18
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 20
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 22
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 24
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 26
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 28
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 30
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 32
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 34
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 36
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 38
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 40
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 42
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 44
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 46
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 48
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 50
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 52
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 54
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 56
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 58
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 60
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 62
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 64
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 66
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 68
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 70
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 72
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 74
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 76
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 78
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 80
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 82
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 84
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 86
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 88
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 90
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 92
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 94
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 96
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 98
+  },
+  {
+   "clip": "yawn-v2",
+   "f": 100
+  },
+  {
+   "mix": [
+    {
+     "clip": "yawn-v2",
+     "f": 102
+    },
+    {
+     "ext": "loops/work/stand-v2/matte/0001.png",
+     "o": [
+      400.383,
+      1100.776
+     ]
+    }
+   ],
+   "w": 0.5,
+   "flow": false
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0002.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0003.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0004.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0005.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0006.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0007.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0008.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0009.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0010.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0010.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0009.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0008.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0007.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0006.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0005.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0004.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0003.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0002.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "ext": "loops/work/stand-v2/matte/0001.png",
+   "o": [
+    400.383,
+    1100.776
+   ]
+  },
+  {
+   "mix": [
+    {
+     "ext": "loops/work/stand-v2/matte/0001.png",
+     "o": [
+      400.383,
+      1100.776
+     ]
+    },
+    {
+     "clip": "yawn-v2",
+     "f": 0
+    }
+   ],
+   "w": 0.5,
+   "flow": false
+  }
+ ]
+}

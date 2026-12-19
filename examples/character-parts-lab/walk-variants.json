@@ -1,5 +1,5 @@
 {
- "comment": "Walk parameter sets for the normal walk (README, 'Walk variants'). Keys are the rig's own names (lab/rig.js, solve and the gait); lengths in rig units (240 PSD px, about the thigh), angles in degrees, times in seconds, shares of a cycle or of stance as fractions. The lab and the review page read this file (build.py inlines it); the Swift port uses the same keys. A is the lab's version 5 as reviewed by Roger on 24 October 2026; B and C are larger walks with the stance fixed (README). 'recommended' is the proposal of 28 October 2026; 'chosen' is Roger's pick the same day (\"C 版本走路最自然\"), the lab's default walk and the walk the action player and editor use. 'middle', 'older' and 'child' (30 October 2026) are the walks of other ages (README, 'Walks by age'): a character's character.json names its walk, 'byAge' the default per age; their lengths are in the reference figure's units and the rig scales them to each body's legs.",
+ "comment": "Walk parameter sets for the normal walk (README, 'Walk variants'). Keys are the rig's own names (lab/rig.js, solve and the gait); lengths in rig units (240 PSD px, about the thigh), angles in degrees, times in seconds, shares of a cycle or of stance as fractions. The lab and the review page read this file (build.py inlines it); the Swift port uses the same keys. A is the lab's version 5 as reviewed by Roger on 24 October 2026; B and C are larger walks with the stance fixed (README). 'recommended' is the proposal of 28 October 2026; 'chosen' is Roger's pick the same day (\"C 版本走路最自然\"), the lab's default walk and the walk the action player and editor use. 'middle', 'older' and 'child' (30 October 2026) are the walks of other ages (README, 'Walks by age'): a character's character.json names its walk, 'byAge' the default per age; their lengths are in the reference figure's units and the rig scales them to each body's legs. 'childDay' (14 November 2026, the action pruning, docs/research/2026-11-14-action-pruning.md section 5) is the reference figure's walk on a child day: C with about half the way to 'child' in each key (a 1.00 s beat, the swing and the arms livelier), since 'child''s 0.84 s beat on the reference's adult legs scurries; 'byAge' keeps C for the reference without a level, and the scene picks 'childDay' by the day's age.",
  "normalWalk": { "body": 0, "spirit": 1, "slopeDegrees": 5, "alsoChecked": [0, 11] },
  "recommended": "B",
  "chosen": "C",
@@ -38,6 +38,13 @@
    "lift": 0.18, "liftBase": 0.03, "rollIn": 0.12, "heelRise": 0.62, "strike": 12, "push": -42,
    "bobAmp": 0.034, "bobPhase": 0.132, "hipReach": 0.965, "footReach": 0.984, "hipSoft": 0.04, "hipTrack": true, "ikSoft": 0.984,
    "lean": 6, "leanSway": 0.5, "armAmp": 15, "elbow": 22, "elbowSwing": 5
+  },
+  "childDay": {
+   "label": "童日", "caption": "儿童日：比 C 轻快一点",
+   "cycle": 1.0, "stepLen": 0.62, "stride": 2.47, "beta": 0.595, "bias": -0.321, "biasSlope": 1.95,
+   "lift": 0.28, "liftBase": 0.03, "rollIn": 0.14, "heelRise": 0.545, "strike": 19, "push": -57.5,
+   "bobAmp": 0.052, "bobPhase": 0.132, "hipReach": 0.99, "footReach": 0.996, "hipSoft": 0.038, "hipTrack": true, "ikSoft": 0.997,
+   "lean": 1.5, "leanSway": 0.9, "armAmp": 28, "elbow": 13, "elbowSwing": 8
   },
   "child": {
    "label": "童", "caption": "儿童：步频快",

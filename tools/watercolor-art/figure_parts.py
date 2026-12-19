@@ -236,11 +236,12 @@ def joined_layers(strips):
     return [strips[:crease], strips[crease:]] if crease else [strips]
 
 
-def draw_pose(sheet: Image.Image, pose, origin, scale: float, reach: float) -> None:
+def draw_pose(sheet: Image.Image, pose, origin, scale: float, reach: float, strips_out: list | None = None) -> None:
     """Draws a pose onto an RGBA sheet as `FigureDrawing` does: a part in one strip straight, its clip antialiased; a part in
     several strips in a layer of its own (two where it folds, `joined_layers`), where each strip replaces what lies under its
     aliased clip (`.copy`), each layer then composited over the sheet. A creasing shoe's strips are drawn without the reach
-    (`seam_reach`)."""
+    (`seam_reach`). `strips_out`, when given, receives the strips of the parts in several strips as drawn, back to front:
+    (image, aliased clip, left, top), as `strip_layers` yields them (check_figure_seams.py builds its reference from them)."""
     for part in pose:
         if len(part["strips"]) < 2:
             for _, _, image, clip, left, top in strip_layers([part], origin, scale, reach):
@@ -253,4 +254,6 @@ def draw_pose(sheet: Image.Image, pose, origin, scale: float, reach: float) -> N
             for _, _, image, clip, left, top in strip_layers([{**part, "strips": strips}], origin, scale, part_reach,
                                                              antialiased=False):
                 layer.paste(image, (left, top), clip)
+                if strips_out is not None:
+                    strips_out.append((image, clip, left, top))
             sheet.alpha_composite(layer)

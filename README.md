@@ -155,11 +155,14 @@ project.yml     Xcode project definition (XcodeGen)
 
 ## Documentation
 
+- [Review guide](docs/handoffs/2026-11-20-review-guide.md): the way in to the current work branch, its areas, the validation still owed and the branches not merged.
 - [Figure animation handoff](docs/handoffs/figure-animation.md): the walk, the action clips, the parts lab and its tools.
-- [Widget animation handoff](docs/handoffs/widget-animation.md): timer/font playback, reproducible source, and the required slope, background, body and posture variations.
-- [Standalone widget animation MVP](examples/widget-animation-mvp/): the independent app/extension example, artwork exporter, fonts and measured playback evidence.
+- [Widget animation handoff](docs/handoffs/widget-animation.md): how the drawn-figure Home Screen widget moves (Internal and Beta builds only): the timer-font technique, the loop and relay lanes, the bake, the checks and the known limits.
+- [Standalone widget animation MVP](examples/widget-animation-mvp/): the independent app/extension example of October 2026 the technique came from, artwork exporter, fonts and measured playback evidence.
+- [Builds](docs/release/builds.md): every upload to App Store Connect.
+- [Product v3 plan](docs/plans/2026-11-13-product-v3.md) and the [subscription and analytics plan](docs/plans/2026-11-20-subscription-analytics-plan.md) (a proposal; the pricing baseline is in CLAUDE.md).
 
-Most historical internal documentation is in Chinese. The animation handoff,
+Most documentation written before 14 October 2026 is in Chinese; everything since, the handoffs, the
 standalone example, this README and the user interface are in English.
 
 | Document | Contents |
@@ -170,12 +173,15 @@ standalone example, this README and the user interface are in English.
 | [Progress](docs/progress.md) | Current status, owner decisions, blockers and next steps |
 | [Documentation index](docs/README.md) | Plans, validation checklist, replay results, release material, research |
 | [Contributing](CONTRIBUTING.md) | Workflow, commit format, pre-registration, localization, verification |
-| [Changelog](CHANGELOG.md) | Changes by phase |
+| [Changelog](CHANGELOG.md) | Changes by phase, and what is on the work branch but not yet in `main` |
+| [Working rules](CLAUDE.md) | The working rules for the agents that maintain the repository (the single source of them) |
 
 ## Privacy
 
 - Health data stays on the device and is excluded from iCloud backup. The only backup is an encrypted export the user creates.
-- No analytics, crash reporting, advertising or other third-party SDKs; the App Store privacy label is "Data Not Collected".
+- No analytics, crash reporting, advertising or other third-party SDKs; the App Store privacy label is "Data Not Collected". A later subscription may add
+  RevenueCat and opt-in PostHog analytics, each approved by name and never with health data; neither is in the code, and the label and
+  policy change only when one is added ([plan](docs/plans/2026-11-20-subscription-analytics-plan.md)).
 - Diagnostics are kept on the device and shared only if the user chooses to send a report.
 
 The privacy policy is in [docs/privacy-policy.md](docs/privacy-policy.md).

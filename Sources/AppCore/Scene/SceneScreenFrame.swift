@@ -16,7 +16,7 @@ public enum SceneScreenFrame {
     /// 小人线稿停在起点、体型锁持平、站着看路（规格 10.6 线稿态表；「绝不用旧值冒充今日值」，没有值就画没描完的线稿）。
     /// 不是数据，是「还没有数据」的诚实画法。权益锁定时也画它（R-P5-B6「绝不显示上次的场景」）。
     public static let noData = SceneParameters(
-        slopeTier: .gentle,
+        slopeTier: .steady,
         position: 0,
         projectedPosition: nil,
         weather: nil,

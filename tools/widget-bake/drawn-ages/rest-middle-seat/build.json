@@ -1,0 +1,80 @@
+{
+ "rest": "middle-seat",
+ "picture": "rest.png",
+ "fromPack": "middle-seat-v4/frame-00.png",
+ "clip": "middle-seat-v4-c1",
+ "sourceFrame": 0,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  445,
+  505
+ ],
+ "originPx": [
+  221.0,
+  498.0
+ ],
+ "fps": 30,
+ "play": "hold rest.png, still; every 3 to 6 s (irregular) play blink/frame-00 .. frame-07 once and return to rest.png",
+ "blink": {
+  "frames": 8,
+  "seconds": 0.27,
+  "firstAndLastAreRest": true,
+  "donorOpen": 62,
+  "donorFrames": [
+   65,
+   66,
+   67,
+   68,
+   68,
+   69
+  ],
+  "eyeInRest": [
+   222.0,
+   77.0
+  ],
+  "eyeInDonor": [
+   262.0,
+   424.0
+  ],
+  "eyeSize": [
+   22,
+   18
+  ],
+  "ellipse": [
+   11,
+   9
+  ],
+  "source": "the round-2 seat blink, eye only: an ellipse round (222, 77), 14 x 12 px, where the figure is opaque (belly_blink.py); every blink frame equals this rest outside it; then the rest's own feet warp (ground_feet.py --like)"
+ },
+ "belly": {
+  "candidate": "flat",
+  "labelForRoger": "\u5e73",
+  "edit": "c-flat-1.png",
+  "composite": {
+   "name": "flat",
+   "edit": "c-flat-1.png",
+   "registerVideoPx": [
+    -0.11,
+    -0.0
+   ],
+   "registerResponse": 0.898,
+   "packOffset": [
+    59,
+    354
+   ],
+   "keyToRestFit": 0.0065,
+   "bandPx": 1989,
+   "alphaRemovedPx": 477.3,
+   "specksRemovedPx": 283,
+   "unchangedOutsideBand": true
+  },
+  "note": "the round-2 seated rest with only the coat front changed (belly_comp.py); belly-band.png is the composite mask"
+ },
+ "ground": {
+  "note": "the flat-belly seat with the shoes and lower shins warped down onto the ground the coat rests on (ground_feet.py)",
+  "ground": 497,
+  "feet": 485,
+  "feetLeft": 346,
+  "gap": 12
+ }
+}

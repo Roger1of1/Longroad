@@ -1,5 +1,5 @@
 {
- "_note": "The older man's skeleton (canvas px, y down), set by hand from his parts' overlaps and joint ends (his file has no pivots layer; docs/handoffs/characters.md, 'An unnamed Procreate export'). Near = the back leg and the front arm (see layers.json). The points not listed (crown, hair pivot, tufts, scarf tip) are carried over by the importer.",
+ "_note": "The older man's skeleton (canvas px, y down), set by hand from his parts' overlaps and joint ends (his file has no pivots layer; docs/handoffs/characters.md, 'An unnamed Procreate export'). Near = the back leg and the front arm (see layers.json). The points not listed (crown, hair pivot, tufts, scarf tip) are carried over by the importer. The mouth and the brow (15 November 2026) are the middles of his painted mouth and brow, where a hand to the face lands (the player's head space on his face, clips/FORMAT.md, \"Characters and retargeting\").",
  "hip": [808, 1032],
  "waist": [835, 830],
  "neckBase": [919, 612],
@@ -19,5 +19,7 @@
  "heelF": [1038, 1507],
  "toeF": [1185, 1490],
  "scarfKnot": [850, 590],
- "eye": [1048, 562]
+ "eye": [1048, 562],
+ "mouth": [1034, 622.5],
+ "brow": [1060, 530]
 }
