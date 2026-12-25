@@ -12540,6 +12540,294 @@
         }
       }
     },
+    "scene.sample.day.rested" : {
+      "comment" : "One of the sample's three days to try: a state, never one night",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rested"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歇够了"
+          }
+        }
+      }
+    },
+    "scene.sample.day.usual" : {
+      "comment" : "One of the sample's three days to try",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和平常一样"
+          }
+        }
+      }
+    },
+    "scene.sample.day.wornOut" : {
+      "comment" : "One of the sample's three days to try",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worn out"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "累着了"
+          }
+        }
+      }
+    },
+    "scene.sample.meaning.rested" : {
+      "comment" : "The headline over the rested sample day: what its hill and sky mean",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good recovery, easy hill. High energy, clear sky"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复得好，路就好走；精力足，天就晴"
+          }
+        }
+      }
+    },
+    "scene.sample.meaning.usual" : {
+      "comment" : "The headline over the usual sample day",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal recovery, flat road. Medium energy, clouds"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复正常，路就平；精力一般，云就多"
+          }
+        }
+      }
+    },
+    "scene.sample.meaning.wornOut" : {
+      "comment" : "The headline over the worn-out sample day",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low recovery, steep hill. Low energy, rain"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复不够，坡就陡；精力不足，就下雨"
+          }
+        }
+      }
+    },
+    "scene.sample.person.rested" : {
+      "comment" : "Under the headline: who the person in the picture is",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The person is you: like a kid today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小人就是你：今天像个小孩"
+          }
+        }
+      }
+    },
+    "scene.sample.person.usual" : {
+      "comment" : "Under the headline: who the person in the picture is",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The person is you: your usual self"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小人就是你：和平常一样"
+          }
+        }
+      }
+    },
+    "scene.sample.person.wornOut" : {
+      "comment" : "Under the headline: who the person in the picture is",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The person is you: looking old today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小人就是你：今天有点显老"
+          }
+        }
+      }
+    },
+    "scene.sample.prompt" : {
+      "comment" : "Over the three days to try, before the person's own data is asked for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap one. The picture changes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一个，画面会跟着变"
+          }
+        }
+      }
+    },
+    "scene.sample.prompt.waiting" : {
+      "comment" : "Over the three days to try, while the person's own first picture is on its way: not a question about them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samples to look at while you wait"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等的时候，看看几个示例"
+          }
+        }
+      }
+    },
+    "scene.sample.status.drawing" : {
+      "comment" : "Over the sample while the history is being read; no minutes are promised",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawing your own day now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在画你自己的这一天"
+          }
+        }
+      }
+    },
+    "scene.sample.status.noNights" : {
+      "comment" : "Over the sample when Apple Health holds no night",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No nights found yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没找到夜里的记录"
+          }
+        }
+      }
+    },
+    "scene.sample.status.profile" : {
+      "comment" : "Over the sample; opens the page of Settings that helps",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add your birthday and sex in Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去健康 app 填一下生日和性别"
+          }
+        }
+      }
+    },
+    "scene.sample.status.today" : {
+      "comment" : "Over the sample once last night is on record",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own day comes today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你自己的那张，今天就到"
+          }
+        }
+      }
+    },
+    "scene.sample.status.tomorrow" : {
+      "comment" : "Over the sample when there are nights on record but not last night's",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wear your watch tonight. Your own day comes tomorrow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今晚戴着表睡，明早就有你自己的"
+          }
+        }
+      }
+    },
     "scene.setup.completeProfile" : {
       "comment" : "Capsule button on the scene when the Health app is missing birthday or sex; opens Settings.",
       "extractionState" : "manual",

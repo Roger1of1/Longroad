@@ -131,12 +131,15 @@ let package = Package(
         // Part 2 (23 November 2026): what the scene Home draws in each state (`SceneHomeSketch`), with the chrome's state and the
         // five small Foundation-only types it names. The Notebook's fit rules (30 November 2026, `NotebookLayoutFit`) build
         // here too.
+        // The clear first minute (25 December 2026, D-UI-25): the sample day's page (`SampleHomePlan`) and what it says about the
+        // person's own day (`SampleStatus`); their tests read the words from `Shared/Localizable.xcstrings`.
         .target(name: "AppPresentation", dependencies: ["Ingestion", "FocusSession"], sources: [
             "Motion", "Readouts/DurationParts.swift", "Readouts/ChartScrub.swift", "Readouts/ChartRange.swift",
             "Readouts/ProjectionLabelFit.swift", "Readouts/NotebookLayoutFit.swift", "Readouts/BackfillFill.swift",
             "Scene/BackfillFill+Progress.swift",
             "Onboarding/OnboardingPipelineHold.swift", "Onboarding/FirstPictureOutlook.swift",
             "Onboarding/FirstPictureOutlook+Ingestion.swift", "Onboarding/TourExampleSize.swift", "Focus/FocusFirstUse.swift",
+            "Example/SampleDay.swift", "Example/SampleHomePlan.swift", "Example/SampleStatus.swift",
             "Scene/SceneHomeSketch.swift", "Scene/SceneChromeState.swift", "Scene/FirstRunStatus.swift", "Scene/SetupPrompt.swift",
             "Scene/SceneNotice.swift", "Paywall/LockReason.swift",
         ]),
