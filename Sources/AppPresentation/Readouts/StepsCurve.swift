@@ -19,14 +19,18 @@ public enum StepsCurve {
     /// 桶长（秒；与场景刷新同一查询的 5 分钟格）。
     public static let bucketSeconds: TimeInterval = 300
 
-    /// 累计曲线：从 `since`（0 步）起，每个有步数的桶在桶末（不晚于 `now`）累加；`since` 之前、`now` 之后起的桶不算，没有步数的桶不加。
-    /// 时刻升序；末点是 `now`（到此刻为止的累计，与 `stepsNow` 同口径）。`now` 不晚于 `since` 时只有起点。
+    /// 累计曲线：从 `since`（0 步）起，每个有步数的桶在桶末（不晚于 `now`）累加；`since` 之前就结束的桶、`now` 之后起的桶不算，没有步数的
+    /// 桶不加。时刻升序；末点是 `now`（到此刻为止的累计，与 `stepsNow` 同口径）。`now` 不晚于 `since` 时只有起点。
+    ///
+    /// The bucket that holds the waking moment counts whole (25 December 2026). The buckets lie on the day's 5-minute grid, so the
+    /// first of the day begins up to five minutes before `since`, and `stepsNow` counts it (`SceneService.bucketGridStart`). The
+    /// curve left it out until then, and the page's two totals differed: the title said one number, the line's end another.
     public static func cumulative(buckets: [ActivityBucket], since: Date, until now: Date) -> [Point] {
         var points = [Point(at: since, steps: 0)]
         guard now > since else { return points }
         var total: Double = 0
         let counted = buckets
-            .filter { $0.start >= since && $0.start < now }
+            .filter { $0.start.addingTimeInterval(bucketSeconds) > since && $0.start < now }
             .sorted { $0.start < $1.start }
         for bucket in counted {
             guard let steps = bucket.steps, steps.isFinite, steps > 0 else { continue }

@@ -120,6 +120,34 @@ struct RoadAndChartTests {
         #expect(quiet.map(\.steps) == [0, 0] && quiet.last?.at == now)
     }
 
+    /// The two totals of one page (25 December 2026): the title said 6,240 and the line ended at 6,2xx, because the curve dropped the
+    /// bucket that holds the waking moment and `stepsNow` counts it. The day's buckets lie on the clock's 5-minute grid, so a night
+    /// that ends at 6:52 begins the day in the bucket of 6:50.
+    @Test("The curve's last point is the steps so far: the bucket that holds the waking moment counts whole, one that ended before does not")
+    func curveEndsAtTheStepsSoFar() throws {
+        let gridStart = Date(timeIntervalSince1970: 1_791_500_100)
+        let woken = gridStart.addingTimeInterval(130)
+        let now = gridStart.addingTimeInterval(1_000)
+        // What `SceneService.todayDetail(at:)` reads: from the grid's start before waking up to now.
+        let buckets = [
+            ActivityBucket(start: gridStart, steps: 42, heartRate: nil),
+            ActivityBucket(start: gridStart.addingTimeInterval(300), steps: 210, heartRate: 81),
+            ActivityBucket(start: gridStart.addingTimeInterval(600), steps: nil, heartRate: 70),
+            ActivityBucket(start: gridStart.addingTimeInterval(900), steps: 63, heartRate: nil),
+        ]
+        let stepsNow = buckets.compactMap(\.steps).reduce(0, +)
+        let points = StepsCurve.cumulative(buckets: buckets, since: woken, until: now)
+        #expect(points.first == StepsCurve.Point(at: woken, steps: 0))
+        #expect(points.last == StepsCurve.Point(at: now, steps: stepsNow), "the line ends where the title's number stands")
+        #expect(points.map(\.steps) == [0, 42, 252, 315])
+        #expect(zip(points, points.dropFirst()).allSatisfy { $0.at < $1.at }, "in order of time")
+
+        let before = [ActivityBucket(start: gridStart.addingTimeInterval(-300), steps: 999, heartRate: nil)] + buckets
+        #expect(StepsCurve.cumulative(buckets: before, since: woken, until: now).last?.steps == stepsNow, "it ended before the waking")
+        let onTheGrid = StepsCurve.cumulative(buckets: before, since: gridStart, until: now)
+        #expect(onTheGrid.last?.steps == stepsNow, "a bucket that ends exactly at the waking moment is the night's")
+    }
+
     @Test("投影：此刻 → 睡前；缺一、非有限、睡前不晚于此刻为 nil；投影不低于此刻的步数")
     func projection() throws {
         let now = Date(timeIntervalSince1970: 1_791_540_000)

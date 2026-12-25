@@ -16,8 +16,8 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 
 ## State
 
-- Done: nothing yet.
-- Next: the steps' total, the names, Details, the pages, focus, the tests.
+- Done: the two step totals of one page are one number: the curve counts the bucket that holds the waking moment, as the total does (`StepsCurve.cumulative`).
+- Next: the names, Details, the pages, focus, the tests.
 - Open: what waits for another lane is named under "What waits".
 
 ## What waits
