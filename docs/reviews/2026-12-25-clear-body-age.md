@@ -22,7 +22,7 @@ every place it is drawn: its page, the card on the Details sheet, the classic Ho
 ## State
 
 - Done: steps 1 to 5; `claude/clear-first-minute` merged at `c5bd5c4b`.
-- Next: the full checks; the review of the whole diff.
+- Done by the lead: the diff read, the branch joined at `65fe5833`, the full type-check clean there, 3,503 Linux tests with one failure that is not this lane's.
 - Open: nothing of the plan. What waits for other lanes is listed below.
 
 ## Decisions

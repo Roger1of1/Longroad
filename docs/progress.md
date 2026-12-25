@@ -539,6 +539,10 @@ app's own hill came with lane H, below.
 - The room for the widgets' line of words; the seam for the sample day.
 - Lane H, done ([note](reviews/2026-12-25-clear-slope.md), with a picture of before and now): the hill is one straight line from the left edge to the right edge in
   every picture of the app, the widgets and the Lock Screen (D-UI-26, SceneRendering 3.41.0). He stands where he stood; the sky's piece keeps clear of the line.
+- One rule each for two numbers that Home and the widget both print (from lane E): the week's recovery beside the usual
+  (`ReadinessSummary.shareOffUsual`) and the steps of a typical day (`TypicalSteps`).
+- Checked on the joined tree before lane H came in (`65fe5833`): the app's type-check clean in every configuration, 3,503 Linux tests with one failure,
+  `DynamicTypeSourceGuardTests` on `SceneSampleChrome.swift` (lane C is mending it).
 
 **Round three of the first-time-user test (25 December, about 00:15):** the hill, the sky and the person 7 to 9 of 10 (from 5 to 7), "What should I do today?" 8 to 9
 (from 6), the widget 6 to 7 (from 2 to 3), "Start focus" 2 to 5: all three simulated users prefer "Focus 40 min" with a timer (Roger's to decide). What they stumbled over
