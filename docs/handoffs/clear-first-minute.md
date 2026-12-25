@@ -4,7 +4,7 @@
 > Written by the session that planned it and led its eight lanes. **Not merged into the work branch, and nothing goes to `main`, before
 > Roger's yes.** Times are Seattle time.
 >
-> **State (25 December, about 05:25):** lanes A, B, C, G and H are in; D (the sample and first launch), E (the widget) and F (words, Details,
+> **State (25 December, about 05:30):** lanes A, B, C, G and H are in; D (the sample and first launch), E (the widget) and F (words, Details,
 > pages, focus) are being finished on `claude/clear-first-launch`, `claude/clear-widget` and `claude/clear-words`. This page is complete when
 > this line says so.
 

@@ -521,7 +521,7 @@ word was "a sticker" to all three testers, and Home itself is a picture and one 
 - It never meets his head: on the small widget (170 pt) the highest head, the tallest body at the end of the steepest road, is at 32 pt (28 on a
   148 pt one).
 - The sky's piece moves down and in so that it is whole and stays under the line. Today its rays leave the small widget (centre 29 pt from the top,
-  64.6 pt wide). New places in `SceneLayoutMetrics`: small centre (0.79, 0.37), size 0.165; medium centre (0.88, 0.40), size 0.19. Computed with the piece
+  64.6 pt wide). New places in `SceneLayoutMetrics`: small centre (0.79, 0.37), size 0.165; medium centre (0.88, 0.40), size 0.19 (both have moved since: 3.8.2's and 3.12's tables hold the last word, small (0.82, 0.375) and 0.135, medium (0.80, 0.33) and 0.165). Computed with the piece
   sizes in `WatercolorSky.swift`, sun, cloud and rain cloud are then whole on both sides of the picture (it changes sides once he passes the middle) and start at
   36 pt or lower on 170, 31 on 148. The painted
   widget uses the same table, so check its pictures and `tools/watercolor-art/scene_picture.py`, which copies it.
@@ -696,7 +696,7 @@ against the 150 pt of the small widget.
 | no sky reading | the day's sentence as on Home | the same |
 
 The line changes when the sky does, because the timeline has an entry there already. So the widget also says something new two or three times a day. The facts after a tap
-(3.8.2) stay as they are. Size 14 on the small widget, 16 on the medium one (band 10 to 30 pt). The sky's piece: small centre (0.79, 0.37), size 0.165; medium centre
+(3.8.2) stay as they are. Size 14 on the small widget, 16 on the medium one (band 10 to 30 pt). The sky's piece: small centre (0.82, 0.375), size 0.135 (25 December, 05:00 in Seattle; at (0.79, 0.37) and 0.165 the running grown-up and the child's stretch reached into the sun); medium centre
 (0.88, 0.35), size 0.165 (at 0.40 and 0.19 the rain fell into the steep hill).
 
 **(i) For Roger: the focus button.** Recommendation: "Focus 40 min" / 专注 40 分钟, with the length of the day's own rhythm (25 to 50), and a timer for a mark where the open book is
@@ -736,7 +736,7 @@ the baseline under the road's low end, the grabber's place. So he stands where h
 | the landing under the drawn widget's figure (`SceneDrawnLanding`, `groundPolyline(landing:...)`, `groundPolyline(landingAt:...)`) | removed with its tests: it only straightened the line where the road turned, and the road no longer turns. `figureShear` stays |
 | the sky's piece on its own side | keeps clear of the line by rule: its x is the family's `weatherCenterX`, or less where the line would come nearer to its centre than 0.95 weather sizes + 4 pt (measured at right angles to the line) |
 | medium widget | sky's piece at (0.80, 0.33), size 0.165; `topMarginY` 0.06 to 0.19, so that his head stays under the line of text on every slope (he then walks the first third on the steepest hill, which is a day he mostly sits) |
-| small widget | sky's piece at (0.79, 0.37), size 0.165 (lane E) |
+| small widget | sky's piece at (0.82, 0.375), size 0.135 (lane H, after the app probe; lane E's first numbers were (0.79, 0.37) and 0.165) |
 | rectangular Lock Screen widget | the angles times 0.55 (`slopeScale`, 1 for every other family): 72 pt of height leave no sky over a true 18 degrees across 160 pt. The four tiers stay apart |
 | the unlearned hill | the same line, dashed as today |
 
