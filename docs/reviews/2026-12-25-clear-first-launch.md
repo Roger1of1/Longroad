@@ -21,9 +21,9 @@ for the Mac round and is listed at the end.
   when it stands on Home and how one page gives way to the next (`SceneHomePageKind`); what was said about Health (`HealthChoice`) and the one way to begin
   with it (`startUsingHealth()`); the first run that begins on the sample, as a flow and a model (`OnboardingFlow`, `OnboardingModel`, `startsOnSample`);
   Home's model follows a first picture that is on its way (`followFirstPicture()`).
-- **Written, not type-checked yet:** the sample page on lane C's key row, the Health page behind "Use my data", "What do I need?", the row in Settings, the
-  switch on Home. They come with the next commit.
-- **Next, in order:** UI tests and the launch arguments for each state.
+- **Done, the app half:** the sample page on lane C's key row and page (`SampleHomeScreen`, `SampleDays`), the page before Apple's sheet (`UseMyDataPage`),
+  "What do I need?" (`FirstRunNeedsPage`), the row in Settings, and the switch on Home (`SceneScreenContent.turnPage`).
+- **Next, in order:** UI tests, the tour's stops and the audits for each state; the integration branch once more; the last checks.
 - **Open:** nothing yet.
 
 ## Decisions
@@ -55,6 +55,18 @@ Chosen here because the plan does not say.
 - **The probe is silent while nobody knows**: with Health put off, and while Apple's sheet stands unanswered, it says nothing at all, never "No nights found
   yet". An answer without a night is kept for 30 seconds instead of ten minutes: whoever reads it may be in the Health app just now, allowing it.
 - **The public build installed over a beta forgets "Look around first"**: it has no sample day and so no "Use my data"; it asks as at any launch.
+- **While waiting the header keeps Details and Settings** (plan 3.2 and the preview's sixth screen; the table over `SceneSampleChrome` says Details is
+  missing there). Details opens over the sample, stamped "Sample day" on every page.
+- **The sample is there from the first frame** wherever it is known to be needed: `AppRootView` builds the first day before the app shows anything on a
+  first launch and after "Look around first". Only a launch while the person's own day is on its way shows the notebook's paper for a moment, because
+  whether a picture exists is known only once the store has been read; the sample then comes in over 0.2 s.
+- **A focus session always has the person's own page**, also before their first picture: the session's words and its end button belong there. The sample
+  comes back when the session ends.
+- **A choice lasts for the run of the app.** At the next launch the sample begins on Rested again; nothing about it is stored.
+- **A widget's link to an answer does nothing on a sample day**: the answers there are not the person's.
+- **"How do you feel?" from the sample is stored with what the person's own Home would have shown** (`checkInExposure` of their own model), never with the
+  sample's sky.
+- **A Debug build that sells and draws the scene Home** (`-DVHome scene`) keeps the trial page after the Health page; no build that ships has both.
 
 ## Checks
 
@@ -64,7 +76,9 @@ Chosen here because the plan does not say.
 | the sample days | type-check: AppPresentation, AppPresentationTests, app debug | 0 errors, 0 warnings |
 | the status and the plan | `SampleStatusTests`, `SampleHomePlanTests` (scratch package of the pure files) | 12 tests passed |
 | page kind, consent, flow | `SceneHomePageKindTests`, `HealthConsentTests`, `OnboardingFlowTests` and the two above (scratch package) | 33 tests passed |
-| page kind, consent, flow | type-check of the packages, `SceneScreenModelTests`, `AppPreferencesTests` | not run yet, queued |
+| page kind, consent, flow | type-check: AppCore, AppPresentation, SceneRendering with its tests | 0 errors, 0 warnings |
+| the app half | type-check: app debug | 0 errors, 0 warnings |
+| the app half | type-check of AppCoreTests and AppPresentationTests, `SceneScreenModelTests`, `AppPreferencesTests` and eleven more suites | running |
 
 ## For the Mac round and the phone
 

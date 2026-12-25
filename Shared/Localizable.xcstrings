@@ -1636,6 +1636,96 @@
         }
       }
     },
+    "detail.firstRun.needs" : {
+      "comment" : "A link beside \"No nights found yet\" on the sample day, and the title of the page it opens: what it takes to see one's own day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do I need?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要准备什么？"
+          }
+        }
+      }
+    },
+    "detail.firstRun.needs.access" : {
+      "comment" : "The one button on the page \"What do I need?\"; it opens the Apple Health page in Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check Health access"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看健康权限"
+          }
+        }
+      }
+    },
+    "detail.firstRun.needs.iPhoneOnly" : {
+      "comment" : "The second of three sentences on the page \"What do I need?\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With only an iPhone, Longroad can count your steps, but it cannot draw your day."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有 iPhone 的话，能数步数，但画不出你的一天。"
+          }
+        }
+      }
+    },
+    "detail.firstRun.needs.watch" : {
+      "comment" : "The first of three sentences on the page \"What do I need?\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An Apple Watch worn to sleep draws your hill, your sky and you."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "戴着 Apple Watch 睡觉，才能画出你的山坡、天空和小人。"
+          }
+        }
+      }
+    },
+    "detail.firstRun.needs.weeks" : {
+      "comment" : "The third of three sentences on the page \"What do I need?\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It takes a few weeks to learn your usual. Until then the hill is a dashed line."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要几周才知道你平常什么样。在那之前，山坡先画成虚线。"
+          }
+        }
+      }
+    },
     "detail.firstRun.title" : {
       "comment" : "Detail page title before the first settlement.",
       "extractionState" : "manual",
@@ -8825,6 +8915,60 @@
         }
       }
     },
+    "onboarding.health.own.lead" : {
+      "comment" : "Under \"Now see your own\", before Apple's own permission sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad reads your sleep, heart and steps from Apple Health. Everything stays on this iPhone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 从「健康」读取你的睡眠、心跳和步数。数据只留在这台 iPhone 上。"
+          }
+        }
+      }
+    },
+    "onboarding.health.own.reads" : {
+      "comment" : "A row that unfolds the full list of what Longroad reads from Apple Health. \"It\" is Longroad.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything it reads"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "具体读哪些"
+          }
+        }
+      }
+    },
+    "onboarding.health.own.title" : {
+      "comment" : "Title of the page behind \"Use my data\" on the sample day (the builds that draw the scene Home; D-UI-25). \"Your own\": your own day, as a picture like the sample just seen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now see your own"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在看看你自己的"
+          }
+        }
+      }
+    },
     "onboarding.health.reason.appleWatchNights" : {
       "comment" : "读取理由：夜间来源是 Apple Watch 时多读的项",
       "extractionState" : "manual",
@@ -9576,6 +9720,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关于你"
+          }
+        }
+      }
+    },
+    "onboarding.start.anotherDay" : {
+      "comment" : "The quiet button on the sample day once someone looks around: brings back the three sample days to choose from.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try another day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换一天看看"
+          }
+        }
+      }
+    },
+    "onboarding.start.lookAround" : {
+      "comment" : "The quiet button under the sample day: nothing is asked for, and the sample day stays as Home.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look around first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先随便看看"
+          }
+        }
+      }
+    },
+    "onboarding.start.useMyData" : {
+      "comment" : "The main button under the sample day: go on to Apple Health and see one's own day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use my data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用我的数据"
           }
         }
       }
@@ -13632,6 +13830,42 @@
         }
       }
     },
+    "scene.sample.opening" : {
+      "comment" : "The first headline a new person reads, above the painted sample day. What Longroad is, in one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One picture of how your body is doing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一幅画，看懂今天的身体"
+          }
+        }
+      }
+    },
+    "scene.sample.opening.line" : {
+      "comment" : "Under the first headline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawn from your Apple Watch every morning."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天早上用 Apple Watch 的数据画成。"
+          }
+        }
+      }
+    },
     "scene.sample.person.rested" : {
       "comment" : "Under the headline: who the person in the picture is",
       "extractionState" : "manual",
@@ -13718,6 +13952,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等的时候，看看几个示例"
+          }
+        }
+      }
+    },
+    "scene.sample.stamp" : {
+      "comment" : "The stamp at the top left of a sample day on Home, and on the sheets opened from it: this is not the person's own data.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sample day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "示例"
           }
         }
       }
@@ -16308,6 +16560,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "首页"
+          }
+        }
+      }
+    },
+    "settings.howItWorks" : {
+      "comment" : "The first row in Settings: opens the sample day with its three choices again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How it works"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "怎么看这幅画"
           }
         }
       }

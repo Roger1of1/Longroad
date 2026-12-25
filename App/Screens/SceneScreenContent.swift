@@ -28,9 +28,13 @@ import VitalsCore
 ///   unseen. While a full-height sheet hides it (`HomeSheetCover`) the page holds the figure (`HomePictureCover`), once the sheet
 ///   has risen over the picture, and lets it walk on the moment SwiftUI reports the sheet closed. The renderer holds the walk by
 ///   itself while the app is not active and while the figure is scrolled out of sight (`SceneAnimationClock`).
-/// - **See an example** (31 October 2026, `ExampleEntry`): until the first settled picture the verdict's card (or, locked, the
-///   pad under the lock card) offers Home on sample data (`ExampleHomeScreen`), full screen over Home, which it covers like a
-///   sheet; closing it comes back here. Nothing of the example reaches this screen's models or the composition root.
+/// - **The sample day** (D-UI-25, 25 December 2026; `docs/plans/2026-12-24-clear-first-minute.md`, 3.2): where the scene Home is drawn,
+///   a painted sample day (`SampleHomeScreen`) stands on Home until the person's own first settled picture: with "Use my data" while Health
+///   is put off, with a sentence on where their own day is once it is asked for. `SceneHomePageKind` says which page stands, `turnPage`
+///   turns it, and the sample's own sheets are `SampleSheets`. Nothing of the sample reaches this screen's models or the composition root.
+/// - **See an example** (31 October 2026, `ExampleEntry`; the classic Home alone since the sample day): until the first settled picture
+///   the verdict's card (or, locked, the pad under the lock card) offers Home on sample data (`ExampleHomeScreen`), full screen over
+///   Home, which it covers like a sheet; closing it comes back here. Nothing of the example reaches this screen's models either.
 struct SceneScreenContent: View {
     let environment: AppEnvironment
     @State private var model: SceneScreenModel
@@ -56,12 +60,25 @@ struct SceneScreenContent: View {
     @State private var endSheetAtFullHeight = false
     /// "See an example" is open over Home.
     @State private var showsExample = false
+    /// The page that stands on the scene Home (`turnPage`); nil until the first one does.
+    @State private var shownPage: SceneHomePageKind?
+    /// A sample day has stood here in this run: the person's own page comes out of it by a fade, without the cold launch's opening.
+    @State private var hasShownSample = false
+    /// The sample's own sheets: a reading's page, and Details.
+    @State private var sampleDetail: HomeDetailRoute?
+    @State private var showsSampleDetails = false
+    /// "Use my data" on the sample day: the page before Apple's sheet, full screen.
+    @State private var showsUseMyData = false
+    /// "What do I need?", and that its button was the way out: Settings opens at Apple Health once it has gone.
+    @State private var showsNeeds = false
+    @State private var checksHealthNext = false
     /// Home's picture, open or locked (`sceneFigurePicture`): its moving figure keeps its own posture state in the pose source, and
     /// it outlives the picture's own identity, which changes with every snapshot and session (`HomePicture`).
     @State private var figurePicture = FigurePicture()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.calendar) private var calendar
     @Environment(\.notebookMotion) private var motion
+    @Environment(SampleDays.self) private var sampleDays
     private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
 
     init(environment: AppEnvironment) {
@@ -85,7 +102,14 @@ struct SceneScreenContent: View {
             .environment(\.sceneFigurePicture, figurePicture)
             .modifier(HomePictureCover(hidesPicture: sheetCover.hidesPicture))
             .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
-        sheets(over: covered)
+        sampleSheets(over: sheets(over: covered))
+            .task(id: pageAsk) { [ask = pageAsk] in
+                await turnPage(ask)
+            }
+            // While the sample stands in for a picture that is on its way, its status follows the reading.
+            .task(id: awaitsFirstPicture) {
+                if awaitsFirstPicture { await model.followFirstPicture() }
+            }
             // The session-end sheet waits while another sheet is up (one sheet at a time); `onDismiss` (`sheets(over:)`) opens it after.
             // The openers tell the model at once (`openSheet`); this keeps it current as sheets close.
             .onChange(of: otherSheetPresented) { _, presented in
@@ -183,24 +207,39 @@ struct SceneScreenContent: View {
             }
     }
 
+    /// The sheets of the sample day (D-UI-25), over the whole screen as Home's own are, and counted with them (`otherSheetPresented`).
+    private func sampleSheets<Page: View>(over page: Page) -> some View {
+        page
+            .modifier(SampleSheets(
+                session: sampleDays.shown?.session, detail: $sampleDetail, showsDetails: $showsSampleDetails,
+                onDismiss: { otherSheetDismissed() }
+            ))
+            .sheet(isPresented: $showsNeeds, onDismiss: { needsDismissed() }) {
+                FirstRunNeedsPage(
+                    checkHealth: {
+                        checksHealthNext = true
+                        showsNeeds = false
+                    },
+                    close: NotebookCloseAction(identifier: AccessibilityID.Detail.close) { showsNeeds = false }
+                )
+            }
+            .fullScreenCover(isPresented: $showsUseMyData, onDismiss: { otherSheetDismissed() }) {
+                UseMyDataScreen(environment: environment) { showsUseMyData = false }
+            }
+    }
+
     // MARK: - 版面
 
+    /// The scene Home (the picture over the whole screen, product v3) takes the place of the classic Home where it is chosen
+    /// (`SceneHome`: the Beta builds' default, DEBUG's `-DVHome scene`, never the public build). Since UI plan lane 3 part 2 (U-1 step 1,
+    /// 23 November 2026) it draws its own morning without a sleep record and the entitlement's pending seconds (`SceneHomeSketch`); before
+    /// the first settled picture the sample day stands in its place (D-UI-25), and only the locked Home keeps its own page.
     @ViewBuilder
     private var page: some View {
-        if let reason = lockReason {
-            LockedHomePage(
-                model: model, reason: reason, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
-                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions,
-                restore: { Task { await model.restorePurchases() } },
-                openPaywallFromScene: { openSheet { model.requestPaywall(from: .sceneTap) } },
-                openPaywallFromCard: { openSheet { model.requestPaywall(from: .locked) } },
-                openIncludedFromCard: { openSheet { model.requestPaywall(from: .lockedIncluded) } }
-            )
-        } else if showsSceneHome {
-            HomeScenePage(
-                model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
-                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, asked: $askedPart
-            )
+        if SceneHome.isChosen {
+            scenePages
+        } else if let reason = lockReason {
+            lockedPage(reason)
         } else {
             HomePage(
                 model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
@@ -210,12 +249,174 @@ struct SceneScreenContent: View {
         }
     }
 
-    /// The scene Home (the picture over the whole screen with its notes on it, product v3) takes the place of the classic Home where it
-    /// is chosen (`SceneHome`: the Beta builds' default, DEBUG's `-DVHome scene`, never the public build) and Home is not locked. Since
-    /// UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it draws its own first run, its morning without a sleep record and the
-    /// entitlement's pending seconds (`SceneHomeSketch`); only the locked Home keeps its own page.
-    private var showsSceneHome: Bool {
-        SceneHome.isChosen && lockReason == nil
+    /// The page that stands on the scene Home and, while it gives way to another, both: the sample underneath, the person's own over it.
+    private var scenePages: some View {
+        ZStack {
+            switch standingPage {
+            case .sample:
+                samplePage
+                    .transition(sampleTransition)
+                    .zIndex(0)
+            case .own:
+                HomeScenePage(
+                    model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
+                    mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, playsOpening: !hasShownSample, asked: $askedPart
+                )
+                .transition(.opacity)
+                .zIndex(1)
+            case .locked:
+                // Without a reason only for the moment in which the lock has gone and the sample has not come yet.
+                lockedPage(lockReason ?? .trialEnded)
+                    .notebookPage(pattern: .grid(offset: NotebookMetrics.homeGridOffset))
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
+        }
+    }
+
+    private func lockedPage(_ reason: LockReason) -> some View {
+        LockedHomePage(
+            model: model, reason: reason, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
+            mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions,
+            restore: { Task { await model.restorePurchases() } },
+            openPaywallFromScene: { openSheet { model.requestPaywall(from: .sceneTap) } },
+            openPaywallFromCard: { openSheet { model.requestPaywall(from: .locked) } },
+            openIncludedFromCard: { openSheet { model.requestPaywall(from: .lockedIncluded) } }
+        )
+    }
+
+    // MARK: - Which page stands on the scene Home (D-UI-25)
+
+    /// The page that belongs there at this moment (`SceneHomePageKind`).
+    private var wantedPage: SceneHomePageKind {
+        let chrome: SceneChromeState = model.chrome
+        return SceneHomePageKind.resolve(
+            isLookingAround: environment.homePreferences.isLookingAround, isLocked: lockReason(under: chrome) != nil,
+            isKnown: model.hasReadPicture && !chrome.isPendingEntitlement, hasPicture: model.hasSettledSnapshot,
+            isInSession: model.isSessionActive
+        )
+    }
+
+    /// The page that is drawn: where the sample comes or goes, the one `turnPage` has turned to; between the person's own page and the
+    /// locked one there is nothing to turn.
+    private var standingPage: SceneHomePageKind {
+        let wanted: SceneHomePageKind = wantedPage
+        guard let shownPage, shownPage == .sample || wanted == .sample else { return wanted }
+        return shownPage
+    }
+
+    /// What `turnPage` goes by.
+    private struct PageAsk: Equatable {
+        let page: SceneHomePageKind
+        let hasPicture: Bool
+        let isCovered: Bool
+    }
+
+    private var pageAsk: PageAsk {
+        PageAsk(page: wantedPage, hasPicture: model.hasSettledSnapshot, isCovered: otherSheetPresented || model.endSheet != nil)
+    }
+
+    /// Turns to the page that belongs there, as `SceneHomePageKind.change` says: the first one is simply there; the person's own first
+    /// picture is let in when nothing covers it. Run again whenever one of `ask`'s parts changes, the run before cancelled.
+    private func turnPage(_ ask: PageAsk) async {
+        guard let shownPage else {
+            stand(on: ask.page)
+            return
+        }
+        guard let change = shownPage.change(to: ask.page, hasPicture: ask.hasPicture, isCovered: ask.isCovered) else { return }
+        if change == .reveal {
+            // A sheet that has just been closed is still on its way down.
+            do {
+                try await Task.sleep(for: HomePictureCover.delay)
+            } catch {
+                return
+            }
+        }
+        withAnimation(pageAnimation(of: change)) {
+            stand(on: ask.page)
+        }
+    }
+
+    private func stand(on page: SceneHomePageKind) {
+        shownPage = page
+        guard page == .sample else { return }
+        hasShownSample = true
+        // A part a link asked for belongs to the person's own Home.
+        askedPart = nil
+    }
+
+    private func pageAnimation(of change: SceneHomePageKind.Change) -> Animation? {
+        guard motion != .still else { return nil }
+        switch change {
+        case .reveal where motion == .full: return NotebookMotion.Sample.ownDay.animation
+        case .reveal, .fade: return NotebookMotion.Sample.pageChange.animation
+        case .cut: return nil
+        }
+    }
+
+    /// The sample lies under the page that comes over it and stays whole until that one covers it, as one sample's picture does for the
+    /// next (`HomeScenePage.sampleTransition`): two half-clear pages would let the paper through. It comes whole too: the page that gives
+    /// way to it fades out above it.
+    private var sampleTransition: AnyTransition {
+        guard motion != .still else { return .identity }
+        let covered: Animation = Animation.linear(duration: 0.01).delay(NotebookMotion.Sample.ownDay.duration)
+        return .asymmetric(insertion: .identity, removal: AnyTransition.opacity.animation(covered))
+    }
+
+    // MARK: - The sample day
+
+    private var samplePage: some View {
+        SampleHomeScreen(
+            place: .home, days: sampleDays, status: sampleStatus, homeLayout: homeLayout(at: environment.now()), actions: sampleActions
+        )
+    }
+
+    /// Where the person's own day is, said over the sample; nil while Health is put off. The probe reads Apple Watch nights alone, so for
+    /// WHOOP's it has nothing to say.
+    private var sampleStatus: SampleStatus? {
+        let chrome: SceneChromeState = model.chrome
+        return SampleStatus.make(
+            isHealthAsked: !environment.homePreferences.isLookingAround, chrome: chrome,
+            outlook: environment.nightSource == .whoop ? nil : model.firstPicture, fill: model.backfillFill(under: chrome)
+        )
+    }
+
+    /// The sample stands in for a picture that is on its way.
+    private var awaitsFirstPicture: Bool {
+        shownPage == .sample && !environment.homePreferences.isLookingAround
+    }
+
+    /// "Start focus" and "How do you feel?" are the person's own, on their own models: a check-in given over the sample is stored with what
+    /// their own Home would have shown, never with the sample's sky.
+    private var sampleActions: SampleHomeScreen.Actions {
+        SampleHomeScreen.Actions(
+            useMyData: { openSheet { showsUseMyData = true } },
+            openNeeds: { openSheet { showsNeeds = true } },
+            openDestination: { destination in
+                switch destination {
+                case .setup: actions.openSetup()
+                case .paywall: actions.openTrialPaywall()
+                }
+            },
+            openSettings: actions.openSettings,
+            openDetail: { page in openSheet { sampleDetail = HomeDetailRoute(page: page) } },
+            openDetails: { openSheet { showsSampleDetails = true } },
+            startFocus: actions.startFocus,
+            checkIn: actions.checkIn
+        )
+    }
+
+    /// "What do I need?" has closed: on to Settings where its button was the way out.
+    private func needsDismissed() {
+        guard checksHealthNext else {
+            otherSheetDismissed()
+            return
+        }
+        checksHealthNext = false
+        openSheet {
+            settingsRoute = .appleHealth
+            showsSettings = true
+        }
     }
 
     private var lockReason: LockReason? {
@@ -243,13 +444,13 @@ struct SceneScreenContent: View {
 
     /// 此刻首页画什么。时刻表的 `context.date` 是上一个排定时刻：空闲时每分钟排一次，刚按下「Start focus」的那一下它可能还在一分钟前
     ///（会话还没开始），所以取它与时钟里较晚的那个，按钮与会话条目当场换过来。The chrome is resolved once for the whole frame.
-    /// The example is offered until the first settled picture (`ExampleEntry.offersOnHome`).
+    /// The example is offered until the first settled picture (`ExampleEntry.offersOnHome`), on the classic Home alone.
     private func homeFrame(at scheduled: Date) -> HomeFrame {
         let date: Date = max(scheduled, environment.now())
         let chrome: SceneChromeState = model.chrome
         let panel: FocusPanelState? = panel(at: date, under: chrome)
         let homeAccess: HomeLayout.Access = access(under: chrome)
-        let offersExample: Bool = ExampleEntry.offersOnHome(
+        let offersExample: Bool = !SceneHome.isChosen && ExampleEntry.offersOnHome(
             access: homeAccess, hasSettledSnapshot: model.hasSettledSnapshot, stage: HomeFrame.stage(of: panel)
         )
         return HomeFrame.make(
@@ -281,9 +482,14 @@ struct SceneScreenContent: View {
         showsCheckIn = true
     }
 
-    /// A sheet other than the session-end sheet is up or on its way (the example's full-screen cover counts as one).
+    /// A sheet other than the session-end sheet is up or on its way (the example's full-screen cover counts as one, and so do the sample
+    /// day's sheets).
     private var otherSheetPresented: Bool {
-        paywallPresented.wrappedValue || showsSettings || showsCheckIn || showsNotebook || detail != nil || showsExample
+        paywallPresented.wrappedValue || showsSettings || showsCheckIn || showsNotebook || detail != nil || showsExample || samplePresents
+    }
+
+    private var samplePresents: Bool {
+        sampleDetail != nil || showsSampleDetails || showsUseMyData || showsNeeds
     }
 
     /// Opens one of Home's other sheets (`open` sets its state) and tells the model in the same main-actor turn. Left to
@@ -383,7 +589,7 @@ struct SceneScreenContent: View {
     /// 组件的唯一深链（`longroad://scene`）落在这一屏：收起叠在上面的设置页与详情页（方法页在设置页的导航栈里，一起收起），回到首页。
     /// The example closes too: the link means the person's own Home. The widget's answer opens the app on the same answer
     /// (`longroad://scene?answer=recovery`, D-UI-25): the scene Home gives it as if that part had been touched; the classic Home, which
-    /// has no answers, is simply there.
+    /// has no answers, is simply there, and so is a sample day, whose answers are not the person's.
     /// WHOOP 回调由 `ASWebAuthenticationSession` 在会话内截获，不在这里处理（`AppLink`）；其余链接记日志忽略。
     private func handle(_ url: URL) {
         switch AppLink.parse(url) {
@@ -391,7 +597,7 @@ struct SceneScreenContent: View {
             showHome()
         case .answer(let part):
             showHome()
-            if showsSceneHome { askedPart = part }
+            if SceneHome.isChosen, standingPage == .own { askedPart = part }
         case .whoopCallback:
             // 不记 URL：里面带授权码。
             logger.notice("WHOOP 回调经 onOpenURL 到达（应由授权会话截获），忽略")
@@ -405,6 +611,10 @@ struct SceneScreenContent: View {
         detail = nil
         showsNotebook = false
         showsExample = false
+        sampleDetail = nil
+        showsSampleDetails = false
+        showsUseMyData = false
+        showsNeeds = false
     }
 
     #if DEBUG

@@ -5,13 +5,14 @@ import SwiftUI
 /// "See an example" (Roger, 31 October 2026): Home on sample data, full screen over the page it was opened from (the onboarding
 /// night-data page, or Home before its first settled picture; `ExampleEntry`). App Review's reviewers usually have no Apple Watch
 /// with sleep history; this shows them, and anyone else without nights yet, what Longroad does with them. It is visible and
-/// named in the review notes (guideline 2.5.19), and the same in Release, Beta and Internal.
+/// named in the review notes (guideline 2.5.19). Since 25 December 2026 (D-UI-25) it belongs to the classic Home alone, so to the
+/// public build: the builds that draw the scene Home have their sample days on Home itself (`SampleHomeScreen`).
 ///
 /// - **What it shows:** Home itself (`HomePage`): the painted picture with the walking figure, the date, the verdict, the summary
 ///   line, Notes with the four readout entries and their four detail pages with the charts (`HomeDetailSheet`). A calm day by
 ///   default (`ExampleHome.ClassicDay.calm`), a steep, rainy one a tap away.
 /// - **How it is marked:** "Example" in the header's margin, where Settings sits on Home (`ExampleHomeHeader`), and as the stamp
-///   of every detail sheet (`marksExample`); the footer's first button says how to leave: "Back to my data" from Home, "Close
+///   of every detail sheet (`SampleMark`); the footer's first button says how to leave: "Back to my data" from Home, "Close
 ///   example" from onboarding (`ExampleHomeFooter`). VoiceOver's escape closes it too.
 /// - **Read-only:** the models read `ExampleHome`, which holds only the sample (no store, HealthKit, notifications, widget reloads,
 ///   Live Activity or App Store) and refuses any write. Home's own actions are not here: no Settings, no Start focus, no "How do
@@ -109,7 +110,7 @@ struct ExampleHomeScreen: View {
         ) {
             detail = nil
         }
-        .environment(\.marksExample, true)
+        .marksSample(.example)
     }
 
     // MARK: - Actions
@@ -236,20 +237,5 @@ struct ExampleHomeFooter: View {
         case .steepRain: .weatherRain
         case .calm: .weatherClear
         }
-    }
-}
-
-// MARK: - The detail sheets' mark
-
-private struct MarksExampleKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-extension EnvironmentValues {
-    /// The sheet shows the example's sample data: its header's stamp says "Example" (`DetailSheetFrame`) instead of the page's
-    /// own (a recorded time, "Since …"). Set on the example's detail sheets (`ExampleHomeScreen`); false everywhere else.
-    var marksExample: Bool {
-        get { self[MarksExampleKey.self] }
-        set { self[MarksExampleKey.self] = newValue }
     }
 }

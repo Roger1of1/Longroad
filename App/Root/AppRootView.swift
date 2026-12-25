@@ -21,6 +21,9 @@ struct AppRootView: View {
     @State private var environment: AppEnvironment?
     /// 组合根建不起来的原因（诊断信息，原样显示在启动失败页上）。
     @State private var startupFailure: String?
+    /// The scene Home's sample days, one set for the first run and Home after it: the picture and its walk go on from the one to the other
+    /// (`SampleDays`). Empty until one of them asks.
+    @State private var sampleDays = SampleDays(taken: DebugLaunchScreen.sampleDay)
     private let logger = Logger(subsystem: "com.longroad.app", category: "app")
 
     var body: some View {
@@ -31,6 +34,7 @@ struct AppRootView: View {
             .modifier(DebugLayoutWidth(width: DebugLaunchScreen.layoutWidth, height: DebugLaunchScreen.layoutHeight))
             #endif
             .environment(environment)
+            .environment(sampleDays)
             .environment(\.copyLanguage, AppLanguage.current)
             // 只换语言、保留本人在系统里设的格式偏好（24 小时制等；阶段 6 收口跟进）。
             .environment(\.locale, AppLanguage.current.displayLocale(preservingPreferencesOf: .current))
@@ -51,6 +55,10 @@ struct AppRootView: View {
                 environment?.foreground.set(phase == .active)
                 guard phase == .active, let environment else { return }
                 Task { await environment.appBecameActive() }
+            }
+            // Everything was deleted: the first run begins again, and with it the sample.
+            .onChange(of: environment?.onboardingCompleted) { before, now in
+                if before == true, now == false { sampleDays.startOver() }
             }
     }
 
@@ -109,7 +117,8 @@ struct AppRootView: View {
             PaywallSheet(entryPoint: .settings)
         case .scene, .settings, .focus, .sessionEnd, .hardwareChanges, .alertLayers, .diagnostics, .purchase, .checkIn, .locked,
              .landing, .segmentRating, .exerciseSession, .homeMore, .detailSlope, .detailWeather, .detailBodyAge, .detailRoad, .dataPage, .deleteAll,
-             .whoopPage, .appleHealth, .profile, .walkRhythm, .privacyPolicy, .paywall, .example, .exampleRain, .notebook, .notebookWeek:
+             .whoopPage, .appleHealth, .profile, .walkRhythm, .privacyPolicy, .paywall, .example, .exampleRain, .notebook, .notebookWeek,
+             .howItWorks:
             SceneScreen()
         default:
             if route == .main {
@@ -156,6 +165,10 @@ struct AppRootView: View {
             // UI 测试（`-DVUITest`）：第一次画场景之前把夹具写进临时库。
             await built.seedUITestFixturesIfNeeded()
             #endif
+            // The first run, and Home for someone who only looks around, open on the sample day: painted from its first frame.
+            if SceneHome.isChosen, !built.onboardingCompleted || !built.admitsHealth {
+                await sampleDays.loadFirst()
+            }
             environment = built
             await built.refreshWhoopState()
             await built.appBecameActive()

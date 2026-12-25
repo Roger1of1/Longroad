@@ -167,6 +167,8 @@ enum AccessibilityID {
         /// The sentence that says how far the person's own first picture is, and "What do I need?" under it.
         static let status = "sample.status"
         static let needs = "sample.needs"
+        /// "Check Health access", the one button on "What do I need?".
+        static let checkHealth = "sample.checkHealth"
         /// "Close", where the sample was opened from Settings.
         static let close = "sample.close"
     }
