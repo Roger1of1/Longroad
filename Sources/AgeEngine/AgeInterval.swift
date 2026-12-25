@@ -15,10 +15,10 @@ import Foundation
 public struct AgeInterval: Sendable, Equatable, Codable {
     public let lower: Double
     public let upper: Double
-    /// b ∈ {0.085, 0.10} × r 盒子上中心值的 [min, max]（含收缩与 ±10 截断）：每个 b 上各 r_i 按贡献符号逐项取端
+    /// b ∈ {0.085, 0.10} × r 盒子上中心值的 [min, max]（含 ±10 截断）：每个 b 上各 r_i 按贡献符号逐项取端
     ///（盒子极值），不假设各 r 完全相关。中心 (b 0.09, r mid) 必在其内（见 `AgeIntervalPropagator`）。
     public let systematic: ClosedRange<Double>
-    /// s(age) × √Σ_i (hw_HRCI,i² + hw_post,i²)；灰项（缺失 / stale）不计。
+    /// √Σ_i (hw_HRCI,i² + hw_post,i²)；灰项（缺失 / stale）不计。
     public let statisticalHalfWidth: Double
     /// VO2 max 在算且未做实验室 / 跑步测试校准（`AgeInputs.vo2MaxCalibrationOffset == nil`）→ 2.6，否则 0（规格 6.3）。
     public let biasHalfWidth: Double

@@ -102,18 +102,13 @@ public enum SeriesInputsAssembler {
         return result
     }
 
-    /// 身体年龄：每个年龄周最后一次结算（校准中、没有显示 Δ 的不算）；日 = 那次结算的当地日。
+    /// 身体年龄：每个年龄周最后一次结算（校准中、没有显示 Δ 的不算；nor the weeks of an older formula, `BodyAgeWeeks`）；日 = 那次结算的当地日。
     static func weeklyBodyAge(
         days: ClosedRange<LocalDay>, settlements: [DailySettlementSnapshot], cycles: [CycleID: CycleRecord], offset: TimeInterval
     ) -> [SeriesInputs.Weekly] {
-        var byWeek: [Int: DailySettlementSnapshot] = [:]
-        for settlement in settlements.sorted(by: { $0.settledAt < $1.settledAt })
-        where !settlement.ageIsCalibrating && settlement.ageDisplayDelta != nil {
-            byWeek[settlement.ageWeekIndex] = settlement
-        }
         let floor = days.lowerBound.adding(days: -InsightsConstants.Series.summaryPreviousDays - InsightsConstants.Series.summaryLatestDays)
-        return byWeek.keys.sorted().compactMap { week -> SeriesInputs.Weekly? in
-            guard let settlement = byWeek[week], let delta = settlement.ageDisplayDelta else { return nil }
+        return BodyAgeWeeks.charted(settlements).compactMap { settlement -> SeriesInputs.Weekly? in
+            guard let delta = settlement.ageDisplayDelta else { return nil }
             let dayOffset = cycles[CycleID(settlement.cycleID)]?.timezoneOffset ?? offset
             let day = LocalDay(date: settlement.settledAt, calendar: Calendar.deterministic(offset: dayOffset))
             guard day >= floor, day <= days.upperBound else { return nil }
@@ -152,3 +147,5 @@ public enum SeriesInputsAssembler {
         return (seconds < 0 ? seconds + 86_400 : seconds) / 60
     }
 }
+
+extension DailySettlementSnapshot: BodyAgeSettled {}

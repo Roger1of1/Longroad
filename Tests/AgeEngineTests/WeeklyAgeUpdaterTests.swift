@@ -4,6 +4,9 @@ import ModelEngine
 @testable import AgeEngine
 
 /// 周更器：中心 / 区间 / 贡献齐全，校准中不推进滞后，解除后首次立即显示，之后走滞后规则。
+///
+/// The typical person's centre is −5.859739, shown as −6 (AgeEngine 3.8.0; until 3.7.1 −2.361710, shown as −2: the same rules were pinned
+/// here on that number).
 @Suite("WeeklyAgeUpdater")
 struct WeeklyAgeUpdaterTests {
 
@@ -13,13 +16,13 @@ struct WeeklyAgeUpdaterTests {
         let estimate = WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), scoredNights: 30, gateIsCalibrating: false, weekIndex: 2934)
         #expect(isApproximatelyEqual(estimate.delta, BaselineAgeCalculator.center(makeTypicalInputs()), tolerance: 0))
         #expect(estimate.interval == AgeIntervalPropagator.interval(makeTypicalInputs()))
-        #expect(estimate.displayedDelta == -2)
+        #expect(estimate.displayedDelta == -6)
         #expect(!estimate.isCalibrating)
         #expect(estimate.weekIndex == 2934)
         #expect(estimate.contributions.map(\.metric) == AgeMetric.allCases)
         #expect(estimate.contributions.allSatisfy { !$0.isGreyed })
-        #expect(lag.displayedDelta == -2)
-        #expect(lag.lastRounded == -2)
+        #expect(lag.displayedDelta == -6)
+        #expect(lag.lastRounded == -6)
         #expect(lag.weekIndex == 2934)
         #expect(lag.levelsAtLastChange == [.vo2Max: 55, .sleepRHR: 52, .sleepRegularity: 88, .walkingSpeed: 1.4])
     }
@@ -31,13 +34,13 @@ struct WeeklyAgeUpdaterTests {
         #expect(calibrating.isCalibrating)
         #expect(calibrating.displayedDelta == nil)
         #expect(lag == DisplayLagState(), "校准中不动滞后状态")
-        #expect(isApproximatelyEqual(calibrating.delta, -2.36171, tolerance: 1e-3), "中心与区间照算，只是不显示（AgeEngine 3.7.0）")
+        #expect(isApproximatelyEqual(calibrating.delta, -5.859739, tolerance: 1e-5), "中心与区间照算，只是不显示（AgeEngine 3.8.0）")
         #expect(calibrating.interval.halfWidth > 1.5)
 
         // 解除：首次显示不等待
         let released = WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), scoredNights: 30, gateIsCalibrating: false, weekIndex: 2)
-        #expect(released.displayedDelta == -2)
-        #expect(lag.displayedDelta == -2)
+        #expect(released.displayedDelta == -6)
+        #expect(lag.displayedDelta == -6)
     }
 
     @Test("解除是一次性的：已显示过的用户窗内计数跌破门槛（门又判校准中）仍不回校准中，滞后照常推进")
@@ -45,20 +48,18 @@ struct WeeklyAgeUpdaterTests {
         var lag = DisplayLagState()
         let first = WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), scoredNights: 30, gateIsCalibrating: false, weekIndex: 10)
         #expect(!first.isCalibrating)
-        #expect(first.displayedDelta == -2)
+        #expect(first.displayedDelta == -6)
 
         // 摘表两周、冬季 VO2 估计稀少……门按本周计数又判校准中；锁存为已解除，显示照出、状态照推进。
         let dropped = WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), scoredNights: 30, gateIsCalibrating: true, weekIndex: 11)
         #expect(!dropped.isCalibrating)
-        #expect(dropped.displayedDelta == -2)
+        #expect(dropped.displayedDelta == -6)
         #expect(lag.weekIndex == 11, "滞后状态照常推进")
 
-        // 锁存之后的滞后规则不变：中心漂过 −2.5 一次不改、两次改。
-        var drifted = makeTypicalInputs().metrics
-        drifted[.sleepRHR] = MetricObservation(value: 49, posteriorSD: 1.5)
-        let driftedInputs = AgeInputs(profile: makeProfile(), metrics: drifted, vo2MaxCalibrationOffset: 0)
-        #expect(WeeklyAgeUpdater.update(&lag, inputs: driftedInputs, scoredNights: 30, gateIsCalibrating: true, weekIndex: 12).displayedDelta == -2)
-        #expect(WeeklyAgeUpdater.update(&lag, inputs: driftedInputs, scoredNights: 30, gateIsCalibrating: true, weekIndex: 13).displayedDelta == -3)
+        // 锁存之后的滞后规则不变：中心漂过 −5.5 一次不改、两次改。
+        let drifted = Self.drifted
+        #expect(WeeklyAgeUpdater.update(&lag, inputs: drifted, scoredNights: 30, gateIsCalibrating: true, weekIndex: 12).displayedDelta == -6)
+        #expect(WeeklyAgeUpdater.update(&lag, inputs: drifted, scoredNights: 30, gateIsCalibrating: true, weekIndex: 13).displayedDelta == -5)
 
         // 从没显示过（`_ageLag` 为空或解不开）的状态照旧按门冻结。
         var fresh = DisplayLagState()
@@ -67,27 +68,134 @@ struct WeeklyAgeUpdaterTests {
         #expect(fresh == DisplayLagState())
     }
 
-    @Test("连续周更走滞后规则：中心从 −2.36 漂到 −2.53 一次不改，两次改")
+    /// The typical person with fitness 55 → 53 (变化 2 < MDC95 3.3): the centre crosses −5.5, −5.859739 + 2 × 0.318313 = −5.223112.
+    private static let drifted: AgeInputs = {
+        var metrics = makeTypicalInputs().metrics
+        metrics[.vo2Max] = MetricObservation(value: 53, posteriorSD: 2.0)
+        return AgeInputs(profile: makeProfile(), metrics: metrics, vo2MaxCalibrationOffset: 0)
+    }()
+
+    @Test("连续周更走滞后规则：中心从 −5.86 漂到 −5.22 一次不改，两次改")
     func consecutiveUpdatesFollowLag() {
         var lag = DisplayLagState()
         _ = WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), scoredNights: 30, gateIsCalibrating: false, weekIndex: 1)
-        // 把睡眠 RHR 52 → 49（变化 3 < MDC95 4.7）让中心跨过 −2.5：−2.36171 − 3 × 0.75 × 0.6 × 0.125921 = −2.53170
-        let drifted = AgeInputs(
-            profile: makeProfile(),
-            metrics: [
-                .vo2Max: MetricObservation(value: 55, posteriorSD: 2.0),
-                .sleepRHR: MetricObservation(value: 49, posteriorSD: 1.5),
-                .sleepRegularity: MetricObservation(value: 88, posteriorSD: 3.0),
-                .walkingSpeed: MetricObservation(value: 1.4, posteriorSD: 0.05),
-            ],
-            vo2MaxCalibrationOffset: 0
+        let second = WeeklyAgeUpdater.update(&lag, inputs: Self.drifted, scoredNights: 30, gateIsCalibrating: false, weekIndex: 2)
+        #expect(second.delta > -5.5)
+        #expect(isApproximatelyEqual(second.delta, -5.223112, tolerance: 1e-5))
+        #expect(second.displayedDelta == -6, "单次越过 x.5 不改")
+        let third = WeeklyAgeUpdater.update(&lag, inputs: Self.drifted, scoredNights: 30, gateIsCalibrating: false, weekIndex: 3)
+        #expect(third.displayedDelta == -5, "连续两次同侧改")
+    }
+
+    // MARK: - One change of formula, one jump (AgeEngine 3.8.0)
+
+    /// What the store of somebody who has used the app for months holds the day the update arrives: 3.7.1's number, −2, of this very week.
+    private static let typicalLevels: [AgeMetric: Double] = [.vo2Max: 55, .sleepRHR: 52, .sleepRegularity: 88, .walkingSpeed: 1.4]
+    private static let storedByTheOldFormula = makeLagState(displayed: -2, lastRounded: -2, levels: typicalLevels, weekIndex: 2934)
+
+    @Test("A number made by an older formula is replaced at once, in its own week, and only once: from then on the lag holds the new number")
+    func formulaChangeIsShownAtOnceAndOnce() {
+        var lag = Self.storedByTheOldFormula
+        // Without knowing where the number is from, the same week keeps it: what the lag is for.
+        var unaware = lag
+        #expect(WeeklyAgeUpdater.update(&unaware, inputs: makeTypicalInputs(), scoredNights: 200, gateIsCalibrating: false, weekIndex: 2934)
+            .displayedDelta == -2)
+
+        let first = WeeklyAgeUpdater.update(
+            &lag, inputs: makeTypicalInputs(), scoredNights: 200, gateIsCalibrating: false, weekIndex: 2934, lagIsFromOlderFormula: true
         )
-        let second = WeeklyAgeUpdater.update(&lag, inputs: drifted, scoredNights: 30, gateIsCalibrating: false, weekIndex: 2)
-        #expect(second.delta < -2.5)
-        #expect(isApproximatelyEqual(second.delta, -2.53170, tolerance: 1e-4))
-        #expect(second.displayedDelta == -2, "单次越过 x.5 不改")
-        let third = WeeklyAgeUpdater.update(&lag, inputs: drifted, scoredNights: 30, gateIsCalibrating: false, weekIndex: 3)
-        #expect(third.displayedDelta == -3, "连续两次同侧改")
+        #expect(first.displayedDelta == -6)
+        #expect(lag == makeLagState(displayed: -6, lastRounded: -6, levels: Self.typicalLevels, weekIndex: 2934))
+
+        // The state is now this formula's (the caller stores it with this version): the same week again changes nothing, and a crossing
+        // waits for its second week as always.
+        #expect(WeeklyAgeUpdater.update(&lag, inputs: Self.drifted, scoredNights: 200, gateIsCalibrating: false, weekIndex: 2934).displayedDelta == -6)
+        #expect(WeeklyAgeUpdater.update(&lag, inputs: Self.drifted, scoredNights: 200, gateIsCalibrating: false, weekIndex: 2935).displayedDelta == -6)
+        #expect(WeeklyAgeUpdater.update(&lag, inputs: Self.drifted, scoredNights: 200, gateIsCalibrating: false, weekIndex: 2936).displayedDelta == -5)
+    }
+
+    @Test("The one time waits for a number: without a fitness reading the old state stays as it is, and the change comes with the reading")
+    func formulaChangeWaitsForANumber() {
+        var lag = Self.storedByTheOldFormula
+        let none = typicalInputs(changing: [.vo2Max: MetricObservation?.none])
+        let estimate = WeeklyAgeUpdater.update(
+            &lag, inputs: none, scoredNights: 200, gateIsCalibrating: false, weekIndex: 2934, lagIsFromOlderFormula: true
+        )
+        #expect(estimate.missing == .cardioFitness && estimate.displayedDelta == nil)
+        #expect(lag == Self.storedByTheOldFormula)
+        // The person had a number before, so the gate is not asked again.
+        let back = WeeklyAgeUpdater.update(
+            &lag, inputs: makeTypicalInputs(), scoredNights: 200, gateIsCalibrating: true, weekIndex: 2937, lagIsFromOlderFormula: true
+        )
+        #expect(back.displayedDelta == -6 && !back.isCalibrating)
+        #expect(lag.weekIndex == 2937)
+    }
+
+    @Test("An older formula's state that never showed a number is a first showing: the gate decides, and then the number comes at once")
+    func emptyStateOfAnOlderFormula() {
+        var lag = DisplayLagState()
+        let early = WeeklyAgeUpdater.update(
+            &lag, inputs: makeTypicalInputs(), scoredNights: 10, gateIsCalibrating: true, weekIndex: 5, lagIsFromOlderFormula: true
+        )
+        #expect(early.isCalibrating && early.displayedDelta == nil && early.earlyDelta(ageYears: 40) == -6)
+        #expect(lag == DisplayLagState())
+        let released = WeeklyAgeUpdater.update(
+            &lag, inputs: makeTypicalInputs(), scoredNights: 21, gateIsCalibrating: false, weekIndex: 7, lagIsFromOlderFormula: true
+        )
+        #expect(released.displayedDelta == -6 && lag.weekIndex == 7)
+    }
+
+    // MARK: - No body age under 18 (AgeEngine 3.8.0)
+
+    /// A fit young man: fitness 60, sleeping heart rate 48, sleep regularity 90. 12 above the median of the 20s: Δ −5.360268, −5.
+    private func fitYoungMan(of age: Double) -> AgeInputs {
+        AgeInputs(profile: makeProfile(ageYears: age), metrics: [
+            .vo2Max: observation(60), .sleepRHR: observation(48), .sleepRegularity: observation(90),
+        ])
+    }
+
+    @Test("The number shown never makes a body age under 18; the lag state keeps the formula's own number", arguments: [
+        (16.0, 0), (18, 0), (20, -2), (22, -4), (23, -5), (25, -5),
+    ])
+    func floorAtEighteen(age: Double, shown: Int) {
+        var lag = DisplayLagState()
+        let inputs = fitYoungMan(of: age)
+        let early = WeeklyAgeUpdater.update(&lag, inputs: inputs, scoredNights: 10, gateIsCalibrating: true, weekIndex: 1)
+        #expect(early.earlyDelta(ageYears: age) == shown, "the early number has the same floor")
+        let estimate = WeeklyAgeUpdater.update(&lag, inputs: inputs, scoredNights: 30, gateIsCalibrating: false, weekIndex: 1)
+        #expect(isApproximatelyEqual(estimate.delta, -5.360268, tolerance: 1e-5), "the centre is not touched")
+        #expect(estimate.displayedDelta == shown)
+        #expect(lag.displayedDelta == -5)
+        // The one-time change goes through the same floor.
+        var old = Self.storedByTheOldFormula
+        let changed = WeeklyAgeUpdater.update(
+            &old, inputs: inputs, scoredNights: 30, gateIsCalibrating: false, weekIndex: 2934, lagIsFromOlderFormula: true
+        )
+        #expect(changed.displayedDelta == shown && old.displayedDelta == -5)
+    }
+
+    @Test("A birthday lowers the floor the same day: 20 shows 2 years younger, 21 shows 3, with the same readings and no wait")
+    func floorMovesWithTheBirthday() {
+        var lag = DisplayLagState()
+        #expect(WeeklyAgeUpdater.update(&lag, inputs: fitYoungMan(of: 20), scoredNights: 30, gateIsCalibrating: false, weekIndex: 1).displayedDelta == -2)
+        #expect(WeeklyAgeUpdater.update(&lag, inputs: fitYoungMan(of: 21), scoredNights: 30, gateIsCalibrating: false, weekIndex: 2).displayedDelta == -3)
+    }
+
+    @Test("No early number for an estimate stored without a counted fitness, which 3.7.0 and earlier did not mark, nor for one with something missing")
+    func earlyNumberNeedsFitness() throws {
+        func stored(_ metrics: [AgeMetric: MetricObservation], missing: BaselineAgeEstimate.Missing?) -> BaselineAgeEstimate {
+            let inputs = AgeInputs(profile: makeProfile(), metrics: metrics)
+            let contributions = BaselineAgeCalculator.contributions(inputs, b: AgeParameters.Gompertz.b, retention: .mid)
+            return BaselineAgeEstimate(
+                delta: BaselineAgeCalculator.center(of: contributions), interval: AgeIntervalPropagator.interval(inputs),
+                displayedDelta: nil, isCalibrating: true, missing: missing, contributions: contributions, weekIndex: 1
+            )
+        }
+        let heartRateOnly: [AgeMetric: MetricObservation] = [.sleepRHR: observation(52)]
+        #expect(stored(heartRateOnly, missing: nil).earlyDelta(ageYears: 40) == nil)
+        #expect(stored([.sleepRHR: observation(52), .vo2Max: observation(47, isStale: true)], missing: nil).earlyDelta(ageYears: 40) == nil)
+        #expect(stored([.sleepRHR: observation(52), .vo2Max: observation(47)], missing: nil).earlyDelta(ageYears: 40) == -3)
+        #expect(stored([.sleepRHR: observation(52), .vo2Max: observation(47)], missing: .nights).earlyDelta(ageYears: 40) == nil)
     }
 
     // MARK: - No number (AgeEngine 3.7.1, the plan of 24 December 2026, 4.3)
@@ -120,7 +228,7 @@ struct WeeklyAgeUpdaterTests {
         }
         #expect(lag == DisplayLagState())
         let first = WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), scoredNights: 30, gateIsCalibrating: false, weekIndex: 1)
-        #expect(first.missing == nil && !first.isCalibrating && first.displayedDelta == -2, "the same week")
+        #expect(first.missing == nil && !first.isCalibrating && first.displayedDelta == -6, "the same week")
     }
 
     @Test("No sleeping heart rate, or one too old to count: no number; the nights are missing")
@@ -147,7 +255,7 @@ struct WeeklyAgeUpdaterTests {
     @Test("Someone who has had a number for months loses it with the fitness reading, and gets it back as it left")
     func aReleasedNumberGoesAndComesBack() {
         var lag = DisplayLagState()
-        #expect(WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), scoredNights: 200, gateIsCalibrating: false, weekIndex: 10).displayedDelta == -2)
+        #expect(WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), scoredNights: 200, gateIsCalibrating: false, weekIndex: 10).displayedDelta == -6)
         let before = lag
 
         let stale = typicalInputs(changing: [.vo2Max: MetricObservation(value: 55, posteriorSD: 2, isStale: true)])
@@ -160,7 +268,7 @@ struct WeeklyAgeUpdaterTests {
 
         // Back with the same readings: the same number. The gate is not asked again.
         let back = WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), scoredNights: 200, gateIsCalibrating: true, weekIndex: 15)
-        #expect(back.missing == nil && !back.isCalibrating && back.displayedDelta == -2)
+        #expect(back.missing == nil && !back.isCalibrating && back.displayedDelta == -6)
         #expect(lag.weekIndex == 15)
     }
 

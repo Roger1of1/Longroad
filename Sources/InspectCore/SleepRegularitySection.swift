@@ -11,7 +11,8 @@ import VitalsCore
 /// 同一周界（最近一窗以昨天为末日、逐窗前推 7 天）。新口径 = `SleepRegularityIndex.weekly`（睡眠日、只比两日都覆盖的分钟、可比对 ≥ 4；
 /// since AgeEngine 3.7.0 also without the minutes a sleep running past noon fills after an unrecorded night），
 /// 旧口径 = 3.3.0 的 `legacyCalendarDayWeekly`（日历日、有效日 ≥ 5，没戴的夜算清醒）。年数 = r_mid · w · 剂量 / b（收缩之前）：
-/// 新 = Windred 五分位曲线在新平滑值上，旧 = 3.3.0 的线性剂量在旧平滑值上。
+/// 新 = Windred 五分位曲线在新平滑值上，旧 = 3.3.0 的线性剂量在旧平滑值上。Both sides keep the factor these two rules were compared with,
+/// 0.5 (`SleepRegularity.Legacy.weight`), so the row means what it always did; AgeEngine 3.8.0's own factor is 0.8.
 enum SleepRegularitySection {
 
     static let title = "8. SRI 与漏戴"
@@ -119,11 +120,12 @@ enum SleepRegularitySection {
             .compactMap { week in week.newWeekly.flatMap { new in week.legacyWeekly.map { new - $0 } } }
         typealias R = AgeParameters.Metric.SleepRegularity
         let b = AgeParameters.Gompertz.b
+        let weight = R.Legacy.weight
         let years = weeks.compactMap { week -> Double? in
             guard let new = week.newSmoothed, let legacy = week.legacySmoothed else { return nil }
             let clamped = BaselineAgeCalculator.clampedValue(for: .sleepRegularity, new)
-            return SleepRegularityDose.years(sri: clamped, retention: R.retention.mid, weight: R.weight, b: b)
-                - SleepRegularityDose.legacyLinearYears(sri: legacy, retention: R.retention.mid, weight: R.weight, b: b)
+            return SleepRegularityDose.years(sri: clamped, retention: R.retention.mid, weight: weight, b: b)
+                - SleepRegularityDose.legacyLinearYears(sri: legacy, retention: R.retention.mid, weight: weight, b: b)
         }
         return Summary(
             unwornShare: unworn.share, spanDays: unworn.span, weeks: weeks.count,
@@ -166,7 +168,7 @@ enum SleepRegularitySection {
         }
         add("周 SRI：新 − 旧（分）", summary.weeklyDifference, digits: 1)
         add("其中最近一窗漏过夜的周（分）", summary.weeklyDifferenceWithMissed, digits: 1)
-        add("身体年龄 SRI 项：新 − 旧（岁，收缩之前）", summary.itemYearsChange, digits: 2)
+        add("身体年龄 SRI 项：新 − 旧（岁，系数 0.5）", summary.itemYearsChange, digits: 2)
         lines.append(
             "周更 \(summary.weeks) 次；周值可评估：新 \(summary.newEvaluable.map(InspectFormat.percent) ?? "—")、"
                 + "旧 \(summary.legacyEvaluable.map(InspectFormat.percent) ?? "—")。"
@@ -176,7 +178,7 @@ enum SleepRegularitySection {
         lines.append("")
         lines.append(
             "只列差与比例（实机清单第 25 项）。年数变化 = 剂量曲线（Windred 2024 五分位、两端平坦、参照 81；3.3.0 线性、参照 80）与覆盖修正之和；"
-                + "年龄中心还要乘收缩 s(age) 并与其余四项相加（第 5 节）。"
+                + "两边都用 3.7.1 及之前的系数 0.5；3.8.0 起身体年龄里这一项的系数是 0.8，年数乘 1.6（第 5 节）。"
         )
         return lines.joined(separator: "\n")
     }

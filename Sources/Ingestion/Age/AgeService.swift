@@ -43,6 +43,11 @@ import VitalsCore
 /// 状态行的 `updatedAt` 是结算时刻；`engineVersion` 是 `AgeEngine.version`——版本不等时 `_ageWeekly` 视为过期
 ///（本周重算），`_ageLag` / `_bodyShape` 保留（显示连续性）；本周已推进过的话，重算对两者是空操作（`IntegerLag` 与
 /// `BodyShapeSmoother` 对同一 `weekIndex` 只算一次），显示不会因重算提前改。解不开的状态行按空状态处理、记日志，不让结算停摆。
+///
+/// **When the formula itself changed** (AgeEngine 3.8.0): a `_ageLag` row whose version does not use the current formula
+/// (`AgeEngine.usesCurrentFormula`) holds the old formula's number. The first settlement that releases a number then shows the new one at
+/// once, past the lag and within a week already counted, and stores the row with its own version, so it happens one time. Without it a
+/// changed formula would show nothing for up to two weeks.
 /// 输出的来源是事件表的 `engineRun`（每周期取 `recordedAt` 最新的一条，与 R-17-2「同一 cycleID 多条 engineRun」约定一致），
 /// 本次结算的 `output` 覆盖同周期的事件（假引擎不写事件的测试也因此成立）。
 public actor AgeService: AgeSettling {
@@ -102,8 +107,10 @@ public actor AgeService: AgeSettling {
         at timestamp: Date
     ) async throws -> AgeSettlement {
         let weekIndex = WeekIndex.index(of: timestamp, calendar: calendar)
-        var lag = try await loadState(DisplayLagState.self, key: Self.ageLagFeatureKey) ?? DisplayLagState()
-        var bodyShape = try await loadState(BodyShapeState.self, key: Self.bodyShapeFeatureKey) ?? BodyShapeState()
+        let storedLag = try await loadState(DisplayLagState.self, key: Self.ageLagFeatureKey)
+        var lag = storedLag?.state ?? DisplayLagState()
+        let lagIsFromOlderFormula = storedLag.map { !AgeEngine.usesCurrentFormula($0.engineVersion) } ?? false
+        var bodyShape = try await loadState(BodyShapeState.self, key: Self.bodyShapeFeatureKey)?.state ?? BodyShapeState()
         let stored = try await loadWeeklyRecord()
         let outputs = try await loadOutputs(at: timestamp, todaysOutput: output)
 
@@ -128,7 +135,8 @@ public actor AgeService: AgeSettling {
             )
             // 已经解除过的用户由 WeeklyAgeUpdater 锁存；体型按生效的校准中推进。
             weekly = WeeklyAgeUpdater.update(
-                &lag, inputs: inputs, scoredNights: gate.scoredNights, gateIsCalibrating: gateIsCalibrating, weekIndex: weekIndex
+                &lag, inputs: inputs, scoredNights: gate.scoredNights, gateIsCalibrating: gateIsCalibrating, weekIndex: weekIndex,
+                lagIsFromOlderFormula: lagIsFromOlderFormula
             )
             if !weekly.isCalibrating {
                 BodyShapeSmoother.update(&bodyShape, posteriorDelta: weekly.delta, weekIndex: weekIndex)
@@ -253,7 +261,7 @@ public actor AgeService: AgeSettling {
         let sleeps = try await store.sleeps(from: sleepStart, to: .distantFuture)
         let sampleStart = now.addingTimeInterval(-TimeInterval(AgeInputsBuilder.vo2MaxWindowDays) * 86_400)
         let appleDailies = try await store.appleDailies(from: sampleStart, to: .distantFuture)
-        // VO2 max 取全部历史：观测只用 60 日窗，校准门还要累计合格条数（「窗内 ≥1 且累计 ≥3」）。估计稀疏（≤ 1 条/天）；
+        // VO2 max 取全部历史：观测只用近 60 日（没有时近 90 日的最后一条），校准门还要累计合格条数（「窗内 ≥1 且累计 ≥3」）。估计稀疏（≤ 1 条/天）；
         // once a week, once a day while there is no number.
         let vo2 = try await health.vo2MaxSamples(from: .distantPast, to: now)
         let workouts = try await heatWindowWorkouts(now: now)
@@ -319,10 +327,11 @@ public actor AgeService: AgeSettling {
         return latest.values.sorted { ($0.dayIndex, $0.cycleID.rawValue) < ($1.dayIndex, $1.cycleID.rawValue) }
     }
 
-    private func loadState<T: Decodable>(_ type: T.Type, key: String) async throws -> T? {
+    /// A state row with the engine version it was stored with; nil when there is none or it cannot be decoded.
+    private func loadState<T: Decodable>(_ type: T.Type, key: String) async throws -> (state: T, engineVersion: String)? {
         guard let stored = try await store.loadState(featureKey: key) else { return nil }
         do {
-            return try Self.decoder.decode(type, from: stored.data)
+            return (try Self.decoder.decode(type, from: stored.data), stored.engineVersion)
         } catch {
             logger.error("状态行 \(key, privacy: .public) 解码失败，按空状态处理：\(String(describing: error), privacy: .public)")
             return nil

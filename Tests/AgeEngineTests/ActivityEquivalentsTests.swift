@@ -151,8 +151,8 @@ struct ActivityEquivalentsTests {
         #expect(BodyAgePresentation.classify(displayDelta: delta) == expected)
     }
 
-    @Test("AgeEngine 3.7.1（3.5.0 起的版本号断言沿用这里）")
+    @Test("AgeEngine 3.8.0（3.5.0 起的版本号断言沿用这里）")
     func version() {
-        #expect(AgeEngine.version == "3.7.1")
+        #expect(AgeEngine.version == "3.8.0")
     }
 }

@@ -161,7 +161,7 @@ struct AgeInputsBuilderSleepHeartRateTests {
             let isTrend = AgeInputsBuilder.hasSettledTrend(.sleepRHR, outputs: sofar)
             if let previous, isTrend, !previous.isTrend {
                 takeovers += 1
-                #expect(abs(value.value - previous.value) < 2.5, "the step is under 2.5 bpm, a fifth of a year in 3.7.1")
+                #expect(abs(value.value - previous.value) < 2.5, "the step is under 2.5 bpm, a fifth of a year")
             }
             previous = (value.value, isTrend)
         }

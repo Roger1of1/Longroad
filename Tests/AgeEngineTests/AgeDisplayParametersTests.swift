@@ -54,6 +54,7 @@ struct AgeDisplayParametersTests {
         #expect(D.mdc95(for: .sleepRHR) == 4.7)
         #expect(D.mdc95(for: .sleepRegularity) == 5)
         #expect(D.posteriorZ == 1.96)
+        #expect(D.youngestBodyAge == 18, "no body age under 18 (AgeEngine 3.8.0)")
         for metric in AgeMetric.allCases {
             #expect(D.mdc95(for: metric) > 0)
         }

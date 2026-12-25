@@ -88,6 +88,14 @@ struct SRITallyTests {
         #expect(!missed.isEmpty && missed.reduce(0, +) / Double(missed.count) < -2)
     }
 
+    /// AgeEngine 3.8.0 gave sleep regularity the factor 0.8. The two rules of the U table are versions that had 0.5, and the table in
+    /// docs/ was made with it: they keep it, so that the table can be made again.
+    @Test("U 表：years at the factor both rules had, 0.5: +0.657626 (3.3.0) and +0.868147 (3.4.0 to 3.7.1) at an SRI of 70")
+    func yearsKeepTheFactorOfTheirVersions() {
+        #expect(abs(SRIVariant.v330.itemYears(smoothed: 70) - 0.657626) < 1e-6)
+        #expect(abs(SRIVariant.coverageAware.itemYears(smoothed: 70) - 0.868147) < 1e-6)
+    }
+
     @Test("U 表：年数偏差的符号与 SRI 偏差相反（SRI 偏低 → 偏老）")
     func yearsBiasOpposesSRIBias() {
         #expect(SRIVariant.v330.itemYears(smoothed: 70) > 0)

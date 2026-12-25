@@ -6,11 +6,12 @@ import VitalsCore
 /// VO2 max 样本的高温剔除与个体单样本 SD（阶段 7 Task 7，AgeEngine 3.5.0 随版号让 `_ageWeekly` 过期重算；裁定 R-P7-34，缺陷 16）。纯函数。
 ///
 /// - **高温剔除**：Apple 的 VO2 max 估计来自户外走跑时的心率–速度关系，热环境里同样速度心率更高 → 估计偏低（Arngrímsson 2004：35 °C 下
-///   VO2max −4%；对可穿戴估计是推断，弱）。锻炼气温 ≥ 30 °C、且样本时刻落在该锻炼结束前后 2 小时内 → 这条样本不进 60 日均值与个体 SD，
+///   VO2max −4%；对可穿戴估计是推断，弱）。锻炼气温 ≥ 30 °C、且样本时刻落在该锻炼结束前后 2 小时内 → 这条样本不算（`countedVO2Samples`
+///   的两个窗都不进）、也不进个体 SD，
 ///   记一条 `VO2Exclusion`（原因、样本时刻、锻炼结束、气温）。**不校正**：样本值一个字不改（永不改数据），只是不进样本集；没有气温元数据的保留。
 /// - **个体单样本 SD**：近 180 天、剔除之后的合格样本按时刻排序，相邻差 d_i 的 1.4826 × MAD / √2（MAD 以 d 的中位为中心：稳健的
 ///   「单次测量噪声」，差分消掉慢变化）；样本 ≥ 8 个才用，夹 [1.2, 3.0]；不足时 1.2（阶段 3 的裁定值）。只影响区间（后验 SD = SD / √n），不改中心。
-/// - 校准门的计数不看剔除（「窗内 ≥ 1 且累计 ≥ 3」数的是合格估计，剔除只影响均值的样本集，计划 Task 7「VO2 剔除只影响 60 日均值的样本集」）。
+/// - 校准门的计数不看剔除（「窗内 ≥ 1 且累计 ≥ 3」数的是合格估计，剔除只影响算数的样本集，计划 Task 7「VO2 剔除只影响 60 日均值的样本集」）。
 extension AgeInputsBuilder {
 
     /// 高温阈值：锻炼气温 ≥ 30 °C（`WorkoutRecord.weatherTemperatureCelsius`，HealthKit 换算的 °C）。
@@ -108,11 +109,7 @@ extension AgeInputsBuilder {
 
     /// 近 180 天（含两端）、有限、在可信范围内的样本，按时刻升序。
     public static func sdWindowSamples(_ samples: [(date: Date, value: Double)], now: Date) -> [(date: Date, value: Double)] {
-        let windowStart = now.addingTimeInterval(-TimeInterval(vo2SampleSDWindowDays) * 86_400)
-        let range = AgeParameters.Metric.VO2Max.clampRange
-        return samples
-            .filter { $0.date >= windowStart && $0.date <= now && $0.value.isFinite && range.contains($0.value) }
-            .sorted { $0.date < $1.date }
+        qualifiedVO2Samples(samples, withinDays: vo2SampleSDWindowDays, now: now)
     }
 
     /// 去掉被剔除的样本（按样本时刻认；同一时刻多条同时去掉）。样本值不动。

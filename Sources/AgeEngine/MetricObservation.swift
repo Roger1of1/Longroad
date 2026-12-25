@@ -9,8 +9,9 @@ public struct MetricObservation: Sendable, Equatable, Codable {
     public let value: Double
     /// 与 `value` 同单位的后验 SD；SRI 传周间样本 SD/√n（Task 4 区间传播用）。
     public let posteriorSD: Double
-    /// 规格 6.4：VO2 max ≥4 周（`AgeParameters.Metric.VO2Max.staleAfterDays`）无合格样本 → 贡献标灰、years = 0、不进区间。
-    /// 3.3.0 起（实地核对 1，Ingestion 的 `AgeInputsBuilder`）同样用于观测不够的 DLM 水平：步速近 8 周不足 4 周有样本、睡眠 RHR 近 28 行无观测。
+    /// Too old or too few to count: 贡献标灰、years = 0、不进区间。3.3.0 起（实地核对 1，Ingestion 的 `AgeInputsBuilder`）用于观测不够的 DLM
+    /// 水平：步速近 8 周不足 4 周有样本、睡眠 RHR 近 28 行无观测。Cardio fitness is never stale since 3.8.0: a reading either counts, for
+    /// `AgeParameters.Metric.VO2Max.bodyAgeHoldDays`, or is not there (until 3.7.1 it was greyed after 4 weeks, spec 6.4).
     public let isStale: Bool
 
     /// 非有限值是调用方编程错误（与 `UserProfile` 同一原则）。

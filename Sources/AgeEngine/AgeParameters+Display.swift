@@ -31,6 +31,11 @@ extension AgeParameters {
             }
         }
 
+        // MARK: The floor (AgeEngine 3.8.0, the plan of 24 December 2026, 4.2)
+
+        /// No body age below this many years (`BodyAgeFloor`).
+        public static let youngestBodyAge: Int = 18
+
         // MARK: 校准中（规格 6.4、第 14 节「基准年龄解除校准中」）
 
         /// 解除条件：VO2 max ≥3 次合格估计、夜间 RHR/HRV ≥21 晚、SRI ≥4 个有效周、步速 ≥4 周。

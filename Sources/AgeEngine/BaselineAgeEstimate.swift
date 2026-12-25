@@ -10,7 +10,7 @@ import Foundation
 /// Three kinds of estimate (AgeEngine 3.7.1, D-UI-25), the same for every reader:
 /// - `missing` says what a person still needs: **no number**. `delta` and `interval` are what the counted signals alone would give;
 ///   without cardio fitness that is close to the real age for everybody, so nothing shows them;
-/// - calibrating with nothing missing: an **early** number, `delta` rounded, until `CalibrationGate` opens;
+/// - calibrating with nothing missing: an **early** number, `delta` rounded (`earlyDelta(ageYears:)`), until `CalibrationGate` opens;
 /// - not calibrating: the number, `displayedDelta`.
 public struct BaselineAgeEstimate: Sendable, Equatable, Codable {
 
@@ -22,10 +22,10 @@ public struct BaselineAgeEstimate: Sendable, Equatable, Codable {
         case nights
     }
 
-    /// 中心值 Δ_base（b 0.09、r mid、已收缩与 ±10 截断）。
+    /// 中心值 Δ_base（b 0.09、r mid、已 ±10 截断；until 3.7.1 also 已收缩）。
     public let delta: Double
     public let interval: AgeInterval
-    /// 滞后后的显示整数；nil = 校准中。
+    /// 滞后后的显示整数；nil = 校准中。Since 3.8.0 never one that makes a body age under 18 (`BodyAgeFloor`).
     public let displayedDelta: Int?
     public let isCalibrating: Bool
     /// What is missing for a number; nil when nothing is. Estimates stored by 3.7.0 and earlier did not say: they decode to nil and
@@ -78,6 +78,19 @@ public struct BaselineAgeEstimate: Sendable, Equatable, Codable {
         }
         self.contributions = contributions
         weekIndex = try container.decode(Int.self, forKey: .weekIndex)
+    }
+}
+
+extension BaselineAgeEstimate {
+
+    /// The early number of a person of `ageYears`: the centre rounded as the lag rounds it, with the same floor as the number that follows it
+    /// (`BodyAgeFloor`). nil when there is no number, or already a regular one.
+    ///
+    /// An estimate stored by 3.7.0 or earlier does not say what is missing; without a counted cardio fitness it has no early number either.
+    public func earlyDelta(ageYears: Double) -> Int? {
+        let fitnessCounts = contributions.contains { $0.metric == .vo2Max && !$0.isGreyed }
+        guard isCalibrating, missing == nil, fitnessCounts else { return nil }
+        return BodyAgeFloor.raised(IntegerLag.roundedCandidate(delta), ageYears: ageYears)
     }
 }
 

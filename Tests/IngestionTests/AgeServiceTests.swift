@@ -445,7 +445,7 @@ struct AgeServiceTests {
             (cycleID: "\(day + 1)", kind: EngineService.engineRunEventKind,
              detail: try encoder.encode(output(day: day)), at: EngineFixtures.date(day: 60, hour: 7))
         })
-        // 近 8 周 3 条 VO2 max 样本（40 天前、20 天前、5 天前），最近一条在 28 天内。
+        // 近 8 周 3 条 VO2 max 样本（40 天前、20 天前、5 天前）。
         let health = StubHealth(vo2: fitnessReadings)
         let service = try makeService(store: store, health: health)
 
@@ -468,7 +468,7 @@ struct AgeServiceTests {
         // 体型平滑：首次推进 = Δ。
         #expect(event.bodyShape.smoothedDelta == settlement.weekly.delta)
         #expect(event.bodyShape.lastWeekIndex == settlement.weekly.weekIndex)
-        // VO2 样本查全部历史（观测只用 60 日窗，校准门还要累计条数）。
+        // VO2 样本查全部历史（观测只用近 60 日、至多 90 日，校准门还要累计条数）。
         #expect(await health.lastRange == Date.distantPast..<EngineFixtures.date(day: 61, hour: 7.5))
     }
 
@@ -570,6 +570,72 @@ struct AgeServiceTests {
         let incrementalGate = try #require(try await weeklyEvents(in: store).last?.gate)
         let fullGate = try #require(try await weeklyEvents(in: freshStore).last?.gate)
         #expect(incrementalGate == fullGate)
+    }
+
+    // MARK: - A changed formula (AgeEngine 3.8.0; the preregistration of 25 December 2026)
+
+    private func lagState(in store: VitalsStore) async throws -> (state: DisplayLagState, version: String) {
+        let row = try #require(try await store.loadState(featureKey: AgeService.ageLagFeatureKey))
+        return (try JSONDecoder().decode(DisplayLagState.self, from: row.data), row.engineVersion)
+    }
+
+    /// Turns this week's rows into what an older version would have left: its own number, in its own name.
+    private func rewind(_ store: VitalsStore, to version: String, showing delta: Int) async throws {
+        var lag = try await lagState(in: store).state
+        lag.displayedDelta = delta
+        lag.lastRounded = delta
+        try await store.saveState(
+            featureKey: AgeService.ageLagFeatureKey, payload: try JSONEncoder().encode(lag), engineVersion: version, at: .distantPast
+        )
+        let weekly = try #require(try await store.loadState(featureKey: AgeService.weeklyFeatureKey))
+        try await store.saveState(featureKey: AgeService.weeklyFeatureKey, payload: weekly.data, engineVersion: version, at: .distantPast)
+    }
+
+    /// The week's estimate gone, as after a backfill: the next settlement works it out again.
+    private func forgetTheWeek(in store: VitalsStore) async throws {
+        try await store.saveState(
+            featureKey: AgeService.weeklyFeatureKey, payload: Data("gone".utf8), engineVersion: AgeEngine.version, at: .distantPast
+        )
+    }
+
+    @Test("On a store written by an older formula the first settlement shows the new number, within a week already counted, and only the first", arguments: ["3.6.0", "3.7.0", "3.7.1"])
+    func theFirstSettlementAfterTheUpdateShowsTheNewNumber(oldVersion: String) async throws {
+        let store = try await seededStore()
+        let health = StubHealth(vo2: fitnessReadings)
+        let service = try makeService(store: store, health: health)
+        // Fitness 45, 4.90 above the median: −1.559735; heart rate 52, 8 under 60: −0.679972; sleep regularity 95: −0.520550.
+        let saturday = try await settle(service, day: 59, output: output(day: 59))
+        #expect(abs(saturday.weekly.delta + 2.760258) < 1e-5)
+        #expect(saturday.weekly.displayedDelta == -3)
+
+        // The update arrives that day, on a store where the week has been counted and 0 is shown.
+        try await rewind(store, to: oldVersion, showing: 0)
+        let sunday = try await settle(service, day: 60, output: output(day: 60))
+        #expect(sunday.weekly.weekIndex == saturday.weekly.weekIndex)
+        #expect(sunday.weekly.displayedDelta == -3)
+        let stored = try await lagState(in: store)
+        #expect(stored.state.displayedDelta == -3 && stored.version == AgeEngine.version)
+        #expect(try await weeklyEvents(in: store).map(\.ageEngineVersion) == [AgeEngine.version, AgeEngine.version])
+
+        // Not a second time: worked out again that Sunday with other readings, the centre is far from −3, and the lag holds the number.
+        await health.add((EngineFixtures.date(day: 61, hour: 1), 75))
+        await health.add((EngineFixtures.date(day: 61, hour: 2), 75))
+        try await forgetTheWeek(in: store)
+        let again = try await settle(service, day: 60, output: output(day: 60))
+        #expect(again.weekly.delta < -5)
+        #expect(again.weekly.displayedDelta == -3)
+    }
+
+    @Test("A version that does not change the formula leaves the lag to its two weeks: a row of 3.8.0 is not replaced at once")
+    func aRowOfTheSameFormulaKeepsTheLag() async throws {
+        let store = try await seededStore()
+        let service = try makeService(store: store, health: StubHealth(vo2: fitnessReadings))
+        _ = try await settle(service, day: 59, output: output(day: 59))
+        try await rewind(store, to: "3.8.0", showing: 0)
+        try await forgetTheWeek(in: store)
+        #expect(try await settle(service, day: 60, output: output(day: 60)).weekly.displayedDelta == 0, "the same week")
+        #expect(try await settle(service, day: 61, output: output(day: 61)).weekly.displayedDelta == 0, "the first week it crosses")
+        #expect(try await settle(service, day: 68, output: output(day: 68)).weekly.displayedDelta == -3, "the second")
     }
 
     // MARK: - 阶段 7 Task 7：活动步数与 VO2 max 高温剔除
@@ -725,8 +791,8 @@ struct AgeServiceTests {
         #expect(vo2.exclusions.map(\.sampleDate) == [hotEnd.addingTimeInterval(1_800)])
         #expect(vo2.consideredSamples == 4 && vo2.sdSamples == 3 && vo2.sampleSD == 1.2)
         let contribution = try #require(event.estimate.contributions.first { $0.metric == .vo2Max })
-        // 均值只含三条：45（HUNT 40 岁参照 48.15 → 偏差 −3.15）。
-        #expect(abs(contribution.deviation - (45 - 48.15)) < 1e-9)
+        // 均值只含三条：45（FRIEND 40 岁参照 40.10 → 偏差 +4.90；until AgeEngine 3.7.1 the HUNT mean, 48.15）。
+        #expect(abs(contribution.deviation - (45 - 40.10)) < 1e-9)
         #expect(event.gate.vo2MaxSamplesTotal == 4, "校准门不看剔除")
 
         let plainStore = try await seededStore()

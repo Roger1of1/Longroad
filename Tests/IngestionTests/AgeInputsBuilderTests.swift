@@ -158,7 +158,8 @@ struct AgeInputsBuilderTests {
         #expect(measured.contributions.first { $0.metric == .walkingSpeed }?.isGreyed == false)
     }
 
-    @Test("VO2 max 取 60 日合格样本均值，posteriorSD = 1.2/√n；61 天前与超出可信范围的样本不计；28 日无样本 → stale")
+    /// How long a reading counts: `FitnessHoldTests`.
+    @Test("VO2 max 取 60 日合格样本均值，posteriorSD = 1.2/√n；60 天以前与超出可信范围的样本不计；28 日无样本也照样算（AgeEngine 3.8.0）")
     func vo2MaxFromSixtyDayMean() {
         let vo2: [(date: Date, value: Double)] = [
             (EngineFixtures.date(day: 0), 30),      // 60 天前（第 0 天 00:00 早于 now − 60 天）→ 不计
@@ -171,8 +172,8 @@ struct AgeInputsBuilderTests {
         let observation = inputs.metrics[.vo2Max]
         #expect(observation?.value == 42)
         #expect(isApproximatelyEqual(observation?.posteriorSD ?? -1, 1.2 / 3.0.squareRoot(), tolerance: 1e-12))
-        // 最近一条在第 30 天，距 now（第 60 天）30 天 > 28 天 → 过期。
-        #expect(observation?.isStale == true)
+        // 最近一条在第 30 天，距 now（第 60 天）30 天。Until AgeEngine 3.7.1 more than 28 days made it stale: 0 years.
+        #expect(observation?.isStale == false)
         // 校准门只数近 8 周（56 天）：第 10 天在 50 天前、第 20 天在 40 天前、第 30 天在 30 天前 → 3。
         #expect(gate.vo2MaxSamples == 3)
         // 累计不限窗：第 0 天那条也算（30 在可信范围内）；第 25 天的 12 不合格 → 4。
@@ -207,7 +208,7 @@ struct AgeInputsBuilderTests {
         #expect(build().gate.vo2MaxSamplesTotal == 0)
     }
 
-    @Test("28 日内有样本则不 stale；窗内一条都没有则 VO2 max 不出现在字典里")
+    @Test("VO2 max is never stale: it counts, or it is not among the metrics at all")
     func vo2MaxFreshAndAbsent() {
         let fresh: [(date: Date, value: Double)] = [(EngineFixtures.date(day: 50), 45), (EngineFixtures.date(day: 55), 47)]
         #expect(build(vo2: fresh).inputs.metrics[.vo2Max]?.isStale == false)
@@ -329,7 +330,7 @@ struct AgeInputsBuilderTests {
         #expect(rewound.count == 95)
     }
 
-    @Test("VO2 校准偏置：设置里存好的优先；没存但有校准值时按当前 60 日均值临时算；都没有为 nil")
+    @Test("VO2 校准偏置：设置里存好的优先；没存但有校准值时按当前算数的样本的均值临时算；都没有为 nil")
     func calibrationOffset() {
         let vo2: [(date: Date, value: Double)] = [(EngineFixtures.date(day: 50), 45), (EngineFixtures.date(day: 55), 47)]
         let stored = ProfileSettings(vo2MaxCalibration: 52, vo2MaxCalibrationOffset: 3.5)
