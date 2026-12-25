@@ -17,6 +17,25 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
+- A clear first minute (from 24 December 2026; Roger: after using the app people have no idea what it is about; D-UI-25 and
+  D-UI-26, [the plan](docs/plans/2026-12-24-clear-first-minute.md)). Being built on `claude/clear-first-minute`, which is not
+  merged into the work branch yet. In it so far:
+  - body age opens at once, as one number and one sentence, on its page, the Notebook's card, the classic Home's entry and the
+    sample: "By our formula, your body age is 33", "3 years younger than your real age, 36". Gone: the veil and the tap that
+    lifted it, the likely range, "on par with your peers", the four calibration checks. Without a number it says what it takes
+    (a week of nights with the watch). The chart is one line beside the real age;
+  - one switch in Settings, "Show body age", over the two stored preferences;
+  - he is never painted pale (his fade followed the width of the body-age range), and the picture carries the reason of the
+    day's age, so that the widget can answer a touch with it;
+  - "How do you feel?" is answered by five plain faces instead of five small hikers, which testers took for other people;
+  - the room in the Home Screen widgets' sky for one line of words (`SceneLayoutMetrics`), not drawn yet;
+  - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
+    the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md)).
+  - Changed outputs:
+    - SceneEngine 3.14.0 → 3.15.0 (`1548dbe8`): `figureOpacity` is always 1 (until now 0.7 to 1 by the width of the body-age
+      interval), and `figureAgeCause` is new beside the figure's age level (optional, not encoded when nil). The scene grids'
+      fingerprints moved (`MorningTierGoldenTests`' two grids, `RecoveringSceneTests`'), and each test still gives the old value
+      with the fade put back. No replay number moves (the replay lab reads no scene).
 - One Hillside Walker on the test builds' Home Screen, the one that moves (18 December 2026; Roger, asked which of the two
   widgets left is the finished one: "只留会动的"). Internal and Beta only; Release is as it was (the painted scene's Hillside
   Walker in all five sizes, no drawn widget):

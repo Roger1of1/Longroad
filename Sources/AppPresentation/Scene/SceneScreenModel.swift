@@ -147,6 +147,13 @@ public final class SceneScreenModel {
         snapshot != nil && !snapshotIsUnsettled
     }
 
+    /// The person's past nights are being read for the first time, whatever Home's line says at the moment: a notice, a setup
+    /// prompt and the trial's last day outrank `.firstRun(.fetchingHistory)` there. Until it is done a missing body age means "not
+    /// read yet", not "too few nights" (`HomeReadouts.make`).
+    public var isReadingHistory: Bool {
+        SceneChrome.firstRun(chromeInputs(at: clock())) == .fetchingHistory
+    }
+
     /// 首跑「回填中」那一句下面的细线填到哪（0…1，A11）：只在叠层是 `.firstRun(.fetchingHistory)` 时给，其余 nil（不画线）。
     /// 不出数字：旁白读 `ProgressBucket.bucket(fraction:)` 的三档词。
     public func backfillFill(under chrome: SceneChromeState) -> Double? {

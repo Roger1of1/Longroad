@@ -17,7 +17,8 @@ import VitalsCore
 ///   person's usual. No sub line: the picture's word under the state ("Gentle") is gone since 28 November 2026 (Roger, the UI
 ///   text audit's L6), as is every card's picture word after its name.
 /// - **You, today** (the figure): the day's sentence and why, and the last seven days as heads.
-/// - **Body age**: the entry's own words and the number.
+/// - **Body age**: the number ("33 yrs"), and how it stands to the real age ("3 years younger than your real age, 36"); without
+///   a number, what it takes.
 struct NotebookHubToday: View {
     let entries: [HomeLayout.Entry]
     let showsValues: Bool
@@ -326,38 +327,30 @@ struct NotebookHubToday: View {
             notYet(.bodyAge)
         } else {
             switch readouts.bodyAge {
-            case .released(let figures)?:
+            case .released(let figures):
                 bodyAgeFigures(figures, isEarly: false)
-            case .early(let estimate)?:
+            case .early(let estimate):
                 bodyAgeFigures(estimate.figures, isEarly: true)
-            case .calibrating?:
-                pending(.bodyAge, headline: Text("home.bodyAge.calibrating"), sub: Text("home.bodyAge.calibrating.context"))
-            case nil:
-                pending(.bodyAge, headline: Text("home.entry.pending"), sub: Text("home.bodyAge.updatesMondays"))
+            case .waiting(let wait):
+                pending(
+                    .bodyAge, headline: Text("home.entry.pending"), sub: wait == .notRead ? nil : Text(ReadoutText.bodyAgeWait(wait))
+                )
             }
         }
     }
 
+    /// Without a birthday the number is the difference with its sign, and the line leaves the real age out.
     private func bodyAgeFigures(_ figures: BodyAgeFigures, isEarly: Bool) -> some View {
-        let range: ClosedRange<Int> = figures.likelyRange ?? figures.deltaRange
-        let headline: Text = ReadoutText.bodyAgeTitle(figures)
-        let sub: Text
-        if isEarly {
-            sub = Text("home.bodyAge.earlyRange \(range.lowerBound) \(range.upperBound)")
-        } else {
-            sub = Text("home.bodyAge.range \(range.lowerBound) \(range.upperBound)")
-        }
-        let number: Text
-        if let years = figures.point {
-            number = Text(years, format: .number)
-        } else {
-            number = Text(figures.delta, format: .number.sign(strategy: .always()))
-        }
-        let value = ReadoutValue(number, unit: Text("home.unit.years"))
+        let number: Text = ReadoutText.bodyAgeNumber(figures)
+        let early: Text? = isEarly ? Text("home.bodyAge.earlyEstimate") : nil
+        let sub: Text = ReadoutText.bodyAgeLine(figures) ?? ReadoutText.bodyAgeTitle(figures)
         let face = NotebookHubCardFace(
-            mark: .bodyAge, name: Text(HomeLayout.Entry.bodyAge.notebookName), headline: headline, sub: sub, value: value
+            mark: .heart, name: Text(HomeLayout.Entry.bodyAge.notebookName), headline: number, unit: Text("home.unit.years"),
+            qualifier: early, sub: sub, value: nil
         )
-        let spoken: Text = Text("home.notebook.card.a11y \(face.name) \(headline) \(sub)")
+        // "Body age. 33. 3 years younger than your real age, 36"; "33, Early" while it is one.
+        let state: Text = early.map { word in Text("home.notebook.join \(number) \(word)") } ?? number
+        let spoken: Text = Text("home.notebook.card.a11y \(face.name) \(state) \(sub)")
         return card(.bodyAge, face: face, spoken: spoken) { EmptyView() }
             .privacySensitive()
     }

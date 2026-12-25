@@ -25,7 +25,7 @@ extension HomeReadouts {
             weather: readouts.weather(drawn: drawn, at: date) ?? .waiting,
             energy: readouts.energy(drawn: drawn, at: date) ?? .waiting,
             figureAge: readouts.figureAge(drawn: drawn) ?? .waiting,
-            bodyAge: readouts.bodyAge(drawn: drawn),
+            bodyAge: readouts.bodyAge(drawn: drawn, isReadingHistory: scene.isReadingHistory) ?? .waiting(.notRead),
             road: RoadReadout.make(
                 parameters: parameters, stepsNow: detail?.stepsNow, sleptHours: readouts.sleptHours(drawn: drawn), firstRun: firstRun
             ),

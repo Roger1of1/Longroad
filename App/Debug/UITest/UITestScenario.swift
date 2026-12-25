@@ -20,7 +20,7 @@ enum UITestScenario: String {
     case unlockedWithHistory
     /// 首页：校准完的一天——Steady 的平地、晴转多云、四条读数齐（身体年龄正式值）、记分卡。
     case homeCalibrated
-    /// 首页：身体年龄校准中——小人线稿，身体年龄给早期估计与四道门（A10）。
+    /// 首页：身体年龄校准中——身体年龄给早期的数，旁边写着 "Early"（A10）。
     case homeBodyAgeCalibrating
     /// 首页：首跑、历史还在回填——未结算的画（虚线坡、空天、线稿小人），回填细线走到一半（A11），只有今天的步数。
     case homeFirstRun
