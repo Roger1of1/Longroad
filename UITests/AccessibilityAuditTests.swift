@@ -108,6 +108,17 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark).sceneHome(), anchor: LaunchScenario.sceneSettledAnchor)
     }
 
+    /// The scene Home while Recovery answers (D-UI-25, 25 December 2026): the answer and the pen line under it in the headline's
+    /// place, and the key row's chosen cell, blue with its word in pen. In the tests' still mode the answer stands until it is
+    /// touched away, so the audit has its time.
+    @MainActor
+    func testHomeSceneAnswer() throws {
+        try audit(
+            LaunchScenario(.homeSteepRain).sceneHome(), taps: [AccessibilityID.Scene.keyCell("hill")],
+            from: LaunchScenario.sceneSettledAnchor, anchor: AccessibilityID.Scene.answer
+        )
+    }
+
     /// The Notebook hub (product v3): Today's cards and the Last 7 days ledger, light and dark; the anchors wait until the readouts
     /// and the week are read (a card's identifier is there from the first frame, the ledger's only once it is loaded).
     @MainActor
@@ -449,24 +460,47 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     /// `checksClipping == false`：文字截断那一项不查、伪语言那一遍不跑（只给中号结束弹层，见 `testSessionEndMedium`）。
+    /// `taps`: what is tapped once `from` is there, in this order, to reach the state with `anchor`.
     @MainActor
-    private func audit(_ scenario: LaunchScenario, anchor: String, checksClipping: Bool = true) throws {
+    private func audit(
+        _ scenario: LaunchScenario, taps: [String] = [], from start: String? = nil, anchor: String, checksClipping: Bool = true
+    ) throws {
+        let way = Way(taps: taps, start: start ?? anchor, anchor: anchor)
         continueAfterFailure = true
         var english = scenario
         english.language = "en"
         var types = XCUIAccessibilityAuditType.all.subtracting(.dynamicType)
         if !checksClipping { types.subtract(.textClipped) }
-        let englishClipped: [ClippedText] = try run(english, pass: "en", anchor: anchor, types: types)
+        let englishClipped: [ClippedText] = try run(english, pass: "en", way: way, types: types)
         if !englishClipped.isEmpty {
-            attachLargeTextShots(english, pass: "en", anchor: anchor, clipped: englishClipped)
+            attachLargeTextShots(english, pass: "en", way: way, clipped: englishClipped)
         }
         guard checksClipping else { return }
 
         var pseudo = english
         pseudo.extraArguments += ["-NSDoubleLocalizedStrings", "YES"]
-        let pseudoClipped: [ClippedText] = try run(pseudo, pass: "pseudo", anchor: anchor, types: .textClipped)
+        let pseudoClipped: [ClippedText] = try run(pseudo, pass: "pseudo", way: way, types: .textClipped)
         if !pseudoClipped.isEmpty {
-            attachLargeTextShots(pseudo, pass: "pseudo", anchor: anchor, clipped: pseudoClipped)
+            attachLargeTextShots(pseudo, pass: "pseudo", way: way, clipped: pseudoClipped)
+        }
+    }
+
+    /// The way from a launch to the state that is audited: `taps` once `start` is there, then `anchor`.
+    private struct Way {
+        let taps: [String]
+        let start: String
+        let anchor: String
+
+        /// Walks it; false when `start`, something to tap or `anchor` never showed.
+        @MainActor
+        func walk(in app: XCUIApplication) -> Bool {
+            guard AppLaunch.element(start, in: app).waitForExistence(timeout: AppLaunch.timeout) else { return false }
+            for identifier in taps {
+                let element = AppLaunch.element(identifier, in: app)
+                guard element.waitForExistence(timeout: AppLaunch.timeout) else { return false }
+                element.tap()
+            }
+            return AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout)
         }
     }
 
@@ -503,13 +537,13 @@ final class AccessibilityAuditTests: XCTestCase {
     /// close-out script copies the lines into the result commit message. They are evidence, not a verdict: the audit's
     /// findings stay the failures.
     @MainActor
-    private func attachLargeTextShots(_ scenario: LaunchScenario, pass: String, anchor: String, clipped: [ClippedText]) {
+    private func attachLargeTextShots(_ scenario: LaunchScenario, pass: String, way: Way, clipped: [ClippedText]) {
         var lines: [String] = []
         for size in Self.largeTextSizes {
             var large = scenario
             large.contentSize = size.category
             let app = AppLaunch.launch(large)
-            if AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout) {
+            if way.walk(in: app) {
                 AppLaunch.settle()
                 let shot = XCTAttachment(screenshot: app.screenshot())
                 shot.name = "audit_\(evidenceName)_\(pass)_\(size.suffix)"
@@ -581,10 +615,10 @@ final class AccessibilityAuditTests: XCTestCase {
     /// the line says so.
     @MainActor
     @discardableResult
-    private func run(_ scenario: LaunchScenario, pass: String, anchor: String, types: XCUIAccessibilityAuditType) throws -> [ClippedText] {
+    private func run(_ scenario: LaunchScenario, pass: String, way: Way, types: XCUIAccessibilityAuditType) throws -> [ClippedText] {
         let app = AppLaunch.launch(scenario)
         defer { app.terminate() }
-        XCTAssertTrue(AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout), "屏没打开：\(anchor)")
+        XCTAssertTrue(way.walk(in: app), "屏没打开：\(way.anchor)")
         AppLaunch.settle()
         let window = app.frame
         let measurable = CGRect(x: window.minX, y: window.minY, width: window.width, height: window.height - Self.bottomUnmeasurable)
