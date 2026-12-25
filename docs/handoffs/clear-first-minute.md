@@ -1,0 +1,94 @@
+# A clear first minute (hand-over for the main line, 25 December 2026)
+
+> Branch `claude/clear-first-minute`, cut from the work branch `claude/sleepy-meitner-fcf9up` at `e3243a37`, which has not moved since.
+> Written by the session that planned it and led its eight lanes. **Not merged into the work branch, and nothing goes to `main`, before
+> Roger's yes.** Times are Seattle time.
+>
+> **State (25 December, about 05:30):** lanes A, B, C, G and H are in; D (the sample and first launch), E (the widget) and F (words, Details,
+> pages, focus) are being finished on `claude/clear-first-launch`, `claude/clear-widget` and `claude/clear-words`. This page is complete when
+> this line says so.
+
+## Why
+
+Roger, 24 December 2026: people open the app and do not understand what it is about; the widget walks a moment and stops; some things are hidden behind a
+tap for no reason; body age is too cautious. He wants something that can be shown from about 15 January 2027, and that a person understands who skips
+every introduction. First how people receive, understand and touch the information; the character's animation after that.
+
+The decisions are D-UI-25 and D-UI-26 in [ui-design-decisions.md](../specs/ui-design-decisions.md). The specification is
+[the plan](../plans/2026-12-24-clear-first-minute.md); where its sections disagree, the later one wins (3.13, then 3.12, then 3.11 and 3.10, then the rest).
+
+## What changes for a person
+
+| Where | Until now | On this branch |
+|---|---|---|
+| The hill | a level piece, a slope, a level piece | one straight line from the left edge to the right edge, in every picture |
+| Home (scene, test builds) | a headline; the picture had to be guessed | three cells in the foot card (Energy now, 7-night recovery, Last night); a touch on a cell, the sky, the road or the person answers in the headline with a number beside the usual; a second touch opens the page |
+| Body age | veiled, a range, "on par with your peers" | one number at once: "By our formula, your body age is 33", "3 years younger than your real age, 36" |
+| The formula | nearly everybody within a year or two of their age, the typical person two years older | AgeEngine 3.8.0: the typical person about their real age, a fit one younger (Roger's yes or no by 2 January) |
+| "How do you feel?" | five small hikers | five plain faces |
+| The names | Notebook, Go, Steady, Care, Recover | Details, and one name per reading: Recovery, Energy, You today, Steps, Body age |
+
+## The lanes and their notes
+
+Each note has its decisions, its checks, and lists for the Mac and the phone.
+
+| Lane | Branch | Note | State |
+|---|---|---|---|
+| A Body age, one number | `claude/clear-body-age` | [note](../reviews/2026-12-25-clear-body-age.md) | in |
+| B AgeEngine 3.7.1 and 3.8.0 | `claude/clear-age-engine` | [note](../reviews/2026-12-25-clear-age-engine.md) | in |
+| C Home answers a touch | `claude/clear-home` | [note](../reviews/2026-12-25-clear-home.md) | in |
+| D The sample and first launch | `claude/clear-first-launch` | `docs/reviews/2026-12-25-clear-first-launch.md` | being finished |
+| E The widget speaks and answers | `claude/clear-widget` | [note](../reviews/2026-12-25-clear-widget.md) | being finished |
+| F Words, Details, pages, focus | `claude/clear-words` | `docs/reviews/2026-12-25-clear-words.md` | being finished |
+| G The launch papers | `claude/clear-launch` | [note](../reviews/2026-12-25-clear-launch.md) | in |
+| H One straight hill | `claude/clear-slope` | [note](../reviews/2026-12-25-clear-slope.md) | in |
+
+## Versions
+
+AgeEngine 3.8.0 (3.7.0 before), SceneEngine 3.15.0 (3.14.0), SceneRendering 3.41.0 (3.38.0; the paragraphs of 3.39.0, 3.40.0 and 3.41.0 are in
+`SceneRendering.swift` in that order). ModelEngine and Insights are unchanged. What moved, test by test: [CHANGELOG.md](../../CHANGELOG.md), "Changed outputs".
+All stored additions are optional and left out of the encoding when they are nil.
+
+## Rules a later change must keep
+
+1. **One bad night is not a steep hill.** The hill follows seven nights of recovery; last night is the person. No text may say otherwise.
+2. **One name per reading, everywhere:** Recovery is the hill, Energy the sky, You today the person. "Age", "younger" and "older" belong to body age alone.
+3. **Never a word over the person** (Roger, 1 December: D-UI-23), and no standing second line under the headline (28 November: D-UI-22).
+4. **The heart is not named where somebody might take fright:** not on the widget, not in Home's answers about the night. On its own page it stands with a
+   number, a calm reason, and "not a medical reading".
+5. **"Tap" is the word in the app**, as on the iPhone; "touch" stays in the code and the papers. "Figure" is never the person's name in the app's English.
+6. **Home and the widget print the same number for the same thing.** Each has one rule in one place: `ReadinessSummary.shareOffUsual`, `TypicalSteps`,
+   `UsualNight`, `WalkSteps`, `ActionParameterCalculator.walkGoal`.
+7. **A word on the first screen, Home, Details, body age or the widget that changes** changes too in `docs/release/launch-shot-list.md`,
+   `docs/field-validation.md` (item 84), `docs/release/pilot-tester-guide.md` and `docs/release/public-test.md`. They quote the screens.
+8. **English is the main language** (Roger, 24 December). Every sentence still has its Chinese.
+
+## What the Mac round has to show
+
+The full round (CLAUDE.md, "Build and validation"), with the slow tests and the UI tests. Everything below compiles or runs only on a Mac; here it was type-checked
+against stub SDKs. New or changed tests worth reading first when something is red:
+
+- **Body age:** `AgeServiceTests`, `SettlementAgeAndCatchUpTests`, `InspectCoreTests`, `MethodsContentTests`, `BodyAgeOneNumberTests`, `HomeReadoutsModelTests`,
+  `SceneScreenModelTests`, `SceneFocusSettingsModelTests`, `BodyAgeOptOutSceneTests`; UI: `HomeTests.testBodyAgeIsOpenAtOnce`, `NotebookFitTests.testBodyAgePagesFit`.
+  `AgeEnginePackageTests.goldenValues` has three bit patterns read on Linux: if the Mac prints others, the Mac's go in.
+- **Home:** `HomeAnswersTests` (five), `HomeTests.testSceneWordsNeverCoverTheFigure` (now with every answer, a minute longer),
+  `AccessibilityAuditTests.testHomeSceneAnswer`, `AppLinkTests`; the tour's `home-scene-answer*` and `home-scene-hint` stops.
+- **The hill:** `SceneDrawnFigureTests` and the renderers' tests; most stored screenshots with a hill change, and should.
+- **The replay lab:** `swift run -c release EngineReplayCLI --preset full --sri-only`, and `--preset holdout --sri-only`: the sections on sleep regularity must come out as
+  they are recorded, apart from the version line.
+- **For Roger's decision on the formula:** `lr-inspect` on a copy of his phone's store; section 5 has the table "新旧公式对照", one real week through both.
+
+## On the phone
+
+One pass: [field-validation.md](../field-validation.md), item 84. What each lane wants looked at beyond it is in its note.
+
+## If Roger says no to the new formula
+
+[Lane B's note](../reviews/2026-12-25-clear-age-engine.md), "If Roger says no": two reverts with small conflicts; the rule for when there is a number and the new page stay.
+
+## Found on the way
+
+- `tools/linux-check` cannot see a wrong size in a picture: the small widget's sun touched the running grown-up on the steepest hill until the app probe
+  (`tools/figure-rig/app-probe/run.sh check`) was run. After a change of `SceneLayoutMetrics`, run it, and `tools/widget-bake/tests/test_drawn_clear_of_sky.py`.
+- A rule of the type (`DynamicTypeSourceGuardTests`) catches a scale factor in an ordinary label; the fix is a size of its own (`NotebookFont.captionTight`).
+- The stub SDKs stand in for the iPhone's, not for its layout. Nothing on this branch has been seen on a phone.

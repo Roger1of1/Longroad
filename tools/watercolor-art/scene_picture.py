@@ -26,7 +26,7 @@ import math
 # SceneLayoutMetrics.metrics(for:), by `SceneCanvas` raw value: x by the scene's width, y by its height, sizes by its shorter side.
 METRICS = {
     "systemSmall": dict(slopeStartX=0.12, slopeEndX=0.72, baselineY=0.84, topMarginY=0.08, figureSize=0.30,
-                        weatherCenterX=0.79, weatherCenterY=0.37, weatherSize=0.165, figureCenterX=0.5, figureCenterY=0.5),
+                        weatherCenterX=0.82, weatherCenterY=0.375, weatherSize=0.135, figureCenterX=0.5, figureCenterY=0.5),
     "systemMedium": dict(slopeStartX=0.08, slopeEndX=0.80, baselineY=0.84, topMarginY=0.19, figureSize=0.30,
                          weatherCenterX=0.80, weatherCenterY=0.33, weatherSize=0.165, figureCenterX=0.5, figureCenterY=0.5),
     "accessoryRectangular": dict(slopeStartX=0.07, slopeEndX=0.74, baselineY=0.9, topMarginY=0.04, figureSize=0.5,

@@ -59,6 +59,7 @@ let pureSceneRenderingTests = [
     "DrawnFigureStopwatchTests.swift", "SceneFrameGroundTests.swift", "SceneFrameReelsTests.swift", "TestSupport.swift",
     "SceneTouchMapTests.swift", "SceneMarkGeometryTests.swift",
     "SceneStraightHillTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "SceneLineBandTests.swift",
+    "SceneSkyClearanceTests.swift",
 ]
 
 /// WidgetCore's drawn-figure arithmetic (27 November 2026): the clips' table, which clip a drawing plays and when the still is
