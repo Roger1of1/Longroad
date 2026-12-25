@@ -20,7 +20,9 @@ public enum FirstDayPicture {
     /// The same of the store's only settled night; false as soon as there are two. Everyone but a person on their first day costs one
     /// count here. `historyReadAt`: when the backfill's window was set (`BackfillProgress.startedAt`), asked for only then; nil: not yet,
     /// an unlock has settled before it, and the time of that settlement stands in.
-    public static func isOfADayLongOver(in store: VitalsStore, historyReadAt: () async -> Date?) async throws -> Bool {
+    public static func isOfADayLongOver(
+        in store: VitalsStore, historyReadAt: @Sendable () async -> Date?
+    ) async throws -> Bool {
         guard try await store.settlementCount() == 1, let settlement = try await store.latestSettlement() else { return false }
         let readAt: Date = await historyReadAt() ?? settlement.settledAt
         let nights: [SleepRecord] = try await store.sleeps(from: .distantPast, to: readAt)
