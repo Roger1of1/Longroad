@@ -4,8 +4,10 @@ import SwiftUI
 import VitalsCore
 
 /// 五个评分小人（A3；D-UI-10 第 1 条）：专注结束自评、走动段的分段自评、打卡与 Live Activity 用同一条——从左到右是一到五的自评
-/// （`SelfRating`，`FocusConstants.ratingRange`；拖着腿、有点累、还行、不错、精神十足）。小人是生成器出的模板记号 `figure-rate-*`，
-/// 画师的人设出来后只换资产、名字不变。
+/// （`SelfRating`，`FocusConstants.ratingRange`；拖着腿、有点累、还行、不错、精神十足）。记号是生成器出的模板图 `figure-rate-*`。
+///
+/// Since 25 December 2026 the five marks are plain ink faces, from unhappy to happy. They were five hikers with a hat and a pack until
+/// then; first-time users took them for another person in another style, and the Live Activity shows them without a word.
 ///
 /// - 只排版，不决定点了做什么：每个小人交给调用方的 `cell` 包成按钮——app 里是 `Button(action:)`，Live Activity 里是
 ///   `Button(intent:)`（App Intents 在 widget 与 app 两边各自 import，这里不依赖它）。按钮的标识（`focus.ratingFace.N`、

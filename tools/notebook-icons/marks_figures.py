@@ -1,14 +1,19 @@
 """主角小人（样稿 focus/focus_marks.py，骨架、姿势、笔重与落位逐字搬来）：
-五个评分小人 figure-rate-*（专注结束自评、分段自评、打卡、Live Activity 共用，A3）、Live Activity 与灵动岛的四个姿势 figure-pose-*、
-32 格的 walk / run 图标（D-UI-10 第 19 条：walk / run 取专注样稿的主角，不用引导样稿的火柴人），以及评分小人外的铅笔圈 ring-tall。
+Live Activity 与灵动岛的四个姿势 figure-pose-*、32 格的 walk / run 图标（D-UI-10 第 19 条：walk / run 取专注样稿的主角，不用引导样稿的火柴人），
+以及评分记号外的铅笔圈 ring-tall。
 
-主角（帽子 + 背包、无脸）由一副小骨架搭成，所以评分小人、Live Activity 的姿势与页边图标是同一个人；面朝右、朝山上走。
+主角（帽子 + 背包、无脸）由一副小骨架搭成，所以 Live Activity 的姿势与页边图标是同一个人；面朝右、朝山上走。
 同一组里的小人共用一个缩放与地面（place() 按整组最高的那个定比例），所以每个小人都按整组落位、只上墨自己那一个。
 画师的人设出来后只换资产（A3），代码不画小人。
+
+The five answers to "How do you feel?" (`figure-rate-*`: the check-in, the session's rating, the stretch's rating, the Live Activity) are
+plain ink faces since 25 December 2026, from low to high: a round head, two eyes, one mouth. They were five hikers with the hat and the
+pack until then; every first-time user took them for another person in another style, and the Live Activity shows them without a word
+(docs/research/2026-12-24-first-time-user-test.md, "Third run"). Names, boxes and targets stayed, so nothing else had to change.
 """
 import math
 
-from pen import APP_WIDGET, WIDGET, APP, Mark, arc, catmull, line, rrect, stroke
+from pen import APP_WIDGET, WIDGET, APP, Mark, arc, catmull, dot, line, rrect, stroke
 
 # ---------------------------------------------------------------- skeleton
 LT, HR, NECK = 10.0, 2.75, 0.9          # torso, head radius, neck gap
@@ -122,27 +127,10 @@ def ink(L, seed, k=1.0):
 
 # ---------------------------------------------------------------- poses
 POSES = {
-    # 1 Dragging: bent forward, head low, arms hanging, back foot dragging its toe
-    # (head tipped back against the bend so the brim stays near level: at 40 deg the hat read as a slashed circle)
-    'drag': dict(torso=30, head=-9, bow=0.6,
-                 legN=(10, TH, 0, SH), legF=(-20, TH, -34, SH), footF=118,
-                 armN=(-8, UA, -2, FA), armF=(2, UA, 6, FA)),
-    # 2 A bit tired: standing, shoulders and head a little low
-    'tired': dict(torso=9, head=14, bow=0.4,
-                  legN=(5, TH, 1, SH), legF=(-4, TH, -3, SH),
-                  armN=(1, UA, 5, FA), armF=(-6, UA, -2, FA)),
-    # 3 Okay: an easy walk
+    # An easy walk (the walking posture and the walk icon)
     'okay': dict(torso=4, head=2,
                  legN=(20, TH, 6, SH), legF=(-17, TH, -30, SH), footF=104,
                  armN=(-17, UA, -6, FA), armF=(16, UA, 30, FA)),
-    # 4 Good: a brisk stride, head up, arms bent and swinging
-    'good': dict(torso=9, head=-8,
-                 legN=(31, TH, 10, SH), legF=(-24, TH, -48, SH), footF=112,
-                 armN=(-34, UA, 36, FA), armF=(38, UA, 104, FA)),
-    # 5 Full of energy: a skip, both arms up and open, looking up
-    'full': dict(torso=-3, head=-18,
-                 legN=(62, TH, -6, SH), legF=(-3, TH, -1, SH), footN=98,
-                 armN=(128, UA, 146, FA), armF=(-116, UA, -132, FA)),
     # Live Activity postures
     'stand': dict(torso=2, head=-2,
                   legN=(4, TH, 1, SH), legF=(-4, TH, -2, SH),
@@ -160,8 +148,7 @@ POSES = {
                 armN=(-42, UA, 40, FA), armF=(46, UA, 120, FA)),
 }
 
-# 两组小人：评分一组（seed 300 起，每个小人隔 20），姿势一组（seed 420 起，stand 定比例）。顺序就是样稿的顺序，不能改（种子随位置走）。
-RATING = ['drag', 'tired', 'okay', 'good', 'full']
+# 姿势一组（seed 420 起，stand 定比例）。顺序就是样稿的顺序，不能改（种子随位置走）。
 POSTURES = ['stand', 'read', 'okay', 'run']
 
 
@@ -172,8 +159,43 @@ def strip_figure(names, index, seed0, W=36, H=46, pad=1.4):
     return ink(placed[index], seed0 + 20 * index)
 
 
+# ---------------------------------------------------------------- the five faces
+# One round head in the 36 x 46 box, five answers. MOUTH: half the width, how far the middle hangs under the corners (a minus is a
+# frown), and the corners' height under the head's middle. The seeds are the hikers' (300 on, 20 apart).
+FACE_X, FACE_Y, FACE_R = 18.0, 23.0, 15.6
+RATING = ['drag', 'tired', 'okay', 'good', 'full']
+MOUTH = {'drag': (6.0, -4.0, 10.4), 'tired': (5.6, -1.7, 9.0), 'okay': (5.4, 0.15, 8.0), 'good': (6.4, 2.9, 6.2), 'full': (7.5, 5.6, 4.7)}
+
+
+def face_eyes(answer, seed):
+    if answer == 'full':     # a wide smile closes them
+        return [stroke(arc(FACE_X + side * 5.7, FACE_Y - 1.2, 2.5, 200, 340, 16), w=1.75, wmin=0.7, seed=seed + k, step=0.45, smooth=0,
+                       press=0.35, wobble=0.0) for k, side in enumerate((-1, 1))]
+    y = FACE_Y - (2.0 if answer in ('drag', 'tired') else 2.9)
+    return [dot(FACE_X + side * 5.6, y, 1.5) for side in (-1, 1)]
+
+
+def face_mouth(answer, seed):
+    half, hang, corners = MOUTH[answer]
+    y = FACE_Y + corners
+    points = [(FACE_X - half, y), (FACE_X - half / 2, y + hang * 0.78), (FACE_X, y + hang), (FACE_X + half / 2, y + hang * 0.78), (FACE_X + half, y)]
+    return stroke(catmull(points, 8), w=1.95, wmin=0.65, seed=seed, step=0.5, press=0.3)
+
+
+def face_brows(seed):        # only on the lowest answer, so that it does not read as the one beside it at 30 points
+    return [stroke(line((FACE_X - 8.7, FACE_Y - 6.6), (FACE_X - 3.5, FACE_Y - 8.5), 0.25, 8), w=1.4, wmin=0.5, seed=seed, step=0.5),
+            stroke(line((FACE_X + 3.5, FACE_Y - 8.5), (FACE_X + 8.7, FACE_Y - 6.6), 0.25, 8), w=1.4, wmin=0.5, seed=seed + 1, step=0.5)]
+
+
+def face(index):
+    answer = RATING[index]
+    seed = 300 + 20 * index
+    head = stroke(arc(FACE_X, FACE_Y, FACE_R, 250, 250 + 384, 70, 0.012), w=2.0, wmin=0.6, seed=seed, press=0.18, step=0.8)
+    return [head] + face_eyes(answer, seed + 1) + [face_mouth(answer, seed + 3)] + (face_brows(seed + 5) if answer == 'drag' else [])
+
+
 def rating(index):
-    return lambda: strip_figure(RATING, index, 300)
+    return lambda: face(index)
 
 
 def posture(index):
