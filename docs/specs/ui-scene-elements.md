@@ -81,7 +81,7 @@
 | 字幕 E | 巩固句或空行 | 昨天的建议做到了，或今天没什么要做 | 每天 | 不说巩固句 |
 | 动作 W | 只在周日 20:00 的周通知里 | 心肺能力长期在变差 | 每周 | — |
 | 中性观察句 | 第一版不出现 | 预留 | — | — |
-| 系统状态句 | 「需要重新连接 WHOOP」「等待 WHOOP 打分」「等待昨晚的数据」 | 今天的判断还没出来，或 WHOOP 需要重连 | 随快照 | — |
+| 系统状态句 | 「需要重新连接 WHOOP」「等待 WHOOP 打分」「等待昨晚的数据」「今晚戴着表睡」 | 今天的判断还没出来，或 WHOOP 需要重连 | 随快照 | — |
 | 「起身走走」通知与分段自评 | 本地通知，带五个自评动作 | 提醒起身，顺手给上一段读书打分 | 会话开始时预约 | 没有通知权限就不出 |
 | 成本句 | 专注结束时的一句话 | 这段专注花了身体多少 | 收尾时算一次 | 只说坐了多久，或「这一段结束了」 |
 | 1–5 自评 | 五张脸（结束、分段自评、打卡、Live Activity 同一套，A3） | 你觉得这一段过得怎么样 | 每场一次 | 不点就不记 |
@@ -651,7 +651,8 @@ their angle, where 18° from edge to edge would cross most of its height.
   - 字幕位置写「打开 Longroad」。
   - 只有这一种占位保留专注按钮。
   - 另有三种占位画同一张线稿：「需要更新 app」（字幕写「打开 Longroad 完成更新」）、「还没有场景」、「库打不开」（后两种都写「打开 Longroad」）。
-- **(d) 还没有任何结算**（新装、只戴 Apple Watch 还没打过分、WHOOP 未连接）：坡面虚线、小人线稿、体型锁、没有档、没有年龄行。位置（按参照阶梯）和姿态照画。字幕行写「等待 WHOOP 打分」。
+- **(d) 还没有任何结算**（新装、只戴 Apple Watch 还没打过分、WHOOP 未连接）：坡面虚线、小人线稿、体型锁、没有档、没有年龄行。位置（按参照阶梯）和姿态照画。The line says 「等待昨晚的数据」 until 14:00 and 「今晚戴着表睡」 after it (`SubtitleComposer.AwaitedNight`, 25 December
+  2026); 「等待 WHOOP 打分」 only for somebody whose nights come from WHOOP.
 
 **代表什么**：画面上的判断是不是「今天的」。过期了就退回线稿，而不是一直挂着昨天的坡。
 
@@ -668,7 +669,8 @@ their angle, where 18° from edge to edge would cross most of its height.
   - SceneWidgetPlanner 只展开到 horizon(after: generatedAt)，即生成时刻之后（严格之后）的第一个当地 04:00。过了就给 SceneWidgetPlaceholder.stale：sketch = dashedGround + emptySky + figureSketch + lockedBody，坡 gentle，精神头 steady，姿态 standing，u = 0，体型 level。
   - 条目没到封顶数时，还会在 04:00 自己补一条过期占位作为锚点。
   - 占位不自己重试，等主 app 写入新快照后 reload；「库打不开」的占位 30 分钟后重试。
-- **(d)** 用 unsettledFacts（isProvisional = true），周期号为 unsettled，appleNight 判为假，所以字幕写「等待 WHOOP 打分」。
+- **(d)** 用 unsettledFacts（isProvisional = true），周期号为 unsettled。Whose nights these are is read from the person's choice, else from the latest cycle on
+  record (`SceneService.awaitedNight`), because the cycle's name does not say it.
 
 **更新节奏**：新鲜度在每次场景刷新时判断；组件每天当地 04:00 过期。
 
@@ -679,7 +681,7 @@ their angle, where 18° from edge to edge would cross most of its height.
 **规格与代码不一致**：
 1. 规格 10.6 只有「快照超过 36 h → 坡面虚线」这一种陈旧。代码陈旧时还把天空置空；另有组件侧的 04:00 过期占位和四种占位，规格的线稿态表都没列。
 2. 报告的 haze 原因 stale 在库里的报告中永远不出现，只在场景侧由新鲜度改写。
-3. 还没有任何结算时，字幕行写「等待 WHOOP 打分」，只戴 Apple Watch、WHOOP 未连接的人也一样。这和车道 I T35「文案不点名设备」的方向不一致（从代码推断，没有测试覆盖这条路径的字幕）。
+3. Closed on 25 December 2026 (D-UI-25): before the first settlement everybody read 「等待 WHOOP 打分」, whatever they wore.
 
 #### 「有点不对劲」possible / likely（没有独立画面）
 
@@ -1938,6 +1940,8 @@ their angle, where 18° from edge to edge would cross most of its height.
 **画面上**：
 - 场景底部一行字，多数日子是空的。
 - 组件：纸色胶囊，caption2 粗体，1 行，最小缩放 0.7，privacySensitive。它和年龄行、占位句共用这个位置，优先级为 年龄行 > 占位句 > 字幕。超长时按字素截断，末位换成「…」。
+- While a focus session runs the widgets show the session's line in the subtitle's place (25 December 2026, D-UI-25): "Focus until 10:22 AM",
+  "Walk until 10:32 AM", without a known end "Focusing", in a workout "Exercising" (`WidgetFacts.line(_:calendar:language:)`).
 - app 屏：底部叠层行（subheadline、次要色、privacySensitive），会被其它提示抢位（见「app 屏叠层行」）。
 
 **代表什么**：内容只能是三类：第 8 节的日动作（A / B / C / D / E 巩固句）、第 9.2 节的中性观察句（第一版没有）、系统状态句。急性层的任何状态都不写字幕行。
@@ -2139,6 +2143,8 @@ their angle, where 18° from edge to edge would cross most of its height.
 **画面上**：出现在字幕行，优先于任何动作：
 - 「需要重新连接 WHOOP」（英文「Reconnect WHOOP」）。
 - 「等待 WHOOP 打分」（英文「Awaiting WHOOP score」）。只戴 Apple Watch 的夜改说「等待昨晚的数据」（英文「Waiting on sleep data」）。
+- 「今晚戴着表睡」 ("Wear your watch to bed", 25 December 2026): before the first settled night, from 14:00 on, unless this morning's sleep
+  is on record. Until 14:00 the line says 「等待昨晚的数据」.
 
 **代表什么**：今天的判断还没出来（数据未到、未打分或太旧），或者 WHOOP 断开了，需要重新授权。
 

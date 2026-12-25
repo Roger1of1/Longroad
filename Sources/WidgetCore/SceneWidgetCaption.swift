@@ -4,7 +4,7 @@ import Foundation
 public enum SceneWidgetCaption: Sendable, Equatable {
     /// 点小人出的年龄行（规格 10.2「画面上唯一会出现年龄数字的地方」）。
     case ageLine(String)
-    /// 字幕：动作、中性观察句或系统状态句。
+    /// 字幕：动作、中性观察句或系统状态句; while a focus session runs, the session's line.
     case subtitle(String)
     /// 占位的「打开 app」。
     case placeholder(String)

@@ -82,11 +82,44 @@ struct WidgetLineTests {
         #expect(timeline.entries.last?.placeholder == .stale && timeline.entries.last?.line == nil)
         let locked = SceneWidgetTimeline.locked(at: Self.now).withWords(tap: Self.tapped(), size: "small", calendar: Self.calendar, language: .en)
         #expect(locked == SceneWidgetTimeline.locked(at: Self.now))
-        // A session before the first settlement: a picture without a reading, which says what it waits for and has nothing to add.
+        // A session before there is any picture: the sketch says the session (until later on 25 December 2026 "Waiting on sleep data", over
+        // somebody who reads) and has nothing to add.
         let session = SceneWidgetPlanner
             .sessionWithoutSceneTimeline(focus: SceneWidgetFocus(kind: .reading, start: Self.now), now: Self.now)
             .withWords(tap: nil, size: "small", calendar: Self.calendar, language: .en)
-        #expect(session.entries.first?.line == WidgetLine(words: WidgetFacts.Words(line: "Waiting on sleep data")))
+        #expect(session.entries.first?.line == WidgetLine(words: WidgetFacts.Words(line: "Focusing")))
+    }
+
+    @Test("While a focus session runs the line follows it from stretch to stretch, in the morning too, and the day's line comes back after it")
+    func aFocusSession() {
+        let start = Fixture.at(hour: 10)
+        let day = Self.snapshot(posture: .reading, ageSetAt: Fixture.at(hour: 7))
+        let snapshot = SceneSnapshot(
+            base: day.base, generatedAt: start, weatherTimeline: day.weatherTimeline, postureTimeline: Fixture.readingPostures(from: start),
+            eveningEntryAt: day.eveningEntryAt, ageLineUntil: nil, eveningSubtitle: "", eveningAdvice: nil, figureAgeSetAt: day.figureAgeSetAt
+        )
+        let focus = SceneWidgetFocus(kind: .reading, start: start)
+        let timeline = Self.timeline(snapshot, focus: focus)
+        let said: [(minutes: Double, line: String)] = [
+            (6, "Focus until 10:40 AM"), (39.9, "Focus until 10:40 AM"), (40, "Walk until 10:45 AM"), (45, "Focus until 11:25 AM"),
+            (85, "Walk until 11:30 AM"), (180, "Take a 25-min walk"),
+        ]
+        for (minutes, line) in said {
+            #expect(Self.line(timeline, at: Fixture.minutes(minutes, after: start))?.words == WidgetFacts.Words(line: line), "\(minutes)")
+        }
+        // The morning ends within a stretch: no line changes, so there is no entry.
+        #expect(!timeline.entries.map(\.date).contains(Fixture.at(hour: 11)))
+        let answer = WidgetFacts.Words(line: "Focus until 10:40 AM", energy: "High energy", recovery: "7-night recovery: low")
+        #expect(Self.line(timeline, at: Self.now)?.answer == answer)
+        let touched = Self.timeline(snapshot, focus: focus, tap: Self.tapped())
+        #expect(touched.entries.first?.line == WidgetLine(words: answer), "and the app opens on its headline, the session")
+        // The picture was made before the session: the words name it and no end, which no entry would take back.
+        for (kind, line) in [(FocusKind.reading, "Focusing"), (.exercise, "Exercising")] {
+            let early = Self.timeline(day, focus: SceneWidgetFocus(kind: kind, start: start))
+            let during = early.entries.filter { $0.date < start.addingTimeInterval(kind.timeout) }
+            #expect(!during.isEmpty && during.allSatisfy { $0.line?.words.line == line }, "\(line)")
+            #expect(Self.line(early, at: start.addingTimeInterval(kind.timeout))?.words.line == "Take a 25-min walk")
+        }
     }
 
     @Test("The hint stands under every line at rest, last night's too, until three touches were answered, and never under an answer")
@@ -123,6 +156,25 @@ struct WidgetLineTests {
         // That entry is the only one the touch adds.
         #expect(timeline.entries.map(\.date) == [asked, back.date] + Self.planned().dropFirst())
         #expect(Self.line(Self.timeline(language: .zhHans), at: Self.now)?.answer?.energy == "精力充足")
+    }
+
+    /// An outside review of 25 December 2026: the answer arrived as another element and was gone after ten seconds.
+    @Test("VoiceOver reads the line and the whole answer at once, each word once, and while the answer stands its words")
+    func whatIsSpoken() {
+        #expect(Self.line(Self.timeline(), at: Self.now)?.spoken(.en)
+            == "Take a 25-min walk. 5,800 steps a day, goal 8,000. High energy. 7-night recovery: low")
+        let morning = Self.snapshot(ageSetAt: Fixture.at(hour: 7))
+        #expect(Self.line(Self.timeline(morning), at: Self.now)?.spoken(.en)
+            == "Slept 5 h 50, so you look old. Slept 5 h 50, usually 7 h 36. High energy. 7-night recovery: low")
+        #expect(Self.line(Self.timeline(morning, language: .zhHans), at: Self.now)?.spoken(.zhHans)
+            == "睡了 5 小时 50，显老。睡了 5 小时 50，平常 7 小时 36。精力充足。近 7 晚恢复：偏低")
+        // A line that a touch leaves is not read twice.
+        let late = Self.snapshot(ageSetAt: Fixture.at(hour: 7), cause: .lateBedtime)
+        #expect(Self.line(Self.timeline(late), at: Self.now)?.spoken(.en)
+            == "Late to bed, so you look old. High energy. 7-night recovery: low")
+        let answered = Self.timeline(tap: Self.tapped(), now: Self.now.addingTimeInterval(1)).entries.first?.line
+        #expect(answered?.spoken(.en) == "5,800 steps a day, goal 8,000. High energy. 7-night recovery: low")
+        #expect(WidgetLine(words: WidgetFacts.Words(line: "Waiting on sleep data")).spoken(.en) == "Waiting on sleep data")
     }
 
     @Test("While the answer stands the app opens on what the line at rest was about")

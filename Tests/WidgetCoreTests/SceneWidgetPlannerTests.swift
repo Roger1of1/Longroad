@@ -180,6 +180,32 @@ struct SceneWidgetPlannerTests {
         #expect(timeline.entries.filter { $0.date < focus.timeoutDate }.allSatisfy { $0.focusActive })
     }
 
+    /// 25 December 2026, D-UI-25: beside "End focus" the painted widget advised a walk.
+    @Test("The painted widget's caption is the session's while one runs, whole on both sizes in both languages, and the day's sentence after it")
+    func theSessionsCaption() throws {
+        let start = Fixture.at(hour: 10)
+        let base = Fixture.base(subtitle: "Take a 25-min walk", advice: .walk(minutes: 25), posture: .reading)
+        let snapshot = Fixture.snapshot(base: base, generatedAt: start, postures: Fixture.readingPostures(from: start))
+        let focus = SceneWidgetFocus(kind: .reading, start: start)
+        let timeline = plan(snapshot, focus: focus, now: Fixture.minutes(5, after: start))
+        func caption(_ minutes: Double, _ language: CopyLanguage = .en) throws -> SceneWidgetCaption? {
+            let entry = try #require(timeline.entries.last { $0.date <= Fixture.minutes(minutes, after: start) })
+            let small: SceneWidgetCaption? = entry.caption(
+                maxSubtitleCharacters: SceneConstants.Scene.Subtitle.maxSmall(language), calendar: Fixture.calendar, language: language
+            )
+            let medium: SceneWidgetCaption? = entry.caption(
+                maxSubtitleCharacters: SceneConstants.Scene.Subtitle.maxMedium(language), calendar: Fixture.calendar, language: language
+            )
+            #expect(small == medium, "\(minutes): nothing cut")
+            return small
+        }
+        #expect(try caption(5) == .subtitle("Focus until 10:40 AM"))
+        #expect(try caption(5, .zhHans) == .subtitle("专注到 10:40"))
+        #expect(try caption(40) == .subtitle("Walk until 10:45 AM"))
+        #expect(try caption(40, .zhHans) == .subtitle("走到 10:45"))
+        #expect(try caption(180) == .subtitle("Take a 25-min walk"))
+    }
+
     @Test("快照里没有会话时刻表（写快照失败）时，兜底时刻仍补一条让按钮换回开始")
     func timeoutInsertedWhenSnapshotHasNoSession() throws {
         let focus = SceneWidgetFocus(kind: .exercise, start: Fixture.at(hour: 10))

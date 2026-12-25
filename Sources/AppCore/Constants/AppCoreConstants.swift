@@ -112,6 +112,11 @@ public enum AppCoreConstants {
         /// 同一情形、结算的是只戴 Apple Watch 的夜（`aw-` 周期，车道 I：PENDING 到 14:00 转临时结算，R-P7-I15）：不点名设备。
         /// 英文 21 字符（字幕小号 ≤ 22）。
         public static let awaitingNightData = LocalizedCopy(en: "Waiting on sleep data", zhHans: "等待昨晚的数据")
+        /// Before the first settled night, from the hour at which nothing is expected of last night any more
+        /// (`SubtitleComposer.AwaitedNight`): what the person can do for a picture tomorrow. Home's sample day asks for the same: "Wear
+        /// your watch tonight. Your own day comes tomorrow". Those first four words are 23 letters, and the small widget cuts a line
+        /// after 22 (`CopyBudget.subtitleSmall`).
+        public static let wearTonight = LocalizedCopy(en: "Wear your watch to bed", zhHans: "今晚戴着表睡")
         /// WHOOP 令牌需要重新授权（规格 11.3「组件第三行显示"WHOOP 需要重新授权"」）。
         public static let needsReauth = LocalizedCopy(en: "Reconnect WHOOP", zhHans: "需要重新连接 WHOOP")
     }
@@ -129,6 +134,7 @@ public enum AppCoreConstants {
         /// 裁定值，规格未给：主睡眠的 end 距今超过 20 小时就不再当「今晨起床」——新一夜还没进库（WHOOP 没同步、昨夜没戴）时，
         /// 昨天的起床不能让昨天的步数算进今天、让预报从昨天起算（规格 10.6「绝不用旧值冒充今日值」）；超出时日内桶从当地零点起、
         /// 起床交给首个心率样本。20 h：人很少连续醒着更久，同时覆盖熬夜到次日凌晨。不复用 36 h 的结算陈旧阈值——那是结算周期的尺度。
+        /// Since 25 December 2026 also how long a settled night is "last night" for the words and for his age (`LastNight`).
         public static let maximumAwakeSpan: TimeInterval = 20 * 3_600
         /// 裁定值，规格未给：结算陈旧或缺失、又没有睡眠记录可定起床时，天气时刻表从当地 06:00 起算（预报的 `wakeTime` 由首个心率样本给，
         /// 连心率也没有时用这个钟点）。

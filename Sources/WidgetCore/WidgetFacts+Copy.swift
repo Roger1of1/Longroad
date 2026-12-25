@@ -6,7 +6,7 @@ import VitalsCore
 /// the longest scaled a little (`WidgetWordsWidthTests`). Home's own sentences are not here: they come with the picture.
 extension WidgetFacts {
 
-    /// The control over him and over the line, for VoiceOver: a button whose value is the line at rest.
+    /// The control over him and over the line, for VoiceOver: a button whose value is all the picture says (`WidgetLine.spoken`).
     public static let control = LocalizedCopy(en: "What the picture says", zhHans: "画里说了什么")
     /// The small line under the one at rest until the widget has answered a few touches (`WidgetTap.teaches`).
     public static let tapHint = LocalizedCopy(en: "Tap for more", zhHans: "点一下看更多")
@@ -59,6 +59,12 @@ extension WidgetFacts {
             case .low: LocalizedCopy(en: "Low energy today", zhHans: "今天精力偏低")
             }
         }
+    }
+
+    /// The lines while a focus session runs. Without a known end they are the Live Activity's words (`WidgetCopy.focusing`, `exercising`).
+    enum Focus {
+        static let until = LocalizedCopy(en: "Focus until {X}", zhHans: "专注到 {X}")
+        static let walkUntil = LocalizedCopy(en: "Walk until {X}", zhHans: "走到 {X}")
     }
 
     /// Why he looks so, cause first: "you", because nobody was sure that the old man was meant to be them.
@@ -183,6 +189,8 @@ extension WidgetFacts {
         CopyEntry("widget.number.night", Number.night),
         CopyEntry("widget.number.recovery", Number.recovery),
         CopyEntry("widget.number.steps", Number.steps),
+        CopyEntry("widget.focus.until", Focus.until),
+        CopyEntry("widget.focus.walkUntil", Focus.walkUntil),
     ]
 
     /// The words by the sky's piece.

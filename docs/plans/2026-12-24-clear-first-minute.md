@@ -829,6 +829,8 @@ does". Wins over 3.8.1, 3.8.2, 3.10 (h), 3.12 (a) and the hill's fact in 3.10 (b
 | the usual self without the numbers, no known reason, unwell, travelling | the day's line; else as in 3.8.2 | the same |
 
 The joke is for the first morning ("funny once", "not five mornings running"); from the second one on he is still old, and the line is the plain pair.
+Hours stand beside "so you're a kid" and "so you look old" only when the two are more than 30 minutes apart; nearer than that the same night is "as usual"
+on other mornings, so the line is the reason without them (25 December, after the outside review).
 
 An easy day that the hill asks for, on a morning of the usual self, keeps the day's line: "Low recovery: take it easy". **From eleven o'clock the day's line stands, in the words of Home**: "Take a 25-min walk" / 出门走 25 分钟.
 "Medium energy: walk for 25 min" is gone: "advice, or all I have energy for?".
@@ -874,7 +876,13 @@ what the line at rest was about: last night on him, low recovery on the hill, a 
 - the typical day's steps and the goal, only where they gave today's walk its length (lane C's rule, `HomeUsuals.typicalSteps`; it moves to AppCore, so that both can read it);
 - whether his age is the morning before's, for the same reason (from the record before today's, at most two days old).
 
-**(f) VoiceOver**: the control is a button, "What the picture says" / 画里说了什么, with the line as its value; after the touch it reads the line and the two words as one text.
+His age, its reason and these numbers travel only while that night is last night (3.14 (a), `AppCore.LastNight`). The snapshot carries the moment
+it ends (`SceneSnapshot.lastNightUntil`), so that what Home prints of the night's own report (the hours, the bedtime, the sleeping heart rate,
+the steps before it, the day's advice) falls silent with the picture, without a refresh too. The week's recovery stays on Home, which reads it
+from the same report over seven nights; the widget says it only beside the day's advice, and a picture without last night has none.
+
+**(f) VoiceOver**: the control is a button, "What the picture says" / 画里说了什么. Its value is the line and right after it the whole answer, so nobody has to
+find in ten seconds what a touch put there (25 December, after the outside review); after the touch it reads the line and the two words as one text.
 
 **(g) Home says the same numbers** (lane C):
 
@@ -913,8 +921,16 @@ there is no such number.
 **(e) "Waiting" only for what will come.** The Recovery cell says "Learning" while the person's usual is being learned and "No reading" on a day that will
 have none.
 
-**(f) The widget before the first settled night** says "Waiting on sleep data" until 14:00 and "Wear your watch tonight" from then on. It names WHOOP only to
-somebody who uses one. During a focus session its line is the session's. A time it names is never already past.
+**(f) The widget before the first settled night** says "Waiting on sleep data" until 14:00 and "Wear your watch to bed" / 今晚戴着表睡 from then on (Home's
+"Wear your watch tonight" is one letter longer than the small widget's line holds). Where this morning's sleep is on record and only has to settle, the
+first sentence stays. It names WHOOP only to somebody whose nights come from one. A time it names is never already past: its line stands until the energy
+changes, so the end is said to the quarter hour it falls on or the next one ("High energy until 3 PM" for 2:50), where Home, whose words follow the clock,
+says "until about" the nearest.
+
+During a focus session its line is the session's, whatever the hour: "Focus until 10:22 AM" / 专注到 10:22, "Walk until 10:32 AM" / 走到 10:32. The stretch is
+planned, so its end is said to the minute; Home, whose words follow the clock, says "about 10:20 AM". Where no end is known, and in a workout, "Focusing" and
+"Exercising", the Live Activity's words. A touch leaves this line and names the sky and the hill, and says nothing of last night. The painted widget's caption
+is the session's as well.
 
 **(g) No means no, in every state:** nothing reads Health before the first screen is answered, nor after "Look around first", a deletion and an unlock of
 the phone included. Whoever refuses in Apple's sheet reads "No nights found yet" with "What do I need?", not "Add your birthday and sex". Whoever allows

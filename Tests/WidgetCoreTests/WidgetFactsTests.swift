@@ -146,6 +146,32 @@ struct WidgetFactsTests {
         Self.check(bare, morning: true)
     }
 
+    /// An outside review of 25 December 2026: 22 minutes under the usual was "as usual" one morning and "so you look old" on another. The
+    /// record judges a night against its own baseline, the usual here is the last weeks' mean.
+    @Test("The hours stand beside his reason only where they bear it out, by more than the half hour that is \"as usual\" on other mornings")
+    func hoursThatBearTheReasonOut() {
+        let less = "Slept less, so you look old"
+        let more = "Slept more, so you’re a kid"
+        let nights: [(level: FigureAgeLevel, asleep: Int, line: String, hours: String?)] = [
+            (.old, 434, less, nil), (.old, 426, less, nil), (.old, 425, "Slept 7 h 05, so you look old", "Slept 7 h 05, usually 7 h 36"),
+            (.child, 486, more, nil), (.child, 487, "Slept 8 h 07, so you’re a kid", "Slept 8 h 07, usually 7 h 36"),
+        ]
+        for (level, asleep, line, hours) in nights {
+            for again in [false, true] {
+                let readout = Self.readout(night: Self.night(asleep), again: again)
+                let saying = Self.said(Self.picture(advice: Self.walk, age: level, cause: .sleepLength, readout: readout), morning: true)
+                // The second morning of one age has the two numbers at rest, where they may be said at all.
+                #expect(saying.rest.line == (again ? hours ?? line : line), "\(level), \(asleep) min, again \(again)")
+                #expect(saying.answer?.line == hours ?? line && saying.about == .person, "\(level), \(asleep) min, again \(again)")
+            }
+        }
+        // After the morning the hours do not come back with a touch either; under another reason they are only the night's.
+        let day = Self.picture(says: "In bed by 11 PM", advice: Self.bed, age: .old, cause: .sleepLength, readout: Self.readout(night: Self.night(434)))
+        #expect(Self.said(day).answer?.line == "In bed by 11 PM")
+        let late = Self.picture(says: "In bed by 11 PM", advice: Self.bed, age: .old, cause: .lateBedtime, readout: Self.readout(night: Self.night(434)))
+        #expect(Self.said(late).answer?.line == "Slept 7 h 14, usually 7 h 36")
+    }
+
     @Test("A morning with nothing to say about the night has the day's line: no known reason, unwell, travelling, no numbers, a word about the system")
     func theQuietMorning() {
         let pair = "Slept 5 h 50, usually 7 h 36"
@@ -273,15 +299,67 @@ struct WidgetFactsTests {
         #expect(Self.said(Self.picture(weather: nil, sketch: [.dashedGround, .emptySky]), .zhHans).rest.line == "等待昨晚的数据")
     }
 
-    @Test("An end is said to the quarter hour, never one that has passed, and written as the day's sentence writes a time")
+    /// Until an outside review of 25 December 2026 the nearest quarter hour stood there: "until 2:45 PM" at 2:49.
+    @Test("An end is said to the quarter hour it falls on or the next one, so that the time has never passed while the line stands; written as the day's sentence writes a time")
     func quarterHours() {
-        func line(_ end: Date, at now: Date = Fixture.at(hour: 14)) -> String {
+        func line(_ end: Date, at now: Date = Fixture.at(hour: 9)) -> String {
             Self.said(Self.picture(weather: .rain), until: end, at: now).rest.line
         }
-        #expect(line(Fixture.at(hour: 14.62)) == "Low energy until 2:30 PM", "2:37:12 is nearer to half past")
-        #expect(line(Fixture.at(hour: 14.05)) == "Low energy until 2:15 PM", "2:00 is now, and an end is later than now")
-        #expect(line(Fixture.at(hour: 14.9), at: Fixture.at(hour: 14.85)) == "Low energy until 3 PM", "2:45 has passed")
+        #expect(line(Fixture.at(hour: 14 + 50.0 / 60)) == "Low energy until 3 PM")
+        #expect(line(Fixture.at(hour: 14 + 50.0 / 60), at: Fixture.at(hour: 14 + 49.0 / 60)) == "Low energy until 3 PM", "the same all the time")
+        #expect(line(Fixture.at(hour: 14.75)) == "Low energy until 2:45 PM", "a quarter hour is itself")
         #expect(line(Fixture.at(hour: 23.95)) == "Low energy until 12 AM")
+        for minute in 541..<1_440 {
+            let quarter: Int = (minute + 14) / 15 * 15
+            let time: String = ClockText.text(minuteOfDay: quarter % 1_440, language: .en)
+            #expect(line(Fixture.at(hour: Double(minute) / 60)) == "Low energy until \(time)", "\(minute) minutes into the day")
+        }
+    }
+
+    // MARK: - A focus session
+
+    /// An outside review of 25 December 2026: over somebody who sat and read, the line said "Take a 25-min walk".
+    @Test("While a focus session runs the line is the session's, in the morning too; a touch leaves it, names the sky and the hill, and says nothing of last night")
+    func aFocusSession() {
+        let end = Fixture.at(hour: 10 + 22.0 / 60)
+        let sessions: [(session: WidgetFacts.Session, en: String, zh: String)] = [
+            (.focusing(until: end), "Focus until 10:22 AM", "专注到 10:22"), (.focusing(until: nil), "Focusing", "专注中"),
+            (.walking(until: end), "Walk until 10:22 AM", "走到 10:22"), (.exercising, "Exercising", "在运动"),
+        ]
+        let readout = Self.readout(percent: -12, steps: (5_800, 8_000))
+        let pictures: [SceneParameters] = [
+            Self.picture(slope: .care, advice: Self.walk, age: .old, cause: .sleepLength, readout: readout),
+            Self.picture(slope: .care, advice: .easyDay, age: .middle, cause: .usual, readout: readout),
+            Self.picture(slope: .care, says: "Reconnect WHOOP", readout: readout), Self.picture(slope: .care, readout: readout),
+        ]
+        for (session, en, zh) in sessions {
+            for (index, picture) in pictures.enumerated() {
+                for morning in [true, false] {
+                    func said(_ language: CopyLanguage) -> WidgetFacts.Saying {
+                        WidgetFacts.saying(
+                            picture, session: session, isMorning: morning, energyUntil: Fixture.at(hour: 14), at: Fixture.at(hour: 10),
+                            calendar: Fixture.calendar, language: language
+                        )
+                    }
+                    let english = said(.en)
+                    #expect(english.rest == WidgetFacts.Words(line: en) && english.about == nil, "\(en), picture \(index)")
+                    #expect(
+                        english.answer == WidgetFacts.Words(line: en, energy: "High energy", recovery: "7-night recovery: low"),
+                        "\(en), picture \(index)"
+                    )
+                    #expect(said(.zhHans).rest.line == zh, "\(zh), picture \(index)")
+                }
+            }
+            // Before the first settled night the picture has no reading: nothing to touch, whatever the day's words would be.
+            for words in [nil, "Waiting on sleep data"] {
+                let blank = Self.picture(weather: nil, says: words, sketch: [.dashedGround, .emptySky])
+                let saying = WidgetFacts.saying(
+                    blank, session: session, isMorning: false, energyUntil: nil, at: Fixture.at(hour: 10), calendar: Fixture.calendar,
+                    language: .en
+                )
+                #expect(saying.rest.line == en && saying.answer == nil, "\(en)")
+            }
+        }
     }
 
     // MARK: - After a touch

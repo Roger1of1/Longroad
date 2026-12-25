@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// The words over the picture of one entry of the Home Screen widget's timeline, and what a touch does there (25 December 2026,
 /// D-UI-25): `WidgetFacts` says the words, `WidgetTap` whether the answer stands. The view draws it and decides nothing.
@@ -31,5 +32,14 @@ public struct WidgetLine: Sendable, Equatable {
         } else {
             self.init(words: saying.rest, answer: saying.answer, showsHint: saying.answer != nil && WidgetTap.teaches(tap))
         }
+    }
+
+    /// The line for VoiceOver, with everything a touch would turn it into right after it. The answer itself is another element, and gone
+    /// after ten seconds: nobody who listens has to find it in time.
+    public func spoken(_ language: CopyLanguage) -> String {
+        let now: String = words.spoken(language)
+        guard let answer else { return now }
+        let whole: String = answer.spoken(language)
+        return answer.line == words.line ? whole : now + WidgetFacts.stop.text(language) + whole
     }
 }

@@ -24,11 +24,16 @@ import VitalsCore
 ///   天空看库里有没有今晨主睡眠）；快照与事件挂 `AppCoreConstants.Scene.unsettledCycleID`。
 /// - 场景路径的 `degraded` 事件（HealthKit 读不到、HR_base 不可得、reload 超预算）每个键每个当地日只落一行
 ///  （`SceneDegradationLedger`），其余只记日志：条件持续时每次刷新都会成立，逐次落行会让 `degraded` 表每天多几十行。
+/// - **Last night** (SceneEngine 3.15.0, `LastNight`): what the picture says of the settled night (his age, its reason, the night's
+///   hours beside the usual) stays with it for twenty hours after that night's main sleep ended. The road's freshness lasts longer, so
+///   a day without the watch keeps its hill and its sky and is silent about the night.
 /// - 精神预报的参数（阶段 4 Task 11）：每次刷新从注入的 `forecastParameters` 读一次个人参数（组合根读 App Group 里校准后的
 ///   `ForecastCalibrationState`），天气时刻表与 E(t) 都用它；没注入时用规格初值。
 /// - 字幕行上的动作（阶段 4b Task 16 规则 D）：每次写快照调一次注入的 `actionLines(now)`（组合根接 `ActionLineReader`）：
 ///   `base.subtitle` = 系统状态句优先、否则此刻的动作行；`eveningSubtitle`（20:00 晚间条目起）= 有系统状态句时 nil（沿用基准），
 ///   否则动作的晚间行（"" = 20:00 清空）。没注入时字幕只有系统状态句、`eveningSubtitle` 恒 nil。
+///   Before the first settled night the two carry another change (25 December 2026, D-UI-25): the sentence that waits for last night
+///   gives way to the one that asks for tonight's at 14:00 (`SubtitleComposer.AwaitedNight.beforeTheFirst`), without a refresh.
 /// - 数据删除的写入栅栏（阶段 5 收尾，R-P5-B16，`ErasureWriteFence`）：每个会写的入口在读任何东西之前取票，场景快照与 HR_base 缓存
 ///   只在票还有效时写——读过删除之前的库、删除开始之后才写的那一次丢掉（抛 `AppCoreError.erasureFenced`，不 reload）。专注会话的写入
 ///   不经代际闸，删除的排空等不到它们，靠这一道。没注入时的栅栏没人推进，恒放行。
@@ -452,7 +457,11 @@ public actor SceneService {
         var figureAge: FigureAgeShadow?
         /// Whether the morning before had the same age for the same reason (`FigureAgeShadow.repeatsTheMorningBefore`).
         var isAgeRepeated: Bool
-        /// What is usual for the person; nil: not known, or the picture is not of today's cycle.
+        /// Whether the settled night is still last night (`LastNight`), so that the picture may speak of it.
+        var speaksOfLastNight: Bool
+        /// Until when it is; nil: the picture is not of today's cycle, or that night's main sleep is not on record.
+        var lastNightUntil: Date?
+        /// What is usual for the person; nil: not known, or the picture does not speak of last night.
         var usual: UsualDay?
         var ladder: MicrolifeLadder
         var forecast: ForecastInputs?
@@ -499,9 +508,16 @@ public actor SceneService {
         let settlement = try await store.latestSettlement()
         let cycleID = settlement?.cycleID ?? AppCoreConstants.Scene.unsettledCycleID
         let (sleeps, freshness, facts, figureAge, report, ladder, wakeSleep) = try await sceneBasis(settlement: settlement, at: now)
-        // SceneEngine 3.15.0: what the day's numbers are set beside, only for a picture of today's own cycle.
+        // SceneEngine 3.15.0: what the day's numbers are set beside, only for a picture that speaks of last night (`LastNight`).
         var usual: UsualDay?
-        if let settlement, freshness == .current { usual = await readUsualDay(settledAt: settlement.settledAt, at: now) }
+        var speaksOfLastNight = false
+        var lastNightUntil: Date?
+        if let settlement, freshness == .current {
+            speaksOfLastNight = wakeSleep != nil
+            lastNightUntil = Self.mainSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: now)
+                .map { LastNight.ends(wake: $0.end) }
+            if speaksOfLastNight { usual = await readUsualDay(settledAt: settlement.settledAt, at: now) }
+        }
         let isAgeRepeated: Bool = await repeatsTheMorningBefore(figureAge)
 
         // 日内桶：从主睡眠 end（或当地日零点）到现在，栅格对齐当地日的 5 分钟格（不随起床时刻平移）。读不到 → 空桶 + degraded，不中断。
@@ -602,7 +618,8 @@ public actor SceneService {
 
         return Context(
             settlement: settlement, cycleID: cycleID, report: report, freshness: freshness, facts: facts, figureAge: figureAge,
-            isAgeRepeated: isAgeRepeated, usual: usual, ladder: ladder, forecast: forecast,
+            isAgeRepeated: isAgeRepeated, speaksOfLastNight: speaksOfLastNight, lastNightUntil: lastNightUntil, usual: usual, ladder: ladder,
+            forecast: forecast,
             forecastParameters: parameters,
             weatherTimeline: timeline,
             forecastTimelineEnd: timelineEnd,
@@ -644,25 +661,31 @@ public actor SceneService {
     /// 还没有结算时的今晨主睡眠：库里最新的已结束非小睡记录，起床超过一个清醒日（`maximumAwakeSpan`）的不算（与有结算时同一口径）。
     static func unsettledWakeSleep(sleeps: [SleepRecord], now: Date) -> SleepRecord? {
         let latestMainSleep = sleeps.filter { !$0.isNap && $0.end <= now }.max { $0.end < $1.end }
-        return latestMainSleep.flatMap { now.timeIntervalSince($0.end) <= AppCoreConstants.Scene.maximumAwakeSpan ? $0 : nil }
+        return latestMainSleep.flatMap { LastNight.holds(wake: $0.end, at: now) ? $0 : nil }
     }
 
     /// 今晨主睡眠（`loadContext` 与 `currentForecastInputs` 共用）：结算的那一觉；待打分 / 陈旧时取库里最新的非小睡记录（已结束的）。
     /// 起床已超过一个清醒日（> 20 h）的主睡眠不当今晨的：新一夜还没进库时，昨天的起床不能让昨天的步数算进今天——
-    /// 起床时刻交给首个心率样本，日内桶从当地零点起。
+    /// 起床时刻交给首个心率样本，日内桶从当地零点起。The same twenty hours end "last night" (`LastNight`).
     static func wakeSleep(
+        settlement: DailySettlementSnapshot, sleeps: [SleepRecord], freshness: SettlementFreshness, now: Date
+    ) -> SleepRecord? {
+        mainSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: now)
+            .flatMap { LastNight.holds(wake: $0.end, at: now) ? $0 : nil }
+    }
+
+    /// The main sleep the picture's night is known by, however long ago it ended: the settled one, or while a newer cycle waits for its
+    /// score the latest on record. nil: none is.
+    static func mainSleep(
         settlement: DailySettlementSnapshot, sleeps: [SleepRecord], freshness: SettlementFreshness, now: Date
     ) -> SleepRecord? {
         let settledSleep = sleeps.first { $0.sleepID.rawValue == settlement.sleepID }
         let latestMainSleep = sleeps.filter { !$0.isNap && $0.end <= now }.max { $0.end < $1.end }
-        let mainSleep: SleepRecord? = {
-            switch freshness {
-            case .current: return settledSleep ?? latestMainSleep
-            case .pendingNewerCycle(let hasSleep): return hasSleep ? latestMainSleep : nil
-            case .stale: return nil
-            }
-        }()
-        return mainSleep.flatMap { now.timeIntervalSince($0.end) <= AppCoreConstants.Scene.maximumAwakeSpan ? $0 : nil }
+        switch freshness {
+        case .current: return settledSleep ?? latestMainSleep
+        case .pendingNewerCycle(let hasSleep): return hasSleep ? latestMainSleep : nil
+        case .stale: return nil
+        }
     }
 
     /// 今天的习惯入睡时刻（`loadContext` 与 `todayDetail(at:)` 共用）：近 28 日入睡钟点的中位落到今天；没有睡眠记录为 nil。
@@ -727,7 +750,10 @@ public actor SceneService {
         let freshness = SceneInputsBuilder.freshness(settlement: settlement, latestCycle: latestCycle, sleeps: sleeps, now: now)
         let bodyAgeOptOut = AppPreferences.load(from: defaults).bodyAgeOptOut
         let report = try await DailyReportLog.current(store: store, settlement: settlement)
-        let figureAge = freshness == .current ? await recordedFigureAge(cycleID: settlement.cycleID) : nil
+        // Only while the settled night is last night (`LastNight`): the hill and the sky of a day without the watch stay, his age goes.
+        let isLastNight: Bool = freshness == .current
+            && Self.wakeSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: now) != nil
+        let figureAge = isLastNight ? await recordedFigureAge(cycleID: settlement.cycleID) : nil
         let facts = SceneInputsBuilder.facts(
             settlement: settlement, report: report, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut,
             figureAge: figureAge?.level, figureAgeCause: figureAge?.reason.cause
@@ -809,14 +835,20 @@ public actor SceneService {
         let override = sessionPhase.flatMap(SessionOverride.init(phase:))
         // 字幕行（类型注释「字幕行上的动作」）：系统状态句优先；有它时 20:00 条目沿用基准，否则换成动作的晚间行。
         let lines = await actionLines?(now)
-        let appleNight = AppleNightRecord.isAppleNight(CycleID(context.cycleID))
+        let (awaited, tonightFrom) = try await awaitedNight(context)
         let systemState = SubtitleComposer.systemState(
-            isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, appleNight: appleNight, language: language
+            isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, awaited: awaited, language: language
         )
+        var laterSubtitle: String? = systemState == nil ? lines?.fromEvening : nil
+        if tonightFrom != nil {
+            laterSubtitle = SubtitleComposer.systemState(
+                isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, awaited: .tonight, language: language
+            )
+        }
         // SceneEngine 3.15.0: what the line asks for, never beside a sentence about the system, and the day's numbers.
         let advice: DayAdvice? = systemState == nil ? lines?.nowAdvice : nil
         let readout = DayReadout(
-            report: context.freshness == .current ? context.report : nil, usual: context.usual, advice: advice,
+            report: context.speaksOfLastNight ? context.report : nil, usual: context.usual, advice: advice,
             isAgeRepeated: context.isAgeRepeated && !context.facts.bodyAgeOptOut
         )
         let inputs = SceneInputs(
@@ -830,7 +862,7 @@ public actor SceneService {
             body: context.body,
             session: override,
             subtitle: SubtitleComposer.subtitle(
-                isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, appleNight: appleNight,
+                isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, awaited: awaited,
                 action: lines?.now, language: language
             ),
             now: now,
@@ -859,9 +891,9 @@ public actor SceneService {
             postureTimeline: postureTimeline(
                 session: context.session, ended: sessionPhase?.isEnded ?? true, ladder: context.ladder, stepsNow: stepsNow, now: now
             ),
-            eveningEntryAt: SceneInputsBuilder.eveningEntry(on: now, calendar: calendar),
+            eveningEntryAt: tonightFrom ?? SceneInputsBuilder.eveningEntry(on: now, calendar: calendar),
             ageLineUntil: ageLineUntil,
-            eveningSubtitle: systemState == nil ? lines?.fromEvening : nil,
+            eveningSubtitle: laterSubtitle,
             // SceneEngine 3.9.0: the pose's own changes while the user sits, to the end of the widget's timeline (type doc
             // "Widget reloads"; `BasePostureSchedule`), with the inputs the composer gave the pose now.
             basePostureTimeline: BasePostureSchedule.intervals(
@@ -874,7 +906,8 @@ public actor SceneService {
             currentEnergyInputs: CurrentEnergyInputs(inputs),
             recoveringUntil: recoveringUntil,
             eveningAdvice: systemState == nil ? lines?.eveningAdvice : nil,
-            figureAgeSetAt: context.figureAge?.recordedAt
+            figureAgeSetAt: context.figureAge?.recordedAt,
+            lastNightUntil: context.lastNightUntil
         )
         let row = SceneSnapshotSnapshot(
             cycleID: context.cycleID, generatedAt: now, reason: reason,
@@ -892,6 +925,26 @@ public actor SceneService {
             latestWritten = snapshot
         }
         return snapshot
+    }
+
+    /// Which night the day's words wait for, and from when on this day they ask for tonight's instead (nil: no such change). A settled
+    /// cycle's own name tells whose night it is. Before the first one it is the person's source, by the app's one rule
+    /// (`NightSourceResolution`) and as far as it can be told here: their choice, else the latest cycle on record. Whether this build
+    /// offers WHOOP and whether one is connected only the app knows; without a choice and without a cycle nobody is told about WHOOP.
+    private func awaitedNight(
+        _ context: Context
+    ) async throws -> (now: SubtitleComposer.AwaitedNight, tonightFrom: Date?) {
+        guard context.settlement == nil else {
+            return (AppleNightRecord.isAppleNight(CycleID(context.cycleID)) ? .health : .whoop, nil)
+        }
+        let latest: CycleRecord? = try await store.latestCycle(before: .distantFuture)
+        let source: NightSource = NightSourceResolution.resolve(
+            whoopAvailable: true, settings: ProfileSettings.load(from: defaults.defaults),
+            latestCycleIsAppleNight: latest.map { AppleNightRecord.isAppleNight($0.cycleID) }, whoopConnected: false
+        )
+        return SubtitleComposer.AwaitedNight.beforeTheFirst(
+            fromWhoop: source == .whoop, hasThisMornings: context.facts.hasSleepRecord, at: context.now, calendar: calendar
+        )
     }
 
     /// What a written snapshot leaves in the store besides itself: the forecast it issues (LP3, with the C1 shadow block) and the

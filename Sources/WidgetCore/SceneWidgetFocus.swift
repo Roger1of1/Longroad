@@ -1,6 +1,7 @@
 import FocusSession
 import Foundation
 import SceneEngine
+import SceneRendering
 
 /// 组件看到的进行中会话：种类、开始、兜底时刻与预排段表——按钮显示「开始」还是「结束」靠它（规格 10.5「组件按钮在会话中变为结束」），
 /// 库里还没有场景快照时小人的姿态也靠它（`posture(at:)`）。
@@ -41,6 +42,20 @@ public struct SceneWidgetFocus: Sendable, Equatable {
         case .reading: return SessionOverride.reading.posture
         case .walking: return SessionOverride.walking.posture
         case .exercising: return SessionOverride.exercising.posture
+        }
+    }
+
+    /// What the session has the person do at `date`, for the words over the picture (`SceneWidgetEntry.session`); nil: it does not run then.
+    ///
+    /// `timer` is the stretch the picture is in, with its end. Where the picture knows of none (it was made before the session began, or
+    /// there is none yet) the words name the session and no end: the picture has no entry there that would take the end back.
+    func session(at date: Date, timer: SceneFocusTimer?) -> WidgetFacts.Session? {
+        guard isActive(at: date) else { return nil }
+        guard let timer else { return kind == .exercise ? .exercising : .focusing(until: nil) }
+        let end: Date = timer.interval.upperBound
+        switch timer.kind {
+        case .reading: return .focusing(until: end)
+        case .walking: return .walking(until: end)
         }
     }
 

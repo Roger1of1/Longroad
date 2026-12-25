@@ -37,10 +37,14 @@ struct AppCopyLanguageTests {
         #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false, action: "Walk 25 min today", language: .en) == "Walk 25 min today")
         #expect(SubtitleComposer.hasSystemState(isProvisional: true, needsReauth: false) && !SubtitleComposer.hasSystemState(isProvisional: false, needsReauth: false))
         // 只戴 Apple Watch 的夜：等待打分那一句不点名设备；需要重连仍优先；不临时时仍没有系统状态句。
-        #expect(SubtitleComposer.systemState(isProvisional: true, needsReauth: false, appleNight: true, language: .en) == "Waiting on sleep data")
-        #expect(SubtitleComposer.systemState(isProvisional: true, needsReauth: false, appleNight: true, language: .zhHans) == "等待昨晚的数据")
-        #expect(SubtitleComposer.systemState(isProvisional: true, needsReauth: true, appleNight: true, language: .en) == "Reconnect WHOOP")
-        #expect(SubtitleComposer.systemState(isProvisional: false, needsReauth: false, appleNight: true, language: .en) == nil)
+        #expect(SubtitleComposer.systemState(isProvisional: true, needsReauth: false, awaited: .health, language: .en) == "Waiting on sleep data")
+        #expect(SubtitleComposer.systemState(isProvisional: true, needsReauth: false, awaited: .health, language: .zhHans) == "等待昨晚的数据")
+        #expect(SubtitleComposer.systemState(isProvisional: true, needsReauth: true, awaited: .health, language: .en) == "Reconnect WHOOP")
+        #expect(SubtitleComposer.systemState(isProvisional: false, needsReauth: false, awaited: .health, language: .en) == nil)
+        // The first days (25 December 2026, D-UI-25): from 14:00 the words ask for the night ahead; a lost connection still comes first.
+        #expect(SubtitleComposer.systemState(isProvisional: true, needsReauth: false, awaited: .tonight, language: .en) == "Wear your watch to bed")
+        #expect(SubtitleComposer.systemState(isProvisional: true, needsReauth: false, awaited: .tonight, language: .zhHans) == "今晚戴着表睡")
+        #expect(SubtitleComposer.systemState(isProvisional: true, needsReauth: true, awaited: .tonight, language: .en) == "Reconnect WHOOP")
         #expect(!AppCoreConstants.Subtitle.awaitingNightData.text(.en).contains("WHOOP"))
         #expect(!AppCoreConstants.Subtitle.awaitingNightData.text(.zhHans).contains("WHOOP"))
         for entry in SubtitleComposer.catalog {

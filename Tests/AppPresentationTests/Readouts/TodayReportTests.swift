@@ -63,4 +63,16 @@ struct TodayReportTests {
         #expect(TodayReport.pick([older], today: today, pictureIsCurrent: true) == nil)
         #expect(TodayReport.pick([], today: today, pictureIsCurrent: true) == nil)
     }
+
+    /// Until 25 December 2026 a night without the watch gave the hours of the night before it as last night's, all through the next day.
+    @Test("Last night's own report, until the moment the picture carries: past midnight still, on the next morning without a new night no more; a picture that does not know the moment takes nothing away")
+    func theReportOfLastNight() {
+        let now = ReadoutFixtures.now
+        let report = ReadoutFixtures.report()
+        #expect(TodayReport.ofLastNight(report, until: now.addingTimeInterval(ReadoutFixtures.hours(2)), at: now) == report)
+        #expect(TodayReport.ofLastNight(report, until: now, at: now) == report)
+        #expect(TodayReport.ofLastNight(report, until: now.addingTimeInterval(-ReadoutFixtures.hours(2)), at: now) == nil)
+        #expect(TodayReport.ofLastNight(report, until: nil, at: now) == report)
+        #expect(TodayReport.ofLastNight(nil, until: now.addingTimeInterval(60), at: now) == nil)
+    }
 }

@@ -11,6 +11,8 @@ import VitalsCore
 /// - **One touch answers it** and names the whole picture: the line turns into the person's number beside their usual, for what the
 ///   line was about, and a word stands by the sky's piece and one in the hill. `WidgetTap` knows for how long, `WidgetLine` puts both
 ///   together for the view.
+/// - **While a focus session runs** the line is the session's, at any hour: nobody who sits and reads is told to walk. A touch leaves it
+///   and names the sky and the hill.
 ///
 /// One reading has one name and one set of states everywhere: energy is high, medium or low, recovery good, normal, low or very low,
 /// as on Home and in Details. A number is said only where it agrees with the line it answers: two readings of one night never
@@ -21,6 +23,15 @@ public enum WidgetFacts {
     /// carries (`WidgetCoreConstants.sceneURL(answering:)`, `AppLink` in the app).
     public enum Part: String, Sendable, CaseIterable {
         case person, recovery, energy
+    }
+
+    /// What a running focus session has the person do (`SceneWidgetEntry.session`).
+    public enum Session: Sendable, Equatable {
+        /// To focus until the walk; nil: until when is not known here.
+        case focusing(until: Date?)
+        case walking(until: Date)
+        /// A workout, which ends when the person does.
+        case exercising
     }
 
     /// The words over the picture at one moment.
@@ -56,21 +67,26 @@ public enum WidgetFacts {
 
     /// The words of `parameters`' picture at `now`, the date of its entry.
     ///
+    /// - `session`: what a running focus session has the person do; nil: none runs.
     /// - `isMorning`: the hours in which the line is last night (`morningEnds(setAt:calendar:)`).
     /// - `energyUntil`: when the energy drawn now ends today; nil: not before the day does.
     public static func saying(
-        _ parameters: SceneParameters, isMorning: Bool, energyUntil: Date?, at now: Date, calendar: Calendar, language: CopyLanguage
+        _ parameters: SceneParameters, session: Session? = nil, isMorning: Bool, energyUntil: Date?, at now: Date, calendar: Calendar,
+        language: CopyLanguage
     ) -> Saying {
+        let focus: Line? = session.map { Line(Self.line($0, calendar: calendar, language: language), about: nil, number: nil) }
         let night: Line? = isMorning && !isAboutTheSystem(parameters) ? lastNight(parameters, language: language) : nil
-        let resting: Line = night ?? day(
+        let resting: Line = focus ?? night ?? day(
             parameters, isMorning: isMorning, energyUntil: energyUntil, at: now, calendar: calendar, language: language
         )
         let line: String = resting.number ?? resting.text
         let energy: String? = Energy(parameters).map { Picture.energy($0).text(language) }
         let hill: String? = hillWord(parameters, language: language)
-        // Once: not under a line that is the hill's own word, or that says which night it waits for.
+        // Once: not under a line that is the hill's own word, or that says which night it waits for. A session's line over a picture
+        // without a reading has nothing to add: a touch opens the app there, as it does before the session and after it.
         let isSaid: Bool = line == hill || line == Rest.nightAwaited.text(language)
-        let recovery: String? = isSaid ? nil : hill
+        let isBlank: Bool = session != nil && energy == nil && Recovery(parameters) == nil
+        let recovery: String? = isSaid || isBlank ? nil : hill
         let saysMore: Bool = resting.number != nil || energy != nil || recovery != nil
         return Saying(
             rest: Words(line: resting.text), about: resting.about,
@@ -83,6 +99,17 @@ public enum WidgetFacts {
         let twoHours: Date = setAt.addingTimeInterval(2 * 3_600)
         guard let eleven = calendar.date(bySettingHour: 11, minute: 0, second: 0, of: setAt) else { return twoHours }
         return max(eleven, twoHours)
+    }
+
+    /// The line while a focus session runs, in Home's words. A stretch's end is planned, no estimate, so it is said to the minute; Home,
+    /// whose words follow the clock, says "about" and five minutes.
+    static func line(_ session: Session, calendar: Calendar, language: CopyLanguage) -> String {
+        switch session {
+        case .focusing(let end?): Focus.until.text(language, [Name.clock: clock(end, calendar: calendar, language: language)])
+        case .focusing(nil): WidgetCopy.focusing.text(language)
+        case .walking(let end): Focus.walkUntil.text(language, [Name.clock: clock(end, calendar: calendar, language: language)])
+        case .exercising: WidgetCopy.exercising.text(language)
+        }
     }
 
     /// The gallery's line: an ordinary good day's, over the sample's picture; no one's data.
@@ -203,7 +230,10 @@ public enum WidgetFacts {
         }
         let text: String
         if let energyUntil {
-            let end: Date = ApproximateClock.quarterHour(energyUntil, after: now, calendar: calendar)
+            // The quarter hour Home names in the last moment before the change, never an earlier one: this line stands until then, and a
+            // time rounded down would stand there after it had passed.
+            let last: Date = energyUntil.addingTimeInterval(-1)
+            let end: Date = ApproximateClock.quarterHour(energyUntil, after: last, calendar: calendar)
             text = Rest.until(energy).text(language, [Name.clock: clock(end, calendar: calendar, language: language)])
         } else if energy == .low, isEvening(now, calendar: calendar) {
             text = Rest.lowThisEvening.text(language)
@@ -238,14 +268,16 @@ public enum WidgetFacts {
 
     // MARK: - The numbers
 
-    /// "Slept 5 h 50, usually 7 h 36". nil without the two numbers, and where they would contradict the reason of today's age: a child
-    /// for a longer night that is no longer than the usual one.
+    /// "Slept 5 h 50, usually 7 h 36". nil without the two numbers, and where they would not bear out the reason of today's age: a child
+    /// for a longer night, or an old man for a shorter one, that is within half an hour of the usual. On any other morning the widget
+    /// calls such a night "as usual".
     private static func nightPair(_ parameters: SceneParameters, language: CopyLanguage) -> String? {
         guard let night = parameters.readout?.night else { return nil }
         if parameters.figureAgeCause == .sleepLength {
+            let more: Int = night.asleepMinutes - night.usualMinutes
             switch parameters.figureAge {
-            case .child: guard night.asleepMinutes > night.usualMinutes else { return nil }
-            case .old: guard night.asleepMinutes < night.usualMinutes else { return nil }
+            case .child: guard more > NightHours.mostMinutesAsUsual else { return nil }
+            case .old: guard more < -NightHours.mostMinutesAsUsual else { return nil }
             case .middle, nil: break
             }
         }
