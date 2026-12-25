@@ -6,14 +6,14 @@ import VitalsCore
 /// 首跑时的详情页（样稿 night-and-home-states 的 `firstSheet`；A11）：还没有已结算的快照时，坡度一页、以及读数还在等的天气与
 /// 身体年龄两页是这一页（未结算快照里已有预报、已有早期估计时开它们正常的页，见 `HomeDetailSheet`）——
 /// 第一幅山坡什么时候来、为什么现在是「还没有」（不是出错）、正在取回历史（一句话 + 随回填填满的细线，不出数字）、
-/// 「What comes when」的时间线、免责一句、这一页的数据来源。今天的路在首跑时照样有步数，用它自己的页。
+/// 「What to expect」的时间线、免责一句、这一页的数据来源。今天的路在首跑时照样有步数，用它自己的页。
 ///
 /// On the aged pad (D-UI-15 v3, after the slope page), cards under the header: the headline (the title and why it is "not
-/// yet"), the history being fetched while it is, and "What comes when" with the disclaimer under it. The data source sits on the
+/// yet"), the history being fetched while it is, and "What to expect" with the disclaimer under it. The data source sits on the
 /// sheet. The page passes no `title` to the frame: the title is on the first card.
 ///
 /// The first day (UI plan lane 3, 21 November 2026): with a history on the watch (`SceneScreenModel.firstPicture`) the page says
-/// what the onboarding's last page said, from the same keys: its title and lead, and "What comes when" as today (or tomorrow
+/// what the onboarding's last page said, from the same keys: its title and lead, and "What to expect" as today (or tomorrow
 /// morning without last night), the second stop (`FinaleHistoryStops.second`) and the months after. Without one, as before.
 struct FirstRunDetailPage: View {
     let page: HomeLayout.Entry
@@ -101,7 +101,7 @@ struct FirstRunDetailPage: View {
     }
 }
 
-/// 「What comes when」的一行（样稿 `ol.when`）：小型大写的时候 + 一句；下一步点一个钢笔蓝的点。
+/// 「What to expect」的一行（样稿 `ol.when`）：小型大写的时候 + 一句；下一步点一个钢笔蓝的点。
 ///
 /// The dot leads the row inside the card, in a narrow column every row keeps (D-UI-15 v3: a mark never hangs off a card onto the
 /// paper), so the four rows' words stay aligned; it sits on the time's baseline at every text size. A printed rule under each

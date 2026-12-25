@@ -84,7 +84,7 @@ struct EnergyRecordLinesTests {
         let summary = EnergyRecordLines.summary(Self.checkIns)
         #expect(summary.checkIns == 5 && summary.withEnergy == 4)
         #expect(summary.feelQuestionRecorded == 4 && summary.energyQuestionRecorded == 4)
-        #expect(summary.energyQuestions == ["checkIn.energy v1": 4])
+        #expect(summary.energyQuestions == ["checkIn.energy v2": 4])
         #expect(summary.surfaces == [.widget: 1, .app: 3])
         #expect(summary.exposed == 3 && summary.fromSnapshot == 2)
         #expect(summary.skies == [.clear: 1, nil: 1, .rain: 1])
@@ -98,7 +98,7 @@ struct EnergyRecordLinesTests {
             linkedCheckInLabelCount: 7
         )
         let text = EnergyRecordLines.lines(dataset).joined(separator: "\n")
-        #expect(text.contains("Check-ins 5, 4 with an energy answer. Questions recorded: feel 4, energy 4 (checkIn.energy v1 ×4)"))
+        #expect(text.contains("Check-ins 5, 4 with an energy answer. Questions recorded: feel 4, energy 4 (checkIn.energy v2 ×4)"))
         #expect(text.contains("Energy answers by surface: app 3, widget 1, notification 0, liveActivity 0."))
         #expect(text.contains("Exposure recorded for 3 of 4 energy answers"))
         #expect(text.contains("Sky shown: clear 1, cloudy 0, rain 1, blank 1. Spirit worn: high 2, steady 1, low 0, drained 0."))

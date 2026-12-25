@@ -5,7 +5,7 @@ extension AppLaunch {
 
     /// The text column's least air over the figure's reach (`SceneTextColumn.figureClearance`, 8 pt), less a point for the frames'
     /// rounding.
-    private static let figureClearance: CGFloat = 7
+    static let figureClearance: CGFloat = 7
 
     /// Where the figure's frames reach, the highest zone first, each grown by the air the words keep. The column is measured on its first
     /// frame and moves into its scroll view on the next, so the page settles before anything is measured.
@@ -21,8 +21,8 @@ extension AppLaunch {
         }
     }
 
-    /// The words over the picture (`identifiers`, those that are there) keep off every one of the figure's `zones`, where they stand on
-    /// it; where they scroll, the scroll view ends above him.
+    /// The words over the picture (`identifiers`, the first of which must be there) keep off every one of the figure's `zones`, where
+    /// they stand on it; where they scroll, the scroll view ends above him.
     static func expectWords(
         _ identifiers: [String] = [AccessibilityID.Scene.chromeLine], offTheFigure zones: [CGRect], _ name: String, in app: XCUIApplication,
         file: StaticString = #filePath, line: UInt = #line
@@ -36,7 +36,7 @@ extension AppLaunch {
             )
             return
         }
-        XCTAssertTrue(element(AccessibilityID.Scene.chromeLine, in: app).exists, "\(name): the words", file: file, line: line)
+        XCTAssertTrue(element(identifiers[0], in: app).exists, "\(name): the words", file: file, line: line)
         for identifier in identifiers {
             let words = element(identifier, in: app)
             guard words.exists else { continue }

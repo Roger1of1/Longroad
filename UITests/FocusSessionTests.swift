@@ -83,7 +83,9 @@ final class FocusSessionTests: XCTestCase {
             XCTAssertTrue(row.exists, "\(name): what runs, in the foot card")
             let hill = AppLaunch.element(AccessibilityID.Scene.keyCell("hill"), in: app)
             XCTAssertFalse(hill.exists, "\(name): in the key row's place")
-            Self.expect([words, reminder], offTheFigureIn: app, name)
+            AppLaunch.expectWords(
+                [AccessibilityID.Focus.headline, AccessibilityID.Focus.remindMe], offTheFigure: AppLaunch.figureZones(in: app, name), name, in: app
+            )
             let end = AppLaunch.element(AccessibilityID.Focus.endButton, in: app)
             let button: CGRect = end.frame
             XCTAssertLessThanOrEqual(row.frame.maxY, button.minY + 1, "\(name): the row stands over the button")
@@ -137,7 +139,11 @@ final class FocusSessionTests: XCTestCase {
             XCTAssertTrue(face.isHittable, "face \(value)")
             XCTAssertGreaterThanOrEqual(min(face.frame.width, face.frame.height), Self.leastTarget, "face \(value) is as large as a finger")
         }
-        Self.expect([words, AppLaunch.element(AccessibilityID.Focus.panel, in: app)], offTheFigureIn: app, "on a walk")
+        let zones: [CGRect] = AppLaunch.figureZones(in: app, "on a walk")
+        AppLaunch.expectWords([AccessibilityID.Focus.headline], offTheFigure: zones, "on a walk", in: app)
+        // The foot card stands taller on a walk; his feet stay over it.
+        let feet: CGFloat = (zones.map(\.maxY).max() ?? .infinity) - AppLaunch.figureClearance
+        XCTAssertGreaterThanOrEqual(AppLaunch.element(AccessibilityID.Focus.panel, in: app).frame.minY, feet, "the foot card is under him")
     }
 
     /// The platform's least target, less half a point for the frames' rounding.
@@ -162,25 +168,5 @@ final class FocusSessionTests: XCTestCase {
     @MainActor
     private static func tap(_ x: CGFloat, _ y: CGFloat, in app: XCUIApplication) {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
-    }
-
-    /// `elements` keep off every place the figure's frames reach; where the words scroll, the scroll view ends above him.
-    @MainActor
-    private static func expect(_ elements: [XCUIElement], offTheFigureIn app: XCUIApplication, _ name: String) {
-        XCTAssertTrue(
-            AppLaunch.element(AccessibilityID.Scene.figureReach(0), in: app).waitForExistence(timeout: AppLaunch.timeout), "\(name): his reach"
-        )
-        AppLaunch.settle()
-        let scroll = AppLaunch.element(AccessibilityID.Scene.textScroll, in: app)
-        let places: [CGRect] = scroll.exists ? [scroll.frame] : elements.map(\.frame)
-        var count = 0
-        while true {
-            let zone = AppLaunch.element(AccessibilityID.Scene.figureReach(count), in: app)
-            guard zone.exists else { return }
-            for place in places {
-                XCTAssertFalse(place.intersects(zone.frame), "\(name): \(place) meets his reach at \(zone.frame)")
-            }
-            count += 1
-        }
     }
 }

@@ -23,10 +23,11 @@ struct SpiritShadowEvaluationTests {
         )
     }
 
-    /// An energy answer at `hour`, its check-in opened 30 s before with the morning-tier spirit `worn` and `shadow`.
+    /// An energy answer at `hour`, its check-in opened 30 s before with the morning-tier spirit `worn` and `shadow`; to the question as it
+    /// was asked while the evidence was gathered, which the evaluation is about.
     static func answer(
         _ hour: Double, energy: Int?, worn: CheckInExposure.Spirit? = .steady, shadow: Shadow?, exposed: Bool = true,
-        question: CheckInQuestion? = InsightsConstants.CheckIn.energyQuestion, openedAfter: Bool = false
+        question: CheckInQuestion? = SpiritShadowEvaluation.question, openedAfter: Bool = false
     ) -> FeelCheckIn {
         let recordedAt = at(hour)
         let exposure = CheckInExposure(
@@ -46,7 +47,7 @@ struct SpiritShadowEvaluationTests {
         answer(7.5, energy: 4, shadow: nil, exposed: false),                                             // 3: stored before
         answer(8, energy: 3, worn: .steady, shadow: nil),                                                // 3: line art
         answer(8.5, energy: 2, shadow: shadow(.predicted, .high, body: .high),
-               question: CheckInQuestion(id: "checkIn.energy", version: 2)),                             // 1: another question
+               question: InsightsConstants.CheckIn.energyQuestion),                                      // 1: as it is asked now (D-UI-25)
         answer(9, energy: 5, worn: .high, shadow: shadow(.predicted, .high, body: .high)),               // pair: predicted, exact
         answer(10, energy: 5, worn: .high, shadow: shadow(.reported, .high, value: 5, observedAt: at(9), body: .high)),
                                                                                                          // pair: reported, exact
@@ -72,6 +73,7 @@ struct SpiritShadowEvaluationTests {
         #expect(Self.shadow(.unknown, nil).drawnBand == .steady && Self.shadow(.predicted, .low).drawnBand == .low)
         #expect(SpiritShadowEvaluation.version == "lp4-spirit-shadow 1.0.0")
         #expect(SpiritShadowEvaluation.question == CheckInQuestion(id: "checkIn.energy", version: 1))
+        #expect(InsightsConstants.CheckIn.energyQuestion == CheckInQuestion(id: "checkIn.energy", version: 2), "asked in other words since")
         #expect(SpiritShadowEvaluation.correctionWindow == 300 && SpiritShadowEvaluation.readableMinimumPairs == 20)
     }
 

@@ -17,7 +17,7 @@ struct HomeDetailRoute: Identifiable, Equatable {
 /// 打开时读一次这一页的序列（`HomeReadoutsModel.loadDetail`），页开着时「Last night」指的那份报告换了（新的一夜落下、重结算）再读一次
 ///（`DetailLoadKey`）。
 ///
-/// - 首跑（还没有已结算的快照）：这一页自己的读数还在等时换成首跑页（第一幅山坡什么时候来、回填细线、「What comes when」）——
+/// - 首跑（还没有已结算的快照）：这一页自己的读数还在等时换成首跑页（第一幅山坡什么时候来、回填细线、「What to expect」）——
 ///   坡度首跑时一定在等；天气看画的那张未结算快照（今晨有主睡眠时照样有预报，T36），有数就开它正常的页，与首页条目一致
 ///  （`HomeLayout.opensFirstRunPage`）。Body age gives way to the first-run page only while nothing has been read yet: once it
 ///   has a number, or knows what it waits for, its own page says so.

@@ -165,7 +165,7 @@ public enum WidgetFacts {
             return Line(joke.text(language, [Name.asleep: hours(night.asleepMinutes, language)]), about: .person, number: pair)
         }
         guard isUsualSelf(parameters), !isEasyDayOfTheHill(parameters), let pair, let night = parameters.readout?.night else { return nil }
-        guard abs(night.asleepMinutes - night.usualMinutes) <= mostMinutesAsUsual else {
+        guard abs(night.asleepMinutes - night.usualMinutes) <= NightHours.mostMinutesAsUsual else {
             return Line(pair, about: .person, number: nil)
         }
         return Line(Rest.asUsual.text(language, [Name.asleep: hours(night.asleepMinutes, language)]), about: .person, number: pair)
@@ -227,8 +227,6 @@ public enum WidgetFacts {
     }
 
     private static let eveningHour = 17
-    /// How far the night may be from the usual one and still be "as usual".
-    private static let mostMinutesAsUsual = 30
 
     // MARK: - The numbers
 

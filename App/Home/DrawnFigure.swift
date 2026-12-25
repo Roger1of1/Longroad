@@ -58,7 +58,7 @@ enum DrawnFigure {
         #endif
     }
 
-    /// The body of a day's head on the "Today's age" page's week strip: the family's body at that day's recorded age (no preview).
+    /// The body of a day's head on the "You today" page's week strip: the family's body at that day's recorded age (no preview).
     @MainActor
     static func headBody(level: FigureAgeLevel, family: String) -> SceneFigureBody? {
         #if DEBUG
