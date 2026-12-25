@@ -68,6 +68,9 @@ import VitalsCore
 ///   was last reloaded with; without it the next refresh reloads once. `"widget.freshPicture"` (1 November 2026, WG-1,
 ///   `WidgetCore.FreshPictureMark`): the cycle this device's widget drew last, for Smart Stack relevance; without it the next
 ///   new cycle opens no fresh-picture window.
+/// - `"widget.tap"` (25 December 2026, `WidgetCore.WidgetTap`): the touches on the drawn widget's figure that this device's widget
+///   answered today: which answer stands and how often one was given. A new day or half an hour starts it again; without it the
+///   next touch gets the first answer and "Tap for why" shows again.
 /// - `"widget.drawnFigure.prototype"`, `"widget.drawnFigure.motionTest"` (18 November 2026, the Internal and Beta builds' widget
 ///   only: `DrawnFigureBreadcrumb` in the widget's drawn-figure prototype): what that widget last drew on this device, a
 ///   diagnostic breadcrumb.

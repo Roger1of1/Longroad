@@ -225,8 +225,8 @@ struct SceneDrawnLightBackdrop: View {
 
     /// One ink (the palette paints no sky colour at all).
     private var monochrome: Bool { palette.skyTop == nil }
-    /// The night's art from the middle of dusk (`SceneDaylight.night` at least a half); the painted scene fades it in.
-    private var night: Bool { daylight.night >= 0.5 }
+    /// The night's art from the middle of dusk (`SceneDaylight.paintsNight`); the painted scene fades it in.
+    private var night: Bool { daylight.paintsNight }
     /// No weather on an empty sky (a sketch) or without a forecast (spec 10.1, "the sky is usually empty").
     private var visibleWeather: Weather? {
         parameters.sketch.contains(.emptySky) ? nil : parameters.weather

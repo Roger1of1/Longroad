@@ -26,6 +26,17 @@ public enum WidgetCoreConstants {
     /// `sceneURLString` 的 URL；字面量固定，解析不会失败，失败时组件退回系统默认（打开 app）。
     public static var sceneURL: URL? { URL(string: sceneURLString) }
 
+    /// The query name of the link below.
+    public static let answerQueryName = "answer"
+
+    /// The app, opened from an answer the widget gave (25 December 2026, D-UI-25): the same screen, and the part of the picture the
+    /// answer spoke for in the query, `longroad://scene?answer=recovery`, so that Home can go on from there. nil, the plain link:
+    /// the line at rest, and the day's line, which is Home's headline.
+    public static func sceneURL(answering part: WidgetFacts.Part?) -> URL? {
+        guard let part else { return sceneURL }
+        return URL(string: sceneURLString + "?" + answerQueryName + "=" + part.rawValue)
+    }
+
     /// App Group `UserDefaults` 里组件用到的键。
     public enum Defaults {
         /// 点小人后年龄行显示到何时（`timeIntervalSince1970`，秒）。`ShowAgeLineIntent` 在 widget 进程写，timeline provider 读；主 app 不读。
@@ -36,6 +47,9 @@ public enum WidgetCoreConstants {
         /// The cycle whose picture the widget drew last and when it first drew it (`FreshPictureMark`, JSON). Written and read by the
         /// timeline provider in the widget process only; device-local (not in backups), cleared by Delete All Data with the App Group.
         public static let freshPictureKey = "widget.freshPicture"
+        /// The touches on him that were answered (`WidgetTap`, JSON). Written by `NextFactIntent` and read by the drawn widget's
+        /// timeline provider, both in the widget process; device-local (not in backups), cleared by Delete All Data with the App Group.
+        public static let tapKey = "widget.tap"
     }
 
     /// Smart Stack relevance of the timeline entries (`SceneWidgetRelevance`, WG-1, 1 November 2026). WidgetKit compares the

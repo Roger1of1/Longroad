@@ -50,7 +50,7 @@ struct SceneLineBandTests {
                     for weather in Weather.allCases {
                         for piece in WatercolorSky.pieces(weather, in: layout, at: place) {
                             let seen = "\(canvas) \(size) \(slope) side \(side) \(weather) \(piece.art)"
-                            let paint: CGRect = Self.paint(of: piece)
+                            let paint: CGRect = piece.paint
                             #expect(paint.minX >= 0 && paint.maxX <= size.width, "\(seen): cut at the edge, \(paint)")
                             #expect(paint.minY >= band.bottom, "\(seen): \(paint.minY) pt, the words end at \(band.bottom)")
                             let gap: CGFloat = Self.gap(under: piece, over: layout.groundPolyline)
@@ -79,17 +79,111 @@ struct SceneLineBandTests {
         }
     }
 
-    /// The part of the piece's sheet that holds its paint: the sun's and the moon's disc with its rays (`WatercolorSky.lightReach`),
-    /// the cloud's and the rain's own box.
-    private static func paint(of piece: SkyPiece) -> CGRect {
-        guard piece.art == .sun || piece.art == .moon else { return piece.paintRect }
-        let reach: CGFloat = piece.rect.width * WatercolorSky.lightReach
-        return CGRect(x: piece.rect.midX - reach, y: piece.rect.midY - reach, width: 2 * reach, height: 2 * reach)
+    // MARK: - The words' size
+
+    @Test("The words grow with the text size as far as the band is high, and the small second line as far as its own room")
+    func theWordsSize() throws {
+        for (canvas, size) in Self.sizes {
+            let band = try #require(SceneLineBand(canvas: canvas, size: size))
+            #expect(band.wordsSize(scale: 1) == band.textSize, "\(canvas) \(size): the default text size is not cut down")
+            #expect(band.wordsSize(scale: 1.05) == band.textSize * 1.05)
+            let largest: CGFloat = band.wordsSize(scale: 3)
+            #expect(largest > band.textSize && largest * SceneLineBand.inkHeight <= band.height + 1e-9, "\(canvas) \(size): \(largest) pt")
+        }
+        #expect(SceneLineBand.hintSize(scale: 1) == SceneLineBand.hintSize)
+        #expect(SceneLineBand.hintSize(scale: 3) * SceneLineBand.inkHeight <= SceneLineBand.hintHeight + 1e-9)
+    }
+
+    // MARK: - The places over a picture
+
+    private static func picture(
+        slope: SlopeTier, position: Double, weather: Weather? = .clear, sketch: SketchFlags = []
+    ) -> SceneParameters {
+        SceneParameters(
+            slopeTier: slope, position: position, projectedPosition: nil, weather: weather, body: .level,
+            spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .walking, keyframePhase: 0, sketch: sketch, figureOpacity: 1,
+            subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
+        )
+    }
+
+    @Test("A finger's place over him is his column, wide and tall enough, whole inside the picture, under the line and down to his feet")
+    func hisColumn() throws {
+        for (canvas, size) in Self.sizes {
+            let band = try #require(SceneLineBand(canvas: canvas, size: size))
+            for slope in SlopeTier.allCases {
+                let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
+                for step in 0...20 {
+                    let u = Double(step) / 20
+                    let places = try #require(SceneLinePlaces(parameters: Self.picture(slope: slope, position: u), canvas: canvas, size: size))
+                    let seen = "\(canvas) \(size) \(slope) u = \(u)"
+                    let foot: CGPoint = layout.groundPoint(at: u)
+                    #expect(places.figure.width >= 64 && places.figure.height >= 44, "\(seen): \(places.figure)")
+                    #expect(places.figure.minX >= 0 && places.figure.maxX <= size.width && places.figure.maxY <= size.height, "\(seen)")
+                    #expect(places.figure.minY == band.bottom, "\(seen)")
+                    #expect(places.figure.contains(CGPoint(x: foot.x, y: foot.y)), "\(seen): his feet at \(foot)")
+                    let head: CGRect = SceneLinePlaces.head(in: layout, at: u)
+                    #expect(places.figure.contains(CGPoint(x: head.midX, y: head.minY + 1)), "\(seen): his hair")
+                    #expect(places.words == CGRect(x: 10, y: band.top, width: size.width - 20, height: band.height), "\(seen)")
+                }
+            }
+        }
+        for canvas in [SceneCanvas.accessoryRectangular, .accessoryCircular, .appScreen] {
+            #expect(SceneLinePlaces(parameters: Self.picture(slope: .steady, position: 0), canvas: canvas, size: canvas.referenceSize) == nil)
+        }
+    }
+
+    @Test("The small widget's second line is there where its room is free, and gone where his head or the sky's piece stands in it")
+    func theSecondLine() throws {
+        for (canvas, size) in Self.sizes where canvas == .systemSmall {
+            let band = try #require(SceneLineBand(canvas: canvas, size: size))
+            let room: CGRect = SceneLinePlaces.under(band)
+            #expect(room.minY == band.bottom && room.minX == band.inset && room.maxX < size.width)
+            for slope in SlopeTier.allCases {
+                let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
+                for weather in [Weather.clear, .cloudy, .rain, nil] {
+                    for step in 0...20 {
+                        let u = Double(step) / 20
+                        let parameters = Self.picture(slope: slope, position: u, weather: weather)
+                        let places = try #require(SceneLinePlaces(parameters: parameters, canvas: canvas, size: size))
+                        let isTaken: Bool = SceneLinePlaces.head(in: layout, at: u).intersects(room)
+                            || SceneLinePlaces.sky(of: parameters, in: layout).contains { $0.intersects(room) }
+                        #expect(places.hint == (isTaken ? nil : .under), "\(size) \(slope) \(String(describing: weather)) u = \(u)")
+                    }
+                }
+                // In the morning, at the start of the road, it is there: that is when the widget is new to a person.
+                let morning = try #require(SceneLinePlaces(parameters: Self.picture(slope: slope, position: 0.1), canvas: canvas, size: size))
+                #expect(morning.hint == .under, "\(size) \(slope)")
+            }
+        }
+        // The sun on his side of the sky is in the way; without a sky nothing is.
+        let small = CGSize(width: 170, height: 170)
+        let evening = Self.picture(slope: .steady, position: 0.9)
+        let bare = Self.picture(slope: .steady, position: 0.9, sketch: [.emptySky])
+        #expect(SceneLinePlaces(parameters: evening, canvas: .systemSmall, size: small)?.hint == nil)
+        #expect(SceneLinePlaces(parameters: bare, canvas: .systemSmall, size: small)?.hint == .under)
+    }
+
+    @Test("The medium widget's second line stands at the end of the first, whatever the picture; a touch on the words is one on their strip")
+    func besideTheLine() throws {
+        for (canvas, size) in Self.sizes {
+            let band = try #require(SceneLineBand(canvas: canvas, size: size))
+            for slope in SlopeTier.allCases {
+                for step in 0...20 {
+                    let parameters = Self.picture(slope: slope, position: Double(step) / 20)
+                    let places = try #require(SceneLinePlaces(parameters: parameters, canvas: canvas, size: size))
+                    if canvas == .systemMedium { #expect(places.hint == .beside) }
+                    let plain: CGRect = places.strip(showsHint: false)
+                    #expect(plain == CGRect(x: 0, y: 0, width: size.width, height: band.bottom), "\(canvas) \(size)")
+                    let second: CGFloat = places.hint == .under ? SceneLineBand.hintHeight : 0
+                    #expect(places.strip(showsHint: true).height == plain.height + second)
+                }
+            }
+        }
     }
 
     /// How far the piece's paint stays over the ground line, at the narrowest (pt).
     private static func gap(under piece: SkyPiece, over line: [CGPoint]) -> CGFloat {
-        let paint: CGRect = Self.paint(of: piece)
+        let paint: CGRect = piece.paint
         let round: Bool = piece.art == .sun || piece.art == .moon
         var least = CGFloat.infinity
         for step in 0...40 {

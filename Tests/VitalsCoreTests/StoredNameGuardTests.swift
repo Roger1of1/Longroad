@@ -58,7 +58,7 @@ struct StoredNameGuardTests {
         "Sources/Ingestion/Whoop/UserDefaultsRequestBudgetStore.swift": ["whoop.requestBudget"],
         "Sources/Ingestion/Whoop/UserDefaultsWhoopTrafficStore.swift": ["whoop.traffic"],
         "Sources/WidgetCore/EntitlementAccess.swift": ["entitlement.access"],
-        "Sources/WidgetCore/WidgetCoreConstants.swift": ["widget.ageLineUntil", "app.preferences", "widget.freshPicture"],
+        "Sources/WidgetCore/WidgetCoreConstants.swift": ["widget.ageLineUntil", "app.preferences", "widget.freshPicture", "widget.tap"],
     ]
 
     /// The event log's kinds (`EventLogEntry.kind`): the readers fetch a history by its kind, so a renamed kind starts that

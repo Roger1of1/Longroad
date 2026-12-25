@@ -71,6 +71,8 @@ struct AppStateBackupTests {
         "widget.ageLineUntil",
         // WG-1: `WidgetCoreConstants.Defaults.freshPictureKey`, the widget's Smart Stack relevance mark.
         "widget.freshPicture",
+        // `WidgetCoreConstants.Defaults.tapKey`, the widget's own count of the touches it answered (25 December 2026).
+        "widget.tap",
         // 阶段 4b 收口闸：校准状态照已导出的校准事件恢复（`ActionServiceTests.recordedCalibrationIsTheSourceOfState`）；周候选是缓存。
         AppCoreConstants.Action.calibrationDefaultsKey,
         AppCoreConstants.Action.weeklyCacheDefaultsKey,

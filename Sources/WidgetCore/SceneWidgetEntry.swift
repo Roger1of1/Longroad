@@ -19,6 +19,10 @@ public struct SceneWidgetEntry: Sendable, Equatable {
     public let focusTimer: SceneFocusTimer?
     /// 非 nil = 画的是占位线稿。
     public let placeholder: SceneWidgetPlaceholder?
+    /// The words in the Home Screen widget's sky and what a touch on him does (`SceneWidgetTimeline.withWords`, 25 December 2026);
+    /// nil: this widget says nothing there (the Lock Screen, the public Release build's widget, placeholders), and its caption, its
+    /// focus button and its age line are what they were.
+    public let line: WidgetLine?
 
     public init(
         date: Date,
@@ -26,7 +30,8 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         showsAgeLine: Bool,
         focusActive: Bool,
         focusTimer: SceneFocusTimer?,
-        placeholder: SceneWidgetPlaceholder?
+        placeholder: SceneWidgetPlaceholder?,
+        line: WidgetLine? = nil
     ) {
         self.date = date
         self.parameters = parameters
@@ -34,6 +39,7 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         self.focusActive = focusActive
         self.focusTimer = focusTimer
         self.placeholder = placeholder
+        self.line = line
     }
 
     /// 权益锁定（阶段 5 B 线 R-P5-B6；阶段 6 Task 11）：画的是占位线稿（绝不显示上次的场景）+ 锁定句，由占位原因 `.locked` 表达。

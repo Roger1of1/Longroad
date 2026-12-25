@@ -17,11 +17,15 @@ public struct SceneWidgetTimeline: Sendable, Equatable {
     /// WG-1 (1 November 2026): the window in which today's picture is new (`FreshPictureMark`); nil = none. Only the entries'
     /// Smart Stack relevance reads it (`relevances`), never the drawing.
     public let freshPicture: DateInterval?
+    /// 25 December 2026 (D-UI-25): until when the Home Screen widget's line says why he has today's age before it says the day's
+    /// (`WidgetFacts.whyLeadsUntil`); nil: not on this day, or no longer. Only `withWords` reads it.
+    public let whyLeadsUntil: Date?
 
-    public init(entries: [SceneWidgetEntry], policy: ReloadPolicy, freshPicture: DateInterval? = nil) {
+    public init(entries: [SceneWidgetEntry], policy: ReloadPolicy, freshPicture: DateInterval? = nil, whyLeadsUntil: Date? = nil) {
         self.entries = entries
         self.policy = policy
         self.freshPicture = freshPicture
+        self.whyLeadsUntil = whyLeadsUntil
     }
 
     /// One Smart Stack relevance per entry, in order (`SceneWidgetRelevance.relevances(for:freshPicture:)`).
@@ -31,7 +35,7 @@ public struct SceneWidgetTimeline: Sendable, Equatable {
 
     /// The same timeline with `freshPicture` as its window.
     public func withFreshPicture(_ freshPicture: DateInterval?) -> SceneWidgetTimeline {
-        SceneWidgetTimeline(entries: entries, policy: policy, freshPicture: freshPicture)
+        SceneWidgetTimeline(entries: entries, policy: policy, freshPicture: freshPicture, whyLeadsUntil: whyLeadsUntil)
     }
 
     /// 单条占位的时间线。

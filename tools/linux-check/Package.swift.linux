@@ -47,7 +47,7 @@ let pureSceneRendering = [
     "SceneTextColumn.swift",
     "SceneRenderContext.swift", "SceneFocusTimer.swift", "SceneFocusTimer+Travel.swift", "SceneLayers.swift",
     "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift",
-    "PlaceholderLayout.swift", "SceneLineBand.swift", "WatercolorSky.swift",
+    "PlaceholderLayout.swift", "SceneLineBand.swift", "SceneLineInk.swift", "SceneLinePlaces.swift", "WatercolorSky.swift",
     "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift", "SceneNotebookHandle.swift",
     "DrawnFigureStopwatch.swift", "SceneFrameGround.swift", "SceneFrameReels.swift", "SceneMoves.swift", "SceneIdleTimeline.swift",
     "SceneDrawnLanding.swift", "SceneFrameTransitions.swift",
@@ -58,6 +58,7 @@ let pureSceneRenderingTests = [
     "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "SceneNotebookHandleTests.swift", "FigureReachTests.swift",
     "DrawnFigureStopwatchTests.swift", "SceneFrameGroundTests.swift", "SceneFrameReelsTests.swift", "TestSupport.swift",
     "SceneDrawnLandingTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "SceneLineBandTests.swift",
+    "SceneLineInkTests.swift",
 ]
 
 /// WidgetCore's drawn-figure arithmetic (27 November 2026): the clips' table, which clip a drawing plays and when the still is
@@ -67,14 +68,21 @@ let pureSceneRenderingTests = [
 /// Since 28 November 2026 also the drawn packs (`DrawnFigureAges.swift`, `DrawnFigurePlays.swift`, VitalsCore's `FigureAgeLevel`)
 /// and their pure tests, and `DrawnFigurePrototypeTests` (the drawings by state and their bundled table); since 25 December 2026
 /// reading a state from a scene too (`DrawnFigurePrototype+Scene.swift` and its two scene tests), since the band a scene's figure
-/// is drawn at moved from SceneRendering to SceneEngine.
+/// is drawn at moved from SceneRendering to SceneEngine; and the entries, the placeholders, the copy and the planner with the
+/// timelines it makes (`SceneWidget…`, whose light and session line are in SceneRendering's pure files), with their tests.
 let pureWidgetCore = [
     "DrawnFigureLoops.swift", "DrawnFigurePrototype.swift", "DrawnFigureTimeline.swift", "DrawnFigureStartFrame.swift",
     "DrawnFigureAges.swift", "DrawnFigurePlays.swift", "DrawnFigureCycle.swift", "DrawnFigurePrototype+Scene.swift",
+    "SceneWidgetEntry.swift", "SceneWidgetPlaceholder.swift", "SceneWidgetCaption.swift", "SceneWidgetFocus.swift",
+    "SceneWidgetPlanner.swift", "SceneWidgetTimeline.swift", "SceneWidgetTimeline+DrawnFigure.swift", "SceneWidgetTimeline+Words.swift",
+    "SceneWidgetTimeline+Entitlement.swift", "SceneWidgetRelevance.swift", "EntitlementAccess.swift", "WidgetCopy.swift",
+    "WidgetCoreConstants.swift", "WidgetFacts.swift", "WidgetTap.swift", "WidgetLine.swift",
 ]
 let pureWidgetCoreTests = [
     "DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift", "DrawnFigureAgesTests.swift", "DrawnFigurePrototypeTests.swift",
-    "DrawnFigureCycleTests.swift", "DrawnFigureAgesSceneTests.swift", "DrawnFigurePrototypeSceneTests.swift",
+    "DrawnFigureCycleTests.swift", "DrawnFigureAgesSceneTests.swift", "DrawnFigurePrototypeSceneTests.swift", "TestSupport.swift",
+    "DrawnFigureTimelineTests.swift", "SceneWidgetPlannerTests.swift", "EveningSubtitleCopyTests.swift", "WidgetFactsTests.swift",
+    "WidgetTapTests.swift", "WidgetLineTests.swift", "WidgetWordsWidthTests.swift",
 ]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its
@@ -118,8 +126,13 @@ let package = Package(
             sources: pureSceneRenderingTests
         ),
         // The drawn-figure widgets' arithmetic (`pureWidgetCore` above).
-        .target(name: "WidgetCore", dependencies: ["SceneEngine", "VitalsCore"], sources: pureWidgetCore),
-        .testTarget(name: "WidgetCoreTests", dependencies: ["WidgetCore", "SceneEngine", "VitalsCore"], sources: pureWidgetCoreTests),
+        .target(
+            name: "WidgetCore", dependencies: ["SceneEngine", "VitalsCore", "SceneRendering", "FocusSession"], sources: pureWidgetCore
+        ),
+        .testTarget(
+            name: "WidgetCoreTests", dependencies: ["WidgetCore", "SceneEngine", "VitalsCore", "SceneRendering", "FocusSession"],
+            sources: pureWidgetCoreTests
+        ),
         // The notebook's motion (10 November 2026, docs/specs/notebook-motion.md): its numbers, timing curves, the settling
         // number, the written-once memory and the Notes unfold are AppPresentation's `Motion/` files, which import only
         // Foundation, so they build here alone with `Readouts/DurationParts.swift` (the settling duration's parts) and their

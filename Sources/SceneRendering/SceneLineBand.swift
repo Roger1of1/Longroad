@@ -18,7 +18,29 @@ public struct SceneLineBand: Sendable, Equatable {
     /// The words' size at the default text size (pt).
     public let textSize: CGFloat
 
+    /// The small second line's size at the default text size, its height, and the room it is given under the band (pt): "Tap for why"
+    /// and its translation, at the largest that height holds.
+    public static let hintSize: CGFloat = 12
+    public static let hintHeight: CGFloat = 14
+    static let hintWidth: CGFloat = 90
+    /// How far a line too long for the picture is set smaller, as a share of its size: far enough for every line at every size of
+    /// text and widget, so none is ever cut (`WidgetWordsWidthTests`).
+    public static let smallestScale: CGFloat = 0.6
+    /// The height of a line's ink, from its tallest letter to its longest tail, as a share of its size (the app's own face).
+    static let inkHeight: CGFloat = 0.95
+
     public var height: CGFloat { bottom - top }
+
+    /// The words' size where the person's text size asks for `scale` times the default one: as large as it asks, and no larger than
+    /// the band is high, so that larger words do not reach the sun or his head either.
+    public func wordsSize(scale: CGFloat) -> CGFloat {
+        min(textSize * max(scale, 0), height / Self.inkHeight)
+    }
+
+    /// The small second line's size at that text size, in the same way.
+    public static func hintSize(scale: CGFloat) -> CGFloat {
+        min(hintSize * max(scale, 0), hintHeight / inkHeight)
+    }
 
     /// The band of a picture `size` large in the family `canvas`; nil for a family with no line of words in its sky (the Lock
     /// Screen's two, and the app's own screen, whose headline has a column of its own).
