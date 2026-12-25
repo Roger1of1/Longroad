@@ -21,6 +21,9 @@ import Foundation
 /// corner). His head stays under the words too: on the medium one the top margin is 0.19 (0.06 before, his hair 10 pt under the
 /// picture's top at the end of the steepest road), so its two steep roads are shorter, at their angles.
 /// `SceneLineBandTests` holds the piece and the head to that in every weather, on every slope and size.
+/// The small widget's is the smaller one, since he comes nearer to it there: it is 3 pt or more from every body in every picture the widget
+/// draws, the running grown-up at the middle of the steepest road among them, and the strip from 28 to 43 of the 170 pt over it is free
+/// for a second, smaller line (`SceneSkyClearanceTests`, which names the two slow checks to run after a change).
 enum SceneLayoutMetrics {
 
     /// One family's composition: x by the scene's width, y by its height, sizes by its shorter side.
@@ -54,7 +57,7 @@ enum SceneLayoutMetrics {
         case .systemSmall:
             CanvasMetrics(
                 slopeStartX: 0.12, slopeEndX: 0.72, baselineY: 0.84, topMarginY: 0.08, figureSize: 0.30,
-                weatherCenterX: 0.79, weatherCenterY: 0.37, weatherSize: 0.165, figureCenterX: 0.5, figureCenterY: 0.5
+                weatherCenterX: 0.82, weatherCenterY: 0.375, weatherSize: 0.135, figureCenterX: 0.5, figureCenterY: 0.5
             )
         case .systemMedium:
             CanvasMetrics(

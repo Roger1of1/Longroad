@@ -26,6 +26,8 @@
 #     only;
 #   - the drawn Home's packer (tools/drawn-home/tests, 1 December 2026), which needs numpy and a Pillow that writes WebP,
 #     skipped likewise;
+#   - the drawn widget clear of the sky (tools/widget-bake/tests/test_drawn_clear_of_sky.py, 25 December 2026: every drawn frame's
+#     own ink against the sun, the moon, the cloud and the rain, on every slope and size); with the packer's, skipped likewise;
 #   - the widget bake's (tools/widget-bake/tests/test_widget_bake.py), which need numpy, Pillow and fontTools: skipped with a
 #     line saying so when this python3 lacks one, and a failure instead when LONGROAD_REQUIRE_IMAGING=1 (the CI workflow).
 # Run by tools/linux-check/run.sh, tools/mac-close-out.sh and .github/workflows/tools-linux.yml; PYTHON picks the interpreter
@@ -90,10 +92,12 @@ else:
     print("" if features.check("webp") else "WebP in Pillow")')
 if [ -z "${webp}" ]; then
   suite "the drawn Home's packer (tools/drawn-home/tests)" drawn-home "${PYTHON}" -I -B "${ROOT}/tools/drawn-home/tests/test_pack.py"
+  suite "the drawn widget clear of the sky (tools/widget-bake/tests)" drawn-clear-of-sky \
+    "${PYTHON}" -I -B "${ROOT}/tools/widget-bake/tests/test_drawn_clear_of_sky.py"
 elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
-  echo "python-tests: the drawn Home's packer tests need ${webp}, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2
+  echo "python-tests: the drawn Home's packer tests and the drawn widget's sky test need ${webp}, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2
   failed=1
 else
-  echo "python-tests: the drawn Home's packer tests skipped: this python3 has no ${webp}"
+  echo "python-tests: the drawn Home's packer tests and the drawn widget's sky test skipped: this python3 has no ${webp}"
 fi
 exit "${failed}"
