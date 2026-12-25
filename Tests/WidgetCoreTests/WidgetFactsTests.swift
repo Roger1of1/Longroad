@@ -77,8 +77,8 @@ struct WidgetFactsTests {
     @Test("In the morning the line is last night: why he looks so with the hours, or how the night was, and a touch puts the hours beside the usual ones")
     func theMorning() {
         let pair = "Slept 5 h 50, usually 7 h 36"
-        let short = readout()
-        let long = readout(night: night(500))
+        let short = Self.readout()
+        let long = Self.readout(night: Self.night(500))
         Self.check([
             Row(name: "old, slept less", picture: Self.picture(advice: Self.walk, age: .old, cause: .sleepLength, readout: short),
                 en: "Slept 5 h 50, so you look old", zh: "睡了 5 小时 50，显老", number: pair, about: .person),

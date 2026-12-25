@@ -5,11 +5,14 @@ docs/plans/2026-12-24-clear-first-minute.md, sections 3.8.1 and 3.13), and their
 Usage (a Python with numpy and a Pillow that has raqm, for the lining figures; run with -I):
     python3 -I tools/watercolor-art/render_widget_words.py sheet --out docs/reviews/media/2026-12-25-clear-widget/words.jpg
         [--all] [--run] [--touch] [--scale 2]
+    python3 -I tools/watercolor-art/render_widget_words.py show --out docs/reviews/media/2026-12-25-clear-widget
     python3 -I tools/watercolor-art/render_widget_words.py check [--min 4.5]
 
 `sheet` draws twelve moments, the four slopes at three places on the road, under the sun, the clouds, the rain and the moon in turn:
 each on the small widget at rest, on the small widget after a touch and on the medium one after a touch. With `--all` every place is
 drawn under every sky, after a touch; with `--run` he runs; with `--touch` the part of the picture a touch answers in is outlined.
+`show` writes the two pictures to show a person, `day.jpg` and `evening.jpg`: two moments of a day each, on both sizes, at rest and
+after a touch, with the corners a Home Screen gives them.
 `check` holds the ink of the words against everything the light picture draws under them: the contrast ratio (WCAG 2.x relative
 luminance) at the 5th percentile of the pixels, as check_scene_ink.py does for the scene Home. It fails when one is under `--min`.
 
@@ -92,6 +95,15 @@ MOMENTS = {
                 ("rain", "old", True, "Very low recovery: easy day", "Recovery 23% below usual"),
                 ("moon", "old", False, "High energy today", OLD)),
 }
+# The moments of `show`: the slope, the place on the road, and a moment as above. The last one has the longest English line there is.
+SHOWN = {
+    "day": (("care", 0.08, ("clouds", "old", True, "Slept 5 h 50, so you look old", OLD)),
+            ("go", 0.5, ("sun", "child", False, "Take a 25-min walk", "5,800 steps a day, goal 8,000"))),
+    "evening": (("steady", 0.85, ("moon", "grown", False, "In bed by 10:45 PM", USUAL)),
+                ("recover", 0.2, ("clouds", "grown", True, "Medium energy until 10:00 AM", USUAL))),
+}
+WALLPAPER, LABEL = (0xD9, 0xE1, 0xE8), (0x4A, 0x55, 0x66)
+CORNER = 22                                  # pt, near a Home Screen widget's
 
 
 def words_font(size: float, face: str = "Medium") -> ImageFont.FreeTypeFont:
@@ -376,6 +388,31 @@ def sheet(args: argparse.Namespace) -> None:
     print(f"{args.out}: {page.width} x {page.height}, {args.out.stat().st_size:,} bytes")
 
 
+def show(args: argparse.Namespace) -> None:
+    """Each moment is a column as wide as the medium widget: the two small ones side by side, then the medium ones."""
+    small, medium = FAMILIES
+    (narrow, high), (wide, _) = sp.REFERENCE_SIZE[small], sp.REFERENCE_SIZE[medium]
+    gap, label = wide - 2 * narrow, 20
+    size = (2 * wide + 3 * gap, 3 * (high + label) + 4 * gap)
+    for name, moments in SHOWN.items():
+        page = Image.new("RGB", (size[0] * K, size[1] * K), WALLPAPER)
+        for column, (slope, u, moment) in enumerate(moments):
+            left = gap + column * (wide + gap)
+            places = ((small, False, left, 0), (small, True, left + narrow + gap, 0), (medium, False, left, 1), (medium, True, left, 2))
+            for family, answered, x, row in places:
+                picture = draw(family, slope, u, moment, answered, args)
+                mask = Image.new("L", picture.size, 0)
+                ImageDraw.Draw(mask).rounded_rectangle((0, 0, picture.width - 1, picture.height - 1), CORNER * K, fill=255)
+                top = gap + row * (high + label + gap)
+                ImageDraw.Draw(page).text((x * K, (top + label - 6) * K), "After a touch" if answered else "At rest",
+                                          font=words_font(13 * K), fill=LABEL, anchor="ls")
+                page.paste(picture, (x * K, (top + label) * K), mask)
+        out = args.out / f"{name}.jpg"
+        args.out.mkdir(parents=True, exist_ok=True)
+        page.resize((round(page.width * args.scale / K), round(page.height * args.scale / K)), Image.LANCZOS).save(out, quality=88, optimize=True)
+        print(f"{out}: {out.stat().st_size:,} bytes")
+
+
 def check(args: argparse.Namespace) -> int:
     """The least contrast of the ink in each word's rooms, over every slope and place: the line's and the hint's on the sky, the
     word's by the piece on the sky beside it, the word's in the hill on the hill's wash."""
@@ -419,12 +456,16 @@ def main() -> int:
     drawn.add_argument("--run", action="store_true", help="he runs")
     drawn.add_argument("--touch", action="store_true", help="outline where a touch answers")
     drawn.add_argument("--scale", type=int, default=2, help="px a point on the sheet")
+    shown = commands.add_parser("show")
+    shown.add_argument("--out", type=Path, required=True, help="the folder")
+    shown.add_argument("--scale", type=int, default=2, help="px a point")
+    shown.set_defaults(run=False, touch=False)
     held = commands.add_parser("check")
     held.add_argument("--min", type=float, default=4.5)
     args = parser.parse_args()
     if args.command == "check":
         return check(args)
-    sheet(args)
+    (show if args.command == "show" else sheet)(args)
     return 0
 
 

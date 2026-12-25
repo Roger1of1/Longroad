@@ -37,7 +37,10 @@ Not in this lane: the second step (plan 3.8.5).
   - One rule for every still (`DrawnFigurePicture`): a frame of his clip in the light picture; the child's walk is his plain loop.
   - The tester's line, the stopwatch, the clip preview and the figure preview in the Internal build alone; Settings' "Moving widget" row
     under a plain name; `LONGROAD_STILL_WIDGET`.
-  - The handbook's sections, the contact sheet ([words.jpg](media/2026-12-25-clear-widget/words.jpg)) and its tool
+  - He rests through the night (`SceneInputsBuilder.habitualBedtimeOfSceneDay`): after midnight the usual bedtime was already the coming
+    evening's, so he got up from his rest at 00:00 to sit, and by the new rule he would have walked until 04:00.
+  - The handbook's sections, the contact sheet ([words.jpg](media/2026-12-25-clear-widget/words.jpg)), two pictures to show a
+    person ([day.jpg](media/2026-12-25-clear-widget/day.jpg), [evening.jpg](media/2026-12-25-clear-widget/evening.jpg)) and their tool
     (`tools/watercolor-art/render_widget_words.py`).
 - In work: the first complete build and the filtered tests of the words' code; the simulator check's taps.
 - Next: see "For the Mac round and the phone".
