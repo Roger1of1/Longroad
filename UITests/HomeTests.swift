@@ -162,6 +162,32 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: reason), "a second tap takes it away")
     }
 
+    /// The card at the foot of Details for somebody without one of the widgets (D-UI-25, 25 December 2026): a tap unfolds the steps, the
+    /// close mark takes the card away, and it is not there when Details opens again.
+    @MainActor
+    func testTheWidgetCardSaysHowAndGoesForGood() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeCalibrated, screen: "widgetOffer"))
+        let hub = AppLaunch.element(AccessibilityID.Notebook.sheet, in: app)
+        XCTAssertTrue(hub.waitForExistence(timeout: AppLaunch.timeout), "Details opens")
+        let card = AppLaunch.reveal(AccessibilityID.Notebook.widgetCard, in: app)
+        XCTAssertTrue(card.exists && card.isHittable, "the card at the foot of Today")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Notebook.widgetSteps, in: app).exists, "the steps are asked for")
+        card.tap()
+        XCTAssertTrue(
+            AppLaunch.element(AccessibilityID.Notebook.widgetSteps, in: app).waitForExistence(timeout: AppLaunch.timeout), "a tap says how"
+        )
+        AppLaunch.reveal(AccessibilityID.Notebook.widgetCardClose, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: card), "the close mark takes it away")
+
+        AppLaunch.element(AccessibilityID.Notebook.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: hub))
+        AppLaunch.element(AccessibilityID.Scene.notebookButton, in: app).tap()
+        XCTAssertTrue(hub.waitForExistence(timeout: AppLaunch.timeout), "Details again")
+        XCTAssertTrue(AppLaunch.reveal(AccessibilityID.Notebook.card("bodyAge"), in: app).exists, "its last card")
+        XCTAssertFalse(card.exists, "for good")
+    }
+
     /// The scene Home (product v3, `-DVHome scene`): the picture, the day's verdict on it and nothing under the verdict; the header's
     /// Notebook and Settings buttons; the actions strip at the foot. Since 1 December 2026 no notes stand on the picture (Roger: they
     /// covered the figure; D-UI-23): the readings are the Notebook's Today cards, and the header's button is the way to them. What a

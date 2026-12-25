@@ -26,8 +26,10 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
   (no retired word comes back) and `OneNameTests` (one reading, one word on every surface).
 - Done: the comments and the living documents (the specification, the scene's elements, the architecture, the field validation) quote the words as they are now; a hostile read of the whole diff.
 - Done: UI tests, audits and tour stops for a focus session on the scene Home (`-DVScreen firstFocus`: a first session of somebody who has put notifications off).
+- Done: a tap on a head in the week tab says why he looked so that day, and the card at the foot of Details' Today tab that says how to put the picture on the Home Screen (`WidgetOfferCard`,
+  3.6; the plan allowed it to be cut).
 - Next: the filtered tests and the type-check of all of it, lanes D and E merged in when they are on the integration branch.
-- Open: the filtered tests are still waiting for a slot on the shared machine; their results stand under "Checks" as they come.
+- Open: the filtered tests are running on the shared machine; their results stand under "Checks" as they come.
 
 ## Decisions
 
@@ -59,8 +61,12 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - **山坡 stays allowed as the hill in the picture** in lane D's "What do I need?", whose sentences are the plan's own (3.1); as the name of the picture it is retired. The exemption and its reason
   stand in `ClearWordsCatalogTests`.
 - **The day's sentences** changed without a new library tag, as that file's rule says, so an old decision is said in today's words.
-- New accessibility identifiers: `AccessibilityID.Focus.headline` ("focus.headline"), the scene Home's words while a session runs, and `AccessibilityID.Notebook.weekRow` ("notebook.week.figure"
-  and so on), a row of the week tab.
+- **The widget card** says "Put the picture on your Home Screen", not the plan's "Put this": in Details nothing stands beside it that "this" could mean. It is there once the person has a settled
+  picture and the system says that none of Longroad's widgets is on a screen (Lock Screen included); where the system does not say, there is no card. It asks again on the way back from the Home
+  Screen, so the card goes when the widget is placed. Its close mark is for good: one flag in the app's own user defaults, as the scene Home's hint has. A DEBUG build shows it only with
+  `-DVScreen widgetOffer`, so the question to the system itself is seen on a phone alone.
+- New accessibility identifiers: `AccessibilityID.Focus.headline` ("focus.headline"), the scene Home's words while a session runs; `AccessibilityID.Notebook.weekRow` ("notebook.week.figure"
+  and so on), a row of the week tab; `AccessibilityID.Notebook.widgetSteps` ("notebook.widgetSteps"), the steps the widget card unfolds.
 
 ## Checks
 
@@ -68,4 +74,22 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 
 ## For the Mac round and the phone
 
-(What must be looked at there.)
+Built and run on the Mac only (Linux type-checks them): `HomeReadoutsModelTests`, `SceneScreenModelTests`, `SceneScreenFocusTests`, `ExampleHomeTests`, `CheckInModelTests`,
+`FigureAgeReadoutTests` and `NotebookWeekTests` in AppPresentationTests; `FocusSessionServiceTests`, `FeelCheckInServiceTests`, `SceneCurrentEnergyTests`, `SessionPresentationTests` and
+`AppCopyLanguageTests` in AppCoreTests; WidgetCoreTests, SceneRenderingTests, InspectCoreTests. UI tests this lane wrote or changed: `FocusSessionTests` (a first session on the scene Home, on the
+standard phone and on 375 x 667; the walk's five faces), `HomeTests` (a head in the week, the widget card, You today), `CheckInTests`, `HomeAnswersTests`, `NotebookFitTests`,
+`AccessibilityAuditTests` (`testHomeSceneFocus`, `testHomeSceneWalk`, `testNotebookWidgetCard`), and the tour's new stops `home-scene-focus`, `home-scene-focus-small`, `home-scene-walk` and
+`notebook-widget`.
+
+What to look at, in both languages, light and dark, and once at the largest text:
+
+1. **Details, Today:** five cards in this order: Energy, Steps, Last night, Recovery, Body age. Each says its name and the time it covers. At the foot, without a widget on the phone, the card with
+   the three steps: are "Edit" and "Add Widget" (编辑, 添加小组件) the names the phone itself shows? Place the widget and come back: the card is gone.
+2. **Details, Last 7 days:** a tap on a head says why ("Tuesday: you slept less") under the row, a second tap takes it away.
+3. **The pages** Energy, Recovery, You today and Steps: the number beside the usual is the one Home and the widget say. One number for steps.
+4. **A focus session on the scene Home:** nothing over the figure; the headline says until about when; the row under the actions fills. As somebody who was never asked about notifications,
+   "Remind me then" brings the system's question once, and the walk of the running session is then announced. An answer that stands when a session starts or ends goes away.
+5. **"How do you feel?":** a word under every face and every box; the two unwell boxes; the reminder after a session.
+6. **The Live Activity and the Lock Screen:** "Focusing", the filled stop square, the five faces.
+7. **The classic Home** (the public build): the summary line and the entries in the new words, the first-run pages and the tour.
+8. **VoiceOver:** the week's rows (a day and its reason), the session's words on the scene Home, the widget card's button (Expanded, Collapsed) and its close mark.

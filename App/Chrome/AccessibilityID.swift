@@ -182,8 +182,9 @@ enum AccessibilityID {
         /// The week's ledger, and one of its rows: `figure`, `recovery`, `sleep`, `road`.
         static let week = "notebook.week"
         static func weekRow(_ raw: String) -> String { "notebook.week.\(raw)" }
-        /// "Put this on your Home Screen" at the foot of the Today tab, and its close mark (D-UI-25).
+        /// "Put the picture on your Home Screen" at the foot of the Today tab, the steps it unfolds and its close mark (D-UI-25).
         static let widgetCard = "notebook.widgetCard"
+        static let widgetSteps = "notebook.widgetSteps"
         static let widgetCardClose = "notebook.widgetCardClose"
     }
 

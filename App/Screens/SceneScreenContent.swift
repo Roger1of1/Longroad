@@ -165,7 +165,8 @@ struct SceneScreenContent: View {
             }
             .sheet(isPresented: $showsNotebook, onDismiss: { otherSheetDismissed() }) {
                 NotebookHubSheet(
-                    scene: model, readouts: readouts, now: environment.now, homeFrame: { date in homeFrame(at: date) }
+                    scene: model, readouts: readouts, now: environment.now, offersWidget: model.hasSettledSnapshot,
+                    homeFrame: { date in homeFrame(at: date) }
                 ) {
                     showsNotebook = false
                 }
@@ -426,7 +427,7 @@ struct SceneScreenContent: View {
             notesUnfold = HomeNotesUnfold(isOpen: true)
         case .example, .exampleRain:
             openSheet { showsExample = true }
-        case .notebook, .notebookWeek:
+        case .notebook, .notebookWeek, .widgetOffer:
             openSheet { showsNotebook = true }
         case let screen?:
             if let page = screen.detailPage { openSheet { detail = HomeDetailRoute(page: page) } }

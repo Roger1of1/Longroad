@@ -62,6 +62,9 @@ enum DebugLaunchScreen: String {
     /// Home with its Notes section open (D-UI-14): the readout entries unfolded under the summary line, as after a tap on "Notes"
     /// (UI tests, the accessibility audit and the screenshot tour).
     case homeMore
+    /// Details for somebody without one of the widgets: the card at the foot of Today says how to add it (`WidgetOffer`; every other launch
+    /// of a DEBUG build has the card closed).
+    case widgetOffer
     /// Field Notebook 的设置子页（截图巡览与无障碍审计直达；场景屏弹出设置，设置页据 `current` 推到那一页）：数据页、删除确认
     ///（数据页自动打开）、WHOOP 页、Apple 健康页、「You」页、走动节奏表、隐私政策。
     case dataPage

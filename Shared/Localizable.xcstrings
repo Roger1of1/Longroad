@@ -6577,6 +6577,96 @@
         }
       }
     },
+    "home.notebook.widget.close" : {
+      "comment" : "VoiceOver's name for the card's close mark; the card does not come back.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't show this again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不再显示"
+          }
+        }
+      }
+    },
+    "home.notebook.widget.step.add" : {
+      "comment" : "Second step. Edit and Add Widget are iOS's own button names: use the ones the system shows in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Edit, then Add Widget."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点「编辑」，再点「添加小组件」。"
+          }
+        }
+      }
+    },
+    "home.notebook.widget.step.hold" : {
+      "comment" : "First of the three steps under home.notebook.widget.title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press and hold an empty spot on your Home Screen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长按主屏幕上的空白处。"
+          }
+        }
+      }
+    },
+    "home.notebook.widget.step.pick" : {
+      "comment" : "Third step. Add Widget is iOS's own button name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick Longroad, then tap Add Widget."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选 Longroad，再点「添加小组件」。"
+          }
+        }
+      }
+    },
+    "home.notebook.widget.title" : {
+      "comment" : "The card at the foot of Details' Today tab for somebody without the widget; a tap unfolds the three steps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put the picture on your Home Screen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把这幅画放到主屏幕上"
+          }
+        }
+      }
+    },
     "home.road.byBedtime %@" : {
       "comment" : "Under today's steps: where today's pace leads by bedtime, a count of steps to the hundred.",
       "extractionState" : "manual",

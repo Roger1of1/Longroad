@@ -149,6 +149,15 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeOldTimer, screen: "notebookWeek"), anchor: AccessibilityID.Notebook.week)
     }
 
+    /// The card at the foot of Today that says how to add the widget, with its steps unfolded (D-UI-25, 25 December 2026).
+    @MainActor
+    func testNotebookWidgetCard() throws {
+        try audit(
+            LaunchScenario(.homeCalibrated, screen: "widgetOffer"), taps: [AccessibilityID.Notebook.widgetCard],
+            from: AccessibilityID.Notebook.sheet, anchor: AccessibilityID.Notebook.widgetSteps
+        )
+    }
+
     /// "See an example" (31 October 2026) in the public build: the example's Home over Home's first-run state, with its marker
     /// (the anchor), the sample readouts and its own footer (the way out and the day switch).
     @MainActor
