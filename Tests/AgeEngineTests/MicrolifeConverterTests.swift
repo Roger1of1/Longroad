@@ -46,7 +46,7 @@ struct MicrolifeConverterTests {
     }
 
     /// Until AgeEngine 3.7.1 body age and microlives read the same s(age). 3.8.0 took it out of body age only: the daily number the figure
-    /// and the notes go by must not move. The bit patterns are 3.7.1's (this test passes on its sources), and a Python script that shares
+    /// and the notes go by must not move. The bit patterns are what 3.7.1's sources give for the same inputs, and a Python script that shares
     /// no code with the engine gives them too; nothing here calls the platform's math library.
     @Test("Bit for bit what they were: k and a day of 3,000 steps and 5.5 h of sleep, at 30, 50, 60 and 70")
     func unchangedByTheBodyAgeFormula() {

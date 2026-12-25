@@ -116,7 +116,7 @@ today (37% now, 40% then). It is not a sharper measurement than before: the watc
 |---|---|
 | `python3 tools/age-sim/golden.py` | the ten people of the plan's 4.5, the sample person and today's two goldens, as the plan has them |
 | `python3 tools/age-sim/simulate.py`, `watch_error.py` | the plan's 4.4, and the table of the preregistration's section 5 |
-| Linux tests of 3.7.1 (`AgeEngineTests`, `IngestionTests`, `ReportCopyTests`), 25 December, 03:40 UTC | 440 tests in 61 suites passed; the Mac-only packages type-check without an error or a warning |
+| Linux tests of 3.7.1 (`AgeEngineTests`, `IngestionTests`, `ReportCopyTests`), 25 December, 08:20 UTC | 440 tests in 61 suites passed; the Mac-only packages type-check without an error or a warning |
 | Linux tests of 3.8.0 (the same, and `SRITallyTests`, `ActionEngineTests`, `InsightsTests`), 08:44 UTC | 818 tests in 123 suites passed, the plan's table 4.5 among them to 1e-5 |
 | `python3 tools/age-sim/everyday.py` | the two tables above |
 | The merged tree: Linux tests of what this lane touches, and the type-check of the Mac-only packages and the app | running |
