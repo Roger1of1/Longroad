@@ -110,10 +110,16 @@ struct WidgetFactsTests {
         #expect(widget.contains("figureAge: .old, figureAgeCause: .sleepLength"))
         #expect(widget.contains("readout: DayReadout(night: NightHours(asleepHours: 5 + 50.0 / 60, usualHours: 7.6))"))
         let morning = Self.said(Self.picture(age: .old, cause: .sleepLength, readout: Self.readout()), morning: true)
-        let answered: String = try #require(morning.answer).line
+        let answer: WidgetFacts.Words = try #require(morning.answer)
+        let answered: String = answer.line
         let check = try String(contentsOf: root.appendingPathComponent("UITests/WidgetSimCheckTests.swift"), encoding: .utf8)
         #expect(check.contains("static let lineAtRest = \"\(morning.rest.line)\""))
         #expect(check.contains("static let lineAnswered = \"\(answered)\""))
+        // At rest the control's value has the answer too, so the check may not take the answer's sentence alone for a touch that worked.
+        let atRest: String = WidgetLine(words: morning.rest, answer: answer).spoken(.en)
+        #expect(atRest.contains(morning.rest.line) && atRest.contains(answered))
+        #expect(!WidgetLine(words: answer).spoken(.en).contains(morning.rest.line))
+        #expect(check.contains("says.contains(lineAnswered) && !says.contains(lineAtRest)"))
     }
 
     @Test("Another reason is said without hours, and a touch does not claim the hours explain it; the same without the two numbers")
