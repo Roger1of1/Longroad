@@ -1963,8 +1963,26 @@
         }
       }
     },
+    "detail.firstRun.needs.heartRate" : {
+      "comment" : "The second of four sentences on the page \"What do I need?\": why someone with an Apple Watch and sleep may still read \"No nights found yet\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow both sleep and heart rate in Health. With only one, no night counts."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在健康 app 里，睡眠和心率都要允许读取。只允许一个，哪一晚都不算。"
+          }
+        }
+      }
+    },
     "detail.firstRun.needs.iPhoneOnly" : {
-      "comment" : "The second of three sentences on the page \"What do I need?\".",
+      "comment" : "The third of four sentences on the page \"What do I need?\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1982,7 +2000,7 @@
       }
     },
     "detail.firstRun.needs.watch" : {
-      "comment" : "The first of three sentences on the page \"What do I need?\".",
+      "comment" : "The first of four sentences on the page \"What do I need?\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2000,7 +2018,7 @@
       }
     },
     "detail.firstRun.needs.weeks" : {
-      "comment" : "The third of three sentences on the page \"What do I need?\".",
+      "comment" : "The fourth of four sentences on the page \"What do I need?\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

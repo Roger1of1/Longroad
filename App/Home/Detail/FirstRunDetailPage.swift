@@ -140,9 +140,10 @@ private struct WhenRow: View {
 }
 
 /// "What do I need?" (D-UI-25, 25 December 2026; `docs/plans/2026-12-24-clear-first-minute.md`, 3.2): the first-run page of the builds that
-/// draw the scene Home, cut down to what a person without a picture of their own can act on. Three sentences on one card: a watch worn
-/// to sleep, what an iPhone alone can do, and how long the hill is a dashed line; and the way to the one thing that may be missing,
-/// the Apple Health page in Settings.
+/// draw the scene Home, cut down to what a person without a picture of their own can act on. Four sentences on one card: a watch worn
+/// to sleep, the two things Health has to allow (a night without heart rate never counts, and the line above says only that none was
+/// found), what an iPhone alone can do, and how long the hill is a dashed line; and the way to the one thing that may be missing, the
+/// Apple Health page in Settings.
 ///
 /// Opened by the link beside "No nights found yet" on the sample day, and by the readings that still wait during a focus session before
 /// the first picture (`HomeDetailSheet`; there without the button). The classic Home keeps `FirstRunDetailPage`.
@@ -160,6 +161,7 @@ struct FirstRunNeedsPage: View {
         ) {
             NotebookCard(seed: Self.cardSeed, placement: .sheetSpan, top: 4, bottom: 4, endsWithRuledRow: true) {
                 RuledRow(mark: .moon, title: Text("detail.firstRun.needs.watch"), showsChevron: false)
+                RuledRow(mark: .heart, title: Text("detail.firstRun.needs.heartRate"), showsChevron: false)
                 RuledRow(mark: .phone, title: Text("detail.firstRun.needs.iPhoneOnly"), showsChevron: false)
                 RuledRow(mark: .slope, title: Text("detail.firstRun.needs.weeks"), showsChevron: false)
             }

@@ -100,6 +100,17 @@ struct HealthConsentGuardTests {
         }
     }
 
+    /// A night counts with a score, and a score needs heart rate. Whoever allowed sleep alone reads "No nights found yet", and this page.
+    @Test("\"What do I need?\" names both kinds of data a night needs, in both languages")
+    func theNeedsNameHeartRate() throws {
+        let key = "detail.firstRun.needs.heartRate"
+        let words = try #require(try UIStringCatalogTests.catalog().entries[key])
+        #expect(["sleep", "heart rate"].allSatisfy { words.en?.value.contains($0) == true })
+        #expect(["睡眠", "心率"].allSatisfy { words.zhHans?.value.contains($0) == true })
+        let page = RepositorySources.root.appendingPathComponent("App/Home/Detail/FirstRunDetailPage.swift")
+        #expect(try String(contentsOf: page, encoding: .utf8).contains("Text(\"\(key)\")"))
+    }
+
     /// `SampleDayTests.testASheetWithoutAnAnswerComesBackByTheButton` runs it on the Mac.
     @Test("Apple's sheet gone without an answer: the request is forgotten, a return to the app asks nothing, and both buttons ask again")
     func anUnansweredSheet() throws {

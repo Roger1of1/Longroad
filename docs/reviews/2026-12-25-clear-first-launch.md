@@ -118,6 +118,8 @@ An independent review read this lane to its end on 25 December. Each finding was
   request is forgotten and the sample stands as after "Look around first", with "Use my data"; that button and "Allow access" in Settings ask again
   (`askForHealthAgain()`). A return to the app does not, because the sheet's going away is one; the next launch does, as before. Reading is not held back
   by it: iOS says the same of a person with a year of days when one new kind of data is not decided yet.
+- **Sleep allowed, heart rate not** (true: a night counts with a score, and that needs heart rate). "What do I need?" has a fourth row: "Allow both sleep and
+  heart rate in Health. With only one, no night counts."
 
 ## Decisions
 
