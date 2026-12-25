@@ -279,7 +279,7 @@ enum NotebookFont {
     //
     // Home's public layer reads clearly in the app's own face: upright, no italics, no letter-spaced small caps (Roger, 26 October
     // 2026: what blurred the old Home was the italic sentence and the spaced small caps, not the face). Its digits are lining
-    // figures ("A 25-min walk will do", "62% of today's road"), not Alegreya's old-style default; see `LiningRole`.
+    // figures ("Take a 25-min walk", "62% of today's road"), not Alegreya's old-style default; see `LiningRole`.
 
     /// 30 Medium: Home's verdict under the picture (`.today p`, the page's largest sentence).
     static var homeVerdict: LiningRole { LiningRole(.textMedium, size: 30, relativeTo: .title) }
@@ -326,6 +326,12 @@ enum NotebookFont {
     /// bold system caption it had). The app's primary button face at the size of that caption, following the same text style;
     /// Alegreya's smaller x-height makes 14 read as the caption's 12 did. A face the widget already bundles.
     static var widgetButton: Font { face(.textMedium, size: 14, relativeTo: .caption) }
+    /// Medium, lining figures: the words over the Home Screen widget's picture (25 December 2026, D-UI-25), the line in its sky ("Slept
+    /// 7 h 30, as usual", `SceneLineBand.textSize`: 14 on the small widget, 16 on the medium one) and the two a touch writes by the sky's
+    /// piece and in the hill (`SceneLineBand.wordSize`: 12.5 and 14).
+    static func widgetLine(size: CGFloat) -> LiningRole { LiningRole(.textMedium, size: size, relativeTo: .footnote) }
+    /// Regular: the small line with it, "Tap for more" (`SceneLineBand.hintSize`: 12).
+    static func widgetHint(size: CGFloat) -> LiningRole { LiningRole(.text, size: size, relativeTo: .footnote) }
     /// 16.5：导语与选项 `.lead`、`.k`、`.opt`、`.p-lead`、`.how li`。
     static var lead: Font { face(.text, size: 16.5, relativeTo: .callout) }
     /// 15 中等：药丸、来源行、开关与清单里的强调 `.pill`、`.src b`、`.toggle`、`.checks b`、`.flag b`。
@@ -361,7 +367,7 @@ enum NotebookFont {
     static var marginLabel: Font { face(.smallCaps, size: 12.5, relativeTo: .caption2) }
     /// 12.5: the Live Activity's label (lock screen and Dynamic Island, `.la-top`, `.xc`), the mock's entry-label size. It did not
     /// take the 23 October step up: the lock-screen view and the expanded island are capped at 160 pt by the system and already
-    /// sit close to that cap with the two-line cost sentence and the rating figures.
+    /// sit close to that cap with the two-line cost sentence and the rating faces.
     static var liveActivityLabel: Font { face(.smallCaps, size: 12.5, relativeTo: .caption) }
 
     // MARK: - 读数（Reddit Mono）：数据是印上去的、精确的；计时不出数字（A2），所以没有计时的角色。

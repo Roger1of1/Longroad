@@ -31,17 +31,17 @@ If the answer is no: invite people one by one by e-mail, or leave the link out. 
 - [ ] The privacy policy fits a test build (below).
 - [ ] The open point on one image service's terms is closed ([progress.md](../progress.md), "Owner to-dos", item 17, which recommends it "before any public release"). A public
       link is the first time strangers get those drawings.
-- [ ] A build without the moving widget can be made within a day, in case App Review refuses it (below). The build has no such switch today; the one in Settings is the person's.
+- [ ] A build without the moving widget can be made within a day, in case App Review refuses it (below): `LONGROAD_STILL_WIDGET`, four steps in [widget-animation.md](../handoffs/widget-animation.md). The switch in Settings is the person's own.
 
 ## Texts to paste
 
 ### Beta App Description
 
-TestFlight > Test Information. Apple requires it for outside testers. A length limit is not verified; the English text has 1,209 characters.
+TestFlight > Test Information. Apple requires it for outside testers. A length limit is not verified; the English text has 1,207 characters.
 
 > Longroad draws one picture of how your body is doing today, from what your Apple Watch records while you sleep.
 >
-> The hill is your recovery over the last 7 nights. The sky is your energy now. The person is you after last night. Touch any of them and it tells you why.
+> The hill is your recovery over the last 7 nights. The sky is your energy now. The person is you after last night. Tap any of them and it tells you why.
 >
 > WHAT YOU NEED
 > - An iPhone with iOS 26 or later
@@ -125,7 +125,7 @@ Chinese (optional):
 > WHAT THE PICTURE SHOWS
 > - The hill: recovery over the last 7 nights, from heart readings during sleep, against the user's own usual. Downhill is good, flat is normal, uphill is low.
 > - The sky: an estimate of energy now, from sleep and the time of day. Clear, clouds or rain.
-> - The person: the user after last night. A kid after a better night than usual, an old person after a rougher one. A touch gives the reason, such as less sleep than usual.
+> - The person: the user after last night. A kid after a better night than usual, an old person after a rougher one. A tap gives the reason, such as less sleep than usual.
 > - Body age (Details > Body age): a weekly wellness estimate, one number from our own formula. It compares cardio fitness, sleeping heart rate, how regular sleep is and, from age 50, walking speed with typical people of the same age and sex. The page shows what makes it younger or older, and says that it doesn't predict how long someone will live or show whether someone has a health condition.
 > - Methods (Settings > About) gives the data, the formulas, the sources and how far off the estimates may be.
 >
@@ -199,7 +199,8 @@ For each later build: upload with `--external`, add it to the group, write a new
 1. **The moving widget.** It plays drawn frames by using timer text in a way Apple did not plan. The API is public, but guideline 2.5.1 asks for APIs to be used "for their intended purposes"
    and 2.4.2 for little power use, and an Apple engineer is reported to have called the method an unsupported hack that can drain the battery
    ([research](../research/2026-11-02-widget-animation-limits.md)). The notes describe it openly, as guideline 2.3.1 asks. **If it is refused,** the second video loses its first shots, and
-   testers get no moving widget. So a build without it should be possible in a day: a task for the widget lane, before 3 January.
+   testers get no moving widget. A build without it takes four small steps and no new code: `LONGROAD_STILL_WIDGET`
+   ([widget-animation.md](../handoffs/widget-animation.md), "A build whose widget does not move"). It shows him standing still, with the same words and the same touch.
 2. **Health claims** (guideline 1.4.1: "Apps must clearly disclose data and methodology"). Body age is one whole number on its page; the formula, the sources and how far off it may be are in
    Methods. Check that Methods says so in this build before it goes in.
 3. **Hidden features** (2.5.19). The Beta has no test-only screens after D-UI-25: the other rows marked "(beta)" are only in the Internal build. Check it in Settings. The code for the

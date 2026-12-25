@@ -35,12 +35,12 @@ struct CurrentEnergyInputsTests {
         )
     }
 
-    @Test("The rules the shadow reading is recorded under: version 1 is these values (bump it when one changes)")
+    @Test("The rules the shadow reading is recorded under: version 2 is these values (bump it when one changes)")
     func rulesVersionPinsTheRules() {
         typealias Rules = SceneConstants.Scene.CurrentEnergy
-        #expect(Rules.rulesVersion == 1)
+        #expect(Rules.rulesVersion == 2, "2: the second version of the energy question, 25 December 2026")
         #expect(Rules.validity == 3 * 3_600 && Rules.correctionWindow == 5 * 60 && Rules.drainedThetaOffset == 0.08)
-        #expect(Rules.questionVersion == 1 && CurrentEnergyPolicy.fallback == .predicted && SceneConstants.Scene.horizonHour == 4)
+        #expect(Rules.questionVersions == 1...2 && CurrentEnergyPolicy.fallback == .predicted && SceneConstants.Scene.horizonHour == 4)
         #expect((0...6).map { SpiritBand(energy: $0) } == [nil, .drained, .low, .steady, .high, .high, nil])
     }
 

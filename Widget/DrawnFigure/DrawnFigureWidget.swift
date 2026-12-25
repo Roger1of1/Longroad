@@ -8,7 +8,6 @@ import SceneRendering
 import Storage
 import SwiftUI
 import VitalsCore
-import Synchronization
 import WidgetCore
 import WidgetKit
 
@@ -28,28 +27,26 @@ import WidgetKit
 /// `DrawnFigurePack`) play by the one table of `DrawnFigurePlays` (a grown-up's or an older man's day that body's loop, a running
 /// child his run) wherever the table holds the pack; none leaves the child's drawings exactly as before. On 28 November 2026 the
 /// table holds seven packs; the older man's walk is still being drawn, so his walking and running days play the child's drawings
-/// until it is baked. The beta builds' clip preview (`DrawnFigureClipPreviewSwitch`) can pick any pack the table holds.
+/// until it is baked. The Internal build's clip preview (`DrawnFigureClipPreviewSwitch`) can pick any pack the table holds.
 ///
 /// It moves (18 November 2026; Roger, after TestFlight 1826.2: "手机桌面上的widget完全不在动"): each drawing plays its sequence or
 /// its own baked loop (`DrawnFigureDrawing.sequence`, `.loop`) continuously at the still's place, small or medium, on relay lanes
 /// (`DrawnFigureClipView`; the loops since 20 November 2026, the outside review's W-1). It plays in every Home Screen style, the
 /// tinted and clear ones as a one-ink figure, in StandBy, under Low Power Mode, over a sketch and over a placeholder (Roger, 20
-/// November 2026: "w3不要停，别管低电量"); the still stays only for the kill switch (the beta Settings' row, `DrawnFigureMotionSwitch`,
-/// the review's W-4), Reduce Motion, Always-On, and a clip the bundle cannot play (its table, its clip or one of its fonts missing)
-/// (`DrawnFigureMotion`). A line says which, and why (`DrawnFigureDiagnostic`), so a look at the phone tells the cause: over a
-/// still, at the top of the painted scene, whose caption and focus button are at the bottom (the review's W-11). Over the moving
-/// picture it is not drawn since 2 December 2026 (Roger: "下面还有那一行字遮住", it covered the figure's feet): its words are the
-/// picture's accessibility label there (`DrawnFigureLightScene.words`), which VoiceOver and the simulator check read. The timeline
-/// is the scene widget's: the clip needs no reload, and the drawing follows the app's snapshot exactly as the Hillside Walker's
-/// figure does (same provider, same entries, same reloads).
+/// November 2026: "w3不要停，别管低电量"); the still stays only for the emergency stop (Settings' "Moving widget",
+/// `DrawnFigureMotionSwitch`, the review's W-4), Reduce Motion, Always-On, and a clip the bundle cannot play (its table, its clip or
+/// one of its fonts missing) (`DrawnFigureMotion`). In the Internal build a line says which, and why (`DrawnFigureDiagnostic`), so a
+/// look at the phone tells the cause: under a still. Over the moving picture it is not drawn since 2 December 2026 (Roger:
+/// "下面还有那一行字遮住", it covered the figure's feet): its words are part of the picture's accessibility label there
+/// (`DrawnFigureLightScene.tester`), which VoiceOver and the simulator check read. The timeline is the scene widget's: the clip needs
+/// no reload, and the drawing follows the app's snapshot as the Hillside Walker's figure does (same store, same reloads).
 ///
 /// While a clip plays, the picture is light (18 November 2026; Roger, TestFlight 1962.2: the prototype was a black box on his
 /// phone, with no crash and no memory kill of the widget, while the motion test, a plain sky and the loop alone, moved): the
 /// painted scene's sky, ground and sky's piece, each one plain picture with nothing over the clip (since 4 December 2026, Roger:
 /// "完全没有显示天气的效果"; until then a plain gradient and the line), and the clip at the still's place and scale, bent to the
 /// slope (`DrawnFigureLightScene`, SceneRendering's `SceneDrawnLightView`), instead of the painted scene with its caption and buttons;
-/// a placeholder's caption ("Open Longroad", the review's W-10) is laid at its top. The painted scene stays wherever the still is
-/// drawn. Until 20 November 2026 each drawn entry left a breadcrumb in the App Group, which nothing read (the review's W-13: the
+/// a placeholder's caption ("Open Longroad", the review's W-10) is laid at its top. Until 20 November 2026 each drawn entry left a breadcrumb in the App Group, which nothing read (the review's W-13: the
 /// app removes them, `DrawnFigure.clearWidgetBreadcrumbs`).
 ///
 /// Its own timeline since 23 November 2026 (`DrawnFigureTimelineProvider`; Roger, TestFlight 2062.2: "过几天widget会变黑要点进去再
@@ -65,8 +62,8 @@ import WidgetKit
 /// Its cold start since 27 November 2026 (Roger, TestFlight 2171.2: the picture at once, then a long, unpredictable wait before
 /// it moved, and a jump when it did; "要保证这个打开的体验要丝滑"): one second of the still, not eight, and that still is the
 /// clip's own first frame (WidgetCore's `DrawnFigureStartFrame`), at the clip's place and scale, so the move begins with no
-/// visible switch; the drawing's still only where that frame cannot be drawn. Each request and each entry drawn is timed into the
-/// App Group (`DrawnFigureStopwatchLog`), which the beta Settings show ("Widget start times (beta)").
+/// visible switch; the drawing's still only where that frame cannot be drawn. In the Internal build each request and each entry
+/// drawn is timed into the App Group (`DrawnFigureStopwatchLog`), which its Settings show ("Widget start times (beta)").
 ///
 /// The Hillside Walker's Home Screen widget in these builds since 18 December 2026 (Roger, asked which of the two widgets is the
 /// finished one: "只留会动的"): the gallery shows it under the Hillside Walker's own name and description (`WidgetCopy`; until
@@ -75,6 +72,13 @@ import WidgetKit
 /// name, so a drawn widget already on a Home Screen stays where it is through the update. The simulator check's tag for it, the
 /// diagnostic's subject and the stopwatch's kind constant keep the word with it. The public Release build has none of this: its
 /// Hillside Walker is the painted scene in all five sizes.
+///
+/// It says what it shows since 25 December 2026 (D-UI-25, `docs/plans/2026-12-24-clear-first-minute.md`, sections 3.8 and 3.13): one line
+/// of words in its sky, and a touch on him or on the line that names the whole picture for ten seconds (`DrawnFigureWords`,
+/// `PictureWordsIntent`). He walks through the day
+/// there, whatever his posture on Home (`SceneWidgetEntry.pictured`), and every still is a frame of his clip in the same light picture
+/// (`DrawnFigurePicture`), so the painted scene is drawn only where no clip can be. The tester's line, the stopwatch and the two
+/// previews are the Internal build's alone.
 struct DrawnFigureWidget: Widget {
     static let kind = "com.longroad.app.widget.drawn-prototype"
 
@@ -84,16 +88,23 @@ struct DrawnFigureWidget: Widget {
                 .unredactedSample(entry.scene.isSample)
                 .sceneTint()
                 .widgetLanguageEnvironment()
-                .widgetURL(WidgetCoreConstants.sceneURL)
+                // While the answer stands, a touch opens the app on what the line at rest was about (`WidgetLine.about`).
+                .widgetURL(WidgetCoreConstants.sceneURL(answering: entry.scene.content.line?.about))
                 .containerBackground(for: .widget) {
                     SceneContainerBackground()
                 }
         }
-        // The Hillside Walker's name and description (18 December 2026): in these builds this is its Home Screen widget.
+        // The Hillside Walker's name (18 December 2026): in these builds this is its Home Screen widget. What it is, in one sentence of
+        // its own since 25 December 2026 (D-UI-25): it moves, and a touch says more.
         .configurationDisplayName(WidgetCopy.displayName.text(WidgetLanguage.current))
-        .description(WidgetCopy.description.text(WidgetLanguage.current))
+        .description(Self.about.text(WidgetLanguage.current))
         .supportedFamilies([.systemSmall, .systemMedium])
         .contentMarginsDisabled()
+    }
+
+    /// The gallery's sentence: it moves, unless this build's never does.
+    private static var about: LocalizedCopy {
+        DrawnFigureMotionSwitch.buildIsStill ? WidgetFacts.stillGalleryDescription : WidgetFacts.galleryDescription
     }
 }
 
@@ -115,7 +126,8 @@ struct DrawnFigureEntry: TimelineEntry {
 
 /// The prototype's timeline (23 November 2026; Roger, TestFlight 2062.2: the widget black after a few days until the app was
 /// opened, and black for several seconds when first put on the Home Screen): the Hillside Walker's (`WidgetStoreAccess`, the
-/// same entries and drawing), made a drawn widget's by WidgetCore's `renewedForDrawnFigure` (asked again within three hours, a
+/// same entries), with the words in the sky and he walking by day (`worded(family:)`, 25 December 2026), made a drawn widget's by
+/// WidgetCore's `renewedForDrawnFigure` (asked again within three hours, a
 /// placeholder within one, never `.never`; an entry at each UTC day's start), and, when this kind and size has not had a moving
 /// timeline from this build within a day (`DrawnFigureWarmUp`), its first entry drawn as the clip's first frame and a moving
 /// copy a second later (`DrawnFigureTimeline.movingFrom`; 8 s until 27 November 2026). A renewal goes straight to the moving
@@ -125,10 +137,13 @@ struct DrawnFigureEntry: TimelineEntry {
 struct DrawnFigureTimelineProvider: TimelineProvider {
     /// The widget's kind (`DrawnFigureWidget.kind`), for its warm-up mark.
     let kind: String
+    /// Where its day comes from: the app's snapshot. The Internal build's words test gives a made-up one (`WordsTestDay`).
+    var day: @Sendable () async -> SceneWidgetTimeline = { await WidgetStoreAccess.loader().timeline() }
 
     func placeholder(in context: Context) -> DrawnFigureEntry {
         let started = Date()
-        let entry = DrawnFigureEntry(scene: SceneEntry(content: .gallery(at: started), isSample: true), startsStill: true)
+        let sample = SceneEntry(content: .gallerySamplePicture(at: started), isSample: true)
+        let entry = DrawnFigureEntry(scene: sample, startsStill: true)
         DrawnFigureRequestLog.placeholder(kind: kind, family: context.family, started: started)
         return entry
     }
@@ -137,19 +152,38 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
         let started = Date()
         let kind: String = self.kind
         let family: WidgetFamily = context.family
-        let preview: Bool = context.isPreview
-        SceneTimelineProvider().getSnapshot(in: context) { scene in
-            DrawnFigureRequestLog.snapshot(kind: kind, family: family, preview: preview, started: started)
-            completion(DrawnFigureEntry(scene: scene, startsStill: true))
+        guard !context.isPreview else {
+            let sample: SceneWidgetEntry = .gallerySample(at: started, language: WidgetLanguage.current)
+            DrawnFigureRequestLog.snapshot(kind: kind, family: family, preview: true, started: started)
+            completion(DrawnFigureEntry(scene: SceneEntry(content: sample, isSample: true), startsStill: true))
+            return
         }
+        let day = self.day
+        Task {
+            let timeline: SceneWidgetTimeline = await Self.worded(day, family: family)
+            let shown: SceneWidgetEntry = timeline.entries.first ?? .placeholder(.noScene, at: Date())
+            DrawnFigureRequestLog.snapshot(kind: kind, family: family, preview: false, started: started)
+            completion(DrawnFigureEntry(scene: SceneEntry(content: shown), startsStill: true))
+        }
+    }
+
+    /// The Hillside Walker's timeline with the words in its sky (`SceneWidgetTimeline.withWords`), as far as the touches on the widget
+    /// of this size have gone (`WidgetTap`, one App Group value).
+    private static func worded(_ day: @Sendable () async -> SceneWidgetTimeline, family: WidgetFamily) async -> SceneWidgetTimeline {
+        let timeline: SceneWidgetTimeline = await day()
+        let tap: WidgetTap? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier).flatMap(WidgetTap.stored(in:))
+        return timeline.withWords(
+            tap: tap, size: DrawnFigureWarmUp.size(family), calendar: .current, language: WidgetLanguage.current
+        )
     }
 
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<DrawnFigureEntry>) -> Void) {
         let kind: String = self.kind
         let family: WidgetFamily = context.family
+        let day = self.day
         Task {
             let now = Date()
-            let timeline: SceneWidgetTimeline = await WidgetStoreAccess.loader().timeline().renewedForDrawnFigure(now: now)
+            let timeline: SceneWidgetTimeline = await Self.worded(day, family: family).renewedForDrawnFigure(now: now)
             var entries: [DrawnFigureEntry] = SceneTimelineProvider.entries(timeline).map { DrawnFigureEntry(scene: $0) }
             let cold: Bool = DrawnFigureWarmUp.startsStill(kind: kind, family: family, now: now)
             if cold, let first = entries.first {
@@ -180,8 +214,8 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
 /// count and milliseconds; nothing of the person's. tools/widget-sim-check.sh saves the run's log beside the screenshots it
 /// takes in the first seconds after adding each widget, and Console on a Mac shows the phone's, so the time from adding a
 /// widget to its first request (the extension starting) and to its first timeline can be read, not guessed. Since 27 November
-/// 2026 each request goes into the stopwatch too (`DrawnFigureStopwatchLog`), which the phone shows without a Mac. Internal and
-/// Beta only, like both widgets.
+/// 2026 each request goes into the stopwatch too (`DrawnFigureStopwatchLog`), which the phone shows without a Mac (in the Internal
+/// build alone since 25 December 2026). Internal and Beta only, like both widgets.
 enum DrawnFigureRequestLog {
     private static let logger = Logger(subsystem: "com.longroad.app.widget", category: "drawn-figure-requests")
 
@@ -190,7 +224,7 @@ enum DrawnFigureRequestLog {
         let answered = Date()
         let elapsed: Int = DrawnFigureStopwatch.milliseconds(answered.timeIntervalSince(started))
         logger.notice("placeholder \(kind, privacy: .public) \(size, privacy: .public) in \(elapsed) ms")
-        DrawnFigureStopwatchLog.record(
+        record(
             .placeholder(widget: kind, size: size, build: DrawnFigureWarmUp.build, started: started, at: answered)
         )
     }
@@ -201,7 +235,7 @@ enum DrawnFigureRequestLog {
         let answered = Date()
         let elapsed: Int = DrawnFigureStopwatch.milliseconds(answered.timeIntervalSince(started))
         logger.notice("snapshot \(kind, privacy: .public) \(size, privacy: .public) \(source, privacy: .public) in \(elapsed) ms")
-        DrawnFigureStopwatchLog.record(
+        record(
             .snapshot(widget: kind, size: size, gallery: preview, build: DrawnFigureWarmUp.build, started: started, at: answered)
         )
     }
@@ -218,93 +252,14 @@ enum DrawnFigureRequestLog {
             widget: kind, size: size, entries: entries, startsStill: startsStill, build: DrawnFigureWarmUp.build, started: started,
             at: answered
         )
-        DrawnFigureStopwatchLog.record(event)
-    }
-}
-
-/// The drawn widgets' stopwatch, as the extension writes it (27 November 2026; Roger, TestFlight 2171.2: both drawn widgets
-/// stood still a long, unpredictable while after he added them; SceneRendering's `DrawnFigureStopwatch` says what is kept and
-/// why). A JSON file of the latest `DrawnFigureStopwatch.limit` events in the App Group container's Library/Caches (not backed
-/// up; the system may purge it, which loses only old times): when this process first ran the widget's code (written with its
-/// first drawn-widget event), each placeholder, snapshot and timeline request with how long the provider took
-/// (`DrawnFigureRequestLog`), and each entry drawn, once per entry, still-first or moving, and how late against its date (the
-/// entry views' `body`, which WidgetKit runs here when it archives an entry). The app's beta Settings read it ("Widget start
-/// times (beta)") and Delete All Data removes it (App/Home/DrawnFigure.swift, `DrawnFigureStopwatchFile`, the same file name).
-/// Only kinds, sizes, the build and the process's own times, and since 28 November 2026 the drawn pack an entry showed where it
-/// was picked in the beta Settings' "Widget clip (beta)" (never the day's own choice): a plain file read and written whole, no
-/// file date and no defaults (required-reason APIs; the widget's privacy manifest declares neither for it). Every write reads,
-/// appends, trims and writes atomically under one lock; a write that fails (the container locked before the first unlock after a
-/// restart) loses that event and nothing else. Internal and Beta only; the file's name is a Release-only needle of
-/// tools/check-release-harness.sh.
-enum DrawnFigureStopwatchLog {
-    /// The record's file name (App/Home/DrawnFigure.swift's `DrawnFigureStopwatchFile.fileName` is the same).
-    static let fileName = "drawn-figure-stopwatch.json"
-
-    /// When this process first ran the widget's code: the widget bundle made (`LongroadWidgetBundle.init` calls `noteLaunch`),
-    /// else the first event.
-    static let launched: Date = Date()
-
-    private struct State: Sendable {
-        /// The launch is in the file (it goes in with the process's first event that is written).
-        var launchWritten = false
-        /// The entries already recorded as drawn in this process (kind, size, date, still-first).
-        var rendered: Set<String> = []
-    }
-
-    private static let state = Mutex(State())
-
-    /// Notes this process's start (the widget bundle's init): reads `launched` and writes nothing, so a launch for another widget
-    /// alone (the Hillside Walker's renewal, a Live Activity) leaves no trace.
-    static func noteLaunch() {
-        _ = launched
-    }
-
-    /// The file: `Library/Caches/drawn-figure-stopwatch.json` in the App Group container; nil without a container (a preview).
-    static var fileURL: URL? {
-        guard let container = try? VitalsStoreLocation.appGroupContainerURL(identifier: VitalsSchema.appGroupIdentifier) else {
-            return nil
-        }
-        let caches: URL = container.appendingPathComponent("Library/Caches", isDirectory: true)
-        return caches.appendingPathComponent(fileName, isDirectory: false)
-    }
-
-    /// An entry dated `entry` drawn now, showing `picture`: once per entry (kind, size, date, still-first) in this process, and
-    /// not when it is drawn more than `DrawnFigureStopwatch.earliestRecordedRender` ahead of its date. `clip`: the pack's name
-    /// (`middle.walk`) where the entry played one picked in the beta Settings' clip preview; nil otherwise (never the day's own
-    /// choice, which would name the day's age and state).
-    static func rendered(
-        kind: String, family: WidgetFamily, entry: Date, startsStill: Bool, picture: DrawnFigureStopwatch.Picture, clip: String? = nil
-    ) {
-        let now = Date()
-        guard DrawnFigureStopwatch.recordsRender(late: now.timeIntervalSince(entry)) else { return }
-        let size: String = DrawnFigureWarmUp.size(family)
-        let key: String = kind + " " + size + " " + String(entry.timeIntervalSince1970) + (startsStill ? " still" : " moving")
-        let first: Bool = state.withLock { $0.rendered.insert(key).inserted }
-        guard first else { return }
-        let event: DrawnFigureStopwatch.Event = .rendered(
-            widget: kind, size: size, picture: picture, startsStill: startsStill, build: DrawnFigureWarmUp.build, entry: entry, at: now,
-            clip: clip
-        )
         record(event)
     }
 
-    /// Appends `event` (after the launch, the first time one is written) to the file, keeping the latest events.
-    static func record(_ event: DrawnFigureStopwatch.Event) {
-        guard let url = fileURL else { return }
-        let launch: DrawnFigureStopwatch.Event = .launch(build: DrawnFigureWarmUp.build, at: launched)
-        state.withLock { state in
-            let added: [DrawnFigureStopwatch.Event] = state.launchWritten ? [event] : [launch, event]
-            let stored: Data? = try? Data(contentsOf: url)
-            let record: DrawnFigureStopwatch.Record = DrawnFigureStopwatch.Record.decoded(stored).appending(added)
-            guard let data = record.encoded() else { return }
-            do {
-                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try data.write(to: url, options: .atomic)
-                state.launchWritten = true
-            } catch {
-                return
-            }
-        }
+    /// Into the stopwatch, in the Internal build, whose Settings show it.
+    private static func record(_ event: DrawnFigureStopwatch.Event) {
+        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
+        DrawnFigureStopwatchLog.record(event)
+        #endif
     }
 }
 
@@ -364,11 +319,19 @@ enum DrawnFigureWarmUp {
     }
 }
 
-/// The scene widget's view for the entry with the entry's drawn still in the environment; where its clip plays, the light picture
-/// with the clip instead (`DrawnFigureLightScene`); the diagnostic line at the bottom edge of the light picture, at the top of the
-/// painted scene (its caption and focus button are at the bottom).
+/// One entry drawn (25 December 2026, D-UI-25): his picture (`DrawnFigurePicture`: the clip, moving or held still, in the light picture)
+/// and, over it, the words in the sky with the finger's place (`DrawnFigureWords`). The words are a view beside the picture in one
+/// stack: nothing that holds the timer lanes holds a word, and nothing over the lanes changes how they are drawn.
+///
+/// Where none of his clip can be drawn, the painted scene stands in, under the same words. A placeholder has no words of its own here:
+/// the picture says what it says ("Open Longroad"). The Internal build adds the tester's line: spoken with a moving picture, and at the
+/// bottom edge of a still, where the words in the sky leave it room.
 struct DrawnFigureEntryView: View {
     let entry: DrawnFigureEntry
+    /// Whose entry it is, for the stopwatch.
+    var kind: String = DrawnFigureWidget.kind
+    /// What answers a touch on him.
+    var control: DrawnFigureWords.Control = DrawnFigureWords.chosen
 
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -379,165 +342,40 @@ struct DrawnFigureEntryView: View {
     var body: some View {
         let scene: SceneEntry = entry.scene
         let parameters: SceneParameters = scene.content.parameters
-        let environment: DrawnFigureMotion.Environment = motionEnvironment
-        // A drawn pack where the table holds one for the day (28 November 2026, `DrawnFigurePlays`): the beta builds' clip
-        // preview (`DrawnFigureClipPreviewSwitch`) where one is chosen, else the scene's state at the age the rig's body is drawn
-        // at. No pack: today's choice below, exactly as before the packs.
-        let age: FigureAgeLevel? = WidgetStoreAccess.figureAge(for: parameters, at: scene.date)
-        let chosen: DrawnFigurePack? = DrawnFigureClipPreviewSwitch.chosen
-        if let play = DrawnFigureArt.play(parameters: parameters, age: age, chosen: chosen) {
-            packBody(play, scene: scene, environment: environment, chosen: chosen == play.pack)
-        } else {
-            drawingBody(scene: scene, environment: environment)
-        }
-    }
-
-    /// The play `play` (a pack, an age's action: the grown-up's walk, the child's run; or since 2 December 2026 a cycle, an
-    /// age's period that rests and acts: the tired child's seat) in the light picture where it plays (the first step of its play:
-    /// several steps in a row are baked as a cycle, not played by entries). A cold timeline's first second starts, as a drawing's
-    /// clip does since 27 November 2026, on the play's own first frame (`DrawnFigureArt.firstFrameMotion(_:at:)`,
-    /// `DrawnFigureStartFrame`), so the move begins with no visible switch. Where a still is drawn instead (the environment's,
-    /// a play the bundle cannot play, or a first frame that cannot be drawn), a child's play keeps the child's still (his
-    /// drawing for the scene, as before), and the older bodies, which have no drawn still, the painted scene with the rig's
-    /// figure at the day's age (`LayeredSceneView`'s body, `WidgetStoreAccess.figureBody`).
-    @ViewBuilder
-    private func packBody(
-        _ play: DrawnFigurePlay, scene: SceneEntry, environment: DrawnFigureMotion.Environment, chosen: Bool
-    ) -> some View {
-        let pack: DrawnFigurePack = play.pack
-        let parameters: SceneParameters = scene.content.parameters
-        let drawing = DrawnFigureDrawing(parameters: parameters)
-        let childStill: Bool = pack.age == .child
-        let wanted: DrawnFigureMotion.Decision = DrawnFigureMotion.decide(play: play, environment: environment)
-        let moving: DrawnFigureMotion.Decision = play.isCycle ? .playCycle(pack) : .playPack(pack)
-        let plays: Bool = wanted == moving
-        // A cold timeline's first second (`DrawnFigureTimeline.warmUp`; the placeholder's and a snapshot's picture too): the
-        // frame the play's moving entry starts on, one glyph of one lane's font and no timers, at the play's own place in the
-        // light picture, as for a drawing's clip. Where that frame cannot be drawn: the child's still in the light picture (where
-        // it can be read, as for his drawings); for an older body the painted scene's rig. No other font is asked about.
-        let startsStill: Bool = entry.startsStill && plays
-        let firstFrame: SceneDrawnFigure.Motion? = startsStill ? DrawnFigureArt.firstFrameMotion(
-            play, at: DrawnFigureTimeline.firstFrameDate(entry: scene.date, movesAt: entry.movesAt)
-        ) : nil
-        let stillInstead: SceneDrawnFigure.Motion? = startsStill && firstFrame == nil && childStill
-            ? DrawnFigureArt.stillMotion(drawing) : nil
-        let warmingUp: SceneDrawnFigure.Motion? = firstFrame ?? stillInstead
-        let startingUp: Bool = childStill ? warmingUp != nil : startsStill
-        let availability: DrawnFigureMotion.Availability = plays && !startingUp ? DrawnFigureArt.availability(play) : .ready
-        let resolved: DrawnFigureMotion.Decision = play.isCycle
-            ? DrawnFigureMotion.resolve(wanted, cycleAvailability: availability)
-            : DrawnFigureMotion.resolve(wanted, packAvailability: availability)
-        let decision: DrawnFigureMotion.Decision = startingUp ? .still(.startingUp) : resolved
-        let motion: SceneDrawnFigure.Motion? = warmingUp ?? DrawnFigureArt.motion(for: decision, date: scene.date)
-        let drawn: SceneDrawnFigure? = motion == nil && childStill ? DrawnFigureArt.figure(for: parameters) : nil
-        let diagnostic = DrawnFigureDiagnostic(
-            subject: .prototype, decision: decision, environment: environment,
-            stillMissing: motion == nil && childStill && drawn == nil, placeholder: scene.content.placeholder,
-            lanes: DrawnFigureArt.lanes(decision), holdLanes: DrawnFigureArt.holdLanes(decision), firstFrame: firstFrame != nil,
-            clipChosen: chosen
-        )
-        let line: String = diagnostic.line(WidgetLanguage.current)
-        // The stopwatch (27 November 2026): this entry drawn, once, and what it showed, as for a drawing's clip; the pack's name
-        // only where it was picked in the beta Settings (the day's own choice would name the day's age and state, which the record
-        // never holds).
-        let shown: DrawnFigureStopwatch.Picture = firstFrame != nil ? .firstFrame : (warmingUp == nil && motion != nil ? .moving : .still)
-        let _: Void = DrawnFigureStopwatchLog.rendered(
-            kind: DrawnFigureWidget.kind, family: family, entry: scene.date, startsStill: entry.startsStill, picture: shown,
-            clip: chosen ? pack.rawValue : nil
-        )
-        // The line is drawn only over a still, at the top; over the moving picture its words are the picture's accessibility
-        // label (2 December 2026; Roger: "下面还有那一行字遮住", the line covered the figure's feet and the ground).
-        Group {
-            if let motion {
-                DrawnFigureLightScene(
-                    entry: scene, motion: motion, words: line,
-                    figureBody: WidgetStoreAccess.figureBody(level: pack.age)
-                )
-            } else {
-                SceneEntryView(entry: scene)
-                    .environment(\.sceneDrawnFigure, drawn)
-                    .overlay(alignment: .top) {
-                        DrawnFigureDiagnosticLine(text: line)
-                    }
-            }
-        }
-    }
-
-    /// Today's choice (until 28 November 2026 the only one): the scene's drawing, its sequence or loop where it plays.
-    @ViewBuilder
-    private func drawingBody(scene: SceneEntry, environment: DrawnFigureMotion.Environment) -> some View {
-        let parameters: SceneParameters = scene.content.parameters
-        let drawing = DrawnFigureDrawing(parameters: parameters)
-        let wanted: DrawnFigureMotion.Decision = DrawnFigureMotion.decide(drawing: drawing, environment: environment)
-        let plays: Bool = wanted == .play(drawing.loop)
-        // A cold timeline's first second (`DrawnFigureTimeline.warmUp`; the placeholder's and a snapshot's picture too): since 27
-        // November 2026 the frame the clip's moving entry starts on, one glyph of one lane's font and no timers, at the clip's
-        // own place in the light picture (`DrawnFigureStartFrame`), so the move begins with no visible switch; the drawing's
-        // still there (23 November 2026) only where that frame cannot be drawn. No other font is asked about.
-        let startsStill: Bool = entry.startsStill && plays
-        let firstFrame: SceneDrawnFigure.Motion? = startsStill ? DrawnFigureArt.firstFrameMotion(
-            drawing, at: DrawnFigureTimeline.firstFrameDate(entry: scene.date, movesAt: entry.movesAt)
-        ) : nil
-        let warmingUp: SceneDrawnFigure.Motion? = startsStill ? (firstFrame ?? DrawnFigureArt.stillMotion(drawing)) : nil
-        // Only the clip that would play is asked about (23 November 2026: until then every clip's fonts were checked at the
-        // first render): the sequence, and the loop only where the sequence cannot play.
-        let sequenceAvailability: DrawnFigureMotion.Availability? = plays && warmingUp == nil
-            ? drawing.sequence.map { DrawnFigureArt.availability($0) } : nil
-        let loopAvailability: DrawnFigureMotion.Availability = !plays || warmingUp != nil || sequenceAvailability == .ready
-            ? .ready : DrawnFigureArt.availability(drawing.loop)
-        let decision: DrawnFigureMotion.Decision = warmingUp != nil ? .still(.startingUp) : DrawnFigureMotion.resolve(
-            wanted, drawing: drawing, sequence: sequenceAvailability ?? .notInTable, loop: loopAvailability
-        )
-        // The still is read only where it is drawn (the review's W-27: a moving figure no longer decodes it, nor needs it).
-        let motion: SceneDrawnFigure.Motion? = warmingUp ?? DrawnFigureArt.motion(for: decision, date: scene.date)
-        let drawn: SceneDrawnFigure? = motion == nil ? DrawnFigureArt.figure(for: parameters) : nil
-        let missing: DrawnFigureDiagnostic.SequenceMissing? = warmingUp != nil ? nil : Self.sequenceMissing(
-            drawing: drawing, wanted: wanted, decision: decision, availability: sequenceAvailability
-        )
-        let diagnostic = DrawnFigureDiagnostic(
-            subject: .prototype, decision: decision, environment: environment, stillMissing: motion == nil && drawn == nil,
-            placeholder: scene.content.placeholder, assembledFromLoops: DrawnFigureArt.isAssembled(decision),
-            sequenceMissing: missing, lanes: DrawnFigureArt.lanes(decision), firstFrame: firstFrame != nil
-        )
-        let line: String = diagnostic.line(WidgetLanguage.current)
-        // The stopwatch (27 November 2026): this entry drawn, once, and what it showed.
-        let shown: DrawnFigureStopwatch.Picture = firstFrame != nil ? .firstFrame : (warmingUp == nil && motion != nil ? .moving : .still)
-        let _: Void = DrawnFigureStopwatchLog.rendered(
-            kind: DrawnFigureWidget.kind, family: family, entry: scene.date, startsStill: entry.startsStill, picture: shown
-        )
-        // As for a pack: the line only over a still, at the top; over the moving picture, its accessibility label.
-        Group {
-            if let motion {
-                DrawnFigureLightScene(
-                    entry: scene, motion: motion, words: line,
-                    figureBody: WidgetStoreAccess.figureBody(level: .child)
-                )
-            } else {
-                SceneEntryView(entry: scene)
-                    .environment(\.sceneDrawnFigure, drawn)
-                    .overlay(alignment: .top) {
-                        DrawnFigureDiagnosticLine(text: line)
-                    }
-            }
-        }
-    }
-
-    /// The drawing's sequence, when it would have played (the environment let the figure move) but the bundle cannot play it.
-    private static func sequenceMissing(
-        drawing: DrawnFigureDrawing, wanted: DrawnFigureMotion.Decision, decision: DrawnFigureMotion.Decision,
-        availability: DrawnFigureMotion.Availability?
-    ) -> DrawnFigureDiagnostic.SequenceMissing? {
-        guard case .play = wanted, let name = drawing.sequence, let availability else { return nil }
-        if case .playSequence = decision { return nil }
-        return DrawnFigureDiagnostic.SequenceMissing(name: name, availability: availability)
-    }
-
-    /// What the widget's environment says, for `DrawnFigureMotion`.
-    private var motionEnvironment: DrawnFigureMotion.Environment {
-        DrawnFigureMotion.Environment.reading(
+        let environment = DrawnFigureMotion.Environment.reading(
             family: family, renderingMode: renderingMode, luminanceReduced: luminanceReduced, reduceMotion: reduceMotion,
             showsContainerBackground: showsContainerBackground
         )
+        let picture = DrawnFigurePicture(entry: entry, environment: environment)
+        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
+        let tester: String? = picture.testerLine(
+            environment: environment, placeholder: scene.content.placeholder, language: WidgetLanguage.current
+        )
+        // The stopwatch (27 November 2026): this entry drawn, once, and what it showed.
+        let _: Void = DrawnFigureStopwatchLog.rendered(picture, kind: kind, family: family, entry: entry)
+        #else
+        let tester: String? = nil
+        #endif
+        ZStack(alignment: .topLeading) {
+            if let motion = picture.motion {
+                DrawnFigureLightScene(
+                    entry: scene, motion: motion, tester: tester,
+                    figureBody: WidgetStoreAccess.figureBody(level: picture.age)
+                )
+            } else {
+                SceneEntryView(entry: scene)
+                    .environment(\.sceneDrawnFigure, picture.painted)
+            }
+            #if LONGROAD_FREE && LONGROAD_MOTION_TEST
+            if let tester, !picture.isMoving {
+                DrawnFigureDiagnosticLine(text: tester)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            #endif
+            if let line = scene.content.line {
+                DrawnFigureWords(line: line, parameters: parameters, date: scene.date, control: control)
+            }
+        }
     }
 }
 
@@ -551,18 +389,20 @@ struct DrawnFigureEntryView: View {
 /// scene; one ink outside full colour. No focus button or age-line button: the whole widget opens the app
 /// (`widgetURL`). A placeholder's caption, the scene widget's ("Open Longroad to update" and the like, `SceneWidgetEntry.caption`),
 /// is laid at the top (the review's W-10: until 20 November 2026 the moving prototype dropped it); no other caption, and no
-/// diagnostic line since 2 December 2026 (`words`). The entry and its parameters are the scene widget's, so the drawing and its clip
-/// follow the app's snapshot as before.
+/// diagnostic line since 2 December 2026 (`tester`). The entry and its parameters are the scene widget's, so the drawing and its clip
+/// follow the app's snapshot as before. Since 25 December 2026 (D-UI-25) every still of the widget is drawn in it too, one frame of the
+/// clip in the clip's place (`DrawnFigurePicture`), and the day's words stand over it, in a view of their own (`DrawnFigureWords`).
 struct DrawnFigureLightScene: View {
     let entry: SceneEntry
     let motion: SceneDrawnFigure.Motion
-    /// The diagnostic line's words (`DrawnFigureDiagnostic`). Since 2 December 2026 they are not drawn over the moving picture
+    /// The tester's line (`DrawnFigureDiagnostic`), in the Internal build only since 25 December 2026 (D-UI-25); nil in the Beta, whose
+    /// picture speaks the scene's words alone. Since 2 December 2026 it is not drawn over the moving picture
     /// (Roger: "下面还有那一行字遮住": the line at the bottom covered the figure's feet and the ground): the picture is one
     /// accessibility element whose label is the scene's words (`SceneVocabulary`), the placeholder's caption and these words, so
     /// VoiceOver still reads them and the simulator check still finds the widget by their ▶ or ■ (UITests/WidgetSimCheckTests.swift).
     /// Where the system hides private content the label keeps only the scene's words, as the line was redacted there (the review's
     /// W-14).
-    let words: String
+    let tester: String?
     /// The body at the clip's age (`WidgetStoreAccess.figureBody(level:)`; nil, the reference): the pool of shadow under the clip
     /// is its rig's still's, as the app lays one under its drawn frames (7 December 2026; Roger: "小人坐着的时候，他没有影子").
     var figureBody: SceneFigureBody?
@@ -585,7 +425,7 @@ struct DrawnFigureLightScene: View {
             ? nil : entry.content.caption(maxSubtitleCharacters: characters, language: language)
         let scene: String = SceneVocabulary.accessibilityLabel(for: parameters, language: language)
         let label: String = Self.label(
-            scene: scene, caption: caption, words: words, privacy: redactionReasons.contains(.privacy)
+            scene: scene, caption: caption, tester: tester, privacy: redactionReasons.contains(.privacy)
         )
         ZStack(alignment: .topLeading) {
             SceneDrawnLightView(parameters: parameters, context: backdrop, motion: motion)
@@ -601,47 +441,46 @@ struct DrawnFigureLightScene: View {
         .accessibilityLabel(Text(verbatim: label))
     }
 
-    /// The moving picture's accessibility label: the scene's words, then the placeholder's caption and the diagnostic line's
-    /// words; where the system hides private content (`privacy`), a private caption and the line's words are left out.
-    static func label(scene: String, caption: SceneWidgetCaption?, words: String, privacy: Bool) -> String {
+    /// The picture's accessibility label: the scene's words, then the placeholder's caption and the tester's line; where the system
+    /// hides private content (`privacy`), a private caption and the tester's line are left out.
+    static func label(scene: String, caption: SceneWidgetCaption?, tester: String?, privacy: Bool) -> String {
         var parts: [String] = [scene]
         if let caption, !(privacy && caption.isPrivacySensitive) {
             parts.append(caption.text)
         }
-        if !privacy {
-            parts.append(words)
+        if let tester, !privacy {
+            parts.append(tester)
         }
         return parts.joined(separator: ". ")
     }
 }
 
-/// The beta builds' kill switch for the moving figure (the outside review's W-4, 20 November 2026; the widget animation plan's
-/// "if review or iOS breaks it, turn the switch off"): an App Group boolean the app's Settings row writes ("Moving widget figure
-/// (beta)", `DrawnFigureMotionSetting` in App/Home/DrawnFigure.swift, which reloads the widgets), read here before anything else,
-/// so a moving figure that misbehaves on a tester's phone (energy, a new iOS) can be stopped without a new build. Both
-/// drawn-figure widgets then draw their stills and say why. Absent, the figure moves.
+/// What stops the moving figure of the Internal and Beta builds. Either way each drawn widget shows one frame of its clip in the same
+/// picture, under the same words, and a touch answers as before (`DrawnFigurePicture`); the Internal build says why.
+///
+/// - **On one phone** (the outside review's W-4, 20 November 2026; the widget animation plan's "if review or iOS breaks it, turn the
+///   switch off"): an App Group boolean the app's Settings row writes ("Moving widget", `DrawnFigureMotionSetting` in
+///   App/Home/DrawnFigure.swift, which reloads the widgets), read here before anything else, so a moving figure that misbehaves on
+///   one phone (energy, a new iOS) can be stopped without a new build. Absent, the figure moves.
+/// - **In a whole build** (25 December 2026, D-UI-25): `LONGROAD_STILL_WIDGET` among a configuration's compilation conditions makes a build
+///   whose widget cannot move, for everyone and for good, in case App Review objects to how it moves. No timer is drawn in it at all.
+///   Set nowhere today; docs/handoffs/widget-animation.md, "A build whose widget does not move", says where to set it.
 enum DrawnFigureMotionSwitch {
     /// The App Group key (the app writes the same one). tools/check-release-harness.sh fails a Release build that contains it.
     static let key = "LongroadDrawnFigureStill"
 
+    /// The build's own switch: its widget never moves.
+    static var buildIsStill: Bool {
+        #if LONGROAD_STILL_WIDGET
+        true
+        #else
+        false
+        #endif
+    }
+
     /// Whether the moving figure is turned off.
     static var isOff: Bool {
-        UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)?.bool(forKey: key) ?? false
-    }
-}
-
-/// The beta builds' clip preview (28 November 2026; Roger asked to look at every new drawn loop on his phone): an App Group
-/// string the app's Settings row writes ("Widget clip (beta)", `DrawnFigureClipPreviewSetting` in App/Home/DrawnFigure.swift,
-/// which reloads the widgets), `<age>.<action>` (`DrawnFigurePack.rawValue`). Set, the drawn-figure prototype plays that pack
-/// whatever the day's age and state (where the table holds it; else the day's own choice); absent or unreadable, it follows the
-/// day. The environment's stills (the kill switch, Reduce Motion, Always-On) still apply. The motion test ignores it.
-enum DrawnFigureClipPreviewSwitch {
-    /// The App Group key (the app writes the same one). tools/check-release-harness.sh fails a Release build that contains it.
-    static let key = "LongroadDrawnFigureClip"
-
-    /// The chosen pack; nil: follow the day.
-    static var chosen: DrawnFigurePack? {
-        UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)?.string(forKey: key).flatMap(DrawnFigurePack.init(rawValue:))
+        buildIsStill || (UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)?.bool(forKey: key) ?? false)
     }
 }
 
@@ -671,36 +510,6 @@ extension DrawnFigureMotion.Environment {
             showsContainerBackground: showsContainerBackground, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
             switchedOff: DrawnFigureMotionSwitch.isOff
         )
-    }
-}
-
-/// The diagnostic line (`DrawnFigureDiagnostic`) at a drawn-figure widget's edge: small, on a band of paper so it reads over any
-/// sky, at most two lines. Drawn only over a still since 2 December 2026 (Roger: "下面还有那一行字遮住": at the bottom of the
-/// moving picture it covered the figure's feet and the ground): at the top of the painted scene (since 20 November 2026, the
-/// review's W-11: at the bottom it lay over the caption and the focus button), at the bottom of the motion test's still. Over a
-/// moving picture its words are the picture's accessibility label instead (`DrawnFigureLightScene.words`, the motion test's
-/// label). The simulator check still leaves the bottom band out of the figure's ink (tools/widget-sim-check/analyze.py,
-/// `DIAGNOSTIC_SHARE`). It takes no touches, so a button or the figure under it keeps its own. Redacted where the system
-/// hides private content (the review's W-14: it names the day's state, "tired yawn"; StandBy on a locked phone shows widgets),
-/// as the scene's caption is; its type size stops at Large (the review's W-15: at the largest sizes two lines covered much of a
-/// small widget). VoiceOver reads it, drawn or as a label: the simulator check finds the prototype by its ▶ or ■
-/// (UITests/WidgetSimCheckTests.swift), and it is a tester's build. Internal and Beta builds only, like both widgets.
-struct DrawnFigureDiagnosticLine: View {
-    let text: String
-
-    var body: some View {
-        Text(verbatim: text)
-            .font(.caption2)
-            .foregroundStyle(Color.black)
-            .lineLimit(2)
-            .multilineTextAlignment(.center)
-            .dynamicTypeSize(...DynamicTypeSize.large)
-            .padding(.horizontal, 4)
-            .padding(.vertical, 1)
-            .frame(maxWidth: .infinity)
-            .background(Color.white.opacity(0.78))
-            .privacySensitive()
-            .allowsHitTesting(false)
     }
 }
 

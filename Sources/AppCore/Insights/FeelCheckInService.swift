@@ -11,7 +11,7 @@ import VitalsCore
 /// `record(feel:energy:entry:exposure:at:)` 做三件事（取值不在 1…5 → 抛 `FeelCheckInError.outOfRange`，什么都不落）：
 /// 1. 落一条 `feelCheckIn` 事件（全留；时段按注入日历的当地钟点，`FeelCheckInRules.slot`；周期号取打卡时库里最新的周期，只作归档）。
 ///    It is the typed energy record (31 October 2026, LP6 protocol section 11): the surface (`entry`) and the exposure come from the
-///    entry point; the questions are the sheet's (`InsightsConstants.CheckIn.feelQuestion` and `.energyQuestion`, version 1), which
+///    entry point; the questions are the sheet's (`InsightsConstants.CheckIn.feelQuestion` and `.energyQuestion`), which
 ///    every entry point asks, the energy one recorded also when it was left blank. With a `contextProvider` the event also carries
 ///    what the person had just been doing (research EV-2, `CheckInContext`: steps of the last 10 minutes, a workout ended in the
 ///    last 90), read for at most `contextReadLimit`; past it, or without a provider, the check-in is stored without context;

@@ -81,6 +81,35 @@ struct SceneScreenFocusTests {
         #expect(h.settings.calls.filter { $0 == "updatePreferences" }.count == 1, "written once")
     }
 
+    @Test("\"Remind me then\" is offered on the first stretch whether the person was never asked or put it off, and gone once asked")
+    func walkReminderIsOfferedOnce() async throws {
+        for choice in [nil, NotificationChoice.deferred] {
+            let h = try Harness()
+            h.settings.preferences.notificationChoice = choice
+            #expect(!h.model.offersWalkReminder(h.panel()), "no session")
+            h.focus.session = Self.readingSession()
+            await h.model.load()
+            #expect(h.model.offersWalkReminder(h.panel()))
+
+            await h.model.remindOfWalks()
+            #expect(h.focus.calls.filter { $0 == "remindOfWalks" }.count == 1)
+            // The composition root records that the person was asked (`AppEnvironment.requestNotificationAuthorization`).
+            h.settings.preferences.notificationChoice = .requested
+            #expect(!h.model.offersWalkReminder(h.panel()))
+        }
+
+        let walked = try Harness()
+        walked.settings.preferences.notificationChoice = .deferred
+        walked.focus.session = Self.readingSession()
+        await walked.model.load()
+        walked.set(minutes: 26)
+        await walked.model.load()
+        #expect(!walked.model.offersWalkReminder(walked.panel()), "not on the walk")
+        walked.set(minutes: 31)
+        await walked.model.load()
+        #expect(!walked.model.offersWalkReminder(walked.panel()), "nor after it")
+    }
+
     // MARK: - 分段自评条
 
     @Test("分段自评条：走动段出现；点一次 → rateSegment 一次（会话, 刚结束的读段）并收起；同一条再点不再写；下一个走动段又出现")

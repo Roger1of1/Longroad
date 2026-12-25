@@ -9,12 +9,16 @@ import VitalsCore
 
 /// 首页读数与详情页的字（D-UI-8、D-UI-10 第 6–9、18 条）：纯函数给语义值，这里 `switch` 成目录键（`home.` / `detail.`，数字一律经占位符）。
 /// 视图里不各自拼键：同一个说法只在这里写一次。
+///
+/// The words are those of D-UI-25 (25 December 2026; `docs/plans/2026-12-24-clear-first-minute.md`, section 2.1): recovery is Good, Normal,
+/// Low or Very low; energy is High, Medium or Low; the person is like a kid, the usual self or looking old, never an age; steps are
+/// steps. `ClearWordsCatalogTests` keeps the words they replaced from coming back.
 enum ReadoutText {
 
     // MARK: - The plain words (D-UI-19, decision 6), one set (outside review A-15, 20 November 2026)
 
-    /// Recovery's state in plain words, by the slope's tier ("Fully recovered", "Steady", "A bit strained", "Strained"): the one
-    /// set Home's note, the Notebook's card and ledger and the Recovery page say. Changed here, it changes everywhere.
+    /// Recovery's state in plain words, by the slope's tier ("Good", "Normal", "Low", "Very low"): the one set the cards, the
+    /// week's ledger, the Recovery page and its four small slopes, the tour and Settings say. Changed here, it changes everywhere.
     static func recoveryWord(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
         case .go: "home.notebook.recovery.go"
@@ -33,7 +37,13 @@ enum ReadoutText {
         count == 1 ? Text("detail.scrub.oneStep") : Text("detail.scrub.steps \(Text(count, format: .number))")
     }
 
-    /// A reading's plain name ("Recovery", "Energy", "Day so far", "You, today", "Body age"): Home's notes and the Notebook's cards.
+    /// The line under today's steps: "About 9,100 by bedtime"; nil where nothing more is on the way (`RoadReadout.byBedtime`).
+    static func byBedtime(_ readout: RoadReadout) -> Text? {
+        readout.byBedtime.map { steps in Text("home.road.byBedtime \(Text(steps, format: .number))") }
+    }
+
+    /// A reading's plain name on its card in Details ("Energy", "Steps", "Last night", "Recovery", "Body age"). The person's card is
+    /// called by the time it speaks of, like its cell on Home; the page behind it is "You today" (`HomeLayout.Entry.labelKey`).
     static func plainName(_ entry: HomeLayout.Entry) -> LocalizedStringKey {
         switch entry {
         case .energy, .weather: "home.notebook.name.energy"
@@ -46,33 +56,13 @@ enum ReadoutText {
 
     // MARK: - 坡度
 
-    /// 首页与详情页的标题：坡 + 档（「Flat · Steady」；D-UI-10 第 7 条之外的坡度说法，A9 的 resistance 在方法页）。
-    static func slopeTitle(_ tier: StatusTier) -> LocalizedStringKey {
-        switch tier {
-        case .go: "home.slope.title.go"
-        case .steady: "home.slope.title.steady"
-        case .care: "home.slope.title.care"
-        case .recover: "home.slope.title.recover"
-        }
-    }
-
-    /// 坡度四档的坡名（详情页的四档表）。
+    /// The slope as the picture draws it ("Downhill"), where a slope and its meaning stand side by side (the tour, Settings).
     static func tierSlopeWord(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
         case .go: "detail.slope.tier.downhill"
         case .steady: "detail.slope.tier.flat"
         case .care: "detail.slope.tier.uphill"
         case .recover: "detail.slope.tier.steep"
-        }
-    }
-
-    /// 坡度四档的档名（详情页的四档表）。
-    static func tierWord(_ slope: SlopeTier) -> LocalizedStringKey {
-        switch slope {
-        case .go: "detail.slope.tier.go"
-        case .steady: "detail.slope.tier.steady"
-        case .care: "detail.slope.tier.care"
-        case .recover: "detail.slope.tier.recover"
         }
     }
 
@@ -97,7 +87,8 @@ enum ReadoutText {
         }
     }
 
-    /// HRV 相对平常范围（详情页事实行的小字）。
+    /// Where the week's average stands against the person's usual range ("Inside your usual"): Details' second line, the Recovery
+    /// page's row and the pencil note in its chart.
     static func bandWord(_ word: SlopeReadout.BandWord) -> LocalizedStringKey {
         switch word {
         case .below: "detail.slope.band.below"
@@ -106,18 +97,21 @@ enum ReadoutText {
         }
     }
 
-    /// 图上的铅笔注（装饰，读屏不读）。
-    static func bandNote(_ word: SlopeReadout.BandWord) -> LocalizedStringKey {
-        switch word {
-        case .below: "detail.slope.note.below"
-        case .within: "detail.slope.note.within"
-        case .above: "detail.slope.note.above"
+    /// The recovery card's second line in Details (`RecoveryCardNote`).
+    static func recoveryNote(_ note: RecoveryCardNote) -> LocalizedStringKey {
+        switch note {
+        case .band(let word): bandWord(word)
+        case .roughNight(weekIsGood: true): "home.notebook.recovery.roughNight.good"
+        case .roughNight(weekIsGood: false): "home.notebook.recovery.roughNight.normal"
+        case .goodNight: "home.notebook.recovery.goodNight"
         }
     }
 
     // MARK: - 天气
 
-    /// 「Clear / Cloudy / Rain until 2:10 PM」或「… for the rest of the day」（D-UI-10 第 6 条）。
+    // Every time in these sentences is said to the quarter hour: give them the forecast `asSaid(at:calendar:)`.
+
+    /// The sky as energy: "High energy until about 2:45 PM", or "... for the rest of the day" (D-UI-10 item 6; the words of D-UI-25).
     static func weatherTitle(_ title: WeatherReadout.Title) -> Text {
         switch title {
         case .until(let weather, let date):
@@ -127,7 +121,7 @@ enum ReadoutText {
         }
     }
 
-    /// 「Clear until 2:10 PM」(the weather title, and each stretch the forecast chart speaks).
+    /// "High energy until about 2:45 PM" (the sky's title, and each stretch the forecast chart speaks).
     static func weatherUntil(_ weather: Weather, date: Date) -> Text {
         switch weather {
         case .clear: Text("home.weather.until.clear \(date, format: .dateTime.hour().minute())")
@@ -136,8 +130,9 @@ enum ReadoutText {
         }
     }
 
-    /// The sky's strip in words, stretch by stretch: "Clear until 2:40 PM, Cloudy until 5:00 PM, Rain for the rest of today"
-    /// (VoiceOver's words for the Notebook's sky bar, which is hidden from it; outside review A-9). Nil without a stretch.
+    /// The day's strip in words, stretch by stretch: "High energy until about 2:45 PM, Medium energy until about 5:00 PM, Low energy
+    /// for the rest of the day" (VoiceOver's words for the strip in Details, which is hidden from it; outside review A-9). Nil
+    /// without a stretch.
     static func skySpoken(_ strip: [WeatherReadout.Span]) -> Text? {
         var spoken: Text?
         for span in strip {
@@ -155,7 +150,7 @@ enum ReadoutText {
         }
     }
 
-    /// 天气词（详情页事实行与色条上的小型大写）。
+    /// The energy a sky stands for, in one word ("High"), on the strips.
     static func weatherWord(_ weather: Weather) -> LocalizedStringKey {
         switch weather {
         case .clear: "detail.weather.word.clear"
@@ -164,7 +159,7 @@ enum ReadoutText {
         }
     }
 
-    /// 「Then cloudy」（详情页第一行事实）。
+    /// "Then medium energy": what comes next.
     static func weatherThen(_ weather: Weather) -> LocalizedStringKey {
         switch weather {
         case .clear: "detail.weather.then.clear"
@@ -173,13 +168,12 @@ enum ReadoutText {
         }
     }
 
-    /// 大读数下的说明：此刻天气到下一次换天气还有多久。
-    static func weatherCaption(_ readout: WeatherReadout) -> LocalizedStringKey {
-        guard readout.remaining != nil else { return "detail.weather.caption.rest" }
-        switch readout.current {
-        case .clear: return "detail.weather.caption.clear"
-        case .cloudy: return "detail.weather.caption.cloudy"
-        case .rain: return "detail.weather.caption.rain"
+    /// What the countdown runs down to ("Until your energy dips").
+    static func weatherCaption(_ current: Weather) -> LocalizedStringKey {
+        switch current {
+        case .clear: "detail.weather.caption.clear"
+        case .cloudy: "detail.weather.caption.cloudy"
+        case .rain: "detail.weather.caption.rain"
         }
     }
 
@@ -190,24 +184,66 @@ enum ReadoutText {
 
     // MARK: - Energy (LP4 Step C)
 
-    /// The figure's energy band in words (the Energy entry's sentence and its page's title).
-    static func energyBand(_ band: SpiritBand) -> LocalizedStringKey {
-        switch band {
-        case .high: "home.energy.band.high"
-        case .steady: "home.energy.band.steady"
-        case .low: "home.energy.band.low"
-        case .drained: "home.energy.band.drained"
+    /// The energy a sky stands for ("High energy").
+    static func energyTitle(_ weather: Weather) -> LocalizedStringKey {
+        switch weather {
+        case .clear: "home.energy.band.high"
+        case .cloudy: "home.energy.band.medium"
+        case .rain: "home.energy.band.low"
         }
     }
 
-    // MARK: - Today's age (the daily age's phase 2)
+    /// Until about when the sky's energy holds: "Until about 2:45 PM", or "For the rest of the day".
+    static func energyUntil(_ title: WeatherReadout.Title) -> Text {
+        switch title {
+        case .until(_, let date): Text("home.energy.until \(date, format: .dateTime.hour().minute())")
+        case .restOfDay: Text("home.energy.restOfDay")
+        }
+    }
 
-    /// "A child's day", "A grown-up's day", "An old-timer's day".
+    /// The person's energy in words ("High energy"). The picture draws four bands; the two lowest share a word, as everywhere.
+    static func energyBand(_ band: SpiritBand) -> LocalizedStringKey {
+        switch band {
+        case .high: "home.energy.band.high"
+        case .steady: "home.energy.band.medium"
+        case .low, .drained: "home.energy.band.low"
+        }
+    }
+
+    // MARK: - Last night
+
+    /// The line under last night's hours in Details (`NightCardLine`): "Less than your usual 7 h 36", or the record's reason.
+    static func nightLine(_ line: NightCardLine, locale: Locale) -> Text {
+        switch line {
+        case .less(let usual): Text("home.notebook.night.less \(hours(usual, locale))")
+        case .more(let usual): Text("home.notebook.night.more \(hours(usual, locale))")
+        case .about(let usual): Text("home.notebook.night.about \(hours(usual, locale))")
+        case .reason(let person): Text(figureAgeReason(person))
+        }
+    }
+
+    /// A length of time inside a sentence: "5 h 50", "8 h" (`CatalogLine.duration`, as Home's facts write it).
+    static func hours(_ parts: DurationParts, _ locale: Locale) -> String {
+        CatalogLine.duration(parts).words(locale)
+    }
+
+    // MARK: - You today (the person in the picture)
+
+    /// "Like a kid today", "Your usual self today", "Looking old today": how the person looks, never an age.
     static func figureAgeTitle(_ level: FigureAgeLevel) -> LocalizedStringKey {
         switch level {
         case .child: "home.figureAge.child"
         case .middle: "home.figureAge.middle"
         case .old: "home.figureAge.old"
+        }
+    }
+
+    /// The same on any day of the week, without "today" ("Looking old"): the week's rows as VoiceOver reads them.
+    static func figureAgeLook(_ level: FigureAgeLevel) -> LocalizedStringKey {
+        switch level {
+        case .child: "home.figureAge.look.child"
+        case .middle: "home.figureAge.look.middle"
+        case .old: "home.figureAge.look.old"
         }
     }
 
@@ -230,6 +266,50 @@ enum ReadoutText {
         }
     }
 
+    /// One day of the strip on the page You today, named by the weekday the person woke on: "Tuesday: you slept less".
+    static func dayReason(_ day: FigureAgePage.Day, calendar: Calendar) -> Text {
+        let name: Text = if day.isToday {
+            Text("home.today.label.today")
+        } else if let date = day.wakeDay.startDate(in: calendar) {
+            Text(date, format: .dateTime.weekday(.wide))
+        } else {
+            Text(verbatim: "–")
+        }
+        guard let recorded = day.recorded else { return Text("detail.figureAge.day.none \(name)") }
+        switch (recorded.level, recorded.shownReason) {
+        case (.child, .sleepLength): return Text("detail.figureAge.day.sleptMore \(name)")
+        case (.child, .nightHeart): return Text("detail.figureAge.day.goodRest \(name)")
+        case (.child, .movement): return Text("detail.figureAge.day.movedMore \(name)")
+        case (.child, _): return Text("detail.figureAge.day.better \(name)")
+        case (.middle, .travel): return Text("detail.figureAge.day.travelling \(name)")
+        case (.middle, _): return Text("detail.figureAge.day.usual \(name)")
+        case (.old, .sleepLength): return Text("detail.figureAge.day.sleptLess \(name)")
+        case (.old, .nightHeart): return Text("detail.figureAge.day.poorRest \(name)")
+        case (.old, .lateBedtime): return Text("detail.figureAge.day.lateToBed \(name)")
+        case (.old, .movement): return Text("detail.figureAge.day.movedLess \(name)")
+        case (.old, .strain): return Text("detail.figureAge.day.hardNights \(name)")
+        case (.old, .unwell): return Text("detail.figureAge.day.unwell \(name)")
+        case (.old, _): return Text("detail.figureAge.day.worse \(name)")
+        }
+    }
+
+    /// What VoiceOver adds to `dayReason`: how the person looked ("Looking old"); nil on a day of the usual self, whose reason says so.
+    static func dayLook(_ day: FigureAgePage.Day) -> Text? {
+        guard let level = day.level, level != .middle else { return nil }
+        return Text(figureAgeLook(level))
+    }
+
+    /// An answer to "And your energy?" in the words it was given in ("Very high"), 1 to 5.
+    static func energyAnswer(_ value: Int) -> LocalizedStringKey {
+        switch value {
+        case ...1: "scene.checkIn.energy.veryLow"
+        case 2: "scene.checkIn.energy.low"
+        case 3: "scene.checkIn.energy.medium"
+        case 4: "scene.checkIn.energy.high"
+        default: "scene.checkIn.energy.veryHigh"
+        }
+    }
+
     /// The record time: "Noted 2:40 PM" for an answer, "Estimated" for the body's prediction (LP4: text must say so).
     static func energyStamp(_ source: SpiritReadout.Source) -> Text {
         switch source {
@@ -242,15 +322,12 @@ enum ReadoutText {
         }
     }
 
-    /// The line under the sentence: until when it holds, and on a strain day that the figure is kept steady.
-    static func energyContext(_ readout: SpiritReadout) -> Text? {
+    /// The line under the sentence: until about when it holds, and on a day of strain that the picture stays at medium at most.
+    static func energyContext(_ readout: SpiritReadout, at now: Date, calendar: Calendar) -> Text? {
         if readout.heldBack { return Text("home.energy.heldBack") }
-        guard let until = readout.until else { return nil }
-        switch readout.source {
-        case .reported:
-            return Text("home.energy.until \(until, format: .dateTime.hour().minute())")
-        case .estimated:
-            return Text("home.energy.estimated.until \(until, format: .dateTime.hour().minute())")
+        return readout.until.map { until in
+            let shown: Date = ApproximateClock.quarterHour(until, after: now, calendar: calendar)
+            return Text("home.energy.until \(shown, format: .dateTime.hour().minute())")
         }
     }
 
@@ -378,9 +455,10 @@ enum ReadoutText {
 
     // MARK: - 数与时刻
 
-    /// 「7 h 20 min」（时长；分钟四舍五入）。
-    static func duration(_ parts: DurationParts) -> Text {
-        Text("home.duration \(parts.hours) \(parts.minutes)")
+    /// A length of time as VoiceOver says it, the units in full: "7 hours, 20 minutes".
+    static func spokenDuration(_ parts: DurationParts) -> Text {
+        let seconds: Int = parts.hours * 3_600 + parts.minutes * 60
+        return Text(Duration.seconds(seconds), format: .units(allowed: [.hours, .minutes], width: .wide))
     }
 
     /// 时刻「2:10 PM」（按注入的语言环境）。

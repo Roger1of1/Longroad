@@ -34,12 +34,17 @@ struct NotebookHubSheet: View {
     let scene: SceneScreenModel
     let readouts: HomeReadoutsModel
     let now: @Sendable () -> Date
+    /// The person's own picture is there, so the foot of Today may say how to put it on the Home Screen (`WidgetOfferCard`). Never over a
+    /// sample day.
+    var offersWidget: Bool = false
     /// Home's frame at a moment (layout, readouts): the hub shows the same readouts Home's Notes does.
     let homeFrame: (Date) -> HomeFrame
     /// The moment the pages opened from here stand at instead of the clock's (a sample day: `HomeDetailSheet.fixedTime`); nil on Home.
     var fixedTime: Date? = nil
     let onClose: () -> Void
 
+    @State private var showsWidgetOffer = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var tab: NotebookHubTab = NotebookHubSheet.startingTab
     @State private var detail: HomeDetailRoute?
     @Environment(\.sampleMark) private var sampleMark
@@ -80,6 +85,11 @@ struct NotebookHubSheet: View {
             HomeDetailSheet(page: route.page, scene: scene, readouts: readouts, now: now, fixedTime: fixedTime) {
                 detail = nil
             }
+        }
+        // Asked again on the way back from the Home Screen: with the widget placed, the card has done its work.
+        .task(id: scenePhase) {
+            guard offersWidget, scenePhase == .active else { return }
+            showsWidgetOffer = await WidgetOffer.stands()
         }
         // The loads' keys are read on a clock that ticks each minute, so that a new day reads again while the hub stays open.
         .background {
@@ -215,7 +225,15 @@ struct NotebookHubSheet: View {
     private func content(at date: Date) -> some View {
         switch tab {
         case .today:
-            today(at: date)
+            VStack(alignment: .leading, spacing: NotebookMetrics.pieceSpacing) {
+                today(at: date)
+                if showsWidgetOffer {
+                    WidgetOfferCard {
+                        WidgetOffer.isClosed = true
+                        showsWidgetOffer = false
+                    }
+                }
+            }
         case .week:
             weekLedger
         }

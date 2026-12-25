@@ -3,15 +3,17 @@ import AppPresentation
 import SceneEngine
 import SwiftUI
 
-/// The Energy page (product v3: one page for "Energy today", the forecast for the rest of the day, and "Energy now", the state
-/// the figure follows). Both Home entries (`weather`, `energy`) open it, each with its own sheet label, its own `detail.<entry>`
-/// identifier and its own data-source rows, so the flows that open either still find theirs.
+/// The Energy page (product v3; the words of D-UI-25, 25 December 2026): one page for both of the classic Home's entries (`weather`,
+/// "Energy today", and `energy`, "Energy now") and for Details' card, each with its own `detail.<entry>` identifier and data-source rows,
+/// so the flows that open either still find theirs.
 ///
-/// Top to bottom: the plain name with its gloss; the hero card (the state now in words, noted or estimated and until when; the
-/// time left before the sky changes; the day's strip with its "now" tick); "What it means today"; the facts as rows (right now,
-/// the next two changes) with "How often it's right" under them; and "How it's figured" and the data source, folded. With no
-/// forecast yet the hero says what the forecast waits for; with no energy reading it says so and what would give one. The page
-/// reads the same readouts as Home (`HomeReadouts.energy`, `.weather`).
+/// Top to bottom: how much energy there is now and until about when; the hero card (the time left before it changes, the rest of the
+/// day as a strip with its "now" tick); "What it means today"; what the person said, where their answer still counts, and the next two
+/// changes as rows, with "How often it's right" under them; and "How it's figured" and the data source, folded. Every time in words is to
+/// the quarter hour (`WeatherReadout.asSaid`); the strip and the countdown keep the exact moments.
+///
+/// The words follow the sky, as on Home. Without a forecast (no sleep record this morning) they follow the person's own answer, and the
+/// card says what the forecast waits for; with neither, one line says what would give one.
 struct EnergyDetailPage: View {
     /// Which Home entry opened the page: `.weather` or `.energy`.
     let entry: HomeLayout.Entry
@@ -23,38 +25,33 @@ struct EnergyDetailPage: View {
 
     var body: some View {
         // One title, "Energy", whichever entry opened it (outside review A-27: Home's note led to "Energy today" and the notebook's
-        // card to "Energy now" for the same page); the stamp beside it says which moment it reads (the forecast's time, or the
-        // answer's or estimate's).
+        // card to "Energy now" for the same page).
         DetailSheetFrame(
             mark: mark, label: Text(ReadoutText.plainName(entry)), stamp: stamp, close: close, identifier: AccessibilityID.Detail.sheet
         ) {
-            EnergyBody(entry: entry, readouts: readouts, model: model, restOfDay: restOfDay)
+            EnergyBody(entry: entry, readouts: readouts, model: model, forecast: forecast)
                 .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(entry.rawValue)))
         }
     }
 
-    /// 同一张快照、同一刻的预报，色条一直到预报的右端（习惯入睡；`WeatherReadout.make` 的 `stripHours: .infinity`）。
-    private var restOfDay: WeatherReadout? {
-        guard case .forecast(let readout)? = model.weather(drawn: drawn, at: readouts.now, stripHours: .infinity) else { return nil }
-        return readout
+    /// The forecast to draw: the rest of the day where the snapshot gives it (the same snapshot at the same moment, up to the
+    /// habitual bedtime: `stripHours: .infinity`), else the readout Home's strip comes from.
+    private var forecast: WeatherReadout? {
+        guard case .forecast(let readout) = readouts.weather else { return nil }
+        guard case .forecast(let restOfDay)? = model.weather(drawn: drawn, at: readouts.now, stripHours: .infinity) else { return readout }
+        return restOfDay
     }
 
-    /// The margin icon: the sky's own for the forecast entry, the check-in mark for the state entry.
+    /// The margin icon: the sky's own; the check-in's mark while only an answer is known.
     private var mark: NotebookMark {
-        guard entry == .weather else { return .checkIn }
-        switch readouts.weather {
-        case .forecast(let readout): return ReadoutText.weatherMark(readout.current)
-        case .waiting: return .pending
-        }
+        if case .forecast(let readout) = readouts.weather { return ReadoutText.weatherMark(readout.current) }
+        if case .reading = readouts.energy { return .checkIn }
+        return .pending
     }
 
-    private var stamp: Text? {
-        if entry == .weather {
-            switch readouts.weather {
-            case .forecast(let readout): return Text("detail.weather.forecastAt \(readout.forecastAt, format: .dateTime.hour().minute())")
-            case .waiting: return Text("detail.stamp.onHold")
-            }
-        }
+    /// Which moment the page speaks of: now, and that it is an estimate; or when the answer was given.
+    private var stamp: Text {
+        if case .forecast = readouts.weather { return Text("detail.energy.stamp") }
         switch readouts.energy {
         case .reading(let readout): return ReadoutText.energyStamp(readout.source)
         case .unknown, .waiting: return Text("detail.stamp.onHold")
@@ -66,7 +63,8 @@ private struct EnergyBody: View {
     let entry: HomeLayout.Entry
     let readouts: HomeReadouts
     let model: HomeReadoutsModel
-    let restOfDay: WeatherReadout?
+    /// The forecast to draw; nil without one.
+    let forecast: WeatherReadout?
 
     @Environment(\.calendar) private var calendar
 
@@ -74,11 +72,16 @@ private struct EnergyBody: View {
     private static let validityHours: Int = Int((SceneConstants.Scene.CurrentEnergy.validity / 3_600).rounded())
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            DetailPageHeader(title: Text(entry.labelKey), gloss: Text("detail.gloss.energy"))
-            hero
-            if let forecast = forecast {
-                DetailMeansCard(sentence: meansSentence(forecast), action: nil)
+        // The same forecast with the times a sentence gives.
+        let said: WeatherReadout? = forecast?.asSaid(at: readouts.now, calendar: calendar)
+        let rows: [DetailRowItem] = rows(said)
+        return VStack(alignment: .leading, spacing: 0) {
+            DetailPageHeader(state: state, line: line(said))
+            if let forecast, let said {
+                hero(forecast)
+                DetailMeansCard(advice(said))
+            } else if case .reading = readouts.energy {
+                forecastWait
             }
             if !rows.isEmpty || ScorecardSection.isShown(model) {
                 DetailPiece(seed: DetailPieces.facts, startsWithSection: rows.isEmpty) {
@@ -95,71 +98,27 @@ private struct EnergyBody: View {
             }
             DetailFoldedCard(sources: model.dataSources(for: entry), showsDataByWhoop: model.showsDataByWhoop(for: entry)) {
                 VStack(alignment: .leading, spacing: 10) {
-                    DetailParagraph(Text("detail.energy.how \(Self.validityHours) \(scenedayEnd, format: .dateTime.hour().minute())"))
                     DetailParagraph(Text("detail.weather.how"))
+                    DetailParagraph(Text("detail.energy.how \(Self.validityHours) \(scenedayEnd, format: .dateTime.hour().minute())"))
                 }
             }
         }
     }
 
-    // MARK: - The hero
+    // MARK: - The head
 
-    @ViewBuilder
-    private var hero: some View {
-        DetailHeroCard(state: state, sub: sub) {
-            if let forecast = forecast {
-                if let figure = countdown(forecast) {
-                    DetailFigure(value: figure, caption: Text(ReadoutText.weatherCaption(forecast)), emphasis: .underline)
-                        // A countdown: it settles once and then runs down by itself, so its value is not a change in place.
-                        .settles(at: "detail.weather.hero", value: 0)
-                }
-                HeroDrawing {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("detail.weather.chart.title")
-                            .notebookText(.sectionCaption)
-                            .fixedSize(horizontal: false, vertical: true)
-                        ForecastChart(readout: forecast, now: readouts.now)
-                    }
-                }
-            } else if case .waiting = readouts.weather {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("home.weather.wait.lastNight")
-                        .notebookText(.sectionCaption)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("detail.weather.wait.lead")
-                        .notebookText(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .inkWritesOnce(at: "detail.weather.headline", data: MotionFingerprint.of(forecast.flatMap { readout in countdown(readout) } != nil))
-    }
-
-    /// The forecast to draw: the rest of the day where the snapshot gives it, else the readout Home's strip comes from.
-    private var forecast: WeatherReadout? {
-        guard case .forecast(let readout) = readouts.weather else { return nil }
-        return restOfDay ?? readout
-    }
-
-    /// The state now in words: the figure's energy band, or why there is none.
+    /// How much energy there is now: the sky's word, else the person's own answer's, else that it is not known.
     private var state: Text {
+        if let forecast { return Text(ReadoutText.energyTitle(forecast.current)) }
         switch readouts.energy {
-        case .reading(let readout): Text(ReadoutText.energyBand(readout.band))
-        case .unknown: Text("home.energy.unknown")
-        case .waiting: Text("home.entry.pending")
+        case .reading(let readout): return Text(ReadoutText.energyBand(readout.band))
+        case .unknown, .waiting: return Text("home.energy.unknown")
         }
     }
 
-    /// One line under it: the forecast's headline ("Clear until 2:39 PM"), or where the energy comes from and until when.
-    private var sub: Text? {
-        if case .forecast(let readout) = readouts.weather {
-            return ReadoutText.weatherTitle(readout.title)
-        }
-        return energyLead
-    }
-
-    /// One sentence: until when the figure keeps this, or why there is nothing to follow.
-    private var energyLead: Text {
+    /// Until about when; without a forecast, where the word comes from or what it takes to have one.
+    private func line(_ said: WeatherReadout?) -> Text {
+        if let said { return ReadoutText.energyUntil(said.title) }
         switch readouts.energy {
         case .reading(let readout):
             if readout.heldBack { return Text("detail.energy.lead.heldBack") }
@@ -167,11 +126,49 @@ private struct EnergyBody: View {
             case .reported: return Text("detail.energy.lead.reported")
             case .estimated: return Text("detail.energy.lead.estimated")
             }
-        case .unknown(let lastAnswerAt):
-            return lastAnswerAt == nil ? Text("detail.energy.lead.unknown") : Text("detail.energy.lead.expired")
-        case .waiting:
-            return Text("home.energy.wait.context")
+        case .unknown(let lastAnswerAt?):
+            return Text("detail.energy.lead.expired \(lastAnswerAt, format: .dateTime.hour().minute())")
+        case .unknown(nil), .waiting:
+            return Text("detail.energy.lead.unknown")
         }
+    }
+
+    // MARK: - The hero
+
+    private func hero(_ forecast: WeatherReadout) -> some View {
+        let figure: HeroValue? = countdown(forecast)
+        return DetailHeroCard {
+            if let figure {
+                DetailFigure(value: figure, caption: Text(ReadoutText.weatherCaption(forecast.current)), emphasis: .underline)
+                    // A countdown: it settles once and then runs down by itself, so its value is not a change in place.
+                    .settles(at: "detail.weather.hero", value: 0)
+            }
+            HeroDrawing {
+                VStack(alignment: .leading, spacing: 10) {
+                    restOfTodayCaption
+                    ForecastChart(readout: forecast, now: readouts.now)
+                }
+            }
+        }
+        .inkWritesOnce(at: "detail.weather.headline", data: MotionFingerprint.of(figure != nil))
+    }
+
+    /// The person's answer is known and the forecast is not: what it waits for, in the forecast's place.
+    private var forecastWait: some View {
+        DetailHeroCard {
+            VStack(alignment: .leading, spacing: 4) {
+                restOfTodayCaption
+                Text("detail.weather.wait.lead")
+                    .notebookText(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var restOfTodayCaption: some View {
+        Text("detail.weather.chart.title")
+            .notebookText(.sectionCaption)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// 「4 h 10 m」（不足一分钟写「1 m」，同首页）；不再换天气时没有大读数（标题已说「for the rest of the day」）。
@@ -190,38 +187,32 @@ private struct EnergyBody: View {
 
     // MARK: - What it means
 
-    /// One plain sentence for the sky now and when it next changes.
-    private func meansSentence(_ readout: WeatherReadout) -> Text {
-        let change: Date? = readout.next.first?.start
-        switch (readout.current, change) {
-        case (.clear, let time?): return Text("detail.energy.means.clear.until \(time, format: .dateTime.hour().minute())")
-        case (.clear, nil): return Text("detail.energy.means.clear.rest")
-        case (.cloudy, let time?): return Text("detail.energy.means.cloudy.until \(time, format: .dateTime.hour().minute())")
-        case (.cloudy, nil): return Text("detail.energy.means.cloudy.rest")
-        case (.rain, let time?): return Text("detail.energy.means.rain.until \(time, format: .dateTime.hour().minute())")
-        case (.rain, nil): return Text("detail.energy.means.rain.rest")
+    /// What to do with the energy there is, in one sentence. High energy that will dip names the time to use.
+    private func advice(_ said: WeatherReadout) -> Text {
+        switch said.title {
+        case .until(.clear, let time): Text("detail.energy.means.clear.until \(time, format: .dateTime.hour().minute())")
+        case .restOfDay(.clear): Text("detail.energy.means.clear.rest")
+        case .until(.cloudy, _), .restOfDay(.cloudy): Text("detail.energy.means.cloudy")
+        case .until(.rain, _), .restOfDay(.rain): Text("detail.energy.means.rain")
         }
     }
 
     // MARK: - Facts
 
-    /// "Right now" (noted or estimated, and until when), then the next two changes of the sky.
-    private var rows: [DetailRowItem] {
+    /// What the person said, while it counts, then the next two changes.
+    private func rows(_ said: WeatherReadout?) -> [DetailRowItem] {
         var items: [DetailRowItem] = []
-        if case .reading(let readout) = readouts.energy {
+        if said != nil, case .reading(let readout) = readouts.energy, case .reported(let value?, _) = readout.source {
             items.append(DetailRowItem(
-                label: Text("detail.energy.row.now"), value: ReadoutText.energyStamp(readout.source),
-                note: ReadoutText.energyContext(readout)
+                label: Text("detail.energy.row.said"), value: Text(ReadoutText.energyAnswer(value)), note: ReadoutText.energyStamp(readout.source)
             ))
         }
-        if let forecast = forecast {
-            for span in forecast.next.prefix(2) {
-                let note: Text = span.end.map { end in Text("detail.weather.untilTime \(end, format: .dateTime.hour().minute())") }
-                    ?? Text("detail.weather.intoEvening")
-                items.append(DetailRowItem(
-                    label: Text(ReadoutText.weatherThen(span.weather)), value: ReadoutText.time(span.start), isNumeric: true, note: note
-                ))
-            }
+        for span in said?.next.prefix(2) ?? [] {
+            let note: Text = span.end.map { end in Text("home.energy.until \(end, format: .dateTime.hour().minute())") }
+                ?? Text("detail.weather.intoEvening")
+            items.append(DetailRowItem(
+                label: Text(ReadoutText.weatherThen(span.weather)), value: Text("detail.about \(ReadoutText.time(span.start))"), note: note
+            ))
         }
         return items
     }

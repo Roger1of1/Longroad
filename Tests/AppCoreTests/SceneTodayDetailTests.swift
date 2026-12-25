@@ -57,6 +57,22 @@ struct SceneTodayDetailTests {
         #expect(SceneConstants.Forecast.steadyWakeHours == 16)
     }
 
+    @Test("After midnight the scene day's bedtime is still the evening just gone; from 04:00 it is the coming one")
+    func theSceneDaysBedtime() {
+        func bedtime(clock: Double, day: Int, hour: Double) -> Date {
+            SceneInputsBuilder.habitualBedtimeOfSceneDay(
+                secondsOfDay: clock * 3_600, now: Fixture.at(day: day, hour: hour), calendar: Fixture.calendar
+            )
+        }
+        let eleven = Fixture.at(day: 0, hour: 23)
+        #expect(bedtime(clock: 23, day: 0, hour: 4) == eleven && bedtime(clock: 23, day: 0, hour: 22) == eleven)
+        #expect(bedtime(clock: 23, day: 1, hour: 0.5) == eleven && bedtime(clock: 23, day: 1, hour: 3.9) == eleven)
+        #expect(bedtime(clock: 23, day: 1, hour: 4) == Fixture.at(day: 1, hour: 23))
+        // A bedtime after midnight belongs to the evening before it.
+        let halfPastMidnight = Fixture.at(day: 1, hour: 0.5)
+        #expect(bedtime(clock: 0.5, day: 0, hour: 22) == halfPastMidnight && bedtime(clock: 0.5, day: 1, hour: 0.75) == halfPastMidnight)
+    }
+
     @Test("一切正常的一天：步数、桶、步速、投影（封顶）、习惯入睡与时刻表右端；投影步数换成位置 = 同一刻刷新写进快照的 û")
     func detailMatchesTheSnapshotWrittenAtTheSameInstant() async throws {
         let harness = try await SceneServiceTests.Harness()

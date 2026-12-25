@@ -3,6 +3,8 @@
 of the Internal and Beta builds play, laid where the widget lays it, stays `CLEAR` pt off the sun, the moon, the cloud and the rain,
 on every slope and size and at every place on the road.
 
+And the outline of him the words after a touch keep clear of (`SceneFigureRoom.Outline`, 3.13) against the same frames.
+
 The app probe holds the rig's stills to the same 3 pt (tools/figure-rig/app-probe/picture.swift, `checkPicture`); it does not play
 the drawn frames, and the child's stretch and the grown-up's run reach further than any still. Nothing here is a copied number: the
 ink is the frames' own (tools/widget-bake/drawn-*, what drawn_bake.py bakes the widget's fonts from) and the picture's composition
@@ -27,6 +29,7 @@ from PIL import Image
 BAKE = Path(__file__).resolve().parents[1]
 ROOT = BAKE.parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "watercolor-art"))
+import render_widget_words as words  # noqa: E402
 import scene_picture as picture  # noqa: E402
 
 CLEAR = 3.0
@@ -155,6 +158,26 @@ class DrawnClearOfSky(unittest.TestCase):
             least, where = self.nearest("systemSmall", (170, 170))
         self.assertEqual(least, 0, where)
         self.assertIn("walkStopStretch", where)
+
+    def test_the_words_know_his_outline(self):
+        # Rounded up to a hundredth of his height; the stretch is left out, because the widget's child never plays it (the Swift says why).
+        runs = {name for name in self.outlines if name.startswith("ages.") and name.endswith(".run")}
+        walks = set(self.outlines) - runs - {"sequences.walkStopStretch"}
+        self.assertEqual(runs, {"ages.child.run", "ages.middle.run"})
+        table = words.outlines()
+        self.assertEqual(set(table), {"walker", "runner"})
+        for kind, names in (("walker", walks), ("runner", runs)):
+            tops: dict[int, float] = {}
+            for name in names:
+                for left, top, right, _ in self.outlines[name] / FIGURE_UNITS:
+                    for column in range(math.floor(left / 0.04 + 1e-9), math.floor((right - 1e-9) / 0.04) + 1):
+                        tops[column] = max(tops.get(column, 0), -top)
+            start, known = table[kind]
+            first = round(start / 0.04)
+            self.assertEqual((first, len(known)), (min(tops), max(tops) - min(tops) + 1), kind)
+            for index, height in enumerate(known):
+                measured = tops.get(first + index, 0)
+                self.assertTrue(measured <= height <= measured + 0.011, f"{kind}, column {index}: {height}, measured {measured:.3f}")
 
 
 if __name__ == "__main__":

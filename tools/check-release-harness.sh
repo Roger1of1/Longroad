@@ -60,11 +60,6 @@
 #                             `TouchHintStore` and the user-defaults key `LongroadTouchHint` (its other needle), under the flag
 #                             (`App/Home/Scene/HomeStyle.swift`); found in Release, the public build would keep a record for a Home
 #                             it never draws
-#      FigureAgePreview       the beta builds' figure preview (the daily age's phase 2, 11 November 2026): the app's
-#                             `FigureAgePreviewSetting` / `FigureAgePreviewRow` and the App Group key `LongroadFigureAgePreview`
-#                             the app and the widget read, all under `#if LONGROAD_FREE` (`App/Home/DrawnFigure.swift`,
-#                             `Widget/WidgetStoreAccess.swift`); found in Release, the public build would let a person draw an age
-#                             their days did not give
 #      drawn-prototype        the drawn-figure widget (17 November 2026, D-UI-21; a prototype until 18 December 2026, since
 #                             then the Hillside Walker's Home Screen widget in Internal and Beta): its kind,
 #                             `com.longroad.app.widget.drawn-prototype` (`Widget/DrawnFigure/DrawnFigureWidget.swift`, compiled and
@@ -76,39 +71,16 @@
 #                             `LRDrawnPulse2-Regular` ..., tools/widget-bake/bake.sh --drawn): every one carries the prefix in its
 #                             name table, and so does its file name in an Info.plist's UIAppFonts; project.yml leaves the fonts out
 #                             of Release and gives only Internal and Beta the widget and app Info.plists that register them
-#      widget.motion-test     the prototype's motion test (the night of 18 November 2026): its kind,
-#                             `com.longroad.app.widget.motion-test` (`Widget/DrawnFigure/MotionTestWidget.swift`, compiled and
-#                             registered only in Internal, below; the Internal and Beta app names the kind too, for the label
-#                             of its stopwatch page, `App/Home/DrawnFigure.swift`, which is why it is no needle for Beta);
-#                             found in Release, the public build would offer a test widget
-#      DrawnFigureDiagnostic  the two widgets' own words (20 November 2026, the outside review's W-2: they were in
-#                             WidgetCore, which every build links, so the public build carried the names "Longroad — drawn
-#                             figure (prototype)" and "Longroad — motion test (MVP)" and the diagnostic line's sentences,
-#                             unreachable): now `DrawnFigureDiagnostic` in `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`
-#                             under the flag; the needle is its type name (in the binary's metadata wherever it is compiled).
-#                             Until 18 December 2026 two more needles stood here, `DrawnFigureCopy` and `(prototype)`: the type
-#                             that held the drawn widget's own gallery name and a word of that name. The drawn widget shows
-#                             the Hillside Walker's name since then (`WidgetCopy`, in every build on purpose), so neither is in
-#                             any source and both needles went (the motion test's word is a needle for Release and Beta,
-#                             below). What stays in the package is arithmetic and decisions
-#                             (WidgetCore's `DrawnFigureLoops`, `DrawnFigureMotion`, `DrawnFigureSequenceLanes`, `DrawnFigureDrawing`):
-#                             their type names and the clips' raw names (`walkStopStretch`, `tiredYawn`) are in Release, unreachable,
-#                             because the widget's decisions are tested there (WidgetCoreTests) and a package cannot see the flag
-#      LongroadDrawnFigureStill  the drawn widgets' kill switch (20 November 2026, the review's W-4): the App Group key the beta
-#                             Settings row writes and the widget reads, both under the flag (`App/Home/DrawnFigure.swift`,
+#      LongroadDrawnFigureStill  the drawn widgets' kill switch (20 November 2026, the review's W-4): the App Group key the app's
+#                             "Moving widget" row writes and the widget reads, both under the flag (`App/Home/DrawnFigure.swift`,
 #                             `Widget/DrawnFigure/DrawnFigureWidget.swift`)
-#      DrawnFigureClipPreview, LongroadDrawnFigureClip  the drawn widget's clip preview (28 November 2026, docs/handoffs/
-#                             drawn-ages.md): the app's `DrawnFigureClipPreviewSetting` and row and the widget's
-#                             `DrawnFigureClipPreviewSwitch`, and the App Group key they share, all under the flag
-#                             (`App/Home/DrawnFigure.swift`, `Widget/DrawnFigure/DrawnFigureWidget.swift`); found in Release, the
-#                             public build would let a person pick the drawn widget's clip. WidgetCore's packs and their choice
-#                             (`DrawnFigurePack`, `DrawnFigurePlays`) are in Release unreachable, as its other drawn-figure types are
-#      drawn-figure-stopwatch … DrawnFigureStopwatchPage  the drawn widgets' stopwatch (27 November 2026): the file the beta widget
-#                             extension writes in the App Group container and the beta app reads and deletes
-#                             (`drawn-figure-stopwatch.json`), the widget's writer (`DrawnFigureStopwatchLog`) and the app's page
-#                             (`DrawnFigureStopwatchPage`), all under the flag. Its model and arithmetic are SceneRendering's
-#                             `DrawnFigureStopwatch` (both targets link it), in Release unreachable, as WidgetCore's drawn-figure types
-#                             are
+#      drawn-figure-stopwatch  the file of the drawn widgets' stopwatch (27 November 2026, `drawn-figure-stopwatch.json` in the App
+#                             Group container): the Internal build writes and reads it (its code is a needle for Release and Beta,
+#                             below), and the Beta, which did until 25 December 2026, still deletes it with everything else
+#    What stays in the package, in every build, is arithmetic and decisions (WidgetCore's `DrawnFigureLoops`, `DrawnFigureMotion`,
+#    `DrawnFigureSequenceLanes`, `DrawnFigureDrawing`, `DrawnFigurePack`, `DrawnFigurePlays`, `WidgetFacts`; SceneRendering's
+#    `DrawnFigureStopwatch`): their type names and the clips' raw names (`walkStopStretch`, `tiredYawn`) are in Release, unreachable,
+#    because the widget's decisions are tested there (WidgetCoreTests) and a package cannot see the flag.
 #    Release and Beta (RELEASE_AND_BETA_NEEDLES): what the Internal build alone compiles in on purpose, and neither the public
 #    build nor the build testers get must contain (17 December 2026; Roger: "把多余的widget删掉就只剩下成品"):
 #      MotionTestWidget … (MVP)  the drawn prototype's motion test, a test widget (`Widget/DrawnFigure/MotionTestWidget.swift`,
@@ -117,9 +89,32 @@
 #                             word of its name in the gallery, "Longroad — motion test (MVP)" (`MotionTestCopy`, under the same
 #                             flags); found in Beta, the TestFlight build would offer the test widget in its gallery again.
 #                             tools/testflight-upload.sh runs this check on the archive, so such a build is not uploaded
-#    Not a needle, on purpose: the beta rows' words in the strings catalog (`settings.homeStyle.*`, `settings.agePreview.*`,
-#    `settings.widgetMotion.*`, `settings.widgetStopwatch.*`, `settings.widgetClip.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so
-#    those strings are in the Release bundle, unreachable (their rows are compiled only under the flag); taking them out needs a
+#      widget.motion-test     its kind, `com.longroad.app.widget.motion-test`. Until 25 December 2026 a needle for Release only: the
+#                             Beta's stopwatch page named the kind
+#      WordsTestWidget        the words test (25 December 2026, D-UI-25; `Widget/DrawnFigure/WordsTestWidget.swift`, under the same
+#                             flags): the drawn widget over a made-up morning, for the simulator check's touches; "(MVP)" is in its
+#                             gallery name too
+#    and, since 25 December 2026 (D-UI-25: the Beta is what people see, so nothing in it says "beta"), the testers' tools, until then
+#    needles for Release only:
+#      FigureAgePreview       the figure preview (the daily age's phase 2, 11 November 2026): the app's `FigureAgePreviewSetting` /
+#                             `FigureAgePreviewRow` and the App Group key `LongroadFigureAgePreview` the app and the widget read
+#                             (`App/Home/DrawnFigure.swift`, `Widget/WidgetStoreAccess.swift`); found, the build would let a person
+#                             draw an age their days did not give
+#      DrawnFigureDiagnostic  the drawn widgets' tester's line (20 November 2026, the outside review's W-2: it was in WidgetCore,
+#                             which every build links): `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`; the needle is its type
+#                             name (in the binary's metadata wherever it is compiled). Until 18 December 2026 two more needles stood
+#                             here, `DrawnFigureCopy` and `(prototype)`, for the drawn widget's own gallery name: it shows the Hillside
+#                             Walker's since then (`WidgetCopy`, in every build on purpose), so neither is in any source
+#      DrawnFigureStopwatchLog, DrawnFigureStopwatchPage  the drawn widgets' stopwatch: the widget's writer
+#                             (`Widget/DrawnFigure/DrawnFigureStopwatchLog.swift`) and the app's page (`App/Home/DrawnFigure.swift`)
+#      DrawnFigureClipPreview, LongroadDrawnFigureClip  the drawn widget's clip preview (28 November 2026, docs/handoffs/
+#                             drawn-ages.md): the app's `DrawnFigureClipPreviewSetting` and row, the widget's
+#                             `DrawnFigureClipPreviewSwitch` and the App Group key they share (`App/Home/DrawnFigure.swift`,
+#                             `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`); found, the build would let a person pick the drawn
+#                             widget's clip
+#    Not a needle, on purpose: those rows' words in the strings catalog (`settings.homeStyle.*`, `settings.agePreview.*`,
+#    `settings.movingWidget`, `settings.widgetStopwatch.*`, `settings.widgetClip.*`, the review's A-38). The catalog is one table the app and the widget share in every build, so
+#    those strings are in the Release bundle, unreachable (their rows are compiled only under the flags); taking them out needs a
 #    second, beta-only table (docs/reviews/2026-11-20-fixes-widget.md).
 #
 # 2. Privacy manifests. The app and every app extension carry PrivacyInfo.xcprivacy, and each manifest lists, under
@@ -171,9 +166,9 @@ cd "$(dirname "$0")/.."
 
 NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks DVTouchHint DVSampleDay DVRequestMark)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(FigureAgePreview TouchHintStore LongroadTouchHint drawn-prototype drawn-standing widget.motion-test LRDrawn DrawnFigureDiagnostic LongroadDrawnFigureStill drawn-figure-stopwatch DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
+RELEASE_ONLY_NEEDLES=(TouchHintStore LongroadTouchHint drawn-prototype drawn-standing LRDrawn LongroadDrawnFigureStill drawn-figure-stopwatch)
 # Searched in Release and in Beta (see 1. above): compiled into Internal alone on purpose.
-RELEASE_AND_BETA_NEEDLES=(MotionTestWidget '(MVP)')
+RELEASE_AND_BETA_NEEDLES=(MotionTestWidget '(MVP)' widget.motion-test WordsTestWidget FigureAgePreview DrawnFigureDiagnostic DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # The drawn-figure prototype (see 3. above): its table, where the Internal and Beta builds carry it, and the repository's copy.
 DRAWN_FIGURE_TABLE=drawn-figure.json
@@ -366,7 +361,7 @@ check_drawn_loops() {
     fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} has no walk loop"
   fi
   if ! grep -q -E '"walkStopStretch"[[:space:]]*:' "${table}"; then
-    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} has no walkStopStretch sequence (sequence A: the motion test and the fine walk and stand play it)"
+    fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} has no walkStopStretch sequence (sequence A: the motion test and the fine stand play it)"
   fi
   if ! grep -q -E '"tiredYawn"[[:space:]]*:' "${table}"; then
     fail "${config}: ${DRAWN_FIGURE_WIDGET}/${DRAWN_LOOPS_TABLE} has no tiredYawn sequence (sequence B: the tired drawings play it)"

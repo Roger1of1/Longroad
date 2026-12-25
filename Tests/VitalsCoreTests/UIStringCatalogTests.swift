@@ -31,7 +31,7 @@ struct UIStringCatalogTests {
     /// 与以小写字母开头的专有名词。以占位符开头的值（句首是数或日期）另判。
     static let lowercaseStartKeys = [
         "detail.unit.bpm", "focus.endSheet.unit.bpm", "focus.endSheet.unit.minutes", "home.unit.hours", "home.unit.minutes", "home.unit.ms",
-        "home.unit.steps", "home.unit.years", "paywall.price.once", "paywall.terms.daysUnit", "settings.rhythm.minUnit",
+        "home.unit.years", "paywall.price.once", "paywall.terms.daysUnit", "settings.rhythm.minUnit",
     ]
     static let lowercaseStartWords = ["iPhone"]
     /// 本地化初始化器（第 4 节第 3 条）：开引号前的代码以这些结尾。不带点的名字前面不许是标识符字符（`Link(` 不中 `NavigationLink(`）。
@@ -133,7 +133,7 @@ struct UIStringCatalogTests {
     func englishValuesStartUppercase() throws {
         // 判定有牙：小写开头报，单位键、占位符开头、iPhone、标点开头不报。
         #expect(Self.startsLowercase(key: "settings.x", english: "from Health"))
-        #expect(!Self.startsLowercase(key: "home.unit.steps", english: "steps"))
+        #expect(!Self.startsLowercase(key: "home.unit.hours", english: "h"))
         #expect(!Self.startsLowercase(key: "detail.x %lld", english: "%lld to go"))
         #expect(!Self.startsLowercase(key: "detail.x %1$@ %2$@", english: "%1$@ · %2$@"))
         #expect(!Self.startsLowercase(key: "detail.source.iPhone", english: "iPhone"))

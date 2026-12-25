@@ -22,7 +22,7 @@ Dated 25 December 2026 (UTC; the evening of 24 December in Seattle). Words for t
 ## One paragraph
 
 > Longroad is an iPhone app that turns what your Apple Watch records at night into one picture. The hill is your recovery over the last 7 nights. The sky is your energy now.
-> The person is you after last night: a kid after a better night than usual, an old person after a rougher one. Touch any of them and it tells you why. A small moving one lives on
+> The person is you after last night: a kid after a better night than usual, an old person after a rougher one. Tap any of them and it tells you why. A small moving one lives on
 > your Home Screen and answers a tap as well. Everything is worked out on your phone and stays there. It is for general wellness only, not a medical device.
 
 ## Thirty seconds, spoken
@@ -88,7 +88,7 @@ Print the code at least 2.5 cm wide and scan it once from the printed page. Ask 
 | Is it medical? | No. It is for general wellness only and is not a medical device; it doesn't say whether you have a health condition. For medical decisions, talk with your doctor. | 不是医疗器械，只作健康参考，不判断你有没有健康问题。医疗决定请咨询医生。 |
 | Where does my data go? | It stays on your iPhone: no account, no server. In the test version, Apple's TestFlight shows me crash reports, how often the app is opened, and the feedback you choose to send. | 只留在你的 iPhone 上，没有账号，也没有服务器。测试版里，Apple 的 TestFlight 会给我看崩溃报告、打开次数和你主动发的反馈。 |
 | Why is my body age older than I am? | Something in it is less good than is typical for your age and sex, most often the watch's cardio fitness reading. The page shows which. It is an estimate by our own formula, and it doesn't predict how long you will live. | 有一项不如同龄同性别的一般水平，多半是手表测的心肺适能，页面上写着是哪项。这是按我们自己的公式估的，不预测寿命。 |
-| Why is the person old today? | Last night was rougher than your usual: less sleep, a late bedtime, or a poorer rest. Touch the person and it says which. About one day in four is like that. | 昨晚比你平常差：睡得少、睡得晚，或者没歇好。点一下小人就知道是哪个。大约四天里有一天会这样。 |
+| Why is the person old today? | Last night was rougher than your usual: less sleep, a late bedtime, or a poorer rest. Tap the person and it says which. About one day in four is like that. | 昨晚比你平常差：睡得少、睡得晚，或者没歇好。点一下小人就知道是哪个。大约四天里有一天会这样。 |
 | How long until it knows me? | One night with the watch is enough for a first picture. The hill needs about four weeks of nights to learn your usual, and the nights your watch recorded in the last 90 days already count. | 戴着表睡一晚，就有第一张画。山坡要大约四周才知道你平常什么样，最近 90 天里已有的夜晚也算。 |
 | Does it cost anything? | The test is free, with nothing to buy in it. The App Store version is planned as a paid app; no price is announced. | 测试版免费，里面没有任何要买的。以后上架的版本打算收费，价格还没公布。 |
 | Android? | No. It needs an iPhone with iOS 26 or later and an Apple Watch; other watches and rings don't work with it. | 没有。需要 iPhone（iOS 26 或更新）和 Apple Watch，别的手表和戒指用不了。 |

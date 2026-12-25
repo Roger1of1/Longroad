@@ -18,6 +18,8 @@ struct HomeFrame {
     let offersExample: Bool
     /// The session entry shows focus's first-use lines (U-10, `SceneScreenModel.showsFocusFirstUse`).
     let focusFirstUse: Bool
+    /// "Remind me then" stands beside the session's next walk (`SceneScreenModel.offersWalkReminder`).
+    let offersWalkReminder: Bool
 
     /// The frame at `date` from Home's two models (`SceneScreenContent`, and `ExampleHomeScreen` on sample data). `chrome` is the
     /// scene model's, resolved once by the caller for the whole frame; `access` and `panel` are the caller's (Home knows DEBUG's
@@ -37,7 +39,8 @@ struct HomeFrame {
         )
         return HomeFrame(
             layout: layout, panel: panel, readouts: values, summary: summary, verdict: scene.verdictLine(under: chrome),
-            offersExample: offersExample, focusFirstUse: scene.showsFocusFirstUse(panel)
+            offersExample: offersExample, focusFirstUse: scene.showsFocusFirstUse(panel),
+            offersWalkReminder: scene.offersWalkReminder(panel)
         )
     }
 
@@ -237,6 +240,8 @@ struct HomeActions {
     var notesRowsAppeared: () -> Void = {}
     /// Opens the Notebook hub (every reading in one anatomy, and the week's ledger).
     var openNotebook: () -> Void = {}
+    /// "Remind me then" (`HomeFrame.offersWalkReminder`): asks for notifications, and has the session's walks announced.
+    var remindOfWalks: () -> Void = {}
 }
 
 /// 首页的画（规格 10.6；裁定 R-P6-6 的美术接缝不变）：`TimelineView(SceneSchedule(snapshot:))` 只在快照的转换时刻与每分钟取一次
@@ -393,6 +398,7 @@ private struct HomeBody: View {
             if let panel = sessionPanel {
                 SessionEntry(
                     panel: panel, now: state.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted, firstUse: state.focusFirstUse,
+                    onRemind: state.offersWalkReminder ? actions.remindOfWalks : nil,
                     onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
                 )
                 .padding(.top, 6)
@@ -647,7 +653,7 @@ private struct LockedSession: View {
         if state.layout.showsSessionEntry, let panel = state.panel {
             SessionEntry(
                 panel: panel, now: state.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted, firstUse: state.focusFirstUse,
-                placement: .ownCard,
+                onRemind: state.offersWalkReminder ? actions.remindOfWalks : nil, placement: .ownCard,
                 onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
             )
             .padding(.top, NotebookMetrics.pieceSpacing)

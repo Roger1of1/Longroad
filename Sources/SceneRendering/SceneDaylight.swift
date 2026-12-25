@@ -65,6 +65,10 @@ public struct SceneDaylight: Sendable, Equatable, Hashable {
         Self.ramp(night, SceneRenderingConstants.Daylight.inkShare)
     }
 
+    /// Whether a picture that cannot let the night fall is painted with the night's art (the drawn widget's light one,
+    /// `SceneDrawnLightView`): from the middle of dusk to the middle of dawn.
+    public var paintsNight: Bool { night >= 0.5 }
+
     /// The night painting's opacity from the top of the sky to the horizon, as gradient stops (location 0 the picture's top, 1
     /// the horizon; flat from the last stop down): a ramp `nightBand` wide whose lower end moves from the top to the horizon and
     /// past it as `night` grows, so the zenith darkens first. At `night` 0 every stop is 0, at 1 every stop is 1.

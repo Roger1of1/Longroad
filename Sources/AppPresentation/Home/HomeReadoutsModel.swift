@@ -301,7 +301,7 @@ public final class HomeReadoutsModel {
         admitsReadouts ? usuals?.steps : nil
     }
 
-    /// 昨晚在床的时段（要入睡钟点的序列，天气与今天的路的详情页打开时读）。时区偏移取那晚入睡那一刻的（`SleepWindow` 的契约；入睡钟点按
+    /// 昨晚在床的时段（要入睡钟点的序列，You today 那一页打开时读）。时区偏移取那晚入睡那一刻的（`SleepWindow` 的契约；入睡钟点按
     /// 周期的偏移记），不取此刻的：夏令时切换后的早上此刻的偏移差一小时。先按锚点日（UTC 正午）的偏移估起点，再取估出的起点那一刻的偏移重算
     ///（切换当夜两点后才睡也落对）。
     public func sleepWindow(drawn: SceneSnapshot?) -> ClosedRange<Date>? {
@@ -322,6 +322,20 @@ public final class HomeReadoutsModel {
     public func sleepingHeartRate(drawn: SceneSnapshot?) -> Double? {
         guard let report = todayReport(drawn: drawn) else { return nil }
         return loadedSeries[.sleepingHeartRate]?.points.last { $0.day == report.day }?.value
+    }
+
+    /// Last night's sleeping heart rate beside the person's usual one, in whole beats a minute (the page You today, read when it opens):
+    /// the night the drawn picture came from, and the series' own usual, as for sleep (`NotebookWeek.usual(_:)`). nil unless both are known.
+    public func heartAgainstUsual(drawn: SceneSnapshot?) -> AgainstUsual? {
+        AgainstUsual.make(value: sleepingHeartRate(drawn: drawn), usual: NotebookWeek.usual(series(.sleepingHeartRate)), roundedTo: 1)
+    }
+
+    /// The steps of the day before last night beside a typical day's, both to ten and to the hundred as they are said elsewhere (the page
+    /// You today, read when it opens); nil unless both are known.
+    public func stepsAgainstUsual(drawn: SceneSnapshot?) -> AgainstUsual? {
+        guard let report = todayReport(drawn: drawn) else { return nil }
+        let steps: Double? = series(.steps)?.points.last { $0.day == report.day }?.value
+        return AgainstUsual.make(value: steps, usual: typicalSteps, roundedTo: 100)
     }
 
     /// 一个指标此刻读到的序列（详情页的图）；身体年龄在关闭时永远 nil（隐私：端口的序列不按偏好过滤，这里挡）。
@@ -452,8 +466,9 @@ public final class HomeReadoutsModel {
             if longHRVSeries != nil {
                 longHRVSeries = await readLongHRVSeries()
             }
-        case .weather:
-            loadedSeries[.bedtime] = await insightsPort.series(.bedtime, days: TodayReport.lookup(today: today))
+        case .weather, .energy:
+            // The Energy page reads only the drawn snapshot (`weather(drawn:at:)`, `energy(drawn:at:)`).
+            break
         case .bodyAge:
             guard !bodyAgeOptOut else {
                 loadedSeries[.bodyAge] = nil
@@ -462,14 +477,19 @@ public final class HomeReadoutsModel {
             let weeks = today.adding(days: -7 * Self.bodyAgeChartWeeks)...today
             loadedSeries[.bodyAge] = await insightsPort.series(.bodyAge, days: weeks)
         case .road:
-            loadedSeries[.bedtime] = await insightsPort.series(.bedtime, days: TodayReport.lookup(today: today))
             detail = await scenePort.todayDetail()
-        case .energy:
-            // The Energy page reads only the drawn snapshot (`energy(drawn:at:)`).
-            break
         case .figureAge:
+            guard !bodyAgeOptOut else {
+                figureAgeRecords = []
+                return
+            }
+            // Last night beside the usual one: when it began, the sleeping heart rate and the day before's steps, the last two far
+            // enough back for their usual.
+            loadedSeries[.bedtime] = await insightsPort.series(.bedtime, days: TodayReport.lookup(today: today))
+            loadedSeries[.sleepingHeartRate] = await insightsPort.series(.sleepingHeartRate, days: NotebookWeek.sleepRange(today: today))
+            loadedSeries[.steps] = await insightsPort.series(.steps, days: NotebookWeek.stepsRange(today: today))
             // The week strip's first need: the missing records of the last seven settled cycles are written once, then read.
-            figureAgeRecords = bodyAgeOptOut ? [] : await insightsPort.figureAgeRecords(backfilling: true)
+            figureAgeRecords = await insightsPort.figureAgeRecords(backfilling: true)
         }
     }
 

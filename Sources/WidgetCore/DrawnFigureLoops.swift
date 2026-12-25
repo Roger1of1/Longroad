@@ -39,7 +39,7 @@ public enum DrawnFigureLoopName: String, Sendable, CaseIterable, Hashable {
 /// (tools/widget-bake/drawn-sequences/); the bake can also cut one together from the drawn loops, and the table then says so
 /// (`Clip.assembledFromLoops`).
 public enum DrawnFigureSequenceName: String, Sendable, CaseIterable, Hashable {
-    /// Sequence A, ten seconds: walk, stop, stretch. For the fine stand and walk, and the motion test.
+    /// Sequence A, ten seconds: walk, stop, stretch. For the fine stand and the motion test (the fine walk's too until 25 December 2026).
     case walkStopStretch
     /// Sequence B, six seconds: the tired yawn, standing. For the tired drawings (the standing and the seated yawn: in this MVP the
     /// seated one stands up to yawn).
@@ -56,13 +56,18 @@ public enum DrawnFigureProbeName: String, Sendable, CaseIterable, Hashable {
 }
 
 extension DrawnFigureDrawing {
-    /// The sequence this drawing plays where one can (19 November 2026): the fine walk and stand sequence A, the tired yawns
-    /// sequence B; the seat and the knees none (they keep their loops).
+    /// The sequence this drawing plays where one can (19 November 2026): the fine stand sequence A, the tired yawns sequence B; the
+    /// walk, the seat and the knees none (they keep their loops).
+    ///
+    /// The walk had sequence A too until 25 December 2026 (D-UI-25). The sequence walks, stops and stretches: he stands still for 3.5 of
+    /// every 10 seconds, and a person who looks up in one of them sees a widget that does not move. By day he walks now
+    /// (`SceneParameters.walkingByDay(focusActive:)`), so his walk is the loop that never stops, and his 20 lanes are a fifth of the
+    /// sequence's 100.
     public var sequence: DrawnFigureSequenceName? {
         switch self {
-        case .walking, .standing: .walkStopStretch
+        case .standing: .walkStopStretch
         case .standingYawn, .seatedYawn: .tiredYawn
-        case .seated, .knees: nil
+        case .walking, .seated, .knees: nil
         }
     }
 
@@ -451,6 +456,12 @@ public enum DrawnFigureMotion {
         /// child's.
         case playCycle(DrawnFigurePack)
         case still(Still)
+
+        /// Something moves: every decision but a still.
+        public var plays: Bool {
+            if case .still = self { return false }
+            return true
+        }
     }
 
     /// Whether the bundle can play a clip: its table, the clip in it and its fonts registered.

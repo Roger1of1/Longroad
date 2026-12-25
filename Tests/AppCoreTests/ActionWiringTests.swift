@@ -79,7 +79,8 @@ struct ActionWiringTests {
         #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: true, action: "今晚 23:00 前躺下", language: .zhHans) == "需要重新连接 WHOOP")
         #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false, action: nil, language: .zhHans) == "")
 
-        let lines = ActionLines(now: "今晚 23:00 前躺下", fromEvening: "今晚 23:00 前躺下")
+        let bed = DayAdvice.bedtime(minuteOfDay: 1_380)
+        let lines = ActionLines(now: "今晚 23:00 前躺下", fromEvening: "今晚 23:00 前躺下", nowAdvice: bed, eveningAdvice: bed)
         let harness = try await SceneServiceTests.Harness(actionLines: { _ in lines })
         try await harness.seedNormalDay()
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 50, heartRate: 60)
@@ -87,6 +88,8 @@ struct ActionWiringTests {
         let (_, plain) = try await harness.latestSnapshot()
         #expect(plain.base.subtitle == "今晚 23:00 前躺下")
         #expect(plain.eveningSubtitle == "今晚 23:00 前躺下")
+        // SceneEngine 3.15.0 (D-UI-25): what the sentence asks for travels with it, and never beside a sentence about the system.
+        #expect(plain.base.advice == bed && plain.eveningAdvice == bed)
         #expect(SceneTimelineBuilder.parameters(at: Fixture.at(day: 0, hour: 21), snapshot: plain).subtitle == "今晚 23:00 前躺下")
 
         try await harness.store.upsertSettlement(try Fixture.settlement(isProvisional: true))
@@ -95,6 +98,7 @@ struct ActionWiringTests {
         let (_, provisional) = try await harness.latestSnapshot()
         #expect(provisional.base.subtitle == "等待 WHOOP 打分")
         #expect(provisional.eveningSubtitle == nil, "有系统状态句：20:00 沿用基准")
+        #expect(provisional.base.advice == nil && provisional.eveningAdvice == nil)
 
         try await harness.store.recordDegradation(
             cycleID: CycleID(""), key: EventLogEntry.whoopReauthKey, reason: "令牌失效", at: harness.clock.now
@@ -104,6 +108,7 @@ struct ActionWiringTests {
         let (_, reauth) = try await harness.latestSnapshot()
         #expect(reauth.base.subtitle == "需要重新连接 WHOOP")
         #expect(reauth.eveningSubtitle == nil)
+        #expect(reauth.base.advice == nil && reauth.eveningAdvice == nil)
     }
 
     @Test("没有注入动作行：字幕与快照与 3.2.0 相同（eveningSubtitle 恒 nil）")
@@ -115,6 +120,8 @@ struct ActionWiringTests {
         let (row, snapshot) = try await harness.latestSnapshot()
         #expect(snapshot.base.subtitle == "" && snapshot.eveningSubtitle == nil)
         #expect(!String(decoding: row.payload, as: UTF8.self).contains("eveningSubtitle"))
+        #expect(!String(decoding: row.payload, as: UTF8.self).contains("\"advice\""))
+        #expect(!String(decoding: row.payload, as: UTF8.self).contains("eveningAdvice"))
     }
 
     @Test("字幕读取器：早窗、晚窗与次日 04:00；最新结算还是昨天的时，昨晚的晚间行不挂到今天的 20:00")
@@ -124,13 +131,16 @@ struct ActionWiringTests {
             if day == 45 { draft.need = 8 * 3_600 }
         }
         await harness.service.afterSettlement()
-        let text = try #require(try await ActionFixtures.decisions(harness.store).first?.text(.zhHans))
+        let decision = try #require(try await ActionFixtures.decisions(harness.store).first)
+        let text = try #require(decision.text(.zhHans))
+        let advice = try #require(decision.advice)
         let reader = ActionLineReader(store: harness.store, calendar: Fixture.calendar, language: .zhHans)
 
-        #expect(await reader.lines(at: Fixture.at(day: 45, hour: 10)) == ActionLines(now: text, fromEvening: text))
-        #expect(await reader.lines(at: Fixture.at(day: 45, hour: 21)) == ActionLines(now: text, fromEvening: text))
+        let tonight = ActionLines(now: text, fromEvening: text, nowAdvice: advice, eveningAdvice: advice)
+        #expect(await reader.lines(at: Fixture.at(day: 45, hour: 10)) == tonight)
+        #expect(await reader.lines(at: Fixture.at(day: 45, hour: 21)) == tonight)
         // 次日凌晨（第 46 天还没结算）：昨晚的晚窗到 04:00 为止；今天 20:00 的条目不再用它。
-        #expect(await reader.lines(at: Fixture.at(day: 46, hour: 1)) == ActionLines(now: text, fromEvening: ""))
+        #expect(await reader.lines(at: Fixture.at(day: 46, hour: 1)) == ActionLines(now: text, fromEvening: "", nowAdvice: advice))
         #expect(await reader.lines(at: Fixture.at(day: 46, hour: 5)) == ActionLines(now: nil, fromEvening: ""))
 
         // 库里没有决定：两行都是 nil（沿用基准）。

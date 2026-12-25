@@ -1,12 +1,16 @@
-#if LONGROAD_FREE
+#if LONGROAD_FREE && LONGROAD_MOTION_TEST
 import Foundation
+import SceneRendering
+import Storage
+import SwiftUI
 import VitalsCore
 import WidgetCore
 
-/// The line the Internal and Beta builds' drawn-figure widgets write at an edge (the night of 18 November 2026; Roger,
+/// The tester's line of the Internal build's drawn-figure widgets, at an edge (the night of 18 November 2026; Roger,
 /// after TestFlight 1953.2: "widget还是没动，这个问题注意"): what the widget is doing and why, in plain words in the widget's
 /// language, so a look at the phone tells the cause when the figure does not move. Written by the drawn prototype and by the
-/// motion test (which starts with "TEST").
+/// motion test (which starts with "TEST"). The Beta's drawn widget wrote it too until 25 December 2026 (D-UI-25): on a stranger's
+/// Home Screen "■ still: Reduce Motion is on" is no sentence.
 ///
 /// `▶ walk loop · 20 lanes · full colour` (a clip plays, on so many relay lanes), `▶ cycle: child tired idle seat · 46 lanes
 /// (4 held) · full colour` (a cycle plays, 2 December 2026: its relay and hold lanes), `■ still: seated has no loop yet · full
@@ -228,6 +232,79 @@ struct DrawnFigureDiagnostic: Equatable {
 
     private static func pick(_ language: CopyLanguage, en: String, zh: String) -> String {
         LocalizedCopy(en: en, zhHans: zh).text(language)
+    }
+}
+
+extension DrawnFigurePicture {
+    /// The tester's words for what this picture shows and why (`DrawnFigureDiagnostic`).
+    func testerLine(
+        environment: DrawnFigureMotion.Environment, placeholder: SceneWidgetPlaceholder?, language: CopyLanguage
+    ) -> String {
+        let diagnostic = DrawnFigureDiagnostic(
+            subject: .prototype, decision: decision, environment: environment,
+            stillMissing: motion == nil && age == .child && painted == nil, placeholder: placeholder,
+            assembledFromLoops: DrawnFigureArt.isAssembled(decision), sequenceMissing: sequenceMissing,
+            lanes: DrawnFigureArt.lanes(decision), holdLanes: DrawnFigureArt.holdLanes(decision), firstFrame: isClipFrame,
+            clipChosen: isPicked
+        )
+        return diagnostic.line(language)
+    }
+
+    /// The child's sequence, when he moves without it: the bundle cannot play it.
+    private var sequenceMissing: DrawnFigureDiagnostic.SequenceMissing? {
+        guard play == nil, let name = drawing.sequence else { return nil }
+        switch decision {
+        case .playSequence, .still(.startingUp), .still(.switchedOff), .still(.reduceMotion), .still(.luminanceReduced), .still(.family):
+            return nil
+        default:
+            return DrawnFigureDiagnostic.SequenceMissing(name: name, availability: DrawnFigureArt.availability(name))
+        }
+    }
+}
+
+/// The diagnostic line (`DrawnFigureDiagnostic`) at a drawn-figure widget's edge: small, on a band of paper so it reads over any
+/// sky, at most two lines. Drawn only over a still since 2 December 2026 (Roger: "下面还有那一行字遮住": at the bottom of the
+/// moving picture it covered the figure's feet and the ground): at the bottom of the still, where the drawn widget's words in the sky
+/// leave it room (at the top until 25 December 2026, when the still was the painted scene with its caption and focus button at the
+/// bottom, the review's W-11). Over a moving picture it is the picture's accessibility label instead (`DrawnFigureLightScene.tester`,
+/// the motion test's label). The simulator check still leaves the bottom band out of the figure's ink (tools/widget-sim-check/analyze.py,
+/// `DIAGNOSTIC_SHARE`). It takes no touches, so a button or the figure under it keeps its own. Redacted where the system
+/// hides private content (the review's W-14: it names the day's state, "tired yawn"; StandBy on a locked phone shows widgets),
+/// as the scene's caption is; its type size stops at Large (the review's W-15: at the largest sizes two lines covered much of a
+/// small widget). VoiceOver reads it, drawn or as a label: the simulator check finds the prototype by its ▶ or ■
+/// (UITests/WidgetSimCheckTests.swift), and it is a tester's build.
+struct DrawnFigureDiagnosticLine: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.caption2)
+            .foregroundStyle(Color.black)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .dynamicTypeSize(...DynamicTypeSize.large)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .frame(maxWidth: .infinity)
+            .background(Color.white.opacity(0.78))
+            .privacySensitive()
+            .allowsHitTesting(false)
+    }
+}
+
+/// The Internal build's clip preview (28 November 2026; Roger asked to look at every new drawn loop on his phone; the Beta's too until
+/// 25 December 2026, D-UI-25): an App Group string the app's Settings row writes ("Widget clip (beta)", `DrawnFigureClipPreviewSetting`
+/// in App/Home/DrawnFigure.swift,
+/// which reloads the widgets), `<age>.<action>` (`DrawnFigurePack.rawValue`). Set, the drawn-figure prototype plays that pack
+/// whatever the day's age and state (where the table holds it; else the day's own choice); absent or unreadable, it follows the
+/// day. The environment's stills (the kill switch, Reduce Motion, Always-On) still apply. The motion test ignores it.
+enum DrawnFigureClipPreviewSwitch {
+    /// The App Group key (the app writes the same one). tools/check-release-harness.sh fails a Release build that contains it.
+    static let key = "LongroadDrawnFigureClip"
+
+    /// The chosen pack; nil: follow the day.
+    static var chosen: DrawnFigurePack? {
+        UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)?.string(forKey: key).flatMap(DrawnFigurePack.init(rawValue:))
     }
 }
 #endif

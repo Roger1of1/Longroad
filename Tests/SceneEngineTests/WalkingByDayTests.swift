@@ -98,7 +98,8 @@ struct WalkingByDayTests {
         #expect(after.posture == .walking)
         #expect(after == before.replacing(
             weather: before.weather, posture: .walking, position: before.position, projectedPosition: before.projectedPosition,
-            subtitle: before.subtitle
+            subtitle: before.subtitle, advice: before.advice, spirit: before.spirit, spiritReading: before.spiritReading,
+            recovering: before.recovering
         ))
         #expect(after.figureAge == .old && after.spiritReading == before.spiritReading && after.subtitle == before.subtitle)
         #expect(after.walkingByDay(focusActive: false) == after, "applied twice it changes nothing more")
@@ -116,7 +117,7 @@ struct WalkingByDayTests {
             let spirit = Spirit(eyeBrightness: brightness, headPitchDegrees: 1, footLift: 1, cadenceScale: 1)
             return base.replacing(
                 weather: base.weather, posture: base.posture, position: base.position, projectedPosition: base.projectedPosition,
-                subtitle: base.subtitle, spirit: spirit, spiritReading: nil, recovering: false
+                subtitle: base.subtitle, advice: base.advice, spirit: spirit, spiritReading: nil, recovering: false
             )
         }
         #expect(dimmed(to: 0.97).figureEnergyBand == .high)

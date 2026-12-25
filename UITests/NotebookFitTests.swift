@@ -1,8 +1,8 @@
 import XCTest
 
 /// The Notebook fits the screen at every text size (30 November 2026). Roger, on Beta 2233.2: the "Last 7 days" tab and the
-/// "You, today" page ran off the right edge of his phone, perhaps at his larger text size. Nothing in the accessibility audit
-/// sees it, since nothing is clipped: the page is simply laid out wider than the screen (the "You, today" strip took 322 pt of a
+/// "You today" page ran off the right edge of his phone, perhaps at his larger text size. Nothing in the accessibility audit
+/// sees it, since nothing is clipped: the page is simply laid out wider than the screen (the "You today" strip took 322 pt of a
 /// 298-pt column at the default size on the round's own phone). This test is the guard.
 ///
 /// - **Where:** two widths (`widths`). Display Zoom's 320-pt layout (`LaunchScenario.zoomedLayout`), the narrowest an iOS 17
@@ -24,8 +24,8 @@ import XCTest
 /// - **Sizes:** at 320 pt the smallest (xSmall), the default, xLarge, xxLarge, xxxLarge, AX1, AX3 and AX5 (`zoomedSizes`); at the
 ///   simulator's own width the smallest, the default, xxxLarge and AX5 (`nativeSizes`).
 /// - **Pages:** the hub's Today and Last 7 days tabs on the old-timer's day (all four rows of the ledger, the heads on the
-///   card), the "You, today" page, Energy, Day so far, Recovery, Body age, and Body age while it is early.
-/// - **Languages:** English on every page; Chinese too on the two pages Roger named (the hub's tabs and "You, today"), whose
+///   card), the "You today" page, Energy, Steps, Recovery, Body age, and Body age while it is early.
+/// - **Languages:** English on every page; Chinese too on the two pages Roger named (the hub's tabs and "You today"), whose
 ///   weekday stamps and day letters are wider in Chinese. Roger's full check (`--full-audit`, `DV_FULL_AUDIT=1`) adds Chinese
 ///   on the other pages. About 108 launches in the main pass (72 at 320 pt, 36 at 402), about 170 in the full check; 36 on the
 ///   Pro Max.
@@ -89,7 +89,7 @@ final class NotebookFitTests: XCTestCase {
 
     // MARK: - The pages
 
-    /// The hub's two tabs: Today (the cards, the heads on "You, today"), then Last 7 days (the ledger: its columns, its rows'
+    /// The hub's two tabs: Today (the cards, the heads on "You today"), then Last 7 days (the ledger: its columns, its rows'
     /// names over the columns, or a list, by the width).
     @MainActor
     func testNotebookTabsFit() {
@@ -112,7 +112,7 @@ final class NotebookFitTests: XCTestCase {
                             XCTFail("\(name): the Last 7 days tab did not open")
                         }
                     } else {
-                        XCTFail("\(name): the Notebook did not open on Today with the \"You, today\" card")
+                        XCTFail("\(name): the Notebook did not open on Today with the \"You today\" card")
                     }
                     app.terminate()
                 }
@@ -120,7 +120,7 @@ final class NotebookFitTests: XCTestCase {
         }
     }
 
-    /// "You, today": the last seven days' heads in one row while their columns hold them, else four over three.
+    /// "You today": the last seven days' heads in one row while their columns hold them, else four over three.
     @MainActor
     func testYouTodayPageFits() {
         continueAfterFailure = true
@@ -129,20 +129,20 @@ final class NotebookFitTests: XCTestCase {
                 for size in width.sizes {
                     checkPage(
                         .homeOldTimer, screen: "detailFigureAge", anchor: AccessibilityID.Detail.figureAgeWeek,
-                        page: "You, today", language: language, size: size, width: width, picture: "detail-figureAge"
+                        page: "You today", language: language, size: size, width: width, picture: "detail-figureAge"
                     )
                 }
             }
         }
     }
 
-    /// Energy, Day so far and Recovery (the tier cells two by two, or one a line when two do not fit).
+    /// Energy, Steps and Recovery (the tier cells two by two, or one a line when two do not fit).
     @MainActor
     func testMetricPagesFit() {
         continueAfterFailure = true
         let pages: [(screen: String, anchor: String, page: String)] = [
             ("detailWeather", AccessibilityID.Detail.page("weather"), "Energy"),
-            ("detailRoad", AccessibilityID.Detail.page("road"), "Day so far"),
+            ("detailRoad", AccessibilityID.Detail.page("road"), "Steps"),
             ("detailSlope", AccessibilityID.Detail.page("slope"), "Recovery"),
         ]
         for width in Self.widths {

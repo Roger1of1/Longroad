@@ -61,7 +61,7 @@ READOUT_SOURCE_PREFIX = "detail.source."
 # （句首是数或日期）、以小写字母开头的专有名词（`iPhone`）。
 LOWERCASE_START_KEYS = [
     "detail.unit.bpm", "focus.endSheet.unit.bpm", "focus.endSheet.unit.minutes", "home.unit.hours", "home.unit.minutes", "home.unit.ms",
-    "home.unit.steps", "home.unit.years", "paywall.price.once", "paywall.terms.daysUnit", "settings.rhythm.minUnit",
+    "home.unit.years", "paywall.price.once", "paywall.terms.daysUnit", "settings.rhythm.minUnit",
 ]
 LOWERCASE_START_WORDS = ["iPhone"]
 EMOJI_RANGES = [(0x1F000, 0x1FAFF), (0x2600, 0x27BF), (0x2B00, 0x2BFF), (0xFE0F, 0xFE0F), (0x1F1E6, 0x1F1FF)]
@@ -438,7 +438,7 @@ def selftest() -> int:
         failures.append("add 收了句首小写的英文值")
     except ValueError:
         pass
-    for allowed_key, en, zh in [("home.unit.steps", "steps", "步"), ("detail.road.left %lld", "%lld to go", "还差 %lld"),
+    for allowed_key, en, zh in [("home.unit.hours", "h", "小时"), ("detail.road.left %lld", "%lld to go", "还差 %lld"),
                                 ("detail.source.iPhone", "iPhone", "iPhone")]:
         try:
             add(catalog, allowed_key, en, zh, None, replace=True)

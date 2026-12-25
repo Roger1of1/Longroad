@@ -28,7 +28,7 @@ struct ActionCopyTests {
             #expect(earlier != later)
         }
         #expect(texts[0] == texts[2] && texts[1] == texts[3])
-        #expect(Set(texts) == ["今天走 15 分钟，够了", "走 15 分钟就好"])
+        #expect(Set(texts) == ["今天走 15 分钟", "出门走 15 分钟"])
 
         // 60 天回看：上一次 A 在 t − 60（窗内）→ 接着轮；在 t − 61（窗外）→ 从 0 起。
         #expect(ActionConstants.Cooldown.variantLookbackDays == 60)
@@ -213,10 +213,12 @@ struct ActionCopyTests {
         #expect(ActionLibrary.consolidation == ActionConstants.Copy.consolidation)
     }
 
-    @Test("规格 8.5 的示例两种语言都出得来：「今天走 25 分钟，够了」/ Walk 25 min today、「今晚 23:00 前躺下」/ In bed by 11 PM……")
+    @Test("示例两种语言都出得来：「今天走 25 分钟」/ Walk 25 min today、「今晚 23:00 前躺下」/ In bed by 11 PM……")
     func specExamples() {
-        #expect(ActionCopy.render(.walk, parameters: ActionParameters(walkMinutes: 25), variant: 0, language: .zhHans) == "今天走 25 分钟，够了")
+        #expect(ActionCopy.render(.walk, parameters: ActionParameters(walkMinutes: 25), variant: 0, language: .zhHans) == "今天走 25 分钟")
         #expect(ActionCopy.render(.walk, parameters: ActionParameters(walkMinutes: 25), variant: 0, language: .en) == "Walk 25 min today")
+        #expect(ActionCopy.render(.walk, parameters: ActionParameters(walkMinutes: 25), variant: 1, language: .zhHans) == "出门走 25 分钟")
+        #expect(ActionCopy.render(.walk, parameters: ActionParameters(walkMinutes: 25), variant: 1, language: .en) == "Take a 25-min walk")
         #expect(ActionCopy.render(.bedtime, parameters: ActionParameters(bedtimeMinuteOfDay: 23 * 60), variant: 0, language: .zhHans) == "今晚 23:00 前躺下")
         #expect(ActionCopy.render(.bedtime, parameters: ActionParameters(bedtimeMinuteOfDay: 23 * 60), variant: 0, language: .en) == "In bed by 11 PM")
         #expect(ActionCopy.render(.bedtime, parameters: ActionParameters(bedtimeMinuteOfDay: 22 * 60 + 30), variant: 1, language: .en) == "Get to bed by 10:30 PM")
@@ -226,7 +228,7 @@ struct ActionCopyTests {
         let legacy = ActionLine.action(.extraSleep, variant: 0, parameters: ActionParameters(extraSleepMinutes: 40))
         #expect(ActionCopy.text(legacy, language: .zhHans, library: ActionEngine.legacyLibraryTagV1) == "今晚多睡 40 分钟")
         #expect(ActionCopy.text(legacy, language: .en, library: ActionEngine.legacyLibraryTagV1) == "Sleep 40 min more")
-        #expect(ActionCopy.render(.easyDay, parameters: .none, variant: 0, language: .zhHans) == "今天别上强度")
+        #expect(ActionCopy.render(.easyDay, parameters: .none, variant: 0, language: .zhHans) == "今天轻松点")
         #expect(ActionCopy.render(.easyDay, parameters: .none, variant: 0, language: .en) == "Take it easy today")
         #expect(ActionCopy.consolidation(after: .extraSleep, variant: 0, language: .zhHans) == "昨晚睡够了，今天照旧")
         #expect(ActionCopy.consolidation(after: .extraSleep, variant: 0, language: .en) == "Slept enough. Carry on")

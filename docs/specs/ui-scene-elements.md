@@ -70,21 +70,21 @@
 | 走动节奏表 | 不直接画；决定读和走各多久 | 坡越陡，坐得越短、走得越久 | 会话开始时 | 按 Steady |
 | 读段倒计时细线 | 坡线下一条逐渐变短的细线（组件；app 里是首页会话记录的一页横线，随时间正着填满，A2） | 这段读书还剩多少 | 秒级，由系统驱动 | 不画 |
 | 走动段计时与位移 | 细线变长，小人往前走 | 起身走几分钟 | app 内每秒；组件只在段末 | 不动 |
-| Live Activity / 灵动岛 | 姿态小人、段名、计时、「15:30 转雨」、五个评分小人 | 专注进行到哪一段；3 小时内天气会不会变 | 内容更新时 | 不显示天气 |
+| Live Activity / 灵动岛 | 姿态小人、段名、计时、「15:30 转雨」、五张评分的脸 | 专注进行到哪一段；3 小时内天气会不会变 | 内容更新时 | 不显示天气 |
 | 锁屏一行 accessoryInline | 天气符号 + 坡度词，或「坡还没定」 | 坡和天气的一行文字版 | 随组件时间线条目 | 只有占位句 |
 | 年龄行 | 组件里点小人后 3 秒的一行字（app 内 2026-10-09 取消，A4；只有 App Store 版的主屏幕组件还有它） | 身体年龄和实际年龄差几岁（2026-12-25 起不带区间，D-UI-25） | 文字每次结算重写，数字每周变 | 「还在了解你的身体年龄」，或点了没反应 |
 | 字幕行（总则） | 底部一行字，多数日子是空的 | 今天的一件小事，或一条系统提示 | 每次结算决定 | 空 |
-| 字幕 A | 「今天走 N 分钟，够了」 | 最近走得少 | 每天 | N = 25 |
+| 字幕 A | 「今天走 N 分钟」 | 最近走得少 | 每天 | N = 25 |
 | 字幕 B | 「今晚 X 前躺下」 | 昨晚睡得太晚 | 每天，20:00 换晚间句 | 不出 |
 | 字幕 C | 「今晚提前 M 分钟上床」 | 昨晚欠了觉 | 同 B | 不评估 |
-| 字幕 D | 「今天别上强度」 | 恢复没跟上，或连续两天高负荷 | 每天 | 对应来源不可评估 |
+| 字幕 D | 「今天轻松点」 | 恢复没跟上，或连续两天高负荷 | 每天 | 对应来源不可评估 |
 | 字幕 E | 巩固句或空行 | 昨天的建议做到了，或今天没什么要做 | 每天 | 不说巩固句 |
 | 动作 W | 只在周日 20:00 的周通知里 | 心肺能力长期在变差 | 每周 | — |
 | 中性观察句 | 第一版不出现 | 预留 | — | — |
 | 系统状态句 | 「需要重新连接 WHOOP」「等待 WHOOP 打分」「等待昨晚的数据」 | 今天的判断还没出来，或 WHOOP 需要重连 | 随快照 | — |
 | 「起身走走」通知与分段自评 | 本地通知，带五个自评动作 | 提醒起身，顺手给上一段读书打分 | 会话开始时预约 | 没有通知权限就不出 |
 | 成本句 | 专注结束时的一句话 | 这段专注花了身体多少 | 收尾时算一次 | 只说坐了多久，或「这一段结束了」 |
-| 1–5 自评小人 | 五个评分小人（结束、分段自评、打卡、Live Activity 同一套，A3） | 你觉得这一段过得怎么样 | 每场一次 | 不点就不记 |
+| 1–5 自评 | 五张脸（结束、分段自评、打卡、Live Activity 同一套，A3） | 你觉得这一段过得怎么样 | 每场一次 | 不点就不记 |
 | 专注按钮与入口 | 组件上唯一的按钮；app 首页页脚的「Start focus」/「End focus」（A1） | 开始或结束专注 | 即时 | 按「没有会话」画 |
 | app 屏叠层行 | 首页画下方「今天」一行的优先级 | 先放你要处理的事，再放今天的建议 | 即时 | 空 |
 | 通知落点卡片 | 首页上的一张索引卡（Field Notebook 第 3 步） | 在 app 里再看一眼通知并反馈 | — | — |
@@ -109,10 +109,10 @@ grown-up's day the grown-up and an old-timer's day the older man. A level with n
 nearest painted age (the younger of two as near). The widgets draw the same body from the stored snapshot (every family, the Lock Screen's in one ink); the
 onboarding example keeps the reference.
 
-**In words**: Home's summary line leads with it ("A child's day · Gentle slope · Clear · 62% of today's road"); Notes has "Today's
-age" with the morning record's one-line reason ("Your heart was calmer than usual last night."), opening a page with the three
-parts (better than, about or below your usual, no numbers), the last seven days as small heads with a one-letter label (C / G / O,
-小 / 大 / 老), today ringed, and one method sentence. VoiceOver adds "a child's day" (小孩的一天) after the spirit.
+**In words** (since 25 December 2026, D-UI-25): "Like a kid today", "Your usual self today", "Looking old today", never an age; "a child's day" and its
+two neighbours are gone. Home's cell "Last night" and the card of that name in Details give what the night was; the page You today has the reason, last
+night's hours, bedtime and sleeping heart rate and the day before's steps beside the usual, the last seven days as heads, each with its day and its
+reason, and one method sentence. VoiceOver adds "like a kid" (像个小孩) after the spirit.
 
 **What it stands for**: today against the person's own recent days, never their birthday, body age or other people (design note
 `docs/plans/2026-11-10-figure-daily-age-design.md`, rule A; spec §10.2).
@@ -123,7 +123,7 @@ after; nothing moves it during the day. The week strip's first need records, onc
 **Without data**: no record for the current cycle (no level that morning, a stale or pending picture) or the no-data sketch: the
 reference figure. Body age off: a grown-up's day every day, and no age in Notes or the summary line.
 
-**Beta builds only**: Settings' "Figure preview (beta)" draws another age for the rest of the day (Home and widgets), never
+**Beta builds only**: Settings' "How you look (beta)" ("Figure preview (beta)" until 25 December 2026) draws another age for the rest of the day (Home and widgets), never
 recorded; the public Release build has none of it.
 
 ### 月尺度：小人的身板与虚实
@@ -1813,12 +1813,12 @@ their angle, where 18° from edge to edge would cross most of its height.
 **画面上**：
 - **锁屏**：笔记本的一条——纸色底（`activityBackgroundTint`，随系统外观取浅、深两档的纸）、15 pt 方格、杏色双页边线。
   - 页边栏：此刻姿势的小人 44×56，墨色，只有姿势（生成器出的记号 `figure-pose-read / walk / run / stand`：坐在石头上读书、走、戴头巾跑、站着等评分；画师的人设出来后只换资产）。没有坡、体型与精神头。
-  - 第一行左边：小型大写的标签——在读书、起身走走、在运动、专注结束（没有当前段、姿态是站着或歇着时「专注中」）。英文为 Reading、Walk break、Exercising、Focus ended、Focusing。
+  - 第一行左边：小型大写的标签——专注中、起身走走、在运动、专注结束。英文为 Focusing、Walk break、Exercising、Focus ended（读段到 2026-12-25 为止叫「在读书」/ Reading，D-UI-25）。
   - 第一行右边：下一次天色转变，笔记本的天气记号（晴、多云、雨，墨色，不是多色符号）+ 次一档墨的词 + Reddit Mono 的钟点，如「15:30 转雨」。英文为「Rain at 3:30 PM」「Clearing at」「Clouds at」，词在钟点前。
-  - 标签下那一句，此刻该做什么，无数字：读到这一页写满、站起来走一走、你停下它就自己结束（与 app 首页会话条目的那一句同字，`WidgetCopyTests` 对着目录钉住）。收尾时是成本句（小一号，最多两行）；成本句未到而在等自评时是那一问「这一场过得怎么样？」（读屏藏掉这一句，只在评分小人那一组上读一次）；都没有就只有标签。
-  - 最下面：一条系统进度条，读段、走动段一律正计时、随时间填满（`countsDown: false`，不出数字，A2）；运动会话没有。读书会话的走动段在进度条下另放五个分段自评小人（`RateSegmentIntent`）；收尾等自评时换成五个评分小人（`RateFocusIntent`）。两组都是 `RatingFigureStrip` 的紧凑排法（小人 34×44、格高 56，词只给读屏），一次性控件，收尾后不出「已记下」（D-UI-10 第 16 条）。
-  - 字号封顶 xLarge：锁屏那一条的高度由系统封顶 160 pt，超出从底下截掉，而底下是评分小人。
-- **灵动岛展开态**：与锁屏同样四部分——左上姿势小人（40×51）、中间标签与那一句、右上竖排的天色、底下进度条或评分小人（`.island` 排法，小人 30×39、格高 44）。岛永远是黑底，墨按深色外观取（粉笔色）。底下放评分小人时不写标签那一行。字号同样封顶 xLarge。
+  - 标签下那一句，此刻该做什么，无数字：专注到这一页写满、站起来走一走、你停下它就自己结束（与 app 首页会话条目的那一句同字，`WidgetCopyTests` 对着目录钉住）。收尾时是成本句（小一号，最多两行）；成本句未到而在等自评时是那一问「这一场过得怎么样？」（读屏藏掉这一句，只在评分的脸那一组上读一次）；都没有就只有标签。
+  - 最下面：一条系统进度条，读段、走动段一律正计时、随时间填满（`countsDown: false`，不出数字，A2）；运动会话没有。读书会话的走动段在进度条下另放五张分段自评的脸（`RateSegmentIntent`）；收尾等自评时换成五张评分的脸（`RateFocusIntent`）。两组都是 `RatingFigureStrip` 的紧凑排法（脸 34×44、格高 56，词只给读屏），一次性控件，收尾后不出「已记下」（D-UI-10 第 16 条）。
+  - 字号封顶 xLarge：锁屏那一条的高度由系统封顶 160 pt，超出从底下截掉，而底下是评分的脸。
+- **灵动岛展开态**：与锁屏同样四部分——左上姿势小人（40×51）、中间标签与那一句、右上竖排的天色、底下进度条或评分的脸（`.island` 排法，脸 30×39、格高 44）。岛永远是黑底，墨按深色外观取（粉笔色）。底下放评分的脸时不写标签那一行。字号同样封顶 xLarge。
 - **紧凑态**：左边永远是姿势小人。右边：读段和走动段是系统计时圆环（正计时）；没有计时器时（运动会话）换成下一次天色转变的天气记号，没有转换就空着；收尾时是笔记本的勾。
 - **最小态**：姿势小人。
 - 点任何地方都进 app 屏。会话结束后不显示天气。
@@ -1962,7 +1962,7 @@ their angle, where 18° from edge to edge would cross most of its height.
 
 #### 字幕·动作 A「今天走 N 分钟」
 
-**画面上**：「今天走 {N} 分钟，够了」或「走 {N} 分钟就好」（英文「Walk {N} min today」「A {N}-min walk will do」）。N 是动作参数，不算度量。主要载体是读书专注的走动段；没有会话的日子写在字幕行。
+**画面上**：「今天走 {N} 分钟」或「出门走 {N} 分钟」（英文「Walk {N} min today」「Take a {N}-min walk」；2026-12-25 起，D-UI-25）。N 是动作参数，不算度量。主要载体是读书专注的走动段；没有会话的日子写在字幕行。
 
 **代表什么**：最近走得少了，今天补一段。
 
@@ -2041,9 +2041,9 @@ their angle, where 18° from edge to edge would cross most of its height.
 
 **代码位置**：`Sources/ActionEngine/ActionConstants+Copy.swift:28`；`Sources/ActionEngine/ActionParameterCalculator.swift:50`、`:60`；`Sources/ActionEngine/ActionConstants+Triggers.swift:74`；`Sources/ActionEngine/TriggerEvaluator.swift:63`；`Sources/Ingestion/PersonalSleepNeed.swift:8`；`Sources/ActionEngine/ActionConstants+Priority.swift:13`
 
-#### 字幕·动作 D「今天别上强度」
+#### 字幕·动作 D「今天轻松点」
 
-**画面上**：「今天别上强度」或「今天轻松点动」（英文「Take it easy today」「Keep it light today」）。
+**画面上**：「今天轻松点」或「今天别太累」（英文「Take it easy today」「Keep it light today」；2026-12-25 起，D-UI-25，此前是「今天别上强度」「今天轻松点动」）。
 
 **代表什么**：恢复还没跟上，或者连续两天负荷都很大，今天轻松些。
 
@@ -2216,21 +2216,21 @@ their angle, where 18° from edge to edge would cross most of its height.
 
 **规格与代码不一致**：规格把「是否一路往上」列为和「高多少」并列的量（不成立时不说）。代码在它成立时，用它替换「高多少」那一段。
 
-#### 1–5 自评小人
+#### 1–5 自评
 
 **画面上**：五张脸，从难过到开心，点一下就行，没有数字（Since 25 December 2026: plain ink faces instead of five hikers, whom first-time users took for another person）。两个入口：
-- app 的结束弹层、走动段的分段自评与打卡（2026-10-10 第 2、3 步起是 `RatingFigureStrip`，A3）：记号 `figure-rate-*` 加词「拖着腿 / 有点累 / 还行 / 挺好 / 精神抖擞」（SceneVocabulary.selfRatingWord）。结束弹层上方问「这一场过得怎么样？」，下方有「Skip」。
+- app 的结束弹层与走动段的分段自评（2026-10-10 第 2、3 步起是 `RatingFigureStrip`，A3）：记号 `figure-rate-*` 加词「拖着腿 / 有点累 / 还行 / 挺好 / 精神抖擞」（SceneVocabulary.selfRatingWord）。「感觉怎样？」是同五张脸，词是它自己的「很差 / 不太好 / 还行 / 挺好 / 很好」（SceneVocabulary.feelingWord，since 25 December 2026, D-UI-25）。结束弹层上方问「这一场过得怎么样？」，下方有「Skip」。
 - Live Activity 收尾与走动段的同五张脸（2026-10-10 第 6a 步起是 `RatingFigureStrip` 的紧凑排法，A3）：记号 `figure-rate-*`，只有脸，词只给读屏（SceneVocabulary.selfRatingWord）。
 
 **代表什么**：你自己觉得这一段过得怎么样。它是个人实验唯一可靠的结局指标，也是精神预报（天气）唯一的校准标签。 Since 22 October 2026 (research handoff LP2, SceneEngine 3.7.0) it is stored as a `sessionRating` label and no longer calibrates or scores the energy forecast; only check-in energy answers do.
 
-**白话算法**：专注结束时点一个小人表示感觉，点一次就记下。
+**白话算法**：专注结束时点一张脸表示感觉，点一次就记下。
 
 **精确算法**：
 - 取值 1…5。默认开，设置里可以关；关了以后弹层只有成本句和「好」。
 - 以第一次点击为准，状态机忽略第二次。
 - Live Activity 收尾保留 15 分钟。app 在保留期内，对没评也没跳过的会话补弹一次；跳过会记进 App Group。
-- The Live Activity's five figures name their session (`RateFocusIntent.sessionID`): a tap is written only if that session is still the current one, so an old card cannot rate a newer session. A button without a session (from an older build) is dropped. Starting a session ends every other Longroad Live Activity at once.
+- The Live Activity's five faces name their session (`RateFocusIntent.sessionID`): a tap is written only if that session is still the current one, so an old card cannot rate a newer session. A button without a session (from an older build) is dropped. Starting a session ends every other Longroad Live Activity at once.
 - The app's end sheet waits while another sheet (settings, check-in, a detail page, the paywall) is up and opens once that sheet has closed, if its session is still the current one, ended within the 15 minutes, and has not been rated meanwhile.
 - 只有本人结束的读书会话，其自评才落 forecastLabel（参考时刻 = 会话结束）。运动会话和 3 h 兜底收尾的自评不作为精神预报标签；归到的读段已经有分段自评时，也不再落。
 
@@ -2321,7 +2321,7 @@ their angle, where 18° from edge to edge would cross most of its height.
 **画面上**：
 - 页眉左边是齿轮设置按钮，右边隔开是小型大写的日期（`App/Home/HomeHeader.swift`；右上角在画里留给天气）。
 - 首页没有外链：「Open WHOOP」/「Open Health」在各详情页数据来源一节的来源行（`App/Home/Detail/DetailBlocks.swift`，D-UI-10 第 9 条，A7）。
-- 专注中在读数上方多一条会话条目（D-UI-10 第 23 条）：段名 + 这一段从几点起 + 一句白话；计时只用形状（读段一页横线随时间写满、走动段「今天的路」上的标记往书那头挪、运动是没有终点的小径，`App/Focus/SessionTimers.swift`），下面一行三档词（Just started / Halfway through / Almost done），不出数字（A2）；走动段带五个小人的分段自评。没有「结束」按钮：结束在页脚的「End focus」（A1）。
+- 专注中在读数上方多一条会话条目（D-UI-10 第 23 条）：段名 + 这一段从几点起 + 一句白话；计时只用形状（读段一页横线随时间写满、走动段「今天的路」上的标记往书那头挪、运动是没有终点的小径，`App/Focus/SessionTimers.swift`），下面一行三档词（Just started / Halfway through / Almost done），不出数字（A2）；走动段带五张脸的分段自评。没有「结束」按钮：结束在页脚的「End focus」（A1）。
 - 权益锁定时（Field Notebook，D-UI-10 第 11 条）：线稿 + 锁定卡，没有读数与操作行；整幅画是一个按钮「What's included in Longroad」，开付费墙。
 - app 满屏的天气是静态符号；规格 10.8 的云、风环境动画还没做。
 - 库里没有快照或权益锁定时，用 noData：天空空白，画全线稿。

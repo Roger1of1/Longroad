@@ -186,14 +186,19 @@ struct NotebookWeekTests {
         // The figure-age page's week: keyed by the night's anchor day, the last one last night.
         let levels: [FigureAgeLevel?] = [.child, .middle, nil, .old, .child, .middle, .old]
         let heads: [FigureAgePage.Day] = levels.indices.map { index in
-            FigureAgePage.Day(day: today.adding(days: index - 7), level: levels[index], isToday: index == 6)
+            FigureAgePage.Day(
+                day: today.adding(days: index - 7), recorded: levels[index].map { FigureAgeReadout(level: $0, reason: .usual) }, isToday: index == 6
+            )
         }
-        #expect(week.headLevels(heads) == levels)
-        #expect(week.headLevels(heads).last == .old, "today's column: last night's head")
-        #expect(week.headLevels([]) == [FigureAgeLevel?](repeating: nil, count: 7))
+        #expect(week.people(heads) == heads, "the day itself, so that a tap on its head can say why (D-UI-25)")
+        #expect(week.people(heads).last?.level == .old, "today's column: last night's head")
         // A head recorded tonight (anchored today) belongs to tomorrow's column, which the ledger does not have yet.
-        let tonight = [FigureAgePage.Day(day: today, level: .child, isToday: true)]
-        #expect(week.headLevels(tonight).allSatisfy { $0 == nil })
+        let tonight = [FigureAgePage.Day(day: today, recorded: FigureAgeReadout(level: .child, reason: .usual), isToday: true)]
+        for none in [week.people([]), week.people(tonight)] {
+            #expect(none.map(\.wakeDay) == week.days.map(\.day), "a day without a record is still that day")
+            #expect(none.allSatisfy { $0.level == nil })
+            #expect(none.map(\.isToday) == week.days.map(\.isToday))
+        }
     }
 
     @Test("The series ranges: sleep ends yesterday, steps end today, both reach back five weeks")

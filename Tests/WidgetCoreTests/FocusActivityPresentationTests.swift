@@ -25,7 +25,7 @@ struct FocusActivityPresentationTests {
         )
     }
 
-    @Test("读段：坐在石头上读书，整段计时；标签「在读书」、那一句「读到这一页写满」、进度条读「Reading progress」")
+    @Test("读段：坐在石头上读书，整段计时；标签「专注中」、那一句「专注到这一页写满」、进度条读「Focus progress」")
     func readingSegment() throws {
         let presentation = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: false, now: Self.start)
         #expect(presentation.posture == .reading && presentation.pose == .reading)
@@ -33,10 +33,10 @@ struct FocusActivityPresentationTests {
         #expect(timer.kind == .reading)
         #expect(timer.interval == Self.reading.start...Self.reading.end)
         #expect(presentation.ending == nil)
-        #expect(presentation.label(language: .zhHans) == "在读书")
-        #expect(presentation.label(language: .en) == "Reading")
-        #expect(presentation.say(language: .en) == "Read till the page is full")
-        #expect(presentation.progressLabel(language: .en) == "Reading progress")
+        #expect(presentation.label(language: .zhHans) == "专注中")
+        #expect(presentation.label(language: .en) == "Focusing")
+        #expect(presentation.say(language: .en) == "Focus until the page is full")
+        #expect(presentation.progressLabel(language: .en) == "Focus progress")
     }
 
     @Test("读段过期（isStale）：改画走动姿态与走动段正计时")

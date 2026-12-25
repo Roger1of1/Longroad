@@ -6,8 +6,8 @@ import VitalsCore
 
 /// 方法页（`MethodsScreen`）的模型（阶段 6 Task 12，规格 10.6「方法页与免责」、9.3；裁定 R-P6-13；Field Notebook 样稿 `p-meth`）。
 ///
-/// - 章与项（`chapters`、`items`）：按首页的读数分章（`MethodsChapter`：画面、坡度、天气、身体年龄、今天的路、专注），章内是
-///   `MethodsContent` 的各节，预报记分卡（`.forecastScorecard`）接在「精神预报是人群模型」之后、个人实验（`.experiment`）接在
+/// - 章与项（`chapters`、`items`）：按首页的读数分章（`MethodsChapter`：画面、恢复、精力、身体年龄、步数、专注），章内是
+///   `MethodsContent` 的各节，预报记分卡（`.forecastScorecard`）接在「精力预报是人群模型」之后、个人实验（`.experiment`）接在
 ///   「个人实验能看出多少」之后——先讲方法，再给本人的结果。目录与正文共用这一份顺序，§ 编号从 1 数起（`number(of:)`）。
 /// - 正文是后端句子（`MethodsContent`，两种语言），由模型按注入的 `CopyLanguage` 渲染（裁定 R-P6-2：模型不出视图字，视图字走目录）；
 ///   语言只影响渲染，章、项与实验显示不随语言变。

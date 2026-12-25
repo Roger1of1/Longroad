@@ -97,6 +97,10 @@ C, G, O and 小, 大, 老 under the heads. Child's day, Grown-up's day, Old-time
 Out of scope until after 15 January: Settings pages other than the rows named here, the paywall, the locked Home, notifications, Methods
 text that is not about body age, and the Live Activity beyond its two reading lines.
 
+One exception, made on 25 December: the page behind "How it works" that explains the method opens with two sections about the picture and names its
+chapters after the readings. Somebody who has just learnt "the hill is your recovery" on Home must not read there that the slope is "how much resistance your
+body has", so those two sections, the chapter names (Recovery, Energy, Steps) and the lines that still used a retired name have Home's words.
+
 ---
 
 ## 3. The screens
@@ -517,7 +521,8 @@ Focus gets small fixes only (Roger, 28 November). The button keeps its words and
 word was "a sticker" to all three testers, and Home itself is a picture and one sentence.
 
 - Place: the top band, 6% to 16.5% of the height (10 to 28 pt on a 170 pt widget, 9 to 24 on 148), 10 pt from the left and right edges; Medium 14 in the sky's ink (`SceneInk`'s table for the
-  hour), no box, no veil. One line, `minimumScaleFactor(0.85)`. Budget 24 English or 12 Chinese characters.
+  hour), no box, no veil. One line, set smaller only where it is too long (as built: 10 to 30 pt and 16 pt on the medium widget; most
+  English lines are at full size, and none is ever cut, not even at the largest text size on the smallest widget).
 - It never meets his head: on the small widget (170 pt) the highest head, the tallest body at the end of the steepest road, is at 32 pt (28 on a
   148 pt one).
 - The sky's piece moves down and in so that it is whole and stays under the line. Today its rays leave the small widget (centre 29 pt from the top,
@@ -527,6 +532,8 @@ word was "a sticker" to all three testers, and Home itself is a picture and one 
   widget uses the same table, so check its pictures and `tools/watercolor-art/scene_picture.py`, which copies it.
 - Until the widget has been tapped three times, a second, smaller line reads "Tap for why" / 点一下看原因, only where the head leaves room for it.
 - A placeholder shows its own line as today ("Open Longroad" / 打开 Longroad) and no facts. Never sample data.
+- The dashes and the end dot ahead of his foot (`projectedPosition`) are not on the Home Screen widgets' picture: nobody could read them,
+  and nothing beside them says what they are. The Steps page keeps them, because it explains them.
 
 **3.8.2 A tap on him.** The line changes at once to a reason. Each tap gives the next: You today, Recovery, Energy, then the day's sentence again.
 A reason stands 10 s, then the day's sentence returns. After 30 minutes or on a new day it starts from the first.
@@ -697,7 +704,7 @@ against the 150 pt of the small widget.
 
 The line changes when the sky does, because the timeline has an entry there already. So the widget also says something new two or three times a day. The facts after a tap
 (3.8.2) stay as they are. Size 14 on the small widget, 16 on the medium one (band 10 to 30 pt). The sky's piece: small centre (0.82, 0.375), size 0.135 (25 December, 05:00 in Seattle; at (0.79, 0.37) and 0.165 the running grown-up and the child's stretch reached into the sun); medium centre
-(0.88, 0.35), size 0.165 (at 0.40 and 0.19 the rain fell into the steep hill).
+(0.80, 0.33), size 0.165 (3.12).
 
 **(i) For Roger: the focus button.** Recommendation: "Focus 40 min" / 专注 40 分钟, with the length of the day's own rhythm (25 to 50), and a timer for a mark where the open book is
 now. Nobody in either test knew what "Start focus" does. Until he says yes, the button stays exactly as it is (28 November).
@@ -851,6 +858,9 @@ Where a word stands says what it explains, so the words are short and nothing co
 flat road and downhill, from the right edge uphill, where there is more hill. Medium: 14 pt; energy beside the piece, toward the middle, at its height; recovery 7 pt above the bottom edge, 16 pt from the
 side. A pure function with a test over the four slopes, his whole road, the three ages walking and seated, both sizes and every word in both languages: no word meets him, the sky's piece, the pencil line, another
 word or the edge. If Dynamic Type or a language needs it, the words scale to 0.85 before anything moves.
+As built (`SceneLinePlaces`; [the pictures](../reviews/media/2026-12-25-clear-widget/words.jpg)): on the medium widget there is no room beside the piece at four places in ten, because he passes there or the steep hill ends the
+sky. The word then stands, in this order, under the piece (lower than the sun sinks at dusk), on its outer side as high as the hill asks, or over it in the line's own band. Both words keep 0.85 of
+their size or more, but for a few steps of a run on the small widget's steepest hill (0.58). At the end of a steep road a runner's hair comes into the line's band; the line then stands up to 5 pt higher.
 
 **(c) The control lies over him and over the words** (the line and the hint), because people touch the words that say "tap". While the words stand there is no control, and a touch anywhere opens the app on
 what the line at rest was about: last night on him, low recovery on the hill, a walk on the road, energy on the day.

@@ -223,7 +223,7 @@ extension SceneChromeState {
 private struct TodayLinePreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            TodayLine(state: .subtitle("A 25-min walk will do"), label: .today, backfillFill: nil, onSetup: {}, onTrialEndingSoon: {})
+            TodayLine(state: .subtitle("Take a 25-min walk"), label: .today, backfillFill: nil, onSetup: {}, onTrialEndingSoon: {})
             TodayLine(state: .subtitle("Waiting on sleep data"), label: .now, backfillFill: nil, onSetup: {}, onTrialEndingSoon: {})
             TodayLine(state: .firstRun(.fetchingHistory), label: .now, backfillFill: 0.45, onSetup: {}, onTrialEndingSoon: {})
             TodayLine(state: .setup(.connectWhoop), label: .now, backfillFill: nil, onSetup: {}, onTrialEndingSoon: {})

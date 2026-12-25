@@ -56,6 +56,16 @@ struct SceneWidgetEntryTests {
         #expect(placeholder?.isPrivacySensitive == false)
     }
 
+    /// 25 December 2026 (D-UI-25): the drawn widget's line is its one line, and its own control the only one over the picture.
+    @Test("A widget with words in its sky has no caption, no focus button and no age line to tap")
+    func wordsStandAlone() {
+        let plain = entry(subtitle: "Take a 25-min walk", showsAgeLine: true)
+        #expect(plain.caption(maxSubtitleCharacters: 22, language: .en) != nil && plain.showsFocusButton && plain.allowsAgeLineTap)
+        let worded = plain.saying(WidgetLine(words: WidgetFacts.Words(line: "Take a 25-min walk")))
+        #expect(worded.caption(maxSubtitleCharacters: 22, language: .en) == nil)
+        #expect(!worded.showsFocusButton && !worded.allowsAgeLineTap)
+    }
+
     @Test("锁定条目：占位原因 locked、没有按钮、不许点小人")
     func lockedEntry() {
         let now = Fixture.at(hour: 10)

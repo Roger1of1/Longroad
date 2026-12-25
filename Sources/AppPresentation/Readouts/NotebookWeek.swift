@@ -7,7 +7,7 @@ import VitalsCore
 /// Pure; it computes nothing the engine does not: recovery is each day's report's displayed tier, sleep and steps are the
 /// series' own values, and the person's usual is the series' own summary (`SeriesSummary.previousFourWeekMean`, the four weeks
 /// before the latest week). The figure's row (each day's head) is the figure-age page's week (`FigureAgePage.week`), set in
-/// the columns by `headLevels(_:)`.
+/// the columns by `people(_:)`.
 ///
 /// - **A row with no data is left out** (`sleep` / `steps` nil; `recovery` empty when no day has a tier). A day without a value
 ///   inside a row that has others is `nil` (the view shows the notebook's dash).
@@ -18,7 +18,7 @@ public struct NotebookWeek: Sendable, Equatable {
     /// The ledger's length: the last seven days.
     public static let dayCount = 7
     /// Days of series read for the usual: the latest week plus the four before it, with a day to spare.
-    public static let usualLookbackDays = 35
+    public static let usualLookbackDays = UsualNight.lookbackDays
 
     public struct Day: Sendable, Equatable {
         public let day: LocalDay
@@ -70,14 +70,14 @@ public struct NotebookWeek: Sendable, Equatable {
         self.steps = steps
     }
 
-    /// The figure's head in each column (oldest first, today last): the level recorded for the night before that day, nil where
-    /// none was. A figure-age record is keyed by its night's anchor day (`FigureAgePage.Day.day`), as the sleep row's nights are,
+    /// The person in each column (oldest first, today last): what was recorded for the night before that day, or a day with nothing
+    /// recorded. A figure-age record is keyed by its night's anchor day (`FigureAgePage.Day.day`), as the sleep row's nights are,
     /// and a column is the day the person woke (21 November 2026: matched day for day, every head stood a column early and
     /// today's column showed the dash).
-    public func headLevels(_ heads: [FigureAgePage.Day]) -> [FigureAgeLevel?] {
+    public func people(_ heads: [FigureAgePage.Day]) -> [FigureAgePage.Day] {
         days.map { column in
             let night: LocalDay = column.day.adding(days: -1)
-            return heads.first { $0.day == night }?.level
+            return heads.first { $0.day == night } ?? FigureAgePage.Day(day: night, recorded: nil, isToday: column.isToday)
         }
     }
 
@@ -97,7 +97,7 @@ public struct NotebookWeek: Sendable, Equatable {
     /// The days of series each row reads: a night series is keyed by the night's anchor day (the evening it began), so the
     /// sleep read for a column is the night before it and ends yesterday; steps are keyed by their own day and end today.
     public static func sleepRange(today: LocalDay) -> ClosedRange<LocalDay> {
-        today.adding(days: -usualLookbackDays - 1)...today.adding(days: -1)
+        UsualNight.days(today: today)
     }
 
     public static func stepsRange(today: LocalDay) -> ClosedRange<LocalDay> {
@@ -129,9 +129,9 @@ public struct NotebookWeek: Sendable, Equatable {
         return Bars(values: values, usual: usual(series))
     }
 
-    /// The person's usual: the series' own summary; nil when the engine has none. Home's fact about last night's sleep reads the
-    /// same one (`HomeUsuals`), so the two never print different usuals.
+    /// The person's usual: the series' own summary; nil when the engine has none. One rule for this tab, Home's fact about last
+    /// night's sleep and the Home Screen widget (`MetricSeries.usual`, `UsualNight`), so no two of them print different usuals.
     public static func usual(_ series: MetricSeries?) -> Double? {
-        series?.summary.previousFourWeekMean.flatMap { mean in mean.isFinite && mean > 0 ? mean : nil }
+        series?.usual
     }
 }

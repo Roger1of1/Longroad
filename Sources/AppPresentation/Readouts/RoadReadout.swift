@@ -1,61 +1,41 @@
 import Foundation
 import SceneEngine
 
-/// 今天的路（首页第四条与今天的路详情页；调研地图 map-ports-coverage 第 4.4 节，D-UI-10 第 8 条）。纯函数，只做选择与取整，不另算。
+/// Today's steps, as Home's entry, the card in Details and the Steps page say them (the road in the picture; D-UI-10 item 8, in the
+/// words of D-UI-25, 25 December 2026). Pure: it selects and rounds, nothing is worked out again here.
 ///
-/// - **走了多少**：画面此刻的位置 u（`SceneScreenModel.parameters(at:under:)` 的 `position`，已含会话走动段的 Δu），四舍五入成百分数
-///   （「62% of today’s road」）；微缩图的实线画到 u，余下是虚线（样稿 `markRoad`：不是投影 û）。
-/// - **步数**：今天到此刻的步数（`SceneTodayDetail.stepsNow`，四舍五入）；没有任何步数样本为 nil（值写「—」）。
-/// - **上下文**：首跑（还没有已结算的快照，T36 的位置只按今天的步数在参照阶梯上走）→「steps only so far」；昨晚睡着的时长在
-///  （报告的 TST，路的睡眠项就是它）→「slept 7 h 20 min」；不在 →「sleep not in yet」。
-/// - **还没有**：没有画（锁定、还没有快照，调用方传 nil），或既没有步数样本、小人也停在起点（手表没戴够、健康数据读不到：u 固定为 0，
-///   那不是数据）。
+/// - **Steps**: today's steps so far (`SceneTodayDetail.stepsNow`), a whole number.
+/// - **By bedtime**: where today's pace leads (`StepsCurve.projection`, the dashed line's end), to the hundred, while that is more
+///   than there are already; nil without a pace or a usual bedtime, and once that bedtime has passed.
+/// - **Position**: where the person stands on the road (`SceneParameters.position`, a session's walk included), for the small drawing.
+/// - **Waiting**: no picture (locked, no snapshot yet; the caller passes nil), or no step sample today.
+///
+/// Until 25 December 2026 the reading was the position in per cent, "62% of today's road": a place on a curve that also counts sleep,
+/// which was read as a share of a goal. Last night's hours stood beside it; they are on the person's own card and page now.
 public struct RoadReadout: Sendable, Equatable {
-
-    public enum Context: Sendable, Equatable {
-        /// 昨晚睡着的时长（小时，TST）。
-        case slept(hours: Double)
-        /// 首跑：只有今天的步数。
-        case stepsOnly
-        /// 昨晚的睡眠还没进来。
-        case sleepNotIn
-    }
 
     public enum State: Sendable, Equatable {
         case reading(RoadReadout)
         case waiting
     }
 
-    /// u × 100 四舍五入（0…100）。
-    public let percent: Int
-    /// u（0…1，钳过）。
+    /// 0…1.
     public let position: Double
-    /// 今天到此刻的步数；没有步数样本为 nil。
-    public let steps: Int?
-    public let context: Context
+    public let steps: Int
+    public let byBedtime: Int?
 
-    public init(percent: Int, position: Double, steps: Int?, context: Context) {
-        self.percent = percent
+    public init(position: Double, steps: Int, byBedtime: Int?) {
         self.position = position
         self.steps = steps
-        self.context = context
+        self.byBedtime = byBedtime
     }
 
-    /// `parameters` = 画面此刻的语义参数（没有画时传 nil）；`stepsNow` = 今天到此刻的步数；`sleptHours` = 昨晚睡着的时长；
-    /// `firstRun` = 还没有已结算的快照。
-    public static func make(parameters: SceneParameters?, stepsNow: Double?, sleptHours: Double?, firstRun: Bool) -> State {
-        guard let parameters, parameters.position.isFinite else { return .waiting }
-        let steps = stepsNow.flatMap { $0.isFinite && $0 >= 0 ? Int($0.rounded()) : nil }
-        let position = min(max(parameters.position, 0), 1)
-        if steps == nil, position <= 0 { return .waiting }
-        let context: Context
-        if firstRun {
-            context = .stepsOnly
-        } else if let sleptHours, sleptHours.isFinite, sleptHours > 0 {
-            context = .slept(hours: sleptHours)
-        } else {
-            context = .sleepNotIn
-        }
-        return .reading(RoadReadout(percent: Int((position * 100).rounded()), position: position, steps: steps, context: context))
+    /// `parameters`: what the picture draws now (nil without a picture); `stepsNow`: today's steps so far; `projection`: the dashed
+    /// line `StepsCurve.projection` gives for the same moment.
+    public static func make(parameters: SceneParameters?, stepsNow: Double?, projection: [StepsCurve.Point]?) -> State {
+        guard let parameters, parameters.position.isFinite, let stepsNow, stepsNow.isFinite, stepsNow >= 0 else { return .waiting }
+        let steps = Int(stepsNow.rounded())
+        let byBedtime: Int? = projection?.last.map { StepsCurve.estimate($0.steps) }.flatMap { $0 > steps ? $0 : nil }
+        return .reading(RoadReadout(position: min(max(parameters.position, 0), 1), steps: steps, byBedtime: byBedtime))
     }
 }

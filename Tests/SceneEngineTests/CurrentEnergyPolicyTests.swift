@@ -58,12 +58,12 @@ struct CurrentEnergyPolicyTests {
         #expect(SpiritReading(source: .unknown, noReport: .notReported).spirit == SceneConstants.Scene.SpiritByTier.steady)
     }
 
-    @Test("Constants: 3 h validity, 5 min correction window, question version 1, horizon 04:00, fallback predicted (Roger, 30 Oct 2026)")
+    @Test("Constants: 3 h validity, 5 min correction window, question versions 1 and 2, horizon 04:00, fallback predicted (Roger, 30 Oct 2026)")
     func constants() {
         typealias C = SceneConstants.Scene.CurrentEnergy
         #expect(C.validity == 3 * 3_600)
         #expect(C.correctionWindow == 5 * 60)
-        #expect(C.questionVersion == 1)
+        #expect(C.questionVersions == 1...2)
         #expect(C.drainedThetaOffset == 0.08)
         #expect(SceneConstants.Scene.horizonHour == 4)
         #expect(CurrentEnergyPolicy.fallback == .predicted)
@@ -91,14 +91,24 @@ struct CurrentEnergyPolicyTests {
         #expect(F.reading([late], now: F.at(12)).source == .unknown)
     }
 
-    @Test("Future-dated observedAt is ignored; out-of-range values and other question versions are rejected")
+    @Test("The second version of the question (D-UI-25: \"Very low\" to \"Very high\") has the first one's bands")
+    func bothVersionsMap() {
+        for value in 1...5 {
+            let first = F.report(value, at: 9, version: 1)
+            let second = F.report(value, at: 9, version: 2)
+            #expect(first.band != nil && second.band == first.band, "\(value)")
+            #expect(F.reading([second], now: F.at(10)) == F.reading([first], now: F.at(10)), "\(value)")
+        }
+    }
+
+    @Test("Future-dated observedAt is ignored; out-of-range values and question versions the mapping does not know are rejected")
     func rejected() {
         let future = F.report(5, at: 11)
         #expect(F.reading([future], now: F.at(10)) == SpiritReading(source: .unknown, noReport: .notReported))
         for value in [0, 6, -3] {
             #expect(F.reading([F.report(value, at: 9)], now: F.at(10)).noReport == .notReported)
         }
-        #expect(F.reading([F.report(4, at: 9, version: 2)], now: F.at(10)).noReport == .notReported)
+        #expect(F.reading([F.report(4, at: 9, version: 3)], now: F.at(10)).noReport == .notReported)
         // A rejected report never hides or corrects a usable one.
         let usable = F.report(2, at: 9)
         let invalidLater = F.report(9, at: F.at(9, 2))

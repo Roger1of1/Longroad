@@ -38,7 +38,7 @@ struct SceneCurrentEnergyTests {
         let reports = SceneInputsBuilder.currentEnergyReports(checkIns: checkIns, dayStart: dayStart, now: now)
         let expected = CurrentEnergyReport(
             value: 4, observedAt: Fixture.at(day: 0, hour: 11), availableAt: Fixture.at(day: 0, hour: 11), surface: "widget",
-            questionVersion: SceneConstants.Scene.CurrentEnergy.questionVersion,
+            questionVersion: 1,
             recordID: "feel.\(Int(Fixture.at(day: 0, hour: 11).timeIntervalSince1970))"
         )
         #expect(reports == [expected])

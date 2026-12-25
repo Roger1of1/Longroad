@@ -16,6 +16,70 @@ struct BuildVariantGuardTests {
     /// The one line that opens code of the motion test's: both flags, so the test never compiles without the prototype it plays.
     static let motionTestCondition = "#if LONGROAD_FREE && LONGROAD_MOTION_TEST"
 
+    /// The file scopes of Widget/DrawnFigure's sources and their neighbours whose code only the Internal build compiles
+    /// (`motionTestCondition`): the motion test and, since 25 December 2026 (D-UI-25: the Beta is what people see, so nothing in it
+    /// says "beta"), the drawn widget's stopwatch, its diagnostic line, its clip preview and the figure preview.
+    static let internalOnlyFiles: [String] = [
+        "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/WordsTestWidget.swift",
+        "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift",
+    ]
+
+    /// The compilation conditions around each line of `code` (its lines, trimmed), the outermost first, as they are written; the lines
+    /// of a condition's `#else` or `#elseif` stand under "not " and the condition. Until 25 December 2026 the guards took the nearest
+    /// `#if` above a line for its condition, which is wrong after a condition inside another one has ended.
+    static func conditions(of code: [String]) -> [[String]] {
+        var open: [String] = []
+        return code.map { line in
+            if line.hasPrefix("#if") {
+                open.append(line)
+                return Array(open.dropLast())
+            }
+            if line.hasPrefix("#else"), let last = open.popLast() {
+                open.append(last.hasPrefix("not ") ? last : "not " + last)
+                return Array(open.dropLast())
+            }
+            if line.hasPrefix("#endif") {
+                _ = open.popLast()
+                return open
+            }
+            return open
+        }
+    }
+
+    /// The code lines of the targets and the packages that hold one of `tokens` (comments left out), with their file, their number and
+    /// the conditions around them.
+    static func uses(of tokens: [String]) throws -> [(path: String, line: Int, text: String, conditions: [String])] {
+        var found: [(path: String, line: Int, text: String, conditions: [String])] = []
+        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
+            let code: [String] = file.source.split(separator: "\n", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            let around: [[String]] = conditions(of: code)
+            for (index, line) in code.enumerated() where !line.hasPrefix("//") && tokens.contains(where: { line.contains($0) }) {
+                found.append((path: file.path, line: index + 1, text: line, conditions: around[index]))
+            }
+        }
+        return found
+    }
+
+    /// The needles of one of the release harness's lists (each is one line of tools/check-release-harness.sh).
+    static func needles(_ list: String) throws -> [String] {
+        let script = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
+        )
+        let line: Substring = try #require(script.split(separator: "\n").first { $0.hasPrefix(list + "=(") }, "\(list)")
+        return line.dropFirst(list.count + 2).dropLast().split(separator: " ")
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "'")) }
+    }
+
+    @Test("The guards' reading of conditions: a line stands under every condition that is open around it, an #else's under its opposite")
+    func conditionsAreRead() {
+        let code = ["#if A", "a", "#if B", "b", "#else", "c", "#endif", "d", "#endif", "e"]
+        let expected: [[String]] = [
+            [], ["#if A"], ["#if A"], ["#if A", "#if B"], ["#if A"], ["#if A", "not #if B"], ["#if A"], ["#if A"], [], [],
+        ]
+        #expect(Self.conditions(of: code) == expected)
+    }
+
     static func projectLines() throws -> [String] {
         let text = try String(contentsOf: RepositorySources.root.appendingPathComponent("project.yml"), encoding: .utf8)
         return text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
@@ -58,11 +122,13 @@ struct BuildVariantGuardTests {
     /// The drawn widget's motion test is a test widget (17 December 2026; Roger: "把多余的widget删掉就只剩下成品"): the build
     /// testers get, Beta, registers and compiles none of it, and the Internal build keeps it for the simulator check
     /// (tools/widget-sim-check.sh builds Internal and films it beside the prototype). So its flag is set for Internal alone,
-    /// beside `LONGROAD_FREE` (the test plays the prototype's clips, which only that flag compiles); it is read only by the
-    /// widget's bundle and the test's own file, always together with `LONGROAD_FREE`; and the Linux type-check passes each
+    /// beside `LONGROAD_FREE` (the test plays the prototype's clips, which only that flag compiles), always read together with
+    /// `LONGROAD_FREE`; until 25 December 2026 by the widget's bundle and the test's own file alone, since then (D-UI-25: the build
+    /// testers get is what people see) also by everything else that is a tester's: the drawn widget's diagnostic line and
+    /// stopwatch, its clip preview and the figure preview, in the widget and in the app's Settings. And the Linux type-check passes each
     /// configuration the conditions project.yml gives it, so the Beta without the test and the Internal with it are both
     /// type-checked before a Mac round.
-    @Test("project.yml: LONGROAD_MOTION_TEST only in the Internal settings, beside LONGROAD_FREE; read only by the widget's bundle and the motion test's file, with LONGROAD_FREE; the Linux type-check passes every configuration's conditions as project.yml sets them")
+    @Test("project.yml: LONGROAD_MOTION_TEST only in the Internal settings, beside LONGROAD_FREE; read only by the motion test and the testers' tools, with LONGROAD_FREE; the Linux type-check passes every configuration's conditions as project.yml sets them")
     func motionTestFlagOnlyInInternal() throws {
         let lines = try Self.projectLines()
         let flagged = try Self.configurations(setting: Self.motionTestFlag, in: lines)
@@ -73,17 +139,21 @@ struct BuildVariantGuardTests {
         let packages = try RepositorySources.swiftFiles(in: ["Sources"]).filter { $0.source.contains(Self.motionTestFlag) }.map(\.path)
         #expect(packages.isEmpty, "package code reads the build flag: \(packages)")
         let readers = try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared"]).filter { $0.source.contains(Self.motionTestFlag) }
-        let expected: Set<String> = ["Widget/LongroadWidgetBundle.swift", "Widget/DrawnFigure/MotionTestWidget.swift"]
+        let expected: Set<String> = Set(Self.internalOnlyFiles).union([
+            "Widget/LongroadWidgetBundle.swift", "Widget/WidgetStoreAccess.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift",
+            "Widget/DrawnFigure/DrawnFigurePicture.swift", "App/Home/DrawnFigure.swift",
+        ])
         #expect(Set(readers.map(\.path)) == expected, "\(readers.map(\.path))")
         for file in readers {
             let conditions: [String] = file.source.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { $0.hasPrefix("#") && $0.contains(Self.motionTestFlag) }
             #expect(!conditions.isEmpty && conditions.allSatisfy { $0 == Self.motionTestCondition }, "\(file.path): \(conditions)")
         }
-        let motionTest = try String(
-            contentsOf: RepositorySources.root.appendingPathComponent("Widget/DrawnFigure/MotionTestWidget.swift"), encoding: .utf8
-        )
-        #expect(motionTest.hasPrefix(Self.motionTestCondition + "\n"), "the motion test's whole file is under both flags")
+        for path in Self.internalOnlyFiles {
+            let file = try String(contentsOf: RepositorySources.root.appendingPathComponent(path), encoding: .utf8)
+            #expect(file.hasPrefix(Self.motionTestCondition + "\n"), "\(path): the whole file is under both flags")
+            #expect(file.hasSuffix("\n#endif\n"), "\(path): the whole file is under both flags")
+        }
 
         // The Linux type-check (tools/linux-check/app-typecheck): each configuration's `-D` flags are project.yml's conditions
         // (the App target adds LONGROAD_APP, project.yml's `$(inherited) LONGROAD_APP`).
@@ -156,7 +226,8 @@ struct BuildVariantGuardTests {
     /// 2026 its moving loop is `Widget/DrawnFigure/DrawnFigureLoopView.swift`, compiled under the flag too, and since that
     /// night its motion test, `Widget/DrawnFigure/MotionTestWidget.swift`; since 20 November 2026 their words and diagnostic line,
     /// `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (until then in WidgetCore). Since 18 December 2026 `Widget/SceneWidget.swift`
-    /// reads it too, for the sizes the painted scene's widget offers (`hillsideWalkerSizesByBuild`).
+    /// reads it too, for the sizes the painted scene's widget offers (`hillsideWalkerSizesByBuild`). Since 25 December 2026 (D-UI-25)
+    /// the drawn widget's picture, its words, the intent of a touch on it, its stopwatch and its words test are files of their own.
     @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, DrawnFigure and HomeStyle, the widget only in WidgetStoreAccess, the scene widget's sizes and the drawn-figure widget")
     func freeFlagReadInOnePlacePerTarget() throws {
         let packages = try RepositorySources.swiftFiles(in: ["Sources"]).filter { $0.source.contains(Self.freeFlag) }.map(\.path)
@@ -167,6 +238,9 @@ struct BuildVariantGuardTests {
             "App/BuildVariant.swift", "App/Home/DrawnFigure.swift", "App/Home/Scene/HomeStyle.swift", "Widget/WidgetStoreAccess.swift",
             "Widget/LongroadWidgetBundle.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/DrawnFigure/DrawnFigureLoopView.swift",
             "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "Widget/SceneWidget.swift",
+            "Widget/DrawnFigure/DrawnFigurePicture.swift", "Widget/DrawnFigure/DrawnFigureWords.swift",
+            "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift", "Widget/Intents/PictureWordsIntent.swift",
+            "Widget/DrawnFigure/WordsTestWidget.swift",
         ]
         #expect(Set(targets) == expected, "\(targets)")
     }
@@ -209,7 +283,11 @@ struct BuildVariantGuardTests {
         )
         let configuration: String = WidgetPlaceholderGuardTests.text(of: drawn, from: "struct DrawnFigureWidget: Widget {", to: "\n}\n")
         #expect(configuration.contains(".configurationDisplayName(WidgetCopy.displayName.text(WidgetLanguage.current))"))
-        #expect(configuration.contains(".description(WidgetCopy.description.text(WidgetLanguage.current))"))
+        // What it is, in a sentence of its own since 25 December 2026 (D-UI-25, plan 3.8.4): it moves, unless the build's never does.
+        #expect(configuration.contains(".description(Self.about.text(WidgetLanguage.current))"))
+        #expect(configuration.contains(
+            "DrawnFigureMotionSwitch.buildIsStill ? WidgetFacts.stillGalleryDescription : WidgetFacts.galleryDescription"
+        ))
         #expect(configuration.contains(".supportedFamilies([" + homeScreen.joined(separator: ", ") + "])"), "the drawn widget's sizes")
         #expect(configuration.contains("static let kind = \"com.longroad.app.widget.drawn-prototype\""), "its kind is a stored name")
 
@@ -302,65 +380,41 @@ struct BuildVariantGuardTests {
         #expect(needles.contains("DVPublicBuild") && needles.contains("DVFreeBuild"), "\(needles)")
     }
 
-    /// The beta builds' figure preview (the daily age's phase 2, 11 November 2026) must be absent from the public Release build: every
-    /// code line that names it sits inside `#if LONGROAD_FREE`, in the two files that may read the flag, and the release harness
-    /// looks for the name in Release only (Beta and Internal carry it on purpose).
-    @Test("The figure preview is compiled only under LONGROAD_FREE, and the release harness looks for it in Release only")
-    func figurePreviewIsBetaOnly() throws {
-        let token = "FigureAgePreview"
-        let script = try String(
-            contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
-        )
-        let lines = script.split(separator: "\n").map(String.init)
-        let releaseOnly = try #require(lines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
-        #expect(releaseOnly.contains(token))
-        let needles = try #require(lines.first { $0.hasPrefix("NEEDLES=(") })
-        #expect(!needles.contains(token), "Beta and Internal carry the preview on purpose: it is not a needle for every build")
-        var readers: Set<String> = []
-        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
-            let code = file.source.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
-            for (index, line) in code.enumerated() where line.contains(token) && !line.hasPrefix("//") {
-                readers.insert(file.path)
-                let opening = try #require(code[..<index].lastIndex { $0.hasPrefix("#if") }, "\(file.path):\(index + 1)")
-                #expect(code[opening] == "#if LONGROAD_FREE", "\(file.path):\(index + 1)")
-                #expect(!code[opening..<index].contains { $0.hasPrefix("#else") || $0.hasPrefix("#endif") }, "\(file.path):\(index + 1)")
-            }
+    /// The figure preview (the daily age's phase 2, 11 November 2026) is a tester's: until 25 December 2026 the Beta had it too, since then
+    /// (D-UI-25, plan 3.9) the Internal build alone. Every code line that names it sits under both flags, in the two files that may read
+    /// them, and the release harness looks for the name in Release and in Beta.
+    @Test("The figure preview is compiled in the Internal build alone, and the release harness looks for it in Release and Beta")
+    func figurePreviewIsInternalOnly() throws {
+        let uses = try Self.uses(of: ["FigureAgePreview"])
+        for use in uses {
+            #expect(use.conditions == [Self.motionTestCondition], "\(use.path):\(use.line): \(use.conditions)")
         }
-        #expect(readers == ["App/Home/DrawnFigure.swift", "Widget/WidgetStoreAccess.swift"], "\(readers.sorted())")
+        #expect(Set(uses.map(\.path)) == ["App/Home/DrawnFigure.swift", "Widget/WidgetStoreAccess.swift"])
+        #expect(try Self.needles("RELEASE_AND_BETA_NEEDLES").contains("FigureAgePreview"))
+        #expect(try !Self.needles("NEEDLES").contains("FigureAgePreview"), "Internal carries the preview on purpose")
     }
 
-    /// The beta builds' clip preview for the drawn-figure widget (28 November 2026, docs/handoffs/drawn-ages.md): "Widget clip
-    /// (beta)" picks one of the drawn packs for the prototype to play whatever the day. Every code line that names it (the
-    /// app's `DrawnFigureClipPreviewSetting` and row, the widget's `DrawnFigureClipPreviewSwitch`, their App Group key
-    /// `LongroadDrawnFigureClip`) sits inside `#if LONGROAD_FREE`, in the app's `DrawnFigure.swift` and the widget's
-    /// `DrawnFigureWidget.swift` only, none of it in the package; the release harness looks for the type and the key in Release only;
-    /// and the row lists the packs the widget's table holds (read from the widget extension's `drawn-loops.json`), not a list of
-    /// its own.
-    @Test("The drawn widget's clip preview is compiled only under LONGROAD_FREE, in the app's DrawnFigure and the widget's DrawnFigureWidget, the release harness looks for it in Release only, and the app offers the packs the widget's table holds")
-    func drawnFigureClipPreviewIsBetaOnly() throws {
+    /// The clip preview for the drawn-figure widget (28 November 2026, docs/handoffs/drawn-ages.md): "Widget clip (beta)" picks one of
+    /// the drawn packs for the widget to play whatever the day, a tester's tool in the Internal build alone since 25 December 2026
+    /// (D-UI-25). Every code line that names it (the app's `DrawnFigureClipPreviewSetting` and row, the widget's
+    /// `DrawnFigureClipPreviewSwitch`, their App Group key `LongroadDrawnFigureClip`) sits under both flags, in the app's
+    /// `DrawnFigure.swift`, the widget's `DrawnFigureDiagnostic.swift` and the `DrawnFigurePicture.swift` that asks it; the release
+    /// harness looks for the type and the key in Release and in Beta; and the row lists the packs the widget's table holds (read from
+    /// the widget extension's `drawn-loops.json`), not a list of its own.
+    @Test("The drawn widget's clip preview is compiled in the Internal build alone, the release harness looks for it in Release and Beta, and the app offers the packs the widget's table holds")
+    func drawnFigureClipPreviewIsInternalOnly() throws {
         let tokens: [String] = ["DrawnFigureClipPreview", "LongroadDrawnFigureClip"]
-        var readers: Set<String> = []
-        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
-            let code = file.source.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
-            for (index, line) in code.enumerated() where !line.hasPrefix("//") && tokens.contains(where: { line.contains($0) }) {
-                readers.insert(file.path)
-                let opening = try #require(code[..<index].lastIndex { $0.hasPrefix("#if") }, "\(file.path):\(index + 1)")
-                #expect(code[opening] == "#if LONGROAD_FREE", "\(file.path):\(index + 1)")
-                #expect(!code[opening..<index].contains { $0.hasPrefix("#else") || $0.hasPrefix("#endif") }, "\(file.path):\(index + 1)")
-            }
+        let uses = try Self.uses(of: tokens)
+        for use in uses {
+            #expect(use.conditions.contains(Self.motionTestCondition), "\(use.path):\(use.line): \(use.conditions)")
         }
-        #expect(readers == ["App/Home/DrawnFigure.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift"], "\(readers.sorted())")
-        let script = try String(
-            contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
-        )
-        let scriptLines: [String] = script.split(separator: "\n").map(String.init)
-        let releaseOnly = try #require(scriptLines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
-        let needles = try #require(scriptLines.first { $0.hasPrefix("NEEDLES=(") })
-        // The needles between "RELEASE_ONLY_NEEDLES=(" and the line's closing parenthesis (some needles hold parentheses).
-        let listed: [String] = releaseOnly.dropFirst("RELEASE_ONLY_NEEDLES=(".count).dropLast().split(separator: " ").map(String.init)
+        let readers: Set<String> = [
+            "App/Home/DrawnFigure.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "Widget/DrawnFigure/DrawnFigurePicture.swift",
+        ]
+        #expect(Set(uses.map(\.path)) == readers)
+        let outsideInternal: [String] = try Self.needles("RELEASE_AND_BETA_NEEDLES")
         for token in tokens {
-            #expect(listed.contains(token), "the release harness does not look for \(token) in Release")
-            #expect(!needles.contains(token), "Beta and Internal carry the preview on purpose: \(token) is not a needle for every build")
+            #expect(outsideInternal.contains(token), "the release harness does not look for \(token) in Release and Beta")
         }
         // The row offers what the widget's table holds (Roger, 28 November 2026: packs stay open), never a list of its own.
         let app = try String(
@@ -377,55 +431,65 @@ struct BuildVariantGuardTests {
     /// its drawings in Internal's and Beta's widget. Its motion test (the night of 18 November 2026, `MotionTestWidget`) was the
     /// same until 17 December 2026 (Roger: "把多余的widget删掉就只剩下成品"): since then it is a test widget of the Internal build
     /// alone, compiled and registered only where `LONGROAD_MOTION_TEST` is set too, its type name and its name's "(MVP)" needles
-    /// of the harness for Release and for Beta (its kind stays a Release-only needle: the beta app names the kind for the label
-    /// of its stopwatch page). Since 20 November 2026 (the outside review's W-2 and W-4) the package sources are scanned too
+    /// of the harness for Release and for Beta (its kind too since 25 December 2026: until then the Beta's stopwatch page named
+    /// it). Since 20 November 2026 (the outside review's W-2 and W-4) the package sources are scanned too
     /// (`Sources/`, which every build links: the widgets' words and diagnostic moved out of WidgetCore into
     /// `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`), and so are the widgets' words and the kill switch
     /// (`DrawnFigureMotionSwitch` in the widget, `DrawnFigureMotionSetting` and its row in the app's `DrawnFigure.swift`), each
-    /// a Release-only needle.
-    @Test("The drawn-figure prototype widget, its words and its kill switch are compiled only under LONGROAD_FREE and its motion test only under LONGROAD_MOTION_TEST too (none of it in the package), its drawings ship only in Internal and Beta (and must be there), its provenance in none, and the release harness looks for the prototype in Release only and for the motion test in Release and Beta")
+    /// a Release-only needle. Since 25 December 2026 (D-UI-25) the diagnostic, the stopwatch and its page are the Internal build's
+    /// alone, needles for Release and Beta; the Beta keeps the emergency stop, and the name of the stopwatch's file, to delete what
+    /// its older builds wrote.
+    @Test("The drawn-figure prototype widget, its words and its kill switch are compiled only under LONGROAD_FREE and its motion test only under LONGROAD_MOTION_TEST too (none of it in the package), its drawings ship only in Internal and Beta (and must be there), its provenance in none, and the release harness looks for the prototype in Release only and for the motion test and the testers' tools in Release and Beta")
     func drawnFigurePrototypeIsBetaOnly() throws {
         // The motion test's own names (17 December 2026): compiled only where both flags are set, the Internal build.
         let motionTestTokens: [String] = [
-            "MotionTestWidget", "MotionTestView", "MotionTestProbes", "MotionTestProvider", "MotionTestCopy", "(MVP)",
+            "MotionTestWidget", "MotionTestView", "MotionTestProbes", "MotionTestProvider", "MotionTestCopy", "(MVP)", "motion-test",
+            // The words test (25 December 2026, D-UI-25): the drawn widget over a made-up morning, for the touch.
+            "WordsTestWidget", "WordsTestCopy", "WordsTestDay", "words-test",
         ]
-        // The prototype's, and the motion test's kind (the beta app names it too, for the label of its stopwatch page).
+        // The drawn widget's tester's tools (the Internal build's alone since 25 December 2026): the diagnostic line, the stopwatch's
+        // writer in the widget, its row and page in the app.
+        let testerTokens: [String] = [
+            "DrawnFigureDiagnostic", "DrawnFigureStopwatchLog", "DrawnFigureStopwatchRow", "DrawnFigureStopwatchPage",
+        ]
+        // The drawn widget's own.
         let prototypeTokens: [String] = [
             "DrawnFigureWidget", "DrawnFigureEntryView", "DrawnFigureArt", "drawn-prototype", "DrawnFigureClipView",
-            "motion-test", "DrawnFigureDiagnosticLine", "DrawnFigureLightScene",
-            "DrawnFigureDiagnostic", "DrawnFigureMotionSwitch", "DrawnFigureMotionSetting", "DrawnFigureMotionRow",
+            "DrawnFigureLightScene", "DrawnFigurePicture", "DrawnFigureWords", "PictureWordsIntent",
+            "DrawnFigureMotionSwitch", "DrawnFigureMotionSetting", "DrawnFigureMotionRow",
             "LongroadDrawnFigureStill", "DrawnFigureTimelineProvider", "DrawnFigureWarmUp",
-            // The drawn widgets' stopwatch (27 November 2026): the widget's writer, the app's reader, row and page, the file's name.
-            "DrawnFigureStopwatchLog", "DrawnFigureStopwatchFile", "DrawnFigureStopwatchRow", "DrawnFigureStopwatchPage",
-            "drawn-figure-stopwatch", "DrawnFigureFirstFrame",
+            // The stopwatch's file (27 November 2026): the Beta deletes what its builds before 25 December 2026 wrote.
+            "DrawnFigureStopwatchFile", "drawn-figure-stopwatch", "DrawnFigureFirstFrame",
         ]
-        let tokens: [String] = prototypeTokens + motionTestTokens
         var readers: Set<String> = []
-        var motionTestReaders: Set<String> = []
-        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {
-            let code = file.source.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
-            for (index, line) in code.enumerated() where !line.hasPrefix("//") && tokens.contains(where: { line.contains($0) }) {
-                readers.insert(file.path)
-                let opening = try #require(code[..<index].lastIndex { $0.hasPrefix("#if") }, "\(file.path):\(index + 1)")
-                let ofTheMotionTest: Bool = motionTestTokens.contains { line.contains($0) }
-                if ofTheMotionTest {
-                    motionTestReaders.insert(file.path)
-                    #expect(code[opening] == Self.motionTestCondition, "\(file.path):\(index + 1)")
-                } else {
-                    // The motion test's file plays the prototype's clips, so the prototype's names are in it too.
-                    let allowed: [String] = ["#if LONGROAD_FREE", Self.motionTestCondition]
-                    #expect(allowed.contains(code[opening]), "\(file.path):\(index + 1)")
-                }
-                #expect(!code[opening..<index].contains { $0.hasPrefix("#else") || $0.hasPrefix("#endif") }, "\(file.path):\(index + 1)")
-            }
+        for use in try Self.uses(of: prototypeTokens) {
+            readers.insert(use.path)
+            let compiled: Bool = use.conditions.contains { $0.hasPrefix("#if LONGROAD_FREE") }
+            #expect(compiled, "\(use.path):\(use.line): \(use.conditions)")
         }
-        let expectedMotionTestReaders: Set<String> = ["Widget/DrawnFigure/MotionTestWidget.swift", "Widget/LongroadWidgetBundle.swift"]
-        #expect(motionTestReaders == expectedMotionTestReaders, "\(motionTestReaders.sorted())")
         let expectedReaders: Set<String> = [
             "Widget/DrawnFigure/DrawnFigureLoopView.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/LongroadWidgetBundle.swift",
             "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "App/Home/DrawnFigure.swift",
+            "Widget/DrawnFigure/DrawnFigurePicture.swift", "Widget/DrawnFigure/DrawnFigureWords.swift",
+            "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift", "Widget/Intents/PictureWordsIntent.swift",
+            "Widget/DrawnFigure/WordsTestWidget.swift",
         ]
         #expect(readers == expectedReaders, "\(readers.sorted())")
+        for (tokens, files) in [
+            (motionTestTokens, [
+                "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/WordsTestWidget.swift", "Widget/LongroadWidgetBundle.swift",
+                "App/Home/DrawnFigure.swift",
+            ]),
+            (testerTokens, Self.internalOnlyFiles.filter { $0 != "Widget/DrawnFigure/WordsTestWidget.swift" } + [
+                "Widget/LongroadWidgetBundle.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift", "App/Home/DrawnFigure.swift",
+            ]),
+        ] {
+            let uses = try Self.uses(of: tokens)
+            for use in uses {
+                #expect(use.conditions.contains(Self.motionTestCondition), "\(use.path):\(use.line): \(use.conditions)")
+            }
+            #expect(Set(uses.map(\.path)) == Set(files), "\(Set(uses.map(\.path)).sorted())")
+        }
         let widget = try String(
             contentsOf: RepositorySources.root.appendingPathComponent("Widget/DrawnFigure/DrawnFigureWidget.swift"), encoding: .utf8
         )
@@ -437,8 +501,11 @@ struct BuildVariantGuardTests {
         // The stopwatch's file: one name in the widget that writes it and the app that reads and deletes it, a Release-only needle
         // with the writer's and the page's type names (27 November 2026; the needles below).
         let app = try String(contentsOf: RepositorySources.root.appendingPathComponent("App/Home/DrawnFigure.swift"), encoding: .utf8)
+        let stopwatch = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("Widget/DrawnFigure/DrawnFigureStopwatchLog.swift"), encoding: .utf8
+        )
         let fileName = "static let fileName = \"drawn-figure-stopwatch.json\""
-        #expect(widget.contains(fileName) && app.contains(fileName), "the widget and the app name the stopwatch's file alike")
+        #expect(stopwatch.contains(fileName) && app.contains(fileName), "the widget and the app name the stopwatch's file alike")
         #expect(app.contains("static let prototypeKind = \"com.longroad.app.widget.drawn-prototype\""))
         #expect(app.contains("static let motionTestKind = \"com.longroad.app.widget.motion-test\""))
         let bundle = try String(
@@ -446,9 +513,9 @@ struct BuildVariantGuardTests {
         )
         let registered: String = [
             "        #if LONGROAD_FREE", "        DrawnFigureWidget()", "        #endif",
-            "        \(Self.motionTestCondition)", "        MotionTestWidget()", "        #endif",
+            "        \(Self.motionTestCondition)", "        MotionTestWidget()", "        WordsTestWidget()", "        #endif",
         ].joined(separator: "\n")
-        #expect(bundle.contains(registered), "the prototype is registered under LONGROAD_FREE, its motion test under both flags")
+        #expect(bundle.contains(registered), "the prototype is registered under LONGROAD_FREE, its two tests under both flags")
 
         // project.yml: the widget target leaves the drawings out by name, and only Internal and Beta take them in.
         let folder: String = RepositorySources.root.appendingPathComponent("Widget/DrawnFigure").path
@@ -460,7 +527,10 @@ struct BuildVariantGuardTests {
         }
         #expect(
             files.filter { $0.hasSuffix(".swift") }
-                == ["DrawnFigureDiagnostic.swift", "DrawnFigureLoopView.swift", "DrawnFigureWidget.swift", "MotionTestWidget.swift"]
+                == [
+                    "DrawnFigureDiagnostic.swift", "DrawnFigureLoopView.swift", "DrawnFigurePicture.swift", "DrawnFigureStopwatchLog.swift",
+                    "DrawnFigureWidget.swift", "DrawnFigureWords.swift", "MotionTestWidget.swift", "WordsTestWidget.swift",
+                ]
         )
         let expected: [String] = [
             "drawn-figure.json", "drawn-knees.png", "drawn-seated-yawn.png", "drawn-seated.png", "drawn-standing-yawn.png", "drawn-standing.png",
@@ -489,32 +559,59 @@ struct BuildVariantGuardTests {
             contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
         )
         let scriptLines: [String] = script.split(separator: "\n").map(String.init)
-        let releaseOnly = try #require(scriptLines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
-        let needles = try #require(scriptLines.first { $0.hasPrefix("NEEDLES=(") })
-        let releaseOnlyNeedles: [String] = [
-            "drawn-prototype", "drawn-standing", "widget.motion-test", "DrawnFigureDiagnostic",
-            "LongroadDrawnFigureStill", "drawn-figure-stopwatch", "DrawnFigureStopwatchLog", "DrawnFigureStopwatchPage",
-        ]
-        for needle in releaseOnlyNeedles {
+        let needles: [String] = try Self.needles("NEEDLES")
+        let releaseOnly: [String] = try Self.needles("RELEASE_ONLY_NEEDLES")
+        let outsideInternal: [String] = try Self.needles("RELEASE_AND_BETA_NEEDLES")
+        for needle in ["drawn-prototype", "drawn-standing", "LongroadDrawnFigureStill", "drawn-figure-stopwatch"] {
             #expect(releaseOnly.contains(needle), "\(needle)")
-            #expect(!needles.contains(needle), "Beta and Internal carry the prototype on purpose: \(needle) is not a needle for every build")
+            #expect(!needles.contains(needle), "Beta and Internal carry the drawn widget on purpose: \(needle) is not a needle for every build")
         }
-        // The motion test (17 December 2026): looked for in Release and in Beta, in a list of its own, so Internal alone may
-        // hold it. Neither needle is in the other lists (a needle twice would be reported twice, and one in NEEDLES would fail
-        // Internal, the build the simulator check films it in).
-        #expect(scriptLines.contains("RELEASE_AND_BETA_NEEDLES=(MotionTestWidget '(MVP)')"), "the harness no longer looks for the motion test in Beta")
-        for needle in ["MotionTestWidget", "'(MVP)'"] {
+        // The motion test (17 December 2026) and the testers' tools (25 December 2026): looked for in Release and in Beta, in a list of
+        // its own, so Internal alone may hold them. None is in the other lists (a needle twice would be reported twice, and one in
+        // NEEDLES would fail Internal, the build the simulator check films them in).
+        let internalOnly: [String] = [
+            "MotionTestWidget", "(MVP)", "widget.motion-test", "WordsTestWidget", "DrawnFigureDiagnostic", "DrawnFigureStopwatchLog",
+            "DrawnFigureStopwatchPage",
+        ]
+        for needle in internalOnly {
+            #expect(outsideInternal.contains(needle), "the harness no longer looks for \(needle) in Release and Beta")
             #expect(!needles.contains(needle) && !releaseOnly.contains(needle), "\(needle) is in two lists of the harness")
         }
         let searchedOutsideInternal: String = [
             "  if [ \"${config}\" != Internal ]; then", "    needles+=(\"${RELEASE_AND_BETA_NEEDLES[@]}\")", "  fi",
         ].joined(separator: "\n")
-        #expect(script.contains(searchedOutsideInternal), "the harness does not search Release and Beta for the motion test")
+        #expect(script.contains(searchedOutsideInternal), "the harness does not search Release and Beta for what is Internal's alone")
         // Internal and Beta: the harness requires the table and every drawing it names in the widget extension.
         #expect(scriptLines.contains("DRAWN_FIGURE_TABLE=drawn-figure.json"), "the release harness does not name the drawings' table")
         #expect(scriptLines.contains("DRAWN_FIGURE_WIDGET=PlugIns/LongroadWidget.appex"), "the release harness does not look in the widget")
         #expect(lines.contains("        PRODUCT_NAME: LongroadWidget"), "the widget extension is no longer LongroadWidget.appex")
         #expect(scriptLines.contains("  check_drawn_figure \"${config}\" \"${app}\""), "the release harness does not run the drawn-figure check")
+    }
+
+    /// A build whose drawn widget cannot move (25 December 2026, D-UI-25: App Review may object to how it moves, and then a Beta without
+    /// it has to be made within a day): one more compilation condition, `LONGROAD_STILL_WIDGET`, on a configuration's line in project.yml.
+    /// The widget's switch and the app's Settings row read it and nothing else does. No configuration sets it today, and the still
+    /// widget is the same view with the same words, so the flag has nothing else to turn off.
+    @Test("project.yml sets LONGROAD_STILL_WIDGET nowhere today; the drawn widget's switch and the app's row for it are its only readers, and the handbook says how to set it")
+    func stillWidgetBuild() throws {
+        let flag = "LONGROAD_STILL_WIDGET"
+        #expect(try Self.projectLines().filter { $0.contains(flag) }.isEmpty)
+        let readers = try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]).filter { file in
+            file.source.split(separator: "\n").contains { $0.trimmingCharacters(in: .whitespaces).hasPrefix("#") && $0.contains(flag) }
+        }
+        #expect(Set(readers.map(\.path)) == ["Widget/DrawnFigure/DrawnFigureWidget.swift", "App/Home/DrawnFigure.swift"])
+        let widget = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("Widget/DrawnFigure/DrawnFigureWidget.swift"), encoding: .utf8
+        )
+        let body: String = WidgetPlaceholderGuardTests.text(of: widget, from: "enum DrawnFigureMotionSwitch {", to: "\n}\n")
+        #expect(body.contains("        #if \(flag)\n        true\n        #else\n        false\n        #endif\n"))
+        #expect(body.contains("buildIsStill || "), "the build's switch comes before the phone's")
+        let app = try String(contentsOf: RepositorySources.root.appendingPathComponent("App/Home/DrawnFigure.swift"), encoding: .utf8)
+        #expect(app.contains("        #if LONGROAD_FREE && !\(flag)\n        DrawnFigureMotionRow()"), "no row for a widget that never moves")
+        let handbook = try String(
+            contentsOf: RepositorySources.root.appendingPathComponent("docs/handoffs/widget-animation.md"), encoding: .utf8
+        )
+        #expect(handbook.contains(flag))
     }
 
     /// The file names of the drawn clips' fonts start with this (`LRDrawnWalk0-Regular.ttf`, `LRDrawnPulse2-Regular.ttf`: the

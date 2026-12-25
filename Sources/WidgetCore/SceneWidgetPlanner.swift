@@ -88,7 +88,9 @@ public enum SceneWidgetPlanner {
         if !capped {
             entries.append(.placeholder(.stale, at: horizon, focusActive: focus?.isActive(at: horizon) ?? false))
         }
-        return SceneWidgetTimeline(entries: entries, policy: .atEnd)
+        // D-UI-25: the morning in which the Home Screen widget's line is last night, while it lasts.
+        let morningEnds: Date? = snapshot.figureAgeSetAt.map { WidgetFacts.morningEnds(setAt: $0, calendar: calendar) }
+        return SceneWidgetTimeline(entries: entries, policy: .atEnd, morningEnds: morningEnds.flatMap { $0 > now ? $0 : nil })
     }
 
     /// 库里还没有场景快照（还没结算过）、却有进行中的会话：线稿态参数（与占位同一张），姿态取会话此刻的姿态（读段坐着读书、
@@ -179,15 +181,19 @@ public enum SceneWidgetPlanner {
                 figureAge: base.figureAge,
                 figureAgeCause: base.figureAgeCause,
                 // SceneEngine 3.13.0: the snapshot's recovering state stays, as the expansion turns it off (`recoveringUntil`).
-                recovering: base.recovering
+                recovering: base.recovering,
+                // SceneEngine 3.15.0: what the day's sentence asks for, beside the sentence, and the day's numbers.
+                advice: base.advice,
+                readout: base.readout
             ),
             ageLineUntil: nil
         )
     }
 
     /// 除时刻外全部相同（WidgetKit 重画同一张画没有意义，与展开器的去重同一口径，外加按钮与计时两项）, and drawn in the same
-    /// light (D-UI-17: every daytime moment has the same light, so by day this is the rule as before).
-    private static func sameContent(_ lhs: SceneWidgetEntry, _ rhs: SceneWidgetEntry, calendar: Calendar) -> Bool {
+    /// light (D-UI-17: every daytime moment has the same light, so by day this is the rule as before). `withWords` asks the same
+    /// of the pictures it changed.
+    static func sameContent(_ lhs: SceneWidgetEntry, _ rhs: SceneWidgetEntry, calendar: Calendar) -> Bool {
         lhs.parameters == rhs.parameters
             && lhs.showsAgeLine == rhs.showsAgeLine
             && lhs.focusActive == rhs.focusActive

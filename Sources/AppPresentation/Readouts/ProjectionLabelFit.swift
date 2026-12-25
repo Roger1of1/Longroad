@@ -1,7 +1,7 @@
 import Foundation
 
 /// Where the value at the end of a dashed projection goes ("~9,100" / "约 9,100": the steps today's pace leads to by bedtime), on
-/// the Notebook hub's road card (`NotebookHubRoadLine`) and the Day so far page's chart (`StepsChart`). The rule is pure; the
+/// the Notebook hub's road card (`NotebookHubRoadLine`) and the Steps page's chart (`StepsChart`). The rule is pure; the
 /// views measure the label and draw (U-8, Roger on 20 November 2026: "约 9,100" ran past the hub's card in Chinese, because the
 /// room beside the line was a guess, 70 pt scaled with the text, and the label did not know how much of the card was left).
 ///

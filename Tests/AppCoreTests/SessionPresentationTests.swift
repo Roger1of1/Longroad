@@ -22,7 +22,7 @@ struct SessionPresentationTests {
         let first = try #require(SessionProgress.current(of: reading, at: Self.start.addingTimeInterval(600)))
         #expect(first.stage == .reading && first.countsDown)
         #expect(first.interval == Self.start...Self.start.addingTimeInterval(2_400))
-        #expect(first.title(.zhHans) == "在读书" && first.title(.en) == "Reading")
+        #expect(first.title(.zhHans) == "专注中" && first.title(.en) == "Focusing")
 
         let walk = try #require(SessionProgress.current(of: reading, at: Self.start.addingTimeInterval(2_500)))
         #expect(walk.stage == .walking && !walk.countsDown)

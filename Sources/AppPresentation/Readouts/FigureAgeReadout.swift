@@ -3,9 +3,9 @@ import Insights
 import SceneEngine
 import VitalsCore
 
-/// The "Today's age" readout (the figure's daily age, phase 2, 11 November 2026; design note
-/// `docs/plans/2026-11-10-figure-daily-age-design.md` §8): the age the picture draws today, a child's, a grown-up's or an
-/// old-timer's day, with the one-line reason the morning's record gives. Pure.
+/// "You today" (the figure's level, phase 2, 11 November 2026; design note `docs/plans/2026-11-10-figure-daily-age-design.md` §8; the words
+/// of D-UI-25, 25 December 2026): how the picture draws the person today, like a kid, as their usual self or looking old, with the
+/// one-line reason the morning's record gives. Never an age: only body age is one. Pure.
 ///
 /// - **The level** is the drawn snapshot's (`SceneParameters.figureAge`, the morning's recorded level, fixed for the day), so the
 ///   words never disagree with the picture. A preview chosen in a beta build's Settings changes the drawing only, never this.
@@ -21,7 +21,7 @@ public struct FigureAgeReadout: Sendable, Equatable {
         case waiting
     }
 
-    /// The age drawn today.
+    /// How the person is drawn today.
     public let level: FigureAgeLevel
     /// Why, as the morning's record says (`DailyFigureAge.Reason`); `.usual` when there is no record to read it from.
     public let reason: DailyFigureAge.Reason
@@ -59,16 +59,16 @@ public struct FigureAgeReadout: Sendable, Equatable {
     }
 }
 
-/// The "Today's age" page (phase 2): the reason, the three parts in plain words, the last seven days and one method sentence
+/// The page "You today" (phase 2): the reason, the three parts, the last seven days, each with its reason, and one method sentence
 /// (the app's copy). Pure; the app draws each day's head from the person's figure family at that day's level.
 ///
 /// - **The parts** come from the record's weighted parts (`FigureAgeShadow.night`, `sleepLength` + `bedtime`, `movement`; each
-///   already a share of the score, against the person's own usual): above `aboutBand` "better than your usual", below −`aboutBand`
-///   "below your usual", between "about your usual"; a part the record has no reading for is left out. No numbers. A travel day
-///   is not compared, so it shows none.
-/// - **The week** is the seven days ending on today's record's day (else the latest record's, else `today`), each with its
-///   recorded level or none, today marked. It reads records only: the backfill (`FigureAgeShadowLog.backfill`) has written the
-///   missing ones before the page asks.
+///   already a share of the score, against the person's own usual): better above `aboutBand`, worse below −`aboutBand`, about the usual
+///   between; a part the record has no reading for is left out. The page prints last night's own number beside the usual where it has
+///   both, and this comparison in words where it has not. A travel day is not compared, so it shows none.
+/// - **The week** is the seven days ending on today's record's day (else the latest record's, else `today`), each with what was recorded
+///   for it or nothing; today is marked only when today's record is there. It reads records only: the backfill
+///   (`FigureAgeShadowLog.backfill`) has written the missing ones before the page asks.
 public struct FigureAgePage: Sendable, Equatable {
 
     /// How a part compared with the person's own usual.
@@ -99,16 +99,21 @@ public struct FigureAgePage: Sendable, Equatable {
     }
 
     public struct Day: Sendable, Equatable {
+        /// The night's anchor day (`FigureAgeShadow.day`), the evening it began.
         public let day: LocalDay
-        /// The level recorded for that day; nil: none (no level that morning, or no settlement).
-        public let level: FigureAgeLevel?
+        /// What was recorded for that morning: how the person was drawn, and why; nil: nothing (no level that morning, or no settlement).
+        public let recorded: FigureAgeReadout?
         public let isToday: Bool
 
-        public init(day: LocalDay, level: FigureAgeLevel?, isToday: Bool) {
+        public init(day: LocalDay, recorded: FigureAgeReadout?, isToday: Bool) {
             self.day = day
-            self.level = level
+            self.recorded = recorded
             self.isToday = isToday
         }
+
+        public var level: FigureAgeLevel? { recorded?.level }
+        /// The day the person woke, which is the day the strip names.
+        public var wakeDay: LocalDay { day.adding(days: 1) }
     }
 
     /// Weighted parts within ±0.1 of zero read as "about your usual": a part's share of the score, so 0.1 is about a quarter of a
@@ -141,7 +146,7 @@ public struct FigureAgePage: Sendable, Equatable {
             record = nil
         }
         let end: LocalDay = record?.day ?? FigureAgeReadout.latest(records)?.day ?? today
-        return FigureAgePage(today: readout, parts: parts(record), week: week(records, endingOn: end))
+        return FigureAgePage(today: readout, parts: parts(record), week: week(records, endingOn: end, marksToday: readout != nil))
     }
 
     /// The parts a record compares (none on a travel day, which is not compared).
@@ -162,9 +167,9 @@ public struct FigureAgePage: Sendable, Equatable {
         return .about
     }
 
-    /// The seven days ending on `end`, oldest first, each with its recorded level (the earliest record per cycle; a day with two
-    /// cycles takes the later one's).
-    public static func week(_ records: [FigureAgeShadow], endingOn end: LocalDay) -> [Day] {
+    /// The seven days ending on `end`, oldest first, each with what was recorded for it (the earliest record per cycle; a day with two
+    /// cycles takes the later one's). `marksToday`: the last one is this morning's; not while this morning's is still to come.
+    public static func week(_ records: [FigureAgeShadow], endingOn end: LocalDay, marksToday: Bool) -> [Day] {
         var byDay: [LocalDay: FigureAgeShadow] = [:]
         for record in FigureAgeShadow.uniqueRecords(records) {
             if let known = byDay[record.day], known.recordedAt > record.recordedAt { continue }
@@ -172,7 +177,8 @@ public struct FigureAgePage: Sendable, Equatable {
         }
         return (0..<weekDays).reversed().map { back in
             let day = end.adding(days: -back)
-            return Day(day: day, level: byDay[day]?.level, isToday: back == 0)
+            let recorded: FigureAgeReadout? = byDay[day].map { FigureAgeReadout(level: $0.level, reason: $0.reason) }
+            return Day(day: day, recorded: recorded, isToday: marksToday && back == 0)
         }
     }
 }

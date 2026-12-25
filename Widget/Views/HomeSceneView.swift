@@ -10,6 +10,10 @@ import WidgetCore
 /// - 锁定（`SceneWidgetPlaceholder.locked`，阶段 6 Task 11）：线稿 + 带锁的锁定句，没有专注按钮、不叠小人点击区——整块都是深链，
 ///   进 app 落锁定叠层。判定全在 `SceneWidgetEntry`（`showsFocusButton`、`allowsAgeLineTap`、`caption`），这里只排版。
 /// - 其余区域是 `widgetURL` 深链到 app 屏（在 `SceneWidget` 上挂）。
+/// - Without the mark of where the day is heading, the dashes and the dot ahead of him (25 December 2026, D-UI-25, plan 3.10 (e)):
+///   nothing on a widget says what they are, and nobody who saw them for the first time knew. The Steps page keeps them.
+/// - In the Internal and Beta builds this is the drawn widget's picture where none of his clip can be drawn
+///   (`DrawnFigurePicture`), under its words (`SceneWidgetEntry.line`), with no caption, no focus button and no age line of its own.
 struct HomeSceneView: View {
     let entry: SceneWidgetEntry
     let canvas: SceneCanvas
@@ -19,7 +23,9 @@ struct HomeSceneView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            LayeredSceneView(parameters: entry.parameters, canvas: canvas, focusTimer: entry.focusTimer, date: entry.date)
+            LayeredSceneView(
+                parameters: entry.parameters.withoutProjectedPosition, canvas: canvas, focusTimer: entry.focusTimer, date: entry.date
+            )
                 .sceneFigureOverlay { _ in
                     if entry.allowsAgeLineTap {
                         Button(intent: ShowAgeLineIntent()) {
