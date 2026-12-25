@@ -53,7 +53,7 @@ struct RatingFigureStrip<Cell: View>: View {
 
     var body: some View {
         if style == .labeled {
-            // The app's strip: one set of figures in a row, or one per line at accessibility sizes, through an `AnyLayout`
+            // The app's strip: one set of faces in a row, or one per line at accessibility sizes, through an `AnyLayout`
             // (see `RatingFigure.labeled`). The Live Activity's styles keep the plain row.
             let stacked: Bool = dynamicTypeSize.isAccessibilitySize
             let layout: AnyLayout = stacked ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 0))

@@ -236,7 +236,7 @@ enum AccessibilityID {
         static let segmentRatingStrip = "focus.segmentRatingStrip"
         static let skipButton = "focus.skipButton"
 
-        /// 五个自评小人（1…5）：结束弹层与走动段的自评条共用。
+        /// 五张自评的脸（1…5）：结束弹层与走动段的自评条共用。
         static func ratingFace(_ value: Int) -> String { "focus.ratingFace." + String(value) }
     }
 

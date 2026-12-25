@@ -189,7 +189,6 @@ private struct SlopeWaitingBody: View {
 
 /// The slope page's cards (D-UI-15 v3): one seed per place.
 private enum SlopePieces {
-    static let headline: Int = 3
     static let facts: Int = 6
     static let chart: Int = 8
 }

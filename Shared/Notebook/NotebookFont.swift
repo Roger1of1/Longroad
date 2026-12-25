@@ -361,7 +361,7 @@ enum NotebookFont {
     static var marginLabel: Font { face(.smallCaps, size: 12.5, relativeTo: .caption2) }
     /// 12.5: the Live Activity's label (lock screen and Dynamic Island, `.la-top`, `.xc`), the mock's entry-label size. It did not
     /// take the 23 October step up: the lock-screen view and the expanded island are capped at 160 pt by the system and already
-    /// sit close to that cap with the two-line cost sentence and the rating figures.
+    /// sit close to that cap with the two-line cost sentence and the rating faces.
     static var liveActivityLabel: Font { face(.smallCaps, size: 12.5, relativeTo: .caption) }
 
     // MARK: - 读数（Reddit Mono）：数据是印上去的、精确的；计时不出数字（A2），所以没有计时的角色。

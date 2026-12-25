@@ -1,7 +1,7 @@
 import AppIntents
 import Foundation
 
-/// Live Activity 走动段的一键分段自评（阶段 6 裁定 R-P6-11 的第三个入口；Task 10）：走动段上的五个小人各带一个，对象是刚结束的读段。
+/// Live Activity 走动段的一键分段自评（阶段 6 裁定 R-P6-11 的第三个入口；Task 10）：走动段上的五张脸各带一个，对象是刚结束的读段。
 ///
 /// 与 `RateFocusIntent` 同一做法：`LiveActivityIntent` 在主 app 进程执行（要写实验单元），源文件编进两个 target，执行体只在 app target
 /// 编译（`LONGROAD_APP`）。参数是（会话号、刚结束读段的终点、评分）——不改 `LiveActivityContent`（ActivityKit 的内容状态）；
