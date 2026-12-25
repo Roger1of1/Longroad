@@ -565,7 +565,7 @@ The bake's tests shape that text for every frame of the period and find the pict
     on with no jump.
   - Then tap the row back to "Follow the day".
 
-## The landing: the figure bent to the slope (2 and 4 December 2026)
+## The landing: the figure bent to the slope (2, 4 and 25 December 2026)
 
 **Why.** The road comes in four slopes (D-UI-24: Go −6°, Steady flat, Care 11°, Recover 18°), and Roger asked for sitting and
 walking to meet the ground naturally. The clips are drawn on level ground. In the app each decoded frame is bent for the slope,
@@ -573,7 +573,7 @@ its low body only ([drawn-home.md](drawn-home.md), "The ground"). A timer font i
 mask or a group over the timers flickers on the phone (20 November 2026).
 
 **2 to 4 December 2026: a level landing.** The light picture's ground line lay level under the figure from `behind` to `ahead`
-figure units of its ground point (`SceneDrawnLanding.landing(posture:age:)`) and eased into the line over as much again on
+figure units of its ground point (`SceneDrawnLanding`, removed since) and eased into the line over as much again on
 each side. The spans are where each age's clips for a posture touch level ground over all their frames (measured on the drawn
 Home's frames, the same drawings), the widest, with a tenth more on each side: the seated child's hand behind him (420 units),
 the older man's stick ahead (700 units seated, 140 standing), a walk's stride. On the small widget the slope is about 97 pt
@@ -585,11 +585,16 @@ barely two figures long.
 road's gradient (`PlaceholderLayout.figureShear`: minus the tangent of the slope's angle, y down; `SceneDrawnLightView.bend`,
 a `transformEffect` between the clip's frame and its offset). x stays and y moves by the gradient times the distance from the
 ground point, so what is drawn on level ground lies on the slope through the ground point, and uprights stay upright. The line
-keeps its slope. The landing (the same spans) now only straightens the line under the figure at the road's gradient
-(`PlaceholderLayout.groundPolyline(landingAt:from:to:join:slope:step:)`), which changes it only where the road turns under the
-figure: at u = 0 or 1 the slope carries on under the figure's far side and eases back into the level ground. Nothing is drawn
-over the bent clip (until 7 December 2026 a veil covered its bent box: "The pool of shadow, and no veil" below). Steady has no
-transform at all. The widget passes the play's age (`DrawnFigureLightScene.landing`).
+keeps its slope. Nothing is drawn over the bent clip (until 7 December 2026 a veil covered its bent box: "The pool of shadow,
+and no veil" below). Steady has no transform at all.
+
+**Since 25 December 2026: no landing (D-UI-26).** Until then the ground was level beside the road, and the same spans carried
+the slope on under the figure's far side where the road turned under it, at u = 0 and 1. The ground line is now one straight
+line from the picture's left edge to its right edge (`PlaceholderLayout.groundY(at:)`), so it has the road's gradient under
+every part of the figure at every place, and the landing went with its spans and its tests. **Nothing is baked anew:** a clip
+is drawn on level ground and knows neither the slope nor the landing. Its place comes from `FigurePlacement.scene` and its bend
+from `figureShear`, and neither moved on the small or the medium widget; the landing shaped only the still picture behind it
+(the line, the hill under it, the edge the pool of shadow is cut to).
 
 **Limits.** The bend takes the whole picture, so the head and the shoulders tilt with the slope: across a head about 10 pt wide
 in the small widget, about 1 pt on Go, 2 pt on Care and 3 pt on Recover. The app bends only the low body (`SceneFrameGround`).
@@ -638,7 +643,7 @@ does not match the backdrop under it pixel for pixel. Not proven: the widget's r
 - **The pool.** `SceneDrawnLightView.shadow` gives the painted scene's pool (`FigureGroundShadow`) as the app lays one under
   its drawn frames: the rig's still pose of the body at the clip's age (the widget sets `sceneFigureBody` from
   `WidgetStoreAccess.figureBody(level:)`), lit by the picture's light (`WatercolorSceneView.ground`), at the figure's ground
-  point. The backdrop draws it on the hill and under the pencil line, cut to the ground under its own line (the landing's).
+  point. The backdrop draws it on the hill and under the pencil line, cut to the ground under that line.
 - **No blend.** The painted scene multiplies the sprite over the hill (a `.multiply` view blend). The light picture keeps to
   plain pictures, so it multiplies the sprite's pigment by the hill's own colour first (`GraphicsContext.addFilter` with
   `.colorMultiply`, `WatercolorArt.Shadow.hillTint`: the hill wash's mean colour by day and by night, under a rainy day's

@@ -26,7 +26,7 @@ struct FullScreenLayoutTests {
         )
     }
 
-    @Test("On the 402 x 874 pt screen: the ground's low end at 0.75 of the height, the road kept 16 pt clear of the edges")
+    @Test("On the 402 x 874 pt screen: the road's low end at 0.75 of the height, the figure's range kept 16 pt clear of the edges")
     func prototypeNumbers() {
         let layout = Self.layout(CGSize(width: 402, height: 874), .steady)
         // The line's slope keeps the prototype's span; the figure walks its inner part, which keeps the furthest frame 16 pt inside
@@ -64,7 +64,7 @@ struct FullScreenLayoutTests {
         #expect(Metrics.groundRoom == 112 && Metrics.footReach == 78 && Metrics.footInsetOverlap == 6)
     }
 
-    @Test("The ground's low end keeps 112 pt over the foot's top: it binds on 375 x 667 and 390 x 844, not on 402 x 874")
+    @Test("The road's low end keeps 112 pt over the foot's top: it binds on 375 x 667 and 390 x 844, not on 402 x 874")
     func groundRoom() {
         typealias Metrics = SceneLayoutMetrics.FullScreen
         for size in Self.screens {
@@ -140,30 +140,36 @@ struct FullScreenLayoutTests {
         }
     }
 
-    @Test("The ground's low end keeps the bottom 150 pt free: the left end on an uphill or level road, the right end on Go's downhill")
-    func bottomFree() {
+    /// Since 25 December 2026 (D-UI-26) the line runs on past the road's low end, down to the screen's edge: its lowest point is
+    /// there, and still keeps the room.
+    @Test("The ground line keeps the bottom 150 pt free at its lowest point, the screen's edge: the left one on an uphill, the right one on Go's downhill")
+    func bottomFree() throws {
         for size in Self.screens {
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(size, slope)
                 #expect(layout.groundLowY <= size.height - 150 + 0.01, "\(size)")
+                let left: CGPoint = try #require(layout.groundPolyline.first)
+                let right: CGPoint = try #require(layout.groundPolyline.last)
                 if slope.degrees < 0 {
-                    #expect(layout.groundStart.y < layout.groundEnd.y && layout.groundEnd.y == layout.groundLowY, "\(size) \(slope)")
+                    #expect(layout.groundStart.y < layout.groundEnd.y && layout.groundEnd.y < right.y, "\(size) \(slope)")
+                    #expect(right.y == layout.groundLowY, "\(size) \(slope)")
                 } else {
-                    #expect(layout.groundEnd.y <= layout.groundStart.y && layout.groundStart.y == layout.groundLowY, "\(size) \(slope)")
+                    #expect(layout.groundEnd.y <= layout.groundStart.y && layout.groundStart.y <= left.y, "\(size) \(slope)")
+                    #expect(left.y == layout.groundLowY, "\(size) \(slope)")
                 }
             }
         }
     }
 
-    @Test("Go's downhill (SceneEngine 3.14.0): its low end on the ground line where the flat road lies, its high end over the start")
+    @Test("Go's downhill (SceneEngine 3.14.0): the road's low end where the flat road lies, its high end over the start")
     func downhill() {
         for size in Self.screens {
             let down = Self.layout(size, .go)
             let flat = Self.layout(size, .steady)
-            // Steady's road is level, on the ground line; the downhill's right end (u = 1) is on it too, so the handle's band and
-            // the bottom's room are the same on every tier.
+            // Steady's road is level; the downhill road's right end (u = 1) lies at its height, so the handle's band and the road's
+            // room are the same on every tier. The line itself runs on down to the screen's right edge.
             #expect(flat.groundStart.y == flat.groundEnd.y)
-            #expect(down.groundEnd.y == flat.groundStart.y && down.groundLowY == flat.groundLowY, "\(size)")
+            #expect(down.groundEnd.y == flat.groundStart.y && down.groundLowY > flat.groundLowY, "\(size)")
             #expect(down.groundStart.y < down.groundEnd.y, "\(size): it falls to the right")
             // A 6 degree fall needs no shortening: the road keeps its span, and the figure its range on it.
             #expect(down.groundStart.x == flat.groundStart.x && down.groundEnd.x == flat.groundEnd.x, "\(size)")
@@ -172,8 +178,8 @@ struct FullScreenLayoutTests {
             #expect(down.groundPoint(at: 0).y < down.groundPoint(at: 1).y)
             #expect(down.slopeDirection.dx > 0 && down.slopeDirection.dy > 0, "down to the right")
             #expect(down.upNormal.dy < 0 && down.upNormal.dx > 0, "the normal leans back, into the sky")
-            // The hill's wash begins over the high end, as on an uphill.
-            #expect(down.hillTop == max(down.groundStart.y - 24, 0))
+            // The hill's wash begins over the line's high end, at the left edge, as on an uphill at the right one.
+            #expect(down.hillTop == max(down.groundY(at: 0) - 24, 0))
         }
     }
 
@@ -226,7 +232,8 @@ struct FullScreenLayoutTests {
         for size in Self.screens {
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(size, slope)
-                #expect(abs(layout.hillTop - (min(layout.groundStart.y, layout.groundEnd.y) - 24)) < 0.01)
+                let highest: CGFloat = min(layout.groundY(at: 0), layout.groundY(at: size.width))
+                #expect(abs(layout.hillTop - (highest - 24)) < 0.01)
                 #expect(layout.hillTop > size.height / 2 && layout.hillTop < size.height)
             }
         }

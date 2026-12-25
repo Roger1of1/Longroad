@@ -17,10 +17,10 @@ He does not move: the road, his size, his feet, his lean and the clips of the dr
 
 ## State
 
-- Done: today's values are written down (`Tests/SceneRenderingTests/SceneStraightHillTests.swift`: the road's two ends, his ground point,
-  frame and lean for twelve pictures and the four slopes), to be committed once they have passed on the code before the change.
-- Next: the line, the sky's rule, the flat Lock Screen widget; then the landing; the copies; the tests; the pictures.
-- Open: nothing yet.
+- Done: today's values written down and committed before the change (`c62b8c23`; they passed on the code before it); the line, the sky's
+  rule, the flat Lock Screen widget, the landing removed; the tests changed to the new ground.
+- Next: the copies (Python, the renderers, the app probe); the pictures; the version number; the last merge and the full checks.
+- Open: nothing.
 
 ## Decisions
 
@@ -29,11 +29,31 @@ He does not move: the road, his size, his feet, his lean and the clips of the dr
   end stay as they are at every point of the day; his height on the flatter line changes (3.1 pt lower at the most, at the top of Recover's
   road). The road is therefore still shortened at the tier's true angle. Let it grow with the flatter one, and Recover's road would run
   into the sky's piece, which the rule moves toward the middle there.
+- **Nothing is baked anew for the drawn widget.** A clip is drawn on level ground and knows neither the slope nor the landing. Its place
+  comes from `FigurePlacement.scene` (`SceneDrawnLightView.box`) and its bend from `figureShear`; neither moved on the small and the medium
+  widget. The landing shaped only the still picture behind it: the line, the hill under it, the edge the pool of shadow is cut to. No
+  frame had ever been moved to follow it.
+- **The sky's light stays where it was.** The night falls to, and the twilight glows at, a height between the road's two ends
+  (`WatercolorBackdrop.horizon`). That is still the road's, not the line's middle: on the medium widget's steep hill the line climbs on far
+  past his short road, and the dusk's last light would have stood 34 pt higher, as high as his head.
+- **The sky's piece moves only where the rule needs it:** Recover's hill on the medium widget and the tour's example (91 and 94 pt toward
+  the middle), and on the flat Lock Screen widget Recover's (54 pt) and by a hair Care's (0.4 pt). Never on Home or the small widget.
+- **"The ground's low end" is two things now.** The road's low end (`max(groundStart.y, groundEnd.y)`) is what the grabber, the foot's room
+  and the figure hang on, and it did not move. The line's lowest point (`groundLowY`) is at the picture's edge, up to 28 pt lower on
+  Home. Comments and test names now say which.
 
 ## Checks
 
-(Command, result.)
+| What | Result |
+|---|---|
+| Today's values, on the code before the change (Linux, `SceneRenderingTests`) | 143 tests in 19 suites passed |
+| The same table after it, and the new ground's tests (Linux, the pure files compiled and run directly) | 142 tests in 18 suites passed (the landing's suite is gone) |
+| SceneRendering with full bodies, its Mac-only tests and WidgetCore against the stub SDK | no error, no warning |
+| The widget target against the stub SDK, four configurations | no error, no warning |
 
 ## For the Mac round and the phone
 
-(What must be looked at there.)
+- The drawn widget, small and medium, on a Recover and a Go day, at the start and the end of his road: the hand, the seat, the stick and both
+  feet on the line; nothing where the landing was.
+- The Lock Screen's rectangular widget on the four slopes.
+- `SceneDrawnFigureTests` and the renderers' other Mac-only tests are type-checked here, not run.

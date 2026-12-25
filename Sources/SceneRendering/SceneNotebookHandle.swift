@@ -31,7 +31,7 @@ public enum SceneNotebookHandle {
     /// The least air above and below the grabber and its caption. 15, not the prototype's 16: chosen on 21 November 2026, when
     /// both ground notes stood at their lowest on a flat road (52 pt under the line) and the ground's room over the foot (112 pt)
     /// left a band of 60 pt on the 375 x 667 and 390 x 844 pt screens. Without the notes (1 December 2026) the band is that room,
-    /// less what the figure's feet reach under the line's low end, and the whole handle stands in it with far more air.
+    /// less what the figure's feet reach under the road's low end, and the whole handle stands in it with far more air.
     public static let air: CGFloat = 15
     /// The least air above and below the grabber alone.
     public static let gripAir: CGFloat = 12
@@ -65,9 +65,9 @@ public enum SceneNotebookHandle {
         opens < opensBeforeQuiet
     }
 
-    /// The top of the handle's band: the ground line's lowest point (its low end), or the figure's lowest reach where that is
-    /// lower on the screen (its back foot under the line on a slope, `SceneGeometry.figureBounds`), so the handle never stands
-    /// over the figure.
+    /// The top of the handle's band: the road's low end, or the figure's lowest reach where that is lower on the screen (its back
+    /// foot under the line on a slope, `SceneGeometry.figureBounds`), so the handle never stands over the figure. The ground line
+    /// itself runs lower still toward one edge of the screen; over the handle, in the middle, it is higher than the road's low end.
     public static func bandTop(geometry: SceneGeometry) -> CGFloat {
         let ground: CGFloat = max(geometry.groundStart.y, geometry.groundEnd.y)
         let figure: CGRect = geometry.figureBounds

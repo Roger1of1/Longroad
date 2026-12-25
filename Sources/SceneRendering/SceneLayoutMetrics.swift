@@ -1,7 +1,7 @@
 import Foundation
 
-/// The picture's composition, by size family: where the slope runs, how tall the figure stands, where the sky's piece is
-/// painted (`PlaceholderLayout` lays a scene out from these). Ruled values, the spec gives none; chosen from renders of every
+/// The picture's composition, by size family: where the road runs on the ground line, how tall the figure stands, where the sky's
+/// piece is painted (`PlaceholderLayout` lays a scene out from these). Ruled values, the spec gives none; chosen from renders of every
 /// slope tier across the road (`tools/watercolor-art/scene_picture.py` copies them: change both together).
 ///
 /// Both renderers lay out with them, so they read every parameter the same way. Foundation only: the layout is checked off the
@@ -25,11 +25,11 @@ enum SceneLayoutMetrics {
 
     /// One family's composition: x by the scene's width, y by its height, sizes by its shorter side.
     struct CanvasMetrics: Sendable, Equatable {
-        /// 坡起点（u = 0）的 x。
+        /// The x of the road's start (u = 0). The ground line runs on past both ends of the road, to the picture's edges.
         let slopeStartX: Double
-        /// 坡终点（u = 1）的 x 上限：坡太陡放不下时缩短坡长，**不改角度**。
+        /// The furthest x of the road's end (u = 1): a road too steep for the room is shortened, **its angle never changed**.
         let slopeEndX: Double
-        /// 坡脚（起点）的 y。
+        /// The y of the road's low end.
         let baselineY: Double
         /// 坡顶上方留给小人与边距的最小空白 y。
         let topMarginY: Double
@@ -43,6 +43,10 @@ enum SceneLayoutMetrics {
         /// 圆形族没有坡，小人放在固定中心（x, y 比例）。
         let figureCenterX: Double
         let figureCenterY: Double
+        /// The angle drawn, as a share of the tier's own (`SlopeTier.degrees`). 1 but for the flat Lock Screen picture: with one
+        /// straight line across its 160 pt (D-UI-26) a true 18 degrees climbs 52 of its 72 pt and leaves no sky, so it draws the
+        /// four tiers at 0.55 of their angle (-3.3, 0, 6.05 and 9.9 degrees), which still tells them apart.
+        var slopeScale: Double = 1
     }
 
     static func metrics(for canvas: SceneCanvas) -> CanvasMetrics {
@@ -60,7 +64,8 @@ enum SceneLayoutMetrics {
         case .accessoryRectangular:
             CanvasMetrics(
                 slopeStartX: 0.07, slopeEndX: 0.74, baselineY: 0.9, topMarginY: 0.04, figureSize: 0.5,
-                weatherCenterX: 0.88, weatherCenterY: 0.3, weatherSize: 0.38, figureCenterX: 0.5, figureCenterY: 0.5
+                weatherCenterX: 0.88, weatherCenterY: 0.3, weatherSize: 0.38, figureCenterX: 0.5, figureCenterY: 0.5,
+                slopeScale: 0.55
             )
         case .accessoryCircular:
             CanvasMetrics(
@@ -84,7 +89,7 @@ enum SceneLayoutMetrics {
     /// The full-screen composition of the app screen (the scene Home, product v3, 13 November 2026; `SceneComposition.fullScreen`),
     /// on the 402 x 874 pt screen of the prototype (`docs/specs/ui-mocks/product-v3`) and as fractions of the screen for every
     /// other size, 375 x 667 up to 440 x 956 pt. The numbers are the prototype's, held in a rule so that no size breaks a clearance:
-    /// - the ground's low end at `groundY` of the height (never nearer the bottom than `bottomFree` pt: the actions strip and the
+    /// - the road's low end at `groundY` of the height (never nearer the bottom than `bottomFree` pt: the actions strip and the
     ///   home indicator), and never nearer the foot than `groundRoom` pt (21 November 2026: the Notebook's handle stands there, and
     ///   the ground notes did until 1 December 2026; the foot's top is `footTop(height:bottomInset:)`, from the screen's bottom
     ///   safe-area inset and fixed metrics, never from a measure taken at run time); the road over `roadStartX` to `roadEndX` of
@@ -99,7 +104,7 @@ enum SceneLayoutMetrics {
     /// - nothing of the sky's piece or of the figure rises above `topClearY` of the height: the verdict's block is there.
     /// `tools/watercolor-art/scene_picture.py` copies them: change both together.
     enum FullScreen {
-        /// The ground's low end, as a share of the height: 0.75 since 21 November 2026 (0.707 before; the lead's decision on Roger's
+        /// The road's low end, as a share of the height: 0.75 since 21 November 2026 (0.707 before; the lead's decision on Roger's
         /// look at the gaps of 20-21 November: the figure keeps its size, the ground and the figure move down, the sky's piece stays,
         /// so the words, the piece and the head stand at an even rhythm; `docs/reviews/2026-11-21-ui-plan-scene-home.md`).
         static let groundY: Double = 0.75
@@ -114,7 +119,8 @@ enum SceneLayoutMetrics {
         static let topClearY: Double = 0.29
         static let sideMargin: Double = 16
         static let bottomFree: Double = 150
-        /// The room the ground's low end keeps over the foot's top (pt): sized on 21 November 2026 for the ground notes under the
+        /// The room the road's low end keeps over the foot's top (pt; the ground line's own low end, at the picture's edge, up to 31
+        /// pt less on the steepest hill since 25 December 2026, D-UI-26): sized on 21 November 2026 for the ground notes under the
         /// line (about 50 pt) and the Notebook's handle with its air (62 pt: a 5 pt grabber, 7 pt, a 17 pt caption, 16 pt above
         /// and below). It binds on a 375 x 667 pt screen (0.715 of the height) and on a 390 x 844 pt one (0.742), not on the
         /// 402 x 874 pt reference. Kept when the notes left the scene Home (1 December 2026, D-UI-23), so the composition did not
@@ -155,6 +161,12 @@ enum SceneLayoutMetrics {
     /// was the figure box's, a sixth less than the drawn figure, and on a steep slope the head left a widget at the end of the
     /// road.
     static let figureHeadroom: Double = 1.29
+
+    /// How near the ground line may come to the centre of the sky's piece, measured at right angles to the line: this many weather
+    /// sizes, which is half the sun's sheet (`WatercolorSky.sunWidth`), and this many points more. Where a steep hill would come
+    /// nearer, the piece stands nearer the middle of the picture (`PlaceholderLayout.weatherPlace(side:)`, D-UI-26).
+    static let weatherGroundClearance: CGFloat = 0.95
+    static let weatherGroundGap: CGFloat = 4
 
     /// 投影虚线抬离坡线的距离（pt），免得压在 2.5 pt 的坡线上。
     static let projectionLift: CGFloat = 4

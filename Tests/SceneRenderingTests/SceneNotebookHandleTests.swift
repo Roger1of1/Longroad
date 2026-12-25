@@ -131,25 +131,25 @@ struct SceneNotebookHandleTests {
         )
     }
 
-    @Test("The band's top: the ground line's low end, or the figure's lowest reach where that is lower on the screen")
+    @Test("The band's top: the road's low end, or the figure's lowest reach where that is lower on the screen")
     func bandTop() {
         let size = CGSize(width: 402, height: 874)
-        // Up the road the feet stand over the line's low end: the band starts at the line.
+        // Up the road the feet stand over its low end: the band starts at that end's height.
         let high = Self.geometry(size, .care, u: 1, inset: 34)
         let low: CGFloat = max(high.groundStart.y, high.groundEnd.y)
         #expect(high.figureBounds.maxY < low)
         #expect(abs(Handle.bandTop(geometry: high) - low) < 1e-9)
         // Everywhere the lower of the two, so the handle never stands over the figure; and somewhere the feet reach under the
-        // line's low end (the back foot near the road's start on a slope), where the band starts under them.
+        // road's low end (the back foot near the road's start on a slope), where the band starts under them.
         var feetLower = 0
         for slope in SlopeTier.allCases {
             for step in 0...20 {
                 for body in Self.bodies {
                     let geometry = Self.geometry(size, slope, u: Double(step) / 20, inset: 34, body: body)
-                    let line: CGFloat = max(geometry.groundStart.y, geometry.groundEnd.y)
+                    let road: CGFloat = max(geometry.groundStart.y, geometry.groundEnd.y)
                     let feet: CGFloat = geometry.figureBounds.maxY
-                    #expect(Handle.bandTop(geometry: geometry) == max(line, feet), "\(slope) u \(step) body \(body)")
-                    if feet > line { feetLower += 1 }
+                    #expect(Handle.bandTop(geometry: geometry) == max(road, feet), "\(slope) u \(step) body \(body)")
+                    if feet > road { feetLower += 1 }
                 }
             }
         }
@@ -162,11 +162,12 @@ struct SceneNotebookHandleTests {
         (CGSize(width: 430, height: 932), 34), (CGSize(width: 440, height: 956), 34),
     ]
 
-    /// Since 1 December 2026 the scene Home has no notes (D-UI-23): the band runs from the ground line's low end, or the figure's
-    /// lowest reach, to the foot's top, which the composition keeps 112 pt under the line's low end
+    /// Since 1 December 2026 the scene Home has no notes (D-UI-23): the band runs from the road's low end, or the figure's lowest
+    /// reach, to the foot's top, which the composition keeps 112 pt under the road's low end
     /// (`SceneLayoutMetrics.FullScreen.groundRoom`). Until then the ground notes stood in that room, and the band under them held
     /// the grabber alone in a few states. The caption teaches the swipe for the first three openings only, and the grabber is
-    /// always there.
+    /// always there. The line runs on past the road, lower toward one edge of the screen (25 December 2026, D-UI-26): over the
+    /// handle, in the middle, it stays above it.
     @Test("On the real composition the whole handle stands under the ground line and the figure on every screen, tier, place, body and posture group")
     func onTheComposition() {
         var leastAir = CGFloat.infinity
@@ -190,6 +191,8 @@ struct SceneNotebookHandleTests {
                                 continue
                             }
                             #expect(placed.target.minY >= geometry.figureBounds.maxY, "\(state): the handle over the feet")
+                            let line: CGFloat = max(geometry.groundY(at: placed.target.minX), geometry.groundY(at: placed.target.maxX))
+                            #expect(placed.target.minY > line, "\(state): the line at \(line) runs through the handle")
                             let air: CGFloat = placed.grip.minY - top
                             if air < leastAir {
                                 leastAir = air
