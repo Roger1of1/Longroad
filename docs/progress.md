@@ -80,6 +80,10 @@
     round of that night, 23:09 to 23:35, results `cb9597f3`). **Owed:** the one Beta that carries both, and Roger's
     look at it (Next steps, item 3). **Open, for Roger:** whether the finished widget keeps its line of diagnosis
     over a still picture (Owner to-dos, item 18).
+- **Waiting for Roger's yes and a Mac round:** `claude/clear-first-minute` (24 and 25 December 2026; D-UI-25, D-UI-26; Roger: people open the app and
+  do not understand it), cut from the work branch at `e3243a37`. The first launch on a sample day, Home and the moving widget that answer a touch, one
+  name per reading, one straight hill, body age as one number with a new formula. The way in: [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md);
+  its entry is that of 24 December below.
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does

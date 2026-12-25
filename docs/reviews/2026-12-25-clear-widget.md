@@ -44,7 +44,9 @@ Not in this lane: the second step (plan 3.8.5).
     (`tools/watercolor-art/render_widget_words.py`).
   - The simulator check touches the words: the Internal build's words test (`Widget/DrawnFigure/WordsTestWidget.swift`, the drawn widget over
     a made-up morning; small with the toggle, medium with the button), a second UI test (`testTouchTheWords`) and the script's step 3c.
-- In work: the last type-check and the last filtered tests.
+- In work: nothing. All of it is on `claude/clear-first-minute` (`a830b75b`).
+- Not done: the second step (plan 3.8.5), which is not this lane's. Nothing here has been seen on a simulator or a phone yet; the pictures are
+  drawn on Linux from the app's own tables and fonts.
 - Next: the Mac round and the phone (the last section).
 - **For the merge: SceneRendering's version.** This lane's paragraph in `SceneRendering.swift` is 3.40.0, between 3.39.0 and 3.41.0;
   `SceneRendering.version` and its pin stay 3.41.0.
@@ -58,8 +60,9 @@ Not in this lane: the second step (plan 3.8.5).
   the smallest, for the few steps in which the flying hair passes it. Everywhere else both words keep 0.85 or more.
 - **At dusk on the medium widget** the fading sun may sink behind the top of the word under it, where the piece is at the left and no other
   place is free. Everywhere else the word leaves it room to sink.
-- **The walk's sentence.** The gallery's sample says the plan's "Take a 25-min walk"; the day's own line is Home's, whatever ActionEngine's
-  words are when lane F's are in. The two must agree (`WidgetFacts.Rest.sampleWalk`).
+- **The walk's sentence stands twice.** The gallery's sample ("Take a 25-min walk", `WidgetFacts.Rest.sampleWalk`) is one of Home's two for a
+  walk (`ActionConstants+Copy.swift`), in both languages. `WidgetOneNameTests.sampleWalk` holds the two together: whoever rewords one rewords
+  the other.
 
 ## Decisions
 
@@ -92,6 +95,14 @@ Not in this lane: the second step (plan 3.8.5).
   the first complete run): 344 of 349 tests passed. The other five were this lane's own limits on the smallest widgets (141 to 155 pt high,
   the iPhone SE and mini): there the hint met the sun and the hill's word was set smaller. Both rooms are shares of the picture's height
   since, as the line's band is.
+- The same filter after that (13:57 UTC): 349 of 350 tests passed. The one that failed was a limit of this lane's typed wrong, 98 % for the hill's
+  word on the smallest small widgets where 97.8 % is measured; it says 97 % now (`fd52e71a`).
+- Every Linux suite of the packages this lane changed, on the joined tree (14:01 UTC): 1575 of 1580 tests passed. One of the five was this
+  lane's (`NotebookTextStyleTests` counts the readers of the Bold Text weight, and `notebookLine` is a third), four came from other
+  lanes. All five are put right on `claude/clear-first-minute`, whose full Linux run then passed at `a830b75b`: 3,830 tests in 569 suites, the
+  lead's run.
+- The type-check of this lane's tree (ended 14:06 UTC): the packages, the widget and the app in debug, release, Internal and Beta, `WidgetCoreTests`,
+  `AppCoreTests` and `VitalsCoreTests` without an error or a warning. The UI tests show only the three gaps `run-all.sh` names as Linux's own.
 - `tools/widget-sim-check/tests`: `test_script.py` 26 tests, `test_names.py` 7, all pass.
 - The words' ink: `render_widget_words.py check`: 4.95:1 at the least (the hill's wash at night), 5.47:1 on the sky, 4.5:1 asked.
 
@@ -108,7 +119,8 @@ Not in this lane: the second step (plan 3.8.5).
      changed them: the button would do the same, more simply.
    - **"him" or "line" fails:** no answer came. Look at `touches.log`: the control's frame, or the intent.
    - **"again" or "far-side" fails:** a control lies where none should.
-3. In its report, the memory line. The last one was a peak of 57.7 MB of 58 on the simulator (`docs/ui-screenshots/widget-sim-d1baa2ce/`). This lane
+3. In its report, the memory line. The last one was a peak of 54.9 MB of 58 on the simulator (18 December, `c806f1c8`; 57.7 on 2 December, before
+   v4's smaller packs). This lane
    takes timers away and adds a few texts, so it should not rise. The two judged widgets have no words on a fresh simulator; the reading "with the
    words test" does, and is said without being judged.
 

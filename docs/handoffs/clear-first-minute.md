@@ -88,7 +88,7 @@ against stub SDKs. New or changed tests worth reading first when something is re
   middle of the road on a Recover day, in sun and in cloud; at the hand, the seat, the stick and both feet on the line at the two ends of the road; and at the Lock Screen's
   rectangular widget on the four slopes.
 - **The widget:** `SceneServiceTests`, `SceneTodayDetailTests` and `SceneWidgetTimelineTests`, which run only there. Then `tools/widget-sim-check.sh`: its new step 3c places the Internal
-  build's words test and touches it four times (`VERDICT TOUCHES OK`), and the memory line stays under 58 MB (57.7 at the last reading, 2 December). Lane E's note says
+  build's words test and touches it four times (`VERDICT TOUCHES OK`), and the memory line stays under 58 MB (a peak of 54.9 at the last reading, 18 December). Lane E's note says
   what each failure means, and the three steps back if the phone shows a fault.
 - **Details, the pages, focus and feeling:** `HomeReadoutsModelTests`, `SceneScreenModelTests`, `SceneScreenFocusTests`, `ExampleHomeTests`, `CheckInModelTests`,
   `FigureAgeReadoutTests`, `NotebookWeekTests`, `FocusSessionServiceTests`, `FeelCheckInServiceTests`, `SceneCurrentEnergyTests`, `SessionPresentationTests` and `AppCopyLanguageTests`;
@@ -108,6 +108,20 @@ One pass: [field-validation.md](../field-validation.md), item 84. What each lane
 - the card at the foot of Details that says how to put the picture on the Home Screen: it asks the system whether a widget is there, and goes when one is placed;
 - "Remind me then" in the middle of a first focus session, which brings the system's own question once;
 - answers that stay while VoiceOver or Switch Control is on.
+
+## The dates
+
+| Day | What |
+|---|---|
+| Sun 27 or Mon 28 December | The Mac round on this branch; Roger's answer about the public link |
+| Wed 30 December | The first Beta build on Roger's phone: the pass above, twenty touches on the widget first |
+| Sat 2 January | Roger's yes or no on the body-age formula |
+| Sun 3 January | The first build to Beta App Review |
+| Tue 5 or Wed 6 January | Ten seconds with strangers, on the phone ([field-validation.md](../field-validation.md), item 84) |
+| Thu 7 January | A full Mac round on the last tree |
+| Fri 8 January | Freeze: only fixes after this. The frozen build goes to review again the same day |
+| Tue 12 to Thu 14 January | The videos, filmed on exactly the build the public group has ([launch-shot-list.md](../release/launch-shot-list.md)) |
+| about Fri 15 January | The first video |
 
 ## What waits for Roger
 
