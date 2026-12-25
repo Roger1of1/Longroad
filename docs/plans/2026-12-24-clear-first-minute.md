@@ -101,6 +101,8 @@ text that is not about body age, and the Live Activity beyond its two reading li
 
 ## 3. The screens
 
+**Section 3.10 was written after the second test (late on 24 December) and wins wherever it differs from 3.1 to 3.9.**
+
 Notation: sizes are points at the default text size. "Headline" is Home's largest line (`homeVerdict`, Alegreya Sans Medium 30,
 `Shared/Notebook/NotebookFont.swift`). Every new string is given as English / Chinese. `%@` is a time or a count.
 
@@ -587,6 +589,115 @@ fact). Conditions in 6.5.
 - The other rows marked "(beta)" (figure preview, widget clip, start times) appear only in Internal (`LONGROAD_MOTION_TEST`).
 - Nothing in the app is veiled. The reset that hid body age on leaving the app is removed. Backup passphrases and the WHOOP secret keep their dots.
   Lock Screen, notification previews and screenshots follow iOS. No Face ID, no app-switcher cover.
+
+### 3.10 Round two: what the second test and the drawn screens changed
+
+The same three people answered the same ten questions on pictures of the screens of 3.1 to 3.9 (results:
+[research/2026-12-24-first-time-user-test.md](../research/2026-12-24-first-time-user-test.md), "Second run"). The hill, the sky and the person went from 5 to 7 up
+to 7 to 9, the widget from 2 to 3 up to 7. What still confused all three, and the answer to each:
+
+| They said | Cause | Change |
+|---|---|---|
+| "High energy, but an old man with a cane who slept less?" | three readings about three different times, and nothing said so | the small label in the key row names the time (a) |
+| "Less than what?", "recovery from what?", "See why only says it again" | the answer had no fact | the line under the answer is the fact (b) |
+| "Looking old today" beside "3 years younger" | two ages in one list | the Details card shows the hours asleep; only body age speaks of age (g) |
+| "It says medium and normal while it is still loading. Is that me?" | the sample's readings stood under "Drawing your own day" | no readings while the person's own day is on its way (f) |
+| "Nothing told me the picture could be touched" | true | one line until the first touch (d) |
+| "I would never have guessed that icon" | a page icon says "document" | the word Details (c) |
+| "Sun looks like today's weather" (widget) | no word about energy | the widget's line starts with the state (h) |
+| "No idea what Start focus is" | the button names no time and shows a book | a question for Roger (i) |
+
+**(a) The key row's small labels name the time.** Values as in 3.3 unless given here.
+
+| Cell | Small label | Value |
+|---|---|---|
+| sky | Energy now / 现在的精力 | High, Medium, Low / 充足、一般、偏低 |
+| hill | 7-night recovery / 近 7 晚恢复; where that does not fit at full size, Recovery / 恢复 (`ViewThatFits`) | Good, Normal, Low, Very low / 很好、正常、偏低、很低 |
+| him: sleep length, night heart, late bedtime, usual, no single reason, waiting | Last night / 昨晚 | Slept more, Slept less / 睡得多、睡得少 · Good rest, Poor rest / 歇得好、没歇好 · Late to bed / 睡得晚 · As usual / 和平常一样 · A bit better, A bit worse / 比平常好、比平常差 · Waiting / 等数据 |
+| him: movement | Yesterday / 昨天 | Moved more, Moved less / 动得多、动得少 |
+| him: strain | This week / 这几晚 | Hard nights / 没歇好 |
+| him: travelling, unwell | Today / 今天 | Travelling, Unwell / 在路上、身体不适 |
+
+The readings keep their one name everywhere else (Energy, Recovery, You today: pages, Details, VoiceOver). His head is the cell's mark, so the row needs no "You".
+
+The marks are pieces of the picture at 28 pt: the sky's own painted piece, a small road at the day's slope (box of 28; the line from y 9 to 17 Good, 14 to 14
+Normal, 18 to 9 Low, 21 to 5 Very low, 1.8 wide, sand `#DCB878` under it), and his head at the day's age. The chosen cell is clearly blue (about `#DDE4F5`), its
+value in pen ink, never gray.
+
+**(b) The line under an answer is the fact, and it is the link.** It replaces "See why ›", which stays only where no fact is at hand.
+
+| Touched | Fact line | Chinese |
+|---|---|---|
+| him, sleep length | %1$@ asleep, usually %2$@ › ("5 h 50 asleep, usually 7 h 36 ›") | 睡了 %1$@，平常 %2$@ › (5 小时 50 分) |
+| hill, with a reading | From your heart over the last 7 nights › | 看的是最近 7 晚睡着时的心跳 › |
+| sky, when the energy changes later today | Then medium until about %@ › (high, low; "Then medium for the rest of the day ›") | 之后精力一般，大约到 %@ › (充足、偏低; 之后精力都一般 ›) |
+| the day's sentence, a walk worked out from the person's own steps | the sentence stays; "That makes about %@ steps ›" | 走完差不多 %@ 步 › |
+| the day's sentence, an easy day because of recovery | the sentence stays; the hill's answer as the fact line | the same |
+| everything else | See why › | 看看为什么 › |
+
+The hours asleep are `HomeReadoutsModel.sleptHours(drawn:)`; the usual is the sleep series' own summary, the same value the week's tab prints, read once when Home
+has a picture. Both or neither: a fact line never shows half. The day's sentence answers like every other part (first touch the fact, second touch the page);
+where it has no fact it opens its page at once.
+
+Lines break after a clause: when a sentence does not fit one line, break after the first of ；/;, 。/". ", ，/", ", ：/": " if both parts then fit one line each, else
+wrap as usual. One helper in AppPresentation, used by the headline and the sample's texts; VoiceOver keeps the sentence whole.
+
+**(c) The header's button is the word** Details / 详细数据 (17 medium, the header's ink, a 44 pt target), not the page icon. At accessibility text sizes the icon
+returns, with the same spoken name.
+
+**(d) One line until the first touch.** Under the headline: "Touch the hill, the sky or the person" / 点一下山坡、天空或小人. On the sample in mode "looking", and on the
+person's own Home from the first picture until a part or a cell has been touched once, at most on the first day. Never again after that.
+
+**(e) No dotted projected mark** ahead of his foot on Home and on the Home Screen widgets. The Steps page keeps it.
+
+**(f) The sample.**
+
+1. First screen: under the headline only "Drawn from your Apple Watch every morning." / 每天早上用 Apple Watch 的数据画成。 The invitation stands where the choices are, in
+   the card over them: "Tap one. The picture changes." / 点一个，画面会跟着变 (14 regular, second ink, one line of 18 pt; the card is that much taller in this mode, the
+   picture does not move).
+2. The three choices look like buttons: a hairline outline, the chosen one blue. A tap on the person while choosing steps to the next day.
+3. The stamp "Sample day" / 示例 has an outline of its own, so that it reads as a stamp and not as a date. It stays in every mode.
+4. The Health page's title is "Now see your own" / 现在看看你自己的. ("Now draw yours" sounded like homework.)
+5. "Change the day" becomes "Try another" / 换一个看看.
+6. **Once Health was asked** the card shows the three choices with their line, never readings; the headline is the status sentence of 3.2 ("Drawing your own day now" with
+   the thin progress rule, "Wear your watch tonight. Your own day comes tomorrow", and so on); the buttons are the real ones, "Start focus" and "How do you feel?". So
+   there is something to play with while waiting, and nothing that could be taken for one's own reading.
+
+**(g) Details and the pages.**
+
+- Card You today: headline the hours, "5 h 50 asleep" / 睡了 5 小时 50 分; second line the cause with the usual: "Less than your usual 7 h 36" / 比平常的 7 小时 36 分少,
+  "More than your usual 7 h 36" / 比平常的 7 小时 36 分多, "About your usual 7 h 36" / 和平常的 7 小时 36 分差不多; the other causes keep their sentence. No "old" and no "kid"
+  in this list: the seven heads show it.
+- Page You today: under the title the reason with its numbers, "You slept 5 h 50. Your usual is 7 h 36." / 昨晚睡了 5 小时 50 分，平常是 7 小时 36 分。 In "Against your usual" the
+  sleep row reads "5 h 50, usually 7 h 36", the movement row "4,210 steps, usually 7,900", the heart row keeps its word (it joins three signals). "What it means today"
+  holds only the advice; how the figure is drawn stands in the gloss and the folded method, which adds "This is about last night. Body age moves over months." /
+  这说的是昨晚；身体年龄要几个月才会变。
+- Body age's mark is the heart, not the backpack.
+- Body age in Chinese: 比实际的 %2$lld 岁小 %1$lld 岁 / 比实际的 %2$lld 岁大 %1$lld 岁. (小 3 岁（36 岁） was read two ways.) The short line in Details stays 比实际年龄小 3 岁.
+
+**(h) The widget's line starts with the state.** One line, so that the sun is read as energy and not as the weather. Pure function with a table test; widths at 14 pt
+against the 150 pt of the small widget.
+
+| Case, first match wins | English (width) | Chinese |
+|---|---|---|
+| easy day, hill Low | Low recovery: take it easy (137) | 恢复偏低，今天轻松点 |
+| easy day, hill Very low | Very low recovery: easy day (148) | 恢复很低，今天轻松点 |
+| easy day, any other cause | Take it easy today | 今天轻松点 |
+| energy Low, bedtime advice | Low energy: bed by 10:45 PM (156, scaled 0.96) | 精力偏低，10:45 前睡 |
+| energy Low, ends today | Low energy until 5:15 PM (134) | 精力偏低，到下午 5:15 |
+| energy Low, to the end of the day | Low energy this evening (from 5 PM) (131), else Low energy today (96) | 今晚精力偏低，今天精力偏低 |
+| walk | High energy: walk 25 min (138), Medium energy: walk 25 min (157, scaled 0.95) | 精力充足，走 25 分钟；精力一般，走 25 分钟 |
+| carry on | High energy: carry on (117), Medium energy: carry on (136) | 精力充足，照旧就好；精力一般，照旧就好 |
+| outdoor cardio | High energy: get outside (135), Medium energy: get outside (154, scaled 0.97) | 精力充足，出门动动；精力一般，出门动动 |
+| sleep advice while High or Medium | High energy until 2:45 PM (141), Medium energy until 2:45 PM; to the end of the day: High energy today, Medium energy today | 精力充足，到下午 2:45；今天精力充足 |
+| no sky reading | the day's sentence as on Home | the same |
+
+The line changes when the sky does, because the timeline has an entry there already. So the widget also says something new two or three times a day. The facts after a tap
+(3.8.2) stay as they are. Size 14 on the small widget, 16 on the medium one (band 10 to 30 pt). The sky's piece: small centre (0.79, 0.37), size 0.165; medium centre
+(0.88, 0.35), size 0.165 (at 0.40 and 0.19 the rain fell into the steep hill).
+
+**(i) For Roger: the focus button.** Recommendation: "Focus 40 min" / 专注 40 分钟, with the length of the day's own rhythm (25 to 50), and a timer for a mark where the open book is
+now. Nobody in either test knew what "Start focus" does. Until he says yes, the button stays exactly as it is (28 November).
 
 ---
 
