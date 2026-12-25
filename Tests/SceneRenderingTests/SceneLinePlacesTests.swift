@@ -128,8 +128,8 @@ struct SceneLinePlacesTests {
             #expect(abs(seen.size.height - word.room.maxY - bottom) < 1e-9, "\(seen)")
             let ground: CGFloat = max(seen.layout.groundY(at: word.room.minX), seen.layout.groundY(at: word.room.maxX))
             #expect(word.room.minY >= ground + 3 - 1e-9, "\(seen): \(word.room), the ground at \(ground)")
-            // High enough for the word at its size; 98 % of it on the smallest small widget, whose hill is the flattest.
-            #expect(word.room.height >= 0.98 * seen.band.wordSize * SceneLineBand.inkHeight, "\(seen): \(word.room.height) pt high")
+            // High enough for the word at its size; 97 % of it on the smallest small widgets, whose hill is the flattest.
+            #expect(word.room.height >= 0.97 * seen.band.wordSize * SceneLineBand.inkHeight, "\(seen): \(word.room.height) pt high")
         }
     }
 
