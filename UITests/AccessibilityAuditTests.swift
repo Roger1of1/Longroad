@@ -108,6 +108,18 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark).sceneHome(), anchor: LaunchScenario.sceneSettledAnchor)
     }
 
+    /// The scene Home in a focus session (D-UI-25, 25 December 2026): the session's words and "Remind me then" over the picture, what runs in
+    /// the foot card; then the sample walk, whose five faces stand there.
+    @MainActor
+    func testHomeSceneFocus() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "firstFocus").sceneHome(), anchor: AccessibilityID.Focus.remindMe)
+    }
+
+    @MainActor
+    func testHomeSceneWalk() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "segmentRating").sceneHome(), anchor: AccessibilityID.Focus.segmentRatingStrip)
+    }
+
     /// The scene Home while Recovery answers (D-UI-25, 25 December 2026): the answer and the pen line under it in the headline's
     /// place, and the key row's chosen cell, blue with its word in pen. In the tests' still mode the answer stands until it is
     /// touched away, so the audit has its time.
@@ -117,6 +129,42 @@ final class AccessibilityAuditTests: XCTestCase {
             LaunchScenario(.homeSteepRain).sceneHome(), taps: [AccessibilityID.Scene.keyCell("hill")],
             from: LaunchScenario.sceneSettledAnchor, anchor: AccessibilityID.Scene.answer
         )
+    }
+
+    /// The sample day (D-UI-25, 25 December 2026) in its three modes: the first screen of a fresh install, light and dark (the card with the
+    /// choices follows the appearance, the picture does not), Home after "Look around first", and Home while the person's own day is on its
+    /// way, there with "No nights found yet" and its link.
+    @MainActor
+    func testSampleFirstScreen() throws {
+        try audit(LaunchScenario(.fresh).sampleHome(), anchor: AccessibilityID.Sample.lookAround)
+    }
+
+    @MainActor
+    func testSampleFirstScreenDark() throws {
+        try audit(LaunchScenario(.fresh, appearance: .dark).sampleHome(), anchor: AccessibilityID.Sample.lookAround)
+    }
+
+    @MainActor
+    func testSampleLookingAround() throws {
+        try audit(LaunchScenario(.homeLookingAround).sampleHome(), anchor: AccessibilityID.Scene.keyRow)
+    }
+
+    @MainActor
+    func testSampleWhileWaiting() throws {
+        var waiting: LaunchScenario = LaunchScenario(.homeFirstRun).sampleHome()
+        waiting.extraArguments += ["-DVFirstPicture", "none"]
+        try audit(waiting, anchor: AccessibilityID.Sample.needs)
+    }
+
+    /// The page before Apple's sheet, and "What do I need?".
+    @MainActor
+    func testUseMyData() throws {
+        try audit(LaunchScenario(.fresh, screen: "onboarding", step: "health").sampleHome(), anchor: AccessibilityID.Onboarding.healthContinue)
+    }
+
+    @MainActor
+    func testFirstRunNeeds() throws {
+        try audit(LaunchScenario(.homeFirstRun, screen: "firstRunNeeds").sampleHome(), anchor: AccessibilityID.Sample.checkHealth)
     }
 
     /// The Notebook hub (product v3): Today's cards and the Last 7 days ledger, light and dark; the anchors wait until the readouts
@@ -135,6 +183,15 @@ final class AccessibilityAuditTests: XCTestCase {
     func testNotebookWeek() throws {
         // The old-timer's day: the ledger with all four rows (the calm day has no figure heads).
         try audit(LaunchScenario(.homeOldTimer, screen: "notebookWeek"), anchor: AccessibilityID.Notebook.week)
+    }
+
+    /// The card at the foot of Today that says how to add the widget, with its steps unfolded (D-UI-25, 25 December 2026).
+    @MainActor
+    func testNotebookWidgetCard() throws {
+        try audit(
+            LaunchScenario(.homeCalibrated, screen: "widgetOffer"), taps: [AccessibilityID.Notebook.widgetCard],
+            from: AccessibilityID.Notebook.sheet, anchor: AccessibilityID.Notebook.widgetSteps
+        )
     }
 
     /// "See an example" (31 October 2026) in the public build: the example's Home over Home's first-run state, with its marker
@@ -316,7 +373,7 @@ final class AccessibilityAuditTests: XCTestCase {
         try fullAudit(LaunchScenario(.fresh, screen: "onboarding", step: "whoopWrites"), anchor: AccessibilityID.Onboarding.step("whoopWrites"))
     }
 
-    /// Home's session entry on a walk break, with its five rating figures (`-DVScreen segmentRating`), which are interactive.
+    /// Home's session entry on a walk break, with its five rating faces (`-DVScreen segmentRating`), which are interactive.
     @MainActor
     func testSegmentRating() throws {
         try fullAudit(LaunchScenario(.unlockedWithHistory, screen: "segmentRating"), anchor: AccessibilityID.Focus.segmentRatingStrip)

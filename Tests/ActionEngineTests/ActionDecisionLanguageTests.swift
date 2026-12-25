@@ -69,19 +69,21 @@ struct ActionDecisionLanguageTests {
         #expect(Self.decisions()[3].line == nil && Self.decisions()[3].text(.en) == nil)
     }
 
-    @Test("1.0.0 旧事件（actions-v1）：照常解码，文字进 legacyText；按 v1 的模板重渲染——中文与当时存的字逐字相同（C 仍是「多睡」）、英文照样出得来")
+    @Test("1.0.0 旧事件（actions-v1）：照常解码，文字进 legacyText；按 v1 的模板重渲染（C 仍是「多睡」），两种语言都用现在的字")
     func legacyEventsReRender() throws {
-        let cases: [(ActionID, ActionParameters, Int, ActionID?, String, String)] = [
-            (.walk, ActionParameters(walkMinutes: 25), 0, nil, "今天走 25 分钟，够了", "Walk 25 min today"),
-            (.walk, ActionParameters(walkMinutes: 45), 1, nil, "走 45 分钟就好", "A 45-min walk will do"),
-            (.bedtime, ActionParameters(bedtimeMinuteOfDay: 23 * 60 + 30), 1, nil, "23:30 前上床", "Get to bed by 11:30 PM"),
-            (.bedtime, ActionParameters(bedtimeMinuteOfDay: 0), 0, nil, "今晚 00:00 前躺下", "In bed by 12 AM"),
-            (.extraSleep, ActionParameters(extraSleepMinutes: 40), 0, nil, "今晚多睡 40 分钟", "Sleep 40 min more"),
-            (.easyDay, .none, 1, nil, "今天轻松点动", "Keep it light today"),
-            (.hold, .none, 1, .walk, "走得不错，照旧就好", "Walking well. Carry on"),
+        // The stored words, then the words of today. The walk's and the easy day's changed on 25 December 2026 (D-UI-25) without a new
+        // library tag, so an old decision is said in the new ones.
+        let cases: [(ActionID, ActionParameters, Int, ActionID?, String, String, String)] = [
+            (.walk, ActionParameters(walkMinutes: 25), 0, nil, "今天走 25 分钟，够了", "今天走 25 分钟", "Walk 25 min today"),
+            (.walk, ActionParameters(walkMinutes: 45), 1, nil, "走 45 分钟就好", "出门走 45 分钟", "Take a 45-min walk"),
+            (.bedtime, ActionParameters(bedtimeMinuteOfDay: 23 * 60 + 30), 1, nil, "23:30 前上床", "23:30 前上床", "Get to bed by 11:30 PM"),
+            (.bedtime, ActionParameters(bedtimeMinuteOfDay: 0), 0, nil, "今晚 00:00 前躺下", "今晚 00:00 前躺下", "In bed by 12 AM"),
+            (.extraSleep, ActionParameters(extraSleepMinutes: 40), 0, nil, "今晚多睡 40 分钟", "今晚多睡 40 分钟", "Sleep 40 min more"),
+            (.easyDay, .none, 1, nil, "今天轻松点动", "今天别太累", "Keep it light today"),
+            (.hold, .none, 1, .walk, "走得不错，照旧就好", "走得不错，照旧就好", "Walking well. Carry on"),
         ]
         let template = try #require(Self.decisions().first)
-        for (action, parameters, variant, consolidated, stored, english) in cases {
+        for (action, parameters, variant, consolidated, stored, chinese, english) in cases {
             let decision = DailyActionDecision(
                 cycleID: template.cycleID, dayIndex: template.dayIndex, decidedAt: template.decidedAt, action: action,
                 chosenSource: template.chosenSource, parameters: parameters, variant: variant, consolidatedAfter: consolidated,
@@ -92,7 +94,7 @@ struct ActionDecisionLanguageTests {
             let decoded = try S.decoder.decode(DailyActionDecision.self, from: Self.legacyJSON(decision, text: stored))
             #expect(decoded.legacyText == stored)
             #expect(decoded.morning == template.morning && decoded.evening == template.evening, "时窗里的旧 text 键忽略")
-            #expect(decoded.text(.zhHans) == stored, "中文重渲染 = 当时存的字")
+            #expect(decoded.text(.zhHans) == chinese)
             #expect(decoded.text(.en) == english)
             #expect(decoded.isIssued == decision.isIssued && decoded.issued == decision.issued, "冷却与轮换只看序号，与文字无关")
         }

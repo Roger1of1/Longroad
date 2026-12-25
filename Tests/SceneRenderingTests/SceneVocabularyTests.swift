@@ -53,7 +53,7 @@ struct SceneVocabularyTests {
         }
     }
 
-    @Test("自评五档：五个不同的读法，从拖着腿到精神抖擞，读法无数字，越界钳到两端（小人是 RatingFigureStrip 的记号，不在这里）")
+    @Test("自评五档：五个不同的读法，从拖着腿到精神抖擞，读法无数字，越界钳到两端（脸是 RatingFigureStrip 的记号，不在这里）")
     func selfRatingWords() {
         let words = (1...5).map { SceneVocabulary.selfRatingWord($0, language: .zhHans) }
         let english = (1...5).map { SceneVocabulary.selfRatingWord($0, language: .en) }
@@ -63,6 +63,19 @@ struct SceneVocabularyTests {
         #expect((words + english).allSatisfy { $0.rangeOfCharacter(from: .decimalDigits) == nil })
         #expect(SceneVocabulary.selfRatingWord(-1, language: .en) == SceneVocabulary.selfRatingWord(1, language: .en))
         #expect(SceneVocabulary.selfRatingWord(9, language: .en) == SceneVocabulary.selfRatingWord(5, language: .en))
+    }
+
+    @Test("How do you feel: a scale of its own, from bad to great, and not the session's words for energy (D-UI-25)")
+    func feelingWords() {
+        #expect((1...5).map { SceneVocabulary.feelingWord($0, language: .en) } == ["Bad", "Not great", "Okay", "Good", "Great"])
+        #expect((1...5).map { SceneVocabulary.feelingWord($0, language: .zhHans) } == ["很差", "不太好", "还行", "挺好", "很好"])
+        for language in CopyLanguage.allCases {
+            #expect(SceneVocabulary.feelingWord(-1, language: language) == SceneVocabulary.feelingWord(1, language: language))
+            #expect(SceneVocabulary.feelingWord(9, language: language) == SceneVocabulary.feelingWord(5, language: language))
+            // The ends are where the two scales part: tired is not the same as bad.
+            #expect(SceneVocabulary.feelingWord(1, language: language) != SceneVocabulary.selfRatingWord(1, language: language))
+            #expect(SceneVocabulary.feelingWord(5, language: language) != SceneVocabulary.selfRatingWord(5, language: language))
+        }
     }
 
     @Test("场景旁白：加位置与精神头词后两种语言各档齐全、无数字、过禁用表；位置三档按 1/3、2/3 分，精神头按四档")
@@ -158,10 +171,12 @@ struct SceneVocabularyTests {
                 sceneVersion: base.sceneVersion, spiritReading: base.spiritReading, figureAge: level
             )
         }
-        #expect(SceneVocabulary.figureAgeWord(.child, language: .en) == "a child's day")
-        #expect(SceneVocabulary.figureAgeWord(.middle, language: .en) == "a grown-up's day")
-        #expect(SceneVocabulary.figureAgeWord(.old, language: .en) == "an old-timer's day")
-        #expect(SceneVocabulary.figureAgeWord(.old, language: .zhHans) == "老人的一天")
+        // You today's words (D-UI-25, 25 December 2026); "a child's day" and "an old-timer's day" until then.
+        #expect(SceneVocabulary.figureAgeWord(.child, language: .en) == "like a kid")
+        #expect(SceneVocabulary.figureAgeWord(.middle, language: .en) == "like your usual self")
+        #expect(SceneVocabulary.figureAgeWord(.old, language: .en) == "looking old")
+        #expect(FigureAgeLevel.allCases.map { SceneVocabulary.figureAgeWord($0, language: .zhHans) }.sorted()
+            == ["像个小孩", "和平常一样", "有点显老"].sorted())
         for language in CopyLanguage.allCases {
             let plain = SceneVocabulary.accessibilityLabel(for: with(nil), language: language)
             for level in FigureAgeLevel.allCases {

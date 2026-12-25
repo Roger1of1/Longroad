@@ -14,6 +14,7 @@ final class StubHealthAuthorizer: HealthAuthorizing, Sendable {
 
     func requestAuthorization(sex: Sex?, nightSource: NightSource) async {
         requested.withLock { $0 = true }
+        await UITestRequests.shared.askedForHealth()
     }
 
     func authorizationRequested(nightSource: NightSource) async -> Bool? {

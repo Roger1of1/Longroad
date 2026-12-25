@@ -23,6 +23,9 @@ public struct SceneChromeInputs: Sendable, Equatable {
     public var backfillPhase: BackfillProgress.Phase?
     /// 库里有**已结算**的场景快照（最新一行不是 T36 那种「还没有结算」时写的；例外 E3）。没有快照、或只有未结算的快照为 false。
     public var hasSettledSnapshot: Bool
+    /// The store has been asked for the picture once (`SceneScreenModel.hasReadPicture`): before that an absent one means "not read yet",
+    /// and nobody is told that their first one is on its way.
+    public var hasReadPicture: Bool
     /// 快照此刻的字幕行（`SceneTimelineBuilder` 在 `now` 的那一句，含 20:00 晚间条目）；没有为 ""。
     public var subtitle: String
 
@@ -36,6 +39,7 @@ public struct SceneChromeInputs: Sendable, Equatable {
         needsProfile: Bool,
         backfillPhase: BackfillProgress.Phase?,
         hasSettledSnapshot: Bool,
+        hasReadPicture: Bool,
         subtitle: String
     ) {
         self.entitlement = entitlement
@@ -47,6 +51,7 @@ public struct SceneChromeInputs: Sendable, Equatable {
         self.needsProfile = needsProfile
         self.backfillPhase = backfillPhase
         self.hasSettledSnapshot = hasSettledSnapshot
+        self.hasReadPicture = hasReadPicture
         self.subtitle = subtitle
     }
 }

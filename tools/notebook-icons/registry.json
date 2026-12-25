@@ -15,7 +15,7 @@
     {"grid": [32, 32], "group": "icon", "name": "check-in", "origin": "home", "scale": 0.8, "seeds": [81, 82, 83, 84], "strokes": 4, "targets": ["app"]},
     {"grid": [32, 32], "group": "icon", "name": "chevron", "origin": "home", "scale": 0.8, "seeds": [111], "strokes": 1, "targets": ["app"]},
     {"grid": [32, 32], "group": "icon", "name": "close", "origin": "home", "scale": 0.8, "seeds": [101, 102], "strokes": 2, "targets": ["app"]},
-    {"grid": [32, 32], "group": "icon", "name": "end", "origin": "focus", "scale": 0.8, "seeds": [541], "strokes": 1, "targets": ["app"]},
+    {"grid": [32, 32], "group": "icon", "name": "end", "origin": "focus", "scale": 0.8, "seeds": [541], "strokes": 2, "targets": ["app"]},
     {"grid": [32, 32], "group": "icon", "name": "export", "origin": "store", "scale": 0.8, "seeds": [631, 632, 633], "strokes": 3, "targets": ["app"]},
     {"grid": [36, 46], "group": "figure", "name": "figure-pose-read", "origin": "focus", "scale": 1.0, "seeds": [440, 441, 442, 443, 444, 445, 446, 447, 448, 451, 452, 454], "strokes": 12, "targets": ["widget"]},
     {"grid": [36, 46], "group": "figure", "name": "figure-pose-run", "origin": "focus", "scale": 1.0, "seeds": [480, 481, 482, 483, 484, 485, 486, 489, 490, 491], "strokes": 10, "targets": ["widget"]},

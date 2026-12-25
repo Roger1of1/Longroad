@@ -36,6 +36,9 @@ public final class SceneScreenModel {
     /// 每隔多久重读一次快照（秒）：观察者与后台刷新写的新快照不会通知这一屏（挂起时进程不跑，这个循环也不跑）。
     // 裁定值，规格未给：沿用改前 app 屏的每分钟一次（与 `SceneRenderingConstants.Animation.parameterRefreshInterval` 同长）。（2026-09-23）
     public static let reloadInterval: TimeInterval = 60
+    /// How often the sample day's status asks how far the person's own first picture is (seconds): as on the tour's last page, often
+    /// enough that the rule moves (`followFirstPicture()`).
+    public static let firstPictureRefreshInterval: TimeInterval = OnboardingModel.firstPictureRefreshInterval
 
     /// 最新场景快照；nil = 库里还没有（首次启动、还没结算过）。锁定时也照读，但不画（`drawnSnapshot`）。
     public private(set) var snapshot: SceneSnapshot?
@@ -56,6 +59,9 @@ public final class SceneScreenModel {
 
     /// 最新一行快照是不是还没有任何结算时写的（T36；例外 E3）。没有快照为 false。
     public private(set) var snapshotIsUnsettled = false
+    /// The store has been asked for the picture once: until then an absent one means "not read yet", not "none"
+    /// (`SceneHomePageKind`).
+    public private(set) var hasReadPicture = false
     /// 首次回填的进度记录（例外 E3：只在没有已结算的快照时读；首跑那一句与下面的细线用它，A11）；有已结算的快照后为 nil。
     public private(set) var backfillProgress: BackfillProgress?
     /// What the first day holds (UI plan lane 3, `FirstPictureOutlook`), read with the backfill's progress while there is no
@@ -136,6 +142,7 @@ public final class SceneScreenModel {
             needsProfile: healthPort.needsProfile,
             backfillPhase: backfillProgress?.phase,
             hasSettledSnapshot: hasSettledSnapshot,
+            hasReadPicture: hasReadPicture,
             // The subtitle alone (`SceneTimelineBuilder.subtitle`), not the full parameters it is part of: the chrome is read for
             // every frame of Home's text (UI review U5, 8 November 2026).
             subtitle: snapshot.map { SceneTimelineBuilder.subtitle(at: date, snapshot: $0) } ?? ""
@@ -246,8 +253,12 @@ public final class SceneScreenModel {
     public func load() async {
         loadedRevision = scenePort.sceneRevision
         do {
-            snapshot = try await scenePort.latestSceneSnapshot()
-            snapshotIsUnsettled = try await scenePort.latestSceneSnapshotIsUnsettled()
+            // Both before either is set: between the two reads an unsettled picture would pass for a settled one.
+            let latest: SceneSnapshot? = try await scenePort.latestSceneSnapshot()
+            let isUnsettled: Bool = try await scenePort.latestSceneSnapshotIsUnsettled()
+            snapshot = latest
+            snapshotIsUnsettled = isUnsettled
+            hasReadPicture = true
         } catch {
             logger.error("读取场景快照失败：\(String(describing: error), privacy: .public)")
         }
@@ -255,12 +266,7 @@ public final class SceneScreenModel {
             backfillProgress = nil
             firstPicture = nil
         } else {
-            backfillProgress = await scenePort.backfillProgress()
-            let summary: NightHistorySummary? = await scenePort.nightHistory()
-            let outlook: FirstPictureOutlook? = summary.map {
-                FirstPictureOutlook.make(summary: $0, progress: backfillProgress, now: clock())
-            }
-            if outlook != firstPicture { firstPicture = outlook }
+            await refreshFirstPicture()
         }
         await refreshSession()
         noteFocusIntroducedIfNeeded()
@@ -286,6 +292,29 @@ public final class SceneScreenModel {
         }
     }
 
+    /// While the sample day stands in the first picture's place (D-UI-25, `SampleStatus`): how far the reading is and what the watch
+    /// holds, every `firstPictureRefreshInterval` seconds instead of once a minute, so that the status and its rule follow. Ends once
+    /// asking brings nothing new (`FirstPictureOutlook.isSettled`, and nothing is being read); from there `keepFresh()` is enough, and the
+    /// picture itself comes with `sceneRevision`. The view's task: cancelled when the sample goes.
+    public func followFirstPicture() async {
+        while !Task.isCancelled {
+            await refreshFirstPicture()
+            if hasSettledSnapshot || (firstPicture?.isSettled == true && !isReadingHistory) { return }
+            await sleep(Self.firstPictureRefreshInterval)
+        }
+    }
+
+    /// Reads how far the history is and what the first day holds. Only for a person without a settled picture: one that is loaded while
+    /// this waits for its answers has cleared both, and they stay cleared.
+    private func refreshFirstPicture() async {
+        let progress: BackfillProgress? = await scenePort.backfillProgress()
+        let summary: NightHistorySummary? = await scenePort.nightHistory()
+        guard !hasSettledSnapshot else { return }
+        if progress != backfillProgress { backfillProgress = progress }
+        let outlook: FirstPictureOutlook? = summary.map { FirstPictureOutlook.make(summary: $0, progress: progress, now: clock()) }
+        if outlook != firstPicture { firstPicture = outlook }
+    }
+
     /// Focus taught at its first use (U-10): once a session's first walk segment has begun, the session entry's first-use lines
     /// go for good (`AppPreferences.focusIntroduced`, written once).
     private func noteFocusIntroducedIfNeeded() {
@@ -300,6 +329,20 @@ public final class SceneScreenModel {
         return FocusFirstUse.showsLines(
             introduced: settingsPort.homePreferences.focusIntroduced, onReadingStretch: panel.progress.stage == .reading
         )
+    }
+
+    /// "Remind me then" stands beside a session's next walk (D-UI-25; `FocusFirstUse.offersReminder`).
+    public func offersWalkReminder(_ panel: FocusPanelState?) -> Bool {
+        let preferences: HomePreferences = settingsPort.homePreferences
+        return FocusFirstUse.offersReminder(
+            introduced: preferences.focusIntroduced, nextWalkMinutes: panel?.nextWalkMinutes,
+            notificationsRequested: preferences.notificationsRequested
+        )
+    }
+
+    /// "Remind me then": asks for notifications, once, and has the walks of this session that are still ahead announced.
+    public func remindOfWalks() async {
+        await focusPort.remindOfWalks()
     }
 
     private func refreshSession() async {

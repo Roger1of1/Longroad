@@ -3,7 +3,7 @@ import Ingestion
 import ModelEngine
 import SwiftUI
 
-/// 引导的最后一页「The first weeks are a sketch」（Field Notebook 样稿 first-launch 第 10 页；阶段 6 第 3.2 节第八步；规格 14 冷启动、10.6 免责）：
+/// 引导的最后一页「Learning your usual takes a few weeks」（Field Notebook 样稿 first-launch 第 10 页；阶段 6 第 3.2 节第八步；规格 14 冷启动、10.6 免责）：
 /// 一条路的时间线（`OnboardingRoadTimeline`：页边栏里一条虚线的路，每一站一个圆点，「明早」那一站是钢笔蓝的实心点，旁边一处铅笔旁注「See you then」）——
 ///
 /// 1. 明天早上（印明天的日期）：第一张画随明早的数据到（来源中立，R-P6-36：等的是数据，不是某块表的打分）。
@@ -401,7 +401,7 @@ private struct RoadSegment: Shape {
 private struct RoadTimelinePreview: View {
     private let stops: [OnboardingRoadStop] = [
         OnboardingRoadStop(label: Text(verbatim: "Tomorrow morning"), stamp: Text(verbatim: "Fri, Oct 10"),
-                 sentence: Text(verbatim: "Your first hillside arrives after tomorrow morning’s data."), note: Text(verbatim: "see you then")),
+                 sentence: Text(verbatim: "Your first picture arrives after tomorrow morning’s data."), note: Text(verbatim: "see you then")),
         OnboardingRoadStop(label: Text(verbatim: "The first few weeks"), stamp: Text(verbatim: "while calibrating"),
                  sentence: Text(verbatim: "The slope stays dashed while Longroad calibrates."), note: nil),
         OnboardingRoadStop(label: Text(verbatim: "After about a month"), stamp: Text(verbatim: "after 28 nights"),

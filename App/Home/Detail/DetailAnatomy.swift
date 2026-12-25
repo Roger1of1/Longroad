@@ -2,64 +2,66 @@ import AppCore
 import AppPresentation
 import SwiftUI
 
-// One anatomy for every metric page (product v3, "A metric's page"; the mock's `pageHTML`): the plain name with one line of what
-// it is; the hero card (the state in words first, one sub line, the number, the one drawing of the
-// number against the person's own usual); "What it means today"; the record; facts as ruled rows; and the method and the data
-// source folded. Only layout and hierarchy here: the words, numbers and identifiers come from each page, the cards are
-// `DetailPiece`s, the type is `NotebookTextStyle`'s.
+// One anatomy for every metric page (product v3, "A metric's page"; D-UI-25, 25 December 2026): on the sheet, the state in words
+// and the fact behind it; the hero card (the number, where the page has one, and its one drawing); "What it means today"; the
+// record; facts as ruled rows; and the method and the data source folded. Only layout and hierarchy here: the words, numbers and
+// identifiers come from each page, the cards are `DetailPiece`s, the type is `NotebookTextStyle`'s.
 
 extension DetailPieces {
     /// "What it means today".
     static let means: Int = 9
 }
 
-/// The page's plain name, a heading for VoiceOver, with one gloss line under it: what the page is ("How far through today's
-/// movement you are."). It sits on the sheet, above the cards. Where the reading is in the picture ("In the picture: the
-/// slope.") is no longer said here since 28 November 2026 (Roger, the UI text audit's L6): the scene Home's notes named it then
-/// (they left the scene Home on 1 December 2026, D-UI-23).
+/// The head of a page, on the sheet above the cards: the state in words, a heading for VoiceOver ("Medium energy"), and one line that
+/// carries its fact ("Until about 5:00 PM"); smaller under it, where the state could worry somebody, what to make of it (`note`). The sheet's
+/// own top row already names the page and the time it covers ("Recovery, last 7 nights"), so nothing repeats them (D-UI-22). Until 25
+/// December 2026 the page's name stood here a second time, over a gloss, and the state came third, in the first card.
 struct DetailPageHeader: View {
-    let title: Text
-    let gloss: Text
+    let state: Text
+    let line: Text?
+    let note: Text?
+
+    init(state: Text, line: Text? = nil, note: Text? = nil) {
+        self.state = state
+        self.line = line
+        self.note = note
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DetailPageTitle(title)
-            gloss
-                .notebookText(.lead)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 18)
+            DetailPageTitle(state)
+            VStack(alignment: .leading, spacing: 6) {
+                if let line {
+                    line
+                        .notebookText(.lead)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let note {
+                    note
+                        .notebookText(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.top, line == nil && note == nil ? 0 : -6)
         }
+        .padding(.bottom, line == nil && note == nil ? 6 : 18)
     }
 }
 
-/// The hero card: the state in words first (34 Medium), one sub line, then whatever the page puts under them (its number, its
-/// drawing). The card keeps `DetailPieces.headline`'s edge, as the first card of every page did.
+/// The hero card: whatever the page shows first of its reading, its number and its one drawing. The card keeps
+/// `DetailPieces.headline`'s edge, as the first card of every page did.
 struct DetailHeroCard<Content: View>: View {
-    let state: Text
-    let sub: Text?
     let content: Content
 
-    init(state: Text, sub: Text? = nil, @ViewBuilder content: () -> Content) {
-        self.state = state
-        self.sub = sub
+    init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
 
     var body: some View {
         DetailPiece(seed: DetailPieces.headline) {
-            state
-                .notebookText(.pageState)
-                .fixedSize(horizontal: false, vertical: true)
-            if let sub {
-                sub
-                    .notebookText(.lead)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 6)
-            }
             VStack(alignment: .leading, spacing: 0) {
                 content
             }
-            .padding(.top, 20)
         }
     }
 }
@@ -78,11 +80,16 @@ struct HeroDrawing<Content: View>: View {
     }
 }
 
-/// "What it means today": the sentence for the state in regular weight, the action under it in medium. The action is Home's
-/// verdict line where the scene has one.
+/// "What it means today": the advice in one sentence, and under it, smaller, the numbers it comes from, where the page has them
+/// ("25 minutes closes the gap between ..."). What the state is stands at the head of the page and is not said again here (D-UI-25).
 struct DetailMeansCard: View {
-    let sentence: Text?
-    let action: Text?
+    let advice: Text
+    let reason: Text?
+
+    init(_ advice: Text, reason: Text? = nil) {
+        self.advice = advice
+        self.reason = reason
+    }
 
     var body: some View {
         DetailPiece(seed: DetailPieces.means) {
@@ -91,16 +98,14 @@ struct DetailMeansCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, 8)
-            if let sentence {
-                sentence
-                    .notebookText(.body)
+            advice
+                .notebookText(.entrySentence)
+                .fixedSize(horizontal: false, vertical: true)
+            if let reason {
+                reason
+                    .notebookText(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            if let action {
-                action
-                    .notebookText(.entrySentence)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, sentence == nil ? 0 : 4)
+                    .padding(.top, 4)
             }
         }
     }

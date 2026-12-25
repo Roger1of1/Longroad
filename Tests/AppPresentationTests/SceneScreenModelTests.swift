@@ -370,6 +370,33 @@ struct SceneScreenModelTests {
         #expect(h.focus.sessionRatings.map(\.sessionID) == [session.id] && h.focus.sessionRatings.map(\.rating) == [four])
     }
 
+    // MARK: - Whether there is a picture (D-UI-25)
+
+    @Test("An unsettled picture never passes for one's own first picture, not even between the store's two reads")
+    func unsettledPictureArrivesWithItsMark() async throws {
+        let h = try Harness()
+        h.scene.snapshotResult = .success(Self.snapshot(subtitle: "Waiting on sleep data"))
+        h.scene.snapshotIsUnsettled = true
+        var settledBetween: Bool?
+        h.scene.betweenPictureReads = { settledBetween = h.model.hasSettledSnapshot }
+        #expect(!h.model.hasReadPicture, "nothing read yet: nobody knows whether there is one")
+        #expect(h.model.chrome == .empty, "so nobody is told that the first one is on its way")
+        await h.model.load()
+        #expect(settledBetween == false)
+        #expect(h.model.hasReadPicture && h.model.snapshot != nil && !h.model.hasSettledSnapshot)
+    }
+
+    @Test("A store that cannot be read leaves the question open; the next read answers it")
+    func failedReadLeavesTheQuestionOpen() async throws {
+        let h = try Harness()
+        h.scene.snapshotResult = .failure(FakePortError.scripted)
+        await h.model.load()
+        #expect(!h.model.hasReadPicture && h.model.chrome == .empty)
+        h.scene.snapshotResult = .success(nil)
+        await h.model.load()
+        #expect(h.model.hasReadPicture && !h.model.hasSettledSnapshot)
+    }
+
     // MARK: - 首跑与回填细线（例外 E3、A11）
 
     /// 回填进行中、夜间历史一步：睡眠一类拉完（90 天）、其余三类还没拉到记录。
@@ -441,6 +468,70 @@ struct SceneScreenModelTests {
         h.scene.snapshotResult = .success(Self.snapshot(subtitle: "A 25-min walk will do"))
         await h.model.load()
         #expect(h.model.firstPicture == nil, "a settled snapshot ends the first run")
+    }
+
+    // MARK: - While the sample day waits (D-UI-25)
+
+    private static let nineteenNights = NightHistorySummary(
+        nightsFound: 21, scoredNightsBeforeLatest: 18, latestNightScored: true, latestNightEnd: start.addingTimeInterval(-3 * 3600),
+        bandExpectedOnLatestDay: false
+    )
+
+    @Test("The sample's status follows the reading every two seconds, and stops when asking brings nothing new")
+    func followsTheFirstPicture() async throws {
+        let h = try Harness(advancing: true)
+        var asks = 0
+        // Nothing is known at first (Apple's sheet has just closed), then the nights are found and read, then all is replayed.
+        h.scene.beforeProgress = {
+            asks += 1
+            switch asks {
+            case 1: break
+            case 2:
+                h.scene.progress = Self.backfillInNightHistory()
+                h.scene.history = Self.nineteenNights
+            default: h.scene.progress?.phase = .completed
+            }
+        }
+        await h.model.followFirstPicture()
+
+        #expect(asks == 3, "asked until it was read, and not once more")
+        #expect(h.clock.now == Self.start.addingTimeInterval(2 * SceneScreenModel.firstPictureRefreshInterval))
+        #expect(SceneScreenModel.firstPictureRefreshInterval == 2)
+        #expect(h.model.firstPicture?.isSettled == true && !h.model.isReadingHistory)
+        #expect(h.snapshotReads == 0, "the picture itself comes with the scene's revision")
+    }
+
+    @Test("Nights without last night are settled at once, but the rule still moves while the history is being read")
+    func followsTheReadingToItsEnd() async throws {
+        let h = try Harness(advancing: true)
+        h.scene.history = .empty
+        h.scene.progress = Self.backfillInNightHistory()
+        var asks = 0
+        h.scene.beforeProgress = {
+            asks += 1
+            if asks == 4 { h.scene.progress?.phase = .completed }
+        }
+        await h.model.followFirstPicture()
+        #expect(asks == 4)
+        #expect(h.model.firstPicture == .noHistory)
+    }
+
+    @Test("The first picture ends it: a picture loaded while it asks is not followed by an outlook")
+    func firstPictureEndsTheFollowing() async throws {
+        let h = try Harness(advancing: true)
+        h.scene.history = Self.nineteenNights
+        h.scene.progress = Self.backfillInNightHistory()
+        await h.model.load()
+        #expect(h.model.firstPicture != nil && h.model.backfillProgress != nil)
+
+        h.scene.snapshotResult = .success(Self.snapshot())
+        h.scene.duringHistory = {
+            h.scene.duringHistory = nil
+            await h.model.load()
+        }
+        await h.model.followFirstPicture()
+        #expect(h.scene.duringHistory == nil && h.model.hasSettledSnapshot)
+        #expect(h.model.firstPicture == nil && h.model.backfillProgress == nil)
     }
 
     @Test("有已结算的快照：不读回填进度、不出首跑、不画线；字幕是动作行时小标 today、系统状态句时 now")
@@ -589,7 +680,7 @@ struct SceneScreenModelTests {
             #expect(CheckInExposure.shownSpirit(band).depth == band.depth && CheckInExposure.shownSpirit(band).rawValue == band.rawValue)
         }
         #expect(SpiritShadowEvaluation.correctionWindow == SceneConstants.Scene.CurrentEnergy.correctionWindow)
-        #expect(SpiritShadowEvaluation.question.version == SceneConstants.Scene.CurrentEnergy.questionVersion)
+        #expect(SceneConstants.Scene.CurrentEnergy.questionVersions.contains(SpiritShadowEvaluation.question.version))
         for source in SpiritReading.Source.allCases {
             #expect(CheckInExposure.shadowSource(source).rawValue == source.rawValue)
         }

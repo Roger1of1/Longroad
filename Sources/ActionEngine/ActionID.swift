@@ -9,7 +9,7 @@ public enum ActionID: String, Sendable, Codable, CaseIterable, Hashable {
     case bedtime = "B"
     /// C：今晚多睡 M 分钟。
     case extraSleep = "C"
-    /// D：今天别上强度。
+    /// D：今天轻松点（别上强度的一天）。
     case easyDay = "D"
     /// E：这样保持（空动作；巩固句或空行）。
     case hold = "E"

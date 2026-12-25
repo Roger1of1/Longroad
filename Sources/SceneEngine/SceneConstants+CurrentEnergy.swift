@@ -19,10 +19,12 @@ extension SceneConstants.Scene {
         public static let validity: TimeInterval = 3 * 3_600
         /// LP4-D15: a report followed by a newer one at most 5 minutes later is a correction and is never shown again.
         public static let correctionWindow: TimeInterval = 5 * 60
-        /// The energy question the LP4-D5 band mapping covers ("And your energy?", the optional five boxes of the check-in). Check-ins
-        /// store their energy question's version since 31 October 2026 (Insights `InsightsConstants.CheckIn.energyQuestion`, the
-        /// same number); AppCore reads older ones as this one. A future question gets a new number and its own mapping.
-        public static let questionVersion: Int = 1
+        /// The versions of the energy question that the LP4-D5 band mapping covers ("And your energy?", the optional five boxes of the
+        /// check-in, from the least energy to the most). Version 2 (25 December 2026, D-UI-25) gives the same five boxes plainer words,
+        /// "Very low" to "Very high", and the same mapping: 1 is drained, 2 low, 3 steady, 4 and 5 high. Check-ins store the version
+        /// they were asked since 31 October 2026 (Insights `InsightsConstants.CheckIn.energyQuestion`); AppCore reads older ones as
+        /// the first. A future version is covered only once it is added here.
+        public static let questionVersions: ClosedRange<Int> = 1...2
 
         /// LP4-D10 (Roger, 30 October 2026): without a valid answer, spirit is predicted from the two-process forecast R(t) with the
         /// person's parameters, on the sky's grid and with the sky's θ and hysteresis h, so spirit and sky agree:
@@ -56,6 +58,8 @@ extension SceneConstants.Scene {
         /// pooled; while the policy only runs in shadow a change to it moves no SceneEngine version, so this number is the record.
         /// Bump it with any change to those rules; switching the policy on (Step C) alone does not change them, and neither does the
         /// strain-day ceiling (`strainCeiling`, a display rule applied after the policy).
-        public static let rulesVersion: Int = 1
+        ///
+        /// 2 (25 December 2026): the mapping covers the second version of the energy question. No answer to the first reads otherwise.
+        public static let rulesVersion: Int = 2
     }
 }

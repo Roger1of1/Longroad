@@ -16,7 +16,9 @@ import VitalsCore
 ///   answer from it, so the UI tests, the screenshot tour and the accessibility audit see readouts rather than "Not yet". The
 ///   harness picks the script by its launch scenario; that mapping stays in `App/Debug/`.
 ///
-/// The values follow the mock-ups (research map map-mock-home sections 2–3, map-mock-dark-states section 6).
+/// The classic example's values follow the mock-ups (research map map-mock-home sections 2–3, map-mock-dark-states section 6) except
+/// where D-UI-10 changed them; the scene Home's three sample days are `ExampleDay+Samples.swift`. Body age is the same person's
+/// everywhere, worked out by the formula (`ExamplePerson`).
 ///
 /// - **Deterministic:** the same script, instant, calendar and language give the same day, value for value. Nothing here reads a
 ///   clock, a random source, a store or HealthKit; the night-to-night wobble is a fixed sequence.
@@ -39,8 +41,8 @@ public struct ExampleDay: Sendable, Equatable {
     public let scorecard: ForecastScorecard?
     public let todayDetail: SceneTodayDetail
     public let backfillProgress: BackfillProgress
-    /// The figure's daily-age records (phase 2), one per scripted morning (`Script.figureAges`); empty for "See an example", whose
-    /// figure keeps the reference.
+    /// The figure's daily-age records (phase 2), one per scripted morning (`Script.figureAges`); empty for the classic "See an
+    /// example", whose figure keeps the reference.
     public let figureAgeRecords: [FigureAgeShadow]
 
     /// The reports whose night anchor day falls in `days`, ascending; without `bodyAge` when body age is turned off (the same rule
@@ -88,6 +90,8 @@ extension ExampleDay {
         public var lastNightPending = false
         /// Each night's HRV (ms), oldest first, the last one last night; nil = no reading that night.
         public var hrvNights: [Double?] = []
+        /// The usual HRV range (ms, the mock's 41–55): the band each morning's 7-night mean is read against.
+        public var usualHRV: ClosedRange<Double> = 41...55
         /// Each night's sleeping heart rate (bpm), as above.
         public var sleepingHeartRates: [Double?] = []
         public var asleepHours: Double = 7 + 20.0 / 60
@@ -118,9 +122,12 @@ extension ExampleDay {
         /// The first backfill is still at the night history (first run); otherwise it finished long ago.
         public var backfilling = false
         /// The figure's age on the last mornings, oldest first, the last one this morning's (the daily age's phase 2): each becomes a
-        /// record on the night of the matching report, and the last one the snapshot's level. Empty (the example and every older
-        /// scenario): no record and no level, the reference figure as before.
+        /// record on the night of the matching report, and the last one the snapshot's level, with its reason. Empty (the classic
+        /// example and every older scenario): no record and no level, the reference figure as before.
         public var figureAges: [FigureAgeLevel?] = []
+        /// What makes a child's day in `figureAges`: a night longer than usual, or (false) a calm night's heart. An old-timer's day
+        /// always comes from a short night.
+        public var childSleptLonger = false
         /// Each earlier night's sleep (hours asleep), oldest first, ending the night before last: last night's is `asleepHours`
         /// (none while last night is pending). Empty: no sleep series, and the Notebook's "Last 7 days" ledger has no sleep row.
         public var sleepNights: [Double?] = []
@@ -156,14 +163,14 @@ extension ExampleDay {
         }
     }
 
-    /// The day's body age.
+    /// The day's body age: whether there is one yet. What it says comes from the sample person's own measurements (`ExamplePerson`).
     public enum BodyAgePlan: Sendable, Equatable {
         /// No weekly estimate yet (first run).
         case none
-        /// Out of calibration: the displayed whole number, the centre Δ and the Δ interval.
-        case released(displayed: Int, centre: Double, interval: ClosedRange<Double>)
-        /// Still calibrating (A10's early estimate): the centre Δ, the Δ interval and the four gates' counts.
-        case calibrating(centre: Double, interval: ClosedRange<Double>, gate: CalibrationGateInputs)
+        /// Out of calibration.
+        case released
+        /// Still calibrating (A10's early estimate): the four gates' counts.
+        case calibrating(gate: CalibrationGateInputs)
     }
 }
 
@@ -177,11 +184,9 @@ extension ExampleDay.Script {
         (0..<count).map { index -> Double? in centre + scale * wobble[index % wobble.count] }
     }
 
-    static let releasedBodyAge = ExampleDay.BodyAgePlan.released(displayed: -3, centre: -3.2, interval: -5.2 ... -1.1)
-
     /// A calibrated, calm day: flat ground, Steady for six days (Go before), HRV 46 inside 41–55, clear until it clouds over in
-    /// 4 h 10 min and rains in 10 h; body age out of calibration (Δ −3); 6,240 steps, about 9,100 by bedtime at the
-    /// present pace; the subtitle "A 25-min walk will do"; a scorecard.
+    /// 4 h 10 min and rains in 10 h; body age out of calibration; 6,240 steps, about 9,100 by bedtime at the present pace; the
+    /// subtitle a 25-minute walk; a scorecard.
     ///
     /// The last seven days for the Notebook's ledger (21 November 2026: before, only recovery had data there, so its screenshot
     /// showed one row): sleep about the usual 7 h 36 min, one short night (5 h 54 min) and two long ones, and one night with no
@@ -193,7 +198,7 @@ extension ExampleDay.Script {
         // 90 nights, so the Recovery chart's range choice has a quarter to draw; the last 28 are the values the page always showed.
         script.hrvNights = nights(62, around: 46) + nights(28, around: 46)
         script.sleepingHeartRates = nights(27, around: 54, scale: 0.5) + [54]
-        script.bodyAge = releasedBodyAge
+        script.bodyAge = .released
         script.steps = 6_240
         script.stepsLast120 = 440
         script.position = 0.62
@@ -214,7 +219,7 @@ extension ExampleDay.Script {
 
     /// Body age still calibrating (A10): the calibrated day with the body shape held level, the figure in color (SceneEngine 3.10.0,
     /// 9 November 2026: calibration no longer sketches it; body age says "Early" beside its number); the weekly
-    /// estimate is only an early one (centre Δ −2.6), two of four gates passed (scored nights 21 / 21 and sleep regularity 4 / 4
+    /// estimate is only an early one, two of four gates passed (scored nights 21 / 21 and sleep regularity 4 / 4
     /// pass; VO2 max 2 / 3 in all and walking speed 1 / 4 weeks do not; the first scored night was 30 days ago, short of the
     /// 8-week waiver).
     public static var bodyAgeCalibrating: Self {
@@ -222,7 +227,7 @@ extension ExampleDay.Script {
         let gate = CalibrationGateInputs(
             vo2MaxSamples: 2, vo2MaxSamplesTotal: 2, scoredNights: 21, sriValidWeeks: 4, walkingSpeedWeeks: 1, daysSinceFirstScored: 30
         )
-        script.bodyAge = .calibrating(centre: -2.6, interval: -6.1 ... 0.9, gate: gate)
+        script.bodyAge = .calibrating(gate: gate)
         script.sketch = [.lockedBody]
         return script
     }
@@ -253,7 +258,7 @@ extension ExampleDay.Script {
         script.hrvNights = nights(27, around: 46) + [nil]
         script.sleepingHeartRates = nights(27, around: 54, scale: 0.5) + [nil]
         script.hoursToBedtime = 15
-        script.bodyAge = releasedBodyAge
+        script.bodyAge = .released
         script.steps = 520
         script.stepsLast120 = 380
         script.position = 0.07
@@ -274,7 +279,7 @@ extension ExampleDay.Script {
         script.inBedHours = 6
         script.hoursAwake = 7.5
         script.hoursToBedtime = 8
-        script.bodyAge = releasedBodyAge
+        script.bodyAge = .released
         script.steps = 3_410
         script.stepsLast120 = 300
         script.position = 0.38
@@ -303,8 +308,6 @@ extension ExampleDay {
 
         static let hour: TimeInterval = 3_600
         static let day: TimeInterval = 86_400
-        /// The usual HRV range (ms, the mock's 41–55).
-        static let usualHRV: ClosedRange<Double> = 41...55
         /// The usual sleeping heart rate range (bpm).
         static let usualSleepingHeartRate: ClosedRange<Double> = 50...58
         /// The step ladder's cap (under 60).
@@ -334,8 +337,8 @@ extension ExampleDay {
         // MARK: The figure's age (phase 2)
 
         /// One record per scripted age, on the nights of the last reports (the last age on last night's), each with a reason and
-        /// parts that fit its level: a child's day from a calm night, a grown-up's day about usual, an old-timer's day from a short
-        /// night.
+        /// parts that fit its level: a child's day from a calm night or a long one (`Script.childSleptLonger`), a grown-up's day
+        /// about usual, an old-timer's day from a short night.
         func figureAgeRecords() -> [FigureAgeShadow] {
             let nights: [LocalDay] = reports().filter { $0.settlementKind == .final }.map(\.day)
             let ages = script.figureAges
@@ -348,6 +351,7 @@ extension ExampleDay {
                 let daysAgo = Double(ages.count - 1 - offset)
                 let parts: (night: Double, length: Double, bedtime: Double, movement: Double, reason: DailyFigureAge.Reason) =
                     switch level {
+                    case .child where script.childSleptLonger: (0.24, 0.32, 0, 0.04, .sleepLength)
                     case .child: (0.42, 0.18, 0, 0.04, .nightHeart)
                     case .middle: (0.03, -0.04, 0, 0.02, .usual)
                     case .old: (-0.12, -0.36, -0.05, 0.03, .sleepLength)
@@ -365,8 +369,8 @@ extension ExampleDay {
 
         // MARK: The picture
 
-        /// The picture's snapshot: tier, position, posture, weather and sketch flags from the script, the body level, and the
-        /// subtitle chosen as the scene service chooses it.
+        /// The picture's snapshot: tier, position, posture, weather and sketch flags from the script, the body level, the figure's age
+        /// with the reason of the same morning's record, and the subtitle chosen as the scene service chooses it.
         func snapshot() -> SceneSnapshot {
             let tier: StatusTier? = script.lastNightPending ? nil : script.tiers.last
             let timeline: [WeatherTransition] = script.weather.map { step in
@@ -382,11 +386,13 @@ extension ExampleDay {
                 ceiling: tier == .recover ? SceneConstants.Scene.CurrentEnergy.strainCeiling : nil
             )
             let reading: SpiritReading = energy.drawnReading(at: now)
+            let figureAge: FigureAgeLevel? = script.figureAges.last ?? nil
             let parameters = SceneParameters(
                 slopeTier: SlopeTier(tier: tier), position: script.position, projectedPosition: script.projectedPosition,
                 weather: current, body: .level, spirit: reading.spirit, posture: script.posture, keyframePhase: 0,
                 sketch: script.sketch, figureOpacity: 1, subtitle: subtitle(), ageLine: "", sceneVersion: SceneEngine.version,
-                spiritReading: reading, figureAge: script.figureAges.last ?? nil
+                spiritReading: reading, figureAge: figureAge,
+                figureAgeCause: figureAge == nil ? nil : figureAgeRecords().last?.reason.cause
             )
             return SceneSnapshot(
                 base: parameters, generatedAt: generatedAt, weatherTimeline: timeline, postureTimeline: [],
@@ -443,7 +449,7 @@ extension ExampleDay {
             let band = point?.band
             let readiness = ReadinessSummary(
                 displayTier: tier, sustainedTier: tier, rawTier: tier, displayAdjustment: nil,
-                bandPosition: Self.bandPosition(point?.rolling7, band: band), rolling7LnRMSSD: point?.rolling7, band: band,
+                bandPosition: ContributorRanker.bandPosition(rolling7: point?.rolling7, band: band), rolling7LnRMSSD: point?.rolling7, band: band,
                 contributors: [], driver: .noClearDriver, tierChange: nil
             )
             let coverage = NightCoverage(
@@ -482,13 +488,6 @@ extension ExampleDay {
             return script.nightSource == .appleWatch ? AppleNightRecord.cycleID(anchorDay: key) : CycleID("example-" + key)
         }
 
-        /// The band position = (7-night mean − the band's centre) / its half-width (ln).
-        static func bandPosition(_ rolling: Double?, band: ClosedRange<Double>?) -> Double? {
-            guard let rolling, let band, band.upperBound > band.lowerBound else { return nil }
-            let centre = (band.lowerBound + band.upperBound) / 2
-            return (rolling - centre) / ((band.upperBound - band.lowerBound) / 2)
-        }
-
         // MARK: Series
 
         func allSeries() -> [MetricID: MetricSeries] {
@@ -502,7 +501,7 @@ extension ExampleDay {
             if settled {
                 result[.bedtime] = series(.bedtime, points: bedtimePoints())
             }
-            if case .released = script.bodyAge {
+            if script.bodyAge == .released {
                 result[.bodyAge] = series(.bodyAge, points: bodyAgePoints())
             }
             if !script.sleepNights.isEmpty {
@@ -551,7 +550,7 @@ extension ExampleDay {
         /// range).
         func hrvPoints() -> [SeriesPoint] {
             let values = script.hrvNights
-            let band = log(Self.usualHRV.lowerBound)...log(Self.usualHRV.upperBound)
+            let band = log(script.usualHRV.lowerBound)...log(script.usualHRV.upperBound)
             return values.indices.map { index -> SeriesPoint in
                 let window: [Double] = values[max(0, index - 6)...index].compactMap { $0 }
                 let rolling: Double? = values[index] != nil && window.count >= 4
@@ -597,11 +596,11 @@ extension ExampleDay {
         /// Body age over 12 weeks (the displayed whole Δ, as `SeriesInputsAssembler` gives it): easing from Δ + 2 down to this
         /// week's value, the interval moving with Δ.
         func bodyAgePoints() -> [SeriesPoint] {
-            guard case .released(let displayed, _, let interval) = script.bodyAge else { return [] }
+            guard let estimate = bodyAgeEstimate(), let displayed = estimate.displayedDelta else { return [] }
             return (0..<12).map { index -> SeriesPoint in
                 let value = Double(displayed + (index < 4 ? 2 : index < 8 ? 1 : 0))
-                let lower = value + interval.lowerBound - Double(displayed)
-                let upper = value + interval.upperBound - Double(displayed)
+                let lower = value + min(estimate.interval.lower - Double(displayed), 0)
+                let upper = value + max(estimate.interval.upper - Double(displayed), 0)
                 return SeriesPoint(
                     day: WeekIndexDate.monday(ofWeek: weekIndex - 11 + index), value: value, rolling7: nil, lnValue: nil,
                     band: BandCalculator.onParBand, uncertainty: lower...upper, outlier: nil, excludedFromBaseline: false,
@@ -628,53 +627,33 @@ extension ExampleDay {
 
         /// The four calibration gates of a released estimate (all passed).
         static let passedGate = CalibrationGateInputs(
-            vo2MaxSamples: 3, vo2MaxSamplesTotal: 14, scoredNights: 96, sriValidWeeks: 5, walkingSpeedWeeks: 7, daysSinceFirstScored: 120
+            vo2MaxSamples: 3, vo2MaxSamplesTotal: 14, scoredNights: ExamplePerson.scoredNights, sriValidWeeks: 5, walkingSpeedWeeks: 7,
+            daysSinceFirstScored: 120
         )
 
-        /// The items: cardiorespiratory fitness and sleeping heart rate make the person younger, sleep regularity adds a little,
-        /// walking speed does not count under 50 (weight 0).
-        static func contributions(calibrating: Bool) -> [MetricContribution] {
-            [
-                MetricContribution(metric: .vo2Max, deviation: -0.9, years: calibrating ? -1.2 : -1.6, weight: 0.3, retention: 1, isGreyed: false),
-                MetricContribution(metric: .sleepRHR, deviation: -0.6, years: calibrating ? -0.9 : -1.0, weight: 0.25, retention: 1, isGreyed: false),
-                MetricContribution(metric: .sleepRegularity, deviation: 0.2, years: 0.3, weight: 0.2, retention: 1, isGreyed: false),
-                MetricContribution(metric: .walkingSpeed, deviation: 0, years: 0, weight: 0, retention: 1, isGreyed: calibrating),
-            ]
-        }
-
-        func estimate(centre: Double, interval: ClosedRange<Double>, displayed: Int?) -> BaselineAgeEstimate {
-            BaselineAgeEstimate(
-                delta: centre,
-                interval: AgeInterval(systematic: interval, statisticalHalfWidth: 0, biasHalfWidth: 0),
-                displayedDelta: displayed, isCalibrating: displayed == nil, contributions: Self.contributions(calibrating: displayed == nil),
-                weekIndex: weekIndex
+        /// This week's estimate, the formula's for the sample person; nil on a first run.
+        func bodyAgeEstimate() -> BaselineAgeEstimate? {
+            guard script.bodyAge != .none else { return nil }
+            return ExamplePerson.estimate(
+                on: now, calendar: calendar, weekIndex: weekIndex, isCalibrating: script.bodyAge != .released
             )
         }
 
         func ageWeekly() -> AgeWeeklyEvent? {
-            switch script.bodyAge {
-            case .none:
-                return nil
-            case .released(let displayed, let centre, let interval):
-                return AgeWeeklyEvent(
-                    ageEngineVersion: AgeEngine.version, weekIndex: weekIndex,
-                    estimate: estimate(centre: centre, interval: interval, displayed: displayed), gate: Self.passedGate,
-                    bodyShape: BodyShapeState()
-                )
-            case .calibrating(let centre, let interval, let gate):
-                return AgeWeeklyEvent(
-                    ageEngineVersion: AgeEngine.version, weekIndex: weekIndex,
-                    estimate: estimate(centre: centre, interval: interval, displayed: nil), gate: gate, bodyShape: BodyShapeState()
-                )
-            }
+            guard let estimate = bodyAgeEstimate() else { return nil }
+            var gate = Self.passedGate
+            if case .calibrating(let counts) = script.bodyAge { gate = counts }
+            return AgeWeeklyEvent(
+                ageEngineVersion: AgeEngine.version, weekIndex: weekIndex, estimate: estimate, gate: gate, bodyShape: BodyShapeState()
+            )
         }
 
-        /// The report's body age (only once out of calibration).
+        /// The report's body age (only once out of calibration), as the settlement hands it to the report.
         func bodyAgeSummary() -> BodyAgeSummary? {
-            guard case .released(let displayed, _, let interval) = script.bodyAge else { return nil }
+            guard let estimate = bodyAgeEstimate(), let displayed = estimate.displayedDelta else { return nil }
             return BodyAgeSummary(
-                displayDelta: displayed, interval: interval, presentation: BodyAgePresentation.classify(displayDelta: displayed),
-                weekIndex: weekIndex, lowConfidenceItems: []
+                displayDelta: displayed, interval: estimate.interval.lower...estimate.interval.upper,
+                presentation: BodyAgePresentation.classify(displayDelta: displayed), weekIndex: weekIndex, lowConfidenceItems: []
             )
         }
 

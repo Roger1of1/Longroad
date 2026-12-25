@@ -6,6 +6,8 @@ enum AccessibilityID {
 
     enum Root {
         static let launching = "root.launching"
+        /// DEBUG's count of what the system was asked for (`-DVRequestMark YES`), for the UI tests alone.
+        static let requests = "root.requests"
         static let startupFailed = "root.startupFailed"
         static let startupRetry = "root.startupRetry"
     }
@@ -154,9 +156,10 @@ enum AccessibilityID {
     /// The sample day on the scene Home (D-UI-25): the first screen after install, Home until the person's own first picture, and
     /// "How it works" in Settings. Home's own identifiers (`Scene`) apply inside it.
     enum Sample {
-        /// The sample Home (a container), and the "Sample day" stamp where the date stands.
+        /// The sample Home (a container), and the "Sample day" stamp where the date stands: on its page, and at the head of its Details.
         static let screen = "sample.screen"
         static let stamp = "sample.stamp"
+        static let detailsStamp = "sample.detailsStamp"
         /// The quieter line under the sample's headline.
         static let line = "sample.line"
         /// One of the three choices, by its day: `rested`, `usual`, `wornOut`.
@@ -167,6 +170,8 @@ enum AccessibilityID {
         /// The sentence that says how far the person's own first picture is, and "What do I need?" under it.
         static let status = "sample.status"
         static let needs = "sample.needs"
+        /// "Check Health access", the one button on "What do I need?".
+        static let checkHealth = "sample.checkHealth"
         /// "Close", where the sample was opened from Settings.
         static let close = "sample.close"
     }
@@ -179,10 +184,12 @@ enum AccessibilityID {
         static func tab(_ raw: String) -> String { "notebook.tab.\(raw)" }
         /// A reading's card on the Today tab, by its entry's raw value.
         static func card(_ raw: String) -> String { "notebook.card.\(raw)" }
-        /// The week's ledger.
+        /// The week's ledger, and one of its rows: `figure`, `recovery`, `sleep`, `road`.
         static let week = "notebook.week"
-        /// "Put this on your Home Screen" at the foot of the Today tab, and its close mark (D-UI-25).
+        static func weekRow(_ raw: String) -> String { "notebook.week.\(raw)" }
+        /// "Put the picture on your Home Screen" at the foot of the Today tab, the steps it unfolds and its close mark (D-UI-25).
         static let widgetCard = "notebook.widgetCard"
+        static let widgetSteps = "notebook.widgetSteps"
         static let widgetCardClose = "notebook.widgetCardClose"
     }
 
@@ -225,16 +232,18 @@ enum AccessibilityID {
         static let endSheet = "focus.endSheet"
         /// Focus taught at its first use (UI plan lane 3, U-10): the session entry's two lines until a walk has begun once.
         static let firstUse = "focus.firstUse"
+        /// The scene Home's words while a session runs ("Focus until about 10:20 AM", D-UI-25).
+        static let headline = "focus.headline"
         static let okButton = "focus.okButton"
         static let panel = "focus.panel"
         /// The session entry's timer shape: one element, the stretch's progress word as its value (28 November 2026, L13).
         static let progress = "focus.progress"
-        /// "Remind me to stand up", shown once at the first focus session (D-UI-25).
+        /// "Remind me then", beside the walk that is ahead, at the first focus session (D-UI-25).
         static let remindMe = "focus.remindMe"
         static let segmentRatingStrip = "focus.segmentRatingStrip"
         static let skipButton = "focus.skipButton"
 
-        /// 五个自评小人（1…5）：结束弹层与走动段的自评条共用。
+        /// 五张自评的脸（1…5）：结束弹层与走动段的自评条共用。
         static func ratingFace(_ value: Int) -> String { "focus.ratingFace." + String(value) }
     }
 

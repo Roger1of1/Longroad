@@ -34,9 +34,10 @@ public struct SessionProgress: Sendable, Equatable {
         Stage.allCases.map { CopyEntry("sessionProgress.\($0.rawValue)", title(of: $0)) }
     }
 
+    /// "Focusing", not "Reading", since 25 December 2026 (D-UI-25): the session is for whatever the person does sitting down.
     private static func title(of stage: Stage) -> LocalizedCopy {
         switch stage {
-        case .reading: LocalizedCopy(en: "Reading", zhHans: "在读书")
+        case .reading: LocalizedCopy(en: "Focusing", zhHans: "专注中")
         case .walking: LocalizedCopy(en: "Walk break", zhHans: "起身走走")
         case .exercising: LocalizedCopy(en: "Exercising", zhHans: "在运动")
         }

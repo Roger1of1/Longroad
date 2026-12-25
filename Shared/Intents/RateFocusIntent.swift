@@ -1,7 +1,7 @@
 import AppIntents
 import Foundation
 
-/// 会话结束后的一次点击自评（规格 10.5「自评」）：Live Activity 收尾状态上的五个小人各带一个。
+/// 会话结束后的一次点击自评（规格 10.5「自评」）：Live Activity 收尾状态上的五张脸各带一个。
 ///
 /// 与 `ToggleFocusIntent` 同一做法：`LiveActivityIntent` 在主 app 进程执行（自评要写事件与会话行），源文件编进两个 target，
 /// 执行体只在 app target 编译（`LONGROAD_APP`）。**一次性控件**：ActivityKit `end` 之后内容不能再变（Task 12 裁定），

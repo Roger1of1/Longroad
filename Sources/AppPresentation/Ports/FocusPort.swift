@@ -19,6 +19,9 @@ public protocol FocusPort: AnyObject {
     func rateSession(_ rating: SelfRating, sessionID: UUID) async throws
     /// 走动段对刚结束的读段自评（`ExperimentUnitService.segmentRated`，首击为准）。
     func rateSegment(sessionID: UUID, readingIndex: Int, rating: SelfRating) async
+    /// "Remind me then" (D-UI-25): asks for notifications and schedules the running session's walks that are still ahead. What was
+    /// scheduled at the session's start, before the person had allowed any, the system did not keep.
+    func remindOfWalks() async
     /// 锁定或删除进行中时不能开新会话（R-P5-B6）；进行中的照样能结束、自评。
     func allowsNewFocusSessions() async -> Bool
     /// 跳过自评的记忆（App Group），保留期内不再补弹。

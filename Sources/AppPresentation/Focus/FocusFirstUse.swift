@@ -16,4 +16,11 @@ public enum FocusFirstUse {
     public static func showsLines(introduced: Bool, onReadingStretch: Bool) -> Bool {
         !introduced && onReadingStretch
     }
+
+    /// "Remind me then" stands beside the walk that is ahead (`nextWalkMinutes`; nil: none is), until focus has been taught or the
+    /// person has been asked about notifications (D-UI-25, 25 December 2026). It is the one place the app offers them by itself:
+    /// where a notification has something to say, and never twice.
+    public static func offersReminder(introduced: Bool, nextWalkMinutes: Int?, notificationsRequested: Bool) -> Bool {
+        showsLines(introduced: introduced, onReadingStretch: nextWalkMinutes != nil) && !notificationsRequested
+    }
 }

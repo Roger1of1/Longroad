@@ -2,31 +2,29 @@ import Foundation
 import SceneEngine
 import VitalsCore
 
-/// Home's summary line under the verdict (D-UI-14: Home shows little, and the readouts with their numbers are one tap deeper,
-/// under "Notes"): the slope, the sky and today's road in plain words, "Flat · Clear · 62% of today's road" (Chinese
-/// "平地 · 晴 · 今天的路走了 62%"). Pure; the app turns each part into catalog words (`scene.summary.*`).
+/// The classic Home's summary line under the day's sentence (D-UI-14: that Home shows little, and the readouts with their numbers are
+/// one tap deeper, under "Notes"): the person, the week's recovery, the energy now and today's steps, "Your usual self today · Normal
+/// recovery · High energy · 6,240 steps". Pure; the app turns each part into words (`HomeSummaryLine`).
 ///
-/// - Since the daily age's phase 2 (11 November 2026) the line leads with today's age in words ("A child's day · Flat ·
-///   Clear · 62% of today's road"), while the "Today's age" readout has a level and Notes lists it (not while body age is off).
-/// - Each part comes from the readout it sums up, so the line never says more than Notes does: the slope while the slope readout
-///   has a reading (its `SlopeTier`, the slope the picture draws), the sky while the weather readout has a forecast (the weather
-///   now), today's road while it has a reading (its percent). A readout that waits leaves its part out; with all three waiting
-///   the line is empty and Home does not draw it. A readout whose entry Notes does not list at the moment (a focus session
-///   lists fewer, `HomeLayout.entries`) leaves its part out too.
+/// - Each part comes from the readout it sums up, so the line never says more than Notes does: a readout that waits leaves its part
+///   out, and so does one whose entry Notes does not list at the moment (a focus session lists fewer, `HomeLayout.entries`; the
+///   person is not listed while body age is off). With all of them waiting the line is empty and Home does not draw it.
 /// - Empty until Home's readouts have been read once (`isLoaded`), while the entitlement is pending and when the app is locked:
 ///   until then every readout would say "Not yet" (R-P6-23), and a locked Home shows no readouts at all (R-P5-B6).
+/// - Until 25 December 2026 the line named the picture's parts ("Flat · Clear · 62% of today's road"), which said what is drawn and not
+///   what it means (D-UI-25).
 public struct HomeSummary: Sendable, Equatable {
 
     /// One part of the line, in the order Home prints them.
     public enum Part: Sendable, Equatable {
-        /// Today's age, first (the daily age's phase 2, 11 November 2026): "A child's day", "A grown-up's day", "An old-timer's day".
-        case age(FigureAgeLevel)
-        /// The slope ("Flat").
-        case slope(SlopeTier)
-        /// The sky now ("Clear").
-        case sky(Weather)
-        /// How far along today's road the figure is ("62% of today's road"), 0…100.
-        case road(percent: Int)
+        /// How the person looks today ("Looking old today").
+        case person(FigureAgeLevel)
+        /// The week's recovery, as the slope draws it ("Normal recovery").
+        case recovery(SlopeTier)
+        /// The energy now, as the sky draws it ("High energy").
+        case energy(Weather)
+        /// Today's steps so far ("6,240 steps").
+        case steps(Int)
     }
 
     public let parts: [Part]
@@ -49,16 +47,16 @@ public struct HomeSummary: Sendable, Equatable {
         guard access == .open, isLoaded else { return .empty }
         var parts: [Part] = []
         if entries.contains(.figureAge), case .reading(let readout) = figureAge {
-            parts.append(.age(readout.level))
+            parts.append(.person(readout.level))
         }
         if entries.contains(.slope), case .reading(let readout) = slope {
-            parts.append(.slope(readout.slope))
+            parts.append(.recovery(readout.slope))
         }
         if entries.contains(.weather), case .forecast(let readout) = weather {
-            parts.append(.sky(readout.current))
+            parts.append(.energy(readout.current))
         }
         if entries.contains(.road), case .reading(let readout) = road {
-            parts.append(.road(percent: readout.percent))
+            parts.append(.steps(readout.steps))
         }
         return HomeSummary(parts: parts)
     }

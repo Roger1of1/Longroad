@@ -33,6 +33,11 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - one switch in Settings, "Show body age", over the two stored preferences;
   - he is never painted pale (his fade followed the width of the body-age range), and the picture carries the reason of the
     day's age, so that the widget can answer a touch with it;
+  - the first launch of the test builds is the picture itself, on a sample day: "One picture of how your body is doing", and Rested,
+    Usual and Worn out each turn the hill, the sky and the person at once. "Use my data" asks for Apple Health; "Look around first" asks for
+    nothing, that day or at a later launch. The page stays on Home until the person's own first picture, with one honest line about when
+    that comes ("No nights found yet" with "What do I need?" where there is nothing to draw from), and opens again behind "How it works" in
+    Settings. The six-page tour and the page of blank squared paper are the public build's alone now;
   - "How do you feel?" is answered by five plain faces instead of five small hikers, which testers took for other people;
   - the hill is one straight line from the picture's left edge to its right edge, at the slope's own angle, on every screen, widget
     and Lock Screen picture (Roger, 24 December: "整个坡贯穿这个平面"; D-UI-26). Gone: the level pieces before and after the
@@ -49,7 +54,14 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     classic Home, and with it the public build, is unchanged;
   - the page that explains the method opens in the same words (the hill is your recovery, the sky your energy, the person you), and
     says when a strained morning draws you old;
-  - the room in the Home Screen widgets' sky for one line of words (`SceneLayoutMetrics`), not drawn yet;
+  - the moving widget (Internal and Beta) says something and answers. Along its top stands one line: until 11:00 last night's hours
+    ("Slept 5 h 50, so you look old"), then the day's sentence, the same as on Home. A touch on the person or on the line puts the
+    person's number beside their usual there ("Slept 5 h 50, usually 7 h 36"), and names the sky ("Medium energy") and the hill
+    ("7-night recovery: low") for ten seconds; the next touch opens the app on what the line was about. He walks through the day and rests
+    at night, near bedtime and on a morning of very low recovery, where he used to walk a moment and then sit; he rests until 04:00 now,
+    not until midnight. "Tap for more" goes after three answered touches. Every still of him is a frame of his clip in the same picture.
+    The tester's line, the stopwatch and the previews are in the Internal build alone. `LONGROAD_STILL_WIDGET`, set nowhere, builds a
+    widget that does not move;
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
     the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md)).
   - Changed outputs:
@@ -63,14 +75,22 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       export's monthly body age start with this formula. No replay number moves: the lab's sleep-regularity years keep the factor of
       the versions they are about. Microlives, the figure's daily age and the actions are bit for bit what they were.
     - SceneEngine 3.14.0 → 3.15.0 (`1548dbe8`): `figureOpacity` is always 1 (until now 0.7 to 1 by the width of the body-age
-      interval), and `figureAgeCause` is new beside the figure's age level (optional, not encoded when nil). The scene grids'
+      interval), and `figureAgeCause` is new beside the figure's age level (optional, not encoded when nil). Lane E's additions under the
+      same version, for the widget's words: when the age was recorded (`SceneSnapshot.figureAgeSetAt`), what the day's sentence asks for
+      (`advice`, `eveningAdvice`) and the day's numbers beside the usual ones (`readout`), all optional and not encoded when nil. The scene grids'
       fingerprints moved (`MorningTierGoldenTests`' two grids, `RecoveringSceneTests`'), and each test still gives the old value
       with the fade put back. No replay number moves (the replay lab reads no scene).
+    - `AppPreferences.healthChoice` (no version of its own): what was said about Health on the first screen, "requested" or "deferred";
+      optional, not encoded when nil, never written by a build without the sample day, not taken from a backup.
     - SceneRendering 3.39.0 (`ee1c6873`, inside 3.41.0 below): what the picture shows while a part answers a touch (`sceneHighlight`:
       the sky's piece at 1.06, the road's line at 1.7 of its width), and the three marks of the key row. Without an answer every
       picture is drawn as before; no test's stored picture, fingerprint, stored byte or replay number moves.
-    - SceneRendering 3.38.0 → 3.41.0 (`5f760d31`; 3.39.0 is the line above, 3.40.0 this pass's words on the widgets, which come
-      after it): the ground's line, wash and shadow in every picture with a ground; the sky's piece nearer the middle on Recover's
+    - SceneRendering 3.40.0 (`6e41d92d`, inside 3.41.0 below): a band along the top of the Home Screen widgets' pictures for one line of words;
+      the sky's piece under it, smaller and whole, and the medium one's top margin 0.19 (0.06 before), so its two steep roads are shorter
+      at the same angles. No stored byte and no replay number moves.
+    - `widget.tap` in the App Group (no version of its own): a touch on the moving widget, its size, its time and how many were answered;
+      Internal and Beta only, not in a backup, removed by "Delete all data".
+    - SceneRendering 3.38.0 → 3.41.0 (`5f760d31`; 3.39.0 and 3.40.0 are the lines above): the ground's line, wash and shadow in every picture with a ground; the sky's piece nearer the middle on Recover's
       hill on the medium widget and the tour's example. No pose, place or size of the figure moves, but for the flat Lock Screen
       widget, where his ground is up to 3.1 pt lower. No stored byte and no replay number moves.
 - One Hillside Walker on the test builds' Home Screen, the one that moves (18 December 2026; Roger, asked which of the two

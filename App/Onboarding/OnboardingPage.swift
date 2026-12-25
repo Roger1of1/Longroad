@@ -25,7 +25,9 @@ struct OnboardingPageContext {
 /// - 页脚整行在端口调用进行中不可点（`context.isBusy`：连接、申请权限、收尾）。
 struct OnboardingPage<Content: View, Foot: View>: View {
     let context: OnboardingPageContext
-    let label: Text
+    /// The page's name in the header, with its number and tally marks after it; nil: the header is the way back alone (the page behind
+    /// "Use my data", which is no lesson and no step of a count).
+    let label: Text?
     let identifier: String
     let content: Content
     let foot: Foot?
@@ -36,7 +38,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
 
     init(
         context: OnboardingPageContext,
-        label: Text,
+        label: Text?,
         identifier: String,
         @ViewBuilder content: () -> Content,
         @ViewBuilder foot: () -> Foot
@@ -100,7 +102,7 @@ extension EnvironmentValues {
 
 extension OnboardingPage where Foot == EmptyView {
     /// 没有页脚的一页（试用：按钮在条款下面的正文里）。
-    init(context: OnboardingPageContext, label: Text, identifier: String, @ViewBuilder content: () -> Content) {
+    init(context: OnboardingPageContext, label: Text?, identifier: String, @ViewBuilder content: () -> Content) {
         self.context = context
         self.label = label
         self.identifier = identifier
@@ -115,8 +117,9 @@ extension OnboardingPage where Foot == EmptyView {
 ///
 /// 读屏：返回键读「Back」；页名是一句静态文字；「Page N」与刻痕合成一个元素（标识 `onboarding.progressDots`，沿用旧的进度点）。
 /// 大字号下页名折行，不截断。
+/// `label` nil: the back button alone, no name, number or tally marks.
 struct OnboardingPageHeader: View {
-    let label: Text
+    let label: Text?
     let pageNumber: Int
     let canGoBack: Bool
     let back: () -> Void
@@ -130,13 +133,17 @@ struct OnboardingPageHeader: View {
             // larger text sizes, the finale's nine tally marks), the mark goes under the name instead of squeezing it. Beside
             // the fixed-width mark the name wrapped ("First weeks", finale, pseudo-language) or would have at a larger size
             // ("The picture"), and the audit flagged both (Mac close-outs of 22 and 23 October 2026; see the layout).
-            LabelStampLayout(alignment: .center, gap: 9) {
-                label
-                    .notebookText(.headerLabel)
-                    .fixedSize(horizontal: false, vertical: true)
-                OnboardingPageMark(pageNumber: pageNumber)
+            if let label {
+                LabelStampLayout(alignment: .center, gap: 9) {
+                    label
+                        .notebookText(.headerLabel)
+                        .fixedSize(horizontal: false, vertical: true)
+                    OnboardingPageMark(pageNumber: pageNumber)
+                }
+                .padding(.leading, 20)
+            } else {
+                Spacer(minLength: 0)
             }
-            .padding(.leading, 20)
         }
         .padding(.leading, 8)
         .padding(.trailing, 20)
@@ -250,7 +257,7 @@ private struct OnboardingPagePreview: View {
         ) {
             OnboardingTitle(
                 title: Text(verbatim: "Where your night data comes from"),
-                lead: Text(verbatim: "Longroad draws each morning’s hillside from last night’s sleep and overnight readings."),
+                lead: Text(verbatim: "Longroad draws your picture each morning from last night’s sleep and overnight readings."),
                 focus: $focused
             )
             NotebookCard(seed: 2, top: 4, bottom: 4, endsWithRuledRow: true) {

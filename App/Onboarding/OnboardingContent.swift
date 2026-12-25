@@ -17,6 +17,10 @@ import SwiftUI
 /// Pages since 23 October 2026 (Roger: onboarding cut to 5–6 pages): the picture (one page, was three) → night data → Apple Health
 /// with "About you" under it (was two pages) → duplicate steps (only when WHOOP writes steps) → notifications → trial (until
 /// entitled) → the first weeks.
+///
+/// Where the first run begins on the sample day (`OnboardingModel.startsOnSample`, D-UI-25, 25 December 2026) the first page is no page
+/// of the notebook but the scene Home itself on a sample (`SampleHomeScreen`), and "Use my data" turns to the one page before Apple's
+/// sheet (`UseMyDataPage`). The picture stays whole until that page covers it.
 struct OnboardingContent: View {
     @State private var model: OnboardingModel
     /// 上一次画出来的那一页的序号：新的一页插进来的那一刻还是旧值，用来判断往哪边翻；之后跟上。
@@ -25,6 +29,7 @@ struct OnboardingContent: View {
     @State private var turningBack = false
     @AccessibilityFocusState private var titleFocused: Bool
     @Environment(AppEnvironment.self) private var environment
+    @Environment(SampleDays.self) private var sampleDays
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let logger = Logger(subsystem: "com.longroad.app", category: "onboarding")
 
@@ -73,6 +78,15 @@ struct OnboardingContent: View {
     @ViewBuilder
     private var page: some View {
         switch model.step {
+        case .tour where model.startsOnSample:
+            SampleHomeScreen(
+                place: .firstLaunch, days: sampleDays,
+                actions: SampleHomeScreen.Actions(
+                    useMyData: { Task { await model.performPrimary() } }, lookAround: { Task { await model.lookAround() } }
+                )
+            )
+        case .health where model.startsOnSample:
+            UseMyDataPage(context: context) { await model.performPrimary() }
         case .tour:
             TourPageView(model: model, context: context)
         case .whoop:
@@ -114,7 +128,8 @@ struct OnboardingContent: View {
     }
 
     /// 翻页的动画（样稿 `.46s cubic-bezier(.22,.9,.24,1)`）。
-    private static let pageTurn: Animation = .timingCurve(0.22, 0.9, 0.24, 1, duration: 0.46)
+    private static let pageTurn: Animation = .timingCurve(0.22, 0.9, 0.24, 1, duration: pageTurnDuration)
+    private static let pageTurnDuration: TimeInterval = 0.46
 
     private var pageOrdinal: Int {
         Self.ordinal(step: model.step)
@@ -128,18 +143,25 @@ struct OnboardingContent: View {
     /// 新的一页怎么进来、旧的一页怎么走：往前翻（序号比上一次画的大），新的一页从右边滑进来盖在上面，旧的一页当场淡出；往回翻，上一页
     /// 就在底下不动（`zIndex` 按序号，它更低），当前这一页向右滑走。离开时用的是它上一次画时带的过渡，所以往回翻的离场要在换页的前一拍
     /// 画上（`turningBack`）。离开的一页一律不接点击、读屏不读。
+    ///
+    /// The sample day's painted picture does not fade when the page after it comes: gone at once, it would leave a blank screen under a
+    /// page still sliding in. It stays whole until it is covered, and only then goes.
     private var pageTransition: AnyTransition {
         let insertion: AnyTransition = pageOrdinal >= shownOrdinal ? .move(edge: .trailing) : .identity
         let removal: AnyTransition
         if turningBack {
-            let leaving: AnyTransition = .modifier(
-                active: LeavingPage(isLeaving: true, fades: false), identity: LeavingPage(isLeaving: false, fades: false)
-            )
-            removal = AnyTransition.move(edge: .trailing).combined(with: leaving)
+            removal = AnyTransition.move(edge: .trailing).combined(with: Self.leaving(fades: false))
+        } else if model.startsOnSample, model.step == .tour {
+            let covered: Animation = Animation.linear(duration: 0.01).delay(Self.pageTurnDuration)
+            removal = AnyTransition.opacity.animation(covered).combined(with: Self.leaving(fades: false))
         } else {
-            removal = .modifier(active: LeavingPage(isLeaving: true, fades: true), identity: LeavingPage(isLeaving: false, fades: true))
+            removal = Self.leaving(fades: true)
         }
         return .asymmetric(insertion: insertion, removal: removal)
+    }
+
+    private static func leaving(fades: Bool) -> AnyTransition {
+        .modifier(active: LeavingPage(isLeaving: true, fades: fades), identity: LeavingPage(isLeaving: false, fades: fades))
     }
 }
 

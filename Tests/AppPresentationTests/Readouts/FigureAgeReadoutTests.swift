@@ -80,9 +80,23 @@ struct FigureAgeReadoutTests {
         // Backfilled records count like any other on the strip.
         let filled = records + [Self.record(daysAgo: 3, level: .middle, backfilled: true)]
         #expect(FigureAgePage.make(drawn: Self.snapshot(.old), records: filled, today: ReadoutFixtures.today).week[3].level == .middle)
-        // No level today: the strip still ends on the latest record's day.
+        // No level today: the strip still ends on the latest record's day, and no head is ringed as today's.
         let waiting = FigureAgePage.make(drawn: Self.snapshot(nil), records: records, today: ReadoutFixtures.today)
         #expect(waiting.today == nil && waiting.parts.isEmpty && waiting.week.last?.day == ReadoutFixtures.today.adding(days: -1))
+        #expect(!waiting.week.contains(where: \.isToday))
+    }
+
+    @Test("Each day of the strip is named by the morning after its night, and keeps the reason recorded for it")
+    func weekReasons() {
+        let records = [
+            Self.record(daysAgo: 0, level: .old, reason: .lateBedtime), Self.record(daysAgo: 2, level: .child, reason: .movement),
+        ]
+        let week = FigureAgePage.make(drawn: Self.snapshot(.old), records: records, today: ReadoutFixtures.today).week
+        #expect(week.last?.wakeDay == ReadoutFixtures.today)
+        #expect(week.last?.recorded == FigureAgeReadout(level: .old, reason: .lateBedtime))
+        #expect(week[4].wakeDay == ReadoutFixtures.today.adding(days: -2))
+        #expect(week[4].recorded == FigureAgeReadout(level: .child, reason: .movement))
+        #expect(week[5].recorded == nil)
     }
 
     @Test("The summary line leads with today's age while Notes lists it; not while body age is off")
@@ -93,7 +107,7 @@ struct FigureAgeReadoutTests {
         let summary = HomeSummary.make(
             access: .open, isLoaded: true, slope: slope, weather: .waiting, road: .waiting, entries: entries, figureAge: reading
         )
-        #expect(summary.parts.first == .age(.child))
+        #expect(summary.parts.first == .person(.child))
         let optedOut = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: true, hidesAgeLine: false).entries
         #expect(HomeSummary.make(
             access: .open, isLoaded: true, slope: slope, weather: .waiting, road: .waiting, entries: optedOut, figureAge: reading

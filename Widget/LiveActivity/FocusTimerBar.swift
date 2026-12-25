@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// - 读段、走动段一律**正计时**、随时间填满（`countsDown: false`，样稿「Every timer fills as time passes」），不看 `SceneFocusTimer.countsDown`。
 /// - 填色是墨（`tint`）：锁屏上是石墨墨色，灵动岛按深色外观取、黑底上是粉笔色。`compact`：灵动岛紧凑态的圆环（样稿「the system’s timer style」）。
-/// - 读屏读「Reading progress」/「Walk break progress」（`FocusActivityPresentation.progressLabel`）。
+/// - 读屏读「Focus progress」/「Walk break progress」（`FocusActivityPresentation.progressLabel`）。
 struct FocusTimerBar: View {
     let timer: SceneFocusTimer
     let label: String

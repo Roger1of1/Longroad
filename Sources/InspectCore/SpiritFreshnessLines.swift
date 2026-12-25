@@ -9,13 +9,14 @@ import VitalsCore
 enum SpiritFreshnessLines {
 
     /// The stored explicit energy answers as the scene reads them (`SceneInputsBuilder.currentEnergyReports` in AppCore, which
-    /// InspectCore does not depend on): available when observed, question version 1, the check-in id as record id. The loader keeps
-    /// no check-in entry here, so `surface` is empty (the check uses no surface).
+    /// InspectCore does not depend on): available when observed, the check-in id as record id. The loader keeps neither the check-in's
+    /// entry nor its question here, so `surface` is empty and the version the first (the check uses no surface, and every version covered
+    /// has the same mapping).
     static func reports(_ responses: [EnergyResponse]) -> [CurrentEnergyReport] {
         responses.map { response in
             CurrentEnergyReport(
                 value: response.energy, observedAt: response.recordedAt, availableAt: response.recordedAt, surface: "",
-                questionVersion: SceneConstants.Scene.CurrentEnergy.questionVersion, recordID: response.id
+                questionVersion: SceneConstants.Scene.CurrentEnergy.questionVersions.lowerBound, recordID: response.id
             )
         }
     }

@@ -39,11 +39,11 @@ struct AppContractTests {
         #expect(WidgetCoreConstants.horizonHour == AppCoreConstants.Reload.widgetHorizonHour)
     }
 
-    @Test("Live Activity 的标签与 app 的会话条目同一套词（SessionProgress：在读书、起身走走、在运动）")
+    @Test("Live Activity 的标签与 app 的会话条目同一套词（SessionProgress：专注中、起身走走、在运动）")
     func sessionWordsMatchTheApp() {
         let interval = Fixture.at(hour: 10)...Fixture.at(hour: 10.5)
         let pairs: [(SessionProgress.Stage, LocalizedCopy)] = [
-            (.reading, WidgetCopy.reading), (.walking, WidgetCopy.walkBreak), (.exercising, WidgetCopy.exercising),
+            (.reading, WidgetCopy.focusing), (.walking, WidgetCopy.walkBreak), (.exercising, WidgetCopy.exercising),
         ]
         for (stage, copy) in pairs {
             let progress = SessionProgress(stage: stage, interval: interval, countsDown: false)

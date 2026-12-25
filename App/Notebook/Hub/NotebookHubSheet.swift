@@ -34,12 +34,20 @@ struct NotebookHubSheet: View {
     let scene: SceneScreenModel
     let readouts: HomeReadoutsModel
     let now: @Sendable () -> Date
+    /// The person's own picture is there, so the foot of Today may say how to put it on the Home Screen (`WidgetOfferCard`). Never over a
+    /// sample day.
+    var offersWidget: Bool = false
     /// Home's frame at a moment (layout, readouts): the hub shows the same readouts Home's Notes does.
     let homeFrame: (Date) -> HomeFrame
+    /// The moment the pages opened from here stand at instead of the clock's (a sample day: `HomeDetailSheet.fixedTime`); nil on Home.
+    var fixedTime: Date? = nil
     let onClose: () -> Void
 
+    @State private var showsWidgetOffer = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var tab: NotebookHubTab = NotebookHubSheet.startingTab
     @State private var detail: HomeDetailRoute?
+    @Environment(\.sampleMark) private var sampleMark
 
     /// The tab the hub opens on: Today; DEBUG's `-DVScreen notebookWeek` opens the week.
     private static var startingTab: NotebookHubTab {
@@ -74,9 +82,14 @@ struct NotebookHubSheet: View {
         .presentationDragIndicator(.hidden)
         .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Notebook.sheet))
         .sheet(item: $detail) { route in
-            HomeDetailSheet(page: route.page, scene: scene, readouts: readouts, now: now) {
+            HomeDetailSheet(page: route.page, scene: scene, readouts: readouts, now: now, fixedTime: fixedTime) {
                 detail = nil
             }
+        }
+        // Asked again on the way back from the Home Screen: with the widget placed, the card has done its work.
+        .task(id: scenePhase) {
+            guard offersWidget, scenePhase == .active else { return }
+            showsWidgetOffer = await WidgetOffer.stands()
         }
         // The loads' keys are read on a clock that ticks each minute, so that a new day reads again while the hub stays open.
         .background {
@@ -111,10 +124,13 @@ struct NotebookHubSheet: View {
                     .notebookText(.pageTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                TimelineView(.everyMinute) { context in
-                    Text(AppClock.shown(context.date), format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
-                        .notebookText(.headerLabel)
-                        .fixedSize(horizontal: false, vertical: true)
+                if let sampleMark {
+                    headerStamp(Text(sampleMark.key))
+                        .accessibilityIdentifier(AccessibilityID.Sample.detailsStamp)
+                } else {
+                    TimelineView(.everyMinute) { context in
+                        headerStamp(Text(AppClock.shown(context.date), format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                    }
                 }
             }
             .padding(.leading, NotebookMetrics.textLeading)
@@ -130,6 +146,13 @@ struct NotebookHubSheet: View {
                 .padding(.top, 8)
                 .accessibilityHidden(true)
         }
+    }
+
+    /// What stands beside the title: today's date, or that this is a sample day.
+    private func headerStamp(_ text: Text) -> some View {
+        text
+            .notebookText(.headerLabel)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// "Today" and "Last 7 days": side by side while they fit, under one another when the text is large. The words are 24 pt apart
@@ -202,7 +225,15 @@ struct NotebookHubSheet: View {
     private func content(at date: Date) -> some View {
         switch tab {
         case .today:
-            today(at: date)
+            VStack(alignment: .leading, spacing: NotebookMetrics.pieceSpacing) {
+                today(at: date)
+                if showsWidgetOffer {
+                    WidgetOfferCard {
+                        WidgetOffer.isClosed = true
+                        showsWidgetOffer = false
+                    }
+                }
+            }
         case .week:
             weekLedger
         }

@@ -30,6 +30,16 @@ extension AppEnvironment: FocusPort {
         await experiments.segmentRated(sessionID: sessionID, readingIndex: readingIndex, rating: rating, at: now())
     }
 
+    /// The person answers the system's own question first; a refusal leaves nothing to schedule, which the scheduler only logs.
+    func remindOfWalks() async {
+        await requestNotificationAuthorization()
+        do {
+            try await focus.remindOfWalks()
+        } catch {
+            logger.error("Scheduling the session's walks after the permission failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
     var ratingMemory: RatingPromptMemory {
         RatingPromptMemory(defaults: defaults)
     }

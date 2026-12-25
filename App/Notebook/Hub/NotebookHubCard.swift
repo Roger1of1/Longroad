@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// One reading's card in the Notebook hub (Today tab), the same anatomy for every reading (product v3, "the place where a
-/// person's data lives"): a header row (the reading's mark, its plain name in small caps, a chevron), the state as the headline,
-/// one sub line, then the drawing. The whole card is one button that opens the reading's detail page; its VoiceOver label reads
-/// name, state and number in one sentence (`spoken`). The picture's word after the name ("the slope", "the sky") is gone since
-/// 28 November 2026 (Roger, the UI text audit's L6): the scene Home's notes named the picture's parts in the plain names. Since
-/// 1 December 2026 the notes are gone from the scene Home (D-UI-23), and these cards are where the readings are.
+/// One reading's card in Details (Today tab), the same anatomy for every reading (product v3, "the place where a person's data
+/// lives"): a header row (the reading's mark, its plain name in small caps and the time it covers, a chevron), the state as the
+/// headline, one sub line, then the drawing. The whole card is one button that opens the reading's detail page; its VoiceOver label
+/// reads name, time, state and sub line in one go (`spoken`). The time stands in the header since 25 December 2026 (D-UI-25: "Recovery
+/// · last 7 nights"); it was a label between the cards. The picture's word after the name ("the slope", "the sky") is gone since
+/// 28 November 2026 (Roger, the UI text audit's L6).
 ///
 /// The card lies on the notebook's pad like Home's Notes entries (`NotebookPieceRowButtonStyle`), 16 pt inside the sheet's
-/// edges. Nothing here is a fixed height: the headline wraps, the value goes under it at large text sizes
-/// (`RowOrColumnLayout`), and the drawing is offered the card's width.
+/// edges. Nothing here is a fixed height: the headline wraps, the time goes under the name where both do not fit on one line
+/// (`LabelStampLayout`), and the drawing is offered the card's width.
 struct NotebookHubCard<Drawing: View>: View {
     let face: NotebookHubCardFace
     let spoken: Text
@@ -43,12 +43,13 @@ struct NotebookHubCardFace {
     let mark: NotebookMark
     /// The plain name ("Recovery"), drawn in small caps.
     let name: Text
+    /// The time the reading covers ("last 7 nights"), a stamp after the name; nil where the name says it ("Last night").
+    var time: Text? = nil
     let headline: Text
     /// After a headline that is a number: its unit, small, and a word that qualifies it ("33 yrs  Early", body age).
     var unit: Text? = nil
     var qualifier: Text? = nil
     let sub: Text?
-    let value: ReadoutValue?
     /// "Not yet" and the like: the mark and the headline fade to the second ink.
     var isPending: Bool = false
 }
@@ -77,10 +78,17 @@ struct NotebookHubCardHead: View {
             MarkImage(face.mark)
                 .frame(width: markSize, height: markSize)
                 .foregroundStyle(face.isPending ? NotebookColor.ink3.color : NotebookColor.ink.color)
-            face.name
-                .notebookText(.sectionCaption)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            LabelStampLayout(alignment: .firstTextBaseline, gap: 9) {
+                face.name
+                    .notebookText(.sectionCaption)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let time = face.time {
+                    time
+                        .notebookText(.stamp)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             MarkImage(.chevron)
                 .frame(width: chevronSize, height: chevronSize)
                 .foregroundStyle(NotebookColor.ink3.color)
@@ -88,16 +96,12 @@ struct NotebookHubCardHead: View {
         .frame(minHeight: NotebookMetrics.smallIcon)
     }
 
+    @ViewBuilder
     private var headlineRow: some View {
-        RowOrColumnLayout(rowSpacing: 12, columnSpacing: 2, rowAlignment: .firstTextBaseline, distribution: .spread) {
-            if let unit = face.unit {
-                number(unit: unit)
-            } else {
-                headline
-            }
-            if let value = face.value {
-                value
-            }
+        if let unit = face.unit {
+            number(unit: unit)
+        } else {
+            headline
         }
     }
 

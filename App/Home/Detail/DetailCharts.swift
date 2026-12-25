@@ -300,6 +300,7 @@ struct ForecastChart: View {
     let readout: WeatherReadout
     let now: Date
 
+    @Environment(\.calendar) private var calendar
     /// Each weather word as the strip prints it, at its own width (`measurers`; none until measured).
     @State private var wordWidths: [Weather: CGFloat] = [:]
     /// The times under the strip's two ends as drawn now (`measurers`), and the chart's width: whether they fit side by side.
@@ -425,15 +426,10 @@ struct ForecastChart: View {
         }
     }
 
-    /// The stretches from now to the strip's end, in order, each as Home says it ("Clear until 8:11 PM, cloudy until 2:01 AM,
-    /// rain until 5:01 AM"), joined as Home's spoken summary joins its parts (`scene.summary.join.spoken`).
+    /// The stretches from now to the strip's end, in order, in the words of the card in Details ("High energy until about 8:15 PM,
+    /// Medium energy until about 2:00 AM").
     private var spokenValue: Text {
-        let stretches: [Text] = readout.strip.compactMap { span in
-            let end: Date = span.end ?? readout.stripEnd
-            return end > now ? ReadoutText.weatherUntil(span.weather, date: end) : nil
-        }
-        guard let first = stretches.first else { return Text(verbatim: "") }
-        return stretches.dropFirst().reduce(first) { line, next in Text("scene.summary.join.spoken \(line) \(next)") }
+        ReadoutText.skySpoken(readout.asSaid(at: now, calendar: calendar).strip) ?? Text(verbatim: "")
     }
 
     /// A vertical pen stroke at `x` through the strip, a little past its top and bottom (the "Now" and next-change lines).
@@ -684,7 +680,7 @@ struct StepsChart: View {
         if let first = actual.first, let last = actual.last {
             VStack(alignment: .leading, spacing: 0) {
                 if let steps = projection?.last?.steps, valueIsAbove {
-                    value(Int(steps.rounded()))
+                    value(StepsCurve.estimate(steps))
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .padding(.bottom, 2)
                         .inkSetDown(.projectionMarks)
@@ -722,7 +718,7 @@ struct StepsChart: View {
     private var measurer: some View {
         if let steps = projection?.last?.steps {
             ZStack(alignment: .topLeading) {
-                value(Int(steps.rounded()))
+                value(StepsCurve.estimate(steps))
                 value(ProjectionLabelFit.referenceSteps)
             }
             .fixedSize()
@@ -745,7 +741,7 @@ struct StepsChart: View {
         guard let end = projection?.last else {
             return Text("detail.road.chart.a11yValue \(stepsSoFar) \(time)")
         }
-        let projected: Text = Text(Int(end.steps.rounded()), format: .number)
+        let projected: Text = Text(StepsCurve.estimate(end.steps), format: .number)
         let endTime: Text = ReadoutText.time(end.at)
         return Text("detail.road.chart.a11yValue.pace \(stepsSoFar) \(time) \(projected) \(endTime)")
     }
@@ -836,7 +832,7 @@ struct StepsChart: View {
         }
         if let projectedEnd, let steps = projection?.last?.steps, !valueIsAbove {
             labels.append(ChartLabel(
-                text: Text("detail.road.about \(Text(Int(steps.rounded()), format: .number))"), at: projectedEnd, anchor: .leading,
+                text: Text("detail.road.about \(Text(StepsCurve.estimate(steps), format: .number))"), at: projectedEnd, anchor: .leading,
                 dx: Self.valueGap
             ))
         }

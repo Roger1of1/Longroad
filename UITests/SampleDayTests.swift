@@ -1,0 +1,332 @@
+import XCTest
+
+/// The sample day (D-UI-25, 25 December 2026; `docs/plans/2026-12-24-clear-first-minute.md`, 3.1, 3.2 and 3.9, with 3.10 f and 3.12): the
+/// first screen of a fresh install, Home until the person's own first picture, and "How it works" in Settings. In the clothes of the
+/// build new people get (`LaunchScenario.sampleHome()`: no WHOOP, no purchase, the scene Home).
+///
+/// "Look around first" asks the system for nothing, now and at every later launch: a test cannot see a sheet that did not come, so it
+/// reads how often the app asked (`-DVRequestMark YES`, `AccessibilityID.Root.requests`). Every launch of a UI test begins with a store of
+/// its own, so a later launch is a scenario of its own too (`homeLookingAround`).
+final class SampleDayTests: XCTestCase {
+
+    // MARK: - The first screen
+
+    /// A painted day, Rested marked, three choices and two ways on; a touch on a choice changes the words and the mark. Nothing to press
+    /// that would lead away from it: no Settings, no Details, no tour.
+    @MainActor
+    func testAFreshInstallOpensOnASampleDay() {
+        continueAfterFailure = false
+        let app = Self.open(.fresh)
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).waitForExistence(timeout: AppLaunch.timeout), "the picture")
+        XCTAssertTrue(Self.element(AccessibilityID.Sample.stamp, in: app).exists, "the stamp that says whose day it is")
+        Self.expectMarked("rested", in: app)
+        for identifier in [
+            AccessibilityID.Scene.settingsButton, AccessibilityID.Scene.notebookButton, AccessibilityID.Scene.keyRow,
+            AccessibilityID.Onboarding.step("tour"), AccessibilityID.Sample.status,
+        ] {
+            XCTAssertFalse(Self.element(identifier, in: app).exists, "no \(identifier) on the first screen")
+        }
+
+        var lines: Set<String> = [Self.element(AccessibilityID.Sample.line, in: app).label]
+        for day in ["wornOut", "usual", "rested"] {
+            Self.element(AccessibilityID.Sample.choice(day), in: app).tap()
+            Self.expectMarked(day, in: app)
+            lines.insert(Self.element(AccessibilityID.Sample.line, in: app).label)
+        }
+        XCTAssertEqual(lines.count, 4, "the opening line, then one for each day: \(lines)")
+        Self.expectRequests("health 0, notifications 0", in: app)
+    }
+
+    /// "Look around first" ends the first run on the same picture, now with its readings, Details and Settings; "Try another day" brings
+    /// the choices back. The system is asked for nothing: not then, not when the app comes back to the front, not at the next launch.
+    @MainActor
+    func testLookingAroundAsksTheSystemForNothing() {
+        continueAfterFailure = false
+        let app = Self.open(.fresh)
+        Self.element(AccessibilityID.Sample.choice("wornOut"), in: app).tap()
+        Self.element(AccessibilityID.Sample.lookAround, in: app).tap()
+        Self.expectLooking(in: app)
+        XCTAssertFalse(Self.element(AccessibilityID.Onboarding.screen, in: app).exists, "the first run is over")
+
+        Self.element(AccessibilityID.Scene.notebookButton, in: app).tap()
+        let details = Self.element(AccessibilityID.Notebook.sheet, in: app)
+        XCTAssertTrue(details.waitForExistence(timeout: AppLaunch.timeout), "Details over the sample")
+        Self.element(AccessibilityID.Notebook.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: details))
+
+        Self.element(AccessibilityID.Sample.changeDay, in: app).tap()
+        Self.expectMarked("wornOut", in: app)
+        Self.element(AccessibilityID.Sample.choice("usual"), in: app).tap()
+        Self.expectMarked("usual", in: app)
+        Self.element(AccessibilityID.Sample.lookAround, in: app).tap()
+        Self.expectLooking(in: app)
+
+        Self.leaveAndReturn(to: app)
+        Self.expectLooking(in: app)
+        Self.expectRequests("health 0, notifications 0", in: app)
+        app.terminate()
+
+        let next = Self.open(.homeLookingAround)
+        Self.expectLooking(in: next)
+        Self.leaveAndReturn(to: next)
+        Self.expectRequests("health 0, notifications 0", in: next)
+    }
+
+    /// "Use my data" on the first screen: one page, the way back to the sample, then the system is asked for Health once, and Home shows
+    /// the sample with a sentence on where the person's own day is. Its two buttons are Home's own; it shows no reading.
+    @MainActor
+    func testUsingMyDataAsksForHealthOnce() {
+        continueAfterFailure = false
+        let app = Self.open(.fresh)
+        Self.element(AccessibilityID.Sample.useMyData, in: app).tap()
+        Self.expectHealthPage(in: app)
+        Self.expectRequests("health 0, notifications 0", in: app)
+        Self.element(AccessibilityID.Onboarding.backButton, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: Self.element(AccessibilityID.Onboarding.healthContinue, in: app)))
+        Self.expectMarked("rested", in: app)
+
+        Self.element(AccessibilityID.Sample.useMyData, in: app).tap()
+        Self.expectHealthPage(in: app)
+        Self.element(AccessibilityID.Onboarding.healthContinue, in: app).tap()
+        Self.expectWaiting(in: app)
+        Self.expectRequests("health 1, notifications 0", in: app)
+    }
+
+    /// The same page from the sample on Home, for someone who looked around first: back changes nothing, "Continue" asks once.
+    @MainActor
+    func testUsingMyDataAfterLookingAround() {
+        continueAfterFailure = false
+        let app = Self.open(.homeLookingAround)
+        Self.expectLooking(in: app)
+        Self.element(AccessibilityID.Sample.useMyData, in: app).tap()
+        Self.expectHealthPage(in: app)
+        Self.element(AccessibilityID.Onboarding.backButton, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: Self.element(AccessibilityID.Onboarding.healthContinue, in: app)))
+        Self.expectLooking(in: app)
+        Self.expectRequests("health 0, notifications 0", in: app)
+
+        Self.element(AccessibilityID.Sample.useMyData, in: app).tap()
+        Self.expectHealthPage(in: app)
+        Self.element(AccessibilityID.Onboarding.healthContinue, in: app).tap()
+        Self.expectWaiting(in: app)
+        Self.expectRequests("health 1, notifications 0", in: app)
+    }
+
+    // MARK: - While the person's own day is on its way
+
+    /// Every outlook of the first day (`-DVFirstPicture`) keeps the sample on Home under a sentence of its own; only "No nights found yet"
+    /// offers "What do I need?", which leads to Apple Health in Settings. In this scenario the history is still being read, half way
+    /// (`ExampleDay.Script.firstRun`), so a night on record does not change the sentence; what each says is `SampleStatusTests`'.
+    @MainActor
+    func testTheSampleSaysWhereMyOwnDayIs() {
+        continueAfterFailure = false
+        var sentences: [String: String] = [:]
+        for outlook in ["checking", "own", "stale", "incomplete", "none"] {
+            let app = Self.open(.homeFirstRun, arguments: ["-DVFirstPicture", outlook])
+            Self.expectWaiting(in: app)
+            sentences[outlook] = Self.element(AccessibilityID.Sample.status, in: app).label
+            let needs = Self.element(AccessibilityID.Sample.needs, in: app)
+            XCTAssertEqual(needs.exists, outlook == "none", "\(outlook): \"What do I need?\"")
+            if outlook == "none" {
+                needs.tap()
+                let check = Self.element(AccessibilityID.Sample.checkHealth, in: app)
+                XCTAssertTrue(check.waitForExistence(timeout: AppLaunch.timeout) && check.isHittable, "its one button")
+                check.tap()
+                XCTAssertTrue(
+                    Self.element(AccessibilityID.Settings.healthScreen, in: app).waitForExistence(timeout: AppLaunch.timeout),
+                    "Apple Health in Settings"
+                )
+            }
+            app.terminate()
+        }
+        XCTAssertEqual(sentences["checking"], sentences["own"], "their own day is being drawn: \(sentences)")
+        XCTAssertEqual(sentences["stale"], sentences["incomplete"], "last night is missing: \(sentences)")
+        XCTAssertEqual(Set(sentences.values).count, 3, "\(sentences)")
+    }
+
+    /// While waiting no day is marked until one is touched, and Home's own buttons act: a focus session starts from here, on the person's
+    /// own page.
+    @MainActor
+    func testWaitingIsNotAQuestionAndHomesButtonsWork() {
+        continueAfterFailure = false
+        let app = Self.open(.homeFirstRun, arguments: ["-DVFirstPicture", "stale"])
+        Self.expectWaiting(in: app)
+        Self.element(AccessibilityID.Sample.choice("wornOut"), in: app).tap()
+        Self.expectMarked("wornOut", in: app)
+        XCTAssertTrue(Self.element(AccessibilityID.Sample.status, in: app).exists, "the sentence stays the person's own")
+
+        Self.element(AccessibilityID.Scene.checkInLink, in: app).tap()
+        let checkIn = Self.element(AccessibilityID.CheckIn.sheet, in: app)
+        XCTAssertTrue(checkIn.waitForExistence(timeout: AppLaunch.timeout), "How do you feel?")
+        Self.element(AccessibilityID.CheckIn.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: checkIn))
+
+        Self.element(AccessibilityID.Scene.startFocusButton, in: app).tap()
+        XCTAssertTrue(Self.element(AccessibilityID.Focus.endButton, in: app).waitForExistence(timeout: AppLaunch.timeout), "the session runs")
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: Self.element(AccessibilityID.Sample.screen, in: app)), "on the person's own page")
+    }
+
+    // MARK: - From Settings, and never over a picture of one's own
+
+    /// "How it works" is the first row of Settings and opens the first screen again, with "Close" alone. Behind it Home keeps the
+    /// person's own picture.
+    @MainActor
+    func testHowItWorksOpensFromSettings() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeCalibrated, screen: "settings").sampleHome())
+        let row = Self.element(AccessibilityID.Settings.howItWorks, in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: AppLaunch.timeout) && row.isHittable, "the row")
+        XCTAssertFalse(Self.element(AccessibilityID.Sample.screen, in: app).exists, "someone with a picture sees no sample")
+        row.tap()
+        let close = Self.element(AccessibilityID.Sample.close, in: app)
+        XCTAssertTrue(close.waitForExistence(timeout: AppLaunch.timeout), "the way out")
+        Self.expectMarked("rested", in: app)
+        for identifier in [AccessibilityID.Sample.useMyData, AccessibilityID.Sample.lookAround, AccessibilityID.Sample.status] {
+            XCTAssertFalse(Self.element(identifier, in: app).exists, "no \(identifier) here")
+        }
+        Self.element(AccessibilityID.Sample.choice("usual"), in: app).tap()
+        Self.expectMarked("usual", in: app)
+        close.tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: Self.element(AccessibilityID.Sample.screen, in: app)))
+        XCTAssertTrue(Self.element(AccessibilityID.Settings.screen, in: app).exists, "back in Settings")
+    }
+
+    // MARK: - The smallest phone
+
+    /// On the smallest phone (375 x 667), in both languages: everything there is to touch is on the screen, and no word meets the
+    /// figure, on each of the three days and with the longest sentence over a person's own day.
+    @MainActor
+    func testTheSampleFitsTheSmallestPhone() {
+        let choosing: [String] = ["rested", "usual", "wornOut"].map(AccessibilityID.Sample.choice)
+        let start: [String] = [AccessibilityID.Sample.useMyData, AccessibilityID.Sample.lookAround]
+        let looking: [String] = [
+            AccessibilityID.Scene.keyCell("sky"), AccessibilityID.Scene.keyCell("hill"), AccessibilityID.Scene.keyCell("you"),
+            AccessibilityID.Sample.useMyData, AccessibilityID.Sample.changeDay, AccessibilityID.Scene.settingsButton,
+        ]
+        let waiting: [String] = choosing + [
+            AccessibilityID.Scene.startFocusButton, AccessibilityID.Scene.checkInLink, AccessibilityID.Scene.settingsButton,
+        ]
+        for language in ["en", "zh-Hans"] {
+            for day in ["rested", "usual", "wornOut"] {
+                expectFit(.fresh, LaunchScenario.sampleDayArguments(day), choosing + start, language)
+                expectFit(.homeLookingAround, LaunchScenario.sampleDayArguments(day) + LaunchScenario.touchHintArguments, looking, language)
+            }
+            expectFit(.fresh, [], choosing + start, language)
+            expectFit(.homeFirstRun, ["-DVFirstPicture", "stale"], waiting, language)
+            expectFit(.homeFirstRun, ["-DVFirstPicture", "none"], waiting + [AccessibilityID.Sample.needs], language)
+        }
+    }
+
+    @MainActor
+    private func expectFit(_ scenario: LaunchScenario.Scenario, _ arguments: [String], _ controls: [String], _ language: String) {
+        let name: String = ([scenario.rawValue, language] + arguments).joined(separator: " ")
+        let app = Self.open(
+            scenario, language: language, arguments: arguments + LaunchScenario.smallestPhoneLayout + LaunchScenario.sceneMarksArguments
+        )
+        for identifier in controls {
+            let control = Self.element(identifier, in: app)
+            XCTAssertTrue(control.waitForExistence(timeout: AppLaunch.timeout) && control.isHittable, "\(name): \(identifier)")
+        }
+        AppLaunch.expectWords(
+            [AccessibilityID.Scene.chromeLine, AccessibilityID.Sample.line, AccessibilityID.Sample.needs],
+            offTheFigure: AppLaunch.figureZones(in: app, name), name, in: app
+        )
+        app.terminate()
+    }
+
+    // MARK: - Reaching and checking
+
+    @MainActor
+    private static func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        AppLaunch.element(identifier, in: app)
+    }
+
+    /// The sample, open, with the count of what the system was asked for.
+    @MainActor
+    private static func open(
+        _ scenario: LaunchScenario.Scenario, language: String? = nil, arguments: [String] = [], line: UInt = #line
+    ) -> XCUIApplication {
+        var launch: LaunchScenario = LaunchScenario(scenario, language: language).sampleHome()
+        launch.extraArguments += LaunchScenario.requestMarkArguments + arguments
+        let app = AppLaunch.launch(launch)
+        XCTAssertTrue(
+            element(AccessibilityID.Sample.screen, in: app).waitForExistence(timeout: AppLaunch.timeout), "\(scenario): the sample day",
+            line: line
+        )
+        return app
+    }
+
+    /// The three choices are there and `day` alone is marked; nil: none is.
+    @MainActor
+    private static func expectMarked(_ day: String?, in app: XCUIApplication, line: UInt = #line) {
+        for one in ["rested", "usual", "wornOut"] {
+            let choice = element(AccessibilityID.Sample.choice(one), in: app)
+            XCTAssertTrue(choice.waitForExistence(timeout: AppLaunch.timeout), "the choice \(one)", line: line)
+            let isMarked = NSPredicate(format: "isSelected == %@", NSNumber(value: one == day))
+            let marked = XCTNSPredicateExpectation(predicate: isMarked, object: choice)
+            XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: changeTimeout), .completed, "\(one), where \(day ?? "none") is marked", line: line)
+        }
+    }
+
+    /// The sample as Home after "Look around first": the day's readings, the way to one's own, Details and Settings.
+    @MainActor
+    private static func expectLooking(in app: XCUIApplication, line: UInt = #line) {
+        for identifier in [
+            AccessibilityID.Scene.keyCell("hill"), AccessibilityID.Sample.useMyData, AccessibilityID.Sample.changeDay,
+            AccessibilityID.Scene.notebookButton, AccessibilityID.Scene.settingsButton,
+        ] {
+            XCTAssertTrue(element(identifier, in: app).waitForExistence(timeout: AppLaunch.timeout), identifier, line: line)
+        }
+        XCTAssertFalse(element(AccessibilityID.Sample.choice("rested"), in: app).exists, "its readings stand where the choices stood", line: line)
+        XCTAssertFalse(element(AccessibilityID.Sample.status, in: app).exists, "nothing was asked, so nothing is on its way", line: line)
+    }
+
+    /// The sample while one's own day is on its way: the sentence, samples to look at with none marked, Home's own two buttons; no reading.
+    @MainActor
+    private static func expectWaiting(in app: XCUIApplication, line: UInt = #line) {
+        let status = element(AccessibilityID.Sample.status, in: app)
+        XCTAssertTrue(status.waitForExistence(timeout: AppLaunch.timeout), "where the person's own day is", line: line)
+        XCTAssertFalse(status.label.isEmpty, "in words", line: line)
+        expectMarked(nil, in: app, line: line)
+        for identifier in [AccessibilityID.Scene.startFocusButton, AccessibilityID.Scene.checkInLink, AccessibilityID.Scene.settingsButton] {
+            XCTAssertTrue(element(identifier, in: app).exists, identifier, line: line)
+        }
+        for identifier in [
+            AccessibilityID.Scene.keyRow, AccessibilityID.Sample.useMyData, AccessibilityID.Sample.lookAround, AccessibilityID.Onboarding.screen,
+        ] {
+            XCTAssertFalse(element(identifier, in: app).exists, "no \(identifier) while waiting", line: line)
+        }
+    }
+
+    /// The page before Apple's sheet: one button, a way back, no "Not now".
+    @MainActor
+    private static func expectHealthPage(in app: XCUIApplication, line: UInt = #line) {
+        let goOn = element(AccessibilityID.Onboarding.healthContinue, in: app)
+        XCTAssertTrue(goOn.waitForExistence(timeout: AppLaunch.timeout), "Continue", line: line)
+        let isReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: goOn)
+        XCTAssertEqual(XCTWaiter().wait(for: [isReady], timeout: changeTimeout), .completed, "the page is in place", line: line)
+        XCTAssertTrue(element(AccessibilityID.Onboarding.backButton, in: app).exists, "the way back", line: line)
+        for identifier in [AccessibilityID.Onboarding.notNowButton, AccessibilityID.Onboarding.healthAllowButton] {
+            XCTAssertFalse(element(identifier, in: app).exists, "no \(identifier)", line: line)
+        }
+    }
+
+    /// The app goes to the background and comes back, which does all a return to it does.
+    @MainActor
+    private static func leaveAndReturn(to app: XCUIApplication) {
+        XCUIDevice.shared.press(.home)
+        AppLaunch.settle()
+        app.activate()
+        AppLaunch.settle(2)
+    }
+
+    /// How often the system was asked, once the app has had the time to ask.
+    @MainActor
+    private static func expectRequests(_ count: String, in app: XCUIApplication, line: UInt = #line) {
+        AppLaunch.settle(2)
+        XCTAssertEqual(element(AccessibilityID.Root.requests, in: app).value as? String, count, "what the system was asked for", line: line)
+    }
+
+    /// How long a change on the page may take. It is there within a second; the rest is for a slow simulator.
+    private static let changeTimeout: TimeInterval = 8
+}

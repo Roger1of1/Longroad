@@ -14,7 +14,8 @@ import SwiftUI
 /// **The words answer** (D-UI-25, 25 December 2026; the plan's 3.4 and 3.10 b). Until something is touched they are the day's. A
 /// touch on the sky's piece, the hill, the person or their cell in the foot card puts that part's answer in their place, with the
 /// fact behind it in one pen line, and a touch on the words then opens the part's page. The day's own sentence is touched the same
-/// way. What is said, and by whom, is decided in `speech` alone.
+/// way. While a focus session runs its own words stand where the day's do (`SceneSessionWords`), and a part still answers over them.
+/// What is said, and by whom, is decided in `speech` alone.
 ///
 /// Nothing is guessed (20 November 2026, outside review A-1): the text column at the top (the date, a landing card, the words and,
 /// on the first run, their two links) is measured here, the strip at the foot by the page (`footHeight`). The column stands on
@@ -34,15 +35,15 @@ struct SceneHomeOverlay: View {
     let date: Date
     let size: CGSize
     let insets: EdgeInsets
+    /// The nights come from WHOOP: a workout's words name it beside the watch.
     let mentionsWhoop: Bool
-    let noted: NotedSegment?
     let actions: HomeActions
     /// The cold launch's opening; nil where nothing plays (`HomeScenePage.openingForParts`).
     let opening: HomeOpening?
     let onDataRead: () -> Void
     /// The text column's measured height (the date to the verdict, or to the first run's links; without the status bar's inset).
     @Binding var textBlockHeight: CGFloat?
-    /// The measured height of what stands at the foot: the strip, and a focus session's card over it (`HomeScenePage`).
+    /// The measured height of what stands at the foot (`HomeScenePage`).
     let footHeight: CGFloat?
     /// What was touched last and stands answered; what the page does with the next touch.
     let touch: SceneTouch
@@ -303,10 +304,11 @@ struct SceneHomeOverlay: View {
         .transition(.opacity)
     }
 
-    /// What is said (`speech`), and what stands under it: a sample's quieter line, the backfill's rule, and the links of a sample or of
-    /// the first run.
+    /// What is said (`speech`), and what stands under it: a sample's quieter line, the backfill's rule, and the links of a sample, of
+    /// the first run or of a first focus session.
     private func words(_ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let isSession: Bool = sessionWords(plan) != nil
+        return VStack(alignment: .leading, spacing: 8) {
             if let speech = speech(plan) {
                 SceneSpeechView(speech: speech, ink: ink, penInk: penInk(ink, plan))
                     .accessibilityElement(children: .contain)
@@ -324,7 +326,7 @@ struct SceneHomeOverlay: View {
                     .answersAtOnce(line)
             }
             // "Getting your history": the backfill's rule under the words, the column's width, quiet (as the classic Home's).
-            if let progress {
+            if let progress, !isSession {
                 BackfillRule(fraction: progress, progressInk: penInk(ink, plan), trackInk: ruleTrackInk(ink, plan))
                     .frame(height: 2)
                     .padding(.top, 2)
@@ -336,7 +338,12 @@ struct SceneHomeOverlay: View {
                     .accessibilityIdentifier(link.identifier)
                     .accessibilitySortPriority(98)
             }
-            if sample == nil, plan.showsWords, plan.showsWhenLink || frame.offersExample {
+            if isSession, frame.offersWalkReminder {
+                penLink(Text("focus.remindMe"), ink, plan, open: actions.remindOfWalks)
+                    .accessibilityIdentifier(AccessibilityID.Focus.remindMe)
+                    .accessibilitySortPriority(98)
+            }
+            if sample == nil, plan.showsWords, !isSession, plan.showsWhenLink || frame.offersExample {
                 firstRunLinks(plan, ink)
                     .padding(.leading, -6)
                     .accessibilitySortPriority(98)
@@ -357,12 +364,40 @@ struct SceneHomeOverlay: View {
     // MARK: - What is said
 
     /// The words at the top at this moment, and whose they are: the one place that decides it. A sample day's own headline, else the
-    /// answer of the part that was touched, else the day's; nil: none (the entitlement is pending).
+    /// answer of the part that was touched, else a running focus session's, else the day's; nil: none (the entitlement is pending).
     private func speech(_ plan: SceneHomeSketch.Plan) -> SceneSpeech? {
         if let headline = sample?.headline { return Self.sampleSpeech(headline, spokenValue: spokenProgress) }
         guard plan.showsWords else { return nil }
-        if let part = touch.part, answering(plan).contains(part) { return answerSpeech(part) }
+        if let part = answeredPart(plan) { return answerSpeech(part) }
+        if let words = sessionWords(plan) { return sessionSpeech(words) }
         return daySpeech(plan)
+    }
+
+    /// The part that was touched and answers; nil: none.
+    private func answeredPart(_ plan: SceneHomeSketch.Plan) -> ScenePart? {
+        touch.part.flatMap { answering(plan).contains($0) ? $0 : nil }
+    }
+
+    /// The running session's words where they are what is said: not over an answer, nor over what Home has to say at once (a session
+    /// that could not be ended).
+    private func sessionWords(_ plan: SceneHomeSketch.Plan) -> SceneSessionWords? {
+        guard sample == nil, plan.showsWords, frame.layout.showsSessionEntry, let panel = frame.panel, answeredPart(plan) == nil else {
+            return nil
+        }
+        if case .notice? = frame.verdict?.state { return nil }
+        return SceneSessionWords.make(
+            stage: HomeFrame.stage(of: panel), end: panel.progress.interval.upperBound, nextWalkMinutes: panel.nextWalkMinutes,
+            mentionsWhoop: mentionsWhoop, at: frame.readouts.now, calendar: .autoupdatingCurrent
+        )
+    }
+
+    /// A session's words are Home's own: they come and go as the day's sentence does.
+    private func sessionSpeech(_ words: SceneSessionWords) -> SceneSpeech {
+        let next: String? = words.next?.words(locale)
+        return SceneSpeech(
+            voice: .day(place: Self.ownWords), headline: words.headline.words(locale), quieter: next,
+            identifier: AccessibilityID.Focus.headline, spokenValue: next.map { Text(verbatim: $0) }
+        )
     }
 
     /// How far the backfill is, in VoiceOver's three words and never a number, as on the classic Home.
@@ -432,7 +467,7 @@ struct SceneHomeOverlay: View {
     /// Whether the line that says the picture can be touched stands under the day's words: while nothing is answered, on the days
     /// `SceneTouchHint` gives it. Never with VoiceOver on, which has the key row's buttons and not the picture.
     private func showsHint(_ plan: SceneHomeSketch.Plan) -> Bool {
-        guard !voiceOver, touch.asked == nil, !answering(plan).isEmpty else { return false }
+        guard !voiceOver, touch.asked == nil, sessionWords(plan) == nil, !answering(plan).isEmpty else { return false }
         return touches.hint.stands(on: today, isSample: sample != nil)
     }
 

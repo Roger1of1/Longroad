@@ -138,3 +138,40 @@ private struct WhenRow: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+/// "What do I need?" (D-UI-25, 25 December 2026; `docs/plans/2026-12-24-clear-first-minute.md`, 3.2): the first-run page of the builds that
+/// draw the scene Home, cut down to what a person without a picture of their own can act on. Three sentences on one card: a watch worn
+/// to sleep, what an iPhone alone can do, and how long the hill is a dashed line; and the way to the one thing that may be missing,
+/// the Apple Health page in Settings.
+///
+/// Opened by the link beside "No nights found yet" on the sample day, and by the readings that still wait during a focus session before
+/// the first picture (`HomeDetailSheet`; there without the button). The classic Home keeps `FirstRunDetailPage`.
+struct FirstRunNeedsPage: View {
+    /// Opens the Apple Health page in Settings; nil: no button.
+    let checkHealth: (() -> Void)?
+    let close: NotebookCloseAction
+
+    /// This card's own, among the sheets' (`NotebookCard`).
+    private static let cardSeed: Int = 9
+
+    var body: some View {
+        DetailSheetFrame(
+            mark: .watch, label: Text("detail.firstRun.needs"), labelIsHeading: true, close: close, identifier: AccessibilityID.Detail.sheet
+        ) {
+            NotebookCard(seed: Self.cardSeed, placement: .sheetSpan, top: 4, bottom: 4, endsWithRuledRow: true) {
+                RuledRow(mark: .moon, title: Text("detail.firstRun.needs.watch"), showsChevron: false)
+                RuledRow(mark: .phone, title: Text("detail.firstRun.needs.iPhoneOnly"), showsChevron: false)
+                RuledRow(mark: .slope, title: Text("detail.firstRun.needs.weeks"), showsChevron: false)
+            }
+            if let checkHealth {
+                Button(action: checkHealth) {
+                    Text("detail.firstRun.needs.access")
+                }
+                .buttonStyle(.notebookPrimary)
+                .accessibilityIdentifier(AccessibilityID.Sample.checkHealth)
+                .padding(.top, 18)
+            }
+        }
+        .presentationDetents([.large])
+    }
+}

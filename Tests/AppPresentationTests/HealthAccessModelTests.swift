@@ -35,6 +35,19 @@ struct HealthAccessModelTests {
         #expect(!port.calls.contains("requestHealthAccess"))
     }
 
+    @Test("\"Use my data\" goes through its own call, also where Health was asked for before and on a device without it (D-UI-25)")
+    func startUsing() async {
+        for requested in [Bool?.some(false), .some(true), .none] {
+            let port = FakeHealthAccessPort()
+            port.requested = requested
+            let model = HealthAccessModel(port: port)
+            await model.startUsing()
+            #expect(port.calls == ["startUsingHealth", "healthAuthorizationRequested"], "\(String(describing: requested))")
+            #expect(model.requested == (requested == nil ? nil : true))
+            #expect(!model.isRequesting && !model.offersRequest)
+        }
+    }
+
     @Test("健康：早已请求过的人读到状态后直接是已请求")
     func alreadyRequested() async {
         let port = FakeHealthAccessPort()

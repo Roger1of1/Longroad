@@ -10,7 +10,8 @@ import Foundation
 /// Rules, fixed here (`version`) before any stored answer is read:
 ///
 /// 1. **Answers**: stored check-ins with an explicit energy answer 1…5 to the energy question version 1 (`question`; a check-in that
-///    did not record its question was asked version 1), the one LP4-D5's mapping covers. Others are counted (`notCovered`).
+///    did not record its question was asked version 1), the one asked while these pairs were gathered. Others are counted
+///    (`notCovered`), those to version 2 of 25 December 2026 among them: the same scale in other words is not pooled with the first.
 /// 2. **Bands** (LP4-D5): 1 drained, 2 low, 3 steady, 4–5 high, on the ordinal scale high 0, steady 1, low 2, drained 3. Error =
 ///    shown − answered in band steps (positive: the picture showed less energy than the person reported); the ordinal error is its
 ///    absolute value.
@@ -37,7 +38,7 @@ public enum SpiritShadowEvaluation {
 
     /// The rules of the type comment. Any change to them is a new version.
     public static let version = "lp4-spirit-shadow 1.0.0"
-    /// Rule 1: the energy question LP4-D5's band mapping covers.
+    /// Rule 1: the energy question whose answers are read.
     public static let question = CheckInQuestion(id: "checkIn.energy", version: 1)
     /// Rule 5: LP4-D15's correction window (SceneEngine `SceneConstants.Scene.CurrentEnergy.correctionWindow`; AppPresentationTests
     /// compare the two).

@@ -47,4 +47,10 @@ public final class WidgetCenter: @unchecked Sendable {
     public static let shared = WidgetCenter()
     public func reloadAllTimelines() {}
     public func reloadTimelines(ofKind kind: String) {}
+    public func getCurrentConfigurations(_ completion: @escaping (Result<[WidgetInfo], any Error>) -> Void) {}
+}
+/// Not Sendable, as in the SDK: a caller takes what it needs inside the callback.
+public struct WidgetInfo {
+    public let kind: String
+    public let family: WidgetFamily
 }

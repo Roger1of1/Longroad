@@ -1,4 +1,5 @@
 import Foundation
+import Ingestion
 
 /// The rules for the pipeline while onboarding is on screen (UI plan lane 3, 21 November 2026; the review note
 /// `docs/reviews/2026-11-21-ui-plan-first-day.md`). The composition root (`AppEnvironment`) asks these; they are pure so that
@@ -33,9 +34,21 @@ public enum OnboardingPipelineHold {
     /// `hasHub`: the engine and the trigger hub exist (the profile is complete). `backfillUnfinished`: the backfill's progress is
     /// at the night history, the daytime history or the replay (lead's review D, 23 November 2026: a quick tapper reaches Get
     /// started while the early read is still reading; settling first would draw a picture from part of the history and redraw it
-    /// after the backfill's settlement). Completed, not needed or not yet decided keeps today's order.
+    /// after the backfill's settlement), or Health was asked for just now (`backfillUnfinished(phase:asksForHealthNow:)`). Completed or
+    /// not needed keeps today's order.
     public static func completion(hasHub: Bool, backfillUnfinished: Bool) -> Completion {
         hasHub && backfillUnfinished ? .replayFirst : .foregroundFirst
+    }
+
+    /// Whether the backfill still owes the first picture its history. `phase`: where its progress stands, nil while nothing is decided
+    /// yet. `asksForHealthNow` ("Use my data", `HealthChoice.requested`, D-UI-25): Apple's sheet was answered a moment ago, so nothing has
+    /// been decided and nothing is read, and the history comes first. Without that record nil keeps today's order.
+    public static func backfillUnfinished(phase: BackfillProgress.Phase?, asksForHealthNow: Bool) -> Bool {
+        switch phase {
+        case .whoop, .health, .replay: true
+        case .completed, .notNeeded: false
+        case nil: asksForHealthNow
+        }
     }
 
     /// A backfill run through the hub can join an early read already in flight (`BackfillService.run` merges concurrent calls

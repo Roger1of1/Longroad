@@ -7,7 +7,7 @@ import VitalsCore
 
 /// 会话结束的弹层（Field Notebook 第 3 步；样稿 focus-and-feeling p5「Focus ended」；规格 10.5「自评」）：
 /// 72% 高的详情页（`DetailSheetFrame`）——页眉是「Focus ended」+ 起止时刻（a heading for VoiceOver），然后事实行
-///（`SessionFactsRow`，数由 `SessionEndFacts` 给，D-UI-10 第 23 条），然后五个评分小人（A3，`RatingFigureStrip`）+ Skip；
+///（`SessionFactsRow`，数由 `SessionEndFacts` 给，D-UI-10 第 23 条），然后五张评分的脸（A3，`RatingFigureStrip`）+ Skip；
 /// 设置里关掉自评时只有 OK。
 ///
 /// - **No cost sentence and no caption** (Roger, 28 November 2026, the UI text audit's L14): the title "Sat 95 min, HR a bit high,
@@ -157,7 +157,7 @@ struct SessionEndSheet: View {
         }
     }
 
-    /// 问一句、五个小人、Skip（样稿 `.ask`、`.rate`、`.end-foot`）。点过之后 Skip 一行换成「Noted: <词>」。
+    /// 问一句、五张脸、Skip（样稿 `.ask`、`.rate`、`.end-foot`）。点过之后 Skip 一行换成「Noted: <词>」。
     private var ratingSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("focus.endSheet.question")
@@ -253,7 +253,7 @@ struct SessionEndSheet: View {
 }
 
 #if DEBUG
-/// 预览：读书（成本句、三格事实、五个小人）、运动（两格）、自评关着（OK）；浅色与深色。
+/// 预览：读书（成本句、三格事实、五张脸）、运动（两格）、自评关着（OK）；浅色与深色。
 private struct SessionEndSheetPreview: View {
     let kind: FocusKind
     let asksForRating: Bool

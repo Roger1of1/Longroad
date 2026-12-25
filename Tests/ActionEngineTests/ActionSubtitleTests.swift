@@ -97,7 +97,7 @@ struct ActionSubtitleTests {
 
         // 走动分钟与别的动作无关：D 走多少都照显示。
         let easy = S.decide(S.with([.hrvBelowBand]))
-        #expect(ActionSubtitle.lines(decision: easy, at: midMorning, walkedMinutes: 60, language: .zhHans).now == "今天别上强度")
+        #expect(ActionSubtitle.lines(decision: easy, at: midMorning, walkedMinutes: 60, language: .zhHans).now == "今天轻松点")
         #expect(WalkProgress.fraction(decision: easy, walkedMinutes: 60) == nil)
     }
 

@@ -35,6 +35,9 @@ enum DebugLaunchScreen: String {
     case settings
     case methods
     case focus
+    /// The same session (25 December 2026) for somebody who has put notifications off, as most have at their first one: it offers "Remind me
+    /// then". `UITestComposition` writes the choice, and a stub answers for the system.
+    case firstFocus
     case sessionEnd
     case debug
     case paywall
@@ -59,6 +62,9 @@ enum DebugLaunchScreen: String {
     /// Home with its Notes section open (D-UI-14): the readout entries unfolded under the summary line, as after a tap on "Notes"
     /// (UI tests, the accessibility audit and the screenshot tour).
     case homeMore
+    /// Details for somebody without one of the widgets: the card at the foot of Today says how to add it (`WidgetOffer`; every other launch
+    /// of a DEBUG build has the card closed).
+    case widgetOffer
     /// Field Notebook 的设置子页（截图巡览与无障碍审计直达；场景屏弹出设置，设置页据 `current` 推到那一页）：数据页、删除确认
     ///（数据页自动打开）、WHOOP 页、Apple 健康页、「You」页、走动节奏表、隐私政策。
     case dataPage
@@ -81,6 +87,11 @@ enum DebugLaunchScreen: String {
     /// the accessibility audit and the UI tests.
     case notebook
     case notebookWeek
+    /// "How it works" opened from Settings, as after a tap on its row (`HowItWorksScreen`; D-UI-25). Its row stands only with
+    /// `-DVHome scene`.
+    case howItWorks
+    /// "What do I need?" opened over Home, as after a tap on its link (`FirstRunNeedsPage`; D-UI-25), for the audit and the tour.
+    case firstRunNeeds
 
     /// 启动参数 `-DVScreen x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: DebugLaunchScreen? {
@@ -318,6 +329,28 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
+    /// `-DVSampleDay rested|usual|wornOut` (DEBUG only, 25 December 2026): the scene Home's sample stands on this day from the start, as if
+    /// it had been touched (`SampleDays`): on the first screen its two sentences are up, after "Look around first" its readings.
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest fresh -DVHome scene -DVSampleDay wornOut
+    static var sampleDay: SampleDay? {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "DVSampleDay").flatMap(SampleDay.init(rawValue:))
+        #else
+        nil
+        #endif
+    }
+
+    /// `-DVRequestMark YES` (DEBUG only, 25 December 2026; the UI tests alone): how often the app has asked the system for Health access and for
+    /// notifications in this run, as the value of an invisible element (`UITestRequestMark`, `AccessibilityID.Root.requests`).
+    static var marksRequests: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "DVRequestMark")
+        #else
+        false
+        #endif
+    }
+
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。
     static var onboardingStep: OnboardingStep? {
         #if DEBUG
@@ -353,7 +386,7 @@ enum DebugLaunchScreen: String {
     var opensSettings: Bool {
         switch self {
         case .settings, .hardwareChanges, .alertLayers, .diagnostics, .purchase, .dataPage, .deleteAll, .whoopPage, .appleHealth, .profile,
-             .walkRhythm, .privacyPolicy:
+             .walkRhythm, .privacyPolicy, .howItWorks:
             true
         default: false
         }

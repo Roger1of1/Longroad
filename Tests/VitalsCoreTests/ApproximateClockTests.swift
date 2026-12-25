@@ -2,8 +2,9 @@ import Foundation
 import Testing
 import VitalsCore
 
-/// The quarter-hour rule for estimated times (D-UI-25): the nearest quarter, never one that has passed.
-@Suite("An estimated time is said to the quarter hour, and always ahead")
+/// The quarter-hour rule for estimated times (D-UI-25), and the five minutes of a focus session's stretch: the nearest, never one
+/// that has passed.
+@Suite("An estimated time is said to the quarter hour, a stretch's end to five minutes, and always ahead")
 struct ApproximateClockTests {
 
     private static func calendar(_ zone: String, locale: String = "en_US") throws -> Calendar {
@@ -109,6 +110,26 @@ struct ApproximateClockTests {
         let autumn: Date = ApproximateClock.quarterHour(back, after: autumnNight, calendar: calendar)
         #expect(Self.wall(back, calendar) == [7, 1, 53, 0])
         #expect(Self.wall(autumn, calendar) == [7, 1, 0, 0] && autumn.timeIntervalSince(back) == 7 * 60)
+    }
+
+    @Test("A stretch's end goes to the nearest five minutes: 10:22 is 10:20, 10:23 is 10:25, and 10:20 said at 10:20 is 10:25")
+    func fiveMinutes() throws {
+        let calendar: Calendar = try Self.calendar("America/Los_Angeles")
+        let cases: [(date: [Int], now: [Int], shown: [Int])] = [
+            ([10, 22], [9, 57], [3, 10, 20, 0]), ([10, 23], [9, 58], [3, 10, 25, 0]), ([10, 20], [9, 40], [3, 10, 20, 0]),
+            ([10, 20], [10, 20], [3, 10, 25, 0]), ([10, 22], [10, 21], [3, 10, 25, 0]), ([10, 24], [10, 23], [3, 10, 25, 0]),
+        ]
+        for item in cases {
+            let date: Date = try Self.moment(item.date[0], item.date[1], in: calendar)
+            let now: Date = try Self.moment(item.now[0], item.now[1], in: calendar)
+            let said: Date = ApproximateClock.fiveMinutes(date, after: now, calendar: calendar)
+            #expect(Self.wall(said, calendar) == item.shown, "\(item.date) at \(item.now)")
+        }
+        // A zone three quarters of an hour from Greenwich, and midnight.
+        let kathmandu: Calendar = try Self.calendar("Asia/Kathmandu")
+        let late: Date = try Self.moment(23, 58, in: kathmandu)
+        let evening: Date = try Self.moment(23, 30, in: kathmandu)
+        #expect(Self.wall(ApproximateClock.fiveMinutes(late, after: evening, calendar: kathmandu), kathmandu) == [4, 0, 0, 0])
     }
 
     @Test("Any minute of a day, said at an earlier minute: later than now, on a quarter, and within a quarter of the true time")

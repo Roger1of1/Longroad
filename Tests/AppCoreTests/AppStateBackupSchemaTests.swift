@@ -43,7 +43,7 @@ struct AppStateBackupSchemaTests {
     // MARK: - Values as the writers store them
 
     /// Everything set: every optional member present (a figure family other than the default, which alone is written; focus
-    /// taught, written only when true), every
+    /// taught, written only when true; the Health choice, written only when set), every
     /// rhythm tier, all three layers.
     private static func storeFull(into defaults: SharedDefaults) throws {
         ProfileSettings(
@@ -57,7 +57,7 @@ struct AppStateBackupSchemaTests {
                 care: Rhythm(readingMinutes: 30, walkingMinutes: 8), recover: Rhythm(readingMinutes: 20, walkingMinutes: 10)
             ),
             onboardingCompleted: true, notificationChoice: .requested, experimentEnabled: false, bodyAgeOptOut: true,
-            figureFamily: "woman", focusIntroduced: true
+            figureFamily: "woman", focusIntroduced: true, healthChoice: .requested
         ).save(to: defaults)
         try ExperimentLifecycleState(
             startedAt: date1970(1_760_000_000), modes: [.walkLength: .fixedHigh, .readingInterval: .fixedLow],
@@ -70,10 +70,10 @@ struct AppStateBackupSchemaTests {
         NotificationReadiness.save(Set(NotificationLayer.allCases), to: defaults)
     }
 
-    /// The defaults: nothing optional, no rhythm, the other two notification choice and modes.
+    /// The defaults: nothing optional, no rhythm, the other notification and Health choice and the other two modes.
     private static func storeDefaults(into defaults: SharedDefaults) throws {
         ProfileSettings(nightSource: .appleWatch).save(to: defaults.defaults)
-        AppPreferences(notificationChoice: .deferred).save(to: defaults)
+        AppPreferences(notificationChoice: .deferred, healthChoice: .deferred).save(to: defaults)
         try ExperimentLifecycleState(modes: [.readingInterval: .randomized, .walkLength: .tableDefault]).save(to: defaults)
         try ForecastCalibrationState.initial.save(to: defaults)
         NotificationReadiness.save([], to: defaults)
@@ -108,7 +108,7 @@ struct AppStateBackupSchemaTests {
         #expect(uncovered.isEmpty, "\(uncovered.joined(separator: "\n"))")
     }
 
-    @Test("The schema's closed sets are the production ones: night sources, notification layers and choices, rhythm tiers, factors and modes")
+    @Test("The schema's closed sets are the production ones: night sources, notification layers and choices, Health choices, rhythm tiers, factors and modes")
     func closedSetsMatchTheProductionTypes() throws {
         let schema = try Self.schema()
         func strings(_ pointer: String) throws -> [String] {
@@ -117,6 +117,7 @@ struct AppStateBackupSchemaTests {
         #expect(try strings("#/$defs/profileSettings/properties/nightSource") == NightSource.allCases.map(\.rawValue))
         #expect(try strings("#/$defs/notificationReadiness/items") == NotificationLayer.allCases.map(\.rawValue))
         #expect(try Set(strings("#/$defs/preferences/properties/notificationChoice")) == [NotificationChoice.requested.rawValue, NotificationChoice.deferred.rawValue])
+        #expect(try Set(strings("#/$defs/preferences/properties/healthChoice")) == [HealthChoice.requested.rawValue, HealthChoice.deferred.rawValue])
         #expect(try strings("#/$defs/experimentFactor") == ExperimentFactor.allCases.map(\.rawValue))
         #expect(try strings("#/$defs/experimentLifecycle/properties/modes/additionalProperties") == FactorMode.allCases.map(\.rawValue))
         let tiers = try #require(schema.resolve("#/$defs/preferences/properties/rhythmOverrides/properties")?.objectValue).keys
