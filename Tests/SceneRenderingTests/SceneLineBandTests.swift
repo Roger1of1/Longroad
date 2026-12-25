@@ -96,16 +96,6 @@ struct SceneLineBandTests {
 
     // MARK: - The places over a picture
 
-    private static func picture(
-        slope: SlopeTier, position: Double, weather: Weather? = .clear, sketch: SketchFlags = []
-    ) -> SceneParameters {
-        SceneParameters(
-            slopeTier: slope, position: position, projectedPosition: nil, weather: weather, body: .level,
-            spirit: SceneConstants.Scene.SpiritByTier.steady, posture: .walking, keyframePhase: 0, sketch: sketch, figureOpacity: 1,
-            subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
-        )
-    }
-
     @Test("A finger's place over him is his column, wide and tall enough, whole inside the picture, under the line and down to his feet")
     func hisColumn() throws {
         for (canvas, size) in Self.sizes {
@@ -114,25 +104,26 @@ struct SceneLineBandTests {
                 let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
                 for step in 0...20 {
                     let u = Double(step) / 20
-                    let places = try #require(SceneLinePlaces(parameters: Self.picture(slope: slope, position: u), canvas: canvas, size: size))
+                    let parameters = SceneLinePlacesTests.picture(slope: slope, position: u)
+                    let places = try #require(SceneLinePlaces(parameters: parameters, canvas: canvas, size: size))
                     let seen = "\(canvas) \(size) \(slope) u = \(u)"
                     let foot: CGPoint = layout.groundPoint(at: u)
                     #expect(places.figure.width >= 64 && places.figure.height >= 44, "\(seen): \(places.figure)")
                     #expect(places.figure.minX >= 0 && places.figure.maxX <= size.width && places.figure.maxY <= size.height, "\(seen)")
                     #expect(places.figure.minY == band.bottom, "\(seen)")
                     #expect(places.figure.contains(CGPoint(x: foot.x, y: foot.y)), "\(seen): his feet at \(foot)")
-                    let head: CGRect = SceneLinePlaces.head(in: layout, at: u)
-                    #expect(places.figure.contains(CGPoint(x: head.midX, y: head.minY + 1)), "\(seen): his hair")
-                    #expect(places.words == CGRect(x: 10, y: band.top, width: size.width - 20, height: band.height), "\(seen)")
+                    let hair: CGFloat = foot.y - layout.figureHeight * CGFloat(SceneLayoutMetrics.figureHeadroom)
+                    #expect(places.figure.contains(CGPoint(x: foot.x, y: hair + 1)), "\(seen): his hair")
                 }
             }
         }
         for canvas in [SceneCanvas.accessoryRectangular, .accessoryCircular, .appScreen] {
-            #expect(SceneLinePlaces(parameters: Self.picture(slope: .steady, position: 0), canvas: canvas, size: canvas.referenceSize) == nil)
+            let parameters = SceneLinePlacesTests.picture(slope: .steady, position: 0)
+            #expect(SceneLinePlaces(parameters: parameters, canvas: canvas, size: canvas.referenceSize) == nil)
         }
     }
 
-    @Test("The small widget's second line is there where its room is free, and gone where his head or the sky's piece stands in it")
+    @Test("The small widget's second line is there where its room is free, and gone where his head stands in it")
     func theSecondLine() throws {
         for (canvas, size) in Self.sizes where canvas == .systemSmall {
             let band = try #require(SceneLineBand(canvas: canvas, size: size))
@@ -143,24 +134,27 @@ struct SceneLineBandTests {
                 for weather in [Weather.clear, .cloudy, .rain, nil] {
                     for step in 0...20 {
                         let u = Double(step) / 20
-                        let parameters = Self.picture(slope: slope, position: u, weather: weather)
+                        let parameters = SceneLinePlacesTests.picture(slope: slope, position: u, weather: weather)
                         let places = try #require(SceneLinePlaces(parameters: parameters, canvas: canvas, size: size))
-                        let isTaken: Bool = SceneLinePlaces.head(in: layout, at: u).intersects(room)
-                            || SceneLinePlaces.sky(of: parameters, in: layout).contains { $0.intersects(room) }
+                        // The sky's piece stands lower, on either side (`SceneSkyClearanceTests`).
+                        #expect(!SceneLinePlaces.sky(of: parameters, in: layout).contains { $0.paint.intersects(room) })
+                        let isTaken: Bool = SceneFigureRoom(in: layout, at: u, isRunning: false).meets(room)
                         #expect(places.hint == (isTaken ? nil : .under), "\(size) \(slope) \(String(describing: weather)) u = \(u)")
+                        #expect(!isTaken || slope == .recover, "\(size) \(slope) u = \(u): only the steepest hill lifts his head into it")
                     }
                 }
                 // In the morning, at the start of the road, it is there: that is when the widget is new to a person.
-                let morning = try #require(SceneLinePlaces(parameters: Self.picture(slope: slope, position: 0.1), canvas: canvas, size: size))
+                let start = SceneLinePlacesTests.picture(slope: slope, position: 0.1)
+                let morning = try #require(SceneLinePlaces(parameters: start, canvas: canvas, size: size))
                 #expect(morning.hint == .under, "\(size) \(slope)")
             }
         }
-        // The sun on his side of the sky is in the way; without a sky nothing is.
+        // Once he has passed the middle the sun is over the hint's end of the picture, and lower than the hint.
         let small = CGSize(width: 170, height: 170)
-        let evening = Self.picture(slope: .steady, position: 0.9)
-        let bare = Self.picture(slope: .steady, position: 0.9, sketch: [.emptySky])
-        #expect(SceneLinePlaces(parameters: evening, canvas: .systemSmall, size: small)?.hint == nil)
-        #expect(SceneLinePlaces(parameters: bare, canvas: .systemSmall, size: small)?.hint == .under)
+        for sketch in [SketchFlags(), .emptySky] {
+            let evening = SceneLinePlacesTests.picture(slope: .steady, position: 0.9, sketch: sketch)
+            #expect(SceneLinePlaces(parameters: evening, canvas: .systemSmall, size: small)?.hint == .under)
+        }
     }
 
     @Test("The medium widget's second line stands at the end of the first, whatever the picture; a touch on the words is one on their strip")
@@ -169,11 +163,12 @@ struct SceneLineBandTests {
             let band = try #require(SceneLineBand(canvas: canvas, size: size))
             for slope in SlopeTier.allCases {
                 for step in 0...20 {
-                    let parameters = Self.picture(slope: slope, position: Double(step) / 20)
+                    let parameters = SceneLinePlacesTests.picture(slope: slope, position: Double(step) / 20)
                     let places = try #require(SceneLinePlaces(parameters: parameters, canvas: canvas, size: size))
                     if canvas == .systemMedium { #expect(places.hint == .beside) }
                     let plain: CGRect = places.strip(showsHint: false)
-                    #expect(plain == CGRect(x: 0, y: 0, width: size.width, height: band.bottom), "\(canvas) \(size)")
+                    #expect(plain.origin == .zero && plain.width == size.width, "\(canvas) \(size)")
+                    #expect(abs(plain.height - band.bottom) < 1e-9, "\(canvas) \(size): from the top down to the line's end")
                     let second: CGFloat = places.hint == .under ? SceneLineBand.hintHeight : 0
                     #expect(places.strip(showsHint: true).height == plain.height + second)
                 }

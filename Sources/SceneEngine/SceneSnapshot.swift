@@ -58,7 +58,7 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
     /// 3.15.0: what `eveningSubtitle` asks for (`DayAdvice`), read with it from `eveningEntryAt` on; nil when it asks for nothing or
     /// clears the line.
     public let eveningAdvice: DayAdvice?
-    /// 3.15.0: when the record `base.figureAge` comes from was written (`FigureAgeShadow.recordedAt`): the settlement that decided the
+    /// 3.15.0: when the record `base.figureAge` comes from was written (its `recordedAt`): the settlement that decided the
     /// day's age, whatever refreshes follow it. nil without a level, and in older snapshots. Nothing in the expansion reads it; the
     /// Home Screen widget says last night for the morning after it (`WidgetFacts.morningEnds`).
     public let figureAgeSetAt: Date?

@@ -15,7 +15,7 @@ public struct DayReadout: Sendable, Hashable, Codable {
     public let recoveryPercent: Int?
     /// The typical day's steps beside the goal, where they are what gave today's walk its length.
     public let walkSteps: WalkSteps?
-    /// true: the person had this day's age on the morning before too, for the same reason (`FigureAgeShadow.repeatsTheMorningBefore`).
+    /// true: the person had this day's age on the morning before too, for the same reason (the daily-age record's `repeatsTheMorningBefore`).
     /// nil otherwise, so that an ordinary day's picture holds nothing about it.
     public let isAgeRepeated: Bool?
 

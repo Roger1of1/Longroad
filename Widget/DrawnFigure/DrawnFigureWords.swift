@@ -229,7 +229,7 @@ private struct DrawnFigureWordsFace: View {
                 NotebookFont.widgetLine(size: band.wordSize), scaledSize: band.wordSize(scale: textScale, roomHeight: room.height)
             )
             .lineLimit(1)
-            .minimumScaleFactor(SceneLineBand.smallestWordScale)
+            .minimumScaleFactor(SceneLineBand.smallestScale)
             .fixedSize(horizontal: false, vertical: true)
             .frame(width: room.width, height: room.height, alignment: Alignment(horizontal: horizontal, vertical: vertical))
             .offset(x: room.minX, y: room.minY)

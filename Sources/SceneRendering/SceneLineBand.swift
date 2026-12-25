@@ -32,9 +32,9 @@ public struct SceneLineBand: Sendable, Equatable {
     /// multiples of their size.
     static let longestEnergyWord: CGFloat = 6.35
     static let longestRecoveryWord: CGFloat = 10.2
-    /// How far one of the two words is set smaller where its room asks for it (his hair beside it, high on the steep hill of a small
-    /// widget), as a share of its size.
-    public static let smallestWordScale: CGFloat = 0.75
+    /// The longest line after a touch in English ("5,800 steps a day, goal 8,000"), in the same way: a word that shares the line's band
+    /// leaves it this much.
+    static let longestAnswer: CGFloat = 11.1
     /// How far a line too long for the picture is set smaller, as a share of its size: far enough for every line at every size of
     /// text and widget, so none is ever cut (`WidgetWordsWidthTests`).
     public static let smallestScale: CGFloat = 0.6

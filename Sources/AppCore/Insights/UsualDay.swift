@@ -26,7 +26,7 @@ extension DayReadout {
 
     /// The numbers a picture carries. `report`: the report of today's own settlement, nil when the picture is not of today's cycle (a
     /// stale one, a night still awaited), so no number is ever another day's. `advice`: what the day's sentence asks for; a walk
-    /// carries the steps its length comes from. `isAgeRepeated`: `FigureAgeShadow.repeatsTheMorningBefore`.
+    /// carries the steps its length comes from. `isAgeRepeated`: the record's `repeatsTheMorningBefore`.
     public init?(report: DailyReport?, usual: UsualDay?, advice: DayAdvice?, isAgeRepeated: Bool) {
         let percent: Int? = report?.readiness?.percentOffUsual()
         var steps: WalkSteps?
