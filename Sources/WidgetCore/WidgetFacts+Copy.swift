@@ -6,7 +6,7 @@ import VitalsCore
 /// the longest scaled a little (`WidgetWordsWidthTests`). Home's own sentences are not here: they come with the picture.
 extension WidgetFacts {
 
-    /// The control over him and over the line, for VoiceOver: a button whose value is the line at rest.
+    /// The control over him and over the line, for VoiceOver: a button whose value is all the picture says (`WidgetLine.spoken`).
     public static let control = LocalizedCopy(en: "What the picture says", zhHans: "画里说了什么")
     /// The small line under the one at rest until the widget has answered a few touches (`WidgetTap.teaches`).
     public static let tapHint = LocalizedCopy(en: "Tap for more", zhHans: "点一下看更多")
@@ -40,6 +40,8 @@ extension WidgetFacts {
         static let easyDayLowRecovery = LocalizedCopy(en: "Low recovery: take it easy", zhHans: "恢复偏低，今天轻松点")
         static let easyDayVeryLowRecovery = LocalizedCopy(en: "Very low recovery: easy day", zhHans: "恢复很低，今天轻松点")
         static let lowThisEvening = LocalizedCopy(en: "Low energy this evening", zhHans: "今晚精力偏低")
+        /// No reading at all yet: the sentence Home has for a night still on its way, and Details' title for it.
+        static let nightAwaited = LocalizedCopy(en: "Waiting on sleep data", zhHans: "等待昨晚的数据")
         static let sampleWalk = LocalizedCopy(en: "Take a {M}-min walk", zhHans: "出门走 {M} 分钟")
 
         static func until(_ energy: Energy) -> LocalizedCopy {
@@ -57,6 +59,12 @@ extension WidgetFacts {
             case .low: LocalizedCopy(en: "Low energy today", zhHans: "今天精力偏低")
             }
         }
+    }
+
+    /// The lines while a focus session runs. Without a known end they are the Live Activity's words (`WidgetCopy.focusing`, `exercising`).
+    enum Focus {
+        static let until = LocalizedCopy(en: "Focus until {X}", zhHans: "专注到 {X}")
+        static let walkUntil = LocalizedCopy(en: "Walk until {X}", zhHans: "走到 {X}")
     }
 
     /// Why he looks so, cause first: "you", because nobody was sure that the old man was meant to be them.
@@ -120,6 +128,7 @@ extension WidgetFacts {
 
     /// The words by the sky's piece and in the hill: the words of Home's key row (`scene.key…`).
     enum Picture {
+        static let recoveryWaiting = LocalizedCopy(en: "{N}-night recovery: waiting", zhHans: "近 {N} 晚恢复：等数据")
         static let noRecovery = LocalizedCopy(en: "No recovery reading", zhHans: "没有恢复读数")
 
         static func energy(_ energy: Energy) -> LocalizedCopy {
@@ -154,6 +163,7 @@ extension WidgetFacts {
         CopyEntry("widget.rest.easyDay.lowRecovery", Rest.easyDayLowRecovery),
         CopyEntry("widget.rest.easyDay.veryLowRecovery", Rest.easyDayVeryLowRecovery),
         CopyEntry("widget.rest.low.thisEvening", Rest.lowThisEvening),
+        CopyEntry("widget.rest.nightAwaited", Rest.nightAwaited),
         CopyEntry("widget.rest.sample", Rest.sampleWalk),
         CopyEntry("widget.rest.high.until", Rest.until(.high)),
         CopyEntry("widget.rest.medium.until", Rest.until(.medium)),
@@ -179,6 +189,8 @@ extension WidgetFacts {
         CopyEntry("widget.number.night", Number.night),
         CopyEntry("widget.number.recovery", Number.recovery),
         CopyEntry("widget.number.steps", Number.steps),
+        CopyEntry("widget.focus.until", Focus.until),
+        CopyEntry("widget.focus.walkUntil", Focus.walkUntil),
     ]
 
     /// The words by the sky's piece.
@@ -194,6 +206,7 @@ extension WidgetFacts {
         CopyEntry("widget.recovery.normal", Picture.recovery(.normal)),
         CopyEntry("widget.recovery.low", Picture.recovery(.low)),
         CopyEntry("widget.recovery.veryLow", Picture.recovery(.veryLow)),
+        CopyEntry("widget.recovery.waiting", Picture.recoveryWaiting),
         CopyEntry("widget.recovery.none", Picture.noRecovery),
     ]
 

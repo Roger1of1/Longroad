@@ -24,4 +24,10 @@ public enum EnergyWord: String, Sendable, Hashable, CaseIterable {
         case .low, .drained: self = .low
         }
     }
+
+    /// The person's own answer's, while it counts: the band he is drawn at, which a day of strain holds to the middle; nil without one.
+    public init?(ownAnswer spirit: SpiritReadout.State) {
+        guard case .reading(let reading) = spirit, case .reported = reading.source else { return nil }
+        self.init(reading.band)
+    }
 }

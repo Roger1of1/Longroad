@@ -49,6 +49,19 @@ struct WidgetOneNameTests {
         }
     }
 
+    /// The picture does not carry whether the person's usual is still being learned: on such a day Home's cell says "Learning" and the
+    /// widget only that there is no reading.
+    @Test("A dashed road: awaited or without a reading, in the words of Home's cell, its answer and Details' title")
+    func dashedRoad() throws {
+        for language in CopyLanguage.allCases {
+            #expect(WidgetFacts.Rest.nightAwaited.text(language) == (try AppCatalogue.value("home.slope.wait.lastNight", language)))
+            let waiting: String = try AppCatalogue.value("scene.key.waiting", language).lowercased()
+            #expect(WidgetFacts.Picture.recoveryWaiting.text(language).hasSuffix((language == .en ? ": " : "：") + waiting))
+            let none: String = WidgetFacts.Picture.noRecovery.text(language)
+            #expect(try AppCatalogue.value("scene.answer.hill.none", language).contains(none), "\(none)")
+        }
+    }
+
     @Test("An easy day the hill asks for names the recovery as the line at the edge of Home's sheet does")
     func easyDays() throws {
         for (copy, name) in [(WidgetFacts.Rest.easyDayLowRecovery, "low"), (WidgetFacts.Rest.easyDayVeryLowRecovery, "veryLow")] {
@@ -69,6 +82,17 @@ struct WidgetOneNameTests {
             #expect(sentence.contains(person))
             let energy: String = try AppCatalogue.value("home.notebook.name.energy", language).lowercased()
             #expect(sentence.contains((language == .en ? "the sky is your " : "天空是你的") + energy))
+        }
+    }
+
+    /// Home rounds a stretch's end to five minutes and says so; the widget gives the minute it is planned for.
+    @Test("A focus session: Home's headline without its \"about\"")
+    func focusSession() throws {
+        for (copy, key) in [(WidgetFacts.Focus.until, "focus.until %@"), (WidgetFacts.Focus.walkUntil, "focus.walk.until %@")] {
+            let english: String = try AppCatalogue.value(key, .en)
+            let chinese: String = try AppCatalogue.value(key, .zhHans)
+            #expect(copy.en == english.replacingOccurrences(of: "about %@", with: "{X}"), "\(english)")
+            #expect(copy.zhHans == chinese.replacingOccurrences(of: "大约 %@", with: " {X}"), "\(chinese)")
         }
     }
 

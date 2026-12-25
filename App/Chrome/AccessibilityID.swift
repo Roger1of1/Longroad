@@ -96,7 +96,8 @@ enum AccessibilityID {
         /// readouts are read. The scene Home has no line under its verdict since 28 November 2026 (Roger, the UI text audit's
         /// L1): its tests wait for the day's verdict instead (`dayVerdict`).
         static let summary = "scene.summary"
-        /// The scene Home's verdict when it is the settled day's own sentence (`SceneChromeState.subtitle` with a settled picture):
+        /// The scene Home's verdict when it is the settled day's own sentence (`SceneChromeState.subtitle` with a settled picture), or
+        /// on a day without one what the person in the picture, the sky or the hill says (`SceneAnswer.speaker`, 25 December 2026):
         /// there only once a settled picture is in, never on the first run, a notice, a setup prompt or the trial's last day (its
         /// container is `chromeLine` in every state). What the scene Home's UI tests and screenshot stops wait for since its notes
         /// went (1 December 2026, D-UI-23; until then the Recovery note, there once the readouts were read).

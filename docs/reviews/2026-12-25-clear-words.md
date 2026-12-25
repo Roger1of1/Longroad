@@ -22,18 +22,46 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - Done: a focus session on the scene Home has no card of its own: the headline says until about when and what comes next, and the foot card's row shows the page filling (`SceneSessionWords`,
   `SceneSessionRow`). "Remind me then" stands beside the first session's walk, on both Homes. The focus words, the Live Activity's lines and the filled stop square.
 - Done: "How do you feel?" as the tested preview shows it: headed by its question, a word under every face and every box, one line that says what the answers are for. The day's sentences.
-- Done: the first-run pages, the tour and the beta row "How you look" in the new words; no "figure" for the person in the app's catalogue (VoiceOver's description of the picture keeps its picture
-  words, "Figure walking" among them: the plan's 2.3). Two tests keep it so: `ClearWordsCatalogTests` (no retired word comes back, and the hill is never "the slope") and `OneNameTests` (one reading,
+- Done: the first-run pages, the tour and the beta row "How you look" in the new words; no "figure" for the person in the app's catalogue (VoiceOver's description of the picture kept
+  "Figure walking" at first; the lead changed that one too). Two tests keep it so: `ClearWordsCatalogTests` (no retired word comes back, and the hill is never "the slope") and `OneNameTests` (one reading,
   one word on every surface).
 - Done: the comments and the living documents (the specification, the scene's elements, the architecture, the field validation) quote the words as they are now; a hostile read of the whole diff.
 - Done: UI tests, audits and tour stops for a focus session on the scene Home (`-DVScreen firstFocus`: a first session of somebody who has put notifications off).
 - Done: a tap on a head in the week tab says why he looked so that day, and the card at the foot of Details' Today tab that says how to put the picture on the Home Screen (`WidgetOfferCard`,
   3.6; the plan allowed it to be cut).
 - Done, with lanes D and E on the branch: one 30-minute rule for "as usual" (`NightHours.mostMinutesAsUsual`; Details and the widget each had a copy), the widget's words held to the app's
-  catalogue (`WidgetOneNameTests`), one helper for "no word over the person" in the UI tests, and the tour's count (291 launches).
+  catalogue (`WidgetOneNameTests`), one helper for "no word over the person" in the UI tests, and the tour's count.
 - Done: the rhythm screen and the reading shortcut say "hill"; the still widget's sentence in the gallery says what the picture means; Delete All Data forgets the widget card's close mark and the
   scene Home's hint.
-- Nothing of this lane is left to build. What only a Mac or a phone can show stands at the end; the open points before it.
+- Done: eleven findings of an independent reader of Home, Details, focus and "How do you feel?" (the evening of 25 December, UTC), Home's own files included. Each was checked against the code first;
+  all eleven held, and each is a commit of its own:
+  1. **"That brings today to about 8,300 steps" was a usual day's sum, said as today's.** It starts now where today is heading: the number the Steps page gives for bedtime, never less than the steps so
+     far; without that number a typical day, without either nothing. One rule (`SceneDayAdvice`), for Home, the Steps page and the sample. The sample's two days with a walk head for 5,800 without it
+     (the pace is slower, the steps so far and his place on the road are the same), so their line still says 8,300.
+  2. **A day that asks for nothing left the scene Home without a word,** and used up the hint's only day unseen. For somebody new it was the usual day: the walk and the bedtime open 42 days after the
+     first scored night. The person tells of it now, in the words of their own answer; without a reading of them the sky does, without a forecast the hill (`SceneAnswer.speaker`). Nothing stands
+     under it but the hint on its day, and the hint's day is stored only when the hint is drawn. A touch on the words is a touch on that part. The classic Home keeps its empty line.
+  3. **VoiceOver called the person's cell "Last night" on every day,** over "You moved more yesterday" too. The cells are Energy, Recovery and You today now, whatever they read
+     (`SceneKeyCell.spokenName`); Voice Control takes these names and the words that are seen on a cell.
+  4. **Without a forecast Home's energy said "Waiting" while Details said "High energy"** from the person's own answer. The cell takes that answer's word now, and the line "You said high at 8:10 AM"
+     stands under the sky's sentence. The empty sky and its mark stay empty.
+  5. **"Tomorrow morning starts fresh." after hard nights was untrue:** one confirmed hard night draws an old person for seven mornings. That day says "A hard night can show for up to a week." now;
+     the other days keep the fresh start, which is true there. Which sentence stands on which day is a pure rule with a test against the engine's own window (`FigureAgeAdvice`).
+  6. **At the largest text sizes the sky could not be tapped,** nor an answer put away: the words' scroll view lies over the picture. What is empty in it hears the picture's taps now, in the picture's
+     own coordinates; the words keep theirs and a drag still scrolls.
+  7. **Recovery said "Waiting" on days when nothing was on its way.** It says "Waiting" only while last night is, "Learning" until the person's usual is known, "No reading" on a trip or after a night
+     without a score. One rule (`SlopeReadout.Wait.kind`) for the cell, its answer, the card and the page in Details and the classic Home; the page's line for the first weeks no longer promises a
+     reading after the first night. The widget says "Waiting on sleep data" when it has no reading at all, and "No recovery reading" on a dashed road: whether the usual is still being
+     learned does not travel with the picture (that would be an engine change), so on such a day it does not say "Learning".
+  8. **Methods described faint dashes ahead of the person,** which the scene Home and the widgets no longer draw. It speaks of the dashed line on the Steps page now, in both languages. The classic
+     Home of the public build and the Lock Screen's rectangle still draw the dashes.
+  9. **The last walk before the three-hour limit said "Then back to it", and the session ended with it.** On an ordinary day (40 and 5 minutes) that is the fourth walk of every session that runs its
+     full length. The line stands only where a focused stretch follows (`NextWalk.returnsToFocus`), on the scene Home and on the classic Home's card.
+  10. **"Remind me then" did nothing and disappeared where the system refuses notifications** (after a Delete All Data, for one: the system keeps the refusal, Longroad forgets that it asked). The
+      permission is read first now. Where the system asks no more, the tap opens Longroad's page in the system settings, as Settings does; nothing is noted and the line stays. Back in the app with
+      notifications on, the walks are announced and the line goes.
+  11. **"Slope not set yet" is "Hill not set yet"** on the Lock Screen's one line and in VoiceOver's description of the picture: the app speaks of the hill. The Chinese said 坡 all along and stays.
+- What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions
 
@@ -54,7 +82,10 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
   asks how the last stretch felt, 30 pt more, until a face is tapped, and then shows what was noted. A workout has no end of its own, so its headline says that it ends by itself.
   An answer that stands when a session starts or ends is put away (`HomeScenePage`): under VoiceOver, under Switch Control and at the accessibility text sizes it has no limit of its own.
 - **"Remind me then"** is offered on a focused stretch with a walk after it, until a walk has begun once or the person has been asked about notifications. It asks the system's question and then
-  schedules the walks of the running session again (`FocusPort.remindOfWalks`): what was scheduled at the start, before the permission, the system did not keep.
+  schedules the walks of the running session again (`FocusPort.remindOfWalks`): what was scheduled at the start, before the permission, the system did not keep. Where the system refuses already
+  (`WalkReminder.refused`) the way is Settings' own, `URL.notificationSettings`, and the way back tries once more by itself: the person has asked for the reminder already.
+- **Beyond the plan's words,** where its section 3.14 does not say it already: "Tomorrow morning starts fresh." (3.7) is not said after hard nights; "Then back to it" (3.10 (j)) not on the last walk
+  before the limit; the widget's hill on a dashed road (3.13) says that recovery is waiting while the sky is empty too, and nothing under a sentence that says why already.
 - **The classic Home** keeps its session card, with the new words. Its line says both things at once: "Until about 10:55 AM, then walk 5 min".
 - **"How do you feel?" is a new version of both questions** (`InsightsConstants.CheckIn`, version 2), because `CheckInQuestion` asks for one whenever the words of the answers change. The stored
   numbers stay 1 to 5. The engine's band mapping covers both versions (`SceneConstants.Scene.CurrentEnergy.questionVersions`), so an answer counts as it did; no stored input reads otherwise, so
@@ -81,8 +112,16 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 
 ## Checks
 
-On 25 December, 16:46 to 17:05 UTC, after the machine's restart, on this lane's last code (`c7568184`); the filtered tests once more after the last merge (`e1d09891`), with
-`SceneHomeSketch` beside them: 47 tests in 7 suites, all pass.
+**The eleven findings,** on 25 December, 17:46 to 18:01 UTC, on `4b908c08` (this branch and the joined one at one commit) with two comments wrapped anew. What came after it (`2e772998`) is the lead's
+change of three English words in `SceneVocabulary`, which only a Mac runs the tests of.
+
+- The tests that match, on Linux: 178 tests in 22 suites, all pass.
+- Type-check on Linux: the packages, the app in Debug, Release, Internal and Beta, `WidgetCoreTests`, `SceneRenderingTests`, `AppPresentationTests` and `AppCoreTests`: no error, no warning.
+- The UI tests' type-check: the same eight errors in seven files as below, all Linux's own.
+- `python3 tools/strings.py check`, the stubs' guard and the repository's checks: pass.
+
+**Before them,** 16:46 to 17:05 UTC, after the machine's restart, on `c7568184`; the filtered tests once more after a merge (`e1d09891`), with `SceneHomeSketch` beside them: 47 tests in 7 suites, all
+pass.
 
 - Filtered tests, `StoredName|DeletionGuard|WidgetCopy|OneName|ClearWords|BuildVariantGuard`: 40 tests in 6 suites, all pass.
 - Type-check on Linux: the packages, the app in Debug, Release, Internal and Beta, `WidgetCoreTests` and `VitalsCoreTests`: no error, no warning.
@@ -94,7 +133,12 @@ corrected (`6f33cf87`), and that wider filter has not been run again here.
 
 ## Open points
 
-- `SceneVocabulary.slopeNotSet` still says "Slope not set yet", on the Lock Screen's one line and in VoiceOver's description. The plan's 2.3 changes only the age words there, so it stayed.
+- The widget cannot say "Learning" while the person's usual is being learned: that does not travel with the picture (`SceneParameters`), and adding it would change the engine's output. It says "No
+  recovery reading" on those days, and Home, Details and the page say "Learning".
+- The person's own cell has one word for no reading, "Waiting", and its answer says that they are drawn "once last night is in". A morning without a usual to compare with has a night and no person all
+  the same: finding 7's flaw, one cell further. It belongs with the rule for last night (3.14 (a)), so it is left to it.
+- The classic Home (the public build) and the Lock Screen's rectangle still draw the faint dashes ahead of the person, which Methods no longer describes: only the scene Home and the Home Screen
+  widgets leave them out (`withoutProjectedPosition`).
 - The App Store subtitle still says "hillside" (`docs/release/app-store-submission.md`, with a replacement proposed beside it): Roger's decision.
 - One Chinese reader who has not seen the app reads the Chinese before the freeze (6.6).
 
@@ -105,7 +149,8 @@ Built and run on the Mac only (Linux type-checks them): `HomeReadoutsModelTests`
 `AppCopyLanguageTests` in AppCoreTests; WidgetCoreTests, SceneRenderingTests, InspectCoreTests. UI tests this lane wrote or changed: `FocusSessionTests` (a first session on the scene Home, on the
 standard phone and on 375 x 667; the walk's five faces), `HomeTests` (a head in the week, the widget card, You today), `CheckInTests`, `HomeAnswersTests`, `NotebookFitTests`,
 `AccessibilityAuditTests` (`testHomeSceneFocus`, `testHomeSceneWalk`, `testNotebookWidgetCard`), and the tour's new stops `home-scene-focus`, `home-scene-focus-small`, `home-scene-walk` and
-`notebook-widget`.
+`notebook-widget`. With the eleven findings came `HomeAnswersTests` (`testADayWithoutASentenceIsToldByThePerson`, `testTheSkyUnderScrollingWordsHearsATap`), a smoke test of the day without advice
+(`homeNoAdvice`), the tour's stop `home-scene-noAdvice`, and new cases in `SceneScreenFocusTests`, `FocusPanelStateTests`, `ExampleSampleDayTests` and `SceneVocabularyTests`.
 
 What to look at, in both languages, light and dark, and once at the largest text:
 
@@ -121,3 +166,6 @@ What to look at, in both languages, light and dark, and once at the largest text
 8. **VoiceOver:** the week's rows (a day and its reason), the session's words on the scene Home, the widget card's button (Expanded, Collapsed) and its close mark.
 9. **Delete All Data,** in a Beta build on a phone (Debug keeps both flags for the run only): after the new first run the line "Tap the road, the sky or the person" stands on Home again, and, once the
    picture has settled, the widget card stands in Details again.
+10. **The eleven findings:** what a phone can show of them stands in [field validation](../field-validation.md), item 84. The four that no test can settle: the headline of a day without advice, read by somebody new; at the
+   largest text size a tap on the sky beside the words, and the words still scrolling under a finger; "Remind me then" with notifications off in the system settings; and Voice Control, which should
+   know the cells by their names ("Tap You today") and by the words that are seen on them.

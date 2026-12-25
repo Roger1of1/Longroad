@@ -423,7 +423,7 @@ extension ExampleDay {
             }
             return SubtitleComposer.subtitle(
                 isProvisional: !settled || script.lastNightPending, needsReauth: false,
-                appleNight: script.lastNightPending && script.nightSource == .appleWatch, action: action, language: language
+                awaited: script.lastNightPending && script.nightSource == .appleWatch ? .health : .whoop, action: action, language: language
             )
         }
 

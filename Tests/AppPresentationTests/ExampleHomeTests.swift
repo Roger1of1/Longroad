@@ -186,8 +186,8 @@ struct ExampleHomeTests {
                 continue
             }
             let advice = SceneDayAdvice.make(
-                sentence: sentence, action: readouts.todayReport(drawn: scene.drawnSnapshot)?.action, slope: slope, typicalSteps: nil,
-                ageYears: nil, pages: HomeLayout.Entry.allCases
+                sentence: sentence, action: readouts.todayReport(drawn: scene.drawnSnapshot)?.action, slope: slope, road: .waiting,
+                typicalSteps: nil, pages: HomeLayout.Entry.allCases
             )
             #expect(advice.page == (step.id == .walk ? .road : .slope), "\(day)")
         }

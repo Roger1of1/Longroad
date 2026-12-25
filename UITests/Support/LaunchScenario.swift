@@ -38,6 +38,8 @@ struct LaunchScenario {
         /// `homeSteepRain`'s Recover morning with the child seated on the very steep slope, resting, tired in the rain
         /// (5 December 2026).
         case homeSteepRainSeat
+        /// `homeOldTimer`'s day without its walk: nothing is asked for, and the person tells of the day (25 December 2026).
+        case homeNoAdvice
     }
 
     /// Text sizes (`-UIPreferredContentSizeCategoryName`) the tests pin: the smallest, the default, the next one up (the size of Roger's

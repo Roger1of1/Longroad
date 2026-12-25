@@ -33,7 +33,7 @@ extension SceneWidgetEntry {
     /// `DrawnFigureTimeline`): everything as it is but the date, and never the age line (its three seconds belong to the tap).
     public func copy(at date: Date) -> SceneWidgetEntry {
         SceneWidgetEntry(
-            date: date, parameters: parameters, showsAgeLine: false, focusActive: focusActive, focusTimer: focusTimer,
+            date: date, parameters: parameters, showsAgeLine: false, focusActive: focusActive, focusTimer: focusTimer, session: session,
             placeholder: placeholder, line: line
         )
     }

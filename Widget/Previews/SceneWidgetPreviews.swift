@@ -14,11 +14,11 @@ private enum PreviewEntries {
     static let now = Date()
 
     static func scene(
-        _ parameters: SceneParameters, showsAgeLine: Bool = false, focusActive: Bool = false, timer: SceneFocusTimer? = nil
+        _ parameters: SceneParameters, showsAgeLine: Bool = false, session: WidgetFacts.Session? = nil, timer: SceneFocusTimer? = nil
     ) -> SceneEntry {
         SceneEntry(content: SceneWidgetEntry(
             date: now, parameters: parameters, showsAgeLine: showsAgeLine,
-            focusActive: focusActive, focusTimer: timer, placeholder: nil
+            focusActive: session != nil, focusTimer: timer, session: session, placeholder: nil
         ))
     }
 
@@ -35,12 +35,12 @@ private enum PreviewEntries {
     ), showsAgeLine: true)
     static let reading = scene(
         SceneSamples.parameters(slope: .recover, position: 0.35, projectedPosition: nil, weather: .rain, posture: .reading),
-        focusActive: true,
+        session: .focusing(until: now.addingTimeInterval(900)),
         timer: SceneFocusTimer(kind: .reading, interval: now.addingTimeInterval(-600)...now.addingTimeInterval(900), travel: nil)
     )
     static let walking = scene(
         SceneSamples.parameters(slope: .steady, position: 0.5, projectedPosition: nil, posture: .walking),
-        focusActive: true,
+        session: .walking(until: now.addingTimeInterval(240)),
         timer: SceneFocusTimer(
             kind: .walking, interval: now.addingTimeInterval(-60)...now.addingTimeInterval(240),
             travel: .init(interval: now.addingTimeInterval(-60)...now.addingTimeInterval(240), from: 0.5, to: 0.58)

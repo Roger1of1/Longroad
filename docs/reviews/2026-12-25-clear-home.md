@@ -6,7 +6,7 @@ feels or sounds on a phone waits for the Mac round and is listed at the end.
 
 ## What this lane builds
 
-- Plan 3.0: one time rule (`Sources/VitalsCore/ApproximateClock.swift`), the nearest quarter hour with "about".
+- Plan 3.0: one time rule (`Sources/VitalsCore/ApproximateClock.swift`), the quarter hour with "about" (the nearest at first; since the reviews of 25 December the one the time falls on, or the next).
 - Plan 3.3, 3.10 (a) and 3.13 (g): the key row in the foot card (Energy now, 7-night recovery, and the time his reason is about; `SceneKeyRow`), the word
   "Details" in the header, the one line until the first touch, and the end of the caption "Swipe up for the Notebook".
 - Plan 3.4, 3.10 (b) and 3.13 (g): the headline answers a touch on a cell, the sky, the road or the person, or on itself (`SceneAnswer`, `SceneDayAdvice`,

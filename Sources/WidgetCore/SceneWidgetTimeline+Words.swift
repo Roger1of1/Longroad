@@ -28,7 +28,7 @@ extension SceneWidgetTimeline {
                 continue
             }
             let saying: WidgetFacts.Saying = WidgetFacts.saying(
-                entry.parameters, isMorning: morningEnds.map { entry.date < $0 } ?? false,
+                entry.parameters, session: entry.session, isMorning: morningEnds.map { entry.date < $0 } ?? false,
                 energyUntil: Self.energyEnds(after: entry, in: pictured), at: entry.date, calendar: calendar, language: language
             )
             let line = WidgetLine(saying: saying, tap: tap, at: entry.date, size: size)
@@ -70,7 +70,7 @@ extension SceneWidgetEntry {
         guard placeholder == nil else { return self }
         return SceneWidgetEntry(
             date: date, parameters: parameters.walkingByDay(focusActive: focusActive).withoutProjectedPosition, showsAgeLine: showsAgeLine,
-            focusActive: focusActive, focusTimer: focusTimer, placeholder: nil, line: line
+            focusActive: focusActive, focusTimer: focusTimer, session: session, placeholder: nil, line: line
         )
     }
 
@@ -78,7 +78,7 @@ extension SceneWidgetEntry {
     func saying(_ line: WidgetLine) -> SceneWidgetEntry {
         SceneWidgetEntry(
             date: date, parameters: parameters, showsAgeLine: showsAgeLine, focusActive: focusActive, focusTimer: focusTimer,
-            placeholder: placeholder, line: line
+            session: session, placeholder: placeholder, line: line
         )
     }
 }

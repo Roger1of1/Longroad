@@ -77,6 +77,7 @@ struct SceneScreenContent: View {
     @State private var figurePicture = FigurePicture()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.calendar) private var calendar
+    @Environment(\.openURL) private var openURL
     @Environment(\.notebookMotion) private var motion
     @Environment(SampleDays.self) private var sampleDays
     private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
@@ -155,9 +156,11 @@ struct SceneScreenContent: View {
             .onChange(of: readouts.bodyAgeOptOut) {
                 Task { await readouts.load(drawnAt: drawnAt) }
             }
-            // The Notes section closes again once the app has been in the background (D-UI-14).
+            // The Notes section closes again once the app has been in the background (D-UI-14). Back from the system settings, "Remind me
+            // then" is done if notifications were allowed there.
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background { notesUnfold.close() }
+                if phase == .active { Task { await model.returnedToApp() } }
             }
             // A locked Home has no Notes: after an unlock (restore, purchase) in the foreground the section starts closed too.
             .onChange(of: lockReason != nil) { _, locked in
@@ -570,7 +573,12 @@ struct SceneScreenContent: View {
             seeExample: { openSheet { showsExample = true } },
             notesRowsAppeared: { notesUnfold.rowsAppeared() },
             openNotebook: { openSheet { showsNotebook = true } },
-            remindOfWalks: { Task { await model.remindOfWalks() } }
+            remindOfWalks: {
+                Task {
+                    // Refused in the system settings: only the person can allow them again, there.
+                    if await model.remindOfWalks() == .refused, let url = URL.notificationSettings { openURL(url) }
+                }
+            }
         )
     }
 

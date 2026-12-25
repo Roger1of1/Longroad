@@ -235,6 +235,17 @@ struct SceneAnswerTests {
         #expect(answer.said.map { CatalogText.shared.words($0, .chinese) } == chinese)
     }
 
+    @Test("Without a forecast their answer is all there is to say, so its line stands whatever it is", arguments: [
+        (1, "You said low at 9:05 AM"), (2, "You said low at 9:05 AM"), (3, "You said medium at 9:05 AM"), (4, "You said high at 9:05 AM"),
+        (5, "You said high at 9:05 AM"),
+    ])
+    func saidWithoutAForecast(value: Int, line: String) {
+        let answer = Self.sky(nil, spirit: Self.said(value))
+        #expect(CatalogText.shared.words(answer.sentence, .english) == "The sky fills in once last night's sleep is here")
+        #expect(answer.said.map { CatalogText.shared.words($0, .english) } == line)
+        #expect(Self.sky(nil, spirit: .unknown(lastAnswerAt: Self.at(6))).said == nil, "an answer that has run out is not said")
+    }
+
     @Test("On a day of strain the line keeps the word the person chose, not the one he is drawn at")
     func saidOnAStrainDay() {
         let answer = Self.sky(.rain, spirit: Self.said(5, heldBack: true, drawn: .low))
@@ -299,7 +310,73 @@ struct SceneAnswerTests {
         #expect(Self.you(.old, .sleepLength, slept: 8).fact == nil, "you slept less, 8 h against a usual 7 h 36")
         #expect(Self.you(.child, .sleepLength, slept: 7).fact == nil, "you slept longer, 7 h against a usual 7 h 36")
         #expect(Self.you(.old, .sleepLength, slept: 7.6).fact == nil, "the same length is not less")
+        #expect(Self.you(.old, .sleepLength, slept: 7.1).fact == nil, "30 minutes less is as usual on every other morning")
+        #expect(Self.you(.old, .sleepLength, slept: 7.05).fact != nil && Self.you(.child, .sleepLength, slept: 8.15).fact != nil)
+        #expect(Self.you(.child, .sleepLength, slept: 8.1).fact == nil, "and so is 30 minutes more")
         #expect(Self.you(.middle, .usual, slept: 9).fact != nil, "on an ordinary day the two simply stand side by side")
+    }
+
+    // MARK: A day without a sentence of its own
+
+    /// What answers on a day, what is known of the person and of the sky, and the words Home then says by itself; nil: none.
+    struct Wordless: Sendable, CustomTestStringConvertible {
+        let day: String
+        let parts: [ScenePart]
+        let person: FigureAgeReadout.State
+        let sky: WeatherReadout.State
+        let words: String?
+
+        init(
+            _ day: String, _ parts: [ScenePart] = ScenePart.allCases, person: FigureAgeReadout.State = .waiting,
+            sky: WeatherReadout.State = .waiting, words: String?
+        ) {
+            self.day = day
+            self.parts = parts
+            self.person = person
+            self.sky = sky
+            self.words = words
+        }
+
+        var testDescription: String { day }
+    }
+
+    static let shortNight = FigureAgeReadout.State.reading(FigureAgeReadout(level: .old, reason: .sleepLength))
+    static let clearSky: WeatherReadout.State = WeatherReadout.make(
+        snapshot: ReadoutFixtures.snapshot(
+            weather: .clear, timeline: [WeatherTransition(at: at(14, 40), weather: .cloudy)], sketch: [], generatedAt: at(7)
+        ),
+        at: at(10)
+    )
+
+    static let wordlessDays: [Wordless] = [
+        Wordless("the first weeks, after a short night", person: shortNight, sky: clearSky, words: "You slept less, so you look old today"),
+        Wordless("the person is known, the sky is not", person: shortNight, words: "You slept less, so you look old today"),
+        Wordless(
+            "the first own picture: nothing to compare the person with yet", sky: clearSky, words: "Clear sky: high energy until about 2:45 PM"
+        ),
+        Wordless(
+            "body age is off, so the person does not answer", [.sky, .hill], person: shortNight, sky: clearSky,
+            words: "Clear sky: high energy until about 2:45 PM"
+        ),
+        Wordless("neither the person nor the sky is known", words: "The road is dashed while Longroad learns your usual"),
+        Wordless(
+            "body age is off and the sky is empty", [.sky, .hill], person: shortNight, words: "The road is dashed while Longroad learns your usual"
+        ),
+        Wordless("nothing answers yet: the readings are not in", [], person: shortNight, sky: clearSky, words: nil),
+    ]
+
+    /// Until later on 25 December 2026 the scene Home stood without a word on these days. For somebody new that is every ordinary day:
+    /// the walk and the bedtime open 42 days after the first scored night.
+    @Test("A day without a sentence is told by the person, else by the sky, else by the hill, in the words of their answers", arguments: wordlessDays)
+    func wordlessDay(_ day: Wordless) {
+        let answer: SceneAnswer? = SceneAnswer.speaker(among: day.parts, person: day.person, sky: day.sky).map { part in
+            switch part {
+            case .sky: .sky(day.sky, spirit: .waiting, at: Self.at(10), calendar: Self.calendar)
+            case .hill: .hill(.waiting(.firstData), percent: nil)
+            case .you: .you(day.person, sleep: nil)
+            }
+        }
+        #expect(answer.map { CatalogText.shared.words($0.sentence, .english) } == day.words)
     }
 
     @Test("Lengths of time as a sentence says them", arguments: [

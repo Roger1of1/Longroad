@@ -84,6 +84,41 @@ Not in this lane: the second step (plan 3.8.5).
 - **Every still is a frame of his clip** in the light picture. The painted scene stands in only where no frame can be drawn.
 - **The hint is counted over both sizes** and by answered touches only.
 
+## A review from outside, and what was done about it
+
+A reader who had not built any of it went through the widget, its words, its touch and the data behind them (25 December, 09:10 Seattle).
+Each finding was checked against the code first.
+
+1. **An earlier night was told as last night's.** True: the settlement stays current for 36 hours, and his age, the hours and Home's report followed
+   it. So after a night without the watch, and on every morning until the new night is in, the picture and Home gave the hours of the night
+   before. Now one rule, `AppCore.LastNight`: a settled night is last night for twenty hours after its main sleep ended. After that the hill and the
+   sky stay, and nothing is said of a night: no age, no reason, no hours, no advice behind Home's sentence. Home's cell and answer say "waiting"
+   by themselves. Past midnight, and for someone who works at night, nothing changes.
+   *Two edges, left as they are.* The timeline a widget has already been given is not cut between the end of last night (03:00 after waking at
+   seven) and 04:00, when the scene day ends and a new picture is made. And a settled night whose main sleep is not on record is no night that can be
+   named: the picture says nothing of it, where it used to draw his age.
+2. **Before the first settled night everybody read "Awaiting WHOOP score".** True: that day's cycle has no name of a night yet, and whatever was not an
+   Apple night was taken for WHOOP's. Now (`SubtitleComposer.AwaitedNight`): "Waiting on sleep data" until 14:00, "Wear your watch to bed" / 今晚戴着表睡
+   from then until 04:00. The picture made in the morning changes at 14:00 by itself. WHOOP is named only where the person chose it as the source of
+   their nights, or where the latest cycle on record is WHOOP's.
+   *Two differences from the plan.* The words were to be Home's "Wear your watch tonight"; that is 23 letters, and the small widget's line holds 22 and
+   cuts the rest. And where this morning's sleep is on record and only has to settle, the first sentence stays: whoever wore the watch is not told to.
+   *Left.* The scene service cannot know whether a WHOOP is connected before its first cycle is in; for those minutes, in the Internal build, the words
+   are the watch's.
+3. **Over somebody who sat and read, the line advised a walk.** True, on the painted widget too, beside "End focus". Now the line is the session's
+   (`SceneWidgetEntry.session`): "Focus until 10:22 AM", "Walk until 10:32 AM", to the minute because the stretch is planned; "Focusing" where the
+   picture does not know the end, "Exercising" in a workout. A touch leaves the line, names the sky and the hill, and says nothing of last night.
+4. **"High energy until 2:45 PM" could stand until 2:50.** True: the end was rounded to the nearest quarter hour, as on Home, but on the widget nothing
+   changes the line before the energy itself does. It is rounded up now: "until 3 PM". So that Home and Details do not say "about 2:45 PM" for the same
+   end, the one rule rounds up for everyone (`ApproximateClock.quarterHour`).
+5. **22 minutes under the usual was "as usual" one morning and "so you look old" on another.** True: the daily age judges a night against its own
+   baseline, the usual beside it is the last weeks' mean, and any difference was enough. The hours stand beside a child or an old man now only
+   when the two are more than 30 minutes apart; else the line is the reason alone ("Slept less, so you look old"), and a touch leaves it.
+   Home's answer (`SceneAnswer.slept`) and the card "Last night" in Details (`NightCardLine`) keep the same half hour (`NightHours.mostMinutesAsUsual`).
+6. **VoiceOver could miss the answer.** True: it came as another element and was gone after ten seconds. The button's value is now the line and the
+   whole answer ("Take a 25-min walk. 5,800 steps a day, goal 8,000. High energy. 7-night recovery: low"), so nothing has to be touched to hear it. A
+   touch still answers and then opens the app.
+
 ## Checks
 
 - `tools/linux-check/run.sh --filter SceneEngineTests` with the walking rule: 314 tests in 57 suites passed (25 December, 07:33 UTC).
@@ -140,9 +175,16 @@ With the Beta (the build people get) and then, for points 3 and 4, the Internal 
 7. **The looks:** dark, tinted, clear, the largest text size, a sun, a cloud and rain; the words never touch him, the sun or the road.
    Where the phone hides private content while it is locked (StandBy): no words.
 8. **Still:** Reduce Motion on, and Settings, "Moving widget" off: one clean frame of him in the same picture, the words and the touch as before.
-9. **VoiceOver:** "What the picture says, button, Slept 5 h 50, so you look old"; after a double tap the three words as one text.
+9. **VoiceOver:** "What the picture says", then the line and the whole answer, "button"; after a double tap the three words as one text, and
+   another double tap opens the app.
 10. **The night:** near bedtime he sits and rests, and he is still resting at 00:30. At 04:00 the day begins.
 11. **One hour on the Home Screen,** then a workday and a night: the battery's share for Longroad, and whether he ever stood still, black or double.
+12. **A night without the watch.** The next morning: the hill and the sky as the day before, a grown-up in the picture, no hours of sleep on the
+    widget or on Home ("Last night: Waiting"), and no "you look old" from the day before.
+13. **The first day, before any night has settled** (a phone that has never worn a watch to bed): in the morning the widget says "Waiting on sleep
+    data", after 14:00 "Wear your watch to bed", without the app having been opened in between.
+14. **A focus session,** started in the app: the widget says "Focus until …" with the end of the stretch, "Walk until …" in the break, and the day's
+    line again after "End focus". The same on the Release build's widget, beside its button.
 
 ### If something does not hold
 

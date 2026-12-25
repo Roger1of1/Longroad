@@ -142,6 +142,7 @@ let package = Package(
         // (`OnboardingPipelineHold`) and the outlook that drives the first day's words (`FirstPictureOutlook`, with its map from
         // Ingestion's pure `NightHistorySummary` and `BackfillProgress`, and `BackfillFill`, which that map reads) build here too,
         // with U-10's two rules: the tour picture's height (`TourExampleSize`) and focus taught at its first use (`FocusFirstUse`).
+        // What follows a stretch of a session (`NextWalk`), too.
         // Part 2 (23 November 2026): what the scene Home draws in each state (`SceneHomeSketch`), with the chrome's state and the
         // five small Foundation-only types it names.
         // Since 25 December 2026 all of `Readouts/` (until then six files by name): what Home and the pages say, pure functions of
@@ -157,6 +158,7 @@ let package = Package(
                 "Motion", "Readouts", "Scene/BackfillFill+Progress.swift",
                 "Onboarding/OnboardingPipelineHold.swift", "Onboarding/FirstPictureOutlook.swift",
                 "Onboarding/FirstPictureOutlook+Ingestion.swift", "Onboarding/TourExampleSize.swift", "Focus/FocusFirstUse.swift",
+                "Focus/NextWalk.swift",
                 "Example/SampleDay.swift", "Example/SampleHomePlan.swift", "Example/SampleStatus.swift", "Example/SceneHomePageKind.swift",
                 "Scene/SceneHomeSketch.swift", "Scene/SceneChromeState.swift", "Scene/FirstRunStatus.swift", "Scene/SetupPrompt.swift",
                 "Scene/SceneNotice.swift", "Scene/SceneInkTable.swift", "Scene/CatalogLine.swift", "Scene/HeadlineBreak.swift",
@@ -171,7 +173,7 @@ let package = Package(
                 "VitalsCore", "TestSupport",
             ],
             exclude: ["Readouts/FigureAgeReadoutTests.swift", "Readouts/NotebookWeekTests.swift"],
-            sources: ["Motion", "Readouts", "Onboarding", "Scene"]
+            sources: ["Motion", "Readouts", "Onboarding", "Scene", "NextWalkTests.swift"]
         ),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),
@@ -186,24 +188,26 @@ let package = Package(
         ),
         // AppCore's files that need only the engines or nothing at all (25 December 2026): the steps of a typical day, which Home and the
         // widget say; the numbers a picture carries; what the first screen's choice about Health and the one about notifications allow; the
-        // first run's steps; and the Methods page's text, whose tests hold it to the engines' own constants. The rest of AppCore (Storage,
-        // HealthKit, os) stays Mac-only, and so do its other tests.
+        // first run's steps; the Methods page's text, whose tests hold it to the engines' own constants; how long a settled night is last
+        // night and the words before the first one, with the constants file both read. The rest of AppCore (Storage, HealthKit, os) stays
+        // Mac-only, and so do its other tests.
         .target(
-            name: "AppCore", dependencies: ["ActionEngine", "Insights", "VitalsCore"],
+            name: "AppCore", dependencies: ["ActionEngine", "Insights", "SceneEngine", "VitalsCore"],
             sources: [
-                "Insights/TypicalSteps.swift", "Insights/UsualDay.swift", "Notifications/NotificationChoice.swift",
-                "Notifications/NotificationConsent.swift", "Notifications/NotificationPermission.swift", "Settings/HealthChoice.swift",
-                "Settings/HealthConsent.swift", "Settings/MethodsContent.swift", "Settings/MethodsContent+PublicBuild.swift",
-                "Settings/MethodsSection.swift", "Settings/MethodsTopic.swift", "Settings/OnboardingFlow.swift",
-                "Settings/OnboardingStep.swift",
+                "Constants/AppCoreConstants.swift", "Insights/TypicalSteps.swift", "Insights/UsualDay.swift",
+                "Notifications/NotificationChoice.swift", "Notifications/NotificationConsent.swift",
+                "Notifications/NotificationPermission.swift", "Scene/LastNight.swift", "Scene/SubtitleComposer.swift",
+                "Settings/HealthChoice.swift", "Settings/HealthConsent.swift", "Settings/MethodsContent.swift",
+                "Settings/MethodsContent+PublicBuild.swift", "Settings/MethodsSection.swift", "Settings/MethodsTopic.swift",
+                "Settings/OnboardingFlow.swift", "Settings/OnboardingStep.swift",
             ]
         ),
         .testTarget(
             name: "AppCoreTests",
             dependencies: ["AppCore", "ActionEngine", "AgeEngine", "Ingestion", "Insights", "ModelEngine", "SceneEngine", "VitalsCore"],
             sources: [
-                "DayReadoutTests.swift", "HealthConsentTests.swift", "MethodsContentTests.swift", "OnboardingFlowTests.swift",
-                "TypicalStepsTests.swift",
+                "AwaitedNightTests.swift", "DayReadoutTests.swift", "HealthConsentTests.swift", "LastNightTests.swift",
+                "MethodsContentTests.swift", "OnboardingFlowTests.swift", "TypicalStepsTests.swift",
             ]
         ),
         // HealthKitSource 在 HealthKit 之外只缺 os 的 Logger：给它一个什么也不记的替身（run.sh 从 tools/linux-check/os-shim/ 放进 Sources/os/）。

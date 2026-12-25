@@ -20,11 +20,17 @@ struct SceneKeyCellTests {
         var testDescription: String { state }
     }
 
-    static func sky(_ weather: Weather?) -> SceneKeyCell {
+    static func sky(_ weather: Weather?, spirit: SpiritReadout.State = .waiting) -> SceneKeyCell {
         let state = WeatherReadout.make(
             snapshot: ReadoutFixtures.snapshot(weather: weather, sketch: weather == nil ? [.emptySky] : []), at: ReadoutFixtures.now
         )
-        return SceneKeyCell.sky(state, answer: SceneAnswer.sky(state, spirit: .waiting, at: ReadoutFixtures.now, calendar: .current))
+        let answer = SceneAnswer.sky(state, spirit: spirit, at: ReadoutFixtures.now, calendar: .current)
+        return SceneKeyCell.sky(state, spirit: spirit, answer: answer)
+    }
+
+    /// The person's own answer, drawn at `band`: the answer's own, but on a day of strain.
+    static func said(_ value: Int, _ band: SpiritBand, heldBack: Bool = false) -> SpiritReadout.State {
+        .reading(SpiritReadout(band: band, source: .reported(value: value, observedAt: ReadoutFixtures.now), until: nil, heldBack: heldBack))
     }
 
     static func hill(_ tier: StatusTier?) -> SceneKeyCell {
@@ -32,6 +38,10 @@ struct SceneKeyCellTests {
             report: tier.map { ReadoutFixtures.report(tier: $0) }, sceneIsDashed: tier == nil, firstRun: false
         )
         return SceneKeyCell.hill(state, answer: SceneAnswer.hill(state, percent: nil))
+    }
+
+    static func hill(waiting wait: SlopeReadout.Wait) -> SceneKeyCell {
+        SceneKeyCell.hill(.waiting(wait), answer: SceneAnswer.hill(.waiting(wait), percent: nil))
     }
 
     static func you(_ level: FigureAgeLevel, _ reason: DailyFigureAge.Reason) -> SceneKeyCell {
@@ -44,11 +54,34 @@ struct SceneKeyCellTests {
         Case(state: "cloudy", cell: sky(.cloudy), label: "Energy now", value: "Medium", chinese: "现在的精力 一般"),
         Case(state: "rain", cell: sky(.rain), label: "Energy now", value: "Low", chinese: "现在的精力 偏低"),
         Case(state: "no sky", cell: sky(nil), label: "Energy now", value: "Waiting", chinese: "现在的精力 等数据"),
+        // No forecast, but the person said how they are: their word, as on the card in Details.
+        Case(state: "no sky, said 5", cell: sky(nil, spirit: said(5, .high)), label: "Energy now", value: "High", chinese: "现在的精力 充足"),
+        Case(state: "no sky, said 3", cell: sky(nil, spirit: said(3, .steady)), label: "Energy now", value: "Medium", chinese: "现在的精力 一般"),
+        Case(state: "no sky, said 1", cell: sky(nil, spirit: said(1, .drained)), label: "Energy now", value: "Low", chinese: "现在的精力 偏低"),
+        Case(
+            state: "no sky, said 5 on a day of strain", cell: sky(nil, spirit: said(5, .steady, heldBack: true)), label: "Energy now",
+            value: "Medium", chinese: "现在的精力 一般"
+        ),
+        Case(
+            state: "no sky, and the answer has run out", cell: sky(nil, spirit: .unknown(lastAnswerAt: ReadoutFixtures.now)),
+            label: "Energy now", value: "Waiting", chinese: "现在的精力 等数据"
+        ),
+        Case(state: "rain, said 5", cell: sky(.rain, spirit: said(5, .high)), label: "Energy now", value: "Low", chinese: "现在的精力 偏低"),
         Case(state: "Good", cell: hill(.go), label: "7-night recovery", value: "Good", chinese: "近 7 晚恢复 很好"),
         Case(state: "Normal", cell: hill(.steady), label: "7-night recovery", value: "Normal", chinese: "近 7 晚恢复 正常"),
         Case(state: "Low", cell: hill(.care), label: "7-night recovery", value: "Low", chinese: "近 7 晚恢复 偏低"),
         Case(state: "Very low", cell: hill(.recover), label: "7-night recovery", value: "Very low", chinese: "近 7 晚恢复 很低"),
+        // A dashed road: "Waiting" only while last night is on its way. In the first weeks and on a trip nothing is.
         Case(state: "dashed", cell: hill(nil), label: "7-night recovery", value: "Waiting", chinese: "近 7 晚恢复 等数据"),
+        Case(state: "first night", cell: hill(waiting: .firstData), label: "7-night recovery", value: "Learning", chinese: "近 7 晚恢复 了解中"),
+        Case(
+            state: "no usual yet", cell: hill(waiting: .notAssessed(.bandNotEstablished)), label: "7-night recovery", value: "Learning",
+            chinese: "近 7 晚恢复 了解中"
+        ),
+        Case(
+            state: "travelling", cell: hill(waiting: .notAssessed(.travelNotAssessed)), label: "7-night recovery", value: "No reading",
+            chinese: "近 7 晚恢复 没有读数"
+        ),
         Case(state: "child, slept", cell: you(.child, .sleepLength), label: "Last night", value: "Slept more", chinese: "昨晚 睡得多"),
         Case(state: "child, heart", cell: you(.child, .nightHeart), label: "Last night", value: "Good rest", chinese: "昨晚 歇得好"),
         Case(state: "child, moved", cell: you(.child, .movement), label: "Yesterday", value: "Moved more", chinese: "昨天 动得多"),
@@ -76,10 +109,24 @@ struct SceneKeyCellTests {
         #expect(text.words(one.cell.label, .chinese) + " " + text.words(one.cell.value, .chinese) == one.chinese)
     }
 
+    /// Until later on 25 December 2026 the person's cell was called "Last night" on every day, over "You moved more yesterday" too.
+    @Test("VoiceOver and Voice Control call the cells Energy, Recovery and You today, whatever they read", arguments: cases)
+    func spokenNames(_ one: Case) {
+        let (english, chinese): (String, String) = switch one.cell.id {
+        case .sky: ("Energy", "精力")
+        case .hill: ("Recovery", "恢复")
+        case .you: ("You today", "今天的你")
+        }
+        #expect(CatalogText.shared.words(one.cell.spokenName, .english) == english)
+        #expect(CatalogText.shared.words(one.cell.spokenName, .chinese) == chinese)
+    }
+
     @Test("The mark is the piece of the picture the reading is drawn as; without a reading, none")
     func marks() {
         #expect(Self.sky(.rain).mark == .sky(.rain) && Self.sky(nil).mark == .sky(nil))
+        #expect(Self.sky(nil, spirit: Self.said(5, .high)).mark == .sky(nil), "an answer does not paint the sky")
         #expect(Self.hill(.recover).mark == .road(.recover) && Self.hill(nil).mark == .road(nil))
+        #expect(Self.hill(waiting: .notAssessed(.travelNotAssessed)).mark == .road(nil), "a dashed road, whatever it lacks")
         #expect(Self.you(.old, .strain).mark == .head(.old))
         #expect(SceneKeyCell.you(.waiting, answer: SceneAnswer.you(.waiting, sleep: nil)).mark == .head(nil))
         #expect(Self.cases.map(\.cell.id) == Self.cases.map(\.cell.answer.part))

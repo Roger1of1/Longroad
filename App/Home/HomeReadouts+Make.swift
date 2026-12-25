@@ -28,7 +28,7 @@ extension HomeReadouts {
             recoveryPercent: readouts.recoveryPercent(drawn: drawn),
             slept: readouts.sleptHours(drawn: drawn).flatMap(DurationParts.make(hours:)),
             sleep: readouts.sleepAgainstUsual(drawn: drawn),
-            action: readouts.todayReport(drawn: drawn)?.action,
+            action: readouts.action(drawn: drawn),
             typicalSteps: readouts.typicalSteps,
             actualAge: readouts.actualAge,
             bodyAge: readouts.bodyAge(

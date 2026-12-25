@@ -7,7 +7,8 @@ import VitalsCore
 /// The scene Home's three sample days (D-UI-25, `docs/plans/2026-12-24-clear-first-minute.md`, 3.2, its steps from 3.12 and 3.13): the
 /// first picture a new person sees, and Home until their own first one. All three stand at 10:30 and are the same person's
 /// (`ExamplePerson`), whose usual night is 7 h 36 min, whose usual heart rate variability is 44 to 51 ms, and whose typical day of
-/// 5,800 steps is what makes a walk 25 minutes long (the goal is 8,000) and the day about 8,300 steps.
+/// 5,800 steps is what makes a walk 25 minutes long (the goal is 8,000). Both days that ask for the walk are heading for those same
+/// 5,800 without it, so with it they come to about 8,300.
 ///
 /// Each day (`SampleDay`) is **one story**, so whatever is touched says the same thing (`ExampleSampleDayTests` holds every day to it):
 ///
@@ -16,7 +17,7 @@ import VitalsCore
 /// | the hill: a week of nights | easy: 9% above his usual, over the range for four mornings now | flat: as usual | very steep: 21% below his usual, under the range for seven mornings now |
 /// | the sky: energy now, then | clear, medium from 2:45 PM | cloudy, high from 11:30 AM | rain, medium from 12:15 PM |
 /// | the person: last night | a child: 8 h 20 min, slept longer | himself: 7 h 30 min | an old man: 5 h 50 min, slept less |
-/// | steps so far, by bedtime | 3,240, about 8,300 | 2,610, about 8,300 | 1,180, about 5,000 |
+/// | steps so far, by bedtime | 3,240, about 5,800 | 2,610, about 5,800 | 1,180, about 5,000 |
 /// | the day's sentence | a 25-minute walk | a 25-minute walk | an easy day |
 ///
 /// The hill never follows from one night: the worn-out person's last seven nights are all under his usual, the last two of them short.
@@ -42,7 +43,7 @@ extension ExampleDay.Script {
         script.figureAges = [.middle, .middle, .old, .middle, .middle, .child, .child]
         script.stepDays = nights(22, around: typicalSteps, scale: 250) + [5_600, 6_900, 4_300, 6_500, 5_700, 5_420]
         script.steps = 3_240
-        script.stepsLast120 = 778
+        script.stepsLast120 = 394
         script.placeFromSteps()
         script.weather = [
             ExampleDay.WeatherStep(hoursFromNow: -script.hoursAwake, weather: .clear),
@@ -67,7 +68,7 @@ extension ExampleDay.Script {
         script.figureAges = [.middle, .child, .middle, .old, .middle, .middle, .middle]
         script.stepDays = nights(22, around: typicalSteps, scale: 250) + [5_750, 7_000, 5_400, 3_900, 5_700, 5_850]
         script.steps = 2_610
-        script.stepsLast120 = 875
+        script.stepsLast120 = 491
         script.placeFromSteps()
         script.weather = [
             ExampleDay.WeatherStep(hoursFromNow: -script.hoursAwake, weather: .cloudy),

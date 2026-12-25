@@ -100,6 +100,9 @@ import Foundation
 /// `VitalsCore.DayReadout`: last night's hours, the week's recovery, the steps behind the day's walk, and whether the figure's age is the
 /// morning before's), from the settlement's own report: the widget says them, and never another day's. A picture without them encodes
 /// as before.
+/// All that is said of last night ends with it, twenty hours after its main sleep ended (`AppCore.LastNight`): from then on a settled
+/// picture is composed without the level, the cause and the numbers, while its slope (seven nights) and its sky (today's forecast) are
+/// what they were. The snapshot tells that moment (`SceneSnapshot.lastNightUntil`), for the numbers Home reads beside the picture.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {

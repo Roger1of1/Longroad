@@ -2,8 +2,8 @@ import Foundation
 import Testing
 import VitalsCore
 
-/// The quarter-hour rule for estimated times (D-UI-25), and the five minutes of a focus session's stretch: the nearest, never one
-/// that has passed.
+/// The quarter-hour rule for estimated times (D-UI-25): the quarter a time falls on or the next one, so that no sentence names a time that
+/// has passed. And the five minutes of a focus session's stretch: the nearest, never one that has passed.
 @Suite("An estimated time is said to the quarter hour, a stretch's end to five minutes, and always ahead")
 struct ApproximateClockTests {
 
@@ -28,13 +28,13 @@ struct ApproximateClockTests {
         return [parts.day ?? -1, parts.hour ?? -1, parts.minute ?? -1, parts.second ?? -1]
     }
 
-    @Test("2:39 PM becomes 2:45 PM; a quarter stays; halfway goes to the later one")
-    func nearestQuarter() throws {
+    @Test("2:39 PM becomes 2:45 PM, 2:50 PM becomes 3 PM; a quarter stays, to the end of its minute")
+    func nextQuarter() throws {
         let calendar: Calendar = try Self.calendar("America/Los_Angeles")
         let morning: Date = try Self.moment(9, 0, in: calendar)
         let cases: [(at: [Int], shown: [Int])] = [
-            ([14, 39, 0], [3, 14, 45, 0]), ([14, 45, 0], [3, 14, 45, 0]), ([14, 52, 0], [3, 14, 45, 0]), ([14, 53, 0], [3, 15, 0, 0]),
-            ([14, 37, 29], [3, 14, 30, 0]), ([14, 37, 30], [3, 14, 45, 0]), ([15, 0, 59], [3, 15, 0, 0]),
+            ([14, 39, 0], [3, 14, 45, 0]), ([14, 45, 0], [3, 14, 45, 0]), ([14, 46, 0], [3, 15, 0, 0]), ([14, 50, 0], [3, 15, 0, 0]),
+            ([14, 31, 0], [3, 14, 45, 0]), ([14, 30, 59], [3, 14, 30, 0]), ([15, 0, 59], [3, 15, 0, 0]), ([15, 1, 0], [3, 15, 15, 0]),
         ]
         for item in cases {
             let date: Date = try Self.moment(item.at[0], item.at[1], item.at[2], in: calendar)
@@ -47,7 +47,7 @@ struct ApproximateClockTests {
     func neverPassed() throws {
         let calendar: Calendar = try Self.calendar("America/Los_Angeles")
         let cases: [(date: [Int], now: [Int], shown: [Int])] = [
-            ([14, 52], [14, 50], [3, 15, 0, 0]), ([14, 45], [14, 45], [3, 15, 0, 0]), ([14, 46], [14, 44], [3, 14, 45, 0]),
+            ([14, 52], [14, 50], [3, 15, 0, 0]), ([14, 45], [14, 45], [3, 15, 0, 0]), ([14, 45], [14, 44], [3, 14, 45, 0]),
             ([14, 10], [14, 50], [3, 15, 0, 0]), ([14, 51], [14, 50], [3, 15, 0, 0]),
         ]
         for item in cases {
@@ -58,7 +58,7 @@ struct ApproximateClockTests {
         }
     }
 
-    @Test("Across midnight the day goes with it: 11:55 PM is 12:00 AM tomorrow, and so is 11:52 PM said at 11:50 PM")
+    @Test("Across midnight the day goes with it: 11:55 PM is 12:00 AM tomorrow, and so is 11:52 PM said at 11:50 PM; 12:04 AM is 12:15 AM")
     func midnight() throws {
         let calendar: Calendar = try Self.calendar("America/Los_Angeles")
         let evening: Date = try Self.moment(20, 0, in: calendar)
@@ -68,7 +68,7 @@ struct ApproximateClockTests {
         let now: Date = try Self.moment(23, 50, in: calendar)
         #expect(Self.wall(ApproximateClock.quarterHour(soon, after: now, calendar: calendar), calendar) == [4, 0, 0, 0])
         let early: Date = try Self.moment(0, 4, day: 4, in: calendar)
-        #expect(Self.wall(ApproximateClock.quarterHour(early, after: evening, calendar: calendar), calendar) == [4, 0, 0, 0])
+        #expect(Self.wall(ApproximateClock.quarterHour(early, after: evening, calendar: calendar), calendar) == [4, 0, 15, 0])
     }
 
     @Test("The same moment under a 12-hour and a 24-hour locale: 2:45 PM, 14:45")
@@ -97,7 +97,7 @@ struct ApproximateClockTests {
         #expect(Self.wall(ApproximateClock.quarterHour(date, after: morning, calendar: calendar), calendar) == [3, 14, 45, 0])
     }
 
-    @Test("Through a change of the clocks it is still the nearest quarter: 1:53 AM is 3:00 AM on the night they go forward")
+    @Test("Through a change of the clocks it is still the next quarter: 1:53 AM is 3:00 AM on the night they go forward")
     func clocksChange() throws {
         let calendar: Calendar = try Self.calendar("America/Los_Angeles")
         let forward: Date = try Self.moment(1, 53, day: 14, month: 3, in: calendar)
@@ -132,19 +132,18 @@ struct ApproximateClockTests {
         #expect(Self.wall(ApproximateClock.fiveMinutes(late, after: evening, calendar: kathmandu), kathmandu) == [4, 0, 0, 0])
     }
 
-    @Test("Any minute of a day, said at an earlier minute: later than now, on a quarter, and within a quarter of the true time")
+    @Test("Any minute of a day, said at an earlier minute: the same quarter whenever it is said, never before the true time, less than a quarter after it")
     func everyMinute() throws {
         let calendar: Calendar = try Self.calendar("America/Los_Angeles")
         let start: Date = try Self.moment(0, 0, in: calendar)
         for minute in stride(from: 60, to: 1_440, by: 7) {
             let date: Date = start.addingTimeInterval(TimeInterval(minute * 60))
+            let shown: Date = start.addingTimeInterval(TimeInterval((minute + 14) / 15 * 15 * 60))
             for lead in [1, 4, 8, 15, 59] {
                 let now: Date = date.addingTimeInterval(TimeInterval(-lead * 60))
                 let said: Date = ApproximateClock.quarterHour(date, after: now, calendar: calendar)
-                let apart: TimeInterval = abs(said.timeIntervalSince(date))
-                #expect(said > now && apart < 900, "minute \(minute), \(lead) before")
-                #expect(said.timeIntervalSince(start).truncatingRemainder(dividingBy: 900) == 0, "minute \(minute), \(lead) before")
-                if lead >= 8 { #expect(apart <= 450, "minute \(minute), \(lead) before") }
+                #expect(said == shown, "minute \(minute), \(lead) before")
+                #expect(said > now && said >= date && said.timeIntervalSince(date) < 900, "minute \(minute), \(lead) before")
             }
         }
     }

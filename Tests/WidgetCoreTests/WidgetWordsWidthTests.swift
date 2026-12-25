@@ -17,9 +17,10 @@ struct WidgetWordsWidthTests {
         func widest(_ values: [String]) -> String {
             values.max { face.width(of: $0, size: 14) < face.width(of: $1, size: 14) } ?? ""
         }
-        // A quarter hour of the day for an end; three to twelve hours of sleep; a share of the recovery with two digits; hundreds of
-        // steps under the larger goal.
+        // A quarter hour of the day for the energy's end, any minute for a focus stretch's; three to twelve hours of sleep; a share of the
+        // recovery with two digits; hundreds of steps under the larger goal.
         let quarter: String = widest((0..<96).map { ClockText.text(minuteOfDay: $0 * 15, language: language) })
+        let minute: String = widest((0..<1_440).map { ClockText.text(minuteOfDay: $0, language: language) })
         let asleep: String = widest((180...720).map { WidgetFacts.hours($0, language) })
         let usual: String = widest((300...599).map { WidgetFacts.hours($0, language) })
         let numbers: [String: String] = [
@@ -27,7 +28,10 @@ struct WidgetWordsWidthTests {
             WidgetFacts.Name.typical: widest((1...79).map { WidgetFacts.grouped($0 * 100) }), WidgetFacts.Name.goal: "8,000",
             WidgetFacts.Name.minutes: widest((3...9).map { String($0 * 5) }),
         ]
-        func text(_ entry: CopyEntry) -> String { entry.copy.text(language, numbers) }
+        let session: [String: String] = numbers.merging([WidgetFacts.Name.clock: minute]) { _, new in new }
+        func text(_ entry: CopyEntry) -> String {
+            entry.copy.text(language, entry.key.hasPrefix("widget.focus.") ? session : numbers)
+        }
         let after: Set<String> = ["widget.number.night", "widget.number.recovery", "widget.number.steps"]
         // The pair of hours stands at rest too, on the second morning of one age.
         let rest: [CopyEntry] = WidgetFacts.lineCatalog.filter { !after.contains($0.key) || $0.key == "widget.number.night" }

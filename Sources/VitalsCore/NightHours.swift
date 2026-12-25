@@ -13,8 +13,8 @@ public struct NightHours: Sendable, Hashable, Codable {
     /// The person's usual night: the sleep series' own (`Insights.UsualNight`).
     public let usualMinutes: Int
 
-    /// How far a night may be from the usual one and still be "as usual" in words, in minutes: the widget's morning line and the card "Last
-    /// night" in Details go by this one rule (section 3.13 (a)).
+    /// How far a night may be from the usual one and still be "as usual" in words, in minutes: the widget's morning line, Home's answer
+    /// about the person and the card "Last night" in Details go by this one rule (section 3.13 (a)).
     public static let mostMinutesAsUsual = 30
 
     /// nil unless both are there, and more than nothing.

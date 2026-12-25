@@ -24,9 +24,10 @@ import VitalsCore
 /// `recovering` ends (E(t) at or below the resting threshold), so the expansion turns it off on time with no refresh. Absent in
 /// older snapshots and nil (not written) whenever the base is not recovering or stays so past the window.
 ///
-/// 3.15.0 (D-UI-25): `eveningAdvice`, what `eveningSubtitle` asks for, as `base.advice` is what `base.subtitle` asks for; and
-/// `figureAgeSetAt`, when the settlement that gave him today's age recorded it, so that a morning's words can end on time. Absent in
-/// older snapshots and nil (not written) without an evening line of advice and without a recorded age.
+/// 3.15.0 (D-UI-25): `eveningAdvice`, what `eveningSubtitle` asks for, as `base.advice` is what `base.subtitle` asks for;
+/// `figureAgeSetAt`, when the settlement that gave him today's age recorded it, so that a morning's words can end on time; and
+/// `lastNightUntil`, until when the settled night is last night. Absent in older snapshots and nil (not written) without an evening
+/// line of advice, without a recorded age, and where the picture is not of a settled night.
 public struct SceneSnapshot: Sendable, Equatable, Codable {
     /// `SceneComposer.compose` 在 `generatedAt` 的结果。
     public let base: SceneParameters
@@ -35,7 +36,8 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
     public let weatherTimeline: [WeatherTransition]
     /// 会话中的读 / 走交替段，非会话为空。
     public let postureTimeline: [PostureInterval]
-    /// 20:00 晚间动作条目时刻（规格 10.6「20:00 晚间动作条目」；当地钟面 20:00）。
+    /// 20:00 晚间动作条目时刻（规格 10.6「20:00 晚间动作条目」；当地钟面 20:00）。When the words change once more the same day: before the
+    /// first settled night that is 14:00 (`AppCore.SubtitleComposer.AwaitedNight`).
     public let eveningEntryAt: Date?
     /// 年龄行显示到何时（点小人后 3 秒收回）；nil = 不显示。
     public let ageLineUntil: Date?
@@ -62,11 +64,16 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
     /// day's age, whatever refreshes follow it. nil without a level, and in older snapshots. Nothing in the expansion reads it; the
     /// Home Screen widget says last night for the morning after it (`WidgetFacts.morningEnds`).
     public let figureAgeSetAt: Date?
+    /// 3.15.0: until when the settled night this picture is of counts as last night (`AppCore.LastNight`: twenty hours after its main
+    /// sleep ended). A picture composed later than that already says nothing of it; this is for whoever reads the night's own numbers
+    /// beside the picture (Home's hours of sleep, `HomeReadoutsModel`), so that they fall silent together, without a refresh too. nil:
+    /// no settled night, its main sleep is not on record, or an older snapshot. Nothing in the expansion reads it.
+    public let lastNightUntil: Date?
 
     /// `eveningSubtitle` **不给缺省值**：逐字段复制快照的地方（WidgetCore 的年龄行两处）在编译期就必须带上它——给缺省会静默丢字段
     ///（阶段 4b 计划附录 B 第 2 条）。`basePostureTimeline` and `currentEnergyInputs` have a default (nil) so that the many fixtures
     /// need not change; copies of a snapshot go through `replacing(base:ageLineUntil:)`, which carries every field. So do
-    /// `recoveringUntil` (3.13.0), `eveningAdvice` and `figureAgeSetAt` (3.15.0).
+    /// `recoveringUntil` (3.13.0), `eveningAdvice`, `figureAgeSetAt` and `lastNightUntil` (3.15.0).
     public init(
         base: SceneParameters,
         generatedAt: Date,
@@ -79,7 +86,8 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         currentEnergyInputs: CurrentEnergyInputs? = nil,
         recoveringUntil: Date? = nil,
         eveningAdvice: DayAdvice? = nil,
-        figureAgeSetAt: Date? = nil
+        figureAgeSetAt: Date? = nil,
+        lastNightUntil: Date? = nil
     ) {
         self.base = base
         self.generatedAt = generatedAt
@@ -93,6 +101,7 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         self.recoveringUntil = recoveringUntil
         self.eveningAdvice = eveningSubtitle?.isEmpty == false ? eveningAdvice : nil
         self.figureAgeSetAt = base.figureAge == nil ? nil : figureAgeSetAt
+        self.lastNightUntil = lastNightUntil
     }
 
     /// This snapshot with another base and age-line end, every other field carried (the widget's age-line copies).
@@ -101,7 +110,7 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
             base: base, generatedAt: generatedAt, weatherTimeline: weatherTimeline, postureTimeline: postureTimeline,
             eveningEntryAt: eveningEntryAt, ageLineUntil: ageLineUntil, eveningSubtitle: eveningSubtitle,
             basePostureTimeline: basePostureTimeline, currentEnergyInputs: currentEnergyInputs, recoveringUntil: recoveringUntil,
-            eveningAdvice: eveningAdvice, figureAgeSetAt: figureAgeSetAt
+            eveningAdvice: eveningAdvice, figureAgeSetAt: figureAgeSetAt, lastNightUntil: lastNightUntil
         )
     }
 
@@ -127,5 +136,6 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         recoveringUntil = try container.decodeIfPresent(Date.self, forKey: .recoveringUntil)
         eveningAdvice = try container.decodeIfPresent(DayAdvice.self, forKey: .eveningAdvice)
         figureAgeSetAt = try container.decodeIfPresent(Date.self, forKey: .figureAgeSetAt)
+        lastNightUntil = try container.decodeIfPresent(Date.self, forKey: .lastNightUntil)
     }
 }

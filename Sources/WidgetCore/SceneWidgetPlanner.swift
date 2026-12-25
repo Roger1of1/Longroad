@@ -73,12 +73,14 @@ public enum SceneWidgetPlanner {
                 parameters = SceneTimelineBuilder.parameters(at: time, snapshot: effective)
                 inAgeLineWindow = effective.ageLineUntil.map { time < $0 } ?? false
             }
+            let timer: SceneFocusTimer? = SceneFocusTimer.current(in: effective, at: time)
             let entry = SceneWidgetEntry(
                 date: time,
                 parameters: parameters,
                 showsAgeLine: inAgeLineWindow && !parameters.ageLine.isEmpty,
                 focusActive: focus?.isActive(at: time) ?? false,
-                focusTimer: SceneFocusTimer.current(in: effective, at: time),
+                focusTimer: timer,
+                session: focus?.session(at: time, timer: timer),
                 placeholder: nil
             )
             if let last = entries.last, sameContent(last, entry, calendar: calendar) { continue }
@@ -108,6 +110,7 @@ public enum SceneWidgetPlanner {
                 showsAgeLine: false,
                 focusActive: true,
                 focusTimer: nil,
+                session: focus.session(at: time, timer: nil),
                 placeholder: nil
             )
         }

@@ -15,7 +15,8 @@ public struct SceneAnswer: Sendable, Equatable {
     public let part: ScenePart
     /// The answer, in the headline's place.
     public let sentence: CatalogLine
-    /// What the person said about their energy, where that is another word than the sky's; nil otherwise. Smaller, under the answer.
+    /// What the person said about their energy, where that is another word than the sky's, or the sky has none; nil otherwise. Smaller,
+    /// under the answer.
     public let said: CatalogLine?
     /// The fact behind the answer; nil where none is at hand. Whole or not at all.
     public let fact: CatalogLine?
@@ -38,10 +39,10 @@ public struct SceneAnswer: Sendable, Equatable {
 extension SceneAnswer {
 
     /// The sky: how much energy, and until about when (to the quarter hour, `ApproximateClock`); its fact is what comes next.
-    /// `spirit` is where the person's own answer is kept, while it lives.
+    /// `spirit` is where the person's own answer is kept, while it lives: the only reading there is on a morning without a forecast.
     public static func sky(_ sky: WeatherReadout.State, spirit: SpiritReadout.State, at now: Date, calendar: Calendar) -> SceneAnswer {
         guard case .forecast(let forecast) = sky else {
-            return SceneAnswer(part: .sky, sentence: CatalogLine("scene.answer.sky.waiting"))
+            return SceneAnswer(part: .sky, sentence: CatalogLine("scene.answer.sky.waiting"), said: said(spirit, sky: nil))
         }
         let said: CatalogLine? = said(spirit, sky: EnergyWord(forecast.current))
         switch forecast.title {
@@ -94,9 +95,9 @@ extension SceneAnswer {
         return CatalogLine(key, .time(end))
     }
 
-    /// The person's own answer, where it is alive and says another word than the sky: the word they chose, not the one a day of
-    /// strain draws him at.
-    private static func said(_ spirit: SpiritReadout.State, sky: EnergyWord) -> CatalogLine? {
+    /// The person's own answer, where it is alive and says another word than the sky (nil: the sky has none): the word they chose,
+    /// not the one a day of strain draws him at.
+    private static func said(_ spirit: SpiritReadout.State, sky: EnergyWord?) -> CatalogLine? {
         guard case .reading(let reading) = spirit, case .reported(let value?, let observedAt?) = reading.source,
               let own = SpiritBand(energy: value).map(EnergyWord.init), own != sky else { return nil }
         let key: String = switch own {
@@ -128,10 +129,10 @@ extension SceneAnswer {
             }
             return SceneAnswer(part: .hill, sentence: CatalogLine(key), fact: week(reading, percent: percent))
         case .waiting(let wait):
-            let key: String = switch wait {
-            case .lastNight: "scene.answer.hill.waiting"
-            case .firstData, .notAssessed(.bandNotEstablished): "scene.answer.hill.learning"
-            case .notAssessed: "scene.answer.hill.none"
+            let key: String = switch wait.kind {
+            case .waiting: "scene.answer.hill.waiting"
+            case .learning: "scene.answer.hill.learning"
+            case .noReading: "scene.answer.hill.none"
             }
             return SceneAnswer(part: .hill, sentence: CatalogLine(key))
         }
@@ -189,11 +190,12 @@ extension SceneAnswer {
     }
 
     /// "5 h 50 asleep, usually 7 h 36", where it bears the answer out. The record judges a night against its own baseline and the
-    /// usual here is the last weeks' mean; on the rare morning the two disagree, "you slept less" does not stand over a longer night.
+    /// usual here is the last weeks' mean; on the rare morning the two disagree, "you slept less" does not stand over a night that is
+    /// longer, or as long as usual in the words of every other morning (`NightHours.mostMinutesAsUsual`, the widget's rule too).
     private static func slept(_ today: FigureAgeReadout, _ sleep: SleepAgainstUsual) -> CatalogLine? {
         let bearsOut: Bool = switch (today.level, today.shownReason) {
-        case (.child, .sleepLength): sleep.difference > 0
-        case (.old, .sleepLength): sleep.difference < 0
+        case (.child, .sleepLength): sleep.difference > NightHours.mostMinutesAsUsual
+        case (.old, .sleepLength): sleep.difference < -NightHours.mostMinutesAsUsual
         case (.middle, .usual): true
         default: false
         }
@@ -201,6 +203,23 @@ extension SceneAnswer {
         return CatalogLine(
             "scene.answer.fact.slept \(CatalogLine.text) \(CatalogLine.text)", .line(.duration(sleep.slept)), .line(.duration(sleep.usual))
         )
+    }
+}
+
+// MARK: - A day without a sentence of its own
+
+extension SceneAnswer {
+
+    /// The part that speaks for a day without a sentence of its own: what it would answer is the scene Home's headline. The person
+    /// where there is a reading of them, else the sky where it has a forecast, else the hill, which always says how it stands; nil
+    /// where no part answers. `parts`: the ones that do (the person is not among them while body age is off).
+    ///
+    /// For somebody new it is the usual day: the walk and the bedtime open 42 days after the first scored night
+    /// (`ActionConstants.ColdStart.dailyActionsOpenDay`). Until later on 25 December 2026 the picture stood without a word then.
+    public static func speaker(among parts: [ScenePart], person: FigureAgeReadout.State, sky: WeatherReadout.State) -> ScenePart? {
+        if parts.contains(.you), case .reading = person { return .you }
+        if parts.contains(.sky), case .forecast = sky { return .sky }
+        return parts.contains(.hill) ? .hill : nil
     }
 }
 

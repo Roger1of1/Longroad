@@ -24,8 +24,8 @@ import WidgetKit
 ///   in (`DrawnFigureTouchShape`), and under it lies a button of the strip's own size with the same intent, for a phone that keeps a
 ///   control's touches to its frame. That one answers with the new timeline.
 /// - Everywhere else a touch opens the app; while the answer stands there is no control (`WidgetLine.answer`), and it does so everywhere.
-/// - **VoiceOver** hears one button, "What the picture says", with the line as its value, before the picture; while the answer stands,
-///   its words as one text.
+/// - **VoiceOver** hears one button, "What the picture says", before the picture. Its value is the line and the whole answer
+///   (`WidgetLine.spoken`), so nothing depends on the ten seconds; while the answer stands, its words are one text.
 /// - Nothing is drawn where the system hides private content (a locked phone in StandBy): the words name the day's state.
 struct DrawnFigureWords: View {
     let line: WidgetLine
@@ -77,7 +77,7 @@ struct DrawnFigureWords: View {
     private func standing(band: SceneLineBand, places: SceneLinePlaces) -> some View {
         face(line.words, hint: nil, band: band, places: places)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: line.words.spoken(WidgetLanguage.current)))
+            .accessibilityLabel(Text(verbatim: line.spoken(WidgetLanguage.current)))
             .transition(.identity)
     }
 
@@ -125,12 +125,12 @@ struct DrawnFigureWords: View {
         })
     }
 
-    /// `control` in his column, one button for VoiceOver with the line that stands as its value.
+    /// `control` in his column, one button for VoiceOver with the line that stands and its answer as its value.
     private func overHim(_ control: some View, places: SceneLinePlaces) -> some View {
         let column: CGRect = places.figure
         return control
             .accessibilityLabel(Text(verbatim: WidgetFacts.control.text(WidgetLanguage.current)))
-            .accessibilityValue(Text(verbatim: line.words.line))
+            .accessibilityValue(Text(verbatim: line.spoken(WidgetLanguage.current)))
             .accessibilityRemoveTraits(.isToggle)
             .accessibilityAddTraits(.isButton)
             .frame(width: column.width, height: column.height)

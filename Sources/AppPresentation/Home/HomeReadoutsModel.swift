@@ -201,6 +201,17 @@ public final class HomeReadoutsModel {
         return TodayReport.pick(reports, today: today, pictureIsCurrent: Self.pictureIsCurrent(drawn))
     }
 
+    /// Today's report while its night is last night (`TodayReport.ofLastNight`): what every reading of that night is taken from, and the
+    /// day's advice, which its settlement gave.
+    private func lastNightReport(drawn: SceneSnapshot?) -> DailyReport? {
+        TodayReport.ofLastNight(todayReport(drawn: drawn), until: drawn?.lastNightUntil, at: clock())
+    }
+
+    /// The day's advice as its settlement gave it, for what stands behind Home's sentence (`SceneDayAdvice`, `WalkReason`).
+    public func action(drawn: SceneSnapshot?) -> ActionLineFact? {
+        lastNightReport(drawn: drawn)?.action
+    }
+
     /// 坡度。`firstRun` = 还没有已结算的快照（`SceneScreenModel.hasSettledSnapshot` 为假）。画面的坡面虚线（或没有画）即「还没有」。
     /// `hrv` = the slope page's 28-night series (`series(.hrv)`, read when the page opens, `loadDetail(.slope)`), or nil. With it the
     /// page falls back to the latest night's band while the report's band is not filled in yet (`InsightsService.afterSettlement`)
@@ -287,9 +298,9 @@ public final class HomeReadoutsModel {
         admitsReadouts ? detail : nil
     }
 
-    /// 昨晚睡着的时长（小时，TST；今天的路的睡眠项就是它）；昨晚的还没进来为 nil。
+    /// 昨晚睡着的时长（小时，TST；今天的路的睡眠项就是它）；昨晚的还没进来为 nil，也不拿前一夜的充数（`lastNightReport`）。
     public func sleptHours(drawn: SceneSnapshot?) -> Double? {
-        todayReport(drawn: drawn)?.coverage.asleepHours
+        lastNightReport(drawn: drawn)?.coverage.asleepHours
     }
 
     /// Last night's sleep beside the person's usual night (D-UI-25), for whoever says "less than your usual": Home's fact, the
@@ -307,7 +318,7 @@ public final class HomeReadoutsModel {
     /// 周期的偏移记），不取此刻的：夏令时切换后的早上此刻的偏移差一小时。先按锚点日（UTC 正午）的偏移估起点，再取估出的起点那一刻的偏移重算
     ///（切换当夜两点后才睡也落对）。
     public func sleepWindow(drawn: SceneSnapshot?) -> ClosedRange<Date>? {
-        guard let report = todayReport(drawn: drawn), let bedtimes = loadedSeries[.bedtime] else { return nil }
+        guard let report = lastNightReport(drawn: drawn), let bedtimes = loadedSeries[.bedtime] else { return nil }
         let minute = bedtimes.points.last { $0.day == report.day }?.value
         let inBed = report.coverage.inBedHours
         let zone = calendar.timeZone
@@ -322,7 +333,7 @@ public final class HomeReadoutsModel {
 
     /// 昨晚的睡眠心率（坡度详情页「Sleeping heart rate · Last night」，打开时读）。
     public func sleepingHeartRate(drawn: SceneSnapshot?) -> Double? {
-        guard let report = todayReport(drawn: drawn) else { return nil }
+        guard let report = lastNightReport(drawn: drawn) else { return nil }
         return loadedSeries[.sleepingHeartRate]?.points.last { $0.day == report.day }?.value
     }
 
@@ -335,7 +346,7 @@ public final class HomeReadoutsModel {
     /// The steps of the day before last night beside a typical day's, both to ten and to the hundred as they are said elsewhere (the page
     /// You today, read when it opens); nil unless both are known.
     public func stepsAgainstUsual(drawn: SceneSnapshot?) -> AgainstUsual? {
-        guard let report = todayReport(drawn: drawn) else { return nil }
+        guard let report = lastNightReport(drawn: drawn) else { return nil }
         let steps: Double? = series(.steps)?.points.last { $0.day == report.day }?.value
         return AgainstUsual.make(value: steps, usual: typicalSteps, roundedTo: 100)
     }

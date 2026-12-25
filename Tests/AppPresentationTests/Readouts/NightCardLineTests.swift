@@ -27,6 +27,11 @@ struct NightCardLineTests {
         #expect(NightCardLine.make(person: old, sleep: Self.slept(7, 40)) == .reason(FigureAgeReadout(level: .old, reason: .sleepLength)))
         #expect(NightCardLine.make(person: kid, sleep: Self.slept(7, 30)) == .reason(FigureAgeReadout(level: .child, reason: .sleepLength)))
         #expect(NightCardLine.make(person: old, sleep: nil) == .reason(FigureAgeReadout(level: .old, reason: .sleepLength)))
+        // Half an hour is "about the usual" on an ordinary day, so here the hours do not stand for "less" or "more" either.
+        #expect(NightCardLine.make(person: old, sleep: Self.slept(7, 6)) == .reason(FigureAgeReadout(level: .old, reason: .sleepLength)))
+        #expect(NightCardLine.make(person: old, sleep: Self.slept(7, 5)) == .less(Self.usual))
+        #expect(NightCardLine.make(person: kid, sleep: Self.slept(8, 6)) == .reason(FigureAgeReadout(level: .child, reason: .sleepLength)))
+        #expect(NightCardLine.make(person: kid, sleep: Self.slept(8, 7)) == .more(Self.usual))
     }
 
     @Test("The usual self: about the usual within half an hour, else less or more")
