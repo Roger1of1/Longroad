@@ -503,6 +503,28 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## A clear first minute: why new users do not understand the app, and the plan (24 December 2026, 22:30 to about 23:59, Seattle; branch `claude/clear-first-minute`)
+
+**Why.** Roger, about 22:30: people open the app and do not understand what it is about, the explanations are "沉浸在自己的世界里", the widget walks a moment and stops,
+some things are needlessly hidden, and body age is too cautious. He asked for a swarm of experts to solve it, before the character animation, and wants
+something he can show from about 15 January 2027.
+
+**Done, documents and two small seams only.**
+- Three simulated first-time users answered ten questions from pictures of today's screens
+  ([research/2026-12-24-first-time-user-test.md](research/2026-12-24-first-time-user-test.md)): the sky is taken for the weather, the hill for scenery, the widget for a
+  sticker. Eight experts proposed, four reviewers argued, one design lead decided: [the plan](plans/2026-12-24-clear-first-minute.md), decision D-UI-25.
+- The fitness reference for the new body-age formula was read twice from the paper's official copy
+  ([research/2026-12-24-fitness-reference-check.md](research/2026-12-24-fitness-reference-check.md)); the simulations behind it are in `tools/age-sim/`.
+- `AccessibilityID` has the identifiers the lanes need, and the type-check stubs have a `Toggle` that performs an intent. Nothing on screen changes.
+- Baseline on `e3243a37`: the app's type-check on Linux is clean in every configuration (22 minutes).
+
+**Found on the way** (each is a fix in the plan): "Not now" for Apple Health is asked again at once (`completeOnboarding()` calls `appBecameActive()`); the steps page shows
+two totals for the same moment; the figure is painted at 70% for nearly everyone, because its fade follows the width of the body-age range; the App Store build still
+draws the classic Home without the moving widget, so a stranger cannot install what a video shows.
+
+**Next.** Lanes A to G of the plan on `claude/clear-<lane>`, merged into `claude/clear-first-minute`; pictures for Roger; his answers to the plan's section 9; then the Mac round.
+Nothing is merged into the work branch or `main` before his yes.
+
 ## A Mac report that cannot be pushed is printed, and says why (19 December 2026, 03:00 to about 04:50, Seattle)
 
 **Why.** The report tool of the entry below is owed its first run on Roger's Mac: the status line, which Roger will

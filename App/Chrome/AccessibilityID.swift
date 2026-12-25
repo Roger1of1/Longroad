@@ -29,6 +29,9 @@ enum AccessibilityID {
         static let tourExample = "onboarding.tourExample"
         static let useAppleWatchButton = "onboarding.useAppleWatchButton"
         static let useWhoopButton = "onboarding.useWhoopButton"
+        /// The Apple Health page's one button before Apple's own sheet, and its folded list of what is read (D-UI-25).
+        static let healthContinue = "onboarding.healthContinue"
+        static let healthReadsRow = "onboarding.healthReadsRow"
         static let whoopConnect = "onboarding.whoopConnect"
 
         /// 每一步的容器（`OnboardingStep` 的 rawValue：tour、whoop、health、profile、whoopWrites、notifications、trial、finale）。
@@ -113,6 +116,16 @@ enum AccessibilityID {
         /// VoiceOver (the Notebook is its way to the same pages), so no query finds them.
         static let skyPiece = "scene.skyPiece"
         static let figure = "scene.figure"
+        /// The hill's own tap (D-UI-25): the ground under the line, less the grabber and the figure. Hidden from VoiceOver as the two
+        /// above are; the key row is VoiceOver's way to the same answers.
+        static let hill = "scene.hill"
+        /// The key row in the foot card (D-UI-25): Energy, Recovery, You today; one cell by its `ScenePart` raw value (`sky`, `hill`,
+        /// `you`).
+        static let keyRow = "scene.keyRow"
+        static func keyCell(_ part: String) -> String { "scene.keyCell." + part }
+        /// The headline while it answers a touched part, and the link under it that opens that part's page.
+        static let answer = "scene.answer"
+        static let seeWhy = "scene.answer.seeWhy"
         /// The scene Home's text column (the date, a landing card, the verdict) in a scroll view that ends above the figure, where on
         /// the picture it would come down onto it (a large text size; `SceneTextColumn`). Until 1 December 2026 it was the notes'
         /// list, `scene.notesList` (outside review A-1); the notes left the scene Home that day (D-UI-23).
@@ -141,6 +154,24 @@ enum AccessibilityID {
         static let actions = "example.actions"
     }
 
+    /// The sample day on the scene Home (D-UI-25): the first screen after install, Home until the person's own first picture, and
+    /// "How it works" in Settings. Home's own identifiers (`Scene`) apply inside it.
+    enum Sample {
+        /// The sample Home (a container), and the "Sample day" stamp where the date stands.
+        static let screen = "sample.screen"
+        static let stamp = "sample.stamp"
+        /// One of the three choices, by its day: `rested`, `usual`, `wornOut`.
+        static func choice(_ day: String) -> String { "sample.choice." + day }
+        static let useMyData = "sample.useMyData"
+        static let lookAround = "sample.lookAround"
+        static let changeDay = "sample.changeDay"
+        /// The line that says how far the person's own first picture is, and "What do I need?" beside it.
+        static let status = "sample.status"
+        static let needs = "sample.needs"
+        /// "Close", where the sample was opened from Settings.
+        static let close = "sample.close"
+    }
+
     /// The Notebook hub: a sheet over Home with every reading in one anatomy, and the week's ledger.
     enum Notebook {
         static let sheet = "notebook.sheet"
@@ -153,6 +184,9 @@ enum AccessibilityID {
         static let week = "notebook.week"
         /// "Tap to show" on the veiled body-age card.
         static let bodyAgeReveal = "notebook.bodyAgeReveal"
+        /// "Put this on your Home Screen" at the foot of the Today tab, and its close mark (D-UI-25).
+        static let widgetCard = "notebook.widgetCard"
+        static let widgetCardClose = "notebook.widgetCardClose"
     }
 
     /// 首页读数的详情页（Field Notebook 第 2 步，计划第 4 节）：一个弹层，四页按条目换。
@@ -162,6 +196,8 @@ enum AccessibilityID {
         /// 身体年龄页：遮着时的「Show」与显出后的「Hide on Home again」。
         static let bodyAgeShow = "detail.bodyAgeShow"
         static let bodyAgeHide = "detail.bodyAgeHide"
+        /// The body-age page's number (D-UI-25): there in the first frame; the sign that the page has loaded.
+        static let bodyAgeValue = "detail.bodyAgeValue"
 
         /// 一页（`detail.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）。
         static func page(_ rawValue: String) -> String { "detail." + rawValue }
@@ -170,6 +206,8 @@ enum AccessibilityID {
         /// The "Today's age" page's week strip, and one of its days (`detail.figureAgeDay.<n>`, 0 the oldest, 6 today).
         static let figureAgeWeek = "detail.figureAgeWeek"
         static func figureAgeDay(_ index: Int) -> String { "detail.figureAgeDay." + String(index) }
+        /// The line under the strip that says why the touched day looked as it did (D-UI-25).
+        static let figureAgeDayReason = "detail.figureAgeDayReason"
         /// The Recovery chart's range choice (7 / 28 / 90 nights): the group, and one choice (`detail.slopeRange.<nights>`).
         static let slopeRangeGroup = "detail.slopeRange"
         static func slopeRange(_ nights: Int) -> String { "detail.slopeRange." + String(nights) }
@@ -199,6 +237,8 @@ enum AccessibilityID {
         static let panel = "focus.panel"
         /// The session entry's timer shape: one element, the stretch's progress word as its value (28 November 2026, L13).
         static let progress = "focus.progress"
+        /// "Remind me to stand up", shown once at the first focus session (D-UI-25).
+        static let remindMe = "focus.remindMe"
         static let segmentRatingStrip = "focus.segmentRatingStrip"
         static let skipButton = "focus.skipButton"
 
@@ -229,6 +269,8 @@ enum AccessibilityID {
         static let experimentToggle = "settings.experimentToggle"
         static let exportButton = "settings.exportButton"
         static let exportShare = "settings.exportShare"
+        /// "How it works", the index's first row (D-UI-25): opens the sample day.
+        static let howItWorks = "settings.howItWorks"
         static let hardwareChanges = "settings.hardwareChanges"
         static let hardwareChangesScreen = "settings.hardwareChangesScreen"
         static let healthSection = "settings.healthSection"

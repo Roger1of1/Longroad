@@ -23,3 +23,13 @@ public struct ProgressView<Label: View, CurrentValueLabel: View>: View {
 extension Button {
     nonisolated public init<I: AppIntent>(intent: I, @ViewBuilder label: () -> Label) {}
 }
+
+// A toggle that performs an intent (iOS 17: `init(isOn:intent:label:)` and its title forms). A widget draws both states ahead, so a
+// custom `ToggleStyle` can show the next one before the timeline reloads (D-UI-25, the widget's answer to a tap).
+extension Toggle {
+    nonisolated public init<I: AppIntent>(isOn: Bool, intent: I, @ViewBuilder label: () -> Label) {}
+}
+extension Toggle where Label == Text {
+    nonisolated public init<I: AppIntent>(_ titleKey: LocalizedStringKey, isOn: Bool, intent: I) {}
+    @_disfavoredOverload nonisolated public init<S: StringProtocol, I: AppIntent>(_ title: S, isOn: Bool, intent: I) {}
+}

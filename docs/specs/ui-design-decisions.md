@@ -749,6 +749,34 @@
   for each slope; not asked for). How: [handoffs/drawn-home.md](../handoffs/drawn-home.md), "The ground"; the proposal and its
   pictures' description: [reviews/2026-12-05-slope-lean-proposal.md](../reviews/2026-12-05-slope-lean-proposal.md).
 
+## D-UI-25 A clear first minute: the picture explains itself, and touching it answers (24 December 2026)
+
+- **Roger, 24 December 2026, about 22:30 Seattle,** in his words: "用户点进去，那些操作系统莫名其妙的，然后解释也有点沉浸在自己的世界里，就是用户体验后完全不知道
+  这事在说什么"; "widget 的交互性不足，就是完全就走一下然后就不动了"; "有些隐私的，就是过于隐私了，想要点一下它才能打开，我觉得这个就完全没必要"; "body age 也是显示的
+  太保守了 … 而且我觉得 body age 就不用写 likely range，就直接说我根据我们的公式换算你的 physical age 是几岁就行了"; and first how people receive, understand and
+  touch the information, then the character's animation. He asked for experts from other fields to work it out together, before the promotional videos of
+  about 15 January 2027.
+- **The rules.** The specification, with every word, size and state: [the plan](../plans/2026-12-24-clear-first-minute.md). In short:
+  1. **One name per reading, everywhere:** Recovery (the hill; the last 7 nights), Energy (the sky; now), You today (the person; last night), Steps, Body age.
+     A picture word stands only beside its meaning ("Rain: low energy until about 5:00 PM"). "Age", "younger" and "older" belong to Body age alone.
+  2. **The picture is labelled in the foot card,** never over the figure: three cells, Energy, Recovery, You today, each with its value. Touching a cell,
+     the sky, the hill or the person makes the headline answer; a second touch opens that reading's page.
+  3. **The first screen after install is the picture itself,** on a sample day with three choices (Rested, Usual, Worn out). No tutorial. "Use my data" or
+     "Look around first": whoever looks around first is asked for nothing.
+  4. **Nothing needs a tap to be revealed.** Body age opens at once: one number, "By our formula, your body age is", without a range, a band or
+     "on par". One switch in Settings hides it.
+  5. **The widget says one sentence and answers a tap:** its sky carries the day's sentence; touching the person says why (You today, Recovery, Energy in
+     turn). He walks by day and sits only for a reason.
+- **What it replaces.** D-UI-10 item 7 and A4 (body age hidden on every visit) and D-UI-14 item 1's veil; D-UI-12's page headings for these readings and its
+  slope words Go, Steady, Care and Recover as visible words (the engine's tiers keep their names); D-UI-19 items 4 and 6 as far as they name the sheet
+  ("Notebook" becomes "Details") and the onboarding pages; the tap behaviour in D-UI-23 (a touch answers first, the second opens); the visible words of
+  D-UI-24 (Downhill, Flat, Uphill, Very steep) as names for a reading. D-UI-23's rule stands: no notes over the picture. D-UI-22 stands: a label is added
+  only where first-time users could not tell what a part is for, which its own test asks.
+- **Evidence.** [What first-time users understood before the change](../research/2026-12-24-first-time-user-test.md); the
+  [fitness reference](../research/2026-12-24-fitness-reference-check.md) for the new body-age formula (AgeEngine 3.8.0, plan section 4).
+- **Status.** Being built on `claude/clear-first-minute` and its lanes. Roger's yes is asked with pictures before anything is merged: the words in the foot card
+  and in the widget's sky, the walking by day, the names, the new formula, and which build strangers install (plan, section 9).
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。
