@@ -151,4 +151,15 @@ struct ClearWordsCatalogTests {
             }
         }
     }
+
+    /// The one rule for the whole catalogue, Settings and the shortcuts' sentences with it.
+    @Test("What the person walks on is the hill, wherever the app speaks of it, never the slope")
+    func hillNotSlope() throws {
+        #expect(Self.matches("The steeper the slope, the shorter the reading", Self.slope))
+        for entry in try UIStringCatalogTests.catalog().entries.values {
+            #expect(!Self.matches(entry.en?.value ?? "", Self.slope), "\(entry.key)")
+        }
+    }
+
+    static let slope = "\\bslopes?\\b"
 }
