@@ -47,7 +47,7 @@ Documents only: no Swift, no build. The texts describe the app **after the other
 - **The sample's hill and sky answer only after "Look around first" on a fresh install.** Settings > "How it works" has the three choices and "Close" (lane C's
   `SceneSampleChrome`, its table of modes). So the video with those touches is filmed on the borrowed phone.
 - **The end card shows no screen of the app,** so no number of anyone's stands on it.
-- **Who made it** is said with the AI tools in the sentence: Google's policy for its generated pictures forbids passing them off as made by people alone
+- **Who made it** is said with the AI tools in the sentence: an image service's policy forbids passing its pictures off as made by people alone
   (`Widget/DrawnFigure/PROVENANCE.md`, "To decide", item 2). The illustrator's agreement is settled since 5 December 2026 and is not a question here; the store
   document's old line that it "must be signed first" is corrected, and so is its claim that About names the illustrator (it does not).
 - **The public test's texts are written for the Beta,** apart from the App Store build's: other Home, no purchases, the moving widget named openly in the review notes.
