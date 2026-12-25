@@ -14,6 +14,13 @@ struct HomeReadouts {
     let energy: SpiritReadout.State
     /// Today's age (the daily age's phase 2): the age the picture draws and the morning record's reason.
     let figureAge: FigureAgeReadout.State
+    /// The last nights' recovery (per cent off the usual) and last night's sleep beside the usual, today's advice and what it was made
+    /// from: the facts behind the scene Home's words (`HomeFrame+Answers`, D-UI-25). Each nil where it is not known.
+    let recoveryPercent: Int?
+    let sleep: SleepAgainstUsual?
+    let action: ActionLineFact?
+    let typicalSteps: Double?
+    let actualAge: Int?
     /// Body age: a number, an early number, or what it waits for (`.notRead` while it is turned off: then nothing draws it).
     let bodyAge: BodyAgeFigures.State
     let road: RoadReadout.State

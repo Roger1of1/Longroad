@@ -383,6 +383,12 @@ public struct Image: View, Equatable, Sendable {
 
 
 public struct StrokeStyle: Sendable, Equatable {
+    public var lineWidth: CGFloat = 1
+    public var lineCap: CGLineCap = .butt
+    public var lineJoin: CGLineJoin = .miter
+    public var miterLimit: CGFloat = 10
+    public var dash: [CGFloat] = []
+    public var dashPhase: CGFloat = 0
     nonisolated public init(lineWidth: CGFloat = 1, lineCap: CGLineCap = .butt, lineJoin: CGLineJoin = .miter, miterLimit: CGFloat = 10,
                 dash: [CGFloat] = [], dashPhase: CGFloat = 0) {}
 }

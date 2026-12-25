@@ -126,7 +126,12 @@ public struct NotebookWeek: Sendable, Equatable {
         }
         let values: [Double?] = days.map { byDay[$0.day.adding(days: dayOffset)] }
         guard values.contains(where: { $0 != nil }) else { return nil }
-        let usual: Double? = series.summary.previousFourWeekMean.flatMap { mean in mean.isFinite && mean > 0 ? mean : nil }
-        return Bars(values: values, usual: usual)
+        return Bars(values: values, usual: usual(series))
+    }
+
+    /// The person's usual: the series' own summary; nil when the engine has none. Home's fact about last night's sleep reads the
+    /// same one (`HomeUsuals`), so the two never print different usuals.
+    public static func usual(_ series: MetricSeries?) -> Double? {
+        series?.summary.previousFourWeekMean.flatMap { mean in mean.isFinite && mean > 0 ? mean : nil }
     }
 }

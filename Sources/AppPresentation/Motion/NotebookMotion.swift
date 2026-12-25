@@ -266,11 +266,14 @@ public enum NotebookMotion {
     // MARK: - Home answers a touch
 
     /// The scene Home under a touch (D-UI-25, 24 December 2026): the words change first and quickly, and nothing slides, folds or
-    /// overshoots.
+    /// overshoots. What the picture does with it, and how long that takes, is the picture's own (SceneRendering, `SceneHighlight`).
     public enum Answer {
         /// The headline gives way to other words: a plain fade, short enough to read as at once. The paper fold (`Paper.fold`,
         /// 0.2 s and a slide) reads as slow under a finger.
         public static let words = MotionCurve.easeOut(0.12)
+        /// How long an answer stands before the day's sentence comes back by itself, in seconds (`SceneTouch.hold`: not for whoever
+        /// listens to the page or reads it very large).
+        public static let hold: TimeInterval = 8
     }
 
     /// The scene Home on a sample day (D-UI-25): another day is chosen, and the same page shows it.

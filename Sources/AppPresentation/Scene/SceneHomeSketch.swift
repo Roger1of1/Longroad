@@ -15,8 +15,9 @@ import Foundation
 ///   arrives) and two quiet links, "See an example" and "What comes when" (the links and the backfill's rule pen blue on paper,
 ///   in the words' ink over a painted picture: `Plan.penTakesWordsInk`); no handle and no taps on the picture (the Notebook
 ///   has nothing to show yet; the header's button stays).
-/// - **A settled morning**, painted or on paper (no sleep record): the words, the handle, and the sky's piece and the figure
-///   opening their pages on a tap (`Plan.pictureOpensPages`).
+/// - **A settled morning**, painted or on paper (no sleep record): the words, the handle, the key row, and the picture's parts (the
+///   sky's piece, the hill, the person) answering a touch and opening their pages at the second (`Plan.pictureOpensPages`,
+///   `SceneTouch`; D-UI-25, 25 December 2026).
 /// - **The entitlement pending** (at most a few seconds, and never in the purchase-free builds, which start unlocked): the picture
 ///   and the header only. With the last scene (`drawsLastScene`) its painting; without it (predicted locked) the paper. No words,
 ///   no handle, no taps, no strip: nothing that a decision a second later would take away.
@@ -33,8 +34,9 @@ public enum SceneHomeSketch {
         public let onPaper: Bool
         /// The verdict (and on the first run its links).
         public let showsWords: Bool
-        /// The sky's piece and the figure open their pages on a tap (Energy, You, today): on a settled morning only, painted or on
-        /// paper. The taps are hidden from VoiceOver, which reaches the same pages through the Notebook's button.
+        /// The picture's parts answer a touch, and open their pages at the second (Energy, Recovery, You today), and the key row
+        /// stands in the foot card: on a settled morning only, painted or on paper. The picture's own touches are hidden from
+        /// VoiceOver, which has the key row's buttons.
         public let pictureOpensPages: Bool
         public let showsHandle: Bool
         /// The foot's strip (Start focus, How do you feel?) and a session's card over it.
