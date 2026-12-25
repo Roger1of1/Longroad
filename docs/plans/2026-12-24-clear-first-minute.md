@@ -803,7 +803,7 @@ on 28 November. "Recovery" stays the name (sure 7, 7, 9 of what the hill tells).
 
 Four more runs, of the widget alone ([the test](../research/2026-12-24-first-time-user-test.md), runs four to seven). With 3.12 (a) as it was, "What does the widget tell me?" stayed at 6 (4 for the widget without the
 app behind it): the first touch gave "another sentence, never the one I wanted". What everyone asked for in the end, in the words of one of them: "every first touch shows my number beside my usual, like sleep
-does". Wins over 3.8.1, 3.8.2, 3.10 (h) and 3.12 (a) wherever they differ. *First written at 03:55 (Seattle); (a), (b) and (e) changed at 04:20 after run seven.*
+does". Wins over 3.8.1, 3.8.2, 3.10 (h), 3.12 (a) and the hill's fact in 3.10 (b) wherever they differ. *First written at 03:55 (Seattle); (a), (b) and (e) changed at 04:20 after run seven.*
 
 **(a) At rest: one line, with the number where there is one** (lane E). In the morning (until 11:00, or two hours after a settlement later than 9:00) the line is last night:
 
@@ -868,6 +868,7 @@ what the line at rest was about: last night on him, low recovery on the hill, a 
 - under the day's sentence "That brings today to about 8,300 steps" / 走完今天差不多 8,300 步 ("That makes about 9,100 steps" was read as "25 minutes is 9,100 steps?");
 - under the hill's answer the share instead of the heart: "12% below your usual over the last 7 nights", "9% above your usual over the last 7 nights", within 5 % "As usual over the last 7 nights" / 最近 7 晚比平常低 12% · 高 9% ·
   和平常一样. Where the share is not at hand, or says another thing than the hill (the slope is held for a few days), "From your heartbeat while asleep, last 7 nights" / 看的是最近 7 晚睡着时的心跳.
+- The sample's days (lane D) carry a share too: Rested 9% above, Usual as usual, Worn out 21% below.
 - The Recovery page (lane F) opens with the same share, and answers "should I worry?" in one line: it moves with short nights, stress and hard training, and it is no medical reading.
 
 ---
