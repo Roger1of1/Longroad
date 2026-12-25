@@ -204,7 +204,8 @@ struct AgeIntervalPropagatorTests {
 
     // MARK: - 回归夹具
 
-    /// The range is computed, stored and exported; no screen shows it since D-UI-25, and Methods no longer states its size.
+    /// The range is computed, stored and exported; no screen shows it since D-UI-25. Methods says how wide it typically is
+    /// (`MethodsContentTests.typicalRangeFollowsTheEngine`).
     @Test("典型输入（四项）的半宽 3.02 岁（回归夹具；AgeEngine 3.8.0；3.7.x was 1.63）")
     func typicalInputsHalfWidth() {
         // 40 岁男、VO2 max 55（校准偏置 0）、RHR 52、SRI 88、步速 1.4（w 0）；后验 SD 2.0 / 1.5 / 3.0 / 0.05。

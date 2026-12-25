@@ -34,8 +34,8 @@ work is on `claude/clear-first-minute`.
    with the new reference, not today's formula, and no row said how many read 5 or more years younger. A last block prints today's
    formula with its own reference beside 3.8.0. The lines that were there print the same figures as before.
 2. **Two versions, two steps.** 3.7.1 is the rule for when there is a number (plan 4.3) on 3.7.0's arithmetic; 3.8.0 is the four changes
-   of 4.1. If Roger says no to the formula, the branch up to the last 3.7.1 commit is what ships: the plan's 4.8 wants the state "no
-   cardio fitness reading" in that case too.
+   of 4.1. If Roger says no to the formula, 3.7.1's rule and arithmetic ship with the new page ("If Roger says no" below): the plan's 4.8
+   wants the state "no cardio fitness reading" in that case too.
 3. **The first weeks' sleeping heart rate is the nights' mean** (preregistration, section 10). Without it the first number would have
    come after 15 nights instead of 7, and never for someone who wears the watch three nights a week.
 4. **Someone without a number is asked for at every written settlement**, not once per cycle: the day's first settlement can be provisional,
@@ -51,7 +51,7 @@ work is on `claude/clear-first-minute`.
    same day. The early number has the same floor. Someone who is not 18 yet has their own age for a floor.
 9. **What "holds for 90 days" means, reading by reading:** the mean of the last 60 days' estimates; when there are none, the latest one of
    the last 90 days that was not taken in heat, with one reading's spread, and never marked old. The offset of a lab value is taken
-   against the same counted reading, so the two settings sentences about it say 90 days.
+   against the same counted reading; the two settings sentences about it follow ("recent estimates", "the last 90 days").
 10. **The one-time change is recognised by the version on the stored lag row.** The week never moves back, and the body shape goes on
     smoothing from where it was: the figure does not jump.
 11. **The chart starts again, and says so only to those who had another formula.** The plan has "From this formula on" under every chart
@@ -99,6 +99,20 @@ brackets what the watch reads.
 In plain words: today a typical person reads one to three years older than they are, and even a fit man of 30 reads 31. With 3.8.0 a typical
 person reads within a year of their real age, and a fit one reads younger. The number falls on the real age or next to it about as often as
 today (37% now, 40% then). It is not a sharper measurement than before: the watch's fitness reading is as uncertain as it was.
+
+## If Roger says no
+
+The launch then ships the new page on 3.7.1's arithmetic: the two waits stay, the four changes and the floor at 18 go. Tried out on
+25 December and undone again:
+
+1. `git revert` of `39df1b43` (Methods, the specification, the settings sentences): one conflict, in `MethodsContent.swift`, the paragraph on
+   "The formula changed once". It goes.
+2. `git revert` of `1b2d6856` (the engine): one small conflict each in `BaselineAgeEstimate.swift` (keep `stillNeeds`; the early number has no floor any
+   more, so `EarlyBodyAgeEstimate` reads `earlyDelta` without the age), `SeriesInputsAssembler.swift`, `MicrolifeConverterTests.swift`,
+   `WeeklyAgeUpdaterTests.swift` and `docs/architecture.md`; and three files to delete, `BodyAgeWeeks.swift` with its tests and
+   `BodyAgeComparisonTests.swift`. The mark `AnnotationKind.formulaChange` and the line under the chart lose their source and go too.
+3. If a build with 3.8.0 has been on a phone, call the result 3.9.0, not 3.7.1, so that the store never goes back to a version it has seen.
+   On such a phone the number needs up to two weeks to come back.
 
 ## What other lanes must know
 
