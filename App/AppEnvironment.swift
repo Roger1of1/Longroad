@@ -123,6 +123,10 @@ final class AppEnvironment {
         #else
         built = try await production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
         #endif
+        if !SceneHome.isChosen {
+            // Its Home has no sample day: "Look around first", said in a beta on this phone, ends here.
+            built.updatePreferences { $0.healthChoice = HealthConsent.choice(withoutSampleDay: $0.healthChoice) }
+        }
         built.startLifecycleObservation()
         built.startEntitlementsAndDataRights()
         sharedInstance = built

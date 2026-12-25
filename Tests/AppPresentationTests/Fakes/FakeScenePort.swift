@@ -34,13 +34,21 @@ final class FakeScenePort: ScenePort {
         return try snapshotResult.get() != nil && snapshotIsUnsettled
     }
 
+    /// Runs before each answer about the reading: a day that goes on while the model asks.
+    @ObservationIgnored var beforeProgress: (() -> Void)?
+
     func backfillProgress() async -> BackfillProgress? {
         calls.append("backfillProgress")
+        beforeProgress?()
         return progress
     }
 
+    /// Runs while the probe is asked.
+    @ObservationIgnored var duringHistory: (@MainActor () async -> Void)?
+
     func nightHistory() async -> NightHistorySummary? {
-        history
+        await duringHistory?()
+        return history
     }
 
     func todayDetail() async -> SceneTodayDetail? {

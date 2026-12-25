@@ -19,7 +19,8 @@ struct NotebookMotionTests {
         ("Opening.bloom", NotebookMotion.Opening.bloom), ("Reduced.fade", NotebookMotion.Reduced.fade),
         ("Answer.words", NotebookMotion.Answer.words),
         ("Sample.dissolve", NotebookMotion.Sample.dissolve),
-        ("Sample.reducedDissolve", NotebookMotion.Sample.reducedDissolve),
+        ("Sample.reducedDissolve", NotebookMotion.Sample.reducedDissolve), ("Sample.ownDay", NotebookMotion.Sample.ownDay),
+        ("Sample.pageChange", NotebookMotion.Sample.pageChange),
     ]
 
     /// Every spring the tokens name.

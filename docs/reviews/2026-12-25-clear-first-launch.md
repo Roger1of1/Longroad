@@ -17,11 +17,13 @@ for the Mac round and is listed at the end.
 ## State
 
 - **Done:** the three sample days as data, one story each, with a test for each thing a touch can read, their share of usual and their steps held to the
-  rules every surface prints them with; what the page shows in each mode (`SampleHomePlan`), what it says about the person's own day (`SampleStatus`) and
-  when it stands on Home (`SceneHomePageKind`); what was said about Health (`HealthChoice`) and the one way to begin with it (`startUsingHealth()`); the
-  first run that begins on the sample, as a flow and a model (`OnboardingFlow`, `OnboardingModel`, `startsOnSample`), not switched on yet.
-- **Next, in order:** the Health page behind "Use my data"; "What do I need?"; the sample page itself, on lane C's key row; the row in Settings; the
-  launch arguments; UI tests for each state.
+  rules every surface prints them with; what the page shows in each mode (`SampleHomePlan`), what it says about the person's own day (`SampleStatus`),
+  when it stands on Home and how one page gives way to the next (`SceneHomePageKind`); what was said about Health (`HealthChoice`) and the one way to begin
+  with it (`startUsingHealth()`); the first run that begins on the sample, as a flow and a model (`OnboardingFlow`, `OnboardingModel`, `startsOnSample`);
+  Home's model follows a first picture that is on its way (`followFirstPicture()`).
+- **Written, not type-checked yet:** the sample page on lane C's key row, the Health page behind "Use my data", "What do I need?", the row in Settings, the
+  switch on Home. They come with the next commit.
+- **Next, in order:** UI tests and the launch arguments for each state.
 - **Open:** nothing yet.
 
 ## Decisions
@@ -48,6 +50,11 @@ Chosen here because the plan does not say.
 - **An imported backup ends "Look around first"**: Home then shows a history of one's own, and Health is asked for as at any launch.
 - **While Health is put off it reads as not requested**, also where iOS kept an answer from before "Delete all data": the button that asks has to stand.
 - **Connecting WHOOP while Health is put off reads nothing** (Internal builds only); "Use my data" starts both.
+- **The first own picture waits for a calm moment**: 0.6 s after nothing covers Home any more, because a sheet that has just been closed is still on its way
+  down. Between a person's own page and the locked one nothing is turned; they change at once, as they did.
+- **The probe is silent while nobody knows**: with Health put off, and while Apple's sheet stands unanswered, it says nothing at all, never "No nights found
+  yet". An answer without a night is kept for 30 seconds instead of ten minutes: whoever reads it may be in the Health app just now, allowing it.
+- **The public build installed over a beta forgets "Look around first"**: it has no sample day and so no "Use my data"; it asks as at any launch.
 
 ## Checks
 
@@ -56,6 +63,8 @@ Chosen here because the plan does not say.
 | the sample days | package built for real on Linux (scratch), `ExampleHomeTests`, `ExampleSampleDayTests` | 19 tests passed |
 | the sample days | type-check: AppPresentation, AppPresentationTests, app debug | 0 errors, 0 warnings |
 | the status and the plan | `SampleStatusTests`, `SampleHomePlanTests` (scratch package of the pure files) | 12 tests passed |
+| page kind, consent, flow | `SceneHomePageKindTests`, `HealthConsentTests`, `OnboardingFlowTests` and the two above (scratch package) | 33 tests passed |
+| page kind, consent, flow | type-check of the packages, `SceneScreenModelTests`, `AppPreferencesTests` | not run yet, queued |
 
 ## For the Mac round and the phone
 

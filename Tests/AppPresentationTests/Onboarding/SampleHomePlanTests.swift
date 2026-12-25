@@ -99,8 +99,8 @@ struct SampleHomePlanTests {
     }
 
     @Test("The days' words, from the catalogue in both languages")
-    func words() throws {
-        let catalogue = try SampleCatalogue()
+    func words() {
+        let catalogue = CatalogText.shared
         let english: [SampleDay: [String]] = [
             .rested: ["Rested", "Good recovery, easy hill. High energy, clear sky", "The person is you: like a kid today"],
             .usual: ["Usual", "Normal recovery, flat road. Medium energy, clouds", "The person is you: your usual self"],
@@ -113,11 +113,11 @@ struct SampleHomePlanTests {
         ]
         for day in SampleDay.allCases {
             let keys = [day.titleKey, day.meaningKey, day.personKey]
-            #expect(keys.compactMap(catalogue.english) == english[day], "\(day)")
-            #expect(keys.compactMap(catalogue.chinese) == chinese[day], "\(day)")
+            #expect(keys.compactMap { catalogue.value($0, .english) } == english[day], "\(day)")
+            #expect(keys.compactMap { catalogue.value($0, .chinese) } == chinese[day], "\(day)")
         }
-        #expect(catalogue.english(SampleHomePlan.Prompt.tapOne.key) == "Tap one. The picture changes.")
-        #expect(catalogue.english(SampleHomePlan.Prompt.whileYouWait.key) == "Samples to look at while you wait")
-        #expect(catalogue.chinese(SampleHomePlan.Prompt.whileYouWait.key) == "等的时候，看看几个示例")
+        #expect(catalogue.value(SampleHomePlan.Prompt.tapOne.key, .english) == "Tap one. The picture changes.")
+        #expect(catalogue.value(SampleHomePlan.Prompt.whileYouWait.key, .english) == "Samples to look at while you wait")
+        #expect(catalogue.value(SampleHomePlan.Prompt.whileYouWait.key, .chinese) == "等的时候，看看几个示例")
     }
 }

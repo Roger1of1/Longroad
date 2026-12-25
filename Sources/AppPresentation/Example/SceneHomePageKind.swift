@@ -12,15 +12,34 @@ public enum SceneHomePageKind: Sendable, Equatable {
 
     /// - `isLookingAround`: "Look around first" (`HealthChoice.deferred`). Then the sample stands at once, before the store has been read,
     ///   and also while the entitlement is locked or not yet known: looking costs nothing, and there is nothing of one's own to lock.
-    /// - `hasReadPicture`: the store has been asked for the picture once. Before that nobody knows whether there is one, so the own page
-    ///   stands, which shows nothing yet: a person with pictures never sees the sample flash by.
+    /// - `isKnown`: the store has been asked for the picture once, and the entitlement is known. Before that nobody can say whether there
+    ///   is one to show, so the own page stands, which shows nothing yet: a person with pictures never sees the sample flash by.
     /// - `hasPicture`: a settled picture of the person's own exists.
     public static func resolve(
-        isLookingAround: Bool, isLocked: Bool, hasReadPicture: Bool, hasPicture: Bool, isInSession: Bool
+        isLookingAround: Bool, isLocked: Bool, isKnown: Bool, hasPicture: Bool, isInSession: Bool
     ) -> SceneHomePageKind {
         if hasPicture || isInSession { return isLocked ? .locked : .own }
         if isLookingAround { return .sample }
         if isLocked { return .locked }
-        return hasReadPicture ? .sample : .own
+        return isKnown ? .sample : .own
+    }
+
+    /// How one page gives way to another (`NotebookMotion.Sample`).
+    public enum Change: Sendable, Equatable {
+        /// The person's own first picture comes out of the sample: the one change that is there to be seen.
+        case reveal
+        /// The sample comes or goes otherwise (a focus session; the store's first answer at a launch): a quick fade.
+        case fade
+        /// Between the own page and the locked one: at once, as ever.
+        case cut
+    }
+
+    /// How this page, on screen now, gives way to `next`; nil: not now. The person's own first picture waits for an open sheet to close
+    /// (`isCovered`): it is not to be missed behind one, and a sheet over the sample stands on the sample's page.
+    public func change(to next: SceneHomePageKind, hasPicture: Bool, isCovered: Bool) -> Change? {
+        guard next != self else { return nil }
+        guard self == .sample || next == .sample else { return .cut }
+        guard self == .sample, hasPicture else { return .fade }
+        return isCovered ? nil : .reveal
     }
 }

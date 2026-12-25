@@ -33,11 +33,11 @@ struct HealthConsentTests {
         #expect(HealthConsent.notificationChoice(keeping: .deferred) == .deferred)
     }
 
-    @Test("An imported history ends the look around; anything else stays as it was")
-    func anImportEndsLookingAround() {
-        #expect(HealthConsent.choice(afterImport: .deferred) == nil)
-        #expect(HealthConsent.admitsHealth(choice: HealthConsent.choice(afterImport: .deferred)))
-        #expect(HealthConsent.choice(afterImport: .requested) == .requested)
-        #expect(HealthConsent.choice(afterImport: nil) == nil)
+    @Test("Without a sample day on Home (an imported history, the public build over a beta) the look around ends; anything else stays")
+    func lookingAroundNeedsASampleDay() {
+        #expect(HealthConsent.choice(withoutSampleDay: .deferred) == nil)
+        #expect(HealthConsent.admitsHealth(choice: HealthConsent.choice(withoutSampleDay: .deferred)))
+        #expect(HealthConsent.choice(withoutSampleDay: .requested) == .requested)
+        #expect(HealthConsent.choice(withoutSampleDay: nil) == nil)
     }
 }

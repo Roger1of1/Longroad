@@ -1,29 +1,30 @@
 import AppPresentation
 import Testing
 
-/// Which page stands on the scene Home (D-UI-25; `docs/plans/2026-12-24-clear-first-minute.md`, 3.2). Pure: also built and run on Linux.
+/// Which page stands on the scene Home, and how one gives way to another (D-UI-25; `docs/plans/2026-12-24-clear-first-minute.md`, 3.2).
+/// Pure: also built and run on Linux.
 @Suite("The scene Home's page: the sample day until there is a picture of one's own")
 struct SceneHomePageKindTests {
 
     private func kind(
-        lookingAround: Bool = false, locked: Bool = false, read: Bool = true, picture: Bool = false, session: Bool = false
+        lookingAround: Bool = false, locked: Bool = false, known: Bool = true, picture: Bool = false, session: Bool = false
     ) -> SceneHomePageKind {
         SceneHomePageKind.resolve(
-            isLookingAround: lookingAround, isLocked: locked, hasReadPicture: read, hasPicture: picture, isInSession: session
+            isLookingAround: lookingAround, isLocked: locked, isKnown: known, hasPicture: picture, isInSession: session
         )
     }
 
-    @Test("Waiting for one's own picture: the sample stands once the store has said that there is none")
+    @Test("Waiting for one's own picture: the sample stands once it is known that there is none")
     func waiting() {
         #expect(kind() == .sample)
-        #expect(kind(read: false) == .own, "not known yet: nobody with pictures sees the sample flash by at a launch")
+        #expect(kind(known: false) == .own, "not known yet: nobody with pictures sees the sample flash by at a launch")
     }
 
     @Test("\"Look around first\": the sample stands from the first frame, locked or not")
     func lookingAround() {
         for locked in [false, true] {
-            for read in [false, true] {
-                #expect(kind(lookingAround: true, locked: locked, read: read) == .sample, "locked \(locked), read \(read)")
+            for known in [false, true] {
+                #expect(kind(lookingAround: true, locked: locked, known: known) == .sample, "locked \(locked), known \(known)")
             }
         }
     }
@@ -48,6 +49,40 @@ struct SceneHomePageKindTests {
         #expect(kind(locked: true) == .locked)
         #expect(kind(locked: true, picture: true) == .locked)
         #expect(kind(locked: true, session: true) == .locked)
-        #expect(kind(locked: true, read: false) == .locked)
+        #expect(kind(locked: true, known: false) == .locked)
+    }
+
+    @Test("The first picture of one's own comes out of the sample to be seen, and waits for an open sheet")
+    func firstPictureIsRevealed() {
+        let sample = SceneHomePageKind.sample
+        #expect(sample.change(to: .own, hasPicture: true, isCovered: false) == .reveal)
+        #expect(sample.change(to: .own, hasPicture: true, isCovered: true) == nil)
+        #expect(sample.change(to: .locked, hasPicture: true, isCovered: false) == .reveal)
+        #expect(sample.change(to: .locked, hasPicture: true, isCovered: true) == nil)
+    }
+
+    @Test("Every other coming and going of the sample is quick, and waits for nothing: a session's page has \"End focus\"")
+    func otherChangesAreQuick() {
+        for covered in [false, true] {
+            for page in [SceneHomePageKind.own, .locked] {
+                #expect(SceneHomePageKind.sample.change(to: page, hasPicture: false, isCovered: covered) == .fade)
+                for picture in [false, true] {
+                    #expect(page.change(to: .sample, hasPicture: picture, isCovered: covered) == .fade)
+                }
+            }
+        }
+    }
+
+    @Test("Without the sample nothing is new: a lock comes and goes at once, and a page that stays does not change")
+    func withoutTheSample() {
+        for covered in [false, true] {
+            for picture in [false, true] {
+                #expect(SceneHomePageKind.own.change(to: .locked, hasPicture: picture, isCovered: covered) == .cut)
+                #expect(SceneHomePageKind.locked.change(to: .own, hasPicture: picture, isCovered: covered) == .cut)
+                for page in [SceneHomePageKind.own, .sample, .locked] {
+                    #expect(page.change(to: page, hasPicture: picture, isCovered: covered) == nil)
+                }
+            }
+        }
     }
 }

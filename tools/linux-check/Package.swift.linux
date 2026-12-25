@@ -184,7 +184,7 @@ let package = Package(
         ),
         .testTarget(
             name: "AppCoreTests", dependencies: ["AppCore", "ActionEngine", "Insights", "VitalsCore"],
-            sources: ["TypicalStepsTests.swift", "HealthConsentTests.swift"]
+            sources: ["TypicalStepsTests.swift", "HealthConsentTests.swift", "OnboardingFlowTests.swift"]
         ),
         // HealthKitSource 在 HealthKit 之外只缺 os 的 Logger：给它一个什么也不记的替身（run.sh 从 tools/linux-check/os-shim/ 放进 Sources/os/）。
         // Since research BG-1 (1 November 2026) also OSSignposter (`HealthKitSignposts`), a no-op in the stand-in as well.

@@ -137,5 +137,8 @@ struct AppPreferencesTests {
         let there = AppPreferences(healthChoice: .requested)
         #expect(AppStateBackup.mergedPreferences(local: here, backup: there).healthChoice == .deferred)
         #expect(AppStateBackup.mergedPreferences(local: plain, backup: there).healthChoice == nil)
+        // Home hears of the look around, and of its end, among the preferences it reads.
+        #expect(HomePreferences(here).isLookingAround)
+        #expect(!HomePreferences(there).isLookingAround && !HomePreferences(plain).isLookingAround)
     }
 }

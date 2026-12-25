@@ -112,11 +112,11 @@ struct SampleStatusTests {
     }
 
     @Test("The words, from the catalogue in both languages; no minutes, no number and no word of the old lessons")
-    func catalogue() throws {
-        let catalogue = try SampleCatalogue()
+    func catalogue() {
+        let catalogue = CatalogText.shared
         for (status, english, chinese) in Self.words {
-            #expect(catalogue.english(status.key) == english, "\(status)")
-            #expect(catalogue.chinese(status.key) == chinese, "\(status)")
+            #expect(catalogue.value(status.key, .english) == english, "\(status)")
+            #expect(catalogue.value(status.key, .chinese) == chinese, "\(status)")
         }
         #expect(SampleStatus.drawing(progress: nil).key == SampleStatus.drawing(progress: 0.4).key)
         for text in Self.words.flatMap({ [$0.english, $0.chinese] }) {
@@ -125,28 +125,5 @@ struct SampleStatusTests {
                 #expect(!text.lowercased().contains(word), "\(text)")
             }
         }
-    }
-}
-
-/// The string catalogue as the sample's tests read it: an entry's value in either language, straight from
-/// `Shared/Localizable.xcstrings`, so that a test sees what a person reads.
-struct SampleCatalogue {
-    private let entries: [String: Any]
-
-    init() throws {
-        // Tests/AppPresentationTests/Onboarding/SampleStatusTests.swift → the repository's root.
-        let root = (0..<4).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
-        let data = try Data(contentsOf: root.appendingPathComponent("Shared/Localizable.xcstrings"))
-        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        entries = try #require(object?["strings"] as? [String: Any])
-    }
-
-    func english(_ key: String) -> String? { value(key, "en") }
-    func chinese(_ key: String) -> String? { value(key, "zh-Hans") }
-
-    private func value(_ key: String, _ language: String) -> String? {
-        let localizations = (entries[key] as? [String: Any])?["localizations"] as? [String: Any]
-        let unit = (localizations?[language] as? [String: Any])?["stringUnit"] as? [String: Any]
-        return unit?["value"] as? String
     }
 }

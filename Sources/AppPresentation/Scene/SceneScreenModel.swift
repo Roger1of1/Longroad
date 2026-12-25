@@ -36,6 +36,9 @@ public final class SceneScreenModel {
     /// 每隔多久重读一次快照（秒）：观察者与后台刷新写的新快照不会通知这一屏（挂起时进程不跑，这个循环也不跑）。
     // 裁定值，规格未给：沿用改前 app 屏的每分钟一次（与 `SceneRenderingConstants.Animation.parameterRefreshInterval` 同长）。（2026-09-23）
     public static let reloadInterval: TimeInterval = 60
+    /// How often the sample day's status asks how far the person's own first picture is (seconds): as on the tour's last page, often
+    /// enough that the rule moves (`followFirstPicture()`).
+    public static let firstPictureRefreshInterval: TimeInterval = OnboardingModel.firstPictureRefreshInterval
 
     /// 最新场景快照；nil = 库里还没有（首次启动、还没结算过）。锁定时也照读，但不画（`drawnSnapshot`）。
     public private(set) var snapshot: SceneSnapshot?
@@ -262,12 +265,7 @@ public final class SceneScreenModel {
             backfillProgress = nil
             firstPicture = nil
         } else {
-            backfillProgress = await scenePort.backfillProgress()
-            let summary: NightHistorySummary? = await scenePort.nightHistory()
-            let outlook: FirstPictureOutlook? = summary.map {
-                FirstPictureOutlook.make(summary: $0, progress: backfillProgress, now: clock())
-            }
-            if outlook != firstPicture { firstPicture = outlook }
+            await refreshFirstPicture()
         }
         await refreshSession()
         noteFocusIntroducedIfNeeded()
@@ -291,6 +289,29 @@ public final class SceneScreenModel {
             guard !Task.isCancelled else { return }
             await load()
         }
+    }
+
+    /// While the sample day stands in the first picture's place (D-UI-25, `SampleStatus`): how far the reading is and what the watch
+    /// holds, every `firstPictureRefreshInterval` seconds instead of once a minute, so that the status and its rule follow. Ends once
+    /// asking brings nothing new (`FirstPictureOutlook.isSettled`, and nothing is being read); from there `keepFresh()` is enough, and the
+    /// picture itself comes with `sceneRevision`. The view's task: cancelled when the sample goes.
+    public func followFirstPicture() async {
+        while !Task.isCancelled {
+            await refreshFirstPicture()
+            if hasSettledSnapshot || (firstPicture?.isSettled == true && !isReadingHistory) { return }
+            await sleep(Self.firstPictureRefreshInterval)
+        }
+    }
+
+    /// Reads how far the history is and what the first day holds. Only for a person without a settled picture: one that is loaded while
+    /// this waits for its answers has cleared both, and they stay cleared.
+    private func refreshFirstPicture() async {
+        let progress: BackfillProgress? = await scenePort.backfillProgress()
+        let summary: NightHistorySummary? = await scenePort.nightHistory()
+        guard !hasSettledSnapshot else { return }
+        if progress != backfillProgress { backfillProgress = progress }
+        let outlook: FirstPictureOutlook? = summary.map { FirstPictureOutlook.make(summary: $0, progress: progress, now: clock()) }
+        if outlook != firstPicture { firstPicture = outlook }
     }
 
     /// Focus taught at its first use (U-10): once a session's first walk segment has begun, the session entry's first-use lines

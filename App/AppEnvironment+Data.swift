@@ -73,7 +73,7 @@ extension AppEnvironment {
         )
         succeeded = true
         // "Look around first" ends with a history of one's own: Home shows it from now on, and Health is asked for as at any launch.
-        updatePreferences { $0.healthChoice = HealthConsent.choice(afterImport: $0.healthChoice) }
+        updatePreferences { $0.healthChoice = HealthConsent.choice(withoutSampleDay: $0.healthChoice) }
         if foreground.isActive {
             Task { await self.appBecameActive() }
         } else {
