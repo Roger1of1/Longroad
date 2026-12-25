@@ -30,8 +30,9 @@ for the Mac round and is listed at the end.
 - **Merged:** the integration branch at `10d065ca`, with all eight lanes in it (the sample person has the 96 nights AgeEngine 3.8.0 asks for and reads 37,
   "3 years younger than your real age, 40").
 - **After the merge (from 9:00 on 25 December):** the hole of the late permission is closed (finding 3 of the review of this lane; see
-  "Health allowed late" below). The review's other findings on this lane follow, one commit each, in "The review's findings".
-- **Next:** those findings; then the Mac round and the phone, at the end of this note.
+  "Health allowed late" below), and so are the review's six other findings on this lane, one commit each ("The review's findings"). The integration
+  branch holds all of it (`3ff41db5`).
+- **Next:** the Mac round and the phone, at the end of this note.
 - **Open:** see "Left as it is" below.
 
 ### Files outside this lane's list
@@ -199,8 +200,16 @@ Chosen here because the plan does not say.
 | the last tree, `26cb834c` | VitalsCoreTests whole but for the third-party guard and the holidays, with the source guards and the catalogue's tests (scratch package) | 312 tests in 60 suites passed |
 | the last tree, with the stub's `accuracy:` | type-check: UI tests | 8 errors, all of the three kinds only Linux has (`run-all.sh` names them), 0 warnings |
 | the last tree | `strings.py check`; `repo_check.py` | consistent; 183 link findings, every one into a folder this checkout leaves out, nothing else |
+| Health allowed late (`5121a4b3`) | 22 suites of Ingestion, AppCore and AppPresentation run for real, the store included (scratch package) | 230 tests passed |
+| Health allowed late | type-check: app in the four configurations, AppPresentationTests, IngestionTests | 0 errors, 0 warnings |
+| a refusal, "Delete all data" (`4d054545`, `09fafa0c`) | type-check: app in the four configurations, AppCoreTests, AppPresentationTests | 0 errors, 0 warnings |
+| the other four findings, before the merge | type-check: app in the four configurations; UI tests | 0 errors, 0 warnings; the same 8 errors as above |
+| the merged tree, `3ff41db5` | the Linux check, filtered to the suites of the findings | 58 tests in 10 suites passed |
+| the merged tree, `3ff41db5` | VitalsCoreTests as above, with the source guards | 322 of 323 tests passed; the one that failed named a comment of another lane (`FigureAgeAdvice.swift`), mended on the integration branch in `ec704ce3` |
+| the merged tree, `3ff41db5` | the suites of the findings in Ingestion, AppCore and AppPresentation run for real, `FirstDayPictureTests` among them (scratch package) | 175 tests in 27 suites passed |
 
-Not run here: the full Linux tests and `run-all.sh` (the lead runs both on the joined tree), and everything that needs a Mac.
+Not run here: a type-check of the merged tree, the full Linux tests and `run-all.sh` (the lead runs them on the joined tree), and everything that needs
+a Mac.
 
 ## For the Mac round and the phone
 
