@@ -110,7 +110,7 @@ struct SceneLineBandTests {
                     let foot: CGPoint = layout.groundPoint(at: u)
                     #expect(places.figure.width >= 64 && places.figure.height >= 44, "\(seen): \(places.figure)")
                     #expect(places.figure.minX >= 0 && places.figure.maxX <= size.width && places.figure.maxY <= size.height, "\(seen)")
-                    #expect(places.figure.minY == band.bottom, "\(seen)")
+                    #expect(abs(places.figure.minY - band.bottom) < 1e-9, "\(seen)")
                     #expect(places.figure.contains(CGPoint(x: foot.x, y: foot.y)), "\(seen): his feet at \(foot)")
                     let hair: CGFloat = foot.y - layout.figureHeight * CGFloat(SceneLayoutMetrics.figureHeadroom)
                     #expect(places.figure.contains(CGPoint(x: foot.x, y: hair + 1)), "\(seen): his hair")

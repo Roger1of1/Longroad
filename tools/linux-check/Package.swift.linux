@@ -77,7 +77,7 @@ let pureWidgetCore = [
     "SceneWidgetEntry.swift", "SceneWidgetPlaceholder.swift", "SceneWidgetCaption.swift", "SceneWidgetFocus.swift",
     "SceneWidgetPlanner.swift", "SceneWidgetTimeline.swift", "SceneWidgetTimeline+DrawnFigure.swift", "SceneWidgetTimeline+Words.swift",
     "SceneWidgetTimeline+Entitlement.swift", "SceneWidgetRelevance.swift", "EntitlementAccess.swift", "WidgetCopy.swift",
-    "WidgetCoreConstants.swift", "WidgetFacts.swift", "WidgetTap.swift", "WidgetLine.swift",
+    "WidgetCoreConstants.swift", "WidgetFacts.swift", "WidgetFacts+Copy.swift", "WidgetTap.swift", "WidgetLine.swift",
 ]
 let pureWidgetCoreTests = [
     "DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift", "DrawnFigureAgesTests.swift", "DrawnFigurePrototypeTests.swift",

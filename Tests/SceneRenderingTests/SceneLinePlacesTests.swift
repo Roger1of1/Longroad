@@ -96,7 +96,8 @@ struct SceneLinePlacesTests {
             }
             #expect(seen.weather != nil, "\(seen): a word without a reading")
             let room: CGRect = word.room
-            #expect(room.minX >= 10 && room.maxX <= seen.size.width - 10 && room.minY >= seen.places.words.minY, "\(seen): \(room) at the edge")
+            let isInside: Bool = room.minX >= 10 - 1e-9 && room.maxX <= seen.size.width - 10 + 1e-9
+            #expect(isInside && room.minY >= seen.places.words.minY, "\(seen): \(room) at the edge")
             // Under the small widget's word the end of its own room is the air: the ink ends 1.5 pt over it.
             let air: CGFloat = canvas == .systemMedium ? 1.9 : 0
             for column in seen.him {
@@ -179,7 +180,8 @@ struct SceneLinePlacesTests {
             guard let word = seen.places.energy, let paint = seen.sky.first else { continue }
             let isRight: Bool = seen.layout.weatherPlace(figureAt: seen.u).side > 0
             #expect(word.edge == (isRight ? .right : .left), "\(seen)")
-            #expect((isRight ? word.room.maxX : word.room.minX) == (isRight ? seen.size.width - 10 : 10), "\(seen): at its margin")
+            let margin: CGFloat = isRight ? seen.size.width - word.room.maxX : word.room.minX
+            #expect(abs(margin - 10) < 1e-9, "\(seen): at its margin")
             // Even "Low energy", the shortest, at the smallest it is set, reaches over the piece's middle.
             let shortest: CGFloat = 4.4 * seen.band.wordSize * SceneLineBand.smallestScale
             let reach: ClosedRange<CGFloat> = isRight ? (word.room.maxX - shortest)...word.room.maxX : word.room.minX...(word.room.minX + shortest)
