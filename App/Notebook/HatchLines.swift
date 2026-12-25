@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// 斜线阴影（D-UI-9「斜线阴影表示『你平常的范围』」; it stood for a hidden reading too until 25 December 2026, when body age lost
-/// its veil, D-UI-25）：一道道 1 pt 的「/」斜线，垂直间距 5 pt
-///（样稿 `repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 5px)`）。只是纹样；颜色由调用方填
-///（`hatch`，范围带底下另垫 `wash-band`）。
+/// 斜线阴影：一道道 1 pt 的「/」斜线，垂直间距 5 pt
+///（样稿 `repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 5px)`）。只是纹样；颜色由调用方填。
+/// It fills the two simple rules' bars of the forecast scorecard (`ForecastScorecardSection`). Until 25 December 2026 it also
+/// drew body age's likely range and the veil over it (D-UI-9; both left with D-UI-25).
 ///
 /// Every line is cut at the frame's left and right edges, so the path never reaches past the frame (30 November 2026). The
 /// lines used to run a whole height past both edges and leave the trimming to the caller's clip: nothing showed, but the views

@@ -127,7 +127,7 @@ Motion, nothing in the still mode. The classic Home's framed picture changes wit
 | Slope detail | Headline: the pencil ring on today's tier, the double underline (both after the number). 28-night chart: usual-range wash, night dots, then the 7-night line, its end dot and value, then the margin note and its arrow. | Hero (ms) settles. | Sheet rises (`sheetPaper`). | - |
 | Weather detail | Headline underline. Strip: colour blocks and their words laid, the Now stroke drawn, then the next-change pen stroke and its time. | Hero countdown (hours stand, minutes settle once, then run down by themselves: its value is not a change in place). | Sheet. | - |
 | Today's road | Headline underline. Steps chart: wash, the day's line, its end dot, the dashed projection, its end ring and values, the margin note and arrow. | Hero (steps) settles. | Sheet. | - |
-| Body age | Headline underline. 12-week chart: hatched band, the weekly line, end dot and value. | The age stays still (see below). | Sheet. | - |
+| Body age | Headline underline. 12-week chart: the weekly line, end dot and value. | The age stays still (see below). | Sheet. | - |
 | Energy | None: the page has no chart, number or pen mark. | - | Sheet. | - |
 | Today's age | The ring around today in the week strip is swept once. | - | Sheet. | - |
 | Check-in sheet | - | - | Sheet rises. | Tick on choosing a feeling or an energy box; success when saved. |

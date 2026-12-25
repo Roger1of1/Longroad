@@ -363,6 +363,14 @@ and earlier keep the blood pressure entries they were computed with, and the eng
 
 ### 6.4 显示规则
 
+- **How body age is shown since 25 December 2026** (D-UI-25; [plan of 24 December](../plans/2026-12-24-clear-first-minute.md), section 3.5). It wins over the bullets below where they speak of what is shown; the arithmetic,
+  the integer lag, the gates, the stored forms and the exports do not change with it.
+  - Every place shows it at once: one whole number and one sentence, nothing to tap first. "By our formula, your body age is", 33, "3 years younger than your real age, 36" (at 0 "The same as your real age"; without
+    a birthday the signed difference). The sentence follows the shown difference to the year; the presentation class (呈现类别 below) stays in storage, reports and exports.
+  - No range is shown anywhere, and the page's chart is one line beside a dashed line at the real age. The interval is still worked out, stored and exported.
+  - While the gates have not passed the number carries "Early" / 初步; the page does not list the gates. Without a number each place says what it takes.
+  - The older widget's three-second line reads "Body age −3 yrs" / 身体年龄 −3 岁. The stored form below keeps its range.
+  - Settings has one switch, "Show body age". Unticked it hides the number everywhere (`hidesAgeLine`); ticked it clears both stored preferences (`hidesAgeLine`, `bodyAgeOptOut`), which go on hiding it until then.
 - 主数字为 Δ（比实际年龄 ±N）；格式"比实际 −3 岁 (35–39)"（英文 "Your age −3 yrs (35–39)"，2026-09-24 阶段 5 copy-en：结算表存中文格式的存储形，显示时解析回结构按语言渲染，第 11.8 节）。这是存储形与组件年龄行的写法。**app 内**（D-UI-8、D-UI-10 第 3、4、7 条，2026-10-09）：首页身体年龄条目出整数年龄（如「37 yrs」，不知道出生年份时出带符号的 Δ）与按呈现类别说的一句（下面「呈现类别」一条），详情页另给「Likely range 35–39 yrs」与实际年龄；区间只写数值，不写「About N yrs either way」（van der Bles 2020 同理）。首页条目默认斜线遮住、点「Tap to show」才显示——每次进入首页的视图状态，不存盘、不改设置；详情页「Hide on Home again」再遮上。
 - 区间 = 各 HR 的 95% CI 代入 ⊕ r 的低/高集合（各 r_i 按贡献符号逐项取端（盒子极值），不假设各 r 完全相关）⊕ b ∈ [0.085, 0.10] ⊕ 卡尔曼后验 ±1.96 SD ⊕ 传感器系统偏置的联合范围。Typical half-width (AgeEngine 3.7.0, Roger, 2 November 2026): about ±1–2 years with a VO2 max calibration and about ±4 years without one (the ±2.6 bias term); the regression fixture, about 1 SD better on each of the four signals, gives ±1.6 and ±4.2, and plausible profiles from 30 to 70 years give ±1.0–2.3 and ±3.6–4.9. The earlier "典型 ±2–3 岁" came from a fixture that also carried cuff blood pressure.用数值区间而不是口头模糊（van der Bles 2020：数值区间不损害信任，口头模糊才损害）。方法页把三个主要来源（HR 置信区间、指标重叠、Gompertz 斜率）分别标出。
 - 整数滞后：后验均值越过 x.5 边界且连续 2 次周更仍在同侧，或累计变化 > 该指标 MDC95，才改显示整数。
