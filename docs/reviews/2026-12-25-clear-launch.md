@@ -2,11 +2,11 @@
 
 Dated 25 December 2026 in UTC (the evening of 24 December in Seattle). Branch `claude/clear-launch`, cut from `claude/clear-first-minute` at
 `2c1519f0`. The specification is the [plan](../plans/2026-12-24-clear-first-minute.md), section 6.7, with 3.10 and 3.11 over the sections before them (D-UI-25).
-Documents only: no Swift, no build. The texts describe the app **after the other four lanes are merged**; they merge together with them.
+Documents only: no Swift, no build. The texts describe the app **after the other lanes are merged**; they merge together with them.
 
 ## What this lane builds
 
-1. The texts strangers and reviewers read, brought to the app as it is after the other four lanes: the App Store submission texts, the README, the
+1. The texts strangers and reviewers read, brought to the app as it is after the other lanes: the App Store submission texts, the README, the
    support page, the tester guide, the field checklist, and any other living document that states what is no longer true.
 2. `docs/release/launch-shot-list.md`: three vertical videos and a loop, shot by shot.
 3. `docs/release/launch-kit.md`: what to say, post and print, and ten honest answers.
@@ -25,8 +25,9 @@ Documents only: no Swift, no build. The texts describe the app **after the other
   - [ui-scene-elements.md](../specs/ui-scene-elements.md) (a dated note and three places), [notebook-motion.md](../specs/notebook-motion.md) (two places),
     [drawn-ages.md](../handoffs/drawn-ages.md) (one line), the weekly question of the [pilot plan](../plans/2026-11-03-testflight-pilot.md).
 - **Done:** part 2, [launch-shot-list.md](../release/launch-shot-list.md).
-- **Next, in order:** parts 3 and 4, one commit each; then the checks and a hostile read.
-- **Open:** the links to `launch-kit.md` and `public-test.md` hold once parts 3 and 4 are in.
+- **Done:** part 3, [launch-kit.md](../release/launch-kit.md).
+- **Next:** part 4; then the checks and a hostile read.
+- **Open:** the links to `public-test.md` hold once part 4 is in.
 
 ## Decisions
 
@@ -44,6 +45,12 @@ Documents only: no Swift, no build. The texts describe the app **after the other
 - **The sample's hill and sky answer only after "Look around first" on a fresh install.** Settings > "How it works" has the three choices and "Close" (lane C's
   `SceneSampleChrome`, its table of modes). So the video with those touches is filmed on the borrowed phone.
 - **The end card shows no screen of the app,** so no number of anyone's stands on it.
+- **Who made it** is said with the AI tools in the sentence: Google's policy for its generated pictures forbids passing them off as made by people alone
+  (`Widget/DrawnFigure/PROVENANCE.md`, "To decide", item 2). The illustrator's agreement is settled since 5 December 2026 and is not a question here; the store
+  document's old line that it "must be signed first" is corrected, and so is its claim that About names the illustrator (it does not).
+- **The kit's Chinese** is the one-sentence pitch, one post and the short answers. English first (Roger, the night of 24 December).
+- **"Your number may say older"** stands in the kit as a warning for the owner, with the simulation's shares: of men of 25 about two in three read at least a year older,
+  one in five 5 or more. Fitness is the biggest reason in 88 of 100 of them.
 
 ## Left as it is, and why
 
@@ -64,6 +71,7 @@ Documents only: no Swift, no build. The texts describe the app **after the other
 | Apple's field limits, counted by script | promotional text 163 of 170 characters, description 2,797 of 4,000, keywords 90 of 100 bytes, review notes 3,625 of 4,000 bytes (3,829 with the optional paragraph) |
 | `support.html` parsed, every tag closed | yes |
 | the shot list, by script: words in each caption, characters in each Chinese caption, spoken words for each second, width in the app's font at 60 px | at most 7 words, 10 characters, 3 words a second; one caption takes two lines |
+| the launch kit, by script | posts 89 and 87 words, the Chinese post 161 characters, the spoken pitch 78 words (30 seconds at 2.6 words a second), answers at most 41 words |
 
 ## For the Mac round and the phone
 
