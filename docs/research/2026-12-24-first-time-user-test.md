@@ -82,3 +82,37 @@ What still failed, for all three:
 
 Would they keep it? All three "a week or two", mostly for the picture and the widget; none would pay for what they saw. The runner wants to know whether to run
 today, and in hours and heart rate. Changes made from this: the plan's section 3.10.
+
+## Third run: round two in English, with a focus session
+
+25 December, about 00:10 (Seattle), on 19 pictures of the preview after the plan's 3.10 and 3.11 (English only, the straight hill). Three people, fresh: Maya and David as before; the runner is now Chen, 29,
+with English as a second language. New among the pictures: a focus session, "How do you feel?", and the last one with the focus button written "Focus 40 min" with a timer. The confidence for "Start focus" is
+for what they expected before touching it.
+
+| Question | Maya | David | Chen |
+|---|---|---|---|
+| What does the app do for me? | 8 | 8 | 8 |
+| What does the hill tell me? | 7 | 7 | 9 |
+| What do the sun, cloud and rain tell me? | 9 | 8 | 9 |
+| Who is the person, and why young or old? | 9 | 8 | 8 |
+| What should I do today? | 9 | 9 | 8 |
+| What is "Start focus", and why is it here? | 5 | 2 | 4 |
+| What is behind "Details"? | 9 | 8 | 9 |
+| What is my body age, and how does the app know? | 7 | 7 | 8 |
+| What can I touch on the main screen? | 7 | 7 | 8 |
+| What does the widget tell me? | 7 | 6 | 6 |
+| "Start focus" with a book, or "Focus 40 min" with a timer? | the timer (9) | the timer (9) | the timer (9) |
+
+What worked: touching the person ("the clearest screen", "the best screen, it's funny"); Details as a word; the page behind a blue line.
+
+What still failed, for all three:
+
+- **The widget:** a touch that changes the words instead of opening the app is a surprise, and they touch again to open it.
+- **Waiting for their own day:** the sample's three choices under "Drawing your own day now" look like a question about themselves.
+- **"When the page is full":** nobody knew which page. "Remind me to stand up" sounded as if it were already on.
+- **An old man beside "High energy",** and body age "3 years younger": two ages again, on Home, on the widget and on the body-age page.
+- **"Touch the hill"** on a flat day; **"Last night's heart: below your usual"**, good or bad?; **6,240 steps at 9:41 in the morning.**
+- The five hikers of "How do you feel?" are another person in another style.
+
+Would they keep it? "A couple of weeks", for the picture, the joke of growing old after a short night, and the widget. None would pay yet. The runner misses a word on whether to run today.
+Changes made from this: the plan's section 3.12.
