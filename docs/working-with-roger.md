@@ -344,6 +344,16 @@ preference.
 
 Summaries in Roger's words where possible; the decisions themselves are in the linked documents.
 
+- 24 December 2026, after watching people use the app: "用户点进去，那些操作系统莫名其妙的，然后解释也有点沉浸在自己的世界里" (they open it, the controls make no
+  sense, and the explanations talk to themselves), "虽然看着比较高级 … 但是用户就是看不懂" (it looks premium, but people do not understand it), "用户没有这个耐心去继续
+  等它变动" (they have no patience to wait for the widget to move). So: what a stranger understands in ten seconds comes before how fine it looks. Every
+  touch answers at once; nothing hides behind a tap ("过于隐私了 … 完全没必要"); a number stands alone, without its range ("用户不会看，反而还会造成一种
+  干扰"); caution must not hide the result ("body age 也是显示的太保守了"). Test new screens on people who have never seen the app, before he does (D-UI-25,
+  [the test](research/2026-12-24-first-time-user-test.md)).
+- 24 December 2026, on the hill: "上坡就是从左边端到右边端都是一个上坡，而不是说一个平面然后折线，这样的话看着不太干净". A shape is one clean gesture across the whole
+  picture; no short piece with a bend at each end (D-UI-26).
+- 24 December 2026, on languages: "我们是要以英文为主体，你甚至没有中文版的都没什么关系". Screens, pictures, videos and store texts are designed and judged in English
+  first. The Chinese catalogue stays complete, but no time goes into polishing it. (Messages to Roger stay in Chinese, above.)
 - 2 December 2026, on the drawn figure on the slopes: sitting and walking must meet the ground naturally ("坐着和走路的自然的地面
   接触"). Shown a before-and-after picture of four poses, he looked closely and found at once what was still wrong: "脚就穿进了地
   里，然后手和屁股撑在完全没有的这个地方" (feet into the ground, a hand and a seat resting on nothing), "你找一个 agent 审查仔细看一下"
