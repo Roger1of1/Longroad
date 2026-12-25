@@ -55,6 +55,8 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
      learned does not travel with the picture (that would be an engine change), so on such a day it does not say "Learning".
   8. **Methods described faint dashes ahead of the person,** which the scene Home and the widgets no longer draw. It speaks of the dashed line on the Steps page now, in both languages. The classic
      Home of the public build and the Lock Screen's rectangle still draw the dashes.
+  9. **The last walk before the three-hour limit said "Then back to it", and the session ended with it.** On an ordinary day (40 and 5 minutes) that is the fourth walk of every session that runs its
+     full length. The line stands only where a focused stretch follows (`NextWalk.returnsToFocus`), on the scene Home and on the classic Home's card.
 - What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions

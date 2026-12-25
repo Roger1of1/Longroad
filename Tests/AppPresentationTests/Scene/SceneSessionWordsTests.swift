@@ -19,9 +19,11 @@ struct SceneSessionWordsTests {
     }()
 
     private static func words(
-        _ stage: HomeLayout.SessionStage, until end: Date, at now: Date, nextWalk: Int? = nil, whoop: Bool = false
+        _ stage: HomeLayout.SessionStage, until end: Date, at now: Date, nextWalk: Int? = nil, goesOn: Bool = false, whoop: Bool = false
     ) -> SceneSessionWords? {
-        SceneSessionWords.make(stage: stage, end: end, nextWalkMinutes: nextWalk, mentionsWhoop: whoop, at: now, calendar: calendar)
+        SceneSessionWords.make(
+            stage: stage, end: end, nextWalkMinutes: nextWalk, returnsToFocus: goesOn, mentionsWhoop: whoop, at: now, calendar: calendar
+        )
     }
 
     private static func said(_ words: SceneSessionWords?, _ language: CatalogText.Language) -> [String] {
@@ -43,9 +45,16 @@ struct SceneSessionWordsTests {
 
     @Test("The walk says until about when, and that the focus goes on after it")
     func walking() {
-        let words: SceneSessionWords? = Self.words(.walking, until: Self.at(10, 30), at: Self.at(10, 21), nextWalk: 10)
+        let words: SceneSessionWords? = Self.words(.walking, until: Self.at(10, 30), at: Self.at(10, 21), nextWalk: 10, goesOn: true)
         #expect(Self.said(words, .english) == ["Walk until about 10:30 AM", "Then back to it"])
         #expect(Self.said(words, .chinese) == ["走到大约 10:30", "然后接着专注"])
+    }
+
+    @Test("The last walk before the three-hour limit ends the session, and promises no more focus")
+    func lastWalk() {
+        let words: SceneSessionWords? = Self.words(.walking, until: Self.at(12, 0), at: Self.at(11, 56))
+        #expect(Self.said(words, .english) == ["Walk until about 12:00 PM"])
+        #expect(Self.said(words, .chinese) == ["走到大约 12:00"])
     }
 
     @Test("A workout names no time, for it has none of its own; WHOOP is named only to who wears it")

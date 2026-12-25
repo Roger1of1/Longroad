@@ -1282,6 +1282,8 @@ The widget (small and medium, added from the gallery):
 A focus session on Home (plan 3.10 (j), 3.12 (g)):
 - The headline names the end ("Focus until about 10:20 AM") and what comes then ("Then walk 10 min"); the page fills in the foot card; nothing stands over the person:
   □ yes　□ no ___
+- On a walk the line under it is "Then back to it"; on the last walk before three hours, where the session ends (with 40 and 5 minutes: from 2 h 55 min on), there is none:
+  □ yes　□ not seen　□ no ___
 - The first session offers a reminder, and only a touch on it brings the notification sheet: □ yes　□ asked by itself　□ no ___
 - "How do you feel?", the ratings and the Live Activity show five faces, not the hikers with a pack: □ yes　□ no ___
 

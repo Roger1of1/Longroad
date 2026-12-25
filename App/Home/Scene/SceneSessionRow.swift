@@ -97,7 +97,7 @@ private struct SceneSessionRowPreview: View {
         FocusPanelState(
             progress: SessionProgress(stage: stage, interval: start...start.addingTimeInterval(minutes * 60), countsDown: stage == .reading),
             bucket: .midway, segmentRating: asks ? SegmentRatingPrompt(sessionID: UUID(), readingIndex: 0) : nil,
-            nextWalkMinutes: stage == .reading ? 5 : nil
+            nextWalkMinutes: stage == .reading ? 5 : nil, returnsToFocus: stage == .walking
         )
     }
 

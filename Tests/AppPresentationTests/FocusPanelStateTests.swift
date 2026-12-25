@@ -30,11 +30,15 @@ struct FocusPanelStateTests {
         #expect(inReading.progress.interval == Self.start...Self.minutes(25))
         #expect(inReading.segmentRating == nil)
         #expect(inReading.nextWalkMinutes == 5, "读段里带着接下来走几分钟（NextWalk，D-UI-10 第 23 条）")
+        #expect(!inReading.returnsToFocus)
 
         let inWalk = try #require(FocusPanelState.make(session: session, at: Self.minutes(27)))
         #expect(inWalk.progress.stage == .walking && !inWalk.progress.countsDown)
         #expect(inWalk.segmentRating == SegmentRatingPrompt(sessionID: Self.sessionID, readingIndex: 0))
-        #expect(inWalk.nextWalkMinutes == nil)
+        #expect(inWalk.nextWalkMinutes == nil && inWalk.returnsToFocus)
+        // The sixth walk ends with the session, at three hours.
+        let lastWalk = try #require(FocusPanelState.make(session: session, at: Self.minutes(177)))
+        #expect(lastWalk.progress.stage == .walking && !lastWalk.returnsToFocus)
 
         let exercise = FocusSessionMachine.start(
             kind: .exercise, at: Self.start, statusTier: .steady, rhythms: [Rhythm(readingMinutes: 25, walkingMinutes: 5)],
@@ -113,7 +117,10 @@ struct FocusPanelStateTests {
         let session = Self.reading([Rhythm(readingMinutes: 25, walkingMinutes: 5)])
         let walk = try #require(FocusPanelState.make(session: session, at: Self.minutes(27)))
         #expect(walk.segmentRating != nil)
-        #expect(walk.withoutSegmentRating == FocusPanelState(progress: walk.progress, bucket: walk.bucket, segmentRating: nil))
+        #expect(
+            walk.withoutSegmentRating
+                == FocusPanelState(progress: walk.progress, bucket: walk.bucket, segmentRating: nil, returnsToFocus: true)
+        )
     }
 
     @Test("Boundaries: every stretch's start and end, the timeout and the end, once each and ascending; between two of them the panel changes only its progress word (UI review U5)")

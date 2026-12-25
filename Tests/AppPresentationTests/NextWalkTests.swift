@@ -54,4 +54,27 @@ struct NextWalkTests {
         #expect(NextWalk.minutes(in: readingCut, at: Self.minutes(170)) == nil)
         #expect(NextWalk.minutes(in: readingCut, at: Self.minutes(120)) == 10)
     }
+
+    /// Until later on 25 December 2026 every walk said "Then back to it", the last one too, and the session ended with it.
+    @Test("A walk goes back to focusing, but for the last one before the limit; off a walk there is nothing to go back to")
+    func afterAWalk() {
+        // The ordinary day's 40 / 5: focus 0-40, walk -45, focus -85, walk -90, focus -130, walk -135, focus -175, walk -180, the limit.
+        let ordinary = Self.reading([Rhythm(readingMinutes: 40, walkingMinutes: 5)])
+        #expect(ordinary.plannedSegments.last?.kind == .walking && ordinary.timeoutDate == Self.minutes(180))
+        for minute in [40.0, 44.9, 87, 134] {
+            #expect(NextWalk.returnsToFocus(in: ordinary, at: Self.minutes(minute)), "\(minute)")
+        }
+        for minute in [175.0, 177, 179.9] {
+            #expect(!NextWalk.returnsToFocus(in: ordinary, at: Self.minutes(minute)), "\(minute): the session ends with this walk")
+        }
+        #expect(!NextWalk.returnsToFocus(in: ordinary, at: Self.minutes(10)) && !NextWalk.returnsToFocus(in: ordinary, at: Self.minutes(180)))
+
+        // 40 / 10: the last walk is followed by a stretch the limit cuts short; it is a stretch all the same.
+        let cut = Self.reading([Rhythm(readingMinutes: 40, walkingMinutes: 10)])
+        #expect(NextWalk.returnsToFocus(in: cut, at: Self.minutes(145)))
+
+        var ended = ordinary
+        FocusSessionMachine.end(&ended, at: Self.minutes(42), reason: .user)
+        #expect(!NextWalk.returnsToFocus(in: ended, at: Self.minutes(43)))
+    }
 }

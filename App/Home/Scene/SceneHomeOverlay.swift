@@ -407,7 +407,7 @@ struct SceneHomeOverlay: View {
         if case .notice? = frame.verdict?.state { return nil }
         return SceneSessionWords.make(
             stage: HomeFrame.stage(of: panel), end: panel.progress.interval.upperBound, nextWalkMinutes: panel.nextWalkMinutes,
-            mentionsWhoop: mentionsWhoop, at: frame.readouts.now, calendar: .autoupdatingCurrent
+            returnsToFocus: panel.returnsToFocus, mentionsWhoop: mentionsWhoop, at: frame.readouts.now, calendar: .autoupdatingCurrent
         )
     }
 
