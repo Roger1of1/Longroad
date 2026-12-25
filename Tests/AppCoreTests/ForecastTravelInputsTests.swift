@@ -53,7 +53,8 @@ struct ForecastTravelInputsTests {
         #expect(travel.initialLag == 8 * 3_600)
         #expect(travel.transitionDays == 7)
         // 期望值先算成显式类型的常量（写在 `#expect` 里，这一行类型检查超时，Mac 第六轮同类问题）。
-        let expectedLag: TimeInterval = 8 * 3_600 * (1 - 2.0 / 7)
+        let shareLeft: Double = 1 - 2.0 / 7
+        let expectedLag: TimeInterval = 28_800 * shareLeft
         #expect(abs(travel.remainingLag(at: inputs.wakeTime) - expectedLag) < 1e-6)
 
         let home = (-6...0).map { Self.night(endDay: $0, offsetHours: 8) }

@@ -161,7 +161,8 @@ On 25 December 2026, about 11:14, to the three questions sent with the pictures:
 2. **The focus button says "Focus 40 min"** with a timer. It is built (table above). What it costs, and he has been told: the comparison of reading lengths now learns from a session's
    second stretch on, so more slowly, and nothing from somebody who reads one stretch at a time.
 3. **A public TestFlight link, at most 200 people.** Yours to set up from [public-test.md](../release/public-test.md): a build uploaded with `--external`, Beta App Review, then the link. The policy
-   has its section "Test Versions" in the app and in the page's source; the hosted page has to be updated from `docs/privacy-site/index.html` before the first build goes to App Review (3 January). Two pages on one image service's terms are to be
+   has its section "Test Versions" in the app and in the page's source; the hosted page has to be updated from `docs/privacy-site/index.html` before the first build goes to App Review (3 January),
+   and the one sentence on TestFlight in the hosted `support.html` (the email addresses filled in there by hand stay). Two pages on one image service's terms are to be
    opened by hand first ([progress.md](../progress.md), "Owner to-dos", item 17); the sessions on this branch could not reach them.
 
 **What still waits for him:** his yes to the merge, after the green round.
@@ -188,6 +189,8 @@ None of these stops a build. Each is told in its lane's note.
 - `ShadowIsolationGuardTests` reads comments too: only the rule's own files may write a guarded name such as the constants of the day's age, even in a comment.
 - The answer about the person gives hours only when they are more than half an hour from the usual. A test's day that is meant to show them needs a night further off (`UITestReadouts.oldTimer`, 5 h 50).
 - A rule for a number that several screens print moves expected words in tests of the other screens: after a change of `ApproximateClock`, search `Tests` and `UITests` for quoted times.
+- A type-check's time limit is the processor's time, and a busy machine moves it all the same: with five jobs side by side, three old test expressions passed 2,000 ms by 9 to 220 ms
+  (`WhoopBackoffTests`, `ForecastTravelInputsTests`, `StoreIndexesTests`). They stand in typed steps now and take under 300 ms. A single such warning is checked with its file alone, not with a second full run.
 - The stub SDKs stand in for the iPhone's, not for its layout. Nothing on this branch has been seen on a phone.
 - Rehearsed on 25 December, nothing merged: `claude/pricing-storekit` (at `2559bc9b`) meets this branch in fourteen files, three of which it met in the work branch already. The code's places are single ones:
   `AppEnvironment.swift` (both read something on the return to the app; keep both), `UITestFixtures.swift` (two), `UITestReadouts.swift`, `CatalogCountNounTests`, `UIStringCatalogTests`, the

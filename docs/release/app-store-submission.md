@@ -68,7 +68,7 @@ The trial's display name follows guideline 3.1.1's naming convention, "XX-day Tr
 | App name | 30 characters | Longroad: Daily Readiness | 25 |
 | Subtitle | 30 characters | Your day, drawn as a hillside (still true; proposed instead: "Your body today in one picture", 30, which says what the app is about; **owner**) | 29 |
 | Promotional text | 170 characters | below | 163 |
-| Description | 4,000 characters, plain text | below | 2,797 |
+| Description | 4,000 characters, plain text | below | 2,817 |
 | Keywords | 100 bytes, each keyword longer than two characters | below | 90 |
 
 Limits from Apple's "App information" and "Platform version information" pages (checked 31 October 2026); 2.3.7 also says "App names must be limited to 30 characters".
@@ -79,7 +79,7 @@ Limits from Apple's "App information" and "Platform version information" pages (
 
 > One picture of how your body is doing today: the hill is your recovery, the sky is your energy, the person is you. Drawn on your iPhone from your Apple Watch data.
 
-**Public description** (2,797 characters; rewritten 25 December 2026, UTC, in the app's plain names: what the hill, the sky and the person mean and the time each covers, what a person needs, body age as one number with what it does not say; no price; no button is quoted that may still change its words):
+**Public description** (2,817 characters; rewritten 25 December 2026, UTC, in the app's plain names: what the hill, the sky and the person mean and the time each covers, what a person needs, body age as one number with what it does not say; no price; no button is quoted that may still change its words):
 
 > Longroad turns what your Apple Watch records at night into one picture of how your body is doing today. It is worked out on your iPhone and stays there.
 >
@@ -297,9 +297,9 @@ Apple's five categories and the APIs in each were compared with a search of the 
 - [x] **Fixed.** In-app purchase descriptions: the drafts (about 150 characters) exceeded Apple's 45; new ones of 43 and 42 characters, with the longer text in each purchase's review notes (section 2; `App/StoreKit/Longroad.storekit` matches).
 - [x] **Fixed.** The public description had "$12.99"; the English text shows on every storefront without its own localization, so the EU storefronts would show a dollar price (2.3.1(a), "promoting a false price"). It now says "a one-time purchase" (section 3).
 - [x] **OK.** Name 25 / 30, subtitle 29 / 30, promotional text 156 / 170, description 2,370 / 4,000, keywords 74 / 100 bytes. No price in the name, subtitle, keywords, promotional text or screenshots (2.3.7; section 4). No WHOOP in any public text. Keywords repeat no word of the name, subtitle or category.
-  - **25 December 2026:** promotional text 163 / 170, description 2,797 / 4,000, keywords 90 / 100 bytes; name and subtitle unchanged. The rest of the item still holds for the new text.
+  - **25 December 2026:** promotional text 163 / 170, description 2,817 / 4,000, keywords 90 / 100 bytes; name and subtitle unchanged. The rest of the item still holds for the new text.
 - [x] **Fixed.** Description and review notes now follow today's app: the walking watercolor figure, Home's Notes cards, body age veiled, focus sessions with the Live Activity and Dynamic Island, the Home Screen and Lock Screen widgets, three kinds of local notifications, backups, the trial and the unlock; the notes add the check-in (section 5, 3,617 of 4,000 bytes). Rechecked on 1 November 2026 after decision 12 dropped the blood pressure prompt (F1, F2): the app sends exactly the three kinds that onboarding ("Longroad sends only three kinds."), the Settings footer, the description's ALERTS THAT STAY QUIET and the notes' "Notifications, all local" name (strain alerts, now one per red cluster; the Sunday summary; the walk nudge during focus), so none of them changes.
-  - **25 December 2026:** both texts rewritten for the clear first minute: the plain names of the readings and the time each covers, body age open, no range, no Notebook; the notes are 3,625 of 4,000 bytes. The three kinds of notification are the same.
+  - **25 December 2026:** both texts rewritten for the clear first minute: the plain names of the readings and the time each covers, body age open, no range, no Notebook; the notes are 3,735 of 4,000 bytes. The three kinds of notification are the same.
 - [x] **Roger approved (31 October 2026).** A visible "See an example" option, on the onboarding night-data page and on Home until the first settled picture (also under the lock card when the trial was skipped); the review notes (section 5) describe it.
   - **25 December 2026:** unchanged in the App Store build. The Beta and Internal builds open on the sample day itself instead (plan 3.1), so the review notes for a TestFlight build are different ones ([public-test.md](public-test.md)).
 - [ ] **Roger.** The optional notes paragraph that states the unreachable WHOOP code (2.5.19, "Don't include any hidden, dormant, or undocumented features"; plan §3). Recommendation: include it unless the App Review appointment answers the question first; stating it costs one paragraph and leaves nothing undocumented.

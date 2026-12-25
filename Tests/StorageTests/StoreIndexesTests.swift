@@ -134,7 +134,8 @@ struct StoreIndexesTests {
         let readOnly = try VitalsSchema.readOnlyContainer(at: storeURL)
         #expect(readOnly.schema.version == Self.fiveZero)
         let events = try ModelContext(readOnly).fetch(FetchDescriptor<EventLogEntry>(sortBy: [SortDescriptor(\.recordedAt)]))
-        #expect(events.count == (expected["EventLogEntry"]?.count ?? 0) + 1)
+        let eventsBefore: Int = expected["EventLogEntry"]?.count ?? 0
+        #expect(events.count == eventsBefore + 1)
         let observations = try ModelContext(readOnly).fetchCount(FetchDescriptor<RawObservation>())
         #expect(observations == expected["RawObservation"]?.count)
         withExtendedLifetime(app) {}

@@ -37,7 +37,7 @@ If the link ever has to go: invite people one by one by e-mail, or leave the lin
 
 ### Beta App Description
 
-TestFlight > Test Information. Apple requires it for outside testers. A length limit is not verified; the English text has 1,207 characters.
+TestFlight > Test Information. Apple requires it for outside testers. A length limit is not verified; the English text has 1,267 characters.
 
 > Longroad draws one picture of how your body is doing today, from what your Apple Watch records while you sleep.
 >
@@ -83,7 +83,7 @@ Chinese (optional; choose Simplified Chinese as a second language there):
 
 ### What to Test
 
-Asked for with each build. A length limit is not verified (an old forum post says 4,000 characters); this has 949.
+Asked for with each build. A length limit is not verified (an old forum post says 4,000 characters); this has 1,016.
 
 > Please open the app before you read on. Then tell me in one sentence: what does the picture say?
 >
@@ -225,7 +225,8 @@ So the policy has one more section since 25 December 2026, in both languages, an
 > **测试版。** 从 Apple 的 TestFlight 装的测试版没有任何要买的东西。TestFlight 会把你的 iPhone 型号和 iOS 版本、安装日期、打开次数、崩溃报告和你发的反馈分享给我们。
 
 It is in the app's own text and in `docs/privacy-policy.md` (`PrivacyPolicyContentTests` compares the two), and in the hosted page's source, `docs/privacy-site/index.html`; all three are dated
-December 25, 2026. **What is left for the main line or the owner:** copy that file over the one in `Roger1of1/longroad-privacy`, before the first build goes to review.
+December 25, 2026. **What is left for the main line or the owner:** copy that file over the one in `Roger1of1/longroad-privacy`, before the first build goes to review. The support page there
+names what TestFlight shows as well: take that sentence, in both languages, from `docs/privacy-site/support.html`, and leave the email addresses that were filled in by hand.
 
 ## Sources
 

@@ -20,7 +20,9 @@ struct WhoopBackoffTests {
         let delays = (0..<100).map { WhoopBackoff(installSeed: UInt64($0)).gateDelay(consecutiveFailures: 1, serverWait: 60) }
         #expect(Set(delays).count == 100)
         #expect(delays.allSatisfy { $0 >= 60 && $0 < 90 })
-        #expect((delays.max() ?? 0) - (delays.min() ?? 0) > 20)
+        let longest: TimeInterval = delays.max() ?? 0
+        let shortest: TimeInterval = delays.min() ?? 0
+        #expect(longest - shortest > 20)
     }
 
     @Test("闸：≥ 服务端要求的等待、≥ 60 s·2^(n−1)（封顶 1 h）；抖动 < min(15 min, 50 %)；服务端要求更久照服务端")

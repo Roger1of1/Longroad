@@ -630,7 +630,8 @@ hand-over says what it has to show.
 1. The main line's Mac round on `claude/clear-first-minute`, by 27 or 28 December, and the first Beta on Roger's phone by 30 December
    ([the hand-over](handoffs/clear-first-minute.md)).
 2. The public TestFlight link: its page, the notes for App Review and the group of at most 200 people are set up from [release/public-test.md](release/public-test.md) by 28 December, by the
-   main line in App Store Connect. The hosted privacy page (`Roger1of1/longroad-privacy`) takes the new section from `docs/privacy-site/index.html` before the first build goes to App Review (3 January).
+   main line in App Store Connect. The hosted privacy page (`Roger1of1/longroad-privacy`) takes the new section from `docs/privacy-site/index.html` before the first build goes to App Review (3 January); its
+   support page takes the one sentence on TestFlight from `support.html` (the email addresses filled in there by hand stay).
 3. Ten seconds with strangers on the phone on 5 or 6 January, the freeze on 8 January, the videos from 12 to 14 January.
 4. After that, the character's own animation, from the drawings there are first.
 Nothing is merged into the work branch or `main` before his yes.
