@@ -290,12 +290,12 @@ struct SceneServiceTests {
         #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: true, language: .zhHans) == "需要重新连接 WHOOP")
         #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: true, language: .zhHans) == "需要重新连接 WHOOP")
         // 结算的是只戴 Apple Watch 的夜（`aw-`）：不点名 WHOOP；动作行照样被系统状态句压住。
-        #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: false, appleNight: true, language: .zhHans) == "等待昨晚的数据")
+        #expect(SubtitleComposer.subtitle(isProvisional: true, needsReauth: false, awaited: .health, language: .zhHans) == "等待昨晚的数据")
         #expect(
-            SubtitleComposer.subtitle(isProvisional: true, needsReauth: false, appleNight: true, action: "今晚 23:00 前躺下", language: .zhHans)
+            SubtitleComposer.subtitle(isProvisional: true, needsReauth: false, awaited: .health, action: "今晚 23:00 前躺下", language: .zhHans)
                 == "等待昨晚的数据"
         )
-        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false, appleNight: true, action: "今晚 23:00 前躺下", language: .zhHans) == "今晚 23:00 前躺下")
+        #expect(SubtitleComposer.subtitle(isProvisional: false, needsReauth: false, awaited: .health, action: "今晚 23:00 前躺下", language: .zhHans) == "今晚 23:00 前躺下")
     }
 
     @Test("临时结算的快照字幕为等待打分且坡面虚线；需重授权事件在库里时字幕换成重新连接")
@@ -382,6 +382,8 @@ struct SceneServiceTests {
         #expect(snapshot.base.position > 0)
         #expect(snapshot.base.ageLine.isEmpty)
         #expect(snapshot.weatherTimeline.first?.at == Fixture.at(day: 0, hour: 7))
+        // This morning's sleep is on record and only waits to be settled: nobody who wore the watch is told to wear it.
+        #expect(snapshot.base.subtitle == "等待昨晚的数据" && snapshot.eveningSubtitle == nil)
         #expect(await harness.reloader.reloadCount == 1)
         // 会话路径同样不再因为没有结算而失败，返回的周期号是 unsettled。
         #expect(try await harness.service.refreshForSession(nil) == AppCoreConstants.Scene.unsettledCycleID)
@@ -398,6 +400,64 @@ struct SceneServiceTests {
         #expect(row.cycleID == AppCoreConstants.Scene.unsettledCycleID)
         #expect(snapshot.base.sketch.contains(.emptySky) && snapshot.base.sketch.contains(.dashedGround))
         #expect(snapshot.base.position > 0)
+        #expect(snapshot.base.subtitle == "等待昨晚的数据", "no WHOOP to somebody who has none (until 25 December 2026 everybody read it)")
+    }
+
+    /// D-UI-25: the widget's words of the first days. The picture made in the morning changes them by itself: nothing refreshes it at two.
+    @Test("Before the first settled night, without this morning's sleep: the words wait for its data until 14:00 and ask for the night ahead from then on, past midnight too; at 04:00 they start over")
+    func unsettledWordsOverTheDay() async throws {
+        let harness = try await Harness()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 0), count: 120, steps: 50, heartRate: 62)
+        func picture(at now: Date) async throws -> SceneSnapshot {
+            harness.clock.set(now)
+            try await harness.service.refreshPosition(reason: .postureOrPosition)
+            return try await harness.latestSnapshot().snapshot
+        }
+        func words(_ snapshot: SceneSnapshot, at time: Date) -> String {
+            SceneTimelineBuilder.parameters(at: time, snapshot: snapshot).subtitle
+        }
+
+        let morning = try await picture(at: Fixture.at(day: 0, hour: 10))
+        #expect(morning.base.subtitle == "等待昨晚的数据" && morning.eveningEntryAt == Fixture.at(day: 0, hour: 14))
+        #expect(words(morning, at: Fixture.at(day: 0, hour: 13.9)) == "等待昨晚的数据")
+        for hour in [14.0, 20, 27.9] {
+            #expect(words(morning, at: Fixture.at(day: 0, hour: hour)) == "今晚戴着表睡", "\(hour)")
+        }
+        for hour in [14.0, 22, 25] {
+            let later = try await picture(at: Fixture.at(day: 0, hour: hour))
+            #expect(later.base.subtitle == "今晚戴着表睡" && later.eveningSubtitle == nil, "\(hour)")
+        }
+        let nextDay = try await picture(at: Fixture.at(day: 1, hour: 5))
+        #expect(nextDay.base.subtitle == "等待昨晚的数据" && nextDay.eveningEntryAt == Fixture.at(day: 1, hour: 14))
+    }
+
+    @Test("Before the first settled night WHOOP is named only where the nights come from it: by the person's choice, else by the latest cycle on record")
+    func unsettledNamesTheRightSource() async throws {
+        func subtitle(_ prepare: (Harness) async throws -> Void) async throws -> (now: String, later: String?) {
+            let harness = try await Harness()
+            try await prepare(harness)
+            await harness.setBuckets(from: Fixture.at(day: 0, hour: 0), count: 120, steps: 50, heartRate: 62)
+            try await harness.service.refreshPosition(reason: .postureOrPosition)
+            let snapshot = try await harness.latestSnapshot().snapshot
+            return (snapshot.base.subtitle, snapshot.eveningSubtitle)
+        }
+        func choose(_ source: NightSource, in harness: Harness) {
+            ProfileSettings(nightSource: source).save(to: harness.defaults.defaults)
+        }
+        let whoopCycle = Fixture.cycle(startDay: 0, id: "93845", isOpen: true)
+        let appleCycle = Fixture.cycle(startDay: 0, id: AppleNightRecord.cycleIDPrefix + "2026-02-28", isOpen: true)
+
+        let chosen = try await subtitle { choose(.whoop, in: $0) }
+        #expect(chosen.now == "等待 WHOOP 打分" && chosen.later == nil, "and it stays: a WHOOP is no watch")
+        let recorded = try await subtitle { _ = try await $0.store.ingest(cycle: whoopCycle, fetchedAt: Fixture.at(day: 0, hour: 8)) }
+        #expect(recorded.now == "等待 WHOOP 打分")
+        let apple = try await subtitle { _ = try await $0.store.ingest(cycle: appleCycle, fetchedAt: Fixture.at(day: 0, hour: 8)) }
+        #expect(apple.now == "等待昨晚的数据" && apple.later == "今晚戴着表睡")
+        let changed = try await subtitle { harness in
+            _ = try await harness.store.ingest(cycle: whoopCycle, fetchedAt: Fixture.at(day: 0, hour: 8))
+            choose(.appleWatch, in: harness)
+        }
+        #expect(changed.now == "等待昨晚的数据", "the choice counts, not an older cycle")
     }
 
     @Test("会话快照：读 / 走交替段进姿态时刻表，走动段 Δu > 0 且逐段累积，姿态覆盖为坐着读书，不 reload")

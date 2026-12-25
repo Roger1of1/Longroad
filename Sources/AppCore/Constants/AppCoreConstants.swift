@@ -112,6 +112,11 @@ public enum AppCoreConstants {
         /// 同一情形、结算的是只戴 Apple Watch 的夜（`aw-` 周期，车道 I：PENDING 到 14:00 转临时结算，R-P7-I15）：不点名设备。
         /// 英文 21 字符（字幕小号 ≤ 22）。
         public static let awaitingNightData = LocalizedCopy(en: "Waiting on sleep data", zhHans: "等待昨晚的数据")
+        /// Before the first settled night, from the hour at which nothing is expected of last night any more
+        /// (`SubtitleComposer.AwaitedNight`): what the person can do for a picture tomorrow. Home's sample day asks for the same: "Wear
+        /// your watch tonight. Your own day comes tomorrow". Those first four words are 23 letters, and the small widget cuts a line
+        /// after 22 (`CopyBudget.subtitleSmall`).
+        public static let wearTonight = LocalizedCopy(en: "Wear your watch to bed", zhHans: "今晚戴着表睡")
         /// WHOOP 令牌需要重新授权（规格 11.3「组件第三行显示"WHOOP 需要重新授权"」）。
         public static let needsReauth = LocalizedCopy(en: "Reconnect WHOOP", zhHans: "需要重新连接 WHOOP")
     }

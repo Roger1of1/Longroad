@@ -36,7 +36,8 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
     public let weatherTimeline: [WeatherTransition]
     /// 会话中的读 / 走交替段，非会话为空。
     public let postureTimeline: [PostureInterval]
-    /// 20:00 晚间动作条目时刻（规格 10.6「20:00 晚间动作条目」；当地钟面 20:00）。
+    /// 20:00 晚间动作条目时刻（规格 10.6「20:00 晚间动作条目」；当地钟面 20:00）。When the words change once more the same day: before the
+    /// first settled night that is 14:00 (`AppCore.SubtitleComposer.AwaitedNight`).
     public let eveningEntryAt: Date?
     /// 年龄行显示到何时（点小人后 3 秒收回）；nil = 不显示。
     public let ageLineUntil: Date?

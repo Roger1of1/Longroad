@@ -97,6 +97,14 @@ Each finding was checked against the code first.
    *Two edges, left as they are.* The timeline a widget has already been given is not cut between the end of last night (03:00 after waking at
    seven) and 04:00, when the scene day ends and a new picture is made. And a settled night whose main sleep is not on record is no night that can be
    named: the picture says nothing of it, where it used to draw his age.
+2. **Before the first settled night everybody read "Awaiting WHOOP score".** True: that day's cycle has no name of a night yet, and whatever was not an
+   Apple night was taken for WHOOP's. Now (`SubtitleComposer.AwaitedNight`): "Waiting on sleep data" until 14:00, "Wear your watch to bed" / 今晚戴着表睡
+   from then until 04:00. The picture made in the morning changes at 14:00 by itself. WHOOP is named only where the person chose it as the source of
+   their nights, or where the latest cycle on record is WHOOP's.
+   *Two differences from the plan.* The words were to be Home's "Wear your watch tonight"; that is 23 letters, and the small widget's line holds 22 and
+   cuts the rest. And where this morning's sleep is on record and only has to settle, the first sentence stays: whoever wore the watch is not told to.
+   *Left.* The scene service cannot know whether a WHOOP is connected before its first cycle is in; for those minutes, in the Internal build, the words
+   are the watch's.
 
 ## Checks
 
@@ -159,6 +167,8 @@ With the Beta (the build people get) and then, for points 3 and 4, the Internal 
 11. **One hour on the Home Screen,** then a workday and a night: the battery's share for Longroad, and whether he ever stood still, black or double.
 12. **A night without the watch.** The next morning: the hill and the sky as the day before, a grown-up in the picture, no hours of sleep on the
     widget or on Home ("Last night: Waiting"), and no "you look old" from the day before.
+13. **The first day, before any night has settled** (a phone that has never worn a watch to bed): in the morning the widget says "Waiting on sleep
+    data", after 14:00 "Wear your watch to bed", without the app having been opened in between.
 
 ### If something does not hold
 

@@ -32,6 +32,8 @@ import VitalsCore
 /// - 字幕行上的动作（阶段 4b Task 16 规则 D）：每次写快照调一次注入的 `actionLines(now)`（组合根接 `ActionLineReader`）：
 ///   `base.subtitle` = 系统状态句优先、否则此刻的动作行；`eveningSubtitle`（20:00 晚间条目起）= 有系统状态句时 nil（沿用基准），
 ///   否则动作的晚间行（"" = 20:00 清空）。没注入时字幕只有系统状态句、`eveningSubtitle` 恒 nil。
+///   Before the first settled night the two carry another change (25 December 2026, D-UI-25): the sentence that waits for last night
+///   gives way to the one that asks for tonight's at 14:00 (`SubtitleComposer.AwaitedNight.beforeTheFirst`), without a refresh.
 /// - 数据删除的写入栅栏（阶段 5 收尾，R-P5-B16，`ErasureWriteFence`）：每个会写的入口在读任何东西之前取票，场景快照与 HR_base 缓存
 ///   只在票还有效时写——读过删除之前的库、删除开始之后才写的那一次丢掉（抛 `AppCoreError.erasureFenced`，不 reload）。专注会话的写入
 ///   不经代际闸，删除的排空等不到它们，靠这一道。没注入时的栅栏没人推进，恒放行。
@@ -833,10 +835,16 @@ public actor SceneService {
         let override = sessionPhase.flatMap(SessionOverride.init(phase:))
         // 字幕行（类型注释「字幕行上的动作」）：系统状态句优先；有它时 20:00 条目沿用基准，否则换成动作的晚间行。
         let lines = await actionLines?(now)
-        let appleNight = AppleNightRecord.isAppleNight(CycleID(context.cycleID))
+        let (awaited, tonightFrom) = try await awaitedNight(context)
         let systemState = SubtitleComposer.systemState(
-            isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, appleNight: appleNight, language: language
+            isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, awaited: awaited, language: language
         )
+        var laterSubtitle: String? = systemState == nil ? lines?.fromEvening : nil
+        if tonightFrom != nil {
+            laterSubtitle = SubtitleComposer.systemState(
+                isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, awaited: .tonight, language: language
+            )
+        }
         // SceneEngine 3.15.0: what the line asks for, never beside a sentence about the system, and the day's numbers.
         let advice: DayAdvice? = systemState == nil ? lines?.nowAdvice : nil
         let readout = DayReadout(
@@ -854,7 +862,7 @@ public actor SceneService {
             body: context.body,
             session: override,
             subtitle: SubtitleComposer.subtitle(
-                isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, appleNight: appleNight,
+                isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, awaited: awaited,
                 action: lines?.now, language: language
             ),
             now: now,
@@ -883,9 +891,9 @@ public actor SceneService {
             postureTimeline: postureTimeline(
                 session: context.session, ended: sessionPhase?.isEnded ?? true, ladder: context.ladder, stepsNow: stepsNow, now: now
             ),
-            eveningEntryAt: SceneInputsBuilder.eveningEntry(on: now, calendar: calendar),
+            eveningEntryAt: tonightFrom ?? SceneInputsBuilder.eveningEntry(on: now, calendar: calendar),
             ageLineUntil: ageLineUntil,
-            eveningSubtitle: systemState == nil ? lines?.fromEvening : nil,
+            eveningSubtitle: laterSubtitle,
             // SceneEngine 3.9.0: the pose's own changes while the user sits, to the end of the widget's timeline (type doc
             // "Widget reloads"; `BasePostureSchedule`), with the inputs the composer gave the pose now.
             basePostureTimeline: BasePostureSchedule.intervals(
@@ -917,6 +925,26 @@ public actor SceneService {
             latestWritten = snapshot
         }
         return snapshot
+    }
+
+    /// Which night the day's words wait for, and from when on this day they ask for tonight's instead (nil: no such change). A settled
+    /// cycle's own name tells whose night it is. Before the first one it is the person's source, by the app's one rule
+    /// (`NightSourceResolution`) and as far as it can be told here: their choice, else the latest cycle on record. Whether this build
+    /// offers WHOOP and whether one is connected only the app knows; without a choice and without a cycle nobody is told about WHOOP.
+    private func awaitedNight(
+        _ context: Context
+    ) async throws -> (now: SubtitleComposer.AwaitedNight, tonightFrom: Date?) {
+        guard context.settlement == nil else {
+            return (AppleNightRecord.isAppleNight(CycleID(context.cycleID)) ? .health : .whoop, nil)
+        }
+        let latest: CycleRecord? = try await store.latestCycle(before: .distantFuture)
+        let source: NightSource = NightSourceResolution.resolve(
+            whoopAvailable: true, settings: ProfileSettings.load(from: defaults.defaults),
+            latestCycleIsAppleNight: latest.map { AppleNightRecord.isAppleNight($0.cycleID) }, whoopConnected: false
+        )
+        return SubtitleComposer.AwaitedNight.beforeTheFirst(
+            fromWhoop: source == .whoop, hasThisMornings: context.facts.hasSleepRecord, at: context.now, calendar: calendar
+        )
     }
 
     /// What a written snapshot leaves in the store besides itself: the forecast it issues (LP3, with the C1 shadow block) and the

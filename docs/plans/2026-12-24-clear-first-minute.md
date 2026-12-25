@@ -918,8 +918,10 @@ there is no such number.
 **(e) "Waiting" only for what will come.** The Recovery cell says "Learning" while the person's usual is being learned and "No reading" on a day that will
 have none.
 
-**(f) The widget before the first settled night** says "Waiting on sleep data" until 14:00 and "Wear your watch tonight" from then on. It names WHOOP only to
-somebody who uses one. During a focus session its line is the session's. A time it names is never already past.
+**(f) The widget before the first settled night** says "Waiting on sleep data" until 14:00 and "Wear your watch to bed" / 今晚戴着表睡 from then on (Home's
+"Wear your watch tonight" is one letter longer than the small widget's line holds). Where this morning's sleep is on record and only has to settle, the
+first sentence stays. It names WHOOP only to somebody whose nights come from one. During a focus session its line is the session's. A time it names is
+never already past.
 
 **(g) No means no, in every state:** nothing reads Health before the first screen is answered, nor after "Look around first", a deletion and an unlock of
 the phone included. Whoever refuses in Apple's sheet reads "No nights found yet" with "What do I need?", not "Add your birthday and sex". Whoever allows
