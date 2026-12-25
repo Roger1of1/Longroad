@@ -186,6 +186,8 @@ None of these stops a build. Each is told in its lane's note.
 - The answer about the person gives hours only when they are more than half an hour from the usual. A test's day that is meant to show them needs a night further off (`UITestReadouts.oldTimer`, 5 h 50).
 - A rule for a number that several screens print moves expected words in tests of the other screens: after a change of `ApproximateClock`, search `Tests` and `UITests` for quoted times.
 - The stub SDKs stand in for the iPhone's, not for its layout. Nothing on this branch has been seen on a phone.
-- Rehearsed on 25 December, nothing merged: `claude/pricing-storekit` (at `2559bc9b`) meets this branch in eleven files, three of which it met in the work branch already. The code's places are single ones:
+- Rehearsed on 25 December, nothing merged: `claude/pricing-storekit` (at `2559bc9b`) meets this branch in fourteen files, three of which it met in the work branch already. The code's places are single ones:
   `AppEnvironment.swift` (both read something on the return to the app; keep both), `UITestFixtures.swift` (two), `UITestReadouts.swift`, `CatalogCountNounTests`, `UIStringCatalogTests`, the
-  `XCTest` stub and `tools/strings.py`. The store's papers take the pricing branch's prices and this branch's words.
+  `XCTest` stub and `tools/strings.py`. The store's papers take the pricing branch's prices and this branch's words. The privacy policy meets in its three copies
+  (`PrivacyPolicyContent.swift`, `docs/privacy-policy.md`, `docs/privacy-site/index.html`): one date, the day of that merge; in the page, the pricing branch's paragraph on how access ends, and this branch's
+  "Test Versions" after it.

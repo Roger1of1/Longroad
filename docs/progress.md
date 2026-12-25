@@ -601,7 +601,7 @@ rule; the preview page, the launch papers and the widget itself (lane E) have it
 
 **The last hours (25 December, 10:00 to 10:40).** The lanes' last fixes joined, and three small things found while the checks ran: the app's English says "traveling", as people in the United States
 write it; Methods draws "an old person", as the page You today does; and the UI tests' old day sleeps 5 h 50, because hours near the usual stand under no answer any more. A later merge with
-`claude/pricing-storekit` was rehearsed without merging anything: eleven files meet, each in one or two places (the hand-over names them).
+`claude/pricing-storekit` was rehearsed without merging anything: eleven files meet, each in one or two places (fourteen since the policy's new section; the hand-over names them).
 
 **One real error, found by the last full check.** The app would not have built on the Mac in any configuration: the main actor handed `FirstDayPicture` a closure that Swift 6 does not let leave it
 (`2b121a3c` mends it). The plain type-check does not see such an error, only the SIL pass of `tools/linux-check/app-typecheck/run-all.sh`, which the lanes had not run. That pass covers the Mac-only tests
