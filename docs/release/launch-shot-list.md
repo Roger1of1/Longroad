@@ -84,6 +84,9 @@ The shot at 17 s follows the day's sentence. Never act a day you did not have:
 | Carry on | It says carry on. I do. | 它说照旧，那就照旧 | "It says carry on. So I do." | your coffee, your desk |
 | A bedtime, or more sleep | It says bed early. I will. | 它说早点睡，那就早睡 | "It says go to bed early. So I will." | a lamp going out |
 
+On a day that asks for nothing the big sentence says how you are instead ("You slept less, so you look old today"), and there is nothing to act: take this shot on another of your
+three days.
+
 **For a second take of the widget:** the words stand for 10 seconds, and in that time any tap opens the app. Every first tap writes the same three things, so a take can be
 repeated as often as you like. The small words "Tap for more" go away after three taps; the shot works with and without them.
 

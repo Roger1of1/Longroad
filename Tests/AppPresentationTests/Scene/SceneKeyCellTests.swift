@@ -76,6 +76,18 @@ struct SceneKeyCellTests {
         #expect(text.words(one.cell.label, .chinese) + " " + text.words(one.cell.value, .chinese) == one.chinese)
     }
 
+    /// Until later on 25 December 2026 the person's cell was called "Last night" on every day, over "You moved more yesterday" too.
+    @Test("VoiceOver and Voice Control call the cells Energy, Recovery and You today, whatever they read", arguments: cases)
+    func spokenNames(_ one: Case) {
+        let (english, chinese): (String, String) = switch one.cell.id {
+        case .sky: ("Energy", "精力")
+        case .hill: ("Recovery", "恢复")
+        case .you: ("You today", "今天的你")
+        }
+        #expect(CatalogText.shared.words(one.cell.spokenName, .english) == english)
+        #expect(CatalogText.shared.words(one.cell.spokenName, .chinese) == chinese)
+    }
+
     @Test("The mark is the piece of the picture the reading is drawn as; without a reading, none")
     func marks() {
         #expect(Self.sky(.rain).mark == .sky(.rain) && Self.sky(nil).mark == .sky(nil))

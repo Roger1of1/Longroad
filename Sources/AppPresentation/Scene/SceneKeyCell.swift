@@ -27,6 +27,17 @@ public struct SceneKeyCell: Sendable, Equatable, Identifiable {
 
     public var id: ScenePart { answer.part }
 
+    /// What VoiceOver and Voice Control call the cell, the same every day: the reading's name. The person's is that of their page. The
+    /// small label over their reason is a time ("Yesterday", "This week"), so it is no name, and "Last night", the name of their card in
+    /// Details, was wrong on the days the reason is another one.
+    public var spokenName: CatalogLine {
+        switch id {
+        case .sky: CatalogLine("home.notebook.name.energy")
+        case .hill: CatalogLine("home.notebook.name.slope")
+        case .you: CatalogLine("home.entry.figureAge.label")
+        }
+    }
+
     public init(mark: Mark, label: CatalogLine, shortLabel: CatalogLine? = nil, value: CatalogLine, answer: SceneAnswer) {
         self.mark = mark
         self.label = label

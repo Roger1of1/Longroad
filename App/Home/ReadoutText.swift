@@ -43,7 +43,8 @@ enum ReadoutText {
     }
 
     /// A reading's plain name on its card in Details ("Energy", "Steps", "Last night", "Recovery", "Body age"). The person's card is
-    /// called by the time it speaks of, like its cell on Home; the page behind it is "You today" (`HomeLayout.Entry.labelKey`).
+    /// called by the time it speaks of; the page behind it is "You today" (`HomeLayout.Entry.labelKey`), and so is their cell on Home
+    /// for VoiceOver (`SceneKeyCell.spokenName`).
     static func plainName(_ entry: HomeLayout.Entry) -> LocalizedStringKey {
         switch entry {
         case .energy, .weather: "home.notebook.name.energy"

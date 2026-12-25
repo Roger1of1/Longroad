@@ -305,6 +305,7 @@ extension View {
     public func accessibilityValue(_ valueKey: LocalizedStringKey) -> some View { _Modified<Self>() }
     public func accessibilityHint(_ hint: Text) -> some View { _Modified<Self>() }
     public func accessibilityHint(_ hintKey: LocalizedStringKey) -> some View { _Modified<Self>() }
+    public func accessibilityInputLabels(_ inputLabels: [Text]) -> some View { _Modified<Self>() }
     public func accessibilityAdjustableAction(_ handler: @escaping (AccessibilityAdjustmentDirection) -> Void) -> some View {
         _Modified<Self>()
     }

@@ -41,6 +41,8 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
   2. **A day that asks for nothing left the scene Home without a word,** and used up the hint's only day unseen. For somebody new it was the usual day: the walk and the bedtime open 42 days after the
      first scored night. The person tells of it now, in the words of their own answer; without a reading of them the sky does, without a forecast the hill (`SceneAnswer.speaker`). Nothing stands
      under it but the hint on its day, and the hint's day is stored only when the hint is drawn. A touch on the words is a touch on that part. The classic Home keeps its empty line.
+  3. **VoiceOver called the person's cell "Last night" on every day,** over "You moved more yesterday" too. The cells are Energy, Recovery and You today now, whatever they read
+     (`SceneKeyCell.spokenName`); Voice Control takes these names and the words that are seen on a cell.
 - What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions

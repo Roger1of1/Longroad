@@ -1251,7 +1251,8 @@ Home on an ordinary day:
 - A day that asks for nothing (somebody new for their first six weeks; everybody after 8 PM without a bedtime): the big sentence is what the person says when tapped, such
   as "You slept less, so you look old today"; the first tap on it adds the fact, the second opens "You today": □ yes　□ no words at all　□ no ___
 - A pull up that begins on the road or on the cells opens Details: □ yes　□ no ___
-- VoiceOver: three buttons, each with its name and its whole answer; a double tap opens the page, and no answer goes away by itself: □ yes　□ no ___
+- VoiceOver: three buttons, "Energy", "Recovery" and "You today", each with its whole answer; a double tap opens the page, and no answer goes away by itself. With Voice
+  Control "Tap You today" works, and so does the word seen on the cell ("Tap Yesterday"): □ yes　□ no ___
 - The hill is one straight line from the left edge to the right edge of the picture: □ yes　□ no
 - "Details" opens the sheet; the words there, on the pages, on Home and on the widget are the same for the same reading: □ yes　□ differ: ___
 
