@@ -1,0 +1,38 @@
+# Clear first minute, lane F: words, Details, pages, focus
+
+Date: 25 December 2026 (UTC; the night of 24 December in Seattle). Branch `claude/clear-words`, cut from `claude/clear-first-minute` at `9660ae07` (lanes A, G and H in it).
+Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2, 3.6, 3.7 and 6.6, with 3.10 (b), (c), (e), (g), (j), 3.12 (g), (h) and 3.13 (g) winning wherever they differ (D-UI-25).
+
+## What this lane builds
+
+1. **Details:** the sheet's name, its groups by the time they cover, the cards Energy, Steps, "Last night", Recovery, and the week tab.
+2. **The pages:** Energy, Recovery, You today and Steps in the plan's names, with the person's number beside their usual where there is one.
+3. **One number for steps** on the Steps page: the curve ends on the total.
+4. **Focus and "How do you feel?"** in plain words, the five faces where they are used, the filled stop square.
+5. **The day's sentences** ("Take a 25-min walk") and the widget's focus lines, which repeat the catalogue.
+6. **Retired words** out of the app's English (plan 2.4), "figure" for the person in the picture among them, with a catalogue test that keeps them out.
+7. Lane A's two leftovers: the group name over body age, and the report's line about calibrating.
+8. After lane C: the focus session on the scene Home (3.10 (j)), and one set of words for `SceneAnswer`, `ReadoutText` and `WidgetFacts`.
+
+## State
+
+- Done: nothing yet.
+- Next: the steps' total, the names, Details, the pages, focus, the tests.
+- Open: what waits for another lane is named under "What waits".
+
+## What waits
+
+- Lane C (`claude/clear-home`): the session row in the key row's place (3.10 (j)); the sentences `SceneAnswer` also says.
+- Lane E (`claude/clear-widget`): the share of the usual on `ReadinessSummary` (the Recovery page's opening) and the typical day's steps (the Steps page). This lane writes no second copy.
+
+## Decisions
+
+(Anything chosen that the plan does not say.)
+
+## Checks
+
+(Command, result.)
+
+## For the Mac round and the phone
+
+(What must be looked at there.)
