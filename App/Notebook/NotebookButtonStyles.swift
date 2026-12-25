@@ -208,7 +208,7 @@ struct LinkChevron: View {
     }
 }
 
-/// 描边药丸：1 pt 钢笔蓝的框、钢笔蓝 15 中等的字，高至少 44（样稿 `.pill`：落点卡片的 Useful / Not relevant、详情页的 Show）。
+/// 描边药丸：1 pt 钢笔蓝的框、钢笔蓝 15 中等的字，高至少 44（样稿 `.pill`：落点卡片的 Useful / Not relevant）。
 /// 按下垫 `pen-wash`。`minWidth` 给落点卡片那一对（96）。
 ///
 /// Its corners are the primary button's 8 pt (`cornerRadius`; decided by the lead, 10 November 2026, design QA finding 16): the
@@ -345,11 +345,6 @@ extension ButtonStyle where Self == NotebookLinkButtonStyle {
     ) -> NotebookLinkButtonStyle {
         NotebookLinkButtonStyle(size: size, showsChevron: showsChevron, ink: ink)
     }
-}
-
-extension ButtonStyle where Self == NotebookPillButtonStyle {
-    /// 描边药丸。
-    static var notebookPill: NotebookPillButtonStyle { NotebookPillButtonStyle() }
 }
 
 extension ButtonStyle where Self == NotebookIconButtonStyle {

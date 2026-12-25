@@ -8,8 +8,8 @@ import SwiftUI
 /// named in the review notes (guideline 2.5.19), and the same in Release, Beta and Internal.
 ///
 /// - **What it shows:** Home itself (`HomePage`): the painted picture with the walking figure, the date, the verdict, the summary
-///   line, Notes with the four readout entries (body age veiled until tapped, as on Home) and their four detail pages with the
-///   charts (`HomeDetailSheet`). A calm day by default (`ExampleHome.Day.calm`), a steep, rainy one a tap away.
+///   line, Notes with the four readout entries and their four detail pages with the charts (`HomeDetailSheet`). A calm day by
+///   default (`ExampleHome.Day.calm`), a steep, rainy one a tap away.
 /// - **How it is marked:** "Example" in the header's margin, where Settings sits on Home (`ExampleHomeHeader`), and as the stamp
 ///   of every detail sheet (`marksExample`); the footer's first button says how to leave: "Back to my data" from Home, "Close
 ///   example" from onboarding (`ExampleHomeFooter`). VoiceOver's escape closes it too.
@@ -20,7 +20,7 @@ import SwiftUI
 /// - **One moment of a day:** the calm day stands at 10:30 today and the steep, rainy one at 15:00 (`ExampleHome.instant`), the
 ///   same whenever the example is opened, so its times read as an ordinary day's (woken at 7:00, to bed about 23:30). Home's
 ///   views draw it at that moment (`HomeExampleChrome.time`, the detail sheets' `fixedTime`); only the figure walks. Switching
-///   the day builds a new `ExampleHome` and the two models over it, and starts the page over (Notes closed, body age veiled).
+///   the day builds a new `ExampleHome` and the two models over it, and starts the page over (Notes closed).
 /// - **Built once:** the day and its models (`ExampleSession`: the sample day, its reports, a 28-night series) are made when the
 ///   page first appears, not in `init`. SwiftUI makes this view again on every update of the page that presents it (Home
 ///   redraws every second in a session), and a `State` initial value would be built each time and thrown away.
@@ -32,7 +32,6 @@ struct ExampleHomeScreen: View {
     @State private var shown: ExampleSession?
     @State private var detail: HomeDetailRoute?
     @State private var notesExpanded = false
-    @State private var bodyAgeRevealed = false
     @Environment(\.calendar) private var calendar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -84,8 +83,7 @@ struct ExampleHomeScreen: View {
         )
         return HomePage(
             model: shown.scene, homeFrame: { date in frame(at: date, of: shown) }, homeLayout: { date in layout(at: date, of: shown) },
-            notesExpanded: notesExpanded, bodyAgeRevealed: bodyAgeRevealed,
-            mentionsWhoop: false, noted: nil, actions: actions, example: chrome
+            notesExpanded: notesExpanded, mentionsWhoop: false, noted: nil, actions: actions, example: chrome
         )
         .modifier(HomePictureCover(hidesPicture: detail != nil))
         .task(id: shown.home.day) {
@@ -109,8 +107,7 @@ struct ExampleHomeScreen: View {
     private func detailSheet(_ route: HomeDetailRoute, of shown: ExampleSession) -> some View {
         let instant: Date = shown.home.now
         return HomeDetailSheet(
-            page: route.page, scene: shown.scene, readouts: shown.readouts, bodyAgeRevealed: $bodyAgeRevealed, now: { instant },
-            fixedTime: instant
+            page: route.page, scene: shown.scene, readouts: shown.readouts, now: { instant }, fixedTime: instant
         ) {
             detail = nil
         }
@@ -123,12 +120,11 @@ struct ExampleHomeScreen: View {
 
     // MARK: - Actions
 
-    /// Only what reads: the Notes toggle, body age's "Tap to show" and the entries' detail pages. The rest are not on the page
-    /// (the example's header and footer replace Settings, Start focus and "How do you feel?") and do nothing.
+    /// Only what reads: the Notes toggle and the entries' detail pages. The rest are not on the page (the example's header and
+    /// footer replace Settings, Start focus and "How do you feel?") and do nothing.
     private var actions: HomeActions {
         HomeActions(
             openSettings: {}, openSetup: {}, openTrialPaywall: {}, startFocus: {}, endFocus: {}, checkIn: {},
-            revealBodyAge: { bodyAgeRevealed = true },
             toggleNotes: {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
                     notesExpanded.toggle()
@@ -143,7 +139,6 @@ struct ExampleHomeScreen: View {
     private func switchDay() {
         guard let current = shown else { return }
         notesExpanded = false
-        bodyAgeRevealed = false
         shown = ExampleSession(day: current.home.day.other)
     }
 }

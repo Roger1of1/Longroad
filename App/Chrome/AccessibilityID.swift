@@ -90,8 +90,6 @@ enum AccessibilityID {
         static let trialEndingSoon = "scene.trialEndingSoon"
         /// 首页唯一的专注按钮空闲时（「Start focus」；会话中同一颗按钮换成 `Focus.endButton`，A1）。
         static let startFocusButton = "scene.startFocusButton"
-        /// 首页身体年龄条目里的「Tap to show」（A4：每次进入首页默认遮住）。
-        static let bodyAgeReveal = "scene.bodyAgeReveal"
         /// The classic Home's summary line under the verdict (D-UI-14: slope, sky and today's road in words), there once the
         /// readouts are read. The scene Home has no line under its verdict since 28 November 2026 (Roger, the UI text audit's
         /// L1): its tests wait for the day's verdict instead (`dayVerdict`).
@@ -182,8 +180,6 @@ enum AccessibilityID {
         static func card(_ raw: String) -> String { "notebook.card.\(raw)" }
         /// The week's ledger.
         static let week = "notebook.week"
-        /// "Tap to show" on the veiled body-age card.
-        static let bodyAgeReveal = "notebook.bodyAgeReveal"
         /// "Put this on your Home Screen" at the foot of the Today tab, and its close mark (D-UI-25).
         static let widgetCard = "notebook.widgetCard"
         static let widgetCardClose = "notebook.widgetCardClose"
@@ -193,9 +189,6 @@ enum AccessibilityID {
     enum Detail {
         static let sheet = "detail.sheet"
         static let close = "detail.close"
-        /// 身体年龄页：遮着时的「Show」与显出后的「Hide on Home again」。
-        static let bodyAgeShow = "detail.bodyAgeShow"
-        static let bodyAgeHide = "detail.bodyAgeHide"
         /// The body-age page's number (D-UI-25): there in the first frame; the sign that the page has loaded.
         static let bodyAgeValue = "detail.bodyAgeValue"
 

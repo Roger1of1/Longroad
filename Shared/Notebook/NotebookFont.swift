@@ -332,7 +332,7 @@ enum NotebookFont {
     static var widgetButton: Font { face(.textMedium, size: 14, relativeTo: .caption) }
     /// 16.5：导语与选项 `.lead`、`.k`、`.opt`、`.p-lead`、`.how li`。
     static var lead: Font { face(.text, size: 16.5, relativeTo: .callout) }
-    /// 15 中等：药丸、来源行、开关与遮罩里的强调 `.pill`、`.src b`、`.toggle`、`.veilbox b`、`.checks b`、`.flag b`。
+    /// 15 中等：药丸、来源行、开关与清单里的强调 `.pill`、`.src b`、`.toggle`、`.checks b`、`.flag b`。
     static var emphasis: Font { face(.textMedium, size: 15, relativeTo: .subheadline) }
     /// 15.5：正文段落 `.sec p`、`.msec p`、`.cn`、`.lc-b p`、`.card p`。
     static var body: Font { face(.text, size: 15.5, relativeTo: .subheadline) }

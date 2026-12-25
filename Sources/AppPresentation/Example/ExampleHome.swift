@@ -320,7 +320,7 @@ extension ExampleHome: HealthAccessPort {
 // MARK: - Settings
 
 extension ExampleHome: SettingsPort {
-    /// The defaults: body age shown on Home (veiled until tapped), self-ratings on.
+    /// The defaults: body age shown on Home, self-ratings on.
     public var preferences: AppPreferences { AppPreferences(onboardingCompleted: true) }
     public var profileSettings: ProfileSettings { ProfileSettings(nightSource: .appleWatch) }
     public var notificationReadiness: Set<NotificationLayer> { [] }
