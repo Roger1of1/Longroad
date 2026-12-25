@@ -96,7 +96,9 @@ final class HomeAnswersTests: XCTestCase {
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: details))
         Self.expectTheDaysSentence(in: app, "the finger that pulled asked nothing")
 
-        road.press(forDuration: 0.05, thenDragTo: road.withOffset(CGVector(dx: -Self.slide, dy: 0)))
+        // Toward the middle: the mark stands beside him, near the screen's edge.
+        let isLeft: Bool = AppLaunch.element(Part.hill.mark, in: app).frame.midX < app.frame.midX
+        road.press(forDuration: 0.05, thenDragTo: road.withOffset(CGVector(dx: isLeft ? Self.slide : -Self.slide, dy: 0)))
         AppLaunch.settle()
         Self.expectTheDaysSentence(in: app, "a finger that slides along the road asks nothing")
     }
@@ -133,6 +135,7 @@ final class HomeAnswersTests: XCTestCase {
     func testTheHintStandsUntilTheFirstTouch() {
         continueAfterFailure = false
         let app = Self.open(.homeCalibrated, arguments: LaunchScenario.touchHintArguments)
+        AppLaunch.settle()
         let words = AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app)
         let withTheHint: CGFloat = words.frame.height
         AppLaunch.element(Part.hill.cell, in: app).tap()
