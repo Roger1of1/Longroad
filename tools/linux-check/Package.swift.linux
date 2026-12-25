@@ -139,7 +139,7 @@ let package = Package(
                 "Onboarding/OnboardingPipelineHold.swift", "Onboarding/FirstPictureOutlook.swift",
                 "Onboarding/FirstPictureOutlook+Ingestion.swift", "Onboarding/TourExampleSize.swift", "Focus/FocusFirstUse.swift",
                 "Scene/SceneHomeSketch.swift", "Scene/SceneChromeState.swift", "Scene/FirstRunStatus.swift", "Scene/SetupPrompt.swift",
-                "Scene/SceneNotice.swift", "Paywall/LockReason.swift",
+                "Scene/SceneNotice.swift", "Scene/SceneInkTable.swift", "Paywall/LockReason.swift",
             ]
         ),
         .testTarget(
