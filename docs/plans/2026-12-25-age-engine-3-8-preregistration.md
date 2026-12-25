@@ -198,3 +198,27 @@ not ship, and another formula starts with another preregistration.
   are not today's. We take them because they are measured and because Apple uses them.
 - **The watch's error is not corrected**, only simulated. For a very fit person the watch reads low (12 mL/kg/min in one study), and body
   age then reads older than it should. A lab value entered in Settings corrects it for that person.
+
+## 10. Amendment, 25 December 2026 (UTC), before any real person's number was looked at
+
+Building the rule for "when there is a number" (section 3) showed three things the plan did not know. Sections 2, 4, 6 and 8 stand as they
+are. Nothing here was chosen with a real person's data, and no value of section 6 changes: those people have settled inputs.
+
+1. **The sleeping heart rate of the first weeks is the plain mean of the nights.** The engine reads the filter's trend level, and the
+   filter takes in no night before the 15th, because its covariates need 14 nights behind them. Until then the level is the starting
+   value, the same 60 bpm for everybody, and it does not count as observed: "a number from 7 nights on" would have been "from 15 nights
+   on", and for someone who wears the watch three nights a week, never. So, in this order:
+   - the trend level, once it has taken in 7 nights since it last started from nothing, and one of them within the last 28;
+   - until then, the plain mean of the last 28 days' nights, from 7 nights on: only nights the filter itself would take (scored, not after
+     drinks or a vaccine, not while unwell, travelling or at altitude), with its standard error;
+   - with fewer than 7 such nights, what 3.7.0 takes: the trend level if it has one recent night, nothing otherwise.
+
+   A person with a settled trend gets the same bits as before. When the trend takes over, around the 21st night, the number may move: 1 bpm
+   between the two is 0.085 years.
+2. **Cardio fitness is named first** when both it and the nights are missing. The page's sentence for the nights promises a body age after a
+   week, which is only true for someone whose fitness reading is there.
+3. **While there is no number, every settlement asks again**, not one per cycle. The day's first settlement can be a provisional one, before
+   the night is scored; the one that follows it the same day is the one that can bring the seventh night.
+
+**The work lands in two steps**, so that a "no" leaves something whole: 3.7.1 is section 3's "when there is a number" on today's
+arithmetic, 3.8.0 is the four changes of section 2. If the answer is no, 3.7.1 is what ships.
