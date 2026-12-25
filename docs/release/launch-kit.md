@@ -110,7 +110,7 @@ measured.) Say it before they open the page: "It may say older. It compares you 
 | What TestFlight shows a developer: crash logs, sessions, installation date, feedback; people from a public link stay anonymous | Apple, "Invite external testers", "View build status and metrics", "Beta tester feedback", read on 25 December 2026 |
 | Hill: the last 7 nights against your own last weeks; 28 scored nights for the first usual; the first launch reads 90 days back | `EngineParameters.SWC`, `BackfillPlanner.windowDays`, `docs/specs/ui-scene-elements.md` |
 | Person: the best quarter of your own recent days a kid, the hardest quarter an old person (27 to 29 in 100 days in the simulation) | `docs/plans/2026-11-10-figure-daily-age-design.md` |
-| Body age: the four signals, no number without a fitness reading in 90 days or under 7 scored nights | the plan, sections 4.2 and 4.3 |
+| Body age: the four signals; no number without a recent fitness reading or under 7 scored nights | the plan, sections 4.2 and 4.3; AgeEngine 3.7.1 |
 | Cardio fitness is the biggest reason for an older number in 64 to 88 of 100 simulated cases, by age and sex | `tools/age-sim/simulate.py`, its formula and people, counted on 25 December 2026 |
 | Nothing to buy in the test build | `LONGROAD_FREE` in `App/BuildVariant.swift`; CLAUDE.md, "Pricing baseline" |
 | iPhone only, iOS 26 or later; English and Simplified Chinese | `project.yml`, `Shared/Localizable.xcstrings` |
@@ -123,8 +123,8 @@ measured.) Say it before they open the page: "It may say older. It compares you 
 2. **The build.** Is the build with these words the one testers get? The words here are the plan's, not yet seen on a phone.
 3. **"The App Store version is planned as a paid app."** True to the pricing baseline, but not announced anywhere. To say it now, or only "the test is free", is the owner's choice.
 4. **"One independent developer."** Is that how you want to put it? AI tools helped with the code too, and the public repository shows it. If someone asks, say so.
-5. **The new formula** (AgeEngine 3.8.0, decision on 2 January). If it is not adopted, two things here change: the numbers in the note for students, and the row "no number without a
-   fitness reading" in the table above.
+5. **The new formula** (AgeEngine 3.8.0, decision on 2 January). If it is not adopted, the numbers in the note for students change, and "what is typical for your age and sex" becomes "our
+   reference values": today's formula compares with fitter people than its users.
 6. **Which Apple Watch models.** Not checked for this kit. Any watch that records sleep and overnight heart rate should do; wrist temperature needs a Series 8 or later, an Ultra or an SE 3
    (specification, 4.3). Do not promise a model you have not seen working.
 7. **Each group's rules** on posts and flyers, and the campus's on putting up paper.

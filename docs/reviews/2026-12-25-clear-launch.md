@@ -26,8 +26,8 @@ Documents only: no Swift, no build. The texts describe the app **after the other
     [drawn-ages.md](../handoffs/drawn-ages.md) (one line), the weekly question of the [pilot plan](../plans/2026-11-03-testflight-pilot.md).
 - **Done:** part 2, [launch-shot-list.md](../release/launch-shot-list.md).
 - **Done:** part 3, [launch-kit.md](../release/launch-kit.md).
-- **Next:** part 4; then the checks and a hostile read.
-- **Open:** the links to `public-test.md` hold once part 4 is in.
+- **Done:** part 4, [public-test.md](../release/public-test.md). A proposal: the owner has not said yes, and nothing was uploaded or created.
+- **Next:** the last merge of `claude/clear-first-minute`, the checks and a hostile read of everything.
 
 ## Decisions
 
@@ -48,6 +48,9 @@ Documents only: no Swift, no build. The texts describe the app **after the other
 - **Who made it** is said with the AI tools in the sentence: Google's policy for its generated pictures forbids passing them off as made by people alone
   (`Widget/DrawnFigure/PROVENANCE.md`, "To decide", item 2). The illustrator's agreement is settled since 5 December 2026 and is not a question here; the store
   document's old line that it "must be signed first" is corrected, and so is its claim that About names the illustrator (it does not).
+- **The public test's texts are written for the Beta,** apart from the App Store build's: other Home, no purchases, the moving widget named openly in the review notes.
+- **"A recent cardio fitness reading"** in the checklists and the store document, with both numbers of days: lane B builds the rule for when there is a body age as AgeEngine 3.7.1 (28 days)
+  and the new formula, with its 90 days, as 3.8.0. The texts for strangers name no number of days.
 - **The kit's Chinese** is the one-sentence pitch, one post and the short answers. English first (Roger, the night of 24 December).
 - **"Your number may say older"** stands in the kit as a warning for the owner, with the simulation's shares: of men of 25 about two in three read at least a year older,
   one in five 5 or more. Fitness is the biggest reason in 88 of 100 of them.
@@ -72,6 +75,8 @@ Documents only: no Swift, no build. The texts describe the app **after the other
 | `support.html` parsed, every tag closed | yes |
 | the shot list, by script: words in each caption, characters in each Chinese caption, spoken words for each second, width in the app's font at 60 px | at most 7 words, 10 characters, 3 words a second; one caption takes two lines |
 | the launch kit, by script | posts 89 and 87 words, the Chinese post 161 characters, the spoken pitch 78 words (30 seconds at 2.6 words a second), answers at most 41 words |
+| the public test's texts, by script | description 1,209 characters, What to Test 911, review notes 3,060 of 4,000 (plain ASCII) |
+| Apple's limits and review rules, read on developer.apple.com on 25 December 2026 (UTC) | as the page says; what Apple does not state is marked "not verified" there |
 
 ## For the Mac round and the phone
 

@@ -11,8 +11,8 @@
 > **9 November 2026 (SceneEngine 3.10.0, Roger's decision after TestFlight 1567.2: "只要有当天的数据，小人就用彩色画……只有新装第一天、还完全没有数据的时候，才用灰色线稿"; spec 10.6).** The figure sketch (`figureSketch`) now has one source: the picture has none of today's data (no main sleep this morning, no step sample today, no scored settlement; `SceneComposer.hasTodayData`), plus the all-sketch pictures with no snapshot, locked or entitlement pending. Body-age calibration (also in every unsettled snapshot) only locks the body (`lockedBody`): the figure is in color, walks a focus session's walking segments, and VoiceOver reads its position. Low watch wear yesterday changes nothing in the picture (the report's partial haze still says it in the details); without step samples the figure is in color at u = 0 with no projection. Wherever this document says calibration or low wear sketches the figure, freezes Δu or silences the position word (the overview rows, sections 小人线稿与体型锁, 位置 u, 虚线投影, 专注会话, 旁白, and open item 8 below), read it with this rule; open item 8 and LP5 audit gap G6 are closed. The sketch keeps the 0.55 layer opacity and still sits at the start.
 
 > **25 December 2026 (D-UI-25, the clear first minute): what a person reads.** Nothing hides body age any more, and no screen shows its range, a checklist or "on par"
-> (持平): one number and one sentence against the real age, "Early" beside a first number, no number without a cardio fitness reading in the last 90 days or under
-> seven scored nights. Where a row below says 遮住, 区间, 校准中 or Early estimate about what is *shown*, this note wins; the interval is still computed and stored.
+> (持平): one number and one sentence against the real age, "Early" beside a first number, no number without a recent cardio fitness reading (28 days with
+> AgeEngine 3.7.1, 90 with 3.8.0) or under seven scored nights. Where a row below says 遮住, 区间, 校准中 or Early estimate about what is *shown*, this note wins; the interval is still computed and stored.
 > The screens call the slope Recovery (Good, Normal, Low, Very low for Go, Steady, Care, Recover), the weather Energy (High, Medium, Low), the daily figure You today
 > and the pulled-up sheet Details. The names in this table are the code's.
 
@@ -70,7 +70,7 @@
 | 走动段计时与位移 | 细线变长，小人往前走 | 起身走几分钟 | app 内每秒；组件只在段末 | 不动 |
 | Live Activity / 灵动岛 | 姿态小人、段名、计时、「15:30 转雨」、五个评分小人 | 专注进行到哪一段；3 小时内天气会不会变 | 内容更新时 | 不显示天气 |
 | 锁屏一行 accessoryInline | 天气符号 + 坡度词，或「坡还没定」 | 坡和天气的一行文字版 | 随组件时间线条目 | 只有占位句 |
-| 年龄行 | 组件里点小人后 3 秒的一行字（app 内 2026-10-09 取消，A4；只有 App Store 版的主屏幕组件还有它） | 身体年龄和实际年龄差几岁（2026-12-25 起不带区间，D-UI-25） | 文字每次结算重写，数字每周变 | 「校准中」，或点了没反应 |
+| 年龄行 | 组件里点小人后 3 秒的一行字（app 内 2026-10-09 取消，A4；只有 App Store 版的主屏幕组件还有它） | 身体年龄和实际年龄差几岁（2026-12-25 起不带区间，D-UI-25） | 文字每次结算重写，数字每周变 | 「还在了解你的身体年龄」，或点了没反应 |
 | 字幕行（总则） | 底部一行字，多数日子是空的 | 今天的一件小事，或一条系统提示 | 每次结算决定 | 空 |
 | 字幕 A | 「今天走 N 分钟，够了」 | 最近走得少 | 每天 | N = 25 |
 | 字幕 B | 「今晚 X 前躺下」 | 昨晚睡得太晚 | 每天，20:00 换晚间句 | 不出 |
