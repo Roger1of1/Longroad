@@ -24,7 +24,7 @@ work is on `claude/clear-first-minute`.
   floor at 18, the one-time change of the number shown; the weekly chart and the export without the older formula's weeks; the
   before-and-after table in `lr-inspect` section 5; the replay lab pinned to the factor of its versions; Methods, the specification,
   `docs/architecture.md`; the page's two states without a number and "From this formula on".
-- **Next:** the full Linux tests and the full type-check of the merged tree, then the review of the whole diff.
+- **Next:** nothing in this lane. The full Linux tests and the whole type-check are the lead's, on the joined tree.
 - **Open, for others:** Roger's yes or no by 2 January 2027 (plan 4.8), on the tables below and on section 5 of the inspect report; lane D's
   sample person needs one more argument (see "What other lanes must know").
 
@@ -37,7 +37,8 @@ work is on `claude/clear-first-minute`.
    of 4.1. If Roger says no to the formula, 3.7.1's rule and arithmetic ship with the new page ("If Roger says no" below): the plan's 4.8
    wants the state "no cardio fitness reading" in that case too.
 3. **The first weeks' sleeping heart rate is the nights' mean** (preregistration, section 10). Without it the first number would have
-   come after 15 nights instead of 7, and never for someone who wears the watch three nights a week.
+   come after 15 nights instead of 7, and never for someone who wears the watch three nights a week. For twenty simulated people the step
+   from the mean to the trend, in the fourth week, was 0.13 years at most.
 4. **Someone without a number is asked for at every written settlement**, not once per cycle: the day's first settlement can be provisional,
    and the second one brings the scored night. The event log gets a row only when the answer changes, because `ageWeekly` events are never
    deleted and the page reads the latest.
@@ -67,6 +68,12 @@ work is on `claude/clear-first-minute`.
     how a range is shown are gone with what they described. One paragraph says that the formula changed once.
 16. **What an estimate stored by 3.7.0 or earlier still needs** (it did not say) is cardio fitness, when it calibrates without a counted
     reading: the page asks for the walks, not for a week of nights, until the next settlement works the week out again.
+17. **The picture's body shape has a second reader.** The plan's 4.6 says that only the placeholder figure draws it. The painted figure of
+    the classic Home takes its lean and the length of its step from it as well (`RigPoseSource.parameters`); the cane is the placeholder's
+    alone, and the drawn figure of the scene Home reads none of it. Nothing had to change: the shape follows the number over months (half of
+    the way in four weeks), so somebody whose number goes from 2 to 6 years younger has a figure that stands 2 degrees straighter and steps a
+    tenth longer some months after the update. Without a number the figure has the middle shape, as it has while the app calibrates, and its
+    own shape again when the number is back.
 
 ## For Roger: two tables
 

@@ -3,6 +3,7 @@ import AppCore
 import Foundation
 import Ingestion
 import Insights
+import ModelEngine
 import Storage
 import Testing
 import VitalsCore
