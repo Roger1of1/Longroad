@@ -60,8 +60,8 @@ public enum SceneVocabulary {
         return spiritWord(band, language: language)
     }
 
-    /// The figure's age today (the daily age's phase 2, SceneEngine 3.12.0): "a child's day", "a grown-up's day", "an old-timer's
-    /// day", the words of Home's summary line. Never a number, never "younger" or "older" (body age's peer words).
+    /// How old the person in the picture looks today (the daily age's phase 2, SceneEngine 3.12.0), in the words of You today: "like a
+    /// kid", "like your usual self", "looking old". Never a number, never "younger" or "older" (body age's words).
     public static func figureAgeWord(_ level: FigureAgeLevel, language: CopyLanguage) -> String {
         figureAge(level).text(language)
     }
@@ -102,9 +102,15 @@ public enum SceneVocabulary {
         return parts.joined(separator: Words.separator.text(language))
     }
 
-    /// 自评一到五的读法（旁白与按钮标签；规格 10.5「从拖着腿到精神抖擞」）。越界钳到两端。
+    /// 自评一到五的读法（旁白与按钮标签；规格 10.5「从拖着腿到精神抖擞」）。越界钳到两端。How a focus session or a stretch of it was.
     public static func selfRatingWord(_ value: Int, language: CopyLanguage) -> String {
         rating(value).text(language)
+    }
+
+    /// An answer to "How do you feel?", one to five; out of range, the nearer end. A scale of its own since 25 December 2026 (D-UI-25):
+    /// the session's words speak of energy, which is that sheet's next question.
+    public static func feelingWord(_ value: Int, language: CopyLanguage) -> String {
+        feeling(value).text(language)
     }
 
     /// 坡面虚线时的坡度说法（accessoryInline 与旁白共用：the dashed ground is drawn flat, Steady's, and "Flat" would pass for
@@ -119,6 +125,7 @@ public enum SceneVocabulary {
         entries += Weather.allCases.map { CopyEntry("scene.weather.\($0.rawValue)", weather($0)) }
         entries += Posture.allCases.map { CopyEntry("scene.posture.\($0.rawValue)", posture($0)) }
         entries += (1...5).map { CopyEntry("scene.rating.\($0)", rating($0)) }
+        entries += (1...5).map { CopyEntry("scene.feeling.\($0)", feeling($0)) }
         entries += PositionBand.allCases.map { CopyEntry("scene.position.\($0.rawValue)", position($0)) }
         entries += SpiritBand.allCases.map { CopyEntry("scene.spirit.\($0.rawValue)", spirit($0)) }
         entries.append(CopyEntry("scene.spirit.unknown", Words.spiritUnknown))
@@ -170,6 +177,16 @@ public enum SceneVocabulary {
         case 3: LocalizedCopy(en: "Okay", zhHans: "还行")
         case 4: LocalizedCopy(en: "Good", zhHans: "挺好")
         default: LocalizedCopy(en: "Full of energy", zhHans: "精神抖擞")
+        }
+    }
+
+    private static func feeling(_ value: Int) -> LocalizedCopy {
+        switch min(max(value, 1), 5) {
+        case 1: LocalizedCopy(en: "Bad", zhHans: "很差")
+        case 2: LocalizedCopy(en: "Not great", zhHans: "不太好")
+        case 3: LocalizedCopy(en: "Okay", zhHans: "还行")
+        case 4: LocalizedCopy(en: "Good", zhHans: "挺好")
+        default: LocalizedCopy(en: "Great", zhHans: "很好")
         }
     }
 
@@ -242,9 +259,9 @@ public enum SceneVocabulary {
 
     private static func figureAge(_ level: FigureAgeLevel) -> LocalizedCopy {
         switch level {
-        case .child: LocalizedCopy(en: "a child's day", zhHans: "小孩的一天")
-        case .middle: LocalizedCopy(en: "a grown-up's day", zhHans: "大人的一天")
-        case .old: LocalizedCopy(en: "an old-timer's day", zhHans: "老人的一天")
+        case .child: LocalizedCopy(en: "like a kid", zhHans: "像个小孩")
+        case .middle: LocalizedCopy(en: "like your usual self", zhHans: "和平常一样")
+        case .old: LocalizedCopy(en: "looking old", zhHans: "有点显老")
         }
     }
 

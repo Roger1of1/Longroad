@@ -279,7 +279,7 @@ enum NotebookFont {
     //
     // Home's public layer reads clearly in the app's own face: upright, no italics, no letter-spaced small caps (Roger, 26 October
     // 2026: what blurred the old Home was the italic sentence and the spaced small caps, not the face). Its digits are lining
-    // figures ("A 25-min walk will do", "62% of today's road"), not Alegreya's old-style default; see `LiningRole`.
+    // figures ("Take a 25-min walk", "62% of today's road"), not Alegreya's old-style default; see `LiningRole`.
 
     /// 30 Medium: Home's verdict under the picture (`.today p`, the page's largest sentence).
     static var homeVerdict: LiningRole { LiningRole(.textMedium, size: 30, relativeTo: .title) }

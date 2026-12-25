@@ -71,7 +71,7 @@ struct SceneScreenContent: View {
             settings: environment, language: AppLanguage.current, now: environment.now
         ))
         // The composition root's zone, read at each use: it follows a time-zone change with the process alive, as the check-in's
-        // does (`CheckInPort.timeZone`), so "today" on Home is the picture's day after a flight.
+        // does (`AppEnvironment.timeZone`), so "today" on Home is the picture's day after a flight.
         _readouts = State(initialValue: HomeReadoutsModel(
             insights: environment, scene: environment, experiment: environment, health: environment, settings: environment,
             whoop: environment, entitlement: environment, language: AppLanguage.current, timeZone: { environment.timeZone },

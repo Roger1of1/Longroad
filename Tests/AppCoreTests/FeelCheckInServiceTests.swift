@@ -88,7 +88,7 @@ struct FeelCheckInServiceTests {
         #expect(try await store.events(kind: AppCoreConstants.ForecastCalibration.labelEventKind).isEmpty, "会话自评的标签表不变")
     }
 
-    @Test("Typed energy record (LP6 section 11): every check-in stores both questions (v1), its surface and the entry point's exposure; its labels link back")
+    @Test("Typed energy record (LP6 section 11): every check-in stores both questions (v2), its surface and the entry point's exposure; its labels link back")
     func typedEnergyRecord() async throws {
         let store = try Fixture.makeStore()
         let service = service(store, now: Fixture.at(day: 1, hour: 9))
@@ -100,13 +100,13 @@ struct FeelCheckInServiceTests {
         let blank = try await service.record(feel: 3, energy: nil, entry: .widget, exposure: nil, at: Fixture.at(day: 1, hour: 14))
         #expect(try await checkInEvents(store) == [answered, blank], "stored as returned")
         for checkIn in [answered, blank] {
-            #expect(checkIn.feelQuestion == CheckInQuestion(id: "checkIn.feel", version: 1))
-            #expect(checkIn.energyQuestion == CheckInQuestion(id: "checkIn.energy", version: 1), "asked even when left blank")
+            #expect(checkIn.feelQuestion == CheckInQuestion(id: "checkIn.feel", version: 2))
+            #expect(checkIn.energyQuestion == CheckInQuestion(id: "checkIn.energy", version: 2), "asked even when left blank")
         }
         #expect(answered.entry == .app && answered.exposure == shown)
         #expect(blank.entry == .widget && blank.exposure == nil, "an entry point without a picture records none")
-        #expect(InsightsConstants.CheckIn.energyQuestion.version == SceneConstants.Scene.CurrentEnergy.questionVersion,
-                "the version LP4-D5's band mapping covers")
+        #expect(SceneConstants.Scene.CurrentEnergy.questionVersions.contains(InsightsConstants.CheckIn.energyQuestion.version),
+                "a version LP4-D5's band mapping covers, or the answer would change nothing")
 
         let labels = try await store.events(kind: AppCoreConstants.ForecastCalibration.checkInLabelEventKind)
             .map { try CanonicalJSON.decode(ForecastLabel.self, from: $0.detail) }
@@ -119,7 +119,8 @@ struct FeelCheckInServiceTests {
         let reports = SceneInputsBuilder.currentEnergyReports(
             checkIns: [answered], dayStart: Fixture.at(day: 1, hour: 4), now: Fixture.at(day: 1, hour: 9)
         )
-        #expect(reports.map(\.questionVersion) == [1] && reports.map(\.surface) == ["app"])
+        #expect(reports.map(\.questionVersion) == [2] && reports.map(\.surface) == ["app"])
+        #expect(reports.map(\.band) == [.high])
     }
 
     @Test("报告的感觉摘要：打卡后当天（起床日 = 报告日 + 1；这份报告没有 wakeDay，按旧报告退回）的报告补上最新一条与今晨一致性；午 / 晚的打卡只换最新一条、一致性仍按早上")

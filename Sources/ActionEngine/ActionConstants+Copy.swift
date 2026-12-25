@@ -5,7 +5,8 @@ extension ActionConstants {
 
     /// 动作文案（规格 8.5 及其英文部分、10.6、15「组件文本」；阶段 5 copy-en）。每句两种语言（`LocalizedCopy`），同一动作、
     /// 同一组占位符。模板是**占位**（规格 8.5 的示例 + 每条至少一个等价说法），UI 定稿时再定；定稿时只换这里的字符串，
-    /// 换措辞不换 `ActionEngine.libraryTag`。中文与阶段 4b 逐字相同（旧决定的中文重渲染与当时存的字一致）。
+    /// 换措辞不换 `ActionEngine.libraryTag`：旧决定按现在的字重渲染。The walk's and the easy day's words are of 25 December 2026 (D-UI-25):
+    /// until then "A {N}-min walk will do" / 走 {N} 分钟就好, and 今天别上强度, whose 强度 nobody outside a gym says.
     /// `ActionLibrary` 引用这里，`ActionCopy` 渲染。
     ///
     /// 约束（测试逐条钉住，两种语言）：收益框架、具体可完成、一次性；代入参数极值后不超 `budget`（A–E 字幕小号：中文 12、
@@ -13,10 +14,10 @@ extension ActionConstants {
     /// 代入的动作参数外不含数字（规格 10.6「无数字原则」针对度量，动作参数不是度量）；英文无感叹号、字幕行不加句号。
     public enum Copy {
 
-        /// A：走 N 分钟（规格 8.5 示例「今天走 25 分钟，够了」/ "Walk 25 min today"）。
+        /// A：走 N 分钟（"Walk 25 min today" / 今天走 25 分钟）。
         public static let walk: [LocalizedCopy] = [
-            LocalizedCopy(en: "Walk {N} min today", zhHans: "今天走 {N} 分钟，够了"),
-            LocalizedCopy(en: "A {N}-min walk will do", zhHans: "走 {N} 分钟就好"),
+            LocalizedCopy(en: "Walk {N} min today", zhHans: "今天走 {N} 分钟"),
+            LocalizedCopy(en: "Take a {N}-min walk", zhHans: "出门走 {N} 分钟"),
         ]
         /// B：X 前躺下（规格 8.5 示例「今晚 23:00 前躺下」/ "In bed by 11 PM"）。
         public static let bedtime: [LocalizedCopy] = [
@@ -34,10 +35,10 @@ extension ActionConstants {
             LocalizedCopy(en: "Sleep {M} min more", zhHans: "今晚多睡 {M} 分钟"),
             LocalizedCopy(en: "Add {M} min of sleep", zhHans: "今晚补 {M} 分钟觉"),
         ]
-        /// D：别上强度（规格 8.5 示例「今天别上强度」/ "Take it easy today"）。
+        /// D：今天轻松点（"Take it easy today"）。
         public static let easyDay: [LocalizedCopy] = [
-            LocalizedCopy(en: "Take it easy today", zhHans: "今天别上强度"),
-            LocalizedCopy(en: "Keep it light today", zhHans: "今天轻松点动"),
+            LocalizedCopy(en: "Take it easy today", zhHans: "今天轻松点"),
+            LocalizedCopy(en: "Keep it light today", zhHans: "今天别太累"),
         ]
         /// E：空行，没有模板。E 的措辞是 `consolidation` 里按被巩固的动作选的巩固句。
         public static let hold: [LocalizedCopy] = []

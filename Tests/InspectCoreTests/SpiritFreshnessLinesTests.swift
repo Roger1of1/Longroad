@@ -31,7 +31,7 @@ struct SpiritFreshnessLinesTests {
         let response = EnergyResponse(id: "feel.1", recordedAt: Self.at(9), timezoneOffset: 0, energy: 4)
         #expect(SpiritFreshnessLines.reports([response]) == [CurrentEnergyReport(
             value: 4, observedAt: Self.at(9), availableAt: Self.at(9), surface: "",
-            questionVersion: SceneConstants.Scene.CurrentEnergy.questionVersion, recordID: "feel.1"
+            questionVersion: SceneConstants.Scene.CurrentEnergy.questionVersions.lowerBound, recordID: "feel.1"
         )])
     }
 

@@ -40,7 +40,7 @@ struct HomeReadoutsModelTests {
             )
         }
 
-        /// The zone read from `zone` at every use, as the app reads the composition root's (`CheckInPort.timeZone`).
+        /// The zone read from `zone` at every use, as the app reads the composition root's (`AppEnvironment.timeZone`).
         init(zone: ZoneBox, now: Date) {
             entitlement = FakeEntitlementPort(entitlement: .unlocked)
             model = HomeReadoutsModel(

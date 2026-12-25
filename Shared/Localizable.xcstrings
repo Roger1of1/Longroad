@@ -12236,24 +12236,6 @@
         }
       }
     },
-    "scene.checkIn.feel.question" : {
-      "comment" : "Header above the five figures for how the person feels right now.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How do you feel right now?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在感觉怎样？"
-          }
-        }
-      }
-    },
     "scene.checkIn.latest %@" : {
       "comment" : "Caption under the figures: the word for the last check-in today.",
       "extractionState" : "manual",
@@ -12268,6 +12250,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天早些时候：%@"
+          }
+        }
+      }
+    },
+    "scene.checkIn.learns" : {
+      "comment" : "Beside Save on \"How do you feel?\", once a face is picked: what the answers are for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your energy answers help the app learn you."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的回答会帮它更懂你的精力。"
           }
         }
       }
@@ -12341,74 +12341,6 @@
         }
       }
     },
-    "scene.checkIn.slot.afternoon" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afternoon check-in"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下午的打卡"
-          }
-        }
-      }
-    },
-    "scene.checkIn.slot.evening" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Evening check-in"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "晚上的打卡"
-          }
-        }
-      }
-    },
-    "scene.checkIn.slot.morning" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Morning check-in"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "早上的打卡"
-          }
-        }
-      }
-    },
-    "scene.checkIn.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check-in"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打卡"
-          }
-        }
-      }
-    },
     "scene.checkIn.unwell.begin" : {
       "comment" : "Button that starts an unwell mark from today.",
       "extractionState" : "manual",
@@ -12434,48 +12366,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mark the days you feel unwell. Those nights stay out of your baseline, and strain alerts pause while the mark is on. It ends by itself after two weeks."
+            "value" : "These nights won't count toward your usual, and body alerts pause. Turns off by itself after two weeks."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "标出身体不适的日子：那几夜不进你的基线，标着的时候负荷提醒暂停。两周后自动结束。"
-          }
-        }
-      }
-    },
-    "scene.checkIn.unwell.header" : {
-      "comment" : "Header of the section for marking days the person feels unwell.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Feeling unwell"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "身体不适"
-          }
-        }
-      }
-    },
-    "scene.checkIn.unwell.off" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Off"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没标"
+            "value" : "这几晚不算进你的平常，身体提醒也会暂停。两周后自动关掉。"
           }
         }
       }

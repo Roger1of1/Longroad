@@ -22,13 +22,23 @@ extension InsightsConstants {
         ///（`FeelAgreementReport.directionalDisagreement`；只提示，不改阈值）。
         public static let directionalDisagreementRate = 0.40
         public static let directionalDisagreementLowerBound = 0.30
-        /// The feel question of the check-in sheet, version 1: "How do you feel right now?" with the five rating figures, 1…5
-        /// (R-P7-40). Stored with each check-in since 31 October 2026 (LP6 protocol section 11, LP2 item 1).
-        public static let feelQuestion = CheckInQuestion(id: "checkIn.feel", version: 1)
-        /// The energy question of the check-in sheet, version 1: "And your energy?", optional, five boxes 1…5 with the ends "Dragging"
-        /// and "Full of energy". The version LP4-D5's band mapping covers (SceneEngine `SceneConstants.Scene.CurrentEnergy
-        /// .questionVersion`, the same number; AppCoreTests compare them).
-        public static let energyQuestion = CheckInQuestion(id: "checkIn.energy", version: 1)
+        /// The first question of the check-in sheet (R-P7-40), stored with each check-in since 31 October 2026 (LP6 protocol section 11,
+        /// LP2 item 1). The values 1…5 are the same in both versions:
+        ///
+        /// | Version | Asked | Answers |
+        /// |---|---|---|
+        /// | 1 | "How do you feel right now?" | "Dragging" to "Full of energy", under five hikers, faces for a day |
+        /// | 2, since 25 December 2026 (D-UI-25) | "How do you feel?" | "Bad", "Not great", "Okay", "Good", "Great", under five faces |
+        public static let feelQuestion = CheckInQuestion(id: "checkIn.feel", version: 2)
+        /// The second, "And your energy?", optional, five boxes 1…5:
+        ///
+        /// | Version | Answers |
+        /// |---|---|
+        /// | 1 | the ends "Dragging" and "Full of energy"; the word of a ticked box between them |
+        /// | 2, since 25 December 2026 (D-UI-25) | a word under each box: "Very low", "Low", "Medium", "High", "Very high" |
+        ///
+        /// LP4-D5's band mapping covers both (SceneEngine `SceneConstants.Scene.CurrentEnergy.questionVersions`; AppCoreTests compare).
+        public static let energyQuestion = CheckInQuestion(id: "checkIn.energy", version: 2)
         /// The steps window of a check-in's context (`CheckInContext.stepsBefore`, research EV-2): the 10 minutes before it.
         public static let contextStepsWindow: TimeInterval = 10 * 60
         /// The workout window of a check-in's context (`CheckInContext.minutesSinceWorkoutEnd`): a workout that ended in the

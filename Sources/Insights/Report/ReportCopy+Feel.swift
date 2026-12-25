@@ -4,7 +4,7 @@ import VitalsCore
 extension ReportCopy {
     // MARK: - 感觉打卡（Task 22，裁定 R-P7-40：一键「你感觉怎样」、尊重你的感觉、分歧照实说、不据此改阈值）
 
-    public static let feelPrompt = LocalizedCopy(en: "How do you feel right now?", zhHans: "现在感觉怎样？")
+    public static let feelPrompt = LocalizedCopy(en: "How do you feel?", zhHans: "感觉怎样？")
     public static let feelEnergyPrompt = LocalizedCopy(en: "And your energy?", zhHans: "精力呢？")
 
     public static let feelAgrees = LocalizedCopy(

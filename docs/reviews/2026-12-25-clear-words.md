@@ -21,9 +21,10 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
   person's number beside their usual where there is one.
 - Done: a focus session on the scene Home has no card of its own: the headline says until about when and what comes next, and the foot card's row shows the page filling (`SceneSessionWords`,
   `SceneSessionRow`). "Remind me then" stands beside the first session's walk, on both Homes. The focus words, the Live Activity's lines and the filled stop square.
-- Next: "How do you feel?", the day's sentences, "figure" out of the app's English, the test of retired words.
-- Open: the compile and the filtered tests of the second and third point were still waiting for a slot on the shared machine when they were pushed; their results stand under "Checks" from the
-  next commit on.
+- Done: "How do you feel?" as the tested preview shows it: headed by its question, a word under every face and every box, one line that says what the answers are for. The day's sentences.
+- Next: lane B's body age merged in; "figure" out of the rest of the app's English and the first-run page; the test of retired words.
+- Open: the compile and the filtered tests of everything after the first point were still waiting for a slot on the shared machine when they were pushed; their results stand under "Checks"
+  as they come.
 
 ## Decisions
 
@@ -44,6 +45,11 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - **"Remind me then"** is offered on a focused stretch with a walk after it, until a walk has begun once or the person has been asked about notifications. It asks the system's question and then
   schedules the walks of the running session again (`FocusPort.remindOfWalks`): what was scheduled at the start, before the permission, the system did not keep.
 - **The classic Home** keeps its session card, with the new words. Its line says both things at once: "Until about 10:55 AM, then walk 5 min".
+- **"How do you feel?" is a new version of both questions** (`InsightsConstants.CheckIn`, version 2), because `CheckInQuestion` asks for one whenever the words of the answers change. The stored
+  numbers stay 1 to 5. The engine's band mapping covers both versions (`SceneConstants.Scene.CurrentEnergy.questionVersions`), so an answer counts as it did; no stored input reads otherwise, so
+  `SceneEngine.version` stays. The closed evaluation of the energy answers (`SpiritShadowEvaluation`) keeps reading version 1 alone and counts the new ones as not covered.
+- **The energy scale** prints a word under each of its five boxes; before, only the two ends had one. "Feeling unwell" and "Off" are gone: the row and its empty box say both.
+- **The day's sentences** changed without a new library tag, as that file's rule says, so an old decision is said in today's words.
 - New accessibility identifier: `AccessibilityID.Focus.headline` ("focus.headline"), the scene Home's words while a session runs.
 
 ## Checks
