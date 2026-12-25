@@ -58,7 +58,8 @@ enum SceneHome {
 
 #if LONGROAD_FREE
 /// The beta builds' record of the hint (25 December 2026; `SceneHome.touchHint`): one number (`SceneTouchHint.rawValue`) in this app's
-/// user defaults (`LongroadTouchHint`), never in the App Group, a backup or a record; additive (absent reads as new).
+/// user defaults (`LongroadTouchHint`), never in the App Group, a backup or a record; additive (absent reads as new). Delete All Data
+/// makes it new again.
 /// `tools/check-release-harness.sh` fails a Release build that contains the key.
 ///
 /// It took the place of `LongroadNotebookOpens`, the count of the Notebook's openings (21 November to 25 December 2026), which ended

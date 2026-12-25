@@ -2,9 +2,8 @@ import Foundation
 import Testing
 
 /// Delete All Data promises everything Longroad stored on the phone. The erasure (`DataErasureService`) clears the store, the App Group,
-/// the Keychain items and the files, and a deletion that fails half way is finished at a later launch. What the interface keeps in the
-/// app's own user defaults is outside its steps, beside the erasure's own record, so the app forgets that by hand (25 December 2026,
-/// D-UI-25).
+/// the Keychain items and the files. What the interface keeps in the app's own user defaults is outside its steps, so the app forgets
+/// that itself, in the one function where every deletion ends (25 December 2026, D-UI-25).
 @Suite("Source: what Delete All Data forgets by hand")
 struct DeletionGuardTests {
 
@@ -16,16 +15,34 @@ struct DeletionGuardTests {
         return source[start.upperBound..<end.lowerBound]
     }
 
-    @Test("The widget card's close mark goes before the first step, and again wherever a deletion ends")
-    func forgetsTheWidgetCard() throws {
-        let forgets = "WidgetOffer.isClosed = false"
+    @Test("Every deletion ends in one reset: done, failed half way, or finished at a later launch")
+    func everyDeletionEndsInTheReset() throws {
+        let reset = "await resetAfterErasure()"
         let deletion = try Self.body(of: "deleteAllData", in: "App/AppEnvironment+DataRights.swift")
-        let mark = try #require(deletion.range(of: forgets), "a deletion that stops half way has forgotten it")
         let steps = try #require(deletion.range(of: "erasure.perform(.deleteAllData)"))
-        #expect(mark.upperBound < steps.lowerBound)
-        // It ends, done or not, in the reset to the first launch; so does one that is finished at a later launch.
-        #expect(deletion[steps.upperBound...].contains("await resetAfterErasure()"))
-        #expect(try Self.body(of: "resumePendingErasure", in: "App/AppEnvironment+Entitlement.swift").contains("await resetAfterErasure()"))
-        #expect(try Self.body(of: "resetAfterErasure", in: "App/AppEnvironment.swift").contains(forgets))
+        #expect(deletion[steps.upperBound...].components(separatedBy: reset).count == 3, "once where a step threw, once where none did")
+        #expect(try Self.body(of: "resumePendingErasure", in: "App/AppEnvironment+Entitlement.swift").contains(reset))
+    }
+
+    @Test("The reset forgets the widget card's close mark and the scene Home's hint")
+    func theResetForgets() throws {
+        let reset = try Self.body(of: "resetAfterErasure", in: "App/AppEnvironment.swift")
+        #expect(reset.contains("\n        WidgetOffer.isClosed = false\n"))
+        #expect(reset.contains("\n        SceneHome.touchHint = .new\n"))
+    }
+
+    /// The composition hands these defaults to the erasure for its record of a deletion that is not finished (`ErasureTombstone`), which
+    /// goes with the last step. The debug screens read their launch arguments there and store nothing.
+    @Test("Two files keep a flag in the app's own user defaults: a third is forgotten in the reset too, then named here")
+    func nothingElseIsKeptThere() throws {
+        var users: Set<String> = []
+        for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) where !file.path.hasPrefix("App/Debug/") {
+            for line in file.source.split(separator: "\n").map({ $0.trimmingCharacters(in: .whitespaces) }) where !line.hasPrefix("//") {
+                let names: Bool = line.contains("UserDefaults.standard") || line.contains("UserDefaults = .standard")
+                if names || line.lowercased().contains("defaults: .standard") { users.insert(file.path) }
+            }
+        }
+        #expect(users.remove("App/AppEnvironment.swift") != nil, "the erasure's own record")
+        #expect(users == ["App/Home/Scene/HomeStyle.swift", "App/Notebook/Hub/WidgetOfferCard.swift"], "\(users.sorted())")
     }
 }
