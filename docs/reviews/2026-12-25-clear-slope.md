@@ -105,7 +105,9 @@ grown-up, older man, walking and seated) at the start, the middle and the end of
 | The app probe's full check on the joined code, before the small widget's sky moved | 8 failures, all the running stills under 3 pt from it (Decisions) |
 | With the new numbers: the pure files' tests (Linux, compiled and run directly) | 144 tests in 19 suites passed; with the old numbers both new ones fail |
 | The drawn frames' ink against the sky's piece (`test_drawn_clear_of_sky.py`) | 3 tests passed: 3 pt or more on every slope and all 14 sizes |
-| Again after it: the type-check, and the app probe's full check | running |
+| SceneRendering with full bodies, its tests, WidgetCore and the widget target in four configurations, again | no error, no warning |
+| The words' inks over every sky (`check_scene_ink.py`) | all hold 4.5:1 (least 4.56) |
+| The app probe's full check, again, with both sides of the crossing in it | all passed: the nearest still of any widget 4.4 pt from the sky, Home as before (21.5 pt inside its frame, 34.6 pt from the sky); the Python copy matches the Swift (44,052 values); 51 seam checks within the allowed |
 
 ## For the Mac round and the phone
 
