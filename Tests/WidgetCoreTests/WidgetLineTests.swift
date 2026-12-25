@@ -13,16 +13,17 @@ struct WidgetLineTests {
     private static let calendar = Fixture.calendar
     private static let now = Fixture.at(hour: 10.1)
 
-    /// A day of high energy until 14:40, then low until 17:10, then medium: an old man who slept less, on an uphill road.
+    /// A day of high energy until 14:40, then low until 17:10, then medium: an old man who slept 5 h 50 of his usual 7 h 36, on an uphill
+    /// road, with Home's sentence about a walk until the evening clears it.
     private static func snapshot(
         posture: Posture = .walking, advice: DayAdvice? = .walk(minutes: 25), ageSetAt: Date? = nil, age: FigureAgeLevel? = .old,
-        cause: FigureAgeCause? = .sleepLength
+        cause: FigureAgeCause? = .sleepLength, readout: DayReadout? = WidgetFactsTests.readout(steps: (5_800, 8_000))
     ) -> SceneSnapshot {
         let base = SceneParameters(
             slopeTier: .care, position: 0.4, projectedPosition: 0.8, weather: .clear, body: .level,
-            spirit: SceneConstants.Scene.SpiritByTier.care, posture: posture, keyframePhase: 0, sketch: [], figureOpacity: 1,
-            subtitle: advice == nil ? "" : "Walk 25 min today", ageLine: "Body age −3 yrs", sceneVersion: SceneEngine.version, figureAge: age,
-            figureAgeCause: cause, advice: advice
+            spirit: SceneConstants.Scene.SpiritByTier.steady, posture: posture, keyframePhase: 0, sketch: [], figureOpacity: 1,
+            subtitle: advice == nil ? "" : "Take a 25-min walk", ageLine: "Body age −3 yrs", sceneVersion: SceneEngine.version, figureAge: age,
+            figureAgeCause: cause, advice: advice, readout: readout
         )
         return SceneSnapshot(
             base: base, generatedAt: Fixture.at(hour: 10),
@@ -30,8 +31,8 @@ struct WidgetLineTests {
                 WeatherTransition(at: Fixture.at(hour: 14 + 40.0 / 60), weather: .rain),
                 WeatherTransition(at: Fixture.at(hour: 17 + 10.0 / 60), weather: .cloudy),
             ],
-            postureTimeline: [], eveningEntryAt: Fixture.at(hour: 20), ageLineUntil: nil, eveningSubtitle: "In bed by 10:45 PM",
-            eveningAdvice: .bedtime(minuteOfDay: 22 * 60 + 45), figureAgeSetAt: ageSetAt
+            postureTimeline: [], eveningEntryAt: Fixture.at(hour: 20), ageLineUntil: nil, eveningSubtitle: "",
+            eveningAdvice: nil, figureAgeSetAt: ageSetAt
         )
     }
 
@@ -44,29 +45,35 @@ struct WidgetLineTests {
             .withWords(tap: tap, size: size, calendar: calendar, language: language)
     }
 
+    /// The dates of the timeline as planned, before any word: each is there for its picture.
+    private static func planned(_ snapshot: SceneSnapshot = snapshot(), now: Date = now) -> [Date] {
+        SceneWidgetPlanner
+            .timeline(snapshot: snapshot, focus: nil, ageLineFlagUntil: nil, now: now, calendar: calendar).entries.map(\.date)
+    }
+
     private static func line(_ timeline: SceneWidgetTimeline, at date: Date) -> WidgetLine? {
         timeline.entries.last { $0.date <= date }?.line
     }
 
-    private static func tapped(at date: Date = now, count: Int = 1, size: String = "small", taught: Int = 1) -> WidgetTap {
-        WidgetTap(day: "2026-03-01", size: size, count: count, at: date, taught: taught)
+    private static func tapped(at date: Date = now, size: String = "small", taught: Int = 1) -> WidgetTap {
+        WidgetTap(size: size, at: date, taught: taught)
     }
 
     // MARK: - At rest
 
-    @Test("The line changes where the energy does, and says when it ends")
+    @Test("Through the day the line is Home's sentence; once Home has none it says the energy, and how long it lasts")
     func throughTheDay() {
         let timeline = Self.timeline()
-        #expect(Self.line(timeline, at: Self.now)?.text == "High energy: walk 25 min")
-        #expect(Self.line(timeline, at: Fixture.at(hour: 14.7))?.text == "Low energy until 5:15 PM")
-        #expect(Self.line(timeline, at: Fixture.at(hour: 17.2))?.text == "Medium energy: walk 25 min")
-        #expect(Self.line(timeline, at: Fixture.at(hour: 20))?.text == "Medium energy today", "from eight the advice is a bedtime")
+        for hour in [10.1, 14.7, 17.2, 19.9] {
+            #expect(Self.line(timeline, at: Fixture.at(hour: hour))?.words == WidgetFacts.Words(line: "Take a 25-min walk"), "\(hour)")
+        }
+        #expect(Self.line(timeline, at: Fixture.at(hour: 20))?.words.line == "Medium energy today", "the walk's line goes at eight")
         // No entry is there for the words: the sky's two, the evening's light with 20:00 in it, and the end of the day.
-        let planned = SceneWidgetPlanner.timeline(
-            snapshot: Self.snapshot(), focus: nil, ageLineFlagUntil: nil, now: Self.now, calendar: Self.calendar
-        )
-        #expect(timeline.entries.map(\.date) == planned.entries.map(\.date))
-        #expect(timeline.policy == planned.policy)
+        #expect(timeline.entries.map(\.date) == Self.planned())
+        let silent = Self.timeline(Self.snapshot(advice: nil))
+        #expect(Self.line(silent, at: Self.now)?.words.line == "High energy until 2:45 PM")
+        #expect(Self.line(silent, at: Fixture.at(hour: 14.7))?.words.line == "Low energy until 5:15 PM")
+        #expect(Self.line(silent, at: Fixture.at(hour: 17.2))?.words.line == "Medium energy today")
     }
 
     @Test("A placeholder keeps its own words: no line, nothing to touch")
@@ -79,118 +86,113 @@ struct WidgetLineTests {
         let session = SceneWidgetPlanner
             .sessionWithoutSceneTimeline(focus: SceneWidgetFocus(kind: .reading, start: Self.now), now: Self.now)
             .withWords(tap: nil, size: "small", calendar: Self.calendar, language: .en)
-        #expect(session.entries.first?.line == WidgetLine(text: "Dashed road: no reading"))
+        #expect(session.entries.first?.line == WidgetLine(words: WidgetFacts.Words(line: "No recovery reading")))
     }
 
-    @Test("The hint stands under the day's line until three touches were answered, never under his reason or an answer")
+    @Test("The hint stands under every line at rest, last night's too, until three touches were answered, and never under an answer")
     func theHint() {
-        #expect(Self.line(Self.timeline(), at: Self.now)?.showsHint == true)
-        #expect(Self.line(Self.timeline(tap: Self.tapped(at: Fixture.at(hour: 9), taught: 2)), at: Self.now)?.showsHint == true)
-        #expect(Self.line(Self.timeline(tap: Self.tapped(at: Fixture.at(hour: 9), taught: 3)), at: Self.now)?.showsHint == false)
-        #expect(Self.line(Self.timeline(tap: Self.tapped()), at: Self.now)?.showsHint == false, "an answer")
-        let morning = Self.timeline(Self.snapshot(ageSetAt: Fixture.at(hour: 7)))
-        #expect(Self.line(morning, at: Self.now)?.showsHint == false, "his reason")
-        #expect(Self.line(morning, at: Fixture.at(hour: 11))?.showsHint == true)
+        let morning = Self.snapshot(ageSetAt: Fixture.at(hour: 7))
+        for snapshot in [Self.snapshot(), morning] {
+            func shows(_ tap: WidgetTap?) -> Bool? { Self.line(Self.timeline(snapshot, tap: tap), at: Self.now)?.showsHint }
+            #expect(shows(nil) == true)
+            #expect(shows(Self.tapped(at: Fixture.at(hour: 9), taught: 2)) == true)
+            #expect(shows(Self.tapped(at: Fixture.at(hour: 9), taught: 3)) == false)
+            #expect(shows(Self.tapped()) == false, "an answer")
+        }
     }
 
     // MARK: - A touch
 
-    @Test("Untouched, a touch on him turns the line into why he looks so")
-    func theFirstTouch() {
-        let line = Self.line(Self.timeline(), at: Self.now)
-        #expect(line?.touch == WidgetLine.Touch(answer: "Slept less, so old today", turn: 1))
-        #expect(line?.answering == nil)
-        #expect(Self.line(Self.timeline(language: .zhHans), at: Self.now)?.touch?.answer == "昨晚睡得少，今天显老")
-    }
-
-    /// The touch, the timeline WidgetKit asks for after it, and the same line on both: what the control drew with the touch is what the
-    /// new timeline says.
-    @Test("After a touch: the answer for ten seconds with nothing to touch, then the line at rest, whose touch gives the next answer")
+    /// What the control draws with the touch itself is what the timeline WidgetKit asks for after it says.
+    @Test("After a touch: the answer it promised for ten seconds with nothing to touch, then the line at rest again")
     func afterATouch() throws {
-        let answers = ["Slept less, so old today", "Uphill: low recovery", "Clear sky: high energy"]
-        let parts: [WidgetFacts.Part] = [.person, .recovery, .energy]
-        var tap: WidgetTap?
-        var now = Self.now
-        for round in 0..<5 {
-            let promised = try #require(Self.line(Self.timeline(tap: tap, now: now), at: now)?.touch, "touch \(round)")
-            #expect(promised == WidgetLine.Touch(answer: answers[round % 3], turn: round + 1))
-            tap = WidgetTap.touched(tap, turn: promised.turn, size: "small", at: now, calendar: Self.calendar) ?? tap
-            let asked: Date = now.addingTimeInterval(0.4)
-            let timeline = Self.timeline(tap: tap, now: asked)
-            let answer = try #require(timeline.entries.first)
-            #expect(answer.date == asked)
-            #expect(answer.line == WidgetLine(text: promised.answer, answering: parts[round % 3]), "touch \(round): no control, no hint")
-            let back = timeline.entries[1]
-            #expect(back.date == now.addingTimeInterval(10))
-            #expect(back.parameters == answer.parameters, "the picture stays")
-            #expect(back.line?.text == "High energy: walk 25 min" && back.line?.answering == nil)
-            #expect(back.line?.touch == WidgetLine.Touch(answer: answers[(round + 1) % 3], turn: round + 2))
-            now = now.addingTimeInterval(60)
-        }
+        let promised = try #require(Self.line(Self.timeline(), at: Self.now)?.answer)
+        #expect(promised == WidgetFacts.Words(
+            line: "5,800 steps a day, goal 8,000", energy: "High energy", recovery: "7-night recovery: low"
+        ))
+        let tap = try #require(WidgetTap.touched(nil, size: "small", at: Self.now))
+        let asked: Date = Self.now.addingTimeInterval(0.4)
+        let timeline = Self.timeline(tap: tap, now: asked)
+        let answer = try #require(timeline.entries.first)
+        #expect(answer.date == asked)
+        #expect(answer.line == WidgetLine(words: promised), "no control, no hint; a walk is Home's own headline")
+        let back = timeline.entries[1]
+        #expect(back.date == Self.now.addingTimeInterval(10))
+        #expect(back.parameters == answer.parameters, "the picture stays")
+        #expect(back.line == WidgetLine(words: WidgetFacts.Words(line: "Take a 25-min walk"), answer: promised, showsHint: true))
+        // That entry is the only one the touch adds.
+        #expect(timeline.entries.map(\.date) == [asked, back.date] + Self.planned().dropFirst())
+        #expect(Self.line(Self.timeline(language: .zhHans), at: Self.now)?.answer?.energy == "精力充足")
     }
 
-    @Test("Thirty minutes after the last touch the control gives the first answer again: an entry of its own")
-    func theRoundEnds() {
-        let timeline = Self.timeline(tap: Self.tapped(count: 2), now: Self.now.addingTimeInterval(0.4))
-        let later = Self.now.addingTimeInterval(1_800)
-        #expect(timeline.entries.map(\.date).contains(later))
-        #expect(Self.line(timeline, at: later.addingTimeInterval(-1))?.touch?.turn == 3)
-        #expect(Self.line(timeline, at: later)?.touch == WidgetLine.Touch(answer: "Slept less, so old today", turn: 1))
-        #expect(timeline.entries.map(\.date) == timeline.entries.map(\.date).sorted())
+    @Test("While the answer stands the app opens on what the line at rest was about")
+    func whereTheAppOpens() {
+        func about(_ snapshot: SceneSnapshot) -> WidgetFacts.Part? {
+            Self.line(Self.timeline(snapshot, tap: Self.tapped(), now: Self.now.addingTimeInterval(1)), at: Self.now.addingTimeInterval(1))?.about
+        }
+        #expect(about(Self.snapshot(ageSetAt: Fixture.at(hour: 7))) == .person, "last night")
+        #expect(about(Self.snapshot(advice: .easyDay)) == .recovery)
+        #expect(about(Self.snapshot(advice: nil)) == .energy)
+        #expect(about(Self.snapshot()) == nil, "a walk: Home's headline says it")
+        #expect(Self.line(Self.timeline(Self.snapshot(ageSetAt: Fixture.at(hour: 7))), at: Self.now)?.about == nil, "nothing was asked yet")
     }
 
     @Test("A touch belongs to its size: the other widget keeps its line and its entries")
     func theOtherSize() {
         let touched = Self.timeline(tap: Self.tapped(taught: 3), size: "medium")
-        let untouched = Self.timeline(tap: WidgetTap(day: "", size: "", count: 0, at: .distantPast, taught: 3), size: "medium")
+        let untouched = Self.timeline(tap: WidgetTap(size: "", at: .distantPast, taught: 3), size: "medium")
         #expect(touched == untouched)
-        #expect(Self.line(touched, at: Self.now)?.touch?.turn == 1)
+        #expect(Self.line(touched, at: Self.now)?.answer != nil)
     }
 
-    @Test("An old touch adds no entry, and the thirty minutes stop at the end of the day")
+    @Test("An old touch adds no entry, and one at the end of the day ends with it")
     func noEntryForNothing() {
         let hours = Self.timeline(tap: Self.tapped(at: Fixture.at(hour: 8)))
         #expect(hours.entries.map(\.date) == Self.timeline().entries.map(\.date))
-        let late = Fixture.at(day: 1, hour: 3.8)
+        let late = Fixture.at(day: 1, hour: 4).addingTimeInterval(-6)
         let night = Self.timeline(tap: Self.tapped(at: late), now: late.addingTimeInterval(1))
-        #expect(night.entries.map(\.date) == [
-            late.addingTimeInterval(1), late.addingTimeInterval(10), Fixture.at(day: 1, hour: 4),
-        ])
+        #expect(night.entries.map(\.date) == [late.addingTimeInterval(1), Fixture.at(day: 1, hour: 4)])
         #expect(night.entries.last?.placeholder == .stale)
     }
 
     // MARK: - The morning
 
-    @Test("On a morning with a known reason the line is his reason until eleven, with an entry there, and the first touch gives the day's line")
+    @Test("The line is last night until eleven, with an entry there, and then Home's sentence")
     func theMorning() {
         let timeline = Self.timeline(Self.snapshot(ageSetAt: Fixture.at(hour: 7)))
         let eleven = Fixture.at(hour: 11)
-        #expect(timeline.whyLeadsUntil == eleven)
-        #expect(timeline.entries.map(\.date).contains(eleven))
+        #expect(timeline.morningEnds == eleven)
+        #expect(timeline.entries.map(\.date) == (Self.planned() + [eleven]).sorted())
         let morning = Self.line(timeline, at: Self.now)
-        #expect(morning?.text == "Slept less, so old today")
-        #expect(morning?.touch == WidgetLine.Touch(answer: "High energy: walk 25 min", turn: 1))
+        #expect(morning?.words.line == "Slept 5 h 50, so you look old")
+        #expect(morning?.answer?.line == "Slept 5 h 50, usually 7 h 36")
         let day = Self.line(timeline, at: eleven)
-        #expect(day?.text == "High energy: walk 25 min" && day?.touch?.answer == "Slept less, so old today")
-        // The answer of that first touch is the day's: the app opens on Home and not on a part.
+        #expect(day?.words.line == "Take a 25-min walk" && day?.answer?.line == "5,800 steps a day, goal 8,000")
         let answered = Self.timeline(Self.snapshot(ageSetAt: Fixture.at(hour: 7)), tap: Self.tapped(), now: Self.now.addingTimeInterval(1))
-        #expect(answered.entries.first?.line == WidgetLine(text: "High energy: walk 25 min"))
+        #expect(answered.entries.first?.line == WidgetLine(
+            words: WidgetFacts.Words(line: "Slept 5 h 50, usually 7 h 36", energy: "High energy", recovery: "7-night recovery: low"), about: .person
+        ))
     }
 
-    @Test("No morning's line once its hours are over, without a known reason, or in a snapshot that does not know when the age was set")
-    func noMorning() {
-        let plain = Self.timeline().entries.map(\.date)
+    @Test("Eleven o'clock has no entry of its own where the line does not change at it, once it has passed, or in a snapshot without the age's time")
+    func noEntryForTheMorning() {
+        let plain = Self.planned()
         for snapshot in [
-            Self.snapshot(ageSetAt: Fixture.at(hour: 7), age: .middle, cause: .usual), Self.snapshot(ageSetAt: Fixture.at(hour: 7), cause: .usual),
+            Self.snapshot(ageSetAt: Fixture.at(hour: 7), cause: .unwell), Self.snapshot(ageSetAt: Fixture.at(hour: 7), age: .middle, cause: .travel),
             Self.snapshot(ageSetAt: nil),
         ] {
             let timeline = Self.timeline(snapshot)
-            #expect(timeline.whyLeadsUntil == nil && timeline.entries.map(\.date) == plain)
-            #expect(Self.line(timeline, at: Self.now)?.text == "High energy: walk 25 min")
+            #expect(timeline.entries.map(\.date) == plain)
+            #expect(Self.line(timeline, at: Self.now)?.words.line == "Take a 25-min walk")
         }
         let afternoon = Self.timeline(Self.snapshot(ageSetAt: Fixture.at(hour: 7)), now: Fixture.at(hour: 12))
-        #expect(afternoon.whyLeadsUntil == nil)
-        #expect(afternoon.entries.first?.line?.text == "High energy: walk 25 min")
+        #expect(afternoon.morningEnds == nil)
+        #expect(afternoon.entries.first?.line?.words.line == "Take a 25-min walk")
+        // A day that began at two in the afternoon has its morning until four.
+        let late = Self.timeline(Self.snapshot(ageSetAt: Fixture.at(hour: 14)), now: Fixture.at(hour: 14.5))
+        #expect(late.morningEnds == Fixture.at(hour: 16))
+        #expect(late.entries.first?.line?.words.line == "Slept 5 h 50, so you look old")
+        #expect(Self.line(late, at: Fixture.at(hour: 16))?.words.line == "Take a 25-min walk")
     }
 
     // MARK: - The picture

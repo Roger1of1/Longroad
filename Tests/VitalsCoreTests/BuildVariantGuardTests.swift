@@ -239,7 +239,7 @@ struct BuildVariantGuardTests {
             "Widget/LongroadWidgetBundle.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/DrawnFigure/DrawnFigureLoopView.swift",
             "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "Widget/SceneWidget.swift",
             "Widget/DrawnFigure/DrawnFigurePicture.swift", "Widget/DrawnFigure/DrawnFigureWords.swift",
-            "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift", "Widget/Intents/NextFactIntent.swift",
+            "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift", "Widget/Intents/PictureWordsIntent.swift",
         ]
         #expect(Set(targets) == expected, "\(targets)")
     }
@@ -434,7 +434,7 @@ struct BuildVariantGuardTests {
         // The drawn widget's own.
         let prototypeTokens: [String] = [
             "DrawnFigureWidget", "DrawnFigureEntryView", "DrawnFigureArt", "drawn-prototype", "DrawnFigureClipView",
-            "DrawnFigureLightScene", "DrawnFigurePicture", "DrawnFigureWords", "NextFactIntent",
+            "DrawnFigureLightScene", "DrawnFigurePicture", "DrawnFigureWords", "PictureWordsIntent",
             "DrawnFigureMotionSwitch", "DrawnFigureMotionSetting", "DrawnFigureMotionRow",
             "LongroadDrawnFigureStill", "DrawnFigureTimelineProvider", "DrawnFigureWarmUp",
             // The stopwatch's file (27 November 2026): the Beta deletes what its builds before 25 December 2026 wrote.
@@ -450,7 +450,7 @@ struct BuildVariantGuardTests {
             "Widget/DrawnFigure/DrawnFigureLoopView.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/LongroadWidgetBundle.swift",
             "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "App/Home/DrawnFigure.swift",
             "Widget/DrawnFigure/DrawnFigurePicture.swift", "Widget/DrawnFigure/DrawnFigureWords.swift",
-            "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift", "Widget/Intents/NextFactIntent.swift",
+            "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift", "Widget/Intents/PictureWordsIntent.swift",
         ]
         #expect(readers == expectedReaders, "\(readers.sorted())")
         for (tokens, files) in [

@@ -149,7 +149,8 @@ let package = Package(
         .testTarget(
             name: "WidgetCoreTests",
             // AppCore 只进测试 target：核对组件读「隐藏年龄行」与主 app 写偏好是同一份 JSON（widget target 本身不链接 AppCore）。
-            dependencies: ["WidgetCore", "Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore", "AppCore"]
+            // Insights likewise: the widget's words name as many nights as Home's key row (`AppContractTests`).
+            dependencies: ["WidgetCore", "Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore", "AppCore", "Insights"]
         ),
         // 阶段 6 灰盒 UI（裁定 R-P6-1）：视图模型与呈现判定，经 `Ports/` 里的十二个端口协议读写组合根（`AppEnvironment` 在 app target
         // 里逐个遵守）。依赖边界：{Foundation, Observation, AppCore, Ingestion, Storage, SceneEngine, FocusSession, Experiment, VitalsCore,

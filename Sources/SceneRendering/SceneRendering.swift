@@ -583,7 +583,9 @@ import SwiftUI
 /// running grown-up and the child's stretch reached into the sun), (0.80, 0.33) and 0.165 on the medium one ((0.91, 0.20) and
 /// 0.22). His head stays under the words: the medium one's top margin is 0.19 (0.06 before), so its two steep roads are shorter
 /// at the same angles (162 pt on Care's 11°, 97 on Recover's 18°, of a road of 262). Every build's Home Screen widgets and the tour's
-/// example draw it so; the app's own pictures and the Lock Screen's are as before.
+/// example draw it so; the app's own pictures and the Lock Screen's are as before. After a touch two more words stand on the Internal
+/// and Beta widgets' picture, by the sky's piece and in the hill; `SceneLinePlaces` finds their rooms beside what is drawn and moves
+/// nothing of it.
 /// 3.41.0 (25 December 2026, D-UI-26; Roger, of the first pictures of the clarity pass: one hill through the whole picture, not a
 /// level piece and a corner; plan `docs/plans/2026-12-24-clear-first-minute.md`, section 3.11; 3.39.0 and 3.40.0 are that pass's two
 /// other pictures): in every picture with a ground the line is one straight line from the canvas's left edge to its right edge, at

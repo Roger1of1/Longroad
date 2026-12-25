@@ -208,7 +208,7 @@ struct SceneLinePlacesTests {
             let paint: CGRect = seen.sky.reduce(CGRect.null) { $0.union($1) }
             let across: CGFloat = max(word.room.minX - paint.maxX, paint.minX - word.room.maxX, 0)
             let down: CGFloat = max(word.room.minY - paint.maxY, paint.minY - word.room.maxY, 0)
-            #expect(across <= 12 && down <= 14, "\(seen): \(across) and \(down) pt from the piece")
+            #expect(across <= 17 && down <= 14, "\(seen): \(across) and \(down) pt from the piece")
         }
     }
 
