@@ -36,7 +36,7 @@ picture means?
 - **The sky is your energy now,** an estimate from your sleep and the time of day. It is not the weather outside.
 - **The person is you after last night.** A better night than your usual draws a kid, a rougher one an old person.
 - They cover different times, so they can disagree. A short night and high energy this morning can both be true.
-- For about the first four weeks the hill may be a dashed line: Longroad is still learning your usual. Nights your watch recorded in the last 90 days count.
+- For about the first four weeks the hill may be a dashed line, and Recovery says "Learning": Longroad is still learning your usual. Nights your watch recorded in the last 90 days count.
 
 **What to look at in this build**
 - **Tap it.** Does each answer make sense to you? Is there one you don't believe?

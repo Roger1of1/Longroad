@@ -40,6 +40,8 @@ extension WidgetFacts {
         static let easyDayLowRecovery = LocalizedCopy(en: "Low recovery: take it easy", zhHans: "恢复偏低，今天轻松点")
         static let easyDayVeryLowRecovery = LocalizedCopy(en: "Very low recovery: easy day", zhHans: "恢复很低，今天轻松点")
         static let lowThisEvening = LocalizedCopy(en: "Low energy this evening", zhHans: "今晚精力偏低")
+        /// No reading at all yet: the sentence Home has for a night still on its way, and Details' title for it.
+        static let nightAwaited = LocalizedCopy(en: "Waiting on sleep data", zhHans: "等待昨晚的数据")
         static let sampleWalk = LocalizedCopy(en: "Take a {M}-min walk", zhHans: "出门走 {M} 分钟")
 
         static func until(_ energy: Energy) -> LocalizedCopy {
@@ -120,6 +122,7 @@ extension WidgetFacts {
 
     /// The words by the sky's piece and in the hill: the words of Home's key row (`scene.key…`).
     enum Picture {
+        static let recoveryWaiting = LocalizedCopy(en: "{N}-night recovery: waiting", zhHans: "近 {N} 晚恢复：等数据")
         static let noRecovery = LocalizedCopy(en: "No recovery reading", zhHans: "没有恢复读数")
 
         static func energy(_ energy: Energy) -> LocalizedCopy {
@@ -154,6 +157,7 @@ extension WidgetFacts {
         CopyEntry("widget.rest.easyDay.lowRecovery", Rest.easyDayLowRecovery),
         CopyEntry("widget.rest.easyDay.veryLowRecovery", Rest.easyDayVeryLowRecovery),
         CopyEntry("widget.rest.low.thisEvening", Rest.lowThisEvening),
+        CopyEntry("widget.rest.nightAwaited", Rest.nightAwaited),
         CopyEntry("widget.rest.sample", Rest.sampleWalk),
         CopyEntry("widget.rest.high.until", Rest.until(.high)),
         CopyEntry("widget.rest.medium.until", Rest.until(.medium)),
@@ -194,6 +198,7 @@ extension WidgetFacts {
         CopyEntry("widget.recovery.normal", Picture.recovery(.normal)),
         CopyEntry("widget.recovery.low", Picture.recovery(.low)),
         CopyEntry("widget.recovery.veryLow", Picture.recovery(.veryLow)),
+        CopyEntry("widget.recovery.waiting", Picture.recoveryWaiting),
         CopyEntry("widget.recovery.none", Picture.noRecovery),
     ]
 

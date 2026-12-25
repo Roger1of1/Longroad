@@ -129,10 +129,10 @@ extension SceneAnswer {
             }
             return SceneAnswer(part: .hill, sentence: CatalogLine(key), fact: week(reading, percent: percent))
         case .waiting(let wait):
-            let key: String = switch wait {
-            case .lastNight: "scene.answer.hill.waiting"
-            case .firstData, .notAssessed(.bandNotEstablished): "scene.answer.hill.learning"
-            case .notAssessed: "scene.answer.hill.none"
+            let key: String = switch wait.kind {
+            case .waiting: "scene.answer.hill.waiting"
+            case .learning: "scene.answer.hill.learning"
+            case .noReading: "scene.answer.hill.none"
             }
             return SceneAnswer(part: .hill, sentence: CatalogLine(key))
         }

@@ -40,6 +40,10 @@ struct SceneKeyCellTests {
         return SceneKeyCell.hill(state, answer: SceneAnswer.hill(state, percent: nil))
     }
 
+    static func hill(waiting wait: SlopeReadout.Wait) -> SceneKeyCell {
+        SceneKeyCell.hill(.waiting(wait), answer: SceneAnswer.hill(.waiting(wait), percent: nil))
+    }
+
     static func you(_ level: FigureAgeLevel, _ reason: DailyFigureAge.Reason) -> SceneKeyCell {
         let state = FigureAgeReadout.State.reading(FigureAgeReadout(level: level, reason: reason))
         return SceneKeyCell.you(state, answer: SceneAnswer.you(state, sleep: nil))
@@ -67,7 +71,17 @@ struct SceneKeyCellTests {
         Case(state: "Normal", cell: hill(.steady), label: "7-night recovery", value: "Normal", chinese: "近 7 晚恢复 正常"),
         Case(state: "Low", cell: hill(.care), label: "7-night recovery", value: "Low", chinese: "近 7 晚恢复 偏低"),
         Case(state: "Very low", cell: hill(.recover), label: "7-night recovery", value: "Very low", chinese: "近 7 晚恢复 很低"),
+        // A dashed road: "Waiting" only while last night is on its way. In the first weeks and on a trip nothing is.
         Case(state: "dashed", cell: hill(nil), label: "7-night recovery", value: "Waiting", chinese: "近 7 晚恢复 等数据"),
+        Case(state: "first night", cell: hill(waiting: .firstData), label: "7-night recovery", value: "Learning", chinese: "近 7 晚恢复 了解中"),
+        Case(
+            state: "no usual yet", cell: hill(waiting: .notAssessed(.bandNotEstablished)), label: "7-night recovery", value: "Learning",
+            chinese: "近 7 晚恢复 了解中"
+        ),
+        Case(
+            state: "travelling", cell: hill(waiting: .notAssessed(.travelNotAssessed)), label: "7-night recovery", value: "No reading",
+            chinese: "近 7 晚恢复 没有读数"
+        ),
         Case(state: "child, slept", cell: you(.child, .sleepLength), label: "Last night", value: "Slept more", chinese: "昨晚 睡得多"),
         Case(state: "child, heart", cell: you(.child, .nightHeart), label: "Last night", value: "Good rest", chinese: "昨晚 歇得好"),
         Case(state: "child, moved", cell: you(.child, .movement), label: "Yesterday", value: "Moved more", chinese: "昨天 动得多"),
@@ -112,6 +126,7 @@ struct SceneKeyCellTests {
         #expect(Self.sky(.rain).mark == .sky(.rain) && Self.sky(nil).mark == .sky(nil))
         #expect(Self.sky(nil, spirit: Self.said(5, .high)).mark == .sky(nil), "an answer does not paint the sky")
         #expect(Self.hill(.recover).mark == .road(.recover) && Self.hill(nil).mark == .road(nil))
+        #expect(Self.hill(waiting: .notAssessed(.travelNotAssessed)).mark == .road(nil), "a dashed road, whatever it lacks")
         #expect(Self.you(.old, .strain).mark == .head(.old))
         #expect(SceneKeyCell.you(.waiting, answer: SceneAnswer.you(.waiting, sleep: nil)).mark == .head(nil))
         #expect(Self.cases.map(\.cell.id) == Self.cases.map(\.cell.answer.part))

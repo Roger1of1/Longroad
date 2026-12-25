@@ -172,8 +172,8 @@ Small, under them: "For general wellness only. Not a medical device."
    not see yourself in the glass. Touch and hold on its picture to lock focus and light.
 6. The finger comes from below. The words that change stand at the top.
 
-If the hill is a dashed line or a cell says "Waiting", a reading is missing: do not film that day. You have three mornings. If an answer looks wrong to you, write it down as a fault
-before you film anything.
+If the hill is a dashed line or a cell says "Waiting", "Learning" or "No reading", a reading is missing: do not film that day. You have three mornings. If an answer looks wrong to
+you, write it down as a fault before you film anything.
 
 ## The edit
 

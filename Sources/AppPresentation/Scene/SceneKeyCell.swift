@@ -7,7 +7,8 @@ import VitalsCore
 /// picture, a small label that names the time it speaks of, and the reading in a word or two. A touch gives the part's answer.
 ///
 /// Pure, from the readouts the picture is drawn from. A cell whose night is not in yet says "Waiting", never yesterday's word; what the
-/// person said about their energy this morning needs no night.
+/// person said about their energy this morning needs no night. Recovery says "Waiting" only while last night is on its way: "Learning"
+/// until the person's usual is known, "No reading" on a day that gets none (`SlopeReadout.Wait.kind`).
 public struct SceneKeyCell: Sendable, Equatable, Identifiable {
 
     /// The piece of the picture that stands for the reading; nil inside: nothing read, drawn as the picture draws it then.
@@ -67,16 +68,26 @@ public struct SceneKeyCell: Sendable, Equatable, Identifiable {
     public static func hill(_ slope: SlopeReadout.State, answer: SceneAnswer) -> SceneKeyCell {
         let label = CatalogLine("scene.key.hill \(CatalogLine.number)", .count(SceneAnswer.hillNights))
         let short = CatalogLine("scene.key.hill.short")
-        guard case .reading(let reading) = slope else {
-            return SceneKeyCell(mark: .road(nil), label: label, shortLabel: short, value: waiting, answer: answer)
+        let road: SlopeTier?
+        let value: CatalogLine
+        switch slope {
+        case .reading(let reading):
+            road = reading.slope
+            value = switch reading.tier {
+            case .go: CatalogLine("scene.key.hill.good")
+            case .steady: CatalogLine("scene.key.hill.normal")
+            case .care: CatalogLine("scene.key.hill.low")
+            case .recover: CatalogLine("scene.key.hill.veryLow")
+            }
+        case .waiting(let wait):
+            road = nil
+            value = switch wait.kind {
+            case .waiting: waiting
+            case .learning: CatalogLine("scene.key.hill.learning")
+            case .noReading: CatalogLine("scene.key.hill.none")
+            }
         }
-        let key: String = switch reading.tier {
-        case .go: "scene.key.hill.good"
-        case .steady: "scene.key.hill.normal"
-        case .care: "scene.key.hill.low"
-        case .recover: "scene.key.hill.veryLow"
-        }
-        return SceneKeyCell(mark: .road(reading.slope), label: label, shortLabel: short, value: CatalogLine(key), answer: answer)
+        return SceneKeyCell(mark: .road(road), label: label, shortLabel: short, value: value, answer: answer)
     }
 
     /// The person: why today looks as it does, under the time the reason is about. The picture shows how; the cell says why.

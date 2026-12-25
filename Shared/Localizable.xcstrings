@@ -3731,24 +3731,6 @@
         }
       }
     },
-    "detail.slope.wait.lead.firstData" : {
-      "comment" : "Lead on the Slope page before any night has been scored.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It comes once your first night is in. Until then the road is dashed."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第一晚的数据进来后就有了，在那之前路是虚线。"
-          }
-        }
-      }
-    },
     "detail.slope.wait.lead.lastNight" : {
       "comment" : "Lead on the Slope page while last night's data has not arrived.",
       "extractionState" : "manual",
@@ -3763,6 +3745,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "昨晚的睡眠还没进来，今天的读数先等一等。"
+          }
+        }
+      }
+    },
+    "detail.slope.wait.lead.learning" : {
+      "comment" : "Lead on the Recovery page in the first weeks, under the title \"Learning your usual\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It takes a few weeks of nights. Until then the road is dashed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要攒够几周的夜晚。在那之前，路先画成虚线。"
           }
         }
       }
@@ -6863,24 +6863,6 @@
         }
       }
     },
-    "home.slope.reason.learning" : {
-      "comment" : "Why the slope is not assessed today.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Still learning your usual range"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还在摸清你的平常范围"
-          }
-        }
-      }
-    },
     "home.slope.reason.other" : {
       "comment" : "Why the slope is not assessed today.",
       "extractionState" : "manual",
@@ -6989,26 +6971,8 @@
         }
       }
     },
-    "home.slope.wait.firstData" : {
-      "comment" : "Slope entry sentence before any night has been scored.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for your first night"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等第一晚的数据"
-          }
-        }
-      }
-    },
     "home.slope.wait.lastNight" : {
-      "comment" : "Slope entry sentence while last night's data has not arrived.",
+      "comment" : "Recovery's title while last night's data has not arrived. The same words as the line on Home and on the widget.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7020,25 +6984,43 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在等睡眠数据"
+            "value" : "等待昨晚的数据"
           }
         }
       }
     },
-    "home.slope.wait.notAssessed" : {
-      "comment" : "Slope entry sentence when today's slope is not assessed.",
+    "home.slope.wait.learning" : {
+      "comment" : "Recovery's title in the first weeks, in Details, on its page and on the classic Home. Home's cell says \"Learning\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not assessed today"
+            "value" : "Learning your usual"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天不评"
+            "value" : "正在了解你的平常"
+          }
+        }
+      }
+    },
+    "home.slope.wait.none" : {
+      "comment" : "Recovery's title on a day that gets no reading, in Details, on its page and on the classic Home. Home's cell says \"No reading\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reading today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天没有读数"
           }
         }
       }
@@ -12986,6 +12968,24 @@
         }
       }
     },
+    "scene.key.hill.learning" : {
+      "comment" : "Home's key row, recovery's reading in the first weeks: Longroad is still learning the person's usual. One or two words, on one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learning"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "了解中"
+          }
+        }
+      }
+    },
     "scene.key.hill.low" : {
       "comment" : "Home's key row, a cell's reading: one or two words, on one line. Recovery.",
       "extractionState" : "manual",
@@ -13000,6 +13000,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "偏低"
+          }
+        }
+      }
+    },
+    "scene.key.hill.none" : {
+      "comment" : "Home's key row, recovery's reading on a day that gets none (a trip, a night without a score). One or two words, on one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reading"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有读数"
           }
         }
       }

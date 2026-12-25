@@ -1248,8 +1248,10 @@ Home on an ordinary day:
   (there the middle one says "Recovery"): □ yes　□ cut off: ___
 - A touch on the road, the sky, the person or their cell answers in the big sentence, at once with the tick, with a fact under it; the second touch opens the page;
   after about 8 s the day's sentence is back: □ yes　□ late　□ no ___
-- A day that asks for nothing (somebody new for their first six weeks; everybody after 8 PM without a bedtime): the big sentence is what the person says when tapped, such
-  as "You slept less, so you look old today"; the first tap on it adds the fact, the second opens "You today": □ yes　□ no words at all　□ no ___
+- A day that asks for nothing (most days of somebody's first six weeks; later some days, and an evening after 8 PM without a bedtime): the big sentence is what the person
+  says when tapped, such as "You slept less, so you look old today"; the first tap on it adds the fact, the second opens "You today": □ yes　□ no words at all　□ no ___
+- A dashed road says why, in the same words on Home, in Details and on the page: "Waiting" until last night's sleep has come in, "Learning" in the first weeks, "No reading"
+  on a day that gets none (a trip, a night without a score). The widget says "Waiting on sleep data" or "No recovery reading": □ yes　□ not seen: ___　□ no ___
 - "How do you feel?" answered before last night's sleep has come in: "Energy now" says the word of the answer, the same as Energy in Details, and a tap says when it was
   given: □ yes　□ not seen　□ no ___
 - At the largest text size (Settings > Accessibility > Display & Text Size), where the words scroll: a tap beside the words on the sun or the cloud answers, a tap on the

@@ -49,6 +49,10 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
      the other days keep the fresh start, which is true there. Which sentence stands on which day is a pure rule with a test against the engine's own window (`FigureAgeAdvice`).
   6. **At the largest text sizes the sky could not be tapped,** nor an answer put away: the words' scroll view lies over the picture. What is empty in it hears the picture's taps now, in the picture's
      own coordinates; the words keep theirs and a drag still scrolls.
+  7. **Recovery said "Waiting" on days when nothing was on its way.** It says "Waiting" only while last night is, "Learning" until the person's usual is known, "No reading" on a trip or after a night
+     without a score. One rule (`SlopeReadout.Wait.kind`) for the cell, its answer, the card and the page in Details and the classic Home; the page's line for the first weeks no longer promises a
+     reading after the first night. The widget says "Waiting on sleep data" when it has no reading at all, and "No recovery reading" on a dashed road: whether the usual is still being
+     learned does not travel with the picture (that would be an engine change), so on such a day it does not say "Learning".
 - What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions

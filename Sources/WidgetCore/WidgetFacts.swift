@@ -29,7 +29,7 @@ public enum WidgetFacts {
         public let line: String
         /// By the sky's piece: what the sky says. nil at rest, and on a sky without a reading.
         public let energy: String?
-        /// In the hill: what its slope says. nil at rest.
+        /// In the hill: what its slope says, or its dashed road. nil at rest, and where the line says why the road is dashed.
         public let recovery: String?
 
         public init(line: String, energy: String? = nil, recovery: String? = nil) {
@@ -67,8 +67,10 @@ public enum WidgetFacts {
         )
         let line: String = resting.number ?? resting.text
         let energy: String? = Energy(parameters).map { Picture.energy($0).text(language) }
-        let hill: String = hillWord(parameters, language: language)
-        let recovery: String? = hill == line ? nil : hill
+        let hill: String? = hillWord(parameters, language: language)
+        // Once: not under a line that is the hill's own word, or that says which night it waits for.
+        let isSaid: Bool = line == hill || line == Rest.nightAwaited.text(language)
+        let recovery: String? = isSaid ? nil : hill
         let saysMore: Bool = resting.number != nil || energy != nil || recovery != nil
         return Saying(
             rest: Words(line: resting.text), about: resting.about,
@@ -122,9 +124,14 @@ public enum WidgetFacts {
     /// The nights the hill is read over, in words; the same number as Home's key row (`InsightsConstants.Series.rolling7Days`).
     static let hillNights = 7
 
-    private static func hillWord(_ parameters: SceneParameters, language: CopyLanguage) -> String {
-        guard let recovery = Recovery(parameters) else { return Picture.noRecovery.text(language) }
-        return Picture.recovery(recovery).text(language, [Name.nights: String(hillNights)])
+    /// What the hill says, or its dashed road, in the words of Home's cell: waiting while last night is on its way, which the picture shows
+    /// by its empty sky too; else no reading. nil under a word about the system ("Waiting on sleep data"): it says why already. The picture
+    /// does not carry whether the person's usual is still being learned; Home's cell says "Learning" then, and this "No recovery reading".
+    private static func hillWord(_ parameters: SceneParameters, language: CopyLanguage) -> String? {
+        let nights: [String: String] = [Name.nights: String(hillNights)]
+        if let recovery = Recovery(parameters) { return Picture.recovery(recovery).text(language, nights) }
+        if isAboutTheSystem(parameters) { return nil }
+        return Energy(parameters) == nil ? Picture.recoveryWaiting.text(language, nights) : Picture.noRecovery.text(language)
     }
 
     /// The day's sentence is no advice: a word about the connection, a night still awaited, an older day's words. It is said as it is,
@@ -172,8 +179,8 @@ public enum WidgetFacts {
     }
 
     /// The day's line: Home's sentence. Two of its own: an easy day says that the hill asks for it. Without a sentence, how much energy
-    /// there is and until when, or in the morning who he is today; a picture with no reading at all says so, and the line is never
-    /// empty.
+    /// there is and until when, or in the morning who he is today; a picture with no reading at all says that it waits for last night,
+    /// and the line is never empty.
     private static func day(
         _ parameters: SceneParameters, isMorning: Bool, energyUntil: Date?, at now: Date, calendar: Calendar, language: CopyLanguage
     ) -> Line {
@@ -191,7 +198,8 @@ public enum WidgetFacts {
             return Line(person.text(language), about: .person, number: pair)
         }
         guard let energy = Energy(parameters) else {
-            return Line(hillWord(parameters, language: language), about: .recovery, number: pair)
+            let hill: String? = Recovery(parameters) == nil ? nil : hillWord(parameters, language: language)
+            return Line(hill ?? Rest.nightAwaited.text(language), about: .recovery, number: pair)
         }
         let text: String
         if let energyUntil {
