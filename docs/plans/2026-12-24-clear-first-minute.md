@@ -920,7 +920,9 @@ have none.
 
 **(f) The widget before the first settled night** says "Waiting on sleep data" until 14:00 and "Wear your watch to bed" / 今晚戴着表睡 from then on (Home's
 "Wear your watch tonight" is one letter longer than the small widget's line holds). Where this morning's sleep is on record and only has to settle, the
-first sentence stays. It names WHOOP only to somebody whose nights come from one. A time it names is never already past.
+first sentence stays. It names WHOOP only to somebody whose nights come from one. A time it names is never already past: its line stands until the energy
+changes, so the end is said to the quarter hour it falls on or the next one ("High energy until 3 PM" for 2:50), where Home, whose words follow the clock,
+says "until about" the nearest.
 
 During a focus session its line is the session's, whatever the hour: "Focus until 10:22 AM" / 专注到 10:22, "Walk until 10:32 AM" / 走到 10:32. The stretch is
 planned, so its end is said to the minute; Home, whose words follow the clock, says "about 10:20 AM". Where no end is known, and in a workout, "Focusing" and

@@ -273,15 +273,21 @@ struct WidgetFactsTests {
         #expect(Self.said(Self.picture(weather: nil, sketch: [.dashedGround, .emptySky]), .zhHans).rest.line == "等待昨晚的数据")
     }
 
-    @Test("An end is said to the quarter hour, never one that has passed, and written as the day's sentence writes a time")
+    /// Until an outside review of 25 December 2026 the nearest quarter hour stood there: "until 2:45 PM" at 2:49.
+    @Test("An end is said to the quarter hour it falls on or the next one, so that the time has never passed while the line stands; written as the day's sentence writes a time")
     func quarterHours() {
-        func line(_ end: Date, at now: Date = Fixture.at(hour: 14)) -> String {
+        func line(_ end: Date, at now: Date = Fixture.at(hour: 9)) -> String {
             Self.said(Self.picture(weather: .rain), until: end, at: now).rest.line
         }
-        #expect(line(Fixture.at(hour: 14.62)) == "Low energy until 2:30 PM", "2:37:12 is nearer to half past")
-        #expect(line(Fixture.at(hour: 14.05)) == "Low energy until 2:15 PM", "2:00 is now, and an end is later than now")
-        #expect(line(Fixture.at(hour: 14.9), at: Fixture.at(hour: 14.85)) == "Low energy until 3 PM", "2:45 has passed")
+        #expect(line(Fixture.at(hour: 14 + 50.0 / 60)) == "Low energy until 3 PM")
+        #expect(line(Fixture.at(hour: 14 + 50.0 / 60), at: Fixture.at(hour: 14 + 49.0 / 60)) == "Low energy until 3 PM", "the same all the time")
+        #expect(line(Fixture.at(hour: 14.75)) == "Low energy until 2:45 PM", "a quarter hour is itself")
         #expect(line(Fixture.at(hour: 23.95)) == "Low energy until 12 AM")
+        for minute in 541..<1_440 {
+            let quarter: Int = (minute + 14) / 15 * 15
+            let time: String = ClockText.text(minuteOfDay: quarter % 1_440, language: .en)
+            #expect(line(Fixture.at(hour: Double(minute) / 60)) == "Low energy until \(time)", "\(minute) minutes into the day")
+        }
     }
 
     // MARK: - A focus session

@@ -108,6 +108,10 @@ Each finding was checked against the code first.
 3. **Over somebody who sat and read, the line advised a walk.** True, on the painted widget too, beside "End focus". Now the line is the session's
    (`SceneWidgetEntry.session`): "Focus until 10:22 AM", "Walk until 10:32 AM", to the minute because the stretch is planned; "Focusing" where the
    picture does not know the end, "Exercising" in a workout. A touch leaves the line, names the sky and the hill, and says nothing of last night.
+4. **"High energy until 2:45 PM" could stand until 2:50.** True: the end was rounded to the nearest quarter hour, as on Home, but on the widget nothing
+   changes the line before the energy itself does. It is rounded up there now: "until 3 PM".
+   *Left, for whoever has Home's words.* Home says "until about 2:45 PM" for the same end until that has passed, so the two can be a quarter of an hour
+   apart. They would agree if `ApproximateClock.quarterHour` rounded up for everyone.
 
 ## Checks
 
