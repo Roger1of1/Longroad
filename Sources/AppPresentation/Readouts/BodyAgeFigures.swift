@@ -84,8 +84,8 @@ public struct BodyAgeFigures: Sendable, Equatable {
     public enum Wait: Sendable, Equatable, CaseIterable {
         /// Not enough nights: wear the watch to sleep for a week.
         case nights
-        /// No cardio fitness reading to go by: a few brisk walks outdoors. AgeEngine 3.7.0 gives a number without one, so
-        /// `state` does not return this yet; the rule comes with 3.8.0 (plan, section 4.3).
+        /// No cardio fitness reading to go by: a few brisk walks outdoors. `state` does not return this yet, because AgeEngine 3.7.0
+        /// gives a number without one (plan, section 4.3).
         case cardioFitness
         /// Nothing read yet: the person's history is still being read (`state`), or the readouts are not there
         /// (`HomeReadouts.make`). Asking for a week of nights would be wrong to someone whose nights are on their way in.

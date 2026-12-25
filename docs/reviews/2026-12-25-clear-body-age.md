@@ -95,11 +95,11 @@ Step 5, the art:
 ## Where lane B plugs in
 
 - `BodyAgeFigures.state(summary:latestEstimate:actualAge:isReadingHistory:)` is the only place that decides between a number, an
-  early number and a wait; `ReadoutText.bodyAgeWait` has all three texts already.
-  - No cardio fitness reading: return `.waiting(.cardioFitness)` where the estimate's `.vo2Max` contribution is missing or
-    greyed, before the early number is made.
-  - Fewer than 7 scored nights: `.waiting(.nights)` is what a missing estimate gives today. With the new rule the count is needed
-    (`AgeWeeklyEvent.gate.scoredNights`), as a new parameter from `HomeReadoutsModel.bodyAge(drawn:isReadingHistory:)`.
+  early number and a wait, and `ReadoutText.bodyAgeWait` has all three texts. AgeEngine 3.7.1 on `claude/clear-age-engine` names what
+  is missing (`BaselineAgeEstimate.missing`), so two lines are left, after the report's number and before the estimate's: with
+  something missing, `.waiting(.notRead)` while `isReadingHistory`, else `.waiting(.cardioFitness)` or `.waiting(.nights)` as the
+  estimate says. A test for each beside `BodyAgeFiguresTests.waits`.
+- `CalibrationChecklist.swift` and its tests are deleted here and edited there (3.7.1): the deletion stands, nothing shows the checks.
 - "From this formula on" / 从新公式算起 under the chart: `BodyAgeDetailPage.number(_:isEarly:)`, under `WeeklyAgeChart`, while
   `line.weeks.count` is under `ReadoutConstants.bodyAgeChartWeeks`. With fewer than two weeks of the new formula there is no chart.
 - The Methods page (`Sources/AppCore/Settings/MethodsContent.swift`) still says that Home keeps body age hidden until it is shown,
