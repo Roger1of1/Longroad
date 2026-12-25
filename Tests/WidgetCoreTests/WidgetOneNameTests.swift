@@ -1,0 +1,67 @@
+import Foundation
+import Testing
+import VitalsCore
+@testable import WidgetCore
+
+/// The app's string catalogue as the widget's tests read it: the widget does not link it (`WidgetCopy`, `WidgetFacts` are `LocalizedCopy`),
+/// so what both say is held equal here, straight from `Shared/Localizable.xcstrings`.
+enum AppCatalogue {
+    /// The value of a key without plural forms.
+    static func value(_ key: String, _ language: CopyLanguage) throws -> String {
+        let root = (0..<3).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
+        let data = try Data(contentsOf: root.appendingPathComponent("Shared/Localizable.xcstrings"))
+        let catalogue = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let strings = try #require(catalogue["strings"] as? [String: Any])
+        let entry = try #require(strings[key] as? [String: Any], "\(key) is not in the catalogue")
+        let localizations = try #require(entry["localizations"] as? [String: Any])
+        let unit = (localizations[language == .en ? "en" : "zh-Hans"] as? [String: Any])?["stringUnit"] as? [String: Any]
+        return try #require(unit?["value"] as? String, "\(key) has no plain value")
+    }
+}
+
+/// One reading, one word (D-UI-25; the plan's 2.1): on the same day the widget names energy, recovery and the person with the words of Home and
+/// Details. `OneNameTests` holds Home, Details and the pages to one another; this is the widget's side of the same table.
+struct WidgetOneNameTests {
+
+    @Test("Energy: by the sky's piece, for the day and until a time, in Home's words")
+    func energy() throws {
+        let readings: [(name: String, energy: WidgetFacts.Energy)] = [("high", .high), ("medium", .medium), ("low", .low)]
+        for (name, energy) in readings {
+            let english: String = try AppCatalogue.value("home.energy.band.\(name)", .en)
+            let chinese: String = try AppCatalogue.value("home.energy.band.\(name)", .zhHans)
+            #expect(WidgetFacts.Picture.energy(energy).en == english)
+            #expect(WidgetFacts.Picture.energy(energy).zhHans == chinese)
+            #expect(WidgetFacts.Rest.today(energy).en == english + " today")
+            #expect(WidgetFacts.Rest.today(energy).zhHans == "今天" + chinese)
+            #expect(WidgetFacts.Rest.until(energy).en.hasPrefix(english + " until "))
+            #expect(WidgetFacts.Rest.until(energy).zhHans.hasPrefix(chinese))
+        }
+    }
+
+    @Test("Recovery: in the hill, in the words of Details' card")
+    func recovery() throws {
+        let readings: [(name: String, recovery: WidgetFacts.Recovery)] = [("go", .good), ("steady", .normal), ("care", .low), ("recover", .veryLow)]
+        for (name, recovery) in readings {
+            let english: String = try AppCatalogue.value("home.notebook.recovery.\(name)", .en)
+            let chinese: String = try AppCatalogue.value("home.notebook.recovery.\(name)", .zhHans)
+            #expect(WidgetFacts.Picture.recovery(recovery).en.hasSuffix(": " + english.lowercased()))
+            #expect(WidgetFacts.Picture.recovery(recovery).zhHans.hasSuffix("：" + chinese))
+        }
+    }
+
+    @Test("An easy day the hill asks for names the recovery as the line at the edge of Home's sheet does")
+    func easyDays() throws {
+        for (copy, name) in [(WidgetFacts.Rest.easyDayLowRecovery, "low"), (WidgetFacts.Rest.easyDayVeryLowRecovery, "veryLow")] {
+            #expect(copy.en.hasPrefix(try AppCatalogue.value("scene.summary.recovery.\(name)", .en)), "\(name)")
+            #expect(copy.zhHans.hasPrefix(try AppCatalogue.value("scene.summary.recovery.\(name)", .zhHans)), "\(name)")
+        }
+    }
+
+    @Test("The person: the title of the page \"You today\"")
+    func person() throws {
+        for (copy, name) in [(WidgetFacts.Why.child, "child"), (WidgetFacts.Why.usualSelf, "middle"), (WidgetFacts.Why.old, "old")] {
+            #expect(try copy.en == AppCatalogue.value("home.figureAge.\(name)", .en), "\(name)")
+            #expect(try copy.zhHans == AppCatalogue.value("home.figureAge.\(name)", .zhHans), "\(name)")
+        }
+    }
+}

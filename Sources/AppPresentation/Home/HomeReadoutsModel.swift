@@ -55,7 +55,7 @@ public final class HomeReadoutsModel {
     /// The longer series is being read; it was asked for and the read has come back (`longHRVSeriesState(for:)`).
     private var isReadingLongHRVSeries = false
     private var longHRVSeriesTried = false
-    /// The figure's daily-age records (phase 2): Home's "Today's age" line and its page's week strip.
+    /// The figure's daily-age records (phase 2): Home's "You today" line and its page's week strip.
     private var figureAgeRecords: [FigureAgeShadow] = []
     /// The person's usual night and typical day (`loadUsuals()`); nil until read.
     private var usuals: HomeUsuals?
@@ -246,7 +246,7 @@ public final class HomeReadoutsModel {
         return FigureAgeReadout.make(drawn: drawn, records: figureAgeRecords)
     }
 
-    /// The "Today's age" page: the reason, the three parts, the last seven days (read when the page opens, `loadDetail(.figureAge)`,
+    /// The "You today" page: the reason, the three parts, the last seven days (read when the page opens, `loadDetail(.figureAge)`,
     /// which first records the missing ones); nil while readouts are not admitted or body age is off.
     public func figureAgePage(drawn: SceneSnapshot?) -> FigureAgePage? {
         guard admitsReadouts, !bodyAgeOptOut else { return nil }
@@ -500,7 +500,7 @@ public final class HomeReadoutsModel {
     }
 
     /// The figure's last seven days for the Notebook hub's "You, today" card: the missing records of the last seven settled cycles
-    /// are recorded first, as the "Today's age" page does (`loadDetail(.figureAge)`). Read when the hub opens; nothing while readouts
+    /// are recorded first, as the "You today" page does (`loadDetail(.figureAge)`). Read when the hub opens; nothing while readouts
     /// are not admitted or body age is off, and nothing is written back from a read whose task was cancelled or that came back locked.
     public func loadFigureWeek() async {
         guard admitsReadouts else {
