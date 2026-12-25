@@ -7,6 +7,10 @@ import VitalsCore
 /// - 第 i 对 = (读段：间隔因子的值, 走动：走动因子的值)。每个因子按模式取值：随机 → `ArmRandomizer` 抽（p = 0.5）；
 ///   固定赢家 → 高 / 低水平；回表 → 表节奏里该因子的分钟数。一次抽满 `pairsPerSession` 对，与「每个读段开始时抽」等价
 ///  （各段独立、p 固定、不看结局）。
+/// - **The first stretch is not drawn** (`rhythm-2x2-v2`, 25 December 2026, D-UI-25): the focus button says how long it will be ("Focus 40
+///   min") before it is pressed, so pair 0's reading has the day's own length, `ExperimentContext.fallbackRhythm`'s. While the interval factor
+///   is drawn, that unit's level and p are nil, as for a factor back on the table: its treatment column is 0, and so is the next unit's
+///   carry-over of it. The walk after it and every later stretch are drawn as they were in v1, the same draw for the same pair.
 /// - 跳过（`skipReason(for:)` 非 nil）：整对都用 `explicitRhythm ?? userOverride ?? tableRhythm`，单元照出、带原因，p 与水平全为 nil。
 /// - 单元 k 的起止取 `plannedSegments(kind:start:rhythms:)` 的第 k 个读段；W_k 取第 k − 1 对的走动，I_k 取第 k 对的读段；
 ///   carry = 上一单元的 (W, I)。段表超出预抽对数的部分复用最后一对的节奏，不是独立抽样：那些位置的 p 与水平记 nil。
@@ -105,6 +109,9 @@ public enum ExperimentPlanner {
     ) -> Assignment {
         let mode = context.mode(for: factor)
         switch mode {
+        case .randomized where factor == .readingInterval && pair == 0:
+            // The stretch the focus button names: the day's own length (the type's note).
+            return Assignment(high: nil, probability: nil, minutes: tableMinutes)
         case .randomized:
             let p = ExperimentConstants.probability
             let high = ArmRandomizer.isHigh(seed: context.seed, sessionID: sessionID, pairIndex: pair, factor: factor, p: p)

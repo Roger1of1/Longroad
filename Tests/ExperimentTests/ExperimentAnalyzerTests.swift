@@ -423,10 +423,19 @@ struct ExperimentAnalyzerTests {
 
     // MARK: - 调节
 
+    /// The walk's length fixed in every other session, so that its n runs at half of the reading length's. (Under `rhythm-2x2-v1` the
+    /// reading length was ahead by itself: it counted first stretches, which have no walk before them.)
+    static func walkSettledEveryOtherSession(seed: UInt64) -> ExperimentSimulator.Configuration {
+        var config = ExperimentSimulator.Configuration(seed: seed)
+        config.alternateFactorModes = [.walkLength: .fixedHigh]
+        return config
+    }
+
     @Test("调节：n < 150 不出；journal 未导入时无 alcohol")
     func moderators() throws {
-        // 约 190 个单元：间隔因子 n ≈ 190 ≥ 150，走动因子（k ≥ 1 才有）n < 150。
-        let simulation = ExperimentSimulator.run(ExperimentSimulator.Configuration(seed: 0x30D), outcomeUnits: 190)
+        // One factor over the threshold, the other not: 250 units, a third of them first stretches (in neither factor since
+        // `rhythm-2x2-v2`), and the walk settled in every other session. The reading length has about 165, the walk about half of them.
+        let simulation = ExperimentSimulator.run(Self.walkSettledEveryOtherSession(seed: 0x30D), outcomeUnits: 250)
         let analysis = Self.analyze(simulation)
         let rating = try #require(analysis.rating)
         let walkN = try #require(rating.main[.walkLength]).n
@@ -520,7 +529,7 @@ struct ExperimentAnalyzerTests {
 
     @Test("调节门槛 n ≥ 150 按「只收有答案的单元」之后的拟合判：有答案的行里间隔因子恰 150 → 出 alcohol 一项，149 → 不出（主拟合里 n 远大于 150）")
     func alcoholModeratorThresholdCountsAnsweredRowsOnly() throws {
-        let simulation = ExperimentSimulator.run(ExperimentSimulator.Configuration(seed: 0x310), outcomeUnits: 400)
+        let simulation = ExperimentSimulator.run(Self.walkSettledEveryOtherSession(seed: 0x310), outcomeUnits: 400)
         let main = try #require(Self.analyze(simulation).rating)
         let mainN = try #require(main.main[.readingInterval]).n
         #expect(mainN > 200, "全程拟合里间隔因子远超门槛：门槛若按它判，149 那一份也会出")

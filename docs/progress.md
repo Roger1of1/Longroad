@@ -610,6 +610,11 @@ type-check of the app and the widget in four configurations, and of every Mac-on
 have them. The pictures' probe, the bake's 98 tests (six of them, for the older figure's bake, are skipped without its poses) and the other Python suites pass; every link leads somewhere in the repository; the string catalog agrees with the code. **Not run: anything on a Mac or on a phone.** The UI tests, the store, the app itself and the simulator check wait for the Mac round; the
 hand-over says what it has to show.
 
+**Roger's three answers (25 December, about 11:14: "三件事都按建议").** The new body-age formula stays (AgeEngine 3.8.0); the focus button says "Focus 40 min" with a timer; there will be a
+public TestFlight link, for at most 200 people. First what lies under the button: it names the length before it is pressed, so a session's first stretch now has the day's own length and is no longer
+drawn (Experiment 1.3.0, `rhythm-2x2-v2`). The later stretches and every walk are drawn as before; the comparison of reading lengths learns more slowly. The rule, its price and the simulations' set-up are
+in [the paper](plans/2026-12-25-focus-first-stretch.md), committed before the simulations run.
+
 **Next.**
 1. The main line's Mac round on `claude/clear-first-minute`, by 27 or 28 December, and the first Beta on Roger's phone by 30 December
    ([the hand-over](handoffs/clear-first-minute.md)).

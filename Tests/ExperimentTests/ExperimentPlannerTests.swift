@@ -24,9 +24,9 @@ struct ExperimentPlannerTests {
         let result = plan(context)
         #expect(result.rhythms.count == ExperimentConstants.pairsPerSession)
         #expect(result.experimentTag == Experiment.protocolTag)
-        // 第 i 对 = (读段：间隔因子的抽样, 走动：走动因子的抽样)。
+        // 第 i 对 = (读段：间隔因子的抽样, 走动：走动因子的抽样); the first pair's reading is the day's own length (`rhythm-2x2-v2`).
         for (pair, rhythm) in result.rhythms.enumerated() {
-            #expect(rhythm.readingMinutes == (draw(pair, .readingInterval) ? 25 : 50))
+            #expect(rhythm.readingMinutes == (pair == 0 ? 40 : draw(pair, .readingInterval) ? 25 : 50))
             #expect(rhythm.walkingMinutes == (draw(pair, .walkLength) ? 10 : 5))
         }
         // 单元 = 段表里的读段，逐个对上起止。
@@ -40,8 +40,8 @@ struct ExperimentPlannerTests {
             #expect(unit.plannedStart == readings[k].start)
             #expect(unit.plannedEnd == readings[k].end)
             #expect(unit.assignedReadingMinutes == result.rhythms[k].readingMinutes)
-            #expect(unit.pInterval == 0.5)
-            #expect(unit.intervalHigh == draw(k, .readingInterval))
+            #expect(unit.pInterval == (k == 0 ? nil : 0.5))
+            #expect(unit.intervalHigh == (k == 0 ? nil : draw(k, .readingInterval)))
             #expect(unit.pWalk == (k == 0 ? nil : 0.5))
             #expect(unit.skipReason == nil)
             #expect(unit.statusTier == .steady)
@@ -53,6 +53,38 @@ struct ExperimentPlannerTests {
         // 可重放：同一输入逐位同一计划；换一个种子计划跟着变（6 对 × 2 因子全同的概率 2⁻¹²）。
         #expect(plan(context) == result)
         #expect(plan(ExperimentFixture.context(seed: ExperimentFixture.seed ^ 0xFFFF)) != result)
+    }
+
+    /// What the focus button promises ("Focus 40 min", D-UI-25; `docs/plans/2026-12-25-focus-first-stretch.md`): its minutes come from
+    /// `PersonalRhythm.resolve`, the first stretch from the planner, and the two are one length on every day and in every state of the
+    /// comparison. 64 sessions, so that a draw could not agree by chance.
+    @Test("The first stretch has the day's own length, the one the button names: every tier, every mode of both factors, own times, comparison off")
+    func firstStretchIsTheDaysOwnLength() throws {
+        let tiers: [StatusTier?] = [.go, .steady, .care, .recover, nil]
+        let own = Rhythm(readingMinutes: 35, walkingMinutes: 7)
+        for tier in tiers {
+            for interval in FactorMode.allCases {
+                for walk in FactorMode.allCases {
+                    let modes: [ExperimentFactor: FactorMode] = [.readingInterval: interval, .walkLength: walk]
+                    let table: Rhythm = PersonalRhythm.personalDefault(tier: tier, modes: modes)
+                    let named: Int = PersonalRhythm.resolve(tier: tier, userOverrides: RhythmOverrides(), modes: modes).readingMinutes
+                    for n in 0..<64 {
+                        let units = plan(
+                            ExperimentFixture.context(tier: tier, tableRhythm: table, factorModes: modes), sessionID: ExperimentFixture.sessionID(n)
+                        ).units
+                        #expect(units.first?.assignedReadingMinutes == named)
+                    }
+                    let off = plan(ExperimentFixture.context(enabled: false, tier: tier, tableRhythm: table, factorModes: modes))
+                    #expect(off.units.first?.assignedReadingMinutes == named)
+                }
+            }
+        }
+        let mine = plan(ExperimentFixture.context(userOverride: own))
+        #expect(mine.units.first?.assignedReadingMinutes == 35)
+        // Drawn is what comes after it: over the 64 sessions both lengths and both walks turn up.
+        let later = (0..<64).map { plan(ExperimentFixture.context(), sessionID: ExperimentFixture.sessionID($0)).rhythms }
+        #expect(Set(later.map { $0[1].readingMinutes }) == [25, 50])
+        #expect(Set(later.map { $0[0].walkingMinutes }) == [5, 10])
     }
 
     @Test("计划：运动会话无单元、无标签")
@@ -123,10 +155,10 @@ struct ExperimentPlannerTests {
         #expect(walkWon.experimentTag == Experiment.protocolTag)
         #expect(walkWon.rhythms.allSatisfy { $0.walkingMinutes == 10 })
         for (pair, rhythm) in walkWon.rhythms.enumerated() {
-            #expect(rhythm.readingMinutes == (draw(pair, .readingInterval) ? 25 : 50))
+            #expect(rhythm.readingMinutes == (pair == 0 ? 40 : draw(pair, .readingInterval) ? 25 : 50))
         }
         for unit in walkWon.units {
-            #expect(unit.pInterval == 0.5)
+            #expect(unit.pInterval == (unit.readingIndex == 0 ? nil : 0.5))
             #expect(unit.pWalk == (unit.readingIndex == 0 ? nil : 1))
             #expect(unit.walkBeforeHigh == (unit.readingIndex == 0 ? nil : true))
             #expect(unit.skipReason == nil)
@@ -142,7 +174,7 @@ struct ExperimentPlannerTests {
         let walkTable = plan(ExperimentFixture.context(tier: .steady, factorModes: [.walkLength: .tableDefault]))
         #expect(walkTable.rhythms.allSatisfy { $0.walkingMinutes == FocusConstants.Rhythms.steady.walkingMinutes })
         #expect(walkTable.units.allSatisfy { $0.pWalk == nil && $0.walkBeforeHigh == nil })
-        #expect(walkTable.units.allSatisfy { $0.pInterval == 0.5 })
+        #expect(walkTable.units.dropFirst().allSatisfy { $0.pInterval == 0.5 } && walkTable.units.first?.pInterval == nil)
         #expect(walkTable.experimentTag == Experiment.protocolTag)
 
         // 两个因子都已结论：不再有随机化，没有协议标签，但也不是「跳过」。
@@ -180,7 +212,7 @@ struct ExperimentPlannerTests {
             // A_{k−1} = 上一单元的处理 (W_{k−1}, I_{k−1})。
             #expect(unit.carryWalkHigh == result.units[k - 1].walkBeforeHigh)
             #expect(unit.carryIntervalHigh == result.units[k - 1].intervalHigh)
-            #expect(unit.carryIntervalHigh == draw(k - 1, .readingInterval, sessionID: sessionID))
+            #expect(unit.carryIntervalHigh == (k == 1 ? nil : draw(k - 1, .readingInterval, sessionID: sessionID)), "the first stretch is not drawn")
         }
         // k = 1 的走动 carry 是 W_0，读段 0 前面没有走动。
         if result.units.count > 1 {

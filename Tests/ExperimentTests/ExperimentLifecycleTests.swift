@@ -163,7 +163,8 @@ struct ExperimentLifecycleTests {
         #expect(plan.experimentTag == Experiment.protocolTag)
         #expect(plan.rhythms.allSatisfy { $0.walkingMinutes == 10 })
         #expect(plan.units.dropFirst().allSatisfy { $0.pWalk == 1 && $0.walkBeforeHigh == true })
-        #expect(plan.units.filter { $0.readingIndex < ExperimentConstants.pairsPerSession }.allSatisfy { $0.pInterval == 0.5 })
+        #expect(plan.units.filter { (1..<ExperimentConstants.pairsPerSession).contains($0.readingIndex) }.allSatisfy { $0.pInterval == 0.5 })
+        #expect(plan.units.first?.pInterval == nil, "the first stretch has the day's own length (`rhythm-2x2-v2`)")
     }
 
     // MARK: - 一年期限
@@ -236,18 +237,22 @@ struct ExperimentLifecycleTests {
     }
 
     @Test("起点 = 首个随机化单元的 plannedStart；跳过的单元不算，已有更早的起点保留")
-    func startIsFirstRandomizedUnit() {
+    func startIsFirstRandomizedUnit() throws {
         let randomized = ExperimentPlanner.plan(
             sessionID: ExperimentFixture.sessionID(2), start: ExperimentFixture.at(24 * 60), context: ExperimentFixture.context()
         ).units
+        // The session's second stretch: nothing of its first is drawn (`rhythm-2x2-v2`), and before it there is no walk.
+        try #require(randomized.count > 1)
+        let first: Date = randomized[1].plannedStart
+        #expect(first > ExperimentFixture.at(24 * 60))
         let skipped = ExperimentPlanner.plan(
             sessionID: ExperimentFixture.sessionID(1), start: ExperimentFixture.start, context: ExperimentFixture.context(acute: true)
         ).units
         #expect(ExperimentLifecycle.firstRandomizedStart(skipped) == nil)
-        #expect(ExperimentLifecycle.firstRandomizedStart(skipped + randomized) == ExperimentFixture.at(24 * 60))
+        #expect(ExperimentLifecycle.firstRandomizedStart(skipped + randomized) == first)
 
         let noted = ExperimentLifecycle.noteStart(.initial, units: skipped + randomized)
-        #expect(noted.startedAt == ExperimentFixture.at(24 * 60))
+        #expect(noted.startedAt == first)
         var earlier = ExperimentLifecycleState.initial
         earlier.startedAt = ExperimentFixture.start
         #expect(ExperimentLifecycle.noteStart(earlier, units: randomized).startedAt == ExperimentFixture.start)

@@ -9,8 +9,13 @@ import TestSupport
 /// **数据**：`ExperimentSimulator`（生产的计划器抽臂与提示决定，π = 1；每日 85% 概率一场会话、预定读 2–4 段；日效应 AR(1) φ = 0.3、
 /// SD 0.5，单元噪声 SD 0.85 → 潜变量 SD ≈ 0.99；自评 = 潜变量四舍五入截到 1–5）加停止与应答模型。**状态** = 本读段的潜在状态
 /// s = u_d + σ_ε·z（与结局同一个 z），s < 0 为「状态差」。停止风险的基线 h ∈ {0.005, 0.01, 0.02, 0.03} / 分钟（裁定 R-P7-B9）：
-/// 1,000 条的完整版逐个网格点断言，缩小版用 h = 0.02（网格上「无门」假结论率最高、对门最苛刻的一点：模拟 2 里 25 分钟读段约 49% 读完、
-/// 50 分钟约 14%）。
+/// 1,000 条的完整版逐个网格点断言，缩小版用 `stressHazard`。
+///
+/// **`rhythm-2x2-v2`** (25 December 2026; `docs/plans/2026-12-25-focus-first-stretch.md`, section 5, written before it was run): a
+/// session's first stretch is not drawn, so the comparison learns from the second stretch on. At the harsh end of the grid few sessions
+/// outlive their first stretch, no factor reaches 60 units within the year, and nothing is ever claimed. The checks on the check (enough
+/// looks that can speak; the gate blocks the reading length, and its states say so) are asked for up to `largestSpeakingHazard`; the
+/// bound on false verdicts holds at every point.
 ///
 /// **看点**：生产的周分析口径——第 56、63、…、364 天各算一次（只用那天之前的单元，与周任务相同；主结局的四态与敏感性分析走
 /// `ExperimentAnalyzer.analyze` 同一条路径：建行、有效性门、拟合、近 4 周、四态），一年期限内。
@@ -24,23 +29,25 @@ import TestSupport
 /// 4. 真效应 0.6 分（两因子）：任一看点判为「大概没差别」的比例 ≤ α（同样按 N 加 3 SE 的蒙特卡洛容差）。
 /// 5. 真效应 0、σ ≈ 1：因子 n 首次到 365 时达到「大概没差别」的比例 ≥ 80%（缩小版按 N 放宽 3 SE）。
 ///
-/// 规模：缩小版（默认套件）每种 12 条（模拟 5 为 20 条，h = 0.02）；完整版（`.slowGate`）120 条、模拟 1、2 在 h = 0.01 与 0.02 上
+/// 规模：缩小版（默认套件）每种 12 条（模拟 5 为 20 条，h = `stressHazard`）；完整版（`.slowGate`）120 条、模拟 1、2 在 h = 0.01 与 0.02 上
 ///（约 2 分钟）；`DV_EXPERIMENT_MC_FULL=1` 时 1,000 条、模拟 1、2 跑满 h 的网格（约 20 分钟）。
 /// 判据按实际条数：≤ α + 3·√(α(1−α)/N)（N = 12 → 0.239，120 → 0.110，1,000 → 0.071）。结果写进 `docs/replay-results.md`
 /// 「实验：臂依赖停止的零假设模拟」。
 @Suite("臂依赖停止与应答的零假设模拟（阶段 7 Task 9，预注册）")
 struct AttritionNullSimulationTests {
     static let alpha = ExperimentConstants.Analysis.alpha
-    /// 停止风险基线 h 的网格（裁定 R-P7-B9：计划只定了 ×1.5 与 ×2 两个倍数，没定基线）。完整版在每个网格点上都断言；缩小版与报告的
-    /// 首行用 `stressHazard`——网格里「无门」假结论率最高的一点（对门最苛刻，按最坏情形选、不是按过关选）。
+    /// 停止风险基线 h 的网格（裁定 R-P7-B9：计划只定了 ×1.5 与 ×2 两个倍数，没定基线）。完整版在每个网格点上都断言；缩小版用
+    /// `stressHazard`——能说话的网格点里「无门」假结论率最高的一点（对门最苛刻，按最坏情形选、不是按过关选）。
     static let hazardGrid: [Double] = [0.005, 0.01, 0.02, 0.03]
-    static let stressHazard = 0.02
+    static let stressHazard = 0.01
+    /// Up to here the comparison can speak within the year in simulations 1 and 2 (the type's note on `rhythm-2x2-v2`).
+    static let largestSpeakingHazard = 0.01
     static var fullScaleMC: Bool {
         ProcessInfo.processInfo.environment["DV_EXPERIMENT_MC_FULL"] == "1"
     }
-    /// 完整版跑哪些 h：120 条时取 0.01 与最苛刻的 0.02（约 2 分钟）；`DV_EXPERIMENT_MC_FULL=1`（1,000 条）跑满网格。
+    /// 完整版跑哪些 h：120 条时取 0.01 与 0.02（约 2 分钟）；`DV_EXPERIMENT_MC_FULL=1`（1,000 条）跑满网格。
     static var fullHazards: [Double] {
-        fullScaleMC ? hazardGrid : [0.01, stressHazard]
+        fullScaleMC ? hazardGrid : [0.01, 0.02]
     }
     static let horizonDays = 365
     static let lookDays = Array(stride(from: ExperimentConstants.Analysis.minimumClaimDays, to: horizonDays, by: 7))
@@ -204,7 +211,8 @@ struct AttritionNullSimulationTests {
     /// 结果表（`Attachment`；`swift test --attachments-path <目录>` 时落盘）。
     static func report(_ scenario: Scenario, _ tally: Tally, hazard: Double) -> String {
         var lines = [
-            "情形 \(scenario.rawValue)，h = \(hazard)，N = \(tally.sequences)，看点 = 第 56–364 天每周，界 α + 3 SE = \(bound(alpha, sequences: tally.sequences))",
+            "情形 \(scenario.rawValue)，h = \(hazard)，N = \(tally.sequences)，看点 = 第 56–364 天每周，界 α + 3 SE = \(bound(alpha, sequences: tally.sequences))，"
+                + "每条序列能说话的（因子 × 看点）\(Double(tally.speakingLooks) / Double(max(tally.sequences, 1)))",
         ]
         for factor in ExperimentFactor.allCases {
             let completion = tally.completion[factor] ?? (0, 0)
@@ -228,8 +236,11 @@ struct AttritionNullSimulationTests {
         let tally = run(scenario, sequences: sequences, hazard: hazard)
         Attachment.record(report(scenario, tally, hazard: hazard), named: "attrition-null-\(scenario.rawValue)-h\(hazard)-\(sequences).txt")
         let limit = bound(alpha, sequences: sequences)
-        // 能说话（n ≥ 60 且 ≥ 56 个日）的因子 × 看点：平均每条序列至少 5 个（最苛刻的 h = 0.03 下 50 分钟读段只有约 6% 读完，约 7 个）。
-        #expect(tally.speakingLooks >= sequences * 5, "能说话的看点太少：\(tally.speakingLooks)")
+        // 能说话（n ≥ 60 且 ≥ 56 个日）的因子 × 看点：平均每条序列至少 5 个。`rhythm-2x2-v2`：更苛刻的 h 下会话多半撑不过第一段，不问这一条。
+        let speaks = hazard <= largestSpeakingHazard
+        if speaks {
+            #expect(tally.speakingLooks >= sequences * 5, "能说话的看点太少：\(tally.speakingLooks)")
+        }
         for factor in ExperimentFactor.allCases {
             let gated = tally.rate(tally.gatedClaims, factor)
             #expect(gated <= limit, "\(scenario.rawValue) · \(factor.rawValue)：有门假结论率 \(gated) > \(limit)")
@@ -245,9 +256,11 @@ struct AttritionNullSimulationTests {
         switch scenario {
         case .armStopping, .armStateStopping:
             // 停止依赖读段长短：间隔因子按臂的完成率差得多，门在一年里挡下、四态停在「还在观察（attrition）」；走动因子不挡。
-            #expect(tally.rate(tally.blockedAtLastLook, .readingInterval) >= 0.9)
-            let speaking = tally.speakingAtLastLook[.readingInterval] ?? 0
-            #expect(speaking > 0 && Double(tally.attritionStateAtLastLook[.readingInterval] ?? 0) >= 0.9 * Double(speaking), "门接进了四态")
+            if speaks {
+                #expect(tally.rate(tally.blockedAtLastLook, .readingInterval) >= 0.9)
+                let speaking = tally.speakingAtLastLook[.readingInterval] ?? 0
+                #expect(speaking > 0 && Double(tally.attritionStateAtLastLook[.readingInterval] ?? 0) >= 0.9 * Double(speaking), "门接进了四态")
+            }
             #expect(tally.rate(tally.blockedAtLastLook, .walkLength) <= limit)
         case .stateResponse:
             // 应答只依赖状态：两臂的应答率相同，门不挡。
@@ -344,15 +357,36 @@ struct AttritionNullSimulationTests {
 
     // MARK: - 完整版
 
-    @Test("完整版（120 条、模拟 1、2 在 h = 0.01 与 0.02 上；DV_EXPERIMENT_MC_FULL=1 时 1,000 条、h 跑满网格）：模拟 1–5 同一判据", .slowGate)
-    func fullScale() {
-        let sequences = Self.fullSequences
-        for hazard in Self.fullHazards {
-            Self.checkNull(.armStopping, sequences: sequences, hazard: hazard)
-            Self.checkNull(.armStateStopping, sequences: sequences, hazard: hazard)
+    /// One run of the full version. A case of its own for each, so that they can run side by side where tests may (`--parallel`).
+    enum FullRun: Sendable, CustomTestStringConvertible {
+        case null(Scenario, hazard: Double)
+        case trueEffect
+        case equivalence
+
+        var testDescription: String {
+            switch self {
+            case .null(let scenario, let hazard): "\(scenario.rawValue), h \(hazard)"
+            case .trueEffect: "trueEffect"
+            case .equivalence: "equivalence at 365"
+            }
         }
-        Self.checkNull(.stateResponse, sequences: sequences, hazard: 0)
-        Self.checkTrueEffect(sequences: sequences)
-        Self.checkEquivalenceReachable(sequences: sequences)
+    }
+
+    static var fullRuns: [FullRun] {
+        fullHazards.flatMap { hazard in [FullRun.null(.armStopping, hazard: hazard), .null(.armStateStopping, hazard: hazard)] }
+            + [.null(.stateResponse, hazard: 0), .trueEffect, .equivalence]
+    }
+
+    @Test(
+        "完整版（120 条、模拟 1、2 在 h = 0.01 与 0.02 上；DV_EXPERIMENT_MC_FULL=1 时 1,000 条、h 跑满网格）：模拟 1–5 同一判据",
+        .slowGate, arguments: fullRuns
+    )
+    func fullScale(run: FullRun) {
+        let sequences = Self.fullSequences
+        switch run {
+        case .null(let scenario, let hazard): Self.checkNull(scenario, sequences: sequences, hazard: hazard)
+        case .trueEffect: Self.checkTrueEffect(sequences: sequences)
+        case .equivalence: Self.checkEquivalenceReachable(sequences: sequences)
+        }
     }
 }

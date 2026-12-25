@@ -88,7 +88,8 @@ struct ExperimentWiringTests {
             sessionID: UUID(), start: try Self.local(2026, 9, 30), kind: .reading, tier: .steady, explicitRhythm: nil
         )
         #expect(workdayPlan.units.allSatisfy { $0.isRestDay == false })
-        #expect(workdayPlan.units.allSatisfy { $0.pInterval == 0.5 || $0.readingIndex >= 6 })
+        #expect(workdayPlan.units.dropFirst().allSatisfy { $0.pInterval == 0.5 || $0.readingIndex >= 6 })
+        #expect(workdayPlan.units.first?.pInterval == nil, "a session's first stretch is not drawn (`rhythm-2x2-v2`)")
     }
 
     @Test("生产装配的收尾与分段自评：单元记下的 HR_base 就是场景服务的（与成本四量同源）；分段自评落精神预报标签、输入是场景服务此刻的")

@@ -167,7 +167,8 @@ struct ExperimentUnitServiceTests {
         #expect(Set(units.map(\.unitID)).count == units.count)
         #expect(units.allSatisfy { $0.skipReason == nil && $0.cycleID == "cycle-0" && $0.isRestDay == false && $0.statusTier == .steady })
         #expect(units.allSatisfy { $0.timezoneOffset == 8 * 3_600 }, "记下 app 日历的时区偏移（分析按它归日、归周）")
-        #expect(units.dropFirst().allSatisfy { $0.pWalk == 0.5 } && units.allSatisfy { $0.pInterval == 0.5 || $0.readingIndex >= 6 })
+        #expect(units.dropFirst().allSatisfy { $0.pWalk == 0.5 && ($0.pInterval == 0.5 || $0.readingIndex >= 6) })
+        #expect(units.first?.pInterval == nil && units.first?.assignedReadingMinutes == 40, "the first stretch has the day's own length (`rhythm-2x2-v2`)")
         // 结局在开始时全空；行的键列是单元字段的副本。
         #expect(units.allSatisfy { $0.effectiveMinutes == nil && $0.rating == nil && $0.hrCoverage == nil })
         let rows = try await harness.scene.store.experimentUnits(sessionID: harness.sessionID.uuidString)
