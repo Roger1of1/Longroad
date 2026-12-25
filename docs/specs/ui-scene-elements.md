@@ -10,7 +10,13 @@
 
 > **9 November 2026 (SceneEngine 3.10.0, Roger's decision after TestFlight 1567.2: "只要有当天的数据，小人就用彩色画……只有新装第一天、还完全没有数据的时候，才用灰色线稿"; spec 10.6).** The figure sketch (`figureSketch`) now has one source: the picture has none of today's data (no main sleep this morning, no step sample today, no scored settlement; `SceneComposer.hasTodayData`), plus the all-sketch pictures with no snapshot, locked or entitlement pending. Body-age calibration (also in every unsettled snapshot) only locks the body (`lockedBody`): the figure is in color, walks a focus session's walking segments, and VoiceOver reads its position. Low watch wear yesterday changes nothing in the picture (the report's partial haze still says it in the details); without step samples the figure is in color at u = 0 with no projection. Wherever this document says calibration or low wear sketches the figure, freezes Δu or silences the position word (the overview rows, sections 小人线稿与体型锁, 位置 u, 虚线投影, 专注会话, 旁白, and open item 8 below), read it with this rule; open item 8 and LP5 audit gap G6 are closed. The sketch keeps the 0.55 layer opacity and still sits at the start.
 
-画面是一面山坡：一面坡、坡上一个小人、天上的天气、最下面一行字。每个元素只表达一种时间尺度。**几个月**的变化看小人的体型和虚实，年龄数字也属于这一层（组件里点小人出 3 秒年龄行；app 里在画面之外的首页身体年龄条目——默认遮住——与详情页，2026-10-09 起，A4）。**一天**的状态看坡度和小人的精神头，早上结算后当天不变，字幕行里的日动作也在这一层。**几个小时**的变化看天气（晴、多云、雨）、小人在坡上的位置和他前方的虚线投影。**此刻**看小人的姿态和专注计时。数据不够时，画面画成「没画完」的样子，表示「还不知道」：坡画成虚线，天空留白，小人画成线稿。画面绝不拿旧值冒充今天。画面上只有三种数字或字（app 的读数区在画面之外出数字，D-UI-8，不算在这里）：组件里点小人后出现 3 秒的年龄行、「走 N 分钟」这类动作参数、Live Activity 上的钟点。
+> **25 December 2026 (D-UI-25, the clear first minute): what a person reads.** Nothing hides body age any more, and no screen shows its range, a checklist or "on par"
+> (持平): one number and one sentence against the real age, "Early" beside a first number, no number without a recent cardio fitness reading (28 days with
+> AgeEngine 3.7.1, 90 with 3.8.0) or under seven scored nights. Where a row below says 遮住, 区间, 校准中 or Early estimate about what is *shown*, this note wins; the interval is still computed and stored.
+> The screens call the slope Recovery (Good, Normal, Low, Very low for Go, Steady, Care, Recover), the weather Energy (High, Medium, Low), the daily figure Last night (its page: You today)
+> and the pulled-up sheet Details. The names in this table are the code's.
+
+画面是一面山坡：一面坡、坡上一个小人、天上的天气、最下面一行字。每个元素只表达一种时间尺度。**几个月**的变化看小人的体型和虚实，年龄数字也属于这一层（组件里点小人出 3 秒年龄行；app 里在画面之外的首页身体年龄条目与详情页，2026-10-09 起，A4；2026-12-25 起不再遮住，D-UI-25）。**一天**的状态看坡度和小人的精神头，早上结算后当天不变，字幕行里的日动作也在这一层。**几个小时**的变化看天气（晴、多云、雨）、小人在坡上的位置和他前方的虚线投影。**此刻**看小人的姿态和专注计时。数据不够时，画面画成「没画完」的样子，表示「还不知道」：坡画成虚线，天空留白，小人画成线稿。画面绝不拿旧值冒充今天。画面上只有三种数字或字（app 的读数区在画面之外出数字，D-UI-8，不算在这里）：组件里点小人后出现 3 秒的年龄行、「走 N 分钟」这类动作参数、Live Activity 上的钟点。
 
 本文的常量都对照 2026-10-08 的代码核对过（ModelEngine 2.19.0、AgeEngine 3.6.0、Insights 1.2.0、SceneEngine 3.5.0）。现在的渲染全是占位（SF Symbol 和色块）。最终美术按 D-UI-1/2/3 手绘，只保留数据映射。
 
@@ -20,7 +26,7 @@
 
 | 元素 | 画面上是什么 | 代表什么 | 多久变 | 缺数据时 |
 |---|---|---|---|---|
-| 基准年龄 Δ 与区间（底层） | 不直接画；驱动体型、不透明度、年龄行 | 按慢指标折算，比同龄同性别典型人年轻或老几岁 | 每周 | 校准中：app 首页条目给早期估计（Early estimate + 一道刻痕，A10），组件年龄行「校准中」，体型锁持平，小人线稿 |
+| 基准年龄 Δ 与区间（底层） | 不直接画；驱动体型、不透明度、年龄行 | 按慢指标折算，比同龄同性别典型人年轻或老几岁 | 每周 | 不足 7 个有分的夜、或近 90 天没有心肺适能读数：不给数；之后先给早期的数，旁边标 Early / 初步（D-UI-25）。体型锁持平 |
 | The figure's age (since 11 November 2026, the daily age's phase 2) | Which painting of the person's figure family is drawn: a child, a grown-up or an old-timer (the reference on a child's day, the grown-up on a grown-up's day, the older man on an old-timer's day: all three painted since 11 November 2026) | Today against the person's own recent days: last night's heart and sleep, yesterday's steps | Set once each morning at settlement, fixed for the day | No record (no level that morning, a stale or pending picture) or the no-data sketch: the reference figure; body age off: a grown-up every day |
 | 体型 | 脊柱前倾、步幅、背包、拄杖 | 几个月尺度上身体偏年轻还是偏老（since 10 November 2026 the figure's age above chooses the painting; the rig's walk still takes κ's lean and σ's stride from it, ρ and the cane have no carrier） | 每周挪一小步，约 3 个月看得出 | 持平档 |
 | 不透明度 α | 小人从略虚到全实（0.7–1.0） | 身体年龄估计的把握 | 每周 | 线稿时改用 0.55 |
@@ -64,7 +70,7 @@
 | 走动段计时与位移 | 细线变长，小人往前走 | 起身走几分钟 | app 内每秒；组件只在段末 | 不动 |
 | Live Activity / 灵动岛 | 姿态小人、段名、计时、「15:30 转雨」、五个评分小人 | 专注进行到哪一段；3 小时内天气会不会变 | 内容更新时 | 不显示天气 |
 | 锁屏一行 accessoryInline | 天气符号 + 坡度词，或「坡还没定」 | 坡和天气的一行文字版 | 随组件时间线条目 | 只有占位句 |
-| 年龄行 | 组件里点小人后 3 秒的一行字（app 内 2026-10-09 取消，A4） | 精确的身体年龄差和区间 | 文字每次结算重写，数字每周变 | 「校准中」，或点了没反应 |
+| 年龄行 | 组件里点小人后 3 秒的一行字（app 内 2026-10-09 取消，A4；只有 App Store 版的主屏幕组件还有它） | 身体年龄和实际年龄差几岁（2026-12-25 起不带区间，D-UI-25） | 文字每次结算重写，数字每周变 | 「还在了解你的身体年龄」，或点了没反应 |
 | 字幕行（总则） | 底部一行字，多数日子是空的 | 今天的一件小事，或一条系统提示 | 每次结算决定 | 空 |
 | 字幕 A | 「今天走 N 分钟，够了」 | 最近走得少 | 每天 | N = 25 |
 | 字幕 B | 「今晚 X 前躺下」 | 昨晚睡得太晚 | 每天，20:00 换晚间句 | 不出 |
