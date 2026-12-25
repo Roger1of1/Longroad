@@ -277,6 +277,9 @@ struct NotebookColorTests {
         pairs.append(Pair(foreground: "pen", layers: ["piece", "pen-wash"], minimum: 4.5, reason: "a pressed pen button on a card"))
         pairs.append(Pair(foreground: "pen", layers: ["piece", "pen-wash-strong"], minimum: 4.5, reason: "a pressed entry's pen text"))
         pairs.append(Pair(foreground: "ink", layers: ["piece", "pen-wash-strong"], minimum: 4.5, reason: "a pressed entry's text"))
+        for text in ["pen", "ink-2"] {
+            pairs.append(Pair(foreground: text, layers: ["pen-chosen"], minimum: 4.5, reason: "the chosen cell of the scene Home's foot card"))
+        }
         pairs.append(Pair(foreground: "ink-2", layers: ["paper", "grid"], minimum: 4.5, reason: "secondary text where a grid line crosses the pad"))
         return pairs
     }()

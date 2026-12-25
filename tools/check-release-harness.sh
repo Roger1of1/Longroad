@@ -39,9 +39,10 @@
 #                             cards stand still
 #      DVFirstPicture         the canned first day (`DebugFirstPicture`, `-DVFirstPicture reading`; UI plan lane 3): a shipping
 #                             build that read it would tell a person their watch holds nights it does not, and skip the early reading
-#      DVSceneMarks           the scene Home's marks of where the figure reaches and where the Notebook's handle stands
+#      DVSceneMarks           the scene Home's marks of where the figure reaches, what answers a touch and where the handle stands
 #                             (`DebugLaunchScreen.marksScene`, `-DVSceneMarks YES`; `DVFigureReach` until 1 December 2026; the
 #                             UI tests only): a shipping build that read it would give VoiceOver empty elements over the picture
+#      DVTouchHint            the scene Home's hint as on a new phone (`DebugLaunchScreen.showsTouchHint`, `-DVTouchHint YES`)
 #                             `BuildVariantGuardTests` fails when an app source reads a `DV…` launch argument not listed here
 #      AuditLabScreen, DebugScreen  the DEBUG-only screens (the audit lab, the developer's data page)
 #      LONGROAD-TEST-ONLY-FIGURE-BODY  the marker in every TEST-ONLY figure body's table (`App/Debug/FigureBodies/
@@ -50,10 +51,11 @@
 #                             the TEST-ONLY bodies (made from the first PSD's pixels, never art) would ship
 #    Release only (RELEASE_ONLY_NEEDLES): what the Beta and Internal builds compile in on purpose and the public App Store build
 #    must not contain:
-#      NotebookOpensCount     the beta builds' count of the Notebook's openings (21 November 2026), which ends the scene Home's
-#                             Notebook handle's line after three: the app's `NotebookOpensCount` and the user-defaults key
-#                             `LongroadNotebookOpens` (its other needle), under the flag (`App/Home/Scene/HomeStyle.swift`); found in
-#                             Release, the public build would keep a count for a Home it never draws
+#      TouchHintStore         the beta builds' record of the scene Home's hint, "Tap the road, the sky or the person" (25 December
+#                             2026; the count of the Notebook's openings, `NotebookOpensCount`, until then): the app's
+#                             `TouchHintStore` and the user-defaults key `LongroadTouchHint` (its other needle), under the flag
+#                             (`App/Home/Scene/HomeStyle.swift`); found in Release, the public build would keep a record for a Home
+#                             it never draws
 #      FigureAgePreview       the beta builds' figure preview (the daily age's phase 2, 11 November 2026): the app's
 #                             `FigureAgePreviewSetting` / `FigureAgePreviewRow` and the App Group key `LongroadFigureAgePreview`
 #                             the app and the widget read, all under `#if LONGROAD_FREE` (`App/Home/DrawnFigure.swift`,
@@ -163,9 +165,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks DVTouchHint)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
-RELEASE_ONLY_NEEDLES=(FigureAgePreview NotebookOpensCount LongroadNotebookOpens drawn-prototype drawn-standing widget.motion-test LRDrawn DrawnFigureDiagnostic LongroadDrawnFigureStill drawn-figure-stopwatch DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
+RELEASE_ONLY_NEEDLES=(FigureAgePreview TouchHintStore LongroadTouchHint drawn-prototype drawn-standing widget.motion-test LRDrawn DrawnFigureDiagnostic LongroadDrawnFigureStill drawn-figure-stopwatch DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
 # Searched in Release and in Beta (see 1. above): compiled into Internal alone on purpose.
 RELEASE_AND_BETA_NEEDLES=(MotionTestWidget '(MVP)')
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)

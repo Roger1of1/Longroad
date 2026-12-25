@@ -27,7 +27,7 @@ picture means?
 
 **Every day (very little)**
 - Wear the watch to sleep as often as you can. Otherwise live as usual.
-- Look at the picture in the morning. Touch the road, the sky or the person when you want to know why.
+- Look at the picture in the morning. Tap the road, the sky or the person when you want to know why.
 - When you feel like it, answer "How do you feel?". It helps the app learn your energy.
 - Something wrong, confusing or ugly: take a screenshot and send it with a sentence through TestFlight.
 

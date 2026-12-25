@@ -1,5 +1,6 @@
 import FocusSession
 import Foundation
+import SceneEngine
 
 /// 首页此刻画哪些读数条目、哪颗主按钮（D-UI-10 第 3、11 条；批评 C18、G1、G2）。纯函数，表驱动测试逐格查。
 ///
@@ -63,10 +64,16 @@ public enum HomeLayout {
         public let showsSummary: Bool
         /// The "Notes" toggle, and the entries under it when it is open.
         public let showsNotes: Bool
+        /// The parts of the scene Home's picture that answer a touch (D-UI-25, 25 December 2026; `SceneAnswer`), in the key row's
+        /// order: the person not while body age is off, as their entry. A session changes nothing here.
+        public let parts: [ScenePart]
+        /// The key row over the scene Home's buttons, one cell for each of `parts`: not during a session, whose own entry stands
+        /// there.
+        public let showsKeyRow: Bool
 
         public init(
             entries: [Entry], showsValues: Bool, showsSessionEntry: Bool, primary: Primary?, showsCheckIn: Bool, showsSummary: Bool,
-            showsNotes: Bool
+            showsNotes: Bool, parts: [ScenePart] = [], showsKeyRow: Bool = false
         ) {
             self.entries = entries
             self.showsValues = showsValues
@@ -75,6 +82,8 @@ public enum HomeLayout {
             self.showsCheckIn = showsCheckIn
             self.showsSummary = showsSummary
             self.showsNotes = showsNotes
+            self.parts = parts
+            self.showsKeyRow = showsKeyRow
         }
     }
 
@@ -132,7 +141,8 @@ public enum HomeLayout {
             let entries = entries(stage: stage, bodyAgeOptOut: bodyAgeOptOut, hidesAgeLine: hidesAgeLine)
             return Layout(
                 entries: entries, showsValues: true, showsSessionEntry: inSession, primary: inSession ? .endFocus : .startFocus,
-                showsCheckIn: true, showsSummary: true, showsNotes: !entries.isEmpty
+                showsCheckIn: true, showsSummary: true, showsNotes: !entries.isEmpty,
+                parts: ScenePart.allCases.filter { $0 != .you || !bodyAgeOptOut }, showsKeyRow: !inSession
             )
         }
     }

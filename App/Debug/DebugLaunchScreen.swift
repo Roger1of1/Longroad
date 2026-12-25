@@ -290,15 +290,29 @@ enum DebugLaunchScreen: String {
 
     /// `-DVSceneMarks YES` (DEBUG only; `-DVFigureReach YES` from 26 November to 1 December 2026, when it marked the figure's
     /// reach alone): the scene Home marks, with invisible accessibility elements, where the figure's frames reach
-    /// (`SceneGeometry.figureZones`, one element per zone, `AccessibilityID.Scene.figureReach`) and where the Notebook's handle takes
-    /// its touches (`AccessibilityID.Scene.handleMark`; the handle itself is hidden from VoiceOver). The UI tests that hold the
-    /// words off the figure and use the handle pass it (`HomeTests.testSceneWordsNeverCoverTheFigure`,
+    /// (`SceneGeometry.figureZones`, one element per zone, `AccessibilityID.Scene.figureReach`) and what takes a touch on it: the
+    /// sky's piece, the figure, the hill (`.skyPiece`, `.figure`, `.hill`; `SceneTouchLayer` hears them) and the Notebook's handle
+    /// (`.handleMark`), all of them hidden from VoiceOver. The UI tests that hold the words off the figure, touch the picture and use
+    /// the handle pass it (`HomeTests.testSceneWordsNeverCoverTheFigure`, `testTouchingThePictureAnswers`,
     /// `testNotebookHandleOpensTheNotebook`); the marks are not for VoiceOver, so no audit or screenshot passes it.
     ///
     ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene -DVSceneMarks YES
     static var marksScene: Bool {
         #if DEBUG
         UserDefaults.standard.bool(forKey: "DVSceneMarks")
+        #else
+        false
+        #endif
+    }
+
+    /// `-DVTouchHint YES` (DEBUG only, 25 December 2026): the line that says the picture can be touched stands on the scene Home (and on
+    /// a sample day) until something is, as on a new phone (`SceneHome.touchHint`). Without it DEBUG starts with the hint learned, so
+    /// that every other test and screenshot draws Home as it stays.
+    ///
+    ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene -DVTouchHint YES
+    static var showsTouchHint: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "DVTouchHint")
         #else
         false
         #endif

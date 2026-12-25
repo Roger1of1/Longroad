@@ -158,7 +158,7 @@ if [ "${1:-}" = "--self-test" ]; then
     # 4. Beta's app in Release's place: what the test builds compile in is reported for Release.
     fresh; cp "$OBJ/Longroad-beta.o" "$T/Longroad-release.o"
     expect "the Beta app as Release's" "$(search_objects "$T")" "FAIL release: needle 'drawn-prototype' in Longroad's object code" \
-        "FAIL release: needle 'NotebookOpensCount' in Longroad's object code"
+        "FAIL release: needle 'TouchHintStore' in Longroad's object code"
     rm -rf "$T"
     echo "needles self-test: $good of $cases cases as expected"
     [ "$good" = "$cases" ]

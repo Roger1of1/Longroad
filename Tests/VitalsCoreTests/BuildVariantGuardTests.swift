@@ -229,21 +229,22 @@ struct BuildVariantGuardTests {
         #expect(choosers == ["App/Screens/SceneScreenContent.swift"], "\(choosers)")
     }
 
-    /// The beta builds' count of the Notebook's openings (21 November 2026), which ends the scene Home's Notebook handle's line:
-    /// the public build never draws the scene Home, so the count and its user-defaults key are compiled only under the flag, in
-    /// `HomeStyle.swift`, and the release harness looks for both names in Release only.
-    @Test("The Notebook's openings are counted only under LONGROAD_FREE, in HomeStyle.swift, and the release harness looks for the count in Release only")
-    func notebookOpensAreBetaOnly() throws {
+    /// The beta builds' record of the scene Home's hint, "Tap the road, the sky or the person" (25 December 2026; until then the count
+    /// of the Notebook's openings, which ended the line under the grabber): the public build never draws the scene Home, so the record
+    /// and its user-defaults key are compiled only under the flag, in `HomeStyle.swift`, and the release harness looks for both names in
+    /// Release only.
+    @Test("The scene Home's hint is recorded only under LONGROAD_FREE, in HomeStyle.swift, and the release harness looks for it in Release only")
+    func touchHintIsBetaOnly() throws {
         let script = try String(
             contentsOf: RepositorySources.root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8
         )
         let lines = script.split(separator: "\n").map(String.init)
         let releaseOnly = try #require(lines.first { $0.hasPrefix("RELEASE_ONLY_NEEDLES=(") })
         let needles = try #require(lines.first { $0.hasPrefix("NEEDLES=(") })
-        let tokens: [String] = ["NotebookOpensCount", "LongroadNotebookOpens"]
+        let tokens: [String] = ["TouchHintStore", "LongroadTouchHint"]
         for token in tokens {
             #expect(releaseOnly.contains(token), "\(token)")
-            #expect(!needles.contains(token), "Beta and Internal keep the count on purpose: \(token) is not a needle for every build")
+            #expect(!needles.contains(token), "Beta and Internal keep the record on purpose: \(token) is not a needle for every build")
         }
         var readers: Set<String> = []
         for file in try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]) {

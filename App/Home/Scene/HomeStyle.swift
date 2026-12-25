@@ -1,3 +1,4 @@
+import AppPresentation
 import SwiftUI
 
 /// Which Home the app draws: the scene Home (the picture over the whole screen with the verdict on it, product v3, 13 November 2026;
@@ -25,54 +26,50 @@ enum SceneHome {
         #endif
     }
 
-    /// How often the Notebook has been opened, by any route (21 November 2026): the scene Home's Notebook handle shows its line
-    /// ("Swipe up for the Notebook") until this reaches `SceneNotebookHandle.opensBeforeQuiet`. The beta builds keep it in this
-    /// app's user defaults (`NotebookOpensCount`); DEBUG counts for the run only, so every UI test starts
-    /// at none; the public build, which never draws the scene Home, keeps nothing.
+    /// Whether the line that says the picture can be touched still stands (`SceneTouchHint`; D-UI-25, 25 December 2026): the person's
+    /// own Home and the sample day read and write the same one. The beta builds keep it in this app's user defaults
+    /// (`TouchHintStore`). DEBUG keeps it for the run only and starts with it learned, so that the UI tests and the screenshots draw
+    /// Home as it stays; `-DVTouchHint YES` starts with it new. The public build never draws the scene Home and keeps nothing.
     @MainActor
-    static var notebookOpens: Int {
-        #if LONGROAD_FREE
-        return NotebookOpensCount.value
-        #elseif DEBUG
-        return debugNotebookOpens
-        #else
-        return 0
-        #endif
-    }
-
-    /// The Notebook has opened (`SceneScreenContent`, whatever opened it).
-    @MainActor
-    static func notebookOpened() {
-        #if LONGROAD_FREE
-        NotebookOpensCount.increment()
-        #elseif DEBUG
-        debugNotebookOpens += 1
-        #endif
+    static var touchHint: SceneTouchHint {
+        get {
+            #if LONGROAD_FREE
+            return TouchHintStore.value
+            #elseif DEBUG
+            return debugTouchHint
+            #else
+            return .learned
+            #endif
+        }
+        set {
+            #if LONGROAD_FREE
+            TouchHintStore.value = newValue
+            #elseif DEBUG
+            debugTouchHint = newValue
+            #endif
+        }
     }
 
     #if DEBUG
-    /// DEBUG's count, for the run only.
-    @MainActor private static var debugNotebookOpens = 0
+    /// DEBUG's, for the run only.
+    @MainActor private static var debugTouchHint: SceneTouchHint = DebugLaunchScreen.showsTouchHint ? .new : .learned
     #endif
 }
 
 #if LONGROAD_FREE
-/// The beta builds' count of the Notebook's openings (21 November 2026; `SceneHome.notebookOpens`): a number in this app's user
-/// defaults (`LongroadNotebookOpens`), never in the App Group, a backup or a record; additive (absent reads as none). Counting stops
-/// at a small cap: only "fewer than three" matters. `tools/check-release-harness.sh` fails a Release build that contains the key.
+/// The beta builds' record of the hint (25 December 2026; `SceneHome.touchHint`): one number (`SceneTouchHint.rawValue`) in this app's
+/// user defaults (`LongroadTouchHint`), never in the App Group, a backup or a record; additive (absent reads as new).
+/// `tools/check-release-harness.sh` fails a Release build that contains the key.
+///
+/// It took the place of `LongroadNotebookOpens`, the count of the Notebook's openings (21 November to 25 December 2026), which ended
+/// the line under the grabber ("Swipe up for the Notebook"). The line is gone, and a number an earlier build stored is never read.
 @MainActor
-enum NotebookOpensCount {
-    static let key = "LongroadNotebookOpens"
-    /// Counting stops here.
-    static let cap = 99
+enum TouchHintStore {
+    static let key = "LongroadTouchHint"
 
-    static var value: Int {
-        max(UserDefaults.standard.integer(forKey: key), 0)
-    }
-
-    static func increment() {
-        let next: Int = min(value + 1, cap)
-        UserDefaults.standard.set(next, forKey: key)
+    static var value: SceneTouchHint {
+        get { SceneTouchHint(rawValue: UserDefaults.standard.integer(forKey: key)) }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
     }
 }
 #endif
