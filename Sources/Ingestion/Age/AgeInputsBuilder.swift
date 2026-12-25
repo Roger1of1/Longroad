@@ -11,11 +11,15 @@ import VitalsCore
 ///   特征照样逐日输出水平（就是冷启动先验，每周同一个偏离），不能当成测量。输出里一次观测都没有（`deviationFromLevel` 全 nil）→ 不出现
 ///   （标灰，不进中心与区间）；有过观测但不够 → `isStale`（标灰、years = 0、不进区间，偏离只作信息）：步速要近 8 周里 ≥4 周有样本
 ///   （规格 6.3「样本 ≥4 周」，与校准门同一个数 `walkingSpeedWeeks`）；睡眠 RHR 要近 `sleepRHRStaleAfterRows` 行里有观测。
-/// - **vo2Max**：近 `vo2MaxWindowDays` 日合格 Apple 样本（有限且在 `AgeParameters.Metric.VO2Max.clampRange` 内）的均值；
-///   posteriorSD = 单样本 SD / √n；`isStale` = 近 `AgeParameters.Metric.VO2Max.staleAfterDays` 日无样本；窗内一条都没有则不出现。
-///   阶段 7 Task 7（AgeEngine 3.5.0）：高温锻炼后的样本不进均值（`heatExcluded`，留痕、不改样本值），单样本 SD 按人估（`vo2SampleSD`，
+///   Sleeping heart rate in the first weeks, before that level has settled: the plain mean of at least a week of nights
+///   (AgeEngine 3.7.1, `AgeInputsBuilder+SleepHeartRate.swift`).
+/// - **vo2Max**：近 `vo2MaxWindowDays` 日合格 Apple 样本（有限且在 `AgeParameters.Metric.VO2Max.clampRange` 内）的均值；when there is none,
+///   the latest one of the last `AgeParameters.Metric.VO2Max.bodyAgeHoldDays` days (`countedVO2Samples`, AgeEngine 3.8.0). posteriorSD =
+///   单样本 SD / √n。Nothing older: the metric is absent then, and there is no body age. It is never `isStale` (until 3.7.1 it was after
+///   28 days without a sample, and counted 0 years).
+///   阶段 7 Task 7（AgeEngine 3.5.0）：高温锻炼后的样本不算（`heatExcluded`，留痕、不改样本值），单样本 SD 按人估（`vo2SampleSD`，
 ///   不足 8 个样本时仍是 `vo2MaxSampleSD` 1.2）——见 `AgeInputsBuilder+VO2.swift`。校准门的计数不看剔除。
-///   传入的样本可以是全部历史（`AgeService` 传的就是）：观测只用 60 日窗，校准门另数累计合格条数（「窗内 ≥1 且累计 ≥3」）。
+///   传入的样本可以是全部历史（`AgeService` 传的就是）：观测只用上面两个窗，校准门另数累计合格条数（「窗内 ≥1 且累计 ≥3」）。
 /// - **sleepRegularity**：`SleepRegularityIndex` 从近 `sriWindowDays` 日睡眠算 5 个周值（最近一窗以昨天为末日，逐窗前推 7 天），
 ///   `smoothed` 取最近 4 个非 nil 周的均值；posteriorSD = 同样这 4 个周值的样本 SD ÷ √4（与均值同一窗）；不足 4 个有效周则不出现。
 ///   阶段 7 Task 6（AgeEngine 3.4.0）起周值是覆盖感知的（睡眠日栅格、只比两日都覆盖的分钟、可比对 ≥ 4，裁定 R-P7-7）：周界、传入的睡眠与
@@ -23,7 +27,7 @@ import VitalsCore
 /// - Blood pressure is not an input (AgeEngine 3.7.0, Roger, 2 November 2026): cuff readings of systolic blood pressure (2026-10-08
 ///   to 3.6.0) and Apple Watch's hypertension notifications (the range's upper end +2 years) are no longer read.
 /// 校准偏置：`settings.vo2MaxCalibrationOffset`（设置页填校准值时由 `ProfileSettingsEditor` 一次算好）优先；没存但有校准值时
-/// 按当前 60 日均值临时算（过渡）。
+/// 按当前算数的那些样本的均值临时算（过渡）。
 /// 校准门的累计打分夜数与首个打分周期由 `scoredNights(ledger:cycles:recoveries:now:)` 按账本增量算好传入，不再整表建行。
 public enum AgeInputsBuilder {
     /// 规格 6.3：VO2 max 取 60 日均值。
@@ -123,10 +127,13 @@ public enum AgeInputsBuilder {
         return (count, first, next)
     }
 
+    /// `nights`: the recent cycles as rows (at least those of the last `sleepRHRStaleAfterRows` days, in any order), for their sleeping
+    /// heart rate.
     public static func inputs(
         profile: UserProfile,
         settings: ProfileSettings,
         outputs: [DailyEngineOutput],
+        nights: [FeatureRow],
         scoredNights: Int,
         firstScoredCycleStart: Date?,
         appleDailies: [AppleDailyRecord],
@@ -140,25 +147,22 @@ public enum AgeInputsBuilder {
         let ordered = outputs.sorted { $0.dayIndex < $1.dayIndex }
         let speedWeeks = walkingSpeedWeeks(appleDailies: appleDailies, now: now, calendar: calendar)
 
-        if let rhr = observedLevel(.sleepRHR, outputs: ordered, isSufficient: hasRecentObservation(.sleepRHR, outputs: ordered)) {
-            metrics[.sleepRHR] = rhr
-        }
+        if let rhr = sleepRHRObservation(outputs: ordered, nights: nights, now: now) { metrics[.sleepRHR] = rhr }
         let speedSufficient = speedWeeks >= AgeParameters.Display.CalibrationExit.walkingSpeedWeeks
         if let speed = observedLevel(.walkingSpeed, outputs: ordered, isSufficient: speedSufficient) {
             metrics[.walkingSpeed] = speed
         }
 
-        let vo2 = qualifiedVO2Samples(vo2MaxSamples, now: now)
-        // 阶段 7 Task 7：高温剔除只动均值的样本集；个体 SD 用剔除后的近 180 天样本。
+        // 阶段 7 Task 7：高温剔除只动算数的样本集，不动校准门的计数；个体 SD 用剔除后的近 180 天样本。
         let evidence = vo2Evidence(samples: vo2MaxSamples, workouts: workouts, now: now)
-        let vo2ForMean = removingExcluded(vo2, exclusions: evidence.exclusions)
-        if let observation = vo2MaxObservation(vo2ForMean, now: now, sampleSD: evidence.sampleSD) { metrics[.vo2Max] = observation }
+        let counted = countedVO2Samples(removingExcluded(vo2MaxSamples, exclusions: evidence.exclusions), now: now)
+        if let observation = vo2MaxObservation(counted, sampleSD: evidence.sampleSD) { metrics[.vo2Max] = observation }
 
         let weekly = sriWeeklyValues(sleeps: sleeps, now: now, calendar: calendar)
         if let sri = sriObservation(weekly: weekly) { metrics[.sleepRegularity] = sri }
 
         let offset = settings.vo2MaxCalibrationOffset
-            ?? settings.vo2MaxCalibration.flatMap { vo2MaxCalibrationOffset(calibration: $0, samples: vo2ForMean, now: now) }
+            ?? settings.vo2MaxCalibration.flatMap { vo2MaxCalibrationOffset(calibration: $0, samples: counted, now: now) }
 
         let inputs = AgeInputs(
             profile: profile,
@@ -166,8 +170,9 @@ public enum AgeInputsBuilder {
             vo2MaxCalibrationOffset: offset,
             sleepRHRReferenceOverride: settings.sleepRHRReferenceOverride
         )
+        let gateWindowDays = AgeParameters.Display.CalibrationExit.sampleWindowDays
         let gate = CalibrationGateInputs(
-            vo2MaxSamples: recentCount(vo2, since: now.addingTimeInterval(-sampleWindow)),
+            vo2MaxSamples: qualifiedVO2Samples(vo2MaxSamples, withinDays: gateWindowDays, now: now).count,
             vo2MaxSamplesTotal: cumulativeVO2SampleCount(vo2MaxSamples, now: now),
             scoredNights: scoredNights,
             sriValidWeeks: weekly.count,
@@ -177,10 +182,11 @@ public enum AgeInputsBuilder {
         return (inputs, gate)
     }
 
-    /// 规格 6.3：校准偏置 = 实验室值 − 同期 Apple 60 日均值。窗内没有样本 → nil（没有均值可减）。
+    /// 规格 6.3：校准偏置 = 实验室值 − 同期 Apple 60 日均值；since AgeEngine 3.8.0 the watch's value is the one body age counts at the time
+    /// (`countedVO2Samples`: without a reading in 60 days, the latest of the last 90). 一条都没有 → nil（没有均值可减）。
     public static func vo2MaxCalibrationOffset(calibration: Double, samples: [(date: Date, value: Double)], now: Date) -> Double? {
-        let qualified = qualifiedVO2Samples(samples, now: now)
-        guard calibration.isFinite, let mean = DeterministicStats.mean(qualified.map(\.value)) else { return nil }
+        let counted = countedVO2Samples(samples, now: now)
+        guard calibration.isFinite, let mean = DeterministicStats.mean(counted.map(\.value)) else { return nil }
         return calibration - mean
     }
 
@@ -219,14 +225,25 @@ public enum AgeInputsBuilder {
         return MetricObservation(value: feature.level, posteriorSD: sd.isFinite ? sd : 0)
     }
 
-    /// 窗内（`now` 前 60 天，含两端）、有限、在可信范围内的样本，按时刻升序。
+    /// 窗内（`now` 前 `days` 天，含两端；缺省 60）、有限、在可信范围内的样本，按时刻升序。
     /// 阶段 4b Task 16 提为 `public`：动作引擎的 W（VO2 max 超 4 周无合格样本、W 的采纳要窗内合格样本）用同一合格口径，不另写。
-    public static func qualifiedVO2Samples(_ samples: [(date: Date, value: Double)], now: Date) -> [(date: Date, value: Double)] {
-        let windowStart = now.addingTimeInterval(-TimeInterval(vo2MaxWindowDays) * 86_400)
+    public static func qualifiedVO2Samples(
+        _ samples: [(date: Date, value: Double)], withinDays days: Int = vo2MaxWindowDays, now: Date
+    ) -> [(date: Date, value: Double)] {
+        let windowStart = now.addingTimeInterval(-TimeInterval(days) * 86_400)
         let range = AgeParameters.Metric.VO2Max.clampRange
         return samples
             .filter { $0.date >= windowStart && $0.date <= now && $0.value.isFinite && range.contains($0.value) }
             .sorted { $0.date < $1.date }
+    }
+
+    /// The readings a body age counts today, by ascending date (AgeEngine 3.8.0): the qualified ones of the last `vo2MaxWindowDays` days, or,
+    /// when there are none, the latest qualified one of the last `AgeParameters.Metric.VO2Max.bodyAgeHoldDays`. Empty: no reading recent
+    /// enough, and no body age. Counting what it returns again gives the same.
+    static func countedVO2Samples(_ samples: [(date: Date, value: Double)], now: Date) -> [(date: Date, value: Double)] {
+        let recent = qualifiedVO2Samples(samples, now: now)
+        guard recent.isEmpty else { return recent }
+        return qualifiedVO2Samples(samples, withinDays: AgeParameters.Metric.VO2Max.bodyAgeHoldDays, now: now).suffix(1)
     }
 
     /// 校准门的 VO2 max 累计条数：传入样本里不晚于 `now`、有限且在可信范围内的条数（不限 60 日窗）。
@@ -235,20 +252,10 @@ public enum AgeInputsBuilder {
         return samples.filter { $0.date <= now && $0.value.isFinite && range.contains($0.value) }.count
     }
 
-    static func vo2MaxObservation(
-        _ qualified: [(date: Date, value: Double)], now: Date, sampleSD: Double = vo2MaxSampleSD
-    ) -> MetricObservation? {
-        guard let mean = DeterministicStats.mean(qualified.map(\.value)) else { return nil }
-        let staleStart = now.addingTimeInterval(-TimeInterval(AgeParameters.Metric.VO2Max.staleAfterDays) * 86_400)
-        return MetricObservation(
-            value: mean,
-            posteriorSD: sampleSD / Double(qualified.count).squareRoot(),
-            isStale: recentCount(qualified, since: staleStart) == 0
-        )
-    }
-
-    static func recentCount(_ samples: [(date: Date, value: Double)], since: Date) -> Int {
-        samples.filter { $0.date >= since }.count
+    /// `counted`: what `countedVO2Samples` returned.
+    static func vo2MaxObservation(_ counted: [(date: Date, value: Double)], sampleSD: Double = vo2MaxSampleSD) -> MetricObservation? {
+        guard let mean = DeterministicStats.mean(counted.map(\.value)) else { return nil }
+        return MetricObservation(value: mean, posteriorSD: sampleSD / Double(counted.count).squareRoot())
     }
 
     /// 5 个周窗的非 nil 周值，按时间升序。最近一窗以昨天（`now` 前一当地日）为末日。

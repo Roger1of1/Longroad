@@ -53,7 +53,8 @@ public enum WeeklyActionSelector {
 
     // MARK: - 内部
 
-    /// deliverAt − 28 天：最近一个合格样本早于它即「超 4 周无合格样本」（`AgeInputsBuilder.vo2MaxObservation` 同一算术）。
+    /// deliverAt − 28 天：最近一个合格样本早于它即「超 4 周无合格样本」。Body age counts a reading longer, for 90 days since AgeEngine 3.8.0;
+    /// this one asks for a walk that brings a new estimate, and keeps its 28.
     private static func staleCutoff(_ deliverAt: Date) -> Date {
         deliverAt.addingTimeInterval(-TimeInterval(ActionConstants.Triggers.vo2StaleAfterDays) * 86_400)
     }

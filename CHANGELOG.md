@@ -23,7 +23,13 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - body age opens at once, as one number and one sentence, on its page, the Notebook's card, the classic Home's entry and the
     sample: "By our formula, your body age is 33", "3 years younger than your real age, 36". Gone: the veil and the tap that
     lifted it, the likely range, "on par with your peers", the four calibration checks. Without a number it says what it takes
-    (a week of nights with the watch). The chart is one line beside the real age;
+    (a week of nights with the watch, or a recent cardio fitness reading). The chart is one line beside the real age;
+  - a body-age formula that is less cautious (AgeEngine 3.8.0; **Roger's yes or no by 2 January 2027**, on the two tables of
+    [lane B's note](docs/reviews/2026-12-25-clear-age-engine.md), which also has the way back). One factor per signal for how well a
+    watch reading stands for the true value instead of two judgements and an age factor; cardio fitness compared with typical people
+    in the United States (FRIEND) instead of fit Norwegians (HUNT); a fitness reading counts for 90 days instead of 28. The first
+    number comes after 7 nights and one fitness reading, on that day, marked "Early"; without a fitness reading there is no number,
+    where the app used to give nearly everyone their own age back. No body age under 18;
   - one switch in Settings, "Show body age", over the two stored preferences;
   - he is never painted pale (his fade followed the width of the body-age range), and the picture carries the reason of the
     day's age, so that the widget can answer a touch with it;
@@ -32,15 +38,36 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     and Lock Screen picture (Roger, 24 December: "整个坡贯穿这个平面"; D-UI-26). Gone: the level pieces before and after the
     road, the two corners, and the landing under the moving widget's figure. He stands where he stood; the sun and the clouds keep
     clear of the line by a rule; the flat Lock Screen widget draws the four slopes at 0.55 of their angle;
+  - the scene Home answers a touch. In its foot card stand three cells, each a piece of the picture with its time and its state
+    ("Energy now: High", "7-night recovery: Normal", "Last night: Slept less"). The first touch on a cell, the sky, the road or the
+    person answers in the headline's place ("Steep hill: your recovery is very low") with one fact under it ("12% below your usual
+    over the last 7 nights", "5 h 50 asleep, usually 7 h 36", "Then medium until about 8:30 PM"); the second opens the page. The day's
+    sentence answers the same way ("That brings today to about 9,100 steps"). The answer goes after eight seconds, not under
+    VoiceOver, Switch Control or an accessibility text size. Until the first touch one line says "Tap the road, the sky or the
+    person". The header's button is the word "Details". Gone: the caption "Swipe up for the Notebook" with its stored count, and the
+    dotted mark ahead of his foot (the Steps page keeps it). A link opens Home on an answer (`longroad://scene?answer=person`). The
+    classic Home, and with it the public build, is unchanged;
   - the room in the Home Screen widgets' sky for one line of words (`SceneLayoutMetrics`), not drawn yet;
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
     the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md)).
   - Changed outputs:
+    - AgeEngine 3.7.0 → 3.7.1 (`6823e435`): when there is a number (`BaselineAgeEstimate.missing`, optional, not encoded when nil); the
+      first weeks' sleeping heart rate is the nights' mean. No arithmetic moves.
+    - AgeEngine 3.7.1 → 3.8.0 (`1b2d6856`; preregistered in `cc16881d`,
+      [the preregistration](docs/plans/2026-12-25-age-engine-3-8-preregistration.md)): the centre, the stored range and the whole number
+      shown move for everybody. `AgeEnginePackageTests.goldenValues` has new bit patterns, read on Linux (a Mac's win); the old centre
+      is held bit for bit by `BaselineAgeCalculator.Legacy`; `BodyAgeExpectedValuesTests` holds the preregistration's ten people. The
+      first settlement after the update shows the new number at once, one time. Stored weeks are not rewritten; the weekly chart and the
+      export's monthly body age start with this formula. No replay number moves: the lab's sleep-regularity years keep the factor of
+      the versions they are about. Microlives, the figure's daily age and the actions are bit for bit what they were.
     - SceneEngine 3.14.0 → 3.15.0 (`1548dbe8`): `figureOpacity` is always 1 (until now 0.7 to 1 by the width of the body-age
       interval), and `figureAgeCause` is new beside the figure's age level (optional, not encoded when nil). The scene grids'
       fingerprints moved (`MorningTierGoldenTests`' two grids, `RecoveringSceneTests`'), and each test still gives the old value
       with the fade put back. No replay number moves (the replay lab reads no scene).
-    - SceneRendering 3.38.0 → 3.41.0 (`5f760d31`; 3.39.0 and 3.40.0 are this pass's touch on Home and its widgets' words, which come
+    - SceneRendering 3.39.0 (`ee1c6873`, inside 3.41.0 below): what the picture shows while a part answers a touch (`sceneHighlight`:
+      the sky's piece at 1.06, the road's line at 1.7 of its width), and the three marks of the key row. Without an answer every
+      picture is drawn as before; no test's stored picture, fingerprint, stored byte or replay number moves.
+    - SceneRendering 3.38.0 → 3.41.0 (`5f760d31`; 3.39.0 is the line above, 3.40.0 this pass's words on the widgets, which come
       after it): the ground's line, wash and shadow in every picture with a ground; the sky's piece nearer the middle on Recover's
       hill on the medium widget and the tour's example. No pose, place or size of the figure moves, but for the flat Lock Screen
       widget, where his ground is up to 3.1 pt lower. No stored byte and no replay number moves.

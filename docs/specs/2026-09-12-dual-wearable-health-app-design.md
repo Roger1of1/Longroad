@@ -343,6 +343,24 @@ RHR_sleep_t = level_t + β1'·z(Strain_{t−1}) + β2'·z(TST_t) + β3'·bedtime
 - 参照个体 = **同龄同性别人群中位数**（Δ = 0 表示与典型同龄人相同），设置页写明。不采用 WHOOP 式"健康优化个体"参照，否则典型用户一上来就"比实际老 6 岁"。
 - r、R、b、各指标每 SD 的边际 ln HR 全部作为引擎包内的**版本化常量**（含来源 URL 与日期），单元测试固定回归值。
 
+**Since AgeEngine 3.8.0** (25 December 2026, D-UI-25: the [plan of 24 December](../plans/2026-12-24-clear-first-minute.md), section 4, and its
+[preregistration](../plans/2026-12-25-age-engine-3-8-preregistration.md)). It is adopted only with Roger's yes to the before-and-after table, by
+2 January 2027; without it the formula above goes on (AgeEngine 3.7.1). The formula is
+
+```
+Δ_base = clamp( Σ r_i · c_i · ln(HR_i) / b , ±10 )
+```
+
+- **No s(age) on the total.** Under proportional hazards the shift in effective age is about the same at every age (Spiegelhalter 2016). s turns a
+  difference in age into years of life left, which an age is not. It stays, with the same values, in microlives (section 6.6).
+- **c_i in the place of w_i:** how well a watch reading stands for the true value. VO2 max 0.8, sleeping heart rate 0.9, SRI 0.8 (w was 0.6,
+  0.6 and 0.5). It is our judgement, not a measured quantity, and Methods says so. Walking speed keeps its weight by age (0, 0.3, 0.5).
+- **Unchanged:** r with its low and high sets, b with its range, every hazard ratio, the SRI curve, the cap of ±10.
+- **Refused:** any offset, multiplier or spread for effect, and a correction for the watch's error, which would be in most people's favour.
+- **The number shown** is Δ rounded (halves away from zero), then the integer lag (section 6.4), then raised if needed so that the real age plus
+  the number is not below 18. For someone under 18 the floor is their own age.
+- Estimates stored by earlier versions keep the numbers they were computed with. `BaselineAgeCalculator.Legacy` still gives them, for comparison only.
+
 ### 6.3 基准年龄 HR 表
 
 | 指标 | 每单位 HR | 换算（b = 0.09） | w | r（区间） | 参照点 | 来源与限制 |
@@ -358,6 +376,24 @@ vascular mortality in Lewington 2002, low confidence; +3.7 years per 20 mmHg; w 
 at least 3 readings in 30 days) and Apple Watch's hypertension notification (no change to the centre; the range's upper end +2
 years for 90 days). Both are gone: the app reads neither (section 4.2), so body age has four signals. Stored estimates from 3.6.0
 and earlier keep the blood pressure entries they were computed with, and the engine skips them when it reads them.
+
+**Factors and the fitness reference since AgeEngine 3.8.0** (25 December 2026, D-UI-25, section 6.2). The hazard ratios, the retention ratios and
+the other references are the table's. What the change does to each signal, at the middle values:
+
+| Signal | Factor | Effect on Δ | Reference |
+|---|---|---|---|
+| VO2 max | c 0.8 (w 0.6) | −0.318313 years per mL/kg/min, about −1.1 per MET | the FRIEND registry's treadmill medians (Kaminsky 2015, below); HUNT until 3.7.1 |
+| Sleeping heart rate | c 0.9 (w 0.6) | +0.084997 years per bpm | unchanged |
+| SRI | c 0.8 (w 0.5) | 70 points +1.39 years, 88 points −0.44; from +2.174327 (65.1 and below) to −0.520550 (89.8 and above) | unchanged |
+| Walking speed | w by age, unchanged | unchanged but for s: −0.23 years per +0.1 m/s from 50, −0.39 from 65 | unchanged |
+
+- **FRIEND** (Kaminsky 2015, Table 3: treadmill, measured VO2max, 50th percentile, mL/kg/min; checked cell by cell,
+  [research note](../research/2026-12-24-fitness-reference-check.md)), linear between the ages and flat outside them. At 25, 35, 45, 55, 65 and 75
+  years: men 48.0, 42.4, 37.8, 32.6, 28.2, 24.4; women 37.6, 30.2, 26.7, 23.4, 20.0, 18.3. HUNT's Norwegian adults are 5 to 12 mL/kg/min fitter at
+  every age, so the typical wearer in the United States read about two years older than they were.
+- **Which reading counts:** the mean of the qualified readings of the last 60 days; when there is none, the latest one of the last 90 days, in full;
+  nothing older. (Until 3.7.1 a reading counted 0 years after 28 days and was gone after 60.) The heat rule of section 6.4 holds for both. The lab
+  offset is the lab value minus the reading counted at that moment. The weekly outdoor-walk action keeps its own 28 days (section 8).
 
 不进入年龄：血压（上段）、爬楼速度、步行稳定性、站立小时、HRV（第二版候选：60 日 HRV 均值落入人群最低五分位时以 UK Biobank HR 1.16 为上限加入，最多 +1.7 岁）。
 
@@ -377,6 +413,24 @@ and earlier keep the blood pressure entries they were computed with, and the eng
 - **冷启动给最可能的预测，不留空白**（D-UI-10 第 10 条，2026-10-09 修订原「冷启动显示校准中徽章而不是宽区间」）：校准门没过时，app 显示 AgeEngine 每周照算的中心值 Δ 与区间（`BaselineAgeEstimate.delta` / `interval`；校准期 `displayedDelta = nil`、整数滞后不推进，都不变），标「Early estimate / 早期估计」（only the two words since 20 November 2026: Roger removed the confidence marks from the UI, D-UI-9 amended）；「身体年龄」详情页列出四道门、满足了几道。四道门（`CalibrationGate`）：打分夜 ≥ 21；SRI ≥ 4 个有效周；VO2 max 近 8 周 ≥ 1 条且累计 ≥ 3 条合格估计；步速近 8 周里 ≥ 4 周有样本。后两门有 8 周豁免：首个打分日起满 8 周、该项近 8 周仍没有样本 → 视为这个来源不可用、不再拦着（贡献标灰）；不满 8 周时没有样本仍算没过。解除是一次性的：已经显示过年龄的人，窗内计数之后跌破门槛也不回到校准中。不给「还要几周」（那是新规则）。画面：体型锁持平（第 10.2 节），组件年龄行仍是「校准中」；小人照常上色（2026-11-09 Roger 裁定，原为「小人仍是线稿」；只有今天什么数据都没有时才画线稿，第 10.6 节）。
 - VO2 max 超过 4 周无合格样本时该项贡献标灰。
 - 来自 DLM 水平的指标（睡眠 RHR、步速）要有观测才进年龄（2026-09-24，实地核对 1，AgeEngine 3.3.0）：DLM 对从没观测过的特征照样逐日给出水平（就是冷启动先验），不能当成测量——一次观测都没有则该项不出现（标灰，不进中心值与区间）；有过观测但不够则标灰（years = 0、不进区间）：步速按 6.3 的「样本 ≥4 周」（近 8 周里 ≥4 周有样本，与校准中的门同一个数），睡眠 RHR 近 28 天无观测（与 VO2 max 的 4 周同一时长）。
+- **When there is a number, since AgeEngine 3.7.1** (25 December 2026, D-UI-25; the plan's 4.3 and the preregistration's section 10). It wins over the
+  bullets above:
+  - **No number** while cardio fitness or the sleeping heart rate does not count, or with fewer than 7 scored nights, also for someone who has had
+    one: without cardio fitness nearly everybody would read as their real age. What was shown last is kept, not advanced. The 8-week waiver of the
+    VO2 max gate is gone. The estimate names what is missing (`BaselineAgeEstimate.missing`), cardio fitness first.
+  - **"Early"** from there until the gates have passed. The gates are the same, except that walking speed is asked for only from age 50 (and still
+    waived after 8 weeks without any).
+  - **The first number comes on the day the rule is met.** While there is none, the estimate is worked out again at every written settlement, not once
+    a week.
+  - **The first weeks' sleeping heart rate** is the plain mean of the last 28 days' nights, from 7 nights on, until the filter's trend has taken in 7
+    nights: the filter takes in no night before the 15th.
+- **What AgeEngine 3.8.0 changes in this section** (25 December 2026, D-UI-25; sections 6.2 and 6.3):
+  - A cardio fitness reading counts for 90 days, so no bullet above greys it after 4 weeks.
+  - The range follows the same rule with the new factors and without s. The regression fixture gives ±3.0 with a VO2 max calibration and ±5.6 without one
+    (±1.6 and ±4.2 before); typical and less typical people from 30 to 70 give ±1.7–3.4 and ±4.3–6.0. It is stored and not shown.
+  - **The first settlement after the update shows the new formula's whole number at once, one time, past the integer lag.** It is recognised by the
+    version on the stored lag. The body shape goes on smoothing.
+  - The weekly chart and the export's monthly body age begin with the new formula: weeks stored by an older one are left out, never rewritten.
 - 不做"今日分解"条形图（第 3 节非目标，2026-09-18）；"与 VO2 max 部分重叠"之类的说明放方法页。
 - **Apple 单持**（阶段 7 车道 I T35）：睡眠 RHR 的参照点（60 / 64 bpm）沿用——Apple 的睡眠 RHR 同为睡眠构念（第 4.2 节，R-P7-I13）；SRI 用 Apple 合成的睡眠记录，覆盖规则不变；「HRV / 睡眠 RHR ≥ 21 晚」按打分夜数（R-P7-I15）。AgeEngine 的计算对两种来源相同（版本未动）。**待定**：年龄数据说明（`dataNotes`）标出夜间来源，形状未定，排在 UI 阶段。
 - **呈现类别**（2026-09-25，阶段 7 Task 7，AgeEngine 3.5.0）：|显示 Δ| ≤ 4 为「与同龄人持平」，≤ −5 才说更年轻、≥ +5 才说偏老（Oura ±5；Bonner 2022：年龄框架容易带来负面情绪）；数据产品只给类别与数，画面的拄杖与「偏老」同阈（10.2）。
@@ -1392,12 +1446,12 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 
 | 时间 | 可见 | 不可见 |
 |---|---|---|
-| 第 1–4 周 | The figure's daily age (adopted 10 November 2026): the fixed cut on the score until 21 scored days of the person's own history exist (an Apple Watch owner with Health history gets the 90-day backfill on day one, so this is rare), then the rank; no body lock. Until phase 2: 体型锁持平（校准中；2026-11-09 起小人有当天的数据就上色，原为「小人线稿」）；app 的身体年龄条目从第一次周更起给「Early estimate」（第 6.4 节）；位置从第 1 天起随步数走 | 状态项、检测、动作、滚动均值、任何推送 |
+| 第 1–4 周 | The figure's daily age (adopted 10 November 2026): the fixed cut on the score until 21 scored days of the person's own history exist (an Apple Watch owner with Health history gets the 90-day backfill on day one, so this is rare), then the rank; no body lock. Until phase 2: 体型锁持平（校准中；2026-11-09 起小人有当天的数据就上色，原为「小人线稿」）；app 的身体年龄条目从第一次周更起给「Early estimate」（第 6.4 节; since AgeEngine 3.7.1, 25 December 2026, from 7 scored nights with a cardio fitness reading）；位置从第 1 天起随步数走 | 状态项、检测、动作、滚动均值、任何推送 |
 | 第 4 周（WHOOP 校准期已过） | SWC 带初版 | — |
 | 第 5–8 周 | 急性 R1/R2 判定（只记录，不进画面，R2 需呼吸率或皮温同向） | 推送 |
 | 第 6 周 | 微生命 28 天滚动均值；动作 A/B/C；派生触发 | — |
 | 第 9 周（≥56 夜） | 急性确认层 CUSUM 可推送；行为层启用 | — |
-| 打分夜 ≥ 21、SRI ≥ 4 个有效周、VO2 max 近 8 周有且累计 ≥ 3 次、步速近 8 周 ≥ 4 周有样本（后两门 8 周豁免，第 6.4 节） | 基准年龄解除"校准中"：读数去掉「Early estimate」、按整数滞后显示，体型开始推进（小人 2026-11-09 起校准期间已照常上色），组件年龄行不再是「校准中」；详情层的「基线暂定」也在累计有效 HRV 夜 ≥ 21 时解除（阶段 7 T19，R-P7-4；暂定期间报告置信为 low，画面显示档向 Steady 收一档，第 10.1 节） | — |
+| 打分夜 ≥ 21、SRI ≥ 4 个有效周、VO2 max 近 8 周有且累计 ≥ 3 次、步速近 8 周 ≥ 4 周有样本（后两门 8 周豁免，第 6.4 节; since AgeEngine 3.7.1, 25 December 2026, no waiver for VO2 max, and walking speed from age 50 only） | 基准年龄解除"校准中"：读数去掉「Early estimate」、按整数滞后显示，体型开始推进（小人 2026-11-09 起校准期间已照常上色），组件年龄行不再是「校准中」；详情层的「基线暂定」也在累计有效 HRV 夜 ≥ 21 时解除（阶段 7 T19，R-P7-4；暂定期间报告置信为 low，画面显示档向 Steady 收一档，第 10.1 节） | — |
 | 第 12 周 | 折扣因子重选；周动作 W 候选 | — |
 | 第 90 夜 | 个人 β 可进入动作参数（阶段 4b：动作 A 的 N 从恒 25 改按个人近 28 天步数缺口算，裁定 R-A7） | — |
 | 第 27 周 | 长期层启用，进周报（含 2.18.0 的两个心肺通道） | — |
@@ -1411,13 +1465,15 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 | 参数 | 值 | 依据 | 置信 |
 |---|---|---|---|
 | Gompertz b | 0.09/年，敏感性 [0.085, 0.10] | 死亡率年增 8–10%；Spiegelhalter/WHOOP 0.10，PhenoAge 0.0917 | 高 |
-| 收缩 s(age) | <45: 1.0；45–54: 0.9；55–64: 0.8；≥65: 0.7 | Pang & Hanley 2021 | 高 |
+| 收缩 s(age) | <45: 1.0；45–54: 0.9；55–64: 0.8；≥65: 0.7 (microlives only since AgeEngine 3.8.0, 25 December 2026, section 6.2) | Pang & Hanley 2021 | 高 |
 | 保留比 r | VO2 max 0.90；RHR 0.75；步数 0.50；SRI 0.85；步速 0.55（低/高集合见 6.3） | Cooper Center；Copenhagen Male；ACLS；Windred/Cribb；Maturitas 2019 | 中 |
 | 相关矩阵 R | 见 6.2，只作引擎一致性检查 | 文献相关系数拼接 | 低 |
 | 总偏移截断 | ±10 岁 | 产品判断 | 中 |
-| VO2 max HR | 0.87/MET，w 0.6，r 0.90 | Kodama 2009 | 高 |
-| 睡眠 RHR HR | 1.12/10 bpm，w 0.6，r 0.75 | Zhang 2016 × Johansen 2013 几何中值 | 中 |
-| SRI 剂量 | Windred 五分位分段对数线性（两端平坦），w 0.5，r 0.85，参照 81（队列中位）；区间含节点 ±5 分的处理方式带（阶段 7 Task 6） | Windred 2024；Fischer 2021；Cribb 2023 | 中 |
+| VO2 max HR | 0.87/MET，w 0.6，r 0.90 (c 0.8 in the place of w since AgeEngine 3.8.0) | Kodama 2009 | 高 |
+| Fitness reference (AgeEngine 3.8.0) | FRIEND treadmill medians by age and sex (section 6.3); HUNT means until 3.7.1 | Kaminsky 2015, Table 3 | high |
+| How long a fitness reading counts (AgeEngine 3.8.0) | the mean of 60 days, else the latest of 90 days; 28 and 60 days until 3.7.1 | product judgement: a winter without outdoor walks must not pull people back to their real age | medium |
+| 睡眠 RHR HR | 1.12/10 bpm，w 0.6，r 0.75 (c 0.9 since AgeEngine 3.8.0) | Zhang 2016 × Johansen 2013 几何中值 | 中 |
+| SRI 剂量 | Windred 五分位分段对数线性（两端平坦），w 0.5 (c 0.8 since AgeEngine 3.8.0)，r 0.85，参照 81（队列中位）；区间含节点 ±5 分的处理方式带（阶段 7 Task 6） | Windred 2024；Fischer 2021；Cribb 2023 | 中 |
 | 步速 HR | 0.88/0.1 m/s；w：<50 岁 0、50–64 岁 0.3、≥65 岁 0.5；r 0.55 | Studenski 2011 | 中 |
 | 步数当量 | ≤4k +2.2；6k 0；8k −1.7；≥10k −2.8；r 0.50 | Paluch 2022 | 高 |
 | 短睡当量 | <6 h +1.3（HR 1.27 × 0.5 折扣），r 0.85 | UK Biobank 设备测量 | 中 |
@@ -1502,7 +1558,13 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 2. **血压项** 只有血管死亡 HR 的推断，且 Series 12 不给数值。Removed on 2 November 2026 (AgeEngine 3.7.0, section 6.3): blood pressure stays out of body age for 1.0.
 3. **步速** 的 HR 来自 ≥65 岁临床步速，<50 岁用户只展示趋势。
 4. **睡眠 RHR 的参照点**（60/64 bpm）来自 WHOOP 的 healthspan 阈值，不是人群中位数；设置页可调。
-5. **Apple VO2 max 的系统偏置** 方向因人而异（高体能人群低估约 6，宽体能样本偏置仅 1.4）；无校准值时显示 ±2.6 岁偏置区间。
+5. **Apple VO2 max 的系统偏置** 方向因人而异（高体能人群低估约 6，宽体能样本偏置仅 1.4）；无校准值时显示 ±2.6 岁偏置区间。 (Since D-UI-25, 25 December 2026, no range is shown. For a very fit
+   person the watch reads low, so body age reads older than it should until a lab value is entered; Methods says so. The error is not corrected for
+   anyone, because a correction would be in most people's favour.)
+5b. **Body age's factors c (0.8, 0.9, 0.8) are a judgement**, not a measured quantity (AgeEngine 3.8.0, section 6.2), and the formula is not
+   validated against any outcome. FRIEND is not a random sample of the United States: it pools treadmill tests from laboratories, and 2015's medians are not
+   today's (the registry's 2022 update is 1.5 to 4.6 lower; it was refused, because it would flatter everyone). Handling: body age is told as a comparison
+   with typical people, never as a forecast of life ("It doesn't predict how long you will live").
 6. **单日微生命** 是"若每天如此"的折算，不是当日因果；Spiegelhalter 原文明确不适用于单次暴露。文案与方法页都写明。
 7. **饮酒** 未记录，是最大的未观测混杂；模型的 β 称"关联"。
 8. **WHOOP 5.0/MG** 尚无独立同行评审验证，现有精度数据来自 4.0。
@@ -1593,7 +1655,8 @@ Experiment（按读段随机化两个因子、逐段入库、中心化回归、N
 - Bellenger CR et al. Sensors 2021;21:3571; Miller DJ et al. Sensors 2022;22:6317.
 - Apple, Using Apple Watch to Estimate Cardio Fitness with VO2 max (2021); PLoS One 2025 validation; Series 10 validation (2026).
 - Nunan D et al. PACE 2010;33:1407; Natarajan A et al. Lancet Digit Health 2020;2:e650; Tegegne BS et al. Eur J Prev Cardiol 2020.
-- Loe H et al. PLoS One 2013;8:e64319; Nes BM et al. MSSE 2011.
+- Loe H et al. PLoS One 2013;8:e64319 (body age's fitness reference until AgeEngine 3.7.1); Nes BM et al. MSSE 2011.
+- Kaminsky LA, Arena R, Myers J. Mayo Clin Proc 2015;90:1515 (the FRIEND registry; body age's fitness reference since AgeEngine 3.8.0).
 - West M, Harrison J. Bayesian Forecasting and Dynamic Models, 2nd ed. 1997; pydlm 用户指南.
 - Plews DJ et al. Sports Med 2013; IJSPP 2014;9:783; Buchheit M. Front Physiol 2014;5:73.
 - Kiviniemi AM et al. Eur J Appl Physiol 2007; Vesterinen V et al. MSSE 2016; Javaloyes A et al. IJSPP 2019; Düking P et al. J Sci Med Sport 2021.

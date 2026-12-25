@@ -9,7 +9,7 @@ import Testing
 struct WeeklyAgeLineTests {
 
     /// A weekly series, seven days apart, ending on `ReadoutFixtures.today`; nil: a week without a shown difference.
-    private func series(_ differences: [Double?]) -> MetricSeries {
+    private func series(_ differences: [Double?], annotations: [AnnotationKind] = []) -> MetricSeries {
         let today: LocalDay = ReadoutFixtures.today
         let points: [SeriesPoint] = differences.enumerated().map { index, difference in
             SeriesPoint(
@@ -19,7 +19,7 @@ struct WeeklyAgeLineTests {
         }
         return MetricSeries(
             metric: .bodyAge, style: MetricStyleCatalog.style(for: .bodyAge), days: today.adding(days: -84)...today, points: points,
-            annotations: [],
+            annotations: annotations.map { SeriesAnnotation(id: $0.rawValue, kind: $0, days: today...today, detailKey: nil) },
             summary: SeriesSummary(
                 latestWeekMean: nil, previousFourWeekMean: nil, change: nil, verdict: .notEnoughChangeToCall, validDays: points.count, coverage: 1
             )
@@ -42,6 +42,16 @@ struct WeeklyAgeLineTests {
         #expect(WeeklyAgeLine.make(series: series([]), actualAge: 36) == nil)
         #expect(WeeklyAgeLine.make(series: series([nil, -2]), actualAge: 36) == nil)
         #expect(WeeklyAgeLine.make(series: series([-2, -2]), actualAge: 36) != nil)
+    }
+
+    /// "From this formula on" under the chart is for someone whose earlier weeks were left out; to everybody else it would speak of a
+    /// formula they never had.
+    @Test("The line says that it begins with a new formula only when the series does")
+    func newFormula() throws {
+        let plain = try #require(WeeklyAgeLine.make(series: series([-2, -3], annotations: [.deviceChange, .travel]), actualAge: 36))
+        #expect(!plain.beginsWithNewFormula)
+        let updated = try #require(WeeklyAgeLine.make(series: series([-2, -3], annotations: [.travel, .formulaChange]), actualAge: 36))
+        #expect(updated.beginsWithNewFormula && updated.weeks == plain.weeks)
     }
 
     /// The words "Real age 36" stand between the dashed line and the plot's edge, which has to leave them room.

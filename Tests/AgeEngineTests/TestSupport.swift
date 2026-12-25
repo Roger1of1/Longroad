@@ -7,7 +7,7 @@ func isApproximatelyEqual(_ a: Double, _ b: Double, tolerance: Double) -> Bool {
     abs(a - b) <= tolerance
 }
 
-/// 测试画像：默认 40 岁男（s = 1.0、步速 w = 0），其余由各测试显式传。
+/// 测试画像：默认 40 岁男（步速 w = 0），其余由各测试显式传。
 func makeProfile(sex: Sex = .male, ageYears: Double = 40) -> UserProfile {
     UserProfile(sex: sex, ageYears: ageYears, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
 }
@@ -75,8 +75,8 @@ func makeRow(isScored: Bool = true, isCalibrating: Bool = false, labels: Set<Con
     )
 }
 
-/// 规格 6.4「典型」回归夹具：40 岁男、VO2 max 已校准（偏置 0）、四项各约 1 SD 有利偏离、后验 SD 取 60 日均值量级。
-/// 半宽约 1.63 岁（AgeEngine 3.7.0 起没有血压一项；3.4.0–3.6.0 带 SBP 112 时是 2.07）；数值推导见
+/// 规格 6.4「典型」回归夹具：40 岁男、VO2 max 已校准（偏置 0）、四项各在有利一侧、后验 SD 取 60 日均值量级。
+/// 半宽约 3.02 岁（AgeEngine 3.8.0；3.7.x 是 1.63，3.4.0–3.6.0 带 SBP 112 时是 2.07）；数值推导见
 /// `AgeIntervalPropagatorTests.typicalInputsHalfWidth`。
 func makeTypicalInputs() -> AgeInputs {
     AgeInputs(
@@ -89,6 +89,16 @@ func makeTypicalInputs() -> AgeInputs {
         ],
         vo2MaxCalibrationOffset: 0
     )
+}
+
+/// A stored lag state with every field given.
+func makeLagState(displayed: Int, lastRounded: Int, levels: [AgeMetric: Double], weekIndex: Int) -> DisplayLagState {
+    var state = DisplayLagState()
+    state.displayedDelta = displayed
+    state.lastRounded = lastRounded
+    state.levelsAtLastChange = levels
+    state.weekIndex = weekIndex
+    return state
 }
 
 // MARK: - Task 5：微生命的寿命表替身

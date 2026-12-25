@@ -7,6 +7,10 @@ import Testing
 /// 长期层第 27 周才启用，DLM 的呼吸率水平没有下游消费方。年龄引擎「校准中」期间年龄行只显示「校准中」，状态项年数也不显示
 ///（`AgeLineFormatter`），所以它的解除门必须至少和 warmup 窗口一样长。数值理由（窗口末先验中心的权重）与生产路径的滤波测试在
 /// `ModelEngineTests/WarmupPriorRulingTests`。
+///
+/// Since AgeEngine 3.7.1 (25 December 2026) an early body age is shown before the gate opens. It keeps to the same ruling: until the
+/// heart-rate trend has taken in `sleepRHRWarmupNights` nights, the body age reads the plain mean of the nights instead of the trend
+/// (`AgeInputsBuilder.sleepRHRObservation`), and that mean needs a warm-up window of nights itself.
 @Suite("年龄引擎校准门覆盖 warmup 窗口（阶段 4 Task 2）")
 struct CalibrationGateCoversWarmupTests {
 
@@ -24,6 +28,9 @@ struct CalibrationGateCoversWarmupTests {
         // 打分夜门 − 14（两者都按夜计）。这个数也要不小于规格窗口：现为 21 − 14 = 7，正好相等；门再降一夜就红。
         let updatesAtGate = Exit.scoredNights - EngineParameters.Covariates.zScoreMinimumCount
         #expect(updatesAtGate >= Warmup.sleepRHRWarmupNights, "门过时 RHR 滤波器约更新 \(updatesAtGate) 次")
+
+        // The first number, before the gate: at least one warm-up window of nights.
+        #expect(Exit.firstNumberScoredNights >= Warmup.sleepRHRWarmupNights)
 
         // VO2 max：门 ≥3 次合格估计。年龄引擎的 VO2 max 读 60 日样本均值（`AgeInputsBuilder.vo2MaxObservation`），不读 DLM；
         // 门仍不小于窗口，将来改读 DLM 也成立。

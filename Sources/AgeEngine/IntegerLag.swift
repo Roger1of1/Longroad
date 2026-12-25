@@ -15,6 +15,9 @@ import Foundation
 /// **一周只算一次**：已经显示过、且 `weekIndex` ≤ 上次的调用（结算重试、`AgeEngine.version` 升级让 `_ageWeekly`
 /// 过期后的本周重算、周更估计解不开）不算又一次周更——原样返回当前显示、状态不动。否则同周第二次调用会把本周
 /// 自己刚记下的候选当成「上一次周更的候选」，一周之内就满足 (b)，绕过连续两周的要求。与 `BodyShapeSmoother` 同一约定。
+///
+/// **One exception, once** (AgeEngine 3.8.0): when the number in the state was made by an older formula, `commitAtOnce` replaces it
+/// straight away. The lag keeps a number from jumping with a person's weeks; it is not there to hide that the formula changed.
 public enum IntegerLag {
 
     /// 返回本次显示整数（可能不变）。`delta` 必须有限。
@@ -52,6 +55,23 @@ public enum IntegerLag {
             return candidate
         }
         return displayed
+    }
+
+    /// Shows round(Δ) now, whatever the state holds and whichever weeks it has seen (type doc). The state ends as after a first showing,
+    /// so the lag goes on from there. The week never moves back: a settlement of an older cycle must not let a week count twice.
+    @discardableResult
+    public static func commitAtOnce(
+        _ state: inout DisplayLagState,
+        delta: Double,
+        levels: [AgeMetric: Double],
+        weekIndex: Int
+    ) -> Int {
+        precondition(delta.isFinite, "delta 必须是有限数")
+        let candidate = roundedCandidate(delta)
+        state.lastRounded = candidate
+        state.weekIndex = max(weekIndex, state.weekIndex ?? weekIndex)
+        commit(candidate, levels: levels, to: &state)
+        return candidate
     }
 
     /// 候选整数 = round(Δ)，half away from zero（`FloatingPointRoundingRule.toNearestOrAwayFromZero`）。

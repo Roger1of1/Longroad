@@ -49,6 +49,8 @@ extension SceneConstants {
             public static let backpackWeight: [Double] = [0.3, 0.5, 0.7, 0.9, 1.0]
             /// 拄杖上线：平滑后 Δ ≥ +5 拄杖。阶段 7 Task 7（SceneEngine 3.4.0，裁定 R-P7-33）：与身体年龄的呈现类别对齐——|显示 Δ| ≤ 4 是
             /// 「与同龄人持平」，≥ 5 才说偏老（`AgeEngine.BodyAgePresentation`），画面不能在「持平」的人身上画拐杖（原为 +4）。
+            /// Since 25 December 2026 (D-UI-25) the words go by the year and no screen says "on par"; the cane keeps this threshold, with
+            /// AgeEngine 3.8.0 too, whose number spreads wider.
             public static let caneOnDelta: Double = 5
             /// 拄杖下线：平滑后 Δ < +4.5 收杖（滞回半档不变，避免 Δ 在 5 附近周更时拐杖闪烁；原为 +3.5）。
             public static let caneOffDelta: Double = 4.5

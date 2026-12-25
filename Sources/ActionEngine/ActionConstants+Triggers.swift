@@ -105,7 +105,7 @@ extension ActionConstants {
         /// 2026-10-02 第 34 节两通道都过（macOS run #47 正式确认，与 Linux 预览逐数相同）、排除集清空，两键起作用）。
         public static let aerobicDeclineKeys: [FeatureKey] = [.vo2Max, .walkingSpeed, .walkingHeartRate, .heartRateRecovery]
 
-        /// VO2 max 超 4 周无合格样本（规格 8.2 W）= 年龄引擎「超过 4 周无合格样本」的同一个 28 天（规格 6.4）。
+        /// VO2 max 超 4 周无合格样本（规格 8.2 W）：the 28 days of spec 6.4, which only this action still reads (AgeEngine 3.8.0).
         public static let vo2StaleAfterDays: Int = AgeParameters.Metric.VO2Max.staleAfterDays
     }
 }

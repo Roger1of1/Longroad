@@ -107,6 +107,10 @@ struct HomeScenePage: View {
         }
         // Another sample day: what was asked of the one before is put away.
         .onChange(of: sample?.day) { touch.putAway() }
+        // A sample day opened over Home may have taught what the hint says.
+        .onChange(of: isCovered) { _, covered in
+            if !covered { hint = SceneHome.touchHint }
+        }
         .onChange(of: scenePhase) { _, phase in
             // A pull the system interrupted (a call, the app switcher) settles back.
             if phase != .active { pull.touchEnded(motion: motion) }

@@ -17,6 +17,11 @@ extension ReportCopy {
         case .engineRevision: LocalizedCopy(en: "Updated after it was first shown", zhHans: "显示之后又更新过")
         case .reproductiveStatus: LocalizedCopy(en: "Cycle tracking paused", zhHans: "周期建模暂停")
         case .experimentLocked: LocalizedCopy(en: "An experiment reached a result", zhHans: "一个实验有了结论")
+        case .formulaChange:
+            LocalizedCopy(
+                en: "Body age has a new formula from here, so the weeks before it aren't drawn with these",
+                zhHans: "从这里起身体年龄换了新公式，之前的几周不和这些画在一起"
+            )
         }
     }
 

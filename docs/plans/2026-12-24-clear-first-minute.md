@@ -392,8 +392,8 @@ scrolls above the figure where it must.
 **Reduce Motion:** words and washes change; the sky's piece and the line change without animation.
 
 **How the response is drawn.** One new environment value `sceneHighlight: ScenePart?` in SceneRendering, nil by default, read in
-`Sources/SceneRendering/WatercolorBackdrop.swift`: a `scaleEffect` on `weatherPieces` about the piece's centre, and the stroke width and opacity
-in `drawLines`. Nil draws every picture exactly as before, so widgets and image tests do not change.
+`Sources/SceneRendering/WatercolorBackdrop.swift`: a `scaleEffect` on `weatherPieces` about the lower corner of its paint that faces him (about its
+centre the grown-up in mid-stride would have met it on the smallest phones), and the stroke width and opacity in `drawLines`. Nil draws every picture exactly as before, so widgets and image tests do not change.
 The chosen part is `@State` in `HomeScenePage`, because the overlay sits in a timeline that restarts.
 
 ### 3.5 Body age, wherever it appears
@@ -427,11 +427,13 @@ storage and exports. No praise for a one-year change: it is inside the noise.
 | State | English | Chinese |
 |---|---|---|
 | fewer than 7 scored nights | Wear your watch to sleep for a week, and your body age appears here. | 戴着手表睡一周，这里就会出现你的身体年龄。 |
-| no cardio fitness reading in the last 90 days | Take a few brisk outdoor walks with your watch. Body age needs a cardio fitness reading. | 戴着手表在户外快走几次。有了心肺适能读数，才能算身体年龄。 |
+| no cardio fitness reading in the last 90 days | Body age needs a recent cardio fitness reading. Your Apple Watch makes one from brisk outdoor walks, runs and hikes. | 身体年龄要用最近的心肺适能读数。戴着 Apple Watch 在户外快走、跑步或徒步，手表就会测。 |
 | nothing read yet | Not yet | 还没有 |
 
 Without a cardio fitness reading the number would sit within a year of the real age for 97% of people, which is exactly the complaint. So the
-app asks for the walk instead of showing the real age back. "One walk" would be untrue: Apple says the first estimate takes a day of wear and
+app says what is missing instead of showing the real age back. The sentence says where a reading comes from and tells nobody to walk: it also meets
+people who use a wheelchair, for whom the watch makes none (25 December, lane B's question; until then "Take a few brisk outdoor walks with your watch"),
+and "recent" is for someone whose last reading is more than 90 days old. "One walk" would be untrue: Apple says the first estimate takes a day of wear and
 several outdoor workouts. The calibration checklist and its footnote are removed.
 
 **The card in Details**: "Body age" in the group "Updated weekly" / 每周更新; value 33; line "3 years younger than your real age".
@@ -519,7 +521,7 @@ word was "a sticker" to all three testers, and Home itself is a picture and one 
 - It never meets his head: on the small widget (170 pt) the highest head, the tallest body at the end of the steepest road, is at 32 pt (28 on a
   148 pt one).
 - The sky's piece moves down and in so that it is whole and stays under the line. Today its rays leave the small widget (centre 29 pt from the top,
-  64.6 pt wide). New places in `SceneLayoutMetrics`: small centre (0.79, 0.37), size 0.165; medium centre (0.88, 0.40), size 0.19. Computed with the piece
+  64.6 pt wide). New places in `SceneLayoutMetrics`: small centre (0.79, 0.37), size 0.165; medium centre (0.88, 0.40), size 0.19 (both have moved since: 3.8.2's and 3.12's tables hold the last word, small (0.82, 0.375) and 0.135, medium (0.80, 0.33) and 0.165). Computed with the piece
   sizes in `WatercolorSky.swift`, sun, cloud and rain cloud are then whole on both sides of the picture (it changes sides once he passes the middle) and start at
   36 pt or lower on 170, 31 on 148. The painted
   widget uses the same table, so check its pictures and `tools/watercolor-art/scene_picture.py`, which copies it.
@@ -694,7 +696,7 @@ against the 150 pt of the small widget.
 | no sky reading | the day's sentence as on Home | the same |
 
 The line changes when the sky does, because the timeline has an entry there already. So the widget also says something new two or three times a day. The facts after a tap
-(3.8.2) stay as they are. Size 14 on the small widget, 16 on the medium one (band 10 to 30 pt). The sky's piece: small centre (0.79, 0.37), size 0.165; medium centre
+(3.8.2) stay as they are. Size 14 on the small widget, 16 on the medium one (band 10 to 30 pt). The sky's piece: small centre (0.82, 0.375), size 0.135 (25 December, 05:00 in Seattle; at (0.79, 0.37) and 0.165 the running grown-up and the child's stretch reached into the sun); medium centre
 (0.88, 0.35), size 0.165 (at 0.40 and 0.19 the rain fell into the steep hill).
 
 **(i) For Roger: the focus button.** Recommendation: "Focus 40 min" / 专注 40 分钟, with the length of the day's own rhythm (25 to 50), and a timer for a mark where the open book is
@@ -734,7 +736,7 @@ the baseline under the road's low end, the grabber's place. So he stands where h
 | the landing under the drawn widget's figure (`SceneDrawnLanding`, `groundPolyline(landing:...)`, `groundPolyline(landingAt:...)`) | removed with its tests: it only straightened the line where the road turned, and the road no longer turns. `figureShear` stays |
 | the sky's piece on its own side | keeps clear of the line by rule: its x is the family's `weatherCenterX`, or less where the line would come nearer to its centre than 0.95 weather sizes + 4 pt (measured at right angles to the line) |
 | medium widget | sky's piece at (0.80, 0.33), size 0.165; `topMarginY` 0.06 to 0.19, so that his head stays under the line of text on every slope (he then walks the first third on the steepest hill, which is a day he mostly sits) |
-| small widget | sky's piece at (0.79, 0.37), size 0.165 (lane E) |
+| small widget | sky's piece at (0.82, 0.375), size 0.135 (lane H, after the app probe; lane E's first numbers were (0.79, 0.37) and 0.165) |
 | rectangular Lock Screen widget | the angles times 0.55 (`slopeScale`, 1 for every other family): 72 pt of height leave no sky over a true 18 degrees across 160 pt. The four tiers stay apart |
 | the unlearned hill | the same line, dashed as today |
 

@@ -51,7 +51,9 @@ struct SleepRegularityDoseTests {
         // 70 分：ln HR 在 Q1–Q2 段内 (70 − 65.10)/(75.62 − 65.10) 处，参照在 Q3–Q4 段起点之后 0.01 分。
         let lnAt70 = log(0.80) * (70 - 65.10) / (75.62 - 65.10)
         let lnAtReference = log(0.75) + (log(0.72) - log(0.75)) * (81.0 - 80.99) / (85.22 - 80.99)
-        #expect(isApproximatelyEqual(years(70), 0.85 * 0.5 * (lnAt70 - lnAtReference) / 0.09, tolerance: 1e-12))
+        // The factor is 0.8 since AgeEngine 3.8.0 (0.5 before: 0.868147 years, `SRITallyTests`); the curve and its reference are the same.
+        #expect(isApproximatelyEqual(years(70), 0.85 * 0.8 * (lnAt70 - lnAtReference) / 0.09, tolerance: 1e-12))
+        #expect(isApproximatelyEqual(years(70), 1.389035, tolerance: 1e-6))
     }
 
     @Test("剂量：Q1–Q5 之间单调不增、分段线性（段中点 = 两端均值）、节点处连续")
