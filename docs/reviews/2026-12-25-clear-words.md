@@ -60,6 +60,7 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
   10. **"Remind me then" did nothing and disappeared where the system refuses notifications** (after a Delete All Data, for one: the system keeps the refusal, Longroad forgets that it asked). The
       permission is read first now. Where the system asks no more, the tap opens Longroad's page in the system settings, as Settings does; nothing is noted and the line stays. Back in the app with
       notifications on, the walks are announced and the line goes.
+  11. **"Slope not set yet" is "Hill not set yet"** on the Lock Screen's one line and in VoiceOver's description of the picture: the app speaks of the hill. The Chinese said 坡 all along and stays.
 - What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions
@@ -121,7 +122,6 @@ corrected (`6f33cf87`), and that wider filter has not been run again here.
 
 ## Open points
 
-- `SceneVocabulary.slopeNotSet` still says "Slope not set yet", on the Lock Screen's one line and in VoiceOver's description. The plan's 2.3 changes only the age words there, so it stayed.
 - The App Store subtitle still says "hillside" (`docs/release/app-store-submission.md`, with a replacement proposed beside it): Roger's decision.
 - One Chinese reader who has not seen the app reads the Chinese before the freeze (6.6).
 
