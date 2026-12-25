@@ -529,7 +529,7 @@ widget; a second first-time-user test on its pictures: every answer about the pi
 straight line from the left edge to the right edge (D-UI-26, plan 3.11), and English is the main language. Both are in the preview since about midnight; the
 app's own hill came with lane H, below.
 
-**On the integration branch so far (25 December, about 04:00):**
+**On the integration branch (25 December; all eight lanes are in since about 06:00):**
 - SceneEngine 3.15.0: the figure is never painted pale; the picture carries the reason of the day's age, so the widget can answer a tap.
 - Lane A, done ([note](reviews/2026-12-25-clear-body-age.md)): body age is one number and one sentence in every place, without the veil, the range, "on par" and
   the calibration checks; without a number it says what it takes; one switch in Settings.
@@ -555,6 +555,10 @@ app's own hill came with lane H, below.
   through the day instead of stopping after a moment. The words read the picture and nothing else; no new timer, font or picture. SceneEngine 3.15.0 carries the numbers
   they say. The simulator check touches the words by itself (step 3c). For the day something does not hold on a phone there are three steps back, the last a build
   whose widget does not move (`LONGROAD_STILL_WIDGET`).
+- Lane F, done ([note](reviews/2026-12-25-clear-words.md)): Details (the Notebook until now), its pages, focus and "How do you feel?" in the words Home uses, one name per
+  reading on every surface, each page with the person's number beside their usual. A focus session on the scene Home speaks from the headline and has no card over the picture.
+  Tests keep the retired words out of the app's English and hold Home, Details, the pages and the widget to one another. A tap on a day's head in Details' week says why he looked so,
+  and a card there shows how to put the picture on the Home Screen.
 - The sentence for a missing cardio fitness reading says where a reading comes from and tells nobody to walk, because it also meets people who use a wheelchair. Open for later:
   the day's advice still says "walk" and "steps" to them, as it always has.
 - The page that explains the method (`MethodsContent`) opens in Home's words: the hill is your recovery over seven nights, the sky your energy, the person you. It
@@ -562,7 +566,7 @@ app's own hill came with lane H, below.
   the engines' own numbers and keeps the retired names out of every section. The page's text and its tests now run on Linux too.
 - One rule each for two numbers that Home and the widget both print (from lane E): the week's recovery beside the usual
   (`ReadinessSummary.shareOffUsual`) and the steps of a typical day (`TypicalSteps`).
-- Checked on the joined tree before lane H came in (`65fe5833`): the app's type-check clean in every configuration, 3,503 Linux tests with one failure,
+- Checked on the joined tree before the last five lanes came in (`65fe5833`): the app's type-check clean in every configuration, 3,503 Linux tests with one failure,
   `DynamicTypeSourceGuardTests` on `SceneSampleChrome.swift` (lane C is mending it).
 
 **Round three of the first-time-user test (25 December, about 00:15):** the hill, the sky and the person 7 to 9 of 10 (from 5 to 7), "What should I do today?" 8 to 9
@@ -571,7 +575,7 @@ is plan section 3.12. The preview page has all of it.
 
 **Runs four to seven: the widget alone (25 December, until about 04:15).** The same three users, four versions of its words. What held: last night with its hours at
 rest, and one touch that sets the person's own number beside their usual ("Slept 5 h 50, usually 7 h 36") and names the sun and the hill. Plan section 3.13 is the final
-rule; the preview page and the launch papers have its words. Lane E is building it.
+rule; the preview page, the launch papers and the widget itself (lane E) have its words.
 
 **Next.** Lanes A to H of the plan on `claude/clear-<lane>`, merged into `claude/clear-first-minute`; pictures for Roger; his answers to the plan's section 9; then the Mac round.
 Nothing is merged into the work branch or `main` before his yes.

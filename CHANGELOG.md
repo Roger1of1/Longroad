@@ -38,7 +38,18 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     nothing, that day or at a later launch. The page stays on Home until the person's own first picture, with one honest line about when
     that comes ("No nights found yet" with "What do I need?" where there is nothing to draw from), and opens again behind "How it works" in
     Settings. The six-page tour and the page of blank squared paper are the public build's alone now;
-  - "How do you feel?" is answered by five plain faces instead of five small hikers, which testers took for other people;
+  - "How do you feel?" is answered by five plain faces instead of five small hikers, which testers took for other people, with a word under every
+    face and every box ("Bad" to "Great", "Very low" to "Very high"); "Feeling unwell" and "Off" are gone, because the row says both;
+  - one name per reading on every surface, held by tests (`OneNameTests`, `WidgetOneNameTests`, `ClearWordsCatalogTests`): Recovery is the hill, Energy the
+    sky, "You today" the person, then Steps and Body age. The Notebook is Details, its cards stand by the time they cover, and every page opens
+    with its state and the person's number beside their usual. Retired in the app's English: Notebook, Go, Steady, Care and Recover, "today's age",
+    "on par", "calibrating", the figure as the person's name, the slope as the hill's;
+  - Details' week says why: a tap on a day's head shows that day's reason. At its foot, while no Longroad widget is on a screen, a card shows the
+    three steps that put one there;
+  - a focus session on the scene Home has no card over the picture: the headline says until about when and what comes then ("Focus until about 10:20 AM",
+    "Then walk 10 min"), and the foot card's row fills. "Remind me then" asks for notifications beside the first walk, where they help;
+  - the day's sentences say what to do in plain words ("Take a 25-min walk", "In bed by 10:45 PM");
+  - two totals for the same steps on one page are one number (`StepsCurve.cumulative` counts the hour that holds the waking moment, as the total does);
   - the hill is one straight line from the picture's left edge to its right edge, at the slope's own angle, on every screen, widget
     and Lock Screen picture (Roger, 24 December: "整个坡贯穿这个平面"; D-UI-26). Gone: the level pieces before and after the
     road, the two corners, and the landing under the moving widget's figure. He stands where he stood; the sun and the clouds keep
@@ -88,6 +99,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     - SceneRendering 3.40.0 (`6e41d92d`, inside 3.41.0 below): a band along the top of the Home Screen widgets' pictures for one line of words;
       the sky's piece under it, smaller and whole, and the medium one's top margin 0.19 (0.06 before), so its two steep roads are shorter
       at the same angles. No stored byte and no replay number moves.
+    - "How do you feel?" is version 2 of both its questions (`InsightsConstants.CheckIn`), because the words of the answers changed. The stored numbers stay 1 to 5,
+      an answer counts in the picture as before (`SceneConstants.Scene.CurrentEnergy.questionVersions`), and the closed evaluation of the energy answers
+      keeps to version 1. No stored byte of an old answer moves.
     - `widget.tap` in the App Group (no version of its own): a touch on the moving widget, its size, its time and how many were answered;
       Internal and Beta only, not in a backup, removed by "Delete all data".
     - SceneRendering 3.38.0 → 3.41.0 (`5f760d31`; 3.39.0 and 3.40.0 are the lines above): the ground's line, wash and shadow in every picture with a ground; the sky's piece nearer the middle on Recover's
