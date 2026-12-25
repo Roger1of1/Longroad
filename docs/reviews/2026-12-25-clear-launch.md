@@ -24,8 +24,9 @@ Documents only: no Swift, no build. The texts describe the app **after the other
     clear first minute on a phone.
   - [ui-scene-elements.md](../specs/ui-scene-elements.md) (a dated note and three places), [notebook-motion.md](../specs/notebook-motion.md) (two places),
     [drawn-ages.md](../handoffs/drawn-ages.md) (one line), the weekly question of the [pilot plan](../plans/2026-11-03-testflight-pilot.md).
-- **Next, in order:** parts 2, 3 and 4, one commit each; then the checks and a hostile read.
-- **Open:** the links from the submission document to `launch-shot-list.md` and `public-test.md` hold once parts 2 and 4 are in.
+- **Done:** part 2, [launch-shot-list.md](../release/launch-shot-list.md).
+- **Next, in order:** parts 3 and 4, one commit each; then the checks and a hostile read.
+- **Open:** the links to `launch-kit.md` and `public-test.md` hold once parts 3 and 4 are in.
 
 ## Decisions
 
@@ -35,6 +36,14 @@ Documents only: no Swift, no build. The texts describe the app **after the other
 - **"The person", never "he" in a text for strangers.** Women use the app. The internal checklists that say "him" stay.
 - **The tester guide speaks as "I"** and names nobody. The repository is public.
 - **A tester's note on what TestFlight shows.** Apple shows the developer crash reports, sessions and feedback, so "nothing leaves the phone" is said of the app only.
+
+- **The videos' order.** The plan's single list (widget, sample, touches, body age) became three videos with one idea each. The sample day goes first: it explains
+  the picture in nine seconds and shows no personal number.
+- **A finger on the screen needs a second iPhone.** The first shot of each video shows a finger, and a phone cannot film itself being touched. The list says which
+  shots, for how long nothing else needs it, and what to do without one.
+- **The sample's hill and sky answer only after "Look around first" on a fresh install.** Settings > "How it works" has the three choices and "Close" (lane C's
+  `SceneSampleChrome`, its table of modes). So the video with those touches is filmed on the borrowed phone.
+- **The end card shows no screen of the app,** so no number of anyone's stands on it.
 
 ## Left as it is, and why
 
@@ -54,6 +63,7 @@ Documents only: no Swift, no build. The texts describe the app **after the other
 | `python3 tools/repo-check/repo_check.py`, after part 1 | conflicts 0, secrets 0, large 0, index 0; the only broken links that are mine are the four to the documents of parts 2 and 4 |
 | Apple's field limits, counted by script | promotional text 163 of 170 characters, description 2,797 of 4,000, keywords 90 of 100 bytes, review notes 3,625 of 4,000 bytes (3,829 with the optional paragraph) |
 | `support.html` parsed, every tag closed | yes |
+| the shot list, by script: words in each caption, characters in each Chinese caption, spoken words for each second, width in the app's font at 60 px | at most 7 words, 10 characters, 3 words a second; one caption takes two lines |
 
 ## For the Mac round and the phone
 
