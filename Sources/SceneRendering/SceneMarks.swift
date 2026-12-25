@@ -110,6 +110,7 @@ private struct SceneCloudOutline: Shape {
 
 /// The marks' pencil: the picture's, dashed and fainter for what is not drawn yet, as the dashed ground is.
 private enum SceneMarkPencil {
+    @MainActor
     static func color(drawn: Bool, _ colorScheme: ColorScheme) -> Color {
         let opacity: Double = drawn ? WatercolorArt.pencilOpacity : SceneTheme.Placeholder.dashedGroundOpacity
         return WatercolorArt.pencil(dark: colorScheme == .dark).color.opacity(opacity)

@@ -1,3 +1,4 @@
+import AppCore
 import AppPresentation
 import Foundation
 import Insights
@@ -27,14 +28,6 @@ struct HomeUsualsTests {
         )
     }
 
-    private static func steps(_ values: [Double], from back: Int = 1, isExcluded: Bool = false) -> [(back: Int, value: Double?, isExcluded: Bool)] {
-        values.enumerated().map { (back: back + $0.offset, value: $0.element, isExcluded: isExcluded) }
-    }
-
-    private static func typical(_ values: [(back: Int, value: Double?, isExcluded: Bool)]) -> Double? {
-        HomeUsuals.make(today: today, sleep: nil, steps: series(.steps, values)).steps
-    }
-
     @Test("The usual night is the week tab's: the sleep series' own summary, or nothing")
     func usualNight() {
         let night = Self.series(.sleepDuration, [(1, 5.8, false)], usual: 7.6)
@@ -47,21 +40,10 @@ struct HomeUsualsTests {
         #expect(HomeUsuals.make(today: Self.today, sleep: nil, steps: nil).sleepHours == nil)
     }
 
-    @Test("A typical day is the median of the four weeks before today")
+    @Test("The typical day is the rule the widget's line goes by too (`TypicalSteps`, with its own tests in AppCore)")
     func typicalDay() {
-        let ordinary: [Double] = (0..<28).map { 5_000 + 100 * Double($0) }
-        #expect(Self.typical(Self.steps(ordinary)) == 6_350)
-        // Neither today's steps so far nor a day before the four weeks moves it.
-        #expect(Self.typical(Self.steps(ordinary) + [(0, 200, false), (29, 40_000, false), (30, 40_000, false)]) == 6_350)
-    }
-
-    @Test("Two weeks of days, or none; travel and unwell days do not count")
-    func enoughDays() {
-        #expect(Self.typical(Self.steps(Array(repeating: 6_000, count: 14))) == 6_000)
-        #expect(Self.typical(Self.steps(Array(repeating: 6_000, count: 13))) == nil)
-        let away = Self.steps(Array(repeating: 19_000, count: 9), from: 15, isExcluded: true)
-        #expect(Self.typical(Self.steps(Array(repeating: 6_000, count: 14)) + away) == 6_000)
-        #expect(Self.typical(Self.steps(Array(repeating: 6_000, count: 13)) + away) == nil)
-        #expect(Self.typical(Self.steps(Array(repeating: 6_000, count: 13)) + [(20, nil, false), (21, .nan, false)]) == nil)
+        let days = Self.series(.steps, (0..<28).map { (back: 1 + $0, value: 5_000 + 100 * Double($0), isExcluded: false) })
+        #expect(HomeUsuals.make(today: Self.today, sleep: nil, steps: days).steps == 6_350)
+        #expect(TypicalSteps.of(days, today: Self.today) == 6_350)
     }
 }

@@ -136,7 +136,7 @@ struct SceneTouchMapTests {
     func alongTheLine() {
         for each in Self.everyCase() {
             for x in stride(from: CGFloat(1), to: each.size.width, by: 9) {
-                let line: CGFloat = each.map.groundY(at: x)
+                let line: CGFloat = each.geometry.groundY(at: x)
                 for dy in [-SceneTouchMap.overTheLine + 1, 0, 8] {
                     let point = CGPoint(x: x, y: line + dy)
                     let target = each.map.target(at: point)
@@ -174,19 +174,9 @@ struct SceneTouchMapTests {
         for screen in Self.screens {
             let each = Self.make(screen, .steady, u: 0.2, body: Self.bodies[2], row: 330)
             let x: CGFloat = screen.size.width - 30
-            #expect(each.map.groundY(at: x) > each.footTop, "\(each.name): the card does not reach the ground here")
+            #expect(each.geometry.groundY(at: x) > each.footTop, "\(each.name): the card does not reach the ground here")
             #expect(each.map.target(at: CGPoint(x: x, y: each.footTop - 43)) == .part(.hill), "\(each.name)")
         }
-    }
-
-    @Test("The ground line is read as it is drawn, whatever its points are")
-    func groundLine() {
-        let each = Self.make(Self.screens[2], .care, u: 0.5, body: Self.bodies[1])
-        for point in each.geometry.groundLine {
-            #expect(abs(each.map.groundY(at: point.x) - point.y) < 1e-9)
-        }
-        // His feet stand on it.
-        #expect(abs(each.map.groundY(at: each.geometry.figureGround.x) - each.geometry.figureGround.y) < 1e-6)
     }
 
     @Test("The sky's piece stays clear of him also while it answers (it stands a little larger)")

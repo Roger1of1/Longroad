@@ -49,10 +49,6 @@ public struct SceneGeometry: Sendable, Equatable {
     /// moved to the left.
     public let skyIsTrailing: Bool
 
-    /// The ground line as it is drawn (`PlaceholderLayout.groundPolyline`), from the canvas's left edge to its right edge: what lies
-    /// under it is the hill.
-    public let groundLine: [CGPoint]
-
     /// The figure's width as a share of its height (the older man's cane included: `FigureBodyFit`'s widest body, 0.418 of his own
     /// height in the stand, and a little over it for the arm that swings).
     static let figureWidthShare: CGFloat = 0.46
@@ -85,7 +81,6 @@ public struct SceneGeometry: Sendable, Equatable {
         self.figureReach = figureReach ?? FigureReach.of(bodyID: nil, posture: parameters.posture, slope: parameters.slopeTier)
         self.skyCenter = place.center
         self.skyIsTrailing = place.side > 0
-        self.groundLine = layout.groundPolyline
         if let weather = parameters.sketch.contains(.emptySky) ? nil : parameters.weather {
             self.skyRect = Self.skyReach(WatercolorSky.pieces(weather, in: layout, at: place), weatherSize: layout.weatherSize)
         } else {

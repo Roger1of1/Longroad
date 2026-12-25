@@ -52,9 +52,9 @@ struct SceneAnswerTests {
         return SceneAnswer.sky(WeatherReadout.make(snapshot: snapshot, at: at(10)), spirit: spirit, at: at(10), calendar: calendar)
     }
 
-    static func hill(_ tier: StatusTier, share: Double? = nil, bandPosition: Double = 0) -> SceneAnswer {
+    static func hill(_ tier: StatusTier, percent: Int? = nil, bandPosition: Double = 0) -> SceneAnswer {
         let report: DailyReport = ReadoutFixtures.report(tier: tier, bandPosition: bandPosition)
-        return SceneAnswer.hill(SlopeReadout.make(report: report, sceneIsDashed: false, firstRun: false), share: share)
+        return SceneAnswer.hill(SlopeReadout.make(report: report, sceneIsDashed: false, firstRun: false), percent: percent)
     }
 
     static func you(_ level: FigureAgeLevel, _ reason: DailyFigureAge.Reason, slept: Double? = nil, usual: Double? = 7.6) -> SceneAnswer {
@@ -100,19 +100,19 @@ struct SceneAnswerTests {
 
     static let hills: [Case] = [
         Case(
-            "Good", hill(.go, share: 0.09), "Downhill: you have recovered well this week", "下坡：这几晚恢复得很好",
+            "Good", hill(.go, percent: 9), "Downhill: you have recovered well this week", "下坡：这几晚恢复得很好",
             link: "9% above your usual over the last 7 nights"
         ),
         Case(
-            "Normal", hill(.steady, share: 0.03), "Flat road: your recovery is normal", "平路：这几晚恢复正常",
+            "Normal", hill(.steady, percent: 3), "Flat road: your recovery is normal", "平路：这几晚恢复正常",
             link: "As usual over the last 7 nights"
         ),
         Case(
-            "Low", hill(.care, share: -0.12), "Uphill: your recovery is low this week", "上坡：这几晚恢复偏低",
+            "Low", hill(.care, percent: -12), "Uphill: your recovery is low this week", "上坡：这几晚恢复偏低",
             link: "12% below your usual over the last 7 nights"
         ),
         Case(
-            "Very low", hill(.recover, share: -0.21), "Steep hill: your recovery is very low", "陡坡：这几晚恢复很低",
+            "Very low", hill(.recover, percent: -21), "Steep hill: your recovery is very low", "陡坡：这几晚恢复很低",
             link: "21% below your usual over the last 7 nights"
         ),
         Case(
@@ -120,19 +120,19 @@ struct SceneAnswerTests {
             link: "From your heartbeat while asleep, last 7 nights"
         ),
         Case(
-            "last night missing", SceneAnswer.hill(.waiting(.lastNight), share: nil), "The road is dashed until last night's sleep is here",
+            "last night missing", SceneAnswer.hill(.waiting(.lastNight), percent: nil), "The road is dashed until last night's sleep is here",
             "昨晚的睡眠还没到，路先画成虚线"
         ),
         Case(
-            "the first days", SceneAnswer.hill(.waiting(.firstData), share: nil), "The road is dashed while Longroad learns your usual",
+            "the first days", SceneAnswer.hill(.waiting(.firstData), percent: nil), "The road is dashed while Longroad learns your usual",
             "还在了解你的平常，路先画成虚线"
         ),
         Case(
-            "no usual range yet", SceneAnswer.hill(.waiting(.notAssessed(.bandNotEstablished)), share: nil),
+            "no usual range yet", SceneAnswer.hill(.waiting(.notAssessed(.bandNotEstablished)), percent: nil),
             "The road is dashed while Longroad learns your usual", "还在了解你的平常，路先画成虚线"
         ),
         Case(
-            "travelling", SceneAnswer.hill(.waiting(.notAssessed(.travelNotAssessed)), share: nil), "No recovery reading today, so the road is dashed",
+            "travelling", SceneAnswer.hill(.waiting(.notAssessed(.travelNotAssessed)), percent: nil), "No recovery reading today, so the road is dashed",
             "今天没有恢复读数，路先画成虚线"
         ),
     ]
@@ -252,40 +252,41 @@ struct SceneAnswerTests {
 
     // MARK: The week beside the usual
 
-    /// The hill, where the week's mean stands in the usual range (`bandPosition`: beyond 1 is out of it), the share, and the line.
-    static let weeks: [(tier: StatusTier, bandPosition: Double, share: Double?, link: String)] = [
-        (.go, 1.4, 0.05, "5% above your usual over the last 7 nights"), (.go, 1.4, 0.123, "12% above your usual over the last 7 nights"),
-        (.care, -1.4, -0.05, "5% below your usual over the last 7 nights"),
-        (.steady, 0, 0, "As usual over the last 7 nights"), (.steady, 0.5, 0.044, "As usual over the last 7 nights"),
-        (.steady, -0.5, -0.044, "As usual over the last 7 nights"),
+    /// The hill, where the week's mean stands in the usual range (`bandPosition`: beyond 1 is out of it), its per cent off the usual
+    /// (`ReadinessSummary.percentOffUsual`), and the line.
+    static let weeks: [(tier: StatusTier, bandPosition: Double, percent: Int, link: String)] = [
+        (.go, 1.4, 5, "5% above your usual over the last 7 nights"), (.go, 1.4, 12, "12% above your usual over the last 7 nights"),
+        (.care, -1.4, -5, "5% below your usual over the last 7 nights"),
+        (.steady, 0, 0, "As usual over the last 7 nights"), (.steady, 0.5, 4, "As usual over the last 7 nights"),
+        (.steady, -0.5, -4, "As usual over the last 7 nights"),
         // Inside the usual range a number still says "normal".
-        (.steady, 0.8, 0.08, "8% above your usual over the last 7 nights"),
-        (.steady, -0.8, -0.08, "8% below your usual over the last 7 nights"),
+        (.steady, 0.8, 8, "8% above your usual over the last 7 nights"),
+        (.steady, -0.8, -8, "8% below your usual over the last 7 nights"),
     ]
     /// The number would say something else than the hill, or there is none.
-    static let otherWeeks: [(tier: StatusTier, bandPosition: Double, share: Double?)] = [
-        (.go, 0.9, 0.04), (.go, -0.2, -0.02), (.care, -0.9, -0.03), (.care, 0.4, 0.06), (.recover, 0.1, 0.01), (.recover, 1.2, 0.11),
-        (.steady, -1.3, -0.14), (.steady, 1.3, 0.14), (.care, -1.4, nil), (.steady, 0, .nan), (.go, 1.4, .infinity),
+    static let otherWeeks: [(tier: StatusTier, bandPosition: Double, percent: Int?)] = [
+        (.go, 0.9, 4), (.go, -0.2, -2), (.care, -0.9, -3), (.care, 0.4, 6), (.recover, 0.1, 1), (.recover, 1.2, 11),
+        (.steady, -1.3, -14), (.steady, 1.3, 14), (.care, -1.4, nil), (.steady, 0, nil),
     ]
 
     @Test("The week in percent of the person's usual, from five percent up; under it, as usual", arguments: weeks)
-    func weekFacts(tier: StatusTier, bandPosition: Double, share: Double?, link: String) {
-        let answer = Self.hill(tier, share: share, bandPosition: bandPosition)
+    func weekFacts(tier: StatusTier, bandPosition: Double, percent: Int, link: String) {
+        let answer = Self.hill(tier, percent: percent, bandPosition: bandPosition)
         #expect(CatalogText.shared.words(answer.link, .english) == link)
     }
 
     @Test("A held hill, a hill steep for one night, or no number: the line says what the hill reads", arguments: otherWeeks)
-    func weekWithoutItsNumber(tier: StatusTier, bandPosition: Double, share: Double?) {
-        let answer = Self.hill(tier, share: share, bandPosition: bandPosition)
+    func weekWithoutItsNumber(tier: StatusTier, bandPosition: Double, percent: Int?) {
+        let answer = Self.hill(tier, percent: percent, bandPosition: bandPosition)
         #expect(CatalogText.shared.words(answer.link, .english) == "From your heartbeat while asleep, last 7 nights")
     }
 
     @Test("In Chinese the week's numbers stand in their own places")
     func weekInChinese() {
-        func words(_ tier: StatusTier, _ share: Double?) -> String { CatalogText.shared.words(Self.hill(tier, share: share).link, .chinese) }
-        #expect(words(.care, -0.12) == "最近 7 晚比平常低 12%")
-        #expect(words(.go, 0.09) == "最近 7 晚比平常高 9%")
-        #expect(words(.steady, 0.01) == "最近 7 晚和平常一样")
+        func words(_ tier: StatusTier, _ percent: Int?) -> String { CatalogText.shared.words(Self.hill(tier, percent: percent).link, .chinese) }
+        #expect(words(.care, -12) == "最近 7 晚比平常低 12%")
+        #expect(words(.go, 9) == "最近 7 晚比平常高 9%")
+        #expect(words(.steady, 1) == "最近 7 晚和平常一样")
         #expect(words(.steady, nil) == "看的是最近 7 晚睡着时的心跳")
     }
 

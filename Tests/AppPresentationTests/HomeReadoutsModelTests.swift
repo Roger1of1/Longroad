@@ -418,6 +418,24 @@ struct HomeReadoutsModelTests {
         #expect(h.model.sleepAgainstUsual(drawn: waiting) == nil, "last night is not in yet: the usual alone says nothing")
     }
 
+    @Test("The week's recovery beside the usual comes from the report the slope is read from; a lock hides it")
+    func recoveryPercent() async throws {
+        let h = try Harness()
+        // 42 ms against a usual range of 41 to 55 ms, whose middle is 47.5 ms (the ratio's own middle).
+        h.insights.reports = [ReadoutFixtures.report(milliseconds: 42)]
+        #expect(h.model.recoveryPercent(drawn: ReadoutFixtures.snapshot()) == nil, "nothing read yet")
+        await h.model.load()
+        #expect(h.model.recoveryPercent(drawn: ReadoutFixtures.snapshot()) == -12)
+        h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now)
+        #expect(h.model.recoveryPercent(drawn: ReadoutFixtures.snapshot()) == nil)
+
+        // No usual range in the report yet: no number, as the slope's own page then has none on Home.
+        h.entitlement.entitlement = .unlocked
+        h.insights.reports = [ReadoutFixtures.report(milliseconds: 42, band: nil, bandPosition: nil)]
+        await h.model.load()
+        #expect(h.model.recoveryPercent(drawn: ReadoutFixtures.snapshot()) == nil)
+    }
+
     @Test("A usual that comes back locked is not kept, and is read again after the unlock; a lock hides both at once")
     func lockedUsuals() async throws {
         let h = try Harness()

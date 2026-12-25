@@ -37,14 +37,14 @@ public struct SceneTouchMap: Sendable, Equatable {
     public let sky: CGRect?
     /// The measured top of the foot's card, which ends the hill.
     public let footTop: CGFloat
-    private let ground: [CGPoint]
+    private let geometry: SceneGeometry
 
     public init(geometry: SceneGeometry, grabber: CGRect, footTop: CGFloat) {
         person = [Self.widened(geometry.figureRect)] + geometry.figureZones
         self.grabber = grabber
         sky = geometry.skyRect.isEmpty ? nil : Self.widened(geometry.skyRect)
         self.footTop = footTop
-        ground = geometry.groundLine
+        self.geometry = geometry
     }
 
     /// What a touch at `point` lands on; nil for the empty sky.
@@ -58,18 +58,7 @@ public struct SceneTouchMap: Sendable, Equatable {
 
     /// Where the hill's target begins at `x`: over the ground line, and never less than a target's height over the foot's card.
     func hillTop(at x: CGFloat) -> CGFloat {
-        min(groundY(at: x) - Self.overTheLine, footTop - Self.least)
-    }
-
-    /// The ground line's height at `x`, on the line as it is drawn; at its end where `x` lies beyond it.
-    func groundY(at x: CGFloat) -> CGFloat {
-        guard let first = ground.first, let last = ground.last else { return footTop }
-        if x <= first.x { return first.y }
-        for (from, to) in zip(ground, ground.dropFirst()) where x <= to.x {
-            let run: CGFloat = to.x - from.x
-            return run > 0 ? from.y + (to.y - from.y) * (x - from.x) / run : to.y
-        }
-        return last.y
+        min(geometry.groundY(at: x) - Self.overTheLine, footTop - Self.least)
     }
 
     /// `rect`, at least `least` points wide and high about its own middle.

@@ -214,6 +214,13 @@ public final class HomeReadoutsModel {
         )
     }
 
+    /// How far the last nights' recovery stands from the person's usual, in whole per cent (`ReadinessSummary.percentOffUsual`), from
+    /// the report the slope is read from: the fact under Home's answer to a touch on the hill (D-UI-25). nil without the week's mean,
+    /// or while its report has no usual range yet.
+    public func recoveryPercent(drawn: SceneSnapshot?) -> Int? {
+        todayReport(drawn: drawn)?.readiness?.percentOffUsual()
+    }
+
     /// 这一档从哪天起（首页的「since」）。
     public func slopeSince(drawn: SceneSnapshot?) -> LocalDay? {
         guard let report = todayReport(drawn: drawn) else { return nil }

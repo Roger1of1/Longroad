@@ -137,7 +137,7 @@ let package = Package(
         // `Shared/Localizable.xcstrings`.
         .target(
             name: "AppPresentation",
-            dependencies: ["Ingestion", "FocusSession", "Insights", "SceneEngine", "AgeEngine", "ActionEngine", "VitalsCore"],
+            dependencies: ["AppCore", "Ingestion", "FocusSession", "Insights", "SceneEngine", "AgeEngine", "ActionEngine", "VitalsCore"],
             sources: [
                 "Motion", "Readouts", "Scene/BackfillFill+Progress.swift",
                 "Onboarding/OnboardingPipelineHold.swift", "Onboarding/FirstPictureOutlook.swift",
@@ -151,8 +151,8 @@ let package = Package(
         .testTarget(
             name: "AppPresentationTests",
             dependencies: [
-                "AppPresentation", "Ingestion", "FocusSession", "Insights", "SceneEngine", "AgeEngine", "ActionEngine", "VitalsCore",
-                "TestSupport",
+                "AppPresentation", "AppCore", "Ingestion", "FocusSession", "Insights", "SceneEngine", "AgeEngine", "ActionEngine",
+                "VitalsCore", "TestSupport",
             ],
             exclude: ["Readouts/FigureAgeReadoutTests.swift", "Readouts/NotebookWeekTests.swift"],
             sources: ["Motion", "Readouts", "Onboarding", "Scene"]
