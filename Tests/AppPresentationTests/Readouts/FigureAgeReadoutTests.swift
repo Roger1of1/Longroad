@@ -83,7 +83,7 @@ struct FigureAgeReadoutTests {
         // No level today: the strip still ends on the latest record's day, and no head is ringed as today's.
         let waiting = FigureAgePage.make(drawn: Self.snapshot(nil), records: records, today: ReadoutFixtures.today)
         #expect(waiting.today == nil && waiting.parts.isEmpty && waiting.week.last?.day == ReadoutFixtures.today.adding(days: -1))
-        #expect(!waiting.week.contains(where: \.isToday))
+        #expect(waiting.week.allSatisfy { !$0.isToday })
     }
 
     @Test("Each day of the strip is named by the morning after its night, and keeps the reason recorded for it")
