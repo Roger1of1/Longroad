@@ -129,6 +129,7 @@ public enum AppCoreConstants {
         /// 裁定值，规格未给：主睡眠的 end 距今超过 20 小时就不再当「今晨起床」——新一夜还没进库（WHOOP 没同步、昨夜没戴）时，
         /// 昨天的起床不能让昨天的步数算进今天、让预报从昨天起算（规格 10.6「绝不用旧值冒充今日值」）；超出时日内桶从当地零点起、
         /// 起床交给首个心率样本。20 h：人很少连续醒着更久，同时覆盖熬夜到次日凌晨。不复用 36 h 的结算陈旧阈值——那是结算周期的尺度。
+        /// Since 25 December 2026 also how long a settled night is "last night" for the words and for his age (`LastNight`).
         public static let maximumAwakeSpan: TimeInterval = 20 * 3_600
         /// 裁定值，规格未给：结算陈旧或缺失、又没有睡眠记录可定起床时，天气时刻表从当地 06:00 起算（预报的 `wakeTime` 由首个心率样本给，
         /// 连心率也没有时用这个钟点）。

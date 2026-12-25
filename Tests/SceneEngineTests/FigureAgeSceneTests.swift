@@ -146,6 +146,24 @@ struct FigureAgeSceneTests {
         #expect(!older.contains("figureAgeSetAt"), "\(older)")
     }
 
+    @Test("Until when last night is last night travels with the picture: through the copies and the store, with or without an age, and no key where it is not known")
+    func theEndOfLastNight() throws {
+        let end = SceneFixtures.now.addingTimeInterval(13 * 3_600)
+        func snapshot(until: Date?) -> SceneSnapshot {
+            SceneSnapshot(
+                base: SceneComposer.compose(SceneFixtures.inputs()), generatedAt: SceneFixtures.now, weatherTimeline: [],
+                postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil, lastNightUntil: until
+            )
+        }
+        let told = snapshot(until: end)
+        #expect(told.lastNightUntil == end && told.base.figureAge == nil)
+        #expect(told.replacing(base: told.base, ageLineUntil: SceneFixtures.now).lastNightUntil == end)
+        #expect(try SceneSnapshotCodec.decode(SceneSnapshotCodec.encode(told)) == told)
+        let older = try SceneSnapshotCodec.encode(snapshot(until: nil))
+        #expect(!String(decoding: older, as: UTF8.self).contains("lastNightUntil"))
+        #expect(try SceneSnapshotCodec.decode(older).lastNightUntil == nil)
+    }
+
     @Test("Encoding is additive: nil adds no key, a level is its name, older payloads decode nil")
     func encodingIsAdditive() throws {
         let encoder = JSONEncoder()

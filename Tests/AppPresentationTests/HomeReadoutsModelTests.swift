@@ -147,6 +147,51 @@ struct HomeReadoutsModelTests {
         #expect(h.model.todayReport(drawn: nil) == nil, "没有画（首跑之前）")
     }
 
+    /// A night without the watch, or a morning whose data is not in yet: the picture is still current (its hill is read over seven
+    /// nights), and the report `TodayReport.pick` hands over is the one of the night before.
+    @Test("Last night's own numbers end with last night, twenty hours after its sleep: the hours, the bedtime, the heart, the steps before it and the day's advice; the hill, its percentage and body age stay")
+    func theNightsNumbersEndWithTheNight() async throws {
+        let h = try Harness()
+        let walk = ActionLineFact(actionKey: "A", variant: 0, sourceKey: nil, parameter: 25, basisDays: nil)
+        let yesterday = ReadoutFixtures.report(
+            day: ReadoutFixtures.today.adding(days: -2), wakeDay: ReadoutFixtures.today.adding(days: -1), milliseconds: 42, action: walk
+        )
+        h.insights.reports = [yesterday]
+        h.insights.ageWeekly = Self.weekly(estimate: ReadoutFixtures.estimate(delta: -2, lower: -4, upper: 0, displayed: -2))
+        h.insights.seriesByMetric[.sleepDuration] = Self.series(.sleepDuration, usual: 7.6)
+        h.insights.seriesByMetric[.steps] = Self.series(.steps, usual: nil, values: Array(repeating: 7_940, count: 28))
+        await h.model.load()
+        h.insights.seriesByMetric[.bedtime] = Self.bedtimeSeries(day: yesterday.day, minute: -30)
+        h.insights.seriesByMetric[.sleepingHeartRate] = Self.lastNight(.sleepingHeartRate, day: yesterday.day, value: 58.4, usual: 53.8)
+        h.insights.seriesByMetric[.steps] = Self.lastNight(.steps, day: yesterday.day, value: 4_208, usual: nil)
+        await h.model.loadDetail(.figureAge)
+
+        // Past midnight, not in bed yet: last night is the one before today.
+        let before = ReadoutFixtures.snapshot(lastNightUntil: ReadoutFixtures.now.addingTimeInterval(ReadoutFixtures.hours(2)))
+        #expect(h.model.sleptHours(drawn: before) == yesterday.coverage.asleepHours)
+        #expect(h.model.sleepAgainstUsual(drawn: before) != nil && h.model.sleepWindow(drawn: before) != nil)
+        #expect(h.model.sleepingHeartRate(drawn: before) == 58.4)
+        #expect(h.model.heartAgainstUsual(drawn: before) != nil && h.model.stepsAgainstUsual(drawn: before) != nil)
+        #expect(h.model.action(drawn: before) == walk)
+
+        // The next morning, without a new night.
+        let after = ReadoutFixtures.snapshot(lastNightUntil: ReadoutFixtures.now.addingTimeInterval(-ReadoutFixtures.hours(2)))
+        #expect(h.model.sleptHours(drawn: after) == nil && h.model.sleepAgainstUsual(drawn: after) == nil)
+        #expect(h.model.sleepWindow(drawn: after) == nil && h.model.sleepingHeartRate(drawn: after) == nil)
+        #expect(h.model.heartAgainstUsual(drawn: after) == nil && h.model.stepsAgainstUsual(drawn: after) == nil)
+        #expect(h.model.action(drawn: after) == nil)
+        for drawn in [before, after] {
+            #expect(h.model.todayReport(drawn: drawn) == yesterday && h.model.recoveryPercent(drawn: drawn) == -12)
+            #expect(h.model.slopeSince(drawn: drawn) == yesterday.day.adding(days: 1))
+            guard case .reading(let slope)? = h.model.slope(drawn: drawn, firstRun: false, hrv: nil) else {
+                Issue.record("the hill is read over seven nights and stays")
+                return
+            }
+            #expect(slope.tier == .steady)
+        }
+        #expect(h.model.bodyAge(drawn: after) == h.model.bodyAge(drawn: before) && h.model.bodyAge(drawn: after) != nil)
+    }
+
     @Test("锁定（与未判定且预判锁定）：不调端口、读数一律为 nil；解锁之后读得到，再锁上读数立刻消失、load 清空")
     func lockedHidesReadouts() async throws {
         let h = try Harness(entitlement: .trialExpired(endedAt: ReadoutFixtures.now.addingTimeInterval(-60)))

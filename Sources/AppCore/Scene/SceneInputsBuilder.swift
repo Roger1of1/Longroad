@@ -18,9 +18,9 @@ public enum SceneInputsBuilder {
     /// `bodyAgeOptOut`（阶段 7 Task 7，`AppPreferences.bodyAgeOptOut`）：年龄行空、事实位带上关闭（场景锁体型、不画年龄的线稿）；
     /// 结算里的年龄照旧（后台照算，关了再开历史都在）。
     /// `figureAge` (SceneEngine 3.12.0, the daily age's phase 2): the level of the settlement's cycle's `figureAgeShadow` record
-    /// (`SceneService` reads it; never recomputed for display). It reaches the facts only while the settlement is current: a pending
-    /// or stale picture keeps the reference figure, as its slope keeps the steady line. `figureAgeCause` (SceneEngine 3.15.0) is the
-    /// same record's reason and goes with it.
+    /// (`SceneService` reads it, while the settled night is last night, `LastNight`; never recomputed for display). It reaches the facts
+    /// only while the settlement is current: a pending or stale picture keeps the reference figure, as its slope keeps the steady line.
+    /// `figureAgeCause` (SceneEngine 3.15.0) is the same record's reason and goes with it.
     public static func facts(
         settlement: DailySettlementSnapshot, freshness: SettlementFreshness, language: CopyLanguage, bodyAgeOptOut: Bool = false,
         figureAge: FigureAgeLevel? = nil, figureAgeCause: FigureAgeCause? = nil

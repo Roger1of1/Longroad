@@ -84,6 +84,20 @@ Not in this lane: the second step (plan 3.8.5).
 - **Every still is a frame of his clip** in the light picture. The painted scene stands in only where no frame can be drawn.
 - **The hint is counted over both sizes** and by answered touches only.
 
+## A review from outside, and what was done about it
+
+A reader who had not built any of it went through the widget, its words, its touch and the data behind them (25 December, 09:10 Seattle).
+Each finding was checked against the code first.
+
+1. **An earlier night was told as last night's.** True: the settlement stays current for 36 hours, and his age, the hours and Home's report followed
+   it. So after a night without the watch, and on every morning until the new night is in, the picture and Home gave the hours of the night
+   before. Now one rule, `AppCore.LastNight`: a settled night is last night for twenty hours after its main sleep ended. After that the hill and the
+   sky stay, and nothing is said of a night: no age, no reason, no hours, no advice behind Home's sentence. Home's cell and answer say "waiting"
+   by themselves. Past midnight, and for someone who works at night, nothing changes.
+   *Two edges, left as they are.* The timeline a widget has already been given is not cut between the end of last night (03:00 after waking at
+   seven) and 04:00, when the scene day ends and a new picture is made. And a settled night whose main sleep is not on record is no night that can be
+   named: the picture says nothing of it, where it used to draw his age.
+
 ## Checks
 
 - `tools/linux-check/run.sh --filter SceneEngineTests` with the walking rule: 314 tests in 57 suites passed (25 December, 07:33 UTC).
@@ -143,6 +157,8 @@ With the Beta (the build people get) and then, for points 3 and 4, the Internal 
 9. **VoiceOver:** "What the picture says, button, Slept 5 h 50, so you look old"; after a double tap the three words as one text.
 10. **The night:** near bedtime he sits and rests, and he is still resting at 00:30. At 04:00 the day begins.
 11. **One hour on the Home Screen,** then a workday and a night: the battery's share for Longroad, and whether he ever stood still, black or double.
+12. **A night without the watch.** The next morning: the hill and the sky as the day before, a grown-up in the picture, no hours of sleep on the
+    widget or on Home ("Last night: Waiting"), and no "you look old" from the day before.
 
 ### If something does not hold
 

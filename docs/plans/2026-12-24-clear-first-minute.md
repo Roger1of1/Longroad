@@ -874,6 +874,11 @@ what the line at rest was about: last night on him, low recovery on the hill, a 
 - the typical day's steps and the goal, only where they gave today's walk its length (lane C's rule, `HomeUsuals.typicalSteps`; it moves to AppCore, so that both can read it);
 - whether his age is the morning before's, for the same reason (from the record before today's, at most two days old).
 
+His age, its reason and these numbers travel only while that night is last night (3.14 (a), `AppCore.LastNight`). The snapshot carries the moment
+it ends (`SceneSnapshot.lastNightUntil`), so that what Home prints of the night's own report (the hours, the bedtime, the sleeping heart rate,
+the steps before it, the day's advice) falls silent with the picture, without a refresh too. The week's recovery stays on Home, which reads it
+from the same report over seven nights; the widget says it only beside the day's advice, and a picture without last night has none.
+
 **(f) VoiceOver**: the control is a button, "What the picture says" / 画里说了什么, with the line as its value; after the touch it reads the line and the two words as one text.
 
 **(g) Home says the same numbers** (lane C):

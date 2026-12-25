@@ -26,7 +26,8 @@ enum ReadoutFixtures {
         bandPosition: Double? = -0.2,
         bodyAge: BodyAgeSummary? = nil,
         asleepHours: Double? = 7 + 20.0 / 60,
-        inBedHours: Double? = 7 + 20.0 / 60
+        inBedHours: Double? = 7 + 20.0 / 60,
+        action: ActionLineFact? = nil
     ) -> DailyReport {
         let readiness = tier.map { tier in
             ReadinessSummary(
@@ -43,13 +44,14 @@ enum ReadoutFixtures {
                 channelsPresent: [], watchWearHours: nil, watchWearAdequate: true
             ),
             baseline: BaselineDepth(validHRVNights: 60, bandEstablished: true), confidence: confidence, haze: haze,
-            readiness: readiness, offSignal: .none, bodyAge: bodyAge, action: nil, feel: nil, dataNotes: [], revision: nil, wakeDay: wakeDay
+            readiness: readiness, offSignal: .none, bodyAge: bodyAge, action: action, feel: nil, dataNotes: [], revision: nil, wakeDay: wakeDay
         )
     }
 
     /// 一张快照：缓坡、`weather` 起、按 `timeline` 换天气。
     static func snapshot(
-        weather: Weather? = .clear, timeline: [WeatherTransition] = [], sketch: SketchFlags = [], generatedAt: Date = now
+        weather: Weather? = .clear, timeline: [WeatherTransition] = [], sketch: SketchFlags = [], generatedAt: Date = now,
+        lastNightUntil: Date? = nil
     ) -> SceneSnapshot {
         SceneSnapshot(
             base: SceneParameters(
@@ -58,7 +60,7 @@ enum ReadoutFixtures {
                 subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
             ),
             generatedAt: generatedAt, weatherTimeline: timeline, postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil,
-            eveningSubtitle: nil
+            eveningSubtitle: nil, lastNightUntil: lastNightUntil
         )
     }
 
