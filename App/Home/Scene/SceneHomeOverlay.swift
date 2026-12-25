@@ -22,6 +22,8 @@ import SwiftUI
 /// figure's lowest reach, where that is lower) and the foot's measured top: its grabber and, while its life lasts and off the
 /// accessibility text sizes, its measured one-line caption; the grabber alone where the caption does not fit; nothing where not
 /// even that does. A drag up from anything here but the column's scroll view pulls the Notebook up (`NotebookPull`).
+///
+/// On a sample day (`sample`, D-UI-25) the stamp stands where the date does, and the sample's words where the day's do.
 struct SceneHomeOverlay: View {
     let model: SceneScreenModel
     let frame: HomeFrame
@@ -31,7 +33,8 @@ struct SceneHomeOverlay: View {
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
-    let opening: HomeOpening
+    /// The cold launch's opening; nil where nothing plays (`HomeScenePage.openingForParts`).
+    let opening: HomeOpening?
     let onDataRead: () -> Void
     /// The text column's measured height (the date to the verdict, or to the first run's links; without the status bar's inset).
     @Binding var textBlockHeight: CGFloat?
@@ -43,12 +46,20 @@ struct SceneHomeOverlay: View {
     let showsHandleCaption: Bool
     /// The Notebook pulled up by hand (`NotebookPull`, the page's): on everything here but the column's scroll view, which scrolls.
     let pull: NotebookPull
+    /// The sample day's stamp and words; nil on the person's own Home.
+    var sample: SceneSampleChrome? = nil
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
+
+    /// Home offers Details here, and Settings: always on the person's own Home, on a sample day as it asks.
+    private var opensDetails: Bool { sample?.showsDetails ?? true }
+    private var opensSettings: Bool { sample?.showsSettings ?? true }
+    /// The picture's parts answer a touch: always on the person's own Home, on a sample day once its days to try are put away.
+    private var partsAnswer: Bool { sample.map { !$0.isChoosing } ?? true }
 
     /// The words on the page before the paint (`SceneHomeSketch.Plan.onPaper`): the notebook's own inks, in the appearance's
     /// colours (never the time of day's), with no veil (there is no wash under them).
@@ -96,7 +107,9 @@ struct SceneHomeOverlay: View {
 
     var body: some View {
         let parameters: SceneParameters = model.parameters(at: date, under: model.chrome)
-        let figureBody: SceneFigureBody? = SceneHomePicture.figureBody(model: model, parameters: parameters, at: date)
+        let figureBody: SceneFigureBody? = SceneHomePicture.figureBody(
+            model: model, parameters: parameters, at: date, isSample: sample != nil
+        )
         // The same context as the picture's (`SceneHomePicture`): the bottom inset moves the ground.
         let sceneContext: SceneRenderContext = .appFullScreen(screenBottomInset: insets.bottom)
         let geometry = SceneGeometry(size: size, parameters: parameters, context: sceneContext, figureBody: figureBody)
@@ -105,12 +118,12 @@ struct SceneHomeOverlay: View {
         )
         let plan: SceneHomeSketch.Plan = SceneHomePicture.plan(model: model, at: date)
         let scrolls: Bool = columnPlacement(geometry) == .scrolls
-        let placedHandle: SceneNotebookHandle.Placed? = plan.showsHandle ? handlePlacement(geometry) : nil
+        let placedHandle: SceneNotebookHandle.Placed? = plan.showsHandle && opensDetails ? handlePlacement(geometry) : nil
         ZStack(alignment: .topLeading) {
             // The parts a drag up pulls the Notebook from (`NotebookPull`): the taps on the picture and the words on it. The space
             // between them is the picture's, which pulls too.
             ZStack(alignment: .topLeading) {
-                if plan.pictureOpensPages {
+                if plan.pictureOpensPages, partsAnswer {
                     taps(geometry)
                 }
                 if !scrolls {
@@ -119,7 +132,7 @@ struct SceneHomeOverlay: View {
                         .frame(width: size.width, alignment: .topLeading)
                 }
             }
-            .notebookPull(pull, open: actions.openNotebook)
+            .notebookPull(pull, isOn: opensDetails, open: actions.openNotebook)
             // The scroll view keeps a vertical drag for its scrolling.
             if scrolls {
                 scrollingColumn(ink, plan, geometry)
@@ -162,7 +175,9 @@ struct SceneHomeOverlay: View {
             if let landing = model.landing {
                 landingCard(landing)
             }
-            if plan.showsWords {
+            if let sample {
+                sampleBlock(sample, top, plan)
+            } else if plan.showsWords {
                 verdictBlock(top, plan)
             }
         }
@@ -193,35 +208,50 @@ struct SceneHomeOverlay: View {
 
     private func header(_ ink: SceneInk.Words) -> some View {
         HStack(spacing: 0) {
-            TimelineView(.everyMinute) { context in
-                Text(AppClock.shown(context.date), format: .dateTime.weekday(.wide).month(.wide).day())
-                    .notebookText(.headerLabel, ink: ink.secondary)
-                    .textCase(.lowercase)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.leading, Self.columnLeading)
+            dateOrStamp
+                .notebookText(.headerLabel, ink: ink.secondary)
+                .textCase(.lowercase)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, Self.columnLeading)
             Spacer(minLength: 8)
-            Button(action: actions.openNotebook) {
-                MarkImage(.page)
-                    .frame(width: iconSize, height: iconSize)
+            if opensDetails {
+                Button(action: actions.openNotebook) {
+                    MarkImage(.page)
+                        .frame(width: iconSize, height: iconSize)
+                }
+                .buttonStyle(SceneIconButtonStyle(ink: ink.primary))
+                .accessibilityLabel(Text("scene.notebook.button"))
+                .accessibilityIdentifier(AccessibilityID.Scene.notebookButton)
             }
-            .buttonStyle(SceneIconButtonStyle(ink: ink.primary))
-            .accessibilityLabel(Text("scene.notebook.button"))
-            .accessibilityIdentifier(AccessibilityID.Scene.notebookButton)
-            Button(action: actions.openSettings) {
-                MarkImage(.settings)
-                    .frame(width: iconSize, height: iconSize)
+            if opensSettings {
+                Button(action: actions.openSettings) {
+                    MarkImage(.settings)
+                        .frame(width: iconSize, height: iconSize)
+                }
+                .buttonStyle(SceneIconButtonStyle(ink: ink.primary))
+                .accessibilityLabel(Text("common.settings"))
+                .accessibilityIdentifier(AccessibilityID.Scene.settingsButton)
             }
-            .buttonStyle(SceneIconButtonStyle(ink: ink.primary))
-            .accessibilityLabel(Text("common.settings"))
-            .accessibilityIdentifier(AccessibilityID.Scene.settingsButton)
-            .padding(.trailing, 6)
         }
+        .padding(.trailing, 6)
         .frame(minHeight: NotebookMetrics.minimumHitTarget)
         .sceneVeil(ink)
         // A container of its own, so that its place in VoiceOver's order is the header's as a whole (outside review A-16).
         .accessibilityElement(children: .contain)
         .accessibilitySortPriority(40)
+    }
+
+    /// The day the picture is of: today's date, or the sample's stamp.
+    @ViewBuilder
+    private var dateOrStamp: some View {
+        if let sample {
+            Text(sample.stamp)
+                .accessibilityIdentifier(AccessibilityID.Sample.stamp)
+        } else {
+            TimelineView(.everyMinute) { context in
+                Text(AppClock.shown(context.date), format: .dateTime.weekday(.wide).month(.wide).day())
+            }
+        }
     }
 
     private func landingCard(_ landing: NotificationLanding) -> some View {
@@ -268,6 +298,77 @@ struct SceneHomeOverlay: View {
         .padding(.trailing, Self.columnTrailing)
         .frame(maxWidth: .infinity, alignment: .leading)
         .sceneVeil(ink)
+    }
+
+    /// A sample day's words: its headline (its own sentence where it has none), then its line with the rule and the link.
+    private func sampleBlock(_ sample: SceneSampleChrome, _ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Group {
+                if let headline = sample.headline {
+                    headlineText(Text(verbatim: headline), ink)
+                        .answersAtOnce(headline)
+                } else if let verdict = frame.verdict {
+                    sentence(verdict.state, ink, firstPictureDay: verdict.firstPictureDay)
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(AccessibilityID.Scene.chromeLine)
+            .accessibilitySortPriority(100)
+            if let line = sample.line {
+                sampleLine(line, ink, plan)
+            }
+        }
+        .padding(.leading, Self.columnLeading)
+        .padding(.trailing, Self.columnTrailing)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sceneVeil(ink)
+    }
+
+    /// The line under a sample's headline: plain words, or a pen link of its own where a tap on it does something; then its thin rule
+    /// and its link. The pen's marks take the words' ink over the painting, as the first run's do (`penInk`).
+    private func sampleLine(_ line: SceneSampleChrome.Line, _ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Group {
+                if let open = line.open {
+                    sampleLink(line.text, ink, plan, open: open)
+                } else {
+                    Text(line.text)
+                        .notebookText(.lead, ink: ink.secondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .modifier(SceneBackfillSpokenValue(fraction: line.progress))
+            .accessibilityIdentifier(line.identifier)
+            .accessibilitySortPriority(99)
+            .answersAtOnce(line.text)
+            if let progress = line.progress {
+                BackfillRule(fraction: progress, progressInk: penInk(ink, plan), trackInk: ruleTrackInk(ink, plan))
+                    .frame(height: 2)
+                    .padding(.top, 2)
+                    .accessibilityHidden(true)
+            }
+            if let link = line.link {
+                sampleLink(link.title, ink, plan, open: link.open)
+                    .accessibilityIdentifier(link.identifier)
+                    .accessibilitySortPriority(98)
+            }
+        }
+    }
+
+    /// A pen link with its chevron, its words on the column's edge.
+    private func sampleLink(
+        _ title: LocalizedStringKey, _ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan, open: @escaping () -> Void
+    ) -> some View {
+        Button(action: open) {
+            LabelStampLayout(alignment: .center, gap: 2) {
+                Text(title)
+                    .fixedSize(horizontal: false, vertical: true)
+                LinkChevron()
+            }
+        }
+        .buttonStyle(.notebookLink(.regular, ink: penInk(ink, plan)))
+        .padding(.leading, -6)
     }
 
     /// The first run's two quiet links (U-1 step 1, the lead's change of 23 November 2026): "See an example" (while Home offers it,
@@ -337,12 +438,17 @@ struct SceneHomeOverlay: View {
     }
 
     private func verdictText(_ text: Text, _ state: SceneChromeState, _ ink: SceneInk.Words) -> some View {
+        headlineText(text, ink)
+            .changesAsPaper(at: "home.verdict", content: MotionFingerprint.of(String(describing: state)))
+    }
+
+    /// The largest words over the picture, whoever says them.
+    private func headlineText(_ text: Text, _ ink: SceneInk.Words) -> some View {
         text
             .notebookText(.homeVerdict, ink: ink.primary)
             .lineLimit(3)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
-            .changesAsPaper(at: "home.verdict", content: MotionFingerprint.of(String(describing: state)))
     }
 
     // MARK: - Taps on the picture
@@ -443,6 +549,35 @@ struct SceneHomeOverlay: View {
             .hidden()
             .accessibilityHidden(true)
             .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    /// Words that change under a finger: when `content` changes, the new ones are there in a plain 0.12 s fade in place
+    /// (`NotebookMotion.Answer.words`), with no fold and no slide (`changesAsPaper` is for words that change by themselves). The same
+    /// fade under Reduce Motion; at once in the still mode.
+    func answersAtOnce<Content: Equatable>(_ content: Content) -> some View {
+        modifier(AnswerWords(content: content))
+    }
+}
+
+private struct AnswerWords<Words: Equatable>: ViewModifier {
+    let content: Words
+
+    @Environment(\.notebookMotion) private var motion
+
+    init(content: Words) {
+        self.content = content
+    }
+
+    func body(content view: Content) -> some View {
+        // New words are a new view, so the two cross over; told apart by their description, because a catalogue key cannot be hashed.
+        ZStack(alignment: .topLeading) {
+            view
+                .id(MotionFingerprint.of(String(describing: content)))
+                .transition(.opacity)
+        }
+        .animation(motion == .still ? nil : NotebookMotion.Answer.words.animation, value: content)
     }
 }
 

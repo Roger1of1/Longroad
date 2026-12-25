@@ -25,6 +25,8 @@ import SwiftUI
 ///   links), then the strip with the handle; the still mode and Reduce Motion show everything at rest (`openingPart`).
 /// - VoiceOver reads the verdict (and on the first run its links), the picture's description, then the actions; the Notebook's
 ///   button in the header is its way to every reading.
+/// - On a sample day (D-UI-25, 24 December 2026) the same page stands at one moment (`fixedTime`) and wears the sample's stamp,
+///   words and foot (`sample`, `SceneSampleChrome`, which says how to build one). Both nil: the person's own Home.
 struct HomeScenePage: View {
     let model: SceneScreenModel
     /// What Home draws at a moment (`SceneScreenContent.homeFrame(at:)`).
@@ -34,6 +36,14 @@ struct HomeScenePage: View {
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
+    /// The one moment the page stands at, in place of the clock: the picture and its light, the words' ink, the geometry and the
+    /// dates handed to `homeFrame` and `homeLayout`. Only the figure moves. Nil on the person's own Home.
+    var fixedTime: Date? = nil
+    /// The sample day's stamp, words and foot in place of the date, the day's sentence and Home's actions; nil on the person's own
+    /// Home.
+    var sample: SceneSampleChrome? = nil
+    /// The cold launch's opening may play. False: the page is simply there (a sample day has just given way to it by a fade).
+    var playsOpening: Bool = true
 
     /// The cold-launch opening: begun when Home's first data is read or after `Opening.longestWait`, played once per run of the app.
     @State private var opening = HomeOpening()
@@ -54,6 +64,18 @@ struct HomeScenePage: View {
     @State private var lastPaints: Bool?
     /// Since when the app has been active (nil: it is not).
     @State private var activeSince: Date?
+    /// Which sample day's picture lies on top while one dissolves into the next.
+    @State private var sampleLayers = SampleLayers()
+
+    /// What the opening's parts are handed: nil where nothing plays (a sample day, `playsOpening` false).
+    private var openingForParts: HomeOpening? {
+        sample == nil && playsOpening ? opening : nil
+    }
+
+    /// The page opens Details: its header button, the grabber and the pull (a sample day may not).
+    private var opensDetails: Bool {
+        sample?.showsDetails ?? true
+    }
 
     var body: some View {
         // Two readers. The outer keeps to the safe area, only to learn its insets: a reader that ignores the safe area is told
@@ -101,22 +123,24 @@ struct HomeScenePage: View {
         let highest: CGFloat = NotebookPullPaper.highest(height: size.height, topInset: insets.top)
         return ZStack(alignment: .topLeading) {
             paintedPicture(size: size, bottomInset: insets.bottom)
-                .openingPart(.picture, of: opening)
+                .openingPart(.picture, of: openingForParts)
                 .contentShape(.rect)
-                .notebookPull(pull, open: actions.openNotebook)
-            HomeTextTimeline(model: model) { date in
+                .notebookPull(pull, isOn: opensDetails, open: actions.openNotebook)
+            // A sample's words change with its day, in place; its moment never does.
+            HomeTextTimeline(model: model, restarts: sample == nil) { scheduled in
+                let date: Date = fixedTime ?? scheduled
                 SceneHomeOverlay(
                     model: model, frame: homeFrame(date), date: date, size: size, insets: insets, mentionsWhoop: mentionsWhoop,
-                    noted: noted, actions: actions, opening: opening, onDataRead: { opening.begin() },
+                    noted: noted, actions: actions, opening: openingForParts, onDataRead: { opening.begin() },
                     textBlockHeight: $textBlockHeight, footHeight: footHeight, handleCaptionSize: $handleCaptionSize,
-                    showsHandleCaption: showsHandleCaption, pull: pull
+                    showsHandleCaption: showsHandleCaption, pull: pull, sample: sample
                 )
             }
             // The footer keeps its own schedule and its place across the session starting (Start focus becomes End focus).
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 foot(insets: insets)
-                    .notebookPull(pull, open: actions.openNotebook)
+                    .notebookPull(pull, isOn: opensDetails, open: actions.openNotebook)
             }
             .frame(width: size.width, height: size.height)
             NotebookPullPaper(pull: pull, size: size)
@@ -133,23 +157,32 @@ struct HomeScenePage: View {
     /// after "Get started"), the painting blooms in over the paper as the opening's picture does and the sketch fades under it
     /// (`NotebookMotion.Opening.paintBlooms` decides when: in session only, never over the cold launch's own opening, never on a
     /// return from the background); with Reduce Motion a plain fade; in the still mode, and from a painting to a sketch, at once.
+    ///
+    /// On a sample page another `SceneSampleChrome.day` dissolves in over the one before (`sampleTransition`). The pictures have a
+    /// stack of their own, so that one that leaves goes under the one that comes, never under the paper.
     private func paintedPicture(size: CGSize, bottomInset: CGFloat) -> some View {
         let now: Date = Date()
-        let paints: Bool = model.parameters(at: AppClock.shown(now), under: model.chrome).paintsWash
+        let shown: Date = fixedTime ?? AppClock.shown(now)
+        let paints: Bool = model.parameters(at: shown, under: model.chrome).paintsWash
         let openingEndsAt: Date? = opening.turn(of: .picture).map { $0.addingTimeInterval(NotebookMotion.Opening.sceneLength) }
         let blooms: Bool = NotebookMotion.Opening.paintBlooms(
             wasPainting: lastPaints, paints: paints, isActive: scenePhase == .active, openingEndsAt: openingEndsAt,
             activeSince: activeSince, now: now
         )
         let bloom: Animation? = blooms ? motion.movement(NotebookMotion.Opening.bloom.animation) : nil
+        let transition: AnyTransition = sample == nil ? Self.paintTransition(motion) : Self.sampleTransition(motion)
         return ZStack {
             NotebookPaper(.page, pattern: .grid(offset: NotebookMetrics.homeGridOffset), showsMarginRule: false)
-            SceneHomePicture(model: model, size: size, bottomInset: bottomInset)
-                .id(paints)
-                .transition(Self.paintTransition(motion))
+            ZStack {
+                SceneHomePicture(model: model, size: size, bottomInset: bottomInset, fixedTime: fixedTime)
+                    .id(PictureIdentity(paints: paints, day: sample?.day))
+                    .transition(transition)
+                    .zIndex(sampleLayers.layer(of: sample?.day))
+            }
         }
         .frame(width: size.width, height: size.height)
         .animation(bloom, value: paints)
+        .animation(motion.sampleDissolve, value: sample?.day)
         .onChange(of: paints, initial: true) { _, painted in lastPaints = painted }
         .onChange(of: scenePhase, initial: true) { _, phase in activeSince = phase == .active ? Date() : nil }
     }
@@ -170,14 +203,47 @@ struct HomeScenePage: View {
         }
     }
 
+    /// How one sample day's picture gives way to the next: the new one dissolves in over the old one, which stays whole until it is
+    /// covered and only then goes. Two half-clear pictures would let the paper through between them, a dark flash in the dark
+    /// appearance.
+    private static func sampleTransition(_ motion: NotebookMotionMode) -> AnyTransition {
+        guard let dissolve = motion.sampleDissolveCurve else { return .identity }
+        let covered: Animation = Animation.linear(duration: 0.01).delay(dissolve.duration)
+        return .asymmetric(
+            insertion: AnyTransition.opacity.animation(dissolve.animation), removal: AnyTransition.opacity.animation(covered)
+        )
+    }
+
     /// A session's card over the strip, and the strip; their height together is measured (the handle and the text's scroll view
     /// keep above it).
     private func foot(insets: EdgeInsets) -> some View {
         VStack(spacing: 0) {
-            // While a focus session runs, its entry in a card of its own above the strip.
-            HomeTextTimeline(model: model) { date in
-                sessionCard(homeFrame(date))
+            // While a focus session runs, its entry in a card of its own above the strip (a sample day has none).
+            if sample == nil {
+                HomeTextTimeline(model: model) { date in
+                    sessionCard(homeFrame(date))
+                }
             }
+            strip
+                .padding(.bottom, max(insets.bottom - 6, 0))
+                .openingPart(.sceneStrip, of: openingForParts)
+                // A container of its own, so that its place in VoiceOver's order is the strip's as a whole (outside review A-16).
+                .accessibilityElement(children: .contain)
+                .accessibilitySortPriority(10)
+        }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { height in
+            if footHeight != height { footHeight = height }
+        }
+    }
+
+    /// Home's actions, or the sample day's own card.
+    @ViewBuilder
+    private var strip: some View {
+        if let sample {
+            SceneSampleFoot(sample: sample)
+        } else {
             HomeTextTimeline(model: model, restarts: false) { date in
                 // While the entitlement is pending (a few seconds, never in the purchase-free builds) nothing to act on
                 // (`SceneHomeSketch`); the strip keeps its place, so nothing moves when it comes.
@@ -187,16 +253,6 @@ struct HomeScenePage: View {
                     .allowsHitTesting(shows)
                     .accessibilityHidden(!shows)
             }
-            .padding(.bottom, max(insets.bottom - 6, 0))
-            .openingPart(.sceneStrip, of: opening)
-            // A container of its own, so that its place in VoiceOver's order is the strip's as a whole (outside review A-16).
-            .accessibilityElement(children: .contain)
-            .accessibilitySortPriority(10)
-        }
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.height
-        } action: { height in
-            if footHeight != height { footHeight = height }
         }
     }
 
@@ -212,6 +268,43 @@ struct HomeScenePage: View {
             .padding(.bottom, 4)
             .accessibilitySortPriority(20)
         }
+    }
+}
+
+/// What makes the page's picture another one: a painting after a sketch, or another sample day.
+private struct PictureIdentity: Hashable {
+    let paints: Bool
+    let day: String?
+}
+
+/// The order the sample days were drawn in: each new one lies over the last while it dissolves in. Written as the page is drawn
+/// and read there alone, so nothing observes it.
+@MainActor
+private final class SampleLayers {
+    private var day: String?
+    private var top: Double = 0
+
+    func layer(of day: String?) -> Double {
+        if self.day != day {
+            self.day = day
+            top += 1
+        }
+        return top
+    }
+}
+
+extension NotebookMotionMode {
+    /// How long one sample day's picture takes to give way to the next; nil: at once (the still mode).
+    fileprivate var sampleDissolveCurve: MotionCurve? {
+        switch self {
+        case .full: NotebookMotion.Sample.dissolve
+        case .reduced: NotebookMotion.Sample.reducedDissolve
+        case .still: nil
+        }
+    }
+
+    fileprivate var sampleDissolve: Animation? {
+        sampleDissolveCurve?.animation
     }
 }
 
