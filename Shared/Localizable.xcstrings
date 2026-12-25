@@ -11868,19 +11868,19 @@
       }
     },
     "scene.answer.fact.steps %@" : {
-      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page. Under a walk's sentence: a usual day's steps with the walk in it, to the hundred.",
+      "comment" : "Home, under the day's sentence, once touched: a typical day with the walk in it. %@ is a number of steps to the hundred, \"9,100\". \"Brings today to\", because \"makes\" was read as the steps of the walk alone.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "That makes about %@ steps"
+            "value" : "That brings today to about %@ steps"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "走完差不多 %@ 步"
+            "value" : "走完今天差不多 %@ 步"
           }
         }
       }

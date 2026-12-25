@@ -26,8 +26,9 @@ feels or sounds on a phone waits for the Mac round and is listed at the end.
   (`SceneKeyCell`, `SceneKeyRowFit`), the clause break (`HeadlineBreak`), what a touch does and how long an answer stands (`SceneTouch`), the hint's memory
   (`SceneTouchHint`), the two usuals read once a day (`HomeUsuals`, `HomeReadoutsModel.sleepAgainstUsual(drawn:)`, `typicalSteps`), which parts answer
   (`HomeLayout.Layout.parts`, `showsKeyRow`), and every string of `scene.answer.*` and `scene.key.*`.
-- **Next, in order:** the hit targets; the picture's response and its pieces as marks (SceneRendering 3.39.0); the key row; the page; the caption's end; UI
-  tests.
+- **Written, checks running, not on screen yet:** the hit targets (`SceneTouchMap`), the picture's response (`sceneHighlight`, `SceneHighlight`) and its
+  pieces as marks (`SceneSkyMark`, `SceneRoadMark`): SceneRendering 3.39.0.
+- **Next, in order:** the key row; the page; the caption's end; UI tests.
 - **Open:** `SceneSampleChrome.Row.readings` keeps the row's height and draws nothing until the key row is built (a later commit of this lane; the value's
   shape does not change).
 - **The plan's 3.10, 3.11 and 3.12 win over 3.3 and 3.4** where they differ: the cells' marks are pieces of the picture at 28 pt; the chosen cell is clearly
@@ -62,6 +63,10 @@ Chosen here because the plan does not say.
   the first months it is 25 minutes for everyone.
 - **The key row's words shrink to 0.7, not 0.8**, because "Moved more" and its Chinese must fit 53 pt on a 320 pt screen; where even that is too narrow (a
   320 pt screen from the text size xLarge) a cell gives its picture up and keeps the words. The pictures keep 28 pt.
+- **The hill answers from 22 pt above its line down to the foot card**, never less than 44 pt; he, the grabber and the hill come before the sky. The map is
+  made from the picture's own geometry (`SceneGeometry.groundLine`, the ground's polyline), so it follows any road.
+- **The picture owns the time of its own response** (`SceneHighlight.duration`); `NotebookMotion.Answer` keeps the words' fade and the 8 seconds.
+- **The marks' paint follows the appearance, their sun or moon the hour**, as the picture's own sky does.
 - **The usuals are read with a day's first load and again when the number of reports behind them has grown**, after everything Home draws first.
 
 ## Checks

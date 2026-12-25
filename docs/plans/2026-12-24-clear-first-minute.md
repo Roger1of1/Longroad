@@ -632,7 +632,7 @@ value in pen ink, never gray.
 | him, sleep length or usual | %1$@ asleep, usually %2$@ › ("5 h 50 asleep, usually 7 h 36 ›") | 睡了 %1$@，平常 %2$@ › (5 小时 50 分) |
 | hill, with a reading | From your heart over the last 7 nights › | 看的是最近 7 晚睡着时的心跳 › |
 | sky, when the energy changes later today | Then medium until about %@ › (high, low; "Then medium for the rest of the day ›") | 之后精力一般，大约到 %@ › (充足、偏低; 之后精力都一般 ›) |
-| the day's sentence, a walk worked out from the person's own steps | the sentence stays; "That makes about %@ steps ›" | 走完差不多 %@ 步 › |
+| the day's sentence, a walk worked out from the person's own steps | the sentence stays; "That brings today to about %@ steps ›" ("makes" was read as the steps of the walk alone) | 走完今天差不多 %@ 步 › |
 | the day's sentence, an easy day because of recovery | the sentence stays; the hill's answer as the fact line | the same |
 | everything else | See why › | 看看为什么 › |
 

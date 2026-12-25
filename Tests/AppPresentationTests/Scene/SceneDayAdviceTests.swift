@@ -80,11 +80,11 @@ struct SceneDayAdviceTests {
 
     @Test("A walk worked out from the person's own steps says what it makes of the day", arguments: [
         // A gap of 2,400 steps is 24 minutes, said as 25: 5,600 and 2,500 more.
-        (5_600.0, 25.0, "That makes about 8,100 steps", "走完差不多 8,100 步"),
+        (5_600.0, 25.0, "That brings today to about 8,100 steps", "走完今天差不多 8,100 步"),
         // A day of 8,000 and more: the shortest walk.
-        (8_340, 15, "That makes about 9,800 steps", "走完差不多 9,800 步"),
+        (8_340, 15, "That brings today to about 9,800 steps", "走完今天差不多 9,800 步"),
         // Far under the mark: the longest one, and the total falls short of it.
-        (1_210, 45, "That makes about 5,700 steps", "走完差不多 5,700 步"),
+        (1_210, 45, "That brings today to about 5,700 steps", "走完今天差不多 5,700 步"),
     ])
     func walks(steps: Double, minutes: Double, english: String, chinese: String) throws {
         let fact: ActionLineFact = Self.action(.walk, parameter: minutes)

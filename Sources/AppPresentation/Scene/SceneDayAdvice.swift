@@ -72,8 +72,9 @@ public struct SceneDayAdvice: Sendable, Equatable {
         }
     }
 
-    /// "That makes about 8,100 steps": a typical day with the walk in it, to the hundred. Only where these steps are what gave the
-    /// walk its length; in the first months it is the same for everyone (`ActionConstants.Parameters.walkColdStartMinutes`).
+    /// "That brings today to about 8,100 steps": a typical day with the walk in it, to the hundred ("makes" was read as the steps of
+    /// the walk alone). Only where these steps are what gave the walk its length; in the first months it is the same for everyone
+    /// (`ActionConstants.Parameters.walkColdStartMinutes`).
     private static func walkFact(_ action: ActionLineFact?, typicalSteps: Double?, ageYears: Int?) -> CatalogLine? {
         guard let minutes = action?.parameter, let typicalSteps, let ageYears,
               ActionParameterCalculator.walkMinutes(typicalSteps: typicalSteps, ageYears: Double(ageYears)) == Int(minutes) else { return nil }

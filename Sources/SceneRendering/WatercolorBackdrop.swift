@@ -35,6 +35,9 @@ struct WatercolorBackdrop: View {
     /// rest phase. Kept by `WatercolorSceneView`, so the sky's life goes on through a change of sides.
     var skyStart: Date? = nil
 
+    /// The part whose answer stands on the scene Home (`SceneHighlight`); nil everywhere else, and the picture is as ever.
+    @Environment(\.sceneHighlight) private var highlight
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             sky
@@ -43,12 +46,26 @@ struct WatercolorBackdrop: View {
                 Canvas { context, _ in
                     Self.drawLines(in: &context, parameters: parameters, layout: layout, palette: palette, pencil: pencil)
                 }
+                if highlight == .hill {
+                    answeringLine
+                        .transition(.opacity)
+                }
             }
             if let weather = visibleWeather {
                 weatherArt(weather)
             }
         }
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
+        .animation(skyStart == nil ? nil : .easeOut(duration: SceneHighlight.duration), value: highlight)
+    }
+
+    /// The ground's line again, stronger, while the hill answers a touch (`SceneHighlight`): over the line, under the figure.
+    private var answeringLine: some View {
+        let line = Self.groundLine(parameters: parameters, palette: palette, pencil: pencil)
+        var style: StrokeStyle = line.style
+        style.lineWidth *= SceneHighlight.lineScale
+        return Self.groundPath(layout)
+            .stroke(line.color.color, style: style)
     }
 
     /// The appearance is dark (a sketch's pencil, the monochrome silhouettes' art).
@@ -258,6 +275,13 @@ struct WatercolorBackdrop: View {
             }
         }
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
+        .scaleEffect(highlight == .sky ? SceneHighlight.skyScale : 1, anchor: middle(of: layout.weatherPlace(side: side)))
+    }
+
+    /// The middle of a weather place, as a share of the picture: what the sky's piece grows about while it answers a touch.
+    private func middle(of place: WeatherPlace) -> UnitPoint {
+        guard layout.size.width > 0, layout.size.height > 0 else { return .center }
+        return UnitPoint(x: place.center.x / layout.size.width, y: place.center.y / layout.size.height)
     }
 
     /// How far the sky's cloud has swayed from its place (points) and how much of it shows (always all): none at rest and in a clear
@@ -464,7 +488,28 @@ struct WatercolorBackdrop: View {
         return path
     }
 
-    /// The ground line (`pencil`; ink when monochrome; dashed for a sketch) and the projection's dashes and end dot.
+    /// The ground line's path.
+    private static func groundPath(_ layout: PlaceholderLayout) -> Path {
+        var ground = Path()
+        ground.addLines(layout.groundPolyline)
+        return ground
+    }
+
+    /// How the ground line is drawn: `pencil`; ink when monochrome; dashed for a sketch.
+    private static func groundLine(
+        parameters: SceneParameters, palette: PlaceholderPalette, pencil: SceneColor
+    ) -> (color: SceneColor, opacity: Double, style: StrokeStyle) {
+        let dashed: Bool = parameters.sketch.contains(.dashedGround)
+        let monochrome: Bool = palette.skyTop == nil
+        let opacity: Double = palette.lineOpacity * (monochrome ? 1 : WatercolorArt.pencilOpacity)
+        let width: CGFloat = dashed ? SceneTheme.sketchStrokeWidth : (monochrome ? SceneTheme.strokeWidth : WatercolorArt.pencilWidth)
+        let style = StrokeStyle(
+            lineWidth: width, lineCap: .round, lineJoin: .round, dash: dashed ? SceneTheme.dashedGroundPattern : []
+        )
+        return (monochrome ? palette.line : pencil, opacity, style)
+    }
+
+    /// The ground line and the projection's dashes and end dot.
     private static func drawLines(
         in context: inout GraphicsContext,
         parameters: SceneParameters,
@@ -472,18 +517,8 @@ struct WatercolorBackdrop: View {
         palette: PlaceholderPalette,
         pencil: SceneColor
     ) {
-        var ground = Path()
-        ground.addLines(layout.groundPolyline)
-        let dashed: Bool = parameters.sketch.contains(.dashedGround)
-        let monochrome: Bool = palette.skyTop == nil
-        let color: SceneColor = monochrome ? palette.line : pencil
-        let opacity: Double = palette.lineOpacity * (monochrome ? 1 : WatercolorArt.pencilOpacity)
-        let width: CGFloat = dashed ? SceneTheme.sketchStrokeWidth : (monochrome ? SceneTheme.strokeWidth : WatercolorArt.pencilWidth)
-        context.stroke(
-            ground,
-            with: .color(color.color.opacity(opacity)),
-            style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: dashed ? SceneTheme.dashedGroundPattern : [])
-        )
+        let line = groundLine(parameters: parameters, palette: palette, pencil: pencil)
+        context.stroke(groundPath(layout), with: .color(line.color.color.opacity(line.opacity)), style: line.style)
 
         guard let projected = parameters.projectedPosition else { return }
         let segment = layout.projectionSegment(from: parameters.position, to: projected)
