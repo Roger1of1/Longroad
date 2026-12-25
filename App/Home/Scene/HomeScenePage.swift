@@ -107,6 +107,9 @@ struct HomeScenePage: View {
         }
         // Another sample day: what was asked of the one before is put away.
         .onChange(of: sample?.day) { touch.putAway() }
+        // A focus session starts or ends: its words, or the day's, are what is said now. An answer has no limit of its own under
+        // VoiceOver, under Switch Control and at the accessibility text sizes (`SceneTouch.hold`), so it would stand in their place.
+        .onChange(of: model.isSessionActive) { touch.putAway() }
         // A sample day opened over Home may have taught what the hint says.
         .onChange(of: isCovered) { _, covered in
             if !covered { hint = SceneHome.touchHint }
