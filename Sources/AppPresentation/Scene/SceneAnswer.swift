@@ -1,0 +1,192 @@
+import Foundation
+import Insights
+import SceneEngine
+import VitalsCore
+
+/// What the scene Home says when a part of its picture, or that part's cell in the key row, is touched (D-UI-25, 25 December 2026;
+/// `docs/plans/2026-12-24-clear-first-minute.md`, sections 3.4 and 3.10 b). The answer stands in the headline's place and says
+/// what is drawn and what it means in one breath ("Uphill: your recovery is low this week"); under it, in pen, the fact behind it,
+/// which opens the page.
+///
+/// Pure: from the readouts Home already has, so an answer can never say something else than the picture shows. A part that still
+/// waits for last night says so; it never gives yesterday's reading.
+public struct SceneAnswer: Sendable, Equatable {
+    /// The part that answers.
+    public let part: ScenePart
+    /// The answer, in the headline's place.
+    public let sentence: CatalogLine
+    /// What the person said about their energy, where that is another word than the sky's; nil otherwise. Smaller, under the answer.
+    public let said: CatalogLine?
+    /// The fact behind the answer; nil where none is at hand. Whole or not at all.
+    public let fact: CatalogLine?
+
+    public init(part: ScenePart, sentence: CatalogLine, said: CatalogLine? = nil, fact: CatalogLine? = nil) {
+        self.part = part
+        self.sentence = sentence
+        self.said = said
+        self.fact = fact
+    }
+
+    /// The pen line under the answer, which opens the page: the fact, or "See why" where there is none.
+    public var link: CatalogLine {
+        fact ?? CatalogLine("scene.answer.why")
+    }
+}
+
+// MARK: - The sky
+
+extension SceneAnswer {
+
+    /// The sky: how much energy, and until about when (to the quarter hour, `ApproximateClock`); its fact is what comes next.
+    /// `spirit` is where the person's own answer is kept, while it lives.
+    public static func sky(_ sky: WeatherReadout.State, spirit: SpiritReadout.State, at now: Date, calendar: Calendar) -> SceneAnswer {
+        guard case .forecast(let forecast) = sky else {
+            return SceneAnswer(part: .sky, sentence: CatalogLine("scene.answer.sky.waiting"))
+        }
+        let said: CatalogLine? = said(spirit, sky: EnergyWord(forecast.current))
+        switch forecast.title {
+        case .restOfDay(let weather):
+            return SceneAnswer(part: .sky, sentence: restOfDay(EnergyWord(weather)), said: said)
+        case .until(let weather, let end):
+            let shown: Date = ApproximateClock.quarterHour(end, after: now, calendar: calendar)
+            let next: CatalogLine? = forecast.next.first.map { span in
+                // After the first time, never at it: two changes within one quarter hour would read as none.
+                let nextEnd: Date? = span.end.map { ApproximateClock.quarterHour($0, after: shown, calendar: calendar) }
+                return then(EnergyWord(span.weather), until: nextEnd)
+            }
+            return SceneAnswer(part: .sky, sentence: until(EnergyWord(weather), shown), said: said, fact: next)
+        }
+    }
+
+    private static func until(_ energy: EnergyWord, _ end: Date) -> CatalogLine {
+        let key: String = switch energy {
+        case .high: "scene.answer.sky.until.high \(CatalogLine.text)"
+        case .medium: "scene.answer.sky.until.medium \(CatalogLine.text)"
+        case .low: "scene.answer.sky.until.low \(CatalogLine.text)"
+        }
+        return CatalogLine(key, .time(end))
+    }
+
+    private static func restOfDay(_ energy: EnergyWord) -> CatalogLine {
+        let key: String = switch energy {
+        case .high: "scene.answer.sky.rest.high"
+        case .medium: "scene.answer.sky.rest.medium"
+        case .low: "scene.answer.sky.rest.low"
+        }
+        return CatalogLine(key)
+    }
+
+    /// What the sky turns to next, until `end`, or for the rest of the day (nil).
+    private static func then(_ energy: EnergyWord, until end: Date?) -> CatalogLine {
+        guard let end else {
+            let key: String = switch energy {
+            case .high: "scene.answer.then.rest.high"
+            case .medium: "scene.answer.then.rest.medium"
+            case .low: "scene.answer.then.rest.low"
+            }
+            return CatalogLine(key)
+        }
+        let key: String = switch energy {
+        case .high: "scene.answer.then.until.high \(CatalogLine.text)"
+        case .medium: "scene.answer.then.until.medium \(CatalogLine.text)"
+        case .low: "scene.answer.then.until.low \(CatalogLine.text)"
+        }
+        return CatalogLine(key, .time(end))
+    }
+
+    /// The person's own answer, where it is alive and says another word than the sky: the word they chose, not the one a day of
+    /// strain draws him at.
+    private static func said(_ spirit: SpiritReadout.State, sky: EnergyWord) -> CatalogLine? {
+        guard case .reading(let reading) = spirit, case .reported(let value?, let observedAt?) = reading.source,
+              let own = SpiritBand(energy: value).map(EnergyWord.init), own != sky else { return nil }
+        let key: String = switch own {
+        case .high: "scene.answer.said.high \(CatalogLine.text)"
+        case .medium: "scene.answer.said.medium \(CatalogLine.text)"
+        case .low: "scene.answer.said.low \(CatalogLine.text)"
+        }
+        return CatalogLine(key, .time(observedAt))
+    }
+}
+
+// MARK: - The hill
+
+extension SceneAnswer {
+
+    /// How many nights the slope averages (`ReadinessSummary.rolling7LnRMSSD`).
+    static let hillNights: Int = InsightsConstants.Series.rolling7Days
+
+    /// The hill: how the last week's nights recovered the person; its fact is what it reads.
+    public static func hill(_ slope: SlopeReadout.State) -> SceneAnswer {
+        switch slope {
+        case .reading(let reading):
+            let key: String = switch reading.tier {
+            case .go: "scene.answer.hill.good"
+            case .steady: "scene.answer.hill.normal"
+            case .care: "scene.answer.hill.low"
+            case .recover: "scene.answer.hill.veryLow"
+            }
+            let fact = CatalogLine("scene.answer.fact.heart \(CatalogLine.number)", .count(hillNights))
+            return SceneAnswer(part: .hill, sentence: CatalogLine(key), fact: fact)
+        case .waiting(let wait):
+            let key: String = switch wait {
+            case .lastNight: "scene.answer.hill.waiting"
+            case .firstData, .notAssessed(.bandNotEstablished): "scene.answer.hill.learning"
+            case .notAssessed: "scene.answer.hill.none"
+            }
+            return SceneAnswer(part: .hill, sentence: CatalogLine(key))
+        }
+    }
+}
+
+// MARK: - The person
+
+extension SceneAnswer {
+
+    /// The person: today against the person's own usual, with the reason the morning's record gives. Its fact is last night's
+    /// sleep beside the usual, on the days that are about sleep, or about nothing in particular.
+    public static func you(_ age: FigureAgeReadout.State, sleep: SleepAgainstUsual?) -> SceneAnswer {
+        guard case .reading(let today) = age else {
+            return SceneAnswer(part: .you, sentence: CatalogLine("scene.answer.you.waiting"))
+        }
+        let key: String = switch (today.level, today.shownReason) {
+        case (.child, .sleepLength): "scene.answer.you.child.sleptMore"
+        case (.child, .nightHeart): "scene.answer.you.child.nightHeart"
+        case (.child, .movement): "scene.answer.you.child.movedMore"
+        case (.child, _): "scene.answer.you.child"
+        case (.middle, .travel): "scene.answer.you.travelling"
+        case (.middle, _): "scene.answer.you.usual"
+        case (.old, .sleepLength): "scene.answer.you.old.sleptLess"
+        case (.old, .nightHeart): "scene.answer.you.old.nightHeart"
+        case (.old, .lateBedtime): "scene.answer.you.old.lateToBed"
+        case (.old, .movement): "scene.answer.you.old.movedLess"
+        case (.old, .strain): "scene.answer.you.old.hardNights"
+        case (.old, .unwell): "scene.answer.you.old.unwell"
+        case (.old, _): "scene.answer.you.old"
+        }
+        return SceneAnswer(part: .you, sentence: CatalogLine(key), fact: sleep.flatMap { slept(today, $0) })
+    }
+
+    /// "5 h 50 asleep, usually 7 h 36", where it bears the answer out. The record judges a night against its own baseline and the
+    /// usual here is the last weeks' mean; on the rare morning the two disagree, "you slept less" does not stand over a longer night.
+    private static func slept(_ today: FigureAgeReadout, _ sleep: SleepAgainstUsual) -> CatalogLine? {
+        let bearsOut: Bool = switch (today.level, today.shownReason) {
+        case (.child, .sleepLength): sleep.difference > 0
+        case (.old, .sleepLength): sleep.difference < 0
+        case (.middle, .usual): true
+        default: false
+        }
+        guard bearsOut else { return nil }
+        return CatalogLine(
+            "scene.answer.fact.slept \(CatalogLine.text) \(CatalogLine.text)", .line(.duration(sleep.slept)), .line(.duration(sleep.usual))
+        )
+    }
+}
+
+extension CatalogLine {
+    /// A length of time as a sentence says it: "5 h 50", "8 h", "45 min".
+    public static func duration(_ parts: DurationParts) -> CatalogLine {
+        if parts.hours == 0 { return CatalogLine("scene.answer.duration.minutes \(number)", .count(parts.minutes)) }
+        if parts.minutes == 0 { return CatalogLine("scene.answer.duration.hours \(number)", .count(parts.hours)) }
+        return CatalogLine("scene.answer.duration \(number) \(text)", .count(parts.hours), .minutes(parts.minutes))
+    }
+}

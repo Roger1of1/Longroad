@@ -122,8 +122,8 @@ let package = Package(
         .testTarget(name: "WidgetCoreTests", dependencies: ["WidgetCore", "SceneEngine", "VitalsCore"], sources: pureWidgetCoreTests),
         // The notebook's motion (10 November 2026, docs/specs/notebook-motion.md): its numbers, timing curves, the settling
         // number, the written-once memory and the Notes unfold are AppPresentation's `Motion/` files, which import only
-        // Foundation, so they build here alone with `Readouts/DurationParts.swift` (the settling duration's parts) and their
-        // tests run. The rest of AppPresentation needs AppCore and stays Mac-only.
+        // Foundation, so they build here with `Readouts/DurationParts.swift` (the settling duration's parts) and their
+        // tests run. What needs AppCore stays Mac-only.
         // The first day (UI plan lane 3, 21 November 2026): the pipeline's rules while onboarding is on screen
         // (`OnboardingPipelineHold`) and the outlook that drives the first day's words (`FirstPictureOutlook`, with its map from
         // Ingestion's pure `NightHistorySummary` and `BackfillProgress`, and `BackfillFill`, which that map reads) build here too,
@@ -131,7 +131,11 @@ let package = Package(
         // Part 2 (23 November 2026): what the scene Home draws in each state (`SceneHomeSketch`), with the chrome's state and the
         // five small Foundation-only types it names. The Notebook's fit rules (30 November 2026, `NotebookLayoutFit`) build
         // here too.
-        .target(name: "AppPresentation", dependencies: ["Ingestion", "FocusSession"], sources: [
+        // Home's answers (25 December 2026, D-UI-25): what a touch on the picture says, with the readouts the words come from
+        // (they import only the engines) and their tests; the words are read from `Shared/Localizable.xcstrings`.
+        .target(name: "AppPresentation", dependencies: [
+            "Ingestion", "FocusSession", "VitalsCore", "SceneEngine", "Insights", "AgeEngine", "ActionEngine",
+        ], sources: [
             "Motion", "Readouts/DurationParts.swift", "Readouts/ChartScrub.swift", "Readouts/ChartRange.swift",
             "Readouts/ProjectionLabelFit.swift", "Readouts/NotebookLayoutFit.swift", "Readouts/BackfillFill.swift",
             "Scene/BackfillFill+Progress.swift",
@@ -139,10 +143,22 @@ let package = Package(
             "Onboarding/FirstPictureOutlook+Ingestion.swift", "Onboarding/TourExampleSize.swift", "Focus/FocusFirstUse.swift",
             "Scene/SceneHomeSketch.swift", "Scene/SceneChromeState.swift", "Scene/FirstRunStatus.swift", "Scene/SetupPrompt.swift",
             "Scene/SceneNotice.swift", "Paywall/LockReason.swift",
+            "Readouts/BodyAgeFigures.swift", "Readouts/EarlyBodyAgeEstimate.swift", "Readouts/EnergyWord.swift",
+            "Readouts/FigureAgeReadout.swift", "Readouts/HomeLayout.swift", "Readouts/HomeUsuals.swift", "Readouts/NotebookWeek.swift",
+            "Readouts/RoadReadout.swift", "Readouts/SleepAgainstUsual.swift", "Readouts/SlopeReadout.swift",
+            "Readouts/SpiritReadout.swift", "Readouts/TodayReport.swift", "Readouts/WeatherReadout.swift",
+            "Scene/CatalogLine.swift", "Scene/HeadlineBreak.swift", "Scene/SceneAnswer.swift", "Scene/SceneDayAdvice.swift",
+            "Scene/SceneKeyCell.swift", "Scene/SceneKeyRowFit.swift", "Scene/SceneTouch.swift", "Scene/SceneTouchHint.swift",
         ]),
-        .testTarget(name: "AppPresentationTests", dependencies: ["AppPresentation", "Ingestion", "FocusSession"], sources: [
+        .testTarget(name: "AppPresentationTests", dependencies: [
+            "AppPresentation", "Ingestion", "FocusSession", "VitalsCore", "SceneEngine", "Insights", "AgeEngine", "ActionEngine",
+            "TestSupport",
+        ], sources: [
             "Motion", "Readouts/ChartScrubTests.swift", "Readouts/ChartRangeTests.swift", "Readouts/ProjectionLabelFitTests.swift",
             "Readouts/NotebookLayoutFitTests.swift", "Onboarding",
+            "Scene", "Readouts/HomeLayoutTests.swift", "Readouts/HomeUsualsTests.swift", "Readouts/ReadoutFixtures.swift",
+            "Readouts/SlopeConclusionTests.swift", "Readouts/SlopeReadoutTests.swift", "Readouts/SpiritReadoutTests.swift",
+            "Readouts/TodayReportTests.swift", "Readouts/WeatherReadoutTests.swift",
         ]),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),

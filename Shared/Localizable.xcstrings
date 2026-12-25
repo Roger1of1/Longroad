@@ -11777,6 +11777,834 @@
         }
       }
     },
+    "scene.answer.duration %lld %@" : {
+      "comment" : "A length of time inside a sentence: hours, then two digits of minutes (5 h 05).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 小时 %2$@ 分"
+          }
+        }
+      }
+    },
+    "scene.answer.duration.hours %lld" : {
+      "comment" : "A length of time inside a sentence, whole hours.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 小时"
+          }
+        }
+      }
+    },
+    "scene.answer.duration.minutes %lld" : {
+      "comment" : "A length of time inside a sentence, under an hour.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟"
+          }
+        }
+      }
+    },
+    "scene.answer.fact.heart %lld" : {
+      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your heart over the last %lld nights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看的是最近 %lld 晚睡着时的心跳"
+          }
+        }
+      }
+    },
+    "scene.answer.fact.slept %@ %@" : {
+      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page. Two lengths of time: last night's sleep and the usual night's.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ asleep, usually %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡了 %1$@，平常 %2$@"
+          }
+        }
+      }
+    },
+    "scene.answer.fact.steps %@" : {
+      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page. Under a walk's sentence: a usual day's steps with the walk in it, to the hundred.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That makes about %@ steps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "走完差不多 %@ 步"
+          }
+        }
+      }
+    },
+    "scene.answer.hill.good" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downhill: you have recovered well this week"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下坡：这几晚恢复得很好"
+          }
+        }
+      }
+    },
+    "scene.answer.hill.learning" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The road is dashed while Longroad learns your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还在了解你的平常，路先画成虚线"
+          }
+        }
+      }
+    },
+    "scene.answer.hill.low" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uphill: your recovery is low this week"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上坡：这几晚恢复偏低"
+          }
+        }
+      }
+    },
+    "scene.answer.hill.none" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recovery reading today, so the road is dashed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天没有恢复读数，路先画成虚线"
+          }
+        }
+      }
+    },
+    "scene.answer.hill.normal" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flat road: your recovery is normal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平路：这几晚恢复正常"
+          }
+        }
+      }
+    },
+    "scene.answer.hill.veryLow" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steep hill: your recovery is very low"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "陡坡：这几晚恢复很低"
+          }
+        }
+      }
+    },
+    "scene.answer.hill.waiting" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The road is dashed until last night's sleep is here"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚的睡眠还没到，路先画成虚线"
+          }
+        }
+      }
+    },
+    "scene.answer.hint" : {
+      "comment" : "Home, one line under the headline until a part has been touched once.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch the road, the sky or the person"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一下路、天空或小人"
+          }
+        }
+      }
+    },
+    "scene.answer.hint.noPerson" : {
+      "comment" : "The same line where body age is off and the person has no answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch the road or the sky"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一下路或天空"
+          }
+        }
+      }
+    },
+    "scene.answer.said.high %@" : {
+      "comment" : "Home, a smaller line under the sky's answer when the person's own answer says another energy than the sky. %@ is the time they answered.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You said high at %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 %@ 说精力充足"
+          }
+        }
+      }
+    },
+    "scene.answer.said.low %@" : {
+      "comment" : "Home, a smaller line under the sky's answer when the person's own answer says another energy than the sky. %@ is the time they answered.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You said low at %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 %@ 说精力偏低"
+          }
+        }
+      }
+    },
+    "scene.answer.said.medium %@" : {
+      "comment" : "Home, a smaller line under the sky's answer when the person's own answer says another energy than the sky. %@ is the time they answered.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You said medium at %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 %@ 说精力一般"
+          }
+        }
+      }
+    },
+    "scene.answer.sky.rest.high" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear sky: high energy for the rest of the day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天晴：今天接下来精力都充足"
+          }
+        }
+      }
+    },
+    "scene.answer.sky.rest.low" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain: low energy for the rest of the day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下雨：今天接下来精力都偏低"
+          }
+        }
+      }
+    },
+    "scene.answer.sky.rest.medium" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clouds: medium energy for the rest of the day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多云：今天接下来精力都一般"
+          }
+        }
+      }
+    },
+    "scene.answer.sky.until.high %@" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence. %@ is a time to the quarter hour.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear sky: high energy until about %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天晴：精力充足，大约到 %@"
+          }
+        }
+      }
+    },
+    "scene.answer.sky.until.low %@" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence. %@ is a time to the quarter hour.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rain: low energy until about %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下雨：精力偏低，大约到 %@"
+          }
+        }
+      }
+    },
+    "scene.answer.sky.until.medium %@" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence. %@ is a time to the quarter hour.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clouds: medium energy until about %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多云：精力一般，大约到 %@"
+          }
+        }
+      }
+    },
+    "scene.answer.sky.waiting" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sky fills in once last night's sleep is here"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等昨晚的睡眠到了，天空才画上"
+          }
+        }
+      }
+    },
+    "scene.answer.then.rest.high" : {
+      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then high for the rest of the day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后精力都充足"
+          }
+        }
+      }
+    },
+    "scene.answer.then.rest.low" : {
+      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then low for the rest of the day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后精力都偏低"
+          }
+        }
+      }
+    },
+    "scene.answer.then.rest.medium" : {
+      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then medium for the rest of the day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后精力都一般"
+          }
+        }
+      }
+    },
+    "scene.answer.then.until.high %@" : {
+      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page. %@ is a time to the quarter hour.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then high until about %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后精力充足，大约到 %@"
+          }
+        }
+      }
+    },
+    "scene.answer.then.until.low %@" : {
+      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page. %@ is a time to the quarter hour.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then low until about %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后精力偏低，大约到 %@"
+          }
+        }
+      }
+    },
+    "scene.answer.then.until.medium %@" : {
+      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page. %@ is a time to the quarter hour.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then medium until about %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后精力一般，大约到 %@"
+          }
+        }
+      }
+    },
+    "scene.answer.why" : {
+      "comment" : "Home, the pen line under an answer that has no fact at hand. It opens the page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See why"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看为什么"
+          }
+        }
+      }
+    },
+    "scene.answer.you.child" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're like a kid today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的你像个小孩"
+          }
+        }
+      }
+    },
+    "scene.answer.you.child.movedMore" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You moved more yesterday, so you're like a kid today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨天动得多，今天的你像个小孩"
+          }
+        }
+      }
+    },
+    "scene.answer.you.child.nightHeart" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your heart rested well, so you're like a kid today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚心脏歇得好，今天的你像个小孩"
+          }
+        }
+      }
+    },
+    "scene.answer.you.child.sleptMore" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You slept longer, so you're like a kid today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚睡得多，今天的你像个小孩"
+          }
+        }
+      }
+    },
+    "scene.answer.you.old" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You look old today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的你有点显老"
+          }
+        }
+      }
+    },
+    "scene.answer.you.old.hardNights" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A few hard nights, so you look old today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这几晚没歇好，今天的你有点显老"
+          }
+        }
+      }
+    },
+    "scene.answer.you.old.lateToBed" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You went to bed late, so you look old today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚睡得晚，今天的你有点显老"
+          }
+        }
+      }
+    },
+    "scene.answer.you.old.movedLess" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You moved less yesterday, so you look old today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨天动得少，今天的你有点显老"
+          }
+        }
+      }
+    },
+    "scene.answer.you.old.nightHeart" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rough night for your heart, so you look old today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚心脏没歇好，今天的你有点显老"
+          }
+        }
+      }
+    },
+    "scene.answer.you.old.sleptLess" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You slept less, so you look old today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚睡得少，今天的你有点显老"
+          }
+        }
+      }
+    },
+    "scene.answer.you.old.unwell" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're not feeling well. Rest today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你说身体不适，今天多休息"
+          }
+        }
+      }
+    },
+    "scene.answer.you.travelling" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're travelling, so today isn't compared"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在路上，今天先不比较"
+          }
+        }
+      }
+    },
+    "scene.answer.you.usual" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're your usual self today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天的你和平常一样"
+          }
+        }
+      }
+    },
+    "scene.answer.you.waiting" : {
+      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're drawn each morning, once last night is in"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天早上，昨晚的数据到了才画"
+          }
+        }
+      }
+    },
     "scene.checkIn.energy.question" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12303,6 +13131,510 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "什么时候有什么"
+          }
+        }
+      }
+    },
+    "scene.key.hill %lld" : {
+      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-night recovery"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近 %lld 晚恢复"
+          }
+        }
+      }
+    },
+    "scene.key.hill.good" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Recovery.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很好"
+          }
+        }
+      }
+    },
+    "scene.key.hill.low" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Recovery.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "偏低"
+          }
+        }
+      }
+    },
+    "scene.key.hill.normal" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Recovery.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正常"
+          }
+        }
+      }
+    },
+    "scene.key.hill.short" : {
+      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when. Where the longer one does not fit.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovery"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复"
+          }
+        }
+      }
+    },
+    "scene.key.hill.veryLow" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Recovery.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Very low"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很低"
+          }
+        }
+      }
+    },
+    "scene.key.sky" : {
+      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energy now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在的精力"
+          }
+        }
+      }
+    },
+    "scene.key.sky.high" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Energy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "充足"
+          }
+        }
+      }
+    },
+    "scene.key.sky.low" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Energy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "偏低"
+          }
+        }
+      }
+    },
+    "scene.key.sky.medium" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Energy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一般"
+          }
+        }
+      }
+    },
+    "scene.key.waiting" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line. No reading yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等数据"
+          }
+        }
+      }
+    },
+    "scene.key.you.asUsual" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和平常一样"
+          }
+        }
+      }
+    },
+    "scene.key.you.better" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Better than the person's usual, no single reason.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bit better"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常好"
+          }
+        }
+      }
+    },
+    "scene.key.you.goodRest" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line. The night's heart ran calmer than usual.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good rest"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歇得好"
+          }
+        }
+      }
+    },
+    "scene.key.you.hardNights" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hard nights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没歇好"
+          }
+        }
+      }
+    },
+    "scene.key.you.lastNight" : {
+      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when. The person's cell; his head is the mark.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚"
+          }
+        }
+      }
+    },
+    "scene.key.you.lateToBed" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Late to bed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡得晚"
+          }
+        }
+      }
+    },
+    "scene.key.you.movedLess" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moved less"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "动得少"
+          }
+        }
+      }
+    },
+    "scene.key.you.movedMore" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moved more"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "动得多"
+          }
+        }
+      }
+    },
+    "scene.key.you.poorRest" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line. The night's heart ran above usual.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poor rest"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没歇好"
+          }
+        }
+      }
+    },
+    "scene.key.you.sleptLess" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slept less"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡得少"
+          }
+        }
+      }
+    },
+    "scene.key.you.sleptMore" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slept more"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡得多"
+          }
+        }
+      }
+    },
+    "scene.key.you.thisWeek" : {
+      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when. The person's cell; his head is the mark.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这几晚"
+          }
+        }
+      }
+    },
+    "scene.key.you.today" : {
+      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when. The person's cell; his head is the mark.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天"
+          }
+        }
+      }
+    },
+    "scene.key.you.travelling" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travelling"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在路上"
+          }
+        }
+      }
+    },
+    "scene.key.you.unwell" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unwell"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体不适"
+          }
+        }
+      }
+    },
+    "scene.key.you.worse" : {
+      "comment" : "Home's key row, a cell's reading: one or two words, on one line. Worse than the person's usual, no single reason.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bit worse"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常差"
+          }
+        }
+      }
+    },
+    "scene.key.you.yesterday" : {
+      "comment" : "Home's key row, a cell's small label: what the word under it is about, and when. The person's cell; his head is the mark.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨天"
           }
         }
       }

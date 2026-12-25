@@ -23,7 +23,8 @@ import VitalsCore
 ///   `reloadIfChanged(drawnAt:)` skips a load done or under way for the same key.
 /// - **首页只读轻的**（批评 G8）：今天的报告（连同「since」要的前 60 天，端口读一次全部周期再筛，窗长不影响成本）、最新一次身体年龄周更、
 ///   预报记分卡、今天的步数细节。**详情页的序列按页现取**（`loadDetail(_:)`）：坡度 28 夜 HRV 与睡眠心率、天气与今天的路的入睡钟点、
-///   身体年龄 12 周。
+///   身体年龄 12 周。One exception since 25 December 2026 (D-UI-25): the sleep and steps series, read once a day after everything Home
+///   draws first, for the two usuals its facts name (`loadUsuals()`).
 /// - **身体年龄**：关闭身体年龄时不读周更、不读序列、什么都不给（端口也挡一次）；首页隐藏年龄行只是首页没有这一条（`HomeLayout`）。
 /// - **画面同源**：跟报告有关的读数都带 `drawn`——场景屏模型此刻画的那张快照（`SceneScreenModel.drawnSnapshot`）：坡度「还没有」看它的
 ///   坡面虚线，天气读它的时刻表，过了午夜还没睡时只在它还是当前的时候用昨天醒来的报告（`TodayReport.pick`）。读数与画面不各读各的快照。
@@ -56,6 +57,15 @@ public final class HomeReadoutsModel {
     private var longHRVSeriesTried = false
     /// The figure's daily-age records (phase 2): Home's "Today's age" line and its page's week strip.
     private var figureAgeRecords: [FigureAgeShadow] = []
+    /// The person's usual night and typical day (`loadUsuals()`); nil until read.
+    private var usuals: HomeUsuals?
+    /// What `usuals` was read for: the day, and how many reports its history had (it grows while the first import runs).
+    private struct UsualsKey: Equatable {
+        let today: LocalDay
+        let reportCount: Int
+    }
+
+    @ObservationIgnored private var usualsKey: UsualsKey?
     /// The Notebook hub's "Last 7 days" ledger as last read (`loadWeek()`); shown only while readouts are admitted (`notebookWeek`).
     private var week: NotebookWeek?
     /// Each week load's number: a load that finds a later one started, or its task cancelled, after an await writes nothing.
@@ -194,7 +204,7 @@ public final class HomeReadoutsModel {
     /// 坡度。`firstRun` = 还没有已结算的快照（`SceneScreenModel.hasSettledSnapshot` 为假）。画面的坡面虚线（或没有画）即「还没有」。
     /// `hrv` = the slope page's 28-night series (`series(.hrv)`, read when the page opens, `loadDetail(.slope)`), or nil. With it the
     /// page falls back to the latest night's band while the report's band is not filled in yet (`InsightsService.afterSettlement`)
-    /// and names nights read as SDNN. Home passes nil: it reads no series (critique G8), so what Home shows does not depend on
+    /// and names nights read as SDNN. Home passes nil: it reads no slope series (critique G8), so what Home shows does not depend on
     /// whether, or how long ago, the slope page was opened.
     public func slope(drawn: SceneSnapshot?, firstRun: Bool, hrv: MetricSeries?) -> SlopeReadout.State? {
         guard admitsReadouts else { return nil }
@@ -283,6 +293,17 @@ public final class HomeReadoutsModel {
     /// 昨晚睡着的时长（小时，TST；今天的路的睡眠项就是它）；昨晚的还没进来为 nil。
     public func sleptHours(drawn: SceneSnapshot?) -> Double? {
         todayReport(drawn: drawn)?.coverage.asleepHours
+    }
+
+    /// Last night's sleep beside the person's usual night (D-UI-25), for whoever says "less than your usual": Home's fact, the
+    /// card and the page You today. nil unless both are known.
+    public func sleepAgainstUsual(drawn: SceneSnapshot?) -> SleepAgainstUsual? {
+        SleepAgainstUsual.make(sleptHours: sleptHours(drawn: drawn), usualHours: usuals?.sleepHours)
+    }
+
+    /// The steps of a typical day (`HomeUsuals.steps`); nil with too few days, or while readouts are not admitted.
+    public var typicalSteps: Double? {
+        admitsReadouts ? usuals?.steps : nil
     }
 
     /// 昨晚在床的时段（要入睡钟点的序列，天气与今天的路的详情页打开时读）。时区偏移取那晚入睡那一刻的（`SleepWindow` 的契约；入睡钟点按
@@ -383,6 +404,29 @@ public final class HomeReadoutsModel {
         detail = await scenePort.todayDetail()
         figureAgeRecords = bodyAgeOptOut ? [] : await insightsPort.figureAgeRecords(backfilling: false)
         isLoaded = true
+        await loadUsuals()
+    }
+
+    /// Reads the usual night and the typical day (`HomeUsuals`), after what Home draws first (`isLoaded`): once a day, from the first
+    /// report on, and again when the reports behind them have grown in number (this morning's, the first import's). Nothing is
+    /// kept from a read whose task was cancelled, that a later one overtook, or that came back locked.
+    private func loadUsuals() async {
+        let key = UsualsKey(today: today, reportCount: reports.count)
+        guard admitsReadouts, key.reportCount > 0, key != usualsKey else { return }
+        usualsKey = key
+        let sleep: MetricSeries? = await insightsPort.series(.sleepDuration, days: NotebookWeek.sleepRange(today: key.today))
+        guard mayKeepUsuals(key) else { return }
+        let steps: MetricSeries? = await insightsPort.series(.steps, days: NotebookWeek.stepsRange(today: key.today))
+        guard mayKeepUsuals(key) else { return }
+        usuals = HomeUsuals.make(today: key.today, sleep: sleep, steps: steps)
+    }
+
+    /// The read for `key` may still write; if not, and no later one began, the next load reads again.
+    private func mayKeepUsuals(_ key: UsualsKey) -> Bool {
+        guard key == usualsKey else { return false }
+        if !Task.isCancelled, admitsReadouts { return true }
+        usualsKey = nil
+        return false
     }
 
     /// Reads again unless a load for the same `sceneRevision`, drawn snapshot (`drawnAt`, its write time) and day is done or under
@@ -499,6 +543,8 @@ public final class HomeReadoutsModel {
         isReadingLongHRVSeries = false
         longHRVSeriesTried = false
         figureAgeRecords = []
+        usuals = nil
+        usualsKey = nil
         isLoaded = false
         loadKey = nil
     }

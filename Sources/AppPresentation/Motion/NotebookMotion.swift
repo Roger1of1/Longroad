@@ -271,6 +271,11 @@ public enum NotebookMotion {
         /// The headline gives way to other words: a plain fade, short enough to read as at once. The paper fold (`Paper.fold`,
         /// 0.2 s and a slide) reads as slow under a finger.
         public static let words = MotionCurve.easeOut(0.12)
+        /// The sky's piece grows a little when it is touched (`SceneHighlight.skyScale`), and back when its answer goes.
+        public static let sky = MotionCurve.easeOut(0.18)
+        /// How long an answer stands before the day's sentence comes back by itself, in seconds (`SceneTouch.hold`: not for whoever
+        /// listens to the page or reads it very large).
+        public static let hold: TimeInterval = 8
     }
 
     /// The scene Home on a sample day (D-UI-25): another day is chosen, and the same page shows it.

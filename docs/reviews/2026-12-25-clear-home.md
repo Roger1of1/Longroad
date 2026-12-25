@@ -22,8 +22,12 @@ feels or sounds on a phone waits for the Mac round and is listed at the end.
   (`Buttons.home`, for the time their own day is being drawn); a tap on the person draws the next choice. The header's button says "Details".
 - **Done:** `ApproximateClock.quarterHour(_:after:calendar:)` for lanes D, E and F. It returns a `Date`; the caller writes it in its own clock style and puts
   "about" in the sentence.
-- **Next, in order:** the answers' pure type and its strings; the clause break of the headline; the hit targets; the picture's response and its pieces as
-  marks (SceneRendering 3.39.0); the key row; the page; the caption's end; UI tests.
+- **Done, pure and tested, not on screen yet:** the answers and the facts under them (`SceneAnswer`, `SceneDayAdvice`), the key row's cells and their fit
+  (`SceneKeyCell`, `SceneKeyRowFit`), the clause break (`HeadlineBreak`), what a touch does and how long an answer stands (`SceneTouch`), the hint's memory
+  (`SceneTouchHint`), the two usuals read once a day (`HomeUsuals`, `HomeReadoutsModel.sleepAgainstUsual(drawn:)`, `typicalSteps`), which parts answer
+  (`HomeLayout.Layout.parts`, `showsKeyRow`), and every string of `scene.answer.*` and `scene.key.*`.
+- **Next, in order:** the hit targets; the picture's response and its pieces as marks (SceneRendering 3.39.0); the key row; the page; the caption's end; UI
+  tests.
 - **Open:** `SceneSampleChrome.Row.readings` keeps the row's height and draws nothing until the key row is built (a later commit of this lane; the value's
   shape does not change).
 - **The plan's 3.10, 3.11 and 3.12 win over 3.3 and 3.4** where they differ: the cells' marks are pieces of the picture at 28 pt; the chosen cell is clearly
@@ -50,6 +54,16 @@ Chosen here because the plan does not say.
 - **New identifier:** `AccessibilityID.Sample.line` (the quieter words under a sample's headline), and `Sample.status` is now the headline that says how far
   the person's own day is.
 
+- **A line of the catalogue is a value** (`CatalogLine`: the key and what fills it), so that every answer is tested in both languages against the catalogue
+  itself, without SwiftUI. The app writes the times and counts in the person's own formats.
+- **The fact about the hours stands only where it bears the answer out**: the record judges a night against its own baseline and the usual is the last
+  weeks' mean, so on a rare morning the two disagree. Then the link says "See why".
+- **The walk's steps are said only where the person's own typical day gave the walk its length** (`ActionParameterCalculator.walkMinutes`, now public); in
+  the first months it is 25 minutes for everyone.
+- **The key row's words shrink to 0.7, not 0.8**, because "Moved more" and its Chinese must fit 53 pt on a 320 pt screen; where even that is too narrow (a
+  320 pt screen from the text size xLarge) a cell gives its picture up and keeps the words. The pictures keep 28 pt.
+- **The usuals are read with a day's first load and again when the number of reports behind them has grown**, after everything Home draws first.
+
 ## Checks
 
 | Commit | Command | Result |
@@ -59,6 +73,9 @@ Chosen here because the plan does not say.
 | `ApproximateClock` | `swift test` on VitalsCore with `ApproximateClockTests` alone, in a package of its own | 7 tests passed |
 | the seam's round two | `build-real.sh`, `build-sys.sh`, `build-upper.sh`, `build-ui.sh`, `typecheck.sh app debug` | 0 errors, 0 warnings |
 | the seam's round two | `python3 tools/strings.py check`, `python3 tools/notebook-icons/build.py --check` | clean |
+| the pure pieces | `swift test` on the pure files of AppPresentation and the engines, in a package of its own | 104 tests passed |
+| the pure pieces | VitalsCoreTests (the source guards) on a copy of the worktree | one failure, fixed (Chinese punctuation in `HeadlineBreak`), the rest passed |
+| the pure pieces | `python3 tools/strings.py check` | clean |
 
 ## For the Mac round and the phone
 

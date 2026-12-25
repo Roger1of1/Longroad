@@ -21,6 +21,12 @@ public enum ActionParameterCalculator {
               let typical = typicalSteps(DaySeries(today: today, history: history)) else {
             return P.walkColdStartMinutes
         }
+        return walkMinutes(typicalSteps: typical, ageYears: ageYears)
+    }
+
+    /// N for a typical day of `typical` steps, once the person's own steps decide it. Home asks it whether the walk it shows is
+    /// the one these steps give, before it says how many steps that makes (D-UI-25, `SceneDayAdvice`).
+    public static func walkMinutes(typicalSteps typical: Double, ageYears: Double) -> Int {
         let target = ageYears < P.walkOver60Age ? P.walkTargetSteps : P.walkTargetStepsOver60
         let gap = target - typical
         guard gap > 0 else { return P.walkMinutesRange.lowerBound }

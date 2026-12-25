@@ -80,14 +80,15 @@ struct HomeReadoutsModelTests {
         )
     }
 
-    @Test("首页只读轻的：今天（与前 60 天）的报告、身体年龄周更、记分卡、今天的步数细节；不读序列")
+    // Since 25 December 2026 (D-UI-25) the two series behind the usuals follow, last (`theUsualsAreReadOnceADay`).
+    @Test("首页只读轻的：今天（与前 60 天）的报告、身体年龄周更、记分卡、今天的步数细节; then, last, the two series its usuals come from")
     func loadReadsOnlyTheLightThings() async throws {
         let h = try Harness()
         let today = ReadoutFixtures.report()
         h.insights.reports = [ReadoutFixtures.report(day: ReadoutFixtures.today.adding(days: -90), wakeDay: nil), today]
         await h.model.load()
 
-        #expect(h.insights.calls == ["reports", "latestAgeWeekly", "figureAgeRecords"])
+        #expect(h.insights.calls == ["reports", "latestAgeWeekly", "figureAgeRecords", "series(sleepDuration)", "series(steps)"])
         #expect(h.experiment.calls == ["forecastScorecard"])
         #expect(h.scene.calls == ["todayDetail"])
         #expect(h.model.isLoaded)
@@ -282,11 +283,13 @@ struct HomeReadoutsModelTests {
             annotations: [],
             summary: SeriesSummary(latestWeekMean: nil, previousFourWeekMean: nil, change: nil, verdict: .notEnoughChangeToCall, validDays: 1, coverage: 1)
         )
+        // Home's own two (the usuals) are read by now; the page's come after them.
+        let home: Int = h.insights.seriesRequests.count
         await h.model.loadDetail(.slope)
-        let requested = h.insights.seriesRequests.map(\.metric)
-        #expect(requested == [.hrv, .sleepingHeartRate])
-        #expect(h.insights.seriesRequests.first?.days == ReadoutFixtures.today.adding(days: -28)...ReadoutFixtures.today.adding(days: -1))
-        #expect(h.insights.seriesRequests.last?.days == TodayReport.lookup(today: ReadoutFixtures.today), "睡眠心率按挑报告的窗取")
+        let requested = h.insights.seriesRequests.dropFirst(home)
+        #expect(requested.map(\.metric) == [.hrv, .sleepingHeartRate])
+        #expect(requested.first?.days == ReadoutFixtures.today.adding(days: -28)...ReadoutFixtures.today.adding(days: -1))
+        #expect(requested.last?.days == TodayReport.lookup(today: ReadoutFixtures.today), "睡眠心率按挑报告的窗取")
         let drawn = ReadoutFixtures.snapshot()
         guard case .reading(let readout)? = h.model.slope(drawn: drawn, firstRun: false, hrv: h.model.series(.hrv)) else {
             Issue.record("应出读数")
@@ -301,7 +304,7 @@ struct HomeReadoutsModelTests {
         #expect(h.scene.calls.filter { $0 == "todayDetail" }.count == 2)
     }
 
-    @Test("Home's slope reads no series: opening the slope page (its series has a band and SDNN nights) does not change it")
+    @Test("Home's slope reads no HRV series: opening the slope page (its series has a band and SDNN nights) does not change it")
     func homeSlopeDoesNotDependOnTheSlopePage() async throws {
         let h = try Harness()
         let report = ReadoutFixtures.report(band: nil, bandPosition: nil)
@@ -313,7 +316,7 @@ struct HomeReadoutsModelTests {
             Issue.record("today's report has readiness: Home has a reading")
             return
         }
-        #expect(home.usualRange == nil && !home.isSDNN, "the report has no band yet and Home reads no series")
+        #expect(home.usualRange == nil && !home.isSDNN, "the report has no band yet and Home reads no HRV series")
 
         h.insights.seriesByMetric[.hrv] = MetricSeries(
             metric: .hrv, style: MetricStyleCatalog.style(for: .hrv), days: report.day...report.day,
@@ -348,12 +351,84 @@ struct HomeReadoutsModelTests {
             summary: SeriesSummary(latestWeekMean: nil, previousFourWeekMean: nil, change: nil, verdict: .notEnoughChangeToCall, validDays: 1, coverage: 1)
         )
         await h.model.load()
+        let home: Int = h.insights.seriesRequests.count
         await h.model.loadDetail(.slope)
-        let requests = h.insights.seriesRequests
+        let requests = h.insights.seriesRequests.dropFirst(home)
         #expect(requests.map(\.metric) == [.hrv, .sleepingHeartRate])
         #expect(requests.first?.days == today.adding(days: -27)...today, "仍是 28 夜")
         #expect(requests.last?.days.contains(today) == true)
         #expect(h.model.sleepingHeartRate(drawn: ReadoutFixtures.snapshot()) == 57)
+    }
+
+    /// A series whose summary says `usual`, with `values` on the days before today, the latest first.
+    private static func series(_ metric: MetricID, usual: Double?, values: [Double] = []) -> MetricSeries {
+        let points: [SeriesPoint] = values.enumerated().reversed().map { offset, value in
+            SeriesPoint(
+                day: ReadoutFixtures.today.adding(days: -1 - offset), value: value, rolling7: nil, lnValue: nil, band: nil, uncertainty: nil,
+                outlier: nil, excludedFromBaseline: false, source: .appleWatch, deviceEpoch: 0, annotationIDs: []
+            )
+        }
+        return MetricSeries(
+            metric: metric, style: MetricStyleCatalog.style(for: metric), days: ReadoutFixtures.today.adding(days: -40)...ReadoutFixtures.today,
+            points: points, annotations: [],
+            summary: SeriesSummary(
+                latestWeekMean: nil, previousFourWeekMean: usual, change: nil, verdict: .notEnoughChangeToCall, validDays: points.count, coverage: 1
+            )
+        )
+    }
+
+    @Test("The usual night and the typical day (D-UI-25): read once a day, after what Home draws first; last night stands beside the usual, both or neither")
+    func theUsualsAreReadOnceADay() async throws {
+        let h = try Harness()
+        await h.model.load()
+        #expect(h.insights.seriesRequests.isEmpty, "no report yet: nothing to set beside a usual")
+
+        let today = ReadoutFixtures.report()
+        h.insights.reports = [today]
+        h.insights.seriesByMetric[.sleepDuration] = Self.series(.sleepDuration, usual: 7.6)
+        h.insights.seriesByMetric[.steps] = Self.series(.steps, usual: nil, values: Array(repeating: 6_350, count: 28))
+        var loadedBefore: [Bool] = []
+        h.insights.onSeries = { _ in loadedBefore.append(h.model.isLoaded) }
+        await h.model.load()
+        #expect(loadedBefore == [true, true], "Home has what it draws before either series is read")
+        #expect(h.insights.seriesRequests.map(\.metric) == [.sleepDuration, .steps])
+        #expect(h.insights.seriesRequests.first?.days == NotebookWeek.sleepRange(today: ReadoutFixtures.today), "as the week's tab reads them")
+        #expect(h.insights.seriesRequests.last?.days == NotebookWeek.stepsRange(today: ReadoutFixtures.today))
+
+        let slept = try #require(today.coverage.asleepHours)
+        #expect(h.model.sleepAgainstUsual(drawn: ReadoutFixtures.snapshot()) == SleepAgainstUsual.make(sleptHours: slept, usualHours: 7.6))
+        #expect(h.model.sleepAgainstUsual(drawn: ReadoutFixtures.snapshot()) != nil && h.model.typicalSteps == 6_350)
+
+        await h.model.load()
+        #expect(h.insights.seriesRequests.count == 2, "the same day, the same history: not read again")
+        h.insights.reports.append(ReadoutFixtures.report(day: ReadoutFixtures.today.adding(days: -20), wakeDay: nil))
+        await h.model.load()
+        #expect(h.insights.seriesRequests.count == 4, "the history grew (the first import): read again")
+
+        h.insights.reports = [ReadoutFixtures.report(day: ReadoutFixtures.today.adding(days: -2), wakeDay: nil)]
+        await h.model.load()
+        let waiting = ReadoutFixtures.snapshot(weather: nil, sketch: [.dashedGround, .emptySky])
+        #expect(h.model.sleepAgainstUsual(drawn: waiting) == nil, "last night is not in yet: the usual alone says nothing")
+    }
+
+    @Test("A usual that comes back locked is not kept, and is read again after the unlock; a lock hides both at once")
+    func lockedUsuals() async throws {
+        let h = try Harness()
+        h.insights.reports = [ReadoutFixtures.report()]
+        h.insights.seriesByMetric[.sleepDuration] = Self.series(.sleepDuration, usual: 7.6)
+        h.insights.seriesByMetric[.steps] = Self.series(.steps, usual: nil, values: Array(repeating: 6_350, count: 28))
+        h.insights.onSeries = { _ in h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now) }
+        await h.model.load()
+        #expect(h.insights.seriesRequests.map(\.metric) == [.sleepDuration], "the read stops at the lock")
+
+        h.insights.onSeries = nil
+        h.entitlement.entitlement = .unlocked
+        #expect(h.model.sleepAgainstUsual(drawn: ReadoutFixtures.snapshot()) == nil && h.model.typicalSteps == nil)
+        await h.model.load()
+        #expect(h.model.sleepAgainstUsual(drawn: ReadoutFixtures.snapshot()) != nil && h.model.typicalSteps == 6_350)
+
+        h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now)
+        #expect(h.model.sleepAgainstUsual(drawn: ReadoutFixtures.snapshot()) == nil && h.model.typicalSteps == nil)
     }
 
     /// 只有锚点日一点的入睡钟点序列。
