@@ -70,11 +70,13 @@ struct SceneScreenFrameTests {
             slopeTier: base.slopeTier, position: base.position, projectedPosition: base.projectedPosition, weather: base.weather,
             body: base.body, spirit: base.spirit, posture: base.posture, keyframePhase: base.keyframePhase, sketch: base.sketch,
             figureOpacity: base.figureOpacity, subtitle: base.subtitle, ageLine: base.ageLine, sceneVersion: base.sceneVersion,
-            spiritReading: reading, figureAge: .old, figureAgeCause: .strain, recovering: true
+            spiritReading: reading, figureAge: .old, figureAgeCause: .strain, recovering: true,
+            night: NightHours(asleepHours: 5.8, usualHours: 7.6)
         )
         let frame = SceneScreenFrame.parameters(snapshot: Self.snapshot(base: withReading, generatedAt: start), at: start)
         #expect(frame.spiritReading == reading)
         #expect(frame.figureAge == .old && frame.figureAgeCause == .strain && frame.recovering, "the frame keeps what it does not set")
+        #expect(frame.night == withReading.night && frame.night != nil)
     }
 
     @Test("帧取时间线在该时刻的姿态：会话读段内画翻书")

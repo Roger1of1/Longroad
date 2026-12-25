@@ -24,6 +24,12 @@ extension InsightsService {
         }
     }
 
+    /// The person's usual night seen from `today` (`UsualNight`, 25 December 2026, D-UI-25): what the scene service sets last night's
+    /// hours beside, from the same series and by the same rule as Home's fact and the week's tab. nil: it could not be read.
+    public func usualNight(today: LocalDay) async -> UsualNight? {
+        await series(.sleepDuration, days: UsualNight.days(today: today)).map(UsualNight.init(sleep:))
+    }
+
     /// 组装序列输入（读库部分）。`reports` = 调用方已读的每周期最后一份报告（准备度解释，T20）；nil 时这里读。
     func seriesInputs(days: ClosedRange<LocalDay>, reports: [DailyReport]? = nil) async throws -> SeriesInputs {
         let earliest = Date(timeIntervalSince1970: TimeInterval(days.lowerBound.dayNumber - SeriesInputs.leadInDays - 2) * 86_400)

@@ -61,6 +61,12 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     /// still awaited), when there is no sentence, and in snapshots before 3.15.0; the sentence itself is shown then. Optional and
     /// not encoded when nil.
     public let advice: DayAdvice?
+    /// Last night's time asleep beside the person's usual night (SceneEngine 3.15.0, D-UI-25), for the surface that has no store to
+    /// read them from: the Home Screen widget, whose line says them ("Slept 5 h 50, usually 7 h 36"). From the settlement's own report
+    /// (`SettlementFacts.night`), so they are the night the picture stands on and never another one's. nil where either number is not
+    /// known, while the figure is the no-data sketch, and in snapshots before 3.15.0. Nothing is drawn from it. Optional and not
+    /// encoded when nil.
+    public let night: NightHours?
 
     public init(
         slopeTier: SlopeTier,
@@ -80,7 +86,8 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         figureAge: FigureAgeLevel? = nil,
         figureAgeCause: FigureAgeCause? = nil,
         recovering: Bool = false,
-        advice: DayAdvice? = nil
+        advice: DayAdvice? = nil,
+        night: NightHours? = nil
     ) {
         self.slopeTier = slopeTier
         self.position = position
@@ -100,6 +107,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         self.figureAgeCause = figureAgeCause
         self.recovering = recovering
         self.advice = subtitle.isEmpty ? nil : advice
+        self.night = night
     }
 
     /// 坡角（屏幕视角，度）：坡度档的派生量（`SlopeTier.degrees`，坡度表只在 `SceneConstants.Scene.Slope` 一处），不单独存储、不进编码。
@@ -112,7 +120,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     /// false, and every composition that is not recovering encodes to the bytes it had before.
     enum CodingKeys: String, CodingKey {
         case slopeTier, position, projectedPosition, weather, body, spirit, posture, keyframePhase, sketch, figureOpacity, subtitle
-        case ageLine, sceneVersion, spiritReading, figureAge, figureAgeCause, recovering, advice
+        case ageLine, sceneVersion, spiritReading, figureAge, figureAgeCause, recovering, advice, night
     }
 
     public init(from decoder: any Decoder) throws {
@@ -135,6 +143,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         figureAgeCause = try c.decodeIfPresent(FigureAgeCause.self, forKey: .figureAgeCause)
         recovering = try c.decodeIfPresent(Bool.self, forKey: .recovering) ?? false
         advice = try c.decodeIfPresent(DayAdvice.self, forKey: .advice)
+        night = try c.decodeIfPresent(NightHours.self, forKey: .night)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -157,5 +166,6 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         try c.encodeIfPresent(figureAgeCause, forKey: .figureAgeCause)
         if recovering { try c.encode(true, forKey: .recovering) }
         try c.encodeIfPresent(advice, forKey: .advice)
+        try c.encodeIfPresent(night, forKey: .night)
     }
 }

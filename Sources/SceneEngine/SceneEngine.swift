@@ -96,6 +96,9 @@ import Foundation
 /// `VitalsCore.DayAdvice`; `SceneSnapshot.eveningAdvice` for the line from 20:00), nil without a sentence and beside a sentence about
 /// the system: the widget's own line is worded from the state and the advice and reads no sentence back. The expansion changes the
 /// two together, and a picture without advice encodes as before.
+/// And it carries last night's hours asleep beside the person's usual night (`SettlementFacts.night` → `SceneParameters.night`,
+/// `VitalsCore.NightHours`), both or neither, from the settlement's own report: the widget says them, and never another night's. A
+/// picture without them encodes as before.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {

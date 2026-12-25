@@ -249,7 +249,8 @@ extension SceneParameters {
             figureAge: figureAge,
             figureAgeCause: figureAgeCause,
             recovering: recovering,
-            advice: advice
+            advice: advice,
+            night: night
         )
     }
 }

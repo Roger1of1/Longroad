@@ -274,7 +274,8 @@ struct SceneWidgetPlannerTests {
             slopeTier: plain.slopeTier, position: plain.position, projectedPosition: plain.projectedPosition, weather: plain.weather,
             body: plain.body, spirit: plain.spirit, posture: plain.posture, keyframePhase: plain.keyframePhase, sketch: plain.sketch,
             figureOpacity: plain.figureOpacity, subtitle: plain.subtitle, ageLine: plain.ageLine, sceneVersion: plain.sceneVersion,
-            spiritReading: plain.spiritReading, figureAge: .old, figureAgeCause: .lateBedtime
+            spiritReading: plain.spiritReading, figureAge: .old, figureAgeCause: .lateBedtime,
+            night: NightHours(asleepHours: 5.8, usualHours: 7.6)
         )
         let snapshot = SceneSnapshot(
             base: base, generatedAt: Fixture.at(hour: 10), weatherTimeline: [WeatherTransition(at: Fixture.at(hour: 13), weather: .cloudy)],
@@ -291,8 +292,9 @@ struct SceneWidgetPlannerTests {
             let planned: [SceneWidgetEntry] = timeline.entries.filter { $0.placeholder == nil }
             #expect(planned.count > 1, "\(hides)")
             #expect(planned.allSatisfy { $0.parameters.figureAge == .old }, "\(hides)")
-            // Its reason with it (3.15.0): what a tap on the figure answers with.
+            // Its reason with it, and last night's hours (3.15.0): what the widget's line says.
             #expect(planned.allSatisfy { $0.parameters.figureAgeCause == .lateBedtime }, "\(hides)")
+            #expect(planned.allSatisfy { $0.parameters.night == base.night && $0.parameters.night != nil }, "\(hides)")
             #expect(timeline.entries.last?.placeholder == .stale && timeline.entries.last?.parameters.figureAge == nil, "\(hides)")
             #expect(planned.count == timeline.entries.count - 1, "only the anchor is a placeholder, \(hides)")
         }

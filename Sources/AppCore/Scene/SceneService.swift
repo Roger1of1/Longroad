@@ -58,6 +58,11 @@ public actor SceneService {
     private let forecastParameters: @Sendable () -> ForecastParameters
     /// 字幕行上的动作（类型注释）；nil = 没有动作引擎（测试用）。
     private let actionLines: (@Sendable (Date) async -> ActionLines)?
+    /// The person's usual night seen from a day (SceneEngine 3.15.0): what the picture sets last night's hours beside (`nightHours`).
+    private let usualNight: (@Sendable (LocalDay) async -> UsualNight?)?
+    /// The last usual night read, and what it was read for: one read a day and settlement, since the read goes through five weeks of
+    /// the store and a refresh comes every few minutes.
+    private var usualNightRead: (day: LocalDay, settledAt: Date, night: UsualNight)?
     private let now: @Sendable () -> Date
     /// Replaced when the device's time zone changes (`adopt(calendar:)`).
     private var calendar: Calendar
@@ -94,6 +99,9 @@ public actor SceneService {
     ///   默认规格初值。
     /// - `actionLines`：此刻的动作行与 20:00 起的行（阶段 4b Task 16）。生产由组合根传 `ActionLineReader.lines(at:)`；缺省 nil，
     ///   nil 时字幕只有系统状态句（`eveningSubtitle` 恒 nil）。
+    /// - `usualNight`: the person's usual night seen from a day (`InsightsService.usualNight(today:)`, of the generation of services
+    ///   in place then); nil from it: not to be read now, asked again at the next refresh. Default nil: no picture carries the
+    ///   night's hours.
     /// - `writeFence`：数据删除的写入栅栏（类型注释）；生产由组合根与数据删除服务共用一个。缺省一个没人推进的（恒放行）。
     /// - `language`：快照里的字的语言（没有缺省值：漏传是编译错误）。
     /// - `spiritPolicy` (LP4): how spirit is chosen; default `.morningTier` (the 3.10.0 picture, the rollback). The composition root
@@ -106,6 +114,7 @@ public actor SceneService {
         protectedDataAvailable: @escaping @Sendable () async -> Bool = { true },
         forecastParameters: @escaping @Sendable () -> ForecastParameters = { .initial },
         actionLines: (@Sendable (Date) async -> ActionLines)? = nil,
+        usualNight: (@Sendable (LocalDay) async -> UsualNight?)? = nil,
         writeFence: ErasureWriteFence = ErasureWriteFence(),
         language: CopyLanguage,
         spiritPolicy: SpiritPolicy = .morningTier,
@@ -120,6 +129,7 @@ public actor SceneService {
         self.protectedDataAvailable = protectedDataAvailable
         self.forecastParameters = forecastParameters
         self.actionLines = actionLines
+        self.usualNight = usualNight
         self.now = now
         self.calendar = calendar
         self.writeFence = writeFence
@@ -705,9 +715,10 @@ public actor SceneService {
         let bodyAgeOptOut = AppPreferences.load(from: defaults).bodyAgeOptOut
         let report = try await DailyReportLog.current(store: store, settlement: settlement)
         let figureAge = freshness == .current ? await recordedFigureAge(cycleID: settlement.cycleID) : nil
+        let night = freshness == .current ? await nightHours(of: report, settledAt: settlement.settledAt, at: now) : nil
         let facts = SceneInputsBuilder.facts(
             settlement: settlement, report: report, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut,
-            figureAge: figureAge?.level, figureAgeCause: figureAge?.reason.cause
+            figureAge: figureAge?.level, figureAgeCause: figureAge?.reason.cause, night: night
         )
         return (sleeps, freshness, facts, figureAge?.recordedAt, report)
     }
@@ -725,6 +736,21 @@ public actor SceneService {
             logger.error("Reading the figure's age record failed, drawing the reference figure: \(String(describing: error), privacy: .public)")
             return nil
         }
+    }
+
+    /// Last night's hours asleep beside the usual night (SceneEngine 3.15.0): the hours are the settlement's own report's, as Home
+    /// prints them (`HomeReadoutsModel.sleptHours`), the usual night is the insights service's. nil where either is not known. The
+    /// usual night is read once a day and settlement; a read that failed, or that came before the service was built, is asked again
+    /// at the next refresh.
+    private func nightHours(of report: DailyReport?, settledAt: Date, at now: Date) async -> NightHours? {
+        guard let asleep = report?.coverage.asleepHours, let usualNight else { return nil }
+        let today = LocalDay(date: now, calendar: calendar)
+        if let read = usualNightRead, read.day == today, read.settledAt == settledAt {
+            return NightHours(asleepHours: asleep, usualHours: read.night.hours)
+        }
+        guard let night = await usualNight(today) else { return nil }
+        usualNightRead = (day: today, settledAt: settledAt, night: night)
+        return NightHours(asleepHours: asleep, usualHours: night.hours)
     }
 
     /// 开头检查时还解锁、读 `what` 时才锁上：与开头就锁着同一条静默退出路径（不写快照、不 reload、不落 degraded、不缓存 HR_base）。
