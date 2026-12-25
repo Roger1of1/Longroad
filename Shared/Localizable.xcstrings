@@ -1315,6 +1315,24 @@
         }
       }
     },
+    "detail.figureAge.action.strain" : {
+      "comment" : "The page You today, on a day drawn old after hard nights: how long it can last. True on every day of that week, the first and the last.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A hard night can show for up to a week."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一晚没歇好，最多会显老一周。"
+          }
+        }
+      }
+    },
     "detail.figureAge.action.unwell" : {
       "comment" : "The page You today, while the person has marked that they feel unwell.",
       "extractionState" : "manual",

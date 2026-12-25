@@ -10,8 +10,8 @@ import VitalsCore
 /// `docs/plans/2026-11-10-figure-daily-age-design.md` §8; the words of D-UI-25, 25 December 2026). Top to bottom: how the person looks today and
 /// the reason, with last night's hours beside the usual where the day is about them; the hero card (what draws a kid and what an old
 /// person, over the last seven days as heads, each a button that says that day's reason in one line under the strip); last night and
-/// yesterday against the usual, in numbers where both are known; what to do with it, where there is something to do; and the method and
-/// the data source, folded. No streaks, badges or notifications. The page reads the same model as Home's entry
+/// yesterday against the usual, in numbers where both are known; what to do with it, where there is something to do (`FigureAgeAdvice`);
+/// and the method and the data source, folded. No streaks, badges or notifications. The page reads the same model as Home's entry
 /// (`HomeReadoutsModel.figureAgePage`), after the week's missing records are written once (`loadDetail(.figureAge)`).
 ///
 /// Never an age (the plan's 2.2): "age", "younger" and "older" belong to body age, and the folded method says how the two differ.
@@ -51,8 +51,10 @@ struct FigureAgeDetailPage: View {
                         }
                     }
                 }
-                if let today = page?.today, let advice = Self.advice(today) {
-                    DetailMeansCard(advice.sentence, reason: advice.note)
+                if let today = page?.today, let advice = FigureAgeAdvice.make(today) {
+                    DetailMeansCard(
+                        Text(verbatim: advice.sentence.words(locale)), reason: advice.note.map { Text(verbatim: $0.words(locale)) }
+                    )
                 }
                 DetailFoldedCard(
                     sources: model.dataSources(for: .figureAge), showsDataByWhoop: model.showsDataByWhoop(for: .figureAge)
@@ -135,22 +137,6 @@ struct FigureAgeDetailPage: View {
         case (.movement, .better): "detail.figureAge.compare.more"
         case (.movement, .below): "detail.figureAge.compare.less"
         case (_, .about): "detail.figureAge.compare.about"
-        }
-    }
-
-    // MARK: - What it means
-
-    /// What to do with it. An ordinary day needs nothing, and a travel day is not compared. On a day that looks old it says first what could
-    /// change it, then that it does not last; a mark the person set themselves lasts until they take it off.
-    private static func advice(_ today: FigureAgeReadout) -> (sentence: Text, note: Text?)? {
-        let freshStart = Text("detail.figureAge.action.freshStart")
-        switch (today.level, today.shownReason) {
-        case (.child, _): return (Text("detail.figureAge.action.child"), nil)
-        case (.middle, _): return nil
-        case (.old, .movement): return (Text("detail.figureAge.action.walk"), freshStart)
-        case (.old, .strain): return (freshStart, nil)
-        case (.old, .unwell): return (Text("detail.figureAge.action.unwell"), nil)
-        case (.old, _): return (Text("detail.figureAge.action.old"), freshStart)
         }
     }
 }
