@@ -23,8 +23,9 @@ public struct HomeVerdictLine: Sendable, Equatable {
     }
 
     /// The line under `chrome`; nil when Home draws none: locked or entitlement pending (no today line), or nothing to say
-    /// (`.empty`; the scene Home lets a part of its picture speak then, `SceneAnswer.speaker`). `backfillFill` = the backfill rule's fill under the same chrome (`SceneScreenModel.backfillFill(under:)`);
-    /// `firstPictureDay` = the first day's outlook's (kept only under `.waitingForFirstScore`).
+    /// (`.empty`; the scene Home lets a part of its picture speak then, `SceneAnswer.speaker`). `backfillFill` = the backfill rule's
+    /// fill under the same chrome (`SceneScreenModel.backfillFill(under:)`); `firstPictureDay` = the first day's outlook's (kept only
+    /// under `.waitingForFirstScore`).
     public static func make(
         chrome: SceneChromeState, backfillFill: Double?, firstPictureDay: FirstPictureOutlook.FirstPictureDay? = nil
     ) -> HomeVerdictLine? {
