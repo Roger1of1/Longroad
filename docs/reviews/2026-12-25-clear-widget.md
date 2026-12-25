@@ -16,17 +16,24 @@ Not in this lane: the second step (plan 3.8.5).
 
 ## State
 
-- Done: nothing yet.
-- Next: part 1, SceneEngine 3.15.0.
+- Done: the walking rule, `SceneParameters.walkingByDay(focusActive:)` (`Sources/SceneEngine/SceneParameters+ByDay.swift`), with
+  `figureEnergyBand`, which it reads, moved to SceneEngine unchanged. Nothing calls the rule yet, so no picture changes and no
+  version moves.
+- Next: the rest of part 1, SceneEngine 3.15.0 (`figureAgeCause`, `figureOpacity` always 1).
 - Open: nothing yet.
 
 ## Decisions
 
-(Anything chosen here that the plan does not say.)
+- **The walking rule is the plan's sentence, read literally.** Standing or reading becomes walking when no focus session runs, the
+  body is not recovering from a workout and the energy he is drawn at is high or steady. An unknown energy counts as steady, as the
+  picture draws it. `PostureMapper` turns a sitting person into `.resting` after a workout, on a Very low morning and near bedtime,
+  and `.resting` stays; so on a Very low morning he walks only while the person is on their feet or has just sat down.
+- **For lane C:** call it once, on the parameters about to be drawn, before anything reads them (`parameters.walkingByDay(focusActive:)`);
+  never on a snapshot that is stored. It returns the same value when nothing changes, and applied twice it changes nothing more.
 
 ## Checks
 
-(Command and result.)
+- `tools/linux-check/run.sh --filter SceneEngineTests` with the rule: 314 tests in 57 suites passed (25 December, 07:33 UTC).
 
 ## For the Mac round and the phone
 

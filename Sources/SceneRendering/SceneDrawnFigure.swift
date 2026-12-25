@@ -2,7 +2,6 @@ import CoreGraphics
 import FigureRig
 import Foundation
 import ImageIO
-import SceneEngine
 import SwiftUI
 
 /// A drawn still of the figure, drawn instead of the rig's figure (D-UI-21, 16 November 2026: AI-made frames are allowed for the
@@ -111,20 +110,6 @@ extension EnvironmentValues {
     public var sceneDrawnFigure: SceneDrawnFigure? {
         get { self[SceneDrawnFigureKey.self] }
         set { self[SceneDrawnFigureKey.self] = newValue }
-    }
-}
-
-extension SceneParameters {
-    /// The energy band the figure is drawn at (the packs' column, `RigPoseSource.energy(_:)`): the reading's band, steady when the
-    /// reading is unknown; without a reading, the band whose vector the spirit is, else the nearest by eye brightness. What a drawn
-    /// still is chosen by (WidgetCore's `DrawnFigureDrawing`), so it reads the energy the rig's figure plays.
-    public var figureEnergyBand: SpiritBand {
-        switch RigPoseSource.energy(self) {
-        case .high: .high
-        case .steady: .steady
-        case .low: .low
-        case .drained: .drained
-        }
     }
 }
 
