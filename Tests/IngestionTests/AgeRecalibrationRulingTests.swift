@@ -24,27 +24,6 @@ struct AgeRecalibrationRulingTests {
     /// 年龄最早可能解除「校准中」的行：SRI 要 4 个 7 天窗（`AgeParameters.Display.CalibrationExit.sriValidWeeks`）。
     private let earliestAgeDisplay = AgeParameters.Display.CalibrationExit.sriValidWeeks * 7
 
-    /// 生产顺序建行：无标签行 → 序列器打标签 → 贴上去（与 `EngineService.run` 前半段相同）。
-    private func rows(days: [SyntheticDay]) -> [FeatureRow] {
-        var cycles: [CycleRecord] = []
-        var sleeps: [SleepRecord] = []
-        var recoveries: [CycleID: RecoveryRecord] = [:]
-        var dailies: [CycleID: AppleDailyRecord] = [:]
-        let fetchedAt = Date(timeIntervalSince1970: 1_890_000_000)
-        for (index, day) in days.enumerated() {
-            let end = index + 1 < days.count ? days[index + 1].onset : day.onset.addingTimeInterval(86_400)
-            cycles.append(day.closedCycle(end: end))
-            sleeps.append(day.sleep())
-            recoveries[day.cycleID] = day.recovery()
-            dailies[day.cycleID] = day.appleDaily(end: end, fetchedAt: fetchedAt)
-        }
-        let unlabeled = FeatureRowBuilder.rows(
-            cycles: cycles, sleeps: sleeps, recoveries: recoveries, appleDailies: dailies, labels: [:]
-        )
-        let labels = ContextLabelSequencer.labels(cycles: cycles, sleeps: sleeps, recoveries: recoveries, rows: unlabeled)
-        return unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
-    }
-
     /// 第 `corruptAt` 天起 `key` 的 DLM 均值是 NaN：R-2-2 连续 3 天拒绝后兜底（规格 12，ModelEngine 2.9.0）。返回全部逐日输出。
     private func corruptedOutputs(_ rows: [FeatureRow], key: FeatureKey, corruptAt: Int) -> [DailyEngineOutput] {
         let head = EngineRunner.replay(
@@ -61,7 +40,7 @@ struct AgeRecalibrationRulingTests {
 
     @Test("前提 1：重新初始化只发生在第一周——第 3 天坏的第 5 天重新初始化、第 5–60 天「校准中」；第 5 天起坏的已有第 0 天的状态可回退，不进「校准中」")
     func reinitializationOnlyInFirstWeek() throws {
-        let rows = rows(days: SyntheticHistory.days(70, seed: 4_711))
+        let rows = SyntheticHistory.rows(SyntheticHistory.days(70, seed: 4_711))
         let early = corruptedOutputs(rows, key: .sleepRHR, corruptAt: 3)
         #expect(early[5].degradations.contains { $0.key == "sleepRHR.reinitialized" })
         #expect(early.indices.filter { early[$0].recalibratingFeatures?.contains(.sleepRHR) == true } == Array(5...60))
@@ -77,7 +56,7 @@ struct AgeRecalibrationRulingTests {
         arguments: [UInt64(4_711), 17, 99]
     )
     func recalibratingSleepRHRMatchesHealthyAtAgeResolution(dataSeed: UInt64) throws {
-        let rows = rows(days: SyntheticHistory.days(70, seed: dataSeed))
+        let rows = SyntheticHistory.rows(SyntheticHistory.days(70, seed: dataSeed))
         let clean = EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations).outputs
         let broken = corruptedOutputs(rows, key: .sleepRHR, corruptAt: 3)
         func ageInputs(_ observation: MetricObservation) -> AgeInputs {
@@ -107,7 +86,7 @@ struct AgeRecalibrationRulingTests {
         arguments: [UInt64(4_711), 17, 99]
     )
     func recalibratingLnRMSSDMatchesHealthyAtAgeResolution(dataSeed: UInt64) throws {
-        let rows = rows(days: SyntheticHistory.days(70, seed: dataSeed))
+        let rows = SyntheticHistory.rows(SyntheticHistory.days(70, seed: dataSeed))
         let clean = EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations).outputs
         let broken = corruptedOutputs(rows, key: .lnRMSSD, corruptAt: 3)
         #expect(broken[5].degradations.contains { $0.key == "lnRMSSD.reinitialized" })

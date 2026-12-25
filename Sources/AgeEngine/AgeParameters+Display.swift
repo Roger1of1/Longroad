@@ -34,17 +34,23 @@ extension AgeParameters {
         // MARK: 校准中（规格 6.4、第 14 节「基准年龄解除校准中」）
 
         /// 解除条件：VO2 max ≥3 次合格估计、夜间 RHR/HRV ≥21 晚、SRI ≥4 个有效周、步速 ≥4 周。
-        /// 计划附录 B 第 6 条裁定：VO2 max 与步速的门只在该指标近 `sampleWindowDays` 内有过 ≥1 个样本时生效——
-        /// 无 iPhone 步态数据（或从不出门跑步）的用户否则永远校准中；无样本视为「不可用」并在贡献里标灰。
-        /// 调用方（Task 11）传入的 `vo2MaxSamples` / `walkingSpeedWeeks` 因此是**近 8 周窗内**的计数；VO2 max 另传累计条数，
+        /// 调用方（Task 11）传入的 `vo2MaxSamples` / `walkingSpeedWeeks` 是**近 8 周窗内**的计数；VO2 max 另传累计条数，
         /// 门是「窗内 ≥1 且累计 ≥3」（每 8 周只有 1–2 条估计的用户否则永远校准中；2026-09-22 第二波裁定）。
         /// 这些门只判首次解除，解除后由 `WeeklyAgeUpdater` 锁存。
+        ///
+        /// Since AgeEngine 3.7.1 (25 December 2026, D-UI-25, the plan of 24 December, 4.3) there are two steps. A number exists from
+        /// `firstNumberScoredNights` scored nights and one cardio fitness reading on, marked as early; the gate below ends "early".
+        /// Without a fitness reading there is no number, so fitness is never waived any more; walking speed holds the gate only from
+        /// age 50, where it counts, and only there is it still waived after `sampleWindowDays` without a single sample (no iPhone on
+        /// the person's walks; appendix B, item 6).
         public enum CalibrationExit {
+            /// Scored nights before there is a number at all (`BaselineAgeEstimate.Missing`): a week, as the page says.
+            public static let firstNumberScoredNights: Int = 7
             public static let vo2MaxSamples: Int = 3
             public static let scoredNights: Int = 21
             public static let sriValidWeeks: Int = 4
             public static let walkingSpeedWeeks: Int = 4
-            /// 裁定值，规格未给：「8 周内有过样本」的窗，也是豁免生效的最早时点（首个打分日起不足 8 周时 0 样本仍算校准中，
+            /// 裁定值，规格未给：「8 周内有过样本」的窗，也是步速豁免生效的最早时点（首个打分日起不足 8 周时 0 样本仍算校准中，
             /// 因为还不能断言该来源不存在）。
             public static let sampleWindowDays: Int = 56
         }

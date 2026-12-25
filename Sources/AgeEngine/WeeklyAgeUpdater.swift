@@ -8,19 +8,26 @@ import Foundation
 /// 生效的校准中 = 门判校准中且从没显示过；此时 `displayedDelta = nil` 且**不推进**滞后状态（`lag` 原样），
 /// 解除后第一次周更按「首次显示」立即显示。返回的 `isCalibrating` 是生效值，调用方据它决定体型是否推进。
 ///
+/// Since AgeEngine 3.7.1 there is one state before all of that: **no number** (`BaselineAgeEstimate.Missing`), when cardio fitness or
+/// the sleeping heart rate is not counted or there are fewer than 7 scored nights. It holds for everybody, a person who has been
+/// shown a number for months included: without a fitness reading the formula gives nearly everyone their own age back. `lag` keeps
+/// what was shown last and is not advanced, so the number comes back as it left when the reading does.
+///
 /// (b 0.09, r mid) 的贡献只算一趟：中心 Δ、区间与持久化的 `contributions` 出自同一份。
 public enum WeeklyAgeUpdater {
 
     public static func update(
         _ lag: inout DisplayLagState,
         inputs: AgeInputs,
+        scoredNights: Int,
         gateIsCalibrating: Bool,
         weekIndex: Int
     ) -> BaselineAgeEstimate {
         let contributions = BaselineAgeCalculator.contributions(inputs, b: AgeParameters.Gompertz.b, retention: .mid)
         let delta = BaselineAgeCalculator.center(of: contributions, ageYears: inputs.profile.ageYears)
         let interval = AgeIntervalPropagator.interval(inputs, midContributions: contributions)
-        let isCalibrating = gateIsCalibrating && lag.displayedDelta == nil
+        let missing = BaselineAgeEstimate.Missing.first(in: contributions, scoredNights: scoredNights)
+        let isCalibrating = missing != nil || (gateIsCalibrating && lag.displayedDelta == nil)
         let displayed: Int?
         if isCalibrating {
             displayed = nil
@@ -32,6 +39,7 @@ public enum WeeklyAgeUpdater {
             interval: interval,
             displayedDelta: displayed,
             isCalibrating: isCalibrating,
+            missing: missing,
             contributions: contributions,
             weekIndex: weekIndex
         )

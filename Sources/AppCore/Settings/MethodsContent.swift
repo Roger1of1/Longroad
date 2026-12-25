@@ -85,7 +85,8 @@ public enum MethodsContent {
                 zhHans: "另有一个只在内部用的量「微生命」（1 微生命 = 30 分钟预期寿命，Spiegelhalter 2012）：昨夜睡眠与今天步数折算的日均差额，决定小人在坡上的位置，画面上不出现这个词和它的数值。"
             ),
         ]),
-        // 身体年龄怎么算（Field Notebook 例外 E7、A10；样稿 § 10）：先用平常话，再给数——每个信号值几岁、公式、区间；校准期给早期估计与四道门。
+        // 身体年龄怎么算（Field Notebook 例外 E7、A10；样稿 § 10）：先用平常话，再给数——每个信号值几岁、公式、区间；then when there is a number
+        // (AgeEngine 3.7.1): the first one, the regular one, and none without cardio fitness.
         // 门槛与 `AgeParameters.Display.CalibrationExit` 同源（`MethodsContentTests.bodyAgeSectionFollowsTheEngine` 核对）。
         MethodsSection(topic: .howBodyAgeIsFigured, title: LocalizedCopy(en: "How body age is figured", zhHans: "身体年龄怎么算"), paragraphs: [
             LocalizedCopy(
@@ -105,12 +106,16 @@ public enum MethodsContent {
                 zhHans: "合起来是 Δ = s(年龄) × Σ r·w·ln(HR) / b，r 与 w 是每个信号的重叠保留比与权重，截断在 ±10 岁。典型区间：做过 VO₂ max 校准时约 ±1–2 岁，没做时约 ±4 岁。"
             ),
             LocalizedCopy(
-                en: "While it's calibrating, body age is an early estimate: Home and the Body age page show that week's figure and its range, marked \"Early estimate\", and the page lists which of four checks are met. The checks are 21 scored nights, 4 valid weeks of sleep regularity, VO₂ max estimates in the last 8 weeks with at least 3 in total, and walking speed samples in at least 4 of the last 8 weeks. Until then the figure's build is locked at the middle level.",
-                zhHans: "校准期间，身体年龄是早期估计：首页和「身体年龄」页给出那一周的估计与区间，标「早期估计」，页上列出四道门满足了哪几道。四道门是：打分夜满 21 晚、睡眠规律性满 4 个有效周、VO₂ max 近 8 周有估计且累计至少 3 条、步速近 8 周里至少 4 周有样本。在那之前，小人的体型锁在持平档。"
+                en: "The first number needs a week of sleep and your cardio fitness: 7 scored nights, and a VO₂ max estimate from the last 28 days. It comes on the day both are there, marked \"Early\", and can still move by about a year. It's a regular reading from 21 scored nights, 4 valid weeks of sleep regularity, and 3 VO₂ max estimates, at least 1 of them in the last 8 weeks; from age 50 it also waits for walking speed samples in at least 4 of the last 8 weeks. Until then the person in the picture keeps a middle build.",
+                zhHans: "第一个数字要一周的睡眠和你的心肺适能：7 个打分夜，加上近 28 天里的一条 VO₂ max 估计。两样都有的那天就出数，标「初步」，之后还可能变动 1 岁左右。满 21 个打分夜、4 个有效周的睡眠规律性、3 条 VO₂ max 估计（近 8 周里至少 1 条）之后是正式值；50 岁起还要等步速近 8 周里至少 4 周有样本。在那之前，画里的人保持中等体型。"
             ),
             LocalizedCopy(
-                en: "If there's still no VO₂ max or walking speed sample 8 weeks after the first scored day, that check stops holding things up and the signal is left out (its contribution is grayed out). Once body age has had a regular reading, it doesn't go back to calibrating.",
-                zhHans: "首个打分日起满 8 周仍没有 VO₂ max 或步速样本的，那一道门不再拦着，这个信号不计入（贡献标灰）。身体年龄一旦出过正式值，就不再回到校准。"
+                en: "Without cardio fitness there is no number, for someone who had one too: without it almost everybody would read as their real age. The next VO₂ max estimate brings it back. If there's still no walking speed sample 8 weeks after the first scored day, body age stops waiting for it and leaves it out. A regular reading doesn't go back to \"Early\".",
+                zhHans: "没有心肺适能就没有数字，出过数字的人也一样：少了它，几乎每个人读出来都是自己的实际年龄。下一条 VO₂ max 估计来了，数字就回来。首个打分日起满 8 周仍没有步速样本的，不再等它，也不计入。出过正式值之后，不会再退回「初步」。"
+            ),
+            LocalizedCopy(
+                en: "In the first weeks your sleeping heart rate is the plain average of your nights. After about three weeks it's the trend the rest of the app uses.",
+                zhHans: "头几周的睡眠心率取这些夜的平均；大约三周后，改用 app 其他地方也在用的趋势。"
             ),
         ]),
         MethodsSection(topic: .coefficients, title: LocalizedCopy(en: "Where each coefficient comes from", zhHans: "每个系数的文献"), paragraphs: [

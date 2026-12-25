@@ -40,12 +40,12 @@ struct AgeInputsBuilderTests {
     }
 
     private func build(
-        outputs: [DailyEngineOutput] = [], scoredNights: Int = 0, firstScoredCycleStart: Date? = nil,
+        outputs: [DailyEngineOutput] = [], nights: [FeatureRow] = [], scoredNights: Int = 0, firstScoredCycleStart: Date? = nil,
         appleDailies: [AppleDailyRecord] = [], vo2: [(date: Date, value: Double)] = [], sleeps: [SleepRecord] = [],
         settings: ProfileSettings = ProfileSettings()
     ) -> (inputs: AgeInputs, gate: CalibrationGateInputs) {
         AgeInputsBuilder.inputs(
-            profile: profile, settings: settings, outputs: outputs,
+            profile: profile, settings: settings, outputs: outputs, nights: nights,
             scoredNights: scoredNights, firstScoredCycleStart: firstScoredCycleStart, appleDailies: appleDailies,
             vo2MaxSamples: vo2, sleeps: sleeps, now: now, calendar: calendar
         )
@@ -137,11 +137,11 @@ struct AgeInputsBuilderTests {
         let senior = UserProfile(sex: .male, ageYears: 70, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
         func estimate(_ outputs: [DailyEngineOutput], dailies: [AppleDailyRecord]) -> BaselineAgeEstimate {
             let (inputs, _) = AgeInputsBuilder.inputs(
-                profile: senior, settings: ProfileSettings(), outputs: outputs, scoredNights: 60, firstScoredCycleStart: nil,
+                profile: senior, settings: ProfileSettings(), outputs: outputs, nights: [], scoredNights: 60, firstScoredCycleStart: nil,
                 appleDailies: dailies, vo2MaxSamples: [], sleeps: [], now: now, calendar: calendar
             )
             var lag = DisplayLagState()
-            return WeeklyAgeUpdater.update(&lag, inputs: inputs, gateIsCalibrating: false, weekIndex: 1)
+            return WeeklyAgeUpdater.update(&lag, inputs: inputs, scoredNights: 60, gateIsCalibrating: false, weekIndex: 1)
         }
         // 先验水平 1.0 m/s 比参照 1.3 慢 0.3：若当成测量，按 −1.4 岁 / 0.1 m/s × w 0.5 × r 0.55 会让中心值老一岁多。
         let prior = (0..<60).map { output(day: $0, speed: 1.0, speedDeviation: nil) }

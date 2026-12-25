@@ -5,7 +5,7 @@ import Foundation
 ///
 /// 计数来自最新一次周更（`AgeWeeklyEvent.gate` 的六个数，「as of」那个星期一）；每道门过没过**只经引擎公开的
 /// `CalibrationGate.isCalibrating` 探出来**：把另外三道用公开门槛（`AgeParameters.Display.CalibrationExit`）填满，只留这一道的实数——
-/// 不改 AgeEngine、不复写它的规则。过了的门里窗内计数为 0 的（VO2 max、步速）是 8 周豁免：手表或手机一直没有这一项，不再拦着（`.waived`）。
+/// 不改 AgeEngine、不复写它的规则。过了的门里窗内计数为 0 的（步速；AgeEngine 3.7.1 起不再有 VO2 max）是 8 周豁免：手机一直没有这一项，不再拦着（`.waived`）。
 ///
 /// 四行：打分夜（≥ 21）、睡眠规律（≥ 4 个有效周）、心肺适能（近 8 周 ≥ 1 条且累计 ≥ 3 条）、步速（近 8 周 ≥ 4 周有样本）。
 /// 「还差几」只是减法（`remaining`）；「大约还要几周」不做（U6：那是新的预测规则）。
@@ -76,6 +76,8 @@ public struct CalibrationChecklist: Sendable, Equatable {
         func passes(vo2: Int = Exit.vo2MaxSamples, vo2Total: Int = Exit.vo2MaxSamples, scored: Int = Exit.scoredNights,
                     sri: Int = Exit.sriValidWeeks, walking: Int = Exit.walkingSpeedWeeks) -> Bool {
             !CalibrationGate.isCalibrating(
+                // The age from which walking speed holds the gate, so that every row asks its own question.
+                ageYears: AgeParameters.Metric.WalkingSpeed.weightAge50,
                 vo2MaxSamples: vo2, vo2MaxSamplesTotal: vo2Total, scoredNights: scored, sriValidWeeks: sri,
                 walkingSpeedWeeks: walking, daysSinceFirstScored: daysSinceFirstScored
             )

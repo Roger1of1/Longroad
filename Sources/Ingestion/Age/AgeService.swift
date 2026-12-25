@@ -17,6 +17,9 @@ import VitalsCore
 ///   （`_bodyShape`，生效的校准中不推进），
 ///    三份状态各存一行、落一条 `ageWeekly` 事件；同一周再结算复用上次估计。引擎失败（`output == nil`）时沿用上次估计，
 ///    没有上次才现算。周更要的库读与 HealthKit 查询只在这一支里做，复用上次估计的结算只读 `engineRun` 事件（ρ 要它）。
+///    While the stored estimate has no number (`BaselineAgeEstimate.missing`), every settlement works it out again, so that the first
+///    number comes on the day there is enough for it (AgeEngine 3.7.1, `WeeklyAgeRhythm`). `_ageLag` and `_bodyShape` are written only
+///    by a week that moved them: a week without a number leaves the rows, and the engine version they carry, as they are.
 ///    `_ageWeekly` 的负载是估计加打分夜账本（`AgeInputsBuilder.ScoredNightsLedger`）：周更只取账本边界之后开始的周期与
 ///    它们的 recovery，不再整表取；负载过期（版本不等）或解不开时账本从空重建，等于一次整表；库里账本边界之前的周期数与记账时
 ///    不同（导入 / 回填把更早的历史并进了库，审查第三步 S1 第 5 条）同样从空重建。
@@ -106,12 +109,12 @@ public actor AgeService: AgeSettling {
 
         // 周更：跨周且引擎在（沿用上次的条件是「有上次」）。
         let weekly: BaselineAgeEstimate
-        if let previous = stored?.estimate, previous.weekIndex >= weekIndex || output == nil {
+        if let previous = stored?.estimate, WeeklyAgeRhythm.reuses(previous, weekIndex: weekIndex, hasOutput: output != nil) {
             weekly = previous
         } else {
-            let sources = try await loadWeeklySources(at: timestamp, ledger: stored?.scoredNights ?? .empty)
+            let sources = try await loadWeeklySources(at: timestamp, ledger: stored?.scoredNights ?? .empty, outputs: outputs)
             let (inputs, gate) = AgeInputsBuilder.inputs(
-                profile: profile, settings: settings, outputs: outputs,
+                profile: profile, settings: settings, outputs: outputs, nights: sources.nights,
                 scoredNights: sources.scoredNights, firstScoredCycleStart: sources.firstScoredCycleStart,
                 appleDailies: sources.appleDailies, vo2MaxSamples: sources.vo2MaxSamples,
                 sleeps: sources.sleeps, workouts: sources.workouts,
@@ -119,21 +122,23 @@ public actor AgeService: AgeSettling {
             )
             let vo2 = AgeInputsBuilder.vo2Evidence(samples: sources.vo2MaxSamples, workouts: sources.workouts, now: timestamp)
             let gateIsCalibrating = CalibrationGate.isCalibrating(
-                vo2MaxSamples: gate.vo2MaxSamples, vo2MaxSamplesTotal: gate.vo2MaxSamplesTotal,
+                ageYears: profile.ageYears, vo2MaxSamples: gate.vo2MaxSamples, vo2MaxSamplesTotal: gate.vo2MaxSamplesTotal,
                 scoredNights: gate.scoredNights, sriValidWeeks: gate.sriValidWeeks,
                 walkingSpeedWeeks: gate.walkingSpeedWeeks, daysSinceFirstScored: gate.daysSinceFirstScored
             )
             // 已经解除过的用户由 WeeklyAgeUpdater 锁存；体型按生效的校准中推进。
-            weekly = WeeklyAgeUpdater.update(&lag, inputs: inputs, gateIsCalibrating: gateIsCalibrating, weekIndex: weekIndex)
+            weekly = WeeklyAgeUpdater.update(
+                &lag, inputs: inputs, scoredNights: gate.scoredNights, gateIsCalibrating: gateIsCalibrating, weekIndex: weekIndex
+            )
             if !weekly.isCalibrating {
                 BodyShapeSmoother.update(&bodyShape, posteriorDelta: weekly.delta, weekIndex: weekIndex)
             }
             try await persistWeekly(
-                WeeklyRecord(estimate: weekly, scoredNights: sources.ledger),
+                WeeklyRecord(estimate: weekly, scoredNights: sources.ledger), after: stored?.estimate,
                 lag: lag, bodyShape: bodyShape, gate: gate, vo2: vo2, cycle: cycle, at: timestamp
             )
             logger.notice(
-                "周更 \(weekIndex, privacy: .public)：Δ \(weekly.delta, privacy: .private)，校准中 \(weekly.isCalibrating, privacy: .public)（门 \(gateIsCalibrating, privacy: .public)）"
+                "周更 \(weekIndex, privacy: .public)：Δ \(weekly.delta, privacy: .private)，校准中 \(weekly.isCalibrating, privacy: .public)（门 \(gateIsCalibrating, privacy: .public)，缺 \(weekly.missing?.rawValue ?? "无", privacy: .public)）"
             )
         }
 
@@ -221,6 +226,8 @@ public actor AgeService: AgeSettling {
         let firstScoredCycleStart: Date?
         /// 推进后的打分夜账本，随估计一起存回 `_ageWeekly`。
         let ledger: AgeInputsBuilder.ScoredNightsLedger
+        /// The cycles that start after the ledger's boundary, as rows, for their nights' heart rates (`AgeInputsBuilder.nights`).
+        let nights: [FeatureRow]
         let appleDailies: [AppleDailyRecord]
         let vo2MaxSamples: [(date: Date, value: Double)]
         let sleeps: [SleepRecord]
@@ -228,7 +235,9 @@ public actor AgeService: AgeSettling {
         let workouts: [WorkoutRecord]
     }
 
-    private func loadWeeklySources(at now: Date, ledger stored: AgeInputsBuilder.ScoredNightsLedger) async throws -> WeeklySources {
+    private func loadWeeklySources(
+        at now: Date, ledger stored: AgeInputsBuilder.ScoredNightsLedger, outputs: [DailyEngineOutput]
+    ) async throws -> WeeklySources {
         // 打分夜：只取账本边界之后开始的周期（空账本 = 整表）与它们的 recovery。账本先核对定稿假设（历史没有突然变多）。
         let ledger = try await verifiedLedger(stored)
         let cycles = try await store.cycles(from: ledger.settledBefore, to: .distantFuture)
@@ -244,11 +253,13 @@ public actor AgeService: AgeSettling {
         let sleeps = try await store.sleeps(from: sleepStart, to: .distantFuture)
         let sampleStart = now.addingTimeInterval(-TimeInterval(AgeInputsBuilder.vo2MaxWindowDays) * 86_400)
         let appleDailies = try await store.appleDailies(from: sampleStart, to: .distantFuture)
-        // VO2 max 取全部历史：观测只用 60 日窗，校准门还要累计合格条数（「窗内 ≥1 且累计 ≥3」）。估计稀疏（≤ 1 条/天），每周一次。
+        // VO2 max 取全部历史：观测只用 60 日窗，校准门还要累计合格条数（「窗内 ≥1 且累计 ≥3」）。估计稀疏（≤ 1 条/天）；
+        // once a week, once a day while there is no number.
         let vo2 = try await health.vo2MaxSamples(from: .distantPast, to: now)
         let workouts = try await heatWindowWorkouts(now: now)
         return WeeklySources(
             scoredNights: scored.count, firstScoredCycleStart: scored.firstScoredCycleStart, ledger: scored.ledger,
+            nights: AgeInputsBuilder.nights(cycles: cycles, recoveries: recoveries, outputs: outputs),
             appleDailies: appleDailies, vo2MaxSamples: vo2, sleeps: sleeps, workouts: workouts
         )
     }
@@ -331,14 +342,18 @@ public actor AgeService: AgeSettling {
     }
 
     private func persistWeekly(
-        _ record: WeeklyRecord, lag: DisplayLagState, bodyShape: BodyShapeState,
+        _ record: WeeklyRecord, after previous: BaselineAgeEstimate?, lag: DisplayLagState, bodyShape: BodyShapeState,
         gate: CalibrationGateInputs, vo2: AgeInputsBuilder.VO2Evidence, cycle: CycleRecord, at timestamp: Date
     ) async throws {
         let version = AgeEngine.version
         let estimate = record.estimate
-        try await store.saveState(featureKey: Self.ageLagFeatureKey, payload: try Self.encoder.encode(lag), engineVersion: version, at: timestamp)
-        try await store.saveState(featureKey: Self.bodyShapeFeatureKey, payload: try Self.encoder.encode(bodyShape), engineVersion: version, at: timestamp)
+        // Only a week with a released number moves these two (`WeeklyAgeUpdater`).
+        if !estimate.isCalibrating {
+            try await store.saveState(featureKey: Self.ageLagFeatureKey, payload: try Self.encoder.encode(lag), engineVersion: version, at: timestamp)
+            try await store.saveState(featureKey: Self.bodyShapeFeatureKey, payload: try Self.encoder.encode(bodyShape), engineVersion: version, at: timestamp)
+        }
         try await store.saveState(featureKey: Self.weeklyFeatureKey, payload: try Self.encoder.encode(record), engineVersion: version, at: timestamp)
+        guard WeeklyAgeRhythm.isNews(estimate, after: previous) else { return }
         let event = AgeWeeklyEvent(
             ageEngineVersion: version, weekIndex: estimate.weekIndex, estimate: estimate, gate: gate, bodyShape: bodyShape, vo2: vo2
         )

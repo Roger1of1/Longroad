@@ -51,8 +51,18 @@ import Foundation
 ///   `SleepRegularityIndex.legacySleepDayWeekly` keeps the old rule for the replay lab's preregistered variant.
 ///   The version change expires `_ageWeekly`, so the current week is recomputed at the next settlement, and `IntegerLag` leaves
 ///   the displayed number as it is until the next week (the existing version-bump path).
+/// - 3.7.1 (25 December 2026, D-UI-25, the plan of 24 December 2026, 4.3): when there is a body age. No arithmetic changes.
+///   Without a counted cardio fitness, without a counted sleeping heart rate or with fewer than 7 scored nights there is no number, for
+///   a person who has been shown one before too (`BaselineAgeEstimate.missing`, a new optional field of the stored estimate). Until
+///   3.7.0 a person whose last fitness reading was too old kept a number, which without fitness is their own age give or take a year.
+///   Same version: `CalibrationGate` no longer waives cardio fitness after 8 weeks without a sample, and asks for walking speed only
+///   from age 50.
+///   Same version, on the Ingestion side: while there is no number, every settlement works the estimate out again instead of the next
+///   week's first (`AgeService`), so the first number comes on the day there is enough for it; and the sleeping heart rate of the
+///   first weeks is the plain mean of at least 7 nights, because the trend level has no night of its own before the 15th
+///   (`AgeInputsBuilder.sleepRHRObservation`). A person with a settled trend and a recent fitness reading: bit for bit 3.7.0's.
 /// 依赖边界：只 import Foundation、VitalsCore、ModelEngine（`UserProfile`、`Sex`）；不读时钟、日历、随机数。
 /// Task 3：`AgeParameters` 常量表、`BaselineAgeCalculator` 中心值、`RetentionConsistencyCheck`；Task 4 区间与周更；Task 5 微生命。
 public enum AgeEngine {
-    public static let version = "3.7.0"
+    public static let version = "3.7.1"
 }

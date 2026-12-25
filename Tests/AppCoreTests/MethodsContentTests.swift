@@ -148,7 +148,7 @@ struct MethodsContentTests {
         }
     }
 
-    @Test("身体年龄怎么算（例外 E7、A10）：四道门的门槛与 8 周豁免取自 AgeEngine 的常量；早期估计；两种语言都在")
+    @Test("身体年龄怎么算（例外 E7、A10）：when there is a number, from AgeEngine's own constants, in both languages")
     func bodyAgeSectionFollowsTheEngine() throws {
         typealias Exit = AgeParameters.Display.CalibrationExit
         let section = try #require(MethodsContent.sections.first { $0.topic == .howBodyAgeIsFigured })
@@ -156,16 +156,23 @@ struct MethodsContentTests {
         let english = section.paragraphs(.en).joined(separator: " ")
         let chinese = section.paragraphs(.zhHans).joined()
         let weeks = Exit.sampleWindowDays / 7
+        let hold = AgeParameters.Metric.VO2Max.staleAfterDays
+        // AgeEngine 3.7.1 (D-UI-25): the first number after a week of nights and a fitness reading, "Early" until the gate opens, no
+        // number without cardio fitness (its 8-week waiver is gone), walking speed only from age 50.
         for fact in [
+            "\(Exit.firstNumberScoredNights) scored nights", "a VO₂ max estimate from the last \(hold) days", "\"Early\"",
             "\(Exit.scoredNights) scored nights", "\(Exit.sriValidWeeks) valid weeks of sleep regularity",
-            "in the last \(weeks) weeks with at least \(Exit.vo2MaxSamples) in total", "at least \(Exit.walkingSpeedWeeks) of the last \(weeks) weeks",
-            "\(weeks) weeks after the first scored day", "\"Early estimate\"", "on Mondays", "±10 years",
+            "\(Exit.vo2MaxSamples) VO₂ max estimates, at least 1 of them in the last \(weeks) weeks",
+            "from age \(Int(AgeParameters.Metric.WalkingSpeed.weightAge50)) it also waits for walking speed samples in at least \(Exit.walkingSpeedWeeks) of the last \(weeks) weeks",
+            "Without cardio fitness there is no number", "\(weeks) weeks after the first scored day", "on Mondays", "±10 years",
         ] {
             #expect(english.contains(fact), "英文缺「\(fact)」")
         }
         for fact in [
-            "打分夜满 \(Exit.scoredNights) 晚", "满 \(Exit.sriValidWeeks) 个有效周", "累计至少 \(Exit.vo2MaxSamples) 条",
-            "至少 \(Exit.walkingSpeedWeeks) 周有样本", "满 \(weeks) 周", "「早期估计」", "每周一", "±10 岁",
+            "\(Exit.firstNumberScoredNights) 个打分夜", "近 \(hold) 天里的一条 VO₂ max 估计", "「初步」",
+            "满 \(Exit.scoredNights) 个打分夜", "\(Exit.sriValidWeeks) 个有效周", "\(Exit.vo2MaxSamples) 条 VO₂ max 估计（近 \(weeks) 周里至少 1 条）",
+            "\(Int(AgeParameters.Metric.WalkingSpeed.weightAge50)) 岁起还要等步速近 \(weeks) 周里至少 \(Exit.walkingSpeedWeeks) 周有样本",
+            "没有心肺适能就没有数字", "满 \(weeks) 周", "每周一", "±10 岁",
         ] {
             #expect(chinese.contains(fact), "中文缺「\(fact)」")
         }

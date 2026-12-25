@@ -10,7 +10,7 @@ public enum MethodsTopic: String, Sendable, Equatable, CaseIterable {
     case figureAge
     /// 数字从哪来（WHOOP、Apple 健康、全部在设备端算）。
     case dataSources
-    /// 身体年龄怎么算：四个慢信号、每个值几岁、公式与区间、校准期的早期估计与四道门（Field Notebook 例外 E7、A10；样稿 § 10）。
+    /// 身体年龄怎么算：四个慢信号、每个值几岁、公式与区间、什么时候有数字（Field Notebook 例外 E7、A10；样稿 § 10；AgeEngine 3.7.1）。
     case howBodyAgeIsFigured
     /// 每个系数的文献与 Gompertz 斜率 b。
     case coefficients

@@ -21,7 +21,7 @@ struct CalibrationChecklistTests {
                                     walkingSpeedWeeks: walking, daysSinceFirstScored: days
                                 )
                                 let engine = CalibrationGate.isCalibrating(
-                                    vo2MaxSamples: vo2, vo2MaxSamplesTotal: vo2Total, scoredNights: scored, sriValidWeeks: sri,
+                                    ageYears: 50, vo2MaxSamples: vo2, vo2MaxSamplesTotal: vo2Total, scoredNights: scored, sriValidWeeks: sri,
                                     walkingSpeedWeeks: walking, daysSinceFirstScored: days
                                 )
                                 #expect((list.passedCount == CalibrationChecklist.gateCount) == !engine,
@@ -63,13 +63,14 @@ struct CalibrationChecklistTests {
         #expect(fresh.rows[2].status == .done && fresh.passedCount == 4)
     }
 
-    @Test("8 周豁免：首个打分日起满 56 天、窗内 0 样本的心肺与步速算过（waived），不满 56 天仍等")
+    // AgeEngine 3.7.1: without a fitness reading there is no body age, so fitness is no longer waived after 8 weeks; walking speed is.
+    @Test("8 周豁免：首个打分日起满 56 天、窗内 0 样本的步速算过（waived），不满 56 天仍等；心肺一直等")
     func waiverAfter56DaysWithZeroSamples() {
         let waived = CalibrationChecklist.make(
             vo2MaxSamples: 0, vo2MaxSamplesTotal: 0, scoredNights: 40, sriValidWeeks: 6, walkingSpeedWeeks: 0, daysSinceFirstScored: 56
         )
-        #expect(waived.rows[2].status == .waived && waived.rows[3].status == .waived)
-        #expect(waived.passedCount == 4 && waived.rows[2].remaining == nil)
+        #expect(waived.rows[2].status == .waiting && waived.rows[3].status == .waived)
+        #expect(waived.passedCount == 3 && waived.rows[2].remaining == 3 && waived.rows[3].remaining == nil)
         let early = CalibrationChecklist.make(
             vo2MaxSamples: 0, vo2MaxSamplesTotal: 0, scoredNights: 40, sriValidWeeks: 6, walkingSpeedWeeks: 0, daysSinceFirstScored: 55
         )

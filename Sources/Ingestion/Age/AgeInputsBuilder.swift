@@ -11,6 +11,8 @@ import VitalsCore
 ///   特征照样逐日输出水平（就是冷启动先验，每周同一个偏离），不能当成测量。输出里一次观测都没有（`deviationFromLevel` 全 nil）→ 不出现
 ///   （标灰，不进中心与区间）；有过观测但不够 → `isStale`（标灰、years = 0、不进区间，偏离只作信息）：步速要近 8 周里 ≥4 周有样本
 ///   （规格 6.3「样本 ≥4 周」，与校准门同一个数 `walkingSpeedWeeks`）；睡眠 RHR 要近 `sleepRHRStaleAfterRows` 行里有观测。
+///   Sleeping heart rate in the first weeks, before that level has settled: the plain mean of at least a week of nights
+///   (AgeEngine 3.7.1, `AgeInputsBuilder+SleepHeartRate.swift`).
 /// - **vo2Max**：近 `vo2MaxWindowDays` 日合格 Apple 样本（有限且在 `AgeParameters.Metric.VO2Max.clampRange` 内）的均值；
 ///   posteriorSD = 单样本 SD / √n；`isStale` = 近 `AgeParameters.Metric.VO2Max.staleAfterDays` 日无样本；窗内一条都没有则不出现。
 ///   阶段 7 Task 7（AgeEngine 3.5.0）：高温锻炼后的样本不进均值（`heatExcluded`，留痕、不改样本值），单样本 SD 按人估（`vo2SampleSD`，
@@ -123,10 +125,13 @@ public enum AgeInputsBuilder {
         return (count, first, next)
     }
 
+    /// `nights`: the recent cycles as rows (at least those of the last `sleepRHRStaleAfterRows` days, in any order), for their sleeping
+    /// heart rate.
     public static func inputs(
         profile: UserProfile,
         settings: ProfileSettings,
         outputs: [DailyEngineOutput],
+        nights: [FeatureRow],
         scoredNights: Int,
         firstScoredCycleStart: Date?,
         appleDailies: [AppleDailyRecord],
@@ -140,9 +145,7 @@ public enum AgeInputsBuilder {
         let ordered = outputs.sorted { $0.dayIndex < $1.dayIndex }
         let speedWeeks = walkingSpeedWeeks(appleDailies: appleDailies, now: now, calendar: calendar)
 
-        if let rhr = observedLevel(.sleepRHR, outputs: ordered, isSufficient: hasRecentObservation(.sleepRHR, outputs: ordered)) {
-            metrics[.sleepRHR] = rhr
-        }
+        if let rhr = sleepRHRObservation(outputs: ordered, nights: nights, now: now) { metrics[.sleepRHR] = rhr }
         let speedSufficient = speedWeeks >= AgeParameters.Display.CalibrationExit.walkingSpeedWeeks
         if let speed = observedLevel(.walkingSpeed, outputs: ordered, isSufficient: speedSufficient) {
             metrics[.walkingSpeed] = speed
