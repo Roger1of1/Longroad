@@ -688,22 +688,24 @@ Q3 / Q4 有记录女性的红色高于男性（macOS run #42 与 Linux 预览逐
 
 ### 8.5 文案
 
-收益框架、具体可完成、一次性；≤20 汉字；禁用"应该 / 必须 / 风险 / 死亡 / 疾病 / 你的年龄增加了"。示例："今天走 25 分钟，够了""今晚 23:00 前躺下""今晚提前 40 分钟上床"（`actions-v1` 是"今晚多睡 40 分钟"）"今天别上强度""昨晚睡够了，今天照旧"。
+收益框架、具体可完成、一次性；≤20 汉字；禁用"应该 / 必须 / 风险 / 死亡 / 疾病 / 你的年龄增加了"。示例："今天走 25 分钟""今晚 23:00 前躺下""今晚提前 40 分钟上床"（`actions-v1` 是"今晚多睡 40 分钟"）"今天轻松点""昨晚睡够了，今天照旧"。
 
 **English counterpart（2026-09-24 阶段 5 copy-en）**：benefit framing, concrete and doable, one-off; US English, calm, second person; no exclamation marks, no emoji; sentence case, no trailing period on a caption line; no numbers except action parameters (minutes, clock times). Small-widget lines ≤ 22 characters and no wider than 12 CJK characters at the caption font; medium ≤ 36 (裁定 R-P5-A1，第 10.6 节). Forbidden (tone): "should / must / risk / death / die / mortality / disease / your age increased / your age went up"; plus the wellness and statistics lists in 第 8.6 节. Clock times are US 12-hour: "11 PM", "10:30 PM", "12 AM" (中文 "23:00"). The English line means the same as the Chinese one: same action, same parameters.
 
 | 动作 | 中文 | English |
 |---|---|---|
-| A | 今天走 25 分钟，够了 / 走 25 分钟就好 | Walk 25 min today / A 25-min walk will do |
+| A | 今天走 25 分钟 / 出门走 25 分钟 | Walk 25 min today / Take a 25-min walk |
 | B | 今晚 23:00 前躺下 / 23:00 前上床 | In bed by 11 PM / Get to bed by 11 PM |
 | C | 今晚提前 40 分钟上床 / 今晚早 40 分钟躺下（`actions-v2`；`actions-v1` 的旧决定照旧渲染为「今晚多睡 40 分钟 / 今晚补 40 分钟觉」） | To bed 40 min earlier / In bed 40 min sooner（v1：Sleep 40 min more / Add 40 min of sleep） |
-| D | 今天别上强度 / 今天轻松点动 | Take it easy today / Keep it light today |
+| D | 今天轻松点 / 今天别太累 | Take it easy today / Keep it light today |
 | E（C 之后） | 昨晚睡够了，今天照旧 / 睡够了，照旧就好 | Slept enough. Carry on / Slept well. Keep it up |
 | E（A 之后） | 昨天走够了，今天照旧 / 走得不错，照旧就好 | Good walk. Same today / Walking well. Carry on |
 | E（B 之后） | 昨晚睡得早，今天照旧 / 作息稳住了，照旧就好 | Early night. Carry on / Steady rhythm. Keep it |
 | E（D 之后） | 缓过来了，今天照旧 / 歇好了，照常就行 | Recovered. Carry on / Rested well. As usual |
 | W | 本周补一次户外有氧 / 这周出门快走或跑一次 | Add one outdoor cardio session / Get outside for a brisk walk or run |
 | 系统状态句 | 等待 WHOOP 打分 / 需要重新连接 WHOOP | Awaiting WHOOP score / Reconnect WHOOP |
+
+The words of A and D are those of 25 December 2026 (D-UI-25), under the same library tag; until then A was "今天走 25 分钟，够了 / 走 25 分钟就好" and "A 25-min walk will do", D "今天别上强度 / 今天轻松点动".
 
 模板仍是占位（UI 阶段定稿），两种语言由 `ActionConstants.Copy` 的 `LocalizedCopy` 成对给出；决定只存语言中立的一行（动作 + 措辞序号 + 参数，或巩固对象），显示时按语言渲染（第 11.8 节）。
 
@@ -1191,7 +1193,7 @@ app 外框（画面之外）是 Field Notebook 的一套令牌（D-UI-9）：冷
 - 画（胶带贴在首页页首，不再满屏），同一 `SceneParameters`，只是这里有肢体动画：站着看路与歇着有呼吸帧，走路 / 跑步循环，翻书四帧。**动画时钟归渲染层**（2026-10-07，阶段 6 裁定 R-P6-6）：屏幕只按 `SceneSchedule`（快照的转换时刻 ∪ 每分钟）取语义参数（`keyframePhase` 恒 0），渲染器自己驱动相位与走动段位移（占位渲染器用 `LimbClock`）；换渲染器只改 `SceneRendererRegistry`，屏幕不改。最终画面由画师手绘、代码只定交互（UI 设计决定 D-UI-2、D-UI-3，分支 `claude/ui-design-discussion`）。
 - **叠层行**（裁定 R-P6-22，纯函数 `SceneChrome.resolve`；Field Notebook 起就是首页的「今天一行」）：权益未判定（不提示、按访问缓存预判画面）> 锁定（线稿 + 锁定卡，独占）> 临时提示 > 需要本人处理（重连 / 连接 WHOOP 只在夜间来源是 WHOOP 时，去健康 app 填生日性别）> 试用最后 24 小时一句 > 首跑（回填中：一句定性话 + 一条随回填进度填满的细横线，不出数字，A11；等明早第一张；不点名设备）> 字幕行 > 空。原「待开始读书」一档随 1.5 秒取消窗删了（D-UI-10 第 2 条）。锁定时首页只画线稿：整幅画是一个按钮开付费墙（「What's included in Longroad」），下面一张锁定卡，卡上「解锁」也先开付费墙（R-P6-8 单一购买路径，A6），没有读数与 Start focus；进行中的会话照样显示会话记录、能结束、自评（R-P6-9）。
 - **落点卡片**（裁定 R-P6-12）：点开急性或周报通知进 app 时首页上放一张索引卡（日子只写通知 id 推得出的部分，D-UI-10 第 15 条）：通知原文 + 有用 / 无关（记反馈后收起）+ 关闭；不存、不成列表；锁定时不显示。R3 改写过的急性通知显示改写后的一版（2026-10-08）。Since Roger, 1 November 2026, decision 12: an acute card whose event had later red nights shows the latest of them (F3), and an acute card carries Home's 「感觉怎样？ / How do you feel?」 link to the check-in under its buttons (F14).
-- **我的感觉**（2026-10-08；Field Notebook 起入口是首页页脚的「How do you feel? / 感觉怎样？」）：打开一页（整页的详情页弹层）：现在感觉怎样（五个评分小人，与会话自评同一套，A3）、精力（五个印刷小方框，可选）、记下即收起（裁定 R-P7-40：`FeelCheckInService`，入口记 `app`）；「身体不适」从今天起标 / 好些了（结束在今天）/ 删掉（标错了）（裁定 R-P7-25：`UserStateTagService`；改了经代际闸让引擎从检查点续跑，当天已显示的判定不改，R-P7-3）。锁定时不显示。组件、通知、Live Activity 的打卡入口随 UI 定稿。打卡累计 ≥ 60 条后每 4 周落一份一致率（`FeelAgreementJob`，`feelAgreement` 事件；只记录、不改阈值，R-P7-40），详情层与 lr-inspect（第 12 节，带校准清单第 57 条的门：同一方向分歧 > 40% 且 Wilson 下界 > 30% 时点名方向，交 owner 裁）读。
+- **我的感觉**（2026-10-08；Field Notebook 起入口是首页页脚的「How do you feel? / 感觉怎样？」）：打开一页（整页的详情页弹层）：感觉怎样（五张脸，与会话自评同一套记号，A3；since 25 December 2026 with words of its own, "Bad" to "Great", D-UI-25）、精力（五个印刷小方框，可选，each with its word, "Very low" to "Very high"）、记下即收起（裁定 R-P7-40：`FeelCheckInService`，入口记 `app`）；「身体不适」从今天起标 / 好些了（结束在今天）/ 删掉（标错了）（裁定 R-P7-25：`UserStateTagService`；改了经代际闸让引擎从检查点续跑，当天已显示的判定不改，R-P7-3）。锁定时不显示。组件、通知、Live Activity 的打卡入口随 UI 定稿。打卡累计 ≥ 60 条后每 4 周落一份一致率（`FeelAgreementJob`，`feelAgreement` 事件；只记录、不改阈值，R-P7-40），详情层与 lr-inspect（第 12 节，带校准清单第 57 条的门：同一方向分歧 > 40% 且 Wilson 下界 > 30% 时点名方向，交 owner 裁）读。
 - 手势：无（2026-10-09 取消，D-UI-10 第 1、4 条，A1、A4）。开始与结束专注只经「Start focus / End focus」按钮（结束后弹成本句与自评）；身体年龄经首页条目的「Tap to show」；读数点开详情页。
 - 打开即触发第 11.4 节的触发 2（前台）与活动识别的即时查询（10.4）。
 - 深挖出口（2026-10-09 起在详情页的「数据来源」一节，原首页底部两个小入口）："Open WHOOP / 去 WHOOP 看"（universal link `https://app.whoop.com`，未装则落网页）、"Open Health / 去健康看"（`x-apple-health://`）。只戴 Apple Watch 时没有 WHOOP 那一行（阶段 6 裁定 R-P6-36）；来自 WHOOP 的读数在详情页标一行「Data by WHOOP」（WHOOP 品牌规范，D-UI-10 第 9 条，A7）。

@@ -232,7 +232,7 @@ flowchart LR
   Group JSON, `WidgetCore.FigureFamilyPreference`), to a painted body (`SceneRendering.SceneFigureBody.resolved(family:level:)`
   over FigureRig's `FigureBodyCatalog`) and set it as `sceneFigureBody`; with only the reference painted every age draws the
   reference. Home's Notes say it (`AppPresentation.FigureAgeReadout`, `FigureAgePage`, read through `InsightsPort.figureAgeRecords`),
-  and the "Today's age" page's first need records the last seven settled cycles that have none, once (`FigureAgeShadowLog.backfill`,
+  and the first need of the page "You today" records the last seven settled cycles that have none, once (`FigureAgeShadowLog.backfill`,
   marked `backfilled`). The Beta and Internal builds add a drawing-only preview (`LONGROAD_FREE`, `FigureAgeOverride`), never
   recorded and absent from the public Release build.
 - **The first day** (UI plan lane 3, 21 November 2026; [lane note](reviews/2026-11-21-ui-plan-first-day.md); pending the Mac
