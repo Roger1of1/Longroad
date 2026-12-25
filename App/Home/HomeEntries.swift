@@ -14,8 +14,8 @@ struct HomeReadouts {
     let energy: SpiritReadout.State
     /// Today's age (the daily age's phase 2): the age the picture draws and the morning record's reason.
     let figureAge: FigureAgeReadout.State
-    /// 身体年龄；还没读、关闭或不能出数为 nil。
-    let bodyAge: BodyAgeFigures.State?
+    /// Body age: a number, an early number, or what it waits for (`.notRead` while it is turned off: then nothing draws it).
+    let bodyAge: BodyAgeFigures.State
     let road: RoadReadout.State
     /// 画面那张快照写下的时刻（今天的路的「记录时刻」）；没有画为 nil。
     let stamp: Date?
@@ -41,9 +41,6 @@ struct HomeEntries: View {
     let entries: [HomeLayout.Entry]
     let showsValues: Bool
     let readouts: HomeReadouts
-    /// 身体年龄此刻显出（每次进入首页默认遮住，D-UI-10 第 3 条）。
-    let bodyAgeRevealed: Bool
-    let onRevealBodyAge: () -> Void
     let onOpen: (HomeLayout.Entry) -> Void
     /// VoiceOver focus on the first entry (`HomeBody` moves it there when the section opens from the toggle).
     let firstEntryFocus: AccessibilityFocusState<Bool>.Binding
@@ -77,7 +74,7 @@ struct HomeEntries: View {
             case .weather:
                 WeatherEntry(readouts: readouts) { onOpen(.weather) }
             case .bodyAge:
-                BodyAgeEntry(state: readouts.bodyAge, revealed: bodyAgeRevealed, onReveal: onRevealBodyAge) { onOpen(.bodyAge) }
+                BodyAgeEntry(state: readouts.bodyAge) { onOpen(.bodyAge) }
             case .road:
                 RoadEntry(state: readouts.road, stamp: readouts.stamp) { onOpen(.road) }
             case .energy:
@@ -109,7 +106,7 @@ extension HomeLayout.Entry {
         switch self {
         case .slope: .slope
         case .weather: .pending
-        case .bodyAge: .bodyAge
+        case .bodyAge: .heart
         case .road: .todaysRoad
         case .energy: .checkIn
         case .figureAge: .person
@@ -192,7 +189,7 @@ private struct SlopeEntry: View {
     @ViewBuilder
     private func rangeMark(_ readout: SlopeReadout, domain: ClosedRange<Double>?) -> some View {
         if let domain {
-            RangeMicroMark(domain: domain, band: readout.usualRange, value: readout.milliseconds, reference: nil)
+            RangeMicroMark(domain: domain, band: readout.usualRange, value: readout.milliseconds)
         } else {
             PendingMicroMark()
         }
@@ -351,136 +348,46 @@ private struct FigureAgeEntry: View {
 
 // MARK: - 身体年龄
 
-/// 身体年龄（样稿 body 条目；A4、A10，D-UI-10 第 3、4、7 条）：有数（正式值或早期估计）时默认遮住，「Tap to show」原地显出；
-/// 显出后是点（岁）、区间刻度（带参照的实际年龄）与「range 35–39」，标题按呈现类别。校准中还没有数：说「Calibrating」。
+/// Body age (D-UI-25, 25 December 2026): "3 years younger than your real age" with the number beside it, open at once; "Early"
+/// after the date while the engine still calibrates. Without a number the entry says what it takes (`BodyAgeFigures.Wait`).
+/// Until then the number stood behind a hatched veil, with a scale and its likely range beside it, and four years either way
+/// read "on par with your peers" (D-UI-10 items 3, 4 and 7).
 private struct BodyAgeEntry: View {
-    let state: BodyAgeFigures.State?
-    let revealed: Bool
-    let onReveal: () -> Void
+    let state: BodyAgeFigures.State
     let action: () -> Void
 
     @Environment(\.calendar) private var calendar
 
     var body: some View {
         switch state {
-        case .released(let figures)?:
+        case .released(let figures):
             figuresEntry(figures, isEarly: false)
-        case .early(let estimate)?:
+        case .early(let estimate):
             figuresEntry(estimate.figures, isEarly: true)
-        case .calibrating?:
+        case .waiting(let wait):
             ReadoutEntry(
-                pendingMark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), title: Text("home.bodyAge.calibrating"),
-                context: Text("home.bodyAge.calibrating.context"), identifier: HomeLayout.Entry.bodyAge.identifier,
-                pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, action: action
-            )
-        case nil:
-            ReadoutEntry(
-                pendingMark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), title: Text("home.entry.pending"),
-                context: Text("home.bodyAge.updatesMondays"), identifier: HomeLayout.Entry.bodyAge.identifier,
+                pendingMark: .heart, label: Text(HomeLayout.Entry.bodyAge.labelKey), title: Text("home.entry.pending"),
+                context: wait == .notRead ? nil : Text(ReadoutText.bodyAgeWait(wait)), identifier: HomeLayout.Entry.bodyAge.identifier,
                 pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, action: action
             )
         }
     }
 
-    @ViewBuilder
+    /// The number is `privacySensitive`, as every body age is (spec 10.2).
     private func figuresEntry(_ figures: BodyAgeFigures, isEarly: Bool) -> some View {
-        if revealed {
-            ReadoutEntry(
-                mark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp(figures),
-                title: ReadoutText.bodyAgeTitle(figures), qualifier: earlyQualifier(isEarly),
-                identifier: HomeLayout.Entry.bodyAge.identifier, pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, action: action
-            ) {
-                BodyAgeMeasure(figures: figures, isEarly: isEarly)
-            }
-        } else {
-            ReadoutEntry(
-                mark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp(figures), title: Text("home.bodyAge.hidden"),
-                qualifier: earlyQualifier(isEarly), identifier: HomeLayout.Entry.bodyAge.identifier,
-                pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, measureIsInteractive: true,
-                action: action
-            ) {
-                BodyAgeVeil(onReveal: onReveal)
-            }
+        ReadoutEntry(
+            mark: .heart, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp(figures),
+            title: ReadoutText.bodyAgeTitle(figures), qualifier: isEarly ? Text("home.bodyAge.earlyEstimate") : nil,
+            identifier: HomeLayout.Entry.bodyAge.identifier, pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, action: action
+        ) {
+            ReadoutMeasure(value: ReadoutValue(ReadoutText.bodyAgeNumber(figures), unit: Text("home.unit.years")))
+                .privacySensitive()
         }
     }
 
     /// 周更的那个星期一（「Mon, Oct 6」）。
     private func stamp(_ figures: BodyAgeFigures) -> Text? {
         WeekIndexDate.mondayStart(ofWeek: figures.weekIndex, calendar: calendar).map(ReadoutText.weekdayDay)
-    }
-
-    /// 早期估计：眉行写出「Early estimate」（A10；规格 6.4「标 Early estimate」），遮住与显出都写（只是一个词，不露年龄）. Words
-    /// only since 20 November 2026: the tally mark beside them is gone with the confidence marks (D-UI-10 item 5, amended).
-    private func earlyQualifier(_ isEarly: Bool) -> Text? {
-        isEarly ? Text("home.bodyAge.earlyEstimate") : nil
-    }
-}
-
-/// 遮住的量值行：斜线遮罩 + 「Tap to show」（`scene.bodyAgeReveal`，单独可点、单独可读）+「updates Mondays」。
-private struct BodyAgeVeil: View {
-    let onReveal: () -> Void
-
-    /// Side by side at their natural widths when both fit, else one under the other (`RowOrColumnLayout`): an `HStack` split
-    /// the line evenly and broke "Tap to show" onto two lines while "Updates Mondays" left room to spare (Mac round of 27
-    /// October 2026). At large text sizes the two stack, and "Tap to show" still wraps inside its `LabelStampLayout` if it must.
-    var body: some View {
-        RowOrColumnLayout(rowSpacing: 12, columnSpacing: 4) {
-            HatchedVeilRevealButton(title: Text("home.bodyAge.reveal"), spokenLabel: Text("home.bodyAge.reveal.a11y"), action: onReveal)
-                .accessibilityIdentifier(AccessibilityID.Scene.bodyAgeReveal)
-            Text("home.bodyAge.updatesMondays")
-                .notebookText(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// 显出的量值行：点（岁；不知道生日时写 Δ）、区间刻度（参照 = 实际年龄）、区间（早期估计说「early estimate」）。年龄数字
-/// `privacySensitive`（与灰盒的年龄行、组件的年龄行同一口径，规格 10.2）。
-private struct BodyAgeMeasure: View {
-    let figures: BodyAgeFigures
-    let isEarly: Bool
-
-    var body: some View {
-        ReadoutMeasure(value: value, context: context) {
-            if let domain {
-                RangeMicroMark(domain: domain, band: band, value: point, reference: reference)
-            } else {
-                PendingMicroMark()
-            }
-        }
-        .privacySensitive()
-    }
-
-    private var point: Double {
-        Double(figures.point ?? figures.delta)
-    }
-
-    private var band: ClosedRange<Double> {
-        let range: ClosedRange<Int> = figures.likelyRange ?? figures.deltaRange
-        return Double(range.lowerBound)...Double(range.upperBound)
-    }
-
-    private var reference: Double? {
-        figures.actualAge.map(Double.init)
-    }
-
-    private var domain: ClosedRange<Double>? {
-        MicroMarkDomain.range(band: band, value: point, reference: reference ?? (figures.point == nil ? 0 : nil))
-    }
-
-    private var value: ReadoutValue {
-        if let point = figures.point {
-            return ReadoutValue(Text(point, format: .number), unit: Text("home.unit.years"))
-        }
-        return ReadoutValue(Text(figures.delta, format: .number.sign(strategy: .always())), unit: Text("home.unit.years"))
-    }
-
-    private var context: Text {
-        let range: ClosedRange<Int> = figures.likelyRange ?? figures.deltaRange
-        if isEarly {
-            return Text("home.bodyAge.earlyRange \(range.lowerBound) \(range.upperBound)")
-        }
-        return Text("home.bodyAge.range \(range.lowerBound) \(range.upperBound)")
     }
 }
 

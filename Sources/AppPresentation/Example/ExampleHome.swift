@@ -32,7 +32,7 @@ public final class ExampleHome {
 
     /// The two days the example shows.
     public enum Day: String, Sendable, CaseIterable {
-        /// A calm day: Steady's flat ground, a clear sky clouding over in the afternoon, body age on par (`ExampleDay.Script.calibrated`).
+        /// A calm day: Steady's flat ground, a clear sky clouding over in the afternoon, a settled body age (`ExampleDay.Script.calibrated`).
         case calm
         /// A steep, rainy day: a Recover day after a short night, rain now and again this evening (`ExampleDay.Script.steepRain`).
         case steepRain
@@ -320,7 +320,7 @@ extension ExampleHome: HealthAccessPort {
 // MARK: - Settings
 
 extension ExampleHome: SettingsPort {
-    /// The defaults: body age shown on Home (veiled until tapped), self-ratings on.
+    /// The defaults: body age shown on Home, self-ratings on.
     public var preferences: AppPreferences { AppPreferences(onboardingCompleted: true) }
     public var profileSettings: ProfileSettings { ProfileSettings(nightSource: .appleWatch) }
     public var notificationReadiness: Set<NotificationLayer> { [] }

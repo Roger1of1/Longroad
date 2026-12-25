@@ -5,7 +5,7 @@ import Foundation
 ///
 /// - **条目**：坡度、天气、精力 (Energy, LP4 Step C, after the weather and only while idle, like the slope)、today's age (the daily
 ///   age's phase 2, after the energy, idle only, gone while body age is off)、今天的路、身体年龄（this order since 23 October 2026: Roger asked for Home to lead with the one-line
-///   verdict under the picture, and the weekly, veiled body age at the bottom; since D-UI-14 all four are full entries in the
+///   verdict under the picture, and the weekly body age at the bottom; since D-UI-14 all four are full entries in the
 ///   Notes section）。身体年龄：关闭身体年龄（`bodyAgeOptOut`）或「首页隐藏年龄行」（`hidesAgeLine`）时没有这一条
 ///  （第 3 条；首页没有这一条，便没有进身体年龄详情页的入口）。
 /// - **会话中**（C18，样稿）：读书时会话条目顶替坡度与身体年龄（剩天气、今天的路）；走动段只剩天气（「今天的路」由会话条目里的走动线代替）；
@@ -93,10 +93,12 @@ public enum HomeLayout {
     }
 
     /// 点开这一条进的是不是首跑页（A11；批评 C7）：只在首跑（还没有已结算的快照）且这一页自己的读数还在等时。坡度首跑时一定在等
-    ///（`SlopeReadout.Wait.firstData`）；天气看画的那张未结算快照——今晨有主睡眠时照样有预报（T36），有预报就开天气页；身体年龄有早期
-    /// 估计或正式值（回填完、第一次结算前就会重算周更）就开身体年龄页；今天的路首跑时照样有步数，从不换。详情页因此与首页条目同源。
+    ///（`SlopeReadout.Wait.firstData`）；天气看画的那张未结算快照——今晨有主睡眠时照样有预报（T36），有预报就开天气页；今天的路首跑时照样
+    /// 有步数，从不换。详情页因此与首页条目同源。Body age opens its own page as soon as it has something of its own to say, a
+    /// number or what it waits for (25 December 2026, D-UI-25); only while nothing is read yet the first-run page stands in for it,
+    /// which shows the history coming in.
     public static func opensFirstRunPage(
-        _ entry: Entry, firstRun: Bool, slope: SlopeReadout.State, weather: WeatherReadout.State, bodyAge: BodyAgeFigures.State?
+        _ entry: Entry, firstRun: Bool, slope: SlopeReadout.State, weather: WeatherReadout.State, bodyAge: BodyAgeFigures.State
     ) -> Bool {
         guard firstRun else { return false }
         switch entry {
@@ -107,10 +109,7 @@ public enum HomeLayout {
             if case .forecast = weather { return false }
             return true
         case .bodyAge:
-            switch bodyAge {
-            case .released?, .early?: return false
-            case .calibrating?, nil: return true
-            }
+            return bodyAge == .waiting(.notRead)
         case .road, .energy, .figureAge:
             return false
         }

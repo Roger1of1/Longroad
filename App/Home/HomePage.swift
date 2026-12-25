@@ -66,9 +66,9 @@ struct HomeFrame {
 /// Two layers since D-UI-14 (26 October 2026; mocks A2 and D; Roger: "on Home I don't want too much information at once; tapping
 /// should reveal more"): the public Home shows the picture, the date, the one-sentence verdict, one summary line in words
 /// (`HomeSummaryLine`) and the two actions, in upright Alegreya Sans. A pen-blue "Notes ›" under the summary unfolds the four
-/// readout entries in place (`HomeEntries`: slope, weather, today's road, body age still veiled), the notebook layer; tapping an
-/// entry opens its detail sheet as before. The section starts closed and closes again when the app goes to the background, as
-/// body age veils again (`SceneScreenContent`). During a focus session the session entry sits under the summary, above "Notes".
+/// readout entries in place (`HomeEntries`: slope, weather, today's road, body age), the notebook layer; tapping an entry opens
+/// its detail sheet as before. The section starts closed and closes again when the app goes to the background
+/// (`SceneScreenContent`). During a focus session the session entry sits under the summary, above "Notes".
 struct HomePage: View {
     let model: SceneScreenModel
     /// 此刻首页画什么（按 `context.date` 算，`SceneScreenContent.homeFrame(at:)`）。
@@ -77,7 +77,6 @@ struct HomePage: View {
     let homeLayout: (Date) -> HomeLayout.Layout
     /// The Notes section is open.
     let notesExpanded: Bool
-    let bodyAgeRevealed: Bool
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
@@ -212,9 +211,9 @@ struct HomePage: View {
 
     private func homeBody(at date: Date) -> HomeBody {
         HomeBody(
-            state: homeFrame(date), notesExpanded: notesExpanded, notesRowsArrived: notesRowsArrived, bodyAgeRevealed: bodyAgeRevealed,
-            mentionsWhoop: mentionsWhoop, noted: noted, actions: actions, opening: openingForParts,
-            onDataRead: { opening.begin() }, onSessionShown: { sessionScrollRequests += 1 }
+            state: homeFrame(date), notesExpanded: notesExpanded, notesRowsArrived: notesRowsArrived, mentionsWhoop: mentionsWhoop,
+            noted: noted, actions: actions, opening: openingForParts, onDataRead: { opening.begin() },
+            onSessionShown: { sessionScrollRequests += 1 }
         )
     }
 }
@@ -227,7 +226,6 @@ struct HomeActions {
     let startFocus: () -> Void
     let endFocus: () -> Void
     let checkIn: () -> Void
-    let revealBodyAge: () -> Void
     /// Opens or closes the Notes section (D-UI-14).
     let toggleNotes: () -> Void
     let openDetail: (HomeLayout.Entry) -> Void
@@ -320,7 +318,6 @@ private struct HomeBody: View {
     let state: HomeFrame
     let notesExpanded: Bool
     let notesRowsArrived: Bool
-    let bodyAgeRevealed: Bool
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
@@ -354,9 +351,8 @@ private struct HomeBody: View {
             if state.layout.showsNotes, notesExpanded {
                 HomeEntries(
                     entries: state.layout.entries, showsValues: state.layout.showsValues && state.readouts.isLoaded,
-                    readouts: state.readouts, bodyAgeRevealed: bodyAgeRevealed, onRevealBodyAge: actions.revealBodyAge,
-                    onOpen: actions.openDetail, firstEntryFocus: $firstEntryFocused, rowsArrived: notesRowsArrived,
-                    onRowsAppeared: actions.notesRowsAppeared
+                    readouts: state.readouts, onOpen: actions.openDetail, firstEntryFocus: $firstEntryFocused,
+                    rowsArrived: notesRowsArrived, onRowsAppeared: actions.notesRowsAppeared
                 )
                 .padding(.top, NotebookMetrics.pieceSpacing)
                 .transition(notesTransition)
@@ -484,13 +480,16 @@ struct HomeFooter: View {
 /// Home's actions strip (D-UI-15 v3): one card (seed 4) at the foot of the page, between the edges of Home's other cards and 8 pt
 /// beyond the buttons on every side, the buttons side by side and spread, or stacked when the line is too narrow
 /// (`RowOrColumnLayout`). It grows with the buttons. A container with the caller's identifier (`scene.bottomLinks` on Home,
-/// `example.actions` in the example).
-struct HomeActionStrip<Buttons: View>: View {
+/// `example.actions` in the example). `top`: a row over the buttons on the same card (the scene Home's, `SceneFootRow`); none
+/// on every other page.
+struct HomeActionStrip<Top: View, Buttons: View>: View {
     let identifier: String
+    let top: Top
     let buttons: Buttons
 
-    init(identifier: String, @ViewBuilder buttons: () -> Buttons) {
+    init(identifier: String, @ViewBuilder top: () -> Top, @ViewBuilder buttons: () -> Buttons) {
         self.identifier = identifier
+        self.top = top()
         self.buttons = buttons()
     }
 
@@ -506,15 +505,25 @@ struct HomeActionStrip<Buttons: View>: View {
 
     var body: some View {
         PageFooter(leading: NotebookMetrics.actionStripContentInset, trailing: NotebookMetrics.actionStripContentInset) {
-            RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4, distribution: .spread) {
-                buttons
+            VStack(spacing: 0) {
+                top
+                RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4, distribution: .spread) {
+                    buttons
+                }
+                .frame(maxWidth: .infinity, minHeight: NotebookMetrics.buttonHeight, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, minHeight: NotebookMetrics.buttonHeight, alignment: .leading)
             .notebookPiece(seed: Self.stripSeed, outset: Self.stripOutset)
             .padding(.vertical, NotebookMetrics.actionStripPadding)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
+    }
+}
+
+extension HomeActionStrip where Top == EmptyView {
+    /// The buttons alone.
+    init(identifier: String, @ViewBuilder buttons: () -> Buttons) {
+        self.init(identifier: identifier, top: { EmptyView() }, buttons: buttons)
     }
 }
 

@@ -24,7 +24,7 @@ import XCTest
 /// - **Sizes:** at 320 pt the smallest (xSmall), the default, xLarge, xxLarge, xxxLarge, AX1, AX3 and AX5 (`zoomedSizes`); at the
 ///   simulator's own width the smallest, the default, xxxLarge and AX5 (`nativeSizes`).
 /// - **Pages:** the hub's Today and Last 7 days tabs on the old-timer's day (all four rows of the ledger, the heads on the
-///   card), the "You, today" page, Energy, Day so far, Recovery, Body age veiled and then shown, and Body age calibrating.
+///   card), the "You, today" page, Energy, Day so far, Recovery, Body age, and Body age while it is early.
 /// - **Languages:** English on every page; Chinese too on the two pages Roger named (the hub's tabs and "You, today"), whose
 ///   weekday stamps and day letters are wider in Chinese. Roger's full check (`--full-audit`, `DV_FULL_AUDIT=1`) adds Chinese
 ///   on the other pages. About 108 launches in the main pass (72 at 320 pt, 36 at 402), about 170 in the full check; 36 on the
@@ -159,47 +159,25 @@ final class NotebookFitTests: XCTestCase {
         }
     }
 
-    /// Body age, veiled (the veil before its words, or over them) and then shown; and while it calibrates (each check's count
-    /// at the line's end, or under its words).
+    /// Body age with its number (nothing to tap first since 25 December 2026, D-UI-25), and while it calibrates ("Early" beside the
+    /// number, or under it).
     @MainActor
     func testBodyAgePagesFit() {
         continueAfterFailure = true
         for width in Self.widths {
             for language in otherPagesLanguages {
                 for size in width.sizes {
-                    bodyAgePagesFit(language: language, size: size, width: width)
+                    checkPage(
+                        .homeOldTimer, screen: "detailBodyAge", anchor: AccessibilityID.Detail.bodyAgeValue, page: "Body age",
+                        language: language, size: size, width: width
+                    )
+                    checkPage(
+                        .homeBodyAgeCalibrating, screen: "detailBodyAge", anchor: AccessibilityID.Detail.bodyAgeValue,
+                        page: "Body age, early", language: language, size: size, width: width
+                    )
                 }
             }
         }
-    }
-
-    /// Body age at one width, language and size: veiled, shown, then calibrating.
-    @MainActor
-    private func bodyAgePagesFit(language: String, size: Size, width: Width) {
-        let name = "\(language), \(width.name), \(size.name)"
-        let app = launch(.homeOldTimer, screen: "detailBodyAge", language: language, size: size.category, width: width)
-        if AppLaunch.element(AccessibilityID.Detail.page("bodyAge"), in: app).waitForExistence(timeout: AppLaunch.timeout) {
-            AppLaunch.settle(1)
-            checkWhole(app, sheet: AccessibilityID.Detail.sheet, page: "Body age, veiled", name: name)
-            let show = revealByDragging(AccessibilityID.Detail.bodyAgeShow, in: app)
-            if show.exists, show.isHittable {
-                show.tap()
-                if AppLaunch.element(AccessibilityID.Detail.bodyAgeHide, in: app).waitForExistence(timeout: AppLaunch.timeout) {
-                    check(app, sheet: AccessibilityID.Detail.sheet, page: "Body age, shown", name: name)
-                } else {
-                    XCTFail("\(name): Body age did not show after Show")
-                }
-            } else {
-                XCTFail("\(name): no Show on the veiled Body age page")
-            }
-        } else {
-            XCTFail("\(name): the Body age page did not open")
-        }
-        app.terminate()
-        checkPage(
-            .homeBodyAgeCalibrating, screen: "detailBodyAge", anchor: AccessibilityID.Detail.calibrationGate("scoredNights"),
-            page: "Body age, calibrating", language: language, size: size, width: width
-        )
     }
 
     /// English, and Chinese too in Roger's full check.
@@ -270,12 +248,6 @@ final class NotebookFitTests: XCTestCase {
 
     /// Every element of the sheet, on screen or not: a page that is not lazy keeps all of its elements, with their frames.
     @MainActor
-    private func checkWhole(_ app: XCUIApplication, sheet identifier: String, page: String, name: String) {
-        var reported: Set<String> = []
-        checkWhole(app, sheet: identifier, page: page, name: name, reported: &reported)
-    }
-
-    @MainActor
     private func checkWhole(
         _ app: XCUIApplication, sheet identifier: String, page: String, name: String, reported: inout Set<String>
     ) {
@@ -316,19 +288,6 @@ final class NotebookFitTests: XCTestCase {
         let end: XCUICoordinate = origin.withOffset(CGVector(dx: x, dy: startY - window.height * 0.55))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.15)
         AppLaunch.settle(0.5)
-    }
-
-    /// The element with `identifier`, brought into view by measured drags (`dragUp`) until it can be tapped, at most
-    /// `maximumDrags` of them. `AppLaunch.reveal` swipes, and a swipe coasts on: at AX5 on the 320-pt layout its six swipes went
-    /// by without Body age's Show ever standing where it could be tapped (the 8b45bab5 round).
-    @MainActor
-    private func revealByDragging(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
-        let element: XCUIElement = AppLaunch.element(identifier, in: app)
-        for _ in 0..<Self.maximumDrags {
-            if element.exists, element.isHittable { break }
-            dragUp(app)
-        }
-        return element
     }
 
     /// A drag that moved the page less than this reached its foot.

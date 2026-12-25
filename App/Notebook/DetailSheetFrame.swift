@@ -46,7 +46,8 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
     let mark: NotebookMark?
     let label: Text
     let stamp: Text?
-    /// The label and stamp are the sheet's heading for VoiceOver: a sheet with no title (the session's end, 28 November 2026).
+    /// The label and stamp are the sheet's heading for VoiceOver: a sheet with no title (the session's end, 28 November 2026; body age,
+    /// whose first card says it).
     let labelIsHeading: Bool
     let title: Text?
     let close: NotebookCloseAction?

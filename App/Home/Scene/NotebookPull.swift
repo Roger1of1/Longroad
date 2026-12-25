@@ -143,14 +143,16 @@ final class NotebookPull {
 
 extension View {
     /// The Notebook's pull on this part of the scene Home, beside its own gestures: its buttons keep their taps, and a drag up
-    /// from anywhere on it lifts the Notebook's paper (`NotebookPull`).
-    func notebookPull(_ pull: NotebookPull, open: @escaping () -> Void) -> some View {
-        modifier(NotebookPulling(pull: pull, open: open))
+    /// from anywhere on it lifts the Notebook's paper (`NotebookPull`). `isOn` false: there is nothing to pull up (a sample day
+    /// that offers no Details), and a drag does nothing.
+    func notebookPull(_ pull: NotebookPull, isOn: Bool = true, open: @escaping () -> Void) -> some View {
+        modifier(NotebookPulling(pull: pull, isOn: isOn, open: open))
     }
 }
 
 private struct NotebookPulling: ViewModifier {
     let pull: NotebookPull
+    let isOn: Bool
     let open: () -> Void
 
     @Environment(\.notebookMotion) private var motion
@@ -159,7 +161,7 @@ private struct NotebookPulling: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .simultaneousGesture(drag)
+            .simultaneousGesture(drag, including: isOn ? .all : .subviews)
             .onChange(of: dragging) { _, now in
                 guard !now else { return }
                 NotebookPull.afterEnd(pull, motion: motion)

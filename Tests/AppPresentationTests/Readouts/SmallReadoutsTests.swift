@@ -7,17 +7,15 @@ import Testing
 @Suite("Readouts：小刻度、在床时段、周一、今天一行小标")
 struct SmallReadoutsTests {
 
-    @Test("小刻度：带两端各外扩半个带宽（41–55 → 34–62，批准稿的刻度）；读数点与参照在外时框进来、留四分之一带宽")
+    @Test("小刻度：带两端各外扩半个带宽（41–55 → 34–62，批准稿的刻度）；读数点在外时框进来、留四分之一带宽")
     func microMarkContainsValueAndBand() throws {
         #expect(MicroMarkDomain.range(band: 41...55, value: 46) == 34...62)
         let low = try #require(MicroMarkDomain.range(band: 41...55, value: 30))
         #expect(low.lowerBound == 30 - 3.5 && low.upperBound == 62)
-        let withReference = try #require(MicroMarkDomain.range(band: 35...39, value: 37, reference: 42))
-        #expect(withReference.lowerBound == 33 && withReference.upperBound == 43)
         #expect(MicroMarkDomain.range(band: nil, value: 50) == 49.5...50.5, "只有一个点：按最窄宽度撑开")
         #expect(MicroMarkDomain.range(band: 40...40, value: 40, minimumSpan: 4) == 38...42)
         #expect(MicroMarkDomain.range(band: nil, value: nil) == nil)
-        #expect(MicroMarkDomain.range(band: nil, value: 37, reference: 40) == 37...40)
+        #expect(MicroMarkDomain.range(band: nil, value: .nan) == nil, "not a number is no point")
     }
 
     @Test("在床时段：入睡钟点在正午之前算锚点日次日（凌晨入睡、夜班上午入睡），正午及之后在锚点日；终点 = 起点 + 在床时长")

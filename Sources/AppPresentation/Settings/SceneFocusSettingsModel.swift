@@ -2,7 +2,9 @@ import AppCore
 import Foundation
 import Observation
 
-/// 设置 › Scene & Focus 的四个开关（阶段 6 Task 7；规格 10.2、10.5、9.2；裁定 R-P6-21、R-P7-33）：身体年龄、隐藏年龄行、专注结束时自评、个人实验。
+/// 设置 › Scene & Focus 的三个开关（阶段 6 Task 7；规格 10.2、10.5、9.2；裁定 R-P6-21、R-P7-33）：身体年龄、专注结束时自评、个人实验。
+/// Body age has one switch over its two stored preferences since 25 December 2026 (D-UI-25, `showsBodyAge`); until then there were
+/// two switches, "Body age" and "Hide body age on Home".
 ///
 /// 每个开关只写 `AppPreferences` 里对应的那一项（`SettingsPort.updatePreferences`，值没变不写）：偏好立即生效、不碰引擎。
 /// 个人实验（`experimentEnabled`）关掉后会话用节奏表 / 覆盖值，实验单元照样落库、记 `SkipReason.disabled`；数据不离开手机，
@@ -16,17 +18,31 @@ public final class SceneFocusSettingsModel {
         self.settings = settings
     }
 
-    /// 隐藏点小人的年龄行（规格 10.2）。
-    public var hidesAgeLine: Bool {
-        get { settings.preferences.hidesAgeLine }
-        set { write(\.hidesAgeLine, newValue) }
+    /// Body age is shown: on while neither of the two stored preferences hides it.
+    ///
+    /// - **Off** writes `hidesAgeLine` alone: the number and its card go, on Home, in Details and in the widget. It leaves
+    ///   `bodyAgeOptOut` as it is, because that one also draws the daily figure as a grown-up every day and takes body age out of
+    ///   the reports and exports (R-P7-33): more than "don't show it to me" asks for.
+    /// - **On** clears both, in one write, so whoever turned the older "Body age" switch off gets everything back here.
+    ///
+    /// No stored value is migrated: a person who hid it either way finds the switch off.
+    public var showsBodyAge: Bool {
+        get { !settings.preferences.hidesAgeLine && !settings.preferences.bodyAgeOptOut }
+        set {
+            guard newValue != showsBodyAge else { return }
+            settings.updatePreferences { preferences in
+                preferences.hidesAgeLine = !newValue
+                if newValue {
+                    preferences.bodyAgeOptOut = false
+                }
+            }
+        }
     }
 
-    /// 身体年龄开着（阶段 7 Task 7，裁定 R-P7-33：关掉 = `bodyAgeOptOut`）。关掉时年龄行隐藏、体型持平、日报 / 周报 / 导出不含身体年龄；
-    /// 年龄照常在后台算，再打开历史都在。开关显示「开着」，写的是取反后的偏好。
-    public var showsBodyAge: Bool {
-        get { !settings.preferences.bodyAgeOptOut }
-        set { write(\.bodyAgeOptOut, !newValue) }
+    /// Body age was turned off with the older switch (`bodyAgeOptOut`), which also keeps the daily figure a grown-up: a preview of
+    /// the figure's ages would show nothing then. `showsBodyAge` turned on ends it.
+    public var keepsFigureGrownUp: Bool {
+        settings.preferences.bodyAgeOptOut
     }
 
     /// 专注结束时自评（规格 10.5，默认开）。

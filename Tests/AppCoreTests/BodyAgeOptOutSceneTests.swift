@@ -37,7 +37,7 @@ struct BodyAgeOptOutSceneTests {
         let closed = SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .zhHans, bodyAgeOptOut: true)
         let reopened = SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .zhHans, bodyAgeOptOut: false)
         #expect(closed.ageLine.isEmpty)
-        #expect(reopened.ageLine == "比实际 −3 岁 (35–39)")
+        #expect(reopened.ageLine == "身体年龄 −3 岁")
         #expect(reopened == SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .zhHans))
     }
 
@@ -55,8 +55,18 @@ struct BodyAgeOptOutSceneTests {
             .figureAge == .child)
         // No record: as before.
         #expect(SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .en).figureAge == nil)
+        // The record's reason goes with its level (SceneEngine 3.15.0): into a current settlement's facts, and into no other.
+        #expect(current.figureAgeCause == nil, "a level handed over without a reason")
+        let caused = SceneInputsBuilder.facts(
+            settlement: settlement, report: nil, freshness: .current, language: .en, figureAge: .old, figureAgeCause: .lateBedtime
+        )
+        #expect(caused.figureAge == .old && caused.figureAgeCause == .lateBedtime)
+        let staleCause = SceneInputsBuilder.facts(
+            settlement: settlement, freshness: .stale, language: .en, figureAge: .old, figureAgeCause: .lateBedtime
+        )
+        #expect(staleCause.figureAge == nil && staleCause.figureAgeCause == nil)
         let optedOut = SceneInputsBuilder.facts(
-            settlement: settlement, freshness: .current, language: .en, bodyAgeOptOut: true, figureAge: .old
+            settlement: settlement, freshness: .current, language: .en, bodyAgeOptOut: true, figureAge: .old, figureAgeCause: .lateBedtime
         )
         let parameters = SceneComposer.compose(SceneInputs(
             facts: optedOut, ladder: MicrolifeLadder(sleepMicrolives: 0, sleepMinimum: 0, stepKnots: [0, 10_000], microliveKnots: [0, 1]),
@@ -69,5 +79,6 @@ struct BodyAgeOptOutSceneTests {
             habitualBedtime: nil
         ))
         #expect(parameters.figureAge == .middle, "one switch: body age off keeps a grown-up's day")
+        #expect(parameters.figureAgeCause == nil, "and gives no reason for it")
     }
 }

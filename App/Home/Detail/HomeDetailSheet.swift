@@ -18,14 +18,13 @@ struct HomeDetailRoute: Identifiable, Equatable {
 ///（`DetailLoadKey`）。
 ///
 /// - 首跑（还没有已结算的快照）：这一页自己的读数还在等时换成首跑页（第一幅山坡什么时候来、回填细线、「What comes when」）——
-///   坡度首跑时一定在等；天气看画的那张未结算快照（今晨有主睡眠时照样有预报，T36），身体年龄看有没有早期估计或正式值，
-///   有数就开它正常的页，与首页条目一致（`HomeLayout.opensFirstRunPage`）。
-/// - 身体年龄的遮挡与首页同一个状态（`bodyAgeRevealed`）：这里点「Show」，回到首页也是显出的；「Hide on Home again」再遮上。
+///   坡度首跑时一定在等；天气看画的那张未结算快照（今晨有主睡眠时照样有预报，T36），有数就开它正常的页，与首页条目一致
+///  （`HomeLayout.opensFirstRunPage`）。Body age gives way to the first-run page only while nothing has been read yet: once it
+///   has a number, or knows what it waits for, its own page says so.
 struct HomeDetailSheet: View {
     let page: HomeLayout.Entry
     let scene: SceneScreenModel
     let readouts: HomeReadoutsModel
-    @Binding var bodyAgeRevealed: Bool
     /// 时钟（与首页同一个，`AppEnvironment.now`）。
     let now: @Sendable () -> Date
     /// The moment the page stands at instead of the clock's (the example: one moment of a day, as its Home); nil on Home.
@@ -84,7 +83,7 @@ struct HomeDetailSheet: View {
                 // One page for the forecast and the state now; each entry keeps its own label, identifier and data sources.
                 EnergyDetailPage(entry: page, readouts: values, model: readouts, drawn: drawn, close: close)
             case .bodyAge:
-                BodyAgeDetailPage(readouts: values, model: readouts, revealed: $bodyAgeRevealed, close: close)
+                BodyAgeDetailPage(readouts: values, model: readouts, close: close)
             case .road:
                 RoadDetailPage(readouts: values, model: readouts, drawn: drawn, verdict: verdict, close: close)
             case .figureAge:

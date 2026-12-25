@@ -522,128 +522,90 @@
         }
       }
     },
-    "detail.bodyAge.calibrating.lead" : {
-      "comment" : "Lead on the Body age page while calibrating.",
+    "detail.bodyAge.a11y %@ %@ %@" : {
+      "comment" : "VoiceOver, the body-age page: the line over the number, the number, the line under it.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Body age needs enough data from a few slow-moving signals first. The checks below show what it's waiting for."
+            "value" : "%1$@ %2$@. %3$@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身体年龄要先攒够几项慢变信号的数据。下面几道校准写着它在等什么。"
+            "value" : "%1$@ %2$@ 岁。%3$@。"
           }
         }
       }
     },
-    "detail.bodyAge.caption" : {
-      "comment" : "Caption under the big body age value.",
+    "detail.bodyAge.a11y.difference %@ %@" : {
+      "comment" : "VoiceOver, the body-age page without a birthday: the line over the number, the signed difference with its unit.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compared with people your age and sex"
+            "value" : "%1$@ %2$@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "和你同龄同性别的人相比"
+            "value" : "%1$@ %2$@。"
           }
         }
       }
     },
     "detail.bodyAge.chart.a11y %lld" : {
-      "comment" : "VoiceOver label of the body age chart. The number is the chart window in weeks.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Body age over the last %lld weeks, with its likely range and your age"
+            "value" : "Body age over the last %lld weeks, beside your real age"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 %lld 周的身体年龄，带可能的区间与你的年龄"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.chart.a11yValue %lld %@ %lld %@" : {
-      "comment" : "VoiceOver value of the weekly body-age chart: the first and last weeks' values with their dates (no birth year: the values are the difference from peers).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld on %2$@, %3$lld on %4$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ 是 %1$lld，%4$@ 是 %3$lld"
+            "value" : "最近 %lld 周的身体年龄，和你的实际年龄对照"
           }
         }
       }
     },
     "detail.bodyAge.chart.a11yValue.age %lld %@ %lld %@ %lld" : {
-      "comment" : "VoiceOver value of the weekly body-age chart: the first and last weeks' body age with their dates, then the actual age the dashed line marks.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld on %2$@, %3$lld on %4$@; your age %5$lld"
+            "value" : "%1$lld on %2$@, %3$lld on %4$@; your real age %5$lld"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@ 是 %1$lld，%4$@ 是 %3$lld；你的年龄 %5$lld"
+            "value" : "%2$@ 是 %1$lld，%4$@ 是 %3$lld；你的实际年龄 %5$lld"
           }
         }
       }
     },
-    "detail.bodyAge.chart.hidden" : {
-      "comment" : "Words on the veiled chart.",
+    "detail.bodyAge.chart.realAge %lld" : {
+      "comment" : "On the dashed line of the body-age chart: the real age in years.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hidden with the number"
+            "value" : "Real age %lld"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "和数字一起遮着"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.chart.none" : {
-      "comment" : "Words on the dashed chart frame while calibrating.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No age line yet"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有年龄线"
+            "value" : "实际年龄 %lld"
           }
         }
       }
@@ -666,506 +628,36 @@
         }
       }
     },
-    "detail.bodyAge.chart.yourAge" : {
-      "comment" : "Chart label on the reference line.",
+    "detail.bodyAge.effect.older" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your age"
+            "value" : "Makes it older"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的年龄"
+            "value" : "让它变大"
           }
         }
       }
     },
-    "detail.bodyAge.checks" : {
-      "comment" : "Section heading over the calibration checks.",
+    "detail.bodyAge.effect.younger" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What it's waiting for"
+            "value" : "Makes it younger"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在等什么"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.checks.count %lld %lld" : {
-      "comment" : "Note next to the checks heading.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$lld passed"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "过了 %1$lld 道，共 %2$lld 道"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.early.caption" : {
-      "comment" : "Caption under the early estimate.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Early estimate while it calibrates"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "校准期间的早期估计"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.effect.addsYears" : {
-      "comment" : "Body age factor effect.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adds years"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加岁数"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.effect.helps" : {
-      "comment" : "Body age factor effect.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Helps"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加分"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.effect.notCounted" : {
-      "comment" : "Body age factor effect.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not counted"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不计入"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.fact.calendar" : {
-      "comment" : "Small note under the actual age.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By the calendar"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按日历"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.fact.likely" : {
-      "comment" : "Fact label on the Body age page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Likely range"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可能的区间"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.fact.yourAge" : {
-      "comment" : "Fact label on the Body age page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your age"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的年龄"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.cardioFitness" : {
-      "comment" : "Calibration check name.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cardio fitness"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "心肺适能"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.cardioFitness.sub" : {
-      "comment" : "Calibration check description.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VO₂ max estimates from the watch"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手表给的最大摄氧量估计"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.count %lld %lld" : {
-      "comment" : "A calibration check's count against what it needs.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld of %2$lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld / %2$lld"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.done" : {
-      "comment" : "Calibration check status.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已满足"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.footnote %lld" : {
-      "comment" : "Footnote under the calibration checks.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If a watch reading still hasn't come in %lld weeks after your first scored night, it stops holding things up."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第一个打分夜之后过了 %lld 周，手表的某项读数还没来，它就不再拦着。"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.more %lld" : {
-      "comment" : "Calibration check status: how many are still missing.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld more to go"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还差 %lld"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.needsRecent %lld" : {
-      "comment" : "Calibration check status for cardio fitness.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Needs one from the last %lld weeks"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近 %lld 周里要有一条"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.scoredNights" : {
-      "comment" : "Calibration check name.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scored nights"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打过分的夜"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.scoredNights.sub" : {
-      "comment" : "Calibration check description.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Overnight HRV and heart rate"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "夜间心率变异性与心率"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.sleepRegularity" : {
-      "comment" : "Calibration check name.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sleep regularity"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "睡眠规律"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.sleepRegularity.sub" : {
-      "comment" : "Calibration check description.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weeks with enough nights"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "夜数够的周"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.waived" : {
-      "comment" : "Calibration check status: waived after the waiting window.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not needed"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不再需要"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.walkingSpeed" : {
-      "comment" : "Calibration check name.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Walking speed"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "步速"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.gate.walkingSpeed.sub" : {
-      "comment" : "Calibration check description.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recent weeks with walking data"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近有步行数据的周"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.hidden.box" : {
-      "comment" : "Words next to the hatched veil on the Body age page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hidden on Home"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "首页上遮着"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.hidden.boxSub" : {
-      "comment" : "Words next to the hatched veil on the Body age page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shown only when you ask."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你要看才显示。"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.hidden.title" : {
-      "comment" : "Body age page title while hidden.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Body age is hidden"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "身体年龄遮住了"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.hideAgain" : {
-      "comment" : "Link that hides body age on Home again.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide on Home again"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "首页上再遮起来"
+            "value" : "让它变小"
           }
         }
       }
@@ -1188,20 +680,38 @@
         }
       }
     },
-    "detail.bodyAge.how.calibrating" : {
-      "comment" : "How body age is figured, while calibrating.",
+    "detail.bodyAge.lead" : {
+      "comment" : "The line over the number on the body-age page. The number follows under it.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Body age compares slow-moving signals with typical people your age and sex. Until each one has enough data, the figure keeps the same build."
+            "value" : "By our formula, your body age is"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身体年龄拿变化慢的信号和同龄同性别的一般人比。每一项的数据攒够之前，画里的人体型保持不变。"
+            "value" : "按我们的公式，你的身体年龄是"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.lead.difference" : {
+      "comment" : "The same line when the birthday is not known: a signed difference in years follows under it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By our formula, your body age differs by"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按我们的公式，你的身体年龄相差"
           }
         }
       }
@@ -1279,54 +789,72 @@
       }
     },
     "detail.bodyAge.moves" : {
-      "comment" : "Section heading over the body age factors.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What moves it"
+            "value" : "What makes it younger or older"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "什么在影响它"
+            "value" : "什么让它变小或变大"
           }
         }
       }
     },
-    "detail.bodyAge.show" : {
-      "comment" : "Button that shows body age.",
+    "detail.bodyAge.older %lld %lld" : {
+      "comment" : "1: the difference in years. 2: the real age. The order differs between the languages. One year has its own key.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show"
+            "value" : "%1$lld years older than your real age, %2$lld"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示"
+            "value" : "比实际的 %2$lld 岁大 %1$lld 岁"
           }
         }
       }
     },
-    "detail.bodyAge.sub.range %lld %lld" : {
+    "detail.bodyAge.older.one %lld %lld" : {
+      "comment" : "1: the difference in years, always 1. 2: the real age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Likely range %1$lld to %2$lld."
+            "value" : "%1$lld year older than your real age, %2$lld"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "大概在 %1$lld 到 %2$lld 岁之间。"
+            "value" : "比实际的 %2$lld 岁大 %1$lld 岁"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.overMonths" : {
+      "comment" : "The quiet line on the body-age page: why the number and the figure in the picture can point different ways.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This moves over months. The picture shows last night."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个数几个月才动一点，画里说的是昨晚。"
           }
         }
       }
@@ -1345,6 +873,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 更新"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.wellness" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A wellness estimate. It doesn't say whether you have a health condition."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是健康参考用的估计，不判断你有没有健康问题。"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.younger %lld %lld" : {
+      "comment" : "1: the difference in years. 2: the real age. The order differs between the languages. One year has its own key.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld years younger than your real age, %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比实际的 %2$lld 岁小 %1$lld 岁"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.younger.one %lld %lld" : {
+      "comment" : "1: the difference in years, always 1. 2: the real age.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld year younger than your real age, %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比实际的 %2$lld 岁小 %1$lld 岁"
           }
         }
       }
@@ -2235,23 +1816,6 @@
         }
       }
     },
-    "detail.gloss.bodyAge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The slow picture, over months. Compared with people your age and sex."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "慢慢变化的那一面，按月看。和同龄同性别的人比。"
-          }
-        }
-      }
-    },
     "detail.gloss.energy" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2554,24 +2118,6 @@
         }
       }
     },
-    "detail.legend.bodyAge" : {
-      "comment" : "Chart legend.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Body age"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "身体年龄"
-          }
-        }
-      }
-    },
     "detail.legend.eachNight" : {
       "comment" : "Chart legend.",
       "extractionState" : "manual",
@@ -2586,24 +2132,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每一晚"
-          }
-        }
-      }
-    },
-    "detail.legend.likelyRange" : {
-      "comment" : "Chart legend.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Likely range"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可能的区间"
           }
         }
       }
@@ -5663,218 +5191,143 @@
         }
       }
     },
-    "home.bodyAge.calibrating" : {
-      "comment" : "Body age entry sentence and detail title while calibrating without an estimate.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calibrating"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "校准中"
-          }
-        }
-      }
-    },
-    "home.bodyAge.calibrating.context" : {
-      "comment" : "Body age entry context while calibrating.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Checks in progress"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "校准进行中"
-          }
-        }
-      }
-    },
     "home.bodyAge.earlyEstimate" : {
-      "comment" : "Body age while it calibrates (A10): the quiet label after the entry's stamp and beside the detail page's figure. No tally mark since 20 November 2026 (D-UI-10 item 5, amended).",
+      "comment" : "Beside the body age while it is an early number.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Early estimate"
+            "value" : "Early"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "早期估计"
-          }
-        }
-      }
-    },
-    "home.bodyAge.earlyRange %lld %lld" : {
-      "comment" : "Body age context for the early estimate: its range.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Early range %1$lld–%2$lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "早期区间 %1$lld–%2$lld"
-          }
-        }
-      }
-    },
-    "home.bodyAge.hidden" : {
-      "comment" : "Body age entry sentence while the number is hidden on Home.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hidden for privacy"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为隐私遮住了"
+            "value" : "初步"
           }
         }
       }
     },
     "home.bodyAge.older %lld" : {
-      "comment" : "Body age sentence when clearly older.",
+      "comment" : "Body age beside the real age, in Details and on the classic Home. One year has its own key.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld yrs older than your peers"
+            "value" : "%lld years older than your real age"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比同龄人大 %lld 岁"
+            "value" : "比实际年龄大 %lld 岁"
           }
         }
       }
     },
-    "home.bodyAge.onPar" : {
-      "comment" : "Body age sentence within the on-par band.",
+    "home.bodyAge.older.one %lld" : {
+      "comment" : "The number is always 1.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On par with your peers"
+            "value" : "%lld year older than your real age"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "与同龄人持平"
+            "value" : "比实际年龄大 %lld 岁"
           }
         }
       }
     },
-    "home.bodyAge.range %lld %lld" : {
-      "comment" : "Body age context: the likely range.",
+    "home.bodyAge.same" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Range %1$lld–%2$lld"
+            "value" : "The same as your real age"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "区间 %1$lld–%2$lld"
+            "value" : "和实际年龄一样"
           }
         }
       }
     },
-    "home.bodyAge.reveal" : {
-      "comment" : "Button next to the hatched veil that shows body age on Home.",
+    "home.bodyAge.wait.cardioFitness" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap to show"
+            "value" : "Take a few brisk outdoor walks with your watch. Body age needs a cardio fitness reading."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点一下显示"
+            "value" : "戴着手表在户外快走几次。有了心肺适能读数，才能算身体年龄。"
           }
         }
       }
     },
-    "home.bodyAge.reveal.a11y" : {
-      "comment" : "VoiceOver label of the Tap to show button.",
+    "home.bodyAge.wait.nights" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show body age"
+            "value" : "Wear your watch to sleep for a week, and your body age appears here."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示身体年龄"
-          }
-        }
-      }
-    },
-    "home.bodyAge.updatesMondays" : {
-      "comment" : "Body age context: when the number updates.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Updates Mondays"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每周一更新"
+            "value" : "戴着手表睡一周，这里就会出现你的身体年龄。"
           }
         }
       }
     },
     "home.bodyAge.younger %lld" : {
-      "comment" : "Body age sentence when clearly younger.",
+      "comment" : "Body age beside the real age, in Details and on the classic Home. One year has its own key.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld yrs younger than your peers"
+            "value" : "%lld years younger than your real age"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比同龄人年轻 %lld 岁"
+            "value" : "比实际年龄小 %lld 岁"
+          }
+        }
+      }
+    },
+    "home.bodyAge.younger.one %lld" : {
+      "comment" : "The number is always 1.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld year younger than your real age"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比实际年龄小 %lld 岁"
           }
         }
       }
@@ -16448,37 +15901,18 @@
       }
     },
     "settings.sceneFocus.bodyAge" : {
-      "comment" : "Scene & Focus toggle: shows or turns off the body age comparison (R-P7-33)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Body age"
+            "value" : "Show body age"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身体年龄"
-          }
-        }
-      }
-    },
-    "settings.sceneFocus.bodyAge.footer" : {
-      "comment" : "Scene & Focus footer for the Body Age toggle",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turning off Body age hides the age comparison everywhere: the figure keeps the same build, and daily and weekly summaries leave it out. Your history is kept, so turning it back on picks up where you left off."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关掉身体年龄后，各处都不再比较年龄：小人的体型保持不变，日报和周报也不提。历史照常保留，再打开就接着显示。"
+            "value" : "显示身体年龄"
           }
         }
       }
@@ -16514,23 +15948,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "画面与专注"
-          }
-        }
-      }
-    },
-    "settings.sceneFocus.hideAgeLine" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide body age on Home"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "首页不显示身体年龄"
           }
         }
       }

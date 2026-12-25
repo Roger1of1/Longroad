@@ -21,6 +21,7 @@ extension SceneParameters {
             sceneVersion: sceneVersion,
             spiritReading: spiritReading,
             figureAge: figureAge,
+            figureAgeCause: figureAgeCause,
             recovering: recovering
         )
     }

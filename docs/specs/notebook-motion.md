@@ -77,6 +77,8 @@ numbers never animate. A duration settles within its hour (4 h 55 m from 4 h 31 
 
 ### The Notebook pulled up by hand (`NotebookMotion.Pull`, 26 November 2026)
 
+(The screens call this sheet Details since 25 December 2026, D-UI-25; the code and this page keep the name Notebook.)
+
 On the scene Home a drag up from the handle, the picture, its words or the strip (not the text's scroll view, which scrolls: at
 a large text size the date and the verdict scroll above the figure; the notes' list until the notes left the scene Home on
 1 December 2026, D-UI-23) lifts the Notebook's own paper from the bottom edge, exactly as far as the finger has gone
@@ -127,7 +129,7 @@ Motion, nothing in the still mode. The classic Home's framed picture changes wit
 | Slope detail | Headline: the pencil ring on today's tier, the double underline (both after the number). 28-night chart: usual-range wash, night dots, then the 7-night line, its end dot and value, then the margin note and its arrow. | Hero (ms) settles. | Sheet rises (`sheetPaper`). | - |
 | Weather detail | Headline underline. Strip: colour blocks and their words laid, the Now stroke drawn, then the next-change pen stroke and its time. | Hero countdown (hours stand, minutes settle once, then run down by themselves: its value is not a change in place). | Sheet. | - |
 | Today's road | Headline underline. Steps chart: wash, the day's line, its end dot, the dashed projection, its end ring and values, the margin note and arrow. | Hero (steps) settles. | Sheet. | - |
-| Body age | Headline underline. 12-week chart: hatched band, the weekly line, end dot and value. | The age stays still (see below). | Sheet. | - |
+| Body age | Headline underline. 12-week chart: the weekly line with its end dot and value, and a dashed line for the real age (the hatched band of its range went on 25 December 2026, D-UI-25). | The age stays still (see below). | Sheet. | - |
 | Energy | None: the page has no chart, number or pen mark. | - | Sheet. | - |
 | Today's age | The ring around today in the week strip is swept once. | - | Sheet. | - |
 | Check-in sheet | - | - | Sheet rises. | Tick on choosing a feeling or an energy box; success when saved. |

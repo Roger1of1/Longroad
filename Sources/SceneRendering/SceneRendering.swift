@@ -570,6 +570,13 @@ import SwiftUI
 /// that ends at a quarter of the height stands on the picture on every screen, slope, body and place, as before
 /// (`SceneTextColumnTests`). Only the scene Home (Internal and Beta) reads the reach; nothing is drawn differently, and
 /// Release is as in 3.37.0 (`release-poses` unchanged).
+/// The next version after 3.39.0, numbered when it is merged (25 December 2026, D-UI-25): the Home Screen widgets' pictures leave
+/// a band along their top for one line of words (`SceneLineBand`: 10 to 28 of 170 pt on the small one, 10 to 30 on the medium
+/// one). The sky's piece moves under it and is drawn smaller and whole on either side: centre (0.79, 0.37) and size 0.165 on the
+/// small one ((0.84, 0.17) and 0.20 before, its rays over the corner), (0.80, 0.33) and 0.165 on the medium one ((0.91, 0.20) and
+/// 0.22). His head stays under the words: the medium one's top margin is 0.19 (0.06 before), so its two steep roads are shorter
+/// at the same angles (162 pt on Care's 11°, 97 on Recover's 18°, of a road of 262). Every build's Home Screen widgets and the tour's
+/// example draw it so; the app's own pictures and the Lock Screen's are as before.
 public enum SceneRendering {
     public static let version = "3.38.0"
 }

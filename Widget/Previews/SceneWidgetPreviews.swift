@@ -26,12 +26,12 @@ private enum PreviewEntries {
     static let withSubtitle = scene(SceneParameters(
         slopeTier: .steady, position: 0.3, projectedPosition: nil, weather: .clear, body: .level,
         spirit: SceneSamples.spirit(for: .steady), posture: .standing, keyframePhase: 0,
-        sketch: [.dashedGround], figureOpacity: 1, subtitle: "Waiting on sleep data", ageLine: "Calibrating", sceneVersion: SceneEngine.version
+        sketch: [.dashedGround], figureOpacity: 1, subtitle: "Waiting on sleep data", ageLine: "Learning your body age", sceneVersion: SceneEngine.version
     ))
     static let ageLine = scene(SceneParameters(
         slopeTier: .go, position: 0.6, projectedPosition: 0.9, weather: .clear, body: SceneSamples.body(tier: 1),
         spirit: SceneSamples.spirit(for: .go), posture: .walking, keyframePhase: 0,
-        sketch: [], figureOpacity: 1, subtitle: "", ageLine: "Your age −3 yrs (35–39)", sceneVersion: SceneEngine.version
+        sketch: [], figureOpacity: 1, subtitle: "", ageLine: "Body age −3 yrs", sceneVersion: SceneEngine.version
     ), showsAgeLine: true)
     static let reading = scene(
         SceneSamples.parameters(slope: .recover, position: 0.35, projectedPosition: nil, weather: .rain, posture: .reading),

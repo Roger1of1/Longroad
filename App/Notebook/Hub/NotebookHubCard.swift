@@ -44,6 +44,9 @@ struct NotebookHubCardFace {
     /// The plain name ("Recovery"), drawn in small caps.
     let name: Text
     let headline: Text
+    /// After a headline that is a number: its unit, small, and a word that qualifies it ("33 yrs  Early", body age).
+    var unit: Text? = nil
+    var qualifier: Text? = nil
     let sub: Text?
     let value: ReadoutValue?
     /// "Not yet" and the like: the mark and the headline fade to the second ink.
@@ -87,46 +90,36 @@ struct NotebookHubCardHead: View {
 
     private var headlineRow: some View {
         RowOrColumnLayout(rowSpacing: 12, columnSpacing: 2, rowAlignment: .firstTextBaseline, distribution: .spread) {
-            face.headline
-                .notebookText(.cardHeadline, color: face.isPending ? NotebookColor.ink2 : NotebookColor.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            if let unit = face.unit {
+                number(unit: unit)
+            } else {
+                headline
+            }
             if let value = face.value {
                 value
             }
         }
     }
-}
 
-/// A veiled reading (body age, until it is revealed): the card's face opens the reading's page, and the veil's own button under
-/// it reveals the number. A button cannot hold a button, so the card's piece lies under both instead of the whole card being one
-/// button, as Home's veiled entry does with its overlaid layer (`ReadoutEntry.measureIsInteractive`).
-struct NotebookHubVeiledCard: View {
-    let face: NotebookHubCardFace
-    let spoken: Text
-    let identifier: String
-    let seed: Int
-    let revealIdentifier: String
-    let onReveal: () -> Void
-    let action: () -> Void
+    private var headline: some View {
+        face.headline
+            .notebookText(.cardHeadline, color: face.isPending ? NotebookColor.ink2 : NotebookColor.ink)
+            .fixedSize(horizontal: false, vertical: true)
+    }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: action) {
-                NotebookHubCardHead(face: face)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+    /// "33 yrs", and "Early" after it, or under it when the line is short, as on the body-age page (`DetailFigure`).
+    private func number(unit: Text) -> some View {
+        LabelStampLayout(alignment: .firstTextBaseline, gap: 14, lineGap: 2) {
+            RowOrColumnLayout(rowSpacing: 5, columnSpacing: 0, rowAlignment: .firstTextBaseline) {
+                headline
+                unit
+                    .notebookText(.heroUnit)
             }
-            .buttonStyle(NotebookRowButtonStyle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken)
-            .accessibilityIdentifier(identifier)
-            HatchedVeilRevealButton(
-                title: Text("home.bodyAge.reveal"), spokenLabel: Text("home.bodyAge.reveal.a11y"), action: onReveal
-            )
-            .accessibilityIdentifier(revealIdentifier)
+            if let qualifier = face.qualifier {
+                qualifier
+                    .notebookText(.marginLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .padding(.horizontal, NotebookMetrics.pieceTextInset)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .notebookPiece(seed: seed)
     }
 }
