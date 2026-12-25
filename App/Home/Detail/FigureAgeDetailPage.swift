@@ -255,7 +255,7 @@ private struct FigureAgeWeekStrip: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(ReadoutText.dayReason(day, calendar: calendar))
-        .accessibilityValue(day.level.map { level in Text(ReadoutText.figureAgeLook(level)) } ?? Text(verbatim: ""))
+        .accessibilityValue(ReadoutText.dayLook(day) ?? Text(verbatim: ""))
         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
     }
 

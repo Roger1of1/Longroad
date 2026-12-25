@@ -40,7 +40,8 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
   (`TypicalSteps`, `WalkSteps`), only where those two gave it.
 - **Last night** says the hours beside the usual when they differ by half an hour or more, "about your usual" under that; another cause keeps its own sentence. Neither "old" nor "kid" stands in the list.
 - **You today** puts a number beside its usual only when the record has both (`AgainstUsual`). The typical day of its steps is the walk's own (`TypicalSteps`). The seven heads are buttons: a
-  tap says what made that day.
+  tap says what made that day, there and in the week tab (3.6). In the tab a head's place is as wide as its column (37 pt on a 402-pt phone) and 48 pt high: the line names the weekday, so a
+  finger that meant the neighbour sees it at once. VoiceOver keeps one element a row, which now says each day's reason too.
 - "Energy now" and "Energy today" on the classic Home stay: they name two different readings there.
 - **A focus session on the scene Home.** What is said at the top, in this order: the answer of a part that was touched, a notice (a session that could not be ended), the session's words, the
   day's. A stretch's end is said to five minutes (`ApproximateClock.fiveMinutes`), because a quarter of an hour would be half of a stretch. The row stands at the key row's height; on a walk it
@@ -58,7 +59,8 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - **山坡 stays allowed as the hill in the picture** in lane D's "What do I need?", whose sentences are the plan's own (3.1); as the name of the picture it is retired. The exemption and its reason
   stand in `ClearWordsCatalogTests`.
 - **The day's sentences** changed without a new library tag, as that file's rule says, so an old decision is said in today's words.
-- New accessibility identifier: `AccessibilityID.Focus.headline` ("focus.headline"), the scene Home's words while a session runs.
+- New accessibility identifiers: `AccessibilityID.Focus.headline` ("focus.headline"), the scene Home's words while a session runs, and `AccessibilityID.Notebook.weekRow` ("notebook.week.figure"
+  and so on), a row of the week tab.
 
 ## Checks
 

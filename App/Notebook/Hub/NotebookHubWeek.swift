@@ -9,7 +9,8 @@ import VitalsCore
 /// The "Last 7 days" tab of Details: a ledger card of the last seven days, today last and washed in pen, one row for each reading that
 /// has data. The person's row is each day's head (the records the "You today" page already loads), recovery a small slope glyph by
 /// the day's tier, sleep and steps a bar a day with a dashed line at the person's usual. Which rows there are and
-/// what they read is `NotebookWeek`'s; a day without a value shows the notebook's dash.
+/// what they read is `NotebookWeek`'s; a day without a value shows the notebook's dash. A tap on a head says that day's reason in one
+/// line under the row, as on the page "You today" (D-UI-25, 25 December 2026); a second tap takes it away.
 ///
 /// The ledger keeps the design's arrangement while it can be made to fit comfortably, Apple's way (`NotebookWeekLedgerFit`;
 /// Roger, 30 November 2026: "就根据苹果原生态的逻辑，如果真要换排版没办法才能看得舒服的话那就换"), not by the text size: the row
@@ -23,7 +24,8 @@ import VitalsCore
 /// weekday wider than its column was cut to "…" (Chinese at xxxLarge).
 ///
 /// VoiceOver reads the ledger by row: a row is one element named for its reading, and its value is the week in order, each day
-/// with its weekday and its value ("Friday, 7 h 24 min. Saturday, 6 h 50 min. …"). One element a row, not one a day: a day's
+/// with its weekday and its value ("Friday, 7 h 24 min. Saturday, 6 h 50 min. …"; the person's with the reason: "Friday: you slept
+/// less, Looking old. …"). One element a row, not one a day: a day's
 /// drawing is far smaller than a finger (28 × 17 pt, the audit's "Hit area is too small" in the Mac round on 477ff45c, 17
 /// November 2026), and a row's seven short days heard in one go tell the week in four stops instead of twenty-eight, with no
 /// gesture to learn; the charts' adjustable stepping suits their tens of points, not seven.
@@ -34,7 +36,10 @@ struct NotebookHubWeekView: View {
     let family: String
 
     @Environment(\.calendar) private var calendar
+    @Environment(\.notebookMotion) private var motion
     @ScaledMetric(relativeTo: .caption) private var labelWidth: CGFloat = 76
+    /// The day whose head was tapped: its reason stands under the row.
+    @State private var chosen: LocalDay?
     /// The width the tab offers the ledger (`OfferedWidthLayout`); nil until laid out.
     @State private var offeredWidth: CGFloat?
     /// The widest weekday stamp as drawn now, abbreviated ("Wed") and narrow ("W") (`measurers`).
@@ -43,8 +48,8 @@ struct NotebookHubWeekView: View {
     /// The widest row name (with its unit) as drawn now, on one line (`measurers`).
     @State private var namesWidth: CGFloat = 0
 
-    /// The ledger's rows.
-    private enum Row: CaseIterable {
+    /// The ledger's rows; the raw values are their identifiers' (`AccessibilityID.Notebook.weekRow`).
+    private enum Row: String, CaseIterable {
         case figure
         case recovery
         case sleep
@@ -60,7 +65,7 @@ struct NotebookHubWeekView: View {
 
     private var rows: [Row] {
         var shown: [Row] = []
-        if week.headLevels(heads).contains(where: { $0 != nil }) { shown.append(.figure) }
+        if people.contains(where: { $0.level != nil }) { shown.append(.figure) }
         if !week.recovery.isEmpty { shown.append(.recovery) }
         if week.sleep != nil { shown.append(.sleep) }
         if week.steps != nil { shown.append(.road) }
@@ -99,6 +104,7 @@ struct NotebookHubWeekView: View {
             if offeredWidth != width { offeredWidth = width }
         }
         .background(alignment: .topLeading) { measurers(shown) }
+        .choiceFeedback(chosen)
         .padding(.top, 18)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Notebook.week)
@@ -195,12 +201,14 @@ struct NotebookHubWeekView: View {
                 ForEach(shown, id: \.self) { row in
                     rule
                     gridRow(row, names: names, column: day)
+                    if row == .figure { reason }
                 }
             case .stacked:
                 dayHeader(leading: 0, style: stamps)
                 ForEach(shown, id: \.self) { row in
                     rule
                     stackedRow(row, column: day)
+                    if row == .figure { reason }
                 }
             case .list:
                 ForEach(shown, id: \.self) { row in
@@ -255,9 +263,7 @@ struct NotebookHubWeekView: View {
                 .frame(width: names, alignment: .leading)
             days(row, column: column)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(rowName(row))
-        .accessibilityValue(spokenWeek(row))
+        .modifier(SpokenRow(name: rowName(row), week: spokenWeek(row), identifier: AccessibilityID.Notebook.weekRow(row.rawValue)))
     }
 
     /// The names do not fit beside the columns: the reading's name on a line of its own, then its seven days across the card.
@@ -269,17 +275,62 @@ struct NotebookHubWeekView: View {
                 days(row, column: column)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(rowName(row))
-        .accessibilityValue(spokenWeek(row))
+        .modifier(SpokenRow(name: rowName(row), week: spokenWeek(row), identifier: AccessibilityID.Notebook.weekRow(row.rawValue)))
     }
 
     /// A row's seven days, each in its column (`column` wide: its drawing gives way to it), today's washed in pen.
     private func days(_ row: Row, column: CGFloat) -> some View {
         ForEach(week.days.indices, id: \.self) { index in
-            drawing(row, index, column: column)
-                .frame(maxWidth: .infinity, minHeight: Self.cellHeight)
-                .background(week.days[index].isToday ? NotebookColor.penWash.color : Color.clear)
+            touchable(row, index) {
+                drawing(row, index, column: column)
+                    .frame(maxWidth: .infinity, minHeight: Self.cellHeight)
+            }
+            .background(week.days[index].isToday ? NotebookColor.penWash.color : Color.clear)
+        }
+    }
+
+    /// A day's place in a row. The person's take a tap, the whole place at once, and the chosen one stands on a blue that shows on
+    /// today's wash too; the other rows' days only stand there.
+    @ViewBuilder
+    private func touchable<Drawn: View>(_ row: Row, _ index: Int, @ViewBuilder drawn: () -> Drawn) -> some View {
+        if row == .figure {
+            let day: LocalDay = people[index].day
+            let drawing: Drawn = drawn()
+            Button {
+                choose(day)
+            } label: {
+                drawing
+                    .background {
+                        if chosen == day {
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(NotebookColor.penChosen.color)
+                        }
+                    }
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        } else {
+            drawn()
+        }
+    }
+
+    private func choose(_ day: LocalDay) {
+        withAnimation(motion.movement(NotebookMotion.Paper.fold.animation)) {
+            chosen = chosen == day ? nil : day
+        }
+    }
+
+    /// Why the person looked so on the chosen day, under their row (in the list, under the day's own line); VoiceOver has it in the
+    /// row's own words.
+    @ViewBuilder
+    private var reason: some View {
+        if let day = people.first(where: { $0.day == chosen }) {
+            ReadoutText.dayReason(day, calendar: calendar)
+                .notebookText(.body)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 8)
+                .accessibilityIdentifier(AccessibilityID.Detail.figureAgeDayReason)
+                .transition(.opacity)
         }
     }
 
@@ -289,20 +340,21 @@ struct NotebookHubWeekView: View {
             label(row)
                 .padding(.top, 10)
             ForEach(week.days.indices, id: \.self) { index in
-                HStack(alignment: .center, spacing: 12) {
-                    weekday(index, style: .abbreviated)
-                        .frame(minWidth: 56, alignment: .leading)
-                    drawing(row, index, column: .infinity)
-                        .frame(minWidth: 56, minHeight: NotebookMetrics.minimumHitTarget)
-                    Spacer(minLength: 0)
+                touchable(row, index) {
+                    HStack(alignment: .center, spacing: 12) {
+                        weekday(index, style: .abbreviated)
+                            .frame(minWidth: 56, alignment: .leading)
+                        drawing(row, index, column: .infinity)
+                            .frame(minWidth: 56, minHeight: NotebookMetrics.minimumHitTarget)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.vertical, 2)
                 }
-                .padding(.vertical, 2)
                 .background(week.days[index].isToday ? NotebookColor.penWash.color : Color.clear)
+                if row == .figure, people[index].day == chosen { reason }
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(rowName(row))
-        .accessibilityValue(spokenWeek(row))
+        .modifier(SpokenRow(name: rowName(row), week: spokenWeek(row), identifier: AccessibilityID.Notebook.weekRow(row.rawValue)))
     }
 
     private func label(_ row: Row) -> some View {
@@ -340,10 +392,6 @@ struct NotebookHubWeekView: View {
         }
     }
 
-    private static func recoveryWord(_ slope: SlopeTier) -> LocalizedStringKey {
-        ReadoutText.recoveryWord(slope)
-    }
-
     // MARK: Cells
 
     /// A row's week as VoiceOver reads it, the days in order, one sentence each ("Friday, 7 h 24 min. Saturday, 6 h 50 min.").
@@ -355,11 +403,28 @@ struct NotebookHubWeekView: View {
         }
     }
 
-    /// One day of a row as VoiceOver reads it: the weekday and the value ("Friday, 7 h 24 min").
+    /// One day of a row as VoiceOver reads it: the weekday and the value ("Friday, 7 h 24 min"), and of the person's row the reason
+    /// that a tap shows, with how they looked ("Friday: you slept less, Looking old").
     private func spokenDay(_ row: Row, _ index: Int) -> Text {
-        let what: Text = spoken(row, index)
-        let weekdayWord: Text = Text(date(of: week.days[index].day), format: .dateTime.weekday(.wide))
-        return Text("home.notebook.week.day.a11y \(weekdayWord) \(what)")
+        switch row {
+        case .figure:
+            let why: Text = ReadoutText.dayReason(people[index], calendar: calendar)
+            return ReadoutText.dayLook(people[index]).map { look in Text("home.notebook.week.day.a11y \(why) \(look)") } ?? why
+        case .recovery:
+            return spoken(slope(index).map { slope in Text(ReadoutText.recoveryWord(slope)) }, on: index)
+        case .sleep:
+            let parts: DurationParts? = week.sleep?.values[index].flatMap { hours in DurationParts.make(hours: hours) }
+            return spoken(parts.map { ReadoutText.spokenDuration($0) }, on: index)
+        case .road:
+            return spoken(week.steps?.values[index].map { steps in ReadoutText.steps(Int(steps.rounded())) }, on: index)
+        }
+    }
+
+    /// A day's value after its weekday; nil: none that day.
+    private func spoken(_ value: Text?, on index: Int) -> Text {
+        let name: Text = Text(date(of: week.days[index].day), format: .dateTime.weekday(.wide))
+        let what: Text = value ?? Text("home.notebook.week.none")
+        return Text("home.notebook.week.day.a11y \(name) \(what)")
     }
 
     /// A day's drawing in a row (not an accessibility element of its own: the row speaks for its days, `spokenWeek`), at its own
@@ -369,7 +434,7 @@ struct NotebookHubWeekView: View {
         let isToday: Bool = week.days[index].isToday
         switch row {
         case .figure:
-            if let level = level(index) {
+            if let level = people[index].level {
                 let side = CGFloat(NotebookWeekLedgerFit.drawingWidth(design: Double(Self.headSide), column: Double(column)))
                 SceneFigureHead(figureBody: DrawnFigure.headBody(level: level, family: family))
                     .frame(width: side, height: side)
@@ -428,32 +493,10 @@ struct NotebookHubWeekView: View {
         .frame(height: box + 6, alignment: .bottom)
     }
 
-    private func spoken(_ row: Row, _ index: Int) -> Text {
-        switch row {
-        case .figure:
-            guard let level = level(index) else { return Text("home.notebook.week.none") }
-            return Text(ReadoutText.figureAgeLook(level))
-        case .recovery:
-            guard let slope = slope(index) else { return Text("home.notebook.week.none") }
-            return Text(Self.recoveryWord(slope))
-        case .sleep:
-            guard let hours = week.sleep?.values[index], let parts = DurationParts.make(hours: hours) else {
-                return Text("home.notebook.week.none")
-            }
-            return ReadoutText.spokenDuration(parts)
-        case .road:
-            guard let steps = week.steps?.values[index] else { return Text("home.notebook.week.none") }
-            return ReadoutText.steps(Int(steps.rounded()))
-        }
-    }
-
     // MARK: Data
 
-    /// The head of column `index`: the night before that day's (`NotebookWeek.headLevels`).
-    private func level(_ index: Int) -> FigureAgeLevel? {
-        let levels: [FigureAgeLevel?] = week.headLevels(heads)
-        return levels.indices.contains(index) ? levels[index] : nil
-    }
+    /// The person of each column, by the night before that day (`NotebookWeek.people`): one for every day of the week.
+    private var people: [FigureAgePage.Day] { week.people(heads) }
 
     private func slope(_ index: Int) -> SlopeTier? {
         guard week.recovery.indices.contains(index) else { return nil }
@@ -465,6 +508,21 @@ struct NotebookHubWeekView: View {
         guard let day else { return Date(timeIntervalSince1970: 0) }
         let components = DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)
         return calendar.date(from: components) ?? Date(timeIntervalSince1970: 0)
+    }
+}
+
+/// A row as VoiceOver meets it: one element, its reading's name with the week as its value.
+private struct SpokenRow: ViewModifier {
+    let name: Text
+    let week: Text
+    let identifier: String
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(name)
+            .accessibilityValue(week)
+            .accessibilityIdentifier(identifier)
     }
 }
 

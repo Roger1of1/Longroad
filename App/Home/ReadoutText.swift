@@ -293,6 +293,12 @@ enum ReadoutText {
         }
     }
 
+    /// What VoiceOver adds to `dayReason`: how the person looked ("Looking old"); nil on a day of the usual self, whose reason says so.
+    static func dayLook(_ day: FigureAgePage.Day) -> Text? {
+        guard let level = day.level, level != .middle else { return nil }
+        return Text(figureAgeLook(level))
+    }
+
     /// An answer to "And your energy?" in the words it was given in ("Very high"), 1 to 5.
     static func energyAnswer(_ value: Int) -> LocalizedStringKey {
         switch value {

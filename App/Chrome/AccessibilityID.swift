@@ -179,8 +179,9 @@ enum AccessibilityID {
         static func tab(_ raw: String) -> String { "notebook.tab.\(raw)" }
         /// A reading's card on the Today tab, by its entry's raw value.
         static func card(_ raw: String) -> String { "notebook.card.\(raw)" }
-        /// The week's ledger.
+        /// The week's ledger, and one of its rows: `figure`, `recovery`, `sleep`, `road`.
         static let week = "notebook.week"
+        static func weekRow(_ raw: String) -> String { "notebook.week.\(raw)" }
         /// "Put this on your Home Screen" at the foot of the Today tab, and its close mark (D-UI-25).
         static let widgetCard = "notebook.widgetCard"
         static let widgetCardClose = "notebook.widgetCardClose"

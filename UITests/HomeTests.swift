@@ -89,8 +89,8 @@ final class HomeTests: XCTestCase {
         return false
     }
 
-    /// An old-timer's day (the figure's daily age, phase 2): Notes lists "Today's age", which opens its page with the week strip of
-    /// seven days, today last.
+    /// A day on which the person looks old (the figure's daily age, phase 2): Notes lists "You today", which opens its page with the week
+    /// strip of seven days, today last, each of which says why (D-UI-25).
     @MainActor
     func testTodaysAgeOpensItsPage() {
         continueAfterFailure = false
@@ -98,7 +98,7 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).waitForExistence(timeout: AppLaunch.timeout))
         Self.openNotes(in: app)
         let row = Self.revealEntry("figureAge", in: app)
-        XCTAssertTrue(row.exists && row.isHittable, "Notes lists today's age")
+        XCTAssertTrue(row.exists && row.isHittable, "Notes lists You today")
         Self.tapUpperHalf(of: row)
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page("figureAge"), in: app).waitForExistence(timeout: AppLaunch.timeout))
         let week = AppLaunch.reveal(AccessibilityID.Detail.figureAgeWeek, in: app)
@@ -106,6 +106,10 @@ final class HomeTests: XCTestCase {
         for index in 0..<7 {
             XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.figureAgeDay(index), in: app).exists, "day \(index)")
         }
+        AppLaunch.element(AccessibilityID.Detail.figureAgeDay(6), in: app).tap()
+        XCTAssertTrue(
+            AppLaunch.element(AccessibilityID.Detail.figureAgeDayReason, in: app).waitForExistence(timeout: AppLaunch.timeout), "a tap on a day says why"
+        )
         AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
     }
 
@@ -139,6 +143,23 @@ final class HomeTests: XCTestCase {
 
         AppLaunch.element(AccessibilityID.Notebook.close, in: app).tap()
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: hub), "the hub's close key folds it")
+    }
+
+    /// The heads in the week tab answer as those on the page "You today" do (D-UI-25, 25 December 2026): a tap says that day's reason under
+    /// the row, a second one takes it away. The row is one element for VoiceOver, so the test taps the place of its last day, today.
+    @MainActor
+    func testAHeadInTheWeekSaysWhy() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeOldTimer, screen: "notebookWeek"))
+        let row = AppLaunch.element(AccessibilityID.Notebook.weekRow("figure"), in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: AppLaunch.timeout), "the person's row")
+        AppLaunch.settle()
+        let today = row.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
+        today.tap()
+        let reason = AppLaunch.element(AccessibilityID.Detail.figureAgeDayReason, in: app)
+        XCTAssertTrue(reason.waitForExistence(timeout: AppLaunch.timeout), "why the person looked so that day")
+        today.tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: reason), "a second tap takes it away")
     }
 
     /// The scene Home (product v3, `-DVHome scene`): the picture, the day's verdict on it and nothing under the verdict; the header's
