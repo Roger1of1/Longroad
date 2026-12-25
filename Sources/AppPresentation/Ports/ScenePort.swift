@@ -14,6 +14,8 @@ public protocol ScenePort: AnyObject {
     func latestSceneSnapshot() async throws -> SceneSnapshot?
     /// 库里最新一行场景快照是不是还没有任何结算时写的（T36 起没有结算也画，那一行挂 `AppCoreConstants.Scene.unsettledCycleID`）；
     /// 没有快照为 false。场景屏据「没有已结算的快照」判首跑（例外 E3：T36 之后「没有快照」已经到不了）。
+    /// On the scene Home also true on the first day while the only settled picture is of a day long over (`AppCore.FirstDayPicture`): the
+    /// first run goes on until there is one of the person's own days.
     func latestSceneSnapshotIsUnsettled() async throws -> Bool
     /// 首次回填的进度记录（阶段、各类资源拉到哪、白天聚合处理了几天）；还没判定为 nil。首跑那一句与随回填填满的细线读它
     ///（A11，例外 E3：替换只给阶段的 `backfillPhase()`；裁定 R-P6-24 的首跑状态仍按其中的阶段）。

@@ -3,8 +3,9 @@ import Foundation
 /// Which page stands on the scene Home (D-UI-25; `docs/plans/2026-12-24-clear-first-minute.md`, 3.2): the person's own, the sample day in
 /// its place, or the locked page. Pure; `SceneScreenContent` draws what it says.
 ///
-/// The sample takes the place of the blank page: it stands until the person's own first settled picture, and for whoever is looking around
-/// also beside one. The one exception is a focus session, which belongs to the person and needs its own entry and its own "End focus".
+/// The sample takes the place of the blank page: it stands until the person's own first settled picture (one of a day long over is not that
+/// yet, `AppCore.FirstDayPicture`), and for whoever is looking around also beside one. The one exception is a focus session, which belongs
+/// to the person and needs its own entry and its own "End focus".
 public enum SceneHomePageKind: Sendable, Equatable {
     case own
     case sample

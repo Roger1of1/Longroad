@@ -250,7 +250,8 @@ flowchart LR
   into the words of the last page, Home's first-run page and its line. No engine output, version or fingerprint moved.
   Health allowed late (25 December 2026): HealthKit answers a refusal like an empty record, so a finished read that found no night
   that counts looks again at every run and starts over once there is one (`BackfillPlanner.looksAgain`; `BackfillService` type doc); a
-  foreground trigger then reads before it settles (`OnboardingPipelineHold.foregroundReadsFirst`).
+  foreground trigger then reads before it settles (`OnboardingPipelineHold.foregroundReadsFirst`). A first settlement of a night that was over for
+  more than 20 hours when the history was read is not yet a picture of one's own on the scene Home (`AppCore.FirstDayPicture`).
   `entitlementChanged` (a trial admitted during onboarding) is unchanged and can still settle before "Get started".
 - **组件**：主 app 每次场景变化写一行 `SceneSnapshot`，widget 只读最新一行（内存目标 < 15 MB）。
 

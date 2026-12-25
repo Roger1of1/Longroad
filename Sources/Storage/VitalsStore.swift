@@ -510,6 +510,11 @@ public actor VitalsStore {
         return snapshot(of: model)
     }
 
+    /// How many cycles are settled (one row each); counted, nothing decoded.
+    public func settlementCount() throws -> Int {
+        try modelContext.fetchCount(FetchDescriptor<DailySettlement>())
+    }
+
     /// `DailySettlement` → 值类型镜像。`latestSettlement()` 与 `settlement(forCycle:)` 共用，
     /// 28 个字段的映射只写一次；`SettlementLookupTests.roundTripIsFieldExact`（15 个原有字段）
     /// 与 `SettlementLookupTests.roundTripsAllTwentyEightFields`（28 字段全量）逐字守着它。

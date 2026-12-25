@@ -49,7 +49,8 @@ Changed here because a line of the plan ends in them; each change is small and a
   `Connect/HealthAccessModel.swift`, `Motion/NotebookMotion.swift`.
 - **The backfill, for the late permission:** `Sources/Ingestion/Backfill/BackfillService.swift`, `BackfillPlanner+LateAccess.swift` (new),
   `BackfillResourceProgress.swift` (`scored`, an optional count), `AppleNight/AppleNightHistory.swift` (`scoredNights`).
-- **The review's findings:** `Sources/HealthKitSource/HealthKitSource.swift` (`forgetSources()`).
+- **The review's findings:** `Sources/HealthKitSource/HealthKitSource.swift` (`forgetSources()`), `Sources/Storage/VitalsStore.swift` (`settlementCount()`),
+  `Sources/AppCore/Scene/FirstDayPicture.swift` (new).
 - **Tests and tools:** `Tests/VitalsCoreTests/BuildVariantGuardTests.swift`, `App/Debug/UITest/*`, `UITests/HomeTests.swift`, `UITests/AccessibilityAuditTests.swift`, `UITests/Support/*`, `Package.swift` (one comment),
   `tools/linux-check/Package.swift.linux`, `tools/check-release-harness.sh`, `docs/schemas/app-group-values.schema.json`.
 
@@ -105,6 +106,12 @@ An independent review read this lane to its end on 25 December. Each finding was
   a focus session begun from the widget read the day through them. `HealthConsentGuardTests` holds all of it at the source. Left: a history read that is
   already running when "Look around first" is tapped (possible only when the app was closed between "Use my data" and Home) runs to its end, and the
   widget keeps a picture settled before.
+- **On the first day an old night was drawn as last night** (true, however old the night: the settlement after the import takes the newest one on record).
+  Installed on Friday with the watch last worn from Monday to Tuesday, a person read "Your own day comes tomorrow", and then their own page took the
+  sample's place with "Last night: slept less". Now the sample and its sentence stay while the only settled picture is of a night that had been over for
+  more than 20 hours when the history was read (`FirstDayPicture`; the span is `AppCoreConstants.Scene.maximumAwakeSpan`, the same as the sentence's). It
+  is judged at the reading and not now: a person who had their own picture on the first day and leaves the watch off the night after keeps it. The scene
+  Home alone: the classic one has no sample, so there the old picture is the better page. Ordinary days and the widget are lane E's half.
 
 ## Decisions
 
@@ -208,6 +215,8 @@ On a phone with the Beta build, a fresh install (delete the app first; "Delete a
    in Details. The same with sleep alone allowed at first, and heart rate afterwards.
 10. **"Delete all data", then leave the first screen alone:** lock the phone, unlock it, wait a minute, tap "Look around first". The sample stands, no picture of
     one's own takes its place, and Settings, Apple Health offers "Allow access".
+11. **Installed without last night on record** (the watch off for two nights, then a fresh install): the sample stands all day with "Your own day comes
+    tomorrow", and one's own picture comes the morning after a night with the watch.
 
 On the Mac: `SampleDayTests` (8 tests), `HomeTests.testSceneFirstRunIsTheSampleDay`, the six new audits (`testSampleFirstScreen`, `...Dark`, `testSampleLookingAround`,
 `testSampleWhileWaiting`, `testUseMyData`, `testFirstRunNeeds`), the tour's 15 `sample-...` stops, `tools/check-release-harness.sh` on

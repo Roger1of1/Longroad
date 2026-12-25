@@ -24,6 +24,8 @@ extension AppEnvironment: ScenePort {
     }
 
     /// 最新一行快照挂的是不是「还没有结算」的周期号（例外 E3）；没有快照为 false。
+    /// On the scene Home also while the only settled picture is of a day long over (`FirstDayPicture`): the sample day stands for one's own
+    /// until then. The classic Home has no sample, so there the picture is the better page.
     func latestSceneSnapshotIsUnsettled() async throws -> Bool {
         #if DEBUG
         if let canned = Self.uiTestReadouts {
@@ -31,7 +33,10 @@ extension AppEnvironment: ScenePort {
         }
         #endif
         guard let row = try await store.latestSceneSnapshot() else { return false }
-        return row.cycleID == AppCoreConstants.Scene.unsettledCycleID
+        if row.cycleID == AppCoreConstants.Scene.unsettledCycleID { return true }
+        guard SceneHome.isChosen else { return false }
+        let backfill = self.backfill
+        return try await FirstDayPicture.isOfADayLongOver(in: store) { await backfill.progress()?.startedAt }
     }
 
     /// 首次回填的进度记录（场景屏的首跑一句与细线，裁定 R-P6-24、A11）；还没判定为 nil。
