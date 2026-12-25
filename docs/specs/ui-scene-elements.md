@@ -333,8 +333,15 @@ D-UI-24; SceneEngine 3.14.0) the four kinds of slope:
 
 Until then Go was flat (平地, 0°) and Steady a gentle slope (缓坡, 5°). 这些角度是初值，置信低，不是物理坡度。A downhill descends from
 the upper left to the lower right, the way the figure faces and walks; u = 0 is still the left end, so on a Go day the figure starts at
-the top and walks down. The line's low end stands on the composition's ground line on every tier (the left end on an uphill, the right
-end on a downhill: `PlaceholderLayout`), so what stands under the ground (the Notebook's handle, a widget's bottom edge) keeps its room.
+the top and walks down. The road's low end stands on the composition's ground line on every tier (the left end on an uphill, the right
+end on a downhill: `PlaceholderLayout`), so what stands under the road (the Notebook's handle) keeps its room.
+
+Since 25 December 2026 (D-UI-26) the ground is **one straight line from the picture's left edge to its right edge**, at the slope's own
+angle, through the road he walks (`PlaceholderLayout.groundY(at:)`), in every picture with a ground: no level piece beside the road, no
+corner. Its lowest point is therefore at the edge of the picture, a little under the road's low end. The sky's piece keeps 0.95 of its
+size and 4 pt from the line, at right angles to it, and moves along the sky where the line would come nearer (on the very steep hill
+of the medium and the flat Lock Screen widget). The flat Lock Screen widget (accessoryRectangular) draws the four slopes at 0.55 of
+their angle, where 18° from edge to edge would cross most of its height.
 
 哪里画坡：
 - app 满屏、systemSmall、systemMedium、StandBy（沿用 systemSmall）、锁屏 accessoryRectangular（单色 vibrant）都画。
@@ -342,7 +349,7 @@ end on a downhill: `PlaceholderLayout`), so what stands under the ground (the No
 - accessoryInline 改用坡度词。
 
 画法规则：
-- 占位渲染按真实的屏幕角度画坡线；画布放不下时缩短坡长，角度不变。
+- 占位渲染按真实的屏幕角度画坡线；画布放不下时缩短小人走的那段路，角度不变 (the line itself runs on to both edges).
 - 单色和着色模式只靠角度读出档位，不靠颜色。
 - 按 D-UI-3，最终美术由程序把同一块手绘草坡纹理按 −6 / 0 / 11 / 18° 裁出来，不分别画四张（the hill's wash is masked by the ground line, whatever its angle）。
 - 拿不到档时画 Steady 的平地（0°; a 5° gentle slope until 2 December 2026），并改成虚线（见「坡面虚线」）。
@@ -964,7 +971,7 @@ end on a downhill: `PlaceholderLayout`), so what stands under the ground (the No
   - rain → (grayBlue.mixed(mist, 0.55), mist)
 - mixed 是 sRGB 分量的线性插值 a + (b − a)·t。
 - monochrome = widgetRenderingMode ≠ fullColor。另外 SceneRenderContext.drawsMonochrome = monochrome || canvas.isAccessory。单色时 skyTop、skyHorizon 都为 nil，不填。
-- 渐变从 y = 0 画到坡起点的 y（max(groundStart.y, 1)），再往下保持地平线色，并被坡面盖住。
+- 渐变从 y = 0 画到坡线最低点的 y（max(groundLowY, 1)），再往下保持地平线色，并被坡面盖住。
 - 天顶的相对亮度：浅色主题 晴 0.63、多云 0.76、雨 0.47；深色主题 晴 0.024、多云 0.036、雨 0.113。也就是说，深色主题下雨天的天顶是三档里最亮的，浅色主题下多云比晴亮。
 - 整套是占位，换真美术时整段删除。
 
@@ -1353,8 +1360,8 @@ end on a downhill: `PlaceholderLayout`), so what stands under the ground (the No
 #### 位置 u（小人在坡上的位置）
 
 **画面上**：
-- 小人的脚底踩在坡线上（坡从左下往右上）。路径参数 u 从 0 到 1：u = 0 在坡脚，u = 1 在坡顶。坡的左侧接一段平地，右侧接一段平台，铺满画布宽度。
-- 占位渲染按坡角的真实屏幕角度画坡，两端各留半个小人宽；放不下时缩短坡长，角度不变。
+- 小人的脚底踩在坡线上（坡从左下往右上; a Go day's downhill from the upper left to the lower right）。路径参数 u 从 0 到 1：u = 0 是路的左端，u = 1 是路的右端。The ground line runs on past both ends of his road, straight, to the picture's left and right edges (since 25 December 2026, D-UI-26; until then a level piece joined each end).
+- 占位渲染按坡角的真实屏幕角度画坡，两端各留半个小人宽；放不下时缩短小人走的那段路，角度不变。
 - 各画布：
   - systemSmall、systemMedium、StandBy、accessoryRectangular、app 屏都按 u 摆放小人。
   - accessoryCircular 没有坡，忽略 u，小人放在固定中心。
