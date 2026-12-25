@@ -484,13 +484,16 @@ struct HomeFooter: View {
 /// Home's actions strip (D-UI-15 v3): one card (seed 4) at the foot of the page, between the edges of Home's other cards and 8 pt
 /// beyond the buttons on every side, the buttons side by side and spread, or stacked when the line is too narrow
 /// (`RowOrColumnLayout`). It grows with the buttons. A container with the caller's identifier (`scene.bottomLinks` on Home,
-/// `example.actions` in the example).
-struct HomeActionStrip<Buttons: View>: View {
+/// `example.actions` in the example). `top`: a row over the buttons on the same card (the scene Home's, `SceneFootRow`); none
+/// on every other page.
+struct HomeActionStrip<Top: View, Buttons: View>: View {
     let identifier: String
+    let top: Top
     let buttons: Buttons
 
-    init(identifier: String, @ViewBuilder buttons: () -> Buttons) {
+    init(identifier: String, @ViewBuilder top: () -> Top, @ViewBuilder buttons: () -> Buttons) {
         self.identifier = identifier
+        self.top = top()
         self.buttons = buttons()
     }
 
@@ -506,15 +509,25 @@ struct HomeActionStrip<Buttons: View>: View {
 
     var body: some View {
         PageFooter(leading: NotebookMetrics.actionStripContentInset, trailing: NotebookMetrics.actionStripContentInset) {
-            RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4, distribution: .spread) {
-                buttons
+            VStack(spacing: 0) {
+                top
+                RowOrColumnLayout(rowSpacing: 4, columnSpacing: 4, distribution: .spread) {
+                    buttons
+                }
+                .frame(maxWidth: .infinity, minHeight: NotebookMetrics.buttonHeight, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, minHeight: NotebookMetrics.buttonHeight, alignment: .leading)
             .notebookPiece(seed: Self.stripSeed, outset: Self.stripOutset)
             .padding(.vertical, NotebookMetrics.actionStripPadding)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
+    }
+}
+
+extension HomeActionStrip where Top == EmptyView {
+    /// The buttons alone.
+    init(identifier: String, @ViewBuilder buttons: () -> Buttons) {
+        self.init(identifier: identifier, top: { EmptyView() }, buttons: buttons)
     }
 }
 
