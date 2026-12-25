@@ -275,13 +275,15 @@ struct WatercolorBackdrop: View {
             }
         }
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
-        .scaleEffect(highlight == .sky ? SceneHighlight.skyScale : 1, anchor: middle(of: layout.weatherPlace(side: side)))
+        .scaleEffect(highlight == .sky ? SceneHighlight.skyScale : 1, anchor: growth(of: pieces, side: side))
     }
 
-    /// The middle of a weather place, as a share of the picture: what the sky's piece grows about while it answers a touch.
-    private func middle(of place: WeatherPlace) -> UnitPoint {
+    /// What the sky's piece grows about while it answers a touch (`SceneHighlight.skyAnchor`), as a share of the picture.
+    private func growth(of pieces: [SkyPiece], side: CGFloat) -> UnitPoint {
         guard layout.size.width > 0, layout.size.height > 0 else { return .center }
-        return UnitPoint(x: place.center.x / layout.size.width, y: place.center.y / layout.size.height)
+        let paint: CGRect = SceneGeometry.skyReach(pieces, weatherSize: layout.weatherSize)
+        let corner: CGPoint = SceneHighlight.skyAnchor(paint, side: side)
+        return UnitPoint(x: corner.x / layout.size.width, y: corner.y / layout.size.height)
     }
 
     /// How far the sky's cloud has swayed from its place (points) and how much of it shows (always all): none at rest and in a clear

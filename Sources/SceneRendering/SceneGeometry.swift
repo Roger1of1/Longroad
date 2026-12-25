@@ -84,17 +84,22 @@ public struct SceneGeometry: Sendable, Equatable {
         self.skyIsTrailing = place.side > 0
         self.groundLine = layout.groundPolyline
         if let weather = parameters.sketch.contains(.emptySky) ? nil : parameters.weather {
-            var union: CGRect?
-            for piece in WatercolorSky.pieces(weather, in: layout, at: place) {
-                let paint: CGRect = piece.paintRect
-                union = union.map { $0.union(paint) } ?? paint
-                // The sun sinks as it fades at dusk (`WatercolorArt.Daylight.sunDrop`, 0.35 weather sizes): the rect holds both places.
-                if piece.art == .sun { union = union?.union(paint.offsetBy(dx: 0, dy: Self.sunDrop * layout.weatherSize)) }
-            }
-            self.skyRect = union ?? .zero
+            self.skyRect = Self.skyReach(WatercolorSky.pieces(weather, in: layout, at: place), weatherSize: layout.weatherSize)
         } else {
             self.skyRect = .zero
         }
+    }
+
+    /// The rect that holds the paint of the sky's `pieces`. The sun sinks as it fades at dusk (`WatercolorArt.Daylight.sunDrop`, 0.35
+    /// weather sizes): the rect holds both its places.
+    static func skyReach(_ pieces: [SkyPiece], weatherSize: CGFloat) -> CGRect {
+        var reach: CGRect = .null
+        for piece in pieces {
+            let paint: CGRect = piece.paintRect
+            reach = reach.union(paint)
+            if piece.art == .sun { reach = reach.union(paint.offsetBy(dx: 0, dy: sunDrop * weatherSize)) }
+        }
+        return reach.isNull ? .zero : reach
     }
 
     /// The point `u` (0 to 1) of the figure's range on the ground line: the part of the line the figure walks.

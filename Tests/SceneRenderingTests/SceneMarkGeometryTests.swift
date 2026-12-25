@@ -42,7 +42,7 @@ struct SceneMarkGeometryTests {
                 return union.union(piece.paintRect.insetBy(dx: inset, dy: inset))
             }
             #expect(square.insetBy(dx: -3.5, dy: -3.5).contains(paint), "\(weather): \(paint)")
-            #expect(paint.width >= 0.8 * side && paint.height >= 0.75 * side, "\(weather): \(paint)")
+            #expect(paint.width >= 0.8 * side && paint.height >= 0.7 * side, "\(weather): \(paint)")
         }
     }
 

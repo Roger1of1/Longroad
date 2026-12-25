@@ -199,15 +199,16 @@ struct SceneTouchMapTests {
                             for posture in [Posture.walking, .resting] {
                                 let each = Self.make(screen, slope, u: Double(step) / 10, body: body, posture: posture, weather: weather)
                                 let rect: CGRect = each.geometry.skyRect
-                                let middle: CGPoint = each.geometry.skyCenter
+                                let anchor: CGPoint = SceneHighlight.skyAnchor(rect, side: each.geometry.skyIsTrailing ? 1 : -1)
                                 let scale: CGFloat = SceneHighlight.skyScale
                                 let grown = CGRect(
-                                    x: middle.x + (rect.minX - middle.x) * scale, y: middle.y + (rect.minY - middle.y) * scale,
+                                    x: anchor.x + (rect.minX - anchor.x) * scale, y: anchor.y + (rect.minY - anchor.y) * scale,
                                     width: rect.width * scale, height: rect.height * scale
                                 )
                                 for zone in each.geometry.figureZones {
                                     #expect(!grown.intersects(zone), "\(each.name) \(weather): \(grown) over \(zone)")
                                 }
+                                #expect(grown.minX >= 0 && grown.maxX <= screen.size.width, "\(each.name) \(weather): \(grown)")
                             }
                         }
                     }
