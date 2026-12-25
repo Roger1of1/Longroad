@@ -84,6 +84,8 @@ enum DebugLaunchScreen: String {
     /// "How it works" opened from Settings, as after a tap on its row (`HowItWorksScreen`; D-UI-25). Its row stands only with
     /// `-DVHome scene`.
     case howItWorks
+    /// "What do I need?" opened over Home, as after a tap on its link (`FirstRunNeedsPage`; D-UI-25), for the audit and the tour.
+    case firstRunNeeds
 
     /// 启动参数 `-DVScreen x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: DebugLaunchScreen? {
@@ -330,6 +332,16 @@ enum DebugLaunchScreen: String {
         UserDefaults.standard.string(forKey: "DVSampleDay").flatMap(SampleDay.init(rawValue:))
         #else
         nil
+        #endif
+    }
+
+    /// `-DVRequestMark YES` (DEBUG only, 25 December 2026; the UI tests alone): how often the app has asked the system for Health access and for
+    /// notifications in this run, as the value of an invisible element (`UITestRequestMark`, `AccessibilityID.Root.requests`).
+    static var marksRequests: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "DVRequestMark")
+        #else
+        false
         #endif
     }
 

@@ -292,8 +292,8 @@ struct SceneScreenContent: View {
         let chrome: SceneChromeState = model.chrome
         return SceneHomePageKind.resolve(
             isLookingAround: environment.homePreferences.isLookingAround, isLocked: lockReason(under: chrome) != nil,
-            isKnown: model.hasReadPicture && !chrome.isPendingEntitlement, hasPicture: model.hasSettledSnapshot,
-            isInSession: model.isSessionActive
+            isKnown: model.hasReadPicture && !chrome.isPendingEntitlement, comesFromSample: sampleDays.shown != nil,
+            hasPicture: model.hasSettledSnapshot, isInSession: model.isSessionActive
         )
     }
 
@@ -637,6 +637,8 @@ struct SceneScreenContent: View {
             openSheet { showsExample = true }
         case .notebook, .notebookWeek:
             openSheet { showsNotebook = true }
+        case .firstRunNeeds:
+            openSheet { showsNeeds = true }
         case let screen?:
             if let page = screen.detailPage { openSheet { detail = HomeDetailRoute(page: page) } }
         case nil:

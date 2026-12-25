@@ -16,6 +16,9 @@ struct LaunchScenario {
         case homeFirstRun
         /// The first run over a painted, unsettled picture (the sky painted, the road dashed; 24 November 2026).
         case homeFirstRunPainted
+        /// After "Look around first" on the sample day (D-UI-25, 25 December 2026): the first run done, nobody asked for Health or for
+        /// notifications, no night on record. Where the scene Home is drawn the sample is Home (`sampleHome()`).
+        case homeLookingAround
         case homeAppleWatchOnly
         case homeSteepRain
         /// Home's Notes with their longest values (12,345 steps, "Slept 10 h 43 min", "Clear until 11:59 PM"; 9 November 2026).

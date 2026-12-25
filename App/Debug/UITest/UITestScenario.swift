@@ -57,6 +57,9 @@ enum UITestScenario: String {
     /// `homeSteepRain`'s Recover morning with the child seated on the very steep slope (5 December 2026): resting, the seat of a
     /// Recover morning, tired in the rain (`UITestReadouts.steepRainSeat`).
     case homeSteepRainSeat
+    /// Any launch after "Look around first" (25 December 2026, D-UI-25): the first run is behind, Health and notifications are put off and
+    /// the system has been asked for neither. With `-DVHome scene` a sample day stands on Home.
+    case homeLookingAround
 
     /// 启动参数 `-DVUITest x` 由系统放进 `UserDefaults.standard` 的参数域。
     static var current: UITestScenario? {
@@ -72,9 +75,14 @@ enum UITestScenario: String {
         self != .fresh
     }
 
+    /// Health and notifications were put off on the sample day's first screen: neither has been asked for.
+    var looksAround: Bool {
+        self == .homeLookingAround
+    }
+
     /// WHOOP 已连（内存里有 client ID 与未过期的假令牌）。只戴 Apple Watch 的场景不连。
     var whoopConnected: Bool {
-        self != .fresh && self != .homeAppleWatchOnly
+        self != .fresh && self != .homeAppleWatchOnly && self != .homeLookingAround
     }
 
     /// 档案设置里选的夜间来源；nil = 没选过（按 WHOOP 连没连推断，与改前一样）。

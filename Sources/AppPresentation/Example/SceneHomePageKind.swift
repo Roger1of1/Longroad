@@ -14,14 +14,16 @@ public enum SceneHomePageKind: Sendable, Equatable {
     ///   and also while the entitlement is locked or not yet known: looking costs nothing, and there is nothing of one's own to lock.
     /// - `isKnown`: the store has been asked for the picture once, and the entitlement is known. Before that nobody can say whether there
     ///   is one to show, so the own page stands, which shows nothing yet: a person with pictures never sees the sample flash by.
+    /// - `comesFromSample`: the sample has been on screen in this run. A first run that has just ended with "Use my data" cannot have a
+    ///   picture, so the sample goes on where it was, without an empty page between Apple's sheet and Home.
     /// - `hasPicture`: a settled picture of the person's own exists.
     public static func resolve(
-        isLookingAround: Bool, isLocked: Bool, isKnown: Bool, hasPicture: Bool, isInSession: Bool
+        isLookingAround: Bool, isLocked: Bool, isKnown: Bool, comesFromSample: Bool, hasPicture: Bool, isInSession: Bool
     ) -> SceneHomePageKind {
         if hasPicture || isInSession { return isLocked ? .locked : .own }
         if isLookingAround { return .sample }
         if isLocked { return .locked }
-        return isKnown ? .sample : .own
+        return isKnown || comesFromSample ? .sample : .own
     }
 
     /// How one page gives way to another (`NotebookMotion.Sample`).

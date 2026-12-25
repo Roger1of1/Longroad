@@ -56,9 +56,13 @@ extension AppEnvironment {
         }
         let defaults = SharedDefaults(groupDefaults)
         let at = now()
-        if scenario.onboardingCompleted {
+        if scenario.looksAround {
+            AppPreferences(onboardingCompleted: true, notificationChoice: .deferred, healthChoice: .deferred).save(to: defaults)
+        } else if scenario.onboardingCompleted {
             AppPreferences(onboardingCompleted: true, notificationChoice: .requested).save(to: defaults)
         }
+        // What the system was asked for before this launch.
+        let hasAsked: Bool = scenario.onboardingCompleted && !scenario.looksAround
         // 只戴 Apple Watch 的首页场景（D-UI-10 第 22 条）：档案设置里选好夜间来源，组合根一建好就是 Apple Watch（不靠推断）。
         // 其余场景不写，与改前一样（按 WHOOP 连没连推断）。
         if let nightSource = scenario.chosenNightSource {
@@ -99,7 +103,7 @@ extension AppEnvironment {
             defaults: defaults,
             reloader: NoopWidgetReloader(),
             activityPresenter: NoopLiveActivityPresenter(),
-            notifications: RecordingNotificationScheduler(permission: scenario.onboardingCompleted ? .allowed : .notDetermined),
+            notifications: RecordingNotificationScheduler(permission: hasAsked ? .allowed : .notDetermined),
             backgroundScheduler: NoopBackgroundScheduler(),
             dataJobBackground: NoopDataJobBackground(),
             // D9's assertions: none in UI tests (as the data jobs' background time).
@@ -108,7 +112,7 @@ extension AppEnvironment {
             systemCleaner: NoopSystemCleaner(),
             privateDefaults: privateDefaults,
             whoopAuthorizer: whoopAuthorizer,
-            healthAuthorizer: StubHealthAuthorizer(requested: scenario.onboardingCompleted),
+            healthAuthorizer: StubHealthAuthorizer(requested: hasAsked),
             revokeTransport: revokeTransport,
             entitlementOverride: nil,
             appGroupSuiteName: suiteName,

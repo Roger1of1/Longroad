@@ -116,6 +116,7 @@ struct NotebookHubSheet: View {
                     .accessibilityAddTraits(.isHeader)
                 if let sampleMark {
                     headerStamp(Text(sampleMark.key))
+                        .accessibilityIdentifier(AccessibilityID.Sample.detailsStamp)
                 } else {
                     TimelineView(.everyMinute) { context in
                         headerStamp(Text(AppClock.shown(context.date), format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))

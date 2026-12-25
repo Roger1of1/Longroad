@@ -7,10 +7,12 @@ import Testing
 struct SceneHomePageKindTests {
 
     private func kind(
-        lookingAround: Bool = false, locked: Bool = false, known: Bool = true, picture: Bool = false, session: Bool = false
+        lookingAround: Bool = false, locked: Bool = false, known: Bool = true, fromSample: Bool = false, picture: Bool = false,
+        session: Bool = false
     ) -> SceneHomePageKind {
         SceneHomePageKind.resolve(
-            isLookingAround: lookingAround, isLocked: locked, isKnown: known, hasPicture: picture, isInSession: session
+            isLookingAround: lookingAround, isLocked: locked, isKnown: known, comesFromSample: fromSample, hasPicture: picture,
+            isInSession: session
         )
     }
 
@@ -18,6 +20,14 @@ struct SceneHomePageKindTests {
     func waiting() {
         #expect(kind() == .sample)
         #expect(kind(known: false) == .own, "not known yet: nobody with pictures sees the sample flash by at a launch")
+        #expect(kind(known: false, fromSample: true) == .sample, "after the first run it goes on: no empty page between Apple's sheet and Home")
+    }
+
+    @Test("Where the sample has been on screen, one's own picture, a session and the lock still win")
+    func comingFromTheSample() {
+        #expect(kind(fromSample: true, picture: true) == .own)
+        #expect(kind(fromSample: true, session: true) == .own)
+        #expect(kind(locked: true, fromSample: true) == .locked)
     }
 
     @Test("\"Look around first\": the sample stands from the first frame, locked or not")

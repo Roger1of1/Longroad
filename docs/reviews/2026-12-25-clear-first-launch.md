@@ -23,7 +23,10 @@ for the Mac round and is listed at the end.
   Home's model follows a first picture that is on its way (`followFirstPicture()`).
 - **Done, the app half:** the sample page on lane C's key row and page (`SampleHomeScreen`, `SampleDays`), the page before Apple's sheet (`UseMyDataPage`),
   "What do I need?" (`FirstRunNeedsPage`), the row in Settings, and the switch on Home (`SceneScreenContent.turnPage`).
-- **Next, in order:** UI tests, the tour's stops and the audits for each state; the integration branch once more; the last checks.
+- **Done, not type-checked yet:** UI tests (`SampleDayTests`, 8 tests), the tour's 15 stops and 6 audits, on a launch scenario of their own
+  (`homeLookingAround`) and a DEBUG count of what the system was asked for (`-DVRequestMark YES`).
+- **Next, in order:** the integration branch once more, with AgeEngine 3.8.0 (one argument in `ExamplePerson`); the type-check and the filtered tests of
+  the joined tree; the last checks.
 - **Open:** nothing yet.
 
 ## Decisions
@@ -62,6 +65,10 @@ Chosen here because the plan does not say.
   whether a picture exists is known only once the store has been read; the sample then comes in over 0.2 s.
 - **A focus session always has the person's own page**, also before their first picture: the session's words and its end button belong there. The sample
   comes back when the session ends.
+- **The first run ends on the sample without an empty page in between** (`SceneHomePageKind`, `comesFromSample`): someone who has just come from it cannot
+  have a picture, so nothing has to be read first.
+- **UI tests count what the system is asked for.** A sheet that does not come cannot be seen by a test, so the stubs for Health and notifications count
+  their calls and a DEBUG element tells the test. Three identifiers were missing and are new: `Sample.checkHealth`, `Sample.detailsStamp`, `Root.requests`.
 - **A choice lasts for the run of the app.** At the next launch the sample begins on Rested again; nothing about it is stored.
 - **A widget's link to an answer does nothing on a sample day**: the answers there are not the person's.
 - **"How do you feel?" from the sample is stored with what the person's own Home would have shown** (`checkInExposure` of their own model), never with the

@@ -6,6 +6,8 @@ enum AccessibilityID {
 
     enum Root {
         static let launching = "root.launching"
+        /// DEBUG's count of what the system was asked for (`-DVRequestMark YES`), for the UI tests alone.
+        static let requests = "root.requests"
         static let startupFailed = "root.startupFailed"
         static let startupRetry = "root.startupRetry"
     }
@@ -154,9 +156,10 @@ enum AccessibilityID {
     /// The sample day on the scene Home (D-UI-25): the first screen after install, Home until the person's own first picture, and
     /// "How it works" in Settings. Home's own identifiers (`Scene`) apply inside it.
     enum Sample {
-        /// The sample Home (a container), and the "Sample day" stamp where the date stands.
+        /// The sample Home (a container), and the "Sample day" stamp where the date stands: on its page, and at the head of its Details.
         static let screen = "sample.screen"
         static let stamp = "sample.stamp"
+        static let detailsStamp = "sample.detailsStamp"
         /// The quieter line under the sample's headline.
         static let line = "sample.line"
         /// One of the three choices, by its day: `rested`, `usual`, `wornOut`.

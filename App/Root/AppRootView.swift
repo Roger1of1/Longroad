@@ -32,6 +32,9 @@ struct AppRootView: View {
             // `-DVLayoutWidth 320`: Home laid out as Display Zoom lays it out; with `-DVLayoutHeight 667` also as the smallest
             // phone (375 x 667) lays it out (DEBUG only; the UI tests and the screenshot tour).
             .modifier(DebugLayoutWidth(width: DebugLaunchScreen.layoutWidth, height: DebugLaunchScreen.layoutHeight))
+            .overlay(alignment: .topLeading) {
+                if DebugLaunchScreen.marksRequests { UITestRequestMark() }
+            }
             #endif
             .environment(environment)
             .environment(sampleDays)
@@ -118,7 +121,7 @@ struct AppRootView: View {
         case .scene, .settings, .focus, .sessionEnd, .hardwareChanges, .alertLayers, .diagnostics, .purchase, .checkIn, .locked,
              .landing, .segmentRating, .exerciseSession, .homeMore, .detailSlope, .detailWeather, .detailBodyAge, .detailRoad, .dataPage, .deleteAll,
              .whoopPage, .appleHealth, .profile, .walkRhythm, .privacyPolicy, .paywall, .example, .exampleRain, .notebook, .notebookWeek,
-             .howItWorks:
+             .howItWorks, .firstRunNeeds:
             SceneScreen()
         default:
             if route == .main {
