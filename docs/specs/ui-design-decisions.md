@@ -777,6 +777,21 @@
 - **Status.** Being built on `claude/clear-first-minute` and its lanes. Roger's yes is asked with pictures before anything is merged: the words in the foot card
   and in the widget's sky, the walking by day, the names, the new formula, and which build strangers install (plan, section 9).
 
+## D-UI-26 The hill is one straight line from edge to edge (24 December 2026)
+
+- **Roger, 24 December 2026, about 23:30 Seattle,** on the first pictures of D-UI-25: "你这个坡度的话，它只有一小段坡，我想整个坡贯穿这个平面 … 比如说上坡就是从左边端到右边端
+  都是一个上坡，而不是说一个平面然后折线，这样的话看着不太干净" (only a short piece of it slopes; the slope should run through the whole picture: an uphill climbs from the left
+  edge to the right edge, not a level piece and then a bend, which looks untidy).
+- **The rule.** In every picture with a ground (Home, the sample, the widgets, the Lock Screen's picture) the ground is one straight line from the left edge to the
+  right edge, at the slope's own angle. No level run-in, no level top, no corner.
+- **What does not move:** the four angles of D-UI-24 (−6°, 0°, 11°, 18°), the stretch of the line he walks, his size, his feet on the line. He stands where he stood;
+  the two level pieces became slope.
+- **What gives way:** the sky's piece keeps clear of the line by a rule (on a steep hill it stands a little nearer the middle), and the Lock Screen's flat picture draws the
+  same four slopes at 0.55 of their angle, because its 72 points of height leave no sky over a true 18°.
+- **What it replaces.** The polyline of the hill since D-UI-13 (level, slope, level) and what is left of the drawn widget's landing (D-UI-24): nothing in the road
+  turns any more, so nothing needs a landing.
+- **How:** the plan's [section 3.11](../plans/2026-12-24-clear-first-minute.md).
+
 ## 附：美术路线调研（2026-10-07）
 
 五路调研加逐条核查的综合报告在 [ui-art-pipeline-research.md](../research/2026-10-07-ui-art-pipeline.md)。结论：D-UI-3 的路线成立；另有几处修订建议（试稿交过程文件、线稿与颜色分层、版权转让、草绿由画师提、坡沿线手画、色稿、人物动作的试验关卡与升级路线、小组件外观），都待 Roger 逐条定，定下的记为后续条目。

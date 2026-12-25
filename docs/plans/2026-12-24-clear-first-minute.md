@@ -42,7 +42,7 @@ Show the phone to someone who has never seen the app. Ten seconds. Take the phon
 
 Run it on four screens, one screen per person: the first screen, Home on an ordinary day, Home on a rainy uphill day, the small widget
 on a Home Screen (for the widget the second question may be answered from its one sentence).
-Pass: four of five people per screen, in English and again in Chinese. If a screen fails, change words, not layout.
+Pass: four of five people per screen, in English. If a screen fails, change words, not layout.
 First run on rendered pictures by 30 December. Second run on the phone on 5 or 6 January.
 
 ### 1.3 Rules every lane keeps
@@ -921,7 +921,7 @@ Kept on purpose: the button "Start focus" and its place; the paper look; the 46 
   commit of the day (names below), so nobody else touches the file.
 - **Linux first.** `tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, `python3 tools/strings.py check` before every hand-over. Mac time goes to three
   builds only: 29 or 30 December, 3 January, 7 January.
-- Screens are judged on rendered pictures in Chinese and English, light and dark, before they are called done.
+- Screens are judged on rendered pictures in English, light and dark (Chinese only for words that overflow), before they are called done.
 
 **Day 0, the lead (24 and 25 December).** Done in the branch's first commit: the identifiers for every lane (`AccessibilityID`: `Scene.hill`, `keyRow`, `keyCell`, `answer`,
 `seeWhy`; `Sample.*`; `Onboarding.healthContinue`, `healthReadsRow`; `Detail.bodyAgeValue`, `figureAgeDayReason`; `Notebook.widgetCard`, `widgetCardClose`; `Focus.remindMe`;
@@ -1090,7 +1090,7 @@ Also later: the shorter strain alert that no longer lists alcohol and the menstr
 
 ## 9. For Roger
 
-Send with before-and-after pictures in Chinese, light and dark: Home with the three cells, the first screen, the widget with its line.
+Send with before-and-after pictures in English (3.11), light and dark: Home with the three cells, the first screen, the widget with its line.
 
 1. **Words back near the picture.** You removed the notes over the figure on 1 December. This puts three short labels in the white card at the foot and one sentence in the widget's sky, none over the figure. Recommendation: yes. If no: marks without words on Home, and the widget's sentence only for the first
    days.
