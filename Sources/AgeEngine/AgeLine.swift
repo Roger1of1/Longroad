@@ -4,13 +4,14 @@ import VitalsCore
 /// 点小人才出现的那一行年龄（规格 6.4、10.2），结构化、与语言无关（阶段 5 copy-en，裁定 R-P5-A6）。
 ///
 /// 结算表的 `ageLine` 列存的是冻结的**存储形**（`storedText`：阶段 3 起不变的中文格式「比实际 −3 岁 (35–39)」「校准中」；
-/// 负号 U+2212、区间 en dash），不改 schema。显示时从存储形无损解析回来（`init?(storedText:)`），再按语言渲染（`text(_:)`）：
-/// - 英文：`Your age −3 yrs (35–39)`、`Your age +2 yrs (38–43)`、`Your age ±0 yrs (36–40)`；`Calibrating`。
-/// - 中文：与存储形逐字相同。
+/// 负号 U+2212、区间 en dash），不改 schema。显示时从存储形无损解析回来（`init?(storedText:)`），再按语言渲染（`text(_:)`）。
+/// The shown line has carried no range, and the Chinese has not been the stored form, since 25 December 2026 (D-UI-25):
+/// - English: `Body age −3 yrs`, `Body age +2 yrs`, `Body age ±0 yrs`; `Learning your body age`.
+/// - Chinese: `身体年龄 −3 岁`; `还在了解你的身体年龄`.
 public enum AgeLine: Sendable, Equatable {
     /// 基准年龄校准中（规格 6.4 冷启动）。
     case calibrating
-    /// 显示的整数 Δ（负 = 比实际年轻）与括号里的区间端点（绝对年龄，含显示点）。
+    /// 显示的整数 Δ（负 = 比实际年轻）与括号里的区间端点（绝对年龄，含显示点；the ends are stored, not shown）。
     case estimate(delta: Int, lower: Int, upper: Int)
 
     /// 存储形（结算表 `ageLine` 列，格式冻结）。
@@ -39,11 +40,8 @@ public enum AgeLine: Sendable, Equatable {
         switch self {
         case .calibrating:
             AgeLineText.calibrating.text(language)
-        case .estimate(let delta, let lower, let upper):
-            AgeLineText.estimate.text(language, [
-                "delta": Self.signedDelta(delta),
-                "range": String(lower) + Self.rangeDash + String(upper),
-            ])
+        case .estimate(let delta, _, _):
+            AgeLineText.estimate.text(language, ["delta": Self.signedDelta(delta)])
         }
     }
 

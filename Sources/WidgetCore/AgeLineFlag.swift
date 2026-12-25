@@ -6,7 +6,7 @@ import SceneEngine
 ///
 /// `ShowAgeLineIntent` 在 **widget 进程**执行、只写这一个 App Group 键；WidgetKit 在 intent 之后自动要一次时间线，
 /// provider 读它、与快照的 `ageLineUntil` 合并后由展开器放出两条。不唤醒主 app、不写库、不经 `ReloadBudget`
-///（规格 10.6「`Button(intent:)` 触发的 reload 不计预算」）。文案（「比实际 −3 岁 (35–39)」或「校准中」）已在快照的参数里。
+///（规格 10.6「`Button(intent:)` 触发的 reload 不计预算」）。文案（「身体年龄 −3 岁」或「还在了解你的身体年龄」）已在快照的参数里。
 public enum AgeLineFlag {
 
     /// 记下「从 `now` 起显示 `SceneConstants.Scene.ageLineDuration`（3 秒）」。设置里隐藏了年龄行（`AgeLinePreference`）时什么都不写。
