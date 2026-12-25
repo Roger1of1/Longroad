@@ -88,9 +88,14 @@ import Foundation
 /// age. `figureOpacity` is always 1: from 3.0.0 to 3.14.0 a body-age range wider than 1.5 years to either side faded him, to 0.7 at
 /// 3 years, so nearly everyone without a lab value was drawn as a pale person. And the scene carries the reason of the morning's
 /// recorded figure age beside its level (`SettlementFacts.figureAgeCause` → `SceneParameters.figureAgeCause`), never one without
-/// the other: the widget answers a tap with it, so a reason can never be yesterday's. The posture, spirit, sky, body, age, position
-/// and the forecast are unchanged; without a record the compositions are bitwise 3.14.0 apart from `sceneVersion` and the fade
-/// (`MorningTierGoldenTests`), and a picture without a cause encodes as before.
+/// the other: the widget answers a tap with it, so a reason can never be yesterday's. The snapshot adds when that record was
+/// written (`SceneSnapshot.figureAgeSetAt`), which ends the morning in which the widget leads with the reason. The posture, spirit,
+/// sky, body, age, position and the forecast are unchanged; without a record the compositions are bitwise 3.14.0 apart from
+/// `sceneVersion` and the fade (`MorningTierGoldenTests`), and a picture without a cause encodes as before.
+/// Beside the day's sentence the picture carries what the sentence asks for (`SceneInputs.advice` → `SceneParameters.advice`,
+/// `VitalsCore.DayAdvice`; `SceneSnapshot.eveningAdvice` for the line from 20:00), nil without a sentence and beside a sentence about
+/// the system: the widget's own line is worded from the state and the advice and reads no sentence back. The expansion changes the
+/// two together, and a picture without advice encodes as before.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {

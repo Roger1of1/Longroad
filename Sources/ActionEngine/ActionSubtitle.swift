@@ -33,7 +33,9 @@ public enum ActionSubtitle {
         } else {
             now = nil
         }
-        return ActionLines(now: now, fromEvening: decision.evening == nil ? "" : (text ?? ""))
+        return ActionLines(
+            now: now, fromEvening: decision.evening == nil ? "" : (text ?? ""), nowAdvice: decision.advice, eveningAdvice: decision.advice
+        )
     }
 
     /// 一条决定的早窗与晚窗；没有一行（E 空行、缺参数）两窗都没有。

@@ -85,7 +85,8 @@ struct ActionSubtitleTests {
         let text = try #require(walk.text(.zhHans))
         #expect(minutes == 15)
         let midMorning = S.at(S.t, 10)
-        #expect(ActionSubtitle.lines(decision: walk, at: midMorning, walkedMinutes: 0, language: .zhHans) == ActionLines(now: text, fromEvening: ""))
+        #expect(ActionSubtitle.lines(decision: walk, at: midMorning, walkedMinutes: 0, language: .zhHans)
+            == ActionLines(now: text, fromEvening: "", nowAdvice: .walk(minutes: 15)))
         #expect(ActionSubtitle.lines(decision: walk, at: midMorning, walkedMinutes: 14.9, language: .zhHans).now == text)
         #expect(ActionSubtitle.lines(decision: walk, at: midMorning, walkedMinutes: 15, language: .zhHans) == ActionLines(now: nil, fromEvening: ""))
         #expect(ActionSubtitle.lines(decision: walk, at: midMorning, walkedMinutes: 40, language: .zhHans).now == nil)
@@ -123,15 +124,49 @@ struct ActionSubtitleTests {
         for source in [TriggerSource.lateOnset, .sleepDebt] {
             let decision = S.decide(S.with([source]))
             let text = try #require(decision.text(.zhHans))
-            #expect(ActionSubtitle.lines(decision: decision, at: S.at(S.t, 7, 59), walkedMinutes: 0, language: .zhHans) == ActionLines(now: nil, fromEvening: text))
+            #expect(ActionSubtitle.lines(decision: decision, at: S.at(S.t, 7, 59), walkedMinutes: 0, language: .zhHans)
+                == ActionLines(now: nil, fromEvening: text, eveningAdvice: decision.advice))
             for at in [S.at(S.t, 8), S.at(S.t, 19, 59), S.at(S.t, 20), S.at(S.t, 27, 59)] {
-                #expect(ActionSubtitle.lines(decision: decision, at: at, walkedMinutes: 0, language: .zhHans) == ActionLines(now: text, fromEvening: text))
+                #expect(ActionSubtitle.lines(decision: decision, at: at, walkedMinutes: 0, language: .zhHans)
+                    == ActionLines(now: text, fromEvening: text, nowAdvice: decision.advice, eveningAdvice: decision.advice))
             }
             #expect(ActionSubtitle.lines(decision: decision, at: S.at(S.t, 28), walkedMinutes: 0, language: .zhHans).now == nil)
             // 13:00 决定：13:00–20:00 没有行，20:00 起有。
             let afternoon = S.decide(S.with([source]), decidedAt: S.at(S.t, 13))
-            #expect(ActionSubtitle.lines(decision: afternoon, at: S.at(S.t, 15), walkedMinutes: 0, language: .zhHans) == ActionLines(now: nil, fromEvening: text))
+            #expect(ActionSubtitle.lines(decision: afternoon, at: S.at(S.t, 15), walkedMinutes: 0, language: .zhHans)
+                == ActionLines(now: nil, fromEvening: text, eveningAdvice: decision.advice))
             #expect(ActionSubtitle.lines(decision: afternoon, at: S.at(S.t, 21), walkedMinutes: 0, language: .zhHans).now == text)
         }
+    }
+
+    /// D-UI-25 (25 December 2026): the Home Screen widget words the advice itself, so it has to know what is asked, not how it was
+    /// worded this time.
+    @Test("What a line asks for: every action's advice, the same for each of its wordings; no line, no advice")
+    func adviceOfEveryLine() throws {
+        let parameters = ActionParameters(walkMinutes: 25, bedtimeMinuteOfDay: 1_365, extraSleepMinutes: 40)
+        let expected: [ActionID: DayAdvice] = [
+            .walk: .walk(minutes: 25), .bedtime: .bedtime(minuteOfDay: 1_365), .extraSleep: .earlierNight(minutes: 40),
+            .easyDay: .easyDay, .weeklyAerobic: .outdoorCardio,
+        ]
+        for action in ActionID.allCases {
+            for variant in 0..<max(ActionCopy.variantCount(action), 1) {
+                #expect(ActionLine.action(action, variant: variant, parameters: parameters).advice == expected[action], "\(action) \(variant)")
+            }
+            for variant in 0..<ActionCopy.consolidationCount(after: action) {
+                #expect(ActionLine.consolidation(after: action, variant: variant).advice == .carryOn, "after \(action)")
+            }
+        }
+        for action in [ActionID.walk, .bedtime, .extraSleep] {
+            #expect(ActionLine.action(action, variant: 0, parameters: .none).advice == nil, "\(action) without its amount")
+        }
+
+        // Beside the words, never without them: before the window, once the walk is done, at 20:00 when the line is cleared.
+        let easy = S.decide(S.with([.hrvBelowBand]))
+        #expect(easy.advice == .easyDay)
+        let morning = ActionSubtitle.lines(decision: easy, at: S.at(S.t, 10), walkedMinutes: 0, language: .en)
+        #expect(morning.nowAdvice == .easyDay && morning.eveningAdvice == nil)
+        #expect(ActionSubtitle.lines(decision: easy, at: S.at(S.t, 7), walkedMinutes: 0, language: .en).nowAdvice == nil)
+        #expect(S.decide(S.quiet()).advice == nil, "an empty line asks for nothing")
+        #expect(ActionLines(now: nil, fromEvening: "", nowAdvice: .easyDay, eveningAdvice: .easyDay) == ActionLines(now: nil, fromEvening: ""))
     }
 }

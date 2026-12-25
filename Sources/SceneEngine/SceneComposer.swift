@@ -122,7 +122,8 @@ public enum SceneComposer {
             spiritReading: reading,
             figureAge: figureAge(facts: facts, sketch: sketch),
             figureAgeCause: figureAgeCause(facts: facts, sketch: sketch),
-            recovering: recovering(exerciseRecovery: inputs.exerciseRecovery)
+            recovering: recovering(exerciseRecovery: inputs.exerciseRecovery),
+            advice: inputs.advice
         )
     }
 

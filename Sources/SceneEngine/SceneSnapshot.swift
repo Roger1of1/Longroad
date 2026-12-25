@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 一次合成的快照（规格 10.6「刷新」：条目预先算好）：基参数 + 当日天气时刻表 + 会话姿态时刻表 + 晚间条目 + 年龄行收回时刻。
 /// 主 app 进程写、widget 进程读（Task 10 `SceneSnapshotRecord`），两边都用 `SceneTimelineBuilder` 展开成条目。
@@ -22,6 +23,10 @@ import Foundation
 /// 3.13.0 (the action pruning, `docs/research/2026-11-14-action-pruning.md` section 10): `recoveringUntil`, when the base's
 /// `recovering` ends (E(t) at or below the resting threshold), so the expansion turns it off on time with no refresh. Absent in
 /// older snapshots and nil (not written) whenever the base is not recovering or stays so past the window.
+///
+/// 3.15.0 (D-UI-25): `eveningAdvice`, what `eveningSubtitle` asks for, as `base.advice` is what `base.subtitle` asks for; and
+/// `figureAgeSetAt`, when the settlement that gave him today's age recorded it, so that a morning's words can end on time. Absent in
+/// older snapshots and nil (not written) without an evening line of advice and without a recorded age.
 public struct SceneSnapshot: Sendable, Equatable, Codable {
     /// `SceneComposer.compose` 在 `generatedAt` 的结果。
     public let base: SceneParameters
@@ -50,11 +55,18 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
     /// the last workout falls to the resting threshold), computed at `generatedAt`; the expansion draws `recovering` false from it.
     /// nil = the base's `recovering` holds over the expansion (older snapshots, no workout, a recovery past the window).
     public let recoveringUntil: Date?
+    /// 3.15.0: what `eveningSubtitle` asks for (`DayAdvice`), read with it from `eveningEntryAt` on; nil when it asks for nothing or
+    /// clears the line.
+    public let eveningAdvice: DayAdvice?
+    /// 3.15.0: when the record `base.figureAge` comes from was written (`FigureAgeShadow.recordedAt`): the settlement that decided the
+    /// day's age, whatever refreshes follow it. nil without a level, and in older snapshots. Nothing in the expansion reads it; the
+    /// Home Screen widget says why he looks so for the morning after it (`WidgetFacts.whyLeadsUntil`).
+    public let figureAgeSetAt: Date?
 
     /// `eveningSubtitle` **不给缺省值**：逐字段复制快照的地方（WidgetCore 的年龄行两处）在编译期就必须带上它——给缺省会静默丢字段
     ///（阶段 4b 计划附录 B 第 2 条）。`basePostureTimeline` and `currentEnergyInputs` have a default (nil) so that the many fixtures
-    /// need not change; copies of a snapshot go through `replacing(base:ageLineUntil:)`, which carries every field. So does
-    /// `recoveringUntil` (3.13.0).
+    /// need not change; copies of a snapshot go through `replacing(base:ageLineUntil:)`, which carries every field. So do
+    /// `recoveringUntil` (3.13.0), `eveningAdvice` and `figureAgeSetAt` (3.15.0).
     public init(
         base: SceneParameters,
         generatedAt: Date,
@@ -65,7 +77,9 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         eveningSubtitle: String?,
         basePostureTimeline: [PostureInterval]? = nil,
         currentEnergyInputs: CurrentEnergyInputs? = nil,
-        recoveringUntil: Date? = nil
+        recoveringUntil: Date? = nil,
+        eveningAdvice: DayAdvice? = nil,
+        figureAgeSetAt: Date? = nil
     ) {
         self.base = base
         self.generatedAt = generatedAt
@@ -77,6 +91,8 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         self.basePostureTimeline = basePostureTimeline
         self.currentEnergyInputs = currentEnergyInputs
         self.recoveringUntil = recoveringUntil
+        self.eveningAdvice = eveningSubtitle?.isEmpty == false ? eveningAdvice : nil
+        self.figureAgeSetAt = base.figureAge == nil ? nil : figureAgeSetAt
     }
 
     /// This snapshot with another base and age-line end, every other field carried (the widget's age-line copies).
@@ -84,7 +100,8 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         SceneSnapshot(
             base: base, generatedAt: generatedAt, weatherTimeline: weatherTimeline, postureTimeline: postureTimeline,
             eveningEntryAt: eveningEntryAt, ageLineUntil: ageLineUntil, eveningSubtitle: eveningSubtitle,
-            basePostureTimeline: basePostureTimeline, currentEnergyInputs: currentEnergyInputs, recoveringUntil: recoveringUntil
+            basePostureTimeline: basePostureTimeline, currentEnergyInputs: currentEnergyInputs, recoveringUntil: recoveringUntil,
+            eveningAdvice: eveningAdvice, figureAgeSetAt: figureAgeSetAt
         )
     }
 
@@ -108,5 +125,7 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
         basePostureTimeline = try container.decodeIfPresent([PostureInterval].self, forKey: .basePostureTimeline)
         currentEnergyInputs = try container.decodeIfPresent(CurrentEnergyInputs.self, forKey: .currentEnergyInputs)
         recoveringUntil = try container.decodeIfPresent(Date.self, forKey: .recoveringUntil)
+        eveningAdvice = try container.decodeIfPresent(DayAdvice.self, forKey: .eveningAdvice)
+        figureAgeSetAt = try container.decodeIfPresent(Date.self, forKey: .figureAgeSetAt)
     }
 }

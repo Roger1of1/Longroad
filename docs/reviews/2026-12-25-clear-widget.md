@@ -25,7 +25,13 @@ Not in this lane: the second step (plan 3.8.5).
     (0.79, 0.37) and medium (0.80, 0.33), both 0.165 large, and the medium one's top margin 0.19, so that his head stays under the words.
     `tools/watercolor-art/scene_picture.py` has the same numbers. The straight ground line and the rule that moves the piece away from a
     steep one are lane H's.
-- Next: the line itself.
+  - The advice's kind beside the day's sentence (`DayAdvice`, VitalsCore; `SceneParameters.advice`, `SceneSnapshot.eveningAdvice`) and the
+    time his age was set (`SceneSnapshot.figureAgeSetAt`), both optional and left out of the encoding when nil: the widget's line is made
+    from the kind, never from the sentence's words.
+- In work, committed as it stands so that nothing is lost: the widget's words (`WidgetFacts`), the touch (`WidgetTap`, `WidgetLine`,
+  `SceneWidgetTimeline.withWords`), their places and ink (`SceneLinePlaces`, `SceneLineInk`), the view that draws them
+  (`DrawnFigureWords`) and the control's intent (`NextFactIntent`). The widget does not show them yet.
+- Next: the line and the touch in the widget itself.
 - Open: nothing yet.
 - **For the merge: SceneRendering's version.** The layout's paragraph in `SceneRendering.swift` is headed "The next version after 3.39.0,
   numbered when it is merged"; `SceneRendering.version` and its pin in `SceneRenderingPackageTests` are as they were. Later commits of this

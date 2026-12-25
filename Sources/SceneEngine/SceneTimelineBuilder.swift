@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// 时间线展开（规格 10.6「刷新」：结算时放入当天所有天气转换时刻与 20:00 晚间条目；会话开始时放入整段会话的读 / 走交替条目；
 /// 年龄行的 3 秒收回条目——这些不消耗 reload 预算）。纯值展开，widget 进程可调用。
@@ -61,6 +62,7 @@ public enum SceneTimelineBuilder {
             position: position,
             projectedPosition: SceneComposer.visibleProjection(base.projectedPosition, position: position),
             subtitle: subtitle(at: time, snapshot: snapshot),
+            advice: advice(at: time, snapshot: snapshot),
             spirit: reading?.spirit ?? base.spirit,
             spiritReading: reading ?? base.spiritReading,
             recovering: recovering(at: time, snapshot: snapshot)
@@ -87,6 +89,15 @@ public enum SceneTimelineBuilder {
             return snapshot.base.subtitle
         }
         return text
+    }
+
+    /// 3.15.0: what the line of `subtitle(at:snapshot:)` asks for, by the same rule, so the words and the advice are always one
+    /// line's: the evening's where the evening's words stand, else the base's.
+    static func advice(at time: Date, snapshot: SceneSnapshot) -> DayAdvice? {
+        guard let evening = snapshot.eveningEntryAt, time >= evening, snapshot.eveningSubtitle != nil else {
+            return snapshot.base.advice
+        }
+        return snapshot.eveningAdvice
     }
 
     static func sortedIntervals(_ snapshot: SceneSnapshot) -> [PostureInterval] {
@@ -196,22 +207,29 @@ public enum SceneTimelineBuilder {
 
 extension SceneParameters {
 
-    /// 时间线展开用：只换天气、姿态、位置、投影与字幕行，其余字段原样（`spiritReading`, `figureAge` with its cause and `recovering`
-    /// included: the age is set once each morning and nothing in the day's expansion moves it）。
-    func replacing(
-        weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?, subtitle: String
-    ) -> SceneParameters {
+    /// These parameters in another posture and nothing else changed (`walkingByDay(focusActive:)`).
+    func replacing(posture: Posture) -> SceneParameters {
         replacing(
             weather: weather, posture: posture, position: position, projectedPosition: projectedPosition, subtitle: subtitle,
-            spirit: spirit, spiritReading: spiritReading, recovering: recovering
+            advice: advice, spirit: spirit, spiritReading: spiritReading, recovering: recovering
         )
     }
 
-    /// The same, with the spirit and its reading as well (3.11.0, the expansion of a snapshot that follows current energy) and
-    /// whether the body is recovering (3.13.0).
+    /// These parameters with him, and the mark ahead of him, at another place on the road and nothing else changed
+    /// (`SceneTimelineComparison`, `withoutProjectedPosition`).
+    func replacing(position: Double, projectedPosition: Double?) -> SceneParameters {
+        replacing(
+            weather: weather, posture: posture, position: position, projectedPosition: projectedPosition, subtitle: subtitle,
+            advice: advice, spirit: spirit, spiritReading: spiritReading, recovering: recovering
+        )
+    }
+
+    /// 时间线展开用：只换天气、姿态、位置、投影与字幕行 (with the advice the line carries, 3.15.0), the spirit and its reading (3.11.0, a
+    /// snapshot that follows current energy) and whether the body is recovering (3.13.0). 其余字段原样 (`figureAge` with its cause
+    /// included: the age is set once each morning and nothing in the day's expansion moves it)。
     func replacing(
-        weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?, subtitle: String, spirit: Spirit,
-        spiritReading: SpiritReading?, recovering: Bool
+        weather: Weather?, posture: Posture, position: Double, projectedPosition: Double?, subtitle: String, advice: DayAdvice?,
+        spirit: Spirit, spiritReading: SpiritReading?, recovering: Bool
     ) -> SceneParameters {
         SceneParameters(
             slopeTier: slopeTier,
@@ -230,7 +248,8 @@ extension SceneParameters {
             spiritReading: spiritReading,
             figureAge: figureAge,
             figureAgeCause: figureAgeCause,
-            recovering: recovering
+            recovering: recovering,
+            advice: advice
         )
     }
 }

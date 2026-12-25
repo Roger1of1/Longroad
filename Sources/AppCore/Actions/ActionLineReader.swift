@@ -44,7 +44,9 @@ public struct ActionLineReader: Sendable {
             let lines = ActionSubtitle.lines(decision: decision, at: at, walkedMinutes: walked, language: language)
             let eveningEntry = SceneInputsBuilder.eveningEntry(on: at, calendar: calendar)
             let tonight = decision.evening.map { $0.until > eveningEntry } ?? false
-            return ActionLines(now: lines.now, fromEvening: tonight ? lines.fromEvening : "")
+            return ActionLines(
+                now: lines.now, fromEvening: tonight ? lines.fromEvening : "", nowAdvice: lines.nowAdvice, eveningAdvice: lines.eveningAdvice
+            )
         } catch {
             logger.error("读取字幕行的动作失败，按没有：\(String(describing: error), privacy: .public)")
             return ActionLines(now: nil, fromEvening: nil)

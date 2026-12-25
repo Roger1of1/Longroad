@@ -110,6 +110,13 @@ public struct DailyActionDecision: Sendable, Equatable, Codable {
         return line.map { ActionCopy.text($0, language: language, library: libraryTag) }
     }
 
+    /// What the decision asks for, without its wording (`ActionLine.advice`); nil without a line, and for a library whose stored words
+    /// are all that can be shown (`text(_:)`): its parameters are not today's.
+    public var advice: DayAdvice? {
+        guard ActionEngine.renderableLibraryTags.contains(libraryTag) else { return nil }
+        return line?.advice
+    }
+
     /// 决定时上不了屏（`maskedBySystemState == true`，裁定 R-A26）。
     public var isMasked: Bool {
         maskedBySystemState == true

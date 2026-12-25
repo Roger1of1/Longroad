@@ -496,14 +496,15 @@ struct SceneServiceTests {
         #expect(entries.dropFirst().first?.date == until)
     }
 
-    /// SceneEngine 3.15.0: the widget answers a tap on the figure with the reason he has today's age, so the picture carries it from
-    /// the same record as the level. Another morning's record, whatever it says, reaches neither.
-    @Test("The figure's age: the snapshot carries the cycle's recorded level with its reason, from no other morning's record")
+    /// SceneEngine 3.15.0: the widget says why he has today's age, for the morning after it was set and when he is touched, so the
+    /// picture carries the reason and the time from the same record as the level. Another morning's record, whatever it says, reaches
+    /// none of them.
+    @Test("The figure's age: the snapshot carries the cycle's recorded level with its reason and its time, from no other morning's record")
     func recordedFigureAgeWithItsReason() async throws {
         func record(_ cycleID: String, dayIndex: Int, level: FigureAgeLevel, reason: DailyFigureAge.Reason) -> FigureAgeShadow {
             FigureAgeShadow(
                 engineVersion: "test", cycleID: CycleID(cycleID), day: LocalDay(year: 2026, month: 9, day: 10 + dayIndex),
-                dayIndex: dayIndex, recordedAt: Fixture.at(day: 0, hour: 7.5), settlementKind: .final, level: level, basis: .history,
+                dayIndex: dayIndex, recordedAt: Fixture.at(day: dayIndex - 2, hour: 7.5), settlementKind: .final, level: level, basis: .history,
                 reason: reason, score: nil, night: nil, sleepLength: nil, bedtime: nil, movement: nil, cycleShift: nil, percentile: nil,
                 historyDays: 40
             )
@@ -517,16 +518,18 @@ struct SceneServiceTests {
             at: Fixture.at(day: -1, hour: 7.5)
         )
         try await harness.service.refreshAfterSettlement()
-        let without = try await harness.latestSnapshot().snapshot.base
-        #expect(without.figureAge == nil && without.figureAgeCause == nil, "no record of this morning: no level and no reason")
+        let without = try await harness.latestSnapshot().snapshot
+        #expect(without.base.figureAge == nil && without.base.figureAgeCause == nil, "no record of this morning: no level and no reason")
+        #expect(without.figureAgeSetAt == nil)
 
         let today = record("cycle-0", dayIndex: 2, level: .old, reason: .lateBedtime)
         try await harness.store.appendEvent(
             cycleID: "cycle-0", kind: FigureAgeShadow.eventKind, detail: try CanonicalJSON.encode(today), at: Fixture.at(day: 0, hour: 7.6)
         )
         try await harness.service.refreshAfterSettlement()
-        let base = try await harness.latestSnapshot().snapshot.base
-        #expect(base.figureAge == .old && base.figureAgeCause == .lateBedtime)
+        let snapshot = try await harness.latestSnapshot().snapshot
+        #expect(snapshot.base.figureAge == .old && snapshot.base.figureAgeCause == .lateBedtime)
+        #expect(snapshot.figureAgeSetAt == Fixture.at(day: 0, hour: 7.5), "when it was recorded, not when this picture was made")
     }
 
     @Test("断续活动：最近 20 分钟内有高尔夫锻炼时运动退出宽限 4 桶（识别状态在结束量级的桶上仍保持运动）")

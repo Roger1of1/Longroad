@@ -355,7 +355,7 @@ public actor SceneService {
         let at = now()
         do {
             guard let settlement = try await store.latestSettlement() else { return nil }
-            let (sleeps, freshness, _, _) = try await settlementFacts(settlement, at: at)
+            let (sleeps, freshness, _, _, _) = try await settlementFacts(settlement, at: at)
             let wakeSleep = Self.wakeSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: at)
             let intradayStart = wakeSleep?.end ?? calendar.startOfDay(for: at)
             let unlocked = await protectedDataAvailable()
@@ -438,6 +438,8 @@ public actor SceneService {
         var report: DailyReport?
         var freshness: SettlementFreshness
         var facts: SettlementFacts
+        /// When the record the facts' `figureAge` comes from was written; nil without one (SceneEngine 3.15.0).
+        var figureAgeSetAt: Date?
         var ladder: MicrolifeLadder
         var forecast: ForecastInputs?
         /// 这次刷新用的精神预报参数（时刻表与 E(t) 同一份）。
@@ -481,7 +483,7 @@ public actor SceneService {
         }
         let settlement = try await store.latestSettlement()
         let cycleID = settlement?.cycleID ?? AppCoreConstants.Scene.unsettledCycleID
-        let (sleeps, freshness, facts, report, ladder, wakeSleep) = try await sceneBasis(settlement: settlement, at: now)
+        let (sleeps, freshness, facts, figureAgeSetAt, report, ladder, wakeSleep) = try await sceneBasis(settlement: settlement, at: now)
 
         // 日内桶：从主睡眠 end（或当地日零点）到现在，栅格对齐当地日的 5 分钟格（不随起床时刻平移）。读不到 → 空桶 + degraded，不中断。
         let intradayStart = wakeSleep?.end ?? calendar.startOfDay(for: now)
@@ -578,7 +580,8 @@ public actor SceneService {
         }
 
         return Context(
-            settlement: settlement, cycleID: cycleID, report: report, freshness: freshness, facts: facts, ladder: ladder, forecast: forecast,
+            settlement: settlement, cycleID: cycleID, report: report, freshness: freshness, facts: facts, figureAgeSetAt: figureAgeSetAt,
+            ladder: ladder, forecast: forecast,
             forecastParameters: parameters,
             weatherTimeline: timeline,
             forecastTimelineEnd: timelineEnd,
@@ -595,16 +598,16 @@ public actor SceneService {
     /// 睡眠照读、今晨主睡眠取库里最新的已结束主睡眠（起床超过一个清醒日的不算）、事实位是「还不知道」的线稿、阶梯是参照阶梯、
     /// 新鲜度按陈旧（没有可信的当日值）、没有报告。
     private func sceneBasis(settlement: DailySettlementSnapshot?, at now: Date) async throws -> (
-        sleeps: [SleepRecord], freshness: SettlementFreshness, facts: SettlementFacts, report: DailyReport?,
+        sleeps: [SleepRecord], freshness: SettlementFreshness, facts: SettlementFacts, figureAgeSetAt: Date?, report: DailyReport?,
         ladder: MicrolifeLadder, wakeSleep: SleepRecord?
     ) {
         if let settlement {
-            let (sleeps, freshness, facts, report) = try await settlementFacts(settlement, at: now)
+            let (sleeps, freshness, facts, figureAgeSetAt, report) = try await settlementFacts(settlement, at: now)
             // 今晨主睡眠（`wakeSleep`）：结算的那一觉，或待打分 / 陈旧时库里最新的；起床超过一个清醒日的不当今晨的。
             let wakeSleep = Self.wakeSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: now)
             // A row without a ladder (no age settlement wrote it) draws with the reference ladder for this sleep, as below.
             let ladder = try SceneInputsBuilder.ladder(settlement: settlement, totalSleepTime: wakeSleep?.totalSleepTime)
-            return (sleeps, freshness, facts, report, ladder, wakeSleep)
+            return (sleeps, freshness, facts, figureAgeSetAt, report, ladder, wakeSleep)
         }
         let lookback = now.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400)
         let sleeps = try await store.sleeps(from: lookback, to: now.addingTimeInterval(86_400))
@@ -612,7 +615,7 @@ public actor SceneService {
         let bodyAgeOptOut = AppPreferences.load(from: defaults).bodyAgeOptOut
         let facts = SceneInputsBuilder.unsettledFacts(hasSleepRecord: wakeSleep != nil, bodyAgeOptOut: bodyAgeOptOut)
         let ladder = try SceneInputsBuilder.referenceLadder(totalSleepTime: wakeSleep?.totalSleepTime)
-        return (sleeps, .stale, facts, nil, ladder, wakeSleep)
+        return (sleeps, .stale, facts, nil, nil, ladder, wakeSleep)
     }
 
     /// 还没有结算时的今晨主睡眠：库里最新的已结束非小睡记录，起床超过一个清醒日（`maximumAwakeSpan`）的不算（与有结算时同一口径）。
@@ -692,7 +695,9 @@ public actor SceneService {
     /// 自己的报告取（`DailyReportLog.current`、`SceneInputsBuilder.facts(settlement:report:…)`，裁定 R-P7-3），没有报告照旧按结算。
     private func settlementFacts(
         _ settlement: DailySettlementSnapshot, at now: Date
-    ) async throws -> (sleeps: [SleepRecord], freshness: SettlementFreshness, facts: SettlementFacts, report: DailyReport?) {
+    ) async throws -> (
+        sleeps: [SleepRecord], freshness: SettlementFreshness, facts: SettlementFacts, figureAgeSetAt: Date?, report: DailyReport?
+    ) {
         let lookback = now.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400)
         let sleeps = try await store.sleeps(from: lookback, to: now.addingTimeInterval(86_400))
         let latestCycle = try await store.cycles(from: now.addingTimeInterval(-3 * 86_400), to: now.addingTimeInterval(86_400)).last
@@ -704,13 +709,14 @@ public actor SceneService {
             settlement: settlement, report: report, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut,
             figureAge: figureAge?.level, figureAgeCause: figureAge?.reason.cause
         )
-        return (sleeps, freshness, facts, report)
+        return (sleeps, freshness, facts, figureAge?.recordedAt, report)
     }
 
     /// The figure's age the morning's settlement recorded for `cycleID` (the daily age's phase 2, SceneEngine 3.12.0): the cycle's
-    /// `figureAgeShadow` record (`FigureAgeShadowLog.records`, the earliest per cycle), whose level the figure is drawn at and whose
-    /// reason the widget answers a tap with (3.15.0), both never recomputed here; nil when the cycle has none. A failed read draws
-    /// the reference figure for this refresh and only logs: the record is the picture's detail, not its basis.
+    /// `figureAgeShadow` record (`FigureAgeShadowLog.records`, the earliest per cycle), whose level the figure is drawn at, whose
+    /// reason the widget says and whose time ends the morning it leads with that reason (3.15.0), none recomputed here; nil when the
+    /// cycle has none. A failed read draws the reference figure for this refresh and only logs: the record is the picture's detail,
+    /// not its basis.
     private func recordedFigureAge(cycleID: String) async -> FigureAgeShadow? {
         do {
             let events = try await store.events(kind: FigureAgeShadow.eventKind, cycleIDs: [cycleID])
@@ -776,7 +782,9 @@ public actor SceneService {
             currentEnergy: context.currentEnergy,
             knownSleepStarts: context.knownSleepStarts,
             spiritHorizon: context.spiritHorizon,
-            predictedSpirit: context.predictedSpirit
+            predictedSpirit: context.predictedSpirit,
+            // SceneEngine 3.15.0: what the line asks for, never beside a sentence about the system.
+            advice: systemState == nil ? lines?.nowAdvice : nil
         )
         let base = SceneComposer.compose(inputs)
         // SceneEngine 3.13.0: when the base's `recovering` ends, to the end of the widget's timeline, from the same E(t).
@@ -807,7 +815,9 @@ public actor SceneService {
             // LP4 (31 October 2026): the current-energy reading's inputs, undrawn under `.morningTier`; the check-in's exposure
             // takes the shadow reading from them at the check-in's opening (`SceneSnapshot.spiritReading(at:)`).
             currentEnergyInputs: CurrentEnergyInputs(inputs),
-            recoveringUntil: recoveringUntil
+            recoveringUntil: recoveringUntil,
+            eveningAdvice: systemState == nil ? lines?.eveningAdvice : nil,
+            figureAgeSetAt: context.figureAgeSetAt
         )
         let row = SceneSnapshotSnapshot(
             cycleID: context.cycleID, generatedAt: now, reason: reason,
