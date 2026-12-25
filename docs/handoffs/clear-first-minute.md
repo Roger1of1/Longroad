@@ -4,9 +4,8 @@
 > Written by the session that planned it and led its eight lanes. **Not merged into the work branch, and nothing goes to `main`, before
 > Roger's yes.** Times are Seattle time.
 >
-> **State (25 December, about 05:30):** lanes A, B, C, G and H are in; D (the sample and first launch), E (the widget) and F (words, Details,
-> pages, focus) are being finished on `claude/clear-first-launch`, `claude/clear-widget` and `claude/clear-words`. This page is complete when
-> this line says so.
+> **State (25 December, about 06:00):** lanes A, B, C, D, E, G and H are in; F (words, Details, pages, focus) is being finished on `claude/clear-words`.
+> This page is complete when this line says so.
 
 ## Why
 
@@ -46,8 +45,8 @@ Each note has its decisions, its checks, and lists for the Mac and the phone.
 | A Body age, one number | `claude/clear-body-age` | [note](../reviews/2026-12-25-clear-body-age.md) | in |
 | B AgeEngine 3.7.1 and 3.8.0 | `claude/clear-age-engine` | [note](../reviews/2026-12-25-clear-age-engine.md) | in |
 | C Home answers a touch | `claude/clear-home` | [note](../reviews/2026-12-25-clear-home.md) | in |
-| D The sample and first launch | `claude/clear-first-launch` | `docs/reviews/2026-12-25-clear-first-launch.md` | being finished |
-| E The widget speaks and answers | `claude/clear-widget` | [note](../reviews/2026-12-25-clear-widget.md) | being finished |
+| D The sample and first launch | `claude/clear-first-launch` | [note](../reviews/2026-12-25-clear-first-launch.md) | in |
+| E The widget speaks and answers | `claude/clear-widget` | [note](../reviews/2026-12-25-clear-widget.md) | in |
 | F Words, Details, pages, focus | `claude/clear-words` | `docs/reviews/2026-12-25-clear-words.md` | being finished |
 | G The launch papers | `claude/clear-launch` | [note](../reviews/2026-12-25-clear-launch.md) | in |
 | H One straight hill | `claude/clear-slope` | [note](../reviews/2026-12-25-clear-slope.md) | in |
@@ -88,6 +87,9 @@ against stub SDKs. New or changed tests worth reading first when something is re
 - **The hill:** `SceneDrawnFigureTests` and the renderers' tests; most stored screenshots with a hill change, and should. Look at the small widget with the person near the
   middle of the road on a Recover day, in sun and in cloud; at the hand, the seat, the stick and both feet on the line at the two ends of the road; and at the Lock Screen's
   rectangular widget on the four slopes.
+- **The widget:** `SceneServiceTests`, `SceneTodayDetailTests` and `SceneWidgetTimelineTests`, which run only there. Then `tools/widget-sim-check.sh`: its new step 3c places the Internal
+  build's words test and touches it four times (`VERDICT TOUCHES OK`), and the memory line stays under 58 MB (57.7 at the last reading, 2 December). Lane E's note says
+  what each failure means, and the three steps back if the phone shows a fault.
 - **The replay lab:** `swift run -c release EngineReplayCLI --preset full --sri-only`, and `--preset holdout --sri-only`: the sections on sleep regularity must come out as
   they are recorded, apart from the version line.
 - **For Roger's decision on the formula:** `lr-inspect` on a copy of his phone's store; section 5 has the table "新旧公式对照", one real week through both.

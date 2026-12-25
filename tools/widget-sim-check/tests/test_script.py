@@ -8,7 +8,9 @@ exit clears the status bar's override and leaves no BMP behind. Since 26 Novembe
 (first_frames.py, on the UI test's exported attachments): a widget that settles on its picture passes, a grey box among them
 fails with 3, and a UI test that filmed nothing is said and fails nothing. Since 28 November 2026 also the T7's build volume
 (tools/mac-build-volume.sh, a stand-in here): checked after the build lock, it holds the build cache when it can be had, and a
-variable pointing into it when it cannot stops the check before anything starts.
+variable pointing into it when it cannot stops the check before anything starts. Since 25 December 2026 also the touches on the
+words test (a second UI test): four that hold are said with their times, one that does not fails with 3, and so does a second test
+that ends before it could touch, each after the film has been judged.
 
     python3 -I tools/widget-sim-check/tests/test_script.py
 """
@@ -146,7 +148,10 @@ STUBS = {
     "ps": '#!/bin/sh\n[ ! -f "$FAKE_STATE/ps.txt" ] || cat "$FAKE_STATE/ps.txt"\n',
     "vmmap": '#!/bin/sh\necho "vmmap $*" >> "$FAKE_STATE/vmmap.log"\ncat "$FAKE_STATE/vmmap.txt"\n',
     # The result bundle, when the fake UI test kept attachments (the first seconds' screenshots, FAKE_STATE/attachments).
-    "xcodebuild": ('#!/bin/sh\necho "$*" >> "$FAKE_STATE/xcodebuild.log"\ncat "$FAKE_STATE/ui-steps.txt"\n'
+    # The second UI test, the touches, says what touches.txt says and ends with touches-status.
+    "xcodebuild": ('#!/bin/sh\necho "$*" >> "$FAKE_STATE/xcodebuild.log"\n'
+                   'case "$*" in *testTouchTheWords*) cat "$FAKE_STATE/touches.txt"; exit "$(cat "$FAKE_STATE/touches-status")" ;; esac\n'
+                   'cat "$FAKE_STATE/ui-steps.txt"\n'
                    'prev=""\nfor a in "$@"; do\n'
                    '  [ "$prev" != -resultBundlePath ] || [ ! -d "$FAKE_STATE/attachments" ] || mkdir -p "$a"\n'
                    '  prev=$a\ndone\n'
@@ -247,6 +252,7 @@ class Script(unittest.TestCase):
         (self.state / "devices.json").write_text(json.dumps(devices))
         (self.state / "xcodebuild-status").write_text("0\n")
         self.ui_steps(3.0)
+        self.touches()
         # Without the Longroad variables a Mac round sets (it runs these tests with LONGROAD_DERIVED_DATA on the T7's volume).
         inherited = {key: value for key, value in os.environ.items() if not key.startswith("LONGROAD_")}
         self.volume = self.tmp / "Volumes" / "Longroad Build"
@@ -262,6 +268,15 @@ class Script(unittest.TestCase):
         for tag, rect in WIDGETS.items():
             lines.append(f"[widget-sim] RECT {tag} " + (" ".join(map(str, rect)) if tag in found else "unknown"))
         (self.state / "ui-steps.txt").write_text("\n".join(lines) + "\n")
+
+    def touches(self, failed: str | None = None, status: int = 0):
+        """The second UI test's lines: the four touches, `failed` among them not doing what it should."""
+        said = {"him": "the words after 480 ms", "again": "the app opened", "line": "the words after 1310 ms",
+                "far-side": "the app opened"}
+        lines = [f"[widget-sim] TOUCHED {what} " + ("FAILED: nothing came of it" if what == failed else f"ok: {words}")
+                 for what, words in said.items()]
+        (self.state / "touches.txt").write_text("\n".join(["[widget-sim] WORDSTEST 5 20 40 60", *lines]) + "\n")
+        (self.state / "touches-status").write_text(f"{status}\n")
 
     def first_seconds(self, kinds: dict):
         """The UI test's first-seconds attachments, as BMPs (first_frames.py reads a BMP as it is): `kinds` per widget."""
@@ -303,6 +318,43 @@ class Script(unittest.TestCase):
         self.assertEqual(len(list((out / "shots").glob("shot-*.png"))), len(FILM))
         self.assertEqual(len(json.loads((out / "shots" / "times.json").read_text())["shots"]), len(FILM))
         self.assert_cleaned_up(out)
+
+    def test_the_touches_are_tried_after_the_film_and_said_with_their_times(self):
+        self.frames(FILM)
+        self.widget_process("17.5M", "21.0M")
+        done, out = self.run_script()
+        self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("VERDICT TOUCHES OK: the words after 480 ms, the words after 1310 ms\n", done.stdout)
+        report = (out / "report.txt").read_text()
+        self.assertIn("TOUCHES OK", report)
+        self.assertIn("memory with-the-words-test: pid 77: 17.5 MB (peak 21.0) (three widgets: not judged)", report)
+        self.assertNotIn("with-the-words-test", (out / "memory-samples.jsonl").read_text(), "not among the judged readings")
+        self.assertEqual(len((out / "touches.log").read_text().splitlines()), 5)
+        calls = (self.state / "xcodebuild.log").read_text().splitlines()
+        self.assertEqual(len(calls), 2)
+        self.assertIn("WidgetSimCheckTests/testPlaceTheDrawnFigureWidgets", calls[0])
+        self.assertIn("WidgetSimCheckTests/testTouchTheWords", calls[1])
+        order = done.stdout
+        self.assertLess(order.index("== 3. "), order.index("== 3c. "))
+        self.assertLess(order.index("== 3c. "), order.index("== 4. "))
+
+    def test_a_touch_that_does_nothing_fails_with_3_after_the_film_was_judged(self):
+        self.frames(FILM)
+        self.touches(failed="line", status=65)
+        done, out = self.run_script()
+        self.assertEqual(done.returncode, 3, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("VERDICT TOUCHES NOT OK: 3 of 4 held (xcodebuild exit 65): TOUCHED line FAILED: nothing came of it", done.stdout)
+        self.assertIn("CHECK FAILED: a touch on the words test did not do what it should", done.stdout.strip().splitlines()[-1])
+        self.assertIn("CHECK PASSED", (out / "report.txt").read_text(), "the film was judged, and held")
+        self.assert_cleaned_up(out)
+
+    def test_a_touch_test_that_never_touched_fails_with_3(self):
+        self.frames(FILM)
+        (self.state / "touches.txt").write_text("[widget-sim] FAILED no edit mode\n")
+        (self.state / "touches-status").write_text("65\n")
+        done, _ = self.run_script()
+        self.assertEqual(done.returncode, 3, done.stdout[-3000:] + done.stderr[-2000:])
+        self.assertIn("TOUCHES NOT OK: 0 of 4 held (xcodebuild exit 65): FAILED no edit mode", done.stdout)
 
     def test_first_seconds_that_settle_on_the_picture_pass(self):
         self.frames(FILM)
@@ -379,6 +431,7 @@ class Script(unittest.TestCase):
         done, _ = self.run_script("--skip-test", shots=6)
         self.assertEqual(done.returncode, 3, done.stderr[-2000:])
         self.assertFalse((self.state / "xcodebuild.log").exists())
+        self.assertIn("VERDICT TOUCHES NOT TRIED (--skip-test)", done.stdout)
         (self.state / "count").unlink()
         self.env["WIDGET_SIM_OUT"] = str(self.tmp / "out-skip-report-only")
         done, _ = self.run_script("--skip-test", "--report-only", shots=6)

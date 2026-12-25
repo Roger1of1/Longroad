@@ -229,11 +229,13 @@ struct DrawnFigureLoopsTests {
 
     // MARK: - Sequences (19 November 2026)
 
-    @Test("the fine walk and stand play sequence A, the tired yawns sequence B, the seat and the knees their loops; a sequence the bundle cannot play leaves the loop; the motion test plays A, else the walk")
+    /// The walk's own loop since 25 December 2026 (D-UI-25): by day he walks for hours, and sequence A stands still for a third of
+    /// its ten seconds.
+    @Test("the fine stand plays sequence A, the tired yawns sequence B, the walk, the seat and the knees their loops; a sequence the bundle cannot play leaves the loop; the motion test plays A, else the walk")
     func sequenceByDrawing() {
         typealias Motion = DrawnFigureMotion
         let expected: [DrawnFigureDrawing: DrawnFigureSequenceName?] = [
-            .walking: .walkStopStretch, .standing: .walkStopStretch, .standingYawn: .tiredYawn, .seatedYawn: .tiredYawn,
+            .walking: nil, .standing: .walkStopStretch, .standingYawn: .tiredYawn, .seatedYawn: .tiredYawn,
             .seated: nil, .knees: nil,
         ]
         for drawing in DrawnFigureDrawing.allCases {

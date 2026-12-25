@@ -56,6 +56,16 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     /// turns it off when E(t) falls to the threshold (`SceneSnapshot.recoveringUntil`). Not encoded when false, so older payloads
     /// decode as false and a composition without a recent workout encodes as before.
     public let recovering: Bool
+    /// What `subtitle` asks for (SceneEngine 3.15.0, D-UI-25), for the surface that says which number is behind it: the Home Screen
+    /// widget (`WidgetFacts`). nil when the sentence is not the day's advice (a word about the connection, a night
+    /// still awaited), when there is no sentence, and in snapshots before 3.15.0; the sentence itself is shown then. Optional and
+    /// not encoded when nil.
+    public let advice: DayAdvice?
+    /// The day's numbers beside the person's usual ones (SceneEngine 3.15.0, D-UI-25; `VitalsCore.DayReadout`), for the surface that has
+    /// no store to read them from: the Home Screen widget, whose line says them ("Slept 5 h 50, usually 7 h 36"). From the
+    /// settlement's own report (`SceneInputs.readout`), so they are of the night the picture stands on and never of another one. nil
+    /// where none is known and in snapshots before 3.15.0. Nothing is drawn from them. Optional and not encoded when nil.
+    public let readout: DayReadout?
 
     public init(
         slopeTier: SlopeTier,
@@ -74,7 +84,9 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         spiritReading: SpiritReading? = nil,
         figureAge: FigureAgeLevel? = nil,
         figureAgeCause: FigureAgeCause? = nil,
-        recovering: Bool = false
+        recovering: Bool = false,
+        advice: DayAdvice? = nil,
+        readout: DayReadout? = nil
     ) {
         self.slopeTier = slopeTier
         self.position = position
@@ -93,6 +105,8 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         self.figureAge = figureAge
         self.figureAgeCause = figureAgeCause
         self.recovering = recovering
+        self.advice = subtitle.isEmpty ? nil : advice
+        self.readout = readout
     }
 
     /// 坡角（屏幕视角，度）：坡度档的派生量（`SlopeTier.degrees`，坡度表只在 `SceneConstants.Scene.Slope` 一处），不单独存储、不进编码。
@@ -105,7 +119,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     /// false, and every composition that is not recovering encodes to the bytes it had before.
     enum CodingKeys: String, CodingKey {
         case slopeTier, position, projectedPosition, weather, body, spirit, posture, keyframePhase, sketch, figureOpacity, subtitle
-        case ageLine, sceneVersion, spiritReading, figureAge, figureAgeCause, recovering
+        case ageLine, sceneVersion, spiritReading, figureAge, figureAgeCause, recovering, advice, readout
     }
 
     public init(from decoder: any Decoder) throws {
@@ -127,6 +141,8 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         figureAge = try c.decodeIfPresent(FigureAgeLevel.self, forKey: .figureAge)
         figureAgeCause = try c.decodeIfPresent(FigureAgeCause.self, forKey: .figureAgeCause)
         recovering = try c.decodeIfPresent(Bool.self, forKey: .recovering) ?? false
+        advice = try c.decodeIfPresent(DayAdvice.self, forKey: .advice)
+        readout = try c.decodeIfPresent(DayReadout.self, forKey: .readout)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -148,5 +164,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         try c.encodeIfPresent(figureAge, forKey: .figureAge)
         try c.encodeIfPresent(figureAgeCause, forKey: .figureAgeCause)
         if recovering { try c.encode(true, forKey: .recovering) }
+        try c.encodeIfPresent(advice, forKey: .advice)
+        try c.encodeIfPresent(readout, forKey: .readout)
     }
 }

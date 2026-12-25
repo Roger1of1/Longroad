@@ -29,6 +29,7 @@ struct DynamicTypeSourceGuardTests {
             "Widget/LiveActivity/FocusActivityLockScreenView.swift": "Live Activity 锁屏那一条的高度由系统封顶：标签下那一句两行、缩到 0.8",
             "Widget/LiveActivity/FocusIslandRegions.swift": "灵动岛展开区的高度由系统封顶：标签下那一句两行、缩到 0.8",
             "Widget/LiveActivity/UpcomingWeatherLabel.swift": "Live Activity 锁屏那一条右上的「几点转雨」一行：缩到 0.8 不截断",
+            "Widget/DrawnFigure/DrawnFigureWords.swift": "The Home Screen widget's words stand on one line each in rooms the picture leaves them (the widget's size is the system's): they grow with the text size as far as the room is high, and one too long for its room shrinks, never under 0.55, so none is cut and none meets the sun, the road or his head; that every text fits is WidgetWordsWidthTests' (25 December 2026, D-UI-25)",
             "App/Home/Scene/SceneKeyRow.swift": "The key row's three cells share the foot card's width (76 to 118 pt a cell from 320 to 440 pt screens): a label or a value that does not fit its one line shrinks, never under 0.7, instead of making the row a line higher under the picture; that every word fits at every size up to the accessibility ones is SceneKeyCellTests', and at the accessibility sizes the row has no words, the answer over the picture has them (25 December 2026)",
             "App/Home/Scene/SceneSessionRow.swift": "The session's row takes the key row's place in the foot card, at its height: its two lines (what runs, since when) keep one line each and shrink, never under 0.7, as the key row's words do; at the accessibility sizes the row has no words, the session's sentence over the picture has them (25 December 2026)",
             "App/Home/Detail/DetailBlocks.swift": "The detail pages' large number (HeroValue): its unit goes under it when the line is short, and a number alone wider than its card (six digits at the largest accessibility sizes, or under Display Zoom) shrinks just enough to stay on the card, down to 0.5, instead of breaking between its digits (9 November 2026)",
@@ -47,7 +48,7 @@ struct DynamicTypeSourceGuardTests {
             "Widget/LiveActivity/FocusActivityLockScreenView.swift": "Live Activity 锁屏那一条的高度由系统封顶 160 pt、超出从底下截掉，底下是固定高的评分小人行：字号封顶 xLarge",
             "Widget/LiveActivity/FocusIslandRegions.swift": "灵动岛展开态的高度由系统封顶 160 pt、底区是固定高的评分小人行：各区字号封顶 xLarge，与锁屏同一档",
             "App/Home/Scene/SceneSessionRow.swift": "The question on a walk (how the stretch before it felt) stands in the foot card, which may not grow into the person over it: capped at the first accessibility size; the rating at the session's end is a sheet and has no cap (25 December 2026)",
-            "Widget/DrawnFigure/DrawnFigureWidget.swift": "The drawn-figure prototype's diagnostic line (Internal and Beta only, 20 November 2026, outside review W-15): capped at Large so two lines never cover most of a small widget",
+            "Widget/DrawnFigure/DrawnFigureDiagnostic.swift": "The drawn-figure widget's diagnostic line (the Internal build only since 25 December 2026; 20 November 2026, outside review W-15): capped at Large so two lines never cover most of a small widget",
         ],
     ]
 

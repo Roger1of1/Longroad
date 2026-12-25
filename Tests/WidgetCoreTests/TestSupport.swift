@@ -1,11 +1,11 @@
 import FocusSession
 import Foundation
 import SceneEngine
-import SceneRendering
-import Storage
-import Synchronization
 import VitalsCore
 @testable import WidgetCore
+
+// What needs the store (rows, the fake source) is in `TestSupport+Storage.swift`: this file and the tests that use only it build
+// on Linux too (`pureWidgetCoreTests` in tools/linux-check/Package.swift.linux).
 
 /// 固定偏移 +8 h 的日历与 2026-03-01（与 AppCore / SceneEngine 测试同一天），测试不读时钟、不读本机时区。
 enum Fixture {
@@ -34,7 +34,9 @@ enum Fixture {
     }
 
     /// Steady 的平地（until SceneEngine 3.14.0 a gentle slope）、晴、走着、u 0.4 的一张画；年龄行文案默认「比实际 −3 岁 (35–39)」。
-    static func base(ageLine: String = "比实际 −3 岁 (35–39)", subtitle: String = "", posture: Posture = .walking) -> SceneParameters {
+    static func base(
+        ageLine: String = "比实际 −3 岁 (35–39)", subtitle: String = "", advice: DayAdvice? = nil, posture: Posture = .walking
+    ) -> SceneParameters {
         SceneParameters(
             slopeTier: .steady,
             position: 0.4,
@@ -48,7 +50,8 @@ enum Fixture {
             figureOpacity: 1,
             subtitle: subtitle,
             ageLine: ageLine,
-            sceneVersion: SceneEngine.version
+            sceneVersion: SceneEngine.version,
+            advice: advice
         )
     }
 
@@ -59,7 +62,8 @@ enum Fixture {
         postures: [PostureInterval] = [],
         eveningEntryAt: Date? = at(hour: 20),
         ageLineUntil: Date? = nil,
-        eveningSubtitle: String? = nil
+        eveningSubtitle: String? = nil,
+        eveningAdvice: DayAdvice? = nil
     ) -> SceneSnapshot {
         SceneSnapshot(
             base: base,
@@ -68,7 +72,8 @@ enum Fixture {
             postureTimeline: postures,
             eveningEntryAt: eveningEntryAt,
             ageLineUntil: ageLineUntil,
-            eveningSubtitle: eveningSubtitle
+            eveningSubtitle: eveningSubtitle,
+            eveningAdvice: eveningAdvice
         )
     }
 
@@ -89,21 +94,6 @@ enum Fixture {
         return intervals
     }
 
-    static func row(_ snapshot: SceneSnapshot) throws -> SceneSnapshotSnapshot {
-        SceneSnapshotSnapshot(
-            cycleID: "cycle-0", generatedAt: snapshot.generatedAt, reason: "settlement",
-            payload: try SceneSnapshotCodec.encode(snapshot)
-        )
-    }
-
-    static func focusRow(kind: FocusKind = .reading, start: Date, end: Date? = nil) -> FocusSessionSnapshot {
-        FocusSessionSnapshot(
-            sessionID: UUID().uuidString, kind: kind.rawValue, start: start, end: end, endReason: nil, statusTier: nil,
-            readingMinutes: 40, walkingMinutes: 5, segmentsPayload: Data("[]".utf8), costPayload: nil,
-            selfRating: nil, experimentArm: nil, hrCoverage: 0
-        )
-    }
-
     /// 每个测试独占的 UserDefaults 域。
     static func makeDefaults() -> UserDefaults {
         let name = "WidgetCoreTests.\(UUID().uuidString)"
@@ -112,33 +102,6 @@ enum Fixture {
         return defaults
     }
 }
-
-/// 计数器（`open` 被调了几次）。
-final class Counter: Sendable {
-    private let value = Mutex(0)
-
-    var count: Int { value.withLock { $0 } }
-
-    func increment() {
-        value.withLock { $0 += 1 }
-    }
-}
-
-/// 假的只读库：原样返回或抛错。
-struct FakeSource: SceneWidgetSource {
-    var snapshotRow: Result<SceneSnapshotSnapshot?, any Error> = .success(nil)
-    var focusRow: Result<FocusSessionSnapshot?, any Error> = .success(nil)
-
-    func latestSceneSnapshot() async throws -> SceneSnapshotSnapshot? {
-        try snapshotRow.get()
-    }
-
-    func activeFocusSession() async throws -> FocusSessionSnapshot? {
-        try focusRow.get()
-    }
-}
-
-struct TestError: Error, Equatable {}
 
 /// 字符串里有没有阿拉伯数字（规格 10.6「无数字原则」）。
 func containsDigit(_ text: String) -> Bool {

@@ -17,20 +17,43 @@ import Foundation
 /// The usual public flow (Apple Watch, no WHOOP step writes, not yet entitled) is six pages: the picture, night data, Apple
 /// Health and you, notifications, the trial, the first weeks. The purchase-free builds never show the trial (`showsTrial` is false
 /// there, `OnboardingModel.purchasesAvailable`), so the Beta flow is five pages.
+///
+/// `startsOnSample` (D-UI-25, 25 December 2026; `docs/plans/2026-12-24-clear-first-minute.md`, 3.1): the builds that draw the scene Home
+/// begin on the sample day instead of the tour. `.tour` is then the sample's page; "Use my data" goes on to `.health`, a page with one
+/// button, and the flow ends there: Home shows the sample with the state of the person's own day. Night data, notifications and the
+/// first weeks are no pages of this flow (WHOOP is connected in Settings, the first focus session offers notifications). The
+/// duplicate steps and the trial keep their page after `.health` where they apply. "Look around first" leaves from the first page
+/// (`OnboardingModel.lookAround()`).
 public enum OnboardingFlow {
 
     public static let first: OnboardingStep = .tour
 
     /// 下一步；最后一屏之后为 nil（引导结束）。`.profile` (no page of its own) continues like `.health`, whose page holds it.
-    public static func next(after step: OnboardingStep, hasWhoopStepWrites: Bool, showsTrial: Bool) -> OnboardingStep? {
+    public static func next(
+        after step: OnboardingStep, hasWhoopStepWrites: Bool, showsTrial: Bool, startsOnSample: Bool = false
+    ) -> OnboardingStep? {
+        if startsOnSample {
+            return nextFromSample(after: step, hasWhoopStepWrites: hasWhoopStepWrites, showsTrial: showsTrial)
+        }
         switch step {
-        case .tour: .whoop
-        case .whoop: .health
-        case .health, .profile: hasWhoopStepWrites ? .whoopWrites : .notifications
-        case .whoopWrites: .notifications
-        case .notifications: showsTrial ? .trial : .finale
-        case .trial: .finale
-        case .finale: nil
+        case .tour: return .whoop
+        case .whoop: return .health
+        case .health, .profile: return hasWhoopStepWrites ? .whoopWrites : .notifications
+        case .whoopWrites: return .notifications
+        case .notifications: return showsTrial ? .trial : .finale
+        case .trial: return .finale
+        case .finale: return nil
+        }
+    }
+
+    /// The sample's flow. A step that is no part of it (a DEBUG `-DVStep` start) goes on as its neighbour there does.
+    private static func nextFromSample(after step: OnboardingStep, hasWhoopStepWrites: Bool, showsTrial: Bool) -> OnboardingStep? {
+        let trialOrEnd: OnboardingStep? = showsTrial ? .trial : nil
+        switch step {
+        case .tour, .whoop: return .health
+        case .health, .profile: return hasWhoopStepWrites ? .whoopWrites : trialOrEnd
+        case .whoopWrites, .notifications: return trialOrEnd
+        case .trial, .finale: return nil
         }
     }
 
@@ -40,9 +63,10 @@ public enum OnboardingFlow {
     }
 
     /// 实际会走的步骤序列（引导顶部的页码与「上一步」用），one page each; `.profile` is never in it.
-    public static func steps(hasWhoopStepWrites: Bool, showsTrial: Bool) -> [OnboardingStep] {
+    public static func steps(hasWhoopStepWrites: Bool, showsTrial: Bool, startsOnSample: Bool = false) -> [OnboardingStep] {
         var steps: [OnboardingStep] = [first]
-        while let last = steps.last, let next = next(after: last, hasWhoopStepWrites: hasWhoopStepWrites, showsTrial: showsTrial) {
+        while let last = steps.last,
+              let next = next(after: last, hasWhoopStepWrites: hasWhoopStepWrites, showsTrial: showsTrial, startsOnSample: startsOnSample) {
             steps.append(next)
         }
         return steps

@@ -21,12 +21,13 @@ struct SceneChromeTests {
         needsProfile: Bool = false,
         backfill: BackfillProgress.Phase? = nil,
         hasSettledSnapshot: Bool = true,
+        hasReadPicture: Bool = true,
         subtitle: String = ""
     ) -> SceneChromeInputs {
         SceneChromeInputs(
             entitlement: entitlement, cachedEntitlement: cached, now: now, notice: notice,
             whoopState: whoop, nightSource: nightSource, needsProfile: needsProfile, backfillPhase: backfill,
-            hasSettledSnapshot: hasSettledSnapshot, subtitle: subtitle
+            hasSettledSnapshot: hasSettledSnapshot, hasReadPicture: hasReadPicture, subtitle: subtitle
         )
     }
 
@@ -186,6 +187,20 @@ struct SceneChromeTests {
         #expect(SceneChrome.resolve(Self.inputs(backfill: nil, hasSettledSnapshot: false)) == .firstRun(.waitingForFirstScore))
         // WHOOP 来源没连：第 4 档提示连接，不说「等明早」。
         #expect(SceneChrome.resolve(Self.inputs(whoop: .notConfigured, backfill: .completed, hasSettledSnapshot: false)) == .setup(.connectWhoop))
+    }
+
+    @Test("Before the store has been read, nobody is told that their first picture is on its way; what else Home has to say stands")
+    func notReadYetIsNoFirstRun() {
+        for phase in [BackfillProgress.Phase.whoop, .health, .replay, .completed, .notNeeded, nil] {
+            #expect(
+                SceneChrome.resolve(Self.inputs(backfill: phase, hasSettledSnapshot: false, hasReadPicture: false)) == .empty,
+                "\(String(describing: phase))"
+            )
+        }
+        #expect(
+            SceneChrome.resolve(Self.inputs(needsProfile: true, hasSettledSnapshot: false, hasReadPicture: false))
+                == .setup(.completeProfileInHealth)
+        )
     }
 
     @Test("首跑按「没有已结算的快照」判（例外 E3）：T36 的未结算快照在时，回填中照样出 fetchingHistory、回填完照样出 waitingForFirstScore")

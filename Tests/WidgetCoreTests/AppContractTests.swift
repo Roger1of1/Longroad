@@ -1,5 +1,7 @@
 import AppCore
 import Foundation
+import Insights
+import SceneEngine
 import Testing
 import VitalsCore
 @testable import WidgetCore
@@ -13,6 +15,23 @@ struct AppContractTests {
         #expect(WidgetCoreConstants.sceneURLString == AppCoreConstants.Links.scene)
         let url = try #require(WidgetCoreConstants.sceneURL)
         #expect(AppLink.parse(url) == .scene)
+    }
+
+    /// 25 December 2026 (D-UI-25): while the widget's words stand, a touch opens the app on what the line at rest was about.
+    @Test("The link of every part the widget's line can be about opens Home on that part, and a line about the day opens Home")
+    func answerLinksLandOnTheirPart() throws {
+        #expect(WidgetCoreConstants.answerQueryName == AppCoreConstants.Links.answerQuery)
+        let parts: [WidgetFacts.Part: ScenePart] = [.person: .you, .recovery: .hill, .energy: .sky]
+        for part in WidgetFacts.Part.allCases {
+            let url = try #require(WidgetCoreConstants.sceneURL(answering: part))
+            #expect(AppLink.parse(url) == parts[part].map { .answer($0) }, "\(url)")
+        }
+        #expect(WidgetCoreConstants.sceneURL(answering: nil) == WidgetCoreConstants.sceneURL)
+    }
+
+    @Test("The hill is read over as many nights in the widget's words as in Home's (\"7-night recovery\")")
+    func theHillsNights() {
+        #expect(WidgetFacts.hillNights == InsightsConstants.Series.rolling7Days)
     }
 
     @Test("The app's no-op reload check ends the widget's timeline at the hour the widget does (30 October 2026)")

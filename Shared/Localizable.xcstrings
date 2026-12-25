@@ -239,6 +239,23 @@
         }
       }
     },
+    "Size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尺寸"
+          }
+        }
+      }
+    },
     "Start Exercise Focus" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -338,6 +355,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "桌面组件上的专注按钮：没有会话时开始，会话中结束。"
+          }
+        }
+      }
+    },
+    "What the Picture Says" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What the Picture Says"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画里说了什么"
           }
         }
       }
@@ -1871,6 +1905,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Longroad 要几周才能摸清你的平常。在那之前，路先画成虚线。"
+          }
+        }
+      }
+    },
+    "detail.firstRun.needs" : {
+      "comment" : "A link beside \"No nights found yet\" on the sample day, and the title of the page it opens: what it takes to see one's own day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do I need?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要准备什么？"
+          }
+        }
+      }
+    },
+    "detail.firstRun.needs.access" : {
+      "comment" : "The one button on the page \"What do I need?\"; it opens the Apple Health page in Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check Health access"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看健康权限"
+          }
+        }
+      }
+    },
+    "detail.firstRun.needs.iPhoneOnly" : {
+      "comment" : "The second of three sentences on the page \"What do I need?\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With only an iPhone, Longroad can count your steps, but it cannot draw your day."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有 iPhone 的话，能数步数，但画不出你的一天。"
+          }
+        }
+      }
+    },
+    "detail.firstRun.needs.watch" : {
+      "comment" : "The first of three sentences on the page \"What do I need?\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An Apple Watch worn to sleep draws your hill, your sky and you."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "戴着 Apple Watch 睡觉，才能画出你的山坡、天空和小人。"
+          }
+        }
+      }
+    },
+    "detail.firstRun.needs.weeks" : {
+      "comment" : "The third of three sentences on the page \"What do I need?\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It takes a few weeks to learn your usual. Until then the hill is a dashed line."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要几周才知道你平常什么样。在那之前，山坡先画成虚线。"
           }
         }
       }
@@ -8723,7 +8847,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad reads a few kinds of data from the Health app to draw your hillside."
+            "value" : "Longroad reads a few kinds of data from the Health app to draw your picture."
           }
         },
         "zh-Hans" : {
@@ -8748,6 +8872,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一切都在这台 iPhone 上计算，数据只留在这里。"
+          }
+        }
+      }
+    },
+    "onboarding.health.own.lead" : {
+      "comment" : "Under \"Now see your own\", before Apple's own permission sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad reads your sleep, heart and steps from Apple Health. Everything stays on this iPhone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longroad 从「健康」读取你的睡眠、心跳和步数。数据只留在这台 iPhone 上。"
+          }
+        }
+      }
+    },
+    "onboarding.health.own.reads" : {
+      "comment" : "A row that unfolds the full list of what Longroad reads from Apple Health. \"It\" is Longroad.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything it reads"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "具体读哪些"
+          }
+        }
+      }
+    },
+    "onboarding.health.own.title" : {
+      "comment" : "Title of the page behind \"Use my data\" on the sample day (the builds that draw the scene Home; D-UI-25). \"Your own\": your own day, as a picture like the sample just seen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now see your own"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在看看你自己的"
           }
         }
       }
@@ -9503,6 +9681,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关于你"
+          }
+        }
+      }
+    },
+    "onboarding.start.anotherDay" : {
+      "comment" : "The quiet button on the sample day once someone looks around: brings back the three sample days to choose from.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try another day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换一天看看"
+          }
+        }
+      }
+    },
+    "onboarding.start.lookAround" : {
+      "comment" : "The quiet button under the sample day: nothing is asked for, and the sample day stays as Home.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look around first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先随便看看"
+          }
+        }
+      }
+    },
+    "onboarding.start.useMyData" : {
+      "comment" : "The main button under the sample day: go on to Apple Health and see one's own day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use my data"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用我的数据"
           }
         }
       }
@@ -13438,6 +13670,348 @@
         }
       }
     },
+    "scene.sample.day.rested" : {
+      "comment" : "One of the sample's three days to try: a state, never one night",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rested"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歇够了"
+          }
+        }
+      }
+    },
+    "scene.sample.day.usual" : {
+      "comment" : "One of the sample's three days to try",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和平常一样"
+          }
+        }
+      }
+    },
+    "scene.sample.day.wornOut" : {
+      "comment" : "One of the sample's three days to try",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worn out"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "累着了"
+          }
+        }
+      }
+    },
+    "scene.sample.meaning.rested" : {
+      "comment" : "The headline over the rested sample day: what its hill and sky mean",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good recovery, easy hill. High energy, clear sky"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复得好，路就好走；精力足，天就晴"
+          }
+        }
+      }
+    },
+    "scene.sample.meaning.usual" : {
+      "comment" : "The headline over the usual sample day",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal recovery, flat road. Medium energy, clouds"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复正常，路就平；精力一般，云就多"
+          }
+        }
+      }
+    },
+    "scene.sample.meaning.wornOut" : {
+      "comment" : "The headline over the worn-out sample day",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low recovery, steep hill. Low energy, rain"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复不够，坡就陡；精力不足，就下雨"
+          }
+        }
+      }
+    },
+    "scene.sample.opening" : {
+      "comment" : "The first headline a new person reads, above the painted sample day. What Longroad is, in one line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One picture of how your body is doing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一幅画，看懂今天的身体"
+          }
+        }
+      }
+    },
+    "scene.sample.opening.line" : {
+      "comment" : "Under the first headline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawn from your Apple Watch every morning."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天早上用 Apple Watch 的数据画成。"
+          }
+        }
+      }
+    },
+    "scene.sample.person.rested" : {
+      "comment" : "Under the headline: who the person in the picture is",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The person is you: like a kid today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小人就是你：今天像个小孩"
+          }
+        }
+      }
+    },
+    "scene.sample.person.usual" : {
+      "comment" : "Under the headline: who the person in the picture is",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The person is you: your usual self"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小人就是你：和平常一样"
+          }
+        }
+      }
+    },
+    "scene.sample.person.wornOut" : {
+      "comment" : "Under the headline: who the person in the picture is",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The person is you: looking old today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小人就是你：今天有点显老"
+          }
+        }
+      }
+    },
+    "scene.sample.prompt" : {
+      "comment" : "Over the three days to try, before the person's own data is asked for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap one. The picture changes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点一个，画面会跟着变"
+          }
+        }
+      }
+    },
+    "scene.sample.prompt.waiting" : {
+      "comment" : "Over the three days to try, while the person's own first picture is on its way: not a question about them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samples to look at while you wait"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等的时候，看看几个示例"
+          }
+        }
+      }
+    },
+    "scene.sample.stamp" : {
+      "comment" : "The stamp at the top left of a sample day on Home, and on the sheets opened from it: this is not the person's own data.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sample day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "示例"
+          }
+        }
+      }
+    },
+    "scene.sample.status.drawing" : {
+      "comment" : "Over the sample while the history is being read; no minutes are promised",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawing your own day now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在画你自己的这一天"
+          }
+        }
+      }
+    },
+    "scene.sample.status.noNights" : {
+      "comment" : "Over the sample when Apple Health holds no night",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No nights found yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没找到夜里的记录"
+          }
+        }
+      }
+    },
+    "scene.sample.status.profile" : {
+      "comment" : "Over the sample; opens the page of Settings that helps",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add your birthday and sex in Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去健康 app 填一下生日和性别"
+          }
+        }
+      }
+    },
+    "scene.sample.status.today" : {
+      "comment" : "Over the sample once last night is on record",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own day comes today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你自己的那张，今天就到"
+          }
+        }
+      }
+    },
+    "scene.sample.status.tomorrow" : {
+      "comment" : "Over the sample when there are nights on record but not last night's",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wear your watch tonight. Your own day comes tomorrow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今晚戴着表睡，明早就有你自己的"
+          }
+        }
+      }
+    },
     "scene.setup.completeProfile" : {
       "comment" : "Capsule button on the scene when the Health app is missing birthday or sex; opens Settings.",
       "extractionState" : "manual",
@@ -15812,6 +16386,42 @@
         }
       }
     },
+    "settings.howItWorks" : {
+      "comment" : "The first row in Settings: opens the sample day with its three choices again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How it works"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "怎么看这幅画"
+          }
+        }
+      }
+    },
+    "settings.movingWidget" : {
+      "comment" : "Settings, Scene & focus (Beta): the tick box that stops the figure moving in the Home Screen widget",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moving widget"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会动的小组件"
+          }
+        }
+      }
+    },
     "settings.nightData.appleWatch" : {
       "comment" : "夜间数据来源：Apple Watch（品牌名不译）",
       "extractionState" : "manual",
@@ -17998,42 +18608,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "走路"
-          }
-        }
-      }
-    },
-    "settings.widgetMotion.footer" : {
-      "comment" : "Beta builds only: the footnote of the drawn-figure widgets' kill switch.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Off: the drawn widgets show their still picture. For when the moving figure misbehaves."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关掉：手绘组件只画静止的画。小人动得不对时用。"
-          }
-        }
-      }
-    },
-    "settings.widgetMotion.title" : {
-      "comment" : "Beta builds only: the drawn-figure widgets' kill switch (Settings, Scene and focus).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moving widget figure (beta)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "组件小人会动（测试版）"
           }
         }
       }

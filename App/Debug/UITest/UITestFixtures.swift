@@ -27,7 +27,7 @@ enum UITestFixtures {
             [ScriptedPurchaseStore.transaction(.trial, id: 1, purchasedAt: now.addingTimeInterval(-expiredTrialAge))]
         case .unlocked, .unlockedWithHistory, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeFirstRunPainted, .homeAppleWatchOnly, .homeSteepRain,
              .homeLongValues, .homeOldTimer, .homeGoDownhill, .homeCareUphill, .homeCareUphillSeat, .homeGoDownhillSeat,
-             .homeSteepRainSeat:
+             .homeSteepRainSeat, .homeLookingAround:
             [ScriptedPurchaseStore.transaction(.unlock, id: 2, purchasedAt: now.addingTimeInterval(-unlockAge))]
         }
     }
@@ -37,7 +37,7 @@ enum UITestFixtures {
         switch scenario {
         case .fresh, .unlocked, .homeCalibrated, .homeBodyAgeCalibrating, .homeFirstRun, .homeFirstRunPainted, .homeAppleWatchOnly, .homeSteepRain,
              .homeLongValues, .homeOldTimer, .homeGoDownhill, .homeCareUphill, .homeCareUphillSeat, .homeGoDownhillSeat,
-             .homeSteepRainSeat:
+             .homeSteepRainSeat, .homeLookingAround:
             return
         case .lockedExpired:
             try await saveSnapshot(store: store, at: now)

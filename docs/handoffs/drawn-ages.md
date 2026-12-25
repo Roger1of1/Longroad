@@ -92,8 +92,8 @@ that moved out of `DrawnFigurePrototypeTests`) ran on Linux only in a scratch pa
 4. `tools/check-release-harness.sh` on the Release, Internal and Beta builds (the close-out runs it). It must find no
    `DrawnFigureClipPreview` or `LongroadDrawnFigureClip` (nor the stopwatch's needles) in Release, and every `LRDrawn` font
    registered in Internal and Beta.
-5. On the phone, after the Beta is installed: add the drawn widget on a grown-up's day (or pick a pack in "Widget clip
-   (beta)" first) and read "Widget start times (beta)": the pack's first frame should come at once and move within a second.
+5. On the phone, with the Internal build (since 25 December 2026 the two tester's rows of this step are in it alone, not in the
+   Beta): add the drawn widget on a grown-up's day (or pick a pack in "Widget clip (beta)" first) and read "Widget start times (beta)": the pack's first frame should come at once and move within a second.
    Where a pack was picked, each entry it drew says so under its line ("Picked in Settings: Grown-up · Walk", "设置里选的：大人
    · 走路"); on a day's own pack there is no such line.
 
@@ -332,9 +332,9 @@ is neither small nor safe in the timeline as it stands. The facts:
   (`assembledFromLoops`, hard cuts); a smooth one needs transition frames. Such a sequence then plays as one step with no
   timeline change. That is the path to "灵活穿插" that fits the widget as it is.
 
-## The clip preview row (Internal and Beta only)
+## The clip preview row (Internal only since 25 December 2026; Internal and Beta before)
 
-Settings, "Scene & focus" ("画面与专注") section, under "Moving widget figure (beta)": **Widget clip (beta)**
+Settings, "Scene & focus" ("画面与专注") section, under "Moving widget" (until then "Moving widget figure (beta)"): **Widget clip (beta)**
 ("组件动作（测试版）"). A tap steps through "Follow the day" (the default) and every pack the widget's table holds (read from the
 widget extension's own `drawn-loops.json`, every age and action under `ages`), so a pack baked later appears by itself. The
 value reads "Grown-up · Walk" ("大人 · 走路"); an action with no words in the catalog shows its name from the table. The choice is
@@ -344,10 +344,11 @@ day's own choice. The kill switch, Reduce Motion and Always-On still keep the st
 "picked in Settings". The motion test ignores the choice. Unlike "Figure preview" it does not lapse at midnight.
 
 - Code: `DrawnFigureClipPreviewSetting` and `DrawnFigureClipPreviewRow` (App/Home/DrawnFigure.swift),
-  `DrawnFigureClipPreviewSwitch` (Widget/DrawnFigure/DrawnFigureWidget.swift), all under `#if LONGROAD_FREE`. The app does not
+  `DrawnFigureClipPreviewSwitch` (Widget/DrawnFigure/DrawnFigureWidget.swift), all under
+  `#if LONGROAD_FREE && LONGROAD_MOTION_TEST`: a choice an earlier Beta stored is not read any more. The app does not
   link WidgetCore; it reads the table's `ages` keys with `JSONSerialization` and does not check that a clip is usable (the
   widget then plays the day's choice).
-- Guard: `BuildVariantGuardTests.drawnFigureClipPreviewIsBetaOnly`; needles `DrawnFigureClipPreview` and
+- Guard: `BuildVariantGuardTests.drawnFigureClipPreviewIsInternalOnly`; needles `DrawnFigureClipPreview` and
   `LongroadDrawnFigureClip` in `RELEASE_ONLY_NEEDLES` (tools/check-release-harness.sh).
 - Strings: `settings.widgetClip.*` in Shared/Localizable.xcstrings: the title, the hint, "Follow the day", the three ages and the
   seven known actions (in every build's catalog, unreachable in Release, like the other beta rows).

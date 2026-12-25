@@ -213,29 +213,27 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app).exists, "the actions strip is at the foot")
     }
 
-    /// The scene Home's first run (UI plan lane 3 part 2, U-1 step 1): the page before the paint draws the first-run words and two
-    /// quiet links, and nothing that would be empty yet. "What comes when" opens the first-run page as a sheet, as an entry does;
-    /// "See an example" is there as on the classic Home. The first-run words are not the day's verdict (`dayVerdict`). The
-    /// Notebook handle is hidden from accessibility on every page (DEBUG's mark of it is not asked for here), so no query here
-    /// could see it: its absence on the first run is held by the pure plan (`SceneHomeSketchTests`) and seen in the
-    /// `home-scene-firstRun` screenshots.
+    /// The scene Home's first run: until the person's own first picture a painted sample day stands there, with a sentence on where
+    /// their own day is and Home's own two buttons (D-UI-25, 25 December 2026, `docs/plans/2026-12-24-clear-first-minute.md`, 3.2; until
+    /// then a blank page with the first-run words, "What comes when" and "See an example", which is what this test held). Here the
+    /// person's nights come from WHOOP, as they can in the Internal build; what the Beta build's new people meet is `SampleDayTests`.
     @MainActor
-    func testSceneFirstRunHasItsWordsAndLinks() {
+    func testSceneFirstRunIsTheSampleDay() {
         continueAfterFailure = false
         let app = AppLaunch.launch(LaunchScenario(.homeFirstRun).sceneHome())
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app).waitForExistence(timeout: AppLaunch.timeout), "the first-run words")
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).exists, "the picture, a sketch on the page")
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.exampleLink, in: app).isHittable, "See an example")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Sample.status, in: app).waitForExistence(timeout: AppLaunch.timeout), "where their own day is")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Sample.stamp, in: app).exists, "whose day this is")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).exists, "the picture")
         XCTAssertFalse(AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app).exists, "no day's verdict before the first picture")
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app).exists, "the actions strip is at the foot")
-        let when = AppLaunch.element(AccessibilityID.Scene.firstRunWhenLink, in: app)
-        XCTAssertTrue(when.exists && when.isHittable, "What comes when")
-        when.tap()
-        let sheet = AppLaunch.element(AccessibilityID.Detail.sheet, in: app)
-        XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "the link opens a sheet")
-        XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page("slope"), in: app).waitForExistence(timeout: AppLaunch.timeout), "the first-run page")
-        AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
-        XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet))
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.keyRow, in: app).exists, "no reading that could be taken for one's own")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.exampleLink, in: app).exists, "the picture is the example")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app).isHittable, "the actions strip is at the foot")
+        AppLaunch.element(AccessibilityID.Scene.notebookButton, in: app).tap()
+        let hub = AppLaunch.element(AccessibilityID.Notebook.sheet, in: app)
+        XCTAssertTrue(hub.waitForExistence(timeout: AppLaunch.timeout), "Details of the sample day")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Sample.detailsStamp, in: app).exists, "which says whose day it is too")
+        AppLaunch.element(AccessibilityID.Notebook.close, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: hub))
     }
 
     /// No word is laid over the figure (Roger, 26 November 2026: the notes covered the figure and spoiled the reading; the notes
@@ -278,17 +276,8 @@ final class HomeTests: XCTestCase {
         for one in cases {
             let app = AppLaunch.launch(one.scenario)
             XCTAssertTrue(AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app).waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the day's verdict")
-            let first = AppLaunch.element(AccessibilityID.Scene.figureReach(0), in: app)
-            XCTAssertTrue(first.waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the figure's reach is marked")
-            AppLaunch.settle()
-            var zones: [CGRect] = []
-            while true {
-                let zone = AppLaunch.element(AccessibilityID.Scene.figureReach(zones.count), in: app)
-                guard zone.exists else { break }
-                zones.append(zone.frame.insetBy(dx: -Self.figureClearance, dy: -Self.figureClearance))
-            }
-            XCTAssertFalse(zones.isEmpty, "\(one.name): zones")
-            Self.expectWords(offTheFigure: zones, one.name, in: app)
+            let zones: [CGRect] = AppLaunch.figureZones(in: app, one.name)
+            AppLaunch.expectWords(offTheFigure: zones, one.name, in: app)
             for part in ["sky", "hill", "you"] {
                 let cell = AppLaunch.element(AccessibilityID.Scene.keyCell(part), in: app)
                 XCTAssertTrue(cell.waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the key row's cell \(part)")
@@ -296,32 +285,11 @@ final class HomeTests: XCTestCase {
                 let answer = AppLaunch.element(AccessibilityID.Scene.answer, in: app)
                 XCTAssertTrue(answer.waitForExistence(timeout: AppLaunch.timeout), "\(one.name): \(part) answers")
                 AppLaunch.settle()
-                Self.expectWords(offTheFigure: zones, "\(one.name), \(part) answering", in: app)
+                AppLaunch.expectWords(offTheFigure: zones, "\(one.name), \(part) answering", in: app)
             }
             app.terminate()
         }
     }
-
-    /// The words over the picture keep off every one of the figure's `zones`, where they stand on it; where they scroll, the scroll
-    /// view ends above him.
-    @MainActor
-    private static func expectWords(offTheFigure zones: [CGRect], _ name: String, in app: XCUIApplication) {
-        let scroll = AppLaunch.element(AccessibilityID.Scene.textScroll, in: app)
-        if scroll.exists {
-            let top: CGFloat = zones.map(\.minY).min() ?? .infinity
-            XCTAssertLessThanOrEqual(scroll.frame.maxY, top, "\(name): the text's scroll view at \(scroll.frame) runs down onto the figure")
-            return
-        }
-        let words = AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app)
-        XCTAssertTrue(words.exists, "\(name): the words")
-        for zone in zones {
-            XCTAssertFalse(words.frame.intersects(zone), "\(name): the words at \(words.frame) meet the figure's reach at \(zone)")
-        }
-    }
-
-    /// The text column's least air over the figure's reach (`SceneTextColumn.figureClearance`, 8 pt), less a point for the frames'
-    /// rounding.
-    private static let figureClearance: CGFloat = 7
 
     /// The Notebook's handle on the scene Home (21 November 2026, `SceneNotebookHandleView`): a tap on it opens the Notebook, and so
     /// does a pull up that starts on it (26 November 2026: the handle takes its own taps and pulls, `NotebookPull`; a pull let go

@@ -4,7 +4,7 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍，定了字号的站如 `home-moreLong` 按自己的字号拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 256 launches, counted on 25 December 2026（111 stops in both languages, 11 in English only, 23 English dark extras；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`，6 the Notebook's fit, `notebookFitStops`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 283 launches, counted on 25 December 2026（119 stops in both languages, 18 in English only, 27 English dark extras；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`，6 the Notebook's fit, `notebookFitStops`，15 the sample day's, `sampleStops`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX5（the largest size; named "AX3" until 30 November 2026, `LaunchScenario.ContentSize`）。
 enum ScreenshotTour {
@@ -146,7 +146,7 @@ enum ScreenshotTour {
     /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层读书与运动两种 / 落点卡片两种 / 打卡浅深两张）、Field Notebook 的首页各状态与四个详情页、
     /// 引导七页与几种状态（价值说明的三排、健康页的「About you」、Apple Watch 路、已连 WHOOP、一键登录、选地区）、付费墙、设置根与各子页（含选地区与删除确认两个弹层）、
     /// 方法页。结束弹层两站带 `-DVEndSheetSample`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5；真开真结束的那一场在 UI 测试里没有心率桶，只有一格）。
-    static let stops: [Stop] = sceneStops + homeStops + sceneHomeStops + skyStops + onboardingStops + [
+    static let stops: [Stop] = sceneStops + homeStops + sceneHomeStops + sampleStops + skyStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [
         Stop(name: "methods", scenario: .unlockedWithHistory, screen: "methods", anchor: AccessibilityID.Methods.screen),
@@ -412,24 +412,96 @@ enum ScreenshotTour {
             arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.touchHintArguments, englishOnly: true
         ),
         Stop(
-            // The page before the paint (UI plan lane 3 part 2): the first run on the notebook's paper, light and dark, and on
-            // the smallest phone, where the two links may go one under the other.
-            name: "home-scene-firstRun", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.firstRunWhenLink,
+            // The first run in a build with WHOOP: the sample day with the history's thin rule under the sentence (until 25 December 2026
+            // the notebook's paper with the first-run words; the rest of the sample day is `sampleStops`).
+            name: "home-scene-firstRun", scenario: .homeFirstRun, anchor: AccessibilityID.Sample.status,
             arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
         ),
         Stop(
-            name: "home-scene-firstRun-small", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.firstRunWhenLink,
+            name: "home-scene-firstRun-small", scenario: .homeFirstRun, anchor: AccessibilityID.Sample.status,
             arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
         ),
         Stop(
-            // The first run over a painted, unsettled picture (24 November 2026): at night in the light appearance, the telling
-            // case; "Getting your history", its backfill's rule and the two links in the words' chalk, not the pen's colours.
-            name: "home-scene-firstRunPainted", scenario: .homeFirstRunPainted, anchor: AccessibilityID.Scene.firstRunWhenLink,
+            // The one time the person's own page stands before their first settled picture: a focus session (D-UI-25; until 25 December
+            // 2026 this picture was all of `home-scene-firstRunPainted`). At night in the light appearance, the telling case for the
+            // words' chalk: the sky painted, the road dashed.
+            name: "home-scene-firstRunSession", scenario: .homeFirstRunPainted, screen: "focus", anchor: AccessibilityID.Focus.endButton,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"]
         ),
         Stop(
             name: "home-scene-largestTextNight", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor, size: .ax5,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"], englishOnly: true
+        ),
+    ]
+
+    /// The sample day (D-UI-25, 25 December 2026) as the build new people get draws it (`LaunchScenario.sampleHomeArguments`): the first
+    /// screen of a fresh install as it opens and with the other two days touched, on the smallest phone and at the largest text size
+    /// (the choices one under the other); the page before Apple's sheet; Home after "Look around first"; Home while the person's own day is
+    /// on its way, with the longest sentence and with the link under it; what that link opens; Details over the sample; and "How it works" from
+    /// Settings. The words over the picture and the marks of the choices are what to look at; the picture is the day's own at 10:30.
+    private static let sampleStops: [Stop] = [
+        Stop(
+            name: "sample-first", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround, arguments: LaunchScenario.sampleHomeArguments,
+            alsoDark: true
+        ),
+        Stop(
+            name: "sample-first-small", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround,
+            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.smallestPhoneLayout, englishOnly: true
+        ),
+        Stop(
+            name: "sample-first-largestText", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround, size: .ax5,
+            arguments: LaunchScenario.sampleHomeArguments, englishOnly: true
+        ),
+        Stop(
+            name: "sample-usual", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround,
+            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.sampleDayArguments("usual"), englishOnly: true
+        ),
+        Stop(
+            name: "sample-wornOut", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround,
+            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.sampleDayArguments("wornOut")
+        ),
+        Stop(
+            name: "sample-wornOut-small", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround,
+            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.sampleDayArguments("wornOut") + LaunchScenario.smallestPhoneLayout,
+            englishOnly: true
+        ),
+        Stop(
+            name: "sample-useMyData", scenario: .fresh, screen: "onboarding", step: "health", anchor: AccessibilityID.Onboarding.healthContinue,
+            arguments: LaunchScenario.sampleHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "sample-looking", scenario: .homeLookingAround, anchor: AccessibilityID.Scene.keyRow,
+            arguments: LaunchScenario.sampleHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "sample-looking-small", scenario: .homeLookingAround, anchor: AccessibilityID.Scene.keyRow,
+            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.smallestPhoneLayout, englishOnly: true
+        ),
+        Stop(
+            name: "sample-waiting", scenario: .homeFirstRun, anchor: AccessibilityID.Sample.status,
+            arguments: LaunchScenario.sampleHomeArguments + ["-DVFirstPicture", "stale"], alsoDark: true
+        ),
+        Stop(
+            name: "sample-waiting-small", scenario: .homeFirstRun, anchor: AccessibilityID.Sample.status,
+            arguments: LaunchScenario.sampleHomeArguments + ["-DVFirstPicture", "stale"] + LaunchScenario.smallestPhoneLayout,
+            englishOnly: true
+        ),
+        Stop(
+            name: "sample-noNights", scenario: .homeFirstRun, anchor: AccessibilityID.Sample.needs,
+            arguments: LaunchScenario.sampleHomeArguments + ["-DVFirstPicture", "none"]
+        ),
+        Stop(
+            name: "sample-needs", scenario: .homeFirstRun, screen: "firstRunNeeds", anchor: AccessibilityID.Sample.checkHealth,
+            arguments: LaunchScenario.sampleHomeArguments + ["-DVFirstPicture", "none"]
+        ),
+        Stop(
+            name: "sample-details", scenario: .homeLookingAround, taps: [AccessibilityID.Scene.notebookButton],
+            tapRoot: AccessibilityID.Scene.keyRow, anchor: AccessibilityID.Sample.detailsStamp,
+            arguments: LaunchScenario.sampleHomeArguments, englishOnly: true
+        ),
+        Stop(
+            name: "sample-howItWorks", scenario: .homeCalibrated, screen: "howItWorks", anchor: AccessibilityID.Sample.close,
+            arguments: LaunchScenario.sampleHomeArguments
         ),
     ]
 

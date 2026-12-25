@@ -35,7 +35,8 @@ struct OnboardingModelTests {
         whoopState: WhoopConnectionState = .notConfigured,
         storedNightSource: NightSource? = nil,
         whoopAvailable: Bool = true,
-        purchasesAvailable: Bool = true
+        purchasesAvailable: Bool = true,
+        startsOnSample: Bool = false
     ) -> Harness {
         let onboarding = FakeOnboardingPort()
         let whoop = FakeWhoopConnectionPort(state: whoopState)
@@ -47,7 +48,8 @@ struct OnboardingModelTests {
         settings.profileSettings = ProfileSettings(lifeTableRegion: "US", nightSource: storedNightSource)
         let model = OnboardingModel(
             onboarding: onboarding, whoop: whoop, health: health, notifications: notifications, entitlements: entitlements,
-            settings: settings, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable, start: start
+            settings: settings, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable, startsOnSample: startsOnSample,
+            start: start
         )
         return Harness(
             model: model, onboarding: onboarding, whoop: whoop, health: health, notifications: notifications,
@@ -512,6 +514,122 @@ struct OnboardingModelTests {
         #expect((0.0...1.0).contains(TourPage.examplePosition))
     }
 
+    // MARK: - From the sample day (D-UI-25; docs/plans/2026-12-24-clear-first-minute.md, 3.1)
+
+    /// The Beta build's first launch: the sample day, no WHOOP, no purchase.
+    static func fromSample(start: OnboardingStep? = nil, whoopAvailable: Bool = false, purchasesAvailable: Bool = false) -> Harness {
+        harness(start: start, whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable, startsOnSample: true)
+    }
+
+    /// Waits for the end of onboarding, which a page past the flow's end starts in a task of its own.
+    static func completes(_ port: FakeOnboardingPort) async -> Bool {
+        for _ in 0..<1_000 where !port.onboardingCompleted {
+            await Task.yield()
+        }
+        return port.onboardingCompleted
+    }
+
+    @Test("From the sample: two pages; \"Use my data\" opens the Health page, whose Continue asks once and ends onboarding by itself")
+    func useMyDataAsksOnceAndEnds() async {
+        let harness = Self.fromSample()
+        let model = harness.model
+        #expect(model.steps == [.tour, .health])
+        #expect(model.step == .tour && !model.canGoBack)
+        await model.performPrimary()
+        #expect(model.step == .health)
+        #expect(harness.health.calls.isEmpty, "the page only says what is read: Apple's sheet comes with its button")
+        #expect(model.primaryAction == .useMyData)
+        #expect(!model.offersNotNow, "one button before Apple's sheet; the way out is one page back")
+
+        await model.performPrimary()
+        #expect(harness.health.calls.filter { $0 == "startUsingHealth" }.count == 1)
+        #expect(!harness.health.calls.contains("requestHealthAccess"), "asking alone would leave the history unread")
+        #expect(await Self.completes(harness.onboarding))
+        #expect(harness.onboarding.calls == ["completeOnboarding"])
+        #expect(harness.notifications.calls.isEmpty, "the first focus session offers notifications, nothing before it")
+    }
+
+    @Test("From the sample: back from the Health page is the sample again, with nothing asked and nothing stored")
+    func backFromHealthIsTheSample() async {
+        let harness = Self.fromSample()
+        await harness.model.performPrimary()
+        #expect(harness.model.canGoBack)
+        harness.model.back()
+        #expect(harness.model.step == .tour)
+        #expect(harness.health.calls.isEmpty && harness.notifications.calls.isEmpty && harness.settings.calls.isEmpty)
+        #expect(harness.onboarding.calls.isEmpty)
+    }
+
+    @Test("\"Look around first\" ends onboarding, asks for nothing, and leaves a record that keeps the next launch from asking")
+    func lookAroundAsksForNothing() async {
+        let harness = Self.fromSample()
+        await harness.model.lookAround()
+        #expect(harness.onboarding.calls == ["completeOnboarding"])
+        #expect(harness.health.calls.isEmpty, "zero Health requests")
+        #expect(harness.notifications.calls.isEmpty, "zero notification requests")
+        let stored = harness.settings.preferences
+        #expect(stored.healthChoice == .deferred)
+        #expect(!HealthConsent.admitsHealth(choice: stored.healthChoice))
+        #expect(stored.notificationChoice == .deferred)
+        #expect(!NotificationConsent.requestsAtStartup(choice: stored.notificationChoice))
+
+        await harness.model.lookAround()
+        #expect(harness.onboarding.calls == ["completeOnboarding"], "a second tap does nothing")
+    }
+
+    @Test("\"Look around first\" stands on the sample's page only, and only in the flow that begins there")
+    func lookAroundOnlyFromTheSample() async {
+        let onHealth = Self.fromSample(start: .health)
+        await onHealth.model.lookAround()
+        let onTour = Self.harness()
+        await onTour.model.lookAround()
+        for harness in [onHealth, onTour] {
+            #expect(harness.onboarding.calls.isEmpty && harness.settings.calls.isEmpty)
+        }
+    }
+
+    @Test("From the sample: a second tap on Continue while Apple's sheet is up asks no second time and does not go on")
+    func continueWaitsForTheSheet() async {
+        let harness = Self.fromSample(start: .health)
+        let model = harness.model
+        harness.health.holdsStart = true
+        let first = Task { await model.performPrimary() }
+        while harness.health.calls.isEmpty {
+            await Task.yield()
+        }
+        #expect(model.isBusy)
+        #expect(!model.canGoBack)
+        await model.performPrimary()
+        #expect(model.step == .health && harness.onboarding.calls.isEmpty)
+        harness.health.releaseStart()
+        await first.value
+        #expect(await Self.completes(harness.onboarding))
+        #expect(harness.health.calls.filter { $0 == "startUsingHealth" }.count == 1)
+    }
+
+    @Test("From the sample: the duplicate-steps page comes only where the reading finds WHOOP writing steps; its Continue ends onboarding")
+    func duplicateStepsFromTheSample() async {
+        let harness = Self.fromSample(start: .health, whoopAvailable: true)
+        harness.health.onStart = { harness.health.hasWhoopStepWrites = true }
+        #expect(harness.model.steps == [.tour, .health], "not known before Health was read")
+        await harness.model.performPrimary()
+        #expect(harness.model.step == .whoopWrites)
+        #expect(harness.onboarding.calls.isEmpty)
+        await harness.model.performPrimary()
+        #expect(await Self.completes(harness.onboarding))
+        #expect(harness.onboarding.calls == ["completeOnboarding"])
+    }
+
+    @Test("From the sample in a build with the purchase: the trial stands after Health; \"Not now\" there ends onboarding")
+    func trialFromTheSample() async {
+        let harness = Self.fromSample(start: .health, purchasesAvailable: true)
+        await harness.model.performPrimary()
+        #expect(harness.model.step == .trial)
+        harness.model.notNow()
+        #expect(await Self.completes(harness.onboarding))
+        #expect(!harness.entitlements.calls.contains { $0.hasPrefix("purchase(") })
+    }
+
     // MARK: - The first day (UI plan lane 3)
 
     /// A model on the last page whose waits advance the fake's reading by one step each (reading, then read).
@@ -529,7 +647,7 @@ struct OnboardingModelTests {
         let model = OnboardingModel(
             onboarding: port, whoop: FakeWhoopConnectionPort(state: .notConfigured), health: FakeHealthAccessPort(),
             notifications: FakeNotificationPermissionPort(), entitlements: FakeEntitlementPort(entitlement: .unlocked),
-            settings: settings, whoopAvailable: false, purchasesAvailable: false, start: .finale,
+            settings: settings, whoopAvailable: false, purchasesAvailable: false, startsOnSample: false, start: .finale,
             now: { moment },
             sleep: { _ in
                 await MainActor.run {

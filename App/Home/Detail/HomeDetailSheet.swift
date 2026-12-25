@@ -70,9 +70,14 @@ struct HomeDetailSheet: View {
         if HomeLayout.opensFirstRunPage(
             page, firstRun: values.firstRun, slope: values.slope, weather: values.weather, bodyAge: values.bodyAge
         ) {
-            FirstRunDetailPage(
-                page: page, backfillFill: scene.backfillFill(under: chrome), firstPicture: scene.firstPicture, model: readouts, close: close
-            )
+            // The builds that draw the scene Home say what a first picture takes in three sentences (D-UI-25).
+            if SceneHome.isChosen {
+                FirstRunNeedsPage(checkHealth: nil, close: close)
+            } else {
+                FirstRunDetailPage(
+                    page: page, backfillFill: scene.backfillFill(under: chrome), firstPicture: scene.firstPicture, model: readouts, close: close
+                )
+            }
         } else {
             let drawn: SceneSnapshot? = scene.drawnSnapshot(under: chrome)
             switch page {

@@ -8,8 +8,6 @@ extension SceneParameters {
     /// it for steps still to be walked). The Steps page keeps the mark, because it explains it there. Like
     /// `walkingByDay(focusActive:)` it is for the view: never for a stored snapshot, and he stays where he is on the road.
     public var withoutProjectedPosition: SceneParameters {
-        projectedPosition == nil
-            ? self
-            : replacing(weather: weather, posture: posture, position: position, projectedPosition: nil, subtitle: subtitle)
+        projectedPosition == nil ? self : replacing(position: position, projectedPosition: nil)
     }
 }

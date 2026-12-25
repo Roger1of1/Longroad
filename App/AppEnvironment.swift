@@ -123,6 +123,10 @@ final class AppEnvironment {
         #else
         built = try await production(whoopAvailable: whoopAvailable, purchasesAvailable: purchasesAvailable)
         #endif
+        if !SceneHome.isChosen {
+            // Its Home has no sample day: "Look around first", said in a beta on this phone, ends here.
+            built.updatePreferences { $0.healthChoice = HealthConsent.choice(withoutSampleDay: $0.healthChoice) }
+        }
         built.startLifecycleObservation()
         built.startEntitlementsAndDataRights()
         sharedInstance = built
@@ -378,6 +382,9 @@ final class AppEnvironment {
             // 精神预报的个人参数（阶段 4 Task 11）：每次刷新读一次，校准周任务改了下一次刷新就生效。
             forecastParameters: { ForecastCalibrationState.load(from: defaults).parameters },
             actionLines: { await actionLines.current.lines(at: $0) },
+            // What the day's numbers are set beside, for the widget's line (SceneEngine 3.15.0): nothing until this generation's
+            // insights service is in place.
+            usualDay: { await insightsSlot.current?.usualDay(today: $0) },
             writeFence: writeFence,
             language: AppLanguage.current,
             // LP4 Step C (SceneEngine 3.11.0, Roger's go of 10 November 2026): the figure's spirit follows current energy, the
@@ -769,7 +776,7 @@ final class AppEnvironment {
     /// 从设置页的前台操作进来，不在后台弹）。最后照前台进入跑一遍结算，新来源的夜尽快进来。
     private func applyNightSourceChoice() async {
         await refreshNightSource()
-        if authorization != nil, nightSource == .appleWatch, authorizedNightSource != .appleWatch {
+        if admitsHealth, authorization != nil, nightSource == .appleWatch, authorizedNightSource != .appleWatch {
             authorizedNightSource = .appleWatch
             await healthAuthorizer.requestAuthorization(sex: nil, nightSource: .appleWatch)
         }
@@ -806,6 +813,7 @@ final class AppEnvironment {
     }
 
     private func vo2MaxSamples(until at: Date) async -> [(date: Date, value: Double)] {
+        guard admitsHealth else { return [] }
         do {
             return try await health.vo2MaxSamples(from: .distantPast, to: at)
         } catch {
@@ -818,7 +826,7 @@ final class AppEnvironment {
     /// A lock met by any of the reads (after the check at the start, research HK-1, 1 November 2026) keeps the last readings
     /// too: a cycle length or wheelchair use read as absent would rebuild the engine on another profile.
     func reloadHealthFacts() async {
-        guard UIApplication.shared.isProtectedDataAvailable else { return }
+        guard admitsHealth, UIApplication.shared.isProtectedDataAvailable else { return }
         let sex: Sex?
         let dateOfBirth: DateComponents?
         do {
@@ -859,8 +867,9 @@ final class AppEnvironment {
     /// `.backfill` settlement, so the first picture is drawn once, against the whole history. Home is already on screen (the root
     /// route follows the flag), showing "Getting your history" with the backfill's rule until the settlement's scene revision.
     /// A run that stops short (a locked phone, the source lists not ready) returns, and the foreground trigger follows as before.
-    /// Otherwise (no hub, the backfill completed, not needed or not yet decided) today's order; a failed replay leaves the progress
-    /// at the replay and the foreground trigger's `startBackfill()` tries again, so nothing is lost.
+    /// Otherwise (no hub, the backfill completed or not needed; not yet decided, unless "Use my data" asked for Health a moment ago,
+    /// `OnboardingPipelineHold.backfillUnfinished`) today's order; a failed replay leaves the progress at the replay and the foreground
+    /// trigger's `startBackfill()` tries again, so nothing is lost.
     ///
     /// The decision and the replay run as one task, `firstDayReplay`, registered in the same main-actor turn as the flag is set (no
     /// suspension between them): a foreground trigger from the scene phase that arrives meanwhile (the person leaves the app and
@@ -869,18 +878,60 @@ final class AppEnvironment {
     /// day settled, as before.
     func completeOnboarding() async {
         updatePreferences { $0.onboardingCompleted = true }
+        await beginFirstDay().value
+    }
+
+    /// The one way to begin with the person's own data (D-UI-25, `docs/plans/2026-12-24-clear-first-minute.md`, 3.1): "Use my data" on
+    /// the sample day's page, before onboarding is completed and after, and "Allow access" in Settings while Health is put off. The
+    /// choice is stored, Apple's sheet comes up, and this returns once it is answered.
+    ///
+    /// Before onboarding is completed the history is then read early, as after the tour's Health page (`readHistoryAhead()`), and
+    /// `completeOnboarding()` replays it. Afterwards the first day's order runs from here, and nobody waits for it: the history and its
+    /// replay, then the foreground trigger. It is registered (`firstDayReplay`) in the same main-actor turn as the choice is stored, so
+    /// the return to the app when Apple's sheet closes waits for it, instead of settling a first picture without a history.
+    func startUsingHealth() async {
+        updatePreferences {
+            $0.healthChoice = .requested
+            $0.notificationChoice = HealthConsent.notificationChoice(keeping: $0.notificationChoice)
+        }
+        guard preferences.onboardingCompleted else {
+            await requestHealthAuthorizationOnce()
+            await ensureHealthReady()
+            readHistoryAhead()
+            return
+        }
+        _ = beginFirstDay {
+            await self.requestHealthAuthorizationOnce()
+            await self.ensureHealthReady()
+        }
+        await requestHealthAuthorizationOnce()
+    }
+
+    /// The first day's order (`completeOnboarding()`, `startUsingHealth()`): `preparation`, then, where the backfill still owes the first
+    /// picture its history, the backfill and its replay, as the one task `firstDayReplay`, registered before this returns; after it the
+    /// foreground trigger. The returned task ends with that trigger. A person who has left the app meanwhile gets it on coming back
+    /// (`AppRootView`): run here, it would mark the app as in the foreground.
+    private func beginFirstDay(after preparation: @escaping @MainActor () async -> Void = {}) -> Task<Void, Never> {
         let replay = Task { @MainActor in
+            await preparation()
             let phase: BackfillProgress.Phase? = await self.backfill.progress()?.phase
-            let unfinished: Bool = phase == .whoop || phase == .health || phase == .replay
+            let unfinished: Bool = OnboardingPipelineHold.backfillUnfinished(
+                phase: phase, asksForHealthNow: self.preferences.healthChoice == .requested
+            )
             let order = OnboardingPipelineHold.completion(hasHub: self.hub != nil, backfillUnfinished: unfinished)
             if order == .replayFirst {
                 await self.continueBackfill()
             }
         }
         firstDayReplay = replay
-        await replay.value
-        firstDayReplay = nil
-        await appBecameActive()
+        return Task { @MainActor in
+            await replay.value
+            if self.firstDayReplay == replay {
+                self.firstDayReplay = nil
+            }
+            guard self.foreground.isActive else { return }
+            await self.appBecameActive()
+        }
     }
 
     /// 首启第五步「允许通知」与设置页的手动入口：记下选择再申请通知权限（急性红色与周通知、「起身走走」，时间敏感级别靠 entitlement）。
@@ -900,9 +951,10 @@ final class AppEnvironment {
     }
 
     /// HealthKit 读权限是否已经请求过（读权限的授予与否 HealthKit 不告诉 app，只能知道「请求过没有」）。
-    /// nil = 设备不支持健康数据。
+    /// nil = 设备不支持健康数据。While Health is put off ("Look around first") it reads as not requested (`HealthConsent.wasRequested`).
     func healthAuthorizationRequested() async -> Bool? {
-        await healthAuthorizer.authorizationRequested(nightSource: nightSource)
+        let bySystem: Bool? = await healthAuthorizer.authorizationRequested(nightSource: nightSource)
+        return HealthConsent.wasRequested(bySystem: bySystem, choice: preferences.healthChoice)
     }
 
     // MARK: - WHOOP 连接（规格 11.3：凭据粘贴一次存 Keychain，授权走 ASWebAuthenticationSession）
@@ -1002,6 +1054,7 @@ final class AppEnvironment {
     /// 档案或 HealthKit 还没就绪（首启引导中刚连上 WHOOP）时没有中枢、也没有引擎（两者在 `apply` 里一起建、一起清）：直接跑，
     /// WHOOP 一步照拉，做到需要 HealthKit 或引擎的那一步停下，就绪之后的触发接着做。并发进来的由回填服务合并成一次。
     func continueBackfill() async {
+        guard admitsHealth else { return }
         let signpost = WorkSignpost.begin("backfill")
         defer { signpost.end() }
         var result: BackfillRunResult?
@@ -1032,8 +1085,17 @@ final class AppEnvironment {
 
     // MARK: - 依赖 HealthKit 的一半
 
+    /// "Look around first" (D-UI-25) keeps every door to Health shut until "Use my data" (`HealthConsent`): no request
+    /// (`requestHealthAuthorizationOnce()`, `requestProfileAdditionsOnce()`), no reading and no observer (`ensureHealthReady()`,
+    /// `reloadHealthFacts()`), no history (`continueBackfill()`). The doors ask, so whoever comes through them, a launch, a widget button
+    /// or a background task, is held alike.
+    var admitsHealth: Bool {
+        HealthConsent.admitsHealth(choice: preferences.healthChoice)
+    }
+
     /// 一张授权页申请全部读权限（每个进程只在前台申请一次；已授权过系统直接返回）。并发进来的等同一个请求。
     func requestHealthAuthorizationOnce() async {
+        guard admitsHealth else { return }
         if let authorization {
             await authorization.value
             return
@@ -1055,7 +1117,7 @@ final class AppEnvironment {
     /// HealthKit 只为还没决定过的类型弹页，已决定过的直接返回。每个进程每个性别只申请一次；只从前台入口调（`appBecameActive`），后台不弹页。
     /// 读不读得到由周期来源判（`ReproductiveStatusWiring`：请求过才算读到）。生产月经规则还用不到区间时不申请（`ReproductiveStatusWiring.isActive`）。
     func requestProfileAdditionsOnce() async {
-        guard ReproductiveStatusWiring.isActive, let sex = healthFacts?.sex, profileAdditionsRequested != sex,
+        guard admitsHealth, ReproductiveStatusWiring.isActive, let sex = healthFacts?.sex, profileAdditionsRequested != sex,
               !HealthReadItem.additions(for: sex).isEmpty else { return }
         // 检查与登记之间不能有挂起点，否则并发进来的会各弹一次。
         profileAdditionsRequested = sex
@@ -1065,6 +1127,7 @@ final class AppEnvironment {
     /// 补齐依赖 HealthKit 的一半；返回此刻是否就绪（闸门的判定）。
     @discardableResult
     func ensureHealthReady() async -> Bool {
+        guard admitsHealth else { return false }
         let ready = await healthGate.ensureReady { [weak self] in
             await self?.prepareHealth() ?? false
         }
@@ -1486,7 +1549,7 @@ final class AppEnvironment {
         // 持有引擎服务，随它重建。
         let insights = InsightsService(
             store: store, engine: engine, preferences: defaults, now: now,
-            baselineOptions: BaselineOptions.forProfile(newProfile), holidays: holidays
+            baselineOptions: BaselineOptions.forProfile(newProfile), holidays: holidays, ageYears: newProfile.ageYears
         )
         insightsSlot.set(insights)
         // No blood pressure prompt (Roger, 1 November 2026, decision 12, F1), and since AgeEngine 3.7.0 (2 November 2026) Apple

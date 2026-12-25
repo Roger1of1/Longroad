@@ -14,6 +14,8 @@ public struct HomePreferences: Sendable, Equatable {
     public let figureFamily: String
     /// Focus has been taught (`AppPreferences.focusIntroduced`): the session entry's first-use lines are gone.
     public let focusIntroduced: Bool
+    /// "Look around first" (`HealthChoice.deferred`): the scene Home shows the sample day.
+    public let isLookingAround: Bool
 
     public init(_ preferences: AppPreferences) {
         bodyAgeOptOut = preferences.bodyAgeOptOut
@@ -22,5 +24,6 @@ public struct HomePreferences: Sendable, Equatable {
         notificationsRequested = preferences.notificationChoice == .requested
         figureFamily = preferences.figureFamily
         focusIntroduced = preferences.focusIntroduced
+        isLookingAround = !HealthConsent.admitsHealth(choice: preferences.healthChoice)
     }
 }

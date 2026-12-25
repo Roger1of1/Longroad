@@ -1,3 +1,4 @@
+import Ingestion
 import Testing
 @testable import AppPresentation
 
@@ -25,6 +26,20 @@ struct OnboardingPipelineHoldTests {
         #expect(OnboardingPipelineHold.completion(hasHub: false, backfillUnfinished: true) == .foregroundFirst)
         #expect(OnboardingPipelineHold.completion(hasHub: true, backfillUnfinished: false) == .foregroundFirst)
         #expect(OnboardingPipelineHold.completion(hasHub: false, backfillUnfinished: false) == .foregroundFirst)
+    }
+
+    @Test("What the backfill still owes the first picture: reading and replaying are unfinished, and so is nothing decided yet, a moment after \"Use my data\"")
+    func unfinished() {
+        for asksNow in [false, true] {
+            for phase in [BackfillProgress.Phase.whoop, .health, .replay] {
+                #expect(OnboardingPipelineHold.backfillUnfinished(phase: phase, asksForHealthNow: asksNow))
+            }
+            for phase in [BackfillProgress.Phase.completed, .notNeeded] {
+                #expect(!OnboardingPipelineHold.backfillUnfinished(phase: phase, asksForHealthNow: asksNow))
+            }
+        }
+        #expect(OnboardingPipelineHold.backfillUnfinished(phase: nil, asksForHealthNow: true), "one first picture, from the whole history")
+        #expect(!OnboardingPipelineHold.backfillUnfinished(phase: nil, asksForHealthNow: false), "today's order for everyone else")
     }
 
     @Test("A hub run that joined the early read and stopped for want of the engine runs once more")

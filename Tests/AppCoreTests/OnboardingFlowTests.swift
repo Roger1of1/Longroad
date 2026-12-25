@@ -50,6 +50,37 @@ struct OnboardingFlowTests {
         #expect(OnboardingFlow.steps(hasWhoopStepWrites: true, showsTrial: true).count == 7)
     }
 
+    // MARK: - From the sample day (D-UI-25, 25 December 2026)
+
+    @Test("From the sample: two pages, the sample and Apple Health; nothing about night data, notifications or the first weeks")
+    func fromTheSample() {
+        #expect(OnboardingFlow.steps(hasWhoopStepWrites: false, showsTrial: false, startsOnSample: true) == [.tour, .health])
+        #expect(OnboardingFlow.next(after: .health, hasWhoopStepWrites: false, showsTrial: false, startsOnSample: true) == nil)
+    }
+
+    @Test("From the sample: the duplicate steps and the trial keep their page after Health, only where they apply")
+    func fromTheSampleWithItsConditions() {
+        #expect(OnboardingFlow.steps(hasWhoopStepWrites: true, showsTrial: false, startsOnSample: true) == [.tour, .health, .whoopWrites])
+        #expect(OnboardingFlow.steps(hasWhoopStepWrites: false, showsTrial: true, startsOnSample: true) == [.tour, .health, .trial])
+        #expect(
+            OnboardingFlow.steps(hasWhoopStepWrites: true, showsTrial: true, startsOnSample: true) == [.tour, .health, .whoopWrites, .trial]
+        )
+    }
+
+    @Test("From the sample: a step that is no page of that flow leads back into it, so a DEBUG start on it never gets stuck")
+    func strayStepsLeadOn() {
+        for step in OnboardingStep.allCases {
+            var visited: [OnboardingStep] = [step]
+            while let last = visited.last, visited.count <= OnboardingStep.allCases.count,
+                  let next = OnboardingFlow.next(after: last, hasWhoopStepWrites: true, showsTrial: true, startsOnSample: true) {
+                #expect(!visited.contains(next), "\(step) comes round to \(next)")
+                visited.append(next)
+            }
+            let stray: Set<OnboardingStep> = [.whoop, .profile, .notifications, .finale]
+            #expect(visited.dropFirst().allSatisfy { !stray.contains($0) }, "\(step) leads to \(visited)")
+        }
+    }
+
     @Test("profile 没有自己的一页：page(of:) 是 health，之后照 health 往下走；其余每一步就是自己的一页")
     func profileLivesOnTheHealthPage() {
         #expect(OnboardingFlow.page(of: .profile) == .health)

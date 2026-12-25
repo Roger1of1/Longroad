@@ -61,7 +61,8 @@ struct ActionDecisionLanguageTests {
         #expect(english.contains(ClockText.text(minuteOfDay: minute, language: .en)))
         #expect(bedtime.line == .action(.bedtime, variant: bedtime.variant, parameters: bedtime.parameters))
         let lines = ActionSubtitle.lines(decision: bedtime, at: S.at(S.t, 21), walkedMinutes: 0, language: .en)
-        #expect(lines == ActionLines(now: english, fromEvening: english))
+        let advice = DayAdvice.bedtime(minuteOfDay: minute)
+        #expect(lines == ActionLines(now: english, fromEvening: english, nowAdvice: advice, eveningAdvice: advice))
         let consolidation = Self.decisions()[2]
         #expect(consolidation.line == .consolidation(after: .extraSleep, variant: 0))
         #expect(consolidation.text(.zhHans) == "昨晚睡够了，今天照旧" && consolidation.text(.en) == "Slept enough. Carry on")

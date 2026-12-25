@@ -56,9 +56,10 @@ enum WidgetStoreAccess {
     /// age from the snapshot (`SceneParameters.figureAge`) in the person's figure family (`FigureFamilyPreference`, the main app's
     /// preferences in the App Group), resolved as Home resolves it (`SceneFigureBody.resolved(family:level:)`); nil, the reference.
     /// A sketched figure keeps the reference. Every family draws it, the Lock Screen's included (the same figure layer in one ink).
-    /// In the Beta and Internal builds (`LONGROAD_FREE`) a preview chosen in the app's Settings for today stands in
-    /// (`FigureAgeOverride`, App Group key `LongroadFigureAgePreview`, the app's `FigureAgePreviewSetting.key`); the public
-    /// Release build compiles none of it (`tools/check-release-harness.sh`).
+    /// In the Internal build (`LONGROAD_MOTION_TEST`) a preview chosen in the app's Settings for today stands in
+    /// (`FigureAgeOverride`, App Group key `LongroadFigureAgePreview`, the app's `FigureAgePreviewSetting.key`). The Beta had it until 25
+    /// December 2026 (D-UI-25), as its Settings row, and reads no value an earlier Beta left; the public Release build never compiled any
+    /// of it (`tools/check-release-harness.sh`).
     static func figureBody(for parameters: SceneParameters, at date: Date) -> SceneFigureBody? {
         let defaults: UserDefaults? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)
         return figureBody(level: figureAge(for: parameters, at: date, defaults: defaults), defaults: defaults)
@@ -75,7 +76,7 @@ enum WidgetStoreAccess {
     }
 
     /// The age the widget's figure is drawn at for `parameters` at `date`: the day's age from the snapshot
-    /// (`SceneParameters.figureAge`), nil for a sketched figure (the reference), and in the Beta and Internal builds the preview
+    /// (`SceneParameters.figureAge`), nil for a sketched figure (the reference), and in the Internal build the preview
     /// chosen in the app's Settings for today where there is one (`figureBody(for:at:)` above). The drawn-figure widget reads it
     /// to choose its age clip (28 November 2026, WidgetCore's `DrawnFigureAges`), so its clip and the rig's body agree.
     static func figureAge(
@@ -84,7 +85,7 @@ enum WidgetStoreAccess {
     ) -> FigureAgeLevel? {
         let sketched: Bool = parameters.sketch.contains(.figureSketch)
         let recorded: FigureAgeLevel? = sketched ? nil : parameters.figureAge
-        #if LONGROAD_FREE
+        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
         let preview: FigureAgeOverride? = FigureAgeOverride.decoded(defaults?.data(forKey: "LongroadFigureAgePreview"))
         let level: FigureAgeLevel? = FigureAgeOverride.drawn(
             recorded: recorded, override: preview, sketched: sketched, at: date, calendar: .current

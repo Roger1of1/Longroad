@@ -8,6 +8,7 @@ import VitalsCore
 /// - Show body age: the one switch over the two stored preferences (D-UI-25, 25 December 2026; `showsBodyAge`). Off, the number
 ///   and its card are gone. Until then there were two switches, "Body age" and "Hide body age on Home" (A4, D-UI-10 item 3); the
 ///   sentence under the first went with them, since the name says what the switch does (D-UI-22).
+/// - Moving widget, in the builds whose Home Screen widget moves: off, he stands still in it (`DrawnFigure.widgetMotionRow`).
 /// - Rate focus sessions（专注结束时自评）。
 /// - Personal experiment（裁定 R-P6-21：数据不离开手机、本人的 n = 1 自我实验；开着时一句说明读段与走动段会变一点，关掉时说按节奏表走），
 ///   下面一个「Learn more ›」推到方法页「个人实验能看出多少」。
@@ -31,17 +32,15 @@ struct SceneFocusSection: View {
             mark: .focus, title: Text("settings.sceneFocus.header"), footnote: Text("settings.sceneFocus.footer"),
             style: .card(seed: SettingsCardSeed.sceneFocus)
         ) {
-            // The beta builds' kill switch for the drawn widgets' moving figure, and their stopwatch (how long each took to move
-            // after it was added); nothing in the public build.
-            DrawnFigure.widgetMotionRow
-            DrawnFigure.widgetStopwatchRow
-            // The beta builds' clip preview for the drawn widget (any drawn pack the widget's table holds, or the day's);
-            // nothing in the public build.
-            DrawnFigure.widgetClipRow
             TickBoxRow(title: Text("settings.sceneFocus.bodyAge"), isOn: $model.showsBodyAge)
                 .accessibilityIdentifier(AccessibilityID.Settings.bodyAgeToggle)
-            // The beta builds' figure preview (the daily age's phase 2): nothing in the public Release build, and nothing to
-            // preview while the older switch keeps the figure a grown-up.
+            // The emergency stop of the widget that moves, in the builds that have it (the Beta and the Internal one).
+            DrawnFigure.widgetMotionRow
+            // A tester's rows, in the Internal build alone (D-UI-25): the drawn widgets' stopwatch (how long each took to move after
+            // it was added), the clip the widget plays (any drawn pack its table holds, or the day's), and the figure's age for
+            // today, which there is nothing to preview of while the older switch keeps him a grown-up.
+            DrawnFigure.widgetStopwatchRow
+            DrawnFigure.widgetClipRow
             if !model.keepsFigureGrownUp {
                 DrawnFigure.settingsRow
             }

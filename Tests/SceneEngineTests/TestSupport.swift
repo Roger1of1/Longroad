@@ -160,7 +160,8 @@ enum SceneFixtures {
         currentEnergy: [CurrentEnergyReport] = [],
         knownSleepStarts: [Date] = [],
         spiritHorizon: Date? = nil,
-        predictedSpirit: [SpiritTransition] = []
+        predictedSpirit: [SpiritTransition] = [],
+        readout: DayReadout? = nil
     ) -> SceneInputs {
         SceneInputs(
             facts: facts, ladder: ladder, stepsNow: stepsNow, stepRatePerMinute120: stepRatePerMinute120,
@@ -168,7 +169,7 @@ enum SceneFixtures {
             exerciseRecovery: exerciseRecovery, weather: weather, body: body, session: session,
             subtitle: subtitle, now: now, habitualBedtime: habitualBedtime,
             spiritPolicy: spiritPolicy, currentEnergy: currentEnergy, knownSleepStarts: knownSleepStarts,
-            spiritHorizon: spiritHorizon, predictedSpirit: predictedSpirit
+            spiritHorizon: spiritHorizon, predictedSpirit: predictedSpirit, readout: readout
         )
     }
 }

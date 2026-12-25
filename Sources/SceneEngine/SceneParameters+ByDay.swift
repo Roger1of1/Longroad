@@ -42,8 +42,6 @@ extension SceneParameters {
     public func walkingByDay(focusActive: Bool) -> SceneParameters {
         guard !focusActive, !recovering, posture == .standing || posture == .reading else { return self }
         guard figureEnergyBand == .high || figureEnergyBand == .steady else { return self }
-        return replacing(
-            weather: weather, posture: .walking, position: position, projectedPosition: projectedPosition, subtitle: subtitle
-        )
+        return replacing(posture: .walking)
     }
 }

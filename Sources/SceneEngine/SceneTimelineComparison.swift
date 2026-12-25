@@ -36,10 +36,6 @@ public enum SceneTimelineComparison {
         default:
             return false
         }
-        let aligned = lhs.replacing(
-            weather: lhs.weather, posture: lhs.posture, position: rhs.position, projectedPosition: rhs.projectedPosition,
-            subtitle: lhs.subtitle
-        )
-        return aligned == rhs
+        return lhs.replacing(position: rhs.position, projectedPosition: rhs.projectedPosition) == rhs
     }
 }
