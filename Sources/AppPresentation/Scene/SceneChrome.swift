@@ -43,7 +43,9 @@ public enum SceneChrome {
         if trialEndsSoon(entitlement, now: inputs.now) {
             return .trialEndingSoon
         }
-        if let firstRun = firstRun(inputs) {
+        // Not before the store has been read once (25 December 2026): at a launch, and where the store cannot be read, a person with
+        // pictures was told that their first one is on its way.
+        if inputs.hasReadPicture, let firstRun = firstRun(inputs) {
             return .firstRun(firstRun)
         }
         if !inputs.subtitle.isEmpty {
@@ -80,10 +82,9 @@ public enum SceneChrome {
 
     /// 第 5 档（R-P6-24）：有**已结算**的快照不出首跑（例外 E3：T36 起没有结算也写快照，只看「有没有快照」首跑就到不了了）。
     /// 回填三个进行中阶段 → 回填中（下面那条细线随回填填满，A11）；回填完成、不需要或还没判定，且夜间来源就绪（Apple Watch，或 WHOOP 已连）
-    /// → 等明早第一张。WHOOP 来源没连时第 4 档已经在提示连接。Not before the store has been read once (25 December 2026): at a launch, and
-    /// where the store cannot be read, a person with pictures was told that their first one is on its way.
+    /// → 等明早第一张。WHOOP 来源没连时第 4 档已经在提示连接。
     static func firstRun(_ inputs: SceneChromeInputs) -> FirstRunStatus? {
-        guard inputs.hasReadPicture, !inputs.hasSettledSnapshot else { return nil }
+        guard !inputs.hasSettledSnapshot else { return nil }
         switch inputs.backfillPhase {
         case .whoop?, .health?, .replay?:
             return .fetchingHistory
