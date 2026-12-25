@@ -4,7 +4,7 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍，定了字号的站如 `home-moreLong` 按自己的字号拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 283 launches, counted on 25 December 2026（119 stops in both languages, 18 in English only, 27 English dark extras；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`，6 the Notebook's fit, `notebookFitStops`，15 the sample day's, `sampleStops`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 291 launches, counted on 25 December 2026（122 stops in both languages, 19 in English only, 28 English dark extras；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`，6 the Notebook's fit, `notebookFitStops`，15 the sample day's, `sampleStops`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX5（the largest size; named "AX3" until 30 November 2026, `LaunchScenario.ContentSize`）。
 enum ScreenshotTour {
@@ -259,7 +259,7 @@ enum ScreenshotTour {
         Stop(name: "detail-road", scenario: .homeCalibrated, screen: "detailRoad", anchor: AccessibilityID.Detail.page("road")),
         Stop(name: "detail-firstRun", scenario: .homeFirstRun, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope")),
         // The figure's daily age (phase 2, 11 November 2026): Home on an old-timer's day (the summary line leads with it; DEBUG
-        // the old level is the illustrator's older man with his cane) and the "Today's age" page with its week strip, light and dark.
+        // the old level is the illustrator's older man with his cane) and the "You today" page with its week strip, light and dark.
         Stop(name: "home-oldTimer", scenario: .homeOldTimer, anchor: AccessibilityID.Scene.summary, alsoDark: true),
         Stop(
             name: "detail-figureAge", scenario: .homeOldTimer, screen: "detailFigureAge", anchor: AccessibilityID.Detail.figureAgeWeek,

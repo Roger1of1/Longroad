@@ -105,15 +105,16 @@ struct NotebookTextStyleTests {
     }
 
     /// Bold Text: the modifiers that set a role read it for the environment's `legibilityWeight` (`NotebookFont.role(for:_:)`),
-    /// and the face lookup takes the heavier face inside that scope. Source check: the app's Swift builds only on the Mac.
-    @Test("Bold Text: notebookText and notebookFont read their role for the legibility weight, and the face follows it")
+    /// and the face lookup takes the heavier face inside that scope. Source check: the app's Swift builds only on the Mac. Three of them
+    /// since 25 December 2026 (D-UI-25): `notebookLine`, the words over the Home Screen widget's picture, takes a size its caller scaled.
+    @Test("Bold Text: notebookText, notebookFont and notebookLine read their role for the legibility weight, and the face follows it")
     func boldTextReachesTheFaces() throws {
         let style = try Self.source(Self.styleSource)
         let font = try Self.source(Self.fontSource)
-        #expect(style.components(separatedBy: "@Environment(\\.legibilityWeight)").count - 1 == 2,
-                "NotebookTextModifier and NotebookFontModifier each read the legibility weight")
-        #expect(style.components(separatedBy: "NotebookFont.role(for: legibilityWeight").count - 1 == 2,
-                "both read their role through NotebookFont.role(for:_:)")
+        #expect(style.components(separatedBy: "@Environment(\\.legibilityWeight)").count - 1 == 3,
+                "NotebookTextModifier, NotebookFontModifier and NotebookLineModifier each read the legibility weight")
+        #expect(style.components(separatedBy: "NotebookFont.role(for: legibilityWeight").count - 1 == 3,
+                "all three read their role through NotebookFont.role(for:_:)")
         #expect(font.contains("Font.custom(face.legible(bold: boldText).rawValue"), "face(_:size:relativeTo:) takes the Bold Text face")
         // Since 8 November 2026 the Bold Text face is the key of the lining fonts made once (`LiningRole.Made.Key`, UI review U13).
         #expect(font.contains("Made.Key(face: face.legible(bold: NotebookFont.boldText)"), "the lining roles take the Bold Text face")

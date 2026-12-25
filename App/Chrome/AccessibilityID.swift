@@ -106,7 +106,7 @@ enum AccessibilityID {
         /// "See an example" on Home until the first settled picture: on the verdict card, or under the lock card
         /// (`ExampleEntry.offersOnHome`).
         static let exampleLink = "scene.exampleLink"
-        /// "What comes when" beside "See an example" on the scene Home's first run (UI plan lane 3 part 2): opens the first-run page.
+        /// "What to expect" beside "See an example" on the scene Home's first run (UI plan lane 3 part 2): opens the first-run page.
         static let firstRunWhenLink = "scene.firstRunWhenLink"
 
         /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
@@ -202,7 +202,7 @@ enum AccessibilityID {
 
         /// 一页（`detail.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）。
         static func page(_ rawValue: String) -> String { "detail." + rawValue }
-        /// The "Today's age" page's week strip, and one of its days (`detail.figureAgeDay.<n>`, 0 the oldest, 6 today).
+        /// The "You today" page's week strip, and one of its days (`detail.figureAgeDay.<n>`, 0 the oldest, 6 today).
         static let figureAgeWeek = "detail.figureAgeWeek"
         static func figureAgeDay(_ index: Int) -> String { "detail.figureAgeDay." + String(index) }
         /// The line under the strip that says why the touched day looked as it did (D-UI-25).

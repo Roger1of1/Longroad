@@ -12,7 +12,7 @@ import Foundation
 ///   (`SceneChrome.resolve`) and are likeliest exactly then (a person who chose "Not now" on Health meets a setup prompt); the
 ///   page is still the first run's. (`.firstRun` on the line always means no settled picture: `SceneChrome.firstRun` returns nil
 ///   once there is one.) It has the verdict ("Getting your history" with the backfill's rule, or when the first picture
-///   arrives) and two quiet links, "See an example" and "What comes when" (the links and the backfill's rule pen blue on paper,
+///   arrives) and two quiet links, "See an example" and "What to expect" (the links and the backfill's rule pen blue on paper,
 ///   in the words' ink over a painted picture: `Plan.penTakesWordsInk`); no handle and no taps on the picture (the Notebook
 ///   has nothing to show yet; the header's button stays).
 /// - **A settled morning**, painted or on paper (no sleep record): the words, the handle, the key row, and the picture's parts (the
@@ -41,7 +41,7 @@ public enum SceneHomeSketch {
         public let showsHandle: Bool
         /// The foot's strip (Start focus, How do you feel?) and a session's card over it.
         public let showsStrip: Bool
-        /// "What comes when", beside "See an example": the first run's way in to its page.
+        /// "What to expect", beside "See an example": the first run's way in to its page.
         public let showsWhenLink: Bool
 
         public init(
@@ -56,7 +56,7 @@ public enum SceneHomeSketch {
         }
 
         /// The pen's marks in the words' column take the words' ink (`SceneInk.Words.primary`) rather than the pen (UI plan lane 3,
-        /// a follow-up to part 2; 24 November 2026): the first run's two links ("See an example", "What comes when") and the
+        /// a follow-up to part 2; 24 November 2026): the first run's two links ("See an example", "What to expect") and the
         /// backfill's rule under "Getting your history" (its progress in the ink, its track that ink, faint). Words on the painting
         /// take the painting's ink, by the daylight it is lit at (D-UI-17), with the veil, checked against the washes; pen blue
         /// and the printed rule's colour follow the appearance and belong to paper. So on paper (`onPaper`) these marks keep the
@@ -66,7 +66,7 @@ public enum SceneHomeSketch {
         /// a day sky.
         ///
         /// It is the rule for any pen mark the column sets over the picture, so it reads `onPaper` alone: on a settled morning
-        /// there are no first-run links and no backfill's rule ("What comes when" is the first run's, "See an example" is offered
+        /// there are no first-run links and no backfill's rule ("What to expect" is the first run's, "See an example" is offered
         /// only before the first settled picture, and the rule only while the first backfill runs), and the property only says
         /// which ink such a mark would take.
         public var penTakesWordsInk: Bool {

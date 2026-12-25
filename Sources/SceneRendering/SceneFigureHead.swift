@@ -2,7 +2,7 @@ import FigureRig
 import SceneEngine
 import SwiftUI
 
-/// A small head of a figure body (the daily age's phase 2, 11 November 2026: the "Today's age" page's week strip, one head per
+/// A small head of a figure body (the daily age's phase 2, 11 November 2026: the "You today" page's week strip, one head per
 /// day): the body's settled standing still (the widgets' still, `FigurePoseRequest.time` nil) with only its head drawn (the face,
 /// its features and highlight, the hair), scaled to fit the view and centred. `figureBody` nil draws the reference figure's head.
 /// The illustrator's paint, never a redrawing (D-UI-2); a body whose images are not all found draws the reference's head, as the

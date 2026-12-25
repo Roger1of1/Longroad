@@ -171,13 +171,13 @@
         }
       }
     },
-    "Read seated, then get up and walk for a few minutes when it's time. Repeats until you end it or three hours pass. The rhythm follows this morning's slope." : {
+    "Read seated, then get up and walk for a few minutes when it's time. Repeats until you end it or three hours pass. The rhythm follows this morning's hill." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read seated, then get up and walk for a few minutes when it's time. Repeats until you end it or three hours pass. The rhythm follows this morning's slope."
+            "value" : "Read seated, then get up and walk for a few minutes when it's time. Repeats until you end it or three hours pass. The rhythm follows this morning's hill."
           }
         },
         "zh-Hans" : {
@@ -5448,7 +5448,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天接下来都是"
+            "value" : "今天接下来都这样"
           }
         }
       }
@@ -7742,13 +7742,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slope"
+            "value" : "Recovery"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "坡度"
+            "value" : "恢复"
           }
         }
       }
@@ -7759,13 +7759,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today's road"
+            "value" : "Steps"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天的路"
+            "value" : "步数"
           }
         }
       }
@@ -7776,13 +7776,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Weather"
+            "value" : "Energy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "天气"
+            "value" : "精力"
           }
         }
       }
@@ -17428,7 +17428,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How long you read before getting up, and how long you walk. The steeper the slope, the shorter the reading and the longer the walk."
+            "value" : "How long you read before getting up, and how long you walk. The steeper the hill, the shorter the reading and the longer the walk."
           }
         },
         "zh-Hans" : {
@@ -17497,7 +17497,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If you change a slope's times, focus on those days uses your times and isn't part of the personal experiment."
+            "value" : "If you change a hill's times, focus on those days uses your times and isn't part of the personal experiment."
           }
         },
         "zh-Hans" : {

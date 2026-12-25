@@ -188,7 +188,7 @@ struct ExampleHomeHeader: View {
 
 /// The example's footer, on Home's actions strip (`HomeActionStrip`, identifier `example.actions`): the way out as the pen-outlined
 /// primary, where Start focus sits on Home ("Back to my data" from Home, "Close example" from onboarding; `example.close`), and
-/// the day switch as the secondary, where "How do you feel?" sits ("Steep, rainy day" with the rain mark, then "Calm day" with
+/// the day switch as the secondary, where "How do you feel?" sits ("Worn-out day" with the rain mark, then "Calm day" with
 /// the clear one; `example.dayToggle`).
 struct ExampleHomeFooter: View {
     let chrome: HomeExampleChrome
