@@ -347,33 +347,13 @@ final class RigPoseSource: FigurePoseSource {
         return FigurePackCell(age: FigurePackCell.age(body: body, level: level), energy: energy(parameters), recovering: parameters.recovering)
     }
 
-    /// The energy band the figure is drawn at: the reading's band (LP4 Step C), steady when the reading is unknown (as the picture
-    /// draws the Steady vector); without a reading (`.morningTier` snapshots, illustrations) the band whose vector is the spirit
-    /// drawn, else the nearest by eye brightness (as `SceneVocabulary` names it).
+    /// The energy band the figure is drawn at, as FigureRig names it: `SceneParameters.figureEnergyBand` (SceneEngine).
     static func energy(_ parameters: SceneParameters) -> FigureEnergy {
-        let band: SpiritBand
-        if let reading = parameters.spiritReading {
-            band = reading.band ?? .steady
-        } else if let exact = SpiritBand.allCases.first(where: { $0.spirit == parameters.spirit }) {
-            band = exact
-        } else {
-            let brightness: Double = parameters.spirit.eyeBrightness
-            var nearest: SpiritBand = .steady
-            var gap: Double = .infinity
-            for candidate in SpiritBand.allCases {
-                let d: Double = abs(candidate.spirit.eyeBrightness - brightness)
-                if d < gap {
-                    gap = d
-                    nearest = candidate
-                }
-            }
-            band = nearest
-        }
-        switch band {
-        case .high: return .high
-        case .steady: return .steady
-        case .low: return .low
-        case .drained: return .drained
+        switch parameters.figureEnergyBand {
+        case .high: .high
+        case .steady: .steady
+        case .low: .low
+        case .drained: .drained
         }
     }
 

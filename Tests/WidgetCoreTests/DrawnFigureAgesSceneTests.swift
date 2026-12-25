@@ -1,15 +1,13 @@
 import Foundation
 import SceneEngine
-import SceneRendering
 import Testing
 import VitalsCore
 @testable import WidgetCore
 
 /// The drawn figure's packs read from a scene (28 November 2026; docs/handoffs/drawn-ages.md): the state a scene plays by, that
-/// the child's choice is exactly as before the packs, and the beta builds' clip preview. Apart from `DrawnFigureAgesTests`
-/// because a scene's state needs SceneRendering's band (`SceneParameters.figureEnergyBand`), so these run on the Mac only; the
-/// rest of the packs' tests run on Linux too (tools/linux-check/Package.swift.linux, `pureWidgetCore`). The fixture's helpers
-/// are `DrawnFigureAgesTests`'.
+/// the child's choice is exactly as before the packs, and the beta builds' clip preview. On Linux too since 25 December 2026, when
+/// a scene's band (`SceneParameters.figureEnergyBand`) moved to SceneEngine (tools/linux-check/Package.swift.linux,
+/// `pureWidgetCore`). The fixture's helpers are `DrawnFigureAgesTests`'.
 @Suite("Drawn figure prototype: the packs as a scene asks for them, the child unchanged, and the clip preview")
 struct DrawnFigureAgesSceneTests {
 

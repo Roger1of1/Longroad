@@ -1,12 +1,11 @@
 import Foundation
 import SceneEngine
-import SceneRendering
 import VitalsCore
 
 // The drawn prototype's choices read from a scene (27 November 2026: moved here, unchanged, from DrawnFigurePrototype.swift and
-// DrawnFigureLoops.swift). The band the rig's figure is drawn at is SceneRendering's (`figureEnergyBand`, beside the rig's pose
-// source), so these two need SceneRendering's SwiftUI side; the rest of the drawn figure's arithmetic needs only Foundation and
-// SceneEngine, and builds and is tested on Linux (tools/linux-check/Package.swift.linux, `pureWidgetCore`).
+// DrawnFigureLoops.swift). The band the figure is drawn at is SceneEngine's since 25 December 2026 (`figureEnergyBand`, beside the
+// rule that reads it, `walkingByDay(focusActive:)`; SceneRendering's before), so these build and are tested on Linux with the rest
+// of the drawn figure's arithmetic (tools/linux-check/Package.swift.linux, `pureWidgetCore`).
 
 extension DrawnFigureDrawing {
     /// The drawing for a scene: its posture, the band the rig's figure is drawn at (`SceneParameters.figureEnergyBand`) and
@@ -23,8 +22,7 @@ extension DrawnFigureMotion {
     }
 }
 
-// The packs' choice read from a scene (28 November 2026: moved here from DrawnFigurePlays.swift, unchanged, so the packs' table
-// and plays build on Linux with the rest; the state's band is SceneRendering's, as above).
+// The packs' choice read from a scene (28 November 2026: moved here from DrawnFigurePlays.swift, unchanged).
 
 extension DrawnFigurePlayState {
     /// A scene's state: its posture, the band the rig's figure is drawn at (`SceneParameters.figureEnergyBand`) and
