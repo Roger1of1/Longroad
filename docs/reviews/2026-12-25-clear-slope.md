@@ -17,6 +17,8 @@ layout; the words and Home's card are stand-ins. Drawn off the phone, so they sh
 4. The landing under the drawn widget's figure goes, with its tests: it straightened the line where the road turned, and the road no
    longer turns.
 5. The same picture in the copies that draw it off the phone: `scene_picture.py` and its check, the renderers, the app probe.
+   `tools/widget-bake/widget_bake.py` has the road's two ends only, for the figure's sweep, and draws no line; the prototype in
+   `examples/widget-animation-mvp` stays as it was made.
 
 He does not move: the road, his size, his feet, his lean and the clips of the drawn widget are what they were.
 
@@ -47,8 +49,8 @@ He does not move: the road, his size, his feet, his lean and the clips of the dr
 - **The sky's piece moves only where the rule needs it:** Recover's hill on the medium widget and the tour's example (91 and 94 pt toward
   the middle), and on the flat Lock Screen widget Recover's (54 pt) and by a hair Care's (0.4 pt). Never on Home or the small widget.
 - **"The ground's low end" is two things now.** The road's low end (`max(groundStart.y, groundEnd.y)`) is what the grabber, the foot's room
-  and the figure hang on, and it did not move. The line's lowest point (`groundLowY`) is at the picture's edge, up to 28 pt lower on
-  Home. Comments and test names now say which.
+  and the figure hang on, and it did not move. The line's lowest point (`groundLowY`) is at the picture's edge, on Home up to 28 pt
+  lower on a 402 x 874 pt screen and 31 pt on a 440 x 956 pt one. Comments and test names now say which.
 
 ## What the pictures show
 
