@@ -6,9 +6,9 @@ import SceneRendering
 import SwiftUI
 
 /// What is laid over the scene Home's picture at one moment (`HomeScenePage`): the header (the date, the Details button and the
-/// settings button), a notification's landing card, the words (and on the first run its two links), the Notebook's grabber, and the
-/// layer that hears a touch on the picture. All of it in the ink of the time of day (`SceneInk`). Since 1 December 2026 no notes
-/// stand on the picture: Roger, "人上面有那个 energy you today recovery 那些东西，完全就是就是一个累赘，完全就是遮住的，一点用都没有。那一块要整个去掉，就整个 app
+/// settings button), a notification's landing card, the words, the Notebook's grabber, and the layer that hears a touch on the
+/// picture. All of it in the ink of the time of day (`SceneInk`). Since 1 December 2026 no notes stand on the picture: Roger,
+/// "人上面有那个 energy you today recovery 那些东西，完全就是就是一个累赘，完全就是遮住的，一点用都没有。那一块要整个去掉，就整个 app
 /// 给它做的干净一点" (the Energy, You today, Recovery and Day so far notes over the figure were a burden and covered it; D-UI-23).
 ///
 /// **The words answer** (D-UI-25, 25 December 2026; the plan's 3.4 and 3.10 b). Until something is touched they are the day's. A
@@ -17,8 +17,8 @@ import SwiftUI
 /// way. While a focus session runs its own words stand where the day's do (`SceneSessionWords`), and a part still answers over them.
 /// What is said, and by whom, is decided in `speech` alone.
 ///
-/// Nothing is guessed (20 November 2026, outside review A-1): the text column at the top (the date, a landing card, the words and,
-/// on the first run, their two links) is measured here, the strip at the foot by the page (`footHeight`). The column stands on
+/// Nothing is guessed (20 November 2026, outside review A-1): the text column at the top (the date, a landing card, the words and
+/// what stands under them) is measured here, the strip at the foot by the page (`footHeight`). The column stands on
 /// the picture while it ends above the figure; where it would come down onto the figure (a large text size, a long answer on
 /// a small screen, a landing card) it scrolls in a view that ends above the figure (`SceneTextColumn`), so no word lies over it
 /// (26 November 2026, Roger on his phone). New words are laid out before they are measured, so the column on the picture is also
@@ -41,7 +41,7 @@ struct SceneHomeOverlay: View {
     /// The cold launch's opening; nil where nothing plays (`HomeScenePage.openingForParts`).
     let opening: HomeOpening?
     let onDataRead: () -> Void
-    /// The text column's measured height (the date to the verdict, or to the first run's links; without the status bar's inset).
+    /// The text column's measured height (the date to the last of the words; without the status bar's inset).
     @Binding var textBlockHeight: CGFloat?
     /// The measured height of what stands at the foot (`HomeScenePage`).
     let footHeight: CGFloat?
@@ -84,13 +84,13 @@ struct SceneHomeOverlay: View {
         plan.onPaper ? Self.paperWords : ink.words(in: zone)
     }
 
-    /// The pen's marks in the words' column (the first run's links, the backfill's rule): the words' ink over a painted picture,
-    /// nil (the pen's own colours, by the appearance) on paper (`SceneHomeSketch.Plan.penTakesWordsInk`, D-UI-17).
+    /// The pen's marks in the words' column (its links, a sample's rule): the words' ink over a painted picture, nil (the pen's own
+    /// colours, by the appearance) on paper (`SceneHomeSketch.Plan.penTakesWordsInk`, D-UI-17).
     private func penInk(_ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> Color? {
         plan.penTakesWordsInk ? ink.primary : nil
     }
 
-    /// The backfill's rule's track over a painted picture: the words' ink at `ruleTrackOpacity`; nil (the printed rule) on paper.
+    /// The rule's track over a painted picture: the words' ink at `ruleTrackOpacity`; nil (the printed rule) on paper.
     private func ruleTrackInk(_ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> Color? {
         guard plan.penTakesWordsInk else { return nil }
         let opacity: Double = Self.ruleTrackOpacity(increasedContrast: contrast == .increased)
@@ -103,9 +103,6 @@ struct SceneHomeOverlay: View {
     static func ruleTrackOpacity(increasedContrast: Bool) -> Double {
         increasedContrast ? 0.34 : 0.22
     }
-
-    /// Words 24 pt apart between the first run's two links: the links' own 6 pt of padding on either side, and 12.
-    private static let linkSpacing: CGFloat = 12
 
     /// The text column's inner margins, as drawn (the date and the verdict start 22 pt in; the verdict keeps 28 pt on the right).
     private static let columnLeading: CGFloat = 22
@@ -183,8 +180,7 @@ struct SceneHomeOverlay: View {
         return column.placement
     }
 
-    /// The date, a landing card and the verdict (with the first run's links); its height is measured (`textBlockHeight`) wherever
-    /// it stands.
+    /// The date, a landing card and the words; its height is measured (`textBlockHeight`) wherever it stands.
     private func column(_ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
         let top: SceneInk.Words = inkWords(ink, .skyTop, plan)
         return VStack(alignment: .leading, spacing: 8) {
@@ -304,8 +300,8 @@ struct SceneHomeOverlay: View {
         .transition(.opacity)
     }
 
-    /// What is said (`speech`), and what stands under it: a sample's quieter line, the backfill's rule, and the links of a sample, of
-    /// the first run or of a first focus session.
+    /// What is said (`speech`), and what stands under it: a sample's quieter line, its rule while the history is read, and the link of a
+    /// sample or of a first focus session.
     private func words(_ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> some View {
         let isSession: Bool = sessionWords(plan) != nil
         return VStack(alignment: .leading, spacing: 8) {
@@ -325,8 +321,8 @@ struct SceneHomeOverlay: View {
                     .accessibilitySortPriority(99)
                     .answersAtOnce(line)
             }
-            // "Getting your history": the backfill's rule under the words, the column's width, quiet (as the classic Home's).
-            if let progress, !isSession {
+            // "Drawing your own day now": how far the history is read, the column's width, quiet (as the classic Home's).
+            if let progress = sample?.progress {
                 BackfillRule(fraction: progress, progressInk: penInk(ink, plan), trackInk: ruleTrackInk(ink, plan))
                     .frame(height: 2)
                     .padding(.top, 2)
@@ -343,22 +339,11 @@ struct SceneHomeOverlay: View {
                     .accessibilityIdentifier(AccessibilityID.Focus.remindMe)
                     .accessibilitySortPriority(98)
             }
-            if sample == nil, plan.showsWords, !isSession, plan.showsWhenLink || frame.offersExample {
-                firstRunLinks(plan, ink)
-                    .padding(.leading, -6)
-                    .accessibilitySortPriority(98)
-                    .openingPart(.summary, of: opening)
-            }
         }
         .padding(.leading, Self.columnLeading)
         .padding(.trailing, Self.columnTrailing)
         .frame(maxWidth: .infinity, alignment: .leading)
         .sceneVeil(ink)
-    }
-
-    /// How far the backfill is, or what a sample shows in its place; nil: no rule.
-    private var progress: Double? {
-        sample == nil ? frame.verdict?.backfillFill : sample?.progress
     }
 
     // MARK: - What is said
@@ -400,9 +385,9 @@ struct SceneHomeOverlay: View {
         )
     }
 
-    /// How far the backfill is, in VoiceOver's three words and never a number, as on the classic Home.
+    /// How far the history is read, in VoiceOver's three words and never a number, as on the classic Home.
     private var spokenProgress: Text? {
-        progress.map { Text(QualitativeProgressValue.key(for: ProgressBucket.bucket(fraction: $0))) }
+        sample?.progress.map { Text(QualitativeProgressValue.key(for: ProgressBucket.bucket(fraction: $0))) }
     }
 
     /// A sample's own headline; a button where it asks for something ("Add your birthday"), as Home's own setup prompt is.
@@ -434,7 +419,6 @@ struct SceneHomeOverlay: View {
     private func daySpeech(_ plan: SceneHomeSketch.Plan) -> SceneSpeech? {
         guard let verdict = frame.verdict, let sentence = verdict.state.sentence(firstPictureDay: verdict.firstPictureDay) else { return nil }
         var speech = SceneSpeech(voice: .day(place: sample == nil ? Self.ownWords : Self.sampleWords), headline: sentence)
-        speech.spokenValue = spokenProgress
         switch verdict.state {
         case .setup:
             speech.touch = actions.openSetup
@@ -454,7 +438,11 @@ struct SceneHomeOverlay: View {
                 speech.spokenValue = fact.map { Text(verbatim: $0) }
                 if touch.asked == .day { speech.below = fact.map { .fact($0) } }
             }
-        case .notice, .firstRun, .pendingEntitlement, .locked, .empty:
+        case .firstRun:
+            // Said by the sample day that stands in this page's place until the first picture (`SampleStatus`), and not here while the
+            // one page gives way to the other.
+            return nil
+        case .notice, .pendingEntitlement, .locked, .empty:
             break
         }
         if speech.below == nil, showsHint(plan) {
@@ -488,36 +476,6 @@ struct SceneHomeOverlay: View {
         }
         .buttonStyle(.notebookLink(.regular, ink: penInk(ink, plan)))
         .padding(.leading, -6)
-    }
-
-    /// The first run's two quiet links (U-1 step 1, the lead's change of 23 November 2026): "See an example" (while Home offers it,
-    /// `ExampleEntry`) and "What to expect", which opens the first-run page as a sheet, as an entry does (`HomeDetailSheet` opens
-    /// `FirstRunDetailPage` for the slope while there is no settled picture). On one line, the words 24 pt apart, where both fit;
-    /// one under the other where they do not (`RowOrColumnLayout`).
-    ///
-    /// Their ink (24 November 2026, `SceneHomeSketch.Plan.penTakesWordsInk`, `penInk`): pen blue on paper, where the pen is the
-    /// notebook's own; over a painted picture (the first run can paint: an unsettled snapshot paints its sky once this morning's
-    /// main sleep is in the store) the words' ink, `ink.primary`, by the daylight the painting is lit at and under the verdict's
-    /// veil (D-UI-17), as the verdict above them and the backfill's rule. Pen blue by the appearance would be dark on a night
-    /// sky, light on a day sky.
-    private func firstRunLinks(_ plan: SceneHomeSketch.Plan, _ ink: SceneInk.Words) -> some View {
-        let linkInk: Color? = penInk(ink, plan)
-        return RowOrColumnLayout(rowSpacing: Self.linkSpacing, columnSpacing: 0) {
-            if frame.offersExample {
-                ExampleLink(identifier: AccessibilityID.Scene.exampleLink, ink: linkInk, action: actions.seeExample)
-            }
-            if plan.showsWhenLink {
-                Button(action: { actions.openDetail(.slope) }) {
-                    LabelStampLayout(alignment: .center, gap: 2) {
-                        Text("scene.firstRun.whenLink")
-                            .fixedSize(horizontal: false, vertical: true)
-                        LinkChevron()
-                    }
-                }
-                .buttonStyle(.notebookLink(.regular, ink: linkInk))
-                .accessibilityIdentifier(AccessibilityID.Scene.firstRunWhenLink)
-            }
-        }
     }
 
     // MARK: - Touches on the picture

@@ -194,9 +194,9 @@ public enum NotebookMotion {
             case summary
             case firstAction
             case secondAction
-            /// The scene Home's own part (product v3), after the classic Home's: its actions strip, with the Notebook's handle,
-            /// next after the verdict and the summary's place (`summary`: the first run's two links; the why line that stood there
-            /// is gone since 28 November 2026). The classic Home never plays it. Until 1 December 2026 the scene Home's four notes
+            /// The scene Home's own part (product v3), after the classic Home's: its actions strip, with the Notebook's handle, in its
+            /// place after the classic Home's last (the scene Home has no `summary`: the why line that stood there is gone since
+            /// 28 November 2026, the first run's two links since 25 December 2026). The classic Home never plays it. Until 1 December 2026 the scene Home's four notes
             /// arrived 35 ms apart before it; Roger removed them from the scene Home that day (D-UI-23).
             case sceneStrip
         }

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Where the scene Home's text column stands over the picture: the date, a notification's landing card, the verdict and, on the
-/// first run, its two links, set under the status bar. Pure geometry in points (Foundation only, checked on Linux): the host
+/// Where the scene Home's text column stands over the picture: the date, a notification's landing card, the words and what stands
+/// under them, set under the status bar. Pure geometry in points (Foundation only, checked on Linux): the host
 /// measures the column and the strip at the foot and passes their real edges (20 November 2026, outside review A-1: nothing is
 /// guessed); where the figure reaches is the picture's own (`SceneGeometry.figureZones`, from `FigureReach`, measured over every
 /// frame Release draws).

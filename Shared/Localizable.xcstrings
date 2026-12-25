@@ -12932,24 +12932,6 @@
         }
       }
     },
-    "scene.firstRun.whenLink" : {
-      "comment" : "Pen link on the scene Home's first run, beside See an example: opens the first-run page as a sheet. Same words as detail.firstRun.when.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What to expect"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接下来会怎样"
-          }
-        }
-      }
-    },
     "scene.key.hill %lld" : {
       "comment" : "Home's key row, a cell's small label: what the word under it is about, and when.",
       "extractionState" : "manual",
