@@ -13,10 +13,11 @@ public struct SceneSessionWords: Sendable, Equatable {
     public let next: CatalogLine?
 
     /// `end`: when the stretch is over (said to five minutes, `ApproximateClock.fiveMinutes`). `nextWalkMinutes`: the walk after a
-    /// focused stretch, where there is one. `mentionsWhoop`: the nights come from WHOOP, which can start a workout too. Nil where
-    /// no session runs.
+    /// focused stretch, where there is one. `returnsToFocus`: a focused stretch follows the walk; after the last one before the limit the
+    /// session is over. `mentionsWhoop`: the nights come from WHOOP, which can start a workout too. Nil where no session runs.
     public static func make(
-        stage: HomeLayout.SessionStage, end: Date, nextWalkMinutes: Int?, mentionsWhoop: Bool, at now: Date, calendar: Calendar
+        stage: HomeLayout.SessionStage, end: Date, nextWalkMinutes: Int?, returnsToFocus: Bool, mentionsWhoop: Bool, at now: Date,
+        calendar: Calendar
     ) -> SceneSessionWords? {
         let shownEnd: Date = ApproximateClock.fiveMinutes(end, after: now, calendar: calendar)
         switch stage {
@@ -29,7 +30,8 @@ public struct SceneSessionWords: Sendable, Equatable {
             )
         case .walking:
             return SceneSessionWords(
-                headline: CatalogLine("focus.walk.until \(CatalogLine.text)", .time(shownEnd)), next: CatalogLine("focus.walk.next")
+                headline: CatalogLine("focus.walk.until \(CatalogLine.text)", .time(shownEnd)),
+                next: returnsToFocus ? CatalogLine("focus.walk.next") : nil
             )
         case .exercising:
             return SceneSessionWords(

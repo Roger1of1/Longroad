@@ -251,8 +251,10 @@ extension ExampleHome: FocusPort {
         refuse(.rateSegment)
     }
 
-    public func remindOfWalks() async {
+    @discardableResult
+    public func remindOfWalks() async -> WalkReminder {
         refuse(.walkReminders)
+        return .asked
     }
 
     /// The example starts no session.

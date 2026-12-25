@@ -422,7 +422,7 @@ enum DebugLaunchScreen: String {
         return FocusPanelState(
             progress: SessionProgress(stage: .walking, interval: interval, countsDown: false),
             bucket: ProgressBucket.bucket(fraction: FocusPanelState.fraction(of: interval, at: date)),
-            segmentRating: SegmentRatingPrompt(sessionID: sampleSessionID, readingIndex: 0)
+            segmentRating: SegmentRatingPrompt(sessionID: sampleSessionID, readingIndex: 0), returnsToFocus: true
         )
     }
 

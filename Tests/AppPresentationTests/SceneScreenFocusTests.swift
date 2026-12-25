@@ -91,8 +91,9 @@ struct SceneScreenFocusTests {
             await h.model.load()
             #expect(h.model.offersWalkReminder(h.panel()))
 
-            await h.model.remindOfWalks()
-            #expect(h.focus.calls.filter { $0 == "remindOfWalks" }.count == 1)
+            #expect(await h.model.remindOfWalks() == .asked)
+            await h.model.returnedToApp()
+            #expect(h.focus.calls.filter { $0 == "remindOfWalks" }.count == 1, "asked: coming back to the app asks nothing more")
             // The composition root records that the person was asked (`AppEnvironment.requestNotificationAuthorization`).
             h.settings.preferences.notificationChoice = .requested
             #expect(!h.model.offersWalkReminder(h.panel()))
@@ -108,6 +109,31 @@ struct SceneScreenFocusTests {
         walked.set(minutes: 31)
         await walked.model.load()
         #expect(!walked.model.offersWalkReminder(walked.panel()), "nor after it")
+    }
+
+    /// Until later on 25 December 2026 the link did nothing then and disappeared: the system asks only once, and remembers the answer
+    /// through a Delete All Data.
+    @Test("Refused in the system settings: the view is sent there, the offer stays, and the way back tries again, once")
+    func walkReminderWhereTheSystemRefuses() async throws {
+        let h = try Harness()
+        h.focus.session = Self.readingSession()
+        await h.model.load()
+        h.focus.walkReminder = .refused
+        #expect(await h.model.remindOfWalks() == .refused, "the view opens Longroad's page in the system settings")
+        #expect(h.model.offersWalkReminder(h.panel()), "nothing was noted")
+
+        // Back without having allowed them: tried once, and the offer still stands.
+        await h.model.returnedToApp()
+        await h.model.returnedToApp()
+        #expect(h.focus.calls.filter { $0 == "remindOfWalks" }.count == 2)
+        #expect(h.model.offersWalkReminder(h.panel()))
+
+        // Allowed there: the way back announces the walks, and leads nowhere again.
+        #expect(await h.model.remindOfWalks() == .refused)
+        h.focus.walkReminder = .asked
+        await h.model.returnedToApp()
+        await h.model.returnedToApp()
+        #expect(h.focus.calls.filter { $0 == "remindOfWalks" }.count == 4)
     }
 
     // MARK: - 分段自评条

@@ -2,6 +2,15 @@ import AppCore
 import FocusSession
 import Foundation
 
+/// What became of "Remind me then" (`FocusPort.remindOfWalks`).
+public enum WalkReminder: Sendable, Equatable {
+    /// The person has answered the system's question, now or before: the walks ahead are announced if they may be.
+    case asked
+    /// The system refuses Longroad's notifications and does not ask again. Nothing was asked and nothing noted: only the person can
+    /// allow them, on Longroad's page in the system settings.
+    case refused
+}
+
 /// 专注会话（规格 10.5）：开始、结束、自评与分段自评（阶段 6 第 7.1 节、裁定 R-P6-11）。
 ///
 /// 开始不带类型（A1，例外 E1）：首页只有一颗「Start focus」，类型按此刻的状态由会话服务定——识别为运动 → 运动，否则读书，
@@ -19,9 +28,11 @@ public protocol FocusPort: AnyObject {
     func rateSession(_ rating: SelfRating, sessionID: UUID) async throws
     /// 走动段对刚结束的读段自评（`ExperimentUnitService.segmentRated`，首击为准）。
     func rateSegment(sessionID: UUID, readingIndex: Int, rating: SelfRating) async
-    /// "Remind me then" (D-UI-25): asks for notifications and schedules the running session's walks that are still ahead. What was
-    /// scheduled at the session's start, before the person had allowed any, the system did not keep.
-    func remindOfWalks() async
+    /// "Remind me then" (D-UI-25): reads the permission first, asks for notifications where the system still does, and schedules the
+    /// running session's walks that are still ahead. What was scheduled at the session's start, before the person had allowed any, the
+    /// system did not keep.
+    @discardableResult
+    func remindOfWalks() async -> WalkReminder
     /// 锁定或删除进行中时不能开新会话（R-P5-B6）；进行中的照样能结束、自评。
     func allowsNewFocusSessions() async -> Bool
     /// 跳过自评的记忆（App Group），保留期内不再补弹。

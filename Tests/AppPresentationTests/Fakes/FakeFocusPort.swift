@@ -12,6 +12,8 @@ final class FakeFocusPort: FocusPort {
     var endResult: Result<(state: FocusSessionState, cost: FocusCost)?, any Error> = .success(nil)
     var rateResult: Result<Void, any Error> = .success(())
     var allowsNewSessions = true
+    /// What "Remind me then" comes to: `.refused` stands for notifications that are off in the system settings.
+    var walkReminder: WalkReminder = .asked
     @ObservationIgnored let ratingMemory: RatingPromptMemory
     private(set) var sessionRatings: [(sessionID: UUID, rating: SelfRating)] = []
     private(set) var segmentRatings: [(sessionID: UUID, readingIndex: Int, rating: SelfRating)] = []
@@ -49,8 +51,10 @@ final class FakeFocusPort: FocusPort {
         segmentRatings.append((sessionID, readingIndex, rating))
     }
 
-    func remindOfWalks() async {
+    @discardableResult
+    func remindOfWalks() async -> WalkReminder {
         calls.append("remindOfWalks")
+        return walkReminder
     }
 
     func allowsNewFocusSessions() async -> Bool {

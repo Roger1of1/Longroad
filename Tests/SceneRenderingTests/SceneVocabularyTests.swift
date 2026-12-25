@@ -42,7 +42,8 @@ struct SceneVocabularyTests {
         let english = SceneVocabulary.accessibilityLabel(
             for: SceneSamples.parameters(slope: .care, weather: .cloudy, posture: .walking, sketch: [.dashedGround]), language: .en
         )
-        #expect(english.hasPrefix("Uphill, Cloudy, Figure walking") && english.hasSuffix("Slope not set yet"))
+        // The app speaks of the hill, never of the slope (D-UI-25); "Slope not set yet" until later on 25 December 2026.
+        #expect(english.hasPrefix("Uphill, Cloudy, Person walking") && english.hasSuffix("Hill not set yet"))
     }
 
     @Test("旁白：天空空白时不报天气")
@@ -104,7 +105,7 @@ struct SceneVocabularyTests {
         let english = SceneVocabulary.accessibilityLabel(
             for: SceneSamples.parameters(slope: .care, position: 0.8, weather: .cloudy, posture: .walking), language: .en
         )
-        #expect(english.hasPrefix("Uphill, Cloudy, Figure walking, nearly there, spirits a bit low"), "\(english)")
+        #expect(english.hasPrefix("Uphill, Cloudy, Person walking, nearly there, spirits a bit low"), "\(english)")
         let chinese = SceneVocabulary.accessibilityLabel(
             for: SceneSamples.parameters(slope: .recover, position: 0.1, weather: .rain, posture: .walking), language: .zhHans
         )
@@ -112,7 +113,7 @@ struct SceneVocabularyTests {
         let downhill = SceneVocabulary.accessibilityLabel(
             for: SceneSamples.parameters(slope: .go, position: 0.5, weather: .clear, posture: .walking), language: .en
         )
-        #expect(downhill.hasPrefix("Downhill, Clear, Figure walking, halfway"), "\(downhill)")
+        #expect(downhill.hasPrefix("Downhill, Clear, Person walking, halfway"), "\(downhill)")
     }
 
     @Test("场景旁白：线稿态时不读位置档（位置停在起点不是数据），精神头照读")
@@ -225,6 +226,6 @@ struct SceneVocabularyTests {
             }
         }
         #expect(SceneVocabulary.figureLabel(.reading, language: .zhHans) == "小人坐着读书")
-        #expect(SceneVocabulary.figureLabel(.reading, language: .en) == "Figure sitting and reading")
+        #expect(SceneVocabulary.figureLabel(.reading, language: .en) == "Person sitting and reading")
     }
 }

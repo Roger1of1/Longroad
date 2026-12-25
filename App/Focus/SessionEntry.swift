@@ -122,7 +122,7 @@ struct SessionEntry: View {
     }
 
     /// Until about when, and what comes next, under the shape: "Until about 10:55 AM, then walk 5 min"; on the walk "Then back to
-    /// it"; nothing in a workout, which ends by itself. 可折行。
+    /// it", but for the last one before the limit, which ends the session; nothing in a workout, which ends by itself. 可折行。
     @ViewBuilder
     private var nextStep: some View {
         switch panel.progress.stage {
@@ -134,7 +134,9 @@ struct SessionEntry: View {
                 Text("focus.reading.until \(end, format: .dateTime.hour().minute())")
             }
         case .walking:
-            Text("focus.walk.next")
+            if panel.returnsToFocus {
+                Text("focus.walk.next")
+            }
         case .exercising:
             EmptyView()
         }
@@ -228,7 +230,7 @@ private struct SessionEntryPreview: View {
             progress: SessionProgress(stage: stage, interval: interval, countsDown: stage == .reading),
             bucket: ProgressBucket.bucket(fraction: fraction),
             segmentRating: rating ? SegmentRatingPrompt(sessionID: UUID(), readingIndex: 0) : nil,
-            nextWalkMinutes: stage == .reading ? 5 : nil
+            nextWalkMinutes: stage == .reading ? 5 : nil, returnsToFocus: stage == .walking
         )
     }
 

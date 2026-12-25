@@ -35,8 +35,8 @@ public enum MethodsContent {
                 zhHans: "首页是一幅画，画的是你的身体今天怎么样：一道坡、一片天空、一个人。坡是你的恢复：下坡说明恢复得好、可以冲一冲，平路是平常的一天，越陡越该轻松点。它拿你最近 7 晚和你自己的平常比，每天早上定一次，当天不变；只有明显而持续的变化才会改。"
             ),
             LocalizedCopy(
-                en: "Where the person stands on the road is how far you've come today. Your steps move them along, and after a night under 6 hours they start a little further back. The faint dashes ahead show roughly where today's pace leads by bedtime.",
-                zhHans: "小人在路上的位置，是你今天走到哪了：步数推着往前走；前一晚睡不到 6 小时，起点就往后挪一点。前方的淡虚线，是照今天的节奏，睡前大约能走到的地方。"
+                en: "Where the person stands on the road is how far you've come today. Your steps move them along, and after a night under 6 hours they start a little further back. The dashed line on the Steps page shows roughly where today's pace leads by bedtime.",
+                zhHans: "小人在路上的位置，是你今天走到哪了：步数推着往前走；前一晚睡不到 6 小时，起点就往后挪一点。照今天的节奏，睡前大约能走到多少步，看「步数」页上的虚线。"
             ),
             LocalizedCopy(
                 en: "The sky is your energy over the next one to three hours: a clear sky is high energy, clouds are medium, rain is low. It isn't the real weather, and it isn't about tomorrow.",
