@@ -22,7 +22,9 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - Done: a focus session on the scene Home has no card of its own: the headline says until about when and what comes next, and the foot card's row shows the page filling (`SceneSessionWords`,
   `SceneSessionRow`). "Remind me then" stands beside the first session's walk, on both Homes. The focus words, the Live Activity's lines and the filled stop square.
 - Done: "How do you feel?" as the tested preview shows it: headed by its question, a word under every face and every box, one line that says what the answers are for. The day's sentences.
-- Next: lane B's body age merged in; "figure" out of the rest of the app's English and the first-run page; the test of retired words.
+- Done: the first-run pages, the tour and the beta row "How you look" in the new words; no "figure" for the person anywhere in the app's English. Two tests keep it so: `ClearWordsCatalogTests`
+  (no retired word comes back) and `OneNameTests` (one reading, one word on every surface).
+- Next: the filtered tests and the type-check of all of it, a hostile read of the whole diff, lanes D and E merged in when they are on the integration branch.
 - Open: the compile and the filtered tests of everything after the first point were still waiting for a slot on the shared machine when they were pushed; their results stand under "Checks"
   as they come.
 
@@ -49,6 +51,10 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
   numbers stay 1 to 5. The engine's band mapping covers both versions (`SceneConstants.Scene.CurrentEnergy.questionVersions`), so an answer counts as it did; no stored input reads otherwise, so
   `SceneEngine.version` stays. The closed evaluation of the energy answers (`SpiritShadowEvaluation`) keeps reading version 1 alone and counts the new ones as not covered.
 - **The energy scale** prints a word under each of its five boxes; before, only the two ends had one. "Feeling unwell" and "Off" are gone: the row and its empty box say both.
+- **The tour and the last page of the old first run** (the public build and the classic Home) say Home's names too: "The hill is your recovery", and the three skies are named by the energy they
+  stand for, because that row has no title since 28 November. The last page is "Learning your usual takes a few weeks. Until then the road is dashed."; its rows no longer repeat that line.
+- **山坡 stays allowed as the hill in the picture** in lane D's "What do I need?", whose sentences are the plan's own (3.1); as the name of the picture it is retired. The exemption and its reason
+  stand in `ClearWordsCatalogTests`.
 - **The day's sentences** changed without a new library tag, as that file's rule says, so an old decision is said in today's words.
 - New accessibility identifier: `AccessibilityID.Focus.headline` ("focus.headline"), the scene Home's words while a session runs.
 

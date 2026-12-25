@@ -8,7 +8,7 @@ import SwiftUI
 /// lead), each cell 5 pt above and below its words (7 before U-10), so that the page fits one screen.
 ///
 /// - 一行几格平分正文列（左 66、右 22）；无障碍字号下改成一格一行（记号在左、两行字在右），不挤、不截断。
-/// - 每格读屏当一句读（「Steep, Recover」）；铅笔圈那一格另带「Example」。整排是一个容器，坡度那一排带一个名字（「The four slopes」）。
+/// - 每格读屏当一句读（「Very steep, Very low」）；铅笔圈那一格另带「Example」。整排是一个容器，坡度那一排带一个名字（「The four hills」）。
 struct TourCellStrip<Cells: View>: View {
     let label: Text?
     let cells: Cells
@@ -58,7 +58,7 @@ private struct OptionalAccessibilityLabel: ViewModifier {
 }
 
 /// 一格：记号、名字、一句小字。`isCurrent`（坡度的示例那一档）时记号与名字是墨色、外面一个铅笔圈，其余记号是最淡的墨、名字是次要墨。
-/// 读屏：铅笔圈那一格的值是「Example」（「Steep, Recover, Example」）；这排格子不能点，不带「已选」。
+/// 读屏：铅笔圈那一格的值是「Example」（「Very steep, Very low, Example」）；这排格子不能点，不带「已选」。
 struct TourCell: View {
     let mark: NotebookMark
     let markSize: CGSize
@@ -156,7 +156,8 @@ struct TourSlopeTiers: View {
 
 }
 
-/// 天空三种（样稿 `cells(…, 'three')`）：晴 = 适合专注、多云 = 低谷将至、雨 = 去走走。记号 26、墨色。
+/// 天空三种（样稿 `cells(…, 'three')`）：精力充足 = 适合专注、精力一般 = 低谷将至、精力偏低 = 去走走。记号 26、墨色。Each is named by the
+/// energy it stands for since 25 December 2026 (D-UI-25): the row has no title that would say it, and "Clear" alone read as weather.
 struct TourWeatherCells: View {
 
     var body: some View {

@@ -250,7 +250,7 @@ private struct OnboardingPagePreview: View {
         ) {
             OnboardingTitle(
                 title: Text(verbatim: "Where your night data comes from"),
-                lead: Text(verbatim: "Longroad draws each morning’s hillside from last night’s sleep and overnight readings."),
+                lead: Text(verbatim: "Longroad draws your picture each morning from last night’s sleep and overnight readings."),
                 focus: $focused
             )
             NotebookCard(seed: 2, top: 4, bottom: 4, endsWithRuledRow: true) {

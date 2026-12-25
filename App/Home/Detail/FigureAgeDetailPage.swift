@@ -1,5 +1,6 @@
 import AppPresentation
 import Foundation
+import Insights
 import SceneEngine
 import SceneRendering
 import SwiftUI

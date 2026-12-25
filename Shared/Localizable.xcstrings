@@ -1864,13 +1864,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad needs a few weeks to learn your normal. Until then, the slope is an unfinished sketch. That's an honest \"not yet\", not an error."
+            "value" : "Longroad needs a few weeks to learn your usual. Until then the road is dashed."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad 要几周才能摸清你的常态。在那之前，坡是没画完的草稿。这是老实的「还没有」，不是出错。"
+            "value" : "Longroad 要几周才能摸清你的平常。在那之前，路先画成虚线。"
           }
         }
       }
@@ -1882,13 +1882,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your first hillside arrives after tomorrow morning's data"
+            "value" : "Your first picture arrives after tomorrow morning's data"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "明早的数据到了，第一幅山坡就会出现"
+            "value" : "明早的数据到了，第一张画就会出现"
           }
         }
       }
@@ -1900,13 +1900,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What comes when"
+            "value" : "What to expect"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "什么时候有什么"
+            "value" : "接下来会怎样"
           }
         }
       }
@@ -1936,13 +1936,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The slope is drawn against your own normal."
+            "value" : "The hill follows your own usual."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "坡度按你自己的常态来画。"
+            "value" : "坡度开始按你自己的平常画。"
           }
         }
       }
@@ -1972,13 +1972,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Body age firms up as its checks pass, starting as an early estimate. Slower changes come into view after that."
+            "value" : "Body age starts as an early estimate and firms up as data builds. Slower changes come into view after that."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身体年龄先给早期估计，校准一道道过了就定下来。更慢的变化之后才看得出来。"
+            "value" : "身体年龄先给早期估计，数据越攒越稳；更慢的变化要再往后才看得出。"
           }
         }
       }
@@ -2008,13 +2008,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last night's data comes in and today's hillside is drawn, with the figure in color."
+            "value" : "Last night's data comes in, and your first picture is drawn."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨晚的数据进来，画出今天的山坡，画里的人也上了色。"
+            "value" : "昨晚的数据进来，画出你的第一张画。"
           }
         }
       }
@@ -2044,13 +2044,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The slope stays dashed while Longroad calibrates. The figure's place on the path follows your steps from day one."
+            "value" : "Your place on the road follows your steps from day one."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad 校准期间坡还是虚线，但从第一天起，画里的人在路上的位置就跟着你的步数走。"
+            "value" : "从第一天起，你走多少步，小人就在路上走多远。"
           }
         }
       }
@@ -7980,13 +7980,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When the nights on record are enough, the slope follows your own normal. Until then it's drawn dashed."
+            "value" : "The hill starts to follow your own usual. Until then the road is dashed."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "夜里的记录够了，坡度就按你自己的常态画。在那之前，坡画成虚线。"
+            "value" : "坡度开始按你自己的平常画。在那之前，路先画成虚线。"
           }
         }
       }
@@ -8131,13 +8131,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The slope follows your own normal."
+            "value" : "The hill follows your own usual."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "坡度按你自己的常态画。"
+            "value" : "坡度按你自己的平常画。"
           }
         }
       }
@@ -8315,13 +8315,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The slope starts to follow your own normal. Until then it's drawn dashed."
+            "value" : "The hill starts to follow your own usual. Until then the road is dashed."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "坡度开始按你自己的常态画。在那之前，坡画成虚线。"
+            "value" : "坡度开始按你自己的平常画。在那之前，路先画成虚线。"
           }
         }
       }
@@ -8401,13 +8401,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad needs a few weeks to learn your normal. Until then the slope is an unfinished sketch: an honest \"not yet,\" not an error."
+            "value" : "Until then the road is dashed."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad 要花几周学你的常态。在那之前，坡是没描完的线稿——这是诚实的「还不知道」，不是出了错。"
+            "value" : "在那之前，路先画成虚线。"
           }
         }
       }
@@ -8418,13 +8418,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The slope follows your own normal."
+            "value" : "The hill follows your own usual."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "坡度开始按你自己的常态画。"
+            "value" : "坡度开始按你自己的平常画。"
           }
         }
       }
@@ -8490,13 +8490,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The first weeks are a sketch"
+            "value" : "Learning your usual takes a few weeks"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前几周会是线稿"
+            "value" : "摸清你的平常要几周"
           }
         }
       }
@@ -8508,7 +8508,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your first hillside arrives after tomorrow morning's data."
+            "value" : "Your first picture arrives after tomorrow morning's data."
           }
         },
         "zh-Hans" : {
@@ -8538,19 +8538,19 @@
       }
     },
     "onboarding.finale.weeks.body" : {
-      "comment" : "冷启动时间线：前几周坡是线稿（2026-11-09 起小人有当天的数据就上色）",
+      "comment" : "First-run timeline, the first few weeks: the road is still dashed (the lead says so), and the person already moves along it.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The slope stays dashed while Longroad calibrates. The figure's place on the path follows your steps from day one."
+            "value" : "Your place on the road follows your steps from day one."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad 在校准，坡保持虚线；小人在路上的位置从第一天起就跟着你的步数走。"
+            "value" : "从第一天起，你走多少步，小人就在路上走多远。"
           }
         }
       }
@@ -8561,13 +8561,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "While calibrating"
+            "value" : "Still learning"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "校准期间"
+            "value" : "还在了解你"
           }
         }
       }
@@ -9059,7 +9059,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longroad draws each morning's hillside from last night's sleep and overnight readings."
+            "value" : "Longroad draws your picture each morning from last night's sleep and overnight readings."
           }
         },
         "zh-Hans" : {
@@ -9477,13 +9477,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The slope is today's resistance"
+            "value" : "The hill is your recovery"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "坡度是今天的阻力"
+            "value" : "坡度是你的恢复"
           }
         }
       }
@@ -9495,7 +9495,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The four slopes"
+            "value" : "The four hills"
           }
         },
         "zh-Hans" : {
@@ -9530,13 +9530,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear"
+            "value" : "High energy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "晴"
+            "value" : "精力充足"
           }
         }
       }
@@ -9564,13 +9564,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudy"
+            "value" : "Medium energy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "多云"
+            "value" : "精力一般"
           }
         }
       }
@@ -9598,13 +9598,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rain"
+            "value" : "Low energy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "雨"
+            "value" : "精力偏低"
           }
         }
       }
@@ -12509,13 +12509,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steep, rainy day"
+            "value" : "Worn-out day"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "陡坡雨天"
+            "value" : "累着了的一天"
           }
         }
       }
@@ -12599,13 +12599,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your first hillside arrives after tomorrow morning's data"
+            "value" : "Your first picture arrives after tomorrow morning's data"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "明早的数据到了，第一幅山坡就会出现"
+            "value" : "明早的数据到了，第一张画就会出现"
           }
         }
       }
@@ -12617,13 +12617,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What comes when"
+            "value" : "What to expect"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "什么时候有什么"
+            "value" : "接下来会怎样"
           }
         }
       }
@@ -13679,13 +13679,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Child"
+            "value" : "Like a kid"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "小孩"
+            "value" : "像个小孩"
           }
         }
       }
@@ -13697,13 +13697,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Draws the figure at another age for the rest of today. Nothing is recorded."
+            "value" : "Draws you as a kid or as an old person for the rest of today. Nothing is recorded."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天剩下的时间把小人画成另一个年龄，不记录任何东西。"
+            "value" : "今天剩下的时间把你画成小孩或老人，不记录任何东西。"
           }
         }
       }
@@ -13733,13 +13733,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grown-up"
+            "value" : "Your usual self"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "大人"
+            "value" : "和平常一样"
           }
         }
       }
@@ -13751,31 +13751,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Old-timer"
+            "value" : "Looking old"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "老人"
+            "value" : "有点显老"
           }
         }
       }
     },
     "settings.agePreview.title" : {
-      "comment" : "Beta builds only: the figure drawn at another age for today.",
+      "comment" : "Beta builds only: the person in the picture drawn like a kid or looking old for the rest of today.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Figure preview (beta)"
+            "value" : "How you look (beta)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "小人预览（测试版）"
+            "value" : "今天的你（测试版）"
           }
         }
       }
@@ -18261,7 +18261,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drawn figure"
+            "value" : "Drawn person"
           }
         },
         "zh-Hans" : {

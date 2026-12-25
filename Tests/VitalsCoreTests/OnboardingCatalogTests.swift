@@ -7,7 +7,7 @@ import VitalsCore
 /// 字样（`onboarding.whoop.*`、`onboarding.night.*`）与步数写入一步（`onboarding.whoopWrites.*`）之外不点名 WHOOP、不假定用户有 WHOOP；
 /// 冷启动时间线说「明早的数据」，不说打分；产品名是 Longroad。通用的六条（两种语言、占位符成对、死键、禁用表、感叹号与 emoji、
 /// `onboarding.tour.*` 无数字）见 `UIStringCatalogTests`。Field Notebook 的引导（D-UI-10 第 17 条）另查 owner 的几个回答落到了字上：
-/// 页码不带总数（A8）、坡度说阻力（A9）、专注一页按「Start focus」说（A1）、收尾说早期估计、不再说点小人看年龄行（A4、A10）。
+/// 页码不带总数（A8）、巡览用首页的名字（D-UI-25；坡度此前说阻力，A9）、专注一页按「Start focus」说（A1）、收尾说早期估计、不再说点小人看年龄行（A4、A10）。
 @Suite("引导的目录")
 struct OnboardingCatalogTests {
 
@@ -78,14 +78,26 @@ struct OnboardingCatalogTests {
         #expect(catalog.entries["onboarding.progress %lld %lld"] == nil, "旧的进度点读法（Step X of Y）已删")
     }
 
-    @Test("目录：坡度一页说「resistance / 阻力」，不说「effort」（A9）；专注第一次用时的那句不再说点画面开始（A1）")
+    /// The hill's row said "resistance / 阻力" (A9) until 25 December 2026. Home names the hill recovery and the sky energy now (D-UI-25),
+    /// and the tour is where those names are learned, so it says the same two. The sky's row still has no title (L12), so each of its
+    /// three cells carries the word itself.
+    @Test("目录：巡览用首页的名字：山坡是恢复，天空是精力（D-UI-25）；专注第一次用时的那句不再说点画面开始（A1）")
     func tourCopyFollowsOwnerAnswers() throws {
         let catalog = try UIStringCatalogTests.catalog()
         let slope = try #require(catalog.entries["onboarding.tour.slope.title"])
-        #expect(slope.en?.value.contains("resistance") == true)
-        #expect(slope.zhHans?.value.contains("阻力") == true)
-        for entry in try Self.entries() where entry.key.hasPrefix("onboarding.tour.slope.") {
-            #expect(entry.en?.value.range(of: "effort", options: .caseInsensitive) == nil, "\(entry.key) 说了 effort")
+        #expect(slope.en?.value.contains("recovery") == true)
+        #expect(slope.zhHans?.value.contains("恢复") == true)
+        for (sky, energy) in [("clear", "high"), ("cloudy", "medium"), ("rain", "low")] {
+            let cell = try #require(catalog.entries["onboarding.tour.weather.\(sky)"])
+            let reading = try #require(catalog.entries["home.energy.band.\(energy)"])
+            #expect(cell.en?.value == reading.en?.value && cell.zhHans?.value == reading.zhHans?.value, "\(sky) is not named as Home names it")
+        }
+        for entry in try Self.entries() where entry.key.hasPrefix("onboarding.tour.") {
+            for (unit, words) in [(entry.en, ["effort", "resistance"]), (entry.zhHans, ["阻力"])] {
+                for word in words {
+                    #expect(unit?.value.range(of: word, options: .caseInsensitive) == nil, "\(entry.key) 说了 \(word)")
+                }
+            }
         }
         for key in ["focus.firstUse.body", "focus.firstUse.fine"] {
             let entry = try #require(catalog.entries[key])

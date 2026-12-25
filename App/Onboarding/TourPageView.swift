@@ -6,8 +6,8 @@ import SwiftUI
 /// 价值说明（Field Notebook 样稿 first-launch「The picture」；阶段 6 第 3.2 节第 1 步、裁定 R-P6-21；D-UI-10 第 17 条）。
 ///
 /// One page since 23 October 2026 (it was three; Roger: onboarding cut to 5–6 pages, "too much text and a flat hierarchy"):
-/// 一张**示例**场景（`TourExample`）→ 标题与一句导语 → the rows, one per thing the picture shows (`TourPage`): the slope (「The
-/// slope is today's resistance」 and the four tiers, the example's tier pencil-circled) and the sky (its three skies; the title
+/// 一张**示例**场景（`TourExample`）→ 标题与一句导语 → the rows, one per thing the picture shows (`TourPage`): the hill (「The
+/// hill is your recovery」 and the four tiers, the example's tier pencil-circled) and the sky (its three skies; the title
 /// 「The sky is the next few hours」 is gone since 28 November 2026, Roger, the UI text audit's L12: the example's Energy note
 /// named the sky then; the example has no notes since 1 December 2026, D-UI-23, and the three skies keep their words). 页脚只有
 /// Continue.
@@ -21,7 +21,8 @@ import SwiftUI
 /// On the aged pad (D-UI-15 v3; 28 October 2026): each row is a card of its own (`NotebookCard`, like Home's Notes entries), 12 pt
 /// apart; the title stays on the pad.
 ///
-/// 坡度说 resistance（A9）。每排那一串小格带 `onboarding.tourPage.<slope|weather>`（三页时代的标识，巡览与 UI 测试照旧认得）。
+/// The words of both rows are Home's since 25 December 2026 (D-UI-25): recovery for the hill, which said resistance (A9) until then,
+/// and energy for the sky. 每排那一串小格带 `onboarding.tourPage.<slope|weather>`（三页时代的标识，巡览与 UI 测试照旧认得）。
 struct TourPageView: View {
     let model: OnboardingModel
     let context: OnboardingPageContext

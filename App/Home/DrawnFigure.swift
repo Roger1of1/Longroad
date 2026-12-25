@@ -16,7 +16,7 @@ import WidgetKit
 /// - **DEBUG** adds the TEST-ONLY bodies of the app's bundle (`App/Debug/FigureBodies`: the elder at `old`, the child at `child`)
 ///   to the catalog, so the UI tests and the screenshot tour show the path from a record to a painted body.
 /// - **The preview (beta)**: in builds compiled with `LONGROAD_FREE` (the Beta and Internal configurations, never the public
-///   Release one) Settings offers "Figure preview (beta)", an age drawn instead of today's for the rest of the day
+///   Release one) Settings offers "How you look (beta)", an age drawn instead of today's for the rest of the day
 ///   (`FigureAgePreviewSetting`, below). It changes the drawing only: no snapshot, record or report, and Home's words keep the
 ///   recorded age. The public Release build compiles none of it (`tools/check-release-harness.sh` looks for its name there).
 ///   This file and `BuildVariant` are the app's only readers of `LONGROAD_FREE` (`BuildVariantGuardTests`).
@@ -65,7 +65,7 @@ enum DrawnFigure {
         #endif
     }
 
-    /// Settings' "Figure preview (beta)" row in a beta build; nothing in any other build.
+    /// Settings' "How you look (beta)" row in a beta build; nothing in any other build.
     @MainActor @ViewBuilder
     static var settingsRow: some View {
         #if LONGROAD_FREE
@@ -143,7 +143,7 @@ enum DrawnFigure {
 
 #if LONGROAD_FREE
 /// The beta builds' figure preview (11 November 2026, Roger's prototype of the daily age): Today (the default: the recorded age),
-/// Child, Grown-up or Old-timer, drawn on Home and the widgets for the rest of the calendar day it is chosen on, then Today again
+/// a kid, the usual self or an old person, drawn on Home and the widgets for the rest of the calendar day it is chosen on, then Today again
 /// (`FigureAgeOverride`). Stored in the App Group so the widgets read it (`WidgetStoreAccess`); never recorded anywhere else and
 /// never in a backup (it is not an `AppPreferences` field). Observable, so Home's picture and the Settings row follow a change at
 /// once.
@@ -182,7 +182,7 @@ final class FigureAgePreviewSetting {
     }
 }
 
-/// "Figure preview (beta)": a tap steps through Today, Child, Grown-up and Old-timer; the value shows the choice.
+/// "How you look (beta)": a tap steps through Today, Like a kid, Your usual self and Looking old; the value shows the choice.
 struct FigureAgePreviewRow: View {
     static let order: [FigureAgeLevel?] = [nil, .child, .middle, .old]
 
