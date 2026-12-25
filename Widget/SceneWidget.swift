@@ -16,10 +16,10 @@ import WidgetKit
 /// - Its sizes by build (18 December 2026; Roger, asked which widget is the finished one: "只留会动的"). The public Release build
 ///   offers all five, as before (Debug too). The Internal and Beta builds (`LONGROAD_FREE`) offer the three Lock Screen sizes
 ///   only: their two Home Screen sizes, StandBy's among them, are the drawn figure's widget (`DrawnFigureWidget`, the figure that
-///   moves), which carries this widget's name and description there. So those builds' Home Screen gallery has one Hillside
-///   Walker, the moving one, and not a still one beside it. A still Hillside Walker already on a tester's Home Screen loses its
-///   size with the update: it goes blank or disappears and is removed by hand (docs/release/pilot-tester-guide.md). The kind
-///   stays as it is in every build.
+///   moves), which carries this widget's name there, with a sentence of its own since 25 December 2026. So those builds' Home
+///   Screen gallery has one Hillside Walker, the moving one, and not a still one beside it. A still Hillside Walker already on a
+///   tester's Home Screen loses its size with the update: it goes blank or disappears and is removed by hand
+///   (docs/release/pilot-tester-guide.md). The kind stays as it is in every build.
 struct SceneWidget: Widget {
     static let kind = "com.longroad.app.widget.scene"
 

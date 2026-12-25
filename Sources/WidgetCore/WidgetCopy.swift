@@ -9,15 +9,18 @@ public enum WidgetCopy {
     /// 组件库里的名字与说明（`configurationDisplayName` / `description`）。名字是组件的专名，照 Apple 的惯例保留标题式大写
     ///（D-UI-10 第 18 条「英文一律 sentence case」的例外，同 App Intents 的标题）；其余的字都是 sentence case。
     public static let displayName = LocalizedCopy(en: "Hillside Walker", zhHans: "山坡小人")
+    /// The sentence names the three things in the picture, in the app's words for them (`WidgetOneNameTests`): this widget moves in no build
+    /// and has none of the words of the drawn one, so nothing else on it says what the hill and the sky stand for.
     public static let description = LocalizedCopy(
-        en: "Today's slope, how far you've come, and your energy ahead.", zhHans: "今天的坡、走到了哪、接下来的精神。"
+        en: "The hill is your recovery, the sky is your energy, and the person is you.", zhHans: "坡度是你的恢复，天空是你的精力，小人就是你。"
     )
 
-    // The Internal and Beta builds' drawn-figure widget shows this name and description too (18 December 2026; Roger: "只留会
-    // 动的"): it is the Hillside Walker's Home Screen widget there (`Widget/DrawnFigure/DrawnFigureWidget.swift`), and
-    // `SceneWidget` keeps the Lock Screen sizes. Its motion test's name is with the test, in the Internal build only
-    // (`MotionTestCopy`), and the diagnostic line's words in `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (the outside
-    // review's W-2, 20 November 2026: none of them in the package, which every build links).
+    // The Internal and Beta builds' drawn-figure widget shows this name too (18 December 2026; Roger: "只留会动的"): it is the
+    // Hillside Walker's Home Screen widget there (`Widget/DrawnFigure/DrawnFigureWidget.swift`), with a sentence of its own since
+    // 25 December 2026 (`WidgetFacts.galleryDescription`), and `SceneWidget` keeps the Lock Screen sizes. Its motion test's name is
+    // with the test, in the Internal build only (`MotionTestCopy`), and the diagnostic line's words in
+    // `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (the outside review's W-2, 20 November 2026: none of them in the package,
+    // which every build links).
 
     /// 专注按钮（规格 10.5、10.6：组件上唯一的按钮）。
     public static let startFocus = LocalizedCopy(en: "Start focus", zhHans: "开始专注")

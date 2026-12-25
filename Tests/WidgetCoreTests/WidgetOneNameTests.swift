@@ -57,6 +57,21 @@ struct WidgetOneNameTests {
         }
     }
 
+    @Test("The still widget's sentence in the gallery: the hill as the tour names it, the person as the sample day does, the sky as energy")
+    func gallery() throws {
+        for language in CopyLanguage.allCases {
+            let sentence: String = WidgetCopy.description.text(language)
+            let hill: String = try AppCatalogue.value("onboarding.tour.slope.title", language)
+            #expect(sentence.hasPrefix(hill))
+            // "The person is you: your usual self".
+            let day: String = try AppCatalogue.value("scene.sample.person.usual", language)
+            let person: String = String(day.prefix { !":：".contains($0) }).lowercased()
+            #expect(sentence.contains(person))
+            let energy: String = try AppCatalogue.value("home.notebook.name.energy", language).lowercased()
+            #expect(sentence.contains((language == .en ? "the sky is your " : "天空是你的") + energy))
+        }
+    }
+
     @Test("The person: the title of the page \"You today\"")
     func person() throws {
         for (copy, name) in [(WidgetFacts.Why.child, "child"), (WidgetFacts.Why.usualSelf, "middle"), (WidgetFacts.Why.old, "old")] {
