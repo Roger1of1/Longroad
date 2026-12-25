@@ -597,7 +597,7 @@ is plan section 3.12. The preview page has all of it.
 rest, and one touch that sets the person's own number beside their usual ("Slept 5 h 50, usually 7 h 36") and names the sun and the hill. Plan section 3.13 is the final
 rule; the preview page, the launch papers and the widget itself (lane E) have its words.
 
-**The last hours (25 December, 10:00 to 10:55).** The lanes' last fixes joined, and three small things found while the checks ran: the app's English says "traveling", as people in the United States
+**The last hours (25 December, 10:00 to 10:40).** The lanes' last fixes joined, and three small things found while the checks ran: the app's English says "traveling", as people in the United States
 write it; Methods draws "an old person", as the page You today does; and the UI tests' old day sleeps 5 h 50, because hours near the usual stand under no answer any more. A later merge with
 `claude/pricing-storekit` was rehearsed without merging anything: eleven files meet, each in one or two places (the hand-over names them).
 
