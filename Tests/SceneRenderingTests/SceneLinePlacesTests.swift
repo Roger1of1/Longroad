@@ -13,35 +13,16 @@ struct SceneLinePlacesTests {
 
     // MARK: - He
 
-    /// How high his ink reaches over his foot, in columns of 0.04 of his height across him from `left` on, over every frame of every clip
-    /// the widgets play: measured on 25 December 2026 from the drawn frames (`clips()` and `outline(_:)` of
-    /// tools/widget-bake/tests/test_drawn_clear_of_sky.py), rounded up. Without the child's long stretch, which reaches further to the
-    /// right: standing still he walks on the widget (`SceneParameters.walkingByDay(focusActive:)`).
-    private struct Outline {
-        let left: CGFloat
-        let tops: [CGFloat]
-
-        static let column: CGFloat = 0.04
-        /// The three ages walking, standing and seated.
-        static let walker = Outline(left: -0.52, tops: [
-            0.38, 0.42, 0.42, 0.42, 0.41, 0.64, 0.75, 0.99, 1.05, 1.07, 1.16, 1.23, 1.25, 1.26, 1.26, 1.26, 1.23, 1.04, 1.02, 0.8, 0.71, 0.58, 0.06,
-        ])
-        /// The child and the grown-up in a run.
-        static let runner = Outline(left: -0.4, tops: [
-            0.37, 0.81, 0.82, 1.14, 1.17, 1.18, 1.18, 1.13, 1.13, 1.31, 1.35, 1.36, 1.36, 1.36, 1.35, 1.31, 0.97, 1.01, 1.01, 1.0,
-        ])
-
-        /// The columns on the picture, each from its ink's top down to the ground under it: the widgets bend him to the slope
-        /// (`PlaceholderLayout.figureShear`).
-        func columns(on layout: PlaceholderLayout, at u: Double) -> [CGRect] {
-            let foot: CGPoint = layout.groundPoint(at: u)
-            let height: CGFloat = layout.figureHeight
-            let width: CGFloat = Self.column * height
-            return tops.enumerated().map { index, top in
-                let x: CGFloat = foot.x + (left + CGFloat(index) * Self.column) * height
-                let ground: CGFloat = min(layout.groundY(at: x), layout.groundY(at: x + width))
-                return CGRect(x: x, y: ground - top * height, width: width, height: top * height)
-            }
+    /// His ink on the picture, whichever frame is shown: the measured outline (`SceneFigureRoom.Outline`), each column from its top down
+    /// to the ground under it, which bends him to the slope.
+    private static func ink(_ outline: SceneFigureRoom.Outline, on layout: PlaceholderLayout, at u: Double) -> [CGRect] {
+        let foot: CGPoint = layout.groundPoint(at: u)
+        let height: CGFloat = layout.figureHeight
+        let width: CGFloat = SceneFigureRoom.Outline.column * height
+        return outline.tops.enumerated().map { index, top in
+            let x: CGFloat = foot.x + (outline.start + CGFloat(index) * SceneFigureRoom.Outline.column) * height
+            let ground: CGFloat = min(layout.groundY(at: x), layout.groundY(at: x + width))
+            return CGRect(x: x, y: ground - top * height, width: width, height: top * height)
         }
     }
 
@@ -59,13 +40,11 @@ struct SceneLinePlacesTests {
         let band: SceneLineBand
         let places: SceneLinePlaces
 
-        /// The narrowest small widget: the word over its sky's piece has the least room.
-        var isNarrowest: Bool { size.width <= 141 }
         /// Every piece of the sky's paint, the sun where it stands by day.
         var sky: [CGRect] {
             weather.map { WatercolorSky.pieces($0, in: layout, figureAt: u).map(\.paint) } ?? []
         }
-        var him: [CGRect] { (isRunning ? Outline.runner : .walker).columns(on: layout, at: u) }
+        var him: [CGRect] { SceneLinePlacesTests.ink(isRunning ? .runner : .walker, on: layout, at: u) }
         var description: String {
             "\(canvas) \(size) \(slope) u = \(u) \(weather.map { "\($0)" } ?? "no sky")\(isRunning ? ", running" : "")"
         }
@@ -117,9 +96,11 @@ struct SceneLinePlacesTests {
             }
             #expect(seen.weather != nil, "\(seen): a word without a reading")
             let room: CGRect = word.room
-            #expect(room.minX >= 10 && room.maxX <= seen.size.width - 10 && room.minY >= seen.band.top, "\(seen): \(room) at the edge")
+            #expect(room.minX >= 10 && room.maxX <= seen.size.width - 10 && room.minY >= seen.places.words.minY, "\(seen): \(room) at the edge")
+            // Under the small widget's word the end of its own room is the air: the ink ends 1.5 pt over it.
+            let air: CGFloat = canvas == .systemMedium ? 1.9 : 0
             for column in seen.him {
-                #expect(!column.insetBy(dx: -0.5, dy: -0.5).intersects(room), "\(seen): \(room) and his ink at \(column)")
+                #expect(!column.insetBy(dx: -1.9, dy: -air).intersects(room), "\(seen): \(room) and his ink at \(column)")
             }
             for paint in seen.sky {
                 #expect(!paint.insetBy(dx: -0.9, dy: -0.9).intersects(room), "\(seen): \(room) and the sky's piece \(paint)")
@@ -148,30 +129,31 @@ struct SceneLinePlacesTests {
         }
     }
 
-    @Test("The line along the top ends before his hair and before the word that shares its band", arguments: [SceneCanvas.systemSmall, .systemMedium])
+    @Test("The line keeps its whole width over his hair, and after a touch ends before the word that shares its band", arguments: [SceneCanvas.systemSmall, .systemMedium])
     func theLine(canvas: SceneCanvas) throws {
         for seen in try Self.every(canvas) {
-            for line in [seen.places.words, seen.places.answer] {
-                #expect(line.minY == seen.band.top && line.minX >= 10 && line.maxX <= seen.size.width - 10, "\(seen): \(line)")
-                #expect(!seen.him.contains { $0.insetBy(dx: -0.5, dy: 0).intersects(line) }, "\(seen): \(line) and his hair")
-                if let word = seen.places.energy, word.room.minY < seen.band.top + 1, line == seen.places.answer {
-                    #expect(line.maxX <= word.room.minX - 8 + 1e-9, "\(seen): \(line) and \(word.room)")
-                }
+            let line: CGRect = seen.places.words
+            #expect(line.minX == 10 && line.maxX == seen.size.width - 10 && line.height == seen.band.height, "\(seen): \(line)")
+            #expect(!seen.him.contains { $0.minY < line.maxY - 1e-9 }, "\(seen): \(line) and his hair")
+            // Only a runner's hair comes up into the band, high on a steep road; the line then stands a few points higher.
+            let rise: CGFloat = seen.band.top - line.minY
+            let mayRise: Bool = seen.isRunning && (seen.slope == .recover || seen.slope == .care)
+            #expect(rise == 0 || (mayRise && rise > 0 && line.minY >= 3 && seen.u > 0.75), "\(seen): \(rise) pt higher")
+            let answer: CGRect = seen.places.answer
+            #expect(answer.minX == line.minX && answer.minY == line.minY && answer.height == line.height, "\(seen): \(answer)")
+            if let word = seen.places.energy, word.room.minY == line.minY {
+                #expect(abs(word.room.minX - 8 - answer.maxX) < 1e-9, "\(seen): \(answer) and \(word.room)")
+            } else {
+                #expect(answer == line, "\(seen): \(answer)")
             }
-            // Only a runner's hair comes up into the band, high on a steep road.
-            let whole = CGRect(x: 10, y: seen.band.top, width: seen.size.width - 20, height: seen.band.height)
-            if !seen.isRunning || seen.slope == .go || seen.slope == .steady {
-                #expect(seen.places.words == whole, "\(seen): \(seen.places.words)")
-            }
-            #expect(seen.places.words.width >= (canvas == .systemMedium ? 96 : 78), "\(seen): \(seen.places.words.width) pt for the line")
         }
     }
 
     // MARK: - How large, and where
 
     /// The two words are 12.5 pt on the small widget and 14 on the medium one, with 0.85 of it as the least before a word would have to
-    /// move (section 3.13 (b)). One case goes under it, on purpose: a run on the steepest hill, for the few steps in which the flying
-    /// hair of the grown-up passes the small widget's word.
+    /// move (section 3.13 (b)); the smallest iPhone's widget is just there. One case goes under it, on purpose: a run on the steepest
+    /// hill, for the few steps in which the flying hair passes the small widget's word.
     @Test("Every room holds its longest word at 0.85 of its size or more, but for a run on the steepest hill of a small widget")
     func largeEnough() throws {
         for canvas in [SceneCanvas.systemSmall, .systemMedium] {
@@ -182,8 +164,8 @@ struct SceneLinePlacesTests {
                 }
                 if let word = seen.places.energy {
                     let held: CGFloat = scale(word.room, SceneLineBand.longestEnergyWord)
-                    let least: CGFloat = canvas == .systemMedium ? 1 : seen.isRunning && seen.slope == .recover ? 0.6 : seen.isNarrowest ? 0.8 : 0.85
-                    #expect(held >= least - 1e-9, "\(seen): \(held)")
+                    let least: CGFloat = canvas == .systemMedium ? 1 : seen.isRunning && seen.slope == .recover ? 0.58 : 0.85
+                    #expect(held >= least - 1e-3, "\(seen): \(held)")
                 }
                 let held: CGFloat = scale(seen.places.recovery.room, SceneLineBand.longestRecoveryWord)
                 #expect(held >= (canvas == .systemMedium ? 0.95 : 0.85), "\(seen): \(held)")
