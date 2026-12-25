@@ -41,14 +41,14 @@ python3 tools/notebook-icons/build.py --preview <scratch>/marks.html   # 96 与 
 
 样稿里有、但不导出的：场景占位（`hill`、`walker`、`rock`、`sitter`、`runner`、`hill-dash`、`hill-steep`、`hill-ground`、`head-ring`，
 画面归画师）；图表与巡览页绝对坐标里的铅笔箭头（`arrow`、`arrow-low`、`arrow-slope`、`arrow-sky`；留下来的话按归一化记号重画）；
-`arrow-tap`（A1 作废）。图表、斜线阴影、置信刻痕、胶带等「印上去的」数据记号不走这里，在 SwiftUI 里按端口数据画（地图第 1.10 节）。
+`arrow-tap`（A1 作废）；`body-age`, the backpack (body age wears the heart since 25 December 2026, D-UI-25)。图表、斜线阴影、置信刻痕、胶带等「印上去的」数据记号不走这里，在 SwiftUI 里按端口数据画（地图第 1.10 节）。
 
 ## 文件
 
 | 文件 | 内容 |
 |---|---|
 | `pen.py` | 笔压模型：样稿五份 `strokes.py` 共同核心第 10–135 行逐字搬来，加 store 的 `poly()`、`stadium()`；全局 `SCALE[0]` 换成 `drawing(scale)` 上下文（同一运算顺序）；`Mark` 登记类型 |
-| `marks_home.py` | 首页 12 个图标 + `grabber`、`tier-*`、`ring`（样稿 home） |
+| `marks_home.py` | 首页 11 个图标 + `grabber`、`tier-*`、`ring`（样稿 home） |
 | `marks_figures.py` | 主角骨架与姿势：`figure-pose-*`（4）、`walk`、`run`、`ring-tall`（样稿 focus）；`figure-rate-*`（5）: the five answers of "How do you feel?", plain ink faces since 25 December 2026 (the mock-up's five hikers read as another person) |
 | `marks_session.py` | `bell`、`end`、`check`（seed 331）、`pending` |
 | `marks_setup.py` | 引导与设置：`back`、`heart`、`moon`、`person`、`watch`、`band`、`phone`、`globe`、`calendar`、`pulse`、`tag`、`pause`、`card` |

@@ -7,7 +7,6 @@
     {"grid": [32, 32], "group": "icon", "name": "back", "origin": "onboarding", "scale": 0.8, "seeds": [201], "strokes": 1, "targets": ["app"]},
     {"grid": [32, 32], "group": "icon", "name": "band", "origin": "onboarding", "scale": 0.8, "seeds": [271, 272, 273], "strokes": 3, "targets": ["app"]},
     {"grid": [32, 32], "group": "icon", "name": "bell", "origin": "focus", "scale": 0.8, "seeds": [531, 532, 533], "strokes": 4, "targets": ["app"]},
-    {"grid": [32, 32], "group": "icon", "name": "body-age", "origin": "home", "scale": 0.8, "seeds": [51, 52, 53, 54], "strokes": 4, "targets": ["app"]},
     {"grid": [120, 14], "group": "mark", "name": "brace", "origin": "notes", "scale": 1.0, "seeds": [704], "strokes": 1, "targets": ["app"]},
     {"grid": [8, 26], "group": "mark", "name": "bracket", "origin": "notes", "scale": 1.0, "seeds": [705], "strokes": 1, "targets": ["app"]},
     {"grid": [32, 32], "group": "icon", "name": "calendar", "origin": "onboarding", "scale": 0.8, "seeds": [311, 312, 313, 314], "strokes": 5, "targets": ["app"]},

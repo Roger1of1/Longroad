@@ -8,7 +8,7 @@ extension MethodsChapter {
         case .picture: .info
         case .slope: .slope
         case .weather: .weatherCloudy
-        case .bodyAge: .bodyAge
+        case .bodyAge: .heart
         case .todaysRoad: .todaysRoad
         case .focus: .focus
         }

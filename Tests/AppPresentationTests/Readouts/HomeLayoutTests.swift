@@ -68,7 +68,9 @@ struct HomeLayoutTests {
         #expect(HomeLayout.stage(of: nil) == .idle)
     }
 
-    @Test("首跑的详情页（A11，批评 C7）：只有这一页的读数还在等才是首跑页；未结算快照有预报、已有早期估计或正式值就开正常的页；今天的路与不在首跑从不换")
+    /// Body age since 25 December 2026 (D-UI-25): its own page says what it waits for, so the first-run page stands in for it only
+    /// while nothing is read yet (before, until there was a number).
+    @Test("首跑的详情页（A11，批评 C7）：只有这一页的读数还在等才是首跑页；未结算快照有预报、身体年龄有话可说就开正常的页；今天的路与不在首跑从不换")
     func firstRunPageOnlyWhileItsReadoutWaits() {
         let reading = SlopeReadout.State.reading(
             SlopeReadout(tier: .steady, milliseconds: 46, usualRange: 41...55, bandWord: nil, isSDNN: false)
@@ -85,7 +87,7 @@ struct HomeLayoutTests {
 
         func opens(
             _ entry: HomeLayout.Entry, firstRun: Bool = true, slope: SlopeReadout.State = .waiting(.firstData),
-            weather: WeatherReadout.State = .waiting, bodyAge: BodyAgeFigures.State? = .calibrating
+            weather: WeatherReadout.State = .waiting, bodyAge: BodyAgeFigures.State = .waiting(.notRead)
         ) -> Bool {
             HomeLayout.opensFirstRunPage(entry, firstRun: firstRun, slope: slope, weather: weather, bodyAge: bodyAge)
         }
@@ -93,7 +95,7 @@ struct HomeLayoutTests {
         // 首跑、样样都在等：坡度、天气、身体年龄是首跑页，今天的路用它自己的页。
         #expect(opens(.slope) && opens(.weather) && opens(.bodyAge))
         #expect(!opens(.road))
-        #expect(opens(.bodyAge, bodyAge: nil), "还没读到身体年龄也按在等")
+        #expect(!opens(.bodyAge, bodyAge: .waiting(.nights)) && !opens(.bodyAge, bodyAge: .waiting(.cardioFitness)), "its page says what it takes")
         // 首跑的早上：未结算快照里有预报（T36）→ 天气页；周更已有早期估计或正式值 → 身体年龄页；坡度照样是首跑页。
         #expect(!opens(.weather, weather: forecast))
         #expect(!opens(.bodyAge, bodyAge: early) && !opens(.bodyAge, bodyAge: released))

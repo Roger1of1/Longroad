@@ -262,16 +262,67 @@ enum ReadoutText {
 
     // MARK: - 身体年龄
 
-    /// 标题按呈现类别（D-UI-10 第 7 条，R-P7-33：差 4 年以内说持平）。
+    /// The number: the body age in whole years; without a birthday the difference with its sign ("−3"). Its unit is
+    /// `home.unit.years` everywhere.
+    static func bodyAgeNumber(_ figures: BodyAgeFigures) -> Text {
+        if let years = figures.point { return Text(years, format: .number) }
+        return Text(figures.delta, format: .number.sign(strategy: .always(includingZero: false)))
+    }
+
+    /// The line beside the number where the real age is not named (the classic Home's entry; the Notebook's card without a
+    /// birthday): "3 years younger than your real age". It says the difference the number shows, to the year
+    /// (`BodyAgeFigures.comparison`).
     static func bodyAgeTitle(_ figures: BodyAgeFigures) -> Text {
-        switch figures.presentation {
-        case .onParWithPeers: Text("home.bodyAge.onPar")
-        case .youngerThanPeers: Text("home.bodyAge.younger \(abs(figures.delta))")
-        case .olderThanPeers: Text("home.bodyAge.older \(abs(figures.delta))")
+        switch figures.comparison {
+        case .younger(let years):
+            years == 1 ? Text("home.bodyAge.younger.one \(years)") : Text("home.bodyAge.younger \(years)")
+        case .older(let years):
+            years == 1 ? Text("home.bodyAge.older.one \(years)") : Text("home.bodyAge.older \(years)")
+        case .same:
+            Text("home.bodyAge.same")
         }
     }
 
-    /// What moves it 的项名。
+    /// The page's line over the number; without a birthday the number is a difference, and the line says so.
+    static func bodyAgeLead(_ figures: BodyAgeFigures) -> LocalizedStringKey {
+        figures.point == nil ? "detail.bodyAge.lead.difference" : "detail.bodyAge.lead"
+    }
+
+    /// The line under the number, with the real age in it (the page, the Notebook's card): "3 years younger than your real age,
+    /// 36". Nil without a birthday.
+    static func bodyAgeLine(_ figures: BodyAgeFigures) -> Text? {
+        guard let age = figures.actualAge else { return nil }
+        switch figures.comparison {
+        case .younger(let years):
+            return years == 1 ? Text("detail.bodyAge.younger.one \(years) \(age)") : Text("detail.bodyAge.younger \(years) \(age)")
+        case .older(let years):
+            return years == 1 ? Text("detail.bodyAge.older.one \(years) \(age)") : Text("detail.bodyAge.older \(years) \(age)")
+        case .same:
+            return Text("home.bodyAge.same")
+        }
+    }
+
+    /// The page's three lines as VoiceOver reads them, in one sentence: "By our formula, your body age is 33. 3 years younger than
+    /// your real age, 36."
+    static func bodyAgeSpoken(_ figures: BodyAgeFigures) -> Text {
+        let lead: Text = Text(bodyAgeLead(figures))
+        guard let line = bodyAgeLine(figures) else {
+            let number: Text = Text("home.notebook.valueUnit \(bodyAgeNumber(figures)) \(Text("home.unit.years"))")
+            return Text("detail.bodyAge.a11y.difference \(lead) \(number)")
+        }
+        return Text("detail.bodyAge.a11y \(lead) \(bodyAgeNumber(figures)) \(line)")
+    }
+
+    /// What stands in the number's place while there is none.
+    static func bodyAgeWait(_ wait: BodyAgeFigures.Wait) -> LocalizedStringKey {
+        switch wait {
+        case .nights: "home.bodyAge.wait.nights"
+        case .cardioFitness: "home.bodyAge.wait.cardioFitness"
+        case .notRead: "home.entry.pending"
+        }
+    }
+
+    /// The name of a signal body age is worked out from.
     static func ageMetric(_ metric: AgeMetric) -> LocalizedStringKey {
         switch metric {
         case .vo2Max: "detail.bodyAge.metric.vo2Max"
@@ -281,13 +332,11 @@ enum ReadoutText {
         }
     }
 
-    /// What moves it 的影响词；恰好落在参照点上的不写词（D-UI-10 第 7 条：不写 neutral）。
-    static func ageEffect(_ effect: BodyAgeFigures.Effect) -> LocalizedStringKey? {
+    /// What that signal does to the number.
+    static func ageEffect(_ effect: BodyAgeFigures.Effect) -> LocalizedStringKey {
         switch effect {
-        case .helps: "detail.bodyAge.effect.helps"
-        case .addsYears: "detail.bodyAge.effect.addsYears"
-        case .notCounted: "detail.bodyAge.effect.notCounted"
-        case .noEffect: nil
+        case .younger: "detail.bodyAge.effect.younger"
+        case .older: "detail.bodyAge.effect.older"
         }
     }
 
@@ -365,8 +414,6 @@ enum ReadoutConstants {
     static var usualWeeks: Int { EngineParameters.SWC.recomputeWindowCycles / 7 }
     /// 今天的路：睡不到 6 小时，起点往后挪（位置阶梯的短睡阈值）。
     static var shortSleepHours: Int { Int(AgeParameters.Microlife.Sleep.shortThreshold / 3_600) }
-    /// 校准门「近 8 周」的窗与豁免时点。
-    static var gateWindowWeeks: Int { AgeParameters.Display.CalibrationExit.sampleWindowDays / 7 }
     /// 坡度详情页的图：最近 28 夜。
     static var hrvChartNights: Int { HomeReadoutsModel.hrvChartNights }
     /// 身体年龄详情页的图：最近 12 周。

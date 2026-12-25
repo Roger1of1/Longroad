@@ -405,7 +405,7 @@ read as calendar age.
 
 1. "By our formula, your body age is" / 按我们的公式，你的身体年龄是 (`.lead`)
 2. **33** and "yrs" / 岁. The largest thing on the page (`DetailFigure`, as today). "Early" / 初步 beside it while it is an early number.
-3. "3 years younger than your real age, 36" / 比实际年龄小 3 岁（36 岁）
+3. "3 years younger than your real age, 36" / 比实际的 36 岁小 3 岁
 4. The chart: 12 weeks, one line for body age, one dashed line for the real age. No band, no legend for a range.
 5. "What makes it younger or older" / 什么让它变小或变大: one row per signal that counts, biggest effect first, with "Makes it younger" 让它变小 or
    "Makes it older" 让它变大. Walking speed is not listed under 50, where it does not count.
@@ -414,8 +414,8 @@ read as calendar age.
 
 | Case | Line 3 |
 |---|---|
-| difference < 0 | "%lld years younger than your real age, %lld" ("1 year" in the singular) / 比实际年龄小 %lld 岁（%lld 岁） |
-| difference > 0 | "%lld years older than your real age, %lld" / 比实际年龄大 %lld 岁（%lld 岁） |
+| difference < 0 | "%1$lld years younger than your real age, %2$lld" ("1 year" in the singular) / 比实际的 %2$lld 岁小 %1$lld 岁 |
+| difference > 0 | "%1$lld years older than your real age, %2$lld" / 比实际的 %2$lld 岁大 %1$lld 岁 |
 | 0 | "The same as your real age" / 和实际年龄一样 |
 | no birthday known | the number shown is the signed difference, line 1 reads "By our formula, your body age differs by" / 按我们的公式，你的身体年龄相差 |
 

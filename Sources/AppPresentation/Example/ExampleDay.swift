@@ -16,8 +16,7 @@ import VitalsCore
 ///   answer from it, so the UI tests, the screenshot tour and the accessibility audit see readouts rather than "Not yet". The
 ///   harness picks the script by its launch scenario; that mapping stays in `App/Debug/`.
 ///
-/// The values follow the mock-ups (research map map-mock-home sections 2–3, map-mock-dark-states section 6) except where
-/// D-UI-10 changed them (body age: a difference of 3 years reads as on par with peers, R-P7-33).
+/// The values follow the mock-ups (research map map-mock-home sections 2–3, map-mock-dark-states section 6).
 ///
 /// - **Deterministic:** the same script, instant, calendar and language give the same day, value for value. Nothing here reads a
 ///   clock, a random source, a store or HealthKit; the night-to-night wobble is a fixed sequence.
@@ -181,7 +180,7 @@ extension ExampleDay.Script {
     static let releasedBodyAge = ExampleDay.BodyAgePlan.released(displayed: -3, centre: -3.2, interval: -5.2 ... -1.1)
 
     /// A calibrated, calm day: flat ground, Steady for six days (Go before), HRV 46 inside 41–55, clear until it clouds over in
-    /// 4 h 10 min and rains in 10 h; body age out of calibration (Δ −3: on par); 6,240 steps, about 9,100 by bedtime at the
+    /// 4 h 10 min and rains in 10 h; body age out of calibration (Δ −3); 6,240 steps, about 9,100 by bedtime at the
     /// present pace; the subtitle "A 25-min walk will do"; a scorecard.
     ///
     /// The last seven days for the Notebook's ledger (21 November 2026: before, only recovery had data there, so its screenshot
@@ -214,7 +213,7 @@ extension ExampleDay.Script {
     }
 
     /// Body age still calibrating (A10): the calibrated day with the body shape held level, the figure in color (SceneEngine 3.10.0,
-    /// 9 November 2026: calibration no longer sketches it; the body-age card says "Early estimate"); the weekly
+    /// 9 November 2026: calibration no longer sketches it; body age says "Early" beside its number); the weekly
     /// estimate is only an early one (centre Δ −2.6), two of four gates passed (scored nights 21 / 21 and sleep regularity 4 / 4
     /// pass; VO2 max 2 / 3 in all and walking speed 1 / 4 weeks do not; the first scored night was 30 days ago, short of the
     /// 8-week waiver).

@@ -13,6 +13,8 @@
 > **25 December 2026 (D-UI-25, the clear first minute): what a person reads.** Nothing hides body age any more, and no screen shows its range, a checklist or "on par"
 > (持平): one number and one sentence against the real age, "Early" beside a first number, no number without a recent cardio fitness reading (28 days with
 > AgeEngine 3.7.1, 90 with 3.8.0) or under seven scored nights. Where a row below says 遮住, 区间, 校准中 or Early estimate about what is *shown*, this note wins; the interval is still computed and stored.
+> The older widget's three-second line reads "Body age −3 yrs" (身体年龄 −3 岁), and Settings has one switch, "Show body age"
+> ([plan of 24 December](../plans/2026-12-24-clear-first-minute.md), sections 3.5 and 3.9; the section 年龄行 below).
 > The screens call the slope Recovery (Good, Normal, Low, Very low for Go, Steady, Care, Recover), the weather Energy (High, Medium, Low), the daily figure Last night (its page: You today)
 > and the pulled-up sheet Details. The names in this table are the code's.
 
@@ -1876,18 +1878,18 @@ end on a downhill: `PlaceholderLayout`), so what stands under the ground (the No
 #### 年龄行（点小人 3 秒）
 
 **画面上**：
-- 点一下小人，出现 3 秒的一行字：「比实际 −3 岁 (35–39)」（英文「Your age −3 yrs (35–39)」），或者「校准中」（Calibrating）。
-  - 负号是 U+2212，零差写作「±0」，区间用 en dash，括号里是绝对年龄。
-- app 屏：没有了（A4，2026-10-09）。身体年龄在首页的读数条目里（默认斜线遮住，点「Tap to show」显示）与「身体年龄」详情页。
+- 点一下小人，出现 3 秒的一行字：「身体年龄 −3 岁」（英文「Body age −3 yrs」），或者「还在了解你的身体年龄」（Learning your body age）。
+  - 负号是 U+2212，零差写作「±0」。Until 25 December 2026 the line was 「比实际 −3 岁 (35–39)」 (Your age −3 yrs (35–39)) and 「校准中」 (Calibrating); the first is still the stored form.
+- app 屏：没有了（A4，2026-10-09）。身体年龄在首页的读数条目里、Notebook 的卡片上与「身体年龄」详情页，都直接显示。
 - 组件 systemSmall、systemMedium、StandBy：小人身上叠一块透明的 Button(intent:)。点后年龄行占掉底部字幕那一行，字体 caption2 粗体，单行，放不下时最多缩到 0.7 倍，不截断。
 - 锁屏 accessory 家族没有年龄行（整块深链）。
 - 加 .privacySensitive()。
 - 读屏：组件按钮有标签和提示（`WidgetCopy.figure`、`showAgeLineHint`）。app 里原来的「显示年龄」动作与无障碍公告（`AgeLineSpeech`）随点小人删了（第 6 步）。
 - 这是画上唯一出现年龄数字的地方（app 的读数区在画面之外）。
 
-**代表什么**：精确的身体年龄差和可信区间：比实际年龄年轻或老几岁，大概落在哪个年龄段。其余时候只靠体型表达。
+**代表什么**：精确的身体年龄差：比实际年龄年轻或老几岁。
 
-**白话算法**：括号外的数是每周更新一次的「差几岁」，有防抖，不会因为小波动来回跳。括号里是把各种不确定性算进去之后的年龄范围，还会按今早的状态（HRV、睡眠心率偏离平常的程度）往一个方向稍微放宽。还在校准期时只显示「校准中」。
+**白话算法**：这个数是每周更新一次的「差几岁」，有防抖，不会因为小波动来回跳。存储形的括号里是把各种不确定性算进去之后的年龄范围，还会按今早的状态（HRV、睡眠心率偏离平常的程度）往一个方向稍微放宽；it is stored and exported, not shown。还在校准期时只显示「还在了解你的身体年龄」。
 
 **精确算法**：
 - N = 本周周更的 displayedDelta（防抖后的整数）。actualAge = floor(档案年龄)。
@@ -1900,17 +1902,17 @@ end on a downhill: `PlaceholderLayout`), so what stands under the ground (the No
 - 两端按 half away from zero 取整。如果显示点 actualAge + N 被挤到括号外，就把那一端拉到显示点。
 - 结算表存冻结的中文存储形，显示时解析回结构，按 app 语言渲染（AgeLine.display）。
 - 显示 3 s：
-  - app 屏没有点小人出的年龄行了（A4，例外 E2）：身体年龄在首页的读数条目里，每次进入首页默认遮住（`App/Home/HomeEntries.swift`）。
+  - app 屏没有点小人出的年龄行了（A4，例外 E2）：身体年龄在首页的读数条目里，直接显示（`App/Home/HomeEntries.swift`）。
   - 组件：ShowAgeLineIntent 在 widget 进程执行，只在 App Group 写「显示到 now + 3 s」的标志。WidgetKit 随后自动要一次时间线，展开器放两条条目：现在显示、3 秒后收回。不唤醒 app，不计 reload 预算。
 - 手势：只剩组件上点小人出年龄行（ShowAgeLineIntent）；app 屏的单击 / 双击小人与场景都删了（A1、A4，Field Notebook）。
-- 呈现类别不进年龄行：|显示 Δ| ≤ 4 持平、≤ −5 更年轻、≥ +5 偏老，只进详情层（DailyReport 的 BodyAgeSummary.presentation）。
+- 呈现类别不进年龄行：|显示 Δ| ≤ 4 持平、≤ −5 更年轻、≥ +5 偏老，只进报告与导出（DailyReport 的 BodyAgeSummary.presentation；no screen shows it since 25 December 2026）。
 
 **更新节奏**：文字在每次结算时重写（每天 1–3 次）。N 和周区间只在周更时变，状态项每天变，所以括号端点可能逐日差 ±1。档案年龄过生日时，括号整体平移。点击后显示 3 s。
 
 **缺数据**：
-- 校准中 → 显示「校准中」，可以点。
+- 校准中 → 显示「还在了解你的身体年龄」，可以点。
 - 还没有任何结算 → 空串，点小人没反应，组件也不叠按钮。
-- 设置里「隐藏年龄行」（Hide body age on Home）或「关闭身体年龄」→ 不显示：组件不写标志，展开时把文案从参数里拿掉（于是不叠点击区）；app 首页没有身体年龄条目（关闭身体年龄时也没有详情页）。关闭身体年龄时，结算里的年龄行直接置空。
+- 设置里「显示身体年龄」（Show body age）关掉（`hidesAgeLine`；以前的「关闭身体年龄」`bodyAgeOptOut` 也算关）→ 不显示：组件不写标志，展开时把文案从参数里拿掉（于是不叠点击区）；app 里没有身体年龄的条目、卡片与详情页。`bodyAgeOptOut` 为真时，结算里的年龄行直接置空。
 - 存储形解析不了 → 原样显示。
 - 状态项为 0、括号只按周区间的情况：TRAVEL；未打分；引擎输出或特征行缺失（.unavailable）；带 EXOGENOUS、TRAINING、TRANSIENT_IMMUNE 标签；行不满足 isDetectorEligible；当日没有 lnRMSSD 输出。
 - 结算陈旧或待打分时，年龄行仍取最近一份结算的文字。
@@ -2616,7 +2618,7 @@ end on a downhill: `PlaceholderLayout`), so what stands under the ground (the No
 **小人年龄中性**
 1. **和年龄中性一致的部分**：体型只表达差值（70 岁 Δ = −3 和 30 岁 Δ = −3 是同一个身板）。位置 u 和年龄、性别无关，只有 ≥ 60 岁时步数节点平移（8,000 步到顶）；动作 A 的目标也按 60 岁分 8,000 / 6,000。
 2. **有张力的部分**：「偏老」用弓背、碎步、重背包、拄杖表达，这些都是通用的衰老意象。Δ = +2.5 就已明显弓背（κ 0.35），偏老二级还拄杖，小人可能被读成「一个老人」，而不是「这个人的身体偏老」。需要 owner 定：保留这些意象但控制幅度，还是改成不指向年龄的「负重」表达（例如背包重量、步幅）。
-3. **年龄数字在画上只在一处出现**：组件里点小人 3 秒的年龄行（括号里是绝对年龄，privacySensitive）；app 在画面之外的首页身体年龄条目（默认遮住）与详情页给年龄（D-UI-8、A4）。「隐藏年龄行」藏的是组件的这一行与首页的身体年龄条目；「关闭身体年龄」同时让体型锁持平、α = 1、不画校准线稿、年龄行为空，后台照算。
+3. **年龄数字在画上只在一处出现**：组件里点小人 3 秒的年龄行（只有差几岁，privacySensitive）；app 在画面之外的首页身体年龄条目、Notebook 卡片与详情页给年龄（D-UI-8、A4，25 December 2026 起直接显示）。设置里只有一个「显示身体年龄」：关掉藏的是组件的这一行与 app 里的数；以前存下的「关闭身体年龄」（`bodyAgeOptOut`）还同时让体型锁持平、α = 1、不画校准线稿、年龄行为空，后台照算。
 4. **基准年龄和步数、睡眠时长无关**：它们只进微生命和位置。「走得多」不会让身板变年轻，两条轴互相独立。身板只受 VO2 max、睡眠 RHR、SRI、步速（≥ 50 岁才计分）影响。
 
 ### 四、会影响设计稿的缺口与疑似缺陷
