@@ -25,6 +25,9 @@ enum ExamplePerson {
         .walkingSpeed: MetricObservation(value: 1.35, posteriorSD: 0.03),
     ]
 
+    /// The scored nights behind him: what his calibration gate counts.
+    static let scoredNights = 96
+
     /// His body age in the week of `date`: the weekly update of a person who has not been shown a number before. `isCalibrating`:
     /// the calibration gate is still closed, so the estimate has no displayed number yet.
     static func estimate(on date: Date, calendar: Calendar, weekIndex: Int, isCalibrating: Bool) -> BaselineAgeEstimate? {

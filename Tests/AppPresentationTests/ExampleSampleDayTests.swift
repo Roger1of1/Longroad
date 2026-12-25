@@ -9,7 +9,7 @@ import Testing
 import VitalsCore
 @testable import AppPresentation
 
-/// The scene Home's three sample days (D-UI-25; `docs/plans/2026-12-24-clear-first-minute.md`, 3.2 and 3.12): each is one coherent
+/// The scene Home's three sample days (D-UI-25; `docs/plans/2026-12-24-clear-first-minute.md`, 3.2, 3.12 and 3.13): each is one coherent
 /// story. What a tap on the hill, the sky, the person or a card would read is checked against the others and against the rules a
 /// real day follows (the tier from the 7-night mean, the place on the road from the steps, the figure's age from the night, body
 /// age from the formula), so a value changed in one place cannot leave the day contradicting itself. The models read the day as Home
@@ -25,6 +25,8 @@ struct ExampleSampleDayTests {
         let band: SlopeReadout.BandWord
         /// Mornings in a row, today included, that the 7-night mean has been there.
         let mornings: Int
+        /// How far the 7 nights stand from his usual, in whole per cent: the number under the hill's answer.
+        let percentOffUsual: Int
         let sky: Weather
         /// The next changes of the sky, with the clock they come at.
         let next: [(weather: Weather, clock: [Int])]
@@ -41,19 +43,19 @@ struct ExampleSampleDayTests {
 
     static let stories: [Story] = [
         Story(
-            day: .rested, tier: .go, band: .above, mornings: 4, sky: .clear, next: [(.cloudy, [14, 45]), (.rain, [20, 30])],
+            day: .rested, tier: .go, band: .above, mornings: 4, percentOffUsual: 9, sky: .clear, next: [(.cloudy, [14, 45]), (.rain, [20, 30])],
             energy: .high, age: .child, reason: .sleepLength, week: [.middle, .middle, .old, .middle, .middle, .child, .child],
-            asleepMinutes: 500, steps: 3_240, stepsByBedtime: 9_100,
+            asleepMinutes: 500, steps: 3_240, stepsByBedtime: 8_300,
             sentence: (.walk, ActionParameters(walkMinutes: 25), 1), posture: .walking
         ),
         Story(
-            day: .usual, tier: .steady, band: .within, mornings: 14, sky: .cloudy, next: [(.clear, [11, 30]), (.rain, [20, 30])],
+            day: .usual, tier: .steady, band: .within, mornings: 14, percentOffUsual: 0, sky: .cloudy, next: [(.clear, [11, 30]), (.rain, [20, 30])],
             energy: .steady, age: .middle, reason: .usual, week: [.middle, .child, .middle, .old, .middle, .middle, .middle],
             asleepMinutes: 450, steps: 2_610, stepsByBedtime: 8_300,
             sentence: (.walk, ActionParameters(walkMinutes: 25), 1), posture: .walking
         ),
         Story(
-            day: .wornOut, tier: .recover, band: .below, mornings: 7, sky: .rain, next: [(.cloudy, [12, 15])],
+            day: .wornOut, tier: .recover, band: .below, mornings: 7, percentOffUsual: -21, sky: .rain, next: [(.cloudy, [12, 15])],
             energy: .low, age: .old, reason: .sleepLength, week: [.middle, .middle, .child, .middle, .middle, .old, .old],
             asleepMinutes: 350, steps: 1_180, stepsByBedtime: 5_000,
             sentence: (.easyDay, .none, 0), posture: .resting
@@ -109,6 +111,9 @@ struct ExampleSampleDayTests {
                 words.append(word)
             }
             #expect(words.reversed().prefix { $0 == story.band }.count == story.mornings, "\(story.day): \(words)")
+            // By the one rule every surface prints the number with, so the sample cannot say another one than its own pages.
+            let today = try #require(home.sample.reports.last?.readiness)
+            #expect(today.percentOffUsual() == story.percentOffUsual, "\(story.day): \(today.shareOffUsual() ?? .nan)")
         }
     }
 
@@ -187,7 +192,24 @@ struct ExampleSampleDayTests {
             let ahead = try #require(drawn.base.projectedPosition)
             #expect(abs(ahead - PositionMapper.position(ladder: ladder, steps: projected)) < 1e-9, "\(story.day)")
             let week = try #require(readouts.notebookWeek?.steps)
-            #expect(week.values.last == story.steps && week.usual == 7_900, "\(story.day): the week's last column is today")
+            #expect(week.values.last == story.steps && week.usual == 5_800, "\(story.day): the week's last column is today")
+        }
+    }
+
+    @Test("The walk is as long as his typical day makes it (goal 8,000), and with it the day comes to the steps by bedtime")
+    func walk() async throws {
+        let calendar = try ExampleHomeTests.calendar()
+        for story in Self.stories {
+            let (home, _, _) = try await Self.load(story)
+            // The rule Home and the widget say these steps with (`TypicalSteps`): the median of the four weeks before today.
+            let today = LocalDay(date: home.now, calendar: calendar)
+            let typical = try #require(TypicalSteps.of(home.sample.series[.steps], today: today))
+            #expect(typical == 5_800, "\(story.day)")
+            guard story.sentence.action == .walk else { continue }
+            let minutes = try #require(story.sentence.parameters.walkMinutes)
+            let steps = TypicalSteps.behindWalk(minutes: minutes, typical: typical, ageYears: 40)
+            #expect(steps == WalkSteps(typical: 5_800, goal: 8_000), "\(story.day): his steps gave the walk its length")
+            #expect(typical + 100 * Double(minutes) == story.stepsByBedtime, "\(story.day): one number, wherever it is read")
         }
     }
 

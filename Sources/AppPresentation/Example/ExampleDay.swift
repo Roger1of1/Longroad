@@ -90,6 +90,8 @@ extension ExampleDay {
         public var lastNightPending = false
         /// Each night's HRV (ms), oldest first, the last one last night; nil = no reading that night.
         public var hrvNights: [Double?] = []
+        /// The usual HRV range (ms, the mock's 41–55): the band each morning's 7-night mean is read against.
+        public var usualHRV: ClosedRange<Double> = 41...55
         /// Each night's sleeping heart rate (bpm), as above.
         public var sleepingHeartRates: [Double?] = []
         public var asleepHours: Double = 7 + 20.0 / 60
@@ -306,8 +308,6 @@ extension ExampleDay {
 
         static let hour: TimeInterval = 3_600
         static let day: TimeInterval = 86_400
-        /// The usual HRV range (ms, the mock's 41–55).
-        static let usualHRV: ClosedRange<Double> = 41...55
         /// The usual sleeping heart rate range (bpm).
         static let usualSleepingHeartRate: ClosedRange<Double> = 50...58
         /// The step ladder's cap (under 60).
@@ -449,7 +449,7 @@ extension ExampleDay {
             let band = point?.band
             let readiness = ReadinessSummary(
                 displayTier: tier, sustainedTier: tier, rawTier: tier, displayAdjustment: nil,
-                bandPosition: Self.bandPosition(point?.rolling7, band: band), rolling7LnRMSSD: point?.rolling7, band: band,
+                bandPosition: ContributorRanker.bandPosition(rolling7: point?.rolling7, band: band), rolling7LnRMSSD: point?.rolling7, band: band,
                 contributors: [], driver: .noClearDriver, tierChange: nil
             )
             let coverage = NightCoverage(
@@ -486,13 +486,6 @@ extension ExampleDay {
         func cycleID(_ day: LocalDay) -> CycleID {
             let key = String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
             return script.nightSource == .appleWatch ? AppleNightRecord.cycleID(anchorDay: key) : CycleID("example-" + key)
-        }
-
-        /// The band position = (7-night mean − the band's centre) / its half-width (ln).
-        static func bandPosition(_ rolling: Double?, band: ClosedRange<Double>?) -> Double? {
-            guard let rolling, let band, band.upperBound > band.lowerBound else { return nil }
-            let centre = (band.lowerBound + band.upperBound) / 2
-            return (rolling - centre) / ((band.upperBound - band.lowerBound) / 2)
         }
 
         // MARK: Series
@@ -557,7 +550,7 @@ extension ExampleDay {
         /// range).
         func hrvPoints() -> [SeriesPoint] {
             let values = script.hrvNights
-            let band = log(Self.usualHRV.lowerBound)...log(Self.usualHRV.upperBound)
+            let band = log(script.usualHRV.lowerBound)...log(script.usualHRV.upperBound)
             return values.indices.map { index -> SeriesPoint in
                 let window: [Double] = values[max(0, index - 6)...index].compactMap { $0 }
                 let rolling: Double? = values[index] != nil && window.count >= 4
@@ -634,7 +627,8 @@ extension ExampleDay {
 
         /// The four calibration gates of a released estimate (all passed).
         static let passedGate = CalibrationGateInputs(
-            vo2MaxSamples: 3, vo2MaxSamplesTotal: 14, scoredNights: 96, sriValidWeeks: 5, walkingSpeedWeeks: 7, daysSinceFirstScored: 120
+            vo2MaxSamples: 3, vo2MaxSamplesTotal: 14, scoredNights: ExamplePerson.scoredNights, sriValidWeeks: 5, walkingSpeedWeeks: 7,
+            daysSinceFirstScored: 120
         )
 
         /// This week's estimate, the formula's for the sample person; nil on a first run.
