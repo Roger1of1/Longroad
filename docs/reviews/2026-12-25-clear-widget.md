@@ -61,7 +61,8 @@ Not in this lane: the second step (plan 3.8.5).
 - **At dusk on the medium widget** the fading sun may sink behind the top of the word under it, where the piece is at the left and no other
   place is free. Everywhere else the word leaves it room to sink.
 - **The walk's sentence stands twice.** The gallery's sample ("Take a 25-min walk", `WidgetFacts.Rest.sampleWalk`) is one of Home's two for a
-  walk (`ActionConstants+Copy.swift`), in both languages. No test ties the two: whoever rewords one rewords the other.
+  walk (`ActionConstants+Copy.swift`), in both languages. `WidgetOneNameTests.sampleWalk` holds the two together: whoever rewords one rewords
+  the other.
 
 ## Decisions
 

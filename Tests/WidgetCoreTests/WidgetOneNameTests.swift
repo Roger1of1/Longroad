@@ -64,4 +64,16 @@ struct WidgetOneNameTests {
             #expect(try copy.zhHans == AppCatalogue.value("home.figureAge.\(name)", .zhHans), "\(name)")
         }
     }
+
+    /// The gallery's sample says one of Home's own sentences for a walk. The widget does not link `ActionEngine`, so its source is read.
+    @Test("The gallery's walk is one of Home's sentences, word for word")
+    func sampleWalk() throws {
+        let root = (0..<3).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
+        let file = root.appendingPathComponent("Sources/ActionEngine/ActionConstants+Copy.swift")
+        let source = try String(contentsOf: file, encoding: .utf8)
+        let sample: LocalizedCopy = WidgetFacts.Rest.sampleWalk
+        let english: String = sample.en.replacingOccurrences(of: "{M}", with: "{N}")
+        let chinese: String = sample.zhHans.replacingOccurrences(of: "{M}", with: "{N}")
+        #expect(source.contains("LocalizedCopy(en: \"\(english)\", zhHans: \"\(chinese)\")"), "\(english) / \(chinese)")
+    }
 }
