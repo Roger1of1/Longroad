@@ -45,7 +45,7 @@ Not in this lane: the second step (plan 3.8.5).
   - The simulator check touches the words: the Internal build's words test (`Widget/DrawnFigure/WordsTestWidget.swift`, the drawn widget over
     a made-up morning; small with the toggle, medium with the button), a second UI test (`testTouchTheWords`) and the script's step 3c.
 - In work: the last type-check and the last filtered tests.
-- Next: see "For the Mac round and the phone".
+- Next: the Mac round and the phone (the last section).
 - **For the merge: SceneRendering's version.** This lane's paragraph in `SceneRendering.swift` is 3.40.0, between 3.39.0 and 3.41.0;
   `SceneRendering.version` and its pin stay 3.41.0.
 
@@ -97,8 +97,55 @@ Not in this lane: the second step (plan 3.8.5).
 
 ## For the Mac round and the phone
 
-(What must be looked at there.)
+### On the Mac
+
+1. The close-out as always. Linux compiles this lane's code against stand-in SDKs, and it runs neither `SceneServiceTests`, `SceneTodayDetailTests`,
+   `SceneWidgetTimelineTests` nor the app's own tests: a first failure is most likely there. Two of them are new, `theSceneDaysBedtime` and
+   `restsThroughTheNight`.
+2. `tools/widget-sim-check.sh`, after the build that should go to the phone. New is step 3c, the touches, and its line `VERDICT TOUCHES …`.
+   - **All four hold:** look at the pictures `touches/widget_sim_touch_him_00…03`. If the words are there in the first or second of them,
+     the toggle shows its other state with the touch, as planned. If they come only after about a second, it did not, and only the new timeline
+     changed them: the button would do the same, more simply.
+   - **"him" or "line" fails:** no answer came. Look at `touches.log`: the control's frame, or the intent.
+   - **"again" or "far-side" fails:** a control lies where none should.
+3. In its report, the memory line. The last one was a peak of 57.7 MB of 58 on the simulator (`docs/ui-screenshots/widget-sim-d1baa2ce/`). This lane
+   takes timers away and adds a few texts, so it should not rise. The two judged widgets have no words on a fresh simulator; the reading "with the
+   words test" does, and is said without being judged.
+
+### On the phone
+
+With the Beta (the build people get) and then, for points 3 and 4, the Internal build, whose gallery has "Longroad — words test (MVP)".
+
+1. **Gallery.** Edit, Add Widget, Longroad, Hillside Walker: small and medium show him walking on a hill under a sun, "Take a 25-min walk" along the
+   top and the sentence "… Tap for more." No grey box and no black, there and in the first seconds after adding.
+2. **The line.** Before eleven it is last night, from eleven the day's sentence. Compare both with Home: the same hours, the same words.
+3. **Twenty touches on him,** each after the line is back. Count: how many answered, and did the words change under the finger or a moment later?
+   Then twenty on the words test's medium size, which has the button. The better one stays (`DrawnFigureWords.chosen`).
+4. **Ten quick touches.** The app opens at the second or third one; go back and go on. The widget may never be black, blank or without him.
+5. **A touch on the line** answers too, at most a moment later. **A touch on the far side of the hill** opens the app. **A second touch while the
+   words stand** opens the app on what the line was about: last night's on him, the recovery's on the hill.
+6. **After ten seconds** the line is back by itself. After three answered touches "Tap for more" is gone from both sizes.
+7. **The looks:** dark, tinted, clear, the largest text size, a sun, a cloud and rain; the words never touch him, the sun or the road.
+   Where the phone hides private content while it is locked (StandBy): no words.
+8. **Still:** Reduce Motion on, and Settings, "Moving widget" off: one clean frame of him in the same picture, the words and the touch as before.
+9. **VoiceOver:** "What the picture says, button, Slept 5 h 50, so you look old"; after a double tap the three words as one text.
+10. **The night:** near bedtime he sits and rests, and he is still resting at 00:30. At 04:00 the day begins.
+11. **One hour on the Home Screen,** then a workday and a night: the battery's share for Longroad, and whether he ever stood still, black or double.
+
+### If something does not hold
+
+In this order: the button instead of the toggle (`DrawnFigureWords.chosen`, one constant); the line alone, without a touch (`WidgetLine.answer`
+nil in `SceneWidgetTimeline.withWords`); a build whose widget does not move (`LONGROAD_STILL_WIDGET`, four steps in the handbook).
 
 ### What each change does to the widget's view tree
 
-(Every widget build states it, with the memory number.)
+| Change | View tree | Timers, entries, files |
+|---|---|---|
+| The words | `DrawnFigureWords` beside the picture in one `ZStack`, after it; nothing holds both. At rest: one clear button of the strip's size, and one toggle whose two states WidgetKit draws ahead: two texts off, up to three on. While the answer stands: up to three texts, no control | no timer; at most two more entries in a timeline; no font, no picture |
+| He walks by day | the same clip view with another clip: the child's walk has 20 lanes, where the long stretch he played standing has 100 | 60 timer texts in place of 300; the grown-up's walk has 20 lanes, the older man's 30 |
+| Stills | the light picture with one glyph of the clip, where the painted scene with its caption, focus button and drawn figure stood | no timer; one entry as before |
+| The tester's line | gone from the Beta; in the Internal build as before, on a still at the bottom, on a moving picture in its spoken label | none |
+| The words test (Internal) | a third widget: the same view over a made-up morning | nothing until somebody adds it |
+| `LONGROAD_STILL_WIDGET` | the stills everywhere | no timer at all |
+
+The fonts are as they were: 415 files, 20,129,856 of the 25,000,000 bytes allowed. The memory number belongs here after the first run on the Mac.
