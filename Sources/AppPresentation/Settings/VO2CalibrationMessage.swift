@@ -6,7 +6,7 @@ import Foundation
 public enum VO2CalibrationMessage: Sendable, Equatable {
     /// 校准值与偏差都存了。
     case saved
-    /// 校准值存了；手表近 60 天没有估计，偏差等有了估计再补算。
+    /// 校准值存了；手表近 90 天没有估计，偏差等有了估计再补算。
     case savedWithoutOffset
     /// 清除了校准。
     case cleared

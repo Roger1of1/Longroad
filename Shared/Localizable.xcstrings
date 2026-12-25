@@ -16680,13 +16680,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter a VO₂ max from a lab or running test. Longroad compares it with your watch's average estimate from the past 60 days and keeps that offset."
+            "value" : "Enter a VO₂ max from a lab or running test. Longroad compares it with your watch's recent estimates and keeps that offset."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "填实验室或跑步测试的实测值。Longroad 与填入时手表近 60 天的平均估计比较，记下偏差，之后不再重算。"
+            "value" : "填实验室或跑步测试的实测值。Longroad 与手表最近的估计比较，记下偏差，之后不再重算。"
           }
         }
       }
@@ -16770,13 +16770,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saved. Your watch has no VO₂ max estimates from the last 60 days, so the offset will be added once it has one."
+            "value" : "Saved. Your watch has no VO₂ max estimates from the last 90 days, so the offset will be added once it has one."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已保存校准值。手表近 60 天没有 VO₂ max 估计，有了估计时自动补算偏差。"
+            "value" : "已保存校准值。手表近 90 天没有 VO₂ max 估计，有了估计时自动补算偏差。"
           }
         }
       }
