@@ -172,6 +172,27 @@ struct ExampleHomeTests {
         #expect(rain.series[.sleepDuration] == nil && rain.series[.steps] == nil)
     }
 
+    @Test("The report of every day carries the advice its sentence gives, so that a touch on the sentence finds the page behind it")
+    func sentenceHasItsPage() async throws {
+        let domain = try Domain()
+        defer { domain.remove() }
+        for day in ExampleHome.Day.allCases {
+            let (scene, readouts) = try await Self.loadEverything(try Self.strictHome(day, domain: domain))
+            let step = try #require(day.script.action)
+            #expect(step.source.action == step.id, "\(day): a reason the engine has for it")
+            guard case .subtitle(let sentence) = scene.chrome,
+                  let slope = readouts.slope(drawn: scene.drawnSnapshot, firstRun: false, hrv: nil) else {
+                Issue.record("\(day): the words are the day's sentence, not \(scene.chrome)")
+                continue
+            }
+            let advice = SceneDayAdvice.make(
+                sentence: sentence, action: readouts.todayReport(drawn: scene.drawnSnapshot)?.action, slope: slope, typicalSteps: nil,
+                ageYears: nil, pages: HomeLayout.Entry.allCases
+            )
+            #expect(advice.page == (step.id == .walk ? .road : .slope), "\(day)")
+        }
+    }
+
     // MARK: - Read-only
 
     @Test("Home and all its detail pages read without a single write; nothing lands in the defaults domain")

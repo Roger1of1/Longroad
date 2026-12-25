@@ -49,7 +49,9 @@ extension ExampleDay.Script {
             ExampleDay.WeatherStep(hoursFromNow: 4.25, weather: .cloudy),
             ExampleDay.WeatherStep(hoursFromNow: 10, weather: .rain),
         ]
-        script.action = ExampleDay.ActionStep(id: .walk, parameters: ActionParameters(walkMinutes: 25), variant: 1)
+        script.action = ExampleDay.ActionStep(
+            id: .walk, source: .behaviorAge, parameters: ActionParameters(walkMinutes: 25), variant: 1
+        )
         return script
     }
 
@@ -72,7 +74,9 @@ extension ExampleDay.Script {
             ExampleDay.WeatherStep(hoursFromNow: 1, weather: .clear),
             ExampleDay.WeatherStep(hoursFromNow: 10, weather: .rain),
         ]
-        script.action = ExampleDay.ActionStep(id: .walk, parameters: ActionParameters(walkMinutes: 25), variant: 1)
+        script.action = ExampleDay.ActionStep(
+            id: .walk, source: .behaviorAge, parameters: ActionParameters(walkMinutes: 25), variant: 1
+        )
         return script
     }
 
@@ -99,7 +103,7 @@ extension ExampleDay.Script {
             ExampleDay.WeatherStep(hoursFromNow: -script.hoursAwake, weather: .rain),
             ExampleDay.WeatherStep(hoursFromNow: 1.75, weather: .cloudy),
         ]
-        script.action = ExampleDay.ActionStep(id: .easyDay, parameters: .none, variant: 0)
+        script.action = ExampleDay.ActionStep(id: .easyDay, source: .hrvBelowBand, parameters: .none, variant: 0)
         return script
     }
 
