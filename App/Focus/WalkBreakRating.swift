@@ -66,7 +66,7 @@ struct NotedSegmentRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// 自评的词（后端词，与小人下面的词同一个），钢笔蓝、中等字重。
+    /// 自评的词（后端词，与脸下面的词同一个），钢笔蓝、中等字重。
     private var word: Text {
         Text(verbatim: SceneVocabulary.selfRatingWord(rating.rawValue, language: language))
             .font(NotebookFont.emphasis)

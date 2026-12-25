@@ -35,6 +35,9 @@ enum DebugLaunchScreen: String {
     case settings
     case methods
     case focus
+    /// The same session (25 December 2026) for somebody who has put notifications off, as most have at their first one: it offers "Remind me
+    /// then". `UITestComposition` writes the choice, and a stub answers for the system.
+    case firstFocus
     case sessionEnd
     case debug
     case paywall

@@ -1,4 +1,5 @@
 import AppPresentation
+import Insights
 import SceneEngine
 import Testing
 import VitalsCore

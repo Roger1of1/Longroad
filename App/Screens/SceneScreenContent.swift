@@ -417,7 +417,7 @@ struct SceneScreenContent: View {
             openSheet { showsSettings = true }
         case .checkIn:
             openSheet { openCheckIn() }
-        case .focus:
+        case .focus, .firstFocus:
             if !model.isSessionActive { await model.startFocus() }
         case .sessionEnd:
             if !model.isSessionActive { await model.startFocus() }

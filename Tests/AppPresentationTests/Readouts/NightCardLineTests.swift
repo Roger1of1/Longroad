@@ -1,6 +1,7 @@
 import Insights
 import SceneEngine
 import Testing
+import VitalsCore
 @testable import AppPresentation
 
 /// The card "Last night" in Details: the hours beside the usual on a day that is about them, the record's reason on every other day.

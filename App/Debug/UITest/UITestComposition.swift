@@ -64,6 +64,11 @@ extension AppEnvironment {
         if let nightSource = scenario.chosenNightSource {
             ProfileSettings(nightSource: nightSource).save(to: groupDefaults)
         }
+        if DebugLaunchScreen.current == .firstFocus {
+            var preferences = AppPreferences.load(from: defaults)
+            preferences.notificationChoice = .deferred
+            preferences.save(to: defaults)
+        }
         uiTestReadouts = UITestReadouts.make(scenario, at: at, calendar: calendar, language: AppLanguage.current)
         let credentials: any WhoopCredentialStore & WhoopClientCredentialWriting
         if !whoopAvailable {

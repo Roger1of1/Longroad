@@ -24,9 +24,10 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - Done: "How do you feel?" as the tested preview shows it: headed by its question, a word under every face and every box, one line that says what the answers are for. The day's sentences.
 - Done: the first-run pages, the tour and the beta row "How you look" in the new words; no "figure" for the person anywhere in the app's English. Two tests keep it so: `ClearWordsCatalogTests`
   (no retired word comes back) and `OneNameTests` (one reading, one word on every surface).
-- Next: the filtered tests and the type-check of all of it, a hostile read of the whole diff, lanes D and E merged in when they are on the integration branch.
-- Open: the compile and the filtered tests of everything after the first point were still waiting for a slot on the shared machine when they were pushed; their results stand under "Checks"
-  as they come.
+- Done: the comments and the living documents (the specification, the scene's elements, the architecture, the field validation) quote the words as they are now; a hostile read of the whole diff.
+- Done: UI tests, audits and tour stops for a focus session on the scene Home (`-DVScreen firstFocus`: a first session of somebody who has put notifications off).
+- Next: the filtered tests and the type-check of all of it, lanes D and E merged in when they are on the integration branch.
+- Open: the filtered tests are still waiting for a slot on the shared machine; their results stand under "Checks" as they come.
 
 ## Decisions
 

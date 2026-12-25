@@ -8,19 +8,19 @@ public struct HomePreferences: Sendable, Equatable {
     public let bodyAgeOptOut: Bool
     public let hidesAgeLine: Bool
     public let selfRatingEnabled: Bool
+    /// The person has been asked about notifications: a first focus session no longer offers its reminder (D-UI-25).
+    public let notificationsRequested: Bool
     /// The figure's family, which Home's picture resolves the day's body in (the daily age's phase 2; `AppPreferences.figureFamily`).
     public let figureFamily: String
     /// Focus has been taught (`AppPreferences.focusIntroduced`): the session entry's first-use lines are gone.
     public let focusIntroduced: Bool
-    /// The person has been asked about notifications: a first focus session no longer offers its reminder (D-UI-25).
-    public let notificationsRequested: Bool
 
     public init(_ preferences: AppPreferences) {
         bodyAgeOptOut = preferences.bodyAgeOptOut
         hidesAgeLine = preferences.hidesAgeLine
         selfRatingEnabled = preferences.selfRatingEnabled
+        notificationsRequested = preferences.notificationChoice == .requested
         figureFamily = preferences.figureFamily
         focusIntroduced = preferences.focusIntroduced
-        notificationsRequested = preferences.notificationChoice == .requested
     }
 }

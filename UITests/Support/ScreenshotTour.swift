@@ -350,6 +350,20 @@ enum ScreenshotTour {
             name: "home-scene-steepRainSeat", scenario: .homeSteepRainSeat, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments, englishOnly: true
         ),
+        // A focus session (25 December 2026, D-UI-25): its words and "Remind me then" where the day's sentence stands, what runs in the
+        // key row's place, light and dark and on the smallest phone; and the sample walk, whose question is in the foot card.
+        Stop(
+            name: "home-scene-focus", scenario: .homeCalibrated, screen: "firstFocus", anchor: AccessibilityID.Focus.remindMe,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "home-scene-focus-small", scenario: .homeCalibrated, screen: "firstFocus", anchor: AccessibilityID.Focus.remindMe,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout, englishOnly: true
+        ),
+        Stop(
+            name: "home-scene-walk", scenario: .homeCalibrated, screen: "segmentRating", anchor: AccessibilityID.Focus.segmentRatingStrip,
+            arguments: LaunchScenario.sceneHomeArguments
+        ),
         Stop(
             name: "home-scene-sky2200", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments + ["-DVClock", "2026-10-15T22:00:00"], alsoDark: true, englishOnly: true
