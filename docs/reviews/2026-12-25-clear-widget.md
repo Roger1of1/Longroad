@@ -21,8 +21,15 @@ Not in this lane: the second step (plan 3.8.5).
     `figureEnergyBand`, which it reads, moved to SceneEngine unchanged. Nothing calls the rule yet, so no picture changes with it.
   - SceneEngine 3.15.0: the figure is never faded (`figureOpacity` is always 1), and the reason of the morning's recorded figure age
     travels beside its level (`SettlementFacts.figureAgeCause`, `SceneParameters.figureAgeCause`, VitalsCore's `FigureAgeCause`).
-- Next: the sky piece's new place and the band of the line; then the line itself.
+  - The Home Screen widgets' layout (`SceneLayoutMetrics`): the band the words stand in (`SceneLineBand`), the sky's piece under it, small
+    (0.79, 0.37) and medium (0.80, 0.33), both 0.165 large, and the medium one's top margin 0.19, so that his head stays under the words.
+    `tools/watercolor-art/scene_picture.py` has the same numbers. The straight ground line and the rule that moves the piece away from a
+    steep one are lane H's.
+- Next: the line itself.
 - Open: nothing yet.
+- **For the merge: SceneRendering's version.** The layout's paragraph in `SceneRendering.swift` is headed "The next version after 3.39.0,
+  numbered when it is merged"; `SceneRendering.version` and its pin in `SceneRenderingPackageTests` are as they were. Later commits of this
+  lane that change what a build draws add to the same paragraph.
 
 ## Decisions
 
@@ -48,6 +55,11 @@ Not in this lane: the second step (plan 3.8.5).
   Linux; they do not depend on the math library, and the Mac round confirms them.
 - Type-check on Linux of the same change: VitalsCore, SceneEngine, Insights, AppCore, AppPresentation, SceneRendering, WidgetCore and
   the tests of AppCore, WidgetCore and SceneRendering: no error, no warning.
+
+- The layout: `run.sh --filter SceneRenderingTests` (08:01 UTC): 142 tests in 18 suites passed, the new `SceneLineBandTests` among them: on
+  the seven sizes of either family, four slopes, both sides and three weathers the piece is whole, under the words (1 pt at the least, on
+  the medium one) and over the ground (19 pt at the least), and his hair is under the words at every place on the road (2 pt at the least,
+  on the medium one's steep roads).
 
 ## For the Mac round and the phone
 
