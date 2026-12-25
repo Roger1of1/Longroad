@@ -38,6 +38,11 @@ enum WatercolorArt {
     static func pencil(dark: Bool) -> SceneColor {
         dark ? SceneColor(hex: 0xE2D6C4) : SceneColor(hex: 0x3A2C26)
     }
+    /// The hill under the road of a mark (`SceneRoadMark`): the hill wash's sand, a little clearer than its mean
+    /// (`Shadow.hillTint`), because it lies on a card's paper in a patch the size of a finger's nail.
+    static func markHill(dark: Bool) -> SceneColor {
+        dark ? SceneColor(hex: 0x5C4B34) : SceneColor(hex: 0xDCB878)
+    }
     static let pencilWidth: CGFloat = 1.6
     static let pencilOpacity: Double = 0.9
     /// A rainy day's hill, a little heavier (spec 10.1, "坡面颜色略沉"): the palette's shade over the hill's wash.

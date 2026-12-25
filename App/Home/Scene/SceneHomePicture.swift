@@ -19,8 +19,8 @@ struct SceneHomePicture: View {
     /// The screen, with its safe areas: the picture fills it.
     let size: CGSize
     /// The screen's bottom safe-area inset: the ground keeps its room over the foot (`SceneRenderContext.screenBottomInset`, from
-    /// SceneRendering 3.27.0). `SceneHomeOverlay` gives its `SceneGeometry` the same, so the handle and the taps on the sky's piece
-    /// and the figure stand where the picture is.
+    /// SceneRendering 3.27.0). `SceneHomeOverlay` gives its `SceneGeometry` the same, so the handle and the picture's touches stand
+    /// where the picture is.
     let bottomInset: CGFloat
     /// The moment the picture stands at, instead of the schedule's (a sample day, `HomeScenePage.fixedTime`; only the figure's own
     /// animation moves). Nil on the person's own Home.
@@ -31,6 +31,16 @@ struct SceneHomePicture: View {
     @MainActor
     static func figureBody(model: SceneScreenModel, parameters: SceneParameters, at date: Date, isSample: Bool) -> SceneFigureBody? {
         HomeFigure.body(model: model, parameters: parameters, at: date, previews: !isSample)
+    }
+
+    /// What the scene Home draws at `date`: the model's parameters, as a picture to live with (D-UI-25, 25 December 2026). By day he
+    /// walks where he would stand or read, unless a focus session runs, he is recovering or his energy is low
+    /// (`walkingByDay`, the rule the Home Screen widgets draw by), and the road has no mark of where the day is heading, which nothing
+    /// here explains (the Steps page keeps it). The one place that says so: `SceneHomeOverlay`'s geometry is made from the same, so
+    /// that the words and the touches are where he is.
+    @MainActor
+    static func parameters(model: SceneScreenModel, at date: Date, under chrome: SceneChromeState) -> SceneParameters {
+        model.parameters(at: date, under: chrome).walkingByDay(focusActive: model.isSessionActive).withoutProjectedPosition
     }
 
     /// The full-screen composition; a full sketch is drawn on the page (`sketchesOnPage`: its blank sky left clear, its pencil
@@ -60,7 +70,7 @@ struct SceneHomePicture: View {
         TimelineView(SceneSchedule(snapshot: drawn)) { context in
             let date: Date = fixedTime ?? AppClock.shown(context.date)
             let chrome: SceneChromeState = model.chrome
-            let parameters: SceneParameters = model.parameters(at: date, under: chrome)
+            let parameters: SceneParameters = Self.parameters(model: model, at: date, under: chrome)
             let focusTimer: SceneFocusTimer? = model.drawnSnapshot(under: chrome).flatMap {
                 SceneFocusTimer.current(in: $0, at: date)
             }

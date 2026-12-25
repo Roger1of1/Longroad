@@ -320,10 +320,6 @@ enum NotebookFont {
     static var entrySentence: Font { face(.textMedium, size: 17.5, relativeTo: .body) }
     /// 17 中等：主按钮 `.primary`（「Start focus」）、`.di .x .xs`。
     static var button: Font { face(.textMedium, size: 17, relativeTo: .body) }
-    /// 14: the scene Home's Notebook handle's one line ("Swipe up for the Notebook", 21 November 2026), in the plain text face,
-    /// line height 17 (`SceneNotebookHandleCaption`); a size under the scene Home's notes (15), which it was set against until
-    /// they left on 1 December 2026 (D-UI-23).
-    static var sceneHandleCaption: Font { face(.text, size: 14, relativeTo: .footnote) }
     /// 16 中等：次按钮与动作 `.secondary`、`.act`、`.alt`。
     static var secondaryButton: Font { face(.textMedium, size: 16, relativeTo: .callout) }
     /// 14 Medium: the Home Screen widget's Start focus and End focus button (Roger, 9 November 2026: the notebook's look, not the

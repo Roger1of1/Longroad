@@ -2,6 +2,7 @@ import AppCore
 import AppPresentation
 import Insights
 import os
+import SceneEngine
 import SceneRendering
 import SwiftUI
 import VitalsCore
@@ -44,6 +45,8 @@ struct SceneScreenContent: View {
     @State private var detail: HomeDetailRoute?
     /// The Notebook hub is open over Home.
     @State private var showsNotebook = false
+    /// The part of the picture a link asked to have answered (`AppLink.answer`), until the scene Home has taken it.
+    @State private var askedPart: ScenePart?
     /// Home's Notes section (D-UI-14): closed on every entry to Home; open, and whether its rows have been told to arrive
     /// (`HomeNotesUnfold`).
     @State private var notesUnfold = HomeNotesUnfold()
@@ -160,10 +163,6 @@ struct SceneScreenContent: View {
             .sheet(isPresented: $showsCheckIn, onDismiss: { otherSheetDismissed() }) {
                 CheckInSheet(port: environment, exposure: checkInExposure)
             }
-            // Every opening of the Notebook, by any route, counts toward the end of the scene Home's handle line.
-            .onChange(of: showsNotebook) { _, shows in
-                if shows { SceneHome.notebookOpened() }
-            }
             .sheet(isPresented: $showsNotebook, onDismiss: { otherSheetDismissed() }) {
                 NotebookHubSheet(
                     scene: model, readouts: readouts, now: environment.now, homeFrame: { date in homeFrame(at: date) }
@@ -200,7 +199,7 @@ struct SceneScreenContent: View {
         } else if showsSceneHome {
             HomeScenePage(
                 model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
-                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions
+                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, asked: $askedPart
             )
         } else {
             HomePage(
@@ -382,21 +381,30 @@ struct SceneScreenContent: View {
     // MARK: - 链接
 
     /// 组件的唯一深链（`longroad://scene`）落在这一屏：收起叠在上面的设置页与详情页（方法页在设置页的导航栈里，一起收起），回到首页。
-    /// The example closes too: the link means the person's own Home.
+    /// The example closes too: the link means the person's own Home. The widget's answer opens the app on the same answer
+    /// (`longroad://scene?answer=recovery`, D-UI-25): the scene Home gives it as if that part had been touched; the classic Home, which
+    /// has no answers, is simply there.
     /// WHOOP 回调由 `ASWebAuthenticationSession` 在会话内截获，不在这里处理（`AppLink`）；其余链接记日志忽略。
     private func handle(_ url: URL) {
         switch AppLink.parse(url) {
         case .scene:
-            showsSettings = false
-            detail = nil
-            showsNotebook = false
-            showsExample = false
+            showHome()
+        case .answer(let part):
+            showHome()
+            if showsSceneHome { askedPart = part }
         case .whoopCallback:
             // 不记 URL：里面带授权码。
             logger.notice("WHOOP 回调经 onOpenURL 到达（应由授权会话截获），忽略")
         case .unknown:
             logger.notice("未知链接，忽略：scheme=\(url.scheme ?? "", privacy: .public) host=\(url.host() ?? "", privacy: .public)")
         }
+    }
+
+    private func showHome() {
+        showsSettings = false
+        detail = nil
+        showsNotebook = false
+        showsExample = false
     }
 
     #if DEBUG
