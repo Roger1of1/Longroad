@@ -4,7 +4,7 @@ import AppIntents
 struct StartReadingFocusIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Start Reading Focus"
     static let description = IntentDescription(
-        "Read seated, then get up and walk for a few minutes when it's time. Repeats until you end it or three hours pass. The rhythm follows this morning's slope."
+        "Read seated, then get up and walk for a few minutes when it's time. Repeats until you end it or three hours pass. The rhythm follows this morning's hill."
     )
 
     @MainActor
