@@ -38,6 +38,15 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     and Lock Screen picture (Roger, 24 December: "整个坡贯穿这个平面"; D-UI-26). Gone: the level pieces before and after the
     road, the two corners, and the landing under the moving widget's figure. He stands where he stood; the sun and the clouds keep
     clear of the line by a rule; the flat Lock Screen widget draws the four slopes at 0.55 of their angle;
+  - the scene Home answers a touch. In its foot card stand three cells, each a piece of the picture with its time and its state
+    ("Energy now: High", "7-night recovery: Normal", "Last night: Slept less"). The first touch on a cell, the sky, the road or the
+    person answers in the headline's place ("Steep hill: your recovery is very low") with one fact under it ("12% below your usual
+    over the last 7 nights", "5 h 50 asleep, usually 7 h 36", "Then medium until about 8:30 PM"); the second opens the page. The day's
+    sentence answers the same way ("That brings today to about 9,100 steps"). The answer goes after eight seconds, not under
+    VoiceOver, Switch Control or an accessibility text size. Until the first touch one line says "Tap the road, the sky or the
+    person". The header's button is the word "Details". Gone: the caption "Swipe up for the Notebook" with its stored count, and the
+    dotted mark ahead of his foot (the Steps page keeps it). A link opens Home on an answer (`longroad://scene?answer=person`). The
+    classic Home, and with it the public build, is unchanged;
   - the room in the Home Screen widgets' sky for one line of words (`SceneLayoutMetrics`), not drawn yet;
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
     the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md)).
@@ -55,7 +64,10 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       interval), and `figureAgeCause` is new beside the figure's age level (optional, not encoded when nil). The scene grids'
       fingerprints moved (`MorningTierGoldenTests`' two grids, `RecoveringSceneTests`'), and each test still gives the old value
       with the fade put back. No replay number moves (the replay lab reads no scene).
-    - SceneRendering 3.38.0 → 3.41.0 (`5f760d31`; 3.39.0 and 3.40.0 are this pass's touch on Home and its widgets' words, which come
+    - SceneRendering 3.39.0 (`ee1c6873`, inside 3.41.0 below): what the picture shows while a part answers a touch (`sceneHighlight`:
+      the sky's piece at 1.06, the road's line at 1.7 of its width), and the three marks of the key row. Without an answer every
+      picture is drawn as before; no test's stored picture, fingerprint, stored byte or replay number moves.
+    - SceneRendering 3.38.0 → 3.41.0 (`5f760d31`; 3.39.0 is the line above, 3.40.0 this pass's words on the widgets, which come
       after it): the ground's line, wash and shadow in every picture with a ground; the sky's piece nearer the middle on Recover's
       hill on the medium widget and the tour's example. No pose, place or size of the figure moves, but for the flat Lock Screen
       widget, where his ground is up to 3.1 pt lower. No stored byte and no replay number moves.

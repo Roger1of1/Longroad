@@ -392,8 +392,8 @@ scrolls above the figure where it must.
 **Reduce Motion:** words and washes change; the sky's piece and the line change without animation.
 
 **How the response is drawn.** One new environment value `sceneHighlight: ScenePart?` in SceneRendering, nil by default, read in
-`Sources/SceneRendering/WatercolorBackdrop.swift`: a `scaleEffect` on `weatherPieces` about the piece's centre, and the stroke width and opacity
-in `drawLines`. Nil draws every picture exactly as before, so widgets and image tests do not change.
+`Sources/SceneRendering/WatercolorBackdrop.swift`: a `scaleEffect` on `weatherPieces` about the lower corner of its paint that faces him (about its
+centre the grown-up in mid-stride would have met it on the smallest phones), and the stroke width and opacity in `drawLines`. Nil draws every picture exactly as before, so widgets and image tests do not change.
 The chosen part is `@State` in `HomeScenePage`, because the overlay sits in a timeline that restarts.
 
 ### 3.5 Body age, wherever it appears
