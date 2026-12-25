@@ -160,8 +160,11 @@ app target 自己只放组合根与系统框架的适配器：`App/AppEnvironmen
 
 读数与详情页的数据由 `HomeReadoutsModel`（AppPresentation，`@Observable @MainActor`，读 Insights / Scene / Experiment / HealthAccess / Settings 端口）给，
 判定都在 `Sources/AppPresentation/Readouts/` 的纯函数里（今天的报告、坡度与天气的读数、身体年龄的数、每周的线与缺数时在等什么、回填细线、projected values' fit (`ProjectionLabelFit`)、
-数据来源行、首页版面……）。这些文件只 import 纯包（例外 E10：Foundation、VitalsCore、Insights、AgeEngine、SceneEngine、FocusSession），
+数据来源行、首页版面……）。这些文件只 import 纯包（例外 E10：Foundation、VitalsCore、Insights、AgeEngine、SceneEngine、FocusSession；`HomeUsuals` also AppCore, for the typical day's steps, one rule with the widget），
 所以虽然 AppPresentation 整体只在 Mac 上编，它们可以在云端另搭的探测包里编译、跑测试。视图只排版：数字的格式化、字的选择都来自模型与纯函数。
+What the scene Home answers when it is touched (D-UI-25, 25 December 2026) is decided the same way, in pure files of `Sources/AppPresentation/Scene/`: the words
+(`SceneAnswer`, `SceneKeyCell`, `SceneDayAdvice`; each a line of the catalogue as a value, `CatalogLine`), what a touch does and how long an answer stands (`SceneTouch`);
+where a finger lands is `SceneTouchMap` in SceneRendering.
 
 **See an example** (Roger, 31 October 2026; App Review guideline 2.1, and 2.5.19 against hidden features): a visible pen link on the
 onboarding night-data page (Apple Watch path, in the footer) and on Home until the first settled picture (on the verdict card, or
