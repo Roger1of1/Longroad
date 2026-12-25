@@ -97,6 +97,10 @@ C, G, O and 小, 大, 老 under the heads. Child's day, Grown-up's day, Old-time
 Out of scope until after 15 January: Settings pages other than the rows named here, the paywall, the locked Home, notifications, Methods
 text that is not about body age, and the Live Activity beyond its two reading lines.
 
+One exception, made on 25 December: the page behind "How it works" that explains the method opens with two sections about the picture and names its
+chapters after the readings. Somebody who has just learnt "the hill is your recovery" on Home must not read there that the slope is "how much resistance your
+body has", so those two sections, the chapter names (Recovery, Energy, Steps) and the lines that still used a retired name have Home's words.
+
 ---
 
 ## 3. The screens

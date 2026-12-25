@@ -39,7 +39,7 @@ picture means?
 - For about the first four weeks the hill may be a dashed line: Longroad is still learning your usual. Nights your watch recorded in the last 90 days count.
 
 **What to look at in this build**
-- **Touch it.** Does each answer make sense to you? Is there one you don't believe?
+- **Tap it.** Does each answer make sense to you? Is there one you don't believe?
 - **Details** (the word at the top, or swipe up): every reading with a page behind it. Can you find what you look for?
 - **Body age:** one number, updated weekly, from our own formula. It needs a week of nights and a cardio fitness reading. If the page asks for one, take a few
   brisk outdoor walks with the watch.
@@ -50,7 +50,7 @@ picture means?
   - A Longroad widget from an old test build may be blank now. Remove it and add this one.
 
 **Please watch for**
-- The person on the widget: any flicker, a blank moment, two figures at once, a sudden jump to another pose, a black box.
+- The person on the widget: any flicker, a blank moment, the person drawn twice, a sudden jump to another pose, a black box.
 - Words that are cut off, or that say something else than the app does.
 - After a few days, look at Settings > Battery. Is Longroad near the top?
 
