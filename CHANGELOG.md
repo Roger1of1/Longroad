@@ -42,11 +42,13 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     ("Energy now: High", "7-night recovery: Normal", "Last night: Slept less"). The first touch on a cell, the sky, the road or the
     person answers in the headline's place ("Steep hill: your recovery is very low") with one fact under it ("12% below your usual
     over the last 7 nights", "5 h 50 asleep, usually 7 h 36", "Then medium until about 8:30 PM"); the second opens the page. The day's
-    sentence answers the same way ("That brings today to about 9,100 steps"). The answer goes after eight seconds, not under
+    sentence answers the same way ("That brings today to about 8,300 steps"). The answer goes after eight seconds, not under
     VoiceOver, Switch Control or an accessibility text size. Until the first touch one line says "Tap the road, the sky or the
     person". The header's button is the word "Details". Gone: the caption "Swipe up for the Notebook" with its stored count, and the
     dotted mark ahead of his foot (the Steps page keeps it). A link opens Home on an answer (`longroad://scene?answer=person`). The
     classic Home, and with it the public build, is unchanged;
+  - the page that explains the method opens in the same words (the hill is your recovery, the sky your energy, the person you), and
+    says when a strained morning draws you old;
   - the room in the Home Screen widgets' sky for one line of words (`SceneLayoutMetrics`), not drawn yet;
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
     the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md)).

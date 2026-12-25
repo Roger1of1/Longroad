@@ -118,12 +118,13 @@ Linux only; nothing of this lane has run on a Mac or a phone. The full Linux tes
 
 | Commit | Command | Result |
 |---|---|---|
-| `f1f6fb81` | VitalsCoreTests, the source guards (`--filter Guard` and the suites beside them), on a copy of the worktree | 296 tests in 54 suites passed |
-| `9f84b2e0` | `typecheck.sh app` in debug, beta, release and internal | 0 errors, 0 warnings |
-| `9f84b2e0` | `build-upper.sh` (AppCore, AppPresentation), `build-ui.sh` (SceneRendering, release and debug), `build-tests.sh SceneRenderingTests` | 0 errors, 0 warnings |
-| `25153477` | the pure files of AppPresentation and their tests, in a package of their own | 108 tests in 17 suites passed |
-| `ad48ebb3` | the pure files of SceneRendering and their tests, in a package of their own | 65 tests in 9 suites passed (the last run of 28 after the change to the handle) |
-| `0804b127` | `typecheck.sh app debug`; `typecheck.sh uitests` | 0 errors; the 6 errors `run-all.sh` knows (`NSPredicate(format:)` and two more of the Linux Foundation) |
+| `8eedc938` | `run.sh --filter 'VitalsCoreTests\|ActionEngineTests\|SceneEngineTests\|SceneRenderingTests\|AppPresentationTests\|AppCoreTests\|Guard'` | 1,074 tests in 198 suites passed |
+| `93872339` | `build-upper.sh` (AppCore, AppPresentation), `build-ui.sh` (SceneRendering in release and debug, SceneRenderingTests), `build-tests.sh` for AppPresentationTests, AppCoreTests and VitalsCoreTests | 0 errors, 0 warnings |
+| `93872339` | `typecheck.sh app` in debug, beta, release and internal; `typecheck.sh widget debug` | 0 errors, 0 warnings |
+| `93872339` | `typecheck.sh uitests` | the 6 errors `run-all.sh` knows (`NSPredicate(format:)` and two more of the Linux Foundation), none new |
+| `52435919` | `python3 tools/strings.py check`; `python3 tools/notebook-icons/build.py --check`; `python3 tools/repo-check/repo_check.py` | clean; clean; only links into the folders this checkout leaves out |
+
+The commits after `93872339` change documents only, or came from other lanes with the integration branch.
 
 ## For the Mac round and the phone
 

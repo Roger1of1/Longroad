@@ -2,6 +2,7 @@ import AgeEngine
 import Foundation
 import Ingestion
 import ModelEngine
+import SceneEngine
 import Testing
 import VitalsCore
 @testable import AppCore
@@ -76,14 +77,15 @@ struct MethodsContentTests {
         #expect(try body(.forecastModel).contains("不是测量"))
         // 阶段 7 Task 26：运动分两类、慢性睡眠欠账、打卡并入、30 条启用、记分卡照直说。
         let forecast = try body(.forecastModel)
-        for fact in ["60 分钟以上", "4–5 区累计 10 分钟以上", "醒着超过 16 小时", "大约一周淡去", "一键打卡", "攒够 30 条", "攒够 20 条精力回答", "照直说"] {
+        for fact in ["60 分钟以上", "4–5 区累计 10 分钟以上", "醒着超过 16 小时", "大约一周淡去", "「感觉怎样？」", "攒够 30 条", "攒够 20 条精力回答", "照直说"] {
             #expect(forecast.contains(fact), "精神预报段缺「\(fact)」")
         }
         #expect(!forecast.contains("40 条"), "阶段 4 的 40 条已改为 30 条")
         // LP2: only the energy answer calibrates; session ratings and the feel answer do not (no "energy, else feel" fallback).
-        #expect(forecast.contains("只用一键打卡里「精力」那一问的回答") && !forecast.contains("没填精力就用感觉"))
+        #expect(forecast.contains("只用「感觉怎样？」里「精力呢？」那一问的回答") && !forecast.contains("没填精力就用感觉"))
         let forecastEnglish = try #require(MethodsContent.sections.first { $0.topic == .forecastModel }).paragraphs(.en).joined(separator: " ")
-        #expect(forecastEnglish.contains("Only your answers to the energy question") && !forecastEnglish.contains("or, without it, the feeling"))
+        #expect(forecastEnglish.contains("Only your answers to the energy question under “How do you feel?”")
+            && !forecastEnglish.contains("or, without it, the feeling"))
         // R-P7-F5: the same-slot rule is per check-in, so a later check-in without energy leaves the slot without an energy answer.
         #expect(forecast.contains("同一时段只算最后一次打卡") && !forecast.contains("只算最后一次的精力"))
         #expect(forecastEnglish.contains("only the last check-in in each part of the day counts")
@@ -332,6 +334,38 @@ struct MethodsContentTests {
         let population = try #require(MethodsContent.sections.first { $0.topic == .referencePopulation })
         #expect(population.paragraphs(.en).joined().contains("SRI to \(reference)"))
         #expect(population.paragraphs(.zhHans).joined().contains("SRI 参照 \(reference)"))
+    }
+
+    @Test("D-UI-25: the page opens with what Home, its answers and Details say (the hill is your recovery, the sky your energy, the person you), and with the engines' own numbers")
+    func opensInHomesWords() throws {
+        func body(_ topic: MethodsTopic, _ language: CopyLanguage) throws -> String {
+            try #require(MethodsContent.sections.first { $0.topic == topic }).paragraphs(language).joined(separator: " ")
+        }
+        let english = try body(.readingTheScene, .en)
+        let chinese = try body(.readingTheScene, .zhHans)
+        for fact in ["The hill is your recovery", "The sky is your energy", "The person is you"] { #expect(english.contains(fact), "\(fact)") }
+        for fact in ["坡是你的恢复", "天空是你接下来一到三小时的精力", "小人就是你"] { #expect(chinese.contains(fact), "\(fact)") }
+        // What the hill compares, what a short night moves, how long an answer holds.
+        let nights = EngineParameters.SWC.rollingWindowCycles
+        let shortNight = Int(AgeParameters.Microlife.Sleep.shortThreshold / 3_600)
+        #expect(english.contains("your last \(nights) nights with your own usual") && chinese.contains("最近 \(nights) 晚和你自己的平常比"))
+        #expect(english.contains("a night under \(shortNight) hours") && chinese.contains("睡不到 \(shortNight) 小时"))
+        #expect(SceneConstants.Scene.CurrentEnergy.validity == 3 * 3_600)
+        #expect(english.contains("for up to three hours") && chinese.contains("最多管三小时"))
+        // One bad night does not make a steep hill: the page must not say it does, and says that a change is a lasting one.
+        #expect(english.contains("It only changes after a clear, lasting shift") && chinese.contains("只有明显而持续的变化才会改"))
+
+        // The names the screens no longer use (the plan, 2.4).
+        for section in MethodsContent.sections {
+            let english = ([section.title(.en)] + section.paragraphs(.en)).joined(separator: " ")
+            let chinese = ([section.title(.zhHans)] + section.paragraphs(.zhHans)).joined()
+            for former in ["the figure", "hillside", "resistance", "status", "caption line", "one-tap", "readout for each"] {
+                #expect(!english.localizedCaseInsensitiveContains(former), "\(section.topic.rawValue): \(former)")
+            }
+            for former in ["山坡", "阻力", "状态四档", "状态档", "字幕行", "一键打卡", "精神头"] {
+                #expect(!chinese.contains(former), "\(section.topic.rawValue)：\(former)")
+            }
+        }
     }
 
     @Test("A1、A4、D-UI-8：正文不再讲点小人看年龄、单击开始、「只有一个画面」与「校准中只显示 Calibrating」")

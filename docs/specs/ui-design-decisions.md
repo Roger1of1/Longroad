@@ -451,7 +451,8 @@
      paper (`SceneHomeSketch.Plan.penTakesWordsInk`; the prototype's `?state=painted`).
      1 December 2026 (D-UI-23): no state of the scene Home has notes (a morning without a sleep record had those with a
      reading); a settled morning differs from the first run in its words and links, its handle, and the taps on the sky's piece
-     and the figure (`SceneHomeSketch.Plan.pictureOpensPages`).
+     and the figure (`SceneHomeSketch.Plan.pictureOpensPages`). Since 25 December 2026 (D-UI-25) the first touch on a part
+     answers in the headline and the second opens its page; the property keeps its name.
 - **Unchanged:** the watercolor picture and the illustrator's figure (D-UI-13, 16), no generated imagery (D-UI-2), the fonts,
   the pen blue, the paper and its cards one level down (D-UI-15), D-UI-18's motion language, and the picture's hard limit of
   30 frames a second (D-UI-16; Roger, 10 November 2026: "这个不能改，这是硬限制"). No engine output, stored byte or frame-rate
@@ -759,15 +760,16 @@
 - **The rules.** The specification, with every word, size and state: [the plan](../plans/2026-12-24-clear-first-minute.md). In short:
   1. **One name per reading, everywhere:** Recovery (the hill; the last 7 nights), Energy (the sky; now), You today (the person; last night), Steps, Body age.
      A picture word stands only beside its meaning ("Rain: low energy until about 5:00 PM"). "Age", "younger" and "older" belong to Body age alone.
-  2. **The picture is labelled in the foot card,** never over the figure: three cells, Energy, Recovery, You today, each with its value. Touching a cell,
-     the sky, the hill or the person makes the headline answer; a second touch opens that reading's page.
+  2. **The picture is labelled in the foot card,** never over the figure: three cells, Energy now, 7-night recovery, Last night, each with its value. Touching a
+     cell, the sky, the road or the person makes the headline answer, with a number beside the person's usual under it; a second touch opens that reading's page.
   3. **The first screen after install is the picture itself,** on a sample day with three choices (Rested, Usual, Worn out). No tutorial. "Use my data" or
      "Look around first": whoever looks around first is asked for nothing.
   4. **Nothing needs a tap to be revealed.** Body age opens at once: one number, "By our formula, your body age is", without a range, a band or
      "on par". One switch in Settings hides it. The number itself is less cautious with AgeEngine 3.8.0 (plan section 4; needs Roger's yes): a typical person reads
      about their real age instead of two years older, a fit one younger. Without a cardio fitness reading there is no number.
-  5. **The widget says one sentence and answers a tap:** its sky carries the day's sentence; touching the person says why (You today, Recovery, Energy in
-     turn). He walks by day and sits only for a reason.
+  5. **The widget says one sentence and answers a tap:** its sky carries one line, last night's hours until 11:00 and the day's sentence after that. One touch
+     turns the line into the person's number beside their usual and names the sky ("Medium energy") and the hill ("7-night recovery: low") for ten seconds;
+     the next touch opens the app. He walks by day and sits only for a reason.
 - **What it replaces.** D-UI-10 item 7 and A4 (body age hidden on every visit) and D-UI-14 item 1's veil; D-UI-12's page headings for these readings and its
   slope words Go, Steady, Care and Recover as visible words (the engine's tiers keep their names); D-UI-19 items 4 and 6 as far as they name the sheet
   ("Notebook" becomes "Details") and the onboarding pages; the tap behaviour in D-UI-23 (a touch answers first, the second opens); the visible words of
