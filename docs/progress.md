@@ -387,9 +387,11 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     "Choices made without Roger" and "Open for Roger"). The choices: no scrolling road on Home (stops and starts play in
     place); the joins dissolve on a slope instead of cutting; the last posture is kept in memory only; the grown-up's run has
     no transition; only the played frames of the transitions are in the repository; the tired and recovering rests blink
-    too. The open point: `google/nano-banana` made several keys and the belly edit, and the rights section of
-    `Widget/DrawnFigure/PROVENANCE.md` does not cover that service yet. Recommendation: keep the six as built, and add the
-    service's terms to that section before any public release.
+    too. The open point: `google/nano-banana` made several keys and the belly edit. Since 25 December 2026 the rights section
+    of `Widget/DrawnFigure/PROVENANCE.md` has a row for it: Replicate's terms, read, give the output to the customer, commercial
+    use included; the model page and Google's API terms are known only from a web search's summaries, which say nothing against
+    it. Recommendation: keep the six as built, and open those two pages by hand before any public release (two minutes in a
+    browser).
 18. **The finished widget's line of diagnosis.** Which widget is the finished one is settled: asked at about 13:20 on 17
     December 2026 (after "能不能把多余的widget删掉就只剩下成品"), Roger answered at about 08:35 on 18 December: "只留会动的",
     the recommended way. Built that morning (the entry of 18 December): on the test builds' Home Screen only the moving

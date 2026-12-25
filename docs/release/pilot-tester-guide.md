@@ -46,7 +46,7 @@ picture means?
 - **The moving widget.** To add it:
   1. Touch and hold an empty spot of the Home Screen until the icons jiggle. Tap Edit, then Add Widget.
   2. Search for Longroad and choose Hillside Walker, small or medium.
-  3. Tap the person on the widget: the line answers. Tap again, and the app opens.
+  3. Tap the person on the widget: the line shows your number beside your usual, and two words name the sun and the hill. Tap again, and the app opens.
   - A Longroad widget from an old test build may be blank now. Remove it and add this one.
 
 **Please watch for**
