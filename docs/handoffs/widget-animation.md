@@ -12,9 +12,9 @@ they change what this page says (the seat and the knees, the lane cap, a master 
 
 ## What it is
 
-- **Two widgets, neither in the public build** (registered in `Widget/LongroadWidgetBundle.swift`): the drawn figure's in the
+- **Three widgets, none in the public build** (registered in `Widget/LongroadWidgetBundle.swift`): the drawn figure's in the
   Internal and Beta builds (compiled under `LONGROAD_FREE`), its motion test in the Internal build alone since 17 December 2026
-  (`LONGROAD_MOTION_TEST` on top of `LONGROAD_FREE`, project.yml).
+  (`LONGROAD_MOTION_TEST` on top of `LONGROAD_FREE`, project.yml), and beside it since 25 December 2026 the words test.
   - The drawn figure's widget (`Widget/DrawnFigure/DrawnFigureWidget.swift`, small and medium), in the gallery "Hillside
     Walker" / "山坡小人" since 18 December 2026 (until then "Longroad — drawn figure (prototype)"; the next bullet): the
     Hillside Walker's widget with the figure drawn as one of six drawn stills of the child (D-UI-21), chosen by the entry's
@@ -29,6 +29,9 @@ they change what this page says (the seat and the knees, the lane cap, a master 
     the technique from the prototype's gating. To look at it on a phone, install the Internal build (scheme `Longroad
     Internal`). Its probe's 30 fonts (`LRDrawnProbeSeated*`, 1.63 MB in the widget and again in the app) still ship in Beta,
     unused there: taking them out needs a second widget Info.plist and a harness rule of its own, not done.
+  - "Longroad — words test (MVP)" (`Widget/DrawnFigure/WordsTestWidget.swift`): the drawn widget itself over a made-up morning,
+    the same one at any hour, to try the words and the touch. A simulator, or a phone before its first night, has nothing to
+    say, and a sample may never stand in the real widget.
 - **One Hillside Walker on the Home Screen (18 December 2026).** Roger, asked which of the two widgets is the finished one:
   "只留会动的". In the Internal and Beta builds the drawn widget is the Hillside Walker's Home Screen widget:
   - it shows the Hillside Walker's own name in the gallery (`WidgetCopy.displayName`), and its own name and sentence are gone
@@ -102,15 +105,17 @@ Three people who had never seen the app were shown the widget alone: "a sticker"
   the picture, and nothing round it does** (no mask, opacity, blend or group: `WidgetWordsGuardTests`), because the clip is up to a
   hundred timer texts, and whatever held them made them flicker or drew a black box.
 - **The control over him is a `Toggle` that is always off.** WidgetKit draws a toggle's two states ahead, so the answer comes with the
-  finger and not with the next timeline. `DrawnFigureWords.control` is the one constant that puts a `Button` in its place, whose answer
+  finger and not with the next timeline. `DrawnFigureWords.chosen` is the one constant that puts a `Button` in its place, whose answer
   comes when the new timeline does. Under the line lies such a button too, for a phone that keeps the toggle's touches to its frame.
 - **The touch is stored** as one App Group value, `widget.tap` (`WidgetTap`: the size, the time, how many were answered). A second touch
   while the answer stands changes nothing. Delete All Data clears it.
 - **VoiceOver** hears one button, "What the picture says", with the line as its value, then the picture. Where the system hides private
   content (a locked phone) no word is drawn.
+- **To try it without a night:** the Internal build's "Longroad — words test (MVP)". Its small size has the toggle and its medium size
+  the button, so one build tries both on a phone. `tools/widget-sim-check.sh` touches the small one.
 - **A cost to know:** the words add no font, no picture and no timer. An entry that is about to answer holds the texts of both states.
 
-**If the phone shows a fault,** in this order: the button instead of the toggle (`DrawnFigureWords.control`); no control at all
+**If the phone shows a fault,** in this order: the button instead of the toggle (`DrawnFigureWords.chosen`); no control at all
 (`WidgetLine.answer` nil: the line alone, and every touch opens the app); a build whose widget does not move (next section).
 
 ## A build whose widget does not move (`LONGROAD_STILL_WIDGET`, 25 December 2026)
@@ -351,6 +356,7 @@ corner on the pixel grid (`snapped`).
 | `Widget/DrawnFigure/DrawnFigureWidget.swift` | The drawn widget (the Hillside Walker's Home Screen sizes in Internal and Beta), its light picture (`DrawnFigureLightScene`), the kill switch's reader, the drawings' loader, the font-registration check and the request log (`DrawnFigureRequestLog`) |
 | `App/Home/DrawnFigure.swift` | The Settings rows: the kill switch ("Moving widget", Beta and Internal) and, in Internal alone since 25 December 2026, the figure preview, the stopwatch's page (`DrawnFigureStopwatchPage`, "Widget start times (beta)") and its file's removal on Delete All Data, the clip preview ("Widget clip (beta)", 28 November 2026; its words also name a picked pack on the stopwatch's page) |
 | `Widget/DrawnFigure/MotionTestWidget.swift` | The motion test widget |
+| `Widget/DrawnFigure/WordsTestWidget.swift` | The words test widget: the drawn widget over a made-up morning (25 December 2026) |
 | `Widget/Views/WidgetSample.swift` | `unredactedSample(_:)`: the placeholder, the gallery's sample, drawn as it is, not masked into grey blocks (26 November 2026; "Pitfall" above) |
 | `Widget/DrawnFigure/drawn-loops.json`, `LRDrawn*.ttf` | The baked table and its fonts: 283 fonts, 14.87 MB on 20 November 2026 (six loops of 20, A's 100, B's 60, three pulses; A's `overheadFrames` for the timed check); 313 fonts, 14,447,312 bytes before the packs; **453 fonts, 22,721,760 bytes since 28 November 2026** (the seven drawn packs under `ages` add 140); **415 fonts, 20,131,664 bytes since 16 December 2026** (Three Ages v4: four packs, and the grown-up's and the older man's stand and seat as cycles; [v4-integration.md](v4-integration.md)). Written by the bake, never by hand |
 | `Widget/DrawnFigure/Info-Prototype.plist`, `App/Info-Prototype.plist` | Widget and app Info.plists of Internal and Beta, with every font in `UIAppFonts` (the app bundles them too since 18 November, so whichever process draws the timer finds them). Written by the bake |
@@ -406,7 +412,9 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
   (`tools/widget-sim-check/analyze.py`: CHANGES ACTION at two or more). `tools/widget-sim-check/timed_check.py` then checks that
   the screenshots follow the sequence's phase in order. Since 26 November 2026 it also films the first 10 s after each Add
   Widget and judges them (`first_frames.py`, step 4b: no grey box, the picture settles and stays; "Pitfall" above) and keeps the
-  widget's request log. Give the script the T7's `LONGROAD_DERIVED_DATA` (CLAUDE.md). Latest
+  widget's request log. Since 25 December 2026 it touches the words too (step 3c, after the film: the words test placed, then him,
+  him again, the line, the far side; `touches.log`, the pictures in `touches/`), and says after how many milliseconds the words
+  were there. Give the script the T7's `LONGROAD_DERIVED_DATA` (CLAUDE.md). Latest
   evidence: `docs/ui-screenshots/widget-sim-7b4ff08d/` (both widgets drew the figure in every screenshot, 41 distinct pictures and
   3 changes of action each; 88 of 88 timed screenshots in phase).
 - **What the simulator cannot show:** it redraws every timer in step, so it cannot show the phone's flicker, its memory limits or

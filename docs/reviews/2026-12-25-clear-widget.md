@@ -42,7 +42,9 @@ Not in this lane: the second step (plan 3.8.5).
   - The handbook's sections, the contact sheet ([words.jpg](media/2026-12-25-clear-widget/words.jpg)), two pictures to show a
     person ([day.jpg](media/2026-12-25-clear-widget/day.jpg), [evening.jpg](media/2026-12-25-clear-widget/evening.jpg)) and their tool
     (`tools/watercolor-art/render_widget_words.py`).
-- In work: the first complete build and the filtered tests of the words' code; the simulator check's taps.
+  - The simulator check touches the words: the Internal build's words test (`Widget/DrawnFigure/WordsTestWidget.swift`, the drawn widget over
+    a made-up morning; small with the toggle, medium with the button), a second UI test (`testTouchTheWords`) and the script's step 3c.
+- In work: the last type-check and the last filtered tests.
 - Next: see "For the Mac round and the phone".
 - **For the merge: SceneRendering's version.** This lane's paragraph in `SceneRendering.swift` is 3.40.0, between 3.39.0 and 3.41.0;
   `SceneRendering.version` and its pin stay 3.41.0.
@@ -86,6 +88,11 @@ Not in this lane: the second step (plan 3.8.5).
   every one passes but `scene.keyRow`'s pin, added since. The new fingerprints (`MorningTierGoldenTests` 0xf3f3_79cb_8d17_0ba9 and
   0x248e_2897_f8a6_d582, `RecoveringSceneTests` 0xa2a7_8bfd_4227_c0e3) were computed on Linux; they do not depend on the math library, and
   the Mac round confirms them.
+- The words' code, `--filter "SceneLine|SceneSkyClearance|WidgetCoreTests|SceneWidgetEntry|DrawnFigure|Guard|SceneRenderingTests"` (13:49 UTC,
+  the first complete run): 344 of 349 tests passed. The other five were this lane's own limits on the smallest widgets (141 to 155 pt high,
+  the iPhone SE and mini): there the hint met the sun and the hill's word was set smaller. Both rooms are shares of the picture's height
+  since, as the line's band is.
+- `tools/widget-sim-check/tests`: `test_script.py` 26 tests, `test_names.py` 7, all pass.
 - The words' ink: `render_widget_words.py check`: 4.95:1 at the least (the hill's wash at night), 5.47:1 on the sky, 4.5:1 asked.
 
 ## For the Mac round and the phone

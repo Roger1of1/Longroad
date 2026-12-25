@@ -32,6 +32,13 @@ final class WidgetSimCheckTests: XCTestCase {
         ("Longroad — motion test (MVP)", "motion-test"),
         ("Hillside Walker", "prototype"),
     ]
+    /// The widget `testTouchTheWords` places (25 December 2026, D-UI-25): the drawn widget over a made-up morning, `WordsTestCopy.name` in
+    /// Widget/DrawnFigure/WordsTestWidget.swift. A fresh simulator has had no night, so its Hillside Walker has no words and nothing to
+    /// touch.
+    static let wordsTest = "Longroad — words test (MVP)"
+    /// Its line at rest, and what a touch turns that into: `WidgetFacts`' words for `WordsTestDay`. test_names.py holds them to it.
+    static let lineAtRest = "Slept 5 h 50, so you look old"
+    static let lineAnswered = "Slept 5 h 50, usually 7 h 36"
     static let springboardIdentifier = "com.apple.springboard"
     static let timeout: TimeInterval = 10
     /// How often a wait looks again.
@@ -47,6 +54,8 @@ final class WidgetSimCheckTests: XCTestCase {
         let type: XCUIElement.ElementType
         let frame: CGRect
         let label: String
+        /// What the element says beside its name: the words test's control has the line at rest there.
+        var value: String = ""
     }
 
     private var step = 0
@@ -54,26 +63,11 @@ final class WidgetSimCheckTests: XCTestCase {
 
     @MainActor
     func testPlaceTheDrawnFigureWidgets() throws {
-        let environment: [String: String] = ProcessInfo.processInfo.environment
-        try XCTSkipUnless(
-            environment["LONGROAD_WIDGET_SIM_CHECK"] == "1",
-            "tools/widget-sim-check.sh runs this on the Internal configuration (TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1)"
-        )
+        try skipUnlessAsked()
         continueAfterFailure = false
         defer { attachTranscript() }
 
-        // The app once, so the system knows its widgets (until its first window shows), then the Home Screen (until an icon shows).
-        let app = XCUIApplication()
-        app.launch()
-        let launched: Bool = app.windows.firstMatch.waitForExistence(timeout: Self.timeout * 3)
-        log(launched ? "launched the app" : "launched the app (no window seen within \(Int(Self.timeout * 3)) s)")
-        XCUIDevice.shared.press(.home)
-        let springboard = XCUIApplication(bundleIdentifier: Self.springboardIdentifier)
-        springboard.activate()
-        guard waitUntil(Self.timeout, { self.find(springboard, labels: nil, types: [.icon]) != nil }) else {
-            throw stop("no Home Screen icon after pressing home", springboard)
-        }
-        snap("home")
+        let springboard: XCUIApplication = try homeScreen(after: XCUIApplication())
         let screen: CGRect = springboard.frame
         let image: UIImage = XCUIScreen.main.screenshot().image
         let pixelWidth: Int = Int(image.size.width * image.scale)
@@ -96,7 +90,87 @@ final class WidgetSimCheckTests: XCTestCase {
         reportRectangles(springboard)
     }
 
+    /// The touches (25 December 2026, D-UI-25; docs/plans/2026-12-24-clear-first-minute.md, section 3.13): puts the words test beside the two
+    /// widgets and touches it as a person would. On him: the words name the picture. Again, while they stand: the app opens. After ten
+    /// seconds the line is back by itself. On the line: the words again. On the far side, clear of him and the line: the app opens.
+    ///
+    /// Each is a line `TOUCHED <what> ok …` or `TOUCHED <what> FAILED …`, which the script counts; the test fails when one did not hold. The
+    /// first moments after a touch are filmed (attachments `widget_sim_touch_<what>_<nn>_<ms>ms`): the toggle shows the answer before the
+    /// new timeline is there, and only a picture tells that, because SpringBoard's tree has the new words with the timeline.
+    @MainActor
+    func testTouchTheWords() throws {
+        try skipUnlessAsked()
+        continueAfterFailure = false
+        defer { attachTranscript() }
+
+        let app = XCUIApplication()
+        let springboard: XCUIApplication = try homeScreen(after: app)
+        try enterEditMode(springboard)
+        try openGallery(springboard)
+        try addWidget(named: Self.wordsTest, tag: "words-test", in: springboard)
+        leaveEditMode(springboard)
+        guard isAtRest(springboard, within: Self.timeout * 2), let placed = wordsTest(springboard) else {
+            throw stop("the words test does not say \"\(Self.lineAtRest)\"", springboard)
+        }
+        let picture: CGRect = placed.picture
+        log("WORDSTEST \(describe(picture))")
+        snap("words-at-rest")
+
+        // As shares of the small widget's picture: he stands near its left edge, the line runs along its top, and the far side is level
+        // with him and under the line, so inside the box round the two and in neither.
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: picture.minX + x * picture.width, y: picture.minY + y * picture.height)
+        }
+        let him: CGPoint = point(0.19, 0.62)
+        let line: CGPoint = point(0.4, 0.11)
+        let farSide: CGPoint = point(0.75, 0.62)
+        var failed: [String] = []
+
+        for (what, place) in [("him", him), ("line", line)] {
+            if let milliseconds = answer(toTouchAt: place, named: what, in: springboard) {
+                log("TOUCHED \(what) ok: the words after \(milliseconds) ms")
+            } else {
+                log("TOUCHED \(what) FAILED: no \"\(Self.lineAnswered)\" within \(Int(Self.timeout)) s")
+                failed.append(what)
+            }
+            // While the words stand a touch anywhere opens the app, on him too; it is tried once.
+            if what == "him", !opensTheApp(app, touching: place, named: "again", from: springboard) { failed.append("again") }
+            if !isAtRest(springboard, within: Self.timeout * 3) {
+                log("TOUCHED rest FAILED: the line is not back \(Int(Self.timeout * 3)) s after \(what)")
+                failed.append("rest after \(what)")
+            }
+        }
+        if !opensTheApp(app, touching: farSide, named: "far-side", from: springboard) { failed.append("far-side") }
+        if !failed.isEmpty {
+            throw stop("touches that did not do what they should: \(failed.joined(separator: ", "))", springboard)
+        }
+    }
+
     // MARK: - Steps
+
+    private func skipUnlessAsked() throws {
+        let environment: [String: String] = ProcessInfo.processInfo.environment
+        try XCTSkipUnless(
+            environment["LONGROAD_WIDGET_SIM_CHECK"] == "1",
+            "tools/widget-sim-check.sh runs this on the Internal configuration (TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1)"
+        )
+    }
+
+    /// Launches `app` once, so the system knows its widgets (until its first window shows), then shows the Home Screen (until an icon does).
+    @MainActor
+    private func homeScreen(after app: XCUIApplication) throws -> XCUIApplication {
+        app.launch()
+        let launched: Bool = app.windows.firstMatch.waitForExistence(timeout: Self.timeout * 3)
+        log(launched ? "launched the app" : "launched the app (no window seen within \(Int(Self.timeout * 3)) s)")
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: Self.springboardIdentifier)
+        springboard.activate()
+        guard waitUntil(Self.timeout, { self.find(springboard, labels: nil, types: [.icon]) != nil }) else {
+            throw stop("no Home Screen icon after pressing home", springboard)
+        }
+        snap("home")
+        return springboard
+    }
 
     /// Long-press empty space (or an icon, then "Edit Home Screen") until the Home Screen jiggles.
     @MainActor
@@ -306,6 +380,65 @@ final class WidgetSimCheckTests: XCTestCase {
         }
     }
 
+    // MARK: - The words test
+
+    /// The words test's widget in SpringBoard's tree: where its picture is, and its words (at rest the value of the control over him, after a
+    /// touch the label of the words that stand). nil while neither is there.
+    @MainActor
+    private func wordsTest(_ springboard: XCUIApplication) -> (picture: CGRect, says: String)? {
+        let elements: [Seen] = seen(springboard)
+        var icon: CGRect?
+        for element in elements {
+            if element.type == .icon, element.frame.width >= 100, element.frame.height >= 100 { icon = element.frame }
+            let says: String? = [element.value, element.label].first { $0.contains(Self.lineAtRest) || $0.contains(Self.lineAnswered) }
+            guard let says, let icon else { continue }
+            return (picture(in: icon, of: elements), says)
+        }
+        return nil
+    }
+
+    @MainActor
+    private func isAtRest(_ springboard: XCUIApplication, within timeout: TimeInterval) -> Bool {
+        waitUntil(timeout) { self.wordsTest(springboard)?.says.contains(Self.lineAtRest) == true }
+    }
+
+    /// Touches `point`, films the first moments, and waits for the answer: the milliseconds until SpringBoard's tree has it; nil when it
+    /// does not come.
+    @MainActor
+    private func answer(toTouchAt point: CGPoint, named name: String, in springboard: XCUIApplication) -> Int? {
+        let touched = Date()
+        touch(point, in: springboard)
+        func milliseconds() -> Int { Int((Date().timeIntervalSince(touched) * 1000).rounded()) }
+        for number in 0..<4 {
+            let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            attachment.name = "widget_sim_touch_\(name)_0\(number)_\(milliseconds())ms"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        let came: Bool = waitUntil { self.wordsTest(springboard)?.says.contains(Self.lineAnswered) == true }
+        return came ? milliseconds() : nil
+    }
+
+    /// Whether a touch at `point` brings the app to the front (logged as `TOUCHED <name>`); the Home Screen is in front again afterwards.
+    @MainActor
+    private func opensTheApp(
+        _ app: XCUIApplication, touching point: CGPoint, named name: String, from springboard: XCUIApplication
+    ) -> Bool {
+        touch(point, in: springboard)
+        let opened: Bool = app.wait(for: .runningForeground, timeout: Self.timeout)
+        snap("touched-\(name)")
+        log("TOUCHED \(name) \(opened ? "ok: the app opened" : "FAILED: the app did not open")")
+        XCUIDevice.shared.press(.home)
+        waitUntil { self.wordsTest(springboard) != nil }
+        return opened
+    }
+
+    @MainActor
+    private func touch(_ point: CGPoint, in springboard: XCUIApplication) {
+        let origin: XCUICoordinate = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+        origin.withOffset(CGVector(dx: point.x, dy: point.y)).tap()
+    }
+
     // MARK: - Waiting
 
     /// Looks at `condition` every `poll` seconds until it holds or `timeout` seconds have passed; whether it held (review
@@ -363,8 +496,7 @@ final class WidgetSimCheckTests: XCTestCase {
             }
             let rect: CGRect
             if let home = match.icon {
-                let inside: [CGRect] = boxes.filter { $0 != home && home.contains($0) }
-                rect = inside.min { $0.width * $0.height < $1.width * $1.height } ?? home
+                rect = picture(in: home, of: elements)
             } else {
                 let centre = CGPoint(x: match.seen.frame.midX, y: match.seen.frame.midY)
                 let around: [CGRect] = boxes.filter { $0.contains(centre) }
@@ -372,6 +504,15 @@ final class WidgetSimCheckTests: XCTestCase {
             }
             log("RECT \(widget.tag) \(describe(rect))")
         }
+    }
+
+    /// The picture of the widget whose icon is `icon`: the smallest box of at least 100 points inside it (without the name under it).
+    @MainActor
+    private func picture(in icon: CGRect, of elements: [Seen]) -> CGRect {
+        let inside: [CGRect] = elements.map(\.frame).filter { frame in
+            frame.width >= 100 && frame.height >= 100 && frame != icon && icon.contains(frame)
+        }
+        return inside.min { $0.width * $0.height < $1.width * $1.height } ?? icon
     }
 
     // MARK: - Finding and touching
@@ -389,7 +530,7 @@ final class WidgetSimCheckTests: XCTestCase {
         var found: [Seen] = []
         var pending: [any XCUIElementSnapshot] = [root]
         while let next = pending.popLast() {
-            found.append(Seen(type: next.elementType, frame: next.frame, label: next.label))
+            found.append(Seen(type: next.elementType, frame: next.frame, label: next.label, value: next.value as? String ?? ""))
             pending.append(contentsOf: next.children.reversed())
         }
         return found

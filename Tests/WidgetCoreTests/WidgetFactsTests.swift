@@ -100,6 +100,22 @@ struct WidgetFactsTests {
         ], morning: true)
     }
 
+    /// tools/widget-sim-check.sh touches the Internal build's words test (`Widget/DrawnFigure/WordsTestWidget.swift`) and looks for two
+    /// sentences on the simulator's Home Screen. Neither the widget nor the UI test can be imported here, so their text is read: the made-up
+    /// morning is this one, and the sentences are what it says.
+    @Test("The simulator check looks for what the words test's made-up morning says")
+    func theWordsTestsMorning() throws {
+        let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let widget = try String(contentsOf: root.appendingPathComponent("Widget/DrawnFigure/WordsTestWidget.swift"), encoding: .utf8)
+        #expect(widget.contains("figureAge: .old, figureAgeCause: .sleepLength"))
+        #expect(widget.contains("readout: DayReadout(night: NightHours(asleepHours: 5 + 50.0 / 60, usualHours: 7.6))"))
+        let morning = Self.said(Self.picture(age: .old, cause: .sleepLength, readout: Self.readout()), morning: true)
+        let answered: String = try #require(morning.answer).line
+        let check = try String(contentsOf: root.appendingPathComponent("UITests/WidgetSimCheckTests.swift"), encoding: .utf8)
+        #expect(check.contains("static let lineAtRest = \"\(morning.rest.line)\""))
+        #expect(check.contains("static let lineAnswered = \"\(answered)\""))
+    }
+
     @Test("Another reason is said without hours, and a touch does not claim the hours explain it; the same without the two numbers")
     func theOtherReasons() {
         let known: [(FigureAgeLevel, FigureAgeCause, String, String)] = [

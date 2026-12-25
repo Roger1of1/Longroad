@@ -37,6 +37,10 @@ struct WidgetWordsGuardTests {
         // What it is handed are words and numbers; a view handed in could be the picture.
         let handed: String = WidgetPlaceholderGuardTests.text(of: words, from: "struct DrawnFigureWords: View {", to: "enum Control {")
         #expect(handed.contains("let line: WidgetLine") && !handed.contains("ViewBuilder") && !handed.contains("AnyView"))
+        // The widget people have takes the one constant's control; only the words test gives another.
+        let widget: String = try Self.code("Widget/DrawnFigure/DrawnFigureWidget.swift")
+        #expect(widget.contains("DrawnFigureEntryView(entry: entry)\n"))
+        #expect(widget.contains("var control: DrawnFigureWords.Control = DrawnFigureWords.chosen"))
     }
 
     @Test("In the entry's view the words come after the picture in one stack, a sibling of it, and no effect wraps the two")

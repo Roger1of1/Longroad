@@ -59,6 +59,7 @@ public struct XCUIGestureVelocity: Sendable { public init(_ v: CGFloat) {}; publ
 public protocol XCUIElementAttributes {
     var identifier: String { get }
     var frame: CGRect { get }
+    var value: Any? { get }
     var label: String { get }
     var elementType: XCUIElement.ElementType { get }
 }
@@ -114,6 +115,9 @@ public struct XCUIAccessibilityAuditType: OptionSet, Sendable {
     public static let all = XCUIAccessibilityAuditType(rawValue: ~0)
 }
 @MainActor open class XCUIApplication: XCUIElement {
+    /// The SDK's (UITests/WidgetSimCheckTests: whether a touch on a widget brings the app to the front).
+    public enum State: UInt { case unknown = 0, notRunning, runningBackgroundSuspended, runningBackground, runningForeground }
+    public func wait(for state: XCUIApplication.State, timeout: TimeInterval) -> Bool { false }
     public override init() {}
     public init(bundleIdentifier: String) {}
     public var launchArguments: [String] = []

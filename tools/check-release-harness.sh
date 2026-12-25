@@ -87,6 +87,9 @@
 #                             tools/testflight-upload.sh runs this check on the archive, so such a build is not uploaded
 #      widget.motion-test     its kind, `com.longroad.app.widget.motion-test`. Until 25 December 2026 a needle for Release only: the
 #                             Beta's stopwatch page named the kind
+#      WordsTestWidget        the words test (25 December 2026, D-UI-25; `Widget/DrawnFigure/WordsTestWidget.swift`, under the same
+#                             flags): the drawn widget over a made-up morning, for the simulator check's touches; "(MVP)" is in its
+#                             gallery name too
 #    and, since 25 December 2026 (D-UI-25: the Beta is what people see, so nothing in it says "beta"), the testers' tools, until then
 #    needles for Release only:
 #      FigureAgePreview       the figure preview (the daily age's phase 2, 11 November 2026): the app's `FigureAgePreviewSetting` /
@@ -161,7 +164,7 @@ NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPubli
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
 RELEASE_ONLY_NEEDLES=(TouchHintStore LongroadTouchHint drawn-prototype drawn-standing LRDrawn LongroadDrawnFigureStill drawn-figure-stopwatch)
 # Searched in Release and in Beta (see 1. above): compiled into Internal alone on purpose.
-RELEASE_AND_BETA_NEEDLES=(MotionTestWidget '(MVP)' widget.motion-test FigureAgePreview DrawnFigureDiagnostic DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
+RELEASE_AND_BETA_NEEDLES=(MotionTestWidget '(MVP)' widget.motion-test WordsTestWidget FigureAgePreview DrawnFigureDiagnostic DrawnFigureStopwatchLog DrawnFigureStopwatchPage DrawnFigureClipPreview LongroadDrawnFigureClip)
 SHIPPING_CONFIGURATIONS=(Release Internal Beta)
 # The drawn-figure prototype (see 3. above): its table, where the Internal and Beta builds carry it, and the repository's copy.
 DRAWN_FIGURE_TABLE=drawn-figure.json

@@ -137,6 +137,8 @@ struct DrawnFigureEntry: TimelineEntry {
 struct DrawnFigureTimelineProvider: TimelineProvider {
     /// The widget's kind (`DrawnFigureWidget.kind`), for its warm-up mark.
     let kind: String
+    /// Where its day comes from: the app's snapshot. The Internal build's words test gives a made-up one (`WordsTestDay`).
+    var day: @Sendable () async -> SceneWidgetTimeline = { await WidgetStoreAccess.loader().timeline() }
 
     func placeholder(in context: Context) -> DrawnFigureEntry {
         let started = Date()
@@ -156,8 +158,9 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
             completion(DrawnFigureEntry(scene: SceneEntry(content: sample, isSample: true), startsStill: true))
             return
         }
+        let day = self.day
         Task {
-            let timeline: SceneWidgetTimeline = await Self.worded(family: family)
+            let timeline: SceneWidgetTimeline = await Self.worded(day, family: family)
             let shown: SceneWidgetEntry = timeline.entries.first ?? .placeholder(.noScene, at: Date())
             DrawnFigureRequestLog.snapshot(kind: kind, family: family, preview: false, started: started)
             completion(DrawnFigureEntry(scene: SceneEntry(content: shown), startsStill: true))
@@ -166,8 +169,8 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
 
     /// The Hillside Walker's timeline with the words in its sky (`SceneWidgetTimeline.withWords`), as far as the touches on the widget
     /// of this size have gone (`WidgetTap`, one App Group value).
-    private static func worded(family: WidgetFamily) async -> SceneWidgetTimeline {
-        let timeline: SceneWidgetTimeline = await WidgetStoreAccess.loader().timeline()
+    private static func worded(_ day: @Sendable () async -> SceneWidgetTimeline, family: WidgetFamily) async -> SceneWidgetTimeline {
+        let timeline: SceneWidgetTimeline = await day()
         let tap: WidgetTap? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier).flatMap(WidgetTap.stored(in:))
         return timeline.withWords(
             tap: tap, size: DrawnFigureWarmUp.size(family), calendar: .current, language: WidgetLanguage.current
@@ -177,9 +180,10 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<DrawnFigureEntry>) -> Void) {
         let kind: String = self.kind
         let family: WidgetFamily = context.family
+        let day = self.day
         Task {
             let now = Date()
-            let timeline: SceneWidgetTimeline = await Self.worded(family: family).renewedForDrawnFigure(now: now)
+            let timeline: SceneWidgetTimeline = await Self.worded(day, family: family).renewedForDrawnFigure(now: now)
             var entries: [DrawnFigureEntry] = SceneTimelineProvider.entries(timeline).map { DrawnFigureEntry(scene: $0) }
             let cold: Bool = DrawnFigureWarmUp.startsStill(kind: kind, family: family, now: now)
             if cold, let first = entries.first {
@@ -324,6 +328,10 @@ enum DrawnFigureWarmUp {
 /// bottom edge of a still, where the words in the sky leave it room.
 struct DrawnFigureEntryView: View {
     let entry: DrawnFigureEntry
+    /// Whose entry it is, for the stopwatch.
+    var kind: String = DrawnFigureWidget.kind
+    /// What answers a touch on him.
+    var control: DrawnFigureWords.Control = DrawnFigureWords.chosen
 
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -344,7 +352,7 @@ struct DrawnFigureEntryView: View {
             environment: environment, placeholder: scene.content.placeholder, language: WidgetLanguage.current
         )
         // The stopwatch (27 November 2026): this entry drawn, once, and what it showed.
-        let _: Void = DrawnFigureStopwatchLog.rendered(picture, kind: DrawnFigureWidget.kind, family: family, entry: entry)
+        let _: Void = DrawnFigureStopwatchLog.rendered(picture, kind: kind, family: family, entry: entry)
         #else
         let tester: String? = nil
         #endif
@@ -365,7 +373,7 @@ struct DrawnFigureEntryView: View {
             }
             #endif
             if let line = scene.content.line {
-                DrawnFigureWords(line: line, parameters: parameters, date: scene.date)
+                DrawnFigureWords(line: line, parameters: parameters, date: scene.date, control: control)
             }
         }
     }

@@ -20,8 +20,8 @@ struct BuildVariantGuardTests {
     /// (`motionTestCondition`): the motion test and, since 25 December 2026 (D-UI-25: the Beta is what people see, so nothing in it
     /// says "beta"), the drawn widget's stopwatch, its diagnostic line, its clip preview and the figure preview.
     static let internalOnlyFiles: [String] = [
-        "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift",
-        "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift",
+        "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/WordsTestWidget.swift",
+        "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift",
     ]
 
     /// The compilation conditions around each line of `code` (its lines, trimmed), the outermost first, as they are written; the lines
@@ -227,7 +227,7 @@ struct BuildVariantGuardTests {
     /// night its motion test, `Widget/DrawnFigure/MotionTestWidget.swift`; since 20 November 2026 their words and diagnostic line,
     /// `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (until then in WidgetCore). Since 18 December 2026 `Widget/SceneWidget.swift`
     /// reads it too, for the sizes the painted scene's widget offers (`hillsideWalkerSizesByBuild`). Since 25 December 2026 (D-UI-25)
-    /// the drawn widget's picture, its words, the intent of a touch on it and its stopwatch are files of their own.
+    /// the drawn widget's picture, its words, the intent of a touch on it, its stopwatch and its words test are files of their own.
     @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, DrawnFigure and HomeStyle, the widget only in WidgetStoreAccess, the scene widget's sizes and the drawn-figure widget")
     func freeFlagReadInOnePlacePerTarget() throws {
         let packages = try RepositorySources.swiftFiles(in: ["Sources"]).filter { $0.source.contains(Self.freeFlag) }.map(\.path)
@@ -240,6 +240,7 @@ struct BuildVariantGuardTests {
             "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "Widget/SceneWidget.swift",
             "Widget/DrawnFigure/DrawnFigurePicture.swift", "Widget/DrawnFigure/DrawnFigureWords.swift",
             "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift", "Widget/Intents/PictureWordsIntent.swift",
+            "Widget/DrawnFigure/WordsTestWidget.swift",
         ]
         #expect(Set(targets) == expected, "\(targets)")
     }
@@ -425,6 +426,8 @@ struct BuildVariantGuardTests {
         // The motion test's own names (17 December 2026): compiled only where both flags are set, the Internal build.
         let motionTestTokens: [String] = [
             "MotionTestWidget", "MotionTestView", "MotionTestProbes", "MotionTestProvider", "MotionTestCopy", "(MVP)", "motion-test",
+            // The words test (25 December 2026, D-UI-25): the drawn widget over a made-up morning, for the touch.
+            "WordsTestWidget", "WordsTestCopy", "WordsTestDay", "words-test",
         ]
         // The drawn widget's tester's tools (the Internal build's alone since 25 December 2026): the diagnostic line, the stopwatch's
         // writer in the widget, its row and page in the app.
@@ -451,11 +454,15 @@ struct BuildVariantGuardTests {
             "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "App/Home/DrawnFigure.swift",
             "Widget/DrawnFigure/DrawnFigurePicture.swift", "Widget/DrawnFigure/DrawnFigureWords.swift",
             "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift", "Widget/Intents/PictureWordsIntent.swift",
+            "Widget/DrawnFigure/WordsTestWidget.swift",
         ]
         #expect(readers == expectedReaders, "\(readers.sorted())")
         for (tokens, files) in [
-            (motionTestTokens, ["Widget/DrawnFigure/MotionTestWidget.swift", "Widget/LongroadWidgetBundle.swift", "App/Home/DrawnFigure.swift"]),
-            (testerTokens, Self.internalOnlyFiles + [
+            (motionTestTokens, [
+                "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/WordsTestWidget.swift", "Widget/LongroadWidgetBundle.swift",
+                "App/Home/DrawnFigure.swift",
+            ]),
+            (testerTokens, Self.internalOnlyFiles.filter { $0 != "Widget/DrawnFigure/WordsTestWidget.swift" } + [
                 "Widget/LongroadWidgetBundle.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift", "App/Home/DrawnFigure.swift",
             ]),
         ] {
@@ -488,9 +495,9 @@ struct BuildVariantGuardTests {
         )
         let registered: String = [
             "        #if LONGROAD_FREE", "        DrawnFigureWidget()", "        #endif",
-            "        \(Self.motionTestCondition)", "        MotionTestWidget()", "        #endif",
+            "        \(Self.motionTestCondition)", "        MotionTestWidget()", "        WordsTestWidget()", "        #endif",
         ].joined(separator: "\n")
-        #expect(bundle.contains(registered), "the prototype is registered under LONGROAD_FREE, its motion test under both flags")
+        #expect(bundle.contains(registered), "the prototype is registered under LONGROAD_FREE, its two tests under both flags")
 
         // project.yml: the widget target leaves the drawings out by name, and only Internal and Beta take them in.
         let folder: String = RepositorySources.root.appendingPathComponent("Widget/DrawnFigure").path
@@ -504,7 +511,7 @@ struct BuildVariantGuardTests {
             files.filter { $0.hasSuffix(".swift") }
                 == [
                     "DrawnFigureDiagnostic.swift", "DrawnFigureLoopView.swift", "DrawnFigurePicture.swift", "DrawnFigureStopwatchLog.swift",
-                    "DrawnFigureWidget.swift", "DrawnFigureWords.swift", "MotionTestWidget.swift",
+                    "DrawnFigureWidget.swift", "DrawnFigureWords.swift", "MotionTestWidget.swift", "WordsTestWidget.swift",
                 ]
         )
         let expected: [String] = [
@@ -545,7 +552,8 @@ struct BuildVariantGuardTests {
         // its own, so Internal alone may hold them. None is in the other lists (a needle twice would be reported twice, and one in
         // NEEDLES would fail Internal, the build the simulator check films them in).
         let internalOnly: [String] = [
-            "MotionTestWidget", "(MVP)", "widget.motion-test", "DrawnFigureDiagnostic", "DrawnFigureStopwatchLog", "DrawnFigureStopwatchPage",
+            "MotionTestWidget", "(MVP)", "widget.motion-test", "WordsTestWidget", "DrawnFigureDiagnostic", "DrawnFigureStopwatchLog",
+            "DrawnFigureStopwatchPage",
         ]
         for needle in internalOnly {
             #expect(outsideInternal.contains(needle), "the harness no longer looks for \(needle) in Release and Beta")

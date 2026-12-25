@@ -146,6 +146,7 @@ struct StoredNameGuardTests {
         "Widget/SceneWidget.swift": ["com.longroad.app.widget.scene"],
         "Widget/DrawnFigure/DrawnFigureWidget.swift": ["com.longroad.app.widget.drawn-prototype"],
         "Widget/DrawnFigure/MotionTestWidget.swift": ["com.longroad.app.widget.motion-test"],
+        "Widget/DrawnFigure/WordsTestWidget.swift": ["com.longroad.app.widget.words-test"],
         "App/Home/DrawnFigure.swift": ["com.longroad.app.widget.drawn-prototype", "com.longroad.app.widget.motion-test"],
         "Sources/AppCore/Constants/AppCoreConstants+Notification.swift": ["acute.", "weekly.", "notification.walk.rate."],
         "Sources/AppCore/Constants/AppCoreConstants.swift": ["focus.walk."],

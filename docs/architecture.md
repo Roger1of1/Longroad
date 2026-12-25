@@ -38,8 +38,10 @@ purchase-free build. The same flag compiles the drawn-figure widget in (`Widget/
 kinds are the same in every build. Package code never reads the flags. A third flag, `LONGROAD_MOTION_TEST` (17 December 2026; Internal alone,
 on top of `LONGROAD_FREE`), compiles the drawn widget's motion test in (`Widget/DrawnFigure/MotionTestWidget.swift`, registered in
 `Widget/LongroadWidgetBundle.swift`): a test widget for the simulator check and Roger's own build, so the gallery of the Beta,
-the build testers get, shows no test widget. Only those two widget files read it; `tools/check-release-harness.sh` fails a Beta
-or a Release build that holds the test.
+the build testers get, shows no test widget. Since 25 December 2026 (D-UI-25) it compiles the words test in too
+(`Widget/DrawnFigure/WordsTestWidget.swift`: the drawn widget over a made-up morning, for the touch) and the testers' tools, in the widget
+and in Settings (the diagnostic line, the stopwatch, the clip and the figure preview); `tools/check-release-harness.sh` fails a Beta
+or a Release build that holds any of them.
 
 | Configuration | Conditions | WHOOP | Purchase (trial, unlock) | Build number | What it is |
 |---|---|---|---|---|---|
