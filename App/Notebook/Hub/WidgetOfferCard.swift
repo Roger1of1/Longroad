@@ -85,8 +85,8 @@ struct WidgetOfferCard: View {
 enum WidgetOffer {
 
     /// The close mark was tapped: one flag in this app's user defaults, never in the App Group, a backup or a record; absent reads as
-    /// not closed. DEBUG keeps it for the run only and starts closed, so that the UI tests and the screenshots draw Details without
-    /// the card; `-DVScreen widgetOffer` starts with the card there.
+    /// not closed, and Delete All Data forgets it. DEBUG keeps it for the run only and starts closed, so that the UI tests and the
+    /// screenshots draw Details without the card; `-DVScreen widgetOffer` starts with the card there.
     static var isClosed: Bool {
         get {
             #if DEBUG

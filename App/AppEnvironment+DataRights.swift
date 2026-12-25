@@ -11,6 +11,10 @@ extension AppEnvironment {
         // The beta builds' drawn-widget stopwatch, a file in the App Group container outside the erasure's steps (event kinds and
         // times only); nothing in the public build, which never writes it.
         DrawnFigure.clearWidgetStopwatch()
+        // The widget card's close mark is in this app's own user defaults, which the erasure's steps do not reach. Forgotten before the
+        // first of them, so that a deletion that fails or stops half way has forgotten it already; and once more where a deletion ends,
+        // here or at a later launch (`resetAfterErasure`).
+        WidgetOffer.isClosed = false
         do {
             try await erasure.perform(.deleteAllData)
         } catch {

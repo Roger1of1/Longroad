@@ -1413,6 +1413,8 @@ final class AppEnvironment {
         deferredStartupScheduled = false
         // 删除之前点开的通知落点不再有意义（那条通知的记录也删了）。
         pendingLanding = nil
+        // The widget card, closed again while a deletion that failed half way waited for its end (`deleteAllData` forgot it before that).
+        WidgetOffer.isClosed = false
         adoptPreferences(AppPreferences.load(from: defaults))
         profileSettings = ProfileSettings.load(from: defaults.defaults)
         await refreshWhoopState()
