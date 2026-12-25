@@ -18,6 +18,9 @@ public enum PrivacyPolicyTopic: String, Sendable, Equatable, CaseIterable {
     case purchases
     /// 访问结束（第 4 节提议句，来源中立）：停同步与分析，已有数据留着、可导出可删除。
     case accessEnds
+    /// What is different in a test version from TestFlight (25 December 2026): nothing to buy; Apple passes on crash reports, how often
+    /// the app is opened and the tester's own feedback.
+    case testVersions
     /// 删除（第 4 节提议句；R-P5-B11、B13）：删除全部数据、删 app 与钥匙串例外。
     case deletingData
     /// 一般健康口径（FDA general wellness）：不判断有没有健康问题；免责句另在页尾。

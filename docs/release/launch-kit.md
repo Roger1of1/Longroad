@@ -3,7 +3,7 @@
 Dated 25 December 2026 (UTC; the evening of 24 December in Seattle). Words for the local round in January 2027 and for the posts around the videos
 ([launch-shot-list.md](launch-shot-list.md)). They describe the Beta build with the clear first minute (D-UI-25): use none of them before that build is with testers.
 
-`<link>` stands for the public test link. It is a proposal the owner has not said yes to ([public-test.md](public-test.md)). Without it, write "Message me for an invitation".
+`<link>` stands for the public test link, which the owner agreed to on 25 December 2026 ([public-test.md](public-test.md)). Until it exists, write "Message me for an invitation".
 
 ## Before you post
 
@@ -126,8 +126,8 @@ Say so, and write down what they would want to hear.
 2. **The build.** Is the build with these words the one testers get? The words here are the plan's, not yet seen on a phone.
 3. **"The App Store version is planned as a paid app."** True to the pricing baseline, but not announced anywhere. To say it now, or only "the test is free", is the owner's choice.
 4. **"One independent developer."** Is that how you want to put it? AI tools helped with the code too, and the public repository shows it. If someone asks, say so.
-5. **The new formula** (AgeEngine 3.8.0, decision on 2 January). If it is not adopted, the numbers in the note for students change, and "what is typical for your age and sex" becomes "our
-   reference values": today's formula compares with fitter people than its users.
+5. **The new formula** (AgeEngine 3.8.0): adopted on 25 December 2026, so the numbers in the note for students and "what is typical for your age and sex" stand. If it were ever taken back, the
+   numbers change and the phrase becomes "our reference values": the old formula compares with fitter people than its users.
 6. **Which Apple Watch models.** Not checked for this kit. Any watch that records sleep and overnight heart rate should do; wrist temperature needs a Series 8 or later, an Ultra or an SE 3
    (specification, 4.3). Do not promise a model you have not seen working.
 7. **Each group's rules** on posts and flyers, and the campus's on putting up paper.

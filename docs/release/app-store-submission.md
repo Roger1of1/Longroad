@@ -23,7 +23,7 @@
 > page called Notebook is Details. The promotional text, the description, the keywords, the screenshot list, the review notes and the self-check
 > (sections 3, 4, 5 and 9) say so. They describe the App Store build (Release) **after** `claude/clear-first-minute` is merged: do not paste them for an
 > older build. That build keeps its classic Home and its painted widget, so these texts promise no touchable picture, no sample day as the first
-> screen and no moving widget; those are in the Beta ([public-test.md](public-test.md), a proposal).
+> screen and no moving widget; those are in the Beta ([public-test.md](public-test.md), agreed on 25 December 2026).
 
 ## 1. 基本信息
 

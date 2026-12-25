@@ -122,7 +122,7 @@
   bit high, fast drop after walks") and the caption "What this session cost your body. It isn't a score." are gone, and the
   three facts open the card (the sheet's "Focus ended" label and times are its heading for VoiceOver). The cost sentence is
   still computed (spec 10.5) and still ends the Live Activity. Nothing else in focus changes: "Start focus" and its first-use
-  lines stay (L3).
+  lines stay (L3; the button's words until 25 December 2026, D-UI-25 item 7).
 - **实施缺省**（Roger 外出时授权一口气做完，按已有裁定定的 24 条，回来可逐条改）与对「只换视图层」的 10 个例外：见
   [Field Notebook UI 实施计划](../plans/2026-10-10-ui-notebook-implementation.md) 第 2、3 节。
 - **第 18 条（英文一律 sentence case）的例外**：App Intents 的英文句子键与 Siri 短语（`App/AppShortcuts.xcstrings`、`Shared/Localizable.xcstrings`
@@ -765,7 +765,7 @@
   3. **The first screen after install is the picture itself,** on a sample day with three choices (Rested, Usual, Worn out). No tutorial. "Use my data" or
      "Look around first": whoever looks around first is asked for nothing.
   4. **Nothing needs a tap to be revealed.** Body age opens at once: one number, "By our formula, your body age is", without a range, a band or
-     "on par". One switch in Settings hides it. The number itself is less cautious with AgeEngine 3.8.0 (plan section 4; needs Roger's yes): a typical person reads
+     "on par". One switch in Settings hides it. The number itself is less cautious with AgeEngine 3.8.0 (plan section 4; Roger's yes on 25 December): a typical person reads
      about their real age instead of two years older, a fit one younger. Without a cardio fitness reading there is no number.
   5. **The widget says one sentence and answers a tap:** its sky carries one line, last night's hours until 11:00 and the day's sentence after that. One touch
      turns the line into the person's number beside their usual and names the sky ("Medium energy") and the hill ("7-night recovery: low") for ten seconds;
@@ -773,15 +773,22 @@
   6. **True in every state** (four independent reviews, 25 December; plan 3.14). "Last night" is said for 20 hours after that night ended and of no other night.
      Home always has a headline: on a day without advice it is what the person would answer. "Waiting" stands only for what will come. Whoever says no to Health
      is not read, and is not asked for a birthday instead of a night.
+  7. **The focus button says what a press starts, and for how long:** "Focus 40 min" / 专注 40 分钟, with a timer for its mark in place of the open book (Roger, 25 December, about
+     11:14 Seattle). The minutes are the day's own (Go 50, Steady 40, Care 30, Recover 25, or the person's own from Settings), and the stretch that begins with the press always has
+     them: the personal comparison varies the walks and the stretches after it (Experiment 1.3.0, [the paper](../plans/2026-12-25-focus-first-stretch.md)). While a workout is
+     recognised, whose session has no stretches, the button says "Start focus". So does the widget's, which does not know the person's own times; it has the same timer.
 - **What it replaces.** D-UI-10 item 7 and A4 (body age hidden on every visit) and D-UI-14 item 1's veil; D-UI-12's page headings for these readings and its
   slope words Go, Steady, Care and Recover as visible words (the engine's tiers keep their names); D-UI-19 items 4 and 6 as far as they name the sheet
   ("Notebook" becomes "Details") and the onboarding pages; the tap behaviour in D-UI-23 (a touch answers first, the second opens); the visible words of
-  D-UI-24 (Downhill, Flat, Uphill, Very steep) as names for a reading. D-UI-23's rule stands: no notes over the picture. D-UI-22 stands: a label is added
+  D-UI-24 (Downhill, Flat, Uphill, Very steep) as names for a reading; the words "Start focus" on Home, which Roger had kept on 28 November (UI text audit, L3; the amendment
+  under D-UI-10). D-UI-23's rule stands: no notes over the picture. D-UI-22 stands: a label is added
   only where first-time users could not tell what a part is for, which its own test asks.
 - **Evidence.** [What first-time users understood before the change](../research/2026-12-24-first-time-user-test.md); the
   [fitness reference](../research/2026-12-24-fitness-reference-check.md) for the new body-age formula (AgeEngine 3.8.0, plan section 4).
-- **Status.** Being built on `claude/clear-first-minute` and its lanes. Roger's yes is asked with pictures before anything is merged: the words in the foot card
-  and in the widget's sky, the walking by day, the names, the new formula, and which build strangers install (plan, section 9).
+- **Status.** Built on `claude/clear-first-minute`; checked on Linux, not yet on a Mac or a phone. Roger got the pictures and a page to tap on 25 December, with three questions, and
+  answered at about 11:14 Seattle: "三件事都按建议" (all three as recommended): the new formula stays (AgeEngine 3.8.0), the focus button of item 7, and a public TestFlight link for at
+  most 200 people ([public-test.md](../release/public-test.md)). The words in the foot card and in the widget's sky, the walking by day and the names were in what he was shown; he asked
+  for no change to them. Nothing is merged before a green Mac round and his yes to the merge.
 
 ## D-UI-26 The hill is one straight line from edge to edge (24 December 2026)
 

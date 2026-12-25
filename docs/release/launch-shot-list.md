@@ -15,7 +15,8 @@ first (the checklist at the end); where a word differs, the app is right and the
    video.
 4. **The hill is the last 7 nights. The sky is energy now. The person is last night.** "One bad night, steep hill" is false. So is "today's weather".
 5. **Body age is your own real number,** said as "By our formula, my body age is N." If N is older than you are, keep it. Never film a better day for it.
-6. **No shot depends on the focus button.** Its words may still change. Where it would stand in the picture, cut the recording above it.
+6. **No shot depends on the focus button.** It says "Focus 40 min", and its minutes change with the day (25 to 50), so two takes of one shot may not match. Where it would stand in the
+   picture, cut the recording above it.
 
 ## Two phones
 
@@ -142,7 +143,7 @@ Small, under them: "For general wellness only. Not a medical device."
 
 中文（可选）：睡觉时要戴 Apple Watch / 几周后更懂你平常什么样 / iPhone（iOS 26 以上），免费测试 / 仅供健康参考，不是医疗器械
 
-- **The link.** A public link is a proposal; the owner has not said yes ([public-test.md](public-test.md)). With a yes: "Free test: link in my profile". Without it, leave
+- **The link.** The owner agreed to a public link on 25 December 2026 ([public-test.md](public-test.md)). Once it exists: "Free test: link in my profile". Without it, leave
   "Free test" out: a stranger could not get in.
 - **No App Store badge and no price.** Longroad is not in the App Store yet, and the test has nothing to buy.
 

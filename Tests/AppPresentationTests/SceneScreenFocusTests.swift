@@ -60,6 +60,41 @@ struct SceneScreenFocusTests {
 
     private static let cost = FocusCost(elevationBPM: nil, slopePer10Min: nil, recoveryMinutes: nil, seatedMinutes: 27, hrCoverage: 0)
 
+    // MARK: - The focus button's minutes ("Focus 40 min", D-UI-25)
+
+    @Test("The focus button's minutes: none before the first read, then the day's; kept when a read fails, none during a workout")
+    func buttonNamesTheDaysMinutes() async throws {
+        let h = try Harness()
+        #expect(h.model.focusMinutes == nil, "nothing read yet: Start focus")
+        await h.model.load()
+        #expect(h.model.focusMinutes == 40)
+
+        h.focus.minutesResult = .success(25)
+        await h.model.load()
+        #expect(h.model.focusMinutes == 25, "the day has turned")
+
+        h.focus.minutesResult = .failure(FakePortError.unscripted)
+        await h.model.load()
+        #expect(h.model.focusMinutes == 25, "a read that fails keeps the last ones")
+
+        h.focus.minutesResult = .success(nil)
+        await h.model.load()
+        #expect(h.model.focusMinutes == nil, "a workout is recognised: its session has no stretches")
+    }
+
+    @Test("Back from Settings the focus button has the times set there, at once and not at the next minute's read")
+    func buttonFollowsTheTimesSetInSettings() async throws {
+        let h = try Harness()
+        await h.model.load()
+        h.focus.minutesResult = .success(35)
+        h.model.otherSheetPresented = true
+        await h.model.otherSheetDismissed()
+        #expect(h.model.focusMinutes == 40, "a sheet is still up")
+        h.model.otherSheetPresented = false
+        await h.model.otherSheetDismissed()
+        #expect(h.model.focusMinutes == 35)
+    }
+
     // MARK: - Focus taught at its first use (U-10)
 
     @Test("Focus's first-use lines show on the reading stretch until a walk has begun; then the preference is written once, for good")

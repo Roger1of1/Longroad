@@ -25,8 +25,9 @@ work is on `claude/clear-first-minute`.
   before-and-after table in `lr-inspect` section 5; the replay lab pinned to the factor of its versions; Methods, the specification,
   `docs/architecture.md`; the page's two states without a number and "From this formula on".
 - **Next:** nothing in this lane. The full Linux tests and the whole type-check are the lead's, on the joined tree.
-- **Open, for others:** Roger's yes or no by 2 January 2027 (plan 4.8), on the tables below and on section 5 of the inspect report; lane D's
-  sample person needs one more argument (see "What other lanes must know").
+- **Decided:** Roger said yes on 25 December 2026, about 11:14 Seattle ("三件事都按建议"). Section 5 of the inspect report, his own week through both formulas, comes with the Mac round, for
+  him to look at. "If Roger says no" below stays as the way back.
+- **Open, for others:** lane D's sample person needs one more argument (see "What other lanes must know").
 - **Answered by the lead, 25 December, about 05:20 Seattle:** the sentence is now one that is true for everyone, "Body age needs a recent cardio
   fitness reading. Your Apple Watch makes one from brisk outdoor walks, runs and hikes." The question was: the sentence "Take a few brisk outdoor walks with your watch" also meets people
   who use a wheelchair. Apple names only outdoor walks, runs and hikes as the workouts a cardio fitness reading comes from, so they may never

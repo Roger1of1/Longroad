@@ -85,7 +85,7 @@
 | 「起身走走」通知与分段自评 | 本地通知，带五个自评动作 | 提醒起身，顺手给上一段读书打分 | 会话开始时预约 | 没有通知权限就不出 |
 | 成本句 | 专注结束时的一句话 | 这段专注花了身体多少 | 收尾时算一次 | 只说坐了多久，或「这一段结束了」 |
 | 1–5 自评 | 五张脸（结束、分段自评、打卡、Live Activity 同一套，A3） | 你觉得这一段过得怎么样 | 每场一次 | 不点就不记 |
-| 专注按钮与入口 | 组件上唯一的按钮；app 首页页脚的「Start focus」/「End focus」（A1） | 开始或结束专注 | 即时 | 按「没有会话」画 |
+| 专注按钮与入口 | 组件上唯一的按钮；app 首页页脚的「Focus 40 min」(the day's own minutes; 「Start focus」 while a workout is recognised) /「End focus」（A1; D-UI-25 item 7） | 开始或结束专注 | 即时 | 按「没有会话」画 |
 | app 屏叠层行 | 首页画下方「今天」一行的优先级 | 先放你要处理的事，再放今天的建议 | 即时 | 空 |
 | 通知落点卡片 | 首页上的一张索引卡（Field Notebook 第 3 步） | 在 app 里再看一眼通知并反馈 | — | — |
 | 场景屏外框 | 页眉的设置按钮、会话条目（专注时）、锁定卡 | 出口和此刻在专注的哪一段 | 会话中每秒重画 | 没有会话就没有会话条目 |
@@ -1732,7 +1732,7 @@ their angle, where 18° from edge to edge would cross most of its height.
 
 **代表什么**：今天身体阻力越大（坡越陡），坐得越短，起身走得越久。规格说这是动作 D「别上强度」在专注里的承载方式，但代码里它只跟今晨状态档走，和 D 是否触发无关。
 
-**白话算法**：平地坐 50 分钟走 5 分钟，缓坡 40 / 5，上坡 30 / 10，陡坡 25 / 10。你在设置里改过就用你的。开着个人实验时，每一轮按实验安排取：还在随机的那一项，在两个水平里随机抽一个；已经有结论的那一项，固定用赢家。
+**白话算法**：平地坐 50 分钟走 5 分钟，缓坡 40 / 5，上坡 30 / 10，陡坡 25 / 10。你在设置里改过就用你的。开着个人实验时，每一轮按实验安排取：还在随机的那一项，在两个水平里随机抽一个；已经有结论的那一项，固定用赢家。Since 25 December 2026 (Experiment 1.3.0) the first stretch of a session is outside this: it always has the day's own length, the one the focus button names.
 
 **精确算法**：
 - Rhythm.standard(tier)：Go 50/5、Steady 40/5、Care 30/10、Recover 25/10（分钟，读/走）。两端是锚点，中间两档插值，置信低。
@@ -1742,6 +1742,7 @@ their angle, where 18° from edge to edge would cross most of its height.
   - 随机中 → 独立抽，p = 0.5。读段 50（低）/ 25（高），走动 5（低）/ 10（高）。
   - 固定高或固定低 → 赢家。
   - 回表 → 表值。
+  - The first pair's reading length is not drawn (Experiment 1.3.0): the day's own, with `pInterval` nil in its unit. Its walk is drawn as the others.
 
   第 7 对起复用第 6 对。
 - 设置页覆盖的范围：读段 10–90 分钟，走动 1–30 分钟。
@@ -2258,7 +2259,7 @@ their angle, where 18° from edge to edge would cross most of its height.
   - systemSmall 和 StandBy 只放图标：开始是 book.fill，结束是 stop.fill，旁白读全称。
   - systemMedium 是图标 +「开始专注」或「结束专注」。
   - 锁屏家族、占位（快照过期的占位除外）、锁定时没有按钮。
-- **app 屏**（Field Notebook，A1）：首页页脚一颗「Start focus」，按下即开始（没有取消窗），类型与组件的按钮同一条规则；会话中同一颗按钮原地变
+- **app 屏**（Field Notebook，A1）：首页页脚一颗「Focus 40 min」(the minutes of the stretch it starts, with a timer for its mark; 「Start focus」 while a workout is recognised; D-UI-25 item 7)，按下即开始（没有取消窗），类型与组件的按钮同一条规则；会话中同一颗按钮原地变
   「End focus」，结束后弹出成本句和自评。画上没有手势，也没有读屏的自定义动作（按钮本身就是读屏的入口）。
 - **快捷指令**：Start Reading Focus、Start Exercise Focus、End Focus 三条。
 

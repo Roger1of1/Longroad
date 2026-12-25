@@ -618,7 +618,7 @@ to 7 to 9, the widget from 2 to 3 up to 7. What still confused all three, and th
 | "Nothing told me the picture could be touched" | true | one line until the first touch (d) |
 | "I would never have guessed that icon" | a page icon says "document" | the word Details (c) |
 | "Sun looks like today's weather" (widget) | no word about energy | the widget's line starts with the state (h) |
-| "No idea what Start focus is" | the button names no time and shows a book | a question for Roger (i) |
+| "No idea what Start focus is" | the button names no time and shows a book | the button says "Focus 40 min" (i) |
 
 **(a) The key row's small labels name the time.** Values as in 3.3 unless given here.
 
@@ -709,8 +709,13 @@ The line changes when the sky does, because the timeline has an entry there alre
 (3.8.2) stay as they are. Size 14 on the small widget, 16 on the medium one (band 10 to 30 pt). The sky's piece: small centre (0.82, 0.375), size 0.135 (25 December, 05:00 in Seattle; at (0.79, 0.37) and 0.165 the running grown-up and the child's stretch reached into the sun); medium centre
 (0.80, 0.33), size 0.165 (3.12).
 
-**(i) For Roger: the focus button.** Recommendation: "Focus 40 min" / 专注 40 分钟, with the length of the day's own rhythm (25 to 50), and a timer for a mark where the open book is
-now. Nobody in either test knew what "Start focus" does. Until he says yes, the button stays exactly as it is (28 November).
+**(i) The focus button** (Roger's yes on 25 December, about 11:14; asked because he had wanted it as it was on 28 November). "Focus 40 min" / 专注 40 分钟, with the length of the
+day's own rhythm (25 to 50) or the person's own from Settings, and a timer for a mark where the open book was. Nobody in either test knew what "Start focus" does.
+- The press gives what the button says: a session's first stretch always has that length, and the personal comparison varies the walks and the stretches after it (Experiment 1.3.0,
+  [the paper](2026-12-25-focus-first-stretch.md), which also has the price: it learns more slowly which length suits somebody).
+- "Start focus" stays while a workout is recognised (that session has no stretches) and on the widget (it does not know the person's own times), with the same timer.
+- Two sentences go with it: under the first session, "After this stretch the lengths change a little, so Longroad learns which rhythm suits you …"; under the switch in Settings, "After the
+  first reading block, lengths vary a little …".
 
 **(j) A focus session on the scene Home speaks like the rest of Home** (lane F, after lane C's key row; the classic Home keeps its session card). Today's session card stands over
 the buttons, about 200 pt high with its first-use text, and covers his legs; the headline goes on saying what the day is for. Instead:
@@ -796,7 +801,7 @@ widget's hint and the sample's prompt say it already.) Answers keep their word (
 - Under the headline "Then walk 10 min" / 然后走 10 分钟. "When the page is full" meant nothing to anyone; the page that fills needs no words.
 - The first-time link is "Remind me then ›" / 到点提醒我 ›: "Remind me to stand up" sounded as if the reminder were already on.
 - The mark of "End focus" is a filled square. The outline was taken for a tick box.
-- The button: all three would touch "Focus 40 min" with a timer (sure 9 of 10) and not "Start focus" with a book ("reading", "meditation", "Do Not Disturb"). Still Roger's word (3.10 (i), section 9).
+- The button: all three would touch "Focus 40 min" with a timer (sure 9 of 10) and not "Start focus" with a book ("reading", "meditation", "Do Not Disturb"). Roger's yes came on 25 December (3.10 (i)).
 
 **(h) Details and the pages** (lane F).
 - The card You today is called "Last night" / 昨晚, like its cell on Home. The page behind keeps its title.
@@ -1071,7 +1076,8 @@ engine together.
 
 Commit the constants, this table, the simulation and its three watch errors **before** anyone looks at a real person's new number (CLAUDE.md, preregistration;
 new file `docs/plans/2026-12-25-age-engine-3-8-preregistration.md`). Then code. Then Roger sees one table, before and after, and says yes or no.
-**Go or no-go on 2 January:** Table 3 is checked (4.2, Lead); what is left is Roger's yes. If it is missing, the launch ships the new display on 3.7.0, and 4.3's
+**Go or no-go on 2 January:** Table 3 is checked (4.2, Lead); what is left is Roger's yes (**given on 25 December 2026, about 11:14**; the table from his own phone comes with the Mac round,
+to look at). If it is missing, the launch ships the new display on 3.7.0, and 4.3's
 "no fitness reading" state still ships, because without it the page shows the real age back. Never half of 4.1.
 
 ---
@@ -1091,7 +1097,7 @@ new file `docs/plans/2026-12-25-age-engine-3-8-preregistration.md`). Then code. 
 - Two of the three "(beta)" rows and the start-times page from Beta.
 - Strings nobody uses any more go in the same commit (`tools/strings.py remove`; the dead-key test finds the rest).
 
-Kept on purpose: the button "Start focus" and its place; the paper look; the 46 ms on the Recovery page; every stored value and preference; iOS's own privacy settings.
+Kept on purpose: the focus button's place (its words changed on 25 December, 3.10 (i)); the paper look; the 46 ms on the Recovery page; every stored value and preference; iOS's own privacy settings.
 
 ---
 
@@ -1289,6 +1295,10 @@ Also later: the shorter strain alert that no longer lists alcohol and the menstr
 ---
 
 ## 9. For Roger
+
+**Answered on 25 December 2026, about 11:14 Seattle: "三件事都按建议"** (all three as recommended). He had the pictures, a page to tap and three questions: the new formula (4 below), the focus
+button "Focus 40 min" with a timer (3.10 (i)), and a public TestFlight link for at most 200 people (2 below). Yes to each. The words near the picture (1), the walking by day (3) and the names
+(5) were in what he was shown; he asked for no change to them. The list as it was written before:
 
 Send with before-and-after pictures in English (3.11), light and dark: Home with the three cells, the first screen, the widget with its line.
 

@@ -344,8 +344,7 @@ RHR_sleep_t = level_t + β1'·z(Strain_{t−1}) + β2'·z(TST_t) + β3'·bedtime
 - r、R、b、各指标每 SD 的边际 ln HR 全部作为引擎包内的**版本化常量**（含来源 URL 与日期），单元测试固定回归值。
 
 **Since AgeEngine 3.8.0** (25 December 2026, D-UI-25: the [plan of 24 December](../plans/2026-12-24-clear-first-minute.md), section 4, and its
-[preregistration](../plans/2026-12-25-age-engine-3-8-preregistration.md)). It is adopted only with Roger's yes to the before-and-after table, by
-2 January 2027; without it the formula above goes on (AgeEngine 3.7.1). The formula is
+[preregistration](../plans/2026-12-25-age-engine-3-8-preregistration.md)). Adopted with Roger's yes on 25 December 2026. The formula is
 
 ```
 Δ_base = clamp( Σ r_i · c_i · ln(HR_i) / b , ±10 )
@@ -732,7 +731,7 @@ FDA 一般健康（general wellness）口径：产品只谈健康的生活方式
 ### 9.2 设计
 
 - 合格单位（2026-09-18）：**读书专注里的一个读段**（第 10.5 节），不再是日。合格条件：会话未被 3 小时兜底截断、读段完整（未在开始 10 分钟内被用户结束）、当日不带 EXOGENOUS / TRAVEL / TRANSIENT_IMMUNE 标签、急性层 R2 未激活。「当日」是读段开始时刻所在的引擎行（2026-09-24，裁定 R4-C-3）：某晚没戴 WHOOP 时那一夜之后的读段落在引擎插的占位行上，而不是拉长的前一周期上；占位行没有观测，标签与急性按无信息处理（不带标签、R2 未激活，照上面的条件判为合格；引擎事后改标到这一行的照用），远端「当夜」取占位的下一行。例外是 TRAVEL（2026-09-24，裁定 R4-C-4）：旅行不需要当夜的观测，占位行在下面任一情形按 TRAVEL 排除——(a) 旅行倒计时在这一行还没走完（与引擎标签序列器同一个倒计时，占位行同样消耗一天）；(b) 空洞之后的下一个真实周期相对空洞之前的最后一个真实周期，`timezone_offset` 的变化足以触发 TRAVEL（第 5.2 节，≥ 2 小时），即旅行发生在没戴的那几天里，不知道哪天出发，空洞里的占位行都按 TRAVEL（下一个真实周期还没落库时只判 (a)）。只在实验分析一侧判，引擎的标签表不变（占位行没有观测，引擎数值与输出不受影响）。上一读段的臂 A_{k−1} 作为协变量入模处理 carryover。上下文标签（WEEKEND、TRAINING、LATE）与今晨坡度档**不会**混淆主效应——臂的分配与它们独立（p 固定、不看任何状态）；坡度档作为协变量入模只为精度。它们作为调节变量是异质性问题，属次要分析：因子 n ≥ 150 才出、固定 n 的 95% 区间、标「探索」、永不驱动回写（2026-09-24，阶段 4 Task 9 裁定）。
-- 杠杆：读书专注里**走动段的长短（5 或 10 分钟）× 间隔即读段长度（25 或 50 分钟）**，2 × 2，两个因子各自独立随机化，p = 0.5，固定，前 12 个月不做任何结局自适应；随机化在每个读段开始时进行，覆盖第 10.5 节的节奏表。四个臂都是可接受的节奏，对照是因子间的对比；没有"不显示"的对照臂。第 8 节动作里只有 A 与 D 经会话投放；B / C / W 不随机化：B / C 在字幕行照常写动作，W 走周报（2026-09-24，阶段 4b 裁定 R-A3：原文"对应字幕行位置显示中性观察句"与第 10.6 节允许"23:00 前躺下"上字幕行、第 8.2 节载体表"B / C 不变"冲突，读作旧对照臂的残留）。中性观察句（如"昨晚 HRV 与你的常态一致"，不是天气句，避免自带行为暗示）是字幕行允许的内容，第一版没有产生方。
+- 杠杆：读书专注里**走动段的长短（5 或 10 分钟）× 间隔即读段长度（25 或 50 分钟）**，2 × 2，两个因子各自独立随机化，p = 0.5，固定，前 12 个月不做任何结局自适应；随机化在每个读段开始时进行，覆盖第 10.5 节的节奏表。(Amended 25 December 2026, Roger, D-UI-25 item 7; Experiment 1.3.0, protocol `rhythm-2x2-v2`: the reading length of a session's first stretch is no longer drawn. It is the day's own, the one the focus button names before it is pressed; in the record that stretch is outside the reading-length factor. Every walk and every later stretch are drawn as before, and the analysis is unchanged. Reason, price and simulations: `docs/plans/2026-12-25-focus-first-stretch.md`.) 四个臂都是可接受的节奏，对照是因子间的对比；没有"不显示"的对照臂。第 8 节动作里只有 A 与 D 经会话投放；B / C / W 不随机化：B / C 在字幕行照常写动作，W 走周报（2026-09-24，阶段 4b 裁定 R-A3：原文"对应字幕行位置显示中性观察句"与第 10.6 节允许"23:00 前躺下"上字幕行、第 8.2 节载体表"B / C 不变"冲突，读作旧对照臂的残留）。中性观察句（如"昨晚 HRV 与你的常态一致"，不是天气句，避免自带行为暗示）是字幕行允许的内容，第一版没有产生方。
 - 估计单位：两个主效应 + 一个交互（走动段长短、间隔、二者交互），不是 6 条动作。
 - 近端主结局：**下一读段结束时的自评（1–5，第 10.5 节，一次点击）**。近端次要结局：下一读段的心率成本（第 10.5 节"高多少"这一量，bpm）。两者都是段级，同日可得多次。
 - 结局的收集（2026-09-25，阶段 7 Task 8，裁定 R-P7-9、R-P7-10；审计第 6 项）：只有会话结束那一次自评时，停在哪一段发生在随机化之后、且很可能依赖臂（25 对 50 分钟），只分析有评分的单元等于在碰撞因子上条件化。改为**每个走动段开始**（读段 k 的计划终点，即「起身走走」通知的时刻）按固定、与臂无关的概率 π 提示一键自评（π = 1；提示流与臂流是同一计数器式生成器上不相交的位置，设计上 MCAR；π 可降到 0.5）。入口是走动通知的五个后台自评动作、app 内走动段的自评条、Live Activity 的按钮（阶段 6 裁定 R-P6-11），都经分段自评、首击为准。**主分析集** = 合格 ∩ 被提示（抽中、且会话在走动段开始时仍在进行）∩ 应答（来源为分段自评、在走动段开始后 30 分钟内）；会话结束的自评与窗外的自评只进敏感性分析（只报方向）。后面没有走动段的末段（兜底截断）不提示；自评在设置里关掉时 π 记 0。**有效性门**：每个因子按臂数完成率（读到走动段开始 / 开始的读段）与应答率（窗内应答 / 被提示），任一差的置信序列（同一 m(n)，Bernoulli 方差按 Agresti–Caffo 调整）不含 0 且 |差| > 0.10 → 该因子停在「还在观察」（原因：完成或应答依赖臂）。分析口径标签 `analysis-v2`；口径变化时生命周期的连号清零、已定案的因子保持定案。随机化协议 `rhythm-2x2-v1` 不变。
@@ -1069,7 +1068,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 | 入口 | 手势 | 开始的会话 |
 |---|---|---|
 | 组件按钮（`Button(intent:)`，一个按钮） | 单击 | 当前识别为运动 → 运动会话；否则读书会话 |
-| app 首页「Start focus」按钮（D-UI-10 第 1、2 条，A1） | 单击 | 与组件按钮同一选型（`FocusSessionService.start(kind: nil)`），按下即开始、不留取消窗；会话中按钮原地变「End focus」。单击画面开读书、双击开运动 2026-10-09 取消 |
+| app 首页「Start focus」按钮（D-UI-10 第 1、2 条，A1） | 单击 | 与组件按钮同一选型（`FocusSessionService.start(kind: nil)`），按下即开始、不留取消窗；会话中按钮原地变「End focus」。单击画面开读书、双击开运动 2026-10-09 取消。Since 25 December 2026 (D-UI-25 item 7) it names the first stretch: "Focus 40 min", with a timer for its mark (`FocusSessionService.focusMinutes()`); "Start focus" stands while a workout is recognised, and on the widget |
 | 快捷指令 / Siri / 操作按钮 | App Shortcut | "开始读书专注""开始运动专注""结束专注"三条（英文 "Start Reading Focus" "Start Exercise Focus" "End Focus"；短语 "Start reading focus in Longroad" 等，中文短语沿用「用 Longroad 开始读书专注」，第 11.8 节）；用户可在快捷指令里把它与系统专注模式串成自动化 |
 
 选型只看活动识别（10.4）：原写的「HealthKit 有进行中锻炼」读不到——别的 app（手表的「体能训练」、WHOOP）正在进行的锻炼不对第三方开放，HealthKit 只在结束后给锻炼记录（D-UI-10 第 24 条）。所以刚在手表上开始锻炼、识别还没认出运动时按开始，开的是读书会话；运动专注要明确开时用快捷指令那一行。
@@ -1083,7 +1082,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 - 到点起身沿路走几分钟：走动段内小人沿路径前进，位移由系统计时进度驱动（`ProgressView(timerInterval:)` 的进度映射到 u → u + Δu_walk，Δu_walk = 走动段分钟数 × 80 步/分 对应的 u 增量），不等步数同步；走完 reload，小人停在按真实步数算出的新高度（可能比计时位移略前或略后）。
 - 走动段结束自动进入下一读段，循环，直到本人点一下结束（组件按钮在会话中变为"结束"；app 内首页的「Start focus」原地变「End focus」）；**超过 3 小时自动收尾**兜底。
 - Live Activity：内容状态一次带上读段与走动段的两个时间区间；`staleDate` = 读段结束时刻，视图在 `isStale` 时改画走动姿态与走动段进度，不需要 app 醒来更新；锁屏与灵动岛显示同一姿态快照（D-UI-9 起画成页边里的姿势小人）。Live Activity 与灵动岛的进度条一律正计时、随时间填满，不出数字（A2）。The last segment going stale at its end is the session's timeout (Roger, 1 November 2026, decision 14): the activity then draws the end state ("Focus ended", the standing figure) without rating figures, instead of the last segment, until the app ends it. A content that went stale earlier cannot redraw then (one stale date per content); the app's reconciliation at its next launch ends it.
-- 走动节奏表（由今晨坡度定，可在设置页改；阶段 4 实验期间由第 9.2 节的随机化覆盖）：
+- 走动节奏表（由今晨坡度定，可在设置页改；阶段 4 实验期间由第 9.2 节的随机化覆盖; since 25 December 2026 not the first stretch of a session, which always has this table's length or the person's own）：
 
 | 坡度 | 读段 | 走动段 |
 |---|---|---|

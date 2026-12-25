@@ -26,7 +26,7 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     (a birthday and a sex in Health, a week of nights with the watch, or a recent cardio fitness reading). The chart is one line beside
     the real age. The number stands under its week ("Week of Dec 21"), and in a new formula's first week the line under it says why it
     may have jumped;
-  - a body-age formula that is less cautious (AgeEngine 3.8.0; **Roger's yes or no by 2 January 2027**, on the two tables of
+  - a body-age formula that is less cautious (AgeEngine 3.8.0; Roger's yes on 25 December 2026; the two tables are in
     [lane B's note](docs/reviews/2026-12-25-clear-age-engine.md), which also has the way back). One factor per signal for how well a
     watch reading stands for the true value instead of two judgements and an age factor; cardio fitness compared with typical people
     in the United States (FRIEND) instead of fit Norwegians (HUNT); a fitness reading counts for 90 days instead of 28. The first
@@ -50,6 +50,14 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     three steps that put one there;
   - a focus session on the scene Home has no card over the picture: the headline says until about when and what comes then ("Focus until about 10:20 AM",
     "Then walk 10 min"), and the foot card's row fills. "Remind me then" asks for notifications beside the first walk, where they help;
+  - the focus button says what a press starts and for how long: "Focus 40 min", with a timer for its mark in place of the open book
+    (Roger's yes on 25 December; three first-time readers took "Start focus" with a book for reading, meditation or Do Not Disturb). The
+    minutes are the day's own, 25 to 50, or the person's own from Settings, and the first stretch always has them; the personal comparison
+    varies the walks and the stretches after it ([the paper](docs/plans/2026-12-25-focus-first-stretch.md)). While a workout is recognised
+    it says "Start focus", and so does the widget's button, with the same timer. In every build, the public one included;
+  - the privacy policy has a section "Test Versions", for whoever comes through the public TestFlight link: nothing to buy, and TestFlight
+    passes on crash reports, how often the app is opened and the tester's feedback (dated December 25, 2026, in the app, in
+    `docs/privacy-policy.md` and in the hosted page's source);
   - the day's sentences say what to do in plain words ("Take a 25-min walk", "In bed by 10:45 PM");
   - two totals for the same steps on one page are one number (`StepsCurve.cumulative` counts the hour that holds the waking moment, as the total does);
   - the hill is one straight line from the picture's left edge to its right edge, at the slope's own angle, on every screen, widget
@@ -107,6 +115,12 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       advice or night's hours; the hill and the sky stay. The scene grids'
       fingerprints moved (`MorningTierGoldenTests`' two grids, `RecoveringSceneTests`'), and each test still gives the old value
       with the fade put back. No replay number moves (the replay lab reads no scene).
+    - Experiment 1.2.0 → 1.3.0 (`924007ee`; the checks were written down before they ran): the randomization protocol is `rhythm-2x2-v2`. The
+      reading length of a session's first stretch is not drawn but the day's own, and its unit has no probability for that factor
+      (`pInterval` nil); the walks and the later stretches are drawn as before, from the same positions of the generator. The analysis and
+      its tag (`analysis-v2`) are unchanged, and units of both protocols go into one analysis. `ArmsAndConstantsTests`,
+      `ExperimentPlannerTests`, `ExperimentLifecycleTests` and `ExperimentAnalyzerTests` have the new expectations. No engine replay number
+      moves; the stopping simulations were run again (`docs/replay-previews-linux.md`; the official run is the Mac's).
     - `AppPreferences.healthChoice` (no version of its own): what was said about Health on the first screen, "requested" or "deferred";
       optional, not encoded when nil, never written by a build without the sample day, not taken from a backup.
     - SceneRendering 3.39.0 (`ee1c6873`, inside 3.41.0 below): what the picture shows while a part answers a touch (`sceneHighlight`:

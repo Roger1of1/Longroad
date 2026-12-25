@@ -36,7 +36,7 @@ Documents only: no Swift, no build. The texts describe the app **after the other
 
 - **Which build a text is about.** The App Store text, its review notes and its screenshots are about Release. The tester guide, the shot list, the launch kit and
   the public test are about the Beta. The support page serves both, so it names a build where they differ.
-- **No text quotes the focus button.** "Start focus" may become "Focus 40 min" (plan 3.10 (i)).
+- **No text quotes the focus button.** "Start focus" may become "Focus 40 min" (plan 3.10 (i)). (It did, on 25 December. Its minutes change with the day, so the texts still name none.)
 - **"The person", never "he" in a text for strangers.** Women use the app. The internal checklists that say "him" stay.
 - **The tester guide speaks as "I"** and names nobody. The repository is public.
 - **A tester's note on what TestFlight shows.** Apple shows the developer crash reports, sessions and feedback, so "nothing leaves the phone" is said of the app only.
@@ -90,9 +90,9 @@ As a student who skims:
 ## Sentences for the owner
 
 1. **A public link, yes or no, by Monday 28 December.** Recommended: yes, for at most 200 people with iOS 26 or later. The texts and steps are in
-   [public-test.md](../release/public-test.md).
+   [public-test.md](../release/public-test.md). **Answered on 25 December: yes.**
 2. **The privacy policy** (in the app, `docs/privacy-policy.md`, the hosted page) speaks of the 14-day trial and the one-time purchase, which the TestFlight build does not have, and says
-   nothing of what TestFlight shows a developer. A paragraph "Test versions." is proposed in public-test.md, English and Chinese. The Chinese policy says 精神预报, the app will say 精力.
+   nothing of what TestFlight shows a developer. A paragraph "Test versions." is proposed in public-test.md, English and Chinese (taken on 25 December, in all three places). The Chinese policy says 精神预报, the app will say 精力.
    Its address contains the account's name.
 3. **The README's last line** says "This repository is private." GitHub shows it as public.
 4. **The store subtitle:** "Your day, drawn as a hillside" stands; "Your body today in one picture" (30 characters) is what the app says now.
@@ -104,7 +104,7 @@ As a student who skims:
 - **Before a public link:** the terms of one image service are not in the rights section of `Widget/DrawnFigure/PROVENANCE.md` yet ([progress.md](../progress.md), "Owner to-dos", item 17).
 - **The widget lane and the main line:** if App Review objects to the moving widget, a Beta without it should be possible within a day.
 - **Lane B:** Methods must keep its section on uncertainty. The README, the review notes and public-test.md send people there.
-- **If AgeEngine 3.8.0 is not adopted on 2 January,** these sentences change: in the kit the answer "Why is my body age older than I am?", the note for students (its shares) and point 5
+- **If AgeEngine 3.8.0 is ever taken back** (Roger said yes to it on 25 December), these sentences change: in the kit the answer "Why is my body age older than I am?", the note for students (its shares) and point 5
   of "To confirm"; in public-test.md the body-age line of the review notes ("typical people of the same age and sex"); in the shot list the second spoken line of Video 3
   ("typical people my age"). The rule for when there is a number stays (3.7.1).
 - **Whoever changes a word** on the first screen, Home, Details, body age or the widget: the shot list, item 84, the tester guide and public-test.md quote them.

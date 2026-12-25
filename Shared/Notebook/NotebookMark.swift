@@ -15,6 +15,7 @@ enum NotebookMark: String, CaseIterable, Sendable {
     case weatherCloudy = "weather-cloudy"
     case weatherRain = "weather-rain"
     case todaysRoad = "todays-road"
+    /// The open book: where a walk leads back to (`RoadTimer`). Until 25 December 2026 it stood for focus itself; `timer` does now.
     case focus
     case checkIn = "check-in"
     case info
@@ -41,6 +42,8 @@ enum NotebookMark: String, CaseIterable, Sendable {
 
     // 会话与状态（32 格）。
     case bell
+    /// Focus, by its minutes: the button that starts it ("Focus 40 min", D-UI-25) and its section in Settings.
+    case timer
     /// 「End focus」按钮上的方块。
     case end
     /// 打勾（seed 331 那一版，D-UI-10 第 19 条）；灵动岛的「已结束」也用它。

@@ -10,9 +10,12 @@ import WidgetCore
 /// 5.8:1 in dark. Static colours, nothing per frame.
 ///
 /// In the Field Notebook's hand (Roger, 9 November 2026, the UI lane's question 1 of 8 November): the notebook's own marks, the
-/// open book (`focus`) and the square (`end`) that the app's button carries, instead of SF Symbols, and the label in Alegreya
-/// Sans Medium (`NotebookFont.widgetButton`) instead of the bold system caption. Both are already in the widget extension (the
-/// shared mark catalog, a bundled face): no font or asset added.
+/// timer (`timer`; an open book until 25 December 2026, D-UI-25) and the square (`end`) that the app's button carries, instead of
+/// SF Symbols, and the label in Alegreya Sans Medium (`NotebookFont.widgetButton`) instead of the bold system caption. Both are in the
+/// widget extension already (the shared mark catalog, a bundled face): no font added.
+///
+/// It says "Start focus" where the app's button names the minutes ("Focus 40 min"): the widget does not know the person's own times,
+/// and a wrong number is worse than none.
 struct FocusButton: View {
     let focusActive: Bool
     /// 小号：只放图标。
@@ -27,7 +30,7 @@ struct FocusButton: View {
             Label {
                 Text(verbatim: title)
             } icon: {
-                MarkImage(focusActive ? .end : .focus)
+                MarkImage(focusActive ? .end : .timer)
                     .frame(width: iconSize, height: iconSize)
             }
             .labelStyle(FocusButtonLabelStyle(compact: compact))

@@ -104,6 +104,8 @@ struct PrivacyPolicyContentTests {
         #expect(try body(.accessEnds, .en).contains("stays there until you delete it"))
         // 访问结束写成来源中立（附录 C 裁定 R-P6-36）：不说「停止拉 WHOOP 数据」。
         #expect(!(try body(.accessEnds, .en)).contains("WHOOP"))
+        #expect(try body(.testVersions, .en).contains("TestFlight shares with us crash reports"))
+        #expect(try body(.testVersions, .zhHans).contains("没有任何要买的东西"))
         #expect(try body(.deletingData, .en).contains("Delete All Data"))
         #expect(try body(.deletingData, .zhHans).contains("删除全部数据"))
         #expect(try body(.deletingData, .en).contains("next time it's installed"))

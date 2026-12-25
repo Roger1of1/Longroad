@@ -1,36 +1,36 @@
-# A public test link: proposal and hand-over
+# A public test link: the hand-over
 
-**This is a proposal. The owner has not said yes to a public link, and nothing here has been done:** no upload, no group, no link. Uploads and App Store Connect belong to
-the main line; this page gives it the steps, the texts and the limits. Dated 25 December 2026 (UTC; the evening of 24 December in Seattle).
+**The owner said yes on 25 December 2026, about 11:14 Seattle: a public TestFlight link, at most 200 people to begin with, on an iPhone with iOS 26 or later.** Nothing here has been done yet:
+no upload, no group, no link. Uploads and App Store Connect belong to the main line; this page gives it the steps, the texts and the limits. Written on 25 December 2026 (UTC; the evening of
+24 December in Seattle), before the yes.
 
 Apple's facts were read on Apple's own pages that day and are marked "Apple". What could not be read there says "not verified".
 
-## The question for the owner, by Monday 28 December
+## What was asked and answered
 
-**May strangers install the test build through a public TestFlight link?**
-
-Recommendation: yes, for at most 200 people to begin with, so that every piece of feedback can be read, on an iPhone with iOS 26 or later.
+**May strangers install the test build through a public TestFlight link?** Yes: for at most 200 people to begin with, so that every piece of feedback can be read. What goes with it:
 
 - Anyone with the link can join, and anyone can pass it on (Apple). The limit and the off switch are the only gates.
 - You see no names. People from a public link show as "Anonymous", with their device, iOS version, sessions, crashes and feedback (Apple).
 - Apple reviews the first build before anyone can join. No build with the walking widget has been in front of App Review yet.
 - It costs nothing, and the link can be switched off at any time (Apple).
 
-If the answer is no: invite people one by one by e-mail, or leave the link out. The shot list's end card then drops its link line, and the posts of the
+If the link ever has to go: invite people one by one by e-mail, or leave the link out. The shot list's end card then drops its link line, and the posts of the
 [launch kit](launch-kit.md) end with "Message me for an invitation".
 
 ## Before the upload
 
-- [ ] The owner said yes, and this page's first lines were changed to say so.
+- [x] The owner said yes, and this page's first lines were changed to say so.
 - [ ] All lanes of D-UI-25 are merged, and the build is the commit the Mac round checked.
 - [ ] The texts below were read beside that build. The words they quote from the screens come from the plan and may still change.
 - [ ] It is the Beta, made for people outside the team: `tools/testflight-upload.sh --external` (the default scheme is Longroad Beta). By hand in the Organizer: leave
       "TestFlight Internal Only" unticked. **A build uploaded as internal only can never go to an outside group** (Apple), and every upload on record since 1446.2 was one.
 - [ ] Its number is above the last row of [builds.md](builds.md) (2258.2 when this was written), and it gets a row of its own.
 - [ ] An internal group exists. Apple asks for one before the first outside group. `myself` and `team` do ([builds.md](builds.md), 1567.2).
-- [ ] The privacy policy fits a test build (below).
-- [ ] The open point on one image service's terms is closed ([progress.md](../progress.md), "Owner to-dos", item 17, which recommends it "before any public release"). A public
-      link is the first time strangers get those drawings.
+- [ ] The privacy policy fits a test build (below). The app's text and the page's source have the paragraph; **the hosted page still has to be updated from
+      `docs/privacy-site/index.html`** (`Roger1of1/longroad-privacy`).
+- [ ] The open point on one image service's terms is closed ([progress.md](../progress.md), "Owner to-dos", item 17): two pages to open by hand, two minutes. Nothing found so far
+      speaks against it. A public link is the first time strangers get those drawings.
 - [ ] A build without the moving widget can be made within a day, in case App Review refuses it (below): `LONGROAD_STILL_WIDGET`, four steps in [widget-animation.md](../handoffs/widget-animation.md). The switch in Settings is the person's own.
 
 ## Texts to paste
@@ -130,7 +130,7 @@ Chinese (optional):
 > - Methods (Settings > About) gives the data, the formulas, the sources and how far off the estimates may be.
 >
 > OTHER FEATURES
-> - Focus session (button under the picture): work or reading with walk breaks, also as a Live Activity. A built-in personal experiment varies the length of the breaks slightly; Settings turns it off.
+> - Focus session (the button under the picture, "Focus 40 min"; the minutes follow the day): work or reading with walk breaks, also as a Live Activity. A built-in personal experiment varies the length of the breaks slightly; Settings turns it off.
 > - "How do you feel?": a short answer kept on the device.
 > - Widgets: a moving picture for the Home Screen ("Hillside Walker", small and medium) and still ones for the Lock Screen. On the Home Screen widget the first tap on the person or on the line writes, for ten seconds, the person's own number beside their usual (for example "Slept 5 h 50, usually 7 h 36") and two words that name the sun and the hill. The next tap opens the app, as a tap beside the person always does.
 > - How that widget moves: SwiftUI timer text, with fonts in the app that hold the drawn frames. Public API only. It stands still with Reduce Motion and on the Always-On display, and a switch in Settings stops it.
@@ -187,7 +187,7 @@ For each later build: upload with `--external`, add it to the group, write a new
 
 | Day (Seattle) | What |
 |---|---|
-| Mon 28 December | The owner's answer. If yes: contact details and feedback address, and the texts go in |
+| by Mon 28 December | The owner's yes (given on Friday 25 December). Contact details and feedback address, and the texts go in |
 | Sun 3 January | First build to Beta App Review |
 | Fri 8 January | Freeze. The frozen build is a new one, so it goes to review again, the same day: a refusal then still leaves time |
 | Tue 12 to Thu 14 January | The videos are filmed on exactly the build the group has |
@@ -210,8 +210,7 @@ For each later build: upload with `--external`, add it to the group, write a new
 
 ## The privacy policy and this build
 
-The policy (in the app, hosted, and in [privacy-policy.md](../privacy-policy.md)) is written for the App Store build. Three places do not fit a test build. This page changes none of
-them; it is the owner's text.
+The policy (in the app, hosted, and in [privacy-policy.md](../privacy-policy.md)) was written for the App Store build. Three places do not fit a test build:
 
 | It says | In the test build |
 |---|---|
@@ -219,13 +218,14 @@ them; it is the owner's text.
 | "If the trial ends or a purchase is refunded, Longroad stops syncing new data …" | There is no trial |
 | "If you've turned on sharing with app developers in your iPhone's Analytics & Improvements settings, Apple may share crash reports with us …" | In TestFlight, crash logs are shared automatically (Apple), and sessions and feedback are shown too |
 
-Proposed, one more paragraph in both languages, so that one policy serves both builds:
+So the policy has one more section since 25 December 2026, in both languages, and one policy serves both builds:
 
-> **Test versions.** A test version from Apple's TestFlight has nothing to buy. TestFlight shares crash reports, how often the app is opened and the feedback you send with us.
+> **Test Versions.** A test version from Apple's TestFlight has nothing to buy. TestFlight shares with us crash reports, how often the app is opened and the feedback you send.
 
 > **测试版。** 从 Apple 的 TestFlight 装的测试版没有任何要买的东西。TestFlight 会把崩溃报告、打开次数和你发的反馈分享给我们。
 
-If it is taken, three places change together: the app's own text, `docs/privacy-policy.md` (`PrivacyPolicyContentTests` compares the two) and the hosted page.
+It is in the app's own text and in `docs/privacy-policy.md` (`PrivacyPolicyContentTests` compares the two), and in the hosted page's source, `docs/privacy-site/index.html`; all three are dated
+December 25, 2026. **What is left for the main line or the owner:** copy that file over the one in `Roger1of1/longroad-privacy`, before the first build goes to review.
 
 ## Sources
 

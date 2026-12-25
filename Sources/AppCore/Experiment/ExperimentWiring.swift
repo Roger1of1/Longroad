@@ -1,4 +1,5 @@
 import Experiment
+import FocusSession
 import Foundation
 import HealthKitSource
 import Ingestion
@@ -43,6 +44,18 @@ public enum ExperimentWiring {
     /// 各因子本场的处理方式（缺键 = 随机）：每次开会话读一次 App Group（周任务定了案，下一场就按赢家固定）。
     public static func lifecycle(defaults: SharedDefaults) -> @Sendable () -> [ExperimentFactor: FactorMode] {
         { ExperimentLifecycleState.load(from: defaults).modes }
+    }
+
+    /// Each kind of day's own rhythm (phase 4 Task 10), for the session service: the person's own times from Settings first (spec 10.5),
+    /// else the table with the winners of a settled comparison in it (`PersonalRhythm.resolve`). Read at every call, so a time changed in
+    /// Settings or a verdict of the weekly analysis holds from the next session on, and in the minutes the focus button names.
+    public static func rhythmForTier(defaults: SharedDefaults) -> @Sendable (StatusTier?) -> Rhythm {
+        { tier in
+            PersonalRhythm.resolve(
+                tier: tier, userOverrides: AppPreferences.load(from: defaults).rhythmOverrides,
+                modes: ExperimentLifecycleState.load(from: defaults).modes
+            )
+        }
     }
 
     /// 会话开始时刻在 `calendar` 时区里的当地日是否休息日（规格 9.2 回归的休息日指示，阶段 4 计划 Task 9「替代星期几」）。

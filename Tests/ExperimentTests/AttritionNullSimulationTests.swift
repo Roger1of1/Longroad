@@ -38,6 +38,7 @@ struct AttritionNullSimulationTests {
     static let alpha = ExperimentConstants.Analysis.alpha
     /// 停止风险基线 h 的网格（裁定 R-P7-B9：计划只定了 ×1.5 与 ×2 两个倍数，没定基线）。完整版在每个网格点上都断言；缩小版用
     /// `stressHazard`——能说话的网格点里「无门」假结论率最高的一点（对门最苛刻，按最坏情形选、不是按过关选）。
+    /// For `rhythm-2x2-v2` that is 0.01: 8.1% without the gate in simulation 2, against 5.6% at 0.005 (1,000 sequences, 25 December 2026).
     static let hazardGrid: [Double] = [0.005, 0.01, 0.02, 0.03]
     static let stressHazard = 0.01
     /// Up to here the comparison can speak within the year in simulations 1 and 2 (the type's note on `rhythm-2x2-v2`).

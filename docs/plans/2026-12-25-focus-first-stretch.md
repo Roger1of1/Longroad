@@ -1,7 +1,8 @@
 # The focus button names its minutes: a session's first stretch is no longer drawn
 
 Date: 25 December 2026 (Seattle). Branch: `claude/clear-first-minute`. Experiment 1.2.0 → 1.3.0, protocol tag `rhythm-2x2-v1` → `rhythm-2x2-v2`.
-Status: sections 1 to 5 were written and committed **before** the simulations of section 5 were run; section 6 holds what came out.
+Status: sections 1 to 5 were written and committed **before** the simulations of section 5 were run; section 6 holds what came out: everything passes on Linux. The Mac's
+official run is still to come.
 
 **Where this comes from.** Three first-time readers did not know what "Start focus" with an open book was; all three would touch "Focus 40
 min" with a timer ([A clear first minute](2026-12-24-clear-first-minute.md), 3.10 (i) and 3.12 (g)). Roger said yes on 25 December 2026,
@@ -87,4 +88,22 @@ Linux numbers are previews and go to `docs/replay-previews-linux.md`; the offici
 
 ## 6. What came out
 
-Not run yet.
+Run on Linux on 25 December 2026, from 11:33 to 11:48 PST, on the code of commit `924007ee`, which carries sections 1 to 5: first the 120-sequence version, then 1,000 sequences on
+the whole grid. **All five criteria hold at every point, and nothing that would have stopped this came up.** The bound is 7.1% for 1,000 sequences. The full tables are in
+[replay-previews-linux.md](../replay-previews-linux.md), section 45; the official numbers are the Mac's, still to be run.
+
+| | Before (`rhythm-2x2-v1`, Mac) | Now (`rhythm-2x2-v2`, Linux) |
+|---|---|---|
+| Simulations 1 and 2, false verdicts with the gate, the highest of the grid: walk / reading length | 4.5% / 0.8% | 4.1% / 1.9% |
+| Simulation 1, without the gate: reading length, the highest | 2.8% | 4.7% |
+| Simulation 2, without the gate: reading length, the highest (only reported) | 17.9% at h = 0.02 | 8.1% at h = 0.01 |
+| Simulation 3, answering depends on the state: walk / reading length | 4.3% / 3.5% | 4.9% / 4.4% |
+| Simulation 4, a true effect called "probably no difference" | 0.7% / 0.5% | 0.8% / 0.6% |
+| Simulation 5, "probably no difference" reached at 365 units | 87.8% / 86.9% | 88.7% / 87.4% |
+
+- **Where it can speak.** At h = 0.005 and 0.01 there are 56 to 82 looks a sequence that can speak. At h = 0.02 there are 24 in simulation 1 and 0.1 in simulation 2; at h = 0.03 none.
+  Where people stop that early, the comparison now says nothing within the year. Before, it still spoke about the walk there, and held the reading length back in every
+  sequence.
+- **The quick version's risk stays 0.01**, by the rule of section 5: in simulation 2 the reading length's false verdicts without the gate are 8.1% there and 5.6% at h = 0.005.
+- **The weekly job's own example** (70 days with three stretches read a day; `ExperimentAnalysisJobTests`, which runs only on a Mac) was worked through on Linux with the pure packages. The reading
+  length has 140 units there instead of 210, and both conclusions still come in the same weeks: the ten-minute walk "helps", the reading length "probably no difference".

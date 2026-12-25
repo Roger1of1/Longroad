@@ -11,10 +11,21 @@ extension AppEnvironment: FocusPort {
         try await focus.currentSession()
     }
 
-    /// 首页的「Start focus」（A1，例外 E1）：不带类型，由会话服务按此刻的识别结果定（与组件按钮的 `FocusToggle` 同一条规则）；
+    /// 首页的专注按钮（A1，例外 E1）：不带类型，由会话服务按此刻的识别结果定（与组件按钮的 `FocusToggle` 同一条规则）；
     /// 预算内的刷新路线（app 内开始算今天的一次，同改前）。
     func startFocus() async throws -> FocusSessionState {
         try await focus.start(kind: nil)
+    }
+
+    /// The UI tests' canned days (`uiTestReadouts`) are not in the store: there the button names the length their hill stands for, so that a
+    /// steep day's screenshot does not say a flat day's minutes. A session those tests start has the store's length, a flat day's.
+    func focusMinutes() async throws -> Int? {
+        #if DEBUG
+        if let canned = Self.uiTestReadouts {
+            return Rhythm.standard(for: WalkRhythmToday.statusTier(for: canned.snapshot.base.slopeTier)).readingMinutes
+        }
+        #endif
+        return try await focus.focusMinutes()
     }
 
     func endFocus() async throws -> (state: FocusSessionState, cost: FocusCost)? {

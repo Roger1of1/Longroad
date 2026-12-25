@@ -80,9 +80,10 @@
     round of that night, 23:09 to 23:35, results `cb9597f3`). **Owed:** the one Beta that carries both, and Roger's
     look at it (Next steps, item 3). **Open, for Roger:** whether the finished widget keeps its line of diagnosis
     over a still picture (Owner to-dos, item 18).
-- **Waiting for Roger's yes and a Mac round:** `claude/clear-first-minute` (24 and 25 December 2026; D-UI-25, D-UI-26; Roger: people open the app and
+- **Waiting for a Mac round, then for Roger's yes to the merge:** `claude/clear-first-minute` (24 and 25 December 2026; D-UI-25, D-UI-26; Roger: people open the app and
   do not understand it), cut from the work branch at `e3243a37`. The first launch on a sample day, Home and the moving widget that answer a touch, one
-  name per reading, one straight hill, body age as one number with a new formula. The way in: [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md);
+  name per reading, one straight hill, body age as one number with a new formula, a focus button that names its minutes. Roger's yes on 25 December to the formula, the button and a
+  public TestFlight link for at most 200 people ([release/public-test.md](release/public-test.md)). The way in: [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md);
   its entry is that of 24 December below.
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
@@ -393,9 +394,10 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     no transition; only the played frames of the transitions are in the repository; the tired and recovering rests blink
     too. The open point: `google/nano-banana` made several keys and the belly edit. Since 25 December 2026 the rights section
     of `Widget/DrawnFigure/PROVENANCE.md` has a row for it: Replicate's terms, read, give the output to the customer, commercial
-    use included; the model page and Google's API terms are known only from a web search's summaries, which say nothing against
-    it. Recommendation: keep the six as built, and open those two pages by hand before any public release (two minutes in a
-    browser).
+    use included; the [model page](https://replicate.com/google/nano-banana) and [Google's API terms](https://ai.google.dev/gemini-api/terms)
+    are known only from a web search's extracts, which say nothing against it (outputs may be used in paid products; Google won't
+    claim ownership). Recommendation: keep the six as built, and open those two pages by hand before the public TestFlight link
+    goes out (two minutes in a browser; the work sessions' network does not reach them).
 18. **The finished widget's line of diagnosis.** Which widget is the finished one is settled: asked at about 13:20 on 17
     December 2026 (after "能不能把多余的widget删掉就只剩下成品"), Roger answered at about 08:35 on 18 December: "只留会动的",
     the recommended way. Built that morning (the entry of 18 December): on the test builds' Home Screen only the moving
@@ -549,7 +551,7 @@ app's own hill came with lane H, below.
   opens the page. "Swipe up for the Notebook" is gone, the header's button says "Details". `longroad://scene?answer=recovery` opens Home on an answer, for the widget. Its UI tests
   (`HomeAnswersTests`) are written and type-checked; they run on the Mac.
 - Lane B, done ([note](reviews/2026-12-25-clear-age-engine.md)): AgeEngine 3.8.0, the less cautious body-age formula, preregistered before its code, and the rule for
-  when there is a number (7 nights and one cardio fitness reading; none without one). **It needs Roger's yes or no by 2 January**; the note has his two tables and the way
+  when there is a number (7 nights and one cardio fitness reading; none without one). Roger's yes came on 25 December (below); the note has his two tables and the way
   back. Lane B checked it with 1,617 tests; on a Mac it has not run yet.
 - Lane D, done ([note](reviews/2026-12-25-clear-first-launch.md)): a fresh install of a test build opens on the painted picture itself, on a sample day. Rested, Usual
   and Worn out each turn the hill, the sky and the person at once. "Use my data" asks for Health; "Look around first" asks for nothing, that day or later. The same page stands
@@ -590,7 +592,7 @@ app's own hill came with lane H, below.
   `DynamicTypeSourceGuardTests` on `SceneSampleChrome.swift` (lane C is mending it).
 
 **Round three of the first-time-user test (25 December, about 00:15):** the hill, the sky and the person 7 to 9 of 10 (from 5 to 7), "What should I do today?" 8 to 9
-(from 6), the widget 6 to 7 (from 2 to 3), "Start focus" 2 to 5: all three simulated users prefer "Focus 40 min" with a timer (Roger's to decide). What they stumbled over
+(from 6), the widget 6 to 7 (from 2 to 3), "Start focus" 2 to 5: all three simulated users prefer "Focus 40 min" with a timer (Roger's yes came at 11:14 that day). What they stumbled over
 is plan section 3.12. The preview page has all of it.
 
 **Runs four to seven: the widget alone (25 December, until about 04:15).** The same three users, four versions of its words. What held: last night with its hours at
@@ -610,16 +612,23 @@ type-check of the app and the widget in four configurations, and of every Mac-on
 have them. The pictures' probe, the bake's 98 tests (six of them, for the older figure's bake, are skipped without its poses) and the other Python suites pass; every link leads somewhere in the repository; the string catalog agrees with the code. **Not run: anything on a Mac or on a phone.** The UI tests, the store, the app itself and the simulator check wait for the Mac round; the
 hand-over says what it has to show.
 
-**Roger's three answers (25 December, about 11:14: "三件事都按建议").** The new body-age formula stays (AgeEngine 3.8.0); the focus button says "Focus 40 min" with a timer; there will be a
-public TestFlight link, for at most 200 people. First what lies under the button: it names the length before it is pressed, so a session's first stretch now has the day's own length and is no longer
-drawn (Experiment 1.3.0, `rhythm-2x2-v2`). The later stretches and every walk are drawn as before; the comparison of reading lengths learns more slowly. The rule, its price and the simulations' set-up are
-in [the paper](plans/2026-12-25-focus-first-stretch.md), committed before the simulations run.
+**Roger's three answers (25 December, about 11:14: "三件事都按建议"), and what was done with them.**
+1. **The new body-age formula stays** (AgeEngine 3.8.0). Nothing to build; the papers that called it open say so now.
+2. **The focus button says "Focus 40 min" with a timer** where "Start focus" stood beside an open book. The minutes are the day's own (50, 40, 30 or 25), or the person's own from Settings; while a
+   workout is recognised it says "Start focus". The widget's button keeps "Start focus", with the timer: it does not know the person's own times.
+   - *Underneath:* the button names the length before it is pressed, so a session's first stretch now has the day's own length and is no longer drawn (Experiment 1.3.0, `rhythm-2x2-v2`). The later stretches
+     and every walk are drawn as before.
+   - *The price:* the comparison of reading lengths learns from the second stretch on, more slowly, and nothing from a person who only ever does one stretch.
+   - *Checked:* the stopping and answering simulations again on the new planner, preregistered in [the paper](plans/2026-12-25-focus-first-stretch.md) before they ran. 1,000 sequences on the whole grid:
+     all five criteria hold (previews page, [section 45](replay-previews-linux.md)). The official numbers are the Mac's, still to be run.
+3. **A public TestFlight link, for at most 200 people.** [release/public-test.md](release/public-test.md) is brought up to the yes. The privacy policy has a new section, "Test Versions", in the app, in
+   `docs/privacy-policy.md` and in the hosted page's source; the hosted page itself is still the old one. Two pages on one image service's terms are left to open by hand (to-do 17).
 
 **Next.**
 1. The main line's Mac round on `claude/clear-first-minute`, by 27 or 28 December, and the first Beta on Roger's phone by 30 December
    ([the hand-over](handoffs/clear-first-minute.md)).
-2. Roger's answers: the new body-age formula (AgeEngine 3.8.0) by 2 January; "Focus 40 min" with a timer, or "Start focus" as it is; a public TestFlight link for at most 200 people, by
-   28 December.
+2. The public TestFlight link: its page, the notes for App Review and the group of at most 200 people are set up from [release/public-test.md](release/public-test.md) by 28 December, by the
+   main line in App Store Connect. The hosted privacy page (`Roger1of1/longroad-privacy`) takes the new section from `docs/privacy-site/index.html` before that link goes out.
 3. Ten seconds with strangers on the phone on 5 or 6 January, the freeze on 8 January, the videos from 12 to 14 January.
 4. After that, the character's own animation, from the drawings there are first.
 Nothing is merged into the work branch or `main` before his yes.

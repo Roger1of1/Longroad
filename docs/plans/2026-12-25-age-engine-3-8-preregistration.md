@@ -172,6 +172,10 @@ outdoor-walk action, which keeps its own 28 days. Stored rows keep their bytes, 
 4. Roger sees **one table, before and after**, on his own inputs: the four signals as they went in, each term in years, the total and
 the number shown, 3.7.0 beside 3.8.0. 5. He says yes or no, by 2 January 2027.
 
+(Outcome, added on 25 December 2026: Roger said yes that day, about 11:14 Seattle, on the recommendation and the tables of made-up people in
+[lane B's note](../reviews/2026-12-25-clear-age-engine.md). Step 4's table on his own inputs had not been made yet, since it needs his phone's store on the Mac; it
+is made with the Mac round, for him to look at.)
+
 **What would make us not ship it:**
 
 - Roger says no, or has not said yes by 2 January 2027. The launch then ships today's formula in the new display, together with the

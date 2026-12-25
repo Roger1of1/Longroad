@@ -11,7 +11,7 @@ import VitalsCore
 /// 会话、锁定、落点）与 `HomeReadoutsModel`（四条读数与详情页）两个模型与 `Readouts/` 的纯函数里（有单测），这里只排版与接线。
 ///
 /// - **版面**（`HomePage`）：页眉（设置 + 日期）、画、今天一行、the summary line、会话条目、the Notes toggle with the readout
-///   entries under it (D-UI-14)；页脚「Start focus」/「End focus」与「How do you feel?」。哪几条、出不出数、哪颗按钮由 `HomeLayout`
+///   entries under it (D-UI-14)；页脚的专注按钮（"Focus 40 min" /「End focus」）与「How do you feel?」。哪几条、出不出数、哪颗按钮由 `HomeLayout`
 ///   定（D-UI-10 第 3、11 条）。The Notes section starts closed and closes when the app goes to the background.
 /// - **锁定**（`LockedHomePage`，D-UI-10 第 11 条）：线稿 + 整幅画是一个按钮（开付费墙）+ 锁定卡；没有读数与操作行；进行中的专注照常
 ///   显示会话条目与「End focus」（R-P6-9）。While the entitlement is pending (R-P6-23) Home shows neither the summary nor the Notes
@@ -469,7 +469,7 @@ struct SceneScreenContent: View {
     private func homeLayout(at scheduled: Date) -> HomeLayout.Layout {
         let date: Date = max(scheduled, environment.now())
         let chrome: SceneChromeState = model.chrome
-        return HomeFrame.layout(readouts: readouts, access: access(under: chrome), panel: panel(at: date, under: chrome))
+        return HomeFrame.layout(scene: model, readouts: readouts, access: access(under: chrome), panel: panel(at: date, under: chrome))
     }
 
     /// The paywall sheet, as the model requests it. Never in the purchase-free build, where nothing locks and no trial ends.

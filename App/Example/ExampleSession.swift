@@ -41,6 +41,6 @@ struct ExampleSession {
 
     /// The footer's part of it.
     var layout: HomeLayout.Layout {
-        HomeFrame.layout(readouts: readouts, access: .open, panel: nil)
+        HomeFrame.layout(scene: scene, readouts: readouts, access: .open, panel: nil)
     }
 }

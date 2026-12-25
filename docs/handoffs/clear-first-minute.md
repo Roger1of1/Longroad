@@ -29,7 +29,8 @@ The decisions are D-UI-25 and D-UI-26 in [ui-design-decisions.md](../specs/ui-de
 | The Home Screen widget (test builds) | the person walks for a moment, then sits; no words; a touch opens the app | the person walks through the day, and rests at night, near bedtime and on a morning of very low recovery. One line in the sky: last night's hours until 11:00 ("Slept 5 h 50, so you look old"), then the day's sentence ("Take a 25-min walk"). A touch puts the person's number beside their usual there and names the sky and the hill for ten seconds; the next touch opens the app |
 | Details (the Notebook) | cards named after the picture's parts | cards named after the readings, grouped by the time they cover: Energy, Steps, Last night, Recovery, Body age. Each page opens with its state and the person's number beside their usual |
 | Body age | veiled, a range, "on par with your peers" | one number at once: "By our formula, your body age is 33", "3 years younger than your real age, 36" |
-| The formula | nearly everybody within a year or two of their age, the typical person two years older | AgeEngine 3.8.0: the typical person about their real age, a fit one younger (Roger's yes or no by 2 January) |
+| The formula | nearly everybody within a year or two of their age, the typical person two years older | AgeEngine 3.8.0: the typical person about their real age, a fit one younger |
+| The focus button | "Start focus" with an open book | "Focus 40 min" with a timer: the day's own minutes (25 to 50), or the person's own from Settings. The first stretch always has them; the personal comparison varies what comes after it |
 | A focus session (scene Home) | a card over the picture | the headline says until when and what comes then ("Focus until about 10:20 AM", "Then walk 10 min"); "Remind me then" asks for notifications at the moment they help |
 | "How do you feel?" | five small hikers | five plain faces, each with its word |
 | The names | Notebook, Go, Steady, Care, Recover | Details, and one name per reading: Recovery, Energy, You today, Steps, Body age |
@@ -60,7 +61,7 @@ before the first screen was answered, after "Delete all data"; and no history, e
 ## Versions
 
 AgeEngine 3.8.0 (3.7.0 before), SceneEngine 3.15.0 (3.14.0), SceneRendering 3.41.0 (3.38.0; the paragraphs of 3.39.0, 3.40.0 and 3.41.0 are in
-`SceneRendering.swift` in that order). ModelEngine and Insights are unchanged. What moved, test by test: [CHANGELOG.md](../../CHANGELOG.md), "Changed outputs".
+`SceneRendering.swift` in that order), Experiment 1.3.0 (1.2.0; protocol `rhythm-2x2-v2`). ModelEngine and Insights are unchanged. What moved, test by test: [CHANGELOG.md](../../CHANGELOG.md), "Changed outputs".
 All stored additions are optional and left out of the encoding when they are nil.
 
 ## Rules a later change must keep
@@ -80,7 +81,9 @@ All stored additions are optional and left out of the encoding when they are nil
    reason, hours or advice from it. A new sentence about the night asks that rule first.
 10. **Nothing is read from Health before the first screen is answered** (`HealthConsent.admitsReading`). A new way in to the engine goes through `AppEnvironment.hub`;
     `HealthConsentGuardTests` fails on any other.
-11. **A time that is estimated** is said by `ApproximateClock`: the quarter hour it falls on, or the next one. A time that is planned (a focus stretch, on the widget) is said to
+11. **The focus button keeps its word.** Its minutes and the first stretch's come from one rule (`PersonalRhythm.resolve`, through `FocusSessionService.focusMinutes()` and the planner's
+    fallback). Whoever changes how a session's rhythm is chosen changes both; `ExperimentWiringTests` presses the button on every kind of day.
+12. **A time that is estimated** is said by `ApproximateClock`: the quarter hour it falls on, or the next one. A time that is planned (a focus stretch, on the widget) is said to
     the minute.
 
 ## What the Mac round has to show
@@ -111,9 +114,13 @@ against stub SDKs. New or changed tests worth reading first when something is re
   `ProfileSettingsModelTests`, `SceneScreenFocusTests` and `FocusPanelStateTests` ("Remind me then" where notifications are refused), `SceneVocabularyTests`, `SessionWithoutSceneTests`;
   UI: `HomeAnswersTests` (`testADayWithoutASentenceIsToldByThePerson`, `testTheSkyUnderScrollingWordsHearsATap`), `SampleDayTests` (Apple's sheet without an answer), the
   tour's `home-scene-noAdvice`.
+- **The focus button and the comparison under it** (25 December, noon): `ExperimentWiringTests` (three new ones: the minutes on the button are the first stretch's), `ExperimentUnitServiceTests`,
+  `ExperimentAnalysisJobTests` (its made-up person's first stretch no longer counts), `HomeLayoutTests`, `SceneScreenFocusTests`, `PrivacyPolicyContentTests` (a new section). **One long run of its own,
+  about 20 minutes, needed once:** `DV_SLOW_TESTS=1 DV_EXPERIMENT_MC_FULL=1 swift test --filter AttritionNullSimulationTests`. It is the official run of the simulations in
+  [the paper](../plans/2026-12-25-focus-first-stretch.md), section 6; the Linux numbers there are a preview. A false-verdict rate above 7.1% stops the button's minutes (the paper's section 5).
 - **The replay lab:** `swift run -c release EngineReplayCLI --preset full --sri-only`, and `--preset holdout --sri-only`: the sections on sleep regularity must come out as
   they are recorded, apart from the version line.
-- **For Roger's decision on the formula:** `lr-inspect` on a copy of his phone's store; section 5 has the table "新旧公式对照", one real week through both.
+- **For Roger to look at** (he has said yes to the formula): `lr-inspect` on a copy of his phone's store; section 5 has the table "新旧公式对照", one real week through both.
 
 ## On the phone
 
@@ -134,9 +141,8 @@ One pass: [field-validation.md](../field-validation.md), item 84. What each lane
 
 | Day | What |
 |---|---|
-| Sun 27 or Mon 28 December | The Mac round on this branch; Roger's answer about the public link |
+| Sun 27 or Mon 28 December | The Mac round on this branch. The public link's papers go into App Store Connect ([public-test.md](../release/public-test.md)) |
 | Wed 30 December | The first Beta build on Roger's phone: the pass above, twenty touches on the widget first |
-| Sat 2 January | Roger's yes or no on the body-age formula |
 | Sun 3 January | The first build to Beta App Review |
 | Tue 5 or Wed 6 January | Ten seconds with strangers, on the phone ([field-validation.md](../field-validation.md), item 84) |
 | Thu 7 January | A full Mac round on the last tree |
@@ -144,17 +150,18 @@ One pass: [field-validation.md](../field-validation.md), item 84. What each lane
 | Tue 12 to Thu 14 January | The videos, filmed on exactly the build the public group has ([launch-shot-list.md](../release/launch-shot-list.md)) |
 | about Fri 15 January | The first video |
 
-## What waits for Roger
+## What Roger decided
 
-1. **The body-age formula**, by 2 January: the two tables in lane B's note. Without a yes AgeEngine goes back (below) before the build of 3 January.
-2. **"Start focus" or "Focus 40 min"** on Home: three simulated newcomers all preferred the second, with a timer in place of the book. On 28 November Roger wanted the button as it
-   is, so it is unchanged here.
-3. **A public TestFlight link**, at most 200 people, by 28 December, because Beta App Review has to come before the phone tests. With a yes, the privacy policy takes the paragraph
-   "Test versions." from [public-test.md](../release/public-test.md).
+On 25 December 2026, about 11:14, to the three questions sent with the pictures: "三件事都按建议" (all three as recommended).
 
-## If Roger says no to the new formula
+1. **The body-age formula stays:** AgeEngine 3.8.0. The way back is in [lane B's note](../reviews/2026-12-25-clear-age-engine.md), "If Roger says no", should his own numbers look wrong to him.
+2. **The focus button says "Focus 40 min"** with a timer. It is built (table above). What it costs, and he has been told: the comparison of reading lengths now learns from a session's
+   second stretch on, so more slowly, and nothing from somebody who reads one stretch at a time.
+3. **A public TestFlight link, at most 200 people.** Yours to set up from [public-test.md](../release/public-test.md): a build uploaded with `--external`, Beta App Review, then the link. The policy
+   has its section "Test Versions" in the app and in the page's source; the hosted page has to be updated from `docs/privacy-site/index.html`. Two pages on one image service's terms are to be
+   opened by hand first ([progress.md](../progress.md), "Owner to-dos", item 17); the sessions on this branch could not reach them.
 
-[Lane B's note](../reviews/2026-12-25-clear-age-engine.md), "If Roger says no": two reverts with small conflicts; the rule for when there is a number and the new page stay.
+**What still waits for him:** his yes to the merge, after the green round.
 
 ## Known, and left as it is
 

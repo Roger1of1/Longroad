@@ -11,6 +11,8 @@ final class FakeFocusPort: FocusPort {
     var startResult: Result<FocusSessionState, any Error> = .failure(FakePortError.unscripted)
     var endResult: Result<(state: FocusSessionState, cost: FocusCost)?, any Error> = .success(nil)
     var rateResult: Result<Void, any Error> = .success(())
+    /// What the button would name; nil: a workout is recognised.
+    var minutesResult: Result<Int?, any Error> = .success(40)
     var allowsNewSessions = true
     /// What "Remind me then" comes to: `.refused` stands for notifications that are off in the system settings.
     var walkReminder: WalkReminder = .asked
@@ -33,6 +35,11 @@ final class FakeFocusPort: FocusPort {
         let started = try startResult.get()
         session = started
         return started
+    }
+
+    func focusMinutes() async throws -> Int? {
+        calls.append("focusMinutes")
+        return try minutesResult.get()
     }
 
     func endFocus() async throws -> (state: FocusSessionState, cost: FocusCost)? {

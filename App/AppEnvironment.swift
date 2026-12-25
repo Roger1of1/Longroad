@@ -415,15 +415,7 @@ final class AppEnvironment {
         let focus = FocusSessionService(
             store: store, scene: scene, health: health, activity: activityPresenter,
             notifications: notifications, now: now, idGenerator: { UUID() },
-            // 每档节奏（阶段 4 Task 10）：设置页的覆盖（规格 10.5「可在设置页改」）优先，否则规格表 + 实验已定案因子的赢家
-            //（`PersonalRhythm.resolve`）。每次开会话时读，改了设置或周任务定了案，下一场就生效。
-            rhythmForTier: { tier in
-                PersonalRhythm.resolve(
-                    tier: tier,
-                    userOverrides: AppPreferences.load(from: defaults).rhythmOverrides,
-                    modes: ExperimentLifecycleState.load(from: defaults).modes
-                )
-            },
+            rhythmForTier: ExperimentWiring.rhythmForTier(defaults: defaults),
             planner: experiments,
             language: AppLanguage.current
         )

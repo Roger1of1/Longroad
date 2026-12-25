@@ -194,7 +194,7 @@ private struct NotebookCardPreview: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                IndexSection(mark: .focus, title: Text(verbatim: "Scene & focus"),
+                IndexSection(mark: .timer, title: Text(verbatim: "Scene & focus"),
                              footnote: Text(verbatim: "Session ratings feed the personal experiment only."),
                              style: .card(seed: 6)) {
                     TickBoxRow(title: Text(verbatim: "Rate focus sessions"), isOn: $isOn)

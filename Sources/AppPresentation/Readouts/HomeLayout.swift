@@ -45,7 +45,7 @@ public enum HomeLayout {
         case exercising
     }
 
-    /// 主按钮：空闲时「Start focus」，会话中原地变「End focus」（A1）。
+    /// 主按钮：空闲时 "Focus 40 min"（`Layout.focusMinutes`），会话中原地变「End focus」（A1）。
     public enum Primary: String, Sendable, Equatable {
         case startFocus
         case endFocus
@@ -58,6 +58,9 @@ public enum HomeLayout {
         public let showsValues: Bool
         public let showsSessionEntry: Bool
         public let primary: Primary?
+        /// The minutes the button names while it starts a session ("Focus 40 min", D-UI-25; `FocusPort.focusMinutes`); nil: it says
+        /// "Start focus" (a workout is recognised, or the minutes are not read yet), and always nil when it is not there to start one.
+        public let focusMinutes: Int?
         /// 「How do you feel?」。
         public let showsCheckIn: Bool
         /// The summary line under the verdict (drawn when `HomeSummary` has something to say).
@@ -72,13 +75,14 @@ public enum HomeLayout {
         public let showsKeyRow: Bool
 
         public init(
-            entries: [Entry], showsValues: Bool, showsSessionEntry: Bool, primary: Primary?, showsCheckIn: Bool, showsSummary: Bool,
-            showsNotes: Bool, parts: [ScenePart] = [], showsKeyRow: Bool = false
+            entries: [Entry], showsValues: Bool, showsSessionEntry: Bool, primary: Primary?, focusMinutes: Int? = nil, showsCheckIn: Bool,
+            showsSummary: Bool, showsNotes: Bool, parts: [ScenePart] = [], showsKeyRow: Bool = false
         ) {
             self.entries = entries
             self.showsValues = showsValues
             self.showsSessionEntry = showsSessionEntry
             self.primary = primary
+            self.focusMinutes = primary == .startFocus ? focusMinutes : nil
             self.showsCheckIn = showsCheckIn
             self.showsSummary = showsSummary
             self.showsNotes = showsNotes
@@ -124,7 +128,10 @@ public enum HomeLayout {
         }
     }
 
-    public static func layout(access: Access, stage: SessionStage, bodyAgeOptOut: Bool, hidesAgeLine: Bool) -> Layout {
+    /// `focusMinutes`: what the focus button may name (`SceneScreenModel.focusMinutes`).
+    public static func layout(
+        access: Access, stage: SessionStage, bodyAgeOptOut: Bool, hidesAgeLine: Bool, focusMinutes: Int? = nil
+    ) -> Layout {
         let inSession = stage != .idle
         switch access {
         case .locked:
@@ -141,7 +148,7 @@ public enum HomeLayout {
             let entries = entries(stage: stage, bodyAgeOptOut: bodyAgeOptOut, hidesAgeLine: hidesAgeLine)
             return Layout(
                 entries: entries, showsValues: true, showsSessionEntry: inSession, primary: inSession ? .endFocus : .startFocus,
-                showsCheckIn: true, showsSummary: true, showsNotes: !entries.isEmpty,
+                focusMinutes: focusMinutes, showsCheckIn: true, showsSummary: true, showsNotes: !entries.isEmpty,
                 parts: ScenePart.allCases.filter { $0 != .you || !bodyAgeOptOut }, showsKeyRow: !inSession
             )
         }

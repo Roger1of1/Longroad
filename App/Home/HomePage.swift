@@ -29,7 +29,7 @@ struct HomeFrame {
         scene: SceneScreenModel, readouts: HomeReadoutsModel, chrome: SceneChromeState, access: HomeLayout.Access,
         panel: FocusPanelState?, calendar: Calendar, at date: Date, offersExample: Bool
     ) -> HomeFrame {
-        let layout: HomeLayout.Layout = Self.layout(readouts: readouts, access: access, panel: panel)
+        let layout: HomeLayout.Layout = Self.layout(scene: scene, readouts: readouts, access: access, panel: panel)
         let values: HomeReadouts = HomeReadouts.make(
             scene: scene, chrome: chrome, readouts: readouts, calendar: calendar, at: date, slopeSeries: nil
         )
@@ -46,9 +46,12 @@ struct HomeFrame {
 
     /// The layout alone (the footer, on Home's text schedule, reads only this).
     @MainActor
-    static func layout(readouts: HomeReadoutsModel, access: HomeLayout.Access, panel: FocusPanelState?) -> HomeLayout.Layout {
+    static func layout(
+        scene: SceneScreenModel, readouts: HomeReadoutsModel, access: HomeLayout.Access, panel: FocusPanelState?
+    ) -> HomeLayout.Layout {
         HomeLayout.layout(
-            access: access, stage: stage(of: panel), bodyAgeOptOut: readouts.bodyAgeOptOut, hidesAgeLine: readouts.hidesAgeLine
+            access: access, stage: stage(of: panel), bodyAgeOptOut: readouts.bodyAgeOptOut, hidesAgeLine: readouts.hidesAgeLine,
+            focusMinutes: scene.focusMinutes
         )
     }
 
@@ -64,7 +67,7 @@ struct HomeFrame {
 }
 
 /// 首页（D-UI-8、D-UI-9；样稿 field-notebook 的 Home）：页眉（设置 + 日期）、画、今天一行（首跑带回填细线）、会话条目（专注时）；
-/// 页脚是「Start focus」/「End focus」与「How do you feel?」。整页可滚动，页脚不动。判定都在模型与纯函数里，这里只排版与接线。
+/// 页脚是专注按钮（"Focus 40 min" /「End focus」）与「How do you feel?」。整页可滚动，页脚不动。判定都在模型与纯函数里，这里只排版与接线。
 ///
 /// Two layers since D-UI-14 (26 October 2026; mocks A2 and D; Roger: "on Home I don't want too much information at once; tapping
 /// should reveal more"): the public Home shows the picture, the date, the one-sentence verdict, one summary line in words
@@ -437,7 +440,7 @@ private struct HomeBody: View {
     private static var focusDelayMilliseconds: Int { 350 }
 }
 
-/// 页脚的动作行（样稿 `.actions`）：「Start focus」/「End focus」（同一个位置、同一个视图，A1）与「How do you feel?」（`scene.checkInLink`）。
+/// 页脚的动作行（样稿 `.actions`）：专注按钮（"Focus 40 min" /「End focus」，同一个位置、同一个视图，A1）与「How do you feel?」（`scene.checkInLink`）。
 /// 两样都没有时（权益未判定、锁定且不在会话中）不画。容器标识 `scene.bottomLinks`。
 ///
 /// D-UI-14 (mock A2): the row spans the picture's width, 16 pt from either edge, the button at the left and "How do you feel?" at
@@ -476,7 +479,9 @@ struct HomeFooter<Top: View>: View {
     @ViewBuilder
     private var buttons: some View {
         if let primary = layout.primary {
-            FocusToggleButton(isSessionActive: primary == .endFocus, onStart: actions.startFocus, onEnd: actions.endFocus)
+            FocusToggleButton(
+                isSessionActive: primary == .endFocus, minutes: layout.focusMinutes, onStart: actions.startFocus, onEnd: actions.endFocus
+            )
         }
         if layout.showsCheckIn {
             Button(action: actions.checkIn) {

@@ -643,13 +643,13 @@ T34 读健康 app「周期跟踪 → 因素」里记的避孕、妊娠、哺乳�
 
 ### 46. VoiceOver 与 AX5 字号全程
 
-- 只用 VoiceOver 能走完引导（两条路：Connect WHOOP 与 Use Apple Watch instead）并按首页的「Start focus」开一次专注、结束、自评：□ 是
+- 只用 VoiceOver 能走完引导（两条路：Connect WHOOP 与 Use Apple Watch instead）并按首页的「Focus 40 min」(the day's own minutes, 25 to 50) 开一次专注、结束、自评：□ 是
 - 画的旁白读出坡度、天气、位置、精神头、姿态，不读度量数字（成本句例外）；首页读数条目与详情页读出看得见的数；身体年龄直接读出数和那一句（R-P6-4 修订；2026-12-25 起不再遮，D-UI-25）：□ 是
 - AX5 字号下首页（读数条目与今天一行折行，不截断）、详情页、引导、付费墙、设置、方法页无截断（滚动可达）：□ 是
 
 ### 47. Field Notebook 外框在深浅色、「增强对比度」与 AX5 下可读（2026-10-15 改写；原「Liquid Glass 控件叠在场景上可读」随 R-P6-5 作废）
 
-- 首页、一个详情页、结束弹层、设置的数据页与删除确认在深浅两种外观下：墨色主按钮、深色下描边的「Start focus」、钢笔蓝的链接与勾、锈红只在「删除全部数据」，都读得出：□ 是　□ 否（否 → 记下哪一屏哪个令牌，改 `tools/notebook-icons/tokens.json` 的值再生成）
+- 首页、一个详情页、结束弹层、设置的数据页与删除确认在深浅两种外观下：墨色主按钮、深色下描边的「Focus 40 min」、钢笔蓝的链接与勾、锈红只在「删除全部数据」，都读得出：□ 是　□ 否（否 → 记下哪一屏哪个令牌，改 `tools/notebook-icons/tokens.json` 的值再生成）
 - 「增强对比度」打开时最淡的那档字（时间戳、页码、箭头）变深一档：□ 是
 
 ### 48. 按 app 设语言（设置 → Longroad → 语言）
@@ -726,7 +726,7 @@ sheet. Since 3.7.0 (Roger, 2 November 2026) it asks for neither type and reads n
 
 ## 55. Field Notebook 首页与专注（2026-10-15，Field Notebook 实施计划第 6 步写入；D-UI-9、D-UI-10）
 
-- 「Start focus」的选型：手表上已在跑步、Live Activity 或识别显示在运动时按首页的「Start focus」，开的是运动会话；坐着时是读书会话。
+- 首页专注按钮的选型：手表上已在跑步、Live Activity 或识别显示在运动时，按钮写「Start focus」，开的是运动会话；坐着时写「Focus 40 min」(the day's own minutes)，开的是读书会话。
   刚在手表上开锻炼、识别还没认出运动时按，开的是读书（别的 app 的进行中锻炼读不到，规格 10.5）：□ 是　□ 否
 - 随包字体：首页、详情页、设置、引导与 Live Activity 的字是 Alegreya Sans / Reddit Mono / 手写体，不是系统字；AX5 下跟着放大、不截断：□ 是
 - 首跑回填：新装后首页「Getting your history」下面一条细线随回填往前走，回填完换成等明早数据的那一句、线消失：□ 是　□ 没赶上（回填太快）
@@ -1283,7 +1283,12 @@ The widget (small and medium, added from the gallery):
 - Reduce Motion and Always-On: a still picture with the line. Low Power Mode and StandBy: the person keeps moving (Roger's decision W-3): □ yes　□ no ___
 - Settings → Battery after three days: Longroad ___ %
 
-A focus session on Home (plan 3.10 (j), 3.12 (g)):
+A focus session on Home (plan 3.10 (i) and (j), 3.12 (g)):
+- The button at rest says "Focus" and the day's minutes (50, 40, 30 or 25 from the best kind of day to the hardest, or the time set in Settings), with a small timer, whole and beside "How do
+  you feel?": □ yes　□ cut off or on two lines　□ no ___
+- The headline after the press names an end that many minutes away, every time, also with "Personal experiment" on; the stretches after the first walk may be longer or shorter:
+  □ yes　□ no ___
+- Another time set in Settings, and back on Home: the button has it at once: □ yes　□ no ___
 - The headline names the end ("Focus until about 10:20 AM") and what comes then ("Then walk 10 min"); the page fills in the foot card; nothing stands over the person:
   □ yes　□ no ___
 - On a walk the line under it is "Then back to it"; on the last walk before three hours, where the session ends (with 40 and 5 minutes: from 2 h 55 min on), there is none:

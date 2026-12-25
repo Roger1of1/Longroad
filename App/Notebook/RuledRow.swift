@@ -261,7 +261,7 @@ private struct RuledRowPreview: View {
                     .padding(.leading, NotebookMetrics.textLeading)
                     .padding(.bottom, 6)
                 NotebookRule()
-                RuledRow(mark: .focus, title: Text(verbatim: "Walk rhythm"), showsChevron: true, action: {}) {
+                RuledRow(mark: .timer, title: Text(verbatim: "Walk rhythm"), showsChevron: true, action: {}) {
                     Text(verbatim: "40 + 5 min")
                         .notebookText(.settingValue)
                 }

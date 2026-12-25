@@ -11,7 +11,7 @@
 
 **Longroad Privacy Policy**
 
-Last updated November 2, 2026
+Last updated December 25, 2026
 
 ### The Short Version
 
@@ -57,6 +57,10 @@ Longroad is a one-time purchase. The 14-day free trial and the unlock are handle
 
 If the trial ends or a purchase is refunded, Longroad stops syncing new data and stops its daily analysis until you unlock it. The data already on your iPhone stays there until you delete it, and you can still export or delete it at any time.
 
+### Test Versions
+
+A test version from Apple's TestFlight has nothing to buy. TestFlight shares with us crash reports, how often the app is opened and the feedback you send.
+
 ### Deleting Your Data
 
 Delete All Data in Settings removes everything Longroad stored on your iPhone. It doesn't change data in Apple Health, and it doesn't undo your App Store purchase (you can restore it).
@@ -79,7 +83,7 @@ For general wellness only. Not a medical device. Talk with your doctor about med
 
 **Longroad 隐私政策**
 
-最后更新：2026 年 11 月 2 日
+最后更新：2026 年 12 月 25 日
 
 ### 简要说明
 
@@ -124,6 +128,10 @@ Longroad 是一次性购买。14 天免费试用与解锁完全由 Apple 经 App
 ### 访问结束时
 
 试用到期或购买被退款后，Longroad 停止同步新数据、停止每天的分析，直到你解锁。已经在 iPhone 上的数据留在那里，直到你删除；导出与删除随时都可以做。
+
+### 测试版
+
+从 Apple 的 TestFlight 装的测试版没有任何要买的东西。TestFlight 会把崩溃报告、打开次数和你发的反馈分享给我们。
 
 ### 删除你的数据
 

@@ -16,10 +16,13 @@ import VitalsCore
 /// Public release (Roger, 23 October 2026): the first public release is Apple-Watch-only, so the single public text no longer has
 /// the WHOOP sections ("If You Connect WHOOP", "Disconnecting WHOOP") and names no WHOOP data; they come back with a later WHOOP
 /// release. The internal build shows the same text.
+///
+/// "Test Versions" (Roger, 25 December 2026, with his yes to a public TestFlight link): one text serves the App Store build and the
+/// test builds, so it says what is different there. Nothing is sold, and TestFlight passes on what the app itself never sends.
 public enum PrivacyPolicyContent {
 
     /// 最后更新日期（页首）。改正文时一并改这里与 `docs/privacy-policy.md`。
-    public static let lastUpdated = LocalizedCopy(en: "Last updated November 2, 2026", zhHans: "最后更新：2026 年 11 月 2 日")
+    public static let lastUpdated = LocalizedCopy(en: "Last updated December 25, 2026", zhHans: "最后更新：2026 年 12 月 25 日")
 
     /// 页尾的免责（与方法页、首启同一句）。
     public static let disclaimer: LocalizedCopy = MethodsContent.disclaimer
@@ -101,6 +104,12 @@ public enum PrivacyPolicyContent {
             LocalizedCopy(
                 en: "If the trial ends or a purchase is refunded, Longroad stops syncing new data and stops its daily analysis until you unlock it. The data already on your iPhone stays there until you delete it, and you can still export or delete it at any time.",
                 zhHans: "试用到期或购买被退款后，Longroad 停止同步新数据、停止每天的分析，直到你解锁。已经在 iPhone 上的数据留在那里，直到你删除；导出与删除随时都可以做。"
+            ),
+        ]),
+        PrivacyPolicySection(topic: .testVersions, title: LocalizedCopy(en: "Test Versions", zhHans: "测试版"), paragraphs: [
+            LocalizedCopy(
+                en: "A test version from Apple's TestFlight has nothing to buy. TestFlight shares with us crash reports, how often the app is opened and the feedback you send.",
+                zhHans: "从 Apple 的 TestFlight 装的测试版没有任何要买的东西。TestFlight 会把崩溃报告、打开次数和你发的反馈分享给我们。"
             ),
         ]),
         PrivacyPolicySection(topic: .deletingData, title: LocalizedCopy(en: "Deleting Your Data", zhHans: "删除你的数据"), paragraphs: [

@@ -34,6 +34,7 @@
 | Apple acute-gap grid (3 November 2026) | 42 / 42h / 42f（AA1–AA10） | Tuning seeds, Apple Watch panel. S0 holds (C0 1.73 red events, 43.0%), S2 0 of 4,800 WHOOP-format runs differ. **No change**: seven cells feasible, the best (C4b) +0.3 points, under the 2.0 minimum; no combination, no robustness run, holdout and fresh seeds not read. Near miss: the plain rule C1 δ 5 +10.6 points at 1.71 red events, failing only the drinking constraint (1.47 against 0.60) | Mac run of the three `--apple-acute-gap` presets; then Roger's decision by section 9 (no change expected) |
 | Figure's daily age (10 November 2026) | 43（D1–D10） | Tuning seeds, Apple Watch panel. The proposed rule gives 24 / 48 / 28 (child / middle / old) in every age band, sex and watch class; every person ≥ 10% at each level; 53% of mornings change. Old after 3+ drinks 63%, after a short night 68%; child in a good-sleep streak 46%; infection nights old 67% (null 27%). Luteal days old 33% against 24% for women who record their cycle (42% / 22% for those who do not). Holdout seeds within two points | Roger's answers to the design note's questions; no Mac run needed until a rule is chosen |
 | Picture combinations (11 November 2026) | 44 / 44h（PA1–N） | Preregistered and approved; tuning seeds select, holdout confirms; Apple Watch panel binding; S0–S3 hold, no never-cell morning. **A, downhill: none** (A0): no candidate reaches 5% of mornings, the best G3 (Go held 3 mornings) 2.8% / 2.5%. **B, reference window: R0 stays**: R7 selected (I(age; tier) 0.0002 against 0.0096 bits, every check passed) but not confirmed: on the holdout a child's day on the two nights after an infection cluster is 24% against R0's 17% (bound + 5 points). **C, strain day: C0 recommended** on both seed sets (C1's strain mornings 0 / 58 / 42 and 0 / 57 / 43, old under 50%). Today's picture: 5 distinct pictures per four weeks | Mac run of both presets for the official numbers; each part is Roger's decision (section E.5); as previewed, nothing changes |
+| The focus button names its minutes (25 December 2026) | 45 | The stopping and answering simulations of phase 7 Task 9 on Experiment 1.3.0 (`rhythm-2x2-v2`: a session's first stretch is not drawn), 1,000 sequences on the whole grid. All five criteria hold at every point: false verdicts with the gate at most 4.1% (walk) and 1.9% (reading length) in simulations 1 and 2, 4.9% / 4.4% in simulation 3 (bound 7.1%); a true effect called "no difference" 0.8% / 0.6%; "no difference" reached at 365 units 88.7% / 87.4% | **Adopted** with Roger's yes to the button (25 December); the official run is the Mac's |
 
 
 
@@ -3469,3 +3470,44 @@ A picture = the figure's age × the slope (downhill, flat, gentle, uphill, steep
 - A: no downhill was selected
 - B: **the selected reference fails its confirmation (B.7): R0 stays**
 - Nothing here changes what a person sees: adopting any part is Roger's decision, then a version bump with its fingerprints (preregistration section E).
+
+## 45. The stopping and answering simulations on the new planner (25 December 2026; Experiment 1.3.0, `rhythm-2x2-v2`)
+
+Preregistered in [plans/2026-12-25-focus-first-stretch.md](plans/2026-12-25-focus-first-stretch.md), section 5, committed as `924007ee` before the runs. No engine replay:
+`Tests/ExperimentTests/AttritionNullSimulationTests.swift` with `DV_SLOW_TESTS=1 DV_EXPERIMENT_MC_FULL=1`, 1,000 sequences of a year each, one look a week from day 56 to day 364 (Linux, Swift 6.2; all six
+tests pass; 780 s with the cases side by side, a debug build). The bound on false verdicts is 5% + 3 standard errors = 7.1%. The numbers to compare with are the Mac's of `rhythm-2x2-v1`, in
+`docs/replay-results.md`, "实验：臂依赖停止的零假设模拟".
+
+**Simulations 1 and 2: stopping depends on the length of the stretch**
+
+| Simulation | h a minute | Reading length: stretches finished at 25 / 50 min | False verdicts with the gate: walk / reading length | Without the gate: reading length | Old rating rule gives a direction: reading length | Gate holds it back at the last look: reading length | "Probably no difference" within the year: walk / reading length | Looks a sequence that can speak |
+|---|---|---|---|---|---|---|---|---|
+| 1, length only | 0.005 | 0.88 / 0.69 | 4.1% / 1.8% | 3.6% | 4.8% | 95.8% | 88.0% / 29.6% | 82.0 |
+| 1, length only | 0.01 | 0.78 / 0.47 | 2.8% / 1.2% | 4.7% | 4.3% | 99.3% | 35.9% / 2.2% | 72.7 |
+| 1, length only | 0.02 | 0.61 / 0.22 | 2.5% / 0.0% | 2.0% | 3.5% | 98.9% | 0.4% / 0.0% | 24.4 |
+| 1, length only | 0.03 | 0.47 / 0.11 | 0.0% / 0.0% | 0.0% | 1.6% | 93.4% | 0.0% / 0.0% | 0.0 |
+| 2, length and state | 0.005 | 0.83 / 0.58 | 4.1% / 1.9% | 5.6% | 5.0% | 98.3% | 72.1% / 10.6% | 79.0 |
+| 2, length and state | 0.01 | 0.70 / 0.35 | 3.3% / 1.2% | 8.1% | 3.6% | 99.5% | 6.5% / 0.2% | 56.2 |
+| 2, length and state | 0.02 | 0.50 / 0.14 | 0.0% / 0.0% | 0.0% | 2.1% | 92.1% | 0.0% / 0.0% | 0.1 |
+| 2, length and state | 0.03 | 0.36 / 0.06 | 0.0% / 0.0% | 0.0% | 0.0% | 57.4% | 0.0% / 0.0% | 0.0 |
+
+The walk's finished stretches are alike in both arms, the gate holds it back in at most 0.3% of the sequences, and its verdicts are the same with and without the gate.
+
+**Simulations 3 to 5**
+
+| Simulation | Quantity | Walk | Reading length | Criterion |
+|---|---|---|---|---|
+| 3, answering depends on the state (bad 0.5, good 0.9) | False verdicts, with the gate = without | 4.9% | 4.4% | ≤ 7.1% |
+| | Answered, high / low arm | 0.701 / 0.699 | 0.700 / 0.700 | the gate blocks nothing (0.1% / 0.1%) |
+| | "Probably no difference" within the year | 96.8% | 96.9% | — |
+| 4, a true effect of 0.6 points | Called "probably no difference" | 0.8% | 0.6% | ≤ 7.1% |
+| | Called "helps" within the year | 100% | 100% | — |
+| 5, no effect, σ ≈ 1 | "Probably no difference" at 365 units | 88.7% | 87.4% | ≥ 80% |
+| | The same if a fading effect blocked it too | 48.9% | 49.0% | for the record (ruling R-P7-B7) |
+
+**The 120-sequence version** (bound 11.0%), run first: the highest false verdicts with the gate 5.8% / 3.3% (simulation 2, h = 0.01), without it 10.8% for the reading length there; simulation 3
+4.2% / 1.7%; simulation 4 0.8% / 0.0%; simulation 5 88.3% / 88.3%.
+
+**Reading.** Every criterion holds at every point. The gate lets a little more through than before (the reading length's highest 1.9%, 0.8% under `v1`), because it sees fewer units and closes later;
+the bound is far away. At h = 0.02 with the state in it hardly anyone (13 of 1,000), and at 0.03 nobody, has 60 units on 56 days within the year: there the comparison says nothing. The quick version's `stressHazard` stays 0.01 (8.1%
+without the gate, 5.6% at 0.005).

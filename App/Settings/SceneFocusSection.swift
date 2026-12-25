@@ -29,7 +29,7 @@ struct SceneFocusSection: View {
 
     var body: some View {
         IndexSection(
-            mark: .focus, title: Text("settings.sceneFocus.header"), footnote: Text("settings.sceneFocus.footer"),
+            mark: .timer, title: Text("settings.sceneFocus.header"), footnote: Text("settings.sceneFocus.footer"),
             style: .card(seed: SettingsCardSeed.sceneFocus)
         ) {
             TickBoxRow(title: Text("settings.sceneFocus.bodyAge"), isOn: $model.showsBodyAge)

@@ -92,6 +92,80 @@ struct ExperimentWiringTests {
         #expect(workdayPlan.units.first?.pInterval == nil, "a session's first stretch is not drawn (`rhythm-2x2-v2`)")
     }
 
+    // MARK: - The focus button's minutes ("Focus 40 min", D-UI-25)
+
+    /// The production planner and the length the button names, put together as the composition root does (`AppEnvironment`).
+    private static func focusService(_ scene: SceneServiceTests.Harness, seed: UInt64 = 7) -> FocusSessionService {
+        let experiment = ExperimentWiring.unitService(
+            store: scene.store, health: scene.health, scene: scene.service, defaults: scene.defaults, seed: seed,
+            now: scene.clock.closure, calendar: Fixture.calendar, locale: Locale(identifier: "en_US")
+        )
+        return FocusSessionService(
+            store: scene.store, scene: scene.service, health: scene.health,
+            activity: FakeLiveActivityPresenter(), notifications: FakeNotificationScheduler(),
+            now: scene.clock.closure, idGenerator: { UUID() },
+            rhythmForTier: ExperimentWiring.rhythmForTier(defaults: scene.defaults), planner: experiment, language: .en
+        )
+    }
+
+    /// The minutes the button names, and those of the first stretch of the session a press then starts.
+    private static func namedAndStarted(_ scene: SceneServiceTests.Harness, seed: UInt64 = 7) async throws -> (named: Int?, started: Double) {
+        let focus = focusService(scene, seed: seed)
+        let named = try await focus.focusMinutes()
+        let session = try await focus.start(kind: nil)
+        let first = try #require(session.plannedSegments.first)
+        #expect(session.kind == .reading && first.kind == .reading && first.start == session.start)
+        return (named, first.end.timeIntervalSince(first.start) / 60)
+    }
+
+    @Test("The minutes on the focus button are the first stretch's, on every kind of day, whichever phone draws the later stretches")
+    func buttonNamesTheFirstStretch() async throws {
+        let expected: [(tier: StatusTier, minutes: Int)] = [(.go, 50), (.steady, 40), (.care, 30), (.recover, 25)]
+        for (tier, minutes) in expected {
+            for seed in [UInt64(1), 7, 20_261_225] {
+                let scene = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 10))
+                try await scene.seedNormalDay(settlement: try Fixture.settlement(statusTier: tier))
+                let session = try await Self.namedAndStarted(scene, seed: seed)
+                #expect(session.named == minutes && session.started == Double(minutes), "\(tier) \(seed)")
+            }
+        }
+    }
+
+    @Test("The minutes on the focus button follow Settings and the weekly finding, and so does the first stretch")
+    func buttonFollowsOwnTimesAndTheFinding() async throws {
+        let ownTime = Rhythm(readingMinutes: 35, walkingMinutes: 5)
+        var found = ExperimentLifecycleState.initial
+        found.modes = [.readingInterval: .fixedHigh]
+        let cases: [(name: String, preferences: AppPreferences, state: ExperimentLifecycleState, minutes: Int)] = [
+            ("their own time", AppPreferences(rhythmOverrides: RhythmOverrides(steady: ownTime)), .initial, 35),
+            ("the comparison is off", AppPreferences(experimentEnabled: false), .initial, 40),
+            ("short stretches were found to suit them", AppPreferences(), found, 25),
+            ("their own time stands over the finding", AppPreferences(rhythmOverrides: RhythmOverrides(steady: ownTime)), found, 35),
+        ]
+        for (name, preferences, state, minutes) in cases {
+            let scene = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 10))
+            try await scene.seedNormalDay()
+            preferences.save(to: scene.defaults)
+            try state.save(to: scene.defaults)
+            let session = try await Self.namedAndStarted(scene)
+            #expect(session.named == minutes && session.started == Double(minutes), "\(name)")
+        }
+    }
+
+    @Test("With a workout recognised the focus button names no minutes: its session has no stretches")
+    func buttonNamesNoMinutesDuringAWorkout() async throws {
+        let scene = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 10))
+        try await scene.seedNormalDay()
+        let since = Fixture.at(day: 0, hour: 9.75)
+        ActivityRecognitionStore(defaults: scene.defaults).save(ActivityRecognitionSnapshot(
+            state: ActivityRecognizerState(current: .exercising, candidate: nil, candidateBuckets: 0, exitGraceRemaining: 0,
+                                           stateSince: since, lastExerciseEnd: nil, lastHeartRateAt: since)
+        ))
+        let focus = Self.focusService(scene)
+        #expect(try await focus.focusMinutes() == nil)
+        #expect(try await focus.start(kind: nil).kind == .exercise)
+    }
+
     @Test("生产装配的收尾与分段自评：单元记下的 HR_base 就是场景服务的（与成本四量同源）；分段自评落精神预报标签、输入是场景服务此刻的")
     func sessionEndUsesSceneBaselineAndSegmentRatingRecordsLabel() async throws {
         let scene = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 10))

@@ -42,7 +42,8 @@ public actor FocusSessionService {
     private let idGenerator: @Sendable () -> UUID
     /// 走动通知与 Live Activity 成本句的语言（阶段 5 copy-en）。
     private let language: CopyLanguage
-    /// 今晨状态档 → 节奏（`start(kind:rhythm:)` 没给 `rhythm`、也没有 `planner` 时用）。默认规格表；组合根传设置页覆盖后的表（`RhythmOverrides`）。
+    /// 今晨状态档 → 节奏（`start(kind:rhythm:)` 没给 `rhythm`、也没有 `planner` 时用；`focusMinutes()` too）。默认规格表；组合根传设置页覆盖后的表
+    ///（`ExperimentWiring.rhythmForTier(defaults:)`）。
     private let rhythmForTier: @Sendable (StatusTier?) -> Rhythm
     /// 实验数据通路（见类型注释）；nil = 不做实验。
     private let planner: (any ExperimentPlanning)?
@@ -115,7 +116,7 @@ public actor FocusSessionService {
         if let kind {
             resolvedKind = kind
         } else {
-            resolvedKind = await scene.recognitionState().current == .exercising ? .exercise : .reading
+            resolvedKind = await kindNow()
         }
         let tier = try await statusTierThisMorning()
         let upcoming = await upcomingWeather(at: at)
@@ -283,6 +284,20 @@ public actor FocusSessionService {
             guard !ahead.isEmpty else { return }
             await notifications.schedule(ahead)
         }
+    }
+
+    /// The minutes Home's focus button names before it is pressed ("Focus 40 min", D-UI-25): the first stretch of the session that
+    /// `start(kind: nil)` would begin now, the day's own length. With a `planner` as well: a session's first stretch is not drawn
+    /// (`rhythm-2x2-v2`, `docs/plans/2026-12-25-focus-first-stretch.md`). nil while a workout is recognised, whose session has no
+    /// stretches. Reads only, so it does not queue with the session's operations.
+    public func focusMinutes() async throws -> Int? {
+        guard await kindNow() == .reading else { return nil }
+        return rhythmForTier(try await statusTierThisMorning()).readingMinutes
+    }
+
+    /// The kind a start that names none gets (spec 10.5): a workout recognised now makes it an exercise session, anything else reading.
+    private func kindNow() async -> FocusKind {
+        await scene.recognitionState().current == .exercising ? .exercise : .reading
     }
 
     /// 当前会话（进行中或保留期内）；没有为 nil。

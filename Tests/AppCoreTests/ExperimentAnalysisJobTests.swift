@@ -112,7 +112,8 @@ struct ExperimentAnalysisJobTests {
         var state = ExperimentLifecycleState.load(from: harness.defaults)
         #expect(state.lastAnalyzedWeek == Self.week)
         #expect(state.streak[.walkLength] == 1 && state.mode(for: .walkLength) == .randomized)
-        #expect(state.startedAt == units.map(\.plannedStart).min())
+        // The first session's second stretch: its first is not drawn (`rhythm-2x2-v2`).
+        #expect(units[1].readingIndex == 1 && state.startedAt == units[1].plannedStart)
         #expect(try await harness.events(AppCoreConstants.ExperimentData.lifecycleEventKind).isEmpty, "模式没变不落生命周期事件")
 
         // 同周再跑：不重复写、状态不变。

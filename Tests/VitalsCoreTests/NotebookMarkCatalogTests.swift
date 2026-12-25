@@ -13,9 +13,10 @@ struct NotebookMarkCatalogTests {
     static let enumSource = "Shared/Notebook/NotebookMark.swift"
     static let registryPath = "tools/notebook-icons/registry.json"
 
-    /// Live Activity 与灵动岛要用、所以登记了 widget 的记号（专注样稿；D-UI-10 第 1 条：资产因此放 `Shared/`）。
+    /// Live Activity 与灵动岛要用、所以登记了 widget 的记号（专注样稿；D-UI-10 第 1 条：资产因此放 `Shared/`）; `timer` and `end` are the still
+    /// Home Screen widget's focus button's.
     static let widgetMarks: Set<String> = [
-        "weather-clear", "weather-cloudy", "weather-rain", "check", "ring-tall",
+        "weather-clear", "weather-cloudy", "weather-rain", "check", "ring-tall", "timer", "end",
         "figure-rate-drag", "figure-rate-tired", "figure-rate-okay", "figure-rate-good", "figure-rate-full",
         "figure-pose-stand", "figure-pose-read", "figure-pose-walk", "figure-pose-run",
     ]

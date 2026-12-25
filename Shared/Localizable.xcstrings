@@ -4851,13 +4851,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The lengths change a little each time, so Longroad learns which rhythm suits you. You can turn this off in Settings."
+            "value" : "After this stretch the lengths change a little, so Longroad learns which rhythm suits you. You can turn this off in Settings."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每次专注与走动的时长会略有变化，Longroad 借此学出哪种节奏适合你。可以在设置里关掉。"
+            "value" : "这一段之后，专注与走动的时长会略有变化，Longroad 借此学出哪种节奏适合你。可以在设置里关掉。"
           }
         }
       }
@@ -5115,7 +5115,7 @@
       }
     },
     "focus.start" : {
-      "comment" : "The one focus button on Home while idle. The kind is picked by what the watch sees right now.",
+      "comment" : "The one focus button on Home while a workout is recognised, whose focus has no stretches, and until the minutes are known. Otherwise it is focus.start.minutes.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5128,6 +5128,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开始专注"
+          }
+        }
+      }
+    },
+    "focus.start.minutes %lld" : {
+      "comment" : "The one focus button on Home while idle (25 December 2026): the minutes of the stretch that begins with the press, the day's own length (25 to 50) or the person's own time from Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus %lld min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注 %lld 分钟"
           }
         }
       }
@@ -16164,13 +16182,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reading blocks and walk breaks vary a little so Longroad can learn what suits you. It all stays on this iPhone."
+            "value" : "After the first reading block, lengths vary a little so Longroad can learn what suits you. It all stays on this iPhone."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "读段与走动段的长短会有些变化，Longroad 借此学出什么适合你。一切都只在这台 iPhone 上。"
+            "value" : "第一个读段之后，读段与走动段的长短会有些变化，Longroad 借此学出什么适合你。一切都只在这台 iPhone 上。"
           }
         }
       }

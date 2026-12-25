@@ -2,7 +2,7 @@ import SwiftUI
 
 // Field Notebook 的按钮（D-UI-9；D-UI-10 第 20 条；样稿 `.primary`、`.primary.rust`、`.secondary`、`.link`、`.act`、`.pill`、`.iconbtn`）。
 // Since 28 October 2026 the primary is the pen-outlined button of D-UI-15 mock S1 everywhere (`NotebookPrimaryButtonStyle`).
-// 只管样子与按下态；字与图标由调用方给（`Label { Text("键") } icon: { MarkImage(.focus) }` 或只给 `Text`），标识也由调用方挂。
+// 只管样子与按下态；字与图标由调用方给（`Label { Text("键") } icon: { MarkImage(.timer) }` 或只给 `Text`），标识也由调用方挂。
 // iPhone 没有悬停：样稿的 hover 色一律只用于按下。点击区都不小于 44 pt（`NotebookMetrics.minimumHitTarget`）。
 // 取代阶段 6 的 `.glassProminent` / `.glass` 与 `ActionButtonLabel`（`ActionButtonLabel` 随第 5 步的引导删掉；玻璃按钮随各屏换成 Notebook 一起没了，
 // 第 6 步核过 App/ 里不再有）。
@@ -353,7 +353,7 @@ extension ButtonStyle where Self == NotebookIconButtonStyle {
 }
 
 #if DEBUG
-/// 预览：每种按钮一个，含 Start focus（D-UI-15 S1）、主按钮与不可用的主按钮（同一种描边）与锈红；放在纸上与卡上；浅色与深色各一份。
+/// 预览：每种按钮一个，含专注按钮（D-UI-15 S1）、主按钮与不可用的主按钮（同一种描边）与锈红；放在纸上与卡上；浅色与深色各一份。
 private struct NotebookButtonStylesPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -376,9 +376,9 @@ private struct NotebookButtonStylesPreview: View {
             HStack(spacing: 4) {
                 Button {} label: {
                     Label {
-                        Text(verbatim: "Start focus")
+                        Text(verbatim: "Focus 40 min")
                     } icon: {
-                        MarkImage(.focus)
+                        MarkImage(.timer)
                     }
                 }
                 .buttonStyle(.notebookPrimary)

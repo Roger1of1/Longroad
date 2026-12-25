@@ -14,7 +14,7 @@ import VitalsCore
 ///   `SceneScreenFrame`）；屏幕按 `SceneSchedule`（快照的转换时刻 ∪ 每分钟）取，肢体动画的时钟归渲染器。
 /// - **今天一行**（裁定 R-P6-22）：`chrome` 每次从端口与自身状态现取输入、交纯函数 `SceneChrome.resolve`——权益、WHOOP、档案一变，
 ///   读它的视图就跟着变，不靠谁记得刷新。锁定独占；未判定（R-P6-23）不提示、点按是空操作，画面按访问缓存预判。
-/// - **开始与结束**（Field Notebook，A1，例外 E1）：首页只有一颗「Start focus」按钮，会话中原地变「End focus」——`startFocus()` /
+/// - **开始与结束**（Field Notebook，A1，例外 E1）：首页只有一颗专注按钮（"Focus 40 min", `focusMinutes`），会话中原地变「End focus」——`startFocus()` /
 ///   `endFocus()`。按下即开始（D-UI-10 第 2 条：没有 1.5 秒的取消窗），类型由会话服务按此刻的识别结果定（`FocusPort.startFocus()`）。
 ///   锁定时开始请求付费墙、未判定时是空操作；开始之前再问一次端口是否放行新会话（R-P5-B6：锁定或删除进行中不开）。单击 / 双击画面、
 ///   点小人看年龄行都删了（A1、A4）：身体年龄在首页的读数条目里（`HomeReadoutsModel`）。
@@ -68,6 +68,9 @@ public final class SceneScreenModel {
     /// settled snapshot: Home's first-run page and line say the same as the onboarding's last page from it. nil with a settled
     /// snapshot, and while the probe cannot answer (Home then says what it says without a history).
     public private(set) var firstPicture: FirstPictureOutlook?
+    /// The minutes the focus button names ("Focus 40 min", D-UI-25; `FocusPort.focusMinutes`): the length the next session's first
+    /// stretch will have. nil before the first read and while a workout is recognised: the button then says "Start focus".
+    public private(set) var focusMinutes: Int?
     /// 临时提示与它显示到何时。
     private var shownNotice: SceneNotice?
     private var noticeUntil: Date?
@@ -259,6 +262,8 @@ public final class SceneScreenModel {
     /// 回填进度只在没有已结算的快照时读（首跑才用；例外 E3：未结算的快照照样读，T36 之后首跑时多半已经有一张）。
     public func load() async {
         loadedRevision = scenePort.sceneRevision
+        // Before the picture and set with it: the button comes with its minutes and does not change its words under the eye.
+        let minutes: Int? = await readFocusMinutes()
         do {
             // Both before either is set: between the two reads an unsettled picture would pass for a settled one.
             let latest: SceneSnapshot? = try await scenePort.latestSceneSnapshot()
@@ -269,6 +274,7 @@ public final class SceneScreenModel {
         } catch {
             logger.error("读取场景快照失败：\(String(describing: error), privacy: .public)")
         }
+        if minutes != focusMinutes { focusMinutes = minutes }
         if hasSettledSnapshot {
             backfillProgress = nil
             firstPicture = nil
@@ -366,6 +372,16 @@ public final class SceneScreenModel {
         await focusPort.remindOfWalks()
     }
 
+    /// The minutes for the focus button; when they cannot be read, the ones it has.
+    private func readFocusMinutes() async -> Int? {
+        do {
+            return try await focusPort.focusMinutes()
+        } catch {
+            logger.error("Reading the focus button's minutes failed: \(String(describing: error), privacy: .public)")
+            return focusMinutes
+        }
+    }
+
     private func refreshSession() async {
         do {
             session = try await focusPort.currentSession()
@@ -431,11 +447,14 @@ public final class SceneScreenModel {
     /// the session, then open the session-end sheet held meanwhile, or one that became due. The re-read comes first because
     /// nothing tells this screen of a rating given on the Live Activity (`RateFocusIntent` does not bump `sceneRevision`): with
     /// the session as last loaded, up to a minute old (`keepFresh()`), a held summary would ask for a rating already given. A
-    /// sheet opened during the re-read holds the summary again (`present`).
+    /// sheet opened during the re-read holds the summary again (`present`). The focus button's minutes come after it: the sheet may have
+    /// been Settings, where the person sets their own.
     public func otherSheetDismissed() async {
         guard !otherSheetPresented else { return }
         await refreshSession()
         presentPendingSummaryIfNeeded()
+        let minutes: Int? = await readFocusMinutes()
+        if minutes != focusMinutes { focusMinutes = minutes }
     }
 
     /// 收尾弹层收起（跳过、划掉、「好」，或自评后收起）：记进 App Group，保留期内重开 app 不再补弹这一场。

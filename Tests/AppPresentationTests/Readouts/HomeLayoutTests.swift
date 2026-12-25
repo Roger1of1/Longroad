@@ -25,6 +25,22 @@ struct HomeLayoutTests {
         }
     }
 
+    @Test("The focus button's minutes are there only where it starts a session: open and idle")
+    func focusMinutes() {
+        func minutes(_ access: HomeLayout.Access, _ stage: HomeLayout.SessionStage) -> Int? {
+            HomeLayout.layout(access: access, stage: stage, bodyAgeOptOut: false, hidesAgeLine: false, focusMinutes: 40).focusMinutes
+        }
+        #expect(minutes(.open, .idle) == 40)
+        for stage in HomeLayout.SessionStage.allCases {
+            if stage != .idle {
+                #expect(minutes(.open, stage) == nil, "End focus names none: \(stage)")
+            }
+            #expect(minutes(.locked, stage) == nil && minutes(.pendingEntitlement, stage) == nil, "\(stage)")
+        }
+        let unread = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: false, hidesAgeLine: false)
+        #expect(unread.primary == .startFocus && unread.focusMinutes == nil, "Start focus")
+    }
+
     @Test("会话中（C18）：读书剩天气与今天的路、走动段只剩天气、运动剩天气与今天的路；主按钮原地变 End focus")
     func sessionStages() {
         let cases: [(HomeLayout.SessionStage, [HomeLayout.Entry])] = [

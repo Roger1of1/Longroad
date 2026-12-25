@@ -237,6 +237,12 @@ extension ExampleHome: FocusPort {
         throw ExampleRefusal(write: .startFocus)
     }
 
+    /// The example has no session of its own to name: over the sample day the button and its minutes are the person's own
+    /// (`SampleHomeScreen.homeLayout`).
+    public func focusMinutes() async throws -> Int? {
+        nil
+    }
+
     public func endFocus() async throws -> (state: FocusSessionState, cost: FocusCost)? {
         refuse(.endFocus)
         return nil
