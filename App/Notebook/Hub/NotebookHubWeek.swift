@@ -25,10 +25,10 @@ import VitalsCore
 ///
 /// VoiceOver reads the ledger by row: a row is one element named for its reading, and its value is the week in order, each day
 /// with its weekday and its value ("Friday, 7 h 24 min. Saturday, 6 h 50 min. …"; the person's with the reason: "Friday: you slept
-/// less, Looking old. …"). One element a row, not one a day: a day's
-/// drawing is far smaller than a finger (28 × 17 pt, the audit's "Hit area is too small" in the Mac round on 477ff45c, 17
-/// November 2026), and a row's seven short days heard in one go tell the week in four stops instead of twenty-eight, with no
-/// gesture to learn; the charts' adjustable stepping suits their tens of points, not seven.
+/// less, Looking old. …"). One element a row, not one a day: a day's drawing is far smaller than a finger (28 × 17 pt, the audit's
+/// "Hit area is too small" in the Mac round on 477ff45c, 17 November 2026), and a row's seven short days heard in one go tell the
+/// week in four stops instead of twenty-eight, with no gesture to learn; the charts' adjustable stepping suits their tens of points,
+/// not seven.
 struct NotebookHubWeekView: View {
     let week: NotebookWeek
     /// The figure-age page's week: each day's recorded level (matched to the ledger's days by day).
