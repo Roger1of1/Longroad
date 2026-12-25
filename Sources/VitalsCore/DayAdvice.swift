@@ -2,13 +2,12 @@ import Foundation
 
 /// What the day's one line of advice asks for, without its wording.
 ///
-/// ActionEngine writes the day's sentence, and its wordings take turns ("Walk {N} min today", "A {N}-min walk will do"). A surface
-/// that has room for one line only, and has to say the state in it as well, needs to know what is asked and not how it was worded:
-/// the Home Screen widget starts with the state, so that the sun in its sky is read as energy and not as the weather
-/// ("High energy: walk 25 min"; D-UI-25, `docs/plans/2026-12-24-clear-first-minute.md`, section 3.10 (h)). ActionEngine gives it beside
-/// the sentence (`ActionLine.advice`), the scene carries both (`SceneParameters.subtitle`, `SceneParameters.advice`, since SceneEngine
-/// 3.15.0), and there is never an advice without its sentence. In VitalsCore because ActionEngine makes it and the widget process,
-/// which does not link ActionEngine, reads it.
+/// ActionEngine writes the day's sentence, and its wordings take turns ("Walk {N} min today", "A {N}-min walk will do"). The Home
+/// Screen widget shows that sentence and has to know what it asks for (D-UI-25, `docs/plans/2026-12-24-clear-first-minute.md`, section
+/// 3.13): a touch puts the person's steps beside a walk and nothing else, an easy day says that the low recovery asks for it, and a
+/// sentence without advice is one about the system. ActionEngine gives it beside the sentence (`ActionLine.advice`), the scene carries
+/// both (`SceneParameters.subtitle`, `SceneParameters.advice`, since SceneEngine 3.15.0), and there is never an advice without its
+/// sentence. In VitalsCore because ActionEngine makes it and the widget process, which does not link ActionEngine, reads it.
 ///
 /// **Encoding.** `{"kind": …}`, with the amount under `amount` where the kind has one. A later kind is a new name, and no stored value
 /// changes meaning.

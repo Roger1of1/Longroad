@@ -9,7 +9,7 @@ public enum ActionLine: Sendable, Equatable {
     /// E 巩固句：被巩固的动作（A–D）与它那组句子里的序号（R-A17）。
     case consolidation(after: ActionID, variant: Int)
 
-    /// What the line asks for, without its wording (`DayAdvice`): for a surface that has to say it in other words. The two wordings
+    /// What the line asks for, without its wording (`DayAdvice`): for a surface that has to say more about it. The two wordings
     /// of one action give the same advice, and every consolidation says "carry on". nil where the action's parameter is missing (such
     /// a line has no words either) and for E, which has no line of its own.
     public var advice: DayAdvice? {

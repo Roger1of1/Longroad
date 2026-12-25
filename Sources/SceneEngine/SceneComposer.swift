@@ -17,7 +17,7 @@ import VitalsCore
 /// | 天气缺失 | `emptySky` | |
 /// | The figure's age (3.12.0) | — | `figureAge` from the morning's record; grown-up when body age is off; nil while sketched |
 /// | Why it has that age (3.15.0) | — | `figureAgeCause` from the same record; nil when body age is off or while sketched |
-/// | Last night's hours asleep and the usual ones (3.15.0) | — | `night` from the settlement's own report; nil without a sleep record or while sketched |
+/// | The day's numbers beside the usual ones (3.15.0) | — | `readout` from the settlement's own report; only the walk's steps without a sleep record or while sketched |
 /// | Recovering from a workout (3.13.0) | — | `recovering` while E(t) is above the resting threshold, whatever the posture |
 ///
 /// 3.10.0 (9 November 2026, Roger: "只要有当天的数据，小人就用彩色画……只有新装第一天、还完全没有数据的时候，才用灰色线稿"):

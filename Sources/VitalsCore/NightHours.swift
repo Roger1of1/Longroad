@@ -3,7 +3,7 @@ import Foundation
 /// Last night's time asleep beside the person's usual night, in whole minutes (25 December 2026, D-UI-25,
 /// `docs/plans/2026-12-24-clear-first-minute.md`, section 3.13 (e)): the two numbers Home prints ("Slept 5 h 50, usually 7 h 36").
 ///
-/// They travel with the picture (`SceneParameters.night`, since SceneEngine 3.15.0), because the Home Screen widget reads no store and
+/// They travel with the picture (`DayReadout.night`, since SceneEngine 3.15.0), because the Home Screen widget reads no store and
 /// has to say the same two. Always both: hours asleep alone make everyone ask "less than what?". Whole minutes, rounded as Home rounds
 /// them (`AppPresentation.DurationParts`), so the two surfaces never print two values of one night, and a mean that moves by a few
 /// seconds makes no new picture.

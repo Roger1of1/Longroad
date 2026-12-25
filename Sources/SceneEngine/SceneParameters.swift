@@ -56,8 +56,8 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     /// turns it off when E(t) falls to the threshold (`SceneSnapshot.recoveringUntil`). Not encoded when false, so older payloads
     /// decode as false and a composition without a recent workout encodes as before.
     public let recovering: Bool
-    /// What `subtitle` asks for (SceneEngine 3.15.0, D-UI-25), for the surface that says it in its own words: the Home Screen widget,
-    /// whose one line starts with the state. nil when the sentence is not the day's advice (a word about the connection, a night
+    /// What `subtitle` asks for (SceneEngine 3.15.0, D-UI-25), for the surface that says which number is behind it: the Home Screen
+    /// widget (`WidgetFacts`). nil when the sentence is not the day's advice (a word about the connection, a night
     /// still awaited), when there is no sentence, and in snapshots before 3.15.0; the sentence itself is shown then. Optional and
     /// not encoded when nil.
     public let advice: DayAdvice?

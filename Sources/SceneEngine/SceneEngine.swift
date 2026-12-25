@@ -94,8 +94,8 @@ import Foundation
 /// `sceneVersion` and the fade (`MorningTierGoldenTests`), and a picture without a cause encodes as before.
 /// Beside the day's sentence the picture carries what the sentence asks for (`SceneInputs.advice` → `SceneParameters.advice`,
 /// `VitalsCore.DayAdvice`; `SceneSnapshot.eveningAdvice` for the line from 20:00), nil without a sentence and beside a sentence about
-/// the system: the widget's own line is worded from the state and the advice and reads no sentence back. The expansion changes the
-/// two together, and a picture without advice encodes as before.
+/// the system: the widget knows by it which of the numbers below belongs to the sentence, and reads no sentence back. The expansion
+/// changes the two together, and a picture without advice encodes as before.
 /// And it carries the day's numbers beside the person's usual ones (`SceneInputs.readout` → `SceneParameters.readout`,
 /// `VitalsCore.DayReadout`: last night's hours, the week's recovery, the steps behind the day's walk, and whether the figure's age is the
 /// morning before's), from the settlement's own report: the widget says them, and never another day's. A picture without them encodes
