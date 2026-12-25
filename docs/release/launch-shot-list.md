@@ -71,7 +71,7 @@ the Home Screen never shows a sample.
 | 3–6 | Camera, the same take. When the words have changed, tap again, anywhere on the widget | The app opens on the same picture | Tap again, and it opens. | 再点一下，就打开 | "Tap again, and it opens." | From the widget into the app without a word about menus |
 | 6–10 | Recording, cut above the foot card. Touch the person | Your answer with your hours, for example "You slept less, so you look old today" | The person: me, after last night. | 小人：昨晚之后的我 | "The person is me, after last night." | One cause, one fact |
 | 10–13 | Recording, the same. Touch the sky | For example "Clear sky: high energy until about 2:45 PM" | The sky: my energy now. | 天：现在的精力 | "The sky is my energy right now." | A time of day makes it useful |
-| 13–17 | Recording, the same. Touch the road | For example "Uphill: your recovery is low this week", and under it "12% below your usual over the last 7 nights" | The hill: my last 7 nights. | 坡：最近 7 晚的恢复 | "And the hill is my recovery, over seven nights." | All three are said, each with its own time |
+| 13–17 | Recording, the same. Tap the road | For example "Uphill: your recovery is low this week", and under it "12% below your usual over the last 7 nights" | The hill: my last 7 nights. | 坡：最近 7 晚的恢复 | "And the hill is my recovery, over seven nights." | All three are said, each with its own time |
 | 17–21 | Your phone on a shelf films you: lacing your shoes at the door, or sitting down with a tea | No app. The caption says what the day's sentence said (table below) | It says walk. I walk. | 它说走走，我就去 | "It says take a walk. So I do." | A person, a place, a reason to have the app |
 | 21–25 | End card (below) | | | | "You need an Apple Watch you sleep with." | What it takes |
 
