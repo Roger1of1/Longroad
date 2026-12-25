@@ -5,10 +5,11 @@ Notebook handle's caption on the hill, in the ink the time of day gives them (`S
 Usage (needs numpy and Pillow; run with -I):
     python3 -I tools/watercolor-art/check_scene_ink.py [--min 4.5] [--save DIR]
 
-For each weather (clear, cloudy, rain) and each light (day at noon, dusk at 18:00 when the twilight glow peaks, 18:45 as the night
-falls, night at 22:00) the full-screen picture's washes are composed as `WatercolorBackdrop` draws them (the sky's wash filled to the
-402 x 874 pt screen, the night's wash through its falling band, the twilight's glow multiplied over sky and hill, the hill's wash
-filled to its band), then the words' regions are held against their ink: the contrast ratio (WCAG 2.x relative luminance) at the
+For each weather (clear, cloudy, rain), each light (day at noon, dusk at 18:00 when the twilight glow peaks, 18:45 as the night
+falls, night at 22:00) and each of the four slopes the full-screen picture's washes are composed as `WatercolorBackdrop` draws them
+(the sky's wash filled to the 402 x 874 pt screen, the night's wash through its falling band, the twilight's glow multiplied over sky
+and hill, the hill's wash filled to its band, which starts over the slope's own high end: scene_picture.py's `Layout`), then the
+words' regions are held against their ink: the contrast ratio (WCAG 2.x relative luminance) at the
 5th percentile of the pixels of the region, which is where a stroke of a letter meets the worst of its wash. The least of each
 group is printed; the run fails when one is under `--min` (4.5, the body-text ratio). Where it fails the app lays a soft
 paper-coloured wash behind the words (`SceneInk.veil`), never a box; the numbers here are without it.
@@ -16,7 +17,7 @@ paper-coloured wash behind the words (`SceneInk.veil`), never a box; the numbers
 The Notebook's handle (SceneRendering 3.27.0, 21 November 2026) has one line of words on the ground, "Swipe up for the
 Notebook", in the ground zone's first ink only (`FIRST_INK_ONLY`): the zone's second ink (chalk's) fell under 4.5:1 where it stood
 on 21 November 2026, after the ground's flip, as the night falls and lifts under a clear sky (4.24:1 at the least, night share
-0.65 to 0.82), so the app sets the caption in the first. The ground's low end is at 0.75 of the height since 3.27.0 (0.707 before).
+0.65 to 0.82), so the app sets the caption in the first. The road's low end is at 0.75 of the height since 3.27.0 (0.707 before).
 
 Until 1 December 2026 the scene Home also had four notes, Energy and You today in the sky's middle (a zone of its own) and
 Recovery and Day so far on the ground, with the handle's caption under them. Roger removed them (D-UI-23); their regions and
@@ -32,6 +33,7 @@ fall, every 3 minutes, in all three skies.
 from __future__ import annotations
 
 import argparse
+import functools
 import sys
 from pathlib import Path
 
@@ -42,11 +44,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import render_sky_times as sky_times  # noqa: E402
 import render_figure_still as still  # noqa: E402
+import scene_picture  # noqa: E402
 
 W, H = 402, 874
+INSET = 34         # the screen's bottom safe-area inset (pt)
 SCALE = 2          # the pictures are composed at 2 px a point
-GROUND_Y = 0.75    # SceneLayoutMetrics.FullScreen.groundY: the ground's low end (on the 402 x 874 pt screen the room over the foot
-                   # does not bind)
 # SceneInk: the words on the sky and the words on the ground, by day and at night: the mock's `--scene-ink` and `--scene-ink-2`,
 # the second a little darker (day) and lighter (night) than the mock's so that it holds 4.5:1 on the rainy sky (set for the
 # notes' names, which left on 1 December 2026; the date is in it).
@@ -75,7 +77,7 @@ WEATHERS = ("clear", "cloudy", "rain")
 
 # The words' regions in points (x0, y0, x1, y1), by what they are: the verdict's block over the sky (the date, the sentence, and
 # under it the why line until 28 November 2026, where the first run's links stand now), and the Notebook handle's caption on the
-# hill, centred in the band between the ground line's low end (or the figure's lowest reach) and the strip: on this screen its
+# hill, centred in the band between the road's low end (or the figure's lowest reach) and the strip: on this screen its
 # line runs between 709 and 733 pt over every slope, place, body and posture (`SceneNotebookHandleTests`). Until 1 December 2026
 # the caption stood lower, 726 to 754 pt, under the ground notes (D-UI-23). The sky's piece and the figure are not in them.
 REGIONS = {
@@ -104,27 +106,41 @@ def ink_for(zone: str, night: float, inks_day, inks_night):
     return (inks_night if chalk else inks_day), (VEIL_NIGHT if chalk else VEIL_DAY), veil
 
 
-def compose(weather: str, minute: float):
+@functools.lru_cache(maxsize=None)
+def ground(slope: str) -> tuple[float, float]:
+    """Where the sky meets the hill (`WatercolorBackdrop.horizon`, between the road's two ends) and where the hill's wash begins
+    (`PlaceholderLayout.hillTop`) on `slope`, pt."""
+    layout = scene_picture.Layout((W, H), "appScreen", scene_picture.SLOPE_DEGREES[slope], composition="fullScreen", bottom_inset=INSET)
+    return (layout.ground_start[1] + layout.ground_end[1]) / 2, layout.hill_top
+
+
+@functools.lru_cache(maxsize=None)
+def filled(name: str, dark: bool, w: int, h: int) -> Image.Image:
+    return still.fill(still.art(name, dark), w, h)
+
+
+def compose(weather: str, minute: float, slope: str):
     """The sky and the hill of the full-screen picture at 2 px a point, as arrays: (sky, hill, ground mask is not needed: the
     ground regions lie wholly under the line)."""
     light = sky_times.daylight(minute)
     w, h = W * SCALE, H * SCALE
     night = light["night"]
     glow = light["glow"] * sky_times.GLOW_SHARE[weather]
-    horizon = GROUND_Y * H * SCALE  # the ground's mean y is near its low end on a gentle slope (`WatercolorBackdrop.horizon`)
-    sky = still.fill(still.art(f"sky-{weather}", False), w, h)
+    middle, hill_top = ground(slope)
+    horizon = middle * SCALE
+    sky = filled(f"sky-{weather}", False, w, h)
     if night > 0:
         stops = sky_times.night_stops(night)
         y = (np.arange(h, dtype=np.float32) + 0.5) / horizon
         alpha = np.interp(np.clip(y, 0, 1), [p[0] for p in stops], [p[1] for p in stops])
-        dark = still.fill(still.art(f"sky-{weather}", True), w, h)
+        dark = filled(f"sky-{weather}", True, w, h)
         mask = Image.fromarray(np.round(np.repeat(alpha[:, None], w, axis=1) * 255).astype(np.uint8), "L")
         sky = Image.composite(dark, sky, mask)
     sky = sky_times.multiply(sky, sky_times.gradient(h, w, horizon, light["dawn"]), glow)
-    # The hill's wash fills the band from the top of the ground (less 24 pt) to the bottom, in its own proportions.
-    top = int((GROUND_Y * H - 24 - 60) * SCALE)
+    # The hill's wash fills the band from `hillTop` to the bottom, in its own proportions.
+    top = round(hill_top * SCALE)
     band = h - top
-    hill = sky_times.blend(still.fill(still.art("hill", False), w, band), still.fill(still.art("hill", True), w, band), night)
+    hill = sky_times.blend(filled("hill", False, w, band), filled("hill", True, w, band), night)
     hill = sky_times.multiply(hill, np.full((band, w, 3), sky_times.HILL_GLOW, np.float32), glow * sky_times.HILL_GLOW_SHARE)
     return light, np.asarray(sky.convert("RGB"), np.float32), np.asarray(hill.convert("RGB"), np.float32), top
 
@@ -136,15 +152,15 @@ def main() -> int:
     args = parser.parse_args()
     worst: dict[str, tuple[float, str]] = {}
     failures = 0
-    for weather in WEATHERS:
+    for weather, slope in ((weather, slope) for weather in WEATHERS for slope in scene_picture.SLOPE_DEGREES):
         for name, minute in LIGHTS.items():
-            light, sky, hill, top = compose(weather, minute)
+            light, sky, hill, top = compose(weather, minute, slope)
             night = light["night"]
             if args.save and name in ("noon", "17:54", "18:30", "18:48", "19:03", "22:00"):
                 args.save.mkdir(parents=True, exist_ok=True)
                 full = sky.copy()
                 full[top:] = hill
-                Image.fromarray(full.astype(np.uint8)).save(args.save / f"scene-{weather}-{name.replace(':', '')}.png")
+                Image.fromarray(full.astype(np.uint8)).save(args.save / f"scene-{weather}-{slope}-{name.replace(':', '')}.png")
             for kind, regions in REGIONS.items():
                 source, offset = (sky, 0) if kind == "sky" else (hill, top)
                 for region, (x0, y0, x1, y1) in regions.items():
@@ -161,10 +177,10 @@ def main() -> int:
                         p5 = float(np.percentile(ratio, 5))
                         key = f"{kind}: {region} ({label})"
                         if key not in worst or p5 < worst[key][0]:
-                            worst[key] = (p5, f"{weather}, {name}")
+                            worst[key] = (p5, f"{weather}, {name}, {slope}")
                         if p5 < args.min:
                             failures += 1
-                            print(f"FAIL {key}: {p5:.2f}:1 on {weather} at {name} (night {night:.2f})")
+                            print(f"FAIL {key}: {p5:.2f}:1 on {weather} at {name}, slope {slope} (night {night:.2f})")
     for key, (ratio, where) in sorted(worst.items()):
         print(f"{ratio:5.2f}:1  {key}  (least: {where})")
     print(f"check_scene_ink: {'all' if not failures else 'not all'} regions hold {args.min}:1 at the 5th percentile "
