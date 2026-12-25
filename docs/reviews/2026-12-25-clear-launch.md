@@ -76,7 +76,8 @@ Documents only: no Swift, no build. The texts describe the app **after the other
 As an App Review person:
 
 - Would object to nothing in the store texts and the review notes that the code or the plan contradicts. Open risks, named in [public-test.md](../release/public-test.md): the
-  moving widget has never been reviewed (2.5.1, 2.4.2), and body age is one number whose uncertainty stands only in Methods (1.4.1).
+  moving widget has never been reviewed (2.5.1, 2.4.2); body age is one number whose uncertainty stands only in Methods (1.4.1); and the binary holds the Internal build's
+  second night source, unreachable (2.5.19; the store document's optional paragraph says so, the owner's to take or leave).
 - Found and corrected on the way: the claim that About names the illustrator (it does not); "90 days" for the fitness reading, true only with AgeEngine 3.8.0; a sentence that
   the sample "tells you why"; "you look old" without a condition.
 

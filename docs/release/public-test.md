@@ -83,7 +83,7 @@ Chinese (optional; choose Simplified Chinese as a second language there):
 
 ### What to Test
 
-Asked for with each build. A length limit is not verified (an old forum post says 4,000 characters); this has 911.
+Asked for with each build. A length limit is not verified (an old forum post says 4,000 characters); this has 949.
 
 > Please open the app before you read on. Then tell me in one sentence: what does the picture say?
 >
@@ -202,7 +202,9 @@ For each later build: upload with `--external`, add it to the group, write a new
    testers get no moving widget. So a build without it should be possible in a day: a task for the widget lane, before 3 January.
 2. **Health claims** (guideline 1.4.1: "Apps must clearly disclose data and methodology"). Body age is one whole number on its page; the formula, the sources and how far off it may be are in
    Methods. Check that Methods says so in this build before it goes in.
-3. **Hidden features** (2.5.19). The Beta has no test-only screens after D-UI-25: the other rows marked "(beta)" are only in the Internal build. Check it in Settings.
+3. **Hidden features** (2.5.19). The Beta has no test-only screens after D-UI-25: the other rows marked "(beta)" are only in the Internal build. Check it in Settings. The code for the
+   Internal build's second night source is in the Beta's binary too; nothing shows it and none of it runs. The store document has a paragraph that says so, the owner's to take or leave
+   ([app-store-submission.md](app-store-submission.md), section 5, "Optional paragraph"). It fits into these notes as well.
 4. **Privacy** (5.1.1, 5.1.3). The policy must fit the build: next section.
 
 ## The privacy policy and this build
