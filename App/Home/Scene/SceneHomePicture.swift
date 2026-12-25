@@ -22,11 +22,15 @@ struct SceneHomePicture: View {
     /// SceneRendering 3.27.0). `SceneHomeOverlay` gives its `SceneGeometry` the same, so the handle and the taps on the sky's piece
     /// and the figure stand where the picture is.
     let bottomInset: CGFloat
+    /// The moment the picture stands at, instead of the schedule's (a sample day, `HomeScenePage.fixedTime`; only the figure's own
+    /// animation moves). Nil on the person's own Home.
+    var fixedTime: Date? = nil
 
-    /// The body drawn at `date` (`HomeFigure.body`, as the framed picture draws it).
+    /// The body drawn at `date` (`HomeFigure.body`, as the framed picture draws it). `isSample`: the figure of a sample day, which a
+    /// beta build's figure preview does not touch (as the example's).
     @MainActor
-    static func figureBody(model: SceneScreenModel, parameters: SceneParameters, at date: Date) -> SceneFigureBody? {
-        HomeFigure.body(model: model, parameters: parameters, at: date, previews: true)
+    static func figureBody(model: SceneScreenModel, parameters: SceneParameters, at date: Date, isSample: Bool) -> SceneFigureBody? {
+        HomeFigure.body(model: model, parameters: parameters, at: date, previews: !isSample)
     }
 
     /// The full-screen composition; a full sketch is drawn on the page (`sketchesOnPage`: its blank sky left clear, its pencil
@@ -54,7 +58,7 @@ struct SceneHomePicture: View {
     var body: some View {
         let drawn: SceneSnapshot? = model.drawnSnapshot
         TimelineView(SceneSchedule(snapshot: drawn)) { context in
-            let date: Date = AppClock.shown(context.date)
+            let date: Date = fixedTime ?? AppClock.shown(context.date)
             let chrome: SceneChromeState = model.chrome
             let parameters: SceneParameters = model.parameters(at: date, under: chrome)
             let focusTimer: SceneFocusTimer? = model.drawnSnapshot(under: chrome).flatMap {
@@ -68,7 +72,9 @@ struct SceneHomePicture: View {
             SceneView(parameters: parameters, context: sceneContext)
             .frame(width: size.width, height: size.height)
             // The day's body (the daily age's phase 2): the drawn age in the person's figure family (`DrawnFigure`).
-            .environment(\.sceneFigureBody, Self.figureBody(model: model, parameters: parameters, at: date))
+            .environment(
+                \.sceneFigureBody, Self.figureBody(model: model, parameters: parameters, at: date, isSample: fixedTime != nil)
+            )
             // The figure drawn from the drawn frames, not the rig (D-UI-23, 1 December 2026): that body's drawings, or the
             // child's for a body that has none.
             .environment(\.sceneFigureFrames, DrawnHome.frames)

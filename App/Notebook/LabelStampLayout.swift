@@ -19,7 +19,7 @@ import SwiftUI
 ///
 /// - At most two subviews: the label, then an optional trailing piece (a third one would not be placed by this layout).
 /// - The row reports up to `slack` points more width than its content when the offer has room, so a parent that places it at
-///   exactly the width it reported (a button label) still leaves the label that much room (`RunningHead`, "Tap to show", the
+///   exactly the width it reported (a button label) still leaves the label that much room (`RunningHead`, the
 ///   night-data link). The lab measured no effect of that slack on a button label; the buttons that use it pass and keep it.
 ///   Placement recomputes from the width it is offered and never offers a text less than it took when measured.
 /// - An unbounded offer (a stack probing how wide the row can grow) offers the label its ideal width; the row then reports its

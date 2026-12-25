@@ -96,37 +96,3 @@ struct NotebookHubCardHead: View {
         }
     }
 }
-
-/// A veiled reading (body age, until it is revealed): the card's face opens the reading's page, and the veil's own button under
-/// it reveals the number. A button cannot hold a button, so the card's piece lies under both instead of the whole card being one
-/// button, as Home's veiled entry does with its overlaid layer (`ReadoutEntry.measureIsInteractive`).
-struct NotebookHubVeiledCard: View {
-    let face: NotebookHubCardFace
-    let spoken: Text
-    let identifier: String
-    let seed: Int
-    let revealIdentifier: String
-    let onReveal: () -> Void
-    let action: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: action) {
-                NotebookHubCardHead(face: face)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(NotebookRowButtonStyle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken)
-            .accessibilityIdentifier(identifier)
-            HatchedVeilRevealButton(
-                title: Text("home.bodyAge.reveal"), spokenLabel: Text("home.bodyAge.reveal.a11y"), action: onReveal
-            )
-            .accessibilityIdentifier(revealIdentifier)
-        }
-        .padding(.horizontal, NotebookMetrics.pieceTextInset)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .notebookPiece(seed: seed)
-    }
-}

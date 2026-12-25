@@ -5,7 +5,7 @@ import Foundation
 ///
 /// - **条目**：坡度、天气、精力 (Energy, LP4 Step C, after the weather and only while idle, like the slope)、today's age (the daily
 ///   age's phase 2, after the energy, idle only, gone while body age is off)、今天的路、身体年龄（this order since 23 October 2026: Roger asked for Home to lead with the one-line
-///   verdict under the picture, and the weekly, veiled body age at the bottom; since D-UI-14 all four are full entries in the
+///   verdict under the picture, and the weekly body age at the bottom; since D-UI-14 all four are full entries in the
 ///   Notes section）。身体年龄：关闭身体年龄（`bodyAgeOptOut`）或「首页隐藏年龄行」（`hidesAgeLine`）时没有这一条
 ///  （第 3 条；首页没有这一条，便没有进身体年龄详情页的入口）。
 /// - **会话中**（C18，样稿）：读书时会话条目顶替坡度与身体年龄（剩天气、今天的路）；走动段只剩天气（「今天的路」由会话条目里的走动线代替）；

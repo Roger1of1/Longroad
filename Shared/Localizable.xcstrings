@@ -612,24 +612,6 @@
         }
       }
     },
-    "detail.bodyAge.chart.hidden" : {
-      "comment" : "Words on the veiled chart.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hidden with the number"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "和数字一起遮着"
-          }
-        }
-      }
-    },
     "detail.bodyAge.chart.none" : {
       "comment" : "Words on the dashed chart frame while calibrating.",
       "extractionState" : "manual",
@@ -1098,78 +1080,6 @@
         }
       }
     },
-    "detail.bodyAge.hidden.box" : {
-      "comment" : "Words next to the hatched veil on the Body age page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hidden on Home"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "首页上遮着"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.hidden.boxSub" : {
-      "comment" : "Words next to the hatched veil on the Body age page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shown only when you ask."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你要看才显示。"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.hidden.title" : {
-      "comment" : "Body age page title while hidden.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Body age is hidden"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "身体年龄遮住了"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.hideAgain" : {
-      "comment" : "Link that hides body age on Home again.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide on Home again"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "首页上再遮起来"
-          }
-        }
-      }
-    },
     "detail.bodyAge.how" : {
       "comment" : "How body age is figured.",
       "extractionState" : "manual",
@@ -1292,24 +1202,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "什么在影响它"
-          }
-        }
-      }
-    },
-    "detail.bodyAge.show" : {
-      "comment" : "Button that shows body age.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示"
           }
         }
       }
@@ -5735,24 +5627,6 @@
         }
       }
     },
-    "home.bodyAge.hidden" : {
-      "comment" : "Body age entry sentence while the number is hidden on Home.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hidden for privacy"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为隐私遮住了"
-          }
-        }
-      }
-    },
     "home.bodyAge.older %lld" : {
       "comment" : "Body age sentence when clearly older.",
       "extractionState" : "manual",
@@ -5803,42 +5677,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "区间 %1$lld–%2$lld"
-          }
-        }
-      }
-    },
-    "home.bodyAge.reveal" : {
-      "comment" : "Button next to the hatched veil that shows body age on Home.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap to show"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点一下显示"
-          }
-        }
-      }
-    },
-    "home.bodyAge.reveal.a11y" : {
-      "comment" : "VoiceOver label of the Tap to show button.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show body age"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示身体年龄"
           }
         }
       }
