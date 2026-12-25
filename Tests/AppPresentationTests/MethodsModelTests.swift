@@ -38,7 +38,7 @@ struct MethodsModelTests {
         #expect(internalText.contains { $0.contains("WHOOP") }, "the internal build keeps the WHOOP paragraphs")
     }
 
-    @Test("方法页模型：按首页的读数分章（画面、坡度、天气、身体年龄、今天的路、专注），章内按 MethodsChapter；记分卡紧跟 forecastModel、实验紧跟 experimentPower；§ 从 1 数起")
+    @Test("方法页模型：按首页的读数分章（画面、恢复、精力、身体年龄、步数、专注），章内按 MethodsChapter；记分卡紧跟 forecastModel、实验紧跟 experimentPower；§ 从 1 数起")
     func chapterOrder() throws {
         let model = MethodsModel(port: FakeExperimentStatusPort(), language: .en, whoopAvailable: true)
         #expect(model.chapters.map(\.chapter) == MethodsChapter.allCases)

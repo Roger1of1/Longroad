@@ -25,10 +25,10 @@ struct MethodsChapterTests {
             #expect(!seen.contains(chapter), "\(chapter) 的主题在页上不连续")
             seen.append(chapter)
         }
-        #expect(seen == MethodsChapter.allCases, "章的顺序：画面、坡度、天气、身体年龄、今天的路、专注")
+        #expect(seen == MethodsChapter.allCases, "章的顺序：画面、恢复、精力、身体年龄、步数、专注")
     }
 
-    @Test("记分卡接在天气一章末尾（紧跟精神预报一节），个人实验接在专注一章末尾（紧跟个人实验能看出多少）")
+    @Test("记分卡接在精力一章末尾（紧跟精力预报一节），个人实验接在专注一章末尾（紧跟个人实验能看出多少）")
     func resultsCloseTheirChapters() {
         #expect(MethodsChapter.weather.entries == [.topic(.forecastModel), .forecastScorecard])
         #expect(MethodsChapter.focus.entries == [.topic(.experimentPower), .experiment])

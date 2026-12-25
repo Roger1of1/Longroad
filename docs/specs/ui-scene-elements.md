@@ -123,7 +123,7 @@ after; nothing moves it during the day. The week strip's first need records, onc
 **Without data**: no record for the current cycle (no level that morning, a stale or pending picture) or the no-data sketch: the
 reference figure. Body age off: a grown-up's day every day, and no age in Notes or the summary line.
 
-**Beta builds only**: Settings' "Figure preview (beta)" draws another age for the rest of the day (Home and widgets), never
+**Beta builds only**: Settings' "How you look (beta)" ("Figure preview (beta)" until 25 December 2026) draws another age for the rest of the day (Home and widgets), never
 recorded; the public Release build has none of it.
 
 ### 月尺度：小人的身板与虚实

@@ -22,7 +22,7 @@ import WidgetKit
 /// The rest is a tester's, in the Internal build alone (`LONGROAD_MOTION_TEST`) since 25 December 2026 (D-UI-25, plan 3.9): the Beta
 /// had these rows until then, and reads none of the values they left.
 ///
-/// - **The preview (beta)**: "Figure preview (beta)", an age drawn instead of today's for the rest of the day
+/// - **The preview (beta)**: "How you look (beta)", an age drawn instead of today's for the rest of the day
 ///   (`FigureAgePreviewSetting`, below). It changes the drawing only: no snapshot, record or report, and Home's words keep the
 ///   recorded age.
 /// - **The drawn widgets' stopwatch (beta)** (27 November 2026): "Widget start times (beta)" opens a page with each drawn widget's
@@ -68,7 +68,7 @@ enum DrawnFigure {
         #endif
     }
 
-    /// Settings' "Figure preview (beta)" row in the Internal build; nothing in any other build.
+    /// Settings' "How you look (beta)" row in the Internal build; nothing in any other build.
     @MainActor @ViewBuilder
     static var settingsRow: some View {
         #if LONGROAD_FREE && LONGROAD_MOTION_TEST
@@ -269,7 +269,7 @@ final class FigureAgePreviewSetting {
     }
 }
 
-/// "Figure preview (beta)": a tap steps through Today, Child, Grown-up and Old-timer; the value shows the choice.
+/// "How you look (beta)": a tap steps through Today, Child, Grown-up and Old-timer; the value shows the choice.
 struct FigureAgePreviewRow: View {
     static let order: [FigureAgeLevel?] = [nil, .child, .middle, .old]
 
