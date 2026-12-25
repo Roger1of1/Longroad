@@ -19,8 +19,6 @@ import VitalsCore
 ///   trial ends soon, and never presents the paywall (`paywallPresented`).
 /// - **开始与结束**（A1，例外 E1）：页脚一颗按钮，`startFocus()` / `endFocus()`；画上没有手势。结束弹层（成本句 + 五个小人或 OK）
 ///   收起时记进跳过自评的记忆。
-/// - **身体年龄**（A4，D-UI-10 第 3 条）：首页默认遮住，每次进入首页（回到前台）重新遮上；详情页的「Show」「Hide on Home again」
-///   改的是同一个状态。不存盘。
 /// - **读数**：屏幕出现时与权益、场景修订号、画的快照一变就重读（`HomeReadoutsModel.load(drawnAt:)`）；详情页打开时读它的序列。
 ///   A refresh changes both the revision and the drawn snapshot: the readouts read once for the pair
 ///   (`HomeReadoutsModel.reloadIfChanged(drawnAt:)`).
@@ -46,10 +44,8 @@ struct SceneScreenContent: View {
     @State private var detail: HomeDetailRoute?
     /// The Notebook hub is open over Home.
     @State private var showsNotebook = false
-    /// 首页的身体年龄此刻显出（每次进入首页默认遮住）。
-    @State private var bodyAgeRevealed = false
-    /// Home's Notes section (D-UI-14): closed on every entry to Home, like the body-age veil; open, and whether its rows have been
-    /// told to arrive (`HomeNotesUnfold`).
+    /// Home's Notes section (D-UI-14): closed on every entry to Home; open, and whether its rows have been told to arrive
+    /// (`HomeNotesUnfold`).
     @State private var notesUnfold = HomeNotesUnfold()
     /// 这一段走动里点过的分段自评（只为画「Noted …」那一行）。
     @State private var notedSegment: NotedSegment?
@@ -132,12 +128,9 @@ struct SceneScreenContent: View {
             .onChange(of: readouts.bodyAgeOptOut) {
                 Task { await readouts.load(drawnAt: drawnAt) }
             }
-            // 每次进入首页，身体年龄重新遮上（A4），and the Notes section closes again (D-UI-14).
+            // The Notes section closes again once the app has been in the background (D-UI-14).
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background {
-                    bodyAgeRevealed = false
-                    notesUnfold.close()
-                }
+                if phase == .background { notesUnfold.close() }
             }
             // A locked Home has no Notes: after an unlock (restore, purchase) in the foreground the section starts closed too.
             .onChange(of: lockReason != nil) { _, locked in
@@ -173,14 +166,13 @@ struct SceneScreenContent: View {
             }
             .sheet(isPresented: $showsNotebook, onDismiss: { otherSheetDismissed() }) {
                 NotebookHubSheet(
-                    scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: environment.now,
-                    homeFrame: { date in homeFrame(at: date) }
+                    scene: model, readouts: readouts, now: environment.now, homeFrame: { date in homeFrame(at: date) }
                 ) {
                     showsNotebook = false
                 }
             }
             .sheet(item: $detail, onDismiss: { otherSheetDismissed() }) { route in
-                HomeDetailSheet(page: route.page, scene: model, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: environment.now) {
+                HomeDetailSheet(page: route.page, scene: model, readouts: readouts, now: environment.now) {
                     detail = nil
                 }
             }
@@ -213,8 +205,8 @@ struct SceneScreenContent: View {
         } else {
             HomePage(
                 model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
-                notesExpanded: notesUnfold.isOpen, bodyAgeRevealed: bodyAgeRevealed,
-                mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, notesRowsArrived: notesUnfold.rowsArrived
+                notesExpanded: notesUnfold.isOpen, mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions,
+                notesRowsArrived: notesUnfold.rowsArrived
             )
         }
     }
@@ -357,7 +349,6 @@ struct SceneScreenContent: View {
             },
             endFocus: { Task { await model.endFocus() } },
             checkIn: { openSheet { openCheckIn() } },
-            revealBodyAge: { bodyAgeRevealed = true },
             toggleNotes: {
                 // Folding is quicker than unfolding (`Paper.fold`); the rows arrive one after another once they are on the page.
                 withAnimation(motion.movement(NotebookMotion.Paper.fold.animation)) {

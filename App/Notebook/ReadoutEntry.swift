@@ -8,10 +8,7 @@ import SwiftUI
 /// - 「还没有」（`isPending`，样稿 `.is-pending`）：同样四部分、同样三列，页边图标降到 ink-3、句子降到 ink-2；数值写「—」、微缩图是一条虚线
 ///  （调用方用 `ReadoutValue.pending` 与 `PendingMicroMark`），上下文说它在等什么。绝不拿昨天的数冒充今天的。
 /// - 组件不读端口：字、数、标识都由调用方给（键、数字格式化与「scene.entry.<key>」的标识在第 2 步的首页里）。读屏缺省把各部分连起来读；
-///   调用方可以给 `spokenLabel`（样稿「<Label>, <title>. Open details」）。标识经 `identifier` 只挂在整行按钮上
-///  （不挂在外面：外面一挂，叠层里的「Tap to show」也会被盖成同一个标识）。
-/// - 量值行里要放一个能单独点的按钮时（首页身体年龄的「Tap to show」），给 `measureIsInteractive: true`：整行按钮里那一块留空，
-///   同样的版面在上面再叠一层、只露出量值行，按钮就既能单独点、又能被读屏单独读到（SwiftUI 的按钮不能套按钮）。
+///   调用方可以给 `spokenLabel`（样稿「<Label>, <title>. Open details」）。标识经 `identifier` 挂在整行按钮上。
 /// - Each entry is a card of its own (D-UI-15 v3; seed `pieceSeed`), 16 pt inside the screen's edges
 ///   (`NotebookMetrics.homePieceOutset`): the icon sits in the card's left column (16-60 pt, centred at 38) with the rest, and
 ///   no printed rule under it. The chevron sits 16 pt inside the card (`trailingInset`). Pressed, the card takes the pen wash.
@@ -29,7 +26,6 @@ struct ReadoutEntry<Measure: View>: View {
     let identifier: String?
     /// The entry's paper piece.
     let pieceSeed: Int
-    let measureIsInteractive: Bool
     let action: () -> Void
     let measure: () -> Measure
 
@@ -43,7 +39,6 @@ struct ReadoutEntry<Measure: View>: View {
         spokenLabel: Text? = nil,
         identifier: String? = nil,
         pieceSeed: Int,
-        measureIsInteractive: Bool = false,
         action: @escaping () -> Void,
         @ViewBuilder measure: @escaping () -> Measure
     ) {
@@ -56,7 +51,6 @@ struct ReadoutEntry<Measure: View>: View {
         self.spokenLabel = spokenLabel
         self.identifier = identifier
         self.pieceSeed = pieceSeed
-        self.measureIsInteractive = measureIsInteractive
         self.action = action
         self.measure = measure
     }
@@ -64,20 +58,11 @@ struct ReadoutEntry<Measure: View>: View {
     var body: some View {
         Button(action: action) {
             ReadoutEntryLayout(
-                mark: mark, label: label, stamp: stamp, title: title, qualifier: qualifier, isPending: isPending,
-                layer: measureIsInteractive ? .allButMeasure : .everything, measure: measure()
+                mark: mark, label: label, stamp: stamp, title: title, qualifier: qualifier, isPending: isPending, measure: measure()
             )
         }
         .buttonStyle(NotebookPieceRowButtonStyle(seed: pieceSeed, outset: NotebookMetrics.homePieceOutset))
         .modifier(EntryAccessibility(label: spokenLabel, identifier: identifier))
-        .overlay {
-            if measureIsInteractive {
-                ReadoutEntryLayout(
-                    mark: mark, label: label, stamp: stamp, title: title, qualifier: qualifier, isPending: isPending,
-                    layer: .measureOnly, measure: measure()
-                )
-            }
-        }
     }
 }
 
@@ -92,44 +77,31 @@ extension ReadoutEntry where Measure == ReadoutMeasure<PendingMicroMark> {
     }
 }
 
-/// 条目的版面（按钮的标签、以及 `measureIsInteractive` 时叠在上面的那一层共用同一份，保证两层逐点对齐）。
+/// 条目的版面（整行按钮的标签）。
 private struct ReadoutEntryLayout<Measure: View>: View {
-    enum Layer {
-        case everything
-        case allButMeasure
-        case measureOnly
-    }
-
     let mark: NotebookMark
     let label: Text
     let stamp: Text?
     let title: Text
     let qualifier: Text?
     let isPending: Bool
-    let layer: Layer
     let measure: Measure
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.entryIcon
     @ScaledMetric(relativeTo: .footnote) private var chevronSize: CGFloat = NotebookMetrics.chevron
-
-    private var showsFrame: Bool { layer != .measureOnly }
 
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 eyebrow
                     .padding(.leading, NotebookMetrics.textLeading)
-                    .entryLayer(visible: showsFrame)
                 titleRow
-                    .entryLayer(visible: showsFrame)
                 measure
                     .padding(.leading, NotebookMetrics.textLeading)
-                    .entryLayer(visible: layer != .allButMeasure)
             }
             .padding(.top, 13)
             .padding(.bottom, 11)
             chevron
-                .entryLayer(visible: showsFrame)
         }
         .padding(.trailing, Self.trailingInset)
     }
@@ -552,17 +524,8 @@ private struct EntryAccessibility: ViewModifier {
     }
 }
 
-private extension View {
-    /// 叠层的一层只露出自己那一部分：其余部分照样占位（两层逐点对齐），但不画、不接点击、读屏不读。
-    func entryLayer(visible: Bool) -> some View {
-        opacity(visible ? 1 : 0)
-            .allowsHitTesting(visible)
-            .accessibilityHidden(!visible)
-    }
-}
-
 #if DEBUG
-/// 预览：四条读数（坡度、天气、隐藏着的身体年龄带「Tap to show」、还没有的今天的路）；浅色与深色各一份。
+/// 预览：四条读数（坡度、天气、身体年龄、还没有的今天的路）；浅色与深色各一份。
 private struct ReadoutEntryPreview: View {
     var body: some View {
         ScrollView {
@@ -590,14 +553,9 @@ private struct ReadoutEntryPreview: View {
                 }
                 ReadoutEntry(
                     mark: .bodyAge, label: Text(verbatim: "Body age"), stamp: Text(verbatim: "Mon, Oct 6"),
-                    title: Text(verbatim: "Hidden for privacy"), pieceSeed: 2, measureIsInteractive: true, action: {}
+                    title: Text(verbatim: "3 years younger than your real age"), pieceSeed: 2, action: {}
                 ) {
-                    HStack(spacing: 12) {
-                        HatchedVeilRevealButton(title: Text(verbatim: "Tap to show"), spokenLabel: Text(verbatim: "Show body age"),
-                                                action: {})
-                        Text(verbatim: "updates Mondays")
-                            .notebookText(.secondary)
-                    }
+                    ReadoutMeasure(value: ReadoutValue(Text(verbatim: "33"), unit: Text(verbatim: "yrs")))
                 }
                 ReadoutEntry(
                     pendingMark: .todaysRoad, label: Text(verbatim: "Today’s road"), stamp: Text(verbatim: "not yet"),

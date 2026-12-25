@@ -1,13 +1,12 @@
 import Foundation
 import SceneEngine
-import SceneRendering
 import Testing
 @testable import WidgetCore
 
 /// The drawn-figure prototype's drawing and decision read from a scene (Sources/WidgetCore/DrawnFigurePrototype+Scene.swift):
-/// they read the band the rig's figure is drawn at (SceneRendering's `figureEnergyBand`, SwiftUI's side), so these run on the Mac
-/// only. Moved here unchanged from `DrawnFigurePrototypeTests` on 28 November 2026, as `DrawnFigureAgesSceneTests` holds the
-/// packs' scene tests, so `DrawnFigurePrototypeTests` builds and runs on Linux too (tools/linux-check/Package.swift.linux).
+/// they read the band the figure is drawn at (`SceneParameters.figureEnergyBand`, SceneEngine's since 25 December 2026, so these
+/// run on Linux too; tools/linux-check/Package.swift.linux). Moved here unchanged from `DrawnFigurePrototypeTests` on 28 November
+/// 2026, as `DrawnFigureAgesSceneTests` holds the packs' scene tests.
 @Suite("Drawn figure prototype: the drawing and the decision read from a scene")
 struct DrawnFigurePrototypeSceneTests {
 

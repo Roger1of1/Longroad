@@ -41,9 +41,6 @@ struct HomeEntries: View {
     let entries: [HomeLayout.Entry]
     let showsValues: Bool
     let readouts: HomeReadouts
-    /// 身体年龄此刻显出（每次进入首页默认遮住，D-UI-10 第 3 条）。
-    let bodyAgeRevealed: Bool
-    let onRevealBodyAge: () -> Void
     let onOpen: (HomeLayout.Entry) -> Void
     /// VoiceOver focus on the first entry (`HomeBody` moves it there when the section opens from the toggle).
     let firstEntryFocus: AccessibilityFocusState<Bool>.Binding
@@ -77,7 +74,7 @@ struct HomeEntries: View {
             case .weather:
                 WeatherEntry(readouts: readouts) { onOpen(.weather) }
             case .bodyAge:
-                BodyAgeEntry(state: readouts.bodyAge, revealed: bodyAgeRevealed, onReveal: onRevealBodyAge) { onOpen(.bodyAge) }
+                BodyAgeEntry(state: readouts.bodyAge) { onOpen(.bodyAge) }
             case .road:
                 RoadEntry(state: readouts.road, stamp: readouts.stamp) { onOpen(.road) }
             case .energy:
@@ -351,12 +348,11 @@ private struct FigureAgeEntry: View {
 
 // MARK: - 身体年龄
 
-/// 身体年龄（样稿 body 条目；A4、A10，D-UI-10 第 3、4、7 条）：有数（正式值或早期估计）时默认遮住，「Tap to show」原地显出；
-/// 显出后是点（岁）、区间刻度（带参照的实际年龄）与「range 35–39」，标题按呈现类别。校准中还没有数：说「Calibrating」。
+/// 身体年龄（样稿 body 条目；A10，D-UI-10 第 4、7 条）：有数（正式值或早期估计）时是点（岁）、区间刻度（带参照的实际年龄）与
+/// 「range 35–39」，标题按呈现类别。校准中还没有数：说「Calibrating」。Open at once since 25 December 2026 (D-UI-25): until then the
+/// number stood behind a hatched veil until "Tap to show".
 private struct BodyAgeEntry: View {
     let state: BodyAgeFigures.State?
-    let revealed: Bool
-    let onReveal: () -> Void
     let action: () -> Void
 
     @Environment(\.calendar) private var calendar
@@ -382,25 +378,13 @@ private struct BodyAgeEntry: View {
         }
     }
 
-    @ViewBuilder
     private func figuresEntry(_ figures: BodyAgeFigures, isEarly: Bool) -> some View {
-        if revealed {
-            ReadoutEntry(
-                mark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp(figures),
-                title: ReadoutText.bodyAgeTitle(figures), qualifier: earlyQualifier(isEarly),
-                identifier: HomeLayout.Entry.bodyAge.identifier, pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, action: action
-            ) {
-                BodyAgeMeasure(figures: figures, isEarly: isEarly)
-            }
-        } else {
-            ReadoutEntry(
-                mark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp(figures), title: Text("home.bodyAge.hidden"),
-                qualifier: earlyQualifier(isEarly), identifier: HomeLayout.Entry.bodyAge.identifier,
-                pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, measureIsInteractive: true,
-                action: action
-            ) {
-                BodyAgeVeil(onReveal: onReveal)
-            }
+        ReadoutEntry(
+            mark: .bodyAge, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp(figures),
+            title: ReadoutText.bodyAgeTitle(figures), qualifier: earlyQualifier(isEarly),
+            identifier: HomeLayout.Entry.bodyAge.identifier, pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, action: action
+        ) {
+            BodyAgeMeasure(figures: figures, isEarly: isEarly)
         }
     }
 
@@ -409,32 +393,14 @@ private struct BodyAgeEntry: View {
         WeekIndexDate.mondayStart(ofWeek: figures.weekIndex, calendar: calendar).map(ReadoutText.weekdayDay)
     }
 
-    /// 早期估计：眉行写出「Early estimate」（A10；规格 6.4「标 Early estimate」），遮住与显出都写（只是一个词，不露年龄）. Words
-    /// only since 20 November 2026: the tally mark beside them is gone with the confidence marks (D-UI-10 item 5, amended).
+    /// 早期估计：眉行写出「Early estimate」（A10；规格 6.4「标 Early estimate」）. Words only since 20 November 2026: the tally mark
+    /// beside them is gone with the confidence marks (D-UI-10 item 5, amended).
     private func earlyQualifier(_ isEarly: Bool) -> Text? {
         isEarly ? Text("home.bodyAge.earlyEstimate") : nil
     }
 }
 
-/// 遮住的量值行：斜线遮罩 + 「Tap to show」（`scene.bodyAgeReveal`，单独可点、单独可读）+「updates Mondays」。
-private struct BodyAgeVeil: View {
-    let onReveal: () -> Void
-
-    /// Side by side at their natural widths when both fit, else one under the other (`RowOrColumnLayout`): an `HStack` split
-    /// the line evenly and broke "Tap to show" onto two lines while "Updates Mondays" left room to spare (Mac round of 27
-    /// October 2026). At large text sizes the two stack, and "Tap to show" still wraps inside its `LabelStampLayout` if it must.
-    var body: some View {
-        RowOrColumnLayout(rowSpacing: 12, columnSpacing: 4) {
-            HatchedVeilRevealButton(title: Text("home.bodyAge.reveal"), spokenLabel: Text("home.bodyAge.reveal.a11y"), action: onReveal)
-                .accessibilityIdentifier(AccessibilityID.Scene.bodyAgeReveal)
-            Text("home.bodyAge.updatesMondays")
-                .notebookText(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
-/// 显出的量值行：点（岁；不知道生日时写 Δ）、区间刻度（参照 = 实际年龄）、区间（早期估计说「early estimate」）。年龄数字
+/// 量值行：点（岁；不知道生日时写 Δ）、区间刻度（参照 = 实际年龄）、区间（早期估计说「early estimate」）。年龄数字
 /// `privacySensitive`（与灰盒的年龄行、组件的年龄行同一口径，规格 10.2）。
 private struct BodyAgeMeasure: View {
     let figures: BodyAgeFigures

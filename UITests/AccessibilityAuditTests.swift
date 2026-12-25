@@ -71,9 +71,9 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     /// Field Notebook 的首页（计划第 5 节第 2 步）：校准完的一天（DEBUG 样例来源，D-UI-10 第 22 条）。Since D-UI-14 the public Home
-    /// (verdict, summary line, Notes toggle, footer) and Home with Notes open (`-DVScreen homeMore`: the four entries, body age
-    /// veiled) are audited apart. The anchors wait until the readouts are read: the summary line, and the body-age veil under
-    /// Notes. 深色另审一遍（D-UI-10 第 21 条：深色只由令牌推出，样稿外的值也要过对比度）。
+    /// (verdict, summary line, Notes toggle, footer) and Home with Notes open (`-DVScreen homeMore`: the four entries) are
+    /// audited apart. The anchor waits until the readouts are read: the summary line.
+    /// 深色另审一遍（D-UI-10 第 21 条：深色只由令牌推出，样稿外的值也要过对比度）。
     @MainActor
     func testHome() throws {
         try audit(LaunchScenario(.homeCalibrated), anchor: AccessibilityID.Scene.summary)
@@ -86,12 +86,12 @@ final class AccessibilityAuditTests: XCTestCase {
 
     @MainActor
     func testHomeMore() throws {
-        try audit(LaunchScenario(.homeCalibrated, screen: "homeMore"), anchor: AccessibilityID.Scene.bodyAgeReveal)
+        try audit(LaunchScenario(.homeCalibrated, screen: "homeMore"), anchor: AccessibilityID.Scene.summary)
     }
 
     @MainActor
     func testHomeMoreDark() throws {
-        try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "homeMore"), anchor: AccessibilityID.Scene.bodyAgeReveal)
+        try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "homeMore"), anchor: AccessibilityID.Scene.summary)
     }
 
     /// The scene Home (product v3, `-DVHome scene`): the picture over the whole screen with the verdict on it, light and dark (the
@@ -326,7 +326,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
     @MainActor
     func testHomeDetailBodyAge() throws {
-        try fullAudit(LaunchScenario(.homeCalibrated, screen: "detailBodyAge"), anchor: AccessibilityID.Detail.page("bodyAge"))
+        try fullAudit(LaunchScenario(.homeCalibrated, screen: "detailBodyAge"), anchor: AccessibilityID.Detail.bodyAgeValue)
     }
 
     /// Body age while it calibrates: the four gates' tallies and the early estimate.

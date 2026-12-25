@@ -30,11 +30,9 @@ enum NotebookHubTab: String, CaseIterable, Identifiable {
 ///   (`HomeReadoutsModel.loadWeek()`, outside review A-33); both again once the hub is open past midnight, on a clock that ticks
 ///   each minute (A-18: the day was read only when the sheet's body was, so a hub open over midnight kept yesterday).
 /// - Each tab has its own scroll position: switching starts the other at its top (A-37).
-/// - The body age is veiled here exactly as on Home (`bodyAgeRevealed`, the same state), and revealing it here shows it there.
 struct NotebookHubSheet: View {
     let scene: SceneScreenModel
     let readouts: HomeReadoutsModel
-    @Binding var bodyAgeRevealed: Bool
     let now: @Sendable () -> Date
     /// Home's frame at a moment (layout, readouts): the hub shows the same readouts Home's Notes does.
     let homeFrame: (Date) -> HomeFrame
@@ -76,7 +74,7 @@ struct NotebookHubSheet: View {
         .presentationDragIndicator(.hidden)
         .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Notebook.sheet))
         .sheet(item: $detail) { route in
-            HomeDetailSheet(page: route.page, scene: scene, readouts: readouts, bodyAgeRevealed: $bodyAgeRevealed, now: now) {
+            HomeDetailSheet(page: route.page, scene: scene, readouts: readouts, now: now) {
                 detail = nil
             }
         }
@@ -219,8 +217,8 @@ struct NotebookHubSheet: View {
         let figureWeek: [FigureAgePage.Day] = readouts.figureAgePage(drawn: drawn)?.week ?? []
         return NotebookHubToday(
             entries: frame.layout.entries, showsValues: frame.layout.showsValues, readouts: frame.readouts, sky: rest,
-            detail: readouts.todayDetail, figureWeek: figureWeek, family: scene.figureFamily, bodyAgeRevealed: bodyAgeRevealed,
-            onRevealBodyAge: { bodyAgeRevealed = true }, onOpen: { entry in detail = HomeDetailRoute(page: entry) }
+            detail: readouts.todayDetail, figureWeek: figureWeek, family: scene.figureFamily,
+            onOpen: { entry in detail = HomeDetailRoute(page: entry) }
         )
     }
 

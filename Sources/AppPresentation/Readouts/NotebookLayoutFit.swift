@@ -150,10 +150,10 @@ public enum DayStripFit {
     }
 }
 
-/// A piece of its own width beside a text that wraps (the body-age page's veil before its words, a calibration check's count
-/// after its words): beside it while the text keeps its whole width on one line, or at least `minimumTextShare` of the line,
-/// else the text and the piece one under the other, each offered the whole line. Text squeezed into a sliver beside a wide piece
-/// wraps a few letters a line; a piece wider than the line ran past the card (the veil at AX3 and up on a 320-pt layout).
+/// A piece of its own width beside a text that wraps (a calibration check's count after its words): beside it while the text
+/// keeps its whole width on one line, or at least `minimumTextShare` of the line, else the text and the piece one under the
+/// other, each offered the whole line. Text squeezed into a sliver beside a wide piece wraps a few letters a line; a piece wider
+/// than the line ran past the card.
 public enum BesideOrUnderFit {
 
     /// The share of the line the text keeps beside the piece, at least, when it has to wrap there.

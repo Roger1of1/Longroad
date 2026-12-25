@@ -4,7 +4,7 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍，定了字号的站如 `home-moreLong` 按自己的字号拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 现在约 172 次启动（2 × 80 站 + 6 张英文深色 + the 3 English-only sky stops in light and dark, `skyStops`；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`；since 30 November 2026 also the Notebook's 6 fit stops, 14 launches, `notebookFitStops`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 249 launches, counted on 25 December 2026（109 stops in both languages, 9 in English only, 22 English dark extras；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`，6 the Notebook's fit, `notebookFitStops`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX5（the largest size; named "AX3" until 30 November 2026, `LaunchScenario.ContentSize`）。
 enum ScreenshotTour {
@@ -17,11 +17,11 @@ enum ScreenshotTour {
         var step: String?
         /// `WhoopConnectMethod` 的原始值（`-DVWhoopConnect`，引导的一键登录画法）。
         var whoopConnect: String?
-        /// 在 `tapRoot` 那一页上依次点的元素（每个先滑到可点）：设置的行、首页的「Tap to show」、详情页的 Show、引导页脚的按钮、选地区一行。
+        /// 在 `tapRoot` 那一页上依次点的元素（每个先滑到可点）：设置的行、引导页脚的按钮、选地区一行。
         var taps: [String] = []
         /// 点行之前先等这一页出现（锚点，等不到就记 "did not open"，`captureStop`；`AppLaunch.reveal` 自己不等），再把每一行滑到可点。
         var tapRoot: String = AccessibilityID.Settings.screen
-        /// 这一站打开了的标志（屏级标识符，或只在那一状态出现的元素，如 `oneTapButton`、`bodyAgeHide`）。
+        /// 这一站打开了的标志（屏级标识符，或只在那一状态出现的元素，如 `oneTapButton`、`bodyAgeValue`）。
         let anchor: String
         /// 点完 `taps` 之后必须消失的标识（原地换画面的点、锚点在点之前就在时用：点没生效就记失败，不把点之前的画面存成点之后的）。
         var vanishes: String?
@@ -208,24 +208,16 @@ enum ScreenshotTour {
         Stop(name: "checkInDark", scenario: .unlockedWithHistory, screen: "checkIn", anchor: AccessibilityID.CheckIn.sheet, appearance: .dark),
     ]
 
-    /// Field Notebook 的首页（计划第 5 节第 2 步；批评第 6.1 节）：五个首页场景（DEBUG 样例来源答读数，D-UI-10 第 22 条），身体年龄遮着与显出、
-    /// 早期估计（A10）、四个详情页（身体年龄页遮着、显出与校准中的四道门）。首页与坡度页另拍深色（`alsoDark`）。
+    /// Field Notebook 的首页（计划第 5 节第 2 步；批评第 6.1 节）：五个首页场景（DEBUG 样例来源答读数，D-UI-10 第 22 条）、身体年龄的早期估计
+    ///（A10）、四个详情页（身体年龄页有数与校准中各一张）。首页与坡度页另拍深色（`alsoDark`）。
     /// Since D-UI-14 the public Home (anchor: the summary line, there once the readouts are read) and Home with Notes open
-    /// (`home-more`, `-DVScreen homeMore`, light and dark) are separate stops; the body-age stops open Notes the same way.
+    /// (`home-more`, `-DVScreen homeMore`, light and dark) are separate stops; the early estimate's stop opens Notes the same way.
+    /// Body age needs no tap since 25 December 2026 (D-UI-25), so its `…Shown` stops are gone: `home-more` and `detail-bodyAge`
+    /// are what they were.
     private static let homeStops: [Stop] = [
         Stop(name: "home", scenario: .homeCalibrated, anchor: AccessibilityID.Scene.summary, alsoDark: true),
-        Stop(name: "home-more", scenario: .homeCalibrated, screen: "homeMore", anchor: AccessibilityID.Scene.bodyAgeReveal, alsoDark: true),
-        // 显出是原地换（锚点 `scene.entry.bodyAge` 遮着时就在）：点完要等「Tap to show」消失，与 `HomeTests.testBodyAgeIsVeiledUntilShown` 同一判据。
-        Stop(
-            name: "home-bodyAgeShown", scenario: .homeCalibrated, screen: "homeMore", taps: [AccessibilityID.Scene.bodyAgeReveal],
-            tapRoot: AccessibilityID.Scene.bodyAgeReveal, anchor: AccessibilityID.Scene.entry("bodyAge"),
-            vanishes: AccessibilityID.Scene.bodyAgeReveal
-        ),
-        Stop(
-            name: "home-earlyEstimate", scenario: .homeBodyAgeCalibrating, screen: "homeMore", taps: [AccessibilityID.Scene.bodyAgeReveal],
-            tapRoot: AccessibilityID.Scene.bodyAgeReveal, anchor: AccessibilityID.Scene.entry("bodyAge"),
-            vanishes: AccessibilityID.Scene.bodyAgeReveal
-        ),
+        Stop(name: "home-more", scenario: .homeCalibrated, screen: "homeMore", anchor: AccessibilityID.Scene.summary, alsoDark: true),
+        Stop(name: "home-earlyEstimate", scenario: .homeBodyAgeCalibrating, screen: "homeMore", anchor: AccessibilityID.Scene.summary),
         Stop(name: "home-firstRun", scenario: .homeFirstRun, anchor: AccessibilityID.Scene.chromeLine),
         Stop(name: "home-appleWatchOnly", scenario: .homeAppleWatchOnly, anchor: AccessibilityID.Scene.chromeLine),
         Stop(name: "home-steepRain", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.summary),
@@ -240,11 +232,11 @@ enum ScreenshotTour {
         // standard size on the full width. Each card holds its text: the context under the value when it does not fit beside
         // the mark, the pencil note under the mark when it does not fit beside it.
         Stop(
-            name: "home-moreZoomed", scenario: .homeLongValues, screen: "homeMore", anchor: AccessibilityID.Scene.bodyAgeReveal,
+            name: "home-moreZoomed", scenario: .homeLongValues, screen: "homeMore", anchor: AccessibilityID.Scene.summary,
             size: .xLarge, arguments: LaunchScenario.zoomedLayout, alsoDark: true
         ),
         Stop(
-            name: "home-moreLong", scenario: .homeLongValues, screen: "homeMore", anchor: AccessibilityID.Scene.bodyAgeReveal,
+            name: "home-moreLong", scenario: .homeLongValues, screen: "homeMore", anchor: AccessibilityID.Scene.summary,
             size: .xxxLarge
         ),
         // The Notebook hub (product v3): every reading in one anatomy (Today), and the ledger of the last seven days (Last 7 days),
@@ -254,11 +246,7 @@ enum ScreenshotTour {
         Stop(name: "notebook-week", scenario: .homeOldTimer, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week, alsoDark: true),
         Stop(name: "detail-slope", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"), alsoDark: true),
         Stop(name: "detail-weather", scenario: .homeCalibrated, screen: "detailWeather", anchor: AccessibilityID.Detail.page("weather")),
-        Stop(name: "detail-bodyAge", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.page("bodyAge")),
-        Stop(
-            name: "detail-bodyAgeShown", scenario: .homeCalibrated, screen: "detailBodyAge", taps: [AccessibilityID.Detail.bodyAgeShow],
-            tapRoot: AccessibilityID.Detail.bodyAgeShow, anchor: AccessibilityID.Detail.bodyAgeHide
-        ),
+        Stop(name: "detail-bodyAge", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.bodyAgeValue),
         Stop(
             name: "detail-bodyAgeCalibrating", scenario: .homeBodyAgeCalibrating, screen: "detailBodyAge",
             anchor: AccessibilityID.Detail.calibrationGate("scoredNights")

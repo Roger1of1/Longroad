@@ -34,7 +34,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     // MARK: 小型大写标签（Alegreya Sans SC）
     /// 小节标题、条目标签、索引页段头 `.sec h3`、`.lab`、`.ixh`（13.5，字距 .08 em）。
     case sectionCaption
-    /// 置信、「Tap to show」这类钢笔色的小型大写 `.conf`、`.reveal`（13.5，.07 em）。
+    /// 置信这类钢笔色的小型大写 `.conf`（13.5，.07 em）。
     case penCaption
     /// 页边栏的标签 `.mlab`（12.5，.08 em）。
     case marginLabel

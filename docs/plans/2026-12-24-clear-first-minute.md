@@ -101,7 +101,7 @@ text that is not about body age, and the Live Activity beyond its two reading li
 
 ## 3. The screens
 
-**Section 3.10 was written after the second test (late on 24 December) and wins wherever it differs from 3.1 to 3.9.**
+**Sections 3.10 (after the second test) and 3.11 (Roger, the same night) win wherever they differ from 3.1 to 3.9.**
 
 Notation: sizes are points at the default text size. "Headline" is Home's largest line (`homeVerdict`, Alegreya Sans Medium 30,
 `Shared/Notebook/NotebookFont.swift`). Every new string is given as English / Chinese. `%@` is a time or a count.
@@ -628,7 +628,7 @@ value in pen ink, never gray.
 
 | Touched | Fact line | Chinese |
 |---|---|---|
-| him, sleep length | %1$@ asleep, usually %2$@ › ("5 h 50 asleep, usually 7 h 36 ›") | 睡了 %1$@，平常 %2$@ › (5 小时 50 分) |
+| him, sleep length or usual | %1$@ asleep, usually %2$@ › ("5 h 50 asleep, usually 7 h 36 ›") | 睡了 %1$@，平常 %2$@ › (5 小时 50 分) |
 | hill, with a reading | From your heart over the last 7 nights › | 看的是最近 7 晚睡着时的心跳 › |
 | sky, when the energy changes later today | Then medium until about %@ › (high, low; "Then medium for the rest of the day ›") | 之后精力一般，大约到 %@ › (充足、偏低; 之后精力都一般 ›) |
 | the day's sentence, a walk worked out from the person's own steps | the sentence stays; "That makes about %@ steps ›" | 走完差不多 %@ 步 › |
@@ -698,6 +698,39 @@ The line changes when the sky does, because the timeline has an entry there alre
 
 **(i) For Roger: the focus button.** Recommendation: "Focus 40 min" / 专注 40 分钟, with the length of the day's own rhythm (25 to 50), and a timer for a mark where the open book is
 now. Nobody in either test knew what "Start focus" does. Until he says yes, the button stays exactly as it is (28 November).
+
+### 3.11 The hill is one straight line, and English comes first (Roger, the night of 24 December)
+
+Roger, on the first pictures: "你这个坡度的话，它只有一小段坡，我想整个坡贯穿这个平面。… 比如说上坡就是从左边端到右边端都是一个上坡，而不是说一个平面然后折线，这样的话看着不太干净。" And: "我们是要以英文为主体，你甚至没有中文版的都没什么关系。"
+
+**English first.** Screens, pictures, videos and texts are designed and measured in English. The Chinese catalogue stays complete, in plain words, without time spent on
+polishing it.
+
+**The rule.** In every family with a ground, the ground line is one straight line from the canvas's left edge to its right edge, at the slope's own angle, through the
+road he walks. No level run-in, no level top, no corner. It was three pieces: level to u = 0, the slope to u = 1, level to the edge.
+
+**What stays exactly as it is:** the four angles (-6, 0, 11, 18 degrees), the road (`groundStart` to `groundEnd`, the range he walks), his size, his feet on the ground,
+the baseline under the road's low end, the grabber's place. So he stands where he stood; only the two level pieces turn into slope.
+
+**What changes** (all of it in `Sources/SceneRendering`, and its copy in `tools/watercolor-art/scene_picture.py`):
+
+| Where | Change |
+|---|---|
+| `PlaceholderLayout.groundPolyline` | two points, x = 0 and x = width, on the line through `groundStart` at the slope's gradient; one small function `groundY(at x:)` that every user of the line's height reads |
+| `hillTop`, `groundLowY` | from that line's two ends |
+| the landing under the drawn widget's figure (`SceneDrawnLanding`, `groundPolyline(landing:...)`, `groundPolyline(landingAt:...)`) | removed with its tests: it only straightened the line where the road turned, and the road no longer turns. `figureShear` stays |
+| the sky's piece on its own side | keeps clear of the line by rule: its x is the family's `weatherCenterX`, or less where the line would come nearer to its centre than 0.95 weather sizes + 4 pt (measured at right angles to the line) |
+| medium widget | sky's piece at (0.80, 0.33), size 0.165; `topMarginY` 0.06 to 0.19, so that his head stays under the line of text on every slope (he then walks the first third on the steepest hill, which is a day he mostly sits) |
+| small widget | sky's piece at (0.79, 0.37), size 0.165 (lane E) |
+| rectangular Lock Screen widget | the angles times 0.55 (`slopeScale`, 1 for every other family): 72 pt of height leave no sky over a true 18 degrees across 160 pt. The four tiers stay apart |
+| the unlearned hill | the same line, dashed as today |
+
+**Checked on paper** (the line's low point over the foot card with its new row, steepest hill): 34 pt on 375 x 667, 33 on 390 x 844, 33 on 402 x 874, 50 on 440 x 956. Small widget at 18
+degrees: the line runs from 151 to 96 of 170 pt, the sky's piece ends at 90 and is 17 pt clear of it. Drawn with the app's art for all four slopes, small, medium and Home.
+
+**Checks to change:** the layout's tests (the line has two ends on the canvas's edges and no other point, on every family, slope and size; the road's ends lie on it), the
+sky's clearance for every family, slope and place on the road, the app probe and `check_scene_picture.py`. One SceneRendering version, one paragraph, new fingerprints
+where a picture's description changes. New decision D-UI-26 (the lead writes it at the merge).
 
 ---
 

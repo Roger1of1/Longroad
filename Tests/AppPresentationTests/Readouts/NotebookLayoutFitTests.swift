@@ -191,13 +191,10 @@ struct DayStripFitTests {
 @Suite("BesideOrUnderFit: a piece beside its text while the text keeps its line or half the line")
 struct BesideOrUnderFitTests {
 
-    @Test("The body-age veil (92 pt at the default size, scaled as body) beside its words, under them from AX1 on 320 pt")
-    func veil() {
-        // The words' one-line width: about 150 pt at the default size, 260 at AX1.
-        #expect(BesideOrUnderFit.fitsBeside(width: 216, piece: 92, gap: 14, text: 150))
-        #expect(BesideOrUnderFit.fitsBeside(width: 298, piece: 124.5, gap: 14, text: 200), "xxxLarge on 402 pt")
-        #expect(!BesideOrUnderFit.fitsBeside(width: 216, piece: 151.5, gap: 14, text: 260), "AX1 on 320 pt")
-        #expect(!BesideOrUnderFit.fitsBeside(width: 216, piece: 287, gap: 14, text: 560), "AX5: wider than the line")
+    @Test("A piece wider than the line, or that leaves the text too little of it, goes under the text")
+    func widePieces() {
+        #expect(!BesideOrUnderFit.fitsBeside(width: 216, piece: 151.5, gap: 14, text: 260))
+        #expect(!BesideOrUnderFit.fitsBeside(width: 216, piece: 287, gap: 14, text: 560), "wider than the line")
     }
 
     @Test("A calibration check's count beside its words at the default size, under them at xxxLarge on 320 pt")
