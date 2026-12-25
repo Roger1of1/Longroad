@@ -1,14 +1,19 @@
 import Foundation
 import SceneEngine
 
-/// Where the Home Screen widgets' words and the finger's places stand over one picture (25 December 2026, D-UI-25): the line in the
-/// band along the top (`SceneLineBand`), the small second line with it, and the column he stands in. Worked out from the layout the
-/// picture itself is drawn from, so they follow him on every slope, at every place on the road and on every size of widget.
+/// Where the Home Screen widgets' words and the finger's places stand over one picture (25 December 2026, D-UI-25;
+/// `docs/plans/2026-12-24-clear-first-minute.md`, sections 3.8.1 and 3.13 (b)): the line in the band along the top (`SceneLineBand`),
+/// the small second line with it, the column he stands in, and after a touch the word by the sky's piece and the word in the hill.
+/// Worked out from the layout the picture itself is drawn from, so they follow him, the sky's piece and the ground line on every slope,
+/// at every place on the road and on every size of widget.
 ///
-/// Foundation only, so it is checked off the Mac (`SceneLineBandTests`).
+/// Every room is free: no word meets him, the paint of the sky's piece, the ground line, another word or the picture's edge. The rooms
+/// are as wide as the longest word needs (`WidgetWordsWidthTests` holds the words against them).
+///
+/// Foundation only, so it is checked off the Mac (`SceneLinePlacesTests`).
 public struct SceneLinePlaces: Sendable, Equatable {
 
-    /// Where the small second line ("Tap for why") stands.
+    /// Where the small second line ("Tap for more") stands.
     public enum Hint: Sendable, Equatable {
         /// At the right end of the line itself: the medium widget's is wide enough for both, and nothing of the picture reaches into
         /// it.
@@ -17,14 +22,32 @@ public struct SceneLinePlaces: Sendable, Equatable {
         case under
     }
 
-    /// The line: the band's height, from one edge's inset to the other's.
+    /// One of the two words a touch writes on the picture: its room, and where in the room's width it stands.
+    public struct Word: Sendable, Equatable {
+        public enum Edge: Sendable, Equatable {
+            case left, middle, right
+        }
+
+        public let room: CGRect
+        public let edge: Edge
+    }
+
+    /// The line at rest: the band's height, from one edge's inset to the other's; beside his hair where a runner's comes up to it.
     public let words: CGRect
     /// The small second line's place; nil where his head or the sky's piece has it.
     public let hint: Hint?
     /// Him, for a finger: his column, from the line down to his feet and at least `leastTouch` wide, whole inside the picture.
     public let figure: CGRect
+    /// The line after a touch: `words`, shorter where the word of the sky's piece stands at its end.
+    public let answer: CGRect
+    /// By the sky's piece; nil on a sky without a reading.
+    public let energy: Word?
+    /// In the hill, on the side where there is more of it.
+    public let recovery: Word
+    /// The picture's width (pt).
+    private let width: CGFloat
 
-    /// Between the line and the small second line beside it (pt).
+    /// Between the line and what stands beside it (pt): the small second line, a word, a runner's hair.
     public static let hintGap: CGFloat = 8
     /// The narrowest his column gets (pt). He is drawn about 50 wide on the largest small widget; a finger needs 44.
     static let leastTouch: CGFloat = 64
@@ -36,15 +59,17 @@ public struct SceneLinePlaces: Sendable, Equatable {
     public init?(parameters: SceneParameters, canvas: SceneCanvas, size: CGSize) {
         guard let band = SceneLineBand(canvas: canvas, size: size) else { return nil }
         let layout = PlaceholderLayout(size: size, canvas: canvas, slope: parameters.slopeTier)
-        let width: CGFloat = max(size.width, 0)
-        words = CGRect(x: band.inset, y: band.top, width: max(width - 2 * band.inset, 0), height: band.height)
+        let him = SceneFigureRoom(in: layout, at: parameters.position, isRunning: parameters.posture == .running)
+        let sky: [CGRect] = Self.sky(of: parameters, in: layout)
+        width = max(size.width, 0)
+        let line: CGRect = Self.line(band, width: width, beside: him.head(over: band.bottom))
+        words = line
 
         if canvas == .systemMedium {
             hint = .beside
         } else {
             let under: CGRect = Self.under(band)
-            let taken: [CGRect] = [Self.head(in: layout, at: parameters.position)] + Self.sky(of: parameters, in: layout)
-            hint = taken.contains { $0.intersects(under) } ? nil : .under
+            hint = him.meets(under) || sky.contains { $0.intersects(under) } ? nil : .under
         }
 
         let foot: CGPoint = layout.groundPoint(at: parameters.position)
@@ -52,13 +77,45 @@ public struct SceneLinePlaces: Sendable, Equatable {
         let left: CGFloat = min(max(foot.x - columnWidth / 2, 0), width - columnWidth)
         let bottom: CGFloat = min(foot.y + Self.underFeet, max(size.height, 0))
         figure = CGRect(x: left, y: band.bottom, width: columnWidth, height: max(bottom - band.bottom, 0))
+
+        let place: WeatherPlace = layout.weatherPlace(figureAt: parameters.position)
+        if sky.isEmpty {
+            energy = nil
+            answer = line
+        } else if canvas == .systemMedium {
+            let paint: CGRect = sky.dropFirst().reduce(sky[0]) { $0.union($1) }
+            let word: Word = Self.besideTheSky(place: place, paint: paint, him: him, band: band, layout: layout)
+            energy = word
+            // Only the last of its places is in the line's own band.
+            let end: CGFloat = word.room.minY < line.minY + 1 ? min(word.room.minX - Self.hintGap, line.maxX) : line.maxX
+            answer = CGRect(x: line.minX, y: line.minY, width: max(end - line.minX, 0), height: line.height)
+        } else {
+            energy = Self.overTheSky(place: place, him: him, band: band, layout: layout)
+            answer = line
+        }
+        recovery = Self.inTheHill(band: band, layout: layout)
     }
 
     /// What a touch on the words is: the strip of sky from the picture's top to the last of its lines, from edge to edge. `showsHint`:
     /// the small second line is drawn.
     public func strip(showsHint: Bool) -> CGRect {
         let second: CGFloat = showsHint && hint == .under ? SceneLineBand.hintHeight : 0
-        return CGRect(x: 0, y: 0, width: words.maxX + words.minX, height: words.maxY + second)
+        return CGRect(x: 0, y: 0, width: width, height: words.maxY + second)
+    }
+
+    /// The band from edge to edge, or the larger part of it beside `hair`. Only a runner's reaches into it, at the top of a steep road:
+    /// everyone else's stays under it (`SceneLayoutMetrics.figureHeadroom`).
+    private static func line(_ band: SceneLineBand, width: CGFloat, beside hair: ClosedRange<CGFloat>?) -> CGRect {
+        var left: CGFloat = band.inset
+        var right: CGFloat = max(width - band.inset, left)
+        if let hair {
+            if hair.lowerBound - left > right - hair.upperBound {
+                right = max(min(right, hair.lowerBound), left)
+            } else {
+                left = min(max(left, hair.upperBound), right)
+            }
+        }
+        return CGRect(x: left, y: band.top, width: right - left, height: band.height)
     }
 
     /// The room of the small second line under the band.
@@ -66,17 +123,138 @@ public struct SceneLinePlaces: Sendable, Equatable {
         CGRect(x: band.inset, y: band.bottom, width: SceneLineBand.hintWidth, height: SceneLineBand.hintHeight)
     }
 
-    /// The room his head takes at the top of a step, whoever is drawn: the tallest body's hair, his box's width.
-    static func head(in layout: PlaceholderLayout, at position: Double) -> CGRect {
-        let foot: CGPoint = layout.groundPoint(at: position)
-        let reach: CGFloat = layout.figureHeight * CGFloat(SceneLayoutMetrics.figureHeadroom)
-        return CGRect(x: foot.x - layout.figureSize / 2, y: foot.y - reach, width: layout.figureSize, height: reach)
-    }
-
     /// The paint of the sky's piece as the picture of `parameters` shows it; nothing on an empty sky.
     static func sky(of parameters: SceneParameters, in layout: PlaceholderLayout) -> [CGRect] {
         guard let weather = parameters.weather, !parameters.sketch.contains(.emptySky) else { return [] }
         return WatercolorSky.pieces(weather, in: layout, figureAt: parameters.position).map(\.paint)
+    }
+}
+
+// MARK: - The two words
+
+extension SceneLinePlaces {
+
+    /// Between a word's room and what is drawn next to it (pt): the ground line, and the sky's piece beside it.
+    static let gap: CGFloat = 3
+
+    /// The small widget's: between the band and the sky's piece, at the margin on the piece's side, so right over it. It stands at the
+    /// same height in every weather, over the sun's rays, the highest paint there is. Where his head comes up to it (high on the steep
+    /// hill, the piece across from him) the room ends short of his hair.
+    private static func overTheSky(place: WeatherPlace, him: SceneFigureRoom, band: SceneLineBand, layout: PlaceholderLayout) -> Word {
+        let rays: CGFloat = place.center.y - WatercolorSky.sunWidth * WatercolorSky.lightReach * layout.weatherSize
+        let bottom: CGFloat = max(rays - 1, band.bottom)
+        let isRight: Bool = place.side > 0
+        var left: CGFloat = band.inset
+        var right: CGFloat = max(layout.size.width - band.inset, left)
+        if let hair = him.head(over: bottom) {
+            if isRight {
+                left = min(max(left, hair.upperBound), right)
+            } else {
+                right = max(min(right, hair.lowerBound), left)
+            }
+        }
+        let room = CGRect(x: left, y: band.bottom, width: right - left, height: bottom - band.bottom)
+        return Word(room: room, edge: isRight ? .right : .left)
+    }
+
+    /// The medium widget's: the first free one of four places round the piece. Beside it toward the middle, at its height; under it,
+    /// while he passes there; on its outer side, over the steep hill, as high as the ground line asks; and at the end of the line's own
+    /// band, which is then shorter (`answer`).
+    private static func besideTheSky(
+        place: WeatherPlace, paint: CGRect, him: SceneFigureRoom, band: SceneLineBand, layout: PlaceholderLayout
+    ) -> Word {
+        let width: CGFloat = SceneLineBand.longestEnergyWord * band.wordSize
+        let isRight: Bool = place.side > 0
+        let leftOfIt: CGFloat = paint.minX - gap - width
+        let rightOfIt: CGFloat = paint.maxX + gap
+
+        let height: CGFloat = 18
+        let level: CGFloat = place.center.y - height / 2
+        let beside = Word(
+            room: CGRect(x: isRight ? leftOfIt : rightOfIt, y: level, width: width, height: height), edge: isRight ? .right : .left
+        )
+        let under = Word(room: CGRect(x: place.center.x - width / 2, y: paint.maxY + 1, width: width, height: height), edge: .middle)
+
+        let outerX: CGFloat = isRight ? rightOfIt : leftOfIt
+        let outerHeight: CGFloat = 16
+        let ground: CGFloat = min(layout.groundY(at: outerX), layout.groundY(at: outerX + width))
+        let outerY: CGFloat = min(level, ground - gap - 1 - outerHeight)
+        let outer = Word(room: CGRect(x: outerX, y: outerY, width: width, height: outerHeight), edge: isRight ? .left : .right)
+
+        let free: Word? = [beside, under, outer].first { isFree($0.room, of: him, band: band, layout: layout) }
+        let endX: CGFloat = layout.size.width - band.inset - width
+        return free ?? Word(room: CGRect(x: endX, y: band.top, width: width, height: band.height), edge: .right)
+    }
+
+    /// Whether a word may stand in `room`: inside the picture, under the line, over the ground and beside him.
+    private static func isFree(_ room: CGRect, of him: SceneFigureRoom, band: SceneLineBand, layout: PlaceholderLayout) -> Bool {
+        guard room.minX >= band.inset, room.maxX <= layout.size.width - band.inset, room.minY >= band.bottom - 1 else { return false }
+        let ground: CGFloat = min(layout.groundY(at: room.minX), layout.groundY(at: room.maxX))
+        return room.maxY + gap <= ground && !him.meets(room)
+    }
+
+    /// In the hill, along the picture's bottom, on the side where there is more of it: the left on a level road and downhill, the right
+    /// uphill.
+    private static func inTheHill(band: SceneLineBand, layout: PlaceholderLayout) -> Word {
+        let size: CGSize = layout.size
+        let isRight: Bool = layout.groundY(at: 0) > layout.groundY(at: size.width)
+        let width: CGFloat = max(min(SceneLineBand.longestRecoveryWord * band.wordSize, size.width - 2 * band.hillInset), 0)
+        let left: CGFloat = isRight ? size.width - band.hillInset - width : band.hillInset
+        let ground: CGFloat = max(layout.groundY(at: left), layout.groundY(at: left + width))
+        let bottom: CGFloat = size.height - band.hillBottom
+        let top: CGFloat = min(ground + gap, bottom)
+        return Word(room: CGRect(x: left, y: top, width: width, height: bottom - top), edge: isRight ? .right : .left)
+    }
+}
+
+// MARK: - What the words keep clear of
+
+/// The room he takes on a widget's picture, whoever is drawn (the clips of `tools/widget-bake`, measured on 25 December 2026): a disc
+/// for his head and hair, and under it a column as wide as his box.
+struct SceneFigureRoom: Sendable, Equatable {
+    /// The head's middle and its reach, with the air a word keeps from the hair.
+    private let center: CGPoint
+    private let reach: CGFloat
+    private let body: CGRect
+
+    /// A head by his height on the picture (`PlaceholderLayout.figureHeight`).
+    private struct Head {
+        let dx: CGFloat
+        let up: CGFloat
+        let reach: CGFloat
+    }
+
+    /// Walking, standing or seated: the tallest hair is 1.26 of the height over his foot, and 0.46 wide.
+    private static let walker = Head(dx: 0.04, up: 1.04, reach: 0.237)
+    /// In the air between two steps, his hair flying behind him: up to 1.36 (the grown-up's run).
+    private static let runner = Head(dx: 0.05, up: 1.075, reach: 0.327)
+    /// No arm comes higher.
+    private static let shoulder: CGFloat = 0.82
+    private static let air: CGFloat = 2
+
+    init(in layout: PlaceholderLayout, at position: Double, isRunning: Bool) {
+        let foot: CGPoint = layout.groundPoint(at: position)
+        let height: CGFloat = layout.figureHeight
+        let head: Head = isRunning ? Self.runner : Self.walker
+        center = CGPoint(x: foot.x + head.dx * height, y: foot.y - head.up * height)
+        reach = head.reach * height + Self.air
+        let half: CGFloat = layout.figureSize / 2 + Self.air
+        body = CGRect(x: foot.x - half, y: foot.y - Self.shoulder * height, width: 2 * half, height: Self.shoulder * height)
+    }
+
+    /// How wide his head is over the height `y`; nil: it does not come up to it.
+    func head(over y: CGFloat) -> ClosedRange<CGFloat>? {
+        let down: CGFloat = max(center.y - y, 0)
+        guard down < reach else { return nil }
+        let half: CGFloat = (reach * reach - down * down).squareRoot()
+        return (center.x - half)...(center.x + half)
+    }
+
+    /// Whether `rect` reaches into his room.
+    func meets(_ rect: CGRect) -> Bool {
+        let dx: CGFloat = max(rect.minX - center.x, center.x - rect.maxX, 0)
+        let dy: CGFloat = max(rect.minY - center.y, center.y - rect.maxY, 0)
+        return dx * dx + dy * dy < reach * reach || body.intersects(rect)
     }
 }
 

@@ -24,7 +24,7 @@ extension SceneWidgetTimeline {
             let at: Int = renewed.firstIndex { $0.date > anchor } ?? renewed.endIndex
             renewed.insert(shown.copy(at: anchor), at: at)
         }
-        return SceneWidgetTimeline(entries: renewed, policy: .after(reload), freshPicture: freshPicture, whyLeadsUntil: whyLeadsUntil)
+        return SceneWidgetTimeline(entries: renewed, policy: .after(reload), freshPicture: freshPicture, morningEnds: morningEnds)
     }
 }
 

@@ -73,8 +73,9 @@ import WidgetKit
 /// diagnostic's subject and the stopwatch's kind constant keep the word with it. The public Release build has none of this: its
 /// Hillside Walker is the painted scene in all five sizes.
 ///
-/// It says what it shows since 25 December 2026 (D-UI-25, `docs/plans/2026-12-24-clear-first-minute.md`, section 3.8): one line of
-/// words in its sky, and a touch on him or on the words that answers (`DrawnFigureWords`, `NextFactIntent`). He walks through the day
+/// It says what it shows since 25 December 2026 (D-UI-25, `docs/plans/2026-12-24-clear-first-minute.md`, sections 3.8 and 3.13): one line
+/// of words in its sky, and a touch on him or on the line that names the whole picture for ten seconds (`DrawnFigureWords`,
+/// `PictureWordsIntent`). He walks through the day
 /// there, whatever his posture on Home (`SceneWidgetEntry.pictured`), and every still is a frame of his clip in the same light picture
 /// (`DrawnFigurePicture`), so the painted scene is drawn only where no clip can be. The tester's line, the stopwatch and the two
 /// previews are the Internal build's alone.
@@ -87,8 +88,8 @@ struct DrawnFigureWidget: Widget {
                 .unredactedSample(entry.scene.isSample)
                 .sceneTint()
                 .widgetLanguageEnvironment()
-                // While an answer stands, a touch opens the app on it (`WidgetLine.answering`).
-                .widgetURL(WidgetCoreConstants.sceneURL(answering: entry.scene.content.line?.answering))
+                // While the answer stands, a touch opens the app on what the line at rest was about (`WidgetLine.about`).
+                .widgetURL(WidgetCoreConstants.sceneURL(answering: entry.scene.content.line?.about))
                 .containerBackground(for: .widget) {
                     SceneContainerBackground()
                 }

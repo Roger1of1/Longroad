@@ -60,7 +60,7 @@ public struct SceneSnapshot: Sendable, Equatable, Codable {
     public let eveningAdvice: DayAdvice?
     /// 3.15.0: when the record `base.figureAge` comes from was written (`FigureAgeShadow.recordedAt`): the settlement that decided the
     /// day's age, whatever refreshes follow it. nil without a level, and in older snapshots. Nothing in the expansion reads it; the
-    /// Home Screen widget says why he looks so for the morning after it (`WidgetFacts.whyLeadsUntil`).
+    /// Home Screen widget says last night for the morning after it (`WidgetFacts.morningEnds`).
     public let figureAgeSetAt: Date?
 
     /// `eveningSubtitle` **不给缺省值**：逐字段复制快照的地方（WidgetCore 的年龄行两处）在编译期就必须带上它——给缺省会静默丢字段

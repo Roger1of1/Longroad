@@ -101,7 +101,7 @@ public struct SceneWidgetEntry: Sendable, Equatable {
 
     /// The same picture with the line it stands for in its sky, for the add-widget gallery (plan 3.8.4).
     public static func gallerySample(at date: Date, language: CopyLanguage) -> SceneWidgetEntry {
-        gallerySamplePicture(at: date).saying(WidgetLine(text: WidgetFacts.sample(language)))
+        gallerySamplePicture(at: date).saying(WidgetLine(words: WidgetFacts.Words(line: WidgetFacts.sample(language))))
     }
 
     /// 是否画专注按钮：真场景总画；占位只在快照过期时画（`SceneWidgetPlaceholder.allowsFocusButton`），锁定不画。A widget with words in its sky

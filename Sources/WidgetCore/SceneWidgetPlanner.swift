@@ -88,11 +88,9 @@ public enum SceneWidgetPlanner {
         if !capped {
             entries.append(.placeholder(.stale, at: horizon, focusActive: focus?.isActive(at: horizon) ?? false))
         }
-        // D-UI-25: the morning in which the Home Screen widget's line is why he looks so, while it lasts.
-        let whyLeadsUntil: Date? = snapshot.figureAgeSetAt.flatMap {
-            WidgetFacts.whyLeadsUntil(snapshot.base, setAt: $0, calendar: calendar)
-        }
-        return SceneWidgetTimeline(entries: entries, policy: .atEnd, whyLeadsUntil: whyLeadsUntil.flatMap { $0 > now ? $0 : nil })
+        // D-UI-25: the morning in which the Home Screen widget's line is last night, while it lasts.
+        let morningEnds: Date? = snapshot.figureAgeSetAt.map { WidgetFacts.morningEnds(setAt: $0, calendar: calendar) }
+        return SceneWidgetTimeline(entries: entries, policy: .atEnd, morningEnds: morningEnds.flatMap { $0 > now ? $0 : nil })
     }
 
     /// 库里还没有场景快照（还没结算过）、却有进行中的会话：线稿态参数（与占位同一张），姿态取会话此刻的姿态（读段坐着读书、

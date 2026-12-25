@@ -7,24 +7,26 @@ import VitalsCore
 import WidgetCore
 import WidgetKit
 
-/// The words in the Home Screen widget's sky, and the finger's places over them and over him (25 December 2026, D-UI-25,
-/// `docs/plans/2026-12-24-clear-first-minute.md`, sections 3.8.1, 3.8.2 and 3.12 (a)). What they say is the entry's (`WidgetLine`), where
-/// they stand SceneRendering's (`SceneLineBand`, `SceneLinePlaces`); this draws them and decides nothing.
+/// The words over the Home Screen widget's picture, and the finger's places over them and over him (25 December 2026, D-UI-25,
+/// `docs/plans/2026-12-24-clear-first-minute.md`, sections 3.8.1 and 3.13). What they say is the entry's (`WidgetLine`), where they stand
+/// SceneRendering's (`SceneLineBand`, `SceneLinePlaces`); this draws them and decides nothing.
 ///
 /// - **Laid over the picture, never round it.** The picture's clip is up to a hundred timer texts, and whatever held them (a mask, an
 ///   opacity, a group) made them flicker or drew a black box on a phone (docs/handoffs/widget-animation.md). So this is a view of its own
 ///   beside the picture in one stack, a few plain texts and two controls, and no control's label holds anything but words
 ///   (`WidgetWordsGuardTests`).
-/// - **One line, always whole.** As large as the person's text size asks and the band is high, set smaller where a long sentence needs
-///   it, never cut and never on two lines, so it meets neither the sun nor his head at any text size.
-/// - **A touch on him answers at once.** The control over him is a toggle that is always off: WidgetKit draws both of its states ahead,
-///   so the words change under the finger and not a second later with the new timeline.
-/// - **So does a touch on the words**, because people touch the words that say "tap": the toggle's touches reach the strip they stand
+/// - **Always whole.** Each of the words is on one line, as large as the person's text size asks and its room is high, set smaller where a
+///   long one needs it and never cut, so none meets the sun, the road or his head at any text size.
+/// - **A touch on him names the whole picture at once.** The control over him is a toggle that is always off: WidgetKit draws both of
+///   its states ahead, so the answer comes under the finger and not a second later with the new timeline. Off, it draws the line at
+///   rest and the small hint; on, the answer: the line's number, the word by the sky's piece and the word in the hill.
+/// - **So does a touch on the line**, because people touch the words that say "tap": the toggle's touches reach the strip they stand
 ///   in (`DrawnFigureTouchShape`), and under it lies a button of the strip's own size with the same intent, for a phone that keeps a
 ///   control's touches to its frame. That one answers with the new timeline.
-/// - Everywhere else a touch opens the app; while an answer stands there is no control (`WidgetLine.touch`), and it does so everywhere.
-/// - **VoiceOver** hears one button, "Why", with the line as its value, before the picture.
-/// - Nothing is drawn where the system hides private content (a locked phone in StandBy): the line names the day's state.
+/// - Everywhere else a touch opens the app; while the answer stands there is no control (`WidgetLine.answer`), and it does so everywhere.
+/// - **VoiceOver** hears one button, "What the picture says", with the line as its value, before the picture; while the answer stands,
+///   its words as one text.
+/// - Nothing is drawn where the system hides private content (a locked phone in StandBy): the words name the day's state.
 struct DrawnFigureWords: View {
     let line: WidgetLine
     /// The entry's picture: where he stands, and what is in the sky.
@@ -53,7 +55,11 @@ struct DrawnFigureWords: View {
                 if let band = SceneLineBand(canvas: canvas, size: proxy.size),
                    let places = SceneLinePlaces(parameters: parameters, canvas: canvas, size: proxy.size) {
                     ZStack(alignment: .topLeading) {
-                        words(band: band, places: places)
+                        if let answer = line.answer {
+                            atRest(answer: answer, band: band, places: places)
+                        } else {
+                            standing(band: band, places: places)
+                        }
                     }
                     .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
                 }
@@ -63,59 +69,64 @@ struct DrawnFigureWords: View {
         }
     }
 
+    /// The words that stand and no control: the answer, or a line there is nothing to say about.
+    private func standing(band: SceneLineBand, places: SceneLinePlaces) -> some View {
+        face(line.words, hint: nil, band: band, places: places)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: line.words.spoken(WidgetLanguage.current)))
+            .transition(.identity)
+    }
+
+    /// The line at rest and the two controls that turn it into `answer`.
     @ViewBuilder
-    private func words(band: SceneLineBand, places: SceneLinePlaces) -> some View {
-        if let touch = line.touch {
-            let intent = NextFactIntent(size: DrawnFigureWarmUp.size(family), turn: touch.turn)
-            let strip: CGRect = places.strip(showsHint: hint(places) != nil)
-            DrawnFigureTouchButton(intent: intent)
-                .frame(width: strip.width, height: strip.height)
-                .offset(x: strip.minX, y: strip.minY)
+    private func atRest(answer: WidgetFacts.Words, band: SceneLineBand, places: SceneLinePlaces) -> some View {
+        let intent = PictureWordsIntent(size: DrawnFigureWarmUp.size(family))
+        let hint: SceneLinePlaces.Hint? = line.showsHint ? places.hint : nil
+        let strip: CGRect = places.strip(showsHint: hint != nil)
+        DrawnFigureTouchButton(intent: intent)
+            .frame(width: strip.width, height: strip.height)
+            .offset(x: strip.minX, y: strip.minY)
+            .accessibilityHidden(true)
+        switch Self.control {
+        case .toggle:
+            overHim(toggle(answer: answer, intent: intent, hint: hint, strip: strip, band: band, places: places), places: places)
+        case .button:
+            face(line.words, hint: hint, band: band, places: places)
+                .allowsHitTesting(false)
                 .accessibilityHidden(true)
-            switch Self.control {
-            case .toggle:
-                toggle(touch, intent: intent, band: band, places: places)
-            case .button:
-                atRest(band: band, places: places)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                overHim(DrawnFigureTouchButton(intent: intent), places: places)
-            }
-        } else {
-            atRest(band: band, places: places)
-                .transition(.identity)
+            overHim(DrawnFigureTouchButton(intent: intent), places: places)
         }
     }
 
-    /// The control that draws the words itself: off, the line that stands; on, from the touch until the next timeline, the answer.
-    /// Its frame is his column, and the words reach out of it.
-    private func toggle(_ touch: WidgetLine.Touch, intent: NextFactIntent, band: SceneLineBand, places: SceneLinePlaces) -> some View {
-        let room: CGRect = places.words
+    /// The control that draws the words itself: off, the line at rest; on, from the touch until the next timeline, the answer. Its frame
+    /// is his column, and the words reach out of it.
+    private func toggle(
+        answer: WidgetFacts.Words, intent: PictureWordsIntent, hint: SceneLinePlaces.Hint?, strip: CGRect, band: SceneLineBand,
+        places: SceneLinePlaces
+    ) -> some View {
         let column: CGRect = places.figure
-        let strip: CGRect = places.strip(showsHint: hint(places) != nil).offsetBy(dx: -column.minX, dy: -column.minY)
-        let control = Toggle(isOn: false, intent: intent) {
+        let touched: CGRect = strip.offsetBy(dx: -column.minX, dy: -column.minY)
+        return Toggle(isOn: false, intent: intent) {
             EmptyView()
         }
         .toggleStyle(DrawnFigureTouchStyle { answered in
             Color.clear
                 .overlay(alignment: .topLeading) {
-                    text(answered ? touch.answer : line.text, hint: answered ? nil : hint(places), band: band)
-                        .frame(width: room.width, alignment: .leading)
-                        .offset(x: room.minX - column.minX, y: room.minY - column.minY)
+                    face(answered ? answer : line.words, hint: answered ? nil : hint, band: band, places: places)
+                        .offset(x: -column.minX, y: -column.minY)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
-                .contentShape(DrawnFigureTouchShape(strip: strip))
+                .contentShape(DrawnFigureTouchShape(strip: touched))
         })
-        return overHim(control, places: places)
     }
 
     /// `control` in his column, one button for VoiceOver with the line that stands as its value.
     private func overHim(_ control: some View, places: SceneLinePlaces) -> some View {
         let column: CGRect = places.figure
         return control
-            .accessibilityLabel(Text(verbatim: WidgetFacts.why.text(WidgetLanguage.current)))
-            .accessibilityValue(Text(verbatim: line.text))
+            .accessibilityLabel(Text(verbatim: WidgetFacts.control.text(WidgetLanguage.current)))
+            .accessibilityValue(Text(verbatim: line.words.line))
             .accessibilityRemoveTraits(.isToggle)
             .accessibilityAddTraits(.isButton)
             .frame(width: column.width, height: column.height)
@@ -123,29 +134,19 @@ struct DrawnFigureWords: View {
             .transition(.identity)
     }
 
-    /// The line that stands, in its place, beside no control.
-    private func atRest(band: SceneLineBand, places: SceneLinePlaces) -> some View {
-        let room: CGRect = places.words
-        return text(line.text, hint: hint(places), band: band)
-            .frame(width: room.width, alignment: .leading)
-            .offset(x: room.minX, y: room.minY)
-    }
-
-    /// Where the small second line stands, where it stands at all.
-    private func hint(_ places: SceneLinePlaces) -> SceneLinePlaces.Hint? {
-        line.showsHint ? places.hint : nil
-    }
-
-    private func text(_ text: String, hint: SceneLinePlaces.Hint?, band: SceneLineBand) -> DrawnFigureLineText {
-        DrawnFigureLineText(text: text, hint: hint, band: band, parameters: parameters, date: date)
+    private func face(
+        _ words: WidgetFacts.Words, hint: SceneLinePlaces.Hint?, band: SceneLineBand, places: SceneLinePlaces
+    ) -> DrawnFigureWordsFace {
+        DrawnFigureWordsFace(words: words, hint: hint, band: band, places: places, parameters: parameters, date: date)
     }
 }
 
-/// The line as it is set, with the small second line where one belongs.
-private struct DrawnFigureLineText: View {
-    let text: String
+/// Words as they are set, each in its place on the picture, from the picture's top left corner.
+private struct DrawnFigureWordsFace: View {
+    let words: WidgetFacts.Words
     let hint: SceneLinePlaces.Hint?
     let band: SceneLineBand
+    let places: SceneLinePlaces
     let parameters: SceneParameters
     let date: Date
 
@@ -156,7 +157,23 @@ private struct DrawnFigureLineText: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        Group {
+        ZStack(alignment: .topLeading) {
+            line
+            if let energy = words.energy, let place = places.energy {
+                word(energy, in: place, isInTheHill: false)
+            }
+            if let recovery = words.recovery {
+                word(recovery, in: places.recovery, isInTheHill: true)
+            }
+        }
+        .foregroundStyle(ink)
+        .contentTransition(.identity)
+    }
+
+    /// The line along the top, with the small second line where one belongs. The answer's is shorter where a word stands at its end.
+    private var line: some View {
+        let room: CGRect = words.energy == nil ? places.words : places.answer
+        return Group {
             switch hint {
             case .beside:
                 HStack(alignment: .firstTextBaseline, spacing: SceneLinePlaces.hintGap) {
@@ -176,14 +193,14 @@ private struct DrawnFigureLineText: View {
                     .frame(height: band.height)
             }
         }
-        .foregroundStyle(ink)
-        .contentTransition(.identity)
+        .frame(width: room.width, alignment: .leading)
+        .offset(x: room.minX, y: room.minY)
     }
 
     /// Its own height whatever the band's: the band's is the words' ink, and a line of type is a little higher than that, which must
     /// not make it smaller.
     private var sentence: some View {
-        Text(verbatim: text)
+        Text(verbatim: words.line)
             .notebookLine(NotebookFont.widgetLine(size: band.textSize), scaledSize: band.wordsSize(scale: textScale))
             .lineLimit(1)
             .minimumScaleFactor(SceneLineBand.smallestScale)
@@ -198,6 +215,26 @@ private struct DrawnFigureLineText: View {
             .fixedSize()
     }
 
+    /// One of the two words in its room: in the middle of the room's height by the sky's piece, along its bottom in the hill.
+    private func word(_ text: String, in place: SceneLinePlaces.Word, isInTheHill: Bool) -> some View {
+        let room: CGRect = place.room
+        let vertical: VerticalAlignment = isInTheHill ? .bottom : .center
+        let horizontal: HorizontalAlignment = switch place.edge {
+        case .left: .leading
+        case .middle: .center
+        case .right: .trailing
+        }
+        return Text(verbatim: text)
+            .notebookLine(
+                NotebookFont.widgetLine(size: band.wordSize), scaledSize: band.wordSize(scale: textScale, roomHeight: room.height)
+            )
+            .lineLimit(1)
+            .minimumScaleFactor(SceneLineBand.smallestWordScale)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: room.width, height: room.height, alignment: Alignment(horizontal: horizontal, vertical: vertical))
+            .offset(x: room.minX, y: room.minY)
+    }
+
     /// The scene Home's ink for its words in the sky, turning with this picture's light; the plain full-strength colour of text on a
     /// tinted or a clear Home Screen, whose inks are the system's.
     private var ink: Color {
@@ -208,7 +245,7 @@ private struct DrawnFigureLineText: View {
     }
 }
 
-/// Where a touch is the toggle's: its frame, and the strip the words stand in, which lies outside it.
+/// Where a touch is the toggle's: its frame, and the strip the line stands in, which lies outside it.
 private struct DrawnFigureTouchShape: Shape {
     /// In the control's coordinates.
     let strip: CGRect
@@ -232,7 +269,7 @@ private struct DrawnFigureTouchStyle<Face: View>: ToggleStyle {
 
 /// A clear button as large as its frame.
 private struct DrawnFigureTouchButton: View {
-    let intent: NextFactIntent
+    let intent: PictureWordsIntent
 
     var body: some View {
         Button(intent: intent) {

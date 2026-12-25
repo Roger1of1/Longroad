@@ -29,9 +29,9 @@ public enum WidgetCoreConstants {
     /// The query name of the link below.
     public static let answerQueryName = "answer"
 
-    /// The app, opened from an answer the widget gave (25 December 2026, D-UI-25): the same screen, and the part of the picture the
-    /// answer spoke for in the query, `longroad://scene?answer=recovery`, so that Home can go on from there. nil, the plain link:
-    /// the line at rest, and the day's line, which is Home's headline.
+    /// The app, opened while the widget's answer stands (25 December 2026, D-UI-25): the same screen, and what the line at rest was
+    /// about in the query, `longroad://scene?answer=recovery`, so that Home goes on from there (`AppLink`). nil, the plain link: the
+    /// line at rest, and the day's sentence, which is Home's headline with its number behind it.
     public static func sceneURL(answering part: WidgetFacts.Part?) -> URL? {
         guard let part else { return sceneURL }
         return URL(string: sceneURLString + "?" + answerQueryName + "=" + part.rawValue)
@@ -47,7 +47,7 @@ public enum WidgetCoreConstants {
         /// The cycle whose picture the widget drew last and when it first drew it (`FreshPictureMark`, JSON). Written and read by the
         /// timeline provider in the widget process only; device-local (not in backups), cleared by Delete All Data with the App Group.
         public static let freshPictureKey = "widget.freshPicture"
-        /// The touches on him that were answered (`WidgetTap`, JSON). Written by `NextFactIntent` and read by the drawn widget's
+        /// The last touch that was answered (`WidgetTap`, JSON). Written by `PictureWordsIntent` and read by the drawn widget's
         /// timeline provider, both in the widget process; device-local (not in backups), cleared by Delete All Data with the App Group.
         public static let tapKey = "widget.tap"
     }

@@ -326,10 +326,11 @@ enum NotebookFont {
     /// bold system caption it had). The app's primary button face at the size of that caption, following the same text style;
     /// Alegreya's smaller x-height makes 14 read as the caption's 12 did. A face the widget already bundles.
     static var widgetButton: Font { face(.textMedium, size: 14, relativeTo: .caption) }
-    /// Medium, lining figures: the one line in the Home Screen widget's sky ("High energy: walk 25 min", 25 December 2026, D-UI-25), and
-    /// `size` is its band's (`SceneLineBand.textSize`: 14 on the small widget, 16 on the medium one).
+    /// Medium, lining figures: the words over the Home Screen widget's picture (25 December 2026, D-UI-25), the line in its sky ("Slept
+    /// 7 h 30, as usual", `SceneLineBand.textSize`: 14 on the small widget, 16 on the medium one) and the two a touch writes by the sky's
+    /// piece and in the hill (`SceneLineBand.wordSize`: 12.5 and 14).
     static func widgetLine(size: CGFloat) -> LiningRole { LiningRole(.textMedium, size: size, relativeTo: .footnote) }
-    /// Regular: the small line with it, "Tap for why" (`SceneLineBand.hintSize`: 12).
+    /// Regular: the small line with it, "Tap for more" (`SceneLineBand.hintSize`: 12).
     static func widgetHint(size: CGFloat) -> LiningRole { LiningRole(.text, size: size, relativeTo: .footnote) }
     /// 16.5：导语与选项 `.lead`、`.k`、`.opt`、`.p-lead`、`.how li`。
     static var lead: Font { face(.text, size: 16.5, relativeTo: .callout) }

@@ -5,13 +5,13 @@ import VitalsCore
 extension SceneWidgetTimeline {
 
     /// This timeline as the Home Screen widget with words draws it (25 December 2026, D-UI-25; `docs/plans/2026-12-24-clear-first-minute.md`,
-    /// sections 3.8 and 3.12 (a)): every picture as that widget shows it (`SceneWidgetEntry.pictured`), with its line (`WidgetLine`).
+    /// sections 3.8 and 3.13): every picture as that widget shows it (`SceneWidgetEntry.pictured`), with its words (`WidgetLine`).
     ///
-    /// The words change where the picture does, because there is an entry there. Three moments have none and get a copy of the entry
-    /// shown then: the end of the morning's hours in which the line says why he looks so, the end of an answer, and the end of a
-    /// round of touches, from which a touch gives the first answer again. Placeholders stay as they are, with their own words.
+    /// The words change where the picture does, because there is an entry there. Two moments have none and get a copy of the entry shown
+    /// then, where the words change at it: the end of the morning, in which the line is last night, and the end of an answer.
+    /// Placeholders stay as they are, with their own words.
     ///
-    /// - `tap`: the touches so far (`WidgetTap.stored(in:)`), `size`: the size of the widget this timeline is for ("small", "medium").
+    /// - `tap`: the last touch (`WidgetTap.stored(in:)`), `size`: the size of the widget this timeline is for ("small", "medium").
     public func withWords(tap: WidgetTap?, size: String, calendar: Calendar, language: CopyLanguage) -> SceneWidgetTimeline {
         var pictured: [SceneWidgetEntry] = []
         for entry in entries.map(\.pictured) {
@@ -19,23 +19,23 @@ extension SceneWidgetTimeline {
             if let last = pictured.last, SceneWidgetPlanner.sameContent(last, entry, calendar: calendar) { continue }
             pictured.append(entry)
         }
-        let whyLeadsUntil: Date? = self.whyLeadsUntil
-        let answered: Date? = tap?.size == size ? tap?.at : nil
-        let moments: [Date?] = [
-            whyLeadsUntil, answered?.addingTimeInterval(WidgetTap.answerDuration), answered?.addingTimeInterval(WidgetTap.roundDuration),
-        ]
-        for moment in moments.compactMap({ $0 }) {
-            pictured.insertCopy(at: moment)
-        }
-        let worded: [SceneWidgetEntry] = pictured.map { entry in
-            guard entry.placeholder == nil else { return entry }
-            let words: WidgetFacts.Words = WidgetFacts.words(
-                entry.parameters, saysWhyFirst: whyLeadsUntil.map { entry.date < $0 } ?? false,
+        let answerEnds: Date? = tap?.size == size ? tap?.at.addingTimeInterval(WidgetTap.answerDuration) : nil
+        let moments: Set<Date> = Set([morningEnds, answerEnds].compactMap { $0 }.filter { pictured.insertCopy(at: $0) })
+        var worded: [SceneWidgetEntry] = []
+        for entry in pictured {
+            guard entry.placeholder == nil else {
+                worded.append(entry)
+                continue
+            }
+            let saying: WidgetFacts.Saying = WidgetFacts.saying(
+                entry.parameters, isMorning: morningEnds.map { entry.date < $0 } ?? false,
                 energyUntil: Self.energyEnds(after: entry, in: pictured), at: entry.date, calendar: calendar, language: language
             )
-            return entry.saying(WidgetLine(words: words, tap: tap, at: entry.date, size: size, calendar: calendar))
+            let line = WidgetLine(saying: saying, tap: tap, at: entry.date, size: size)
+            if moments.contains(entry.date), worded.last?.line == line { continue }
+            worded.append(entry.saying(line))
         }
-        return SceneWidgetTimeline(entries: worded, policy: policy, freshPicture: freshPicture, whyLeadsUntil: whyLeadsUntil)
+        return SceneWidgetTimeline(entries: worded, policy: policy, freshPicture: freshPicture, morningEnds: morningEnds)
     }
 
     /// When the energy `entry` draws ends today: the first later picture with another sky; nil: it lasts as long as the timeline does.
@@ -49,10 +49,14 @@ extension SceneWidgetTimeline {
 extension [SceneWidgetEntry] {
 
     /// Puts a copy of the entry shown at `date` in at that date: the same picture, and the words or the timers start there anew.
-    /// Nothing where an entry already starts, before the first one, and over a placeholder.
-    mutating func insertCopy(at date: Date) {
-        guard let shown = lastIndex(where: { $0.date <= date }), self[shown].date < date, self[shown].placeholder == nil else { return }
+    /// Nothing, and false, where an entry already starts, before the first one, and over a placeholder.
+    @discardableResult
+    mutating func insertCopy(at date: Date) -> Bool {
+        guard let shown = lastIndex(where: { $0.date <= date }), self[shown].date < date, self[shown].placeholder == nil else {
+            return false
+        }
         insert(self[shown].copy(at: date), at: shown + 1)
+        return true
     }
 }
 
@@ -70,7 +74,7 @@ extension SceneWidgetEntry {
         )
     }
 
-    /// The entry with `line` in its sky.
+    /// The entry with the words of `line` over its picture.
     func saying(_ line: WidgetLine) -> SceneWidgetEntry {
         SceneWidgetEntry(
             date: date, parameters: parameters, showsAgeLine: showsAgeLine, focusActive: focusActive, focusTimer: focusTimer,

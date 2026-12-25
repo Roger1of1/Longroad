@@ -35,23 +35,6 @@
         }
       }
     },
-    "Answer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Answer"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "回答"
-          }
-        }
-      }
-    },
     "Button Shows End" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -222,23 +205,6 @@
         }
       }
     },
-    "Say Why" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Say Why"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "说说原因"
-          }
-        }
-      }
-    },
     "Session" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -389,6 +355,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "桌面组件上的专注按钮：没有会话时开始，会话中结束。"
+          }
+        }
+      }
+    },
+    "What the Picture Says" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What the Picture Says"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画里说了什么"
           }
         }
       }
