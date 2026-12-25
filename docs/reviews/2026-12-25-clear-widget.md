@@ -44,7 +44,8 @@ Not in this lane: the second step (plan 3.8.5).
     (`tools/watercolor-art/render_widget_words.py`).
   - The simulator check touches the words: the Internal build's words test (`Widget/DrawnFigure/WordsTestWidget.swift`, the drawn widget over
     a made-up morning; small with the toggle, medium with the button), a second UI test (`testTouchTheWords`) and the script's step 3c.
-- In work: nothing. All of it is on `claude/clear-first-minute` (`a830b75b`).
+- In work: nothing. The lane's work is on `claude/clear-first-minute` since `a830b75b`. The answers to the outside review (below) end with
+  `28aab6bd`.
 - Not done: the second step (plan 3.8.5), which is not this lane's. Nothing here has been seen on a simulator or a phone yet; the pictures are
   drawn on Linux from the app's own tables and fonts.
 - Next: the Mac round and the phone (the last section).
@@ -138,6 +139,16 @@ Each finding was checked against the code first.
   lead's run.
 - The type-check of this lane's tree (ended 14:06 UTC): the packages, the widget and the app in debug, release, Internal and Beta, `WidgetCoreTests`,
   `AppCoreTests` and `VitalsCoreTests` without an error or a warning. The UI tests show only the three gaps `run-all.sh` names as Linux's own.
+- **After the outside review** (25 December, from 09:57 Seattle, this branch with `claude/clear-first-minute` at `daae9a19` in it):
+  - The matching tests (the widget's, last night and the awaited night, the readouts, every source guard): 290 of 291 in 53 suites passed. The one
+    that failed was not this lane's: a comment in `FigureAgeAdvice.swift` named a constant that only the rule's own files may name. It is reworded
+    on `claude/clear-first-minute`.
+  - The type-check of the packages, the widget and the app in all four builds, `WidgetCoreTests`, `AppPresentationTests` and `AppCoreTests`: no error,
+    no warning (ended 10:11). The UI tests show only the gaps `run-all.sh` names as Linux's own, none of them in `WidgetSimCheckTests`.
+  - Only a Mac runs `SceneServiceTests`, `SceneLastNightTests`, `SessionWithoutSceneTests`, `AppCopyLanguageTests` and `HomeReadoutsModelTests`,
+    which hold a good part of points 1 to 3. On Linux they are type-checked and nothing more.
+  - The simulator check would have been fooled by point 6: at rest the control's value now holds both sentences it looks for. It takes the words for
+    an answer only when the line at rest is gone from them (`WidgetSimCheckTests.isAnswered`).
 - `tools/widget-sim-check/tests`: `test_script.py` 26 tests, `test_names.py` 7, all pass.
 - The words' ink: `render_widget_words.py check`: 4.95:1 at the least (the hill's wash at night), 5.47:1 on the sky, 4.5:1 asked.
 
