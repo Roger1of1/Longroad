@@ -1,30 +1,40 @@
 import Foundation
 import SceneEngine
 
-/// 占位画面的几何（纯函数，测试直接断言）：坡线按 `SlopeTier.degrees` 的**真实屏幕角度**画，放不下时缩短坡长而不改角度；
+/// 占位画面的几何（纯函数，测试直接断言）：坡线按 `SlopeTier.degrees` 的**真实屏幕角度**画，路放不下时缩短路而不改角度；
 /// 小人脚踩在坡线上路径参数 u 处；投影终点在 û 处。圆形族没有坡，小人放在固定中心。
 ///
 /// 坐标系是 SwiftUI 的（原点左上、y 向下），坡从左下往右上升（规格 10.8「坡本身是画面的主对角线（左下到右上）」）。
 ///
-/// **A downhill** (a negative angle: Go since SceneEngine 3.14.0, 2 December 2026, D-UI-24) descends from the left to the right,
-/// the way the figure walks. Whatever the sign, the line's **low end** stands on the family's baseline (`baselineY`; the
-/// full-screen composition's ground line), so everything laid out under the ground (the Notebook's handle, a widget's bottom
-/// edge) keeps its room on every slope: on an uphill the low end is the left end (u = 0), on a downhill the right one (u = 1),
-/// and the high end rises over it by the span times the angle's tangent, shortened at its angle where the head would not fit
-/// under the top margin. u = 0 is always the left end and u = 1 the right one.
+/// **The ground is one straight line** (`groundY(at:)`; 25 December 2026, D-UI-26; Roger: "整个坡贯穿这个平面"): from the canvas's left
+/// edge to its right edge at the slope's angle, in every family with a ground, so an uphill climbs across the whole picture. **The
+/// road** is the stretch of it the figure walks, from `groundStart` (u = 0) to `groundEnd` (u = 1). Until then only the road sloped:
+/// the line lay level on both sides of it, with a corner at either end. The flat Lock Screen family draws every tier's angle
+/// flatter (`SceneLayoutMetrics.CanvasMetrics.slopeScale`).
 ///
-/// `insets` (`SceneLayoutInsets`, zero by default) lays the slope, the figure and the weather out in a rect inside the canvas,
+/// **A downhill** (a negative angle: Go since SceneEngine 3.14.0, 2 December 2026, D-UI-24) descends from the left to the right,
+/// the way the figure walks. Whatever the sign, the road's **low end** stands on the family's baseline (`baselineY`; the
+/// full-screen composition's ground line), so he keeps his room and what is laid out under his feet (the Notebook's handle) its
+/// place on every slope: on an uphill the low end is the road's start (u = 0), on a downhill its end (u = 1), and the high end
+/// rises over it by the span times the angle's tangent, shortened at its angle where the head would not fit under the top margin.
+/// Beyond the road's low end the line runs on down to the picture's edge (`groundLowY`). u = 0 is always the road's left end and
+/// u = 1 its right one.
+///
+/// `insets` (`SceneLayoutInsets`, zero by default) lays the road, the figure and the weather out in a rect inside the canvas,
 /// while `size` stays the whole canvas: the sky and the hill fill it and the ground line runs to both of its edges
 /// (`groundPolyline`). Home's picture painted on the page uses it (D-UI-14 P1); with zero insets nothing moves.
 ///
 /// Picture 2 (10 November 2026), two rules for every family with a slope, so the figure never meets the top of the picture or
 /// the sky's piece:
-/// - **The head's room.** The top of the slope leaves room for the drawn figure (`figureHeight` with
-///   `SceneLayoutMetrics.figureHeadroom`), not only for its box: a slope that is too steep for it is shortened further, at its angle.
+/// - **The head's room.** The top of the road leaves room for the drawn figure (`figureHeight` with
+///   `SceneLayoutMetrics.figureHeadroom`), not only for its box: a road that is too steep for it is shortened further, at its angle.
 /// - **The sky's piece keeps to the half the figure is not in** (`weatherPlace(figureAt:)`): the sun, the moon, the cloud and the
 ///   rain are painted at the weather place while the figure stands in the left half of the scene, and at its mirror image once
 ///   the figure has passed the middle. The subject and the light balance each other, and the sun crosses the sky as the day's
 ///   road is walked.
+///
+/// A third since the line runs through the whole picture (25 December 2026): **the sky's piece keeps clear of the ground line**
+/// (`weatherPlace(side:)`). Where a steep hill would climb into it, it stands nearer the middle, on its own side.
 ///
 /// Foundation only (the composition's numbers are `SceneLayoutMetrics`), so it is checked off the Mac too.
 struct PlaceholderLayout: Sendable, Equatable {
@@ -32,22 +42,23 @@ struct PlaceholderLayout: Sendable, Equatable {
     let canvas: SceneCanvas
     /// How the app screen is composed (`SceneComposition`); `.framed` for every other family.
     let composition: SceneComposition
-    /// 坡角（弧度，屏幕视角）。
+    /// 坡角（弧度，屏幕视角）。The angle drawn: the tier's own, times the family's `slopeScale`.
     let slopeRadians: Double
-    /// u = 0 与 u = 1 两点。
+    /// u = 0 与 u = 1 两点。The road's two ends; the ground line runs on through both to the picture's edges.
     let groundStart: CGPoint
     let groundEnd: CGPoint
     /// 小人外框边长。
     let figureSize: CGFloat
     /// The drawn (watercolor) figure's height: `SceneLayoutMetrics.figureHeight` of the box.
     let figureHeight: CGFloat
-    /// The weather place: the centre of the sky's piece while the figure stands in the left half (`weatherPlace(figureAt:)`).
+    /// The family's own weather place: the centre of the sky's piece while the figure stands in the left half, where the ground
+    /// line leaves it room (`weatherPlace(side:)` says where it is painted).
     let weatherCenter: CGPoint
     let weatherSize: CGFloat
     private let figureCenter: CGPoint
-    /// The part of the ground line's slope the figure walks, as shares of it: all of it (0 to 1) except in the full-screen composition,
-    /// where the line keeps the prototype's span and the figure's range is its inner part that keeps every body's furthest frame
-    /// inside the screen's margins (`SceneLayoutMetrics.FullScreen.reachAhead`, `reachBehind`). `groundPoint(at:)` maps u onto it.
+    /// The part of the road the figure walks, as shares of it: all of it (0 to 1) except in the full-screen composition, where the
+    /// road keeps the prototype's span and the figure's range is its inner part that keeps every body's furthest frame inside the
+    /// screen's margins (`SceneLayoutMetrics.FullScreen.reachAhead`, `reachBehind`). `groundPoint(at:)` maps u onto it.
     private let figureFrom: CGFloat
     private let figureTo: CGFloat
     /// The middle of the rect the scene is laid out in (the canvas's, with zero insets): the weather place is mirrored about it.
@@ -75,7 +86,7 @@ struct PlaceholderLayout: Sendable, Equatable {
         let height = frame.height
         let metrics = SceneLayoutMetrics.metrics(for: canvas)
         let shortSide = min(width, height)
-        let radians = slope.degrees * .pi / 180
+        let radians = slope.degrees * metrics.slopeScale * .pi / 180
         let figure = shortSide * metrics.figureSize
         let drawn = figure * SceneLayoutMetrics.figureHeight
 
@@ -84,13 +95,14 @@ struct PlaceholderLayout: Sendable, Equatable {
         let endX = min(width * metrics.slopeEndX, width - figure / 2)
         let baseline = height * metrics.baselineY
         let nominalSpan = max(endX - startX, 0)
-        // 坡顶上方要放得下一个小人和边距；放不下就缩短坡长，角度保持参数给的值。The room is the drawn figure's, to the top of its
+        // 坡顶上方要放得下一个小人和边距；放不下就缩短路，角度保持参数给的值。The room is the drawn figure's, to the top of its
         // hair at the top of a step (`figureHeadroom`), so the head stays under the top margin on every slope. The top is the
         // high end: the right one on an uphill, the left one on a downhill.
+        // The road is as long as the tier's own angle allows, also where the family draws it flatter (`slopeScale`): longer, it
+        // would take him into the sky's piece on the flat Lock Screen picture.
         let availableRise = max(baseline - height * metrics.topMarginY - drawn * SceneLayoutMetrics.figureHeadroom, 0)
-        let slopeTangent = tan(radians)
-        let span = Self.span(nominal: nominalSpan, availableRise: availableRise, tangent: slopeTangent)
-        let rises: (start: CGFloat, end: CGFloat) = Self.rises(span: span, tangent: slopeTangent)
+        let span = Self.span(nominal: nominalSpan, availableRise: availableRise, tangent: tan(slope.degrees * .pi / 180))
+        let rises: (start: CGFloat, end: CGFloat) = Self.rises(span: span, tangent: tan(radians))
 
         self.size = whole
         self.canvas = canvas
@@ -120,19 +132,19 @@ struct PlaceholderLayout: Sendable, Equatable {
         let child: CGFloat = min(CGFloat(Metrics.childHeight) * height, CGFloat(Metrics.childHeightOfWidth) * width)
         let box: CGFloat = child / CGFloat(SceneLayoutMetrics.figureHeight)
         let margin = CGFloat(Metrics.sideMargin)
-        // The ground's low end: its share of the height, the bottom kept free, and the room over the foot for the Notebook's handle
+        // The road's low end: its share of the height, the bottom kept free, and the room over the foot for the Notebook's handle
         // (`Metrics.groundRoom`; the foot's top from the inset and fixed metrics, so it is known before the first frame).
         let inset: Double = bottomInset.isFinite ? max(Double(bottomInset), 0) : 0
         let footTop: CGFloat = CGFloat(Metrics.footTop(height: Double(height), bottomInset: inset))
         let overFoot: CGFloat = max(footTop - CGFloat(Metrics.groundRoom), 0)
         let baseline: CGFloat = min(height * CGFloat(Metrics.groundY), max(height - CGFloat(Metrics.bottomFree), 0), overFoot)
         // The road, narrowed where a body's furthest frame would come within the margin of an edge.
-        // The line's slope keeps the prototype's span; the figure walks its inner part (see `figureFrom`).
+        // It keeps the prototype's span; the figure walks its inner part (see `figureFrom`).
         let startX: CGFloat = max(width * CGFloat(Metrics.roadStartX), margin)
         let endX: CGFloat = min(width * CGFloat(Metrics.roadEndX), width - margin)
         let nominalSpan: CGFloat = max(endX - startX, 0)
-        // The grown-up's hair at the top of a step is the highest the figure reaches (`figureHeadroom`): the slope's top (the high
-        // end, the left one on a downhill) leaves room for it under `topClearY`, and a steeper slope is shortened, at its angle.
+        // The grown-up's hair at the top of a step is the highest the figure reaches (`figureHeadroom`): the road's top (the high
+        // end, the left one on a downhill) leaves room for it under `topClearY`, and a steeper road is shortened, at its angle.
         let top: CGFloat = height * CGFloat(Metrics.topClearY)
         let availableRise: CGFloat = max(baseline - top - child * CGFloat(Metrics.headroom), 0)
         let tangent: Double = tan(radians)
@@ -156,10 +168,10 @@ struct PlaceholderLayout: Sendable, Equatable {
         self.weatherCenter = CGPoint(x: width * CGFloat(Metrics.weatherX), y: height * CGFloat(Metrics.weatherY))
         self.weatherSize = weather
         self.figureCenter = CGPoint(x: width / 2, y: height / 2)
-        // The figure's range: from where its furthest frame behind it keeps the margin to where the one ahead does, on the line.
-        let lineEnd: CGFloat = startX + span
+        // The figure's range: from where its furthest frame behind it keeps the margin to where the one ahead does, on the road.
+        let roadEnd: CGFloat = startX + span
         let walkFrom: CGFloat = max(startX, margin + CGFloat(Metrics.reachBehind) * child)
-        let walkTo: CGFloat = min(lineEnd, width - margin - CGFloat(Metrics.reachAhead) * child)
+        let walkTo: CGFloat = min(roadEnd, width - margin - CGFloat(Metrics.reachAhead) * child)
         let share: (CGFloat) -> CGFloat = { x in span > 0 ? min(max((x - startX) / span, 0), 1) : 0 }
         let from: CGFloat = share(walkFrom)
         self.figureFrom = from
@@ -167,10 +179,11 @@ struct PlaceholderLayout: Sendable, Equatable {
     }
 
     /// The y the hill wash begins at: 0 (the whole canvas) in every composition but the full-screen one, where it is the highest
-    /// point of the ground line less a little room, so the wash keeps its proportions (the hill is a band, not the whole screen).
+    /// point of the ground line (its high end, at the picture's edge) less a little room, so the wash keeps its proportions (the
+    /// hill is a band, not the whole screen).
     var hillTop: CGFloat {
         guard composition == .fullScreen else { return 0 }
-        return max(min(groundStart.y, groundEnd.y) - 24, 0)
+        return max(min(groundY(at: 0), groundY(at: size.width)) - 24, 0)
     }
 
     /// 圆形族只画小人与天气，不画坡（规格 10.6「accessoryCircular：小人头像 + 天气符号」）。
@@ -207,72 +220,50 @@ struct PlaceholderLayout: Sendable, Equatable {
         return weatherPlace(side: -1)
     }
 
-    /// The weather place on `side`: 1 the weather place itself, −1 its mirror image about the scene's middle. What the sky's
-    /// piece does between the two (`WeatherPlaceDissolve`) is a dissolve of the pieces drawn at each, never a slide.
+    /// The weather place on `side`: 1 the weather place itself, −1 its mirror image about the scene's middle, either moved along
+    /// the sky where the ground line would come too near (`clearOfTheGround`). What the sky's piece does between the two
+    /// (`WeatherPlaceDissolve`) is a dissolve of the pieces drawn at each, never a slide.
     func weatherPlace(side: CGFloat) -> WeatherPlace {
-        guard side < 0 else { return WeatherPlace(center: weatherCenter, side: 1) }
-        return WeatherPlace(center: CGPoint(x: 2 * sceneMidX - weatherCenter.x, y: weatherCenter.y), side: -1)
+        let own: CGFloat = side < 0 ? 2 * sceneMidX - weatherCenter.x : weatherCenter.x
+        return WeatherPlace(center: CGPoint(x: clearOfTheGround(own), y: weatherCenter.y), side: side < 0 ? -1 : 1)
     }
 
-    /// 整条地面折线：左侧平地 → 坡 → 右侧平台，两端铺满画布宽。
+    /// `x` for the centre of the sky's piece, or, where the ground line would come nearer to a piece centred there than
+    /// `SceneLayoutMetrics.weatherGroundClearance` weather sizes and `weatherGroundGap` points (measured at right angles to the
+    /// line), the x toward the line's low side where it is just that far away. Only the steepest hills of the flat pictures reach
+    /// that high (the medium widget, the onboarding example, the flat Lock Screen picture).
+    private func clearOfTheGround(_ x: CGFloat) -> CGFloat {
+        let gradient: CGFloat = figureShear
+        guard gradient != 0 else { return x }
+        let clearance: CGFloat = SceneLayoutMetrics.weatherGroundClearance * weatherSize + SceneLayoutMetrics.weatherGroundGap
+        // The line passes `clearance` from the centre where it is this far under it, straight down.
+        let under: CGFloat = clearance / CGFloat(cos(slopeRadians))
+        let limit: CGFloat = groundStart.x + (weatherCenter.y + under - groundStart.y) / gradient
+        return gradient < 0 ? min(x, limit) : max(x, limit)
+    }
+
+    /// The ground line's height at `x`: one straight line across the canvas, through the road's two ends at the slope's angle.
+    /// Everything that reads the line reads it here.
+    func groundY(at x: CGFloat) -> CGFloat {
+        groundStart.y + figureShear * (x - groundStart.x)
+    }
+
+    /// The ground line as drawn: from the canvas's left edge to its right edge, straight.
     var groundPolyline: [CGPoint] {
-        [
-            CGPoint(x: 0, y: groundStart.y),
-            groundStart,
-            groundEnd,
-            CGPoint(x: size.width, y: groundEnd.y),
-        ]
+        [CGPoint(x: 0, y: groundY(at: 0)), CGPoint(x: size.width, y: groundY(at: size.width))]
     }
 
-    /// The ground line with a landing under a figure standing at `point` (the drawn widget's, `SceneDrawnLanding`, 2 December
-    /// 2026): from x `from` to `to` the straight line through `point` at `slope` (dy/dx, y down; 0, level, the only kind until
-    /// 4 December 2026), easing into the line over `join` on each side (a smoothstep of the blend, so the line meets the landing
-    /// without a corner), and the line as `groundPolyline` draws it beyond. The joins are sampled every `step` points; nothing
-    /// moves where the line already runs through `point` at `slope` (on level ground with a level landing, or on the slope's
-    /// straight part with the slope's own gradient, `figureShear`).
-    func groundPolyline(
-        landingAt point: CGPoint, from: CGFloat, to: CGFloat, join: CGFloat, slope: CGFloat = 0, step: CGFloat = 2
-    ) -> [CGPoint] {
-        let line: [CGPoint] = groundPolyline
-        let width: CGFloat = size.width
-        guard from <= to, join >= 0, step > 0, width > 0 else { return line }
-        let start: CGFloat = max(from - join, 0)
-        let end: CGFloat = min(to + join, width)
-        guard start < end else { return line }
-        var xs: [CGFloat] = line.map(\.x).filter { $0 < start || $0 > end }
-        var x: CGFloat = start
-        while x < end {
-            xs.append(x)
-            x += step
-        }
-        xs += [end, min(max(from, start), end), min(max(to, start), end)]
-        let ordered: [CGFloat] = Array(Set(xs)).sorted()
-        return ordered.map { (x: CGFloat) -> CGPoint in
-            let original: CGFloat = Self.height(of: line, at: x)
-            let target: CGFloat = point.y + slope * (x - point.x)
-            let share: CGFloat = Self.landingShare(x, from: from, to: to, join: join)
-            return CGPoint(x: x, y: original + (target - original) * share)
-        }
-    }
+    /// The ground line's lowest point (the greater y of its two ends, at the picture's edge): the left one on an uphill, the right
+    /// one on a downhill. The road's own low end stands higher, on the baseline.
+    var groundLowY: CGFloat { max(groundY(at: 0), groundY(at: size.width)) }
 
-    /// 1 on the landing, easing (smoothstep) to 0 over `join` on each side of it.
-    private static func landingShare(_ x: CGFloat, from: CGFloat, to: CGFloat, join: CGFloat) -> CGFloat {
-        if x >= from && x <= to { return 1 }
-        guard join > 0 else { return 0 }
-        let distance: CGFloat = x < from ? from - x : x - to
-        let t: CGFloat = min(max(1 - distance / join, 0), 1)
-        return t * t * (3 - 2 * t)
-    }
-
-    /// The polyline's height at `x` (its first point's to the left of it, its last one's to the right).
-    private static func height(of line: [CGPoint], at x: CGFloat) -> CGFloat {
-        guard let first = line.first, let last = line.last else { return 0 }
-        if x <= first.x { return first.y }
-        for (a, b) in zip(line, line.dropFirst()) where x <= b.x {
-            let run: CGFloat = b.x - a.x
-            return run > 0 ? a.y + (b.y - a.y) * (x - a.x) / run : b.y
-        }
-        return last.y
+    /// The line's gradient (dy/dx, y down: negative up an uphill, positive down a downhill, 0 on level ground or where there is no
+    /// ground). It is also the vertical shear that stands the drawn widget's level-ground frames on the slope
+    /// (`SceneDrawnLightView`, 4 December 2026).
+    var figureShear: CGFloat {
+        guard showsGround else { return 0 }
+        let gradient: Double = -tan(slopeRadians)
+        return gradient.isFinite ? CGFloat(gradient) : 0
     }
 
     /// The unit vector along the road towards u = 1: up an uphill, down a downhill (沿坡向上的单位向量 on a rising road).
@@ -324,9 +315,6 @@ struct PlaceholderLayout: Sendable, Equatable {
     static func rises(span: CGFloat, tangent: Double) -> (start: CGFloat, end: CGFloat) {
         tangent < 0 ? (span * CGFloat(-tangent), 0) : (0, span * CGFloat(tangent))
     }
-
-    /// The ground line's lowest point (the greater y of its two ends): the left end on an uphill, the right end on a downhill.
-    var groundLowY: CGFloat { max(groundStart.y, groundEnd.y) }
 
     // MARK: - 私有
 

@@ -163,8 +163,8 @@ widest-foot rule above puts it down (his foot over 1.5 px in 17 of 45 frames, fr
 
 The stood frame is the one kept (decoded and stood once a frame and slope). The drawn widget cannot bend its timer fonts in
 parts: from 2 December 2026 its ground lay level under the figure, which hid the small widget's slope, and since 4 December 2026
-the whole figure is bent to the slope and the line runs straight under it (`SceneDrawnLanding`;
-[widget-animation.md](widget-animation.md), "The landing").
+the whole figure is bent to the slope and the line runs straight under it (from edge to edge of every picture since 25 December
+2026, D-UI-26; [widget-animation.md](widget-animation.md), "The landing").
 
 Checked: the prototype (Python, the same steps) over every frame of the 16 clips on the four slopes, after the outside review;
 the Swift by `SceneFrameGroundTests` (blocks for feet, a seat, a hand, a chin and a body, on 18°, 11° and −6°, the chin and the

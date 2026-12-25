@@ -4,10 +4,11 @@ the Swift so the review renders are the app's picture.
 It mirrors, value for value:
 - `SceneLayoutMetrics` (`METRICS`, `FULL_SCREEN`, `FIGURE_HEIGHT`, `FIGURE_HEADROOM`, the projection's lift, the focus track's
   lengths);
-- `PlaceholderLayout` (`Layout`): the slope at its tier's angle inside the scene's rect, shortened at that angle where the drawn
-  figure would not fit under the top margin; the ground point at u; the weather place, mirrored once the figure has passed
-  the middle (`weather_place`); and, for the scene Home (product v3, 13 November 2026), the picture over the whole screen
-  (`composition="fullScreen"`, `SceneLayoutMetrics.FullScreen`);
+- `PlaceholderLayout` (`Layout`): the road at its tier's angle inside the scene's rect (flatter in the flat Lock Screen family),
+  shortened at that angle where the drawn figure would not fit under the top margin; the ground line, one straight line through
+  the road from the canvas's left edge to its right edge (`ground_y`, 25 December 2026, D-UI-26); the ground point at u; the
+  weather place, clear of the line and mirrored once the figure has passed the middle (`weather_place`); and, for the scene Home
+  (product v3, 13 November 2026), the picture over the whole screen (`composition="fullScreen"`, `SceneLayoutMetrics.FullScreen`);
 - `WatercolorSky` (`sky_pieces`): which pieces a weather's sky is painted with and where each sheet is drawn;
 - `FigureGroundShadow` (`shadow_cover`, `shadow_pool`, `shadow_lit`): the pool of ground pigment under the figure, from the
   pose's contact with the ground and the light.
@@ -15,8 +16,8 @@ It mirrors, value for value:
 Change both sides together. `tools/figure-rig/app-probe/run.sh check` compares this module with the Swift over every family,
 slope tier and place (`check_scene_picture.py`), so a value changed on one side only fails there.
 
-`PICTURE_1` keeps the app screen's composition as it was until 10 November 2026 (SceneRendering 3.11.0), for before-and-after
-renders only. Standard library only.
+`PICTURE_1` keeps the app screen's composition as it was until 10 November 2026 (SceneRendering 3.11.0), its ground line level beside
+the road, for before-and-after renders only. Standard library only.
 """
 from __future__ import annotations
 
@@ -29,14 +30,15 @@ METRICS = {
     "systemMedium": dict(slopeStartX=0.08, slopeEndX=0.80, baselineY=0.84, topMarginY=0.19, figureSize=0.30,
                          weatherCenterX=0.80, weatherCenterY=0.33, weatherSize=0.165, figureCenterX=0.5, figureCenterY=0.5),
     "accessoryRectangular": dict(slopeStartX=0.07, slopeEndX=0.74, baselineY=0.9, topMarginY=0.04, figureSize=0.5,
-                                 weatherCenterX=0.88, weatherCenterY=0.3, weatherSize=0.38, figureCenterX=0.5, figureCenterY=0.5),
+                                 weatherCenterX=0.88, weatherCenterY=0.3, weatherSize=0.38, figureCenterX=0.5, figureCenterY=0.5,
+                                 slopeScale=0.55),        # the angle drawn, x the tier's own (1 in every other family)
     "accessoryCircular": dict(slopeStartX=0.5, slopeEndX=0.5, baselineY=0.5, topMarginY=0, figureSize=0.52,
                               weatherCenterX=0.74, weatherCenterY=0.24, weatherSize=0.26, figureCenterX=0.42, figureCenterY=0.6),
     "appScreen": dict(slopeStartX=0.267, slopeEndX=0.733, baselineY=0.82, topMarginY=0.12, figureSize=0.345,
                       weatherCenterX=0.84, weatherCenterY=0.12, weatherSize=0.185, figureCenterX=0.5, figureCenterY=0.5),
 }
 # SceneLayoutMetrics.FullScreen: the scene Home's picture over the whole screen (fractions of the screen's width and height). Since
-# SceneRendering 3.27.0 (21 November 2026) the ground's low end is at 0.75 (0.707 before) and keeps `groundRoom` pt over the foot's
+# SceneRendering 3.27.0 (21 November 2026) the road's low end is at 0.75 (0.707 before) and keeps `groundRoom` pt over the foot's
 # top, which follows from the screen's bottom safe-area inset and fixed metrics (`foot_top`).
 FULL_SCREEN = dict(groundY=0.75, roadStartX=86.0 / 402, roadEndX=316.0 / 402, childHeight=196.0 / 874, childHeightOfWidth=196.0 / 402,
                    weatherX=0.79, weatherY=0.364, sunWidthOfWidth=92.0 / 402, topClearY=0.29, sideMargin=16.0, bottomFree=150.0,
@@ -53,6 +55,9 @@ FIGURE_HEADROOM = 1.29         # SceneLayoutMetrics.figureHeadroom: the hair's r
 PROJECTION_LIFT = 4.0          # SceneLayoutMetrics.projectionLift (pt)
 TRACK_MIN_LENGTH = 0.9         # SceneLayoutMetrics.trackMinLengthFraction (x the figure box)
 TRACK_OFFSET = 0.16            # SceneLayoutMetrics.trackOffsetFraction (x the figure box)
+WEATHER_GROUND_CLEARANCE = 0.95  # SceneLayoutMetrics.weatherGroundClearance (x the weather size): the sky's piece over the ground line
+WEATHER_GROUND_GAP = 4.0       # SceneLayoutMetrics.weatherGroundGap (pt)
+HILL_TOP_ROOM = 24.0           # PlaceholderLayout.hillTop: the full-screen hill's wash begins this far over the line's high end (pt)
 # SceneLineBand: the band of sky the Home Screen widgets' one line of words stands in, by family: its top and bottom as shares of
 # the picture's height, the room at the left and right edge and the words' size in points.
 LINE_BAND = dict(systemSmall=dict(top=10 / 170, bottom=28 / 170, inset=10.0, textSize=14.0),
@@ -128,7 +133,8 @@ class Layout:
         width, height = max(whole[0] - leading - trailing, 0), max(whole[1] - top - bottom, 0)
         m = PICTURE_1 if picture == 1 and canvas == "appScreen" else PICTURE_2A if picture == 3 and canvas == "appScreen" else METRICS[canvas]
         short = min(width, height)
-        radians = math.radians(slope_degrees)
+        drawn_degrees = slope_degrees * m.get("slopeScale", 1.0)
+        radians = math.radians(drawn_degrees)
         figure = short * m["figureSize"]
         drawn = figure * FIGURE_HEIGHT
         start_x = max(width * m["slopeStartX"], figure / 2)
@@ -137,16 +143,16 @@ class Layout:
         nominal = max(end_x - start_x, 0)
         room = figure if picture == 1 else drawn * (1.08 if picture == 3 else FIGURE_HEADROOM)
         rise = max(baseline - height * m["topMarginY"] - room, 0)
-        tangent = math.tan(radians)
-        span = road_span(nominal, rise, tangent)
-        start_rise, end_rise = end_rises(span, tangent)
+        # The road is as long as the tier's own angle allows, also where the family draws it flatter.
+        span = road_span(nominal, rise, math.tan(math.radians(slope_degrees)))
+        start_rise, end_rise = end_rises(span, math.tan(radians))
 
         self.size = whole
         self.canvas = canvas
         self.composition = "framed"
         self.picture = picture
         self.rect = (x0, y0, width, height)
-        self.slope_degrees = slope_degrees
+        self.slope_degrees = drawn_degrees
         self.slope_radians = radians
         self.ground_start = (x0 + start_x, y0 + baseline - start_rise)
         self.ground_end = (x0 + start_x + span, y0 + baseline - end_rise)
@@ -217,13 +223,41 @@ class Layout:
     def weather_place(self, u: float):
         """`weatherPlace(figureAt:)`: the centre of the sky's piece and its side (1 at the weather place, -1 mirrored)."""
         if self.picture == 1 or not self.shows_ground or not self.ground_point(u)[0] - self.side_change_x > 1e-6:
-            return self.weather_center, 1
-        return (2 * self.scene_mid_x - self.weather_center[0], self.weather_center[1]), -1
+            return self.weather_place_on(1)
+        return self.weather_place_on(-1)
+
+    def weather_place_on(self, side: int):
+        """`weatherPlace(side:)`: the weather place on `side`, moved along the sky where the ground line would come too near."""
+        own = 2 * self.scene_mid_x - self.weather_center[0] if side < 0 else self.weather_center[0]
+        return (self._clear_of_the_ground(own), self.weather_center[1]), side
+
+    def _clear_of_the_ground(self, x: float) -> float:
+        """`clearOfTheGround(_:)`: x, or where the line comes nearer to a piece centred there than its clearance (at right angles
+        to the line), the x toward the line's low side where it is just that far away."""
+        gradient = self.figure_shear
+        if gradient == 0 or self.picture != 2:
+            return x
+        under = (WEATHER_GROUND_CLEARANCE * self.weather_size + WEATHER_GROUND_GAP) / math.cos(self.slope_radians)
+        limit = self.ground_start[0] + (self.weather_center[1] + under - self.ground_start[1]) / gradient
+        return min(x, limit) if gradient < 0 else max(x, limit)
+
+    @property
+    def figure_shear(self) -> float:
+        """`figureShear`: the ground line's gradient (dy/dx, y down), and the vertical shear that stands the drawn widget's figure on
+        it; 0 on level ground or without a ground."""
+        return -math.tan(self.slope_radians) if self.shows_ground else 0.0
+
+    def ground_y(self, x: float) -> float:
+        """`groundY(at:)`: the ground line's height at x, one straight line through the road's two ends."""
+        return self.ground_start[1] + self.figure_shear * (x - self.ground_start[0])
 
     @property
     def ground_polyline(self):
-        """`groundPolyline`: the level run-in, the slope, the level top, edge to edge of the canvas."""
-        return [(0, self.ground_start[1]), self.ground_start, self.ground_end, (self.size[0], self.ground_end[1])]
+        """`groundPolyline`: from the canvas's left edge to its right edge, straight. The pictures before picture 2 keep the line of
+        their day: level beside the road."""
+        if self.picture != 2:
+            return [(0, self.ground_start[1]), self.ground_start, self.ground_end, (self.size[0], self.ground_end[1])]
+        return [(0, self.ground_y(0)), (self.size[0], self.ground_y(self.size[0]))]
 
     @property
     def up_normal(self):
@@ -232,8 +266,16 @@ class Layout:
 
     @property
     def ground_low_y(self) -> float:
-        """`groundLowY`: the ground line's lowest point (the left end on an uphill, the right end on a downhill)."""
-        return max(self.ground_start[1], self.ground_end[1])
+        """`groundLowY`: the ground line's lowest point, at the canvas's edge (the left one on an uphill, the right one on a
+        downhill)."""
+        return max(y for _, y in self.ground_polyline)
+
+    @property
+    def hill_top(self) -> float:
+        """`hillTop`: where the hill's wash begins: 0, or in the full-screen composition a little over the line's highest point."""
+        if self.composition != "fullScreen":
+            return 0.0
+        return max(min(y for _, y in self.ground_polyline) - HILL_TOP_ROOM, 0.0)
 
     @property
     def slope_direction(self):

@@ -28,6 +28,10 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - he is never painted pale (his fade followed the width of the body-age range), and the picture carries the reason of the
     day's age, so that the widget can answer a touch with it;
   - "How do you feel?" is answered by five plain faces instead of five small hikers, which testers took for other people;
+  - the hill is one straight line from the picture's left edge to its right edge, at the slope's own angle, on every screen, widget
+    and Lock Screen picture (Roger, 24 December: "整个坡贯穿这个平面"; D-UI-26). Gone: the level pieces before and after the
+    road, the two corners, and the landing under the moving widget's figure. He stands where he stood; the sun and the clouds keep
+    clear of the line by a rule; the flat Lock Screen widget draws the four slopes at 0.55 of their angle;
   - the room in the Home Screen widgets' sky for one line of words (`SceneLayoutMetrics`), not drawn yet;
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
     the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md)).
@@ -36,6 +40,10 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       interval), and `figureAgeCause` is new beside the figure's age level (optional, not encoded when nil). The scene grids'
       fingerprints moved (`MorningTierGoldenTests`' two grids, `RecoveringSceneTests`'), and each test still gives the old value
       with the fade put back. No replay number moves (the replay lab reads no scene).
+    - SceneRendering 3.38.0 → 3.41.0 (`5f760d31`; 3.39.0 and 3.40.0 are this pass's touch on Home and its widgets' words, which come
+      after it): the ground's line, wash and shadow in every picture with a ground; the sky's piece nearer the middle on Recover's
+      hill on the medium widget and the tour's example. No pose, place or size of the figure moves, but for the flat Lock Screen
+      widget, where his ground is up to 3.1 pt lower. No stored byte and no replay number moves.
 - One Hillside Walker on the test builds' Home Screen, the one that moves (18 December 2026; Roger, asked which of the two
   widgets left is the finished one: "只留会动的"). Internal and Beta only; Release is as it was (the painted scene's Hillside
   Walker in all five sizes, no drawn widget):

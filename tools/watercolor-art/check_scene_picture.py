@@ -6,9 +6,15 @@ Usage (standard library, and Pillow for the art's own pixels; run with -I):
     python3 -I tools/watercolor-art/check_scene_picture.py --layout /tmp/layout.json
 
 The export holds, for every size family at its reference size, Home's frame and the onboarding example's, and the scene Home's
-full-screen picture on five screens (375 x 667 to 440 x 956 pt), on every slope tier: the layout's numbers (`PlaceholderLayout`), and at every twentieth of the road the ground point, the weather place and
-each sky's pieces (`WatercolorSky.pieces`). This script computes the same with scene_picture.py and fails on any value that
-differs by more than 1e-9 pt, so the review renders cannot drift from the app's picture unnoticed.
+full-screen picture on five screens (375 x 667 to 440 x 956 pt), on every slope tier: the layout's numbers (`PlaceholderLayout`),
+and at every twentieth of the road the ground point, the weather place and each sky's pieces (`WatercolorSky.pieces`). This script
+computes the same with scene_picture.py and fails on any value that differs by more than 1e-9 pt, so the review renders cannot
+drift from the app's picture unnoticed.
+
+It holds the ground line itself too (25 December 2026, D-UI-26; `check_line`): in every picture with a ground one straight line
+from the canvas's left edge to its right edge, through the road, at the tier's own angle (0.55 of it in the flat Lock Screen
+family); the sky's piece keeps its clearance from it wherever the figure stands; and on the full screen its lowest point keeps
+`FOOT_CARD_ROOM` pt over the foot card with its row of cells.
 
 With Pillow it also holds the composition against the art itself:
 - every sky sheet has the size `SkyPiece.Art.sheet` says, and its paint lies inside `SkyPiece.Art.paint` (the sun's and the
@@ -23,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -38,6 +45,10 @@ TOLERANCE = 1e-9
 # it, tools/watercolor-art/build_wash_masks.py) and falls to 0 across the edge.
 WASH = 0.9
 MASKS = dict(home="wash-edge", tour="tour-wash-edge")
+# The scene Home's foot card has a row of cells on top of the strip whose top `foot_top` is (pt), and the ground line's lowest point,
+# at the screen's edge on the steepest hill, stands at least this far over it.
+FOOT_ROW = 52
+FOOT_CARD_ROOM = 32
 
 
 def flatten(value):
@@ -81,6 +92,9 @@ def check_layouts(document: dict, comparison: Comparison) -> int:
         comparison.same(f"{what} weatherCenter", entry["weatherCenter"], layout.weather_center)
         comparison.same(f"{what} weatherSize", entry["weatherSize"], layout.weather_size)
         comparison.same(f"{what} polyline", entry["polyline"], layout.ground_polyline)
+        comparison.same(f"{what} drawnDegrees", entry["drawnDegrees"], layout.slope_degrees)
+        comparison.same(f"{what} groundLowY", entry["groundLowY"], layout.ground_low_y)
+        comparison.same(f"{what} hillTop", entry["hillTop"], layout.hill_top)
         comparison.same(f"{what} projection", entry["projection"], layout.projection_segment(0.3, 0.72))
         for place in entry["road"]:
             u = place["u"]
@@ -93,6 +107,49 @@ def check_layouts(document: dict, comparison: Comparison) -> int:
             for weather, pieces in place["skies"].items():
                 comparison.same(f"{what} u={u} {weather} sky", pieces, scene_picture.sky_pieces(weather, layout, u))
     return len(document["layouts"])
+
+
+def check_line(document: dict, failures: list[str]) -> tuple[int, float, float]:
+    """The ground line of every picture with a ground, from the Swift's own numbers: two points, on the canvas's left and right
+    edges; the road's ends on it; its angle the tier's (0.55 of it in the flat Lock Screen family); the sky's piece clear of it by
+    half the sun's sheet and 4 pt, at right angles, at every place of the figure; on the full screen its lowest point over the foot
+    card. Returns the lines checked, the least room the sky's piece has beyond its clearance and the least over the card (pt)."""
+    count, spare, card = 0, float("inf"), float("inf")
+    for entry in document["layouts"]:
+        if entry["canvas"] == "accessoryCircular":
+            continue
+        what = f"{entry['frame']} {entry['slope']}"
+        width, height = entry["size"]
+        line = entry["polyline"]
+        count += 1
+        if len(line) != 2 or line[0][0] != 0 or line[-1][0] != width:
+            failures.append(f"{what}: the ground line is {line}, not one line from edge to edge")
+            continue
+        (ax, ay), (bx, by) = line
+        degrees = math.degrees(math.atan2(ay - by, bx - ax))
+        drawn = entry["slopeDegrees"] * (0.55 if entry["canvas"] == "accessoryRectangular" else 1)
+        if abs(degrees - drawn) > TOLERANCE:
+            failures.append(f"{what}: the ground line is drawn at {degrees} degrees, not {drawn}")
+
+        def over(point) -> float:
+            """How far a point lies over the line, at right angles to it."""
+            return ((ay - point[1]) * (bx - ax) + (by - ay) * (point[0] - ax)) / math.hypot(bx - ax, by - ay)
+
+        for name in ("groundStart", "groundEnd"):
+            if abs(over(entry[name])) > TOLERANCE:
+                failures.append(f"{what}: the road's {name} lies {over(entry[name])} pt off the ground line")
+        clearance = 0.95 * entry["weatherSize"] + 4
+        for place in entry["road"]:
+            room = over(place["weather"]) - clearance
+            spare = min(spare, room)
+            if room < -TOLERANCE:
+                failures.append(f"{what} u={place['u']}: the sky's piece comes {-room:.2f} pt too near the ground line")
+        if entry.get("composition") == "fullScreen":
+            room = scene_picture.foot_top(height, entry.get("bottomInset", 0.0)) - FOOT_ROW - max(ay, by)
+            card = min(card, room)
+            if room < FOOT_CARD_ROOM:
+                failures.append(f"{what}: the ground line comes within {room:.1f} pt of the foot card")
+    return count, spare, card
 
 
 def check_art(failures: list[str]) -> int:
@@ -162,21 +219,21 @@ def check_wash(document: dict, failures: list[str]) -> tuple[int, float]:
 
 def check_full_screen(document: dict, failures: list[str]) -> tuple[int, float, float]:
     """The scene Home's clearances on every full-screen frame, from the figure's reach in the export (every posture Release plays,
-    all three bodies): 16 pt inside both edges, nothing of the figure or of a sky's piece above 0.29 of the height, the ground's low
-    end 150 pt over the bottom and `groundRoom` (112) pt over the foot's top (SceneRendering 3.27.0). Returns the places checked, the
-    least room at the sides and the least under the top line (pt)."""
+    all three bodies): 16 pt inside both edges, nothing of the figure or of a sky's piece above 0.29 of the height, the ground
+    line's lowest point 150 pt over the bottom and the road's low end `groundRoom` (112) pt over the foot's top (SceneRendering
+    3.27.0). Returns the places checked, the least room at the sides and the least under the top line (pt)."""
     count, side, top = 0, float("inf"), float("inf")
     for entry in document["layouts"]:
         if entry.get("composition") != "fullScreen":
             continue
         width, height = entry["size"]
         what = f"{entry['frame']} {entry['slope']}"
-        if height - entry["groundStart"][1] < 150 - 1e-6:
-            failures.append(f"{what}: the ground's low end is {height - entry['groundStart'][1]:.1f} pt over the bottom edge")
+        if height - entry["groundLowY"] < 150 - 1e-6:
+            failures.append(f"{what}: the ground line's lowest point is {height - entry['groundLowY']:.1f} pt over the bottom edge")
         low = max(entry["groundStart"][1], entry["groundEnd"][1])
         room = scene_picture.foot_top(height, entry.get("bottomInset", 0.0)) - low
         if room < scene_picture.FULL_SCREEN["groundRoom"] - 1e-6:
-            failures.append(f"{what}: the ground's low end keeps {room:.1f} pt over the foot's top")
+            failures.append(f"{what}: the road's low end keeps {room:.1f} pt over the foot's top")
         for place in entry["road"]:
             for weather, pieces in place["skies"].items():
                 for art, (x, y, w, h) in pieces:
@@ -207,12 +264,20 @@ def main() -> int:
         print(f"check_scene_picture: {len(comparison.failures)} values differ from the Swift")
         return 1
     print(f"check_scene_picture: scene_picture.py matches the Swift ({layouts} layouts, {comparison.values:,} values)")
+    failures: list[str] = []
+    lines, spare, card = check_line(document, failures)
+    for failure in failures[:20]:
+        print("FAIL:", failure)
+    if failures:
+        print(f"check_scene_picture: {len(failures)} failed on the ground line")
+        return 1
+    print(f"check_scene_picture: the ground is one straight line from edge to edge in {lines} pictures; the sky's piece keeps its "
+          f"clearance from it ({max(spare, 0):.2f} pt to spare at the least), the foot card {card:.1f} pt on the full screen")
     try:
         import PIL.Image  # noqa: F401
     except ImportError:
         print("check_scene_picture: the art and the wash masks skipped: this python3 has no Pillow")
         return 0
-    failures: list[str] = []
     sheets = check_art(failures)
     rects, least = check_wash(document, failures)
     places, side, top = check_full_screen(document, failures)

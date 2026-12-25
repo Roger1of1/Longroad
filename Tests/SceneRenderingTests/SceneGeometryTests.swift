@@ -22,7 +22,7 @@ struct SceneGeometryTests {
         outer.minX <= inner.minX + 0.01 && outer.minY <= inner.minY + 0.01 && outer.maxX >= inner.maxX - 0.01 && outer.maxY >= inner.maxY - 0.01
     }
 
-    @Test("The figure's feet, the ground's ends and the sky's piece match the layout the renderer draws from")
+    @Test("The figure's feet, the road's ends, the ground line's height and the sky's piece match the layout the renderer draws from")
     func matchesLayout() {
         for slope in SlopeTier.allCases {
             for position in [0.0, 0.3, 0.5, 0.62, 1.0] {
@@ -32,12 +32,21 @@ struct SceneGeometryTests {
                 let layout = PlaceholderLayout(size: Self.size, canvas: .appScreen, slope: slope, composition: .fullScreen)
                 #expect(geometry.figureGround == layout.groundPoint(at: position))
                 #expect(geometry.groundStart == layout.groundStart && geometry.groundEnd == layout.groundEnd)
+                for x in [0, 201, 402] as [CGFloat] {
+                    #expect(geometry.groundY(at: x) == layout.groundY(at: x), "\(slope) x = \(x)")
+                }
                 #expect(geometry.skyCenter == layout.weatherPlace(figureAt: position).center)
                 #expect(geometry.figureHeight == layout.figureHeight)
                 #expect(geometry.composition == .fullScreen)
                 #expect(isApproximatelyEqual(geometry.slopeDegrees, slope.degrees, tolerance: 1e-9))
             }
         }
+        // The angle is the one drawn: flatter in the flat Lock Screen picture (25 December 2026, D-UI-26).
+        let flat = SceneGeometry(
+            size: SceneCanvas.accessoryRectangular.referenceSize, parameters: Self.parameters(slope: .recover),
+            context: .widget(.accessoryRectangular)
+        )
+        #expect(isApproximatelyEqual(flat.slopeDegrees, 9.9, tolerance: 1e-9))
     }
 
     @Test("The sky's piece is on the side the figure is not on, and its rect holds every part of it")

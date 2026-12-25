@@ -1257,10 +1257,12 @@ Body age:
   missing: □ yes　□ not seen
 
 The widget (small and medium, added from the gallery):
-- One line, whole, never over the head. It starts with the state ("High energy: walk 25 min"). On a morning on which the person is a kid or old for a known reason it
-  says that instead ("Slept less, so old today"), until about 11: □ yes　□ no ___
-- The first tap on the person changes the line at once; the next tap, anywhere on the widget, opens the app; untouched, the line is back after about 10 s; a tap beside
-  the person opens the app: □ yes　□ slow (___ s)　□ no ___
+- At rest one line, whole, never over the head. Until about 11 it is last night with its hours ("Slept 7 h 30, as usual"; on the first morning of an age "Slept 5 h 50, so you
+  look old", from the second one on "Slept 5 h 50, usually 7 h 36"); after 11 the day's sentence, the same as on Home: □ yes　□ no ___
+- The first tap on the person or on the line changes the line at once to a number beside the usual, and two words appear, by the sun or cloud ("Medium energy") and in the
+  hill ("7-night recovery: normal"), none of them over the person, the sun, the pencil line or each other; the next tap, anywhere on the widget, opens the app; untouched,
+  the line is back after about 10 s; a tap beside the person opens the app: □ yes　□ slow (___ s)　□ no ___
+- The numbers on the widget are Home's (hours, the usual night, the recovery's distance from usual, the usual day's steps): □ yes　□ differ: ___
 - By day the person walks also when the phone's owner sits; no flicker, no jump, no black box over ___ days: □ yes　□ no ___
 - Reduce Motion and Always-On: a still picture with the line. Low Power Mode and StandBy: the person keeps moving (Roger's decision W-3): □ yes　□ no ___
 - Settings → Battery after three days: Longroad ___ %

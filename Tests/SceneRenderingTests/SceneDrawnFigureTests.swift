@@ -153,11 +153,12 @@ struct SceneDrawnFigureTests {
     func lightPictureDrawsTheMovingFigureBare(canvas: SceneCanvas) throws {
         let motion: SceneDrawnFigure.Motion = try #require(try Self.moving().motion)
         let size: CGSize = canvas.referenceSize
+        // On level ground, where the mark keeps its shape: on a slope the figure is bent (`lightPictureBendsTheFigureToTheSlope`).
         let sketched: SceneParameters = SceneSamples.parameters(
-            slope: .care, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]
+            slope: .steady, position: 0.4, weather: .clear, posture: .standing, sketch: [.figureSketch]
         )
         let faded: SceneParameters = SceneSamples.parameters(
-            slope: .care, position: 0.4, weather: .clear, posture: .standing, figureOpacity: 0.8
+            slope: .steady, position: 0.4, weather: .clear, posture: .standing, figureOpacity: 0.8
         )
         for (name, parameters) in [("sketched", sketched), ("faded", faded)] {
             for monochrome in [true, false] {
@@ -255,15 +256,14 @@ struct SceneDrawnFigureTests {
         let layout = PlaceholderLayout(size: size, canvas: canvas, slope: parameters.slopeTier)
         let picture: SceneTheme = SceneTheme.picture(.light, parameters: parameters, monochrome: false, daylight: .day)
         let palette = PlaceholderPalette(theme: picture, parameters: parameters, monochrome: false)
-        let ground: [CGPoint] = SceneDrawnLightView.ground(layout: layout, position: parameters.position, landing: nil)
         let laid: SceneDrawnLightShadow = try #require(SceneDrawnLightView.shadow(
             parameters: parameters, layout: layout, palette: palette, daylight: .day, body: nil
         ))
         var renders: [[UInt8]] = []
         for shadow in [laid, nil] as [SceneDrawnLightShadow?] {
             let backdrop = SceneDrawnLightBackdrop(
-                layout: layout, ground: ground, palette: palette, paper: picture.paper, parameters: parameters, daylight: .day,
-                dark: false, shadow: shadow
+                layout: layout, palette: palette, paper: picture.paper, parameters: parameters, daylight: .day, dark: false,
+                shadow: shadow
             )
             .frame(width: size.width, height: size.height)
             let renderer = ImageRenderer(content: backdrop)
@@ -320,7 +320,8 @@ struct SceneDrawnFigureTests {
     func lightPictureDrawsTheLoopAtTheStillsPlace(canvas: SceneCanvas) throws {
         let motion: SceneDrawnFigure.Motion = try #require(try Self.moving().motion)
         let size: CGSize = canvas.referenceSize
-        let parameters: SceneParameters = Self.parameters()
+        // On level ground, where the mark keeps its shape: on a slope the figure is bent (`lightPictureBendsTheFigureToTheSlope`).
+        let parameters: SceneParameters = SceneSamples.parameters(slope: .steady, position: 0.4, weather: .clear, posture: .standing)
         let layout = PlaceholderLayout(size: size, canvas: canvas, slope: parameters.slopeTier)
         let placement: FigurePlacement = FigurePlacement.scene(layout, at: parameters.position)
         // The arithmetic: the still's placement, moved by at most half a device pixel onto the pixel grid, its size kept.
@@ -362,7 +363,7 @@ struct SceneDrawnFigureTests {
     }
 
     @Test(
-        "with a landing the light picture bends the figure to the slope (4 December 2026, Roger: \"坡度完全没有看到\"): its ground point stays where it was, and what is drawn on level ground lies at the road's gradient through it; none on level ground",
+        "the light picture bends the figure to the slope (4 December 2026, Roger: \"坡度完全没有看到\"): its ground point stays where it was, and what is drawn on level ground lies at the line's gradient through it; no bend on level ground",
         arguments: [SlopeTier.care, .recover, .go, .steady]
     )
     func lightPictureBendsTheFigureToTheSlope(slope: SlopeTier) throws {
@@ -371,16 +372,13 @@ struct SceneDrawnFigureTests {
         let size: CGSize = canvas.referenceSize
         let parameters: SceneParameters = SceneSamples.parameters(slope: slope, position: 0.4, weather: .clear, posture: .standing)
         let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
-        let landing = SceneDrawnLanding(behind: 30, ahead: 90)
-        let figure = SceneDrawnLightView(
-            parameters: parameters, context: .widget(canvas, layers: .figure), motion: motion, landing: landing
-        )
-        .frame(width: size.width, height: size.height)
+        let figure = SceneDrawnLightView(parameters: parameters, context: .widget(canvas, layers: .figure), motion: motion)
+            .frame(width: size.width, height: size.height)
         let renderer = ImageRenderer(content: figure)
         renderer.scale = Self.scale
         let image: CGImage = try #require(renderer.cgImage)
         // The test picture's mark (twice as wide as high) is centred on the figure's origin, its ground point: bent about that
-        // point it keeps its centre, and its right half rises over its left by the road's gradient (y down).
+        // point it keeps its centre, and its right half rises over its left by the line's gradient (y down).
         let expected: CGPoint = FigurePlacement.scene(layout, at: parameters.position).origin
         let mark: CGPoint = try #require(Self.alphaCentroid(of: image), "\(slope): nothing drawn")
         #expect(isApproximatelyEqual(mark, expected, tolerance: 0.75), "\(slope): \(mark) vs \(expected)")
@@ -388,7 +386,7 @@ struct SceneDrawnFigureTests {
         let run: Double = Double(halves.right.x - halves.left.x)
         #expect(run > 1, "\(slope): the halves lie \(run) pt apart")
         let gradient: Double = Double(halves.right.y - halves.left.y) / run
-        #expect(abs(gradient - Double(layout.figureShear)) < 0.08, "\(slope): drawn at \(gradient), the road at \(layout.figureShear)")
+        #expect(abs(gradient - Double(layout.figureShear)) < 0.08, "\(slope): drawn at \(gradient), the line at \(layout.figureShear)")
         #expect(Self.mostlyGreen(image) == true, "\(slope): the loop is drawn as it is, in colour")
     }
 

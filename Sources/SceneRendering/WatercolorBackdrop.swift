@@ -72,8 +72,9 @@ struct WatercolorBackdrop: View {
         WatercolorArt.Daylight.glowAmount(daylight, under: visibleWeather)
     }
 
-    /// Where the sky meets the hill, as a share of the picture's height (between the slope's two ends; the bottom where there is
-    /// no ground): the night's ramp and the glow's horizon colour are placed by it.
+    /// Where the sky meets the hill, as a share of the picture's height (between the road's two ends; the bottom where there is no
+    /// ground): the night's ramp and the glow's horizon colour are placed by it. Not the ground line's middle: on the medium
+    /// widget's steep hills the line climbs on far past the short road, and the dusk's last light would stand as high as his head.
     private var horizon: Double {
         guard layout.showsGround, layout.size.height > 0 else { return 1 }
         let y: CGFloat = (layout.groundStart.y + layout.groundEnd.y) / 2
