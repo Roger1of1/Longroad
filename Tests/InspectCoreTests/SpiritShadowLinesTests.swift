@@ -24,7 +24,7 @@ struct SpiritShadowLinesTests {
         return FeelCheckIn(
             id: "feel.\(Int(at(hour).timeIntervalSince1970))", recordedAt: at(hour), timezoneOffset: 0, slot: .morning, feel: 3,
             energy: energy, entry: .app, feelQuestion: InsightsConstants.CheckIn.feelQuestion,
-            energyQuestion: InsightsConstants.CheckIn.energyQuestion, exposure: exposure
+            energyQuestion: SpiritShadowEvaluation.question, exposure: exposure
         )
     }
 

@@ -27,7 +27,7 @@ public protocol InsightsPort: AnyObject {
     /// The figure's daily-age records (`figureAgeShadow` events, one per cycle; the daily age's phase 2), in recording order;
     /// empty when there are none or the read fails. `backfilling`: first record the last seven settled cycles that have none
     /// (`Ingestion.FigureAgeShadowLog.backfill`, the week strip's first need; a cycle that has one is never touched). Home reads
-    /// without it; the "Today's age" page with it.
+    /// without it; the "You today" page with it.
     func figureAgeRecords(backfilling: Bool) async -> [FigureAgeShadow]
     /// 给医生 / 教练 / 自己的导出结构（只在内存里，预览用）；读库失败为 nil。
     func wellnessExport(audience: ExportAudience, days: ClosedRange<LocalDay>) async -> WellnessExport?
