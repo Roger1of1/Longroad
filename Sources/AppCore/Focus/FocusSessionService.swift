@@ -54,7 +54,8 @@ public actor FocusSessionService {
     private var current: FocusSessionState?
     /// 已从库里载入过（成功才置位；失败下次再试）。
     private var loaded = false
-    /// 本场计划里提示决定抽中的读段序号（阶段 7 Task 8）：开会话时从计划的单元取，走动通知据它带一键自评类别。只在开始那次转换里用。
+    /// 本场计划里提示决定抽中的读段序号（阶段 7 Task 8）：开会话时从计划的单元取，走动通知据它带一键自评类别。Used where the walks are
+    /// scheduled: at the start, and again by `remindOfWalks()` (in a relaunched process it is empty, and those carry no rating).
     private var promptedReadings: Set<Int> = []
     /// 在飞的载入：并发进来的调用等它，不各自读库、也不在载入完成前看到空的 `current`。
     private var loading: Task<Void, any Error>?
@@ -265,6 +266,22 @@ public actor FocusSessionService {
             }
             let active = state.map { !$0.isEnded } ?? false
             await scene.reloadForWidgetButton(active ? .sessionStart : .sessionEnd, cycleID: await resolveCycleID(&cycleID))
+        }
+    }
+
+    /// Schedules the running session's walks that are still ahead once more ("Remind me then", D-UI-25, 25 December 2026): they are
+    /// scheduled at the start of every session, and what is scheduled before the person has allowed notifications is not kept. The
+    /// same ids, so an announcement that was kept is replaced and never doubled. No session, or none ahead: nothing.
+    public func remindOfWalks() async throws {
+        try await exclusively {
+            try await loadIfNeeded()
+            guard let current, !current.isEnded else { return }
+            let at: Date = now()
+            let ahead: [NotificationRequestSpec] = NotificationPlan.requests(
+                for: current, language: language, promptedReadings: promptedReadings
+            ).filter { $0.at > at }
+            guard !ahead.isEmpty else { return }
+            await notifications.schedule(ahead)
         }
     }
 

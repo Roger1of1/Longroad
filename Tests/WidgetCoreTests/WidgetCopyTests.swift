@@ -131,9 +131,10 @@ struct WidgetCopyTests {
             awaitingRating: false, upcomingWeather: []
         )
         let presentation = FocusActivityPresentation(content: reading, isStale: false, now: Fixture.at(hour: 10))
-        #expect(presentation.label(language: .en) == "Reading" && presentation.label(language: .zhHans) == "在读书")
-        #expect(presentation.say(language: .en) == "Read till the page is full")
-        #expect(presentation.say(language: .zhHans) == "读到这一页写满")
+        // "Focusing", not "Reading", since 25 December 2026 (D-UI-25): a session is for more than a book.
+        #expect(presentation.label(language: .en) == "Focusing" && presentation.label(language: .zhHans) == "专注中")
+        #expect(presentation.say(language: .en) == "Focus until the page is full")
+        #expect(presentation.say(language: .zhHans) == "专注到这一页写满")
     }
 
     @Test("Live Activity 那一句与自评两问和 app 同字：目录的 focus.reading / walk / exercise.title、结束弹层与分段自评的问题，两种语言逐字相同")

@@ -49,6 +49,10 @@ final class FakeFocusPort: FocusPort {
         segmentRatings.append((sessionID, readingIndex, rating))
     }
 
+    func remindOfWalks() async {
+        calls.append("remindOfWalks")
+    }
+
     func allowsNewFocusSessions() async -> Bool {
         calls.append("allowsNewFocusSessions")
         return allowsNewSessions

@@ -13,7 +13,8 @@ import SwiftUI
 /// Notebook's paper up under the finger (`NotebookPull`); only the text's scroll view keeps its own scrolling.
 ///
 /// **The picture explains itself** (D-UI-25, 25 December 2026; `docs/plans/2026-12-24-clear-first-minute.md`, 3.3, 3.4 and 3.10). The
-/// foot card's first row is the key to it (`SceneKeyRow`: Energy, Recovery, You today). A touch on a cell, or on the sky's piece, the
+/// foot card's first row is the key to it (`SceneKeyRow`: Energy, Recovery, You today); while a focus session runs the session has that
+/// row (`SceneSessionRow`), and the words at the top are its own. A touch on a cell, or on the sky's piece, the
 /// hill or the person, is answered at the top in the words' place, with a light tick and nothing before it; the part then answers
 /// quietly in the picture (`sceneHighlight`). The second touch opens its page. What a touch does is `SceneTouch`'s, which this page
 /// keeps; how long an answer stands is `SceneAnswerClock`'s. `asked` lets a link from outside have a part answered.
@@ -53,8 +54,7 @@ struct HomeScenePage: View {
 
     /// The cold-launch opening: begun when Home's first data is read or after `Opening.longestWait`, played once per run of the app.
     @State private var opening = HomeOpening()
-    /// The text column's measured height (`SceneHomeOverlay`) and the foot's (the strip, a session's card over it), kept across
-    /// the schedule's restarts.
+    /// The text column's measured height (`SceneHomeOverlay`) and the foot's, kept across the schedule's restarts.
     @State private var textBlockHeight: CGFloat?
     @State private var footHeight: CGFloat?
     /// The Notebook pulled up by hand: its paper, and the drag that moves it from any part of the page but the text's scroll view.
@@ -143,7 +143,7 @@ struct HomeScenePage: View {
                 let date: Date = fixedTime ?? scheduled
                 SceneHomeOverlay(
                     model: model, frame: homeFrame(date), date: date, size: size, insets: insets, mentionsWhoop: mentionsWhoop,
-                    noted: noted, actions: actions, opening: openingForParts, onDataRead: readingsAreIn,
+                    actions: actions, opening: openingForParts, onDataRead: readingsAreIn,
                     textBlockHeight: $textBlockHeight, footHeight: footHeight, touch: touch, touches: touches, pull: pull, sample: sample
                 )
             }
@@ -226,31 +226,22 @@ struct HomeScenePage: View {
         )
     }
 
-    /// A session's card over the strip, and the strip; their height together is measured (the handle and the text's scroll view
-    /// keep above it).
+    /// The strip above the home indicator; its height is measured (the handle and the text's scroll view keep above it).
     private func foot(insets: EdgeInsets) -> some View {
-        VStack(spacing: 0) {
-            // While a focus session runs, its entry in a card of its own above the strip (a sample day has none).
-            if sample == nil {
-                HomeTextTimeline(model: model) { date in
-                    sessionCard(homeFrame(date))
-                }
+        strip
+            .padding(.bottom, max(insets.bottom - 6, 0))
+            .openingPart(.sceneStrip, of: openingForParts)
+            // A container of its own, so that its place in VoiceOver's order is the strip's as a whole (outside review A-16).
+            .accessibilityElement(children: .contain)
+            .accessibilitySortPriority(10)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { height in
+                if footHeight != height { footHeight = height }
             }
-            strip
-                .padding(.bottom, max(insets.bottom - 6, 0))
-                .openingPart(.sceneStrip, of: openingForParts)
-                // A container of its own, so that its place in VoiceOver's order is the strip's as a whole (outside review A-16).
-                .accessibilityElement(children: .contain)
-                .accessibilitySortPriority(10)
-        }
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.height
-        } action: { height in
-            if footHeight != height { footHeight = height }
-        }
     }
 
-    /// Home's actions with the key row over them, or the sample day's own card.
+    /// Home's actions with the key row or the running session over them, or the sample day's own card.
     @ViewBuilder
     private var strip: some View {
         if let sample {
@@ -263,8 +254,10 @@ struct HomeScenePage: View {
                 let plan: SceneHomeSketch.Plan = SceneHomePicture.plan(model: model, at: date)
                 let layout: HomeLayout.Layout = homeLayout(date)
                 HomeFooter(layout: layout, actions: actions) {
-                    // Not on the first run, which has nothing to read yet, nor beside a session's own entry.
-                    if layout.showsKeyRow, plan.pictureOpensPages {
+                    // A session has the row on every day; the key row not on the first run, which has nothing to read yet.
+                    if layout.showsSessionEntry {
+                        sessionRow(homeFrame(date))
+                    } else if layout.showsKeyRow, plan.pictureOpensPages {
                         SceneFootRow { keyRow(at: date) }
                     }
                 }
@@ -286,16 +279,12 @@ struct HomeScenePage: View {
     }
 
     @ViewBuilder
-    private func sessionCard(_ frame: HomeFrame) -> some View {
-        if frame.layout.showsSessionEntry, let panel = frame.panel {
-            SessionEntry(
-                panel: panel, now: frame.readouts.now, mentionsWhoop: mentionsWhoop, noted: noted, firstUse: frame.focusFirstUse,
-                placement: .ownCard,
+    private func sessionRow(_ frame: HomeFrame) -> some View {
+        if let panel = frame.panel {
+            SceneSessionRow(
+                panel: panel, now: frame.readouts.now, noted: noted,
                 onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
             )
-            .padding(.horizontal, NotebookMetrics.trailingGutter)
-            .padding(.bottom, 4)
-            .accessibilitySortPriority(20)
         }
     }
 

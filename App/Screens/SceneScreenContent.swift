@@ -361,7 +361,8 @@ struct SceneScreenContent: View {
             },
             seeExample: { openSheet { showsExample = true } },
             notesRowsAppeared: { notesUnfold.rowsAppeared() },
-            openNotebook: { openSheet { showsNotebook = true } }
+            openNotebook: { openSheet { showsNotebook = true } },
+            remindOfWalks: { Task { await model.remindOfWalks() } }
         )
     }
 

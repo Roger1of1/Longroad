@@ -19,8 +19,11 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - Done: the two step totals of one page are one number: the curve counts the bucket that holds the waking moment, as the total does (`StepsCurve.cumulative`).
 - Done: Details' cards and groups (Energy, Steps, Last night, Recovery, Body age), the week tab, and the pages Energy, Steps, Recovery and You today in the plan's names, each with the
   person's number beside their usual where there is one.
-- Next: the focus session on the scene Home (3.10 (j)) and the focus words, "How do you feel?", the day's sentences, "figure" out of the app's English, the test of retired words.
-- Open: the compile and the filtered tests of the second point were still waiting for a slot on the shared machine when it was pushed; their results stand under "Checks" from the next commit on.
+- Done: a focus session on the scene Home has no card of its own: the headline says until about when and what comes next, and the foot card's row shows the page filling (`SceneSessionWords`,
+  `SceneSessionRow`). "Remind me then" stands beside the first session's walk, on both Homes. The focus words, the Live Activity's lines and the filled stop square.
+- Next: "How do you feel?", the day's sentences, "figure" out of the app's English, the test of retired words.
+- Open: the compile and the filtered tests of the second and third point were still waiting for a slot on the shared machine when they were pushed; their results stand under "Checks" from the
+  next commit on.
 
 ## Decisions
 
@@ -35,6 +38,13 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - **You today** puts a number beside its usual only when the record has both (`AgainstUsual`). The typical day of its steps is the walk's own (`TypicalSteps`). The seven heads are buttons: a
   tap says what made that day.
 - "Energy now" and "Energy today" on the classic Home stay: they name two different readings there.
+- **A focus session on the scene Home.** What is said at the top, in this order: the answer of a part that was touched, a notice (a session that could not be ended), the session's words, the
+  day's. A stretch's end is said to five minutes (`ApproximateClock.fiveMinutes`), because a quarter of an hour would be half of a stretch. The row stands at the key row's height; on a walk it
+  asks how the last stretch felt, 30 pt more, until a face is tapped, and then shows what was noted. A workout has no end of its own, so its headline says that it ends by itself.
+- **"Remind me then"** is offered on a focused stretch with a walk after it, until a walk has begun once or the person has been asked about notifications. It asks the system's question and then
+  schedules the walks of the running session again (`FocusPort.remindOfWalks`): what was scheduled at the start, before the permission, the system did not keep.
+- **The classic Home** keeps its session card, with the new words. Its line says both things at once: "Until about 10:55 AM, then walk 5 min".
+- New accessibility identifier: `AccessibilityID.Focus.headline` ("focus.headline"), the scene Home's words while a session runs.
 
 ## Checks
 

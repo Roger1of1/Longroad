@@ -4,12 +4,12 @@ import SwiftUI
 // 会话条目的三种计时形状（A2：计时只画形状、不出数字；样稿 focus-and-feeling 的 `pageTimer`、`roadTimer`、`trailTimer`）。
 // 都随这一段过去的时间填满（`FocusPanelState.fraction(of:at:)`，0…1）：读段一页横线按阅读顺序写满、走动段「今天的路」的标记往书那头挪、
 // 运动的小径没有终点。The shape is the progress: since 28 November 2026 (Roger, the UI text audit's L13) the words「Just started /
-// Halfway through / Almost done」are no longer printed under it; the session entry makes the shape one VoiceOver element that
-// says them (`SessionEntry`), so the shapes here carry no accessibility of their own.
+// Halfway through / Almost done」are no longer printed under it; `SessionProgressShape` makes the shape one VoiceOver element that
+// says them, so the shapes here carry no accessibility of their own.
 // 几何按样稿的 viewBox（读段 270 × 62、走动 270 × 26、运动 270 × 40）等比缩放到条目的宽；形状的 `path(in:)` 是 nonisolated 的，
 // 只读本身的 `let`（同 `App/Notebook/` 的写法）。
-// The session entry is always on a card (D-UI-15 v3: the verdict card, or its own on the locked Home), so the shapes take the
-// card's white where they cut a hole (the page's fill, the marker's ring), not the pad's colour.
+// They are always on a card (D-UI-15 v3: the verdict card, or its own on the locked Home; the scene Home's foot card, 25 December
+// 2026), so they take the card's white where they cut a hole (the page's fill, the marker's ring), not the pad's colour.
 
 /// 读段：一页印好的纸（右上角折一个角），四条横线，「字」随时间写满，钢笔光标停在写到的地方（`ReadingPage`）。The page is
 /// the card's white inside its printed outline, drawn on the card rather than as a block of pad colour on it.
@@ -180,6 +180,7 @@ struct RoadTimer: View {
 /// 运动：小径从起点走出去，前面是一串渐淡的点，没有终点（锻炼由手表或 WHOOP 看到停下才收尾）；右上角一句铅笔注「No finish line」。
 struct TrailTimer: View {
     let fraction: Double
+    var showsNote: Bool = true
 
     var body: some View {
         let markerX: CGFloat = TrackGeometry.trailMarkerX(fraction)
@@ -194,8 +195,10 @@ struct TrailTimer: View {
             TrackMarker(x: markerX, y: TrackGeometry.trailY)
                 .stroke(NotebookColor.piece.color, lineWidth: 1.5)
             // Handwritten in English only; Chinese prints it upright (D-UI-14 item 4, `HandNote`).
-            HandNote(text: Text("focus.exercise.note"))
-                .padding(.trailing, 8)
+            if showsNote {
+                HandNote(text: Text("focus.exercise.note"))
+                    .padding(.trailing, 8)
+            }
         }
         .aspectRatio(TrackGeometry.width / TrackGeometry.trailHeight, contentMode: .fit)
     }

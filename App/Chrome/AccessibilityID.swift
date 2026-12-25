@@ -225,11 +225,13 @@ enum AccessibilityID {
         static let endSheet = "focus.endSheet"
         /// Focus taught at its first use (UI plan lane 3, U-10): the session entry's two lines until a walk has begun once.
         static let firstUse = "focus.firstUse"
+        /// The scene Home's words while a session runs ("Focus until about 10:20 AM", D-UI-25).
+        static let headline = "focus.headline"
         static let okButton = "focus.okButton"
         static let panel = "focus.panel"
         /// The session entry's timer shape: one element, the stretch's progress word as its value (28 November 2026, L13).
         static let progress = "focus.progress"
-        /// "Remind me to stand up", shown once at the first focus session (D-UI-25).
+        /// "Remind me then", beside the walk that is ahead, at the first focus session (D-UI-25).
         static let remindMe = "focus.remindMe"
         static let segmentRatingStrip = "focus.segmentRatingStrip"
         static let skipButton = "focus.skipButton"

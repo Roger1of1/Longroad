@@ -4638,13 +4638,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When the page fills, stand up and walk, then come back to the book."
+            "value" : "The page fills as time passes. When it's full, take a walk."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这一页写满了，就起身走走，再回来接着读。"
+            "value" : "时间到了，这一页就写满。写满就起来走走。"
           }
         }
       }
@@ -4661,7 +4661,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每次读与走的时长会略有变化，Longroad 借此学出哪种节奏适合你。可以在设置里关掉。"
+            "value" : "每次专注与走动的时长会略有变化，Longroad 借此学出哪种节奏适合你。可以在设置里关掉。"
           }
         }
       }
@@ -4745,13 +4745,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reading progress"
+            "value" : "Focus progress"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "读段进度"
+            "value" : "专注进度"
           }
         }
       }
@@ -4799,13 +4799,67 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read till the page is full"
+            "value" : "Focus until the page is full"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "读到这一页写满"
+            "value" : "专注到这一页写满"
+          }
+        }
+      }
+    },
+    "focus.reading.until %@" : {
+      "comment" : "Under the filling page on the session card, for the last stretch, which has no walk after it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until about %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大约到 %@"
+          }
+        }
+      }
+    },
+    "focus.reading.until %@ %lld" : {
+      "comment" : "Under the filling page on the session card: when the stretch ends, to five minutes, and the walk after it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until about %1$@, then walk %2$lld min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大约到 %1$@，然后走 %2$lld 分钟"
+          }
+        }
+      }
+    },
+    "focus.remindMe" : {
+      "comment" : "A link beside the walk that is ahead, on a person's first focus session. It asks for notifications.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remind me then"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到点提醒我"
           }
         }
       }
@@ -4817,7 +4871,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noted for that reading stretch: %@"
+            "value" : "Noted for that stretch: %@"
           }
         },
         "zh-Hans" : {
@@ -4835,13 +4889,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How did that reading stretch feel?"
+            "value" : "How did that stretch feel?"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刚才这段读得怎么样？"
+            "value" : "刚才这段感觉怎么样？"
           }
         }
       }
@@ -4859,7 +4913,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 起"
+            "value" : "%@ 开始"
           }
         }
       }
@@ -4882,6 +4936,24 @@
         }
       }
     },
+    "focus.until %@" : {
+      "comment" : "The scene Home's headline while a focus session runs: until about when, to five minutes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus until about %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注到大约 %@"
+          }
+        }
+      }
+    },
     "focus.walk.next" : {
       "comment" : "Under the session timer shape during a walk break. Shown alone since 28 November 2026 (L13), so no leading separator.",
       "extractionState" : "manual",
@@ -4889,13 +4961,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Then back to the book"
+            "value" : "Then back to it"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "然后回去读书"
+            "value" : "然后接着专注"
           }
         }
       }
@@ -4914,6 +4986,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "站起来走一走"
+          }
+        }
+      }
+    },
+    "focus.walk.until %@" : {
+      "comment" : "The scene Home's headline on a session's walk: until about when, to five minutes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk until about %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "走到大约 %@"
           }
         }
       }

@@ -130,16 +130,15 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         }
     }
 
-    /// 小型大写的标签：收尾「专注结束」，进行中按姿态（没有当前段时也按内容里的姿态；站着、歇着为「专注中」）。
+    /// 小型大写的标签：收尾「专注结束」，进行中按姿态（没有当前段时也按内容里的姿态；读段、站着、歇着为「专注中」）。
     public func label(language: CopyLanguage) -> String {
         if ending != nil {
             return WidgetCopy.focusEnded.text(language)
         }
         switch posture {
-        case .reading: return WidgetCopy.reading.text(language)
         case .walking: return WidgetCopy.walkBreak.text(language)
         case .running: return WidgetCopy.exercising.text(language)
-        case .standing, .resting: return WidgetCopy.focusing.text(language)
+        case .reading, .standing, .resting: return WidgetCopy.focusing.text(language)
         }
     }
 
@@ -183,7 +182,7 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         return segmentRatingTarget != nil
     }
 
-    /// 进度条的旁白：读段「Reading progress」、走动段「Walk break progress」；没有进度条（运动、收尾）为 nil。
+    /// 进度条的旁白：读段「Focus progress」、走动段「Walk break progress」；没有进度条（运动、收尾）为 nil。
     public func progressLabel(language: CopyLanguage) -> String? {
         switch timer?.kind {
         case .reading: WidgetCopy.readingProgress.text(language)

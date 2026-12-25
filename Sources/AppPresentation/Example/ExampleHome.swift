@@ -73,6 +73,7 @@ public final class ExampleHome {
         case endFocus
         case rateSession
         case rateSegment
+        case walkReminders
         case notificationFeedback
         case readProducts
         case purchase
@@ -237,6 +238,10 @@ extension ExampleHome: FocusPort {
 
     public func rateSegment(sessionID: UUID, readingIndex: Int, rating: SelfRating) async {
         refuse(.rateSegment)
+    }
+
+    public func remindOfWalks() async {
+        refuse(.walkReminders)
     }
 
     /// The example starts no session.
