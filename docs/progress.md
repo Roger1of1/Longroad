@@ -549,6 +549,9 @@ app's own hill came with lane H, below.
   back. Lane B checked it with 1,617 tests; on a Mac it has not run yet.
 - The sentence for a missing cardio fitness reading says where a reading comes from and tells nobody to walk, because it also meets people who use a wheelchair. Open for later:
   the day's advice still says "walk" and "steps" to them, as it always has.
+- The page that explains the method (`MethodsContent`) opens in Home's words: the hill is your recovery over seven nights, the sky your energy, the person you. It
+  still said a figure on a hillside, resistance, and that a strained morning is never drawn, although such a morning can draw you old. `opensInHomesWords` holds the text to
+  the engines' own numbers and keeps the retired names out of every section. The page's text and its tests now run on Linux too.
 - One rule each for two numbers that Home and the widget both print (from lane E): the week's recovery beside the usual
   (`ReadinessSummary.shareOffUsual`) and the steps of a typical day (`TypicalSteps`).
 - Checked on the joined tree before lane H came in (`65fe5833`): the app's type-check clean in every configuration, 3,503 Linux tests with one failure,

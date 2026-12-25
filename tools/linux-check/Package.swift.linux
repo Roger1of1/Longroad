@@ -169,11 +169,20 @@ let package = Package(
             name: "ActionEngineTests",
             dependencies: ["ActionEngine", "ModelEngine", "AgeEngine", "FocusSession", "VitalsCore", "TestSupport"]
         ),
-        // AppCore's one file that needs only the engines (25 December 2026): the steps of a typical day, which Home and the widget say.
-        // The rest of AppCore (Storage, HealthKit, os) stays Mac-only, and so do its other tests.
-        .target(name: "AppCore", dependencies: ["ActionEngine", "Insights", "VitalsCore"], sources: ["Insights/TypicalSteps.swift"]),
+        // AppCore's files that need only the engines (25 December 2026): the steps of a typical day, which Home and the widget say, and
+        // the Methods page's text, whose tests hold it to the engines' own constants. The rest of AppCore (Storage, HealthKit, os) stays
+        // Mac-only, and so do its other tests.
+        .target(
+            name: "AppCore", dependencies: ["ActionEngine", "Insights", "VitalsCore"],
+            sources: [
+                "Insights/TypicalSteps.swift", "Settings/MethodsContent.swift", "Settings/MethodsContent+PublicBuild.swift",
+                "Settings/MethodsSection.swift", "Settings/MethodsTopic.swift",
+            ]
+        ),
         .testTarget(
-            name: "AppCoreTests", dependencies: ["AppCore", "ActionEngine", "Insights", "VitalsCore"], sources: ["TypicalStepsTests.swift"]
+            name: "AppCoreTests",
+            dependencies: ["AppCore", "ActionEngine", "AgeEngine", "Ingestion", "Insights", "ModelEngine", "SceneEngine", "VitalsCore"],
+            sources: ["TypicalStepsTests.swift", "MethodsContentTests.swift"]
         ),
         // HealthKitSource 在 HealthKit 之外只缺 os 的 Logger：给它一个什么也不记的替身（run.sh 从 tools/linux-check/os-shim/ 放进 Sources/os/）。
         // Since research BG-1 (1 November 2026) also OSSignposter (`HealthKitSignposts`), a no-op in the stand-in as well.

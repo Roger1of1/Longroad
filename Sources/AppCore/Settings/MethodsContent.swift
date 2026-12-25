@@ -27,40 +27,42 @@ public enum MethodsContent {
     )
 
     public static let sections: [MethodsSection] = [
-        MethodsSection(topic: .readingTheScene, title: LocalizedCopy(en: "How to read the scene", zhHans: "画面怎么读"), paragraphs: [
+        // The two opening sections and the chapter names (`methods.chapter.*`) say what Home, its answers and Details say since D-UI-25: the
+        // hill is your recovery, the sky your energy, the person you.
+        MethodsSection(topic: .readingTheScene, title: LocalizedCopy(en: "How to read the picture", zhHans: "画面怎么读"), paragraphs: [
             LocalizedCopy(
-                en: "Home is a picture of a small figure on a hillside, with a readout for each part of it underneath. The slope is how much resistance your body has today. A downhill means you're in good shape and can push, flat ground is an ordinary day, and the steeper it gets, the more you'll want to ease off. It comes from this morning's four-level status, is set once when the morning's data settles, and stays the same all day.",
-                zhHans: "首页是一幅画：一个小人在山坡上，画下是每一部分的读数。坡度是身体今天的阻力——下坡说明状态好、可以冲刺，平地是平常的一天，越陡越该放慢；它来自今晨的状态四档，每天早上结算时定一次，当天不变。"
+                en: "Home is one picture of how your body is doing today: a hill, a sky and a person. The hill is your recovery. Downhill means you've recovered well and can push, a flat road is an ordinary day, and the steeper it gets, the more you'll want to take it easy. It compares your last 7 nights with your own usual, is set once each morning and stays the same all day. It only changes after a clear, lasting shift.",
+                zhHans: "首页是一幅画，画的是你的身体今天怎么样：一道坡、一片天空、一个人。坡是你的恢复：下坡说明恢复得好、可以冲一冲，平路是平常的一天，越陡越该轻松点。它拿你最近 7 晚和你自己的平常比，每天早上定一次，当天不变；只有明显而持续的变化才会改。"
             ),
             LocalizedCopy(
-                en: "The figure's position is how far you've come today. A full night's sleep starts it further along, and your steps during the day move it on along the path. The faint dotted line ahead shows roughly where it will be by evening at your current pace.",
-                zhHans: "小人的位置是今天走到哪了：昨夜睡够了从更靠前的地方出发，白天的步数推着他往前走；前方的淡虚线是照现在的节奏、傍晚大概能到哪。"
+                en: "Where the person stands on the road is how far you've come today. Your steps move them along, and after a night under 6 hours they start a little further back. The faint dashes ahead show roughly where today's pace leads by bedtime.",
+                zhHans: "小人在路上的位置，是你今天走到哪了：步数推着往前走；前一晚睡不到 6 小时，起点就往后挪一点。前方的淡虚线，是照今天的节奏，睡前大约能走到的地方。"
             ),
             LocalizedCopy(
-                en: "The sky is an energy forecast for the next one to three hours (clear, cloudy, rain). It isn't the real weather, and it isn't about tomorrow.",
-                zhHans: "天空是接下来一到三小时的精神预报（晴、多云、下雨），不是真实天气，也不是明天。"
+                en: "The sky is your energy over the next one to three hours: a clear sky is high energy, clouds are medium, rain is low. It isn't the real weather, and it isn't about tomorrow.",
+                zhHans: "天空是你接下来一到三小时的精力：天晴是充足，多云是一般，下雨是偏低。它不是真实天气，也不是明天。"
             ),
             LocalizedCopy(
-                en: "The figure itself has three dimensions: age (each morning a child's, a grown-up's or an old-timer's day, today against your own recent days; see the next section), energy (how much energy you have right now: your latest answer to “How do you feel?” for up to three hours, otherwise an estimate from your sleep and the time of day, the same forecast as the sky; on a day your body is recovering it stays steady at most), and posture (what you're doing right now). The slope doesn't follow your energy: it shows this week against your own month.",
-                zhHans: "小人本身有三个轴：年龄（每天早上定：小孩的一天、大人的一天或老人的一天，是今天和你自己最近的日子比；见下一节）、精神头（你此刻的精力：最近一次「感觉怎样？」的回答，最多管三小时；没有回答时按你的睡眠和时段估计，和天空是同一个预报；身体在恢复的日子里最多保持平稳）、姿态（你此刻在做什么）。坡度不跟着精力变：它表达这一周与你自己这个月相比。"
+                en: "The person is you, and shows three things. Age: a kid, a grown-up or an old-timer, today against your own recent days (see the next section). Energy: how much you have right now, from your latest answer to “How do you feel?” for up to three hours, otherwise from the same estimate as the sky; on a day your recovery is very low it stays at medium at most. Posture: what you're doing right now. The hill doesn't follow your energy: it moves over days, not hours.",
+                zhHans: "小人就是你，带着三样东西。年龄：小孩、大人或老人，是今天和你自己最近的日子比（见下一节）。精力：你此刻有多少精力，最近一次「感觉怎样？」的回答最多管三小时，没有回答时和天空是同一个估计；恢复很低的那天，最多按一般来画。姿态：你此刻在做什么。坡不跟着精力变：它按天变，不按小时变。"
             ),
             LocalizedCopy(
-                en: "When the figure or the slope is drawn as an unfinished sketch, data is incomplete or still calibrating. The app never passes off old values as today's.",
-                zhHans: "小人或坡面画成没描完的线稿，说明数据不全或还在校准：app 绝不用旧值冒充今天的值。"
+                en: "When the road is dashed or the picture is an unfinished sketch, data is missing or the app is still learning your usual. The app never passes off old values as today's.",
+                zhHans: "路画成虚线、或者画面像没描完的线稿，说明数据不全，或者还在了解你的平常：app 绝不用旧值冒充今天的值。"
             ),
         ]),
-        MethodsSection(topic: .figureAge, title: LocalizedCopy(en: "The figure's age each morning", zhHans: "小人每天早上的年龄"), paragraphs: [
+        MethodsSection(topic: .figureAge, title: LocalizedCopy(en: "How old you look each morning", zhHans: "每天早上，画里的你几岁"), paragraphs: [
             LocalizedCopy(
-                en: "Each morning, once last night is in, the figure is drawn as a child, a grown-up or an old-timer. It reads three things you already have: last night's heart (sleeping heart rate, overnight HRV where your watch records it, and breathing when it runs above usual), last night's sleep (how long, and a later bedtime than usual), and yesterday's steps. Each is compared only with your own usual, never with your birthday, your body age or other people.",
-                zhHans: "每天早上，昨晚的数据进来之后，小人会画成小孩、大人或老人。它读你已经有的三样东西：昨晚的心跳（睡眠心率、手表记录时的夜间 HRV、比平常高时的呼吸）、昨晚的睡眠（睡了多久、是不是比平常睡得晚）和昨天的步数。每一样只和你自己的平常比，不看生日、不看身体年龄，也不和别人比。"
+                en: "Each morning, once last night is in, you're drawn as a kid, a grown-up or an old-timer. It reads three things you already have: your heart while you slept (sleeping heart rate, overnight HRV where your watch records it, and breathing when it runs above usual), last night's sleep (how long, and a later bedtime than usual), and yesterday's steps. Each is compared only with your own usual, never with your birthday, your body age or other people.",
+                zhHans: "每天早上，昨晚的数据进来之后，你会被画成小孩、大人或老人。它读你已经有的三样东西：睡着时的心跳（睡眠心率、手表记录时的夜间 HRV、比平常高时的呼吸）、昨晚的睡眠（睡了多久、是不是比平常睡得晚）和昨天的步数。每一样只和你自己的平常比，不看生日、不看身体年龄，也不和别人比。"
             ),
             LocalizedCopy(
-                en: "Your best quarter of recent days is a child's day, the hardest quarter an old-timer's day, and the rest a grown-up's day, ranked against your own days of the last eight weeks. For your first three weeks a fixed line stands in until there are enough of your own days. Nights that point to extra strain, or a day you mark as feeling unwell, make an old-timer's day; travelling makes a grown-up's day, because those nights aren't compared. The age is set once each morning and stays the same all day, and it is a picture of your days, not a measurement.",
-                zhHans: "你最近日子里最好的四分之一是小孩的一天，最吃力的四分之一是老人的一天，其余是大人的一天，都和你自己最近八周的日子排。头三周你自己的日子还不够，先用一条固定的线。几晚显示身体负荷偏大、或你标了身体不适的那天，是老人的一天；出行的日子是大人的一天，因为那几晚不作比较。年龄每天早上定一次，当天不变；它是你这些日子的一幅画，不是测量。"
+                en: "Your best quarter of recent days is a kid's day, the hardest quarter an old-timer's day, and the rest a grown-up's day, ranked against your own days of the last eight weeks. For your first three weeks a fixed line stands in until there are enough of your own days. Nights that point to extra strain, or a day you mark as feeling unwell, make an old-timer's day; travelling makes a grown-up's day, because those nights aren't compared. The age is set once each morning and stays the same all day, and it is a picture of your days, not a measurement.",
+                zhHans: "你最近日子里最好的四分之一画成小孩，最吃力的四分之一画成老人，其余画成大人，都和你自己最近八周的日子排。头三周你自己的日子还不够，先用一条固定的线。几晚显示身体负荷偏大、或你标了身体不适的那天，画成老人；出行的日子画成大人，因为那几晚不作比较。年龄每天早上定一次，当天不变；它是你这些日子的一幅画，不是测量。"
             ),
             LocalizedCopy(
-                en: "If you have a menstrual cycle, recording it in the Health app makes the figure fairer to it: heart rate runs a little higher in the second half of the cycle, and the app can only allow for that when it knows the phase.",
-                zhHans: "如果你有月经周期，在健康 app 里记录它会让小人对它更公平：周期后半段心率会略高一些，app 只有知道处在哪个阶段时才能把它算进去。"
+                en: "If you have a menstrual cycle, recording it in the Health app makes this fairer: heart rate runs a little higher in the second half of the cycle, and the app can only allow for that when it knows the phase.",
+                zhHans: "如果你有月经周期，在健康 app 里记录它会让比较更公平：周期后半段心率会略高一些，app 只有知道处在哪个阶段时才能把它算进去。"
             ),
         ]),
         MethodsSection(topic: .dataSources, title: LocalizedCopy(en: "Where the numbers come from", zhHans: "数字从哪来"), paragraphs: [
@@ -81,8 +83,8 @@ public enum MethodsContent {
                 zhHans: "身体年龄用「风险等效年龄」：把每个指标对全因死亡的风险比（HR）换算成「相当于年龄大或小几岁」，Δ = Σ r·c·ln(HR) / b。app 只给一个整数，旁边是你的实际年龄。怎么合起来的，见「身体年龄怎么算」。"
             ),
             LocalizedCopy(
-                en: "There's also an internal quantity, the \"microlife\" (1 microlife = 30 minutes of life expectancy; Spiegelhalter 2012): last night's sleep and today's steps converted into a daily difference. It sets the figure's position on the slope; neither the word nor its value ever appears on screen.",
-                zhHans: "另有一个只在内部用的量「微生命」（1 微生命 = 30 分钟预期寿命，Spiegelhalter 2012）：昨夜睡眠与今天步数折算的日均差额，决定小人在坡上的位置，画面上不出现这个词和它的数值。"
+                en: "There's also an internal quantity, the \"microlife\" (1 microlife = 30 minutes of life expectancy; Spiegelhalter 2012): last night's sleep and today's steps converted into a daily difference. It sets where the person stands on the road; neither the word nor its value ever appears on the picture.",
+                zhHans: "另有一个只在内部用的量「微生命」（1 微生命 = 30 分钟预期寿命，Spiegelhalter 2012）：昨夜睡眠与今天步数折算的日均差额，决定小人在路上的位置，画面上不出现这个词和它的数值。"
             ),
         ]),
         // 身体年龄怎么算（Field Notebook 例外 E7、A10；样稿 § 10）：先用平常话，再给数——每个信号值几岁、公式；then when there is a number
@@ -293,8 +295,8 @@ public enum MethodsContent {
                     zhHans: "夜间指标（HRV、静息心率、呼吸率、皮温）突然偏离，常见的日常原因有：饮酒、睡得少、旅行与时差、大强度训练、疫苗反应、月经周期、卧室过热。这些提示只描述数据的变化，不是对身体状况的判断。"
                 ),
                 LocalizedCopy(
-                    en: "Nothing from the short-term layer is drawn on screen or written in the caption line; the slope simply gets steeper with your status. The detector's threshold is calibrated to an average run length (ARL) of 120 nights: with no real change, it raises a false alarm about once every 120 nights on average, or roughly three meaningless alerts a year. In Settings you can turn off Strain alerts and have this app watch only long-term trends.",
-                    zhHans: "短期层的任何状态都不写在画面上，也不写字幕行；坡度只按状态档自然变陡。检测器的门槛按平均运行长度（ARL）校准到 120 晚：没有真实变化时，平均约 120 晚误报一次，也就是一年约 3 次没有意义的提示。设置里可以关掉「负荷提醒」，本 app 只看长期。"
+                    en: "The picture never names a short-term alert: the hill gets steeper as your recovery drops, and for some mornings you may look old after “a few hard nights”. The detector's threshold is calibrated to an average run length (ARL) of 120 nights: with no real change, it raises a false alarm about once every 120 nights on average, or roughly three meaningless alerts a year. In Settings you can turn off Strain alerts and have this app watch only long-term trends.",
+                    zhHans: "画面上从不点名短期提醒：恢复变低，坡就变陡；也可能有几个早上，因为「这几晚没歇好」把你画得显老。检测器的门槛按平均运行长度（ARL）校准到 120 晚：没有真实变化时，平均约 120 晚误报一次，也就是一年约 3 次没有意义的提示。设置里可以关掉「负荷提醒」，本 app 只看长期。"
                 ),
             ]
         ),
@@ -322,7 +324,7 @@ public enum MethodsContent {
                 zhHans: "WHOOP 数据导出里的 journal_entries.csv 可以在设置页导入，用于事后分析；它不改变每天的被动流程。"
             ),
         ]),
-        MethodsSection(topic: .forecastModel, title: LocalizedCopy(en: "The energy forecast is a population model", zhHans: "精神预报是人群模型"), paragraphs: [
+        MethodsSection(topic: .forecastModel, title: LocalizedCopy(en: "The energy forecast is a population model", zhHans: "精力预报是人群模型"), paragraphs: [
             LocalizedCopy(
                 en: "The weather comes from Borbély's two-process model (sleep pressure plus circadian rhythm), with added terms for sleep inertia, exercise, and sleep debt built up over the past two weeks. The time constants (18.2 hours awake, 4.2 hours asleep) come from laboratory EEG fits, the circadian phase is approximated from your usual wake time, and the size of the afternoon dip term rests only on review-level evidence.",
                 zhHans: "天气来自 Borbély 的两过程模型（睡眠压力 + 昼夜节律），加睡眠惯性、运动与近两周累积的睡眠欠账三项。时间常数（醒着 18.2 小时、睡着 4.2 小时）来自实验室脑电拟合，昼夜相位用你的习惯起床时刻近似，午后低谷那一项的幅度只有综述级证据。"
@@ -336,8 +338,8 @@ public enum MethodsContent {
                 zhHans: "你个人的输入是昨夜的睡眠、起床后 app 已记下的小睡与运动时段，所以它是「人群模型经你的睡眠调制」，不是测量。它是预报，不是你此刻的状态；说错的时候也会说得很笃定。"
             ),
             LocalizedCopy(
-                en: "Only your answers to the energy question in a one-tap check-in calibrate it, and only the last check-in in each part of the day counts: if it skipped the energy question, that part of the day has no energy answer. Focus session ratings and your answer to how you feel are kept separately and don't calibrate it, because they answer different questions. Once 30 energy answers have accumulated, every 4 weeks the threshold, the afternoon component, the everyday-exercise term, and the sleep-debt weight each move at most one step on a small grid, choosing the combination where ratings are most clearly lower when it's \"raining\"; the time constants can't be identified, so they aren't tuned. The result is your own personal parameters.",
-                zhHans: "校准只用一键打卡里「精力」那一问的回答，同一时段只算最后一次打卡：那次没答精力，这个时段就没有精力回答。专注的自评和「现在感觉怎样」的回答另外记着，不拿来校准，因为它们问的是别的事。攒够 30 条精力回答后，每 4 周把阈值、午后分量、日常运动项与睡眠欠账的分量各在一个小网格上最多挪一格，挑「下雨时评分偏低」最明显的那一组；时间常数识别不出来，不调。调出来的是你个人的参数。"
+                en: "Only your answers to the energy question under “How do you feel?” calibrate it, and only the last check-in in each part of the day counts: if it skipped the energy question, that part of the day has no energy answer. Focus session ratings and your answer to how you feel are kept separately and don't calibrate it, because they answer different questions. Once 30 energy answers have accumulated, every 4 weeks the threshold, the afternoon component, the everyday-exercise term, and the sleep-debt weight each move at most one step on a small grid, choosing the combination where ratings are most clearly lower when it's \"raining\"; the time constants can't be identified, so they aren't tuned. The result is your own personal parameters.",
+                zhHans: "校准只用「感觉怎样？」里「精力呢？」那一问的回答，同一时段只算最后一次打卡：那次没答精力，这个时段就没有精力回答。专注的自评和你答的感觉另外记着，不拿来校准，因为它们问的是别的事。攒够 30 条精力回答后，每 4 周把阈值、午后分量、日常运动项与睡眠欠账的分量各在一个小网格上最多挪一格，挑「下雨时评分偏低」最明显的那一组；时间常数识别不出来，不调。调出来的是你个人的参数。"
             ),
             LocalizedCopy(
                 en: "Once 20 energy answers have accumulated, the app also keeps score: how often the weather matched your energy rating (low, middle, or high), next to two simple rules, always saying cloudy and repeating your previous energy answer, with each answer checked against the settings in use at the time. If the forecast isn't beating them, this page says so.",
@@ -346,8 +348,8 @@ public enum MethodsContent {
         ]),
         MethodsSection(topic: .activityRecognitionLag, title: LocalizedCopy(en: "Posture lags behind", zhHans: "姿态有延迟"), paragraphs: [
             LocalizedCopy(
-                en: "Whether the figure is sitting, walking, or running comes from Apple Watch heart rate and steps, judged in 5-minute buckets. The watch doesn't sync to the phone in real time; background delivery can be as slow as about once an hour.",
-                zhHans: "小人坐着、走着还是在跑，来自 Apple Watch 的心率与步数，按 5 分钟一桶判定。手表同步到手机不是实时的，后台交付最慢约每小时一次。"
+                en: "Whether you're drawn sitting, walking, or running comes from Apple Watch heart rate and steps, judged in 5-minute buckets. The watch doesn't sync to the phone in real time; background delivery can be as slow as about once an hour.",
+                zhHans: "画里的你坐着、走着还是在跑，来自 Apple Watch 的心率与步数，按 5 分钟一桶判定。手表同步到手机不是实时的，后台交付最慢约每小时一次。"
             ),
             LocalizedCopy(
                 en: "So the posture in the Home Screen widget may reflect you from a few minutes to an hour ago; the app screen queries the last 15 minutes as soon as you open it, so it's accurate. Once the watch app (a later version) is in place, this lag will shrink to seconds.",

@@ -21,12 +21,21 @@ The decisions are D-UI-25 and D-UI-26 in [ui-design-decisions.md](../specs/ui-de
 
 | Where | Until now | On this branch |
 |---|---|---|
+| First launch (test builds) | a tour of six pages, then Health | the painted picture at once, on a sample day. Rested, Usual and Worn out each turn the whole picture. "Use my data" asks for Health; "Look around first" asks for nothing, that day or later |
+| Until one's own first picture (test builds) | a page of blank squared paper | the sample day, stamped "Sample day", with one honest line about when one's own comes |
 | The hill | a level piece, a slope, a level piece | one straight line from the left edge to the right edge, in every picture |
 | Home (scene, test builds) | a headline; the picture had to be guessed | three cells in the foot card (Energy now, 7-night recovery, Last night); a touch on a cell, the sky, the road or the person answers in the headline with a number beside the usual; a second touch opens the page |
+| The Home Screen widget (test builds) | the person walks for a moment, then sits; no words; a touch opens the app | the person walks through the day, and rests at night, near bedtime and on a morning of very low recovery. One line in the sky: last night's hours until 11:00 ("Slept 5 h 50, so you look old"), then the day's sentence ("Take a 25-min walk"). A touch puts the person's number beside their usual there and names the sky and the hill for ten seconds; the next touch opens the app |
+| Details (the Notebook) | cards named after the picture's parts | cards named after the readings, grouped by the time they cover: Energy, Steps, Last night, Recovery, Body age. Each page opens with its state and the person's number beside their usual |
 | Body age | veiled, a range, "on par with your peers" | one number at once: "By our formula, your body age is 33", "3 years younger than your real age, 36" |
 | The formula | nearly everybody within a year or two of their age, the typical person two years older | AgeEngine 3.8.0: the typical person about their real age, a fit one younger (Roger's yes or no by 2 January) |
-| "How do you feel?" | five small hikers | five plain faces |
+| A focus session (scene Home) | a card over the picture | the headline says until when and what comes then ("Focus until about 10:20 AM", "Then walk 10 min"); "Remind me then" asks for notifications at the moment they help |
+| "How do you feel?" | five small hikers | five plain faces, each with its word |
 | The names | Notebook, Go, Steady, Care, Recover | Details, and one name per reading: Recovery, Energy, You today, Steps, Body age |
+
+**The public (Release) build** still draws the classic Home, without the sample day, the answers on Home and the moving widget. It gets the straight hill, body age, the
+formula, Details, the names, the sentences and the five faces. So what a video shows is the Beta build, which strangers install through a public TestFlight link
+([public-test.md](../release/public-test.md)).
 
 ## The lanes and their notes
 
@@ -72,15 +81,29 @@ against stub SDKs. New or changed tests worth reading first when something is re
   `SceneScreenModelTests`, `SceneFocusSettingsModelTests`, `BodyAgeOptOutSceneTests`; UI: `HomeTests.testBodyAgeIsOpenAtOnce`, `NotebookFitTests.testBodyAgePagesFit`.
   `AgeEnginePackageTests.goldenValues` has three bit patterns read on Linux: if the Mac prints others, the Mac's go in.
 - **Home:** `HomeAnswersTests` (five), `HomeTests.testSceneWordsNeverCoverTheFigure` (now with every answer, a minute longer),
-  `AccessibilityAuditTests.testHomeSceneAnswer`, `AppLinkTests`; the tour's `home-scene-answer*` and `home-scene-hint` stops.
-- **The hill:** `SceneDrawnFigureTests` and the renderers' tests; most stored screenshots with a hill change, and should.
+  `AccessibilityAuditTests.testHomeSceneAnswer`, and the unit tests that have never run, `HomeReadoutsModelTests` and `AppLinkTests`; the tour's `home-scene-answer*` and
+  `home-scene-hint` stops. Every `home-scene*` picture now shows the key row.
+- **The first launch:** `SampleDayTests` (eight), `HomeTests.testSceneFirstRunIsTheSampleDay`, the audits `testSampleFirstScreen`, `testSampleFirstScreenDark`,
+  `testSampleLookingAround`, `testSampleWhileWaiting`, `testUseMyData` and `testFirstRunNeeds`; the tour's fifteen `sample-*` stops; `tools/check-release-harness.sh` (two new DEBUG arguments).
+- **The hill:** `SceneDrawnFigureTests` and the renderers' tests; most stored screenshots with a hill change, and should. Look at the small widget with the person near the
+  middle of the road on a Recover day, in sun and in cloud; at the hand, the seat, the stick and both feet on the line at the two ends of the road; and at the Lock Screen's
+  rectangular widget on the four slopes.
 - **The replay lab:** `swift run -c release EngineReplayCLI --preset full --sri-only`, and `--preset holdout --sri-only`: the sections on sleep regularity must come out as
   they are recorded, apart from the version line.
 - **For Roger's decision on the formula:** `lr-inspect` on a copy of his phone's store; section 5 has the table "新旧公式对照", one real week through both.
 
 ## On the phone
 
-One pass: [field-validation.md](../field-validation.md), item 84. What each lane wants looked at beyond it is in its note.
+One pass: [field-validation.md](../field-validation.md), item 84. What each lane wants looked at beyond it is in its note. Two things a simulator does not show: a widget's link
+opening Home on an answer (`longroad://scene?answer=recovery`, from Notes or Safari), and answers that stay while VoiceOver or Switch Control is on.
+
+## What waits for Roger
+
+1. **The body-age formula**, by 2 January: the two tables in lane B's note. Without a yes AgeEngine goes back (below) before the build of 3 January.
+2. **"Start focus" or "Focus 40 min"** on Home: three simulated newcomers all preferred the second, with a timer in place of the book. On 28 November Roger wanted the button as it
+   is, so it is unchanged here.
+3. **A public TestFlight link**, at most 200 people, by 28 December, because Beta App Review has to come before the phone tests. With a yes, the privacy policy takes the paragraph
+   "Test versions." from [public-test.md](../release/public-test.md).
 
 ## If Roger says no to the new formula
 
