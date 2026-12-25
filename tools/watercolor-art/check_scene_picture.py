@@ -272,7 +272,7 @@ def main() -> int:
         print(f"check_scene_picture: {len(failures)} failed on the ground line")
         return 1
     print(f"check_scene_picture: the ground is one straight line from edge to edge in {lines} pictures; the sky's piece keeps its "
-          f"clearance from it ({spare:.2f} pt to spare at the least), the foot card {card:.1f} pt on the full screen")
+          f"clearance from it ({max(spare, 0):.2f} pt to spare at the least), the foot card {card:.1f} pt on the full screen")
     try:
         import PIL.Image  # noqa: F401
     except ImportError:

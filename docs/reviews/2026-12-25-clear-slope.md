@@ -3,6 +3,11 @@
 Date: 25 December 2026 (UTC; 24 December in Seattle). Branch `claude/clear-slope`, cut from `claude/clear-first-minute` at `42d8f9a7`.
 Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), section 3.11 (D-UI-26).
 
+![Before and now, and every family on the four slopes](media/2026-12-25-clear-slope/one-straight-hill.jpg)
+
+The pictures are drawn by `tools/watercolor-art/scene_picture.py` with the app's own art, the rig's figure and the checked copy of the
+layout; the words and Home's card are stand-ins. Drawn off the phone, so they show the picture, not the app.
+
 ## What this lane builds
 
 1. The ground of every picture is one straight line from the canvas's left edge to its right edge, at the slope's own angle, through the
@@ -18,9 +23,12 @@ He does not move: the road, his size, his feet, his lean and the clips of the dr
 ## State
 
 - Done: today's values written down and committed before the change (`c62b8c23`; they passed on the code before it); the line, the sky's
-  rule, the flat Lock Screen widget, the landing removed; the tests changed to the new ground.
-- Next: the copies (Python, the renderers, the app probe); the pictures; the version number; the last merge and the full checks.
+  rule, the flat Lock Screen widget, the landing removed; the tests changed to the new ground; the copies (Python, the renderers, the
+  app probe); the pictures, looked at; the version; the merge of `claude/clear-first-minute` at `65fe5833` (lane A in it).
+- Next: the full checks on the merged code.
 - Open: nothing.
+- **For the merge: SceneRendering is 3.41.0 here.** The branch held 3.38.0, the plan keeps 3.39.0 for lane C's highlight, and lane E's
+  paragraph asks for the number after it. Whoever merges the three keeps the highest number and gives lane E's paragraph its own.
 
 ## Decisions
 
@@ -41,6 +49,23 @@ He does not move: the road, his size, his feet, his lean and the clips of the dr
 - **"The ground's low end" is two things now.** The road's low end (`max(groundStart.y, groundEnd.y)`) is what the grabber, the foot's room
   and the figure hang on, and it did not move. The line's lowest point (`groundLowY`) is at the picture's edge, up to 28 pt lower on
   Home. Comments and test names now say which.
+
+## What the pictures show
+
+Every family at the four slopes, by day, dusk and night, with sun, cloud and rain; the drawn figure of the Internal and Beta builds (child,
+grown-up, older man, walking and seated) at the start, the middle and the end of the road, Home's frames stood by the app's own
+`SceneFrameGround`, the widgets' sheared as the widget shears them.
+
+- One line from edge to edge, no seam where the corners were; the hill's paint and the line both reach the edges.
+- Feet, stick, hand and seat lie on the line. The lowest ink is within half a point of it on every slope, for all three. The one
+  exception is the child's stride, both feet up to 1.5 pt over a widget's line and 4.6 pt over Home's: the drawing's own spring, the same
+  on level ground.
+- His head stays under the words: 3 pt at the least (the grown-up at the top of Recover's road on the medium widget).
+- Home's line clears the foot card by 33 pt at the least and never meets the grabber. The sky's piece never touches line or words.
+- The flat Lock Screen widget gains the most: the four slopes can now be told apart at a glance.
+- As before this change, and not from it: the seated child's scarf leaves the small widget's left edge by 4 pt at the very start of the
+  road (it is drawn that wide), and the flat Lock Screen widget cuts the cloud at its right edge.
+- On the medium widget at 18 degrees, the sun that sinks and fades at dusk comes to about 1 pt from the line when half faded.
 
 ## Checks
 
