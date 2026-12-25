@@ -1,7 +1,11 @@
 #!/bin/bash
 # Step 6: SIL-level diagnostics (Swift 6 region-based isolation / `sending` checks, definite initialization, unreachable code,
 # missing returns) only run after SIL generation, which `-typecheck` skips. Emit SIL for the whole module (no object code).
-# Run typecheck.sh first (it prepares src-app / src-widget). Usage: silcheck.sh [app|widget|packages|all] [debug|release|both]
+# Run typecheck.sh first (it prepares src-app / src-widget). Usage: silcheck.sh [app|widget|packages|tests|all] [debug|release|both]
+# `tests` (25 December 2026) is not part of `all`: the Mac-only test targets and the packages `packages` leaves out, as `swift test`
+# builds them (DEBUG), about 6 minutes; run build-tests.sh first (it expands SwiftData's macros). Names after it pick single ones:
+# silcheck.sh tests AppCoreTests Storage.
+# shellcheck disable=SC1091,SC2046 # env.sh is sourced from this folder; $(find …) is a file list (no spaces).
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/env.sh"
@@ -52,6 +56,34 @@ if [ "$which" = all ] || [ "$which" = packages ]; then
         grep -E '^/.*(error|warning):' "$LOG/sil-$pkg.log" | sort -u
         errors=$(grep -cE '^(/|<unknown>).*error:' "$LOG/sil-$pkg.log")
         warnings=$(grep -cE '^(/|<unknown>).*warning:' "$LOG/sil-$pkg.log")
+        echo "   rc=$rc errors=$errors warnings=$warnings"
+        [ "$rc" = 0 ] && [ "$errors" = 0 ] && [ "$warnings" = 0 ] || status=1
+    done
+fi
+if [ "$which" = tests ]; then
+    [ $# -gt 0 ] && shift
+    names=("$@")
+    if [ "${#names[@]}" = 0 ]; then
+        names=(AppCoreTests AppPresentationTests WidgetCoreTests InspectCoreTests WhoopClientTests HealthKitSourceTests StorageTests
+               IngestionTests Storage Ingestion WhoopClient HealthKitSource InspectCore)
+    fi
+    for name in "${names[@]}"; do
+        dir=$WT/Sources/$name
+        extra=()
+        case "$name" in
+            Storage|StorageTests|IngestionTests) dir=$OUT/gen/tests-$name ;;
+            *Tests) dir=$WT/Tests/$name ;;
+            Ingestion) extra=("$HERE/stubs/BundleModule.swift" "$HERE/stubs/LinuxNetworking.swift") ;;
+            WhoopClient) extra=("$HERE/stubs/LinuxNetworking.swift") ;;
+        esac
+        echo "== SIL $name"
+        "$SW" -emit-sil -wmo -o /dev/null -parse-as-library -swift-version 6 -D DEBUG -enable-testing -I "$M" -module-name "$name" \
+            -Xfrontend -import-module -Xfrontend AppleFoundation -Xfrontend -import-module -Xfrontend Security \
+            $(find "$dir" -name '*.swift' | sort) "${extra[@]}" > "$LOG/sil-$name.log" 2>&1
+        rc=$?
+        grep -E '^(/|<unknown>).*(error|warning):' "$LOG/sil-$name.log" | sort -u
+        errors=$(grep -cE '^(/|<unknown>).*error:' "$LOG/sil-$name.log")
+        warnings=$(grep -cE '^(/|<unknown>).*warning:' "$LOG/sil-$name.log")
         echo "   rc=$rc errors=$errors warnings=$warnings"
         [ "$rc" = 0 ] && [ "$errors" = 0 ] && [ "$warnings" = 0 ] || status=1
     done

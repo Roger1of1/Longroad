@@ -20,6 +20,7 @@ tools/linux-check/app-typecheck/build-tests.sh StorageTests  # after a full run:
 python3 -I tools/linux-check/app-typecheck/stub-guard.py # no stub declares an API the iOS SDK lacks (sdk-absent.txt)
 tools/linux-check/app-typecheck/silcheck.sh widget both  # SIL-stage diagnostics (data races, definite initialization)
 tools/linux-check/app-typecheck/silcheck.sh packages     # SIL diagnostics for AppPresentation, WidgetCore, AppCore
+tools/linux-check/app-typecheck/silcheck.sh tests        # the same for the Mac-only test targets and the other packages, 6 minutes
 tools/linux-check/app-typecheck/needles.sh               # after a full run: the release harness's needles in object code
 tools/linux-check/app-typecheck/needles.sh --self-test   # after needles.sh: misplaced objects must be reported
 tools/linux-check/app-typecheck/sanity.sh                # self-test: injected errors must be reported

@@ -597,7 +597,26 @@ is plan section 3.12. The preview page has all of it.
 rest, and one touch that sets the person's own number beside their usual ("Slept 5 h 50, usually 7 h 36") and names the sun and the hill. Plan section 3.13 is the final
 rule; the preview page, the launch papers and the widget itself (lane E) have its words.
 
-**Next.** Lanes A to H of the plan on `claude/clear-<lane>`, merged into `claude/clear-first-minute`; pictures for Roger; his answers to the plan's section 9; then the Mac round.
+**The last hours (25 December, 10:00 to 10:55).** The lanes' last fixes joined, and three small things found while the checks ran: the app's English says "traveling", as people in the United States
+write it; Methods draws "an old person", as the page You today does; and the UI tests' old day sleeps 5 h 50, because hours near the usual stand under no answer any more. A later merge with
+`claude/pricing-storekit` was rehearsed without merging anything: eleven files meet, each in one or two places (the hand-over names them).
+
+**One real error, found by the last full check.** The app would not have built on the Mac in any configuration: the main actor handed `FirstDayPicture` a closure that Swift 6 does not let leave it
+(`2b121a3c` mends it). The plain type-check does not see such an error, only the SIL pass of `tools/linux-check/app-typecheck/run-all.sh`, which the lanes had not run. That pass covers the Mac-only tests
+as well now (`silcheck.sh tests`).
+
+**Checked on Linux on the last sources (`2b121a3c`).** The full Linux tests: 3,887 in 577 suites, all pass (on the tree before that one signature; the 220 tests that read the sources, again after it). The
+type-check of the app and the widget in four configurations, and of every Mac-only package and test: no error, no warning, the SIL pass included. The release harness's words: none in a build that must not
+have them. The pictures' probe, the bake's 98 tests (six of them, for the older figure's bake, are skipped without its poses) and the other Python suites pass; every link leads somewhere in the repository; the string catalog agrees with the code. **Not run: anything on a Mac or on a phone.** The UI tests, the store, the app itself and the simulator check wait for the Mac round; the
+hand-over says what it has to show.
+
+**Next.**
+1. The main line's Mac round on `claude/clear-first-minute`, by 27 or 28 December, and the first Beta on Roger's phone by 30 December
+   ([the hand-over](handoffs/clear-first-minute.md)).
+2. Roger's answers: the new body-age formula (AgeEngine 3.8.0) by 2 January; "Focus 40 min" with a timer, or "Start focus" as it is; a public TestFlight link for at most 200 people, by
+   28 December.
+3. Ten seconds with strangers on the phone on 5 or 6 January, the freeze on 8 January, the videos from 12 to 14 January.
+4. After that, the character's own animation, from the drawings there are first.
 Nothing is merged into the work branch or `main` before his yes.
 
 ## A Mac report that cannot be pushed is printed, and says why (19 December 2026, 03:00 to about 04:50, Seattle)

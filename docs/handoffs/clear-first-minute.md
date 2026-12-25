@@ -4,8 +4,10 @@
 > Written by the session that planned it and led its eight lanes. **Not merged into the work branch, and nothing goes to `main`, before
 > Roger's yes.** Times are Seattle time.
 >
-> **State (25 December, about 06:00):** lanes A, B, C, D, E, G and H are in; F (words, Details, pages, focus) is being finished on `claude/clear-words`.
-> This page is complete when this line says so.
+> **State (25 December, 10:55): complete.** All eight lanes are in, with the fixes that four independent reviews led to. Checked on Linux on `2b121a3c`, the last commit that changes the app: the app and the
+> widget type-check in all four configurations, and every Mac-only package and test with them, without an error or a warning; 3,887 tests in 577 suites pass (one signature earlier; those that read the
+> sources, again on it); the pictures' probe and the Python tools' tests pass.
+> **Not run: anything on a Mac or on a phone.** The next step is the Mac round (below, "What the Mac round has to show").
 
 ## Why
 
@@ -89,10 +91,10 @@ against stub SDKs. New or changed tests worth reading first when something is re
 - **Body age:** `AgeServiceTests`, `SettlementAgeAndCatchUpTests`, `InspectCoreTests`, `MethodsContentTests`, `BodyAgeOneNumberTests`, `HomeReadoutsModelTests`,
   `SceneScreenModelTests`, `SceneFocusSettingsModelTests`, `BodyAgeOptOutSceneTests`; UI: `HomeTests.testBodyAgeIsOpenAtOnce`, `NotebookFitTests.testBodyAgePagesFit`.
   `AgeEnginePackageTests.goldenValues` has three bit patterns read on Linux: if the Mac prints others, the Mac's go in.
-- **Home:** `HomeAnswersTests` (five), `HomeTests.testSceneWordsNeverCoverTheFigure` (now with every answer, a minute longer),
+- **Home:** `HomeAnswersTests` (seven), `HomeTests.testSceneWordsNeverCoverTheFigure` (now with every answer, a minute longer),
   `AccessibilityAuditTests.testHomeSceneAnswer`, and the unit tests that have never run, `HomeReadoutsModelTests` and `AppLinkTests`; the tour's `home-scene-answer*` and
   `home-scene-hint` stops. Every `home-scene*` picture now shows the key row.
-- **The first launch:** `SampleDayTests` (eight), `HomeTests.testSceneFirstRunIsTheSampleDay`, the audits `testSampleFirstScreen`, `testSampleFirstScreenDark`,
+- **The first launch:** `SampleDayTests` (ten), `HomeTests.testSceneFirstRunIsTheSampleDay`, the audits `testSampleFirstScreen`, `testSampleFirstScreenDark`,
   `testSampleLookingAround`, `testSampleWhileWaiting`, `testUseMyData` and `testFirstRunNeeds`; the tour's fifteen `sample-*` stops; `tools/check-release-harness.sh` (two new DEBUG arguments).
 - **The hill:** `SceneDrawnFigureTests` and the renderers' tests; most stored screenshots with a hill change, and should. Look at the small widget with the person near the
   middle of the road on a Recover day, in sun and in cloud; at the hand, the seat, the stick and both feet on the line at the two ends of the road; and at the Lock Screen's
@@ -115,7 +117,7 @@ against stub SDKs. New or changed tests worth reading first when something is re
 
 ## On the phone
 
-One pass: [field-validation.md](../field-validation.md), item 84. What each lane wants looked at beyond it is in its note: the widget's eleven points in lane E's, the eight of Details, focus and
+One pass: [field-validation.md](../field-validation.md), item 84. What each lane wants looked at beyond it is in its note: the widget's list in lane E's, that of Details, focus and
 "How do you feel?" in lane F's. A simulator does not show these:
 
 - the touch on the moving widget: whether the words come with the finger, whether he flickers or turns black under them, and whether the second touch opens the app;
@@ -154,9 +156,29 @@ One pass: [field-validation.md](../field-validation.md), item 84. What each lane
 
 [Lane B's note](../reviews/2026-12-25-clear-age-engine.md), "If Roger says no": two reverts with small conflicts; the rule for when there is a number and the new page stay.
 
+## Known, and left as it is
+
+None of these stops a build. Each is told in its lane's note.
+
+- In the first weeks the widget says "No recovery reading" after a touch where Home says "Learning": the picture does not carry which of the two it is, and carrying it is a change of the engine's output.
+- The classic Home (the public build) and the Lock Screen's rectangle still draw the faint dashes ahead of the person. Methods no longer describes them.
+- Whoever allows Health late and only in part: without heart rate variability at first, the road stays dashed for up to four weeks after it is allowed; steps count from that day on.
+- A reading of the history that is already running goes on to its end after "Look around first".
+- The day's advice says "walk" and "steps" to somebody who uses a wheelchair, as it always has.
+- Nobody who reads Chinese and has never seen the app has read its Chinese. Worth an hour before the freeze.
+
 ## Found on the way
 
+- **Type-checking is not enough for Swift 6.** `typecheck.sh` passed the app while a closure could not leave the main actor (`sending value of non-Sendable type`, mended in `2b121a3c`): the Mac would have stopped
+  at the first build. Only the SIL pass sees that. After a change that hands a closure to another module or actor, run `tools/linux-check/app-typecheck/silcheck.sh app both`; after a change of the Mac-only
+  tests, `silcheck.sh tests <names>` (new on 25 December; clean on every target).
 - `tools/linux-check` cannot see a wrong size in a picture: the small widget's sun touched the running grown-up on the steepest hill until the app probe
   (`tools/figure-rig/app-probe/run.sh check`) was run. After a change of `SceneLayoutMetrics`, run it, and `tools/widget-bake/tests/test_drawn_clear_of_sky.py`.
 - A rule of the type (`DynamicTypeSourceGuardTests`) catches a scale factor in an ordinary label; the fix is a size of its own (`NotebookFont.captionTight`).
+- `ShadowIsolationGuardTests` reads comments too: only the rule's own files may write a guarded name such as the constants of the day's age, even in a comment.
+- The answer about the person gives hours only when they are more than half an hour from the usual. A test's day that is meant to show them needs a night further off (`UITestReadouts.oldTimer`, 5 h 50).
+- A rule for a number that several screens print moves expected words in tests of the other screens: after a change of `ApproximateClock`, search `Tests` and `UITests` for quoted times.
 - The stub SDKs stand in for the iPhone's, not for its layout. Nothing on this branch has been seen on a phone.
+- Rehearsed on 25 December, nothing merged: `claude/pricing-storekit` (at `2559bc9b`) meets this branch in eleven files, three of which it met in the work branch already. The code's places are single ones:
+  `AppEnvironment.swift` (both read something on the return to the app; keep both), `UITestFixtures.swift` (two), `UITestReadouts.swift`, `CatalogCountNounTests`, `UIStringCatalogTests`, the
+  `XCTest` stub and `tools/strings.py`. The store's papers take the pricing branch's prices and this branch's words.
