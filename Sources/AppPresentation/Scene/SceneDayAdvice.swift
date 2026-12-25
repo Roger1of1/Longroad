@@ -15,6 +15,11 @@ public struct SceneDayAdvice: Sendable, Equatable {
         self.page = page
     }
 
+    /// What the sentence opens: its page, or every reading at once.
+    public var opening: SceneTouch.Opening {
+        page.map(SceneTouch.Opening.page) ?? .details
+    }
+
     /// Nothing behind the sentence.
     public static let none = SceneDayAdvice(fact: nil, page: nil)
 

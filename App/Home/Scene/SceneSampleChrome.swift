@@ -140,6 +140,8 @@ struct SceneSampleFoot: View {
     /// Home's own buttons, where the sample asks for them (`SceneSampleChrome.Buttons.home`).
     let layout: HomeLayout.Layout
     let actions: HomeActions
+    /// The sample day's readings (`SceneSampleChrome.Row.readings`), wired by the page as on Home.
+    let keyRow: () -> SceneKeyRow
 
     var body: some View {
         switch sample.buttons {
@@ -169,9 +171,7 @@ struct SceneSampleFoot: View {
                 SceneSampleChoices(choices: choices)
             }
         case .readings:
-            SceneFootRow {
-                Color.clear.frame(height: SceneFootRowMetrics.cellHeight)
-            }
+            SceneFootRow { keyRow() }
         }
     }
 

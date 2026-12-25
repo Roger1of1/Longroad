@@ -110,27 +110,26 @@ enum AccessibilityID {
         /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
         /// Notes section since D-UI-14 (open it first: `notesToggle`).
         static func entry(_ rawValue: String) -> String { "scene.entry." + rawValue }
-        /// The picture's own taps on the scene Home: the sky's piece opens the Energy page, the figure today's age. Hidden from
-        /// VoiceOver (the Notebook is its way to the same pages), so no query finds them.
+        /// The parts of the scene Home's picture that answer a touch (D-UI-25): the sky's piece, the figure, and the hill under the road's
+        /// line. One layer hears all three (`SceneTouchLayer`) and is hidden from VoiceOver, which has the key row for the same answers;
+        /// the UI tests find them by DEBUG's marks of their places (`-DVSceneMarks YES`).
         static let skyPiece = "scene.skyPiece"
         static let figure = "scene.figure"
-        /// The hill's own tap (D-UI-25): the ground under the line, less the grabber and the figure. Hidden from VoiceOver as the two
-        /// above are; the key row is VoiceOver's way to the same answers.
         static let hill = "scene.hill"
         /// The key row in the foot card (D-UI-25): Energy, Recovery, You today; one cell by its `ScenePart` raw value (`sky`, `hill`,
         /// `you`).
         static let keyRow = "scene.keyRow"
         static func keyCell(_ part: String) -> String { "scene.keyCell." + part }
-        /// The headline while it answers a touched part, and the link under it that opens that part's page.
+        /// The words at the top while they answer a touched part: the answer with the fact behind it, one button that opens the part's
+        /// page.
         static let answer = "scene.answer"
-        static let seeWhy = "scene.answer.seeWhy"
         /// The scene Home's text column (the date, a landing card, the verdict) in a scroll view that ends above the figure, where on
         /// the picture it would come down onto it (a large text size; `SceneTextColumn`). Until 1 December 2026 it was the notes'
         /// list, `scene.notesList` (outside review A-1); the notes left the scene Home that day (D-UI-23).
         static let textScroll = "scene.textScroll"
         /// DEBUG's marks for the scene Home's UI tests (`-DVSceneMarks YES`; nothing to see or touch): where the figure's frames
-        /// reach, one element per zone, `scene.figureReach.0` the highest; and where the Notebook's handle takes its touches
-        /// (`handleMark`), which the handle itself, hidden from VoiceOver, cannot tell a test.
+        /// reach, one element per zone, `scene.figureReach.0` the highest; the picture's three parts (above); and where the Notebook's
+        /// handle takes its touches (`handleMark`), which the handle itself, hidden from VoiceOver, cannot tell a test.
         static func figureReach(_ index: Int) -> String { figureReachPrefix + String(index) }
         static let figureReachPrefix = "scene.figureReach."
         static let handleMark = "scene.handleMark"

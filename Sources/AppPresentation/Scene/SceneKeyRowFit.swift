@@ -17,6 +17,8 @@ public enum SceneKeyRowFit {
     public static let cellGap: Double = 4
     /// The least a word is shrunk to.
     public static let smallestScale: Double = 0.7
+    /// The value's type size at the default text size (`NotebookFont.emphasis`).
+    public static let valueSize: Double = 15
     /// The widest value, in its own type sizes (ems): "和平常一样"; the widest English one is "Moved more", 4.9.
     static let widestValue: Double = 5
 

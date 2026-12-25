@@ -1,3 +1,4 @@
+import AppPresentation
 import SwiftUI
 
 /// The row over the two buttons in the scene Home's foot card (`HomeActionStrip`'s `top` slot; D-UI-25, 24 December 2026): one
@@ -49,8 +50,8 @@ enum SceneFootRowMetrics {
     static let promptHeight: CGFloat = 18
     /// The air over the cells and under them.
     static let air: CGFloat = 4
-    /// Between two cells, side by side or one under the other.
-    static let gap: CGFloat = 4
+    /// Between two cells, side by side or one under the other: the key row's.
+    static let gap: CGFloat = SceneKeyRowFit.cellGap
 }
 
 /// A cell of the row: its label on a clearly blue ground (`NotebookColor.penChosen`) while it is chosen or under a finger, at once.

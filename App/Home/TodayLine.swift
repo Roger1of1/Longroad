@@ -159,9 +159,12 @@ struct BackfillRule: View {
     }
 }
 
+// The three sentences below are resources and not `LocalizedStringKey`s, because the scene Home has to measure the words it sets
+// (`SceneChromeState.sentence`, `HeadlineBreak`): a `Text` takes them as they are, a `String` looks them up.
+
 extension SceneNotice {
     /// 临时提示的句子。
-    var key: LocalizedStringKey {
+    var key: LocalizedStringResource {
         switch self {
         case .startFailed: "scene.notice.startFailed"
         case .endFailed: "scene.notice.endFailed"
@@ -172,7 +175,7 @@ extension SceneNotice {
 
 extension SetupPrompt {
     /// 需要本人处理的事（钢笔链接的字）。
-    var key: LocalizedStringKey {
+    var key: LocalizedStringResource {
         switch self {
         case .reconnectWhoop: "scene.setup.reconnectWhoop"
         case .connectWhoop: "scene.setup.connectWhoop"
@@ -183,7 +186,7 @@ extension SetupPrompt {
 
 extension FirstRunStatus {
     /// 首跑的那一句（来源中立，R-P6-36）。
-    var key: LocalizedStringKey {
+    var key: LocalizedStringResource {
         switch self {
         case .fetchingHistory: "scene.firstRun.fetchingHistory"
         case .waitingForFirstScore: "scene.firstRun.waitingForFirstScore"
@@ -192,11 +195,25 @@ extension FirstRunStatus {
 
     /// The sentence when the first day's outlook is known (UI plan lane 3): waiting for the first picture with a history on the
     /// watch, the last page's title ("Your first picture arrives today" or "…tomorrow"); otherwise `key`.
-    func key(firstPictureDay: FirstPictureOutlook.FirstPictureDay?) -> LocalizedStringKey {
+    func key(firstPictureDay: FirstPictureOutlook.FirstPictureDay?) -> LocalizedStringResource {
         guard self == .waitingForFirstScore, let firstPictureDay else { return key }
         switch firstPictureDay {
         case .today: return "onboarding.finale.history.title.today"
         case .tomorrow: return "onboarding.finale.history.title.tomorrow"
+        }
+    }
+}
+
+extension SceneChromeState {
+    /// The sentence the scene Home shows for this state, in the app's language; nil where it shows none.
+    func sentence(firstPictureDay: FirstPictureOutlook.FirstPictureDay?) -> String? {
+        switch self {
+        case .notice(let notice): String(localized: notice.key)
+        case .setup(let prompt): String(localized: prompt.key)
+        case .trialEndingSoon: String(localized: "scene.trialEndingSoon")
+        case .firstRun(let status): String(localized: status.key(firstPictureDay: firstPictureDay))
+        case .subtitle(let text): text
+        case .pendingEntitlement, .locked, .empty: nil
         }
     }
 }

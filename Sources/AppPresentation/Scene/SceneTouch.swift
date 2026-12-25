@@ -60,10 +60,10 @@ public struct SceneTouch: Sendable, Equatable {
         case (.words, .part(let answering)):
             return .page(answering.page)
         case (.words, .day):
-            return day.map(Self.opening)
+            return day?.opening
         case (.words, nil):
             guard let day else { return nil }
-            guard day.fact != nil else { return Self.opening(day) }
+            guard day.fact != nil else { return day.opening }
             asked = .day
             return nil
         }
@@ -73,8 +73,10 @@ public struct SceneTouch: Sendable, Equatable {
         asked = nil
     }
 
-    private static func opening(_ day: SceneDayAdvice) -> Opening {
-        day.page.map(Opening.page) ?? .details
+    /// Whether a finger that went `farthest` points from where it came down still touched what it came down on: up to the distance
+    /// from which the Notebook's pull has it (`NotebookMotion.Pull.startDistance`).
+    public static func stayed(farthest: Double) -> Bool {
+        farthest < NotebookMotion.Pull.startDistance
     }
 
     /// How long an answer stands before the day's sentence comes back, in seconds; nil: until it is put away. Whoever listens to
