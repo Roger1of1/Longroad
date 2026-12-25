@@ -582,7 +582,7 @@ private struct AboveTheFigure: Shape {
     let limit: CGFloat?
 
     /// How far the words' wash and a card's shadow reach over the column's edges.
-    private static let overhang: CGFloat = 40
+    private nonisolated static let overhang: CGFloat = 40
 
     func path(in rect: CGRect) -> Path {
         let whole: CGRect = rect.insetBy(dx: -Self.overhang, dy: -Self.overhang)
