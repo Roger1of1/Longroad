@@ -55,9 +55,9 @@ He does not move: the road, his size, his feet, his lean and the clips of the dr
   the middle), and on the flat Lock Screen widget Recover's (54 pt) and by a hair Care's (0.4 pt). Never on Home or the small widget.
 - **The small widget's sky piece is at (0.82, 0.375), 0.135 large** ((0.79, 0.37) and 0.165 before; the sun with its rays 41 pt wide
   instead of 50). Those numbers came with the words' band and never ran through the app probe, whose rule is 3 pt from every body in
-  every picture. It found eight stills nearer, all of a run just before he passes the middle: the grown-up on Care 2.2 pt, the
-  grown-up and the older man on Recover 0. The drawn frames were no better: the child's stretch reached into the sun, the
-  grown-up's run came to 1.7 pt.
+  every picture. It failed eight times: four stills, each with the sun alone and with the cloud, all of a run just before he passes the
+  middle. On Care the grown-up came to 2.2 pt. On Recover the older man came to 1.3 pt at u = 0.55, and at 0.6 both of them touched the
+  sun. The drawn frames were no better: the child's stretch reached into it, the grown-up's run came to 1.7 pt.
   - A hundredth to the right and one up is not enough: for 3 pt on every size it takes two to the right, four up and a smaller piece
     ((0.81, 0.33) and 0.16).
   - Up is also the wrong way. The plan's second line (section 3.13: the energy word, 28 to 43 of 170 pt, right over the piece) would
