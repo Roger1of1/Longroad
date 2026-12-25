@@ -22,14 +22,18 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - Done: a focus session on the scene Home has no card of its own: the headline says until about when and what comes next, and the foot card's row shows the page filling (`SceneSessionWords`,
   `SceneSessionRow`). "Remind me then" stands beside the first session's walk, on both Homes. The focus words, the Live Activity's lines and the filled stop square.
 - Done: "How do you feel?" as the tested preview shows it: headed by its question, a word under every face and every box, one line that says what the answers are for. The day's sentences.
-- Done: the first-run pages, the tour and the beta row "How you look" in the new words; no "figure" for the person anywhere in the app's English. Two tests keep it so: `ClearWordsCatalogTests`
-  (no retired word comes back) and `OneNameTests` (one reading, one word on every surface).
+- Done: the first-run pages, the tour and the beta row "How you look" in the new words; no "figure" for the person in the app's catalogue (VoiceOver's description of the picture keeps its picture
+  words, "Figure walking" among them: the plan's 2.3). Two tests keep it so: `ClearWordsCatalogTests` (no retired word comes back, and the hill is never "the slope") and `OneNameTests` (one reading,
+  one word on every surface).
 - Done: the comments and the living documents (the specification, the scene's elements, the architecture, the field validation) quote the words as they are now; a hostile read of the whole diff.
 - Done: UI tests, audits and tour stops for a focus session on the scene Home (`-DVScreen firstFocus`: a first session of somebody who has put notifications off).
 - Done: a tap on a head in the week tab says why he looked so that day, and the card at the foot of Details' Today tab that says how to put the picture on the Home Screen (`WidgetOfferCard`,
   3.6; the plan allowed it to be cut).
-- Next: the filtered tests and the type-check of all of it, lanes D and E merged in when they are on the integration branch.
-- Open: the filtered tests are running on the shared machine; their results stand under "Checks" as they come.
+- Done, with lanes D and E on the branch: one 30-minute rule for "as usual" (`NightHours.mostMinutesAsUsual`; Details and the widget each had a copy), the widget's words held to the app's
+  catalogue (`WidgetOneNameTests`), one helper for "no word over the person" in the UI tests, and the tour's count (291 launches).
+- Done: the rhythm screen and the reading shortcut say "hill"; the still widget's sentence in the gallery says what the picture means; Delete All Data forgets the widget card's close mark and the
+  scene Home's hint.
+- Nothing of this lane is left to build. What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions
 
@@ -63,14 +67,36 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - **The day's sentences** changed without a new library tag, as that file's rule says, so an old decision is said in today's words.
 - **The widget card** says "Put the picture on your Home Screen", not the plan's "Put this": in Details nothing stands beside it that "this" could mean. It is there once the person has a settled
   picture and the system says that none of Longroad's widgets is on a screen (Lock Screen included); where the system does not say, there is no card. It asks again on the way back from the Home
-  Screen, so the card goes when the widget is placed. Its close mark is for good: one flag in the app's own user defaults, as the scene Home's hint has. A DEBUG build shows it only with
+  Screen, so the card goes when the widget is placed. Its close mark stands until Delete All Data: one flag in the app's own user defaults, as the scene Home's hint has. A DEBUG build shows it only with
   `-DVScreen widgetOffer`, so the question to the system itself is seen on a phone alone.
+- **Delete All Data, the card's close mark and the scene Home's hint** (`LongroadWidgetOfferClosed`, `LongroadTouchHint`). Both are in the app's own user defaults, which the erasure does not clear, so
+  both survived a deletion until today. That was wrong: the deletion promises everything Longroad stored, and the hint's number can be a day. They are forgotten in `resetAfterErasure`, the one
+  function where every deletion ends: done, failed half way (the same process goes back to the first launch), or finished at a later launch. A process that ends half way keeps them until the next
+  launch finishes the deletion, so no state says something untrue. Beside the two, only the erasure's own record of an unfinished deletion is kept there, and it goes with the last step; `DeletionGuardTests`
+  fails when a third flag appears.
+- **The still widget's sentence in the gallery** (the public build's widget in all its sizes, the Lock Screen's in every build): "The hill is your recovery, the sky is your energy, and the person
+  is you." It shows how far along the road the person is, but says "steps" nowhere, and the mark of what lies ahead is gone from it (3.10 (e)); so the sentence names what can be seen.
 - New accessibility identifiers: `AccessibilityID.Focus.headline` ("focus.headline"), the scene Home's words while a session runs; `AccessibilityID.Notebook.weekRow` ("notebook.week.figure"
   and so on), a row of the week tab; `AccessibilityID.Notebook.widgetSteps` ("notebook.widgetSteps"), the steps the widget card unfolds.
 
 ## Checks
 
+On 25 December, 16:46 to 17:05 UTC, after the machine's restart, on this lane's last code (`c7568184`); the filtered tests once more after the last merge (`e1d09891`), with
+`SceneHomeSketch` beside them: 47 tests in 7 suites, all pass.
+
+- Filtered tests, `StoredName|DeletionGuard|WidgetCopy|OneName|ClearWords|BuildVariantGuard`: 40 tests in 6 suites, all pass.
+- Type-check on Linux: the packages, the app in Debug, Release, Internal and Beta, `WidgetCoreTests` and `VitalsCoreTests`: no error, no warning.
+- The UI tests' type-check: only errors that Linux's Foundation and XCTest cause (`NSPredicate(format:)`, `NSNumber` as an argument, `executionTimeAllowance`), eight in seven files.
 - `python3 tools/strings.py check`: pass.
+
+Not run by this lane: the full test suite and the full type-check (the integration branch's), and anything on a Mac. An earlier run of this lane's wider filter (690 tests) had 3 failing tests; they were
+corrected (`6f33cf87`), and that wider filter has not been run again here.
+
+## Open points
+
+- `SceneVocabulary.slopeNotSet` still says "Slope not set yet", on the Lock Screen's one line and in VoiceOver's description. The plan's 2.3 changes only the age words there, so it stayed.
+- The App Store subtitle still says "hillside" (`docs/release/app-store-submission.md`, with a replacement proposed beside it): Roger's decision.
+- One Chinese reader who has not seen the app reads the Chinese before the freeze (6.6).
 
 ## For the Mac round and the phone
 
@@ -93,3 +119,5 @@ What to look at, in both languages, light and dark, and once at the largest text
 6. **The Live Activity and the Lock Screen:** "Focusing", the filled stop square, the five faces.
 7. **The classic Home** (the public build): the summary line and the entries in the new words, the first-run pages and the tour.
 8. **VoiceOver:** the week's rows (a day and its reason), the session's words on the scene Home, the widget card's button (Expanded, Collapsed) and its close mark.
+9. **Delete All Data,** in a Beta build on a phone (Debug keeps both flags for the run only): after the new first run the line "Tap the road, the sky or the person" stands on Home again, and, once the
+   picture has settled, the widget card stands in Details again.
