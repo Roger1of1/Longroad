@@ -14,15 +14,33 @@ struct HealthConsentTests {
         #expect(HealthConsent.admitsHealth(choice: nil))
     }
 
-    @Test("Put off reads as not requested, so the button that asks stands, also over an answer iOS kept from before")
-    func putOffReadsAsNotRequested() {
-        for choice in [HealthChoice?.none, .requested] {
-            #expect(HealthConsent.wasRequested(bySystem: true, choice: choice) == true)
-            #expect(HealthConsent.wasRequested(bySystem: false, choice: choice) == false)
+    /// Until 25 December 2026 no record was enough to read: after "Delete all data" an unlock on the first screen read and stored 90 days
+    /// before anything was chosen, through the access iOS still allowed.
+    @Test("Nothing is read before the first screen is answered: a stored yes, onboarding's end or the tour's own request, and never a no")
+    func readingNeedsAnAnswer() {
+        func admits(_ choice: HealthChoice?, completed: Bool = false, asked: Bool = false) -> Bool {
+            HealthConsent.admitsReading(choice: choice, onboardingCompleted: completed, hasAsked: asked)
         }
-        #expect(HealthConsent.wasRequested(bySystem: true, choice: .deferred) == false)
-        #expect(HealthConsent.wasRequested(bySystem: false, choice: .deferred) == false)
-        #expect(HealthConsent.wasRequested(bySystem: nil, choice: .deferred) == nil, "a device without Health stays one")
+        #expect(!admits(nil), "the first screen, also right after \"Delete all data\"")
+        #expect(admits(nil, asked: true), "\"Allow Apple Health\" on the tour's page")
+        #expect(admits(nil, completed: true), "everyone who began before there was a choice")
+        for completed in [false, true] {
+            for asked in [false, true] {
+                #expect(admits(.requested, completed: completed, asked: asked), "\"Use my data\"")
+                #expect(!admits(.deferred, completed: completed, asked: asked), "\"Look around first\", whatever was asked before it")
+            }
+        }
+    }
+
+    @Test("Where nothing may be read it reads as not requested, so the button that asks stands, also over an answer iOS kept from before")
+    func notAdmittedReadsAsNotRequested() {
+        #expect(HealthConsent.wasRequested(bySystem: true, admitsReading: true) == true)
+        #expect(HealthConsent.wasRequested(bySystem: false, admitsReading: true) == false)
+        #expect(HealthConsent.wasRequested(bySystem: true, admitsReading: false) == false)
+        #expect(HealthConsent.wasRequested(bySystem: false, admitsReading: false) == false)
+        for admits in [false, true] {
+            #expect(HealthConsent.wasRequested(bySystem: nil, admitsReading: admits) == nil, "a device without Health stays one")
+        }
     }
 
     @Test("Either button leaves notifications for the first focus session: the start-up work no longer asks for them")

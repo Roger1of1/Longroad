@@ -33,6 +33,8 @@ public actor HealthKitSource {
     private var rawSources: [HealthQuantity: [SourceDescriptor]] = [:]
     /// The refresh in flight: concurrent callers (a settlement and a backfill of the same trigger) share it.
     private var sourceRefresh: Task<Bool, any Error>?
+    /// How often the lists were forgotten (`forgetSources()`): a refresh that began before writes nothing.
+    private var sourceEpoch = 0
 
     /// - `calendar`：见同名属性。缺省 `.current` 与 `HealthKitQuerying.init` 的缺省一致；测试传固定时区的日历。
     public init(querying: any HealthQuerying, calendar: Calendar = .current) {
@@ -72,11 +74,23 @@ public actor HealthKitSource {
         return try await refresh.value
     }
 
+    /// The lists as before the first refresh; one in flight ends in `sourceCacheNotReady` and writes nothing (25 December 2026, D-UI-25).
+    /// After "Delete all data" and "Look around first": the buckets, the workouts and the day's figures are read through these lists by
+    /// whoever asks, a focus session begun from the widget included, and without them every such read throws `sourceCacheNotReady`.
+    public func forgetSources() {
+        sourceEpoch += 1
+        sourceRefresh = nil
+        sourceCache = [:]
+        rawSources = [:]
+        workoutSourceCache = nil
+    }
+
     /// One refresh (`refreshSourceCache()`).
     private func enumerateAllSources() async throws -> Bool {
         let signposter = HealthKitSignposts.healthKit
         let interval = signposter.beginInterval("sourceRefresh", id: signposter.makeSignpostID())
         defer { signposter.endInterval("sourceRefresh", interval) }
+        let epoch = sourceEpoch
         var cache: [HealthQuantity: [SourceDescriptor]] = [:]
         var raw: [HealthQuantity: [SourceDescriptor]] = [:]
         var seen: Set<SourceDescriptor> = []
@@ -86,6 +100,7 @@ public actor HealthKitSource {
             raw[quantity] = sources
             cache[quantity] = SourceAllowlist.filter(sources, for: quantity)
         }
+        guard epoch == sourceEpoch else { throw HealthSourceError.sourceCacheNotReady }
         let changed = !sourceCache.isEmpty && cache != sourceCache
         if changed {
             let quantities = HealthQuantity.allCases.filter { cache[$0] != sourceCache[$0] }.map(\.rawValue).joined(separator: ", ")

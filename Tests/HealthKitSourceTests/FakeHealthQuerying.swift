@@ -58,6 +58,8 @@ actor FakeHealthQuerying: HealthQuerying {
     private(set) var allowedSourcesByQuantity: [HealthQuantity: [SourceDescriptor]] = [:]
     /// `sources(forQuantity:)` 被调用的次数：来源只在 `refreshSourceCache()` 时枚举，查询不再枚举。
     private(set) var sourcesCallCount = 0
+    /// Awaited by every `sources(forQuantity:)` (`holdSources(_:)`): a refresh that has begun and not ended.
+    private var sourcesHold: (@Sendable () async -> Void)?
     private(set) var sumCallCount = 0
     /// `sum` 每个量最近一次收到的区间。
     private(set) var sumRangeByQuantity: [HealthQuantity: Range<Date>] = [:]
@@ -179,8 +181,13 @@ actor FakeHealthQuerying: HealthQuerying {
         bucketStatisticsByQuantity[quantity] = values
     }
 
+    func holdSources(_ hold: @escaping @Sendable () async -> Void) {
+        sourcesHold = hold
+    }
+
     func sources(forQuantity quantity: HealthQuantity) async throws -> [SourceDescriptor] {
         sourcesCallCount += 1
+        await sourcesHold?()
         if let error = sourcesErrors[quantity] { throw error }
         return sourcesByQuantity[quantity] ?? []
     }

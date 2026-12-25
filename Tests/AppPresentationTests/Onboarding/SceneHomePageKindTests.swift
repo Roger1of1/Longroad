@@ -30,20 +30,26 @@ struct SceneHomePageKindTests {
         #expect(kind(locked: true, fromSample: true) == .locked)
     }
 
-    @Test("\"Look around first\": the sample stands from the first frame, locked or not")
+    /// With a picture too, since 25 December 2026: until then one settled before "Look around first" was tapped stood in the sample's place.
+    @Test("\"Look around first\": the sample stands from the first frame, locked or not, and also where there is a picture of one's own")
     func lookingAround() {
         for locked in [false, true] {
             for known in [false, true] {
-                #expect(kind(lookingAround: true, locked: locked, known: known) == .sample, "locked \(locked), known \(known)")
+                for picture in [false, true] {
+                    #expect(
+                        kind(lookingAround: true, locked: locked, known: known, picture: picture) == .sample,
+                        "locked \(locked), known \(known), picture \(picture)"
+                    )
+                }
             }
         }
     }
 
-    @Test("A picture of one's own always wins over the sample, whatever was said about Health")
+    @Test("Without it a picture of one's own always wins over the sample")
     func ownPictureWins() {
-        for lookingAround in [false, true] {
+        for fromSample in [false, true] {
             for session in [false, true] {
-                #expect(kind(lookingAround: lookingAround, picture: true, session: session) == .own)
+                #expect(kind(fromSample: fromSample, picture: true, session: session) == .own)
             }
         }
     }

@@ -49,6 +49,7 @@ Changed here because a line of the plan ends in them; each change is small and a
   `Connect/HealthAccessModel.swift`, `Motion/NotebookMotion.swift`.
 - **The backfill, for the late permission:** `Sources/Ingestion/Backfill/BackfillService.swift`, `BackfillPlanner+LateAccess.swift` (new),
   `BackfillResourceProgress.swift` (`scored`, an optional count), `AppleNight/AppleNightHistory.swift` (`scoredNights`).
+- **The review's findings:** `Sources/HealthKitSource/HealthKitSource.swift` (`forgetSources()`).
 - **Tests and tools:** `Tests/VitalsCoreTests/BuildVariantGuardTests.swift`, `App/Debug/UITest/*`, `UITests/HomeTests.swift`, `UITests/AccessibilityAuditTests.swift`, `UITests/Support/*`, `Package.swift` (one comment),
   `tools/linux-check/Package.swift.linux`, `tools/check-release-harness.sh`, `docs/schemas/app-group-values.schema.json`.
 
@@ -96,6 +97,14 @@ An independent review read this lane to its end on 25 December. Each finding was
   before every other, so "No nights found yet" and "What do I need?" were never reached. Now it is asked for only beside nights (`SampleStatus.make`), and
   while the probe still looks the line says "Drawing your own day now". Settings, You: where a detail is missing, the footnote says that access may be
   turned off. What App Review's phone sees is again what [public-test.md](../release/public-test.md) promises: the sample, and what it needs.
+- **After "Delete all data" an unlock on the first screen read and stored 90 days of Health** (true: iOS still allowed it, and the handler asked nobody). The
+  consent has two questions now: may Health be asked for (`HealthConsent.admitsHealth`), and may it be read (`admitsReading`), which nobody has allowed
+  before the first screen is answered. Every door that reads asks the second one, and so does the only way into the trigger hub (`AppEnvironment.hub`):
+  the foreground, the live refresh, an observer, an unlock, a check-in. "Look around first" said after an earlier "Use my data" forgets what was built and
+  read, as "Delete all data" does (`forgetHealth()`), and the sample stands also beside a picture that was settled before. The source lists go too:
+  a focus session begun from the widget read the day through them. `HealthConsentGuardTests` holds all of it at the source. Left: a history read that is
+  already running when "Look around first" is tapped (possible only when the app was closed between "Use my data" and Home) runs to its end, and the
+  widget keeps a picture settled before.
 
 ## Decisions
 
@@ -194,6 +203,11 @@ On a phone with the Beta build, a fresh install (delete the app first; "Delete a
    appearance (the card under the picture), an iPhone SE.
 8. **No old words in between:** start the app again while your own day is on its way, and end a focus session begun before the first picture. The page that
    gives way to the sample shows no "Your first picture arrives ..." and no "What to expect", also with Reduce Motion.
+9. **Health allowed late:** refuse everything in Apple's sheet, wait until "No nights found yet" stands, then turn everything on in the Health app (Sharing,
+   Apps, Longroad) and come back. The line turns to "Drawing your own day now" and the own picture comes in the same run of the app, with the weeks behind it
+   in Details. The same with sleep alone allowed at first, and heart rate afterwards.
+10. **"Delete all data", then leave the first screen alone:** lock the phone, unlock it, wait a minute, tap "Look around first". The sample stands, no picture of
+    one's own takes its place, and Settings, Apple Health offers "Allow access".
 
 On the Mac: `SampleDayTests` (8 tests), `HomeTests.testSceneFirstRunIsTheSampleDay`, the six new audits (`testSampleFirstScreen`, `...Dark`, `testSampleLookingAround`,
 `testSampleWhileWaiting`, `testUseMyData`, `testFirstRunNeeds`), the tour's 15 `sample-...` stops, `tools/check-release-harness.sh` on

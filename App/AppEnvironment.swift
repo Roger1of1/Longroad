@@ -216,7 +216,12 @@ final class AppEnvironment {
     /// profile 变化时重建（`EngineService.profile` 是 `let`）。装配引用不是视图状态，不进观察。
     @ObservationIgnored private(set) var engine: EngineService?
     @ObservationIgnored private(set) var coordinator: SettlementCoordinator?
-    @ObservationIgnored private(set) var hub: TriggerHub?
+    /// The trigger hub `apply(_:settings:force:)` built last. Only `hub` hands it out.
+    @ObservationIgnored private var builtHub: TriggerHub?
+    /// The current trigger hub, while Health may be read (`admitsHealthReading`). The foreground, the live refresh, an observer's delivery, an
+    /// unlock, a new time zone, the entitlement, a check-in: whatever wakes it comes in here, so the consent holds for all of them
+    /// (`HealthConsentGuardTests`).
+    var hub: TriggerHub? { admitsHealthReading ? builtHub : nil }
     @ObservationIgnored private(set) var backgroundRefresh: BackgroundRefreshRunner?
     /// 首次启动回填。夜间来源为 Apple Watch 时读 Apple 夜（`AppleNightlyReader`），否则读 WHOOP；来源变了随之重建（车道 I Task 32）。
     @ObservationIgnored private(set) var backfill: BackfillService
@@ -755,12 +760,17 @@ final class AppEnvironment {
     // MARK: - 设置页与首启引导的入口（规格 10.6「设置页」、10.7、11.3）
 
     /// 改偏好（隐藏年龄行、自评、急性预警交给 WHOOP、节奏表覆盖、首启完成）：立即存 App Group，不碰引擎。
+    /// "Look around first" alone reaches the engine: what an earlier "Use my data" has built and read goes (`forgetHealth()`).
     func updatePreferences(_ change: (inout AppPreferences) -> Void) {
         var updated = preferences
         change(&updated)
         guard updated != preferences else { return }
+        let admittedHealth: Bool = admitsHealth
         updated.save(to: defaults)
         adoptPreferences(updated)
+        if admittedHealth, !admitsHealth {
+            forgetHealth()
+        }
     }
 
     /// Sets `preferences`, and `homePreferences` only when what Home reads of them changed (8 November 2026, UI review U15):
@@ -834,7 +844,7 @@ final class AppEnvironment {
     }
 
     private func vo2MaxSamples(until at: Date) async -> [(date: Date, value: Double)] {
-        guard admitsHealth else { return [] }
+        guard admitsHealthReading else { return [] }
         do {
             return try await health.vo2MaxSamples(from: .distantPast, to: at)
         } catch {
@@ -847,7 +857,7 @@ final class AppEnvironment {
     /// A lock met by any of the reads (after the check at the start, research HK-1, 1 November 2026) keeps the last readings
     /// too: a cycle length or wheelchair use read as absent would rebuild the engine on another profile.
     func reloadHealthFacts() async {
-        guard admitsHealth, UIApplication.shared.isProtectedDataAvailable else { return }
+        guard admitsHealthReading, UIApplication.shared.isProtectedDataAvailable else { return }
         let sex: Sex?
         let dateOfBirth: DateComponents?
         do {
@@ -972,10 +982,11 @@ final class AppEnvironment {
     }
 
     /// HealthKit 读权限是否已经请求过（读权限的授予与否 HealthKit 不告诉 app，只能知道「请求过没有」）。
-    /// nil = 设备不支持健康数据。While Health is put off ("Look around first") it reads as not requested (`HealthConsent.wasRequested`).
+    /// nil = 设备不支持健康数据。While Health is put off ("Look around first"), and before the first screen is answered, it reads as not
+    /// requested (`HealthConsent.wasRequested`).
     func healthAuthorizationRequested() async -> Bool? {
         let bySystem: Bool? = await healthAuthorizer.authorizationRequested(nightSource: nightSource)
-        return HealthConsent.wasRequested(bySystem: bySystem, choice: preferences.healthChoice)
+        return HealthConsent.wasRequested(bySystem: bySystem, admitsReading: admitsHealthReading)
     }
 
     // MARK: - WHOOP 连接（规格 11.3：凭据粘贴一次存 Keychain，授权走 ASWebAuthenticationSession）
@@ -1074,8 +1085,10 @@ final class AppEnvironment {
     /// app 屏随之重读；中枢已被新一代取代时它什么也不做（nil），不在闸外另跑——新一代的触发会接着做。
     /// 档案或 HealthKit 还没就绪（首启引导中刚连上 WHOOP）时没有中枢、也没有引擎（两者在 `apply` 里一起建、一起清）：直接跑，
     /// WHOOP 一步照拉，做到需要 HealthKit 或引擎的那一步停下，就绪之后的触发接着做。并发进来的由回填服务合并成一次。
+    /// WHOOP's nights are not Health's: connected on the tour's first page they come before the Health page is answered, up to the step that
+    /// reads Health, which finds no source lists.
     func continueBackfill() async {
-        guard admitsHealth else { return }
+        guard admitsHealthReading || (admitsHealth && nightSource == .whoop) else { return }
         let signpost = WorkSignpost.begin("backfill")
         defer { signpost.end() }
         var result: BackfillRunResult?
@@ -1107,11 +1120,43 @@ final class AppEnvironment {
     // MARK: - 依赖 HealthKit 的一半
 
     /// "Look around first" (D-UI-25) keeps every door to Health shut until "Use my data" (`HealthConsent`): no request
-    /// (`requestHealthAuthorizationOnce()`, `requestProfileAdditionsOnce()`), no reading and no observer (`ensureHealthReady()`,
-    /// `reloadHealthFacts()`), no history (`continueBackfill()`). The doors ask, so whoever comes through them, a launch, a widget button
-    /// or a background task, is held alike.
+    /// (`requestHealthAuthorizationOnce()`, `requestProfileAdditionsOnce()`), and nothing of what `admitsHealthReading` holds.
     var admitsHealth: Bool {
         HealthConsent.admitsHealth(choice: preferences.healthChoice)
+    }
+
+    /// Whether Health may be read now (`HealthConsent.admitsReading`): also not before the first screen, or the tour's Health page, is
+    /// answered. No reading and no observer (`ensureHealthReady()`, `reloadHealthFacts()`, `vo2MaxSamples(until:)`), no history
+    /// (`continueBackfill()`, `probeNightHistory()`), no trigger (`hub`). The doors ask, so whoever comes through them, a launch, an unlock,
+    /// a widget button or a background task, is held alike.
+    var admitsHealthReading: Bool {
+        HealthConsent.admitsReading(
+            choice: preferences.healthChoice, onboardingCompleted: preferences.onboardingCompleted, hasAsked: authorization != nil
+        )
+    }
+
+    /// What this process holds of Health goes: the trigger hub with the engine side (a new generation, so what still runs of the old one
+    /// is refused at the gate), the profile, the request, the probe's answer and the source lists, which a focus session begun from the
+    /// widget would read the day through without passing a door. "Delete all data" (`resetAfterErasure()`), and "Look around first" said
+    /// after an earlier "Use my data" (`updatePreferences(_:)`: the app ended between the two).
+    private func forgetHealth() {
+        _ = pipelineGate.issueGeneration()
+        engine = nil
+        coordinator = nil
+        notificationCoordinator = nil
+        insightsSlot.set(nil)
+        builtHub = nil
+        backgroundRefresh = nil
+        profile = nil
+        healthFacts = nil
+        healthReady = false
+        healthGate.reset()
+        hasWhoopStepWrites = false
+        authorization = nil
+        authorizedNightSource = nil
+        nightHistoryProbe = nil
+        let health = self.health
+        Task { await health.forgetSources() }
     }
 
     /// 一张授权页申请全部读权限（每个进程只在前台申请一次；已授权过系统直接返回）。并发进来的等同一个请求。
@@ -1148,7 +1193,7 @@ final class AppEnvironment {
     /// 补齐依赖 HealthKit 的一半；返回此刻是否就绪（闸门的判定）。
     @discardableResult
     func ensureHealthReady() async -> Bool {
-        guard admitsHealth else { return false }
+        guard admitsHealthReading else { return false }
         let ready = await healthGate.ensureReady { [weak self] in
             await self?.prepareHealth() ?? false
         }
@@ -1205,6 +1250,11 @@ final class AppEnvironment {
             return false
         }
         await refreshWhoopStepWrites()
+        // The consent ended while this read ("Look around first", a deletion): nothing of it stays.
+        guard admitsHealthReading else {
+            forgetHealth()
+            return false
+        }
         Task { await self.startObserversIfNeeded() }
         Task { await self.resolvePendingVO2Offset() }
         return true
@@ -1413,24 +1463,14 @@ final class AppEnvironment {
         }
     }
 
-    /// 删除全部数据之后（设置页与启动续做共用，R-P5-B11）：签发新的一代让旧中枢全部失效，清掉引擎一侧、档案与 HealthKit 就绪状态，
-    /// 偏好与档案项的内存副本重读（已清空 → 引导）；下一次建引擎生成新种子。权益重读（访问缓存随 App Group 一起清了）。
+    /// 删除全部数据之后（设置页与启动续做共用，R-P5-B11）：签发新的一代让旧中枢全部失效，清掉引擎一侧、档案与 HealthKit 就绪状态
+    ///（`forgetHealth()`），偏好与档案项的内存副本重读（已清空 → 引导）；下一次建引擎生成新种子。权益重读（访问缓存随 App Group 一起清了）。
+    /// iOS still allows Health after it; nothing reads before the first screen is answered (`admitsHealthReading`).
     ///
     /// 已知的余量（与导入备份同一类，见 `importEncryptedBackup`）：实验单元服务只建一次、持有启动时的种子，删除之后到下次启动之前的会话
     /// 仍按旧种子抽签——种子是随机数不是用户数据，抽签与结局独立，不影响实验的有效性。
     func resetAfterErasure() async {
-        _ = pipelineGate.issueGeneration()
-        engine = nil
-        coordinator = nil
-        notificationCoordinator = nil
-        insightsSlot.set(nil)
-        hub = nil
-        backgroundRefresh = nil
-        profile = nil
-        healthFacts = nil
-        healthReady = false
-        healthGate.reset()
-        hasWhoopStepWrites = false
+        forgetHealth()
         deferredStartupScheduled = false
         // 删除之前点开的通知落点不再有意义（那条通知的记录也删了）。
         pendingLanding = nil
@@ -1516,7 +1556,7 @@ final class AppEnvironment {
             coordinator = nil
             notificationCoordinator = nil
             insightsSlot.set(nil)
-            hub = nil
+            builtHub = nil
             backgroundRefresh = nil
             logger.notice("档案缺性别或生日，引擎不启动")
             return
@@ -1598,7 +1638,7 @@ final class AppEnvironment {
             nightSource: nightSource,
             followUps: defaults
         )
-        self.hub = hub
+        builtHub = hub
         let runner = BackgroundRefreshRunner(
             scheduler: backgroundScheduler, hub: hub, store: store, now: now, calendar: calendar, statsDefaults: defaults
         )
@@ -1619,12 +1659,15 @@ final class AppEnvironment {
     }
 
     /// 触发 3：解锁后（`protectedDataDidBecomeAvailableNotification`）先补齐锁屏时没做成的依赖 HealthKit 的一半，再结算与刷新。
+    /// Not before the first screen is answered, nor while Health is put off (`admitsHealthReading`): after "Delete all data" iOS still
+    /// allows Health, and an unlock on the first screen read and stored 90 days of it.
     private func startLifecycleObservation() {
         guard lifecycleTask == nil else { return }
         lifecycleTask = Task { [weak self] in
             let notifications = NotificationCenter.default.notifications(named: UIApplication.protectedDataDidBecomeAvailableNotification)
             for await _ in notifications {
                 guard let self else { return }
+                guard self.admitsHealthReading else { continue }
                 await self.ensureHealthReady()
                 await self.hub?.protectedDataAvailable()
                 // 锁屏时延后的回填 HealthKit 一步，解锁后接着做。
