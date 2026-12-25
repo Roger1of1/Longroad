@@ -19,9 +19,10 @@ public enum WalkReminder: Sendable, Equatable {
 public protocol FocusPort: AnyObject {
     /// 进行中，或刚结束、仍在收尾保留期内的会话。
     func currentSession() async throws -> FocusSessionState?
-    /// 开始一场专注，类型按此刻的状态定（识别为运动 → 运动，否则读书）。
-    func startFocus() async throws -> FocusSessionState
-    /// The minutes the focus button names ("Focus 40 min", D-UI-25): the first stretch `startFocus()` would begin with now. nil while a
+    /// 开始一场专注，类型按此刻的状态定（识别为运动 → 运动，否则读书）。`minutes`: what the button said when it was pressed, the length
+    /// of the first stretch whatever the day has become since; nil: it named none.
+    func startFocus(minutes: Int?) async throws -> FocusSessionState
+    /// The minutes the focus button names ("Focus 40 min", D-UI-25): the first stretch a session begun now would have. nil while a
     /// workout is recognised, whose session has no stretches.
     func focusMinutes() async throws -> Int?
     /// 本人结束；没有进行中的会话为 nil。

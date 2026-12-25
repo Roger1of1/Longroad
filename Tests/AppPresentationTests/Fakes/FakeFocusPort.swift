@@ -19,6 +19,10 @@ final class FakeFocusPort: FocusPort {
     @ObservationIgnored let ratingMemory: RatingPromptMemory
     private(set) var sessionRatings: [(sessionID: UUID, rating: SelfRating)] = []
     private(set) var segmentRatings: [(sessionID: UUID, readingIndex: Int, rating: SelfRating)] = []
+    /// What each press said it would begin with (`startFocus(minutes:)`).
+    private(set) var startedMinutes: [Int?] = []
+    /// Runs while the port is asked whether a session may begin: what changes between a press and its session.
+    var beforeAllowing: (() async -> Void)?
     private(set) var calls: [String] = []
 
     init(defaults: SharedDefaults) {
@@ -30,8 +34,9 @@ final class FakeFocusPort: FocusPort {
         return session
     }
 
-    func startFocus() async throws -> FocusSessionState {
+    func startFocus(minutes: Int?) async throws -> FocusSessionState {
         calls.append("startFocus")
+        startedMinutes.append(minutes)
         let started = try startResult.get()
         session = started
         return started
@@ -66,6 +71,7 @@ final class FakeFocusPort: FocusPort {
 
     func allowsNewFocusSessions() async -> Bool {
         calls.append("allowsNewFocusSessions")
+        await beforeAllowing?()
         return allowsNewSessions
     }
 }

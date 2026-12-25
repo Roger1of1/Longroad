@@ -26,6 +26,13 @@ public struct Rhythm: Sendable, Equatable, Codable, Hashable {
         }
     }
 
+    /// `count` pairs of this rhythm for a session, the first stretch `firstReadingMinutes` long: what the focus button said when it was
+    /// pressed ("Focus 40 min", D-UI-25). nil: no button named one, and every stretch is this rhythm's own.
+    public func pairs(_ count: Int, firstReadingMinutes: Int?) -> [Rhythm] {
+        let first = Rhythm(readingMinutes: firstReadingMinutes ?? readingMinutes, walkingMinutes: walkingMinutes)
+        return [first] + Array(repeating: self, count: max(count - 1, 0))
+    }
+
     public var readingDuration: TimeInterval { TimeInterval(readingMinutes) * 60 }
     public var walkingDuration: TimeInterval { TimeInterval(walkingMinutes) * 60 }
 

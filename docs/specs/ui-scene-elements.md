@@ -1732,7 +1732,7 @@ their angle, where 18° from edge to edge would cross most of its height.
 
 **代表什么**：今天身体阻力越大（坡越陡），坐得越短，起身走得越久。规格说这是动作 D「别上强度」在专注里的承载方式，但代码里它只跟今晨状态档走，和 D 是否触发无关。
 
-**白话算法**：平地坐 50 分钟走 5 分钟，缓坡 40 / 5，上坡 30 / 10，陡坡 25 / 10。你在设置里改过就用你的。开着个人实验时，每一轮按实验安排取：还在随机的那一项，在两个水平里随机抽一个；已经有结论的那一项，固定用赢家。Since 25 December 2026 (Experiment 1.3.0) the first stretch of a session is outside this: it always has the day's own length, the one the focus button names.
+**白话算法**：平地坐 50 分钟走 5 分钟，缓坡 40 / 5，上坡 30 / 10，陡坡 25 / 10。你在设置里改过就用你的。开着个人实验时，每一轮按实验安排取：还在随机的那一项，在两个水平里随机抽一个；已经有结论的那一项，固定用赢家。Since 25 December 2026 (Experiment 1.3.0) the first stretch of a session is outside this: it always has the day's own length, the one the focus button named when it was pressed.
 
 **精确算法**：
 - Rhythm.standard(tier)：Go 50/5、Steady 40/5、Care 30/10、Recover 25/10（分钟，读/走）。两端是锚点，中间两档插值，置信低。
@@ -2256,7 +2256,7 @@ their angle, where 18° from edge to edge would cross most of its height.
 
 **画面上**：
 - **组件**：唯一的按钮，墨色胶囊。
-  - systemSmall 和 StandBy 只放图标：开始是 book.fill，结束是 stop.fill，旁白读全称。
+  - systemSmall 和 StandBy 只放图标：开始是计时器，结束是方块 (the notebook's own marks `timer` and `end`, `Widget/Views/FocusButton.swift`; the open book went on 25 December 2026)，旁白读全称。
   - systemMedium 是图标 +「开始专注」或「结束专注」。
   - 锁屏家族、占位（快照过期的占位除外）、锁定时没有按钮。
 - **app 屏**（Field Notebook，A1）：首页页脚一颗「Focus 40 min」(the minutes of the stretch it starts, with a timer for its mark; 「Start focus」 while a workout is recognised; D-UI-25 item 7)，按下即开始（没有取消窗），类型与组件的按钮同一条规则；会话中同一颗按钮原地变

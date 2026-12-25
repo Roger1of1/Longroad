@@ -49,6 +49,19 @@ struct FocusPanelStateTests {
         #expect(inExercise.segmentRating == nil && inExercise.nextWalkMinutes == nil)
     }
 
+    @Test("The panel says whether the stretches after this one change in length: in a session with a draw, and in no other")
+    func lengthsChangeOnlyWithADraw() throws {
+        let rhythms = [Rhythm(readingMinutes: 40, walkingMinutes: 5)]
+        let drawn = FocusSessionMachine.start(
+            kind: .reading, at: Self.start, statusTier: .steady, rhythms: rhythms, id: Self.sessionID, experimentTag: "rhythm-2x2-v2"
+        )
+        for (session, changes) in [(drawn, true), (Self.reading(rhythms), false)] {
+            let panel = try #require(FocusPanelState.make(session: session, at: Self.minutes(10)))
+            #expect(panel.lengthsChange == changes)
+            #expect(panel.withoutSegmentRating == panel)
+        }
+    }
+
     @Test("走动段的读段号：表驱动——第一个、中间、最后一个走动段，走动段的第一秒与最后一秒；读段与走动段交界两侧")
     func walkPromptsAcrossTheSession() {
         // 实验节奏 25/10、50/5 交替：读 0–25 走 –35 读 –85 走 –90 读 –115 走 –125 读 –175 走 –180。

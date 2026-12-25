@@ -95,6 +95,25 @@ struct SceneScreenFocusTests {
         #expect(h.model.focusMinutes == 35)
     }
 
+    @Test("A press hands over the minutes the button shows, also when a new reading of the day lands before the session begins; none shown, none said")
+    func pressHandsOverWhatTheButtonShows() async throws {
+        let h = try Harness()
+        h.focus.startResult = .success(Self.readingSession())
+        await h.model.startFocus()
+        #expect(h.focus.startedMinutes == [nil], "Start focus: no number was read yet")
+
+        let again = try Harness()
+        again.focus.startResult = .success(Self.readingSession())
+        await again.model.load()
+        again.focus.beforeAllowing = { [focus = again.focus, model = again.model] in
+            focus.minutesResult = .success(25)
+            await model.load()
+        }
+        await again.model.startFocus()
+        #expect(again.model.focusMinutes == 25, "the day has turned meanwhile")
+        #expect(again.focus.startedMinutes == [40], "what stood under the finger")
+    }
+
     // MARK: - Focus taught at its first use (U-10)
 
     @Test("Focus's first-use lines show on the reading stretch until a walk has begun; then the preference is written once, for good")

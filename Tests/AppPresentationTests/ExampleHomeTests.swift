@@ -226,7 +226,7 @@ struct ExampleHomeTests {
         let sessionID = UUID()
         let rating = try #require(SelfRating(rawValue: 4))
 
-        await #expect(throws: ExampleRefusal(write: .startFocus)) { try await home.startFocus() }
+        await #expect(throws: ExampleRefusal(write: .startFocus)) { try await home.startFocus(minutes: nil) }
         #expect(try await home.endFocus() == nil)
         await #expect(throws: ExampleRefusal(write: .rateSession)) { try await home.rateSession(rating, sessionID: sessionID) }
         await home.rateSegment(sessionID: sessionID, readingIndex: 0, rating: rating)

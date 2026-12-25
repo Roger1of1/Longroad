@@ -15,6 +15,7 @@ import VitalsCore
 /// - 当日标签：同一份输出的 `labels`（只作审计，合格判定在分析时用最新标签）；没有输出为空。
 /// - 时区偏移：app 日历的时区在会话开始时刻的 UTC 偏移（写进单元，分析按它归日、归周）；nil = 不记。
 /// - 走动段的一键自评提示：`preferences.selfRatingEnabled`（阶段 7 Task 8；关掉时提示决定的 π 记 0，裁定 R-P7-B2）。
+/// - `firstReadingMinutes`: what the focus button said when it was pressed; nil where the session was begun without it.
 public enum ExperimentContextBuilder {
     public static func context(
         kind: FocusKind,
@@ -26,7 +27,8 @@ public enum ExperimentContextBuilder {
         seed: UInt64,
         factorModes: [ExperimentFactor: FactorMode],
         isRestDay: Bool?,
-        timezoneOffset: TimeInterval? = nil
+        timezoneOffset: TimeInterval? = nil,
+        firstReadingMinutes: Int? = nil
     ) -> ExperimentContext {
         ExperimentContext(
             enabled: preferences.experimentEnabled,
@@ -42,7 +44,8 @@ public enum ExperimentContextBuilder {
             dayLabels: latestOutput?.labels ?? [],
             isRestDay: isRestDay,
             timezoneOffset: timezoneOffset,
-            segmentPromptsEnabled: preferences.selfRatingEnabled
+            segmentPromptsEnabled: preferences.selfRatingEnabled,
+            firstReadingMinutes: firstReadingMinutes
         )
     }
 }

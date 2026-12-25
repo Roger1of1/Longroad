@@ -101,7 +101,7 @@ Limits from Apple's "App information" and "Platform version information" pages (
 > FOCUS SESSIONS
 > • Start a reading or work session from Home, with built-in walk breaks. If Longroad sees you're already exercising, it starts an exercise session instead.
 > • A Live Activity keeps the session on your Lock Screen and in the Dynamic Island, and widgets put your picture on your Home Screen and Lock Screen.
-> • A built-in personal experiment varies the length of your walk breaks a little to learn which rhythm suits you, and reports what it finds on the Methods page. You can turn it off in Settings.
+> • A built-in personal experiment varies your walk breaks and the stretches after the first a little to learn which rhythm suits you, and reports what it finds on the Methods page. You can turn it off in Settings.
 >
 > ALERTS THAT STAY QUIET
 > • A rare heads-up when your nights point to unusual strain.
@@ -169,7 +169,7 @@ Rewritten on 31 October 2026, and on 25 December 2026 (UTC) for the clear first 
 > "14-day Trial" (com.longroad.app.trial14, non-consumable, $0) and "Unlock Longroad" (com.longroad.app.unlock, non-consumable, $12.99 in the US, one-time, not a subscription). Before the trial starts, onboarding's "Try Longroad free" page and the paywall state the 14 days, what stops when it ends (nightly data sync, the daily analysis, picture and widget updates, alerts, focus sessions), the one-time price from the App Store, and that no payment information is needed and nothing is charged automatically. Start the trial there or in Settings > Longroad Unlock; Unlock is on the same paywall. Restore purchases is on the paywall, the locked Home and Settings. After the trial the data stays, and export and delete keep working.
 >
 > OTHER FEATURES
-> - Focus session (button on Home): reading or work with walk breaks, in a Live Activity on the Lock Screen and in the Dynamic Island; end and rate it there or in the app. If the user is already exercising, it starts an exercise session instead. A built-in personal experiment varies walk-break lengths slightly (Settings > Personal experiment turns it off); Methods reports the results.
+> - Focus session (button on Home): reading or work with walk breaks, in a Live Activity on the Lock Screen and in the Dynamic Island; end and rate it there or in the app. If the user is already exercising, it starts an exercise session instead. The first stretch lasts as long as the button says; after it a built-in personal experiment varies the walk breaks (5 or 10 minutes) and the later stretches (25 or 50 minutes) (Settings > Personal experiment turns it off); Methods reports the results.
 > - How do you feel? (Home): a short answer kept on the device.
 > - Widgets: the picture on the Home Screen (small, medium) and Lock Screen.
 > - Notifications, all local: rare strain alerts, a weekly summary on Sunday evening, a time-sensitive nudge to walk during focus.

@@ -26,6 +26,10 @@ before.**
   the next stretch's carry-over of it is 0 too; "first stretch" was always a column of the regression. The analysis tag stays `analysis-v2`.
 - Sessions from before keep their own probabilities, so units of both protocols go into one analysis.
 - While a workout is recognised the session has no stretches, and the button says "Start focus".
+- *Added on 25 December, about 12:25 PST, after a review; sections 3 to 6 are not touched by it.* **A press hands over the minutes the button showed**, and the first stretch has them. The button reads
+  the day a moment before it is pressed, and on the first look of a morning the settlement can turn the hill in between: "Focus 40 min" would have begun 25. When the two differ, that
+  stretch has no level (nil, also where a winner is settled); the walk after it and the later stretches are planned for the new hill, and drawn as before. No drawn unit, no probability and no
+  simulation changes: in the simulations nobody presses a button.
 
 ## 3. What it costs
 
@@ -102,8 +106,9 @@ the whole grid. **All five criteria hold at every point, and nothing that would 
 | Simulation 5, "probably no difference" reached at 365 units | 87.8% / 86.9% | 88.7% / 87.4% |
 
 - **Where it can speak.** At h = 0.005 and 0.01 there are 56 to 82 looks a sequence that can speak. At h = 0.02 there are 24 in simulation 1 and 0.1 in simulation 2; at h = 0.03 none.
-  Where people stop that early, the comparison now says nothing within the year. Before, it still spoke about the walk there, and held the reading length back in every
-  sequence.
+  Where people stop that early, the comparison now says nothing within the year. Before, only the reading length had enough units there, from its first stretches, and the gate held it back
+  in every sequence; the walk, which never counted a first stretch, had too few then as well. (Corrected on 25 December after a review: this paragraph had said that the walk could still
+  be spoken about.)
 - **The quick version's risk stays 0.01**, by the rule of section 5: in simulation 2 the reading length's false verdicts without the gate are 8.1% there and 5.6% at h = 0.005.
 - **The weekly job's own example** (70 days with three stretches read a day; `ExperimentAnalysisJobTests`, which runs only on a Mac) was worked through on Linux with the pure packages. The reading
   length has 140 units there instead of 210, and both conclusions still come in the same weeks: the ten-minute walk "helps", the reading length "probably no difference".

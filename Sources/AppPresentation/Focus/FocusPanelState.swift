@@ -19,16 +19,20 @@ public struct FocusPanelState: Sendable, Equatable {
     public let nextWalkMinutes: Int?
     /// On a walk: a focused stretch follows it (`NextWalk.returnsToFocus`). False off a walk, and on the last one before the limit.
     public let returnsToFocus: Bool
+    /// The stretches after the first are drawn for the personal comparison in this session (`FocusSessionState.experimentArm`). False
+    /// where one rhythm holds all along: the comparison off, a short-term alert, the person's own times.
+    public let lengthsChange: Bool
 
     public init(
         progress: SessionProgress, bucket: ProgressBucket, segmentRating: SegmentRatingPrompt?, nextWalkMinutes: Int? = nil,
-        returnsToFocus: Bool = false
+        returnsToFocus: Bool = false, lengthsChange: Bool = false
     ) {
         self.progress = progress
         self.bucket = bucket
         self.segmentRating = segmentRating
         self.nextWalkMinutes = nextWalkMinutes
         self.returnsToFocus = returnsToFocus
+        self.lengthsChange = lengthsChange
     }
 
     /// 会话在 `date` 的面板；已结束（含已过兜底而未落库）为 nil。
@@ -39,7 +43,8 @@ public struct FocusPanelState: Sendable, Equatable {
             bucket: ProgressBucket.bucket(fraction: Self.fraction(of: progress.interval, at: date)),
             segmentRating: Self.segmentRating(session: session, at: date),
             nextWalkMinutes: NextWalk.minutes(in: session, at: date),
-            returnsToFocus: NextWalk.returnsToFocus(in: session, at: date)
+            returnsToFocus: NextWalk.returnsToFocus(in: session, at: date),
+            lengthsChange: session.experimentArm != nil
         )
     }
 
@@ -62,7 +67,8 @@ public struct FocusPanelState: Sendable, Equatable {
     /// 同一面板去掉分段自评条（设置里关掉了自评，或这一条已经点过）。
     public var withoutSegmentRating: FocusPanelState {
         FocusPanelState(
-            progress: progress, bucket: bucket, segmentRating: nil, nextWalkMinutes: nextWalkMinutes, returnsToFocus: returnsToFocus
+            progress: progress, bucket: bucket, segmentRating: nil, nextWalkMinutes: nextWalkMinutes, returnsToFocus: returnsToFocus,
+            lengthsChange: lengthsChange
         )
     }
 

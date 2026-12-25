@@ -96,7 +96,7 @@ struct SettingsScreen: View {
         case .hardwareChanges:
             HardwareChangesPage(model: ProfileSettingsModel(settings: environment, health: environment))
         case .rhythm:
-            RhythmSettingsScreen(model: RhythmTableModel(settings: environment), todayTier: todayTier)
+            RhythmSettingsScreen(model: environment.rhythmTable, todayTier: todayTier)
         case .alertLayers:
             AlertLayersPage(model: NotificationSettingsModel(settings: environment, permission: environment, whoop: environment))
         case .data:
@@ -180,7 +180,7 @@ private struct SettingsRootPage: View {
             YouSection(open: open)
         case .sceneFocus:
             SceneFocusSection(
-                model: SceneFocusSettingsModel(settings: environment), rhythm: RhythmTableModel(settings: environment), todayTier: todayTier,
+                model: SceneFocusSettingsModel(settings: environment), rhythm: environment.rhythmTable, todayTier: todayTier,
                 open: open
             )
         case .notifications:

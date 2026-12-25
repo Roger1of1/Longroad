@@ -86,7 +86,7 @@ Print the code at least 2.5 cm wide and scan it once from the printed page. Ask 
 |---|---|---|
 | Do I need an Apple Watch? | Yes, and you have to wear it to sleep. With only an iPhone, Longroad can count your steps, but it can't draw your day. | 要，而且睡觉时要戴着。只有 iPhone 的话能数步数，画不出你的一天。 |
 | Is it medical? | No. It is for general wellness only and is not a medical device; it doesn't say whether you have a health condition. For medical decisions, talk with your doctor. | 不是医疗器械，只作健康参考，不判断你有没有健康问题。医疗决定请咨询医生。 |
-| Where does my data go? | It stays on your iPhone: no account, no server. In the test version, Apple's TestFlight shows me crash reports, how often the app is opened, and the feedback you choose to send. | 只留在你的 iPhone 上，没有账号，也没有服务器。测试版里，Apple 的 TestFlight 会给我看崩溃报告、打开次数和你主动发的反馈。 |
+| Where does my data go? | It stays on your iPhone: no account, no server. In the test version, Apple's TestFlight shows me your iPhone model and iOS version, when you installed the app and how often you open it, crash reports, and the feedback you choose to send. | 只留在你的 iPhone 上，没有账号，也没有服务器。测试版里，Apple 的 TestFlight 会给我看你的 iPhone 型号和 iOS 版本、安装日期、打开次数、崩溃报告和你主动发的反馈。 |
 | Why is my body age older than I am? | Something in it is less good than is typical for your age and sex, most often the watch's cardio fitness reading. The page shows which. It is an estimate by our own formula, and it doesn't predict how long you will live. | 有一项不如同龄同性别的一般水平，多半是手表测的心肺适能，页面上写着是哪项。这是按我们自己的公式估的，不预测寿命。 |
 | Why is the person old today? | Last night was rougher than your usual: less sleep, a late bedtime, or a poorer rest. Tap the person and it says which. About one day in four is like that. | 昨晚比你平常差：睡得少、睡得晚，或者没歇好。点一下小人就知道是哪个。大约四天里有一天会这样。 |
 | How long until it knows me? | One night with the watch is enough for a first picture. The hill needs about four weeks of nights to learn your usual, and the nights your watch recorded in the last 90 days already count. | 戴着表睡一晚，就有第一张画。山坡要大约四周才知道你平常什么样，最近 90 天里已有的夜晚也算。 |
@@ -110,7 +110,7 @@ Say so, and write down what they would want to hear.
 | Night data only from Apple Watch, through Apple Health; other sources of nights are left out | `App/BuildVariant.swift`, `SourceAllowlist`, privacy policy |
 | Reads Apple Health, writes nothing | `App/Adapters/HealthKitAuthorizer.swift` (`toShare: []`), privacy policy |
 | No server, no account, no ads, no analytics | privacy policy; no third-party package (`ThirdPartyDependencyGuardTests`) |
-| What TestFlight shows a developer: crash logs, sessions, installation date, feedback; people from a public link stay anonymous | Apple, "Invite external testers", "View build status and metrics", "Beta tester feedback", read on 25 December 2026 |
+| What TestFlight shows a developer: the device and its iOS version, crash logs, sessions, installation date, feedback; people from a public link stay anonymous | Apple, "Invite external testers", "View build status and metrics", "Beta tester feedback", read on 25 December 2026 |
 | Hill: the last 7 nights against your own last weeks; 28 scored nights for the first usual; the first launch reads 90 days back | `EngineParameters.SWC`, `BackfillPlanner.windowDays`, `docs/specs/ui-scene-elements.md` |
 | Person: the best quarter of your own recent days a kid, the hardest quarter an old person (27 to 29 in 100 days in the simulation) | `docs/plans/2026-11-10-figure-daily-age-design.md` |
 | Body age: the four signals; no number without a recent fitness reading or under 7 scored nights | the plan, sections 4.2 and 4.3; AgeEngine 3.7.1 |

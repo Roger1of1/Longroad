@@ -108,8 +108,8 @@ public enum PrivacyPolicyContent {
         ]),
         PrivacyPolicySection(topic: .testVersions, title: LocalizedCopy(en: "Test Versions", zhHans: "测试版"), paragraphs: [
             LocalizedCopy(
-                en: "A test version from Apple's TestFlight has nothing to buy. TestFlight shares with us crash reports, how often the app is opened and the feedback you send.",
-                zhHans: "从 Apple 的 TestFlight 装的测试版没有任何要买的东西。TestFlight 会把崩溃报告、打开次数和你发的反馈分享给我们。"
+                en: "A test version from Apple's TestFlight has nothing to buy. TestFlight shares with us your iPhone model and iOS version, when you installed the app and how often you open it, crash reports and the feedback you send.",
+                zhHans: "从 Apple 的 TestFlight 装的测试版没有任何要买的东西。TestFlight 会把你的 iPhone 型号和 iOS 版本、安装日期、打开次数、崩溃报告和你发的反馈分享给我们。"
             ),
         ]),
         PrivacyPolicySection(topic: .deletingData, title: LocalizedCopy(en: "Deleting Your Data", zhHans: "删除你的数据"), paragraphs: [

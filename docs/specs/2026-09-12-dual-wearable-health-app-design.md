@@ -1068,7 +1068,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 | 入口 | 手势 | 开始的会话 |
 |---|---|---|
 | 组件按钮（`Button(intent:)`，一个按钮） | 单击 | 当前识别为运动 → 运动会话；否则读书会话 |
-| app 首页「Start focus」按钮（D-UI-10 第 1、2 条，A1） | 单击 | 与组件按钮同一选型（`FocusSessionService.start(kind: nil)`），按下即开始、不留取消窗；会话中按钮原地变「End focus」。单击画面开读书、双击开运动 2026-10-09 取消。Since 25 December 2026 (D-UI-25 item 7) it names the first stretch: "Focus 40 min", with a timer for its mark (`FocusSessionService.focusMinutes()`); "Start focus" stands while a workout is recognised, and on the widget |
+| app 首页「Start focus」按钮（D-UI-10 第 1、2 条，A1） | 单击 | 与组件按钮同一选型（`FocusSessionService.start(kind: nil)`），按下即开始、不留取消窗；会话中按钮原地变「End focus」。单击画面开读书、双击开运动 2026-10-09 取消。Since 25 December 2026 (D-UI-25 item 7) it names the first stretch: "Focus 40 min", with a timer for its mark (`FocusSessionService.focusMinutes()`, handed back by the press: `start(saidMinutes:)`); "Start focus" stands while a workout is recognised, and on the widget |
 | 快捷指令 / Siri / 操作按钮 | App Shortcut | "开始读书专注""开始运动专注""结束专注"三条（英文 "Start Reading Focus" "Start Exercise Focus" "End Focus"；短语 "Start reading focus in Longroad" 等，中文短语沿用「用 Longroad 开始读书专注」，第 11.8 节）；用户可在快捷指令里把它与系统专注模式串成自动化 |
 
 选型只看活动识别（10.4）：原写的「HealthKit 有进行中锻炼」读不到——别的 app（手表的「体能训练」、WHOOP）正在进行的锻炼不对第三方开放，HealthKit 只在结束后给锻炼记录（D-UI-10 第 24 条）。所以刚在手表上开始锻炼、识别还没认出运动时按开始，开的是读书会话；运动专注要明确开时用快捷指令那一行。
@@ -1082,7 +1082,7 @@ D：慢性睡眠债  D = 近 14 天每个完整清醒段超出 16 h 的部分，
 - 到点起身沿路走几分钟：走动段内小人沿路径前进，位移由系统计时进度驱动（`ProgressView(timerInterval:)` 的进度映射到 u → u + Δu_walk，Δu_walk = 走动段分钟数 × 80 步/分 对应的 u 增量），不等步数同步；走完 reload，小人停在按真实步数算出的新高度（可能比计时位移略前或略后）。
 - 走动段结束自动进入下一读段，循环，直到本人点一下结束（组件按钮在会话中变为"结束"；app 内首页的「Start focus」原地变「End focus」）；**超过 3 小时自动收尾**兜底。
 - Live Activity：内容状态一次带上读段与走动段的两个时间区间；`staleDate` = 读段结束时刻，视图在 `isStale` 时改画走动姿态与走动段进度，不需要 app 醒来更新；锁屏与灵动岛显示同一姿态快照（D-UI-9 起画成页边里的姿势小人）。Live Activity 与灵动岛的进度条一律正计时、随时间填满，不出数字（A2）。The last segment going stale at its end is the session's timeout (Roger, 1 November 2026, decision 14): the activity then draws the end state ("Focus ended", the standing figure) without rating figures, instead of the last segment, until the app ends it. A content that went stale earlier cannot redraw then (one stale date per content); the app's reconciliation at its next launch ends it.
-- 走动节奏表（由今晨坡度定，可在设置页改；阶段 4 实验期间由第 9.2 节的随机化覆盖; since 25 December 2026 not the first stretch of a session, which always has this table's length or the person's own）：
+- 走动节奏表（由今晨坡度定，可在设置页改；阶段 4 实验期间由第 9.2 节的随机化覆盖; since 25 December 2026 not the first stretch of a session, which always has the length the focus button named: this table's, the person's own, or what a settled comparison found）：
 
 | 坡度 | 读段 | 走动段 |
 |---|---|---|

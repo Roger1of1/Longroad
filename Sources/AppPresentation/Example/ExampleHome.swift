@@ -232,7 +232,7 @@ extension ExampleHome: FocusPort {
         nil
     }
 
-    public func startFocus() async throws -> FocusSessionState {
+    public func startFocus(minutes: Int?) async throws -> FocusSessionState {
         refuse(.startFocus)
         throw ExampleRefusal(write: .startFocus)
     }

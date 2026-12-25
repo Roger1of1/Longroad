@@ -44,7 +44,8 @@ enum ExperimentFixture {
         factorModes: [ExperimentFactor: FactorMode] = [:],
         dayLabels: Set<ContextLabel> = [.weekend, .late],
         isRestDay: Bool? = true,
-        timezoneOffset: TimeInterval? = nil
+        timezoneOffset: TimeInterval? = nil,
+        firstReadingMinutes: Int? = nil
     ) -> ExperimentContext {
         ExperimentContext(
             enabled: enabled,
@@ -59,7 +60,8 @@ enum ExperimentFixture {
             cycleID: cycleID,
             dayLabels: dayLabels,
             isRestDay: isRestDay,
-            timezoneOffset: timezoneOffset
+            timezoneOffset: timezoneOffset,
+            firstReadingMinutes: firstReadingMinutes
         )
     }
 

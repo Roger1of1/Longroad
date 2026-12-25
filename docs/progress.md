@@ -102,7 +102,7 @@
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`. Draft
   pull request Roger1of1/Longroad#7 (`main` ← the work branch) is open for the outside team's line comments (D-15). A merge
   needs a green Mac round on the branch's final head and Roger's explicit approval.
-- **Versions** (of the work branch; `claude/clear-first-minute` is at AgeEngine 3.8.0, SceneEngine 3.15.0 and SceneRendering 3.41.0, the entry of 24 December): ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
+- **Versions** (of the work branch; `claude/clear-first-minute` is at AgeEngine 3.8.0, SceneEngine 3.15.0, SceneRendering 3.41.0 and Experiment 1.3.0, the entry of 24 December): ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
   1.4.0, SceneRendering 3.38.0 (the scene Home's words kept off the drawn figure at its drawn height, 17 December 2026;
   3.37.0 the drawn figure's transitions of posture, Three Ages v4, 16 December; 3.36.0 the drawn
   widget's shadow and its figure without the pale box, 3.35.0 the drawn figure's lean into the slope, 3.34.0 the drawn
@@ -619,6 +619,8 @@ hand-over says what it has to show.
    - *Underneath:* the button names the length before it is pressed, so a session's first stretch now has the day's own length and is no longer drawn (Experiment 1.3.0, `rhythm-2x2-v2`). The later stretches
      and every walk are drawn as before.
    - *The price:* the comparison of reading lengths learns from the second stretch on, more slowly, and nothing from a person who only ever does one stretch.
+   - *After a review:* a press hands over the minutes the button showed, so they hold when the morning's settlement turns the hill in between; the first session's line on changing lengths stands only
+     where they change; Settings' walk-rhythm table shows a settled comparison's minutes, as the button does.
    - *Checked:* the stopping and answering simulations again on the new planner, preregistered in [the paper](plans/2026-12-25-focus-first-stretch.md) before they ran. 1,000 sequences on the whole grid:
      all five criteria hold (previews page, [section 45](replay-previews-linux.md)). The official numbers are the Mac's, still to be run.
 3. **A public TestFlight link, for at most 200 people.** [release/public-test.md](release/public-test.md) is brought up to the yes. The privacy policy has a new section, "Test Versions", in the app, in
@@ -628,7 +630,7 @@ hand-over says what it has to show.
 1. The main line's Mac round on `claude/clear-first-minute`, by 27 or 28 December, and the first Beta on Roger's phone by 30 December
    ([the hand-over](handoffs/clear-first-minute.md)).
 2. The public TestFlight link: its page, the notes for App Review and the group of at most 200 people are set up from [release/public-test.md](release/public-test.md) by 28 December, by the
-   main line in App Store Connect. The hosted privacy page (`Roger1of1/longroad-privacy`) takes the new section from `docs/privacy-site/index.html` before that link goes out.
+   main line in App Store Connect. The hosted privacy page (`Roger1of1/longroad-privacy`) takes the new section from `docs/privacy-site/index.html` before the first build goes to App Review (3 January).
 3. Ten seconds with strangers on the phone on 5 or 6 January, the freeze on 8 January, the videos from 12 to 14 January.
 4. After that, the character's own animation, from the drawings there are first.
 Nothing is merged into the work branch or `main` before his yes.

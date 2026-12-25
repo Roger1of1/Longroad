@@ -54,9 +54,12 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     (Roger's yes on 25 December; three first-time readers took "Start focus" with a book for reading, meditation or Do Not Disturb). The
     minutes are the day's own, 25 to 50, or the person's own from Settings, and the first stretch always has them; the personal comparison
     varies the walks and the stretches after it ([the paper](docs/plans/2026-12-25-focus-first-stretch.md)). While a workout is recognised
-    it says "Start focus", and so does the widget's button, with the same timer. In every build, the public one included;
+    it says "Start focus", and so does the widget's button, with the same timer. A press hands over the minutes it showed
+    (`FocusPort.startFocus(minutes:)`), so they hold when the morning's settlement turns the hill in between. The first session's line on the
+    changing lengths stands only where they change (`FocusPanelState.lengthsChange`), and Settings' walk-rhythm table shows what a settled
+    comparison found, as the button does (`RhythmTableModel.standard(for:)`). In every build, the public one included;
   - the privacy policy has a section "Test Versions", for whoever comes through the public TestFlight link: nothing to buy, and TestFlight
-    passes on crash reports, how often the app is opened and the tester's feedback (dated December 25, 2026, in the app, in
+    passes on the tester's iPhone model and iOS version, the day of the installation, how often the app is opened, crash reports and their feedback (dated December 25, 2026, in the app, in
     `docs/privacy-policy.md` and in the hosted page's source);
   - the day's sentences say what to do in plain words ("Take a 25-min walk", "In bed by 10:45 PM");
   - two totals for the same steps on one page are one number (`StepsCurve.cumulative` counts the hour that holds the waking moment, as the total does);
@@ -119,7 +122,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       reading length of a session's first stretch is not drawn but the day's own, and its unit has no probability for that factor
       (`pInterval` nil); the walks and the later stretches are drawn as before, from the same positions of the generator. The analysis and
       its tag (`analysis-v2`) are unchanged, and units of both protocols go into one analysis. `ArmsAndConstantsTests`,
-      `ExperimentPlannerTests`, `ExperimentLifecycleTests` and `ExperimentAnalyzerTests` have the new expectations. No engine replay number
+      `ExperimentPlannerTests`, `ExperimentLifecycleTests` and `ExperimentAnalyzerTests` have the new expectations. A length the button named
+      (`ExperimentContext.firstReadingMinutes`) goes before the day's own, without a level; nil gives the same plan bit for bit. No engine replay number
       moves; the stopping simulations were run again (`docs/replay-previews-linux.md`; the official run is the Mac's).
     - `AppPreferences.healthChoice` (no version of its own): what was said about Health on the first screen, "requested" or "deferred";
       optional, not encoded when nil, never written by a build without the sample day, not taken from a backup.

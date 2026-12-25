@@ -1284,9 +1284,9 @@ The widget (small and medium, added from the gallery):
 - Settings → Battery after three days: Longroad ___ %
 
 A focus session on Home (plan 3.10 (i) and (j), 3.12 (g)):
-- The button at rest says "Focus" and the day's minutes (50, 40, 30 or 25 from the best kind of day to the hardest, or the time set in Settings), with a small timer, whole and beside "How do
+- The button at rest says "Focus" and the day's minutes (50, 40, 30 or 25 from the best kind of day to the hardest; or the time set in Settings, or what the personal experiment has settled), with a small timer, whole and beside "How do
   you feel?": □ yes　□ cut off or on two lines　□ no ___
-- The headline after the press names an end that many minutes away, every time, also with "Personal experiment" on; the stretches after the first walk may be longer or shorter:
+- The headline after the press names an end that many minutes away, to the nearest five minutes, every time, also with "Personal experiment" on; the stretches after the first walk may be longer or shorter:
   □ yes　□ no ___
 - Another time set in Settings, and back on Home: the button has it at once: □ yes　□ no ___
 - The headline names the end ("Focus until about 10:20 AM") and what comes then ("Then walk 10 min"); the page fills in the foot card; nothing stands over the person:

@@ -17,6 +17,10 @@ public struct ExperimentContext: Sendable, Equatable {
     public let userOverride: Rhythm?
     /// `start(kind:rhythm:)` 显式传入的节奏（快捷指令）；nil = 没传。
     public let explicitRhythm: Rhythm?
+    /// How long the focus button said the first stretch would be, when it was pressed ("Focus 40 min", D-UI-25); nil: the session was
+    /// begun somewhere that names no minutes (the widget, Siri). The day's hill can be settled between the button's reading of it and
+    /// the press; what the person was told holds.
+    public let firstReadingMinutes: Int?
     /// 该档的个人默认节奏（`PersonalRhythm.personalDefault(tier:modes:)`：规格 10.5 的表节奏，已定案的因子换成赢家；不含用户覆盖）：
     /// 跳过时的兜底，也是 `tableDefault` 因子的取值来源（回表的因子在个人默认里就是表值）。阶段 4 Task 10 之前是 `Rhythm.standard(for: tier)`，
     /// 没有定案的因子时两者相同。
@@ -50,7 +54,8 @@ public struct ExperimentContext: Sendable, Equatable {
         dayLabels: Set<ContextLabel>,
         isRestDay: Bool?,
         timezoneOffset: TimeInterval? = nil,
-        segmentPromptsEnabled: Bool = true
+        segmentPromptsEnabled: Bool = true,
+        firstReadingMinutes: Int? = nil
     ) {
         self.enabled = enabled
         self.seed = seed
@@ -66,6 +71,7 @@ public struct ExperimentContext: Sendable, Equatable {
         self.isRestDay = isRestDay
         self.timezoneOffset = timezoneOffset
         self.segmentPromptsEnabled = segmentPromptsEnabled
+        self.firstReadingMinutes = firstReadingMinutes
     }
 
     /// 该因子的处理方式；缺键为 `randomized`。

@@ -66,7 +66,7 @@ picture means?
 3. Did the sky (your energy: high, medium, low) match your day: most days, some, few?
 
 **What I can see**
-- The app sends nothing. TestFlight, which is Apple's, shows me crash reports, how often the app was opened, and the feedback you send with your screenshots.
+- The app sends nothing. TestFlight, which is Apple's, shows me your iPhone model and iOS version, when you installed the app and how often you open it, crash reports, and the feedback you send with your screenshots.
   Look at a screenshot before you send it: it shows your readings.
 
 **At week 2 and at the end, a backup (only if you agree)**
@@ -123,7 +123,7 @@ The test lasts about 4 to 6 weeks. A test build works for up to 90 days; TestFli
 2. 山坡（恢复）和你这一周的感觉对得上吗：大多数天、有些天、很少？
 3. 天空（精力）和你这一天对得上吗：大多数天、有些天、很少？
 
-**我能看到什么：** app 不发送任何东西。Apple 的 TestFlight 会给我看崩溃报告、打开次数和你发的反馈。截图里有你的读数，发之前看一眼。
+**我能看到什么：** app 不发送任何东西。Apple 的 TestFlight 会给我看你的 iPhone 型号和 iOS 版本、安装日期、打开次数、崩溃报告和你发的反馈。截图里有你的读数，发之前看一眼。
 
 **第 2 周和最后，一份备份（你同意才做）：** Longroad 的设置 → 你的数据 → 加密导出备份，设一个口令；文件和口令分开发给我。里面有你的健康记录，只有我和
 我电脑上的分析会读；报告只写次数和差别，不写你的数值；试用结束或你要求时就删。随时可以退出。

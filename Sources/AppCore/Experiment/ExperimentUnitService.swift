@@ -102,9 +102,13 @@ public actor ExperimentUnitService: ExperimentPlanning {
 
     // MARK: - ExperimentPlanning
 
-    public func plan(sessionID: UUID, start: Date, kind: FocusKind, tier: StatusTier?, explicitRhythm: Rhythm?) async -> SessionPlan {
+    public func plan(
+        sessionID: UUID, start: Date, kind: FocusKind, tier: StatusTier?, explicitRhythm: Rhythm?, firstReadingMinutes: Int? = nil
+    ) async -> SessionPlan {
         await exclusively {
-            let context = await context(kind: kind, tier: tier, explicitRhythm: explicitRhythm, at: start)
+            let context = await context(
+                kind: kind, tier: tier, explicitRhythm: explicitRhythm, firstReadingMinutes: firstReadingMinutes, at: start
+            )
             let plan = ExperimentPlanner.plan(sessionID: sessionID, start: start, context: context)
             guard !plan.units.isEmpty else { return plan }
             do {
@@ -115,7 +119,8 @@ public actor ExperimentUnitService: ExperimentPlanning {
             } catch {
                 logger.error("实验单元写库失败，本场不随机化、用表节奏：\(String(describing: error), privacy: .public)")
                 return SessionPlan(
-                    rhythms: Array(repeating: context.fallbackRhythm, count: plan.rhythms.count), units: [], experimentTag: nil
+                    rhythms: context.fallbackRhythm.pairs(plan.rhythms.count, firstReadingMinutes: firstReadingMinutes), units: [],
+                    experimentTag: nil
                 )
             }
         }
@@ -333,14 +338,16 @@ public actor ExperimentUnitService: ExperimentPlanning {
         }
     }
 
-    private func context(kind: FocusKind, tier: StatusTier?, explicitRhythm: Rhythm?, at start: Date) async -> ExperimentContext {
+    private func context(
+        kind: FocusKind, tier: StatusTier?, explicitRhythm: Rhythm?, firstReadingMinutes: Int?, at start: Date
+    ) async -> ExperimentContext {
         let row = await owningRow(at: start)
         return ExperimentContextBuilder.context(
             kind: kind, tier: tier, explicitRhythm: explicitRhythm,
             preferences: AppPreferences.load(from: defaults),
             latestOutput: await latestEngineOutput(of: row),
             cycleID: row?.cycleID.rawValue ?? "", seed: seed, factorModes: lifecycle(), isRestDay: isRestDay(start),
-            timezoneOffset: TimeInterval(timeZone.secondsFromGMT(for: start))
+            timezoneOffset: TimeInterval(timeZone.secondsFromGMT(for: start)), firstReadingMinutes: firstReadingMinutes
         )
     }
 

@@ -477,8 +477,9 @@ public final class SceneScreenModel {
     // MARK: - 会话（首页的「Start focus」/「End focus」；App Shortcuts 与组件各有自己的入口）
 
     /// 开始一场专注（按下即开始，类型由会话服务按此刻的识别结果定）。锁定 → 付费墙；未判定 → 空操作；端口不放行（锁定或删除进行中）→
-    /// 「没能开始」。
+    /// 「没能开始」。The first stretch is as long as the button says under the finger (`focusMinutes`, taken before anything is waited for).
     public func startFocus() async {
+        let said: Int? = focusMinutes
         let state = chrome
         if state.isPendingEntitlement { return }
         if state.isLocked {
@@ -491,7 +492,7 @@ public final class SceneScreenModel {
             return
         }
         do {
-            session = try await focusPort.startFocus()
+            session = try await focusPort.startFocus(minutes: said)
         } catch AppCoreError.sessionAlreadyActive {
             await refreshSession()
         } catch {

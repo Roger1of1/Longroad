@@ -87,6 +87,43 @@ struct ExperimentPlannerTests {
         #expect(Set(later.map { $0[0].walkingMinutes }) == [5, 10])
     }
 
+    /// The morning's settlement can turn the hill between the button's reading of it and the press: "Focus 40 min" then starts 40 minutes on
+    /// a day whose own length is 25. That stretch has no level, whatever the factor's mode, and nothing else in the plan moves.
+    @Test("The first stretch is as long as the button said when it was pressed, though the day's own length has changed since; the rest of the plan stays")
+    func firstStretchKeepsWhatTheButtonSaid() throws {
+        for interval in FactorMode.allCases {
+            let modes: [ExperimentFactor: FactorMode] = [.readingInterval: interval]
+            let table: Rhythm = PersonalRhythm.personalDefault(tier: .recover, modes: modes)
+            let own = plan(ExperimentFixture.context(tier: .recover, tableRhythm: table, factorModes: modes))
+            let said = plan(ExperimentFixture.context(tier: .recover, tableRhythm: table, factorModes: modes, firstReadingMinutes: 40))
+            #expect(own.rhythms[0].readingMinutes != 40)
+            #expect(said.rhythms[0] == Rhythm(readingMinutes: 40, walkingMinutes: own.rhythms[0].walkingMinutes), "\(interval)")
+            #expect(Array(said.rhythms.dropFirst()) == Array(own.rhythms.dropFirst()) && said.experimentTag == own.experimentTag)
+            let first = try #require(said.units.first)
+            #expect(first.assignedReadingMinutes == 40 && first.intervalHigh == nil && first.pInterval == nil, "\(interval)")
+            #expect(said.units.dropFirst().first?.carryIntervalHigh == nil, "\(interval)")
+            // The same number as the day's own is the same plan, a settled comparison's level included.
+            let same = plan(ExperimentFixture.context(
+                tier: .recover, tableRhythm: table, factorModes: modes, firstReadingMinutes: table.readingMinutes
+            ))
+            #expect(same == own, "\(interval)")
+        }
+        // Nothing drawn (the comparison off, an alert, their own times): the first stretch as said, the rest the day's.
+        for context in [
+            ExperimentFixture.context(enabled: false, tier: .recover, firstReadingMinutes: 40),
+            ExperimentFixture.context(tier: .recover, acute: true, firstReadingMinutes: 40),
+            ExperimentFixture.context(tier: .recover, userOverride: FocusConstants.Rhythms.recover, firstReadingMinutes: 40),
+        ] {
+            let result = plan(context)
+            #expect(result.rhythms == FocusConstants.Rhythms.recover.pairs(ExperimentConstants.pairsPerSession, firstReadingMinutes: 40))
+            #expect(result.units.first?.assignedReadingMinutes == 40 && result.units.dropFirst().first?.assignedReadingMinutes == 25)
+            #expect(result.units.allSatisfy { $0.pInterval == nil && $0.skipReason != nil } && result.experimentTag == nil)
+        }
+        // A workout has no stretches: nothing to hold to.
+        let workout = plan(ExperimentFixture.context(kind: .exercise, firstReadingMinutes: 25))
+        #expect(workout == plan(ExperimentFixture.context(kind: .exercise)))
+    }
+
     @Test("计划：运动会话无单元、无标签")
     func exerciseSessionHasNoUnits() {
         let result = plan(ExperimentFixture.context(kind: .exercise, tier: .care))

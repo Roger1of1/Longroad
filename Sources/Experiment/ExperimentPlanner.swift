@@ -10,7 +10,9 @@ import VitalsCore
 /// - **The first stretch is not drawn** (`rhythm-2x2-v2`, 25 December 2026, D-UI-25): the focus button says how long it will be ("Focus 40
 ///   min") before it is pressed, so pair 0's reading has the day's own length, `ExperimentContext.fallbackRhythm`'s. While the interval factor
 ///   is drawn, that unit's level and p are nil, as for a factor back on the table: its treatment column is 0, and so is the next unit's
-///   carry-over of it. The walk after it and every later stretch are drawn as they were in v1, the same draw for the same pair.
+///   carry-over of it. The walk after it and every later stretch are drawn as they were in v1, the same draw for the same pair. A press
+///   hands over the minutes the button showed (`ExperimentContext.firstReadingMinutes`): they hold even when the day's hill has been
+///   settled since, whatever the factor's mode, and that stretch then has no level.
 /// - 跳过（`skipReason(for:)` 非 nil）：整对都用 `explicitRhythm ?? userOverride ?? tableRhythm`，单元照出、带原因，p 与水平全为 nil。
 /// - 单元 k 的起止取 `plannedSegments(kind:start:rhythms:)` 的第 k 个读段；W_k 取第 k − 1 对的走动，I_k 取第 k 对的读段；
 ///   carry = 上一单元的 (W, I)。段表超出预抽对数的部分复用最后一对的节奏，不是独立抽样：那些位置的 p 与水平记 nil。
@@ -32,10 +34,13 @@ public enum ExperimentPlanner {
                 ? assignment(.walkLength, pair: pair, sessionID: sessionID, context: context, tableMinutes: context.tableRhythm.walkingMinutes)
                 : Assignment(high: nil, probability: nil, minutes: context.fallbackRhythm.walkingMinutes)
         }
-        let intervals = (0..<pairs).map { pair in
+        var intervals = (0..<pairs).map { pair in
             skip == nil
                 ? assignment(.readingInterval, pair: pair, sessionID: sessionID, context: context, tableMinutes: context.tableRhythm.readingMinutes)
                 : Assignment(high: nil, probability: nil, minutes: context.fallbackRhythm.readingMinutes)
+        }
+        if let said = context.firstReadingMinutes, said != intervals[0].minutes {
+            intervals[0] = Assignment(high: nil, probability: nil, minutes: said)
         }
         let rhythms = (0..<pairs).map { Rhythm(readingMinutes: intervals[$0].minutes, walkingMinutes: walks[$0].minutes) }
 

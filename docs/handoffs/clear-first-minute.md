@@ -82,7 +82,8 @@ All stored additions are optional and left out of the encoding when they are nil
 10. **Nothing is read from Health before the first screen is answered** (`HealthConsent.admitsReading`). A new way in to the engine goes through `AppEnvironment.hub`;
     `HealthConsentGuardTests` fails on any other.
 11. **The focus button keeps its word.** Its minutes and the first stretch's come from one rule (`PersonalRhythm.resolve`, through `FocusSessionService.focusMinutes()` and the planner's
-    fallback). Whoever changes how a session's rhythm is chosen changes both; `ExperimentWiringTests` presses the button on every kind of day.
+    fallback), and a press hands over the minutes it showed (`FocusSessionService.start(saidMinutes:)`). Whoever changes how a session's rhythm is chosen changes both, and Settings' table
+    (`RhythmTableModel`), which reads the same rule; `ExperimentWiringTests` presses the button on every hill, on a morning not settled yet and on one with an alert.
 12. **A time that is estimated** is said by `ApproximateClock`: the quarter hour it falls on, or the next one. A time that is planned (a focus stretch, on the widget) is said to
     the minute.
 
@@ -114,10 +115,12 @@ against stub SDKs. New or changed tests worth reading first when something is re
   `ProfileSettingsModelTests`, `SceneScreenFocusTests` and `FocusPanelStateTests` ("Remind me then" where notifications are refused), `SceneVocabularyTests`, `SessionWithoutSceneTests`;
   UI: `HomeAnswersTests` (`testADayWithoutASentenceIsToldByThePerson`, `testTheSkyUnderScrollingWordsHearsATap`), `SampleDayTests` (Apple's sheet without an answer), the
   tour's `home-scene-noAdvice`.
-- **The focus button and the comparison under it** (25 December, noon): `ExperimentWiringTests` (three new ones: the minutes on the button are the first stretch's), `ExperimentUnitServiceTests`,
-  `ExperimentAnalysisJobTests` (its made-up person's first stretch no longer counts), `HomeLayoutTests`, `SceneScreenFocusTests`, `PrivacyPolicyContentTests` (a new section). **One long run of its own,
+- **The focus button and the comparison under it** (25 December, noon): `ExperimentWiringTests` (four new ones: the minutes on the button are the first stretch's, also when the morning is settled
+  between a look and a press), `ExperimentUnitServiceTests`, `ExperimentAnalysisJobTests` (its made-up person's first stretch no longer counts), `HomeLayoutTests`, `SceneScreenFocusTests`,
+  `FocusPanelStateTests`, `RhythmTableModelTests` (Settings shows what a settled comparison found), `PrivacyPolicyContentTests` (a new section). **One long run of its own,
   about 20 minutes, needed once:** `DV_SLOW_TESTS=1 DV_EXPERIMENT_MC_FULL=1 swift test --filter AttritionNullSimulationTests`. It is the official run of the simulations in
-  [the paper](../plans/2026-12-25-focus-first-stretch.md), section 6; the Linux numbers there are a preview. A false-verdict rate above 7.1% stops the button's minutes (the paper's section 5).
+  [the paper](../plans/2026-12-25-focus-first-stretch.md), section 6; the Linux numbers there are a preview. What would stop the button's minutes is in the paper's section 5: first of all a false-verdict rate **with the gate** above 7.1%. Without the gate the
+  rate is only reported, and may be higher (8.1% in the preview).
 - **The replay lab:** `swift run -c release EngineReplayCLI --preset full --sri-only`, and `--preset holdout --sri-only`: the sections on sleep regularity must come out as
   they are recorded, apart from the version line.
 - **For Roger to look at** (he has said yes to the formula): `lr-inspect` on a copy of his phone's store; section 5 has the table "新旧公式对照", one real week through both.
@@ -158,7 +161,7 @@ On 25 December 2026, about 11:14, to the three questions sent with the pictures:
 2. **The focus button says "Focus 40 min"** with a timer. It is built (table above). What it costs, and he has been told: the comparison of reading lengths now learns from a session's
    second stretch on, so more slowly, and nothing from somebody who reads one stretch at a time.
 3. **A public TestFlight link, at most 200 people.** Yours to set up from [public-test.md](../release/public-test.md): a build uploaded with `--external`, Beta App Review, then the link. The policy
-   has its section "Test Versions" in the app and in the page's source; the hosted page has to be updated from `docs/privacy-site/index.html`. Two pages on one image service's terms are to be
+   has its section "Test Versions" in the app and in the page's source; the hosted page has to be updated from `docs/privacy-site/index.html` before the first build goes to App Review (3 January). Two pages on one image service's terms are to be
    opened by hand first ([progress.md](../progress.md), "Owner to-dos", item 17); the sessions on this branch could not reach them.
 
 **What still waits for him:** his yes to the merge, after the green round.

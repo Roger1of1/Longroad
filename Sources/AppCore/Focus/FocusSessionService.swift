@@ -106,7 +106,17 @@ public actor FocusSessionService {
         try await exclusively { try await performStart(kind: kind, rhythm: rhythm, route: route) }
     }
 
-    private func performStart(kind: FocusKind?, rhythm: Rhythm?, route: WidgetReloadRoute) async throws -> FocusSessionState {
+    /// Home's focus button ("Focus 40 min", D-UI-25), pressed: a session as `start(kind: nil)` begins one, its first stretch
+    /// `saidMinutes` long, which is what the button said. It read them from `focusMinutes()` a moment ago, and the morning's settlement
+    /// can have turned the hill since: the later stretches are the new hill's, the first is the one the person was told. nil: the
+    /// button named none. A workout has no stretches, so there they count for nothing.
+    public func start(saidMinutes: Int?) async throws -> FocusSessionState {
+        try await exclusively { try await performStart(kind: nil, rhythm: nil, saidMinutes: saidMinutes, route: .budgeted) }
+    }
+
+    private func performStart(
+        kind: FocusKind?, rhythm: Rhythm?, saidMinutes: Int? = nil, route: WidgetReloadRoute
+    ) async throws -> FocusSessionState {
         try await performCheckTimeout()
         if let current, !current.isEnded {
             throw AppCoreError.sessionAlreadyActive
@@ -118,6 +128,7 @@ public actor FocusSessionService {
         } else {
             resolvedKind = await kindNow()
         }
+        let firstReadingMinutes: Int? = resolvedKind == .reading ? saidMinutes : nil
         let tier = try await statusTierThisMorning()
         let upcoming = await upcomingWeather(at: at)
         let id = idGenerator()
@@ -125,12 +136,15 @@ public actor FocusSessionService {
         let experimentTag: String?
         if let planner {
             // 计划返回前单元已入库（规格 13「随机化日志：每个单位恰好一条」），再归约 `.start`。
-            let plan = await planner.plan(sessionID: id, start: at, kind: resolvedKind, tier: tier, explicitRhythm: rhythm)
-            rhythms = plan.rhythms.isEmpty ? [rhythm ?? rhythmForTier(tier)] : plan.rhythms
+            let plan = await planner.plan(
+                sessionID: id, start: at, kind: resolvedKind, tier: tier, explicitRhythm: rhythm, firstReadingMinutes: firstReadingMinutes
+            )
+            let own: Rhythm = rhythm ?? rhythmForTier(tier)
+            rhythms = plan.rhythms.isEmpty ? own.pairs(2, firstReadingMinutes: firstReadingMinutes) : plan.rhythms
             experimentTag = plan.experimentTag
             promptedReadings = NotificationPlan.promptedReadings(plan.units)
         } else {
-            rhythms = [rhythm ?? rhythmForTier(tier)]
+            rhythms = (rhythm ?? rhythmForTier(tier)).pairs(2, firstReadingMinutes: firstReadingMinutes)
             experimentTag = nil
             promptedReadings = []
         }
@@ -288,8 +302,8 @@ public actor FocusSessionService {
 
     /// The minutes Home's focus button names before it is pressed ("Focus 40 min", D-UI-25): the first stretch of the session that
     /// `start(kind: nil)` would begin now, the day's own length. With a `planner` as well: a session's first stretch is not drawn
-    /// (`rhythm-2x2-v2`, `docs/plans/2026-12-25-focus-first-stretch.md`). nil while a workout is recognised, whose session has no
-    /// stretches. Reads only, so it does not queue with the session's operations.
+    /// (`rhythm-2x2-v2`, `docs/plans/2026-12-25-focus-first-stretch.md`). The press hands them back (`start(saidMinutes:)`). nil while a
+    /// workout is recognised, whose session has no stretches. Reads only, so it does not queue with the session's operations.
     public func focusMinutes() async throws -> Int? {
         guard await kindNow() == .reading else { return nil }
         return rhythmForTier(try await statusTierThisMorning()).readingMinutes

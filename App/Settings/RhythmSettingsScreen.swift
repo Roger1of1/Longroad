@@ -1,3 +1,4 @@
+import AppCore
 import AppPresentation
 import FocusSession
 import SceneEngine
@@ -10,7 +11,7 @@ import VitalsCore
 /// 改过的那一行名字后面一个「Default 50」小注，改过的一块多一个「Restore default」；页尾一条页边注：改过的那一档不参加个人实验。
 ///
 /// 分钟数是动作参数，不是度量（规格 10.6「无数字原则」的定义），设置页可以写数字。范围与步长、改了只写那一格、复原删覆盖都在 `RhythmTableModel`；
-/// 规格默认表是 `Rhythm.standard(for:)`。读屏：每块是一个以档名为标签的容器；每行名字与分钟当一句读，两个步进键各有名字。
+/// 每一档的默认（规格表，加上个人比较已定案的赢家）是 `RhythmTableModel.standard(for:)`。读屏：每块是一个以档名为标签的容器；每行名字与分钟当一句读，两个步进键各有名字。
 ///
 /// Each tier is one card (D-UI-15 carried to settings, 28 October 2026), 12 pt apart; the legend above them and the page's note
 /// below them stay on the pad (they are about the whole table, not one tier).
@@ -56,7 +57,7 @@ private struct RhythmTierBlock: View {
 
     var body: some View {
         let rhythm: Rhythm = model.rhythm(for: tier)
-        let standard: Rhythm = Rhythm.standard(for: tier)
+        let standard: Rhythm = model.standard(for: tier)
         NotebookCard(seed: cardSeed, top: 10, bottom: 4, endsWithRuledRow: true) {
             HStack(alignment: .center, spacing: 0) {
                 TierGlyph(tier: tier, isToday: isToday)
@@ -420,5 +421,13 @@ private struct LegendItem: View {
                 .notebookFont(NotebookFont.legend)
                 .foregroundStyle(NotebookColor.ink2.color)
         }
+    }
+}
+
+extension AppEnvironment {
+    /// The walk-rhythm table as a session would use it now: the person's own times, else the hill's, with what the personal comparison
+    /// has settled in it.
+    var rhythmTable: RhythmTableModel {
+        RhythmTableModel(settings: self, modes: ExperimentWiring.lifecycle(defaults: defaults))
     }
 }

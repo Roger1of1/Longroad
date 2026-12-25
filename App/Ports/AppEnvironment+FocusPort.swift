@@ -13,12 +13,13 @@ extension AppEnvironment: FocusPort {
 
     /// 首页的专注按钮（A1，例外 E1）：不带类型，由会话服务按此刻的识别结果定（与组件按钮的 `FocusToggle` 同一条规则）；
     /// 预算内的刷新路线（app 内开始算今天的一次，同改前）。
-    func startFocus() async throws -> FocusSessionState {
-        try await focus.start(kind: nil)
+    func startFocus(minutes: Int?) async throws -> FocusSessionState {
+        try await focus.start(saidMinutes: minutes)
     }
 
     /// The UI tests' canned days (`uiTestReadouts`) are not in the store: there the button names the length their hill stands for, so that a
-    /// steep day's screenshot does not say a flat day's minutes. A session those tests start has the store's length, a flat day's.
+    /// steep day's screenshot does not say a flat day's minutes. A session those tests start has that first stretch, and the store's,
+    /// a flat day's, after it.
     func focusMinutes() async throws -> Int? {
         #if DEBUG
         if let canned = Self.uiTestReadouts {

@@ -713,8 +713,9 @@ The line changes when the sky does, because the timeline has an entry there alre
 day's own rhythm (25 to 50) or the person's own from Settings, and a timer for a mark where the open book was. Nobody in either test knew what "Start focus" does.
 - The press gives what the button says: a session's first stretch always has that length, and the personal comparison varies the walks and the stretches after it (Experiment 1.3.0,
   [the paper](2026-12-25-focus-first-stretch.md), which also has the price: it learns more slowly which length suits somebody).
+- What the button showed when it was pressed holds, also when the morning's settlement turns the hill in between. Settings' walk-rhythm table shows the same minutes, a settled comparison's among them.
 - "Start focus" stays while a workout is recognised (that session has no stretches) and on the widget (it does not know the person's own times), with the same timer.
-- Two sentences go with it: under the first session, "After this stretch the lengths change a little, so Longroad learns which rhythm suits you …"; under the switch in Settings, "After the
+- Two sentences go with it: under the first session, where its lengths do change, "After this stretch the lengths change a little, so Longroad learns which rhythm suits you …"; under the switch in Settings, "After the
   first reading block, lengths vary a little …".
 
 **(j) A focus session on the scene Home speaks like the rest of Home** (lane F, after lane C's key row; the classic Home keeps its session card). Today's session card stands over

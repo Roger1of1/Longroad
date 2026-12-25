@@ -1,5 +1,6 @@
 import AppCore
 import AppPresentation
+import Experiment
 import FocusSession
 import Foundation
 import Testing
@@ -10,14 +11,36 @@ import VitalsCore
 @MainActor
 struct RhythmTableModelTests {
 
+    /// The table over `settings`, with what the comparison has settled (nothing, unless a test says so).
+    private static func table(_ settings: FakeSettingsPort, found modes: [ExperimentFactor: FactorMode] = [:]) -> RhythmTableModel {
+        RhythmTableModel(settings: settings, modes: { modes })
+    }
+
+    /// Settings, the button and the session read one rule (`PersonalRhythm.resolve`): what the comparison has settled is in the table too.
+    @Test("A settled comparison's winner stands in every hill's times, is what Restore default goes back to, and is not written over by a change of the walk")
+    func settledWinnerIsTheDefault() {
+        let settings = FakeSettingsPort()
+        let model = Self.table(settings, found: [.readingInterval: .fixedHigh])
+        for tier in RhythmTableModel.tiers {
+            let found = Rhythm(readingMinutes: 25, walkingMinutes: Rhythm.standard(for: tier).walkingMinutes)
+            #expect(model.rhythm(for: tier) == found && model.standard(for: tier) == found, "\(tier)")
+            #expect(!model.isOverridden(tier), "found, not set by the person")
+        }
+        model.setWalkingMinutes(8, for: .steady)
+        #expect(settings.preferences.rhythmOverrides.steady == Rhythm(readingMinutes: 25, walkingMinutes: 8), "the stretch on the page, not the table's 40")
+        #expect(model.standard(for: .steady) == Rhythm(readingMinutes: 25, walkingMinutes: 5))
+        model.resetToDefault(.steady)
+        #expect(model.rhythm(for: .steady) == Rhythm(readingMinutes: 25, walkingMinutes: 5))
+    }
+
     @Test("节奏表：显示值 = 覆盖或规格默认；四档平 → 陡")
     func displayedValuesAreOverrideOrDefault() {
         let settings = FakeSettingsPort()
         settings.preferences.rhythmOverrides.care = Rhythm(readingMinutes: 35, walkingMinutes: 7)
-        let model = RhythmTableModel(settings: settings)
+        let model = Self.table(settings)
         #expect(RhythmTableModel.tiers == [.go, .steady, .care, .recover])
         for tier in RhythmTableModel.tiers where tier != .care {
-            #expect(model.rhythm(for: tier) == Rhythm.standard(for: tier), "\(tier)")
+            #expect(model.rhythm(for: tier) == Rhythm.standard(for: tier) && model.standard(for: tier) == Rhythm.standard(for: tier), "\(tier)")
             #expect(!model.isOverridden(tier))
         }
         #expect(model.rhythm(for: .care) == Rhythm(readingMinutes: 35, walkingMinutes: 7))
@@ -28,7 +51,7 @@ struct RhythmTableModelTests {
     @Test("节奏表：改读段只改读段、改走动只改走动（另一段沿用当前值）；只写那一档")
     func changingOneSegmentKeepsTheOther() {
         let settings = FakeSettingsPort()
-        let model = RhythmTableModel(settings: settings)
+        let model = Self.table(settings)
         let steady = Rhythm.standard(for: .steady)
 
         model.setReadingMinutes(steady.readingMinutes + 5, for: .steady)
@@ -50,7 +73,7 @@ struct RhythmTableModelTests {
     @Test("节奏表：越界钳到设置范围（读段 10–90、走动 1–30）")
     func outOfRangeValuesAreClamped() {
         let settings = FakeSettingsPort()
-        let model = RhythmTableModel(settings: settings)
+        let model = Self.table(settings)
         let reading = AppCoreConstants.Settings.readingMinutesRange
         let walking = AppCoreConstants.Settings.walkingMinutesRange
         #expect(model.readingRange == reading && model.walkingRange == walking)
@@ -70,7 +93,7 @@ struct RhythmTableModelTests {
         let settings = FakeSettingsPort()
         settings.preferences.rhythmOverrides.go = Rhythm(readingMinutes: 45, walkingMinutes: 6)
         settings.preferences.rhythmOverrides.care = Rhythm(readingMinutes: 20, walkingMinutes: 12)
-        let model = RhythmTableModel(settings: settings)
+        let model = Self.table(settings)
 
         model.setReadingMinutes(45, for: .go)
         #expect(settings.calls.isEmpty, "值没变不写")

@@ -2,6 +2,7 @@ import Experiment
 import FocusSession
 import Foundation
 import Ingestion
+import ModelEngine
 import SceneEngine
 import Storage
 import Testing
@@ -129,6 +130,24 @@ struct ExperimentWiringTests {
                 #expect(session.named == minutes && session.started == Double(minutes), "\(tier) \(seed)")
             }
         }
+        // A morning not settled yet: a flat day's length on the button, and in the session.
+        let unsettled = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 10))
+        let early = try await Self.namedAndStarted(unsettled)
+        #expect(early.named == 40 && early.started == 40)
+        // A steep day with a short-term alert, on which nothing is drawn: the hill's own length.
+        let alert = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 10))
+        try await alert.seedNormalDay(settlement: try Fixture.settlement(statusTier: .recover))
+        let output = DailyEngineOutput(
+            cycleID: CycleID("cycle-0"), dayIndex: 30,
+            activeLayers: ActiveLayers(acuteRules: true, acuteCUSUM: true, longTerm: false, behavior: false, swcBand: false),
+            labels: [], features: [:], baselineZ: [:], acute: .illnessCandidate, acuteIsYellow: true, cusumStatistic: 0,
+            cusumIsRed: false, band: .unavailable, longTermFindings: [], behaviorFindings: [], degradations: []
+        )
+        try await alert.store.appendEvent(
+            cycleID: "cycle-0", kind: EngineService.engineRunEventKind, detail: JSONEncoder().encode(output), at: Fixture.at(day: 0, hour: 7.5)
+        )
+        let steep = try await Self.namedAndStarted(alert)
+        #expect(steep.named == 25 && steep.started == 25)
     }
 
     @Test("The minutes on the focus button follow Settings and the weekly finding, and so does the first stretch")
@@ -152,6 +171,26 @@ struct ExperimentWiringTests {
         }
     }
 
+    @Test("The first stretch is as long as the button said, though the morning's settlement has turned the hill before the press")
+    func pressKeepsWhatTheButtonSaid() async throws {
+        let scene = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 10))
+        let focus = Self.focusService(scene)
+        let said = try #require(try await focus.focusMinutes())
+        #expect(said == 40, "nothing settled yet: a flat day's length")
+        try await scene.seedNormalDay(settlement: try Fixture.settlement(statusTier: .recover))
+        #expect(try await focus.focusMinutes() == 25, "the button's next reading")
+
+        let session = try await focus.start(saidMinutes: said)
+        #expect(session.kind == .reading && session.statusTier == .recover, "the day is the settled one")
+        let stretches = session.plannedSegments.filter { $0.kind == .reading }.map { $0.end.timeIntervalSince($0.start) / 60 }
+        #expect(stretches.first == 40 && session.rhythm.readingMinutes == 40)
+        #expect(stretches.dropFirst().dropLast().allSatisfy { [25, 50].contains($0) }, "drawn, as on any other day")
+        #expect(session.experimentArm == Experiment.protocolTag)
+        let units = try await scene.store.experimentUnits(sessionID: session.id.uuidString).map { try ExperimentCodec.decodeUnit($0.payload) }
+        let first = try #require(units.first { $0.readingIndex == 0 })
+        #expect(first.assignedReadingMinutes == 40 && first.intervalHigh == nil && first.pInterval == nil, "in the log as it was, and not in the comparison")
+    }
+
     @Test("With a workout recognised the focus button names no minutes: its session has no stretches")
     func buttonNamesNoMinutesDuringAWorkout() async throws {
         let scene = try await SceneServiceTests.Harness(now: Fixture.at(day: 0, hour: 10))
@@ -163,7 +202,10 @@ struct ExperimentWiringTests {
         ))
         let focus = Self.focusService(scene)
         #expect(try await focus.focusMinutes() == nil)
-        #expect(try await focus.start(kind: nil).kind == .exercise)
+        // Pressed with the minutes it still showed: the workout that is recognised now decides, and they count for nothing.
+        let session = try await focus.start(saidMinutes: 25)
+        #expect(session.kind == .exercise && session.rhythm == FocusConstants.Rhythms.steady)
+        #expect(session.plannedSegments.map(\.kind) == [.exercising])
     }
 
     @Test("生产装配的收尾与分段自评：单元记下的 HR_base 就是场景服务的（与成本四量同源）；分段自评落精神预报标签、输入是场景服务此刻的")

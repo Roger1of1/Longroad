@@ -54,7 +54,7 @@ TestFlight > Test Information. Apple requires it for outside testers. A length l
 > It is free, with nothing to buy. Things may change or break. A test build works for up to 90 days; TestFlight brings the next one.
 >
 > YOUR DATA
-> Longroad has no account and no server. What it reads in Apple Health stays on your iPhone. TestFlight, which is Apple's, shows the developer crash reports, how often the app is opened, and the feedback you send. A screenshot shows your readings, so look at it before you send it.
+> Longroad has no account and no server. What it reads in Apple Health stays on your iPhone. TestFlight, which is Apple's, shows the developer your iPhone model and iOS version, when you installed the app and how often you open it, crash reports, and the feedback you send. A screenshot shows your readings, so look at it before you send it.
 >
 > For general wellness only. Not a medical device. Talk with your doctor about medical decisions.
 
@@ -68,7 +68,7 @@ Chinese (optional; choose Simplified Chinese as a second language there):
 >
 > 第一屏是示例，点一点，画面会变。允许 Longroad 读取「健康」里的数据后，昨晚有记录，当天就有你自己的画；没有的话，戴着表睡一晚就有。大约四周后，它就知道你平常什么样。
 >
-> 测试版免费，没有要买的东西，可能会改，也可能出错。没有账号，也没有服务器，读到的健康数据只留在你的 iPhone 上。Apple 的 TestFlight 会给开发者看崩溃报告、打开次数和你发的反馈；截图里有你的读数，发之前看一眼。
+> 测试版免费，没有要买的东西，可能会改，也可能出错。没有账号，也没有服务器，读到的健康数据只留在你的 iPhone 上。Apple 的 TestFlight 会给开发者看你的 iPhone 型号和 iOS 版本、安装日期、打开次数、崩溃报告和你发的反馈；截图里有你的读数，发之前看一眼。
 >
 > 仅供健康参考，非医疗器械；医疗决定请咨询医生。
 
@@ -130,7 +130,7 @@ Chinese (optional):
 > - Methods (Settings > About) gives the data, the formulas, the sources and how far off the estimates may be.
 >
 > OTHER FEATURES
-> - Focus session (the button under the picture, "Focus 40 min"; the minutes follow the day): work or reading with walk breaks, also as a Live Activity. A built-in personal experiment varies the length of the breaks slightly; Settings turns it off.
+> - Focus session (the button under the picture, "Focus 40 min"; the minutes follow the day): work or reading with walk breaks, also as a Live Activity. The first stretch lasts as long as the button says. After it a built-in personal experiment varies the breaks (5 or 10 minutes) and the later stretches (25 or 50 minutes); Settings turns it off.
 > - "How do you feel?": a short answer kept on the device.
 > - Widgets: a moving picture for the Home Screen ("Hillside Walker", small and medium) and still ones for the Lock Screen. On the Home Screen widget the first tap on the person or on the line writes, for ten seconds, the person's own number beside their usual (for example "Slept 5 h 50, usually 7 h 36") and two words that name the sun and the hill. The next tap opens the app, as a tap beside the person always does.
 > - How that widget moves: SwiftUI timer text, with fonts in the app that hold the drawn frames. Public API only. It stands still with Reduce Motion and on the Always-On display, and a switch in Settings stops it.
@@ -216,13 +216,13 @@ The policy (in the app, hosted, and in [privacy-policy.md](../privacy-policy.md)
 |---|---|
 | "Longroad is a one-time purchase. The 14-day free trial and the unlock are handled entirely by Apple through the App Store." | There is nothing to buy |
 | "If the trial ends or a purchase is refunded, Longroad stops syncing new data …" | There is no trial |
-| "If you've turned on sharing with app developers in your iPhone's Analytics & Improvements settings, Apple may share crash reports with us …" | In TestFlight, crash logs are shared automatically (Apple), and sessions and feedback are shown too |
+| "If you've turned on sharing with app developers in your iPhone's Analytics & Improvements settings, Apple may share crash reports with us …" | In TestFlight, crash logs are shared automatically (Apple), and the device, its iOS version, the day of the installation, sessions and feedback are shown too |
 
 So the policy has one more section since 25 December 2026, in both languages, and one policy serves both builds:
 
-> **Test Versions.** A test version from Apple's TestFlight has nothing to buy. TestFlight shares with us crash reports, how often the app is opened and the feedback you send.
+> **Test Versions.** A test version from Apple's TestFlight has nothing to buy. TestFlight shares with us your iPhone model and iOS version, when you installed the app and how often you open it, crash reports and the feedback you send.
 
-> **测试版。** 从 Apple 的 TestFlight 装的测试版没有任何要买的东西。TestFlight 会把崩溃报告、打开次数和你发的反馈分享给我们。
+> **测试版。** 从 Apple 的 TestFlight 装的测试版没有任何要买的东西。TestFlight 会把你的 iPhone 型号和 iOS 版本、安装日期、打开次数、崩溃报告和你发的反馈分享给我们。
 
 It is in the app's own text and in `docs/privacy-policy.md` (`PrivacyPolicyContentTests` compares the two), and in the hosted page's source, `docs/privacy-site/index.html`; all three are dated
 December 25, 2026. **What is left for the main line or the owner:** copy that file over the one in `Roger1of1/longroad-privacy`, before the first build goes to review.

@@ -38,6 +38,14 @@ struct RhythmTests {
         #expect(rhythm.walkingDuration == 5 * 60)
     }
 
+    @Test("A session's pairs: the first stretch as long as the button said, every other stretch and every walk the rhythm's own")
+    func pairsOpenWithWhatTheButtonSaid() {
+        let steep = FocusConstants.Rhythms.recover
+        #expect(steep.pairs(3, firstReadingMinutes: 40) == [Rhythm(readingMinutes: 40, walkingMinutes: 10), steep, steep])
+        #expect(steep.pairs(3, firstReadingMinutes: nil) == [steep, steep, steep], "no button named one")
+        #expect(steep.pairs(1, firstReadingMinutes: 40) == [Rhythm(readingMinutes: 40, walkingMinutes: 10)])
+    }
+
     @Test("解码到 0 分钟抛错而不是崩溃")
     func decodingRejectsZero() throws {
         let data = try #require("{\"readingMinutes\":0,\"walkingMinutes\":5}".data(using: .utf8))

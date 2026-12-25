@@ -1,4 +1,5 @@
 import AppCore
+import Experiment
 import FocusSession
 import Foundation
 import Observation
@@ -7,7 +8,8 @@ import VitalsCore
 /// 走动节奏表（设置 › Scene & Focus › Walk Rhythm；规格 10.5 节奏表「可在设置页改」；阶段 6 Task 7 把旧页里的逻辑迁来）。
 ///
 /// 按今晨坡度四格（平 → 陡，与规格 10.5 表同序），每格读段与走动段各一个步进器：
-/// - 显示值 = 本人的覆盖，没有就用规格默认表（`RhythmOverrides.rhythm(for:)`）。
+/// - 显示值 = 本人的覆盖，没有就用这一档的默认（`PersonalRhythm.resolve`）：规格默认表，个人比较已定案的因子换成赢家。It is the
+///   rhythm a session of such a day gets, and the one Home's focus button names (25 December 2026; before, the winners were missing here).
 /// - 改读段只改读段、改走动段只改走动段（另一段沿用当前显示值，覆盖或默认），越界钳到设置范围
 ///  （`AppCoreConstants.Settings.readingMinutesRange` / `walkingMinutesRange`）；写进那一格的覆盖（值没变不写）。
 /// - 「Restore Default」删那一格的覆盖。
@@ -25,14 +27,22 @@ public final class RhythmTableModel {
     public let walkingRange: ClosedRange<Int> = AppCoreConstants.Settings.walkingMinutesRange
 
     @ObservationIgnored private let settings: any SettingsPort
+    /// What the personal comparison has settled (`ExperimentWiring.lifecycle(defaults:)`), read whenever a time is shown.
+    @ObservationIgnored private let modes: @Sendable () -> [ExperimentFactor: FactorMode]
 
-    public init(settings: any SettingsPort) {
+    public init(settings: any SettingsPort, modes: @escaping @Sendable () -> [ExperimentFactor: FactorMode]) {
         self.settings = settings
+        self.modes = modes
     }
 
-    /// 这一格此刻的节奏：覆盖或规格默认。
+    /// 这一格此刻的节奏：覆盖或默认。
     public func rhythm(for tier: StatusTier) -> Rhythm {
-        settings.preferences.rhythmOverrides.rhythm(for: tier)
+        PersonalRhythm.resolve(tier: tier, userOverrides: settings.preferences.rhythmOverrides, modes: modes())
+    }
+
+    /// This hill's times without the person's own: what "Restore default" goes back to, and what the page names beside a changed time.
+    public func standard(for tier: StatusTier) -> Rhythm {
+        PersonalRhythm.personalDefault(tier: tier, modes: modes())
     }
 
     /// 这一格本人改过（有覆盖）；视图据此显示「Restore Default」。

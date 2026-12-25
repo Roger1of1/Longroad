@@ -774,8 +774,8 @@
      Home always has a headline: on a day without advice it is what the person would answer. "Waiting" stands only for what will come. Whoever says no to Health
      is not read, and is not asked for a birthday instead of a night.
   7. **The focus button says what a press starts, and for how long:** "Focus 40 min" / 专注 40 分钟, with a timer for its mark in place of the open book (Roger, 25 December, about
-     11:14 Seattle). The minutes are the day's own (Go 50, Steady 40, Care 30, Recover 25, or the person's own from Settings), and the stretch that begins with the press always has
-     them: the personal comparison varies the walks and the stretches after it (Experiment 1.3.0, [the paper](../plans/2026-12-25-focus-first-stretch.md)). While a workout is
+     11:14 Seattle). The minutes are the day's own (Go 50, Steady 40, Care 30, Recover 25; the person's own from Settings, or what a settled comparison found, before these), and the stretch that begins
+     with the press always has them: the personal comparison varies the walks and the stretches after it (Experiment 1.3.0, [the paper](../plans/2026-12-25-focus-first-stretch.md)). While a workout is
      recognised, whose session has no stretches, the button says "Start focus". So does the widget's, which does not know the person's own times; it has the same timer.
 - **What it replaces.** D-UI-10 item 7 and A4 (body age hidden on every visit) and D-UI-14 item 1's veil; D-UI-12's page headings for these readings and its
   slope words Go, Steady, Care and Recover as visible words (the engine's tiers keep their names); D-UI-19 items 4 and 6 as far as they name the sheet

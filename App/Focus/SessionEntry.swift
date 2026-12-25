@@ -32,7 +32,8 @@ struct SessionEntry: View {
     /// 这一段走动里已经点过的分段自评（点过之后只留一行「Noted …」）。
     let noted: NotedSegment?
     /// Focus's first-use lines (U-10, `SceneScreenModel.showsFocusFirstUse`): under the title the sentence, closing the entry the
-    /// fine line, until a walk has begun once.
+    /// fine line on the lengths that change after this stretch, where they do (`FocusPanelState.lengthsChange`), until a walk has
+    /// begun once.
     var firstUse: Bool = false
     /// "Remind me then", under the walk that is ahead (`SceneScreenModel.offersWalkReminder`); nil: not offered.
     var onRemind: (() -> Void)? = nil
@@ -76,7 +77,7 @@ struct SessionEntry: View {
                     .accessibilityIdentifier(AccessibilityID.Focus.remindMe)
                 }
                 extra
-                if firstUse {
+                if firstUse && panel.lengthsChange {
                     Text("focus.firstUse.fine")
                         .notebookText(.fine)
                         .fixedSize(horizontal: false, vertical: true)
