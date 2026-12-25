@@ -148,6 +148,25 @@ final class HomeAnswersTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.answer, in: large).exists, "no limit at an accessibility text size")
     }
 
+    /// At the largest text size the words stand in a scroll view that lies over the sky, and an answer has no limit of its own: a tap
+    /// beside the words is a tap on the picture under them.
+    @MainActor
+    func testTheSkyUnderScrollingWordsHearsATap() {
+        continueAfterFailure = false
+        let app = Self.open(
+            .homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility5, arguments: LaunchScenario.smallestPhoneLayout
+        )
+        AppLaunch.element(Part.hill.cell, in: app).tap()
+        Self.expectAnswer(of: .hill, in: app)
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.textScroll, in: app).waitForExistence(timeout: AppLaunch.timeout), "the words scroll")
+        // Beside the words, on the side away from the sky's piece: the empty sky.
+        let words: CGRect = AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app).frame
+        let piece: CGRect = AppLaunch.element(Part.sky.mark, in: app).frame
+        let x: CGFloat = piece.midX > words.midX ? words.minX - Self.beside : words.maxX + Self.beside
+        Self.point(x, words.minY + Self.beside, in: app).tap()
+        Self.expectTheDaysSentence(in: app, "the empty sky under the scroll view puts the answer away")
+    }
+
     /// The line "Tap the road, the sky or the person" is part of the words over the picture, so the test sees it by their height.
     @MainActor
     func testTheHintStandsUntilTheFirstTouch() {
@@ -170,6 +189,8 @@ final class HomeAnswersTests: XCTestCase {
     private static let withMotion: [String] = ["-DVMotion", "full"]
     /// The platform's least target, less half a point for the frames' rounding.
     private static let leastTarget: CGFloat = 43.5
+    /// How far beside the words a tap is on the picture: inside their margins (22 pt on the left, 28 on the right).
+    private static let beside: CGFloat = 10
     /// A pull that opens Details (past 96 pt, `NotebookMotion.Pull.openDistance`), and a slide along the road.
     private static let pull: CGFloat = 200
     private static let slide: CGFloat = 60

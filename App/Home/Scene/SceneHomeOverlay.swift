@@ -72,6 +72,11 @@ struct SceneHomeOverlay: View {
         plan.pictureOpensPages && sample?.choices == nil ? frame.answeringParts : []
     }
 
+    /// The picture hears touches: where a part answers, and while a sample's days to try are up.
+    private func hearsTouches(_ plan: SceneHomeSketch.Plan) -> Bool {
+        !answering(plan).isEmpty || sample?.choices != nil
+    }
+
     /// The words on the page before the paint (`SceneHomeSketch.Plan.onPaper`): the notebook's own inks, in the appearance's
     /// colours (never the time of day's), with no veil (there is no wash under them).
     private static var paperWords: SceneInk.Words {
@@ -112,6 +117,8 @@ struct SceneHomeOverlay: View {
     private static let columnTop: CGFloat = 2
     /// The air under the column's last line inside its scroll view.
     private static let scrollFoot: CGFloat = 8
+    /// The page's own coordinates, those of the picture and of `SceneTouchMap`, for what is touched inside the scroll view.
+    private static let picture = "home.picture"
     /// The spot in the notebook the day's words are known by (`changesAsPaper`): the person's own, and a sample day's.
     private var wordsPlace: String { sample == nil ? "home.verdict" : "sample.verdict" }
 
@@ -133,7 +140,7 @@ struct SceneHomeOverlay: View {
         ZStack(alignment: .topLeading) {
             // What a drag up pulls the Notebook from (`NotebookPull`): the picture and the words on it.
             ZStack(alignment: .topLeading) {
-                if !answering(plan).isEmpty || sample?.choices != nil {
+                if hearsTouches(plan) {
                     SceneTouchLayer(map: map) { target in pictureTouched(target, plan) }
                 }
                 if !scrolls {
@@ -144,9 +151,9 @@ struct SceneHomeOverlay: View {
                 }
             }
             .notebookPull(pull, isOn: opensDetails, open: actions.openNotebook)
-            // The scroll view keeps a vertical drag for its scrolling.
+            // The scroll view keeps a vertical drag for its scrolling, and hears the taps of the picture it lies over.
             if scrolls {
-                scrollingColumn(ink, plan, geometry)
+                scrollingColumn(ink, plan, geometry, map)
             }
             // The handle takes its own taps and pulls (`SceneNotebookHandleView`).
             if let placedHandle {
@@ -159,6 +166,7 @@ struct SceneHomeOverlay: View {
             #endif
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .coordinateSpace(.named(Self.picture))
         .onChange(of: frame.readouts.isLoaded, initial: true) { _, isLoaded in
             if isLoaded { onDataRead() }
         }
@@ -200,19 +208,41 @@ struct SceneHomeOverlay: View {
     /// The column in a scroll view between the status bar and the figure's head (`SceneTextColumn.scrollBottom`), where on the
     /// picture it would come down onto the figure. Before 26 November 2026 the list of notes this grew from ran on down to the
     /// strip, over the figure, on a veil: at a large text size the words covered the figure (Roger, on his phone).
-    private func scrollingColumn(_ ink: SceneInk, _ plan: SceneHomeSketch.Plan, _ geometry: SceneGeometry) -> some View {
+    ///
+    /// It lies over the sky, and a scroll view lets no touch through, so what is under it hears the taps beside its words here
+    /// (`skyUnderTheWords`): until later on 25 December 2026 the sky could not be asked at these sizes, nor an answer put away.
+    private func scrollingColumn(
+        _ ink: SceneInk, _ plan: SceneHomeSketch.Plan, _ geometry: SceneGeometry, _ map: SceneTouchMap
+    ) -> some View {
         let stripTop: CGFloat = size.height - (footHeight ?? 0)
         let bottom: CGFloat = SceneTextColumn.scrollBottom(figureZones: geometry.figureZones, stripTop: stripTop)
+        let height: CGFloat = max(bottom - insets.top, 0)
         return ScrollView {
             column(ink, plan)
                 .padding(.top, Self.columnTop)
                 .padding(.bottom, Self.scrollFoot)
                 .frame(width: size.width, alignment: .topLeading)
+                .frame(minHeight: height, alignment: .top)
+                .background { skyUnderTheWords(plan, map) }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .frame(width: size.width, height: max(bottom - insets.top, 0))
+        .frame(width: size.width, height: height)
         .padding(.top, insets.top)
         .accessibilityIdentifier(AccessibilityID.Scene.textScroll)
+    }
+
+    /// The scroll view's empty part, behind its words: a tap there is a tap on the picture at that place. A tap and not
+    /// `SceneTouchLayer`'s finger, which would take the scrolling's.
+    @ViewBuilder
+    private func skyUnderTheWords(_ plan: SceneHomeSketch.Plan, _ map: SceneTouchMap) -> some View {
+        if hearsTouches(plan) {
+            Color.clear
+                .contentShape(.rect)
+                .onTapGesture(coordinateSpace: .named(Self.picture)) { point in
+                    pictureTouched(map.target(at: point), plan)
+                }
+                .accessibilityHidden(true)
+        }
     }
 
     private func header(_ ink: SceneInk.Words) -> some View {

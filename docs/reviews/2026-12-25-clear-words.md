@@ -47,6 +47,8 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
      stands under the sky's sentence. The empty sky and its mark stay empty.
   5. **"Tomorrow morning starts fresh." after hard nights was untrue:** one confirmed hard night draws an old person for seven mornings. That day says "A hard night can show for up to a week." now;
      the other days keep the fresh start, which is true there. Which sentence stands on which day is a pure rule with a test against the engine's own window (`FigureAgeAdvice`).
+  6. **At the largest text sizes the sky could not be tapped,** nor an answer put away: the words' scroll view lies over the picture. What is empty in it hears the picture's taps now, in the picture's
+     own coordinates; the words keep theirs and a drag still scrolls.
 - What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions
