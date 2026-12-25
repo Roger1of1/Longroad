@@ -55,8 +55,10 @@ struct WidgetWordsWidthTests {
         }
         // English is written to that room; many a Chinese line is eleven characters, one more than it holds.
         let (rest, numbers) = Self.lines(.en, face)
-        let full: Int = (rest + numbers).filter { face.width(of: $0, size: 14) <= 150 }.count
-        #expect(full * 4 >= (rest + numbers).count * 3, "\(full) of \((rest + numbers).count) lines need no smaller size")
+        let lines: [String] = rest + numbers
+        let widths: [Double] = lines.map { (line: String) -> Double in face.width(of: line, size: 14) }
+        let full: Int = widths.filter { (width: Double) -> Bool in width <= 150 }.count
+        #expect(full * 4 >= lines.count * 3, "\(full) of \(lines.count) lines need no smaller size")
     }
 
     @Test("No line is cut on any iPhone's widget at any text size: it never has to be set smaller than the line allows")

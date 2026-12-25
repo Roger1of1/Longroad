@@ -4,8 +4,8 @@ Dated 25 December 2026 (UTC; the evening of 24 December in Seattle). Three verti
 one borrowed iPhone. To be filmed on **12 to 14 January 2027 with the exact public build** and posted from about 15 January (plan
 [2026-12-24-clear-first-minute.md](../plans/2026-12-24-clear-first-minute.md), section 6.7).
 
-Written before that build exists. The words quoted from the app are the plan's (3.10 to 3.12). Read them beside the real screens first (the checklist at the end); where a
-word differs, the app is right and the caption changes.
+Written before that build exists. Every sentence quoted from the app was looked up in the finished branch's own texts on 25 December. Read them beside the real screens
+first (the checklist at the end); where a word differs, the app is right and the caption changes.
 
 ## Rules for every shot
 

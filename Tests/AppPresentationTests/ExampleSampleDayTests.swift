@@ -150,7 +150,7 @@ struct ExampleSampleDayTests {
             let week = try #require(readouts.notebookWeek)
             let sleep = try #require(week.sleep)
             let usual = try #require(sleep.usual)
-            #expect(week.headLevels(page.week) == story.week, "\(story.day): the heads stand over their own nights")
+            #expect(week.people(page.week).map(\.level) == story.week, "\(story.day): the heads stand over their own nights")
             let nights: [Double] = sleep.values.compactMap { $0 }
             #expect(nights.count == story.week.count, "\(story.day): every night of the week is on record")
             for (level, hours) in zip(story.week, nights) {
