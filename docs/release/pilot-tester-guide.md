@@ -1,106 +1,130 @@
-# Longroad Pilot: Tester Guide / 试用说明
+# Longroad: Tester Guide
 
-Forward this page to pilot testers (plan: [plans/2026-11-03-testflight-pilot.md](../plans/2026-11-03-testflight-pilot.md)).
-Chinese first, English below. Written on 3 November 2026; the section "这一版要看什么" / "What to look at in this build" was
-added on 19 November 2026 (Seattle) for the Beta builds from 1980.2 on ([builds.md](builds.md)). Update that section with each
-build that changes what testers see.
+Forward this page to testers (plan: [plans/2026-11-03-testflight-pilot.md](../plans/2026-11-03-testflight-pilot.md)). English first, 中文在后面.
 
-## 中文
-
-谢谢你来试用 Longroad。它用你 Apple Watch 夜里的数据（心率、HRV、睡眠、手腕温度），每天早上告诉你身体恢复得怎么样，并预报今天
-的精力。它是健康参考，不是医疗器械，不做诊断。
-
-**安装**
-1. 在 iPhone 上装 TestFlight（App Store 里免费）。
-2. 点 Roger 发给你的链接，装上 Longroad。
-3. 打开 App，按提示允许读取"健康"数据，也建议允许通知。
-
-**每天要做的（很少）**
-- 晚上尽量戴着 Apple Watch 睡觉。其他生活照常，不用为了试用改变什么。
-- 早上看一眼首页。App 问你"现在精力怎么样"时，顺手点一下。
-- 看到不对劲、看不懂、或者出错的地方：截个屏，用 TestFlight 的"发送反馈"写一句话。
-
-**这一版要看什么（测试版 1980.2 起）**
-- **首页是一整幅画。** 测试版的首页默认是一整幅画加几行标注。想换回原来的页面：设置 → 首页 → "原来的"。两种都可以试，告诉 Roger 你更喜欢哪个、为什么。
-- **笔记本。** 画面上的"笔记本"按钮打开笔记本：心率、HRV、睡眠等每一项的详细页。看看找不找得到你想看的东西。
-- **会动的桌面小组件（测试版才有）。** 加小组件：
-  1. 在主屏幕空白处长按，直到图标晃动；点左上角"编辑"→"添加小组件"。
-  2. 搜索 Longroad，选"山坡小人"。2026 年 12 月 18 日之后的测试版里，主屏幕上只有这一个：手绘的小人，会按你身体的状态换动作（走、停下伸懒腰、累了打哈欠、坐下、扶膝）。
-  3. 选小号或中号，点"添加小组件"。
-  - 以前加过"Longroad 手绘小人（原型）"：它就是现在的"山坡小人"，只是改了名字，不用动它。
-  - 以前加过不会动的"山坡小人"（小号或中号），或者"Longroad 动画测试（MVP）"：更新后它会变成空白或者消失。长按它，点"移除小组件"，再按上面的步骤加一个新的。
-  - 锁屏上的"山坡小人"照旧，不受影响。
-- **请留意：** 小人动得顺不顺；有没有闪（一瞬间空白、两个小人叠在一起、突然跳到别的姿势）；是不是变成一块黑色。小人不动的时候，小组件顶上会有一行小字，说为什么不动。遇到问题，截一张图（有这行小字就带上），用 TestFlight 发反馈。
-- **正常的情况，不是问题：** 打开了"减弱动态效果"（设置 → 辅助功能 → 动态效果）时小人不动；息屏常亮时小人不动。
-- **耗电：** 用几天后，看一眼 设置 → 电池，Longroad 有没有排在前面。告诉 Roger 你看到的。
-
-**每周回答 Roger 三个问题**
-1. 这周收到过提醒吗？合理吗（生病、喝酒、没睡好，还是什么都没有）？
-2. 早上的"坡度"（歇一歇 / 悠着点 / 稳着来 / 放开走）和你的感觉对得上吗：大多数天、有些天、很少？
-3. 精力预报的"天气"和你这一天的状态对得上吗：大多数天、有些天、很少？
-
-**第 2 周和最后，导出一次备份（要你先同意）**
-- 设置 → 数据 → 加密导出备份。设一个口令。
-- 把备份文件发给 Roger，口令用另一种方式单独发（比如一个发文件，一个发短信）。
-- 备份里有你的健康记录。只有 Roger 和他电脑上的分析会读它。报告里只写次数和差别，不写你的具体数值。试用结束或你要求时会删除。随时可以退出。
-
-**女性测试者（可选）**：如果你没有用激素避孕、在"健康"里记录月经、戴的是 Series 8 或更新的手表（或 Ultra），App 可以在后台试着
-用手腕温度判断排卵日。这需要连续记录 3 个周期，所以会比试用期长一些。不想参加就忽略。
-
-试用大约 4–6 周。有任何问题直接问 Roger。
+Written on 3 November 2026 and rewritten on 25 December 2026 (UTC; the evening of 24 December in Seattle) for the Beta build with the clear first minute
+(D-UI-25). Send it with that build or a later one, never with 2258.2 or an earlier one: those still show the old names. The builds are listed in
+[builds.md](builds.md). Update "What to look at in this build" with each build that changes what testers see.
 
 ## English
 
-Thank you for trying Longroad. It reads your Apple Watch's overnight data (heart rate, HRV, sleep, wrist temperature) and tells
-you each morning how recovered you are, with a forecast of your energy for the day. It is a wellness guide, not a medical device,
-and it does not diagnose anything.
+Thank you for trying Longroad. It draws one picture of how your body is doing today, from what your Apple Watch records while you sleep. It is for general
+wellness only. It is not a medical device.
+
+**Please open the app before you read on.** What you understood without help is the most useful thing you can tell me: in one sentence, what did you think the
+picture means?
+
+**What you need**
+- An iPhone with iOS 26 or later, and an Apple Watch that you wear to sleep.
+- TestFlight, Apple's free app for test versions, from the App Store.
 
 **Install**
-1. Install TestFlight on your iPhone (free on the App Store).
-2. Open the link Roger sends you and install Longroad.
-3. Open the app, allow Health access when asked, and allow notifications if you can.
+1. Open the link I sent you and install Longroad.
+2. The first screen is a sample day. Tap Rested, Usual and Worn out, and watch the picture change.
+3. Tap "Use my data" and let Longroad read your data in Apple Health.
+4. If last night is on record, your own picture comes the same day. If not, wear the watch tonight: it comes tomorrow. Until then you see the sample, with
+   "Sample day" at the top.
 
 **Every day (very little)**
-- Wear your Apple Watch to bed as often as you can. Otherwise live as usual.
-- Glance at Home in the morning. When the app asks how your energy is, answer with a tap.
-- Anything wrong, confusing or broken: take a screenshot and send a sentence with TestFlight's "Send Beta Feedback".
+- Wear the watch to sleep as often as you can. Otherwise live as usual.
+- Look at the picture in the morning. Touch the hill, the sky or the person when you want to know why.
+- When you feel like it, answer "How do you feel?". It tunes the energy forecast.
+- Something wrong, confusing or ugly: take a screenshot and send it with a sentence through TestFlight.
 
-**What to look at in this build (Beta 1980.2 and later)**
-- **Home is one picture.** In the test build, Home is a picture over the whole screen with a few notes on it. To go back to the
-  classic page: Settings → Home → Classic. Try both and tell Roger which you prefer, and why.
-- **The Notebook.** The "Notebook" button on the picture opens it: a detail page for each measure (heart rate, HRV, sleep and
-  the others). See whether you can find what you want to look at.
-- **The moving Home Screen widget (test builds only).** To add it:
-  1. Touch and hold an empty spot of the Home Screen until the icons jiggle; tap Edit (top left) → Add Widget.
-  2. Search for Longroad and choose "Hillside Walker". In test builds after 18 December 2026 it is the only one on the Home
-     Screen: the drawn figure, which changes what it does with your body's state (walking, stopping to stretch, a tired yawn,
-     sitting, hands on the knees).
-  3. Pick small or medium and tap Add Widget.
-  - If you added "Longroad — drawn figure (prototype)" before: it is today's "Hillside Walker" under a new name. Leave it.
-  - If you added the still "Hillside Walker" (small or medium) or "Longroad — motion test (MVP)" before: it goes blank or
-    disappears after the update. Touch and hold it, tap Remove Widget, and add a new one with the steps above.
-  - The "Hillside Walker" on the Lock Screen is as before.
-- **Please watch for:** whether the figure moves smoothly; any flicker (a blank moment, two figures on each other, a sudden jump
-  to another pose); a black box instead of the picture. When the figure is still, a line of small text at the widget's top
-  edge says why. When something is wrong, take a screenshot (with that line, if it shows) and send it with TestFlight's
-  feedback.
-- **Expected, not a fault:** the figure stays still with Reduce Motion on (Settings → Accessibility → Motion) and on the
-  Always-On display.
-- **Battery:** after a few days, look at Settings → Battery and tell Roger whether Longroad is near the top.
+**What the picture says**
+- **The hill is your recovery over the last 7 nights.** Good is downhill, normal is flat, low is a climb.
+- **The sky is your energy now,** an estimate from your sleep and the time of day. It is not the weather outside.
+- **The person is you after last night.** A better night than your usual draws a kid, a rougher one an old person.
+- They cover different times, so they can disagree. A short night and high energy this morning can both be true.
+- For about the first four weeks the hill may be a dashed line: Longroad is still learning your usual. Nights your watch recorded in the last 90 days count.
 
-**Three questions for Roger, once a week**
-1. Did you get any alert this week? Did it make sense (ill, drinking, short sleep, nothing)?
-2. Did the morning slope (Recover, Care, Steady, Go) match how you felt: most days, some, few?
-3. Did the energy forecast's sky match your day: most days, some, few?
+**What to look at in this build**
+- **Touch it.** Does each answer make sense to you? Is there one you don't believe?
+- **Details** (the word at the top, or swipe up): every reading with a page behind it. Can you find what you look for?
+- **Body age:** one number, updated weekly, from our own formula. It needs a week of nights and a cardio fitness reading. If the page asks for one, take a few
+  brisk outdoor walks with the watch.
+- **The moving widget.** To add it:
+  1. Touch and hold an empty spot of the Home Screen until the icons jiggle. Tap Edit, then Add Widget.
+  2. Search for Longroad and choose Hillside Walker, small or medium.
+  3. Tap the person on the widget: the line says why. Tap anywhere else: the app opens.
+  - A Longroad widget from an old test build may be blank now. Remove it and add this one.
 
-**At week 2 and at the end, export a backup (only with your consent)**
-- Settings → Data → Export encrypted backup, with a passphrase.
-- Send the file to Roger, and the passphrase separately (for example the file by AirDrop, the passphrase by text).
-- The backup holds your health records. Only Roger and the analysis on his Mac read it; reports keep counts and differences,
-  never your values; it is deleted at the end of the pilot or whenever you ask; you can stop at any time.
+**Please watch for**
+- The person on the widget: any flicker, a blank moment, two figures at once, a sudden jump to another pose, a black box.
+- Words that are cut off, or that say something else than the app does.
+- After a few days, look at Settings > Battery. Is Longroad near the top?
 
-**Women testers (optional):** if you use no hormonal contraception, log periods in Health and sleep with a Series 8 or later
-Watch (or an Ultra), the app can try, in the background, to place ovulation from wrist temperature. It needs three logged
-cycles, so it runs longer than the pilot. Ignore this if you'd rather not.
+**Expected, not a fault**
+- The person stands still with Reduce Motion on (Settings > Accessibility > Motion) and on the Always-On display.
+- The person walks by day while you sit. The walk is part of the picture; it doesn't say that you are walking.
+- Longroad asks for notifications only in your first focus session. If you want its rare alerts too, allow them in Longroad's Settings, under Notifications.
 
-The pilot lasts about 4–6 weeks. Ask Roger anything.
+**Three questions, once a week**
+1. Did an alert come this week? Did it make sense (ill, drinking, short sleep, nothing)?
+2. Did the hill (your recovery: good, normal, low, very low) match how the week felt: most days, some, few?
+3. Did the sky (your energy: high, medium, low) match your day: most days, some, few?
+
+**What I can see**
+- The app sends nothing. TestFlight, which is Apple's, shows me crash reports, how often the app was opened, and the feedback you send with your screenshots.
+  Look at a screenshot before you send it: it shows your readings.
+
+**At week 2 and at the end, a backup (only if you agree)**
+- Longroad's Settings > Your data > Export encrypted backup. Choose a passphrase.
+- Send me the file, and the passphrase by another way (for example the file by AirDrop, the passphrase by text).
+- The backup holds your health records. Only I read it, with an analysis on my own Mac. Reports keep counts and differences, never your values. I delete it at
+  the end of the test or when you ask. You can stop at any time.
+
+**Women testers (optional):** if you use no hormonal contraception, log periods in Health and sleep with a Series 8 or later Watch (or an Ultra), the app can
+try, in the background, to place ovulation from wrist temperature. It needs three logged cycles, so it runs longer than the test. Ignore this if you'd rather
+not.
+
+The test lasts about 4 to 6 weeks. A test build works for up to 90 days; TestFlight brings the next one. Ask me anything.
+
+## 中文
+
+谢谢你来试用 Longroad。它用 Apple Watch 夜里记下的数据，每天画一幅画，看懂你今天的身体。仅供健康参考，不是医疗器械。
+
+**先打开 app，再往下看。** 用一句话告诉我：没看说明的时候，你觉得这幅画在说什么？这对我最有用。
+
+**需要什么：** iPhone（iOS 26 或更新）、睡觉时戴的 Apple Watch，还有 App Store 里免费的 TestFlight。
+
+**安装**
+1. 点我发的链接，装上 Longroad。
+2. 第一屏是示例。点「歇够了」「和平常一样」「累着了」，看画面怎么变。
+3. 点「用我的数据」，允许 Longroad 读取「健康」里的数据。
+4. 昨晚有记录，今天就有你自己的画；没有的话，今晚戴着表睡，明早就有。在那之前看到的是示例。
+
+**每天（很少）**
+- 尽量戴着手表睡觉，其他照常。
+- 早上看一眼；想知道为什么，就点一下山坡、天空或小人。
+- 想起来就答一下「感觉怎样？」。
+- 哪里不对、看不懂、不好看：截个屏，写一句话，用 TestFlight 发给我。
+
+**画里说什么**
+- 山坡是最近 7 晚的恢复：好是下坡，正常是平路，偏低是上坡。
+- 天空是现在的精力，不是外面的天气。
+- 小人是昨晚之后的你：比平常歇得好画成小孩，歇得差画成老人。
+- 三样说的是不同的时间，所以可能不一致。
+- 头四周左右，山坡可能是虚线：还在了解你平常什么样。
+
+**这一版重点看**
+- 点画面，每个回答你信不信？
+- 「详细数据」里，找不找得到你想看的？
+- 身体年龄：要戴着表睡一周，还要有心肺适能读数；没有的话，戴着表在户外快走几次。
+- 会动的小组件：长按主屏幕空白处 → 编辑 → 添加小组件 → 搜 Longroad → 选「山坡小人」。点小人，那行字会说原因；点别处，打开 app。
+
+**请留意：** 小人有没有闪、空白、叠影、突然跳动、变成黑块；字有没有被截断；用几天后看看电池里 Longroad 排第几。
+
+**不是问题：** 打开「减弱动态效果」或息屏常亮时，小人不动；你坐着，小人白天也在走，那只是画。
+
+**每周三个问题**
+1. 收到过提醒吗？合理吗？
+2. 山坡（恢复）和你这一周的感觉对得上吗：大多数天、有些天、很少？
+3. 天空（精力）和你这一天对得上吗：大多数天、有些天、很少？
+
+**我能看到什么：** app 不发送任何东西。Apple 的 TestFlight 会给我看崩溃报告、打开次数和你发的反馈。截图里有你的读数，发之前看一眼。
+
+**第 2 周和最后，一份备份（你同意才做）：** Longroad 的设置 → 你的数据 → 加密导出备份，设一个口令；文件和口令分开发给我。里面有你的健康记录，只有我和
+我电脑上的分析会读；报告只写次数和差别，不写你的数值；试用结束或你要求时就删。随时可以退出。
+
+试用大约 4 到 6 周。有问题直接问我。

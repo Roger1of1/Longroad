@@ -6,10 +6,9 @@
 ![Swift](https://img.shields.io/badge/Swift-6.2-orange)
 ![Data](https://img.shields.io/badge/data-on--device%20only-2f6f4f)
 
-Longroad turns last night's recovery and today's activity into a single picture: a small figure walking up a hillside.
-The steepness of the slope is how much resistance your body has today, how far the figure has walked is how far you've come,
-and the sky is your mental-energy forecast for the next few hours. Open the app and every element of the picture comes with
-the number behind it and a plain-language explanation.
+Longroad turns what an Apple Watch records at night into one picture of how your body is doing today. The hill is your recovery
+over the last seven nights, the sky is your energy now, and the person is you after last night. Every part of the picture has
+one plain name and a page with the numbers behind it and an explanation in everyday words.
 
 Everything is computed on the phone. There is no server, no account and no third-party SDK.
 
@@ -31,13 +30,14 @@ Everything is computed on the phone. There is no server, no account and no third
 
 | | |
 |---|---|
-| **One glance** | The home screen and the widget show one hand-drawn scene. The picture itself never shows raw metrics. |
-| **The numbers behind it** | In the app, each part of the scene has a readout (resistance, forecast, body age, today's road) that opens into a detail page explaining what it is based on. |
-| **A field notebook around the picture** | Outside the picture, the app reads like a field notebook: each readout is a dated entry on gridded paper, pen blue marks what you can tap, timers are shapes rather than numbers, and there is a matching dark version. |
+| **One glance** | Home and the widget show one picture. A downhill means good recovery, a climb means low; a clear sky means high energy, rain means low; a kid means a better night than usual, an old person a rougher one. Nothing is written over the figure. |
+| **Touch it and it answers** | In the TestFlight builds, touching the hill, the sky or the person says what it means and why, and so does the Home Screen widget. Their first screen is a sample day with three choices (Rested, Usual, Worn out). The App Store build keeps the classic Home and the painted widget. |
+| **The numbers behind it** | Energy, Recovery, You today, Steps and Body age each have a page that says what the reading is based on. Details lists them all. |
+| **A field notebook around the picture** | Outside the picture, the app is drawn like a field notebook: gridded paper, pen blue for what you can tap, timers as shapes rather than numbers, and a matching dark version. |
 | **Daily readiness** | A personal state model (discounted dynamic linear model, acute change detection with a confirmation layer, long-term trends) learns your own normal from overnight data. |
-| **Body age** | A weekly estimate from slow-moving signals (cardio fitness, sleeping heart rate, sleep regularity, walking speed), shown as a range. |
-| **Mental-energy forecast** | A two-process model of sleep pressure and circadian rhythm, scored against your own check-ins. |
-| **Focus sessions** | Reading sessions with walking breaks, paced by today's slope, plus a Live Activity. |
+| **Body age** | One number, updated weekly, from slow-moving signals (cardio fitness, sleeping heart rate, sleep regularity and, from age 50, walking speed), shown beside your real age. A wellness estimate; Methods gives the formula and its uncertainty. |
+| **Energy forecast** | A two-process model of sleep pressure and circadian rhythm, scored against your own answers. |
+| **Focus sessions** | Reading sessions with walking breaks, paced by your recovery, plus a Live Activity. |
 | **Personal experiments** | Randomized N-of-1 experiments with honest statistics (Newey–West, confidence sequences). |
 | **Apple Watch is enough** | The App Store build reads Apple Watch only. WHOOP 5.0 / MG support stays in the code and in an internal build (see [the release scope](docs/plans/2026-10-22-public-release-apple-watch-only.md)). |
 
@@ -51,7 +51,7 @@ Everything is computed on the phone. There is no server, no account and no third
 ## Design principles
 
 - **Auditable rules, no black boxes.** Every threshold traces back to a source in the specification. No LLM generates advice.
-- **Show uncertainty.** Ranges, not false precision. Low-confidence signals only shade the picture; they never trigger a notification.
+- **Say how sure it is.** An estimate is called one: "by our formula", "about 2:45 PM", "Early" beside a first number. How far off it may be stands in Methods. Low-confidence signals only shade the picture; they never trigger a notification.
 - **Degrade honestly.** When data is missing or poor, the app says so instead of reusing yesterday's value.
 - **Never rewrite the past.** A day's verdict, once shown, is not changed afterwards; recalculations are recorded alongside it.
 - **Pre-register before tuning.** Any parameter that can trigger a notification is chosen against a pre-registered goal on a synthetic population, then confirmed on held-out seeds.

@@ -1,7 +1,8 @@
 # Clear first minute, lane G: launch
 
 Dated 25 December 2026 in UTC (the evening of 24 December in Seattle). Branch `claude/clear-launch`, cut from `claude/clear-first-minute` at
-`2c1519f0`. The specification is the [plan](../plans/2026-12-24-clear-first-minute.md), section 6.7 (D-UI-25). Documents only: no Swift, no build.
+`2c1519f0`. The specification is the [plan](../plans/2026-12-24-clear-first-minute.md), section 6.7, with 3.10 and 3.11 over the sections before them (D-UI-25).
+Documents only: no Swift, no build. The texts describe the app **after the other four lanes are merged**; they merge together with them.
 
 ## What this lane builds
 
@@ -13,18 +14,48 @@ Dated 25 December 2026 in UTC (the evening of 24 December in Seattle). Branch `c
 
 ## State
 
-- **Done:** this note.
-- **Next, in order:** parts 1 to 4, one commit each; then the checks and a hostile read.
-- **Open:** nothing yet.
+- **Done:** part 1.
+  - [app-store-submission.md](../release/app-store-submission.md), sections 3 (promotional text, description, keywords), 4 (what each screenshot shows), 5 (review
+    notes), 8 item 14 and 9 (dated corrections). It describes the App Store build, which keeps the classic Home, Notes and the painted widget.
+  - `docs/privacy-site/support.html`, English and a short Chinese part. One page for the App Store build and the TestFlight build.
+  - `README.md`, the introduction, the table "What it does" and one design principle.
+  - [pilot-tester-guide.md](../release/pilot-tester-guide.md), rewritten, English first.
+  - [field-validation.md](../field-validation.md): items 14, 18, 46, 49, 52, 55, 57 to 69 (a sentence), 68 and 83 where they had become false; new item 84, the
+    clear first minute on a phone.
+  - [ui-scene-elements.md](../specs/ui-scene-elements.md) (a dated note and three places), [notebook-motion.md](../specs/notebook-motion.md) (two places),
+    [drawn-ages.md](../handoffs/drawn-ages.md) (one line), the weekly question of the [pilot plan](../plans/2026-11-03-testflight-pilot.md).
+- **Next, in order:** parts 2, 3 and 4, one commit each; then the checks and a hostile read.
+- **Open:** the links from the submission document to `launch-shot-list.md` and `public-test.md` hold once parts 2 and 4 are in.
 
 ## Decisions
 
-None yet.
+- **Which build a text is about.** The App Store text, its review notes and its screenshots are about Release. The tester guide, the shot list, the launch kit and
+  the public test are about the Beta. The support page serves both, so it names a build where they differ.
+- **No text quotes the focus button.** "Start focus" may become "Focus 40 min" (plan 3.10 (i)).
+- **"The person", never "he" in a text for strangers.** Women use the app. The internal checklists that say "him" stay.
+- **The tester guide speaks as "I"** and names nobody. The repository is public.
+- **A tester's note on what TestFlight shows.** Apple shows the developer crash reports, sessions and feedback, so "nothing leaves the phone" is said of the app only.
+
+## Left as it is, and why
+
+- History and research: `docs/history`, `docs/research`, `docs/reviews`, `docs/artifacts`, dated plans, dated entries of living documents, the
+  specification (the lanes that change behaviour amend it) and the Chinese checks from September and October that are still true.
+- "Notebook" where it is the name of code or of the design system: "Field Notebook", `NotebookMotion`, `SceneNotebookHandle`, "the Notebook's handle" in
+  [drawn-home.md](../handoffs/drawn-home.md) and [the plan of 24 November](../handoffs/2026-11-24-ui-plan.md).
+- `docs/handoffs/widget-animation.md`: the widget lane changes that part of the app and its handoff.
+- `docs/architecture.md`: other lanes are in it.
+- For the lead, who alone edits them: `docs/README.md` (new rows for the three documents of parts 2 to 4; the tester guide is "English first" now),
+  `docs/progress.md`, `CLAUDE.md`.
 
 ## Checks
 
-None yet.
+| Command | Result |
+|---|---|
+| `python3 tools/repo-check/repo_check.py`, after part 1 | conflicts 0, secrets 0, large 0, index 0; the only broken links that are mine are the four to the documents of parts 2 and 4 |
+| Apple's field limits, counted by script | promotional text 163 of 170 characters, description 2,797 of 4,000, keywords 90 of 100 bytes, review notes 3,625 of 4,000 bytes (3,829 with the optional paragraph) |
+| `support.html` parsed, every tag closed | yes |
 
 ## For the Mac round and the phone
 
-Nothing yet.
+- Item 84 of the field checklist is the phone's pass over the whole of D-UI-25. Every quoted sentence in it must match the screen word for word; if a lane
+  changed a word, change the texts of this lane with it.
