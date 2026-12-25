@@ -511,7 +511,7 @@ struct SceneHomeOverlay: View {
         guard let footHeight else { return nil }
         let footTop: CGFloat = size.height - footHeight
         let top: CGFloat = SceneNotebookHandle.bandTop(geometry: geometry)
-        return SceneNotebookHandle.place(bandTop: top, footTop: footTop, width: size.width, caption: nil)
+        return SceneNotebookHandle.place(bandTop: top, footTop: footTop, width: size.width)
     }
 
     /// The handle in the ground zone's ink; it arrives with the strip in the opening and opens the Notebook as the header's button does.
@@ -544,7 +544,7 @@ struct SceneHomeOverlay: View {
             }
             mark(on: geometry.figureRect, label: "figure", identifier: AccessibilityID.Scene.figure)
             mark(on: hill, label: "hill", identifier: AccessibilityID.Scene.hill)
-            if let handle, handle.mode != .none {
+            if let handle {
                 mark(on: handle.target, label: "notebook handle", identifier: AccessibilityID.Scene.handleMark)
             }
         }
