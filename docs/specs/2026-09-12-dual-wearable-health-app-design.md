@@ -816,7 +816,7 @@ the text after this block is kept as the record of the earlier rule until phase 
 
 - κ ∈ [0, 1] 是脊柱上三个关节的累计前倾角占 40° 的比例；σ 乘在步行与跑步骨架的步长上；ρ 决定背包的大小与肩带下垂。数值是初值（产品判断，置信低），设计稿定稿后固定为常量。
 - **平滑**：参数不按档跳变，按后验均值 Δ 的连续值线性插值（档中心为节点），再做半衰期 4 周的指数平滑；一次周更最多移动一小步，几个月里才看得出体型变了。档名只用于快照测试与文档。半衰期 4 周的指数平滑平均「年龄」(1 − α)/α ≈ 5.3 周，与约 11–12 周（≈ 3 个月）的等权滑动窗同一均龄——「约 3 个月平滑」的要求（阶段 7 R-P7-33）数学上已满足，不改。
-- **关闭身体年龄**（第 6.4 节）：体型锁持平、不画年龄的线稿（压过「校准中」的线稿）、不透明度全实、年龄行空；app 首页条目与详情页不出现。
+- **关闭身体年龄**（第 6.4 节）：体型锁持平、不画年龄的线稿（压过「校准中」的线稿）、年龄行空；app 首页条目与详情页不出现。
 - **校准中**（第 6.4 节冷启动条件未解除）：体型锁在持平档，小人照常上色（2026-11-09 Roger 裁定，原为「以线稿态呈现」；线稿只留给今天什么数据都没有的时候，10.6）；app 读数区同时给早期估计（第 6.4 节）。
 
 **轴二：精神头 = the person's energy now (LP4 Step C, SceneEngine 3.11.0, 10 November 2026)**
@@ -873,7 +873,7 @@ section 4 and its 30 October addendum; `CurrentEnergyPolicy`, `SceneConstants.Sc
 
 **点一下小人**（只在组件里；app 内 2026-10-09 起取消，D-UI-10 第 4 条、A4）：出一行精确的年龄差值与区间，格式沿用第 6.4 节"比实际 −3 岁 (35–39)"，三秒收回；校准中显示"校准中"。这是**画上**唯一会出现年龄数字的地方，加 `.privacySensitive()`。app 内的年龄数字在画面之外：首页的身体年龄条目（默认斜线遮住，点「Tap to show」才显示）与「身体年龄」详情页（第 6.4 节）。组件里的点击走 `Button(intent:)`，intent 只翻转一个"显示年龄行"的标志并放两个 timeline 条目（现在显示、3 秒后收回）。
 
-**区间宽时小人略虚，窄时实**：不透明度 α = clamp(1 − 0.3 × (半宽 − 1.5) / 1.5, 0.7, 1.0)，即半宽 ≤ 1.5 岁全实，≥ 3 岁 0.7（初值，置信低；系数 2026-09-19 由 0.2 改 0.3——原系数在半宽 3 岁给 0.8，与「≥ 3 岁 0.7」矛盾，取文字端点，阶段 3 计划附录 B 第 4 条）。半宽来自第 6.4 节的区间。线稿态另算（10.6）。
+**The figure is never faded** (since 25 December 2026, SceneEngine 3.15.0, D-UI-25: a wide range drew nearly everyone without a lab value as a pale person): its opacity is always 1, and a sketch keeps its own faintness (10.6). Until then 区间宽时小人略虚，窄时实：不透明度 α = clamp(1 − 0.3 × (半宽 − 1.5) / 1.5, 0.7, 1.0)，半宽来自第 6.4 节的区间。
 
 ### 10.3 精神预报模型（天气）
 
@@ -1120,7 +1120,7 @@ D-UI-24's new drawing (Go downhill, Steady flat) changes no rhythm.
 | 基准年龄校准中（第 6.4 节） | (Since 10 November 2026 the figure's age follows the daily age, not body age: since phase 2, 11 November 2026, the figure is drawn at the day's recorded age while body age calibrates; the lock stays only on the build κ.) 体型锁持平，小人照常上色（2026-11-09 Roger 裁定：「只要有当天的数据，小人就用彩色画」，「校准中」只在身体年龄那一条上标；原为「小人线稿」）；组件里点小人显示"校准中"；app 首页条目给早期估计（第 6.4 节） | 部分：年龄校准中 |
 | 还没有任何结算（新装第一天、只戴 Apple Watch 还没打过分、WHOOP 未连接；2026-09-26，车道 I T36） | 照画：位置与姿态来自 Apple 白天数据（位置用参照阶梯，第一份结算后换成本人的）；坡面虚线、体型锁、没有档位与年龄行，天空看库里有没有今晨主睡眠；有今晨主睡眠或今天的步数时小人照常上色，两样都没有时是下一行的小人线稿（2026-11-09） | — |
 | 今天什么数据都没有：没有今晨主睡眠、今天没有任何步数样本、也没有打过分的结算（新装第一天还没有数据；app 里还没有快照、权益锁定或未判定时画同一张全线稿） | 小人线稿（灰色：只有描边、无填色、描完一半），停在起点（2026-11-09 Roger 裁定：灰色线稿只留给完全没有数据的时候；校准中、佩戴不足都不再画线稿） | — |
-| 年龄区间半宽 > 3 岁 | 不透明度 0.7（10.2） | — |
+| 年龄区间半宽 > 3 岁 | Nothing (since SceneEngine 3.15.0; until then the figure was faded to 0.7, 10.2) | — |
 | 活动识别未知 | 站着看路（10.4） | — |
 | 急性层黄 / 红 | **画面无任何变化**（坡度按显示档自然变陡，红事件期为 Recover）；红走通知（第 7.4 节）. Exception since 10 November 2026, for the figure's age only (Roger; section 10.2): an acute yellow night or a red night in the last seven makes the day an old-timer's day; nothing else in the picture changes | — |
 | The figure's daily age (adopted 10 November 2026, section 10.2) | No level (no night or sleep reading and no override): the no-data sketch, at the middle age; TRAVEL: a grown-up's day ("not compared today"); before 21 days of the person's own history: the fixed cut; body age turned off: the middle age every day. Calibration of body age no longer locks the figure | — |
@@ -1474,7 +1474,7 @@ WHOOP API v2 没有 journal / behaviors / annotations 端点，也没有对应 s
 | The figure's daily age (rule A, adopted 10 November 2026; `InsightsConstants.FigureAge`, `DailyFigureAge` 1.0.0) | weights night 0.45 / sleep 0.35 / steps 0.20, renormalized; night 0.4 ln RMSSD z − 0.4 sleeping HR z − 0.2 max(0, breathing z), negative side × 0.5 on TRAINING; sleep 0.6 TST innovation clipped [−2.5, +1.5] − 0.4 onset innovation clipped [0, 2.5]; steps innovation clipped [−2.5, +1.5]; every z ±3; level by percentile among the previous 56 days' scored days without an override (≥ 21): < 25% old, ≥ 75% child; fixed cut before: ≥ +0.25 child, ≤ −0.50 old; LUTEAL adjustment ≥ 7 luteal and 7 other days; overrides: acute yellow or red in the last 7 nights old, FEELING_UNWELL / TRANSIENT_IMMUNE old, TRAVEL middle | Product judgements of the design note, simulated in the replay lab (section 43); the fixed cut from the lab's pooled quartiles; rechecked on Roger's own store (field validation item 82) | Low |
 | 精神头四档 | ε 1.0 / 0.8 / 0.6 / 0.4；仰角 +8° … −8°；抬脚 1.0 … 0.4 | 产品判断 | 低 |
 | Spirit: an energy answer's validity; strain-day ceiling (LP4 Step C) | 3 h, cut by a recorded sleep and the 04:00 scene day; never above steady on an acute yellow or red day | LP4-D2–D4 (provisional); plan row R3 (product judgement) | 低 |
-| 小人不透明度 | 半宽 ≤1.5 岁 1.0；≥3 岁 0.7，线性（系数 0.3，2026-09-19 由 0.2 改） | 产品判断 | 低 |
+| 小人不透明度 | Always 1 since SceneEngine 3.15.0 (until then 半宽 ≤1.5 岁 1.0；≥3 岁 0.7，线性) | 产品判断 (D-UI-25) | — |
 | 位置映射 | u = (ML − ML_min) / (ML_max − ML_min)；0–4k 步段画面线性过渡（0 步取 +3.0 岁当量）；虚线用 120 分钟步速率外推到中位入睡时刻 | 6.6 换算；产品判断 | 低 |
 | 精神预报 S | τ_r 18.2 h、τ_d 4.2 h、稳态 S₀ 0.09、7 周期递推 | Achermann 1993 | 人群高、个人低 |
 | 精神预报 C | A₂₄ 0.18、A₁₂ 0.08、φ₂₄ = 习惯起床 −2 h、φ₁₂ = φ₂₄ + 9.5 h | Åkerstedt & Folkard 1997；Monk 2005；Duffy & Wright 2005 | 低 |

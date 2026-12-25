@@ -104,7 +104,8 @@ builds' one Home Screen widget; "Longroad — drawn figure (prototype)" until th
 
 - **It follows the day's age.** On a grown-up's day it plays the grown-up's packs: walk, stand, seat, run. On an older man's
   day it plays his walk, his stand and his seat (running, he walks).
-- **Body age turned off:** the day is the grown-up's (`SceneComposer.figureAge`), so that phone now sees the grown-up.
+- **Body age turned off:** the day is the grown-up's (`SceneComposer.figureAge`), so that phone now sees the grown-up. (That is the stored opt-out, which only
+  phones that set it before 25 December 2026 still have. The one switch since then, "Show body age", hides the number and leaves the figure alone, D-UI-25.)
 - **The child:** a fine running child plays his new drawn run. Everything else of the child is as before.
 - **The older man walking or running:** his own walk, 3 s, tired or not (he has no run and no tired walk yet).
 - **The first second after adding the widget** (or after a restart into a new build): a pack starts on its own first frame,

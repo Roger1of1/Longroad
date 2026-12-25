@@ -177,6 +177,7 @@ public enum SceneWidgetPlanner {
                 spiritReading: base.spiritReading,
                 // The daily age's phase 2 (SceneEngine 3.12.0): the day's age stays, so the widget draws the day's body.
                 figureAge: base.figureAge,
+                figureAgeCause: base.figureAgeCause,
                 // SceneEngine 3.13.0: the snapshot's recovering state stays, as the expansion turns it off (`recoveringUntil`).
                 recovering: base.recovering
             ),

@@ -7,7 +7,9 @@
 <!-- The Support URL page for App Store Connect (docs/release/app-store-submission.md, section 3). Hosted next to index.html from
      Roger1of1/longroad-privacy (GitHub Pages). Same style as index.html; no scripts, no tracking, no external assets.
      Before publishing: replace both "support email" placeholders below with the real address, written as
-     <a href="mailto:ADDRESS">ADDRESS</a>. -->
+     <a href="mailto:ADDRESS">ADDRESS</a>.
+     The page serves the App Store version and the TestFlight version: every sentence holds for both, or names the one it is about.
+     Publish it with the build that shows these words (25 December 2026, UTC; the clear first minute), not before. -->
 <style>
 :root { --bg:#f6f5f0; --ink:#2b3140; --ink2:#5b6170; --rule:#d9d6cc; --pen:#34498a; }
 @media (prefers-color-scheme: dark) { :root { --bg:#1d2028; --ink:#e8e6df; --ink2:#b4b2ab; --rule:#3a3e48; --pen:#9fb0e2; } }
@@ -29,29 +31,46 @@ nav a { margin-right: 16px; }
 <nav><a href="#en">English</a><a href="#zh">中文</a><a href="index.html">Privacy Policy</a></nav>
 <h2 id="en">English</h2>
 <h1>Longroad Support</h1>
-<p>Longroad turns your nightly recovery data from Apple Watch into one calm picture: a small figure on a hillside. The slope is how much resistance your body has today, and the sky is how your energy is likely to move over the next few hours. Longroad also runs focus sessions with walk breaks, shows them in a Live Activity and widgets, and keeps everything on your iPhone.</p>
+<p>Longroad turns what your Apple Watch records at night into one picture of how your body is doing today. It also runs focus sessions with walk breaks, has widgets, and keeps everything on your iPhone.</p>
 
 <h3>Contact</h3>
 <p class="contact">Email: &lt;support email — Roger fills&gt;<br>
 Please tell us your iPhone model, its iOS version and Longroad's version (Settings in Longroad, About, Version). Please don't send health data. If a diagnostics report would help, Longroad can make one for you (see "Something isn't working" below).</p>
 
-<h3>My hillside is still a sketch</h3>
-<p>Longroad draws each morning's hillside from last night's sleep and overnight readings, which it reads from Apple Health. Until then Home says "Your first hillside arrives after tomorrow morning's data".</p>
+<h3>What the picture says</h3>
 <ul>
-<li>Wear your Apple Watch to sleep. Longroad reads your sleep and overnight readings from it.</li>
-<li>Turn on the Sleep Focus at bedtime so the watch can also record wrist temperature.</li>
+<li><strong>The hill is your recovery</strong> over the last 7 nights, from your heart while you sleep. Good runs downhill, normal is flat, low is a climb.</li>
+<li><strong>The sky is your energy now</strong>, an estimate from your sleep and the time of day. It is not the weather outside. Clear is high, clouds are medium, rain is low.</li>
+<li><strong>The person is you after last night.</strong> A better night than your usual draws a kid, a rougher one an old person.</li>
+<li>The three cover different times, so they can disagree. A short night and high energy this morning can both be true.</li>
+</ul>
+
+<h3>My own picture hasn't come yet</h3>
+<p>Longroad draws your picture each morning from last night's sleep and overnight readings, which it reads from Apple Health. Anything marked "Sample day" or "Example" is made up and says nothing about you.</p>
+<ul>
+<li>Wear your Apple Watch to sleep. One night on record is enough for a first picture.</li>
 <li>Check that Longroad may read your data: in the Health app under Sharing, then Apps.</li>
-<li>For the first few weeks the figure stays an unfinished sketch while Longroad learns your normal. That's an honest "not yet", not an error. After about a month the slope follows your own normal; body age starts as an early estimate and firms up as data builds.</li>
+<li>Turn on the Sleep Focus at bedtime so the watch can also record wrist temperature.</li>
+<li>The hill is a dashed line at first. Longroad needs about four weeks of nights to learn your usual; nights your watch recorded in the last 90 days already count. That's an honest "not yet", not an error.</li>
 <li>A night without the watch counts as missing. Daytime parts, like your steps and workouts, keep working.</li>
 </ul>
 
+<h3>Body age</h3>
+<p>Body age is one number, updated weekly, from our own formula. It compares your cardio fitness, your sleeping heart rate, how regular your sleep is and, from age 50, your walking speed with reference values. It is a wellness estimate: it doesn't say whether you have a health condition, and it doesn't predict how long you will live.</p>
+<ul>
+<li>It appears after a week of nights with the watch, once there is a cardio fitness reading. If that reading is missing, take a few brisk outdoor walks with your watch.</li>
+<li>"Early" beside the number means that there is little data so far and the number may still move.</li>
+<li>Don't want to see it? Turn off "Show body age" in Settings, under Scene &amp; focus.</li>
+</ul>
+
 <h3>Do I need an Apple Watch?</h3>
-<p>Yes, worn to sleep, for the morning picture. Longroad reads it through Apple Health on your iPhone and doesn't connect to any other device or online service.</p>
+<p>Yes, worn to sleep. With only an iPhone, Longroad can count your steps, but it can't draw your day. Longroad reads the watch through Apple Health on your iPhone and doesn't connect to any other device or online service.</p>
 
 <h3>The free trial and the one-time unlock</h3>
+<p>This is about the App Store version. The TestFlight version has nothing to buy.</p>
 <ul>
 <li>Longroad is free to download. Start the 14-day free trial in the app: no payment information is needed and nothing is charged automatically.</li>
-<li>When the trial ends, nightly data sync and hillside updates pause until you unlock Longroad once. The unlock is a one-time purchase, not a subscription; the app shows its price from the App Store before you buy.</li>
+<li>When the trial ends, nightly data sync and new pictures pause until you unlock Longroad once. The unlock is a one-time purchase, not a subscription; the app shows its price from the App Store before you buy.</li>
 <li>Your data stays on your iPhone either way, and you can still export or delete it at any time.</li>
 <li>Already bought it, or on a new iPhone? Use Restore purchases in Settings, under Longroad Unlock, or on the unlock screen.</li>
 <li>Apple handles every payment and refund. We never see your payment details or your Apple Account.</li>
@@ -64,26 +83,28 @@ Please tell us your iPhone model, its iOS version and Longroad's version (Settin
 <p>Settings, Your data, Delete all data removes everything Longroad stored on your iPhone and returns the app to how it was when you first opened it. It doesn't change data in Apple Health and doesn't undo your App Store purchase, which you can restore. Deleting the app also deletes its data.</p>
 
 <h3>Something isn't working</h3>
-<p>Write to us at the address above. If we ask for a diagnostics report: Settings, Your data, Share diagnostics. You see the full report first. It has no health readings, identifiers or times finer than a day, though it does count the alerts and summaries Longroad sent each month, and it leaves your iPhone only if you send it.</p>
+<p>Write to us at the address above. If we ask for a diagnostics report: Settings, Your data, Share diagnostics. You see the full report first. It has no health readings, identifiers or times finer than a day, though it does count the alerts and summaries Longroad sent each month, and it leaves your iPhone only if you send it. In the TestFlight version you can also take a screenshot in the app and send it with TestFlight's feedback; the picture shows whatever is on your screen, so check it first.</p>
 
 <h3>Privacy in short</h3>
-<p>No account and no server: everything is calculated and stored on your iPhone. No ads, no analytics services, no tracking, and the app sends nothing to us. Longroad only reads from Apple Health and never writes to it. The details are in the <a href="index.html">privacy policy</a>.</p>
+<p>No account and no server: everything is calculated and stored on your iPhone. No ads, no analytics services, no tracking, and the app sends nothing to us. Longroad only reads from Apple Health and never writes to it. The details are in the <a href="index.html">privacy policy</a>. If you use the TestFlight version, Apple's TestFlight shows us crash reports, how often the app was opened, and the feedback you choose to send.</p>
 
 <p class="fine">For general wellness only. Not a medical device. Talk with your doctor about medical decisions.</p>
 
 <h2 id="zh">简体中文</h2>
 <h1>Longroad 支持</h1>
-<p>Longroad 把 Apple Watch 记下的夜间恢复数据画成一幅安静的画：山坡上的一个小人。坡度是身体今天的阻力，天空是接下来几小时的精神预报。所有数据都留在你的 iPhone 上。</p>
+<p>Longroad 把 Apple Watch 夜里记下的数据画成一幅画，看懂今天的身体。山坡是最近 7 晚的恢复，天空是现在的精力，小人是昨晚之后的你。所有数据都留在你的 iPhone 上。</p>
 <h3>联系我们</h3>
 <p class="contact">邮箱：&lt;support email — Roger fills&gt;<br>
 请写上 iPhone 型号、iOS 版本与 Longroad 的版本（Longroad 的设置 › 关于 › 版本）。请不要发送健康数据。</p>
 <h3>常见问题</h3>
 <ul>
-<li><strong>画面还是线稿：</strong>睡觉时戴着 Apple Watch；睡前打开「睡眠」专注模式，手表还能记录腕温；在健康 app「共享」里的 App 中确认 Longroad 可以读取。第一幅画在第二天早上数据到了之后出现；前几周小人是没描完的线稿，Longroad 在学你的常态。</li>
-<li><strong>试用与解锁：</strong>免费下载，14 天免费试用不需要付款信息，到期不会自动扣费。试用结束后，每晚的数据同步和画面更新暂停，一次性解锁即可接着用（不是订阅，价格以 App Store 显示为准）。在设置的 Longroad Unlock 里可以恢复购买。付款与退款都由 Apple 处理。</li>
+<li><strong>怎么看：</strong>恢复好就是下坡，正常是平路，偏低是上坡；天晴是精力充足，多云是一般，下雨是偏低（不是外面的天气）；比平常歇得好画成小孩，歇得差画成老人。三样说的是不同的时间，所以可能不一致。</li>
+<li><strong>还没有自己的画：</strong>戴着 Apple Watch 睡一晚，就能画第一张；在健康 app「共享」里的 App 中确认 Longroad 可以读取。标着「示例」的画面是编的，和你无关。山坡开始是虚线：大约要四周的夜晚才知道你平常什么样，最近 90 天里已有的夜晚也算。</li>
+<li><strong>身体年龄：</strong>按我们自己的公式算的一个数，每周更新，只是健康参考，不判断你有没有健康问题，也不预测寿命。要戴着手表睡一周，还要有心肺适能读数；没有的话，戴着手表在户外快走几次。</li>
+<li><strong>试用与解锁（App Store 版；TestFlight 版没有任何收费）：</strong>免费下载，14 天免费试用不需要付款信息，到期不会自动扣费。试用结束后，每晚的数据同步和新画面暂停，一次性解锁即可接着用（不是订阅，价格以 App Store 显示为准）。在设置的 Longroad Unlock 里可以恢复购买。付款与退款都由 Apple 处理。</li>
 <li><strong>备份与换手机：</strong>数据不进 iCloud 云备份。在设置 › 你的数据里「加密导出备份」，到新 iPhone 上「导入备份」。口令忘了，备份就打不开。</li>
 <li><strong>删除数据：</strong>设置 › 你的数据 › 删除全部数据。不改动 Apple 健康里的数据，也不撤销购买。</li>
-<li><strong>隐私：</strong>没有账户、没有服务器、没有广告与统计分析，app 不向我们发送任何东西。详见<a href="index.html#zh">隐私政策</a>。</li>
+<li><strong>隐私：</strong>没有账户、没有服务器、没有广告与统计分析，app 不向我们发送任何东西。用 TestFlight 版时，Apple 的 TestFlight 会给我们看崩溃报告、打开次数和你主动发的反馈。详见<a href="index.html#zh">隐私政策</a>。</li>
 </ul>
 <p class="fine">仅供健康参考，非医疗器械；医疗决定请咨询医生。</p>
 </main></body>

@@ -84,8 +84,15 @@ import Foundation
 /// `SlopeTier.degrees`, and so `SceneParameters.slopeDegrees`, moves, for Go and Steady (and a missing tier). The tier each morning
 /// gets, `SlopeTier`'s raw values and every encoded snapshot are unchanged, so compositions and expansions are bitwise 3.13.0 apart
 /// from `sceneVersion` (`MorningTierGoldenTests`). The posture, spirit, sky, body, age, position and the forecast are unchanged.
+/// 3.15.0 (25 December 2026, "a clear first minute", D-UI-25): the figure is never faded, and the picture knows why he has today's
+/// age. `figureOpacity` is always 1: from 3.0.0 to 3.14.0 a body-age range wider than 1.5 years to either side faded him, to 0.7 at
+/// 3 years, so nearly everyone without a lab value was drawn as a pale person. And the scene carries the reason of the morning's
+/// recorded figure age beside its level (`SettlementFacts.figureAgeCause` → `SceneParameters.figureAgeCause`), never one without
+/// the other: the widget answers a tap with it, so a reason can never be yesterday's. The posture, spirit, sky, body, age, position
+/// and the forecast are unchanged; without a record the compositions are bitwise 3.14.0 apart from `sceneVersion` and the fade
+/// (`MorningTierGoldenTests`), and a picture without a cause encodes as before.
 /// 版本号随每张画的 `sceneVersion` 写进快照。
 /// 依赖边界：只 import Foundation、VitalsCore（不依赖 ModelEngine，widget 进程因此更轻）。
 public enum SceneEngine {
-    public static let version = "3.14.0"
+    public static let version = "3.15.0"
 }

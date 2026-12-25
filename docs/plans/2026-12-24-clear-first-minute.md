@@ -42,7 +42,7 @@ Show the phone to someone who has never seen the app. Ten seconds. Take the phon
 
 Run it on four screens, one screen per person: the first screen, Home on an ordinary day, Home on a rainy uphill day, the small widget
 on a Home Screen (for the widget the second question may be answered from its one sentence).
-Pass: four of five people per screen, in English and again in Chinese. If a screen fails, change words, not layout.
+Pass: four of five people per screen, in English. If a screen fails, change words, not layout.
 First run on rendered pictures by 30 December. Second run on the phone on 5 or 6 January.
 
 ### 1.3 Rules every lane keeps
@@ -483,7 +483,8 @@ make sense.
 - You today: titles "Like a kid today" 今天像个小孩, "Your usual self today" 今天和平常一样, "Looking old today" 今天有点显老. Gloss: "A better night than
   usual draws a kid. A rougher one draws an old person." / 比平常歇得好，就画成小孩；歇得差，就画成老人。 Under the heads stand weekday letters.
   A tap on a head shows that day's reason in one line under the strip ("Tuesday: you slept less" / 周二：睡得少). "Tomorrow morning starts
-  fresh." / 明早重新开始。 "An earlier night can change tomorrow's figure." / 今晚早点睡，明天的小人可能就不一样。
+  fresh." / 明早重新开始。 "An earlier night could make you look younger tomorrow." / 今晚早点睡，明天可能就年轻一点。
+  (Never "figure" in the app's English: beside numbers it reads as "number".)
 - Steps: title "Steps". When the day's advice is a walk worked out from the person's own steps (`ActionParameterCalculator.walkMinutes`, not the
   cold-start 25), one sentence says why: "%lld minutes closes the gap between your usual day and %@ steps." /
   走 %lld 分钟，就补上你平常一天和 %@ 步之间的差。 On the cold-start value nothing is claimed.
@@ -699,6 +700,18 @@ The line changes when the sky does, because the timeline has an entry there alre
 **(i) For Roger: the focus button.** Recommendation: "Focus 40 min" / 专注 40 分钟, with the length of the day's own rhythm (25 to 50), and a timer for a mark where the open book is
 now. Nobody in either test knew what "Start focus" does. Until he says yes, the button stays exactly as it is (28 November).
 
+**(j) A focus session on the scene Home speaks like the rest of Home** (lane F, after lane C's key row; the classic Home keeps its session card). Today's session card stands over
+the buttons, about 200 pt high with its first-use text, and covers his legs; the headline goes on saying what the day is for. Instead:
+
+- **The headline is the session**: "Focus until about 10:20 AM" / 专注到大约 10:20, and under it "When the page is full, walk 10 min" / 这一页写满，就走 10 分钟. In the walk: "Walk until about
+  10:30 AM" / 走到大约 10:30, "Then back to it" / 然后接着专注. In a workout: the present title and hint. The end is `panel.progress.interval.upperBound` to the nearest five minutes (`ApproximateClock.fiveMinutes`, new beside `quarterHour`: a quarter of an hour is too coarse for a stretch of 25 to 50 minutes). A touch on the sky, the
+  hill or him answers as on any day, and the session's headline comes back after 8 seconds.
+- **The session row takes the key row's place in the foot card, at the key row's height** (52 pt): on the left two lines as in a cell, "Focusing" / 专注中 and "Since 9:40 AM" / 9:40 开始; on the
+  right the shape that fills (the page, the road, the trail of `SessionTimers`), 40 pt high, its spoken progress word unchanged. Nothing stands over the picture, so he is whole on every slope.
+- **How the stretch felt** (`WalkBreakRating`) takes that row for the walk until it is answered or the walk ends: the question over the five figures in their compact size (74 pt in all).
+- **First time only**, where the blue line of an answer stands: "Remind me to stand up ›" / 到点提醒我起身 › (3.7). The two first-use texts (`focus.firstUse.*`) go from the scene Home.
+- "End focus" stays where "Start focus" stood.
+
 ### 3.11 The hill is one straight line, and English comes first (Roger, the night of 24 December)
 
 Roger, on the first pictures: "你这个坡度的话，它只有一小段坡，我想整个坡贯穿这个平面。… 比如说上坡就是从左边端到右边端都是一个上坡，而不是说一个平面然后折线，这样的话看着不太干净。" And: "我们是要以英文为主体，你甚至没有中文版的都没什么关系。"
@@ -731,6 +744,60 @@ degrees: the line runs from 151 to 96 of 170 pt, the sky's piece ends at 90 and 
 **Checks to change:** the layout's tests (the line has two ends on the canvas's edges and no other point, on every family, slope and size; the road's ends lie on it), the
 sky's clearance for every family, slope and place on the road, the app probe and `check_scene_picture.py`. One SceneRendering version, one paragraph, new fingerprints
 where a picture's description changes. New decision D-UI-26 (the lead writes it at the merge).
+
+### 3.12 Round three: what the third test changed (25 December)
+
+The same three people on 19 English pictures of round two with the straight hill, a focus session and the feeling sheet
+([the test](../research/2026-12-24-first-time-user-test.md), "Third run"). The picture itself now reads (7 to 9 of 10 everywhere). What still failed, and what we do. Wins over 3.1 to 3.11.
+
+**(a) The widget: one touch answers, the next opens the app** (lane E). All three expected a touch to open the app, were surprised that the words changed, and would touch again "still trying
+to open the app". So the widget keeps the rule Home has: the first touch answers, the second opens that reading.
+
+- At rest the control stands over him as planned. Touched, the line answers at once. The entry that carries the answer (10 s) has **no control**: a touch anywhere, on him too, opens the
+  app. Where it costs little, the app opens on the same answer (the widget's URL names the part, Home answers as if that part had been touched); else on Home.
+- A quick second touch before the reload runs the intent once more: while an answer stands it changes nothing.
+- Which line answers: the one that is not standing (his reason, or the day's line), then recovery, then energy, one further with each first touch; from the start again after 30 minutes
+  or on a new day.
+- **In the morning the line says why he looks so.** On a day when he is a child or an old man for a known reason, the line from the morning's settlement until 11:00 (two hours when the
+  settlement came after 9:00) is that reason, then the table of 3.10 (h). It is the first thing anyone asks about an old man on a phone, and the sentence people repeat.
+- **Cause first,** as a sentence (widths at 14 pt): "Slept less, so old today" (122) · "Poor rest, so old today" (119) · "Late to bed, so old today" (131) · "Moved less, so old today" (131) · "Hard nights, so
+  old today" (136) · "Slept more, so a kid today" (139) · "Rested well, so a kid today" (142) · "Moved more, so a kid today" (148). Chinese the same way round: 昨晚睡得少，今天显老 · 昨晚没歇好，今天显老 · 昨晚睡得晚，
+  今天显老 · 昨天动得少，今天显老 · 这几晚没歇好，今天显老 · 昨晚睡得多，今天像小孩 · 昨晚歇得好，今天像小孩 · 昨天动得多，今天像小孩. Without a known reason: "Looking old today", "Like a kid today". Unwell, travelling and the usual self as in 3.8.2.
+- "Tap for why" stands only under the day's line, never under his reason.
+
+**(b) The first screen shows Rested, and Rested is the chosen cell** (lane D), as 3.1 has it: the child runs down an easy hill in the sun. The preview had opened on Usual: a flat road under a
+cloud, "no hill at all", "a weather forecast".
+
+**(c) Waiting is not a question** (lane D). While their own day is being drawn, all three took Rested, Usual and Worn out for a question about themselves. In that mode the line over the choices says
+"Samples to look at while you wait" / 等的时候，看看几个示例 (in every waiting case of 3.2), and no choice is marked until one is touched. If the first import knows how far it is, the thin rule shows it;
+no minutes are promised.
+
+**(d) "Touch the road, the sky or the person"** / 点一下路、天空或小人 (lanes C and D), because on a flat day there is no hill to touch. Answers keep their word (flat road, easy hill, steep hill).
+
+**(e) "Try another day"** / 换一天看看 instead of "Try another" (lane D).
+
+**(f) The sample's steps fit its clock** (lane D): 6,240 steps by 10:30 was read as a mistake by all three. At 10:30: Rested 3,240 so far, about 9,100 by bedtime; Usual 2,610, about 8,300; Worn out
+1,180, about 5,000. His place on the road follows from them as on a real day.
+
+**(g) Focus** (lane F).
+- Under the headline "Then walk 10 min" / 然后走 10 分钟. "When the page is full" meant nothing to anyone; the page that fills needs no words.
+- The first-time link is "Remind me then ›" / 到点提醒我 ›: "Remind me to stand up" sounded as if the reminder were already on.
+- The mark of "End focus" is a filled square. The outline was taken for a tick box.
+- The button: all three would touch "Focus 40 min" with a timer (sure 9 of 10) and not "Start focus" with a book ("reading", "meditation", "Do Not Disturb"). Still Roger's word (3.10 (i), section 9).
+
+**(h) Details and the pages** (lane F).
+- The card You today is called "Last night" / 昨晚, like its cell on Home. The page behind keeps its title.
+- The card Body age is built like the others: title the number, "33" with a small "yrs" / 33 岁, second line "3 years younger than your real age, 36".
+- "Last night's heart" says which way is good: "Calmer than usual" / 比平常平静, "About as usual" / 和平常差不多, "Less calm than usual" / 没有平常平静.
+- Body age, one quiet line under the number's sentence: "This moves over months. The picture shows last night." / 这个数几个月才动一点，画里说的是昨晚. In three runs everyone stumbled over "old today" beside "3 years
+  younger", and nobody opens a folded row.
+- "Your energy answers help the app learn you." / 你的回答会帮它更懂你的精力. "Tune the forecast" was taken for the weather.
+- **Five faces instead of five hikers** in "How do you feel?", the session's rating, the stretch's rating and the Live Activity: the hikers with hat and pack are "a different person", and the Live
+  Activity shows them without a word. Drawn with the same pen (`tools/notebook-icons/marks_figures.py`; a round head, two eyes, one mouth: turned down, slightly down, level, smiling, an open smile), in
+  the same boxes under the same names (`figure-rate-*`), so nothing else changes.
+
+**Not changed.** Home gets no second line that says why he looks old, although all three wondered: they wanted to touch him to find out, and the answer was "the clearest screen". Roger took such a line away
+on 28 November. "Recovery" stays the name (sure 7, 7, 9 of what the hill tells). For later, for the advice itself: a runner wants to hear whether today is a day to run.
 
 ---
 
@@ -908,7 +975,7 @@ Kept on purpose: the button "Start focus" and its place; the paper look; the 46 
   commit of the day (names below), so nobody else touches the file.
 - **Linux first.** `tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, `python3 tools/strings.py check` before every hand-over. Mac time goes to three
   builds only: 29 or 30 December, 3 January, 7 January.
-- Screens are judged on rendered pictures in Chinese and English, light and dark, before they are called done.
+- Screens are judged on rendered pictures in English, light and dark (Chinese only for words that overflow), before they are called done.
 
 **Day 0, the lead (24 and 25 December).** Done in the branch's first commit: the identifiers for every lane (`AccessibilityID`: `Scene.hill`, `keyRow`, `keyCell`, `answer`,
 `seeWhy`; `Sample.*`; `Onboarding.healthContinue`, `healthReadsRow`; `Detail.bodyAgeValue`, `figureAgeDayReason`; `Notebook.widgetCard`, `widgetCardClose`; `Focus.remindMe`;
@@ -1077,7 +1144,7 @@ Also later: the shorter strain alert that no longer lists alcohol and the menstr
 
 ## 9. For Roger
 
-Send with before-and-after pictures in Chinese, light and dark: Home with the three cells, the first screen, the widget with its line.
+Send with before-and-after pictures in English (3.11), light and dark: Home with the three cells, the first screen, the widget with its line.
 
 1. **Words back near the picture.** You removed the notes over the figure on 1 December. This puts three short labels in the white card at the foot and one sentence in the widget's sky, none over the figure. Recommendation: yes. If no: marks without words on Home, and the widget's sentence only for the first
    days.
