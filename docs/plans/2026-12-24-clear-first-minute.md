@@ -632,7 +632,7 @@ value in pen ink, never gray.
 | him, sleep length or usual | %1$@ asleep, usually %2$@ › ("5 h 50 asleep, usually 7 h 36 ›") | 睡了 %1$@，平常 %2$@ › (5 小时 50 分) |
 | hill, with a reading | From your heart over the last 7 nights › | 看的是最近 7 晚睡着时的心跳 › |
 | sky, when the energy changes later today | Then medium until about %@ › (high, low; "Then medium for the rest of the day ›") | 之后精力一般，大约到 %@ › (充足、偏低; 之后精力都一般 ›) |
-| the day's sentence, a walk worked out from the person's own steps | the sentence stays; "That makes about %@ steps ›" | 走完差不多 %@ 步 › |
+| the day's sentence, a walk worked out from the person's own steps | the sentence stays; "That brings today to about %@ steps ›" ("makes" was read as the steps of the walk alone) | 走完今天差不多 %@ 步 › |
 | the day's sentence, an easy day because of recovery | the sentence stays; the hill's answer as the fact line | the same |
 | everything else | See why › | 看看为什么 › |
 
@@ -868,6 +868,10 @@ what the line at rest was about: last night on him, low recovery on the hill, a 
 - under the day's sentence "That brings today to about 8,300 steps" / 走完今天差不多 8,300 步 ("That makes about 9,100 steps" was read as "25 minutes is 9,100 steps?");
 - under the hill's answer the share instead of the heart: "12% below your usual over the last 7 nights", "9% above your usual over the last 7 nights", within 5 % "As usual over the last 7 nights" / 最近 7 晚比平常低 12% · 高 9% ·
   和平常一样. Where the share is not at hand, or says another thing than the hill (the slope is held for a few days), "From your heartbeat while asleep, last 7 nights" / 看的是最近 7 晚睡着时的心跳.
+- the heart leaves Home's answers about the night as it left the widget: "You rested well, so you're like a kid today" / 昨晚歇得好，今天的你像个小孩, "You rested poorly, so you look old today" / 昨晚没歇好，今天的你有点显老
+  (they were "Your heart rested well, …" and "Rough night for your heart, …"). They are the words of the key row's own cell, "Good rest" and "Poor rest". The number, "Sleeping heart rate 58, usually 54", is on the page
+  (lane F), with room to say what moves it.
+- the key row's label keeps its nights on every phone from 375 pt: "7-night recovery" is drawn down to 0.9 of its size (78 pt of 76 on a 390-pt phone, of 71 on a 375-pt one) before it gives way to "Recovery".
 - The sample's days (lane D) carry a share too: Rested 9% above, Usual as usual, Worn out 21% below.
 - The Recovery page (lane F) opens with the same share, and answers "should I worry?" in one line: it moves with short nights, stress and hard training, and it is no medical reading.
 

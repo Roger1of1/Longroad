@@ -44,7 +44,7 @@ let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
 let pureSceneRendering = [
     "SceneDaylight.swift", "SceneRenderingConstants.swift", "SceneRenderingConstants+Daylight.swift",
     "SceneCanvas.swift", "SceneComposition.swift", "SceneGeometry.swift", "FigureReach.swift", "FigureReach+Measured.swift",
-    "SceneTextColumn.swift",
+    "SceneTextColumn.swift", "SceneTouchMap.swift", "SceneHighlight.swift", "SceneMarkGeometry.swift",
     "SceneRenderContext.swift", "SceneFocusTimer.swift", "SceneFocusTimer+Travel.swift", "SceneLayers.swift",
     "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift",
     "PlaceholderLayout.swift", "SceneLineBand.swift", "SceneLineInk.swift", "SceneLinePlaces.swift", "WatercolorSky.swift",
@@ -57,6 +57,7 @@ let pureSceneRenderingTests = [
     "SceneTextColumnTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
     "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "SceneNotebookHandleTests.swift", "FigureReachTests.swift",
     "DrawnFigureStopwatchTests.swift", "SceneFrameGroundTests.swift", "SceneFrameReelsTests.swift", "TestSupport.swift",
+    "SceneTouchMapTests.swift", "SceneMarkGeometryTests.swift",
     "SceneStraightHillTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "SceneLineBandTests.swift",
     "SceneLineInkTests.swift",
 ]
@@ -135,8 +136,8 @@ let package = Package(
         ),
         // The notebook's motion (10 November 2026, docs/specs/notebook-motion.md): its numbers, timing curves, the settling
         // number, the written-once memory and the Notes unfold are AppPresentation's `Motion/` files, which import only
-        // Foundation, so they build here alone with `Readouts/DurationParts.swift` (the settling duration's parts) and their
-        // tests run. The rest of AppPresentation needs AppCore and stays Mac-only.
+        // Foundation, so they build here with `Readouts/DurationParts.swift` (the settling duration's parts) and their
+        // tests run. What needs AppCore stays Mac-only.
         // The first day (UI plan lane 3, 21 November 2026): the pipeline's rules while onboarding is on screen
         // (`OnboardingPipelineHold`) and the outlook that drives the first day's words (`FirstPictureOutlook`, with its map from
         // Ingestion's pure `NightHistorySummary` and `BackfillProgress`, and `BackfillFill`, which that map reads) build here too,
@@ -145,21 +146,29 @@ let package = Package(
         // five small Foundation-only types it names.
         // Since 25 December 2026 all of `Readouts/` (until then six files by name): what Home and the pages say, pure functions of
         // the engines' types. Its tests run here too, but for the two that need the model's harness or AppCore.
+        // Home's answers (the same day, D-UI-25): what a touch on the picture says, with their tests; the words are read from
+        // `Shared/Localizable.xcstrings`.
         .target(
-            name: "AppPresentation", dependencies: ["Ingestion", "FocusSession", "Insights", "SceneEngine", "AgeEngine", "VitalsCore"],
+            name: "AppPresentation",
+            dependencies: ["AppCore", "Ingestion", "FocusSession", "Insights", "SceneEngine", "AgeEngine", "ActionEngine", "VitalsCore"],
             sources: [
                 "Motion", "Readouts", "Scene/BackfillFill+Progress.swift",
                 "Onboarding/OnboardingPipelineHold.swift", "Onboarding/FirstPictureOutlook.swift",
                 "Onboarding/FirstPictureOutlook+Ingestion.swift", "Onboarding/TourExampleSize.swift", "Focus/FocusFirstUse.swift",
                 "Scene/SceneHomeSketch.swift", "Scene/SceneChromeState.swift", "Scene/FirstRunStatus.swift", "Scene/SetupPrompt.swift",
-                "Scene/SceneNotice.swift", "Scene/SceneInkTable.swift", "Paywall/LockReason.swift",
+                "Scene/SceneNotice.swift", "Scene/SceneInkTable.swift", "Scene/CatalogLine.swift", "Scene/HeadlineBreak.swift",
+                "Scene/SceneAnswer.swift", "Scene/SceneDayAdvice.swift", "Scene/SceneKeyCell.swift", "Scene/SceneKeyRowFit.swift",
+                "Scene/SceneTouch.swift", "Scene/SceneTouchHint.swift", "Paywall/LockReason.swift",
             ]
         ),
         .testTarget(
             name: "AppPresentationTests",
-            dependencies: ["AppPresentation", "Ingestion", "FocusSession", "Insights", "SceneEngine", "AgeEngine", "VitalsCore"],
+            dependencies: [
+                "AppPresentation", "AppCore", "Ingestion", "FocusSession", "Insights", "SceneEngine", "AgeEngine", "ActionEngine",
+                "VitalsCore", "TestSupport",
+            ],
             exclude: ["Readouts/FigureAgeReadoutTests.swift", "Readouts/NotebookWeekTests.swift"],
-            sources: ["Motion", "Readouts", "Onboarding"]
+            sources: ["Motion", "Readouts", "Onboarding", "Scene"]
         ),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),

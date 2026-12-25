@@ -34,7 +34,7 @@ struct StoredNameGuardTests {
         "App/Home/DrawnFigure.swift": [
             "widget.drawnFigure.", "LongroadFigureAgePreview", "LongroadDrawnFigureStill", "LongroadDrawnFigureClip",
         ],
-        "App/Home/Scene/HomeStyle.swift": ["LongroadNotebookOpens"],
+        "App/Home/Scene/HomeStyle.swift": ["LongroadTouchHint"],
         "Widget/WidgetStoreAccess.swift": ["LongroadFigureAgePreview"],
         "Widget/DrawnFigure/DrawnFigureWidget.swift": ["LongroadDrawnFigureStill"],
         "Widget/DrawnFigure/DrawnFigureDiagnostic.swift": ["LongroadDrawnFigureClip"],

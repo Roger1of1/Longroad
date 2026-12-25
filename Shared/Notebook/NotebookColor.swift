@@ -52,6 +52,9 @@ enum NotebookColor: String, CaseIterable, Sendable {
     case penWash = "pen-wash"
     case penWashStrong = "pen-wash-strong"
 
+    // What is chosen, on a card (D-UI-25): opaque and clearly blue, where a pen wash comes out gray.
+    case penChosen = "pen-chosen"
+
     // Buttons: the rust ink of "Delete everything" (A5) and the printed outline of controls.
     case rust
     case edge

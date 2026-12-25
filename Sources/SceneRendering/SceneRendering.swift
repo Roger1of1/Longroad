@@ -570,6 +570,12 @@ import SwiftUI
 /// that ends at a quarter of the height stands on the picture on every screen, slope, body and place, as before
 /// (`SceneTextColumnTests`). Only the scene Home (Internal and Beta) reads the reach; nothing is drawn differently, and
 /// Release is as in 3.37.0 (`release-poses` unchanged).
+/// 3.39.0 (25 December 2026, D-UI-25; `docs/plans/2026-12-24-clear-first-minute.md`, 3.3 and 3.10): the painting can answer a touch.
+/// `View.environment(\.sceneHighlight, .sky)` lets the sky's piece stand at 1.06 of its size, `.hill` draws the ground's pencil line
+/// 1.7 times as wide in its own colour, behind him, both over 0.18 s and at once under Reduce Motion (`SceneHighlight`). Which part a
+/// touch meets is pure (`SceneTouchMap`: him, the grabber, the hill, the sky, each at least 44 pt). The scene's own pieces also stand
+/// as small marks beside a word (`SceneSkyMark`, `SceneRoadMark`). Without a highlight nothing is drawn differently: only the scene
+/// Home asks for one, and Release is as in 3.38.0 (`release-poses` unchanged).
 /// 3.40.0 (25 December 2026, D-UI-25): the Home Screen widgets' pictures leave
 /// a band along their top for one line of words (`SceneLineBand`: 10 to 28 of 170 pt on the small one, 10 to 30 on the medium
 /// one). The sky's piece moves under it and is drawn smaller and whole on either side: centre (0.79, 0.37) and size 0.165 on the

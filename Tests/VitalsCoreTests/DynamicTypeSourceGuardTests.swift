@@ -29,6 +29,7 @@ struct DynamicTypeSourceGuardTests {
             "Widget/LiveActivity/FocusActivityLockScreenView.swift": "Live Activity 锁屏那一条的高度由系统封顶：标签下那一句两行、缩到 0.8",
             "Widget/LiveActivity/FocusIslandRegions.swift": "灵动岛展开区的高度由系统封顶：标签下那一句两行、缩到 0.8",
             "Widget/LiveActivity/UpcomingWeatherLabel.swift": "Live Activity 锁屏那一条右上的「几点转雨」一行：缩到 0.8 不截断",
+            "App/Home/Scene/SceneKeyRow.swift": "The key row's three cells share the foot card's width (76 to 118 pt a cell from 320 to 440 pt screens): a label or a value that does not fit its one line shrinks, never under 0.7, instead of making the row a line higher under the picture; that every word fits at every size up to the accessibility ones is SceneKeyCellTests', and at the accessibility sizes the row has no words, the answer over the picture has them (25 December 2026)",
             "App/Home/Detail/DetailBlocks.swift": "The detail pages' large number (HeroValue): its unit goes under it when the line is short, and a number alone wider than its card (six digits at the largest accessibility sizes, or under Display Zoom) shrinks just enough to stay on the card, down to 0.5, instead of breaking between its digits (9 November 2026)",
         ],
         // Bold Text (3 November 2026): a `NotebookFont` role is set through `.notebookText(_:)` or `.notebookFont(_:)`, which read it

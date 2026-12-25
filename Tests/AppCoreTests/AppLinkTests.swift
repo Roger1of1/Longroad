@@ -1,5 +1,6 @@
 import AppCore
 import Foundation
+import SceneEngine
 import Testing
 import WhoopClient
 
@@ -16,6 +17,22 @@ struct AppLinkTests {
         #expect(try parse(AppCoreConstants.Links.scene) == .scene)
         #expect(try parse("longroad://scene") == .scene)
         #expect(try parse("Longroad://scene/") == .scene)
+    }
+
+    @Test("The widget's answer opens the app on the same answer; a name nobody knows, or none, is the plain link")
+    func answers() throws {
+        let parts: [String: ScenePart] = ["person": .you, "recovery": .hill, "energy": .sky]
+        #expect(Set(parts.values) == Set(ScenePart.allCases))
+        for (name, part) in parts {
+            #expect(try parse("longroad://scene?answer=" + name) == .answer(part), "\(name)")
+            #expect(try parse("Longroad://scene/?answer=" + name + "&from=widget") == .answer(part), "\(name)")
+        }
+        #expect(try parse("longroad://scene?answer=weather") == .scene)
+        #expect(try parse("longroad://scene?answer=") == .scene)
+        #expect(try parse("longroad://scene?answer") == .scene)
+        #expect(try parse("longroad://scene?part=recovery") == .scene)
+        #expect(try parse("longroad://scene/extra?answer=recovery") == .unknown)
+        #expect(try parse("longroad://whoop/callback?answer=recovery") == .whoopCallback)
     }
 
     @Test("WHOOP 回调（ASWebAuthenticationSession 在会话内截获）认得出来，但不关设置页、不做任何事")

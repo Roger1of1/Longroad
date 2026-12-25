@@ -1,0 +1,96 @@
+import ActionEngine
+import Foundation
+import Insights
+import VitalsCore
+
+/// What stands behind the day's sentence ("Take a 25-min walk") when it is touched (D-UI-25, 25 December 2026; the plan's 3.4 and
+/// 3.10 b): the page its advice comes from and, where there is one, the fact that shows under it first. Without a fact the first
+/// touch opens the page; without a page (a sentence that is no advice) the sentence opens Details.
+public struct SceneDayAdvice: Sendable, Equatable {
+    public let fact: CatalogLine?
+    public let page: HomeLayout.Entry?
+
+    public init(fact: CatalogLine?, page: HomeLayout.Entry?) {
+        self.fact = fact
+        self.page = page
+    }
+
+    /// What the sentence opens: its page, or every reading at once.
+    public var opening: SceneTouch.Opening {
+        page.map(SceneTouch.Opening.page) ?? .details
+    }
+
+    /// Nothing behind the sentence.
+    public static let none = SceneDayAdvice(fact: nil, page: nil)
+
+    /// `sentence`: the words Home shows; `action`: today's report's line of advice. The two are matched by writing the advice out
+    /// again, so that a fact never stands under another sentence (a state of the system, the advice of a day before).
+    /// `pages`: the pages Home offers (`HomeLayout.Layout.entries`); one that is missing opens Details instead.
+    public static func make(
+        sentence: String, action: ActionLineFact?, slope: SlopeReadout.State, typicalSteps: Double?, ageYears: Int?,
+        pages: [HomeLayout.Entry]
+    ) -> SceneDayAdvice {
+        guard let advised = advised(sentence, action) else { return .none }
+        let fact: CatalogLine? = switch advised.action {
+        case .walk where !advised.isKeptUp: walkFact(action, typicalSteps: typicalSteps, ageYears: ageYears)
+        case .easyDay where !advised.isKeptUp: easyDayFact(action, slope: slope)
+        default: nil
+        }
+        let page: HomeLayout.Entry? = page(of: advised.action).flatMap { pages.contains($0) ? $0 : nil }
+        return SceneDayAdvice(fact: page == nil ? nil : fact, page: page)
+    }
+
+    /// The page an action's advice comes from: Steps for a walk, Recovery for an easy day, You today for the evening's two.
+    private static func page(of action: ActionID) -> HomeLayout.Entry? {
+        switch action {
+        case .walk: .road
+        case .easyDay: .slope
+        case .bedtime, .extraSleep: .figureAge
+        case .hold, .weeklyAerobic: nil
+        }
+    }
+
+    /// Which action `sentence` is about: the report's own line, or a day that keeps yesterday's up ("Good walk. Same today").
+    private static func advised(_ sentence: String, _ fact: ActionLineFact?) -> (action: ActionID, isKeptUp: Bool)? {
+        if let fact, let action = ActionID(rawValue: fact.actionKey) {
+            let parameters: ActionParameters = parameters(of: fact, action)
+            let isShown: Bool = CopyLanguage.allCases.contains { language in
+                ActionCopy.render(action, parameters: parameters, variant: fact.variant, language: language) == sentence
+            }
+            if isShown { return (action, false) }
+        }
+        for (action, sentences) in ActionConstants.Copy.consolidation {
+            let isShown: Bool = sentences.contains { copy in CopyLanguage.allCases.contains { copy.text($0) == sentence } }
+            if isShown { return (action, true) }
+        }
+        return nil
+    }
+
+    private static func parameters(of fact: ActionLineFact, _ action: ActionID) -> ActionParameters {
+        guard let number = fact.parameter, number.isFinite, abs(number) < 100_000 else { return .none }
+        let value = Int(number)
+        return switch action {
+        case .walk: ActionParameters(walkMinutes: value)
+        case .bedtime: ActionParameters(bedtimeMinuteOfDay: value)
+        case .extraSleep: ActionParameters(extraSleepMinutes: value)
+        case .easyDay, .hold, .weeklyAerobic: .none
+        }
+    }
+
+    /// "That brings today to about 8,100 steps": a typical day with the walk in it, to the hundred ("makes" was read as the steps of
+    /// the walk alone). Only where these steps are what gave the walk its length; in the first months it is the same for everyone
+    /// (`ActionConstants.Parameters.walkColdStartMinutes`).
+    private static func walkFact(_ action: ActionLineFact?, typicalSteps: Double?, ageYears: Int?) -> CatalogLine? {
+        guard let minutes = action?.parameter, let typicalSteps, let ageYears,
+              ActionParameterCalculator.walkMinutes(typicalSteps: typicalSteps, ageYears: Double(ageYears)) == Int(minutes) else { return nil }
+        let total: Double = typicalSteps + minutes * ActionConstants.Parameters.walkStepsPerMinute
+        return CatalogLine("scene.answer.fact.steps \(CatalogLine.text)", .count(Int((total / 100).rounded()) * 100))
+    }
+
+    /// The hill's own answer, on a day whose advice comes from it: the week's heart fell below the usual, or last night's did.
+    private static func easyDayFact(_ action: ActionLineFact?, slope: SlopeReadout.State) -> CatalogLine? {
+        guard let source = action?.sourceKey.flatMap(TriggerSource.init), source == .hrvBelowBand || source == .hrvDailyDrop,
+              case .reading(let reading) = slope, reading.tier == .care || reading.tier == .recover else { return nil }
+        return SceneAnswer.hill(slope, percent: nil).sentence
+    }
+}

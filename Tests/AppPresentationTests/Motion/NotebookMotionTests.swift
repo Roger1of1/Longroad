@@ -17,7 +17,8 @@ struct NotebookMotionTests {
         ("Number.settle", NotebookMotion.Number.settle), ("Number.change", NotebookMotion.Number.change),
         ("Paper.fold", NotebookMotion.Paper.fold), ("Stamp.press", NotebookMotion.Stamp.press),
         ("Opening.bloom", NotebookMotion.Opening.bloom), ("Reduced.fade", NotebookMotion.Reduced.fade),
-        ("Answer.words", NotebookMotion.Answer.words), ("Sample.dissolve", NotebookMotion.Sample.dissolve),
+        ("Answer.words", NotebookMotion.Answer.words),
+        ("Sample.dissolve", NotebookMotion.Sample.dissolve),
         ("Sample.reducedDissolve", NotebookMotion.Sample.reducedDissolve),
     ]
 

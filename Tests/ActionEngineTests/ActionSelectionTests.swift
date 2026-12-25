@@ -1,3 +1,4 @@
+import AgeEngine
 import Foundation
 import ModelEngine
 import Testing
@@ -129,6 +130,36 @@ struct ActionSelectionTests {
         #expect(withRed(at: S.t - 6).blocked == [BlockedCandidate(action: .walk, source: .stepsDrift, reason: .acuteRestriction)])
         #expect(withRed(at: S.t - 7).action == .walk)
         #expect(withRed(at: S.t - 6, revised: [S.t - 6]).action == .walk)
+    }
+
+    /// The scene Home says "Very low recovery" on the morning of the lowest tier and the day's sentence beside it (D-UI-25): the advice
+    /// must not send the person out for a walk then, whatever else would ask for one.
+    @Test("A morning of the lowest tier never asks for a walk, whichever sources hold with it")
+    func veryLowMorningIsNoWalk() {
+        let others: [TriggerSource] = TriggerSource.allCases.filter { $0 != .acute && !$0.isWeekly }
+        var walks = 0
+        for mask in 0..<(1 << others.count) {
+            let sources: Set<TriggerSource> = Set(others.indices.filter { mask & (1 << $0) != 0 }.map { others[$0] })
+            let band: BandPosition = sources.contains(.hrvBelowBand) ? .below : .within
+            let yellow: DailyActionDecision = S.decide(S.with(sources.union([.acute])))
+            let red: DailyActionDecision = S.decide(S.with(sources) { index, draft in
+                guard index == S.t else { return }
+                draft.engine = F.engine(
+                    red: true, band: band, kiviniemi: sources.contains(.hrvDailyDrop),
+                    deviation: sources.contains(.hrvDailyDrop) ? -0.3 : 0.02, stepsDecline: sources.contains(.stepsDrift)
+                )
+            })
+            for (isYellow, decision) in [(true, yellow), (false, red)] {
+                let tier: StatusTier? = StatusItem.tier(
+                    band: band, acuteIsYellow: isYellow, cusumIsRed: !isYellow, labels: [], isScored: true
+                )
+                #expect(tier == .recover && decision.evaluation.acuteActive, "\(sources)")
+                #expect(decision.action == .easyDay || decision.action == .hold, "\(sources): \(decision.action)")
+            }
+            // The same day without the acute night: some of them would have been walks.
+            if S.decide(S.with(sources)).action == .walk { walks += 1 }
+        }
+        #expect(walks > 0, "the sources here can ask for a walk")
     }
 
     @Test("TRAVEL：C 不出，B 照常且 X 为目的地钟点")
