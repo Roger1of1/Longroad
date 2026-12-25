@@ -168,7 +168,7 @@ final class DrawnFigureMotionSetting {
 
     private static var defaults: UserDefaults? { UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) }
 
-    /// Turns the moving figure on or off and asks the widgets to draw again (a person's tap in the Internal build); nothing when it is
+    /// Turns the moving figure on or off and asks the widgets to draw again (a person's tap in Settings); nothing when it is
     /// so already.
     func setMoving(_ moving: Bool) {
         guard moving == isStill else { return }
@@ -255,7 +255,7 @@ final class FigureAgePreviewSetting {
         stored.flatMap { $0.holds(at: date, calendar: .autoupdatingCurrent) ? $0.level : nil }
     }
 
-    /// Chooses `level` for the rest of today (nil: Today) and asks the widgets to draw again (a person's tap in a beta build; the
+    /// Chooses `level` for the rest of today (nil: Today) and asks the widgets to draw again (a person's tap in the Internal build; the
     /// reload budget's reasons are the scene's own).
     func choose(_ level: FigureAgeLevel?, at date: Date) {
         let override: FigureAgeOverride? = level.map { FigureAgeOverride(level: $0, chosenAt: date, calendar: .autoupdatingCurrent) }
@@ -520,7 +520,7 @@ final class DrawnFigureClipPreviewSetting {
 
     private static var defaults: UserDefaults? { UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) }
 
-    /// Picks `pack` (nil: follow the day) and asks the widgets to draw again (a person's tap in a beta build).
+    /// Picks `pack` (nil: follow the day) and asks the widgets to draw again (a person's tap in the Internal build).
     func choose(_ pack: String?) {
         if let pack {
             Self.defaults?.set(pack, forKey: Self.key)
