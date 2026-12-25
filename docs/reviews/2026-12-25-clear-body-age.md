@@ -21,9 +21,9 @@ every place it is drawn: its page, the card on the Details sheet, the classic Ho
 
 ## State
 
-- Done: steps 1 to 4.
-- Next: step 5.
-- Open: the last merge of `claude/clear-first-minute`; the full checks; the review of the whole diff.
+- Done: steps 1 to 5; `claude/clear-first-minute` merged at `c5bd5c4b`.
+- Next: the full checks; the review of the whole diff.
+- Open: nothing of the plan. What waits for other lanes is listed below.
 
 ## Decisions
 
@@ -83,6 +83,14 @@ Step 4, the page, the card and the entry:
   chooses (as `detail.scrub.oneStep` does), and `CatalogCountNounTests` holds the reason.
 - The Linux check builds all of `AppPresentation/Readouts` now and runs its tests (all but `FigureAgeReadoutTests` and
   `NotebookWeekTests`); until now six files of it by name.
+
+Step 5, the art:
+
+- The backpack mark (`NotebookMark.bodyAge`, `body-age` in `tools/notebook-icons`) and the colour `hatch` have no user left.
+  The generator's list of what the mock-ups have and the app does not (`NOT_EXPORTED`) names the backpack.
+- `build.py --verify-mocks` needs `docs/specs/ui-mocks/src`, which this checkout leaves out. Run against copies of its six files it
+  passes for this change, and names nine older differences: the four kinds of slope of D-UI-24 (`tier-downhill`, `tier-flat`,
+  `tier-gentle`) were never entered there. They are not this lane's.
 
 ## Where lane B plugs in
 

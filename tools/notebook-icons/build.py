@@ -264,6 +264,7 @@ NOT_EXPORTED = {
     'arrow': '图表绝对坐标里的铅笔箭头（图表笔记若留下再按归一化记号重画）', 'arrow-low': '同 arrow',
     'arrow-slope': '巡览页场景坐标里的铅笔箭头', 'arrow-sky': '同 arrow-slope',
     'arrow-tap': 'A1 删掉了单击画面开始专注，这个标注作废',
+    'body-age': 'the backpack: body age wears the heart since 25 December 2026 (D-UI-25)',
 }
 # 已裁定的不同（D-UI-10 第 19 条；地图 C1、C2）：样稿里的另一版画法不导出。
 FACES = 'the five answers are plain faces since 25 December 2026 (marks_figures.py), not the mock-up\'s five hikers'

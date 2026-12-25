@@ -14,7 +14,6 @@ enum NotebookMark: String, CaseIterable, Sendable {
     case weatherClear = "weather-clear"
     case weatherCloudy = "weather-cloudy"
     case weatherRain = "weather-rain"
-    case bodyAge = "body-age"
     case todaysRoad = "todays-road"
     case focus
     case checkIn = "check-in"
