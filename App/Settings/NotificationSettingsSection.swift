@@ -82,7 +82,7 @@ struct NotificationSettingsSection: View {
         case .openSystemSettings:
             RuledActions {
                 Button {
-                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    if let url = URL.notificationSettings {
                         openURL(url)
                     }
                 } label: {
@@ -102,5 +102,13 @@ struct NotificationSettingsSection: View {
         case .notDetermined: "settings.notifications.status.notDetermined"
         case nil: "settings.notifications.status.checking"
         }
+    }
+}
+
+extension URL {
+    /// Longroad's page for notifications in the system settings: the one place where the person can take a refusal back. Settings and
+    /// "Remind me then" open it.
+    @MainActor static var notificationSettings: URL? {
+        URL(string: UIApplication.openNotificationSettingsURLString)
     }
 }

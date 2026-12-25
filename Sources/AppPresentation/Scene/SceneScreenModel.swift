@@ -95,6 +95,8 @@ public final class SceneScreenModel {
     @ObservationIgnored private var presentedSummaryID: UUID?
     /// The summary that arrived while another sheet was up; not in `presentedSummaries` until it is shown.
     @ObservationIgnored private var heldSummary: SessionEndSummary?
+    /// "Remind me then" led to the system settings, and the person has not been back in the app since.
+    @ObservationIgnored private var ledToSystemSettings = false
     @ObservationIgnored private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
 
     /// `now`：此刻（缺省真时钟）；`sleep`：等待若干秒（缺省 `Task.sleep`，任务取消时提前返回）。
@@ -340,8 +342,21 @@ public final class SceneScreenModel {
         )
     }
 
-    /// "Remind me then": asks for notifications, once, and has the walks of this session that are still ahead announced.
-    public func remindOfWalks() async {
+    /// "Remind me then": asks for notifications, once, and has the walks of this session that are still ahead announced. `.refused`: the
+    /// system asks no more, so the view opens Longroad's page in the system settings, as Settings does; the offer stays, and the way
+    /// back from there tries once more (`returnedToApp`).
+    @discardableResult
+    public func remindOfWalks() async -> WalkReminder {
+        let outcome: WalkReminder = await focusPort.remindOfWalks()
+        ledToSystemSettings = outcome == .refused
+        return outcome
+    }
+
+    /// The app is in front again. After "Remind me then" led to the system settings: if the person has allowed notifications there, the
+    /// walks are announced and the offer goes; if not, nothing happens and it stays.
+    public func returnedToApp() async {
+        guard ledToSystemSettings else { return }
+        ledToSystemSettings = false
         await focusPort.remindOfWalks()
     }
 

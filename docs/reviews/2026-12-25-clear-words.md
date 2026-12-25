@@ -57,6 +57,9 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
      Home of the public build and the Lock Screen's rectangle still draw the dashes.
   9. **The last walk before the three-hour limit said "Then back to it", and the session ended with it.** On an ordinary day (40 and 5 minutes) that is the fourth walk of every session that runs its
      full length. The line stands only where a focused stretch follows (`NextWalk.returnsToFocus`), on the scene Home and on the classic Home's card.
+  10. **"Remind me then" did nothing and disappeared where the system refuses notifications** (after a Delete All Data, for one: the system keeps the refusal, Longroad forgets that it asked). The
+      permission is read first now. Where the system asks no more, the tap opens Longroad's page in the system settings, as Settings does; nothing is noted and the line stays. Back in the app with
+      notifications on, the walks are announced and the line goes.
 - What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions

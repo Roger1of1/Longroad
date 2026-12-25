@@ -1285,6 +1285,8 @@ A focus session on Home (plan 3.10 (j), 3.12 (g)):
 - On a walk the line under it is "Then back to it"; on the last walk before three hours, where the session ends (with 40 and 5 minutes: from 2 h 55 min on), there is none:
   □ yes　□ not seen　□ no ___
 - The first session offers a reminder, and only a touch on it brings the notification sheet: □ yes　□ asked by itself　□ no ___
+- With notifications off for Longroad in the system settings and Longroad new again (Delete All Data; the system keeps the refusal): "Remind me then" opens Longroad's page
+  there. Turned on, and back in the app, the line is gone and the walk is announced; not turned on, the line is still there: □ yes　□ not tried　□ no ___
 - "How do you feel?", the ratings and the Live Activity show five faces, not the hikers with a pack: □ yes　□ no ___
 
 Ten seconds with someone who has never seen it (the plan's 1.2): people asked ___, passed ___ on the first screen, ___ on Home, ___ on the widget; the words they used:
