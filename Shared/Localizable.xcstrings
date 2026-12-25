@@ -5286,13 +5286,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Take a few brisk outdoor walks with your watch. Body age needs a cardio fitness reading."
+            "value" : "Body age needs a recent cardio fitness reading. Your Apple Watch makes one from brisk outdoor walks, runs and hikes."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "戴着手表在户外快走几次。有了心肺适能读数，才能算身体年龄。"
+            "value" : "身体年龄要用最近的心肺适能读数。戴着 Apple Watch 在户外快走、跑步或徒步，手表就会测。"
           }
         }
       }

@@ -27,7 +27,8 @@ work is on `claude/clear-first-minute`.
 - **Next:** nothing in this lane. The full Linux tests and the whole type-check are the lead's, on the joined tree.
 - **Open, for others:** Roger's yes or no by 2 January 2027 (plan 4.8), on the tables below and on section 5 of the inspect report; lane D's
   sample person needs one more argument (see "What other lanes must know").
-- **Open, for the lead and the lanes that own the page's words:** the sentence "Take a few brisk outdoor walks with your watch" also meets people
+- **Answered by the lead, 25 December, about 05:20 Seattle:** the sentence is now one that is true for everyone, "Body age needs a recent cardio
+  fitness reading. Your Apple Watch makes one from brisk outdoor walks, runs and hikes." The question was: the sentence "Take a few brisk outdoor walks with your watch" also meets people
   who use a wheelchair. Apple names only outdoor walks, runs and hikes as the workouts a cardio fitness reading comes from, so they may never
   get one; until 3.7.0 they had a number from the other signals. The app reads wheelchair use from Health (`HealthProfileFacts.usesWheelchair`),
   so the page could say to them "Body age needs a cardio fitness reading. Apple Watch makes one from outdoor walks, runs and hikes." and ask
@@ -166,5 +167,5 @@ On the phone, after the update:
 - The number changes once, at the first settlement, and then moves slowly as before. The figure's posture does not jump that day.
 - The chart is gone for a week, then comes back with two weeks and "From this formula on" under it.
 - Methods, "How body age is figured": the last paragraph says that the formula changed.
-- With Health's cardio fitness switched off for the app (or none for 90 days): "Take a few brisk outdoor walks with your watch…" in the
+- With Health's cardio fitness switched off for the app (or none for 90 days): "Body age needs a recent cardio fitness reading…" in the
   number's place, on the page, the card and the classic Home.

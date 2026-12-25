@@ -23,7 +23,13 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - body age opens at once, as one number and one sentence, on its page, the Notebook's card, the classic Home's entry and the
     sample: "By our formula, your body age is 33", "3 years younger than your real age, 36". Gone: the veil and the tap that
     lifted it, the likely range, "on par with your peers", the four calibration checks. Without a number it says what it takes
-    (a week of nights with the watch). The chart is one line beside the real age;
+    (a week of nights with the watch, or a recent cardio fitness reading). The chart is one line beside the real age;
+  - a body-age formula that is less cautious (AgeEngine 3.8.0; **Roger's yes or no by 2 January 2027**, on the two tables of
+    [lane B's note](docs/reviews/2026-12-25-clear-age-engine.md), which also has the way back). One factor per signal for how well a
+    watch reading stands for the true value instead of two judgements and an age factor; cardio fitness compared with typical people
+    in the United States (FRIEND) instead of fit Norwegians (HUNT); a fitness reading counts for 90 days instead of 28. The first
+    number comes after 7 nights and one fitness reading, on that day, marked "Early"; without a fitness reading there is no number,
+    where the app used to give nearly everyone their own age back. No body age under 18;
   - one switch in Settings, "Show body age", over the two stored preferences;
   - he is never painted pale (his fade followed the width of the body-age range), and the picture carries the reason of the
     day's age, so that the widget can answer a touch with it;
@@ -36,6 +42,15 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
     the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md)).
   - Changed outputs:
+    - AgeEngine 3.7.0 → 3.7.1 (`6823e435`): when there is a number (`BaselineAgeEstimate.missing`, optional, not encoded when nil); the
+      first weeks' sleeping heart rate is the nights' mean. No arithmetic moves.
+    - AgeEngine 3.7.1 → 3.8.0 (`1b2d6856`; preregistered in `cc16881d`,
+      [the preregistration](docs/plans/2026-12-25-age-engine-3-8-preregistration.md)): the centre, the stored range and the whole number
+      shown move for everybody. `AgeEnginePackageTests.goldenValues` has new bit patterns, read on Linux (a Mac's win); the old centre
+      is held bit for bit by `BaselineAgeCalculator.Legacy`; `BodyAgeExpectedValuesTests` holds the preregistration's ten people. The
+      first settlement after the update shows the new number at once, one time. Stored weeks are not rewritten; the weekly chart and the
+      export's monthly body age start with this formula. No replay number moves: the lab's sleep-regularity years keep the factor of
+      the versions they are about. Microlives, the figure's daily age and the actions are bit for bit what they were.
     - SceneEngine 3.14.0 → 3.15.0 (`1548dbe8`): `figureOpacity` is always 1 (until now 0.7 to 1 by the width of the body-age
       interval), and `figureAgeCause` is new beside the figure's age level (optional, not encoded when nil). The scene grids'
       fingerprints moved (`MorningTierGoldenTests`' two grids, `RecoveringSceneTests`'), and each test still gives the old value

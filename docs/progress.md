@@ -97,7 +97,7 @@
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`. Draft
   pull request Roger1of1/Longroad#7 (`main` ← the work branch) is open for the outside team's line comments (D-15). A merge
   needs a green Mac round on the branch's final head and Roger's explicit approval.
-- **Versions:** ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
+- **Versions** (of the work branch; `claude/clear-first-minute` is at AgeEngine 3.8.0, SceneEngine 3.15.0 and SceneRendering 3.41.0, the entry of 24 December): ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
   1.4.0, SceneRendering 3.38.0 (the scene Home's words kept off the drawn figure at its drawn height, 17 December 2026;
   3.37.0 the drawn figure's transitions of posture, Three Ages v4, 16 December; 3.36.0 the drawn
   widget's shadow and its figure without the pale box, 3.35.0 the drawn figure's lean into the slope, 3.34.0 the drawn
@@ -542,6 +542,11 @@ app's own hill came with lane H, below.
 - Lane C, the most of it ([note](reviews/2026-12-25-clear-home.md)): the scene Home answers. The foot card has a key row (Energy now, 7-night recovery, and the
   person with last night), each cell a piece of the picture; a touch on a cell, the sky, the hill or the person puts its answer in the headline's place with the number behind it, and a second touch
   opens the page. "Swipe up for the Notebook" is gone, the header's button says "Details". `longroad://scene?answer=recovery` opens Home on an answer, for the widget. Still to come: its UI tests.
+- Lane B, done ([note](reviews/2026-12-25-clear-age-engine.md)): AgeEngine 3.8.0, the less cautious body-age formula, preregistered before its code, and the rule for
+  when there is a number (7 nights and one cardio fitness reading; none without one). **It needs Roger's yes or no by 2 January**; the note has his two tables and the way
+  back. Lane B checked it with 1,617 tests; on a Mac it has not run yet.
+- The sentence for a missing cardio fitness reading says where a reading comes from and tells nobody to walk, because it also meets people who use a wheelchair. Open for later:
+  the day's advice still says "walk" and "steps" to them, as it always has.
 - One rule each for two numbers that Home and the widget both print (from lane E): the week's recovery beside the usual
   (`ReadinessSummary.shareOffUsual`) and the steps of a typical day (`TypicalSteps`).
 - Checked on the joined tree before lane H came in (`65fe5833`): the app's type-check clean in every configuration, 3,503 Linux tests with one failure,

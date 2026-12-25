@@ -732,8 +732,8 @@ sheet. Since 3.7.0 (Roger, 2 November 2026) it asks for neither type and reads n
 - 首跑回填：新装后首页「Getting your history」下面一条细线随回填往前走，回填完换成等明早数据的那一句、线消失：□ 是　□ 没赶上（回填太快）
 - Body age's first number (rewritten on 25 December 2026, D-UI-25): it comes with 7 scored nights and one cardio fitness reading, with "Early"
   beside it until there is enough data (21 nights, 3 fitness readings, 4 weeks of sleep regularity). Without a recent fitness reading
-  (the last 28 days with AgeEngine 3.7.1, the last 90 with 3.8.0) there is no number; the page asks for a few brisk outdoor walks with
-  the watch. No list of checks and no range:
+  (the last 28 days with AgeEngine 3.7.1, the last 90 with 3.8.0) there is no number; the page says that body age
+  needs a recent cardio fitness reading and where the watch gets one. No list of checks and no range:
   □ yes　□ not there yet
 - 计时只有形状与词：读段一页横线随时间填满、走动段「今天的路」上的标记往前挪、运动没有终点记号，进度只说 Just started / Halfway through / Almost done，任何地方没有计时数字：□ 是
   (Since D-UI-25, 25 December 2026, the scene Home says when the stretch began and about when it ends, as clock times. There is still no running count.)

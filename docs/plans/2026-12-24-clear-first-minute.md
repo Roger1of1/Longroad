@@ -427,11 +427,13 @@ storage and exports. No praise for a one-year change: it is inside the noise.
 | State | English | Chinese |
 |---|---|---|
 | fewer than 7 scored nights | Wear your watch to sleep for a week, and your body age appears here. | 戴着手表睡一周，这里就会出现你的身体年龄。 |
-| no cardio fitness reading in the last 90 days | Take a few brisk outdoor walks with your watch. Body age needs a cardio fitness reading. | 戴着手表在户外快走几次。有了心肺适能读数，才能算身体年龄。 |
+| no cardio fitness reading in the last 90 days | Body age needs a recent cardio fitness reading. Your Apple Watch makes one from brisk outdoor walks, runs and hikes. | 身体年龄要用最近的心肺适能读数。戴着 Apple Watch 在户外快走、跑步或徒步，手表就会测。 |
 | nothing read yet | Not yet | 还没有 |
 
 Without a cardio fitness reading the number would sit within a year of the real age for 97% of people, which is exactly the complaint. So the
-app asks for the walk instead of showing the real age back. "One walk" would be untrue: Apple says the first estimate takes a day of wear and
+app says what is missing instead of showing the real age back. The sentence says where a reading comes from and tells nobody to walk: it also meets
+people who use a wheelchair, for whom the watch makes none (25 December, lane B's question; until then "Take a few brisk outdoor walks with your watch"),
+and "recent" is for someone whose last reading is more than 90 days old. "One walk" would be untrue: Apple says the first estimate takes a day of wear and
 several outdoor workouts. The calibration checklist and its footnote are removed.
 
 **The card in Details**: "Body age" in the group "Updated weekly" / 每周更新; value 33; line "3 years younger than your real age".
