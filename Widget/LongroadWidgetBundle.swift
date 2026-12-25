@@ -14,12 +14,12 @@ import WidgetKit
 /// November 2026) is a test widget: in Internal and Beta until 17 December 2026 (Roger: "把多余的widget删掉就只剩下成品"), since
 /// then registered and compiled in the Internal build alone (`LONGROAD_MOTION_TEST`, project.yml), where the simulator check
 /// films it beside the prototype (tools/widget-sim-check.sh); the gallery of the Beta, the build testers get, has no test
-/// widget. Internal and Beta also note when the extension's code first runs (`init`), the zero of the drawn widgets' stopwatch
-/// (27 November 2026, `DrawnFigureStopwatchLog`).
+/// widget. The Internal build also notes when the extension's code first runs (`init`), the zero of the drawn widgets' stopwatch
+/// (27 November 2026, `DrawnFigureStopwatchLog`; the Beta did too until 25 December 2026, D-UI-25).
 @main
 struct LongroadWidgetBundle: WidgetBundle {
     init() {
-        #if LONGROAD_FREE
+        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
         DrawnFigureStopwatchLog.noteLaunch()
         #endif
     }

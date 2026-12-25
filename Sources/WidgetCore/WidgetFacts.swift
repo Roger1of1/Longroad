@@ -243,8 +243,16 @@ public enum WidgetFacts {
 
     /// The control over him, for VoiceOver: a button that says why. Its value is the line that stands.
     public static let why = LocalizedCopy(en: "Why", zhHans: "原因")
-    /// The small line under the day's until the widget has answered a few touches (`WidgetTap.teaches`).
-    public static let tapHint = LocalizedCopy(en: "Tap for why", zhHans: "点一下看原因")
+    /// The small line under the one at rest until the widget has answered a few touches (`WidgetTap.teaches`).
+    public static let tapHint = LocalizedCopy(en: "Tap for more", zhHans: "点一下看更多")
+    /// What the widget is, in the add-widget gallery (section 3.8.4). With the build's still widget it does not move
+    /// (`DrawnFigureMotionSwitch.buildIsStill`), and its sentence does not say so.
+    public static let galleryDescription = LocalizedCopy(
+        en: "Your recovery and energy in one moving picture. Tap for more.", zhHans: "恢复和精力，都在一幅会动的画里。点一下看更多。"
+    )
+    public static let stillGalleryDescription = LocalizedCopy(
+        en: "Your recovery and energy in one picture. Tap for more.", zhHans: "恢复和精力，都在一幅画里。点一下看更多。"
+    )
 
     /// The lines at rest (section 3.10 (h)'s table). English is written to stand on the small widget's 150 pt at 14 pt, the longest
     /// scaled a little (`WidgetWordsWidthTests`).
@@ -363,5 +371,11 @@ public enum WidgetFacts {
         CopyEntry("widget.rest.low.today", Rest.today(.low)),
         CopyEntry("widget.why", why),
         CopyEntry("widget.tapHint", tapHint),
+    ]
+
+    /// The gallery's sentences, for the same tests but the room on the line.
+    static let galleryCatalog: [CopyEntry] = [
+        CopyEntry("widget.gallery", galleryDescription),
+        CopyEntry("widget.gallery.still", stillGalleryDescription),
     ]
 }

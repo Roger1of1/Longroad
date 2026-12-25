@@ -36,7 +36,8 @@ struct StoredNameGuardTests {
         ],
         "App/Home/Scene/HomeStyle.swift": ["LongroadNotebookOpens"],
         "Widget/WidgetStoreAccess.swift": ["LongroadFigureAgePreview"],
-        "Widget/DrawnFigure/DrawnFigureWidget.swift": ["LongroadDrawnFigureStill", "LongroadDrawnFigureClip"],
+        "Widget/DrawnFigure/DrawnFigureWidget.swift": ["LongroadDrawnFigureStill"],
+        "Widget/DrawnFigure/DrawnFigureDiagnostic.swift": ["LongroadDrawnFigureClip"],
         "Sources/AppCore/Constants/AppCoreConstants.swift": [
             "scene.reloadBudget", "scene.widgetLastReload", "scene.heartRateBaseline", "scene.activityRecognition",
             "notification.acuteBudget", "scene.degradationLedger",
@@ -133,7 +134,7 @@ struct StoredNameGuardTests {
         "Sources/AppCore/Constants/AppCoreConstants+Diagnostics.swift": ["Diagnostics"],
         "Sources/AppCore/Diagnostics/MetricKitEnergy.swift": ["longroadEnergy"],
         "App/Home/DrawnFigure.swift": ["drawn-figure-stopwatch.json"],
-        "Widget/DrawnFigure/DrawnFigureWidget.swift": ["drawn-figure-stopwatch.json"],
+        "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift": ["drawn-figure-stopwatch.json"],
         "Sources/AppCore/Insights/WellnessExportFile.swift": ["wellness-export-"],
         "Sources/WhoopClient/KeychainCredentialStore.swift": ["com.longroad.app.whoop", "client_id", "client_secret", "tokens"],
     ]

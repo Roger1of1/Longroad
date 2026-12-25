@@ -28,10 +28,13 @@ Not in this lane: the second step (plan 3.8.5).
   - The advice's kind beside the day's sentence (`DayAdvice`, VitalsCore; `SceneParameters.advice`, `SceneSnapshot.eveningAdvice`) and the
     time his age was set (`SceneSnapshot.figureAgeSetAt`), both optional and left out of the encoding when nil: the widget's line is made
     from the kind, never from the sentence's words.
-- In work, committed as it stands so that nothing is lost: the widget's words (`WidgetFacts`), the touch (`WidgetTap`, `WidgetLine`,
-  `SceneWidgetTimeline.withWords`), their places and ink (`SceneLinePlaces`, `SceneLineInk`), the view that draws them
-  (`DrawnFigureWords`) and the control's intent (`NextFactIntent`). The widget does not show them yet.
-- Next: the line and the touch in the widget itself.
+- In work, committed as it stands so that nothing is lost, **not built or tested yet** (the queue for the four cores was full):
+  - the words and the touch wired into the widget (`DrawnFigureWords`, `NextFactIntent`, the provider's `withWords`), on the plan's older
+    rule; section 3.13 (one touch names the whole picture) replaces it next;
+  - one rule for every still (`DrawnFigurePicture`): a frame of his clip in the light picture; the child's walk is his plain loop;
+  - the tester's line, the stopwatch, the clip preview and the figure preview in the Internal build alone; Settings' "Moving widget" row
+    under a plain name; `LONGROAD_STILL_WIDGET`, a build whose widget never moves.
+- Next: plan 3.13: the hours in the line, three words with one touch, last night's hours travelling with the picture.
 - Open: nothing yet.
 - **For the merge: SceneRendering's version.** The layout's paragraph in `SceneRendering.swift` is headed "The next version after 3.39.0,
   numbered when it is merged"; `SceneRendering.version` and its pin in `SceneRenderingPackageTests` are as they were. Later commits of this

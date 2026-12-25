@@ -92,20 +92,36 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         )
     }
 
-    /// 是否画专注按钮：真场景总画；占位只在快照过期时画（`SceneWidgetPlaceholder.allowsFocusButton`），锁定不画。
-    public var showsFocusButton: Bool {
-        placeholder?.allowsFocusButton ?? true
+    /// The sample above as the drawn widget draws a day (25 December 2026, D-UI-25: he walks by day, and nothing marks where he should
+    /// be by bedtime), without a word: what WidgetKit shows on the Home Screen until the first timeline is there, where a sentence
+    /// would be read as the person's own.
+    public static func gallerySamplePicture(at date: Date) -> SceneWidgetEntry {
+        gallery(at: date).pictured
     }
 
-    /// 点小人能否出年龄行：真场景且有文案（「校准中」也算文案，规格 10.2）。占位（含锁定）一律不叠点击区。
+    /// The same picture with the line it stands for in its sky, for the add-widget gallery (plan 3.8.4).
+    public static func gallerySample(at date: Date, language: CopyLanguage) -> SceneWidgetEntry {
+        gallerySamplePicture(at: date).saying(WidgetLine(text: WidgetFacts.sample(language)))
+    }
+
+    /// 是否画专注按钮：真场景总画；占位只在快照过期时画（`SceneWidgetPlaceholder.allowsFocusButton`），锁定不画。A widget with words in its sky
+    /// (`line`) has none: there a touch answers or opens the app, nothing else (25 December 2026, D-UI-25).
+    public var showsFocusButton: Bool {
+        line == nil && (placeholder?.allowsFocusButton ?? true)
+    }
+
+    /// 点小人能否出年龄行：真场景且有文案（「校准中」也算文案，规格 10.2）。占位（含锁定）一律不叠点击区。Not on a widget with words in its
+    /// sky, whose own control stands over him.
     public var allowsAgeLineTap: Bool {
-        placeholder == nil && !parameters.ageLine.isEmpty
+        line == nil && placeholder == nil && !parameters.ageLine.isEmpty
     }
 
     /// 字幕位置的一行（规格 10.6「字幕行」）：年龄行 > 占位句（锁定时是锁定句）> 字幕；都没有为 nil。
     /// 字幕按家族与语言截断到 `maxSubtitleCharacters`（`SceneConstants.Scene.Subtitle.maxSmall(_:)` / `maxMedium(_:)`），
-    /// 年龄行与占位句不截（它们短且必须完整）。年龄行与字幕是 app 进程渲染好的字；占位句按 `language` 渲染（阶段 5 copy-en）。
+    /// 年龄行与占位句不截（它们短且必须完整）。年龄行与字幕是 app 进程渲染好的字；占位句按 `language` 渲染（阶段 5 copy-en）。None on a widget
+    /// with words in its sky (`line`): they are its one line.
     public func caption(maxSubtitleCharacters: Int, language: CopyLanguage) -> SceneWidgetCaption? {
+        guard line == nil else { return nil }
         if showsAgeLine, placeholder == nil {
             return .ageLine(parameters.ageLine)
         }

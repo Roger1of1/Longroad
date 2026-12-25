@@ -82,7 +82,7 @@ let pureWidgetCoreTests = [
     "DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift", "DrawnFigureAgesTests.swift", "DrawnFigurePrototypeTests.swift",
     "DrawnFigureCycleTests.swift", "DrawnFigureAgesSceneTests.swift", "DrawnFigurePrototypeSceneTests.swift", "TestSupport.swift",
     "DrawnFigureTimelineTests.swift", "SceneWidgetPlannerTests.swift", "EveningSubtitleCopyTests.swift", "WidgetFactsTests.swift",
-    "WidgetTapTests.swift", "WidgetLineTests.swift", "WidgetWordsWidthTests.swift",
+    "WidgetTapTests.swift", "WidgetLineTests.swift", "WidgetWordsWidthTests.swift", "DrawnFigurePlaysTests.swift",
 ]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its

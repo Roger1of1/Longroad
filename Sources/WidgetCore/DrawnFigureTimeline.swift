@@ -112,6 +112,14 @@ public enum DrawnFigureTimeline {
         movesAt ?? date.addingTimeInterval(warmUp)
     }
 
+    /// The date whose frame a still that does not move on draws (25 December 2026: Reduce Motion, Always-On, "Moving widget" turned
+    /// off, a clip that cannot play): the clip's first, whatever the hour, so he stands in the same pose all day and in every entry.
+    /// The lanes count from the entry's day (`DrawnFigureSequenceLanes.reference(for:)`), and every clip and cycle's length divides a
+    /// minute, so a minute after that reference each is at its first frame; at the reference itself nothing has been counted yet.
+    public static func heldFrameDate(entry date: Date) -> Date {
+        DrawnFigureSequenceLanes.reference(for: date).addingTimeInterval(60)
+    }
+
     /// How long (seconds) the lanes of an entry made at `date` have counted at `now`: from the entry's reference
     /// (`DrawnFigureSequenceLanes.reference(for:)`); what `Text(.timer)` shows as hours, minutes and seconds.
     public static func countedSeconds(entry date: Date, at now: Date) -> TimeInterval {

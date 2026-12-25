@@ -15,30 +15,33 @@ import WidgetKit
 ///
 /// - **DEBUG** adds the TEST-ONLY bodies of the app's bundle (`App/Debug/FigureBodies`: the elder at `old`, the child at `child`)
 ///   to the catalog, so the UI tests and the screenshot tour show the path from a record to a painted body.
-/// - **The preview (beta)**: in builds compiled with `LONGROAD_FREE` (the Beta and Internal configurations, never the public
-///   Release one) Settings offers "Figure preview (beta)", an age drawn instead of today's for the rest of the day
+/// - **The drawn widget's emergency stop** (20 November 2026, the outside review's W-4): "Moving widget" (until 25 December 2026
+///   "Moving widget figure (beta)") turns the drawn widget's moving figure off and on (`DrawnFigureMotionSetting`, below); in the builds
+///   that have that widget, compiled with `LONGROAD_FREE` (the Beta and Internal configurations, never the public Release one).
+///
+/// The rest is a tester's, in the Internal build alone (`LONGROAD_MOTION_TEST`) since 25 December 2026 (D-UI-25, plan 3.9): the Beta
+/// had these rows until then, and reads none of the values they left.
+///
+/// - **The preview (beta)**: "Figure preview (beta)", an age drawn instead of today's for the rest of the day
 ///   (`FigureAgePreviewSetting`, below). It changes the drawing only: no snapshot, record or report, and Home's words keep the
-///   recorded age. The public Release build compiles none of it (`tools/check-release-harness.sh` looks for its name there).
-///   This file and `BuildVariant` are the app's only readers of `LONGROAD_FREE` (`BuildVariantGuardTests`).
-/// - **The drawn widget's kill switch (beta)** (20 November 2026, the outside review's W-4): "Moving widget figure (beta)" turns
-///   the drawn-figure widgets' moving figure off and on (`DrawnFigureMotionSetting`, below); compiled only with `LONGROAD_FREE`.
+///   recorded age.
 /// - **The drawn widgets' stopwatch (beta)** (27 November 2026): "Widget start times (beta)" opens a page with each drawn widget's
 ///   latest start, every step in milliseconds (`DrawnFigureStopwatchPage`, below; the widget extension writes the file), and
 ///   since 28 November 2026 the pack an entry showed where it was picked in "Widget clip (beta)"; Delete All Data removes the
-///   file (`clearWidgetStopwatch`). Compiled only with `LONGROAD_FREE`.
+///   file (`clearWidgetStopwatch`), in the Beta too, whose older builds wrote it.
 /// - **The drawn widget's clip preview (beta)** (28 November 2026): "Widget clip (beta)" picks one of the drawn packs the widget's
 ///   table holds (seven on 28 November 2026) for the drawn-figure prototype to play whatever the day
-///   (`DrawnFigureClipPreviewSetting`, below), or follows the day (the default); compiled only with `LONGROAD_FREE`. The app
-///   itself plays no drawn clip: Home draws the rig's figure.
+///   (`DrawnFigureClipPreviewSetting`, below), or follows the day (the default). The app itself plays no drawn clip: Home draws the
+///   rig's figure.
 enum DrawnFigure {
 
-    /// The body for `parameters` at `date`; nil draws the reference figure. `previews`: a beta build's preview may apply (Home's
+    /// The body for `parameters` at `date`; nil draws the reference figure. `previews`: the Internal build's preview may apply (Home's
     /// own picture; not the example, which keeps the reference).
     @MainActor
     static func body(for parameters: SceneParameters, family: String, at date: Date, previews: Bool) -> SceneFigureBody? {
         let sketched: Bool = parameters.sketch.contains(.figureSketch)
         let recorded: FigureAgeLevel? = sketched ? nil : parameters.figureAge
-        #if LONGROAD_FREE
+        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
         let level: FigureAgeLevel? = previews
             ? FigureAgeOverride.drawn(
                 recorded: recorded, override: FigureAgePreviewSetting.shared.stored, sketched: sketched, at: date,
@@ -65,49 +68,50 @@ enum DrawnFigure {
         #endif
     }
 
-    /// Settings' "Figure preview (beta)" row in a beta build; nothing in any other build.
+    /// Settings' "Figure preview (beta)" row in the Internal build; nothing in any other build.
     @MainActor @ViewBuilder
     static var settingsRow: some View {
-        #if LONGROAD_FREE
+        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
         FigureAgePreviewRow()
         #else
         EmptyView()
         #endif
     }
 
-    /// Settings' "Moving widget figure (beta)" row in a beta build (the drawn-figure widgets' kill switch); nothing in any other
-    /// build.
+    /// Settings' "Moving widget" row, the drawn widget's emergency stop, in the builds that have that widget; nothing in the public
+    /// build, nor in one whose widget never moves (`LONGROAD_STILL_WIDGET`: docs/handoffs/widget-animation.md).
     @MainActor @ViewBuilder
     static var widgetMotionRow: some View {
-        #if LONGROAD_FREE
+        #if LONGROAD_FREE && !LONGROAD_STILL_WIDGET
         DrawnFigureMotionRow()
         #else
         EmptyView()
         #endif
     }
 
-    /// Settings' "Widget start times (beta)" row in a beta build (the drawn widgets' stopwatch); nothing in any other build.
+    /// Settings' "Widget start times (beta)" row in the Internal build (the drawn widgets' stopwatch); nothing in any other build.
     @MainActor @ViewBuilder
     static var widgetStopwatchRow: some View {
-        #if LONGROAD_FREE
+        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
         DrawnFigureStopwatchRow()
         #else
         EmptyView()
         #endif
     }
 
-    /// Settings' "Widget clip (beta)" row in a beta build (the drawn-figure prototype's clip preview); nothing in any other build.
+    /// Settings' "Widget clip (beta)" row in the Internal build (the drawn widget's clip preview); nothing in any other build.
     @MainActor @ViewBuilder
     static var widgetClipRow: some View {
-        #if LONGROAD_FREE
+        #if LONGROAD_FREE && LONGROAD_MOTION_TEST
         DrawnFigureClipPreviewRow()
         #else
         EmptyView()
         #endif
     }
 
-    /// Removes the drawn widgets' stopwatch, the file the beta builds' widget extension writes in the App Group container (Delete
-    /// All Data, `AppEnvironment.deleteAllData`); nothing in any other build, which neither writes nor names it. Its only content
+    /// Removes the drawn widgets' stopwatch, the file the Internal build's widget extension writes in the App Group container, and the
+    /// Beta's did until 25 December 2026 (Delete All Data, `AppEnvironment.deleteAllData`); nothing in any other build, which neither
+    /// wrote nor names it. Its only content
     /// is event kinds, widget kinds and sizes, the build and times; it goes with everything else Longroad stored.
     static func clearWidgetStopwatch() {
         #if LONGROAD_FREE
@@ -129,10 +133,10 @@ enum DrawnFigure {
         }
     }
 
-    /// Draws Home's picture again when the preview changes (a beta build); nothing in any other build.
+    /// Draws Home's picture again when the preview changes (the Internal build); nothing in any other build.
     struct Refresh: ViewModifier {
         func body(content: Content) -> some View {
-            #if LONGROAD_FREE
+            #if LONGROAD_FREE && LONGROAD_MOTION_TEST
             content.modifier(FigureAgePreviewRefresh())
             #else
             content
@@ -142,7 +146,90 @@ enum DrawnFigure {
 }
 
 #if LONGROAD_FREE
-/// The beta builds' figure preview (11 November 2026, Roger's prototype of the daily age): Today (the default: the recorded age),
+/// The drawn-figure widgets' emergency stop (20 November 2026, the outside review's W-4; the widget animation plan's "if review or
+/// iOS breaks it, turn the switch off"): on, the beta builds' drawn-figure widget (their Hillside Walker on the Home Screen
+/// since 18 December 2026) and the Internal build's motion test (in Beta too until 17 December 2026) hold him still (in the Internal
+/// build their line says so). Stored in the App Group, where the widget reads it first (`DrawnFigureMotionSwitch` in
+/// Widget/DrawnFigure/DrawnFigureWidget.swift, the same key); absent, he moves. Never in a backup (it is not an `AppPreferences`
+/// field); Delete All Data clears it with the App Group's other defaults.
+@Observable @MainActor
+final class DrawnFigureMotionSetting {
+    /// The App Group key (the widget reads the same one). `tools/check-release-harness.sh` fails a Release build that contains it.
+    static let key = "LongroadDrawnFigureStill"
+
+    static let shared = DrawnFigureMotionSetting()
+
+    /// Whether the moving figure is turned off.
+    private(set) var isStill: Bool
+
+    private init() {
+        isStill = Self.defaults?.bool(forKey: Self.key) ?? false
+    }
+
+    private static var defaults: UserDefaults? { UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) }
+
+    /// Turns the moving figure on or off and asks the widgets to draw again (a person's tap in the Internal build); nothing when it is
+    /// so already.
+    func setMoving(_ moving: Bool) {
+        guard moving == isStill else { return }
+        if moving {
+            Self.defaults?.removeObject(forKey: Self.key)
+        } else {
+            Self.defaults?.set(true, forKey: Self.key)
+        }
+        isStill = !moving
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}
+
+/// "Moving widget" (until 25 December 2026 "Moving widget figure (beta)", with a sentence about what a tester does with it): ticked, he
+/// moves in the widget (the default); unticked, he stands still in the same picture. The tick box shows the stored value when the row
+/// appears and stores each change.
+struct DrawnFigureMotionRow: View {
+    @State private var moving: Bool = true
+
+    var body: some View {
+        TickBoxRow(title: Text("settings.movingWidget"), isOn: $moving)
+            .onAppear {
+                moving = !DrawnFigureMotionSetting.shared.isStill
+            }
+            .onChange(of: moving) { _, now in
+                DrawnFigureMotionSetting.shared.setMoving(now)
+            }
+    }
+}
+
+/// The drawn widgets' stopwatch, as the app reads it (27 November 2026; Roger, TestFlight 2171.2: both drawn widgets stood still a
+/// long, unpredictable while after he added them, and nobody had measured why on a phone): the JSON file the widget extension
+/// writes in the App Group container (`DrawnFigureStopwatchLog` in Widget/DrawnFigure/DrawnFigureStopwatchLog.swift, the same name),
+/// SceneRendering's `DrawnFigureStopwatch` its model. Read when the page opens; removed by Delete All Data
+/// (`DrawnFigure.clearWidgetStopwatch`). The Internal build writes it and shows it; the Beta, which did both until 25 December 2026, only
+/// removes it. Only event kinds, widget kinds and sizes, the build and times, and the drawn pack an
+/// entry showed where it was picked in "Widget clip (beta)" (28 November 2026; never the day's own choice): nothing else of the
+/// person's. The file's name is a Release-only needle of tools/check-release-harness.sh.
+enum DrawnFigureStopwatchFile {
+    /// The record's file name (the widget's `DrawnFigureStopwatchLog.fileName` is the same).
+    static let fileName = "drawn-figure-stopwatch.json"
+
+    /// `Library/Caches/drawn-figure-stopwatch.json` in the App Group container; nil without one.
+    static var url: URL? {
+        guard let container = try? VitalsStoreLocation.appGroupContainerURL(identifier: VitalsSchema.appGroupIdentifier) else {
+            return nil
+        }
+        let caches: URL = container.appendingPathComponent("Library/Caches", isDirectory: true)
+        return caches.appendingPathComponent(fileName, isDirectory: false)
+    }
+
+    /// Removes the file (Delete All Data); nothing when there is none.
+    static func remove() {
+        guard let url, FileManager.default.fileExists(atPath: url.path) else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+}
+#endif
+
+#if LONGROAD_FREE && LONGROAD_MOTION_TEST
+/// The Internal build's figure preview (11 November 2026, Roger's prototype of the daily age; the Beta's too until 25 December 2026): Today (the default: the recorded age),
 /// Child, Grown-up or Old-timer, drawn on Home and the widgets for the rest of the calendar day it is chosen on, then Today again
 /// (`FigureAgeOverride`). Stored in the App Group so the widgets read it (`WidgetStoreAccess`); never recorded anywhere else and
 /// never in a backup (it is not an `AppPreferences` field). Observable, so Home's picture and the Settings row follow a change at
@@ -220,91 +307,15 @@ private struct FigureAgePreviewRefresh: ViewModifier {
     }
 }
 
-/// The drawn-figure widgets' kill switch (20 November 2026, the outside review's W-4; the widget animation plan's "if review or
-/// iOS breaks it, turn the switch off"): on, the beta builds' drawn-figure widget (their Hillside Walker on the Home Screen
-/// since 18 December 2026) and the Internal build's motion test (in Beta too until 17 December 2026) draw their stills instead
-/// of the moving figure, and say so on their line. Stored in the App Group, where the widget reads it first
-/// (`DrawnFigureMotionSwitch` in Widget/DrawnFigure/DrawnFigureWidget.swift, the same key); absent, the figure moves. Never in
-/// a backup (it is not an `AppPreferences` field); Delete All Data clears it with the App Group's other defaults.
-@Observable @MainActor
-final class DrawnFigureMotionSetting {
-    /// The App Group key (the widget reads the same one). `tools/check-release-harness.sh` fails a Release build that contains it.
-    static let key = "LongroadDrawnFigureStill"
-
-    static let shared = DrawnFigureMotionSetting()
-
-    /// Whether the moving figure is turned off.
-    private(set) var isStill: Bool
-
-    private init() {
-        isStill = Self.defaults?.bool(forKey: Self.key) ?? false
-    }
-
-    private static var defaults: UserDefaults? { UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) }
-
-    /// Turns the moving figure on or off and asks the widgets to draw again (a person's tap in a beta build); nothing when it is
-    /// so already.
-    func setMoving(_ moving: Bool) {
-        guard moving == isStill else { return }
-        if moving {
-            Self.defaults?.removeObject(forKey: Self.key)
-        } else {
-            Self.defaults?.set(true, forKey: Self.key)
-        }
-        isStill = !moving
-        WidgetCenter.shared.reloadAllTimelines()
-    }
-}
-
-/// "Moving widget figure (beta)": ticked, the drawn widgets' figure moves (the default); unticked, they draw their stills. The
-/// tick box shows the stored value when the row appears and stores each change.
-struct DrawnFigureMotionRow: View {
-    @State private var moving: Bool = true
-
-    var body: some View {
-        TickBoxRow(title: Text("settings.widgetMotion.title"), subtitle: Text("settings.widgetMotion.footer"), isOn: $moving)
-            .onAppear {
-                moving = !DrawnFigureMotionSetting.shared.isStill
-            }
-            .onChange(of: moving) { _, now in
-                DrawnFigureMotionSetting.shared.setMoving(now)
-            }
-    }
-}
-
-/// The drawn widgets' stopwatch, as the app reads it (27 November 2026; Roger, TestFlight 2171.2: both drawn widgets stood still a
-/// long, unpredictable while after he added them, and nobody had measured why on a phone): the JSON file the widget extension
-/// writes in the App Group container (`DrawnFigureStopwatchLog` in Widget/DrawnFigure/DrawnFigureWidget.swift, the same name),
-/// SceneRendering's `DrawnFigureStopwatch` its model. Read when the page opens; removed by Delete All Data
-/// (`DrawnFigure.clearWidgetStopwatch`). Only event kinds, widget kinds and sizes, the build and times, and the drawn pack an
-/// entry showed where it was picked in "Widget clip (beta)" (28 November 2026; never the day's own choice): nothing else of the
-/// person's. The file's name is a Release-only needle of tools/check-release-harness.sh.
-enum DrawnFigureStopwatchFile {
-    /// The record's file name (the widget's `DrawnFigureStopwatchLog.fileName` is the same).
-    static let fileName = "drawn-figure-stopwatch.json"
-
+/// What the stopwatch's page reads (`DrawnFigureStopwatchPage`).
+extension DrawnFigureStopwatchFile {
     /// The drawn widgets' kinds (the widget target's `DrawnFigureWidget.kind` and `MotionTestWidget.kind`), in the page's order.
     static let prototypeKind = "com.longroad.app.widget.drawn-prototype"
     static let motionTestKind = "com.longroad.app.widget.motion-test"
 
-    /// `Library/Caches/drawn-figure-stopwatch.json` in the App Group container; nil without one.
-    static var url: URL? {
-        guard let container = try? VitalsStoreLocation.appGroupContainerURL(identifier: VitalsSchema.appGroupIdentifier) else {
-            return nil
-        }
-        let caches: URL = container.appendingPathComponent("Library/Caches", isDirectory: true)
-        return caches.appendingPathComponent(fileName, isDirectory: false)
-    }
-
     /// The record; empty when there is none or it cannot be read.
     static func read() -> DrawnFigureStopwatch.Record {
         DrawnFigureStopwatch.Record.decoded(url.flatMap { try? Data(contentsOf: $0) })
-    }
-
-    /// Removes the file (Delete All Data); nothing when there is none.
-    static func remove() {
-        guard let url, FileManager.default.fileExists(atPath: url.path) else { return }
-        try? FileManager.default.removeItem(at: url)
     }
 
     /// The widgets to show: the two drawn widgets first, then any other kind the record names.

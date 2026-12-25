@@ -10,8 +10,8 @@ public struct WidgetLine: Sendable, Equatable {
     /// What a touch on him does; nil: there is no control over him, and a touch there opens the app as it does anywhere else. That
     /// is so while an answer stands (the first touch answers, the second opens the app), and where there is nothing to answer.
     public let touch: Touch?
-    /// The small line "Tap for why" (`WidgetFacts.tapHint`) belongs under it: under the day's line, never under his reason or an
-    /// answer, and only until it has been learned (`WidgetTap.lessons`).
+    /// The small line "Tap for more" (`WidgetFacts.tapHint`) belongs under it: under every line at rest, never under an answer, and only
+    /// until it has been learned (`WidgetTap.lessons`).
     public let showsHint: Bool
     /// The part of the picture the answer that stands speaks for: the app opens on it (`WidgetCoreConstants.sceneURL(answering:)`).
     public let answering: WidgetFacts.Part?
@@ -48,7 +48,7 @@ public struct WidgetLine: Sendable, Equatable {
         let touch: Touch? = answer(turn).map { Touch(answer: $0.text, turn: turn) }
         self.init(
             text: words.resting.text, touch: touch,
-            showsHint: touch != nil && words.resting.part == nil && WidgetTap.teaches(tap)
+            showsHint: touch != nil && WidgetTap.teaches(tap)
         )
     }
 }

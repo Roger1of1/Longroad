@@ -2,7 +2,7 @@
 # Step 7 (18 December 2026): the release harness's needles, searched on Linux in object code.
 #
 # tools/check-release-harness.sh fails a shipping build whose bundle holds one of its needles, byte for byte: a DEBUG harness
-# in any of them, what the test builds alone compile in found in the public build, the motion test found in Beta. It runs on
+# in any of them, what the test builds alone compile in found in the public build, the testers' tools found in Beta. It runs on
 # the Mac only: on the round's shipping builds (tools/mac-close-out.sh --with-app) and on the archive, where a finding stops
 # tools/testflight-upload.sh with nothing uploaded. So a change that brings a needle's word into a build it must stay out of
 # was found a round or an archive later, on Roger's Mac.
@@ -142,11 +142,11 @@ if [ "${1:-}" = "--self-test" ]; then
     }
     fresh() { rm -rf "$T"; mkdir -p "$T"; cp "$OBJ"/*.o "$T/" || exit 1; }
     lines=()
-    # 1. Internal's widget in Beta's place: the motion test's needles are reported for Beta.
-    fresh; cp "$OBJ/LongroadWidget-internal.o" "$T/LongroadWidget-beta.o"
-    for needle in "${RELEASE_AND_BETA_NEEDLES[@]}"; do lines+=("FAIL beta: needle '$needle' in LongroadWidget's object code"); done
-    expect "Internal's widget as Beta's" "$(search_objects "$T")" "${lines[@]}"
-    # 2. Beta's objects in Internal's place: the controls say the motion test's needles guard nothing.
+    # 1. Internal's objects in Beta's place: what is Internal's alone is reported for Beta, in the module that holds it.
+    fresh; cp "$OBJ/LongroadWidget-internal.o" "$T/LongroadWidget-beta.o"; cp "$OBJ/Longroad-internal.o" "$T/Longroad-beta.o"
+    for needle in "${RELEASE_AND_BETA_NEEDLES[@]}"; do lines+=("FAIL beta: needle '$needle' in "); done
+    expect "Internal's objects as Beta's" "$(search_objects "$T")" "${lines[@]}"
+    # 2. Beta's objects in Internal's place: the controls say the needles of what is Internal's alone guard nothing.
     fresh; cp "$OBJ/Longroad-beta.o" "$T/Longroad-internal.o"; cp "$OBJ/LongroadWidget-beta.o" "$T/LongroadWidget-internal.o"
     lines=()
     for needle in "${RELEASE_AND_BETA_NEEDLES[@]}"; do lines+=("FAIL control: needle '$needle' is in no object code of internal"); done
