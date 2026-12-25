@@ -25,15 +25,19 @@ public enum SRIVariant: String, Sendable, CaseIterable {
     }
 
     /// 身体年龄 SRI 项（收缩之前）的年数：r_mid · w · 剂量(平滑 SRI) / b。SRI 偏低 → 正（偏老）。与该版本 `BaselineAgeCalculator` 同一式子、同一组常量。
+    ///
+    /// Both variants are versions with w = 0.5, so both keep it (`Legacy.weight`), and the recorded tables still reproduce. In AgeEngine
+    /// 3.8.0 the factor is 0.8: the years of `.coverageAware`, times 1.6, are its years.
     public func itemYears(smoothed: Double) -> Double {
         typealias R = AgeParameters.Metric.SleepRegularity
         let b = AgeParameters.Gompertz.b
+        let weight = R.Legacy.weight
         switch self {
         case .v330:
-            return SleepRegularityDose.legacyLinearYears(sri: smoothed, retention: R.retention.mid, weight: R.weight, b: b)
+            return SleepRegularityDose.legacyLinearYears(sri: smoothed, retention: R.retention.mid, weight: weight, b: b)
         case .coverageAware:
             let clamped = BaselineAgeCalculator.clampedValue(for: .sleepRegularity, smoothed)
-            return SleepRegularityDose.years(sri: clamped, retention: R.retention.mid, weight: R.weight, b: b)
+            return SleepRegularityDose.years(sri: clamped, retention: R.retention.mid, weight: weight, b: b)
         }
     }
 

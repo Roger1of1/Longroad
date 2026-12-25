@@ -30,48 +30,53 @@ struct AgeParametersTests {
 
     // MARK: HR 表每一个数值
 
-    @Test("VO2 max 行：HR 0.87/MET（CI 0.84–0.90）、1 MET = 3.5、w 0.6、r 0.85/0.90/1.0、截断 [15, 80]、偏置 2.6 岁、28 日过期")
+    @Test("VO2 max 行：HR 0.87/MET（CI 0.84–0.90）、1 MET = 3.5、c 0.8（3.8.0；3.7.1 was w 0.6）、r 0.85/0.90/1.0、截断 [15, 80]、偏置 2.6 岁、a reading counts 90 days and the weekly walk asks after 28")
     func vo2MaxRow() {
         typealias V = AgeParameters.Metric.VO2Max
         #expect(V.hazardRatioPerMET == 0.87)
         #expect(V.hazardRatioCI == 0.84...0.90)
         #expect(isApproximatelyEqual(V.metPerMLKgMin, 1.0 / 3.5, tolerance: 1e-15))
-        #expect(V.weight == 0.6)
+        #expect(V.weight == 0.8)
+        #expect(V.Legacy.weight == 0.6)
         #expect(V.retention == RetentionTriple(low: 0.85, mid: 0.90, high: 1.0))
         #expect(V.clampRange == 15...80)
         #expect(V.uncalibratedBiasYears == 2.6)
+        // Body age holds a reading for 90 days since 3.8.0; the 28 days are the weekly outdoor-walk action's (`ActionConstantsPinTests`).
+        #expect(V.bodyAgeHoldDays == 90)
         #expect(V.staleAfterDays == 28)
         let spec = AgeParameters.Metric.spec(for: .vo2Max)
-        #expect(spec.logLinear?.hazardRatioPerUnit == 0.87 && spec.logLinear?.unitSize == 1 && spec.baseWeight == 0.6)
+        #expect(spec.logLinear?.hazardRatioPerUnit == 0.87 && spec.logLinear?.unitSize == 1 && spec.baseWeight == 0.8)
     }
 
-    @Test("睡眠 RHR 行：HR 1.12/10 bpm（裁定 CI 1.09–1.17）、w 0.6、r 0.65/0.75/1.0、参照 60 男 / 64 女、截断 [40, 90]")
+    @Test("睡眠 RHR 行：HR 1.12/10 bpm（裁定 CI 1.09–1.17）、c 0.9（3.8.0；3.7.1 was w 0.6）、r 0.65/0.75/1.0、参照 60 男 / 64 女、截断 [40, 90]")
     func sleepRHRRow() {
         typealias S = AgeParameters.Metric.SleepRHR
         #expect(S.hazardRatioPer10bpm == 1.12)
         #expect(S.hazardRatioCI == 1.09...1.17)
         #expect(S.unitBPM == 10)
-        #expect(S.weight == 0.6)
+        #expect(S.weight == 0.9)
+        #expect(S.Legacy.weight == 0.6)
         #expect(S.retention == RetentionTriple(low: 0.65, mid: 0.75, high: 1.0))
         #expect(S.referenceMale == 60 && S.referenceFemale == 64)
         #expect(S.reference(for: .male) == 60 && S.reference(for: .female) == 64)
         #expect(S.clampRange == 40...90)
         let spec = AgeParameters.Metric.spec(for: .sleepRHR)
-        #expect(spec.logLinear?.hazardRatioPerUnit == 1.12 && spec.logLinear?.unitSize == 10 && spec.baseWeight == 0.6)
+        #expect(spec.logLinear?.hazardRatioPerUnit == 1.12 && spec.logLinear?.unitSize == 10 && spec.baseWeight == 0.9)
     }
 
-    @Test("SRI 行（3.4.0 起分段曲线）：剂量 `.sleepRegularityCurve`、w 0.5、r 0.80/0.85/0.90、参照 81.0、截断 [60, 95]（展示护栏）、平移 ±5")
+    @Test("SRI 行（3.4.0 起分段曲线）：剂量 `.sleepRegularityCurve`、c 0.8（3.8.0；3.7.1 was w 0.5）、r 0.80/0.85/0.90、参照 81.0、截断 [60, 95]（展示护栏）、平移 ±5")
     func sleepRegularityRow() {
         typealias R = AgeParameters.Metric.SleepRegularity
-        #expect(R.weight == 0.5)
+        #expect(R.weight == 0.8)
         #expect(R.retention == RetentionTriple(low: 0.80, mid: 0.85, high: 0.90))
         #expect(R.reference == 81.0)
         #expect(R.clampRange == 60...95)
         #expect(R.processingShift == 5)
         let spec = AgeParameters.Metric.spec(for: .sleepRegularity)
-        #expect(spec.dose == .sleepRegularityCurve && spec.logLinear == nil && spec.baseWeight == 0.5)
-        // 3.3.0 的线性只留作对照。
+        #expect(spec.dose == .sleepRegularityCurve && spec.logLinear == nil && spec.baseWeight == 0.8)
+        // 3.3.0 的线性与 3.7.1 及之前的系数只留作对照。
         #expect(R.Legacy.hazardRatioPer10Points == 0.87 && R.Legacy.unitPoints == 10 && R.Legacy.reference == 80)
+        #expect(R.Legacy.weight == 0.5)
         // 一致性检查的端到端斜率：ln(0.70) / (89.80 − 65.10)。
         #expect(isApproximatelyEqual(R.linearisedLnHazardRatioPerPoint, log(0.70) / 24.7, tolerance: 1e-15))
     }
@@ -103,8 +108,8 @@ struct AgeParametersTests {
         #expect(AgeParameters.Metric.SleepRHR.clampRange.contains(60) && AgeParameters.Metric.SleepRHR.clampRange.contains(64))
         #expect(AgeParameters.Metric.SleepRegularity.clampRange.contains(81))
         #expect(AgeParameters.Metric.WalkingSpeed.clampRange.contains(1.3))
-        // HUNT 常模全部落在 VO2 max 截断区间内
-        for row in AgeParameters.Norms.hunt {
+        // Both fitness references (FRIEND, and HUNT for comparison) 全部落在 VO2 max 截断区间内
+        for row in AgeParameters.Norms.friend + AgeParameters.Norms.Legacy.hunt {
             #expect(AgeParameters.Metric.VO2Max.clampRange.contains(row.male) && AgeParameters.Metric.VO2Max.clampRange.contains(row.female))
         }
     }

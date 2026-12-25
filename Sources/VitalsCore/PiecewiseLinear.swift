@@ -1,6 +1,6 @@
 import Foundation
 
-/// 分段线性插值的唯一实现：寿命表查表、HUNT VO2 max 常模、步数当量（结算版与画面版阶梯）共用。
+/// 分段线性插值的唯一实现：寿命表查表、FRIEND 与 HUNT 的 VO2 max 常模、步数当量（结算版与画面版阶梯）共用。
 /// 放在 VitalsCore 是因为画面版阶梯 `MicrolifeLadder` 在 widget 进程里插值，而 widget 不链接 AgeEngine。
 public enum PiecewiseLinear {
 

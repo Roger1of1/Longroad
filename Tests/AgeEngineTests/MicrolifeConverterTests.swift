@@ -45,6 +45,29 @@ struct MicrolifeConverterTests {
         #expect(isApproximatelyEqual(MicrolifeConverter.k(ageYears: 35, sex: .female, lifeTable: table), 1.0, tolerance: 1e-12))
     }
 
+    /// Until AgeEngine 3.7.1 body age and microlives read the same s(age). 3.8.0 took it out of body age only: the daily number the figure
+    /// and the notes go by must not move. The bit patterns are what 3.7.1's sources give for the same inputs, and a Python script that shares
+    /// no code with the engine gives them too; nothing here calls the platform's math library.
+    @Test("Bit for bit what they were: k and a day of 3,000 steps and 5.5 h of sleep, at 30, 50, 60 and 70")
+    func unchangedByTheBodyAgeFormula() {
+        let table = makeFlatTable(rle: 41.7)
+        let golden: [(age: Double, k: UInt64, day: UInt64)] = [
+            (30, 4_607_862_818_743_720_864, 13_831_193_383_601_928_081),   // 1.15108, −1.14187
+            (50, 4_607_344_418_786_613_469, 13_830_679_130_844_477_545),   // 1.03597, −1.02768
+            (60, 4_606_469_618_858_994_739, 13_827_494_340_707_988_262),   // 0.92086, −0.66026
+            (70, 4_605_432_818_944_779_948, 13_826_750_955_169_496_257),   // 0.80576, −0.57773
+        ]
+        for row in golden {
+            for sex in Sex.allCases {
+                #expect(MicrolifeConverter.k(ageYears: row.age, sex: sex, lifeTable: table).bitPattern == row.k, "\(row.age)")
+                let day = DailyMicrolifeSettler.settle(
+                    steps: 3_000, totalSleepTime: 5.5 * 3_600, labels: [], profile: makeProfile(sex: sex, ageYears: row.age), lifeTable: table
+                )
+                #expect(day.value.bitPattern == row.day, "\(row.age): \(day.value)")
+            }
+        }
+    }
+
     // MARK: 步数当量
 
     @Test("步数当量结算版在 0–4000 为常数、≥10000 封顶；节点间线性")

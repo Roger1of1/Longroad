@@ -4,6 +4,9 @@ import Foundation
 ///
 /// 由 `IntegerLag.update` 推进，`WeeklyAgeUpdater` 在非校准中的周更时调用；校准中不推进。
 ///
+/// The numbers here are the formula's own; the floor at 18 (`BodyAgeFloor`) is applied to what is shown, after the lag, and never stored
+/// here, so a birthday moves the floor and not the lag.
+///
 /// The row is kept across engine versions (display continuity), so decoding skips the levels of retired metrics
 /// (`AgeMetric.retiredRawValues`): a state stored by AgeEngine 3.6.0 or earlier may hold a systolic blood pressure level, and
 /// still decodes with the other levels. Any other unknown metric still fails. Encoding is synthesized.

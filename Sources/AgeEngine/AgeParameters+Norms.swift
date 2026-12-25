@@ -4,44 +4,88 @@ import VitalsCore
 
 extension AgeParameters {
 
-    // MARK: - 规格 6.3 HUNT 常模（VO2 max 参照）
+    // MARK: - 规格 6.3 The fitness reference (VO2 max)
 
-    /// Loe, Rognmo, Saltin, Wisløff 2013, PLoS ONE 8(5): e64319，表 2「Physiological variables in the HUNT 3 Fitness study
-    /// stratified by sex and age groups」，VO2max（mL·kg⁻¹·min⁻¹）算术均值。
-    /// 核对：2026-09-19 对照 https://doi.org/10.1371/journal.pone.0064319 可打印版 PDF 逐格核对（简报给的回忆值有 10/12 格不符，已改正；
-    /// 2013-11-07 的 Correction 只是 PDF 表 2 的列位错放，不改数值）。置信 高（表值）；段内插值方式为裁定。
+    /// Cardio fitness of typical people, by age and sex: the FRIEND registry's treadmill medians (AgeEngine 3.8.0).
+    ///
+    /// Kaminsky LA, Arena R, Myers J. Reference Standards for Cardiorespiratory Fitness Measured With Cardiopulmonary Exercise Testing: Data
+    /// From the Fitness Registry and the Importance of Exercise National Database. Mayo Clin Proc 2015;90(11):1515-1523,
+    /// doi 10.1016/j.mayocp.2015.07.026, Table 3: treadmill, measured VO2max, 50th percentile, mL/kg/min.
+    /// Checked 24 December 2026 against the author manuscript, read twice by script and compared cell by cell
+    /// (docs/research/2026-12-24-fitness-reference-check.md). Confidence: high (the table); interpolation inside a decade is ours.
+    /// It is the registry Apple names for its own Cardio Fitness levels. The registry's 2022 update has medians 1.5 to 4.6 lower; it
+    /// was refused, because it would be in nearly everybody's favour (the preregistration of 25 December 2026, section 2).
     public enum Norms {
 
-        /// 按性别 × 十年龄段的 VO2peak 均值，段的锚点取十年段中点（20s → 25 … 70+ → 75）。
-        /// 括号为原文 SD 与 n，只作文档：男 20s 54.4±8.4 (199)、30s 49.1±7.5 (324)、40s 47.2±7.7 (526)、50s 42.6±7.4 (466)、
-        /// 60s 39.2±6.7 (300)、70+ 35.3±6.5 (76)；女 43.0±7.7 (215)、40.0±6.8 (359)、38.4±6.9 (493)、34.4±5.7 (428)、
-        /// 31.1±5.1 (240)、28.3±5.2 (53)。
-        public static let hunt: [(anchorAge: Double, male: Double, female: Double)] = [
-            (25, 54.4, 43.0),
-            (35, 49.1, 40.0),
-            (45, 47.2, 38.4),
-            (55, 42.6, 34.4),
-            (65, 39.2, 31.1),
-            (75, 35.3, 28.3),
+        /// Medians by sex and decade of age, anchored at the middle of the decade (20s → 25 … 70s → 75).
+        public static let friend: [(anchorAge: Double, male: Double, female: Double)] = [
+            (25, 48.0, 37.6),
+            (35, 42.4, 30.2),
+            (45, 37.8, 26.7),
+            (55, 32.6, 23.4),
+            (65, 28.2, 20.0),
+            (75, 24.4, 18.3),
         ]
 
-        /// `hunt` 拆成插值用的三列，只算一次。
-        private static let huntAnchorAges: [Double] = hunt.map(\.anchorAge)
-        private static let huntMale: [Double] = hunt.map(\.male)
-        private static let huntFemale: [Double] = hunt.map(\.female)
-
-        /// 同龄同性别 VO2peak 参照（mL/kg/min）：锚点间 `PiecewiseLinear`，首锚点以下 / 末锚点以上取端值。
-        ///
-        /// 裁定值，规格未给：段内按锚点线性插值；低于首锚点（25 岁）取 20s 值、高于末锚点（75 岁）取 70+ 值，不外推。
-        /// 理由：70+ 组覆盖 70–90 岁（n = 76 / 53），用它的均值代表 75 岁以上整体比按 −0.35/年外推更少假设。
-        /// 两端锚点就是 `hunt` 的首末行，没有单独的常量。
+        /// 同龄同性别 VO2max 参照（mL/kg/min）：锚点间 `PiecewiseLinear`，首锚点以下 / 末锚点以上取端值，不外推（the 20s' value
+        /// below 25, the 70s' above 75）。两端锚点就是 `friend` 的首末行，没有单独的常量。
         public static func vo2Max(sex: Sex, ageYears: Double) -> Double {
-            precondition(ageYears.isFinite && ageYears >= 0, "ageYears 必须是有限非负数")
-            let values = switch sex {
-            case .male: huntMale
-            case .female: huntFemale
+            friendColumns.value(sex: sex, ageYears: ageYears)
+        }
+
+        private static let friendColumns = Columns(friend)
+
+        /// The reference until AgeEngine 3.7.1, for comparison only (`BaselineAgeCalculator.Legacy`).
+        ///
+        /// Loe, Rognmo, Saltin, Wisløff 2013, PLoS ONE 8(5): e64319，表 2「Physiological variables in the HUNT 3 Fitness study
+        /// stratified by sex and age groups」，VO2max（mL·kg⁻¹·min⁻¹）算术均值。
+        /// 核对：2026-09-19 对照 https://doi.org/10.1371/journal.pone.0064319 可打印版 PDF 逐格核对（简报给的回忆值有 10/12 格不符，已改正；
+        /// 2013-11-07 的 Correction 只是 PDF 表 2 的列位错放，不改数值）。
+        /// Norwegian adults, 5 to 12 mL/kg/min fitter at every age than the medians above: the typical wearer in the US read about two years
+        /// older than they were.
+        public enum Legacy {
+
+            /// 按性别 × 十年龄段的 VO2peak 均值，段的锚点取十年段中点（20s → 25 … 70+ → 75）。
+            /// 括号为原文 SD 与 n，只作文档：男 20s 54.4±8.4 (199)、30s 49.1±7.5 (324)、40s 47.2±7.7 (526)、50s 42.6±7.4 (466)、
+            /// 60s 39.2±6.7 (300)、70+ 35.3±6.5 (76)；女 43.0±7.7 (215)、40.0±6.8 (359)、38.4±6.9 (493)、34.4±5.7 (428)、
+            /// 31.1±5.1 (240)、28.3±5.2 (53)。
+            public static let hunt: [(anchorAge: Double, male: Double, female: Double)] = [
+                (25, 54.4, 43.0),
+                (35, 49.1, 40.0),
+                (45, 47.2, 38.4),
+                (55, 42.6, 34.4),
+                (65, 39.2, 31.1),
+                (75, 35.3, 28.3),
+            ]
+
+            /// As `Norms.vo2Max(sex:ageYears:)`, from `hunt`.
+            public static func vo2Max(sex: Sex, ageYears: Double) -> Double {
+                huntColumns.value(sex: sex, ageYears: ageYears)
             }
-            return PiecewiseLinear.interpolate(xs: huntAnchorAges, ys: values, at: ageYears)
+
+            private static let huntColumns = Columns(hunt)
+        }
+
+        /// A table split into the columns the interpolation reads, once.
+        private struct Columns: Sendable {
+            let anchorAges: [Double]
+            let male: [Double]
+            let female: [Double]
+
+            init(_ table: [(anchorAge: Double, male: Double, female: Double)]) {
+                anchorAges = table.map(\.anchorAge)
+                male = table.map(\.male)
+                female = table.map(\.female)
+            }
+
+            func value(sex: Sex, ageYears: Double) -> Double {
+                precondition(ageYears.isFinite && ageYears >= 0, "ageYears 必须是有限非负数")
+                let values = switch sex {
+                case .male: male
+                case .female: female
+                }
+                return PiecewiseLinear.interpolate(xs: anchorAges, ys: values, at: ageYears)
+            }
         }
     }
 

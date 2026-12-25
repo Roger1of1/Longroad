@@ -1,5 +1,6 @@
 import AgeEngine
 import Foundation
+import Ingestion
 import ModelEngine
 import Testing
 import VitalsCore
@@ -139,8 +140,10 @@ struct MethodsContentTests {
             }
         }
         // 引的文献两种语言相同。
+        // van der Bles 2020 spoke for showing a range; the app shows none since D-UI-25. The fitness reference is Kaminsky 2015 since AgeEngine
+        // 3.8.0; Loe 2013 is named as what it was before.
         let citations = ["Kodama 2009", "Zhang 2016", "Johansen 2013", "Windred 2024", "Studenski 2011", "Paluch 2022",
-                         "Pang & Hanley 2021", "Loe 2013", "van der Bles 2020", "Spiegelhalter 2012", "Borbély"]
+                         "Pang & Hanley 2021", "Kaminsky 2015", "Loe 2013", "Spiegelhalter 2012", "Borbély"]
         let chinese = MethodsContent.sections.flatMap { $0.paragraphs(.zhHans) }.joined()
         let english = MethodsContent.sections.flatMap { $0.paragraphs(.en) }.joined()
         for citation in citations {
@@ -148,7 +151,7 @@ struct MethodsContentTests {
         }
     }
 
-    @Test("身体年龄怎么算（例外 E7、A10）：四道门的门槛与 8 周豁免取自 AgeEngine 的常量；早期估计；两种语言都在")
+    @Test("身体年龄怎么算（例外 E7、A10）：when there is a number, from AgeEngine's own constants, in both languages")
     func bodyAgeSectionFollowsTheEngine() throws {
         typealias Exit = AgeParameters.Display.CalibrationExit
         let section = try #require(MethodsContent.sections.first { $0.topic == .howBodyAgeIsFigured })
@@ -156,16 +159,29 @@ struct MethodsContentTests {
         let english = section.paragraphs(.en).joined(separator: " ")
         let chinese = section.paragraphs(.zhHans).joined()
         let weeks = Exit.sampleWindowDays / 7
+        // The days a fitness reading counts: 28 until AgeEngine 3.7.1, 90 since 3.8.0; the mean is over `AgeInputsBuilder.vo2MaxWindowDays`.
+        let hold = AgeParameters.Metric.VO2Max.bodyAgeHoldDays
+        let mean = AgeInputsBuilder.vo2MaxWindowDays
+        // AgeEngine 3.7.1 (D-UI-25): the first number after a week of nights and a fitness reading, "Early" until the gate opens, no
+        // number without cardio fitness (its 8-week waiver is gone), walking speed only from age 50.
         for fact in [
+            "It doesn't predict how long you will live", "estimates from the last \(mean) days", "the latest one from the last \(hold) days counts in full",
+            "an adult's body age never goes below \(AgeParameters.Display.youngestBodyAge)", "age engine 3.8.0",
+            "\(Exit.firstNumberScoredNights) scored nights", "a VO₂ max estimate from the last \(hold) days", "\"Early\"",
             "\(Exit.scoredNights) scored nights", "\(Exit.sriValidWeeks) valid weeks of sleep regularity",
-            "in the last \(weeks) weeks with at least \(Exit.vo2MaxSamples) in total", "at least \(Exit.walkingSpeedWeeks) of the last \(weeks) weeks",
-            "\(weeks) weeks after the first scored day", "\"Early estimate\"", "on Mondays", "±10 years",
+            "\(Exit.vo2MaxSamples) VO₂ max estimates, at least 1 of them in the last \(weeks) weeks",
+            "from age \(Int(AgeParameters.Metric.WalkingSpeed.weightAge50)) it also waits for walking speed samples in at least \(Exit.walkingSpeedWeeks) of the last \(weeks) weeks",
+            "Without cardio fitness there is no number", "\(weeks) weeks after the first scored day", "on Mondays", "±10 years",
         ] {
             #expect(english.contains(fact), "英文缺「\(fact)」")
         }
         for fact in [
-            "打分夜满 \(Exit.scoredNights) 晚", "满 \(Exit.sriValidWeeks) 个有效周", "累计至少 \(Exit.vo2MaxSamples) 条",
-            "至少 \(Exit.walkingSpeedWeeks) 周有样本", "满 \(weeks) 周", "「早期估计」", "每周一", "±10 岁",
+            "它不预测寿命", "最近 \(mean) 天 VO₂ max 估计的平均", "最近 \(hold) 天里最新的一条",
+            "成年人的身体年龄不低于 \(AgeParameters.Display.youngestBodyAge) 岁", "年龄引擎 3.8.0",
+            "\(Exit.firstNumberScoredNights) 个打分夜", "近 \(hold) 天里的一条 VO₂ max 估计", "「初步」",
+            "满 \(Exit.scoredNights) 个打分夜", "\(Exit.sriValidWeeks) 个有效周", "\(Exit.vo2MaxSamples) 条 VO₂ max 估计（近 \(weeks) 周里至少 1 条）",
+            "\(Int(AgeParameters.Metric.WalkingSpeed.weightAge50)) 岁起还要等步速近 \(weeks) 周里至少 \(Exit.walkingSpeedWeeks) 周有样本",
+            "没有心肺适能就没有数字", "满 \(weeks) 周", "每周一", "±10 岁",
         ] {
             #expect(chinese.contains(fact), "中文缺「\(fact)」")
         }
@@ -177,26 +193,107 @@ struct MethodsContentTests {
         }
     }
 
-    @Test("典型区间按 AgeEngine 3.7.0 说（Roger 2026-11-02）：校准后约 ±1–2 岁、没校准约 ±4 岁，两处两种语言一致；规格 6.4 的回归夹具落在其中")
+    @Test("The formula, its factors and its references are AgeEngine 3.8.0's own, in both languages; s(age) is told of microlives only")
+    func theFormulaIsTheEngines() throws {
+        func body(_ topic: MethodsTopic, _ language: CopyLanguage) throws -> String {
+            try #require(MethodsContent.sections.first { $0.topic == topic }).paragraphs(language).joined(separator: " ")
+        }
+        typealias Metric = AgeParameters.Metric
+        for language in CopyLanguage.allCases {
+            for topic in [MethodsTopic.dataSources, .howBodyAgeIsFigured] {
+                let text = try body(topic, language)
+                #expect(text.contains("Δ = Σ r·c·ln(HR) / b"), "\(topic.rawValue) \(language.rawValue)")
+            }
+            let everything = MethodsContent.sections.flatMap { $0.paragraphs(language) }.joined(separator: " ")
+            for former in ["r·w", "w = 0", "s(age) ×", "s(年龄) ×"] where !everything.contains("17,532 × \(former)") {
+                #expect(!everything.contains(former), "\(former): the formula until 3.7.1")
+            }
+            let coefficients = try body(.coefficients, language)
+            for factor in [Metric.VO2Max.weight, Metric.SleepRHR.weight, Metric.SleepRegularity.weight] {
+                #expect(coefficients.contains("c = \(factor)"))
+            }
+            for factor in [Metric.WalkingSpeed.weight50To64, Metric.WalkingSpeed.weightFrom65] {
+                #expect(coefficients.contains("\(factor)"))
+            }
+            let shrinkage = try body(.shrinkage, language)
+            #expect(shrinkage.contains("3.8.0") && shrinkage.contains("Pang & Hanley 2021"))
+        }
+        #expect(try body(.coefficients, .en).contains("our own judgment, not a measured quantity"))
+        #expect(try body(.coefficients, .zhHans).contains("我们自己的判断，不是测出来的量"))
+
+        // What a MET, 10 bpm and the ends of the sleep regularity curve move, as the engine has it.
+        func years(_ metric: AgeMetric, _ value: Double) throws -> Double {
+            let profile = UserProfile(sex: .male, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
+            let inputs = AgeInputs(profile: profile, metrics: [metric: MetricObservation(value: value, posteriorSD: 1)])
+            let contributions = BaselineAgeCalculator.contributions(inputs, b: AgeParameters.Gompertz.b, retention: .mid)
+            return try #require(contributions.first { $0.metric == metric }).years
+        }
+        let perMET = try years(.vo2Max, 40) - years(.vo2Max, 43.5)
+        let perTenBeats = try years(.sleepRHR, 60) - years(.sleepRHR, 50)
+        let most = try years(.sleepRegularity, 60)
+        let least = try years(.sleepRegularity, 95)
+        let effects = [
+            String(format: "%.1f", perMET), String(format: "%.2f", perTenBeats), String(format: "−%.1f", -least), String(format: "+%.1f", most),
+        ]
+        #expect(effects == ["1.1", "0.85", "−0.5", "+2.2"])
+        // The fitness references of a 40-year-old.
+        let references = [Sex.male, .female].map { String(Int(AgeParameters.Norms.vo2Max(sex: $0, ageYears: 40).rounded())) }
+        #expect(references == ["40", "28"])
+        for language in CopyLanguage.allCases {
+            for effect in effects { #expect(try body(.howBodyAgeIsFigured, language).contains(effect), "\(effect)") }
+            let population = try body(.referencePopulation, language)
+            #expect(population.contains("FRIEND") && !population.contains("HUNT"))
+            for reference in references { #expect(population.contains(reference), "\(reference)") }
+        }
+    }
+
+    @Test("The range is stored and not shown: how wide it is, as AgeEngine 3.8.0 has it, for the spec's fixture and for a typical man")
     func typicalRangeFollowsTheEngine() throws {
         let english = MethodsContent.sections.flatMap { $0.paragraphs(.en) }.joined(separator: " ")
         let chinese = MethodsContent.sections.flatMap { $0.paragraphs(.zhHans) }.joined()
-        #expect(english.components(separatedBy: "about ±1–2 years with a VO₂ max calibration and about ±4 years without one").count == 3)
-        #expect(chinese.components(separatedBy: "做过 VO₂ max 校准时约 ±1–2 岁，没做时约 ±4 岁").count == 3)
-        #expect(!english.contains("±2–3") && !chinese.contains("±2–3"), "the 3.6.0 wording, from a fixture with cuff readings")
-        // Spec 6.4's regression fixture (40-year-old man, about 1 SD better on each of the four signals): ±1.63 with a calibration,
-        // ±4.23 without one (`AgeIntervalPropagatorTests.typicalInputsHalfWidth`).
-        let metrics: [AgeMetric: MetricObservation] = [
+        #expect(english.contains("about ±2–3 years with a VO₂ max calibration and about ±4–6 years without one"))
+        #expect(chinese.contains("做过 VO₂ max 校准时约 ±2–3 岁，没做时约 ±4–6 岁"))
+        #expect(!english.contains("±1–2 years") && !chinese.contains("±1–2 岁"), "the width until 3.7.1")
+        // Spec 6.4's regression fixture (40-year-old man, about 1 SD better on each of the four signals): ±3.02 with a calibration, ±5.62
+        // without one (`AgeIntervalPropagatorTests.typicalInputsHalfWidth`). A man of 40 at the references is at the narrow end.
+        let fixture: [AgeMetric: MetricObservation] = [
             .vo2Max: MetricObservation(value: 55, posteriorSD: 2.0),
             .sleepRHR: MetricObservation(value: 52, posteriorSD: 1.5),
             .sleepRegularity: MetricObservation(value: 88, posteriorSD: 3.0),
             .walkingSpeed: MetricObservation(value: 1.4, posteriorSD: 0.05),
         ]
+        let typical: [AgeMetric: MetricObservation] = [
+            .vo2Max: MetricObservation(value: 36, posteriorSD: 1.2),
+            .sleepRHR: MetricObservation(value: 56, posteriorSD: 1.0),
+            .sleepRegularity: MetricObservation(value: 80, posteriorSD: 3.0),
+            .walkingSpeed: MetricObservation(value: 1.3, posteriorSD: 0.05),
+        ]
         let profile = UserProfile(sex: .male, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
-        let calibrated = AgeIntervalPropagator.interval(AgeInputs(profile: profile, metrics: metrics, vo2MaxCalibrationOffset: 0))
-        let uncalibrated = AgeIntervalPropagator.interval(AgeInputs(profile: profile, metrics: metrics))
-        #expect((1.0...2.0).contains(calibrated.halfWidth), "\(calibrated.halfWidth)")
-        #expect((3.5...4.5).contains(uncalibrated.halfWidth), "\(uncalibrated.halfWidth)")
+        for metrics in [fixture, typical] {
+            let calibrated = AgeIntervalPropagator.interval(AgeInputs(profile: profile, metrics: metrics, vo2MaxCalibrationOffset: 0))
+            let uncalibrated = AgeIntervalPropagator.interval(AgeInputs(profile: profile, metrics: metrics))
+            #expect((2...3).contains(Int(calibrated.halfWidth.rounded())), "\(calibrated.halfWidth)")
+            #expect((4...6).contains(Int(uncalibrated.halfWidth.rounded())), "\(uncalibrated.halfWidth)")
+        }
+    }
+
+    @Test("D-UI-25: body age is not hidden, its range is not on the page, and the person is not faded: Methods no longer says so")
+    func nothingOfTheOldDisplay() {
+        let english = MethodsContent.sections.flatMap { $0.paragraphs(.en) }.joined(separator: " ")
+        let chinese = MethodsContent.sections.flatMap { $0.paragraphs(.zhHans) }.joined()
+        for stale in ["hidden until you choose", "likely range", "faded", "opacity", "±0 yrs", "middle build"] {
+            #expect(!english.localizedCaseInsensitiveContains(stale), "\(stale)")
+        }
+        for stale in ["默认遮住", "可能区间", "略虚", "不透明度", "±0 岁", "中等体型"] {
+            #expect(!chinese.contains(stale), "\(stale)")
+        }
+        // Beside numbers the noun reads as "number": the paragraphs on body age say "you" or "the person" (the plan, 3.6).
+        let topics: [MethodsTopic] = [.howBodyAgeIsFigured, .coefficients, .retentionAndOverlap, .referencePopulation, .uncertainty, .vo2Calibration, .shrinkage]
+        for section in MethodsContent.sections where topics.contains(section.topic) {
+            for paragraph in section.paragraphs(.en) {
+                #expect(!paragraph.localizedCaseInsensitiveContains("the figure"), "\(section.topic.rawValue)")
+            }
+        }
     }
 
     @Test("血压不进身体年龄（AgeEngine 3.7.0，Roger 2026-11-02）：方法页两种语言都不提血压、血压计、血压提示与 Lewington 2002；身体年龄是四个信号")

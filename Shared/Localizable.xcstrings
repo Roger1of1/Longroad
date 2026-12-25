@@ -610,6 +610,24 @@
         }
       }
     },
+    "detail.bodyAge.chart.newFormula" : {
+      "comment" : "Under the body-age chart, for a person whose earlier weeks were worked out with an older formula and are not drawn.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From this formula on"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从新公式算起"
+          }
+        }
+      }
+    },
     "detail.bodyAge.chart.realAge %lld" : {
       "comment" : "On the dashed line of the body-age chart: the real age in years.",
       "extractionState" : "manual",
@@ -5085,13 +5103,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Take a few brisk outdoor walks with your watch. Body age needs a cardio fitness reading."
+            "value" : "Body age needs a recent cardio fitness reading. Your Apple Watch makes one from brisk outdoor walks, runs and hikes."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "戴着手表在户外快走几次。有了心肺适能读数，才能算身体年龄。"
+            "value" : "身体年龄要用最近的心肺适能读数。戴着 Apple Watch 在户外快走、跑步或徒步，手表就会测。"
           }
         }
       }
@@ -17146,13 +17164,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter a VO₂ max from a lab or running test. Longroad compares it with your watch's average estimate from the past 60 days and keeps that offset."
+            "value" : "Enter a VO₂ max from a lab or running test. Longroad compares it with your watch's recent estimates and keeps that offset."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "填实验室或跑步测试的实测值。Longroad 与填入时手表近 60 天的平均估计比较，记下偏差，之后不再重算。"
+            "value" : "填实验室或跑步测试的实测值。Longroad 与手表最近的估计比较，记下偏差，之后不再重算。"
           }
         }
       }
@@ -17236,13 +17254,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saved. Your watch has no VO₂ max estimates from the last 60 days, so the offset will be added once it has one."
+            "value" : "Saved. Your watch has no VO₂ max estimates from the last 90 days, so the offset will be added once it has one."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已保存校准值。手表近 60 天没有 VO₂ max 估计，有了估计时自动补算偏差。"
+            "value" : "已保存校准值。手表近 90 天没有 VO₂ max 估计，有了估计时自动补算偏差。"
           }
         }
       }

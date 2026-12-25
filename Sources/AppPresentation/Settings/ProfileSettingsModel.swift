@@ -8,7 +8,7 @@ import Observation
 ///
 /// 档案事实（性别、出生年份、经期）读自健康 app、只读（`ProfileFactsDisplay`）；其余存 `ProfileSettings`：规律训练、地区（寿命表与
 /// 公共假日，R-P6-16）、VO2 max 校准、睡眠 RHR 参照点、WHOOP 换设备日（R-P6-15）。**每个写入都经 `updateProfileSettings` 恰好一次**
-///（组合根存 App Group 并重建引擎一侧）；值没变不写。VO2 例外：经 `applyVO2Calibration`（组合根按填入这一刻的手表 60 日均值算偏差，
+///（组合根存 App Group 并重建引擎一侧）；值没变不写。VO2 例外：经 `applyVO2Calibration`（组合根按填入这一刻手表算进身体年龄的读数算偏差，
 /// 再自己写回）。校验沿用 `ProfileSettingsEditor`，结果给语义枚举（`VO2CalibrationMessage`、`SleepRHRReferenceMessage`），视图转成键。
 @Observable @MainActor
 public final class ProfileSettingsModel {
@@ -85,7 +85,7 @@ public final class ProfileSettingsModel {
 
     // MARK: - VO2 max 校准
 
-    /// 已存的偏差（校准值 − 填入时手表 60 日均值）；没有为 nil。
+    /// 已存的偏差（校准值 − 填入时手表算进身体年龄的读数）；没有为 nil。
     public var vo2Offset: Double? {
         settings.profileSettings.vo2MaxCalibrationOffset
     }

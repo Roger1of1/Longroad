@@ -1,7 +1,10 @@
 """The same simulation under other assumptions about the watch's error: 0, -3 and -6 mL/kg/min flat, and the shrinking error the
-validation studies found ("reg"); then a few made-up persons, old formula and new.
+validation studies found ("reg"); then a few made-up persons, old formula and new; then today's formula and 3.8.0 side by side.
 
-Usage: python3 tools/age-sim/watch_error.py (numpy; about 3 s). See simulate.py.
+In the first block every row compares with the FRIEND medians, "OLD" (the old discounts) too. The last block is the comparison as it
+ships: today's formula with its own reference (HUNT), 3.8.0 with FRIEND, the same people in both.
+
+Usage: python3 tools/age-sim/watch_error.py (numpy; about 10 s). See simulate.py.
 """
 import contextlib
 import io
@@ -32,3 +35,15 @@ f=g['NEW']
 for a,sex,v,h,s,ref in ((36,'M',42,54,81,None),(36,'M',48,54,85,None),(36,'M',55,50,86,None),(36,'M',34,64,72,None),(30,'F',38,56,81,None),(25,'M',42,56,78,None),(45,'M',36,56,80,None)):
     rf=np.interp(a,A,FR[sex]); rh=np.interp(a,A,HUNT[sex]); 
     print(a,sex,'vo2',v,'hr',h,'sri',s,'old',round(float(g['delta'](a,sex,v,h,1.3,s,rh,g['OLD'])),2),'new',round(float(g['delta'](a,sex,v,h,1.3,s,rf,f)),2),'w gone',round(float(g['delta'](a,sex,v,h,1.3,s,rf,g['NOW'])),2))
+# The table of docs/plans/2026-12-25-age-engine-3-8-preregistration.md, section 5. Its own random stream, so the lines above stay what they were.
+rng=np.random.default_rng(38)
+print('\n## the same people read by both formulas (60,000 per age and sex, equal weights)')
+for b,words in (('reg','error as the studies found it'),(0,'no error'),(-3,'3 mL/kg/min low'),(-6,'6 mL/kg/min low')):
+    both={'today':{},'3.8.0':{}}
+    for sex in 'MF':
+      for i,a in enumerate(A):
+        p=pop(i,sex,b)
+        both['today'][sex,a]=g['delta'](a,sex,*p,HUNT[sex][i],g['OLD']); both['3.8.0'][sex,a]=g['delta'](a,sex,*p,FR[sex][i],g['NEW'])
+    for name,d in both.items():
+        al=np.concatenate(list(d.values())); r=np.round(al); m=d['M',25]
+        print(f"{words:29} {name}: centre {al.mean():+.1f} spread {al.std():.1f} within 1 year {np.mean(abs(r)<=1):.0%} exactly 0 {np.mean(r==0):.0%} 5+ older {np.mean(r>=5):.0%} 5+ younger {np.mean(r<=-5):.0%} | men of 25: centre {m.mean():+.1f} 5+ older {np.mean(np.round(m)>=5):.0%}")

@@ -782,7 +782,7 @@ final class AppEnvironment {
         await appBecameActive()
     }
 
-    /// 填 VO2 max 校准值（规格 6.3）：偏置按填入这一刻的手表 60 日均值一次算好存下（`ProfileSettingsEditor`，Task 11 的要求）。
+    /// 填 VO2 max 校准值（规格 6.3）：偏置按填入这一刻手表算进身体年龄的读数一次算好存下（`ProfileSettingsEditor`，Task 11 的要求）。
     /// 读不到手表样本（未授权、锁屏）按「没有样本」处理：先存校准值，之后第一次有样本时补存偏置。
     func applyVO2Calibration(_ value: Double?) async -> VO2CalibrationOutcome {
         let at = now()

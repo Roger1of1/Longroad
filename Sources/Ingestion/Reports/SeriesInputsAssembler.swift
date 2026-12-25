@@ -13,7 +13,8 @@ import VitalsCore
 /// - Apple 的白天按起床日（日聚合窗起点所在的当地日，周期自己的时区）；跨了多个白天的旧口径窗的步数按缺失（与 `FeatureRowBuilder` 同）。
 ///   高温日按引擎同一规则标（T18）；步当量（T7）这里还没接（`activityEquivalents` 恒 nil）。
 /// - 周 SRI：每个周日（ISO 周末）按 `SleepRegularityIndex.weekly`（覆盖感知的口径，T6）；身体年龄：每个年龄周最后一次结算的
-///   显示 Δ 与区间（校准中没有）。
+///   显示 Δ 与区间（校准中没有）；the weeks of an older formula are left out, and the series says where the present one begins
+///   (`BodyAgeWeeks`).
 /// - 标注：换 WHOOP 的日、公共假日（假日表里落在工作日的休息日）、报告带修订的日。身体不适（T15）、周期建模暂停（R-P7-G1）、实验定案日
 ///   这里还没接，空着。
 public enum SeriesInputsAssembler {
@@ -70,10 +71,13 @@ public enum SeriesInputsAssembler {
             if let value = daily.heartRateRecovery { recovery.append(SeriesInputs.Sample(day: day, value: value)) }
         }
 
+        let bodyAge = weeklyBodyAge(days: days, settlements: settlements, cycles: cycleByID, offset: offset)
+        let olderFormulaDays = BodyAgeWeeks.leftOut(settlements).map { settledDay($0, cycles: cycleByID, offset: offset) }
         return SeriesInputs(
             nights: nights, appleDays: appleDays, vo2Samples: vo2, heartRateRecoverySamples: recovery,
             sleepRegularity: weeklySRI(days: days, sleeps: sleeps, offset: offset),
-            bodyAge: weeklyBodyAge(days: days, settlements: settlements, cycles: cycleByID, offset: offset),
+            bodyAge: bodyAge,
+            bodyAgeFormulaStart: BodyAgeWeeks.formulaStart(charted: bodyAge.map(\.day), leftOut: olderFormulaDays, days: days),
             baselineOptions: baselineOptions, vo2SampleSD: vo2SampleSD,
             whoopDeviceChanges: hardwareChanges.map { LocalDay(date: $0, calendar: calendar) }.sorted(),
             holidays: holidayDays(days: days, calendar: holidays),
@@ -102,25 +106,25 @@ public enum SeriesInputsAssembler {
         return result
     }
 
-    /// 身体年龄：每个年龄周最后一次结算（校准中、没有显示 Δ 的不算）；日 = 那次结算的当地日。
+    /// 身体年龄：每个年龄周最后一次结算（校准中、没有显示 Δ 的不算；nor the weeks of an older formula, `BodyAgeWeeks`）；日 = 那次结算的当地日。
     static func weeklyBodyAge(
         days: ClosedRange<LocalDay>, settlements: [DailySettlementSnapshot], cycles: [CycleID: CycleRecord], offset: TimeInterval
     ) -> [SeriesInputs.Weekly] {
-        var byWeek: [Int: DailySettlementSnapshot] = [:]
-        for settlement in settlements.sorted(by: { $0.settledAt < $1.settledAt })
-        where !settlement.ageIsCalibrating && settlement.ageDisplayDelta != nil {
-            byWeek[settlement.ageWeekIndex] = settlement
-        }
         let floor = days.lowerBound.adding(days: -InsightsConstants.Series.summaryPreviousDays - InsightsConstants.Series.summaryLatestDays)
-        return byWeek.keys.sorted().compactMap { week -> SeriesInputs.Weekly? in
-            guard let settlement = byWeek[week], let delta = settlement.ageDisplayDelta else { return nil }
-            let dayOffset = cycles[CycleID(settlement.cycleID)]?.timezoneOffset ?? offset
-            let day = LocalDay(date: settlement.settledAt, calendar: Calendar.deterministic(offset: dayOffset))
+        return BodyAgeWeeks.charted(settlements).compactMap { settlement -> SeriesInputs.Weekly? in
+            guard let delta = settlement.ageDisplayDelta else { return nil }
+            let day = settledDay(settlement, cycles: cycles, offset: offset)
             guard day >= floor, day <= days.upperBound else { return nil }
             let lower = min(settlement.baselineAgeLower, settlement.baselineAgeUpper)
             let upper = max(settlement.baselineAgeLower, settlement.baselineAgeUpper)
             return SeriesInputs.Weekly(day: day, value: Double(delta), interval: lower...upper)
         }
+    }
+
+    /// The local day of a settlement, in its cycle's own time zone.
+    private static func settledDay(_ settlement: DailySettlementSnapshot, cycles: [CycleID: CycleRecord], offset: TimeInterval) -> LocalDay {
+        let dayOffset = cycles[CycleID(settlement.cycleID)]?.timezoneOffset ?? offset
+        return LocalDay(date: settlement.settledAt, calendar: Calendar.deterministic(offset: dayOffset))
     }
 
     /// 公共假日：假日表里是休息日、又不是周六日的日。
@@ -152,3 +156,5 @@ public enum SeriesInputsAssembler {
         return (seconds < 0 ? seconds + 86_400 : seconds) / 60
     }
 }
+
+extension DailySettlementSnapshot: BodyAgeSettled {}
