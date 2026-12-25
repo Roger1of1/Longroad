@@ -15,13 +15,12 @@ func microMarkX(_ value: Double, domain: ClosedRange<Double>, in rect: CGRect) -
     return rect.minX + CGFloat(scale.position(of: value))
 }
 
-/// 范围刻度（坡度的「usual 41–55」、身体年龄的「range 35–39」）：印刷的底线、平常范围的带、可选的参照竖虚线（身体年龄的实际年龄）、
-/// 钢笔蓝的点（纸色描边，压在带上也看得清）。
+/// 范围刻度（坡度的「usual 41–55」）：印刷的底线、平常范围的带、钢笔蓝的点（纸色描边，压在带上也看得清）。Body age had one too, with a
+/// dashed tick at the real age, until its range left the screens (D-UI-25, 25 December 2026).
 struct RangeMicroMark: View {
     let domain: ClosedRange<Double>
     let band: ClosedRange<Double>?
     let value: Double?
-    let reference: Double?
 
     var body: some View {
         ZStack {
@@ -30,10 +29,6 @@ struct RangeMicroMark: View {
             if let band {
                 MicroBand(domain: domain, band: band)
                     .fill(NotebookColor.markBand.color)
-            }
-            if let reference {
-                MicroTick(domain: domain, value: reference)
-                    .stroke(NotebookColor.ink3.color, style: StrokeStyle(lineWidth: 1, dash: [1.5, 1.5]))
             }
             if let value {
                 MicroDot(domain: domain, value: value, radius: 3.2)
@@ -192,14 +187,12 @@ struct MicroSegment: Shape {
 private struct MicroMarksPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            RangeMicroMark(domain: 34...62, band: 41...55, value: 46, reference: nil)
+            RangeMicroMark(domain: 34...62, band: 41...55, value: 46)
                 .frame(width: 56, height: 12)
             StripMicroMark(segments: [
                 StripSegment(lower: 0, upper: 0.52, weather: .clear), StripSegment(lower: 0.52, upper: 1, weather: .cloudy),
             ])
             .frame(width: 56, height: 12)
-            RangeMicroMark(domain: 30...46, band: 35...39, value: 37, reference: 40)
-                .frame(width: 56, height: 12)
             RoadMicroMark(position: 0.62)
                 .frame(width: 56, height: 12)
         }

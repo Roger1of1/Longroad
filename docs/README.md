@@ -99,7 +99,10 @@
 | [app-store-submission.md](release/app-store-submission.md) | App Store Connect 的材料与上架前人工清单 |
 | [xcode27-upgrade-and-energy.md](release/xcode27-upgrade-and-energy.md) | 升级 Xcode 27 的步骤与真机耗电测量 |
 | [builds.md](release/builds.md) | Every build uploaded to App Store Connect, one row each (`tools/generate-project.sh` reads its floor) |
-| [pilot-tester-guide.md](release/pilot-tester-guide.md) | The TestFlight pilot's tester guide, Chinese and English |
+| [pilot-tester-guide.md](release/pilot-tester-guide.md) | The TestFlight pilot's tester guide, English and Chinese |
+| [launch-kit.md](release/launch-kit.md) | What to say, post and print in the local round of January 2027: one sentence, thirty seconds, posts, a flyer, ten questions, and where each fact comes from |
+| [launch-shot-list.md](release/launch-shot-list.md) | The launch videos, shot by shot: three of 25 seconds and a loop, to be filmed on 12 to 14 January 2027 with the exact public build |
+| [public-test.md](release/public-test.md) | A public TestFlight link: a proposal the owner has not said yes to yet, with the steps, the texts to paste, the limits and what App Review may object to |
 | [xcode-cloud.md](xcode-cloud.md) | Xcode Cloud: the scheduled weekend build and test |
 
 ## research/：调研

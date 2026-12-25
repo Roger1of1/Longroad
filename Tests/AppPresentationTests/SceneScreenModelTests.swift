@@ -394,6 +394,10 @@ struct SceneScreenModelTests {
         #expect(abs(fill - 0.7 * 0.25) < 1e-12, "四类里一类满窗")
         #expect(h.model.verdictLine(under: h.model.chrome)?.label == .now)
         #expect(h.model.verdictLine(under: h.model.chrome)?.backfillFill == fill, "Home's verdict carries the same fill")
+        #expect(h.model.isReadingHistory)
+        h.health.needsProfile = true
+        #expect(h.model.chrome == .setup(.completeProfileInHealth) && h.model.isReadingHistory, "a prompt on Home's line does not end the read")
+        h.health.needsProfile = false
 
         // 回填完了、还没结算：等明早第一张，不画线。
         var finished = Self.backfillInNightHistory()
@@ -401,7 +405,7 @@ struct SceneScreenModelTests {
         h.scene.progress = finished
         await h.model.load()
         #expect(h.model.chrome == .firstRun(.waitingForFirstScore))
-        #expect(h.model.backfillFill(under: h.model.chrome) == nil)
+        #expect(h.model.backfillFill(under: h.model.chrome) == nil && !h.model.isReadingHistory)
     }
 
     @Test("The first day (UI plan lane 3): with last night on record, the first-run line says the first picture arrives today; a settled snapshot clears the outlook")
@@ -446,7 +450,7 @@ struct SceneScreenModelTests {
         h.scene.progress = Self.backfillInNightHistory()
         await h.model.load()
 
-        #expect(h.model.hasSettledSnapshot)
+        #expect(h.model.hasSettledSnapshot && !h.model.isReadingHistory)
         #expect(!h.scene.calls.contains("backfillProgress"))
         #expect(h.model.backfillProgress == nil && h.model.backfillFill(under: h.model.chrome) == nil)
         #expect(h.model.chrome == .subtitle("A 25-min walk will do"))

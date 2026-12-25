@@ -216,7 +216,7 @@ extension ExampleDay.Script {
     }
 
     /// Body age still calibrating (A10): the calibrated day with the body shape held level, the figure in color (SceneEngine 3.10.0,
-    /// 9 November 2026: calibration no longer sketches it; the body-age card says "Early estimate"); the weekly
+    /// 9 November 2026: calibration no longer sketches it; body age says "Early" beside its number); the weekly
     /// estimate is only an early one, two of four gates passed (scored nights 21 / 21 and sleep regularity 4 / 4
     /// pass; VO2 max 2 / 3 in all and walking speed 1 / 4 weeks do not; the first scored night was 30 days ago, short of the
     /// 8-week waiver).

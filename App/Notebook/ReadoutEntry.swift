@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 读数条目（D-UI-8、D-UI-9「每个读数是一条带日期的记录，四部分固定」；样稿 `entryHTML`、`.entry`）：页边栏里的图标，
-/// 小型大写的标签 + 记录时刻（+ an optional qualifier, the body age's "Early estimate"），一句白话，量值行（数值、微缩图、上下文），右边一个箭头。整行是一个按钮，点开详情页。
+/// 小型大写的标签 + 记录时刻（+ an optional qualifier, the body age's "Early"），一句白话，量值行（数值、微缩图、上下文），右边一个箭头。整行是一个按钮，点开详情页。
 ///
 /// - **一律可折行，不单行截断**（D-UI-10 第 21 条）：句子与上下文按需折行；无障碍字号下量值行改竖排（`ReadoutMeasure`）。
 ///   样稿 83 pt 的固定行高只是缺省字号下的样子，这里按内容长高。
@@ -19,7 +19,7 @@ struct ReadoutEntry<Measure: View>: View {
     let label: Text
     let stamp: Text?
     let title: Text
-    /// A word on the record after the stamp: "Early estimate" on the body age's early estimate (A10), set as a quiet label.
+    /// A word on the record after the stamp: "Early" on an early body age (A10), set as a quiet label.
     let qualifier: Text?
     let isPending: Bool
     let spokenLabel: Text?
@@ -68,7 +68,7 @@ struct ReadoutEntry<Measure: View>: View {
 
 extension ReadoutEntry where Measure == ReadoutMeasure<PendingMicroMark> {
     /// 「还没有」的条目：数值「—」、虚线微缩图、上下文说在等什么（样稿 first run 与 Apple Watch 等数据的那几条）。
-    init(pendingMark mark: NotebookMark, label: Text, stamp: Text? = nil, title: Text, context: Text, spokenLabel: Text? = nil,
+    init(pendingMark mark: NotebookMark, label: Text, stamp: Text? = nil, title: Text, context: Text?, spokenLabel: Text? = nil,
          identifier: String? = nil, pieceSeed: Int, action: @escaping () -> Void) {
         self.init(mark: mark, label: label, stamp: stamp, title: title, isPending: true, spokenLabel: spokenLabel, identifier: identifier,
                   pieceSeed: pieceSeed, action: action) {
@@ -165,7 +165,7 @@ private struct ReadoutEntryLayout<Measure: View>: View {
     private var chevronColumn: CGFloat { chevronSize + NotebookMetrics.chevronColumn - NotebookMetrics.chevron }
 }
 
-/// What follows an entry's label on its eyebrow line: the time stamp and the qualifier ("Early estimate"), 9 pt apart on the
+/// What follows an entry's label on its eyebrow line: the time stamp and the qualifier ("Early"), 9 pt apart on the
 /// label's baseline (one piece, so `LabelStampLayout` keeps them together after the label or under it). The qualifier is a
 /// quiet label in the second ink, a size under the reading's name (`marginLabel`), as the stamp beside it is: a note on the
 /// record, not a control. Until 20 November 2026 it was pen blue after one of three tally marks (D-UI-10 item 5, amended).
@@ -552,7 +552,7 @@ private struct ReadoutEntryPreview: View {
                     )
                 }
                 ReadoutEntry(
-                    mark: .bodyAge, label: Text(verbatim: "Body age"), stamp: Text(verbatim: "Mon, Oct 6"),
+                    mark: .heart, label: Text(verbatim: "Body age"), stamp: Text(verbatim: "Mon, Oct 6"),
                     title: Text(verbatim: "3 years younger than your real age"), pieceSeed: 2, action: {}
                 ) {
                     ReadoutMeasure(value: ReadoutValue(Text(verbatim: "33"), unit: Text(verbatim: "yrs")))

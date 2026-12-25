@@ -230,8 +230,9 @@ struct ExampleSampleDayTests {
             let delta = BaselineAgeCalculator.center(AgeInputs(profile: profile, metrics: ExamplePerson.measurements))
             #expect(figures.delta == IntegerLag.roundedCandidate(delta), "\(day)")
             #expect(figures.actualAge == 40 && figures.point == 40 + figures.delta, "\(day)")
-            let factors: [BodyAgeFigures.Effect] = readouts.bodyAgeFactors.map(\.effect)
-            #expect(factors.contains(.helps) && factors.last == .notCounted, "\(day): walking speed does not count under 50")
+            let factors: [BodyAgeFigures.Factor] = readouts.bodyAgeFactors
+            #expect(factors.contains { $0.effect == .younger }, "\(day): something to be glad about")
+            #expect(!factors.contains { $0.metric == .walkingSpeed }, "\(day): walking speed does not count under 50, so it has no row")
         }
     }
 }

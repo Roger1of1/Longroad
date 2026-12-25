@@ -329,12 +329,10 @@ final class AccessibilityAuditTests: XCTestCase {
         try fullAudit(LaunchScenario(.homeCalibrated, screen: "detailBodyAge"), anchor: AccessibilityID.Detail.bodyAgeValue)
     }
 
-    /// Body age while it calibrates: the four gates' tallies and the early estimate.
+    /// Body age while it calibrates: the number with "Early" beside it (until 25 December 2026 the four gates' tallies too).
     @MainActor
     func testHomeDetailBodyAgeCalibrating() throws {
-        try fullAudit(
-            LaunchScenario(.homeBodyAgeCalibrating, screen: "detailBodyAge"), anchor: AccessibilityID.Detail.calibrationGate("scoredNights")
-        )
+        try fullAudit(LaunchScenario(.homeBodyAgeCalibrating, screen: "detailBodyAge"), anchor: AccessibilityID.Detail.bodyAgeValue)
     }
 
     /// The slope page before the first settled night.
