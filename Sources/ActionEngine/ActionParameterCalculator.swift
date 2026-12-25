@@ -21,8 +21,19 @@ public enum ActionParameterCalculator {
               let typical = typicalSteps(DaySeries(today: today, history: history)) else {
             return P.walkColdStartMinutes
         }
-        let target = ageYears < P.walkOver60Age ? P.walkTargetSteps : P.walkTargetStepsOver60
-        let gap = target - typical
+        return walkMinutes(typicalSteps: typical, ageYears: ageYears)
+    }
+
+    /// The day's steps the walk is meant to reach: 8,000, and 6,000 from sixty (spec 8.2 A). Whoever says the goal beside a typical day
+    /// takes it from here.
+    public static func walkGoal(ageYears: Double) -> Double {
+        ageYears < P.walkOver60Age ? P.walkTargetSteps : P.walkTargetStepsOver60
+    }
+
+    /// N for a typical day of `typical` steps, once the person's own steps decide it. Home and the Home Screen widget ask it whether the
+    /// walk they show is the one these steps give, before they say anything about the steps (D-UI-25).
+    public static func walkMinutes(typicalSteps typical: Double, ageYears: Double) -> Int {
+        let gap = walkGoal(ageYears: ageYears) - typical
         guard gap > 0 else { return P.walkMinutesRange.lowerBound }
         let minutes = (gap / P.walkStepsPerMinute / P.walkGranularityMinutes).rounded(.up) * P.walkGranularityMinutes
         let clamped = min(max(minutes, Double(P.walkMinutesRange.lowerBound)), Double(P.walkMinutesRange.upperBound))
