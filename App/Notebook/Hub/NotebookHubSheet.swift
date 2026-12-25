@@ -41,10 +41,10 @@ struct NotebookHubSheet: View {
     let homeFrame: (Date) -> HomeFrame
     let onClose: () -> Void
 
-    @State private var tab: NotebookHubTab = NotebookHubSheet.startingTab
-    @State private var detail: HomeDetailRoute?
     @State private var showsWidgetOffer = false
     @Environment(\.scenePhase) private var scenePhase
+    @State private var tab: NotebookHubTab = NotebookHubSheet.startingTab
+    @State private var detail: HomeDetailRoute?
 
     /// The tab the hub opens on: Today; DEBUG's `-DVScreen notebookWeek` opens the week.
     private static var startingTab: NotebookHubTab {
