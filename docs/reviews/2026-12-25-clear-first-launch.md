@@ -124,7 +124,14 @@ Chosen here because the plan does not say.
 | the app half | type-check: AppCoreTests, AppPresentationTests, SceneRenderingTests | 0 errors, 0 warnings |
 | the app half | 16 suites of AppCore and AppPresentation run for real (scratch package; the two tests that need a real store are left out) | 160 tests passed |
 | the joined tree | VitalsCoreTests whole, with the source guards and the catalogue's tests (scratch package) | 297 tests passed; one guard was changed, below |
-| the joined tree | type-check: app and UI tests in Debug and Release, the changed packages with their tests | running |
+| the words over the picture | arithmetic with the app's fonts and the picture's own geometry, both languages (scratch) | every text of the first screen, the status and the answers stands above the person without scrolling from 375 x 667 up; on 320 x 568 five English ones scroll |
+| the last tree, `26cb834c` | type-check: app in Debug, Beta, Internal and Release, widget in Debug, AppCoreTests, AppPresentationTests | 0 errors, 0 warnings |
+| the last tree, `26cb834c` | AppPresentationTests but for the two suites that need a real store, and six suites of AppCore, run for real (scratch package) | 612 tests in 100 suites passed |
+| the last tree, `26cb834c` | VitalsCoreTests whole but for the third-party guard and the holidays, with the source guards and the catalogue's tests (scratch package) | 312 tests in 60 suites passed |
+| the last tree, with the stub's `accuracy:` | type-check: UI tests | 8 errors, all of the three kinds only Linux has (`run-all.sh` names them), 0 warnings |
+| the last tree | `strings.py check`; `repo_check.py` | consistent; 183 link findings, every one into a folder this checkout leaves out, nothing else |
+
+Not run here: the full Linux tests and `run-all.sh` (the lead runs both on the joined tree), and everything that needs a Mac.
 
 ## For the Mac round and the phone
 
@@ -142,6 +149,8 @@ On a phone with the Beta build, a fresh install (delete the app first; "Delete a
 6. **A tester who already has pictures** updates and sees no change, and "How it works" in Settings opens the same page with "Close" alone.
 7. Reduce Motion (days change at once), VoiceOver (order: sentence, choices, buttons; the marked choice is said as selected), the largest text sizes, dark
    appearance (the card under the picture), an iPhone SE.
+8. **No old words in between:** start the app again while your own day is on its way, and end a focus session begun before the first picture. The page that
+   gives way to the sample shows no "Your first picture arrives ..." and no "What to expect", also with Reduce Motion.
 
 On the Mac: `SampleDayTests` (8 tests), `HomeTests.testSceneFirstRunIsTheSampleDay`, the six new audits (`testSampleFirstScreen`, `...Dark`, `testSampleLookingAround`,
 `testSampleWhileWaiting`, `testUseMyData`, `testFirstRunNeeds`), the tour's 15 `sample-...` stops, `tools/check-release-harness.sh` on
