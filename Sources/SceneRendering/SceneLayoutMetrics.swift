@@ -14,6 +14,13 @@ import Foundation
 /// bottom (`baselineY` 0.82 of the scene's rect; it was 0.70), so the sky's wash has the room and the hill is a band, not a slab.
 /// The Home Screen widgets already drew the figure 36 % of their height tall and keep their proportions; the onboarding example
 /// is the medium widget's picture set in a frame.
+///
+/// The Home Screen widgets' sky (25 December 2026, D-UI-25): one line of words stands at the picture's top (`SceneLineBand`), so
+/// the sky's piece stands under it, smaller, and far enough from both edges to be whole on its own side and on the other, where
+/// it is painted once the figure has passed the middle (the small one's sun was at (0.84, 0.17), 0.20 large, its rays over the
+/// corner). His head stays under the words too: on the medium one the top margin is 0.19 (0.06 before, his hair 10 pt under the
+/// picture's top at the end of the steepest road), so its two steep roads are shorter, at their angles.
+/// `SceneLineBandTests` holds the piece and the head to that in every weather, on every slope and size.
 enum SceneLayoutMetrics {
 
     /// One family's composition: x by the scene's width, y by its height, sizes by its shorter side.
@@ -43,12 +50,12 @@ enum SceneLayoutMetrics {
         case .systemSmall:
             CanvasMetrics(
                 slopeStartX: 0.12, slopeEndX: 0.72, baselineY: 0.84, topMarginY: 0.08, figureSize: 0.30,
-                weatherCenterX: 0.84, weatherCenterY: 0.17, weatherSize: 0.20, figureCenterX: 0.5, figureCenterY: 0.5
+                weatherCenterX: 0.79, weatherCenterY: 0.37, weatherSize: 0.165, figureCenterX: 0.5, figureCenterY: 0.5
             )
         case .systemMedium:
             CanvasMetrics(
-                slopeStartX: 0.08, slopeEndX: 0.80, baselineY: 0.84, topMarginY: 0.06, figureSize: 0.30,
-                weatherCenterX: 0.91, weatherCenterY: 0.2, weatherSize: 0.22, figureCenterX: 0.5, figureCenterY: 0.5
+                slopeStartX: 0.08, slopeEndX: 0.80, baselineY: 0.84, topMarginY: 0.19, figureSize: 0.30,
+                weatherCenterX: 0.80, weatherCenterY: 0.33, weatherSize: 0.165, figureCenterX: 0.5, figureCenterY: 0.5
             )
         case .accessoryRectangular:
             CanvasMetrics(

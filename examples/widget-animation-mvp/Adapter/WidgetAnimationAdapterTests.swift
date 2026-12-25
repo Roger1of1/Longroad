@@ -142,8 +142,8 @@ private let catalog = WidgetAnimationCatalog(framesPerLoop: 30, blinkFont: "Long
 }
 
 @Test func translucentFigureStaysOnTheStillRenderer() {
-    // A wide age interval fades the figure (spec 10.2); opaque baked frames cannot.
-    let floor = SceneConstants.Scene.Opacity.floor
+    // A wide age interval faded the figure to 0.7 until SceneEngine 3.15.0 (spec 10.2); opaque baked frames cannot.
+    let floor = 0.7
     #expect(WidgetAnimationAdapter.select(parameters(figureOpacity: floor), environment: .animatable, catalog: catalog)
         == .still(reason: .translucentFigure(floor)))
     let nan = WidgetAnimationAdapter.select(parameters(figureOpacity: .nan), environment: .animatable, catalog: catalog)

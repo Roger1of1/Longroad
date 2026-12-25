@@ -42,7 +42,7 @@ Show the phone to someone who has never seen the app. Ten seconds. Take the phon
 
 Run it on four screens, one screen per person: the first screen, Home on an ordinary day, Home on a rainy uphill day, the small widget
 on a Home Screen (for the widget the second question may be answered from its one sentence).
-Pass: four of five people per screen, in English and again in Chinese. If a screen fails, change words, not layout.
+Pass: four of five people per screen, in English. If a screen fails, change words, not layout.
 First run on rendered pictures by 30 December. Second run on the phone on 5 or 6 January.
 
 ### 1.3 Rules every lane keeps
@@ -101,7 +101,7 @@ text that is not about body age, and the Live Activity beyond its two reading li
 
 ## 3. The screens
 
-**Section 3.10 was written after the second test (late on 24 December) and wins wherever it differs from 3.1 to 3.9.**
+**Sections 3.10 (after the second test) and 3.11 (Roger, the same night) win wherever they differ from 3.1 to 3.9.**
 
 Notation: sizes are points at the default text size. "Headline" is Home's largest line (`homeVerdict`, Alegreya Sans Medium 30,
 `Shared/Notebook/NotebookFont.swift`). Every new string is given as English / Chinese. `%@` is a time or a count.
@@ -483,7 +483,8 @@ make sense.
 - You today: titles "Like a kid today" 今天像个小孩, "Your usual self today" 今天和平常一样, "Looking old today" 今天有点显老. Gloss: "A better night than
   usual draws a kid. A rougher one draws an old person." / 比平常歇得好，就画成小孩；歇得差，就画成老人。 Under the heads stand weekday letters.
   A tap on a head shows that day's reason in one line under the strip ("Tuesday: you slept less" / 周二：睡得少). "Tomorrow morning starts
-  fresh." / 明早重新开始。 "An earlier night can change tomorrow's figure." / 今晚早点睡，明天的小人可能就不一样。
+  fresh." / 明早重新开始。 "An earlier night could make you look younger tomorrow." / 今晚早点睡，明天可能就年轻一点。
+  (Never "figure" in the app's English: beside numbers it reads as "number".)
 - Steps: title "Steps". When the day's advice is a walk worked out from the person's own steps (`ActionParameterCalculator.walkMinutes`, not the
   cold-start 25), one sentence says why: "%lld minutes closes the gap between your usual day and %@ steps." /
   走 %lld 分钟，就补上你平常一天和 %@ 步之间的差。 On the cold-start value nothing is claimed.
@@ -628,7 +629,7 @@ value in pen ink, never gray.
 
 | Touched | Fact line | Chinese |
 |---|---|---|
-| him, sleep length | %1$@ asleep, usually %2$@ › ("5 h 50 asleep, usually 7 h 36 ›") | 睡了 %1$@，平常 %2$@ › (5 小时 50 分) |
+| him, sleep length or usual | %1$@ asleep, usually %2$@ › ("5 h 50 asleep, usually 7 h 36 ›") | 睡了 %1$@，平常 %2$@ › (5 小时 50 分) |
 | hill, with a reading | From your heart over the last 7 nights › | 看的是最近 7 晚睡着时的心跳 › |
 | sky, when the energy changes later today | Then medium until about %@ › (high, low; "Then medium for the rest of the day ›") | 之后精力一般，大约到 %@ › (充足、偏低; 之后精力都一般 ›) |
 | the day's sentence, a walk worked out from the person's own steps | the sentence stays; "That makes about %@ steps ›" | 走完差不多 %@ 步 › |
@@ -698,6 +699,51 @@ The line changes when the sky does, because the timeline has an entry there alre
 
 **(i) For Roger: the focus button.** Recommendation: "Focus 40 min" / 专注 40 分钟, with the length of the day's own rhythm (25 to 50), and a timer for a mark where the open book is
 now. Nobody in either test knew what "Start focus" does. Until he says yes, the button stays exactly as it is (28 November).
+
+**(j) A focus session on the scene Home speaks like the rest of Home** (lane F, after lane C's key row; the classic Home keeps its session card). Today's session card stands over
+the buttons, about 200 pt high with its first-use text, and covers his legs; the headline goes on saying what the day is for. Instead:
+
+- **The headline is the session**: "Focus until about 10:20 AM" / 专注到大约 10:20, and under it "When the page is full, walk 10 min" / 这一页写满，就走 10 分钟. In the walk: "Walk until about
+  10:30 AM" / 走到大约 10:30, "Then back to it" / 然后接着专注. In a workout: the present title and hint. The end is `panel.progress.interval.upperBound` to the nearest five minutes (`ApproximateClock.fiveMinutes`, new beside `quarterHour`: a quarter of an hour is too coarse for a stretch of 25 to 50 minutes). A touch on the sky, the
+  hill or him answers as on any day, and the session's headline comes back after 8 seconds.
+- **The session row takes the key row's place in the foot card, at the key row's height** (52 pt): on the left two lines as in a cell, "Focusing" / 专注中 and "Since 9:40 AM" / 9:40 开始; on the
+  right the shape that fills (the page, the road, the trail of `SessionTimers`), 40 pt high, its spoken progress word unchanged. Nothing stands over the picture, so he is whole on every slope.
+- **How the stretch felt** (`WalkBreakRating`) takes that row for the walk until it is answered or the walk ends: the question over the five figures in their compact size (74 pt in all).
+- **First time only**, where the blue line of an answer stands: "Remind me to stand up ›" / 到点提醒我起身 › (3.7). The two first-use texts (`focus.firstUse.*`) go from the scene Home.
+- "End focus" stays where "Start focus" stood.
+
+### 3.11 The hill is one straight line, and English comes first (Roger, the night of 24 December)
+
+Roger, on the first pictures: "你这个坡度的话，它只有一小段坡，我想整个坡贯穿这个平面。… 比如说上坡就是从左边端到右边端都是一个上坡，而不是说一个平面然后折线，这样的话看着不太干净。" And: "我们是要以英文为主体，你甚至没有中文版的都没什么关系。"
+
+**English first.** Screens, pictures, videos and texts are designed and measured in English. The Chinese catalogue stays complete, in plain words, without time spent on
+polishing it.
+
+**The rule.** In every family with a ground, the ground line is one straight line from the canvas's left edge to its right edge, at the slope's own angle, through the
+road he walks. No level run-in, no level top, no corner. It was three pieces: level to u = 0, the slope to u = 1, level to the edge.
+
+**What stays exactly as it is:** the four angles (-6, 0, 11, 18 degrees), the road (`groundStart` to `groundEnd`, the range he walks), his size, his feet on the ground,
+the baseline under the road's low end, the grabber's place. So he stands where he stood; only the two level pieces turn into slope.
+
+**What changes** (all of it in `Sources/SceneRendering`, and its copy in `tools/watercolor-art/scene_picture.py`):
+
+| Where | Change |
+|---|---|
+| `PlaceholderLayout.groundPolyline` | two points, x = 0 and x = width, on the line through `groundStart` at the slope's gradient; one small function `groundY(at x:)` that every user of the line's height reads |
+| `hillTop`, `groundLowY` | from that line's two ends |
+| the landing under the drawn widget's figure (`SceneDrawnLanding`, `groundPolyline(landing:...)`, `groundPolyline(landingAt:...)`) | removed with its tests: it only straightened the line where the road turned, and the road no longer turns. `figureShear` stays |
+| the sky's piece on its own side | keeps clear of the line by rule: its x is the family's `weatherCenterX`, or less where the line would come nearer to its centre than 0.95 weather sizes + 4 pt (measured at right angles to the line) |
+| medium widget | sky's piece at (0.80, 0.33), size 0.165; `topMarginY` 0.06 to 0.19, so that his head stays under the line of text on every slope (he then walks the first third on the steepest hill, which is a day he mostly sits) |
+| small widget | sky's piece at (0.79, 0.37), size 0.165 (lane E) |
+| rectangular Lock Screen widget | the angles times 0.55 (`slopeScale`, 1 for every other family): 72 pt of height leave no sky over a true 18 degrees across 160 pt. The four tiers stay apart |
+| the unlearned hill | the same line, dashed as today |
+
+**Checked on paper** (the line's low point over the foot card with its new row, steepest hill): 34 pt on 375 x 667, 33 on 390 x 844, 33 on 402 x 874, 50 on 440 x 956. Small widget at 18
+degrees: the line runs from 151 to 96 of 170 pt, the sky's piece ends at 90 and is 17 pt clear of it. Drawn with the app's art for all four slopes, small, medium and Home.
+
+**Checks to change:** the layout's tests (the line has two ends on the canvas's edges and no other point, on every family, slope and size; the road's ends lie on it), the
+sky's clearance for every family, slope and place on the road, the app probe and `check_scene_picture.py`. One SceneRendering version, one paragraph, new fingerprints
+where a picture's description changes. New decision D-UI-26 (the lead writes it at the merge).
 
 ---
 
@@ -875,7 +921,7 @@ Kept on purpose: the button "Start focus" and its place; the paper look; the 46 
   commit of the day (names below), so nobody else touches the file.
 - **Linux first.** `tools/linux-check/run.sh`, `tools/linux-check/app-typecheck/run-all.sh`, `python3 tools/strings.py check` before every hand-over. Mac time goes to three
   builds only: 29 or 30 December, 3 January, 7 January.
-- Screens are judged on rendered pictures in Chinese and English, light and dark, before they are called done.
+- Screens are judged on rendered pictures in English, light and dark (Chinese only for words that overflow), before they are called done.
 
 **Day 0, the lead (24 and 25 December).** Done in the branch's first commit: the identifiers for every lane (`AccessibilityID`: `Scene.hill`, `keyRow`, `keyCell`, `answer`,
 `seeWhy`; `Sample.*`; `Onboarding.healthContinue`, `healthReadsRow`; `Detail.bodyAgeValue`, `figureAgeDayReason`; `Notebook.widgetCard`, `widgetCardClose`; `Focus.remindMe`;
@@ -1044,7 +1090,7 @@ Also later: the shorter strain alert that no longer lists alcohol and the menstr
 
 ## 9. For Roger
 
-Send with before-and-after pictures in Chinese, light and dark: Home with the three cells, the first screen, the widget with its line.
+Send with before-and-after pictures in English (3.11), light and dark: Home with the three cells, the first screen, the widget with its line.
 
 1. **Words back near the picture.** You removed the notes over the figure on 1 December. This puts three short labels in the white card at the foot and one sentence in the widget's sky, none over the figure. Recommendation: yes. If no: marks without words on Home, and the widget's sentence only for the first
    days.

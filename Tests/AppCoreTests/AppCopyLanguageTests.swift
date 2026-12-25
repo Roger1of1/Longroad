@@ -59,13 +59,14 @@ struct AppCopyLanguageTests {
         #endif
     }
 
-    @Test("年龄行进快照：结算存的存储形按语言渲染（英文 Your age −3 yrs (35–39)、校准中 → Calibrating）")
+    /// The settlement stores the frozen Chinese form with the range; the picture gets the shown line, without it (D-UI-25).
+    @Test("年龄行进快照：结算存的存储形按语言渲染，不带区间（英文 Body age −3 yrs、校准中 → Learning your body age）")
     func ageLineInSceneFacts() throws {
         let settlement = try Fixture.settlement()
-        #expect(SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .zhHans).ageLine == "比实际 −3 岁 (35–39)")
-        #expect(SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .en).ageLine == "Your age −3 yrs (35–39)")
+        #expect(SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .zhHans).ageLine == "身体年龄 −3 岁")
+        #expect(SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .en).ageLine == "Body age −3 yrs")
         let calibrating = try Fixture.settlement(isCalibrating: true)
-        #expect(SceneInputsBuilder.facts(settlement: calibrating, freshness: .current, language: .en).ageLine == "Calibrating")
+        #expect(SceneInputsBuilder.facts(settlement: calibrating, freshness: .current, language: .en).ageLine == "Learning your body age")
     }
 
     @Test("走动通知与会话条：英文「Time for a walk / Walk 5 min」「Reading / Walk break / Exercising」")
