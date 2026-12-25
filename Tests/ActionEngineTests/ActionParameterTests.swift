@@ -65,6 +65,19 @@ struct ActionParameterTests {
         #expect(Self.walk(old + typical(5_200)) == 30)
     }
 
+    @Test("The walk's length from a typical day and an age alone is the one the full rule gives; the goal is 8,000, and 6,000 from sixty")
+    func walkFromATypicalDay() {
+        let t = 100
+        for typical: Double in [2_000, 4_000, 5_200, 5_500, 7_500, 8_000, 8_500] {
+            let days = F.series((t - 27)...t) { _, draft in draft.steps = typical }
+            for age: Double in [40, 59, 60, 65] {
+                #expect(ActionParameterCalculator.walkMinutes(typicalSteps: typical, ageYears: age) == Self.walk(days, age: age))
+            }
+        }
+        #expect(ActionParameterCalculator.walkGoal(ageYears: 59) == 8_000)
+        #expect(ActionParameterCalculator.walkGoal(ageYears: 60) == 6_000)
+    }
+
     @Test("X 黄金值：中点中位 03:15、TST 中位 7 h 20 min → 00:05 → 00:00（并列取早的格另测 23:45 → 23:30）；TRAVEL 夜按各自当地钟点")
     func bedtimeGolden() {
         let t = 100

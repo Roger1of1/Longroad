@@ -19,14 +19,16 @@ public struct SceneGeometry: Sendable, Equatable {
     /// The canvas the geometry is for.
     public let size: CGSize
     public let composition: SceneComposition
-    /// The ground line's two ends: u = 0 at the left and u = 1 at the right. The low end is the left one on an uphill and the
-    /// right one on a downhill (Go since SceneEngine 3.14.0); it stands on the composition's baseline either way. The line runs
-    /// flat from the left edge to the first and from the second to the right edge.
+    /// The road's two ends: u = 0 at the left and u = 1 at the right. The low end is the left one on an uphill and the right one on
+    /// a downhill (Go since SceneEngine 3.14.0); it stands on the composition's baseline either way. The ground line runs on
+    /// through both, straight, to the canvas's left and right edges (`groundY(at:)`; until 25 December 2026 it lay level there).
     public let groundStart: CGPoint
     public let groundEnd: CGPoint
-    /// The slope's angle, in degrees (`SlopeTier.degrees`; a steep road shortened to make room keeps it): rising to the right,
-    /// negative for a downhill.
+    /// The slope's angle as drawn, in degrees (`SlopeTier.degrees`, flatter in the flat Lock Screen picture; a steep road shortened
+    /// to make room keeps it): rising to the right, negative for a downhill.
     public let slopeDegrees: Double
+    /// The ground line's gradient (`PlaceholderLayout.figureShear`).
+    private let gradient: CGFloat
     /// The figure's feet (its ground point) at the parameters' place on the road.
     public let figureGround: CGPoint
     /// Where the figure's range on the ground line begins and ends (u = 0 and u = 1).
@@ -73,7 +75,8 @@ public struct SceneGeometry: Sendable, Equatable {
         self.composition = layout.composition
         self.groundStart = layout.groundStart
         self.groundEnd = layout.groundEnd
-        self.slopeDegrees = parameters.slopeTier.degrees
+        self.slopeDegrees = layout.slopeRadians * 180 / .pi
+        self.gradient = layout.figureShear
         self.figureGround = layout.groundPoint(at: parameters.position)
         self.walkStart = layout.groundPoint(at: 0)
         self.walkEnd = layout.groundPoint(at: 1)
@@ -101,6 +104,10 @@ public struct SceneGeometry: Sendable, Equatable {
         }
         return reach.isNull ? .zero : reach
     }
+
+    /// The ground line's height at `x`, on the road and beyond it: one straight line from the canvas's left edge to its right edge.
+    /// What lies under it is the hill.
+    public func groundY(at x: CGFloat) -> CGFloat { groundStart.y + gradient * (x - groundStart.x) }
 
     /// The point `u` (0 to 1) of the figure's range on the ground line: the part of the line the figure walks.
     public func groundPoint(at u: Double) -> CGPoint {

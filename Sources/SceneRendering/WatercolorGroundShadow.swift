@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The pool of darker ground pigment under the figure, drawn (picture 2, 10 November 2026; `FigureGroundShadow` holds the
 /// rule): the hill wash's own pigment (`watercolor-shadow`) multiplied over the hill, its upper edge on the ground line,
-/// turned to the slope and cut where the ground ends, so nothing of it lies in the sky past the top of the road.
+/// turned to the slope and cut at the line, so nothing of it lies in the sky.
 ///
 /// One draw: one sprite in a `Canvas` just large enough for it, blended with the picture below it by multiply. It sits under
 /// the figure's parts (the figure layer draws it first) and over the hill, its pencil line and the projection's dashes. A
@@ -57,20 +57,19 @@ struct WatercolorGroundShadow: View {
         )
     }
 
-    /// The sprite, in a context whose origin is `origin` of the scene: clipped to the ground (`ground`, scene points: the area
-    /// under the line the picture draws; nil, the layout's), turned to the slope about the pool's middle on the line, the sheet's
-    /// ground line on the scene's. `tint`: a colour its pigment is multiplied by first (the widget's light picture lays the pool
-    /// plainly, its pigment multiplied by the hill's own colour beforehand); nil, the pigment as painted (the painted scene
-    /// multiplies the whole sprite over the hill).
+    /// The sprite, in a context whose origin is `origin` of the scene: clipped to the ground under the line, turned to the slope
+    /// about the pool's middle on the line, the sheet's ground line on the scene's. `tint`: a colour its pigment is multiplied by
+    /// first (the widget's light picture lays the pool plainly, its pigment multiplied by the hill's own colour beforehand); nil,
+    /// the pigment as painted (the painted scene multiplies the whole sprite over the hill).
     static func draw(
         _ pool: FigureGroundShadow, sprite: Image, placement: FigurePlacement, layout: PlaceholderLayout, origin: CGPoint,
-        ground: Path? = nil, tint: Color? = nil, in context: inout GraphicsContext
+        tint: Color? = nil, in context: inout GraphicsContext
     ) {
         let anchor: CGPoint = anchor(of: pool, placement: placement, layout: layout)
         let size: CGSize = spriteSize(of: pool, placement: placement)
         guard size.width > 0, size.height > 0 else { return }
         context.translateBy(x: -origin.x, y: -origin.y)
-        context.clip(to: ground ?? WatercolorBackdrop.groundArea(layout))
+        context.clip(to: WatercolorBackdrop.groundArea(layout))
         context.translateBy(x: anchor.x, y: anchor.y)
         context.rotate(by: .radians(-layout.slopeRadians))
         context.opacity = pool.opacity

@@ -46,11 +46,12 @@ import scene_picture as sp  # noqa: E402
 K = still.K
 REACH_PT = 0.5                                   # FigureDrawing.seamOverlap
 FONT = Path("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc")
-SLOPE_NAME = {0.0: "flat", 5.0: "gentle", 11.0: "uphill", 18.0: "steep"}
-SLOPE_EN = dict(flat="flat 0°", gentle="gentle 5°", uphill="uphill 11°", steep="steep 18°")
+SLOPE_NAME = {degrees: name for name, degrees in sp.SLOPE_DEGREES.items()}    # by the tier's raw value (scene_picture)
+SLOPE_EN = dict(flat="downhill 6°", gentle="flat", uphill="uphill 11°", steep="very steep 18°")
 WEATHER_EN = {"clear": "clear", "cloudy": "cloudy", "rain": "rain", None: "no forecast"}
 POSTURE_EN = dict(walking="walking", standing="standing", running="running", resting="resting", reading="reading")
 BODY_UNITS = figure_parts.TABLE["figureHeight"]  # FigurePartArt.figureHeight (PSD px)
+DASHED_GROUND = dict(dash=(6, 4), width=1.5, opacity=0.6)   # SceneTheme.dashedGroundPattern, .sketchStrokeWidth, the palette's opacity
 
 _ART: dict = {}
 
@@ -152,11 +153,11 @@ def multiply_sprite(pic: Image.Image, sprite: Image.Image, center, length: float
 
 class Picture:
     """Home's picture in one state: the slope tier, where the figure stands, the weather (None: a blank sky), the local time
-    (minutes after midnight), in the composition of `picture` (2, or 1 for before)."""
+    (minutes after midnight), in the composition of `picture` (2, or 1 for before); `dashed`: the hill of a day without a slope."""
 
     def __init__(self, slope: str = "gentle", u: float = 0.62, projected: float | None = None, weather: str | None = "clear",
-                 minute: float = 630, picture: int = 2, body_scale: float = 1.0, body_height: float = 1.0):
-        self.body_scale, self.body_height = body_scale, body_height
+                 minute: float = 630, picture: int = 2, body_scale: float = 1.0, body_height: float = 1.0, dashed: bool = False):
+        self.body_scale, self.body_height, self.dashed = body_scale, body_height, dashed
         self.slope, self.u, self.projected, self.weather, self.minute, self.version = slope, u, projected, weather, minute, picture
         self.layout = sp.home_layout(slope, picture)
         self.light = sky_times.daylight(minute)
@@ -183,7 +184,7 @@ class Picture:
         W, H = self.size
         L = self.layout
         night = self.light["night"]
-        horizon = (L.ground_start[1] + L.ground_end[1]) / 2 * K
+        horizon = (L.ground_start[1] + L.ground_end[1]) / 2 * K         # WatercolorBackdrop.horizon: between the road's two ends
         if self.weather is None:
             paper = sky_times.mix((0xF7, 0xF4, 0xEE), (0x17, 0x1B, 0x26), night)     # SceneTheme.light/.dark paper
             sky = Image.new("RGBA", (W, H), tuple(round(v) for v in paper) + (255,))
@@ -196,16 +197,19 @@ class Picture:
                 mask = Image.fromarray(np.round(np.repeat(alpha[:, None], W, axis=1) * 255).astype(np.uint8), "L")
                 sky = Image.composite(still.fill(art(f"sky-{self.weather}", True), W, H), sky, mask)
             sky = sky_times.multiply(sky, sky_times.gradient(H, W, horizon, self.light["dawn"]), self.glow)
-        hill = sky_times.blend(still.fill(art("hill"), W, H), still.fill(art("hill", True), W, H), night)
+        # WatercolorBackdrop.hillWash: over the whole screen the wash fills the band the hill can occupy, from `hillTop` down.
+        top = round(L.hill_top * K)
+        band = H - top
+        hill = sky_times.blend(still.fill(art("hill"), W, band), still.fill(art("hill", True), W, band), night)
         if self.weather == "rain":
-            # WatercolorBackdrop.hillWash: the rainy day's shade over the hill (the day's gray-blue, the night's paper).
+            # The rainy day's shade over the hill (the day's gray-blue, the night's paper).
             shade = sky_times.mix((0x6F, 0x7F, 0xA6), (0x17, 0x1B, 0x26), night)
-            hill = Image.blend(hill, Image.new("RGBA", (W, H), tuple(round(v) for v in shade) + (255,)), 0.2)
-        hill = sky_times.multiply(hill, np.full((H, W, 3), sky_times.HILL_GLOW, np.float32), self.glow * sky_times.HILL_GLOW_SHARE)
+            hill = Image.blend(hill, Image.new("RGBA", hill.size, tuple(round(v) for v in shade) + (255,)), 0.2)
+        hill = sky_times.multiply(hill, np.full((band, W, 3), sky_times.HILL_GLOW, np.float32), self.glow * sky_times.HILL_GLOW_SHARE)
         ground = Image.new("L", (W, H), 0)
         ImageDraw.Draw(ground).polygon(self.ground_polygon, fill=255)
         pic = sky.copy()
-        pic.paste(hill, (0, 0), ground)
+        pic.paste(hill, (0, top), ground.crop((0, top, W, H)))
         self._washes = pic
         return pic
 
@@ -217,8 +221,18 @@ class Picture:
         draw = ImageDraw.Draw(sheet)
         ink = self.light["ink"]
         pencil = tuple(round(v) for v in sky_times.mix(still.PENCIL[False], still.PENCIL[True], ink))
-        draw.line([(x * K, y * K) for x, y in L.ground_polyline], fill=pencil + (round(255 * still.PENCIL_OPACITY),),
-                  width=round(still.PENCIL_WIDTH * K), joint="curve")
+        line = [(x * K, y * K) for x, y in L.ground_polyline]
+        if self.dashed:
+            (ax, ay), (bx, by) = line[0], line[-1]
+            length = math.hypot(bx - ax, by - ay)
+            on, off = (v * K for v in DASHED_GROUND["dash"])
+            for k in range(math.ceil(length / (on + off))):
+                s, e = k * (on + off) / length, min((k * (on + off) + on) / length, 1)
+                draw.line([(ax + (bx - ax) * s, ay + (by - ay) * s), (ax + (bx - ax) * e, ay + (by - ay) * e)],
+                          fill=pencil + (round(255 * still.PENCIL_OPACITY * DASHED_GROUND["opacity"]),),
+                          width=round(DASHED_GROUND["width"] * K))
+        else:
+            draw.line(line, fill=pencil + (round(255 * still.PENCIL_OPACITY),), width=round(still.PENCIL_WIDTH * K), joint="curve")
         if self.projected is not None:
             a, b = L.projection_segment(self.u, self.projected)
             length = math.hypot(b[0] - a[0], b[1] - a[1])

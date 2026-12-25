@@ -451,7 +451,6 @@ struct DrawnFigureEntryView: View {
             if let motion {
                 DrawnFigureLightScene(
                     entry: scene, motion: motion, words: line,
-                    landing: SceneDrawnLanding.landing(posture: parameters.posture, age: SceneFrameAge(bodyAge: pack.age.rawValue)),
                     figureBody: WidgetStoreAccess.figureBody(level: pack.age)
                 )
             } else {
@@ -511,7 +510,6 @@ struct DrawnFigureEntryView: View {
             if let motion {
                 DrawnFigureLightScene(
                     entry: scene, motion: motion, words: line,
-                    landing: SceneDrawnLanding.landing(posture: parameters.posture, age: .child),
                     figureBody: WidgetStoreAccess.figureBody(level: .child)
                 )
             } else {
@@ -565,11 +563,6 @@ struct DrawnFigureLightScene: View {
     /// Where the system hides private content the label keeps only the scene's words, as the line was redacted there (the review's
     /// W-14).
     let words: String
-    /// Where the clip's frames touch the ground (`SceneDrawnLanding`, 2 December 2026; Roger: sitting and walking should meet the
-    /// ground naturally). The frames are drawn on level ground; since 4 December 2026 the figure is bent to the day's slope and the
-    /// line runs straight under it (until then the ground lay level under the figure, which hid the small widget's slope; Roger:
-    /// "坡度完全没有看到").
-    var landing: SceneDrawnLanding?
     /// The body at the clip's age (`WidgetStoreAccess.figureBody(level:)`; nil, the reference): the pool of shadow under the clip
     /// is its rig's still's, as the app lays one under its drawn frames (7 December 2026; Roger: "小人坐着的时候，他没有影子").
     var figureBody: SceneFigureBody?
@@ -595,9 +588,9 @@ struct DrawnFigureLightScene: View {
             scene: scene, caption: caption, words: words, privacy: redactionReasons.contains(.privacy)
         )
         ZStack(alignment: .topLeading) {
-            SceneDrawnLightView(parameters: parameters, context: backdrop, motion: motion, landing: landing)
+            SceneDrawnLightView(parameters: parameters, context: backdrop, motion: motion)
                 .environment(\.sceneFigureBody, figureBody)
-            SceneDrawnLightView(parameters: parameters, context: figure, motion: motion, landing: landing)
+            SceneDrawnLightView(parameters: parameters, context: figure, motion: motion)
                 .widgetAccentable()
             if let caption {
                 SceneCaptionView(caption: caption, symbol: entry.content.placeholder?.symbol)
