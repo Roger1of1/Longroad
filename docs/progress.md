@@ -522,7 +522,25 @@ something he can show from about 15 January 2027.
 two totals for the same moment; the figure is painted at 70% for nearly everyone, because its fade follows the width of the body-age range; the App Store build still
 draws the classic Home without the moving widget, so a stranger cannot install what a video shows.
 
-**Next.** Lanes A to G of the plan on `claude/clear-<lane>`, merged into `claude/clear-first-minute`; pictures for Roger; his answers to the plan's section 9; then the Mac round.
+**The first pictures, and what Roger said (24 December, about 23:30).** A tappable web preview with the app's own art went to him (first screen, Home, body age, the
+widget; a second first-time-user test on its pictures: every answer about the picture went up, the widget from 2–3 to 7 of 10). He asked for two things: the hill is one
+straight line from the left edge to the right edge (D-UI-26, plan 3.11), and English is the main language. Both are in the preview since about midnight; the
+app's own hill is lane H.
+
+**On the integration branch so far (25 December, about 04:00):**
+- SceneEngine 3.15.0: the figure is never painted pale; the picture carries the reason of the day's age, so the widget can answer a tap.
+- Lane A, done ([note](reviews/2026-12-25-clear-body-age.md)): body age is one number and one sentence in every place, without the veil, the range, "on par" and
+  the calibration checks; without a number it says what it takes; one switch in Settings.
+- "How do you feel?" in five plain faces (all three testers took the five small hikers for other people).
+- Lane G, done ([note](reviews/2026-12-25-clear-launch.md)): the [launch kit](release/launch-kit.md), the videos' [shot list](release/launch-shot-list.md), the
+  [public-test plan](release/public-test.md), and the store, support and tester pages in the new words.
+- The room for the widgets' line of words; the seam for the sample day.
+
+**Round three of the first-time-user test (25 December, about 00:15):** the hill, the sky and the person 7 to 9 of 10 (from 5 to 7), "What should I do today?" 8 to 9
+(from 6), the widget 6 to 7 (from 2 to 3), "Start focus" 2 to 5: all three simulated users prefer "Focus 40 min" with a timer (Roger's to decide). What they stumbled over
+is plan section 3.12. The preview page has all of it.
+
+**Next.** Lanes A to H of the plan on `claude/clear-<lane>`, merged into `claude/clear-first-minute`; pictures for Roger; his answers to the plan's section 9; then the Mac round.
 Nothing is merged into the work branch or `main` before his yes.
 
 ## A Mac report that cannot be pushed is printed, and says why (19 December 2026, 03:00 to about 04:50, Seattle)

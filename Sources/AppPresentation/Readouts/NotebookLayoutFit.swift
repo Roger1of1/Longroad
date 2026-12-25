@@ -5,8 +5,7 @@ import Foundation
 // size must fit, down to the narrowest layout an iOS 17 iPhone gives (320 pt, a small iPhone under Display Zoom) at AX5. Each
 // rule below picks an arrangement by whether it fits the width it is given, never by a text-size threshold, so what holds at one
 // width and size holds at every other. The rules are pure; the views measure what they draw and lay it out
-// (`NotebookHubWeekView`, `DayStripLayout`, `BesideOrUnderLayout`). Lengths are points; a length that is not finite or is
-// negative reads 0.
+// (`NotebookHubWeekView`, `DayStripLayout`). Lengths are points; a length that is not finite or is negative reads 0.
 
 /// The Last 7 days ledger's arrangement. A day's column is as wide as its widest drawing (the figure's 30-pt head) and its
 /// weekday stamp with a little paper either side (`dayColumn`), whichever is wider.
@@ -147,27 +146,6 @@ public enum DayStripFit {
     /// The side of a day's head in a column `column` wide: `preferred` (the text size's), at most the column less `ringRoom`.
     public static func headSide(preferred: Double, column: Double, ringRoom: Double) -> Double {
         max(0, min(length(preferred), length(column) - length(ringRoom)))
-    }
-}
-
-/// A piece of its own width beside a text that wraps (a calibration check's count after its words): beside it while the text
-/// keeps its whole width on one line, or at least `minimumTextShare` of the line, else the text and the piece one under the
-/// other, each offered the whole line. Text squeezed into a sliver beside a wide piece wraps a few letters a line; a piece wider
-/// than the line ran past the card.
-public enum BesideOrUnderFit {
-
-    /// The share of the line the text keeps beside the piece, at least, when it has to wrap there.
-    public static let minimumTextShare: Double = 0.5
-
-    /// Whether a piece `piece` wide, `gap` from the text, leaves a text `text` wide (its one-line width) all of it, or at least
-    /// `minimumTextShare` of a line `width` wide. An unmeasured width (not finite, or 0) keeps them beside each other.
-    public static func fitsBeside(
-        width: Double, piece: Double, gap: Double, text: Double, minimumTextShare: Double = minimumTextShare
-    ) -> Bool {
-        guard width.isFinite, width > 0 else { return true }
-        let room: Double = width - length(piece) - length(gap)
-        let needed: Double = min(length(text), min(max(minimumTextShare, 0), 1) * width)
-        return room + tolerance >= needed
     }
 }
 

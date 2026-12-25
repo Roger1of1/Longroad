@@ -396,6 +396,8 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
   - app 进程执行完这个 intent 后，系统是否**自动**重排组件时间线：□ 是　□ 否（实现不依赖它：`SceneService.reloadForWidgetButton`
     显式 reload 一次、不计 `ReloadBudget`；若第 13 项查出按钮路径里的显式 reload 也计入系统预算、而系统又会自动重排，就删掉这次显式 reload）
   - 点小人：`ShowAgeLineIntent` 在 widget 进程写 App Group 标志后，年龄行出现的延迟 ___ 秒；3 秒后是否按时收回：□ 是　□ 否（晚 ___ 秒）
+    (The painted Home Screen widget, which only the App Store build has. In the Beta and Internal builds a touch on the person gives a
+    reason for 10 s instead: item 84.)
   - Live Activity 收尾（`end` 之后）点自评：`RateFocusIntent` 是否执行、`selfRating` 事件是否落库：□ 是　□ 否；
     再点另一个是否被忽略（首击为准）：□ 是　□ 否
 
@@ -459,7 +461,8 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
   一行显示全、没有省略号：□ 是　□ 否（被截成 ___）；缩放程度（与同宽的中文「今天走 45 分钟，够了」比）：□ 同　□ 更小 ___
 - 同上换成中号：□ 显示全　□ 截断 ___
 - 辅助功能里把字号调到最大一档（组件的动态字号上限），英文字幕：□ 仍一行（缩小）　□ 截断 ___；与中文一样处理：□ 是　□ 否
-- 年龄行英文「Your age −3 yrs (35–39)」（最长如「Your age +10 yrs (46–53)」）在小号里：□ 一行显示全　□ 缩小到 ___　□ 截断
+- The age line on the small painted widget (App Store build), in English "Body age −3 yrs", at its longest "Body age +10 yrs" (no range since
+  25 December 2026, D-UI-25): □ whole on one line　□ shrunk to ___　□ cut off
 - Live Activity 锁屏收尾的英文成本句（最长「Sat 180 min, HR kept rising, usual drop after walks」）：□ 两行内显示全　□ 截断
 
 按 app 设语言（`AppLanguage` / `WidgetLanguage` 都读各自 bundle 的 `preferredLocalizations`）：
@@ -641,7 +644,7 @@ T34 读健康 app「周期跟踪 → 因素」里记的避孕、妊娠、哺乳�
 ### 46. VoiceOver 与 AX5 字号全程
 
 - 只用 VoiceOver 能走完引导（两条路：Connect WHOOP 与 Use Apple Watch instead）并按首页的「Start focus」开一次专注、结束、自评：□ 是
-- 画的旁白读出坡度、天气、位置、精神头、姿态，不读度量数字（成本句例外）；首页读数条目与详情页读出看得见的数；身体年龄遮住时只读「为隐私遮住了」与动作「显示身体年龄」，不读数（R-P6-4 修订，D-UI-10）：□ 是
+- 画的旁白读出坡度、天气、位置、精神头、姿态，不读度量数字（成本句例外）；首页读数条目与详情页读出看得见的数；身体年龄直接读出数和那一句（R-P6-4 修订；2026-12-25 起不再遮，D-UI-25）：□ 是
 - AX5 字号下首页（读数条目与今天一行折行，不截断）、详情页、引导、付费墙、设置、方法页无截断（滚动可达）：□ 是
 
 ### 47. Field Notebook 外框在深浅色、「增强对比度」与 AX5 下可读（2026-10-15 改写；原「Liquid Glass 控件叠在场景上可读」随 R-P6-5 作废）
@@ -657,9 +660,14 @@ T34 读健康 app「周期跟踪 → 因素」里记的避孕、妊娠、哺乳�
 ### 49. 换夜间来源与身体年龄开关（附录 C、R-P7-33）
 
 - 设置 › 连接 › Night data 从 WHOOP 换到 Apple Watch：先弹确认；确认后第二天起场景按 Apple 的夜，`lr-inspect` 报告头有「换夜间来源」一行（与第 42 项合并）：□ 是
-- 画面与专注 › 身体年龄关掉：首页的身体年龄条目与详情页消失、组件里点小人不再出年龄行、体型不变，日报 / 周报不提身体年龄；再打开历史都在：□ 是
-- 画面与专注 › Hide body age on Home 打开：首页没有身体年龄那一条、组件里点小人不出年龄行，其余不变；关掉后那一条回来，仍是遮住的：□ 是
-- 首页身体年龄点「Tap to show」只管这一次：app 切到后台再回来又遮上；详情页「Hide on Home again」当场遮上：□ 是
+- Body age (rewritten on 25 December 2026, D-UI-25: one switch instead of two, and nothing is veiled any more):
+  - The number is there at once wherever body age is shown (the App Store build's Home under Notes, the card on the Details sheet, its
+    page), also after the app was in the background; nothing says "Tap to show" or "Hidden": □ yes　□ no ___
+  - Scene & focus › Show body age, off: the number is gone from Home, Details and the painted widget's age line. The person in the
+    picture still changes with the nights: □ yes　□ no ___; whether the Sunday summary still mentions it: ___
+  - On again: the number and its history are back: □ yes　□ no
+  - Someone who had switched off "Body age" or "Hide body age on Home" in an older build finds the one switch off after the update, and
+    turning it on brings the number back: □ yes　□ no such phone
 
 
 ## 50. MetricKit 耗电量（阶段 6 收口，owner 2026-10-08「崩溃和耗电」）
@@ -694,8 +702,8 @@ sheet. Since 3.7.0 (Roger, 2 November 2026) it asks for neither type and reads n
 - Body age's "What moves it" lists four signals and no blood pressure, its data sources have no Health app row, and Methods and the
   privacy policy mention no blood pressure: □ yes
 - Someone with cuff readings or a watch notification before the upgrade (skip if none): the first settlement after it recomputes
-  the week's estimate without them (the cuff readings no longer count; the likely range loses the notification's 2 years at its
-  upper end), and the displayed number changes only by the usual rules from the next weekly update on (two weeks on the same
+  the week's estimate without them (the cuff readings no longer count; the stored interval, which no screen shows since 25 December
+  2026, loses the notification's 2 years at its upper end), and the displayed number changes only by the usual rules from the next weekly update on (two weeks on the same
   side, or a large change): □ as described　□ no such person
 
 ## 53. 跨时区之后的精神预报（TRAVEL 相位过渡，2026-10-08 接上，规格 10.3）
@@ -709,6 +717,7 @@ sheet. Since 3.7.0 (Roger, 2 November 2026) it asks for neither type and reads n
 ## 54. 我的感觉：打卡与身体不适（2026-10-08，灰盒入口）
 
 - 首页页脚的「How do you feel?」点开能选感觉（五个评分小人）、可选精力（五个小方框）、记下即收起；再打开，「今天早些时候」显示刚记的那一档：□ 是
+  (Since D-UI-25, 25 December 2026, five faces stand where the five hikers stood.)
 - 「我身体不适」→ 显示「从某日起标着」与「好些了」「删掉」；第二天结算后，调试页事件里有 `userStateTag`，那一夜的 engineRun 标签带
   FEELING_UNWELL，那夜若红也不推：□ 是
 - 「好些了」之后进行中的标消失；误标「删掉」后引擎从检查点续跑（调试页 engineReplay 的理由 `userStateTagsChanged`）：□ 是
@@ -721,8 +730,13 @@ sheet. Since 3.7.0 (Roger, 2 November 2026) it asks for neither type and reads n
   刚在手表上开锻炼、识别还没认出运动时按，开的是读书（别的 app 的进行中锻炼读不到，规格 10.5）：□ 是　□ 否
 - 随包字体：首页、详情页、设置、引导与 Live Activity 的字是 Alegreya Sans / Reddit Mono / 手写体，不是系统字；AX5 下跟着放大、不截断：□ 是
 - 首跑回填：新装后首页「Getting your history」下面一条细线随回填往前走，回填完换成等明早数据的那一句、线消失：□ 是　□ 没赶上（回填太快）
-- 身体年龄的早期估计：校准期第一次周更（周一之后）起，首页身体年龄那一条标「Early estimate」、只有一道刻痕；详情页列四道门满足了几道：□ 是　□ 还没到
+- Body age's first number (rewritten on 25 December 2026, D-UI-25): it comes with 7 scored nights and one cardio fitness reading, with "Early"
+  beside it until there is enough data (21 nights, 3 fitness readings, 4 weeks of sleep regularity). Without a recent fitness reading
+  (the last 28 days with AgeEngine 3.7.1, the last 90 with 3.8.0) there is no number; the page asks for a few brisk outdoor walks with
+  the watch. No list of checks and no range:
+  □ yes　□ not there yet
 - 计时只有形状与词：读段一页横线随时间填满、走动段「今天的路」上的标记往前挪、运动没有终点记号，进度只说 Just started / Halfway through / Almost done，任何地方没有计时数字：□ 是
+  (Since D-UI-25, 25 December 2026, the scene Home says when the stretch began and about when it ends, as clock times. There is still no running count.)
 
 ## 56. Same-day naps reach the spirit forecast (LP1, SceneEngine 3.8.0; pending Roger's adoption of the spec 10.3 note)
 
@@ -742,8 +756,8 @@ Code limits behind these checks: LP1 preregistration addendum A4 (`docs/plans/20
 
 Device checks for the work merged on 31 October 2026 (`main` at `8373f6f`) and the launch-preparation branch after it
 (`docs/progress.md`, "Takeover audit and fixes"). Install the **Longroad Beta** scheme from the branch being checked on Roger's
-iPhone (Xcode → Product → Run, or a TestFlight build), wear the Apple Watch to sleep, and copy the store with `lr-inspect` where
-a check says so. Each line has a pass condition.
+iPhone (Xcode → Product → Run, or a TestFlight build). The Beta's Home has no Notes since 1 December 2026: where a check opens Notes, use the App Store build's
+scheme (`Longroad`) or open Details. Wear the Apple Watch to sleep, and copy the store with `lr-inspect` where a check says so. Each line has a pass condition.
 
 ### 57. The walk on Home (D-UI-16)
 - Home open for one minute in light and in dark: the figure walks smoothly, no stutter (Xcode → Debug Navigator → FPS steady near 30,
@@ -821,10 +835,10 @@ a check says so. Each line has a pass condition.
 - With the phone locked, the ended session's cost sentence is redacted (privacy-sensitive): □ yes　□ visible
 
 ### 68. See an example (App Review 2.1)
-- Fresh install, no Apple Watch data: onboarding's night-data page and the first-run Home both show "See an example"; it opens a full
-  Home on sample data marked "Example", with Notes and the four detail pages, the calm/steep switch works, and "Back to my data" /
-  "Close example" returns; afterwards the store is unchanged (`lr-inspect` row counts) and no notification or widget change happened:
-  □ yes　□ no
+- Since 25 December 2026 only the App Store build (scheme `Longroad`) has this link; the Beta and Internal builds open on the sample day itself (item 84).
+- Fresh install, no Apple Watch data: onboarding's night-data page and the first-run Home both show "See an example". It opens a full Home on sample data, marked as
+  a sample on every page, with Notes and its detail pages; the button for another sample day works, and the other button returns. Afterwards the store is
+  unchanged (`lr-inspect` row counts) and no notification or widget change happened: □ yes　□ no
 
 ### 69. Store compaction timing
 - Note the launch time after Delete All Data on a store with months of history (the first launch runs the compaction, bounded at
@@ -1190,29 +1204,72 @@ Record:
 
 ## 83. The figure's daily age on the phone: the picture, Notes and the preview (phase 2, 11 November 2026)
 
-Phase 2 draws the morning's recorded age on Home and the widgets and says it in Notes (design note
-`docs/plans/2026-11-10-figure-daily-age-design.md`; spec §10.2). With only the reference painted every age draws the reference, so
-this check needs a build with a second painted age (the older man, once imported) to see a different body; the words and the
-preview can be checked before. Record levels and words only, never a heart-rate, HRV or sleep value.
+Phase 2 draws the morning's recorded level on Home and the widgets and says it under the reading "You today" (design note
+`docs/plans/2026-11-10-figure-daily-age-design.md`; spec §10.2). Rewritten on 25 December 2026 with the names of D-UI-25: "Like a kid", "Your usual self", "Looking
+old"; until then the screens said a child's, a grown-up's or an old-timer's day. Record levels and words only, never a heart-rate, HRV or sleep value.
 
 Steps (a Beta or Internal build of the branch, on Roger's iPhone, after a morning's settlement):
-1. Home: the summary line leads with the day's age ("A child's day", "A grown-up's day" or "An old-timer's day"; Chinese
-   小孩的一天 / 大人的一天 / 老人的一天). Open Notes: "Today's age" says the same age and a one-line reason.
-2. Tap it: the page gives the reason, the three parts in words, the strip of the last seven days (today ringed, last) and the method
-   sentence. Days settled before this build show an age too once the page has been opened (written once, then fixed).
-3. The figure: on an old-timer's day with the older man painted, Home and a home-screen widget draw him; on other days the reference
-   (or the nearest painted age). VoiceOver on the picture names the day's age.
-4. Settings → Scene & focus → "Figure preview (beta)": tap through Child, Grown-up, Old-timer. Home's figure and the widgets (after
-   a moment) change; Notes and the summary line keep the recorded age. Leave it on Old-timer overnight: the next morning it reads
-   "Today" and the figure is the day's own age again.
-5. Turn body age off: the figure is a grown-up's day, Notes has no "Today's age", the summary line has no age, the preview row is
-   gone. Turn it back on.
+1. Home: the person in the picture, the cell in the foot card ("Last night", with the cause: "Slept less", "As usual", "Slept more") and the answer to a touch on the
+   person tell one story ("You slept less, so you look old today", with the hours asleep under it).
+2. Open the page from that answer: the reason with its numbers, the parts in words, the strip of the last seven days (today ringed, last) and the folded method.
+   Days settled before this build show a level too once the page has been opened (written once, then fixed).
+3. The Home Screen widget draws the same person, and a tap on it gives the same reason. VoiceOver on the picture names the look.
+4. Internal builds only: Settings → Scene & focus → "Figure preview (beta)": tap through the three. Home's figure and the widgets (after a moment) change; the
+   readings keep the recorded level. Leave it on the last one overnight: the next morning it reads "Today" and the figure is the day's own again.
+5. Turn "Show body age" off: the person still changes with the nights, and the reading "You today" stays. Turn it on again.
 6. lr-inspect section 17 (item 82): the days the page backfilled show as b in the phone's line and are not compared.
 
 Record:
-- the summary line's age, the Notes entry's age and the figure agree: □ yes　□ no ___
+- the picture, the cell, the answer and the page agree: □ yes　□ no ___
 - the reason reads true for the night Roger remembers: □ yes　□ no ___
-- the week strip: ___ days with an age, ___ without; the letters tell two ages drawn by the same body apart: □ yes　□ no
-- the preview changes Home ___ and the widgets ___ (□ at once　□ within a minute　□ not), and is back to Today the next day: □ yes　□ no
-- body age off: grown-up, no entry, no age in the line, no preview row: □ yes　□ no ___
-- Home feels as crowded as before (only the summary line changed on the first screen): □ yes　□ no ___
+- the week strip: ___ days with a level, ___ without; weekday letters under the heads: □ yes　□ no
+- (Internal) the preview changes Home ___ and the widgets ___ (□ at once　□ within a minute　□ not), and is back to Today the next day: □ yes　□ no
+- body age off: the person still follows the nights: □ yes　□ no ___
+
+## 84. The clear first minute on the phone (D-UI-25, 25 December 2026 UTC)
+
+What a stranger meets in the Beta build ([plan](plans/2026-12-24-clear-first-minute.md); 3.10 to 3.12 win over the sections before them). Do it once on a phone without
+Longroad (or after deleting it, with a backup exported first) and once on Roger's own phone, updated over the build before. What each lane wants looked at in its
+own part stands in its note (`docs/reviews/2026-12-25-clear-*.md`). Record words, dates and builds only, never a reading.
+
+Build ___ (___.2)　iPhone ___　iOS ___　date ___
+
+First launch:
+- It opens on the sample: "One picture of how your body is doing", the stamp "Sample day", three choices, "Tap one. The picture changes.": □ yes　□ no ___
+- Rested, Usual and Worn out change the hill, the sky and the person at once, and the sentence with them: □ yes　□ no ___
+- "Look around first": no permission sheet appears, not now and not at the next launch: □ yes　□ asked for ___
+- "Use my data": one page, then Apple's Health sheet, and no other question. Home then says when the own picture comes, shows the three choices under "Samples to look
+  at while you wait" with none of them chosen, and no reading: □ yes　□ no ___
+- The first own picture takes the sample's place by itself, and "Sample day" gives way to the date: after ___ minutes　□ the next morning　□ no ___
+
+Home on an ordinary day:
+- The three cells name their time and their state ("Energy now", "7-night recovery", "Last night"), whole at the default and at the largest ordinary text size:
+  □ yes　□ cut off: ___
+- A touch on the hill, the sky and the person each answers in the big sentence, with a fact under it; the second touch opens the page; after about 8 s the day's
+  sentence is back: □ yes　□ no ___
+- The hill is one straight line from the left edge to the right edge of the picture: □ yes　□ no
+- "Details" opens the sheet; the words there, on the pages, on Home and on the widget are the same for the same reading: □ yes　□ differ: ___
+
+Body age:
+- One number, open at once, with the years younger or older than the real age beside it, on the card in Details and on its page; on the page one quiet line says that it
+  moves over months and the picture shows last night: □ yes　□ no ___
+- Without a recent cardio fitness reading (28 days with AgeEngine 3.7.1, 90 with 3.8.0), or with fewer than 7 scored nights: no number, and the line says what is
+  missing: □ yes　□ not seen
+
+The widget (small and medium, added from the gallery):
+- One line, whole, never over the head. It starts with the state ("High energy: walk 25 min"). On a morning on which the person is a kid or old for a known reason it
+  says that instead ("Slept less, so old today"), until about 11: □ yes　□ no ___
+- The first tap on the person changes the line at once; the next tap, anywhere on the widget, opens the app; untouched, the line is back after about 10 s; a tap beside
+  the person opens the app: □ yes　□ slow (___ s)　□ no ___
+- By day the person walks also when the phone's owner sits; no flicker, no jump, no black box over ___ days: □ yes　□ no ___
+- Reduce Motion and Always-On: a still picture with the line. Low Power Mode and StandBy: the person keeps moving (Roger's decision W-3): □ yes　□ no ___
+- Settings → Battery after three days: Longroad ___ %
+
+A focus session on Home (plan 3.10 (j), 3.12 (g)):
+- The headline names the end ("Focus until about 10:20 AM") and what comes then ("Then walk 10 min"); the page fills in the foot card; nothing stands over the person:
+  □ yes　□ no ___
+- The first session offers a reminder, and only a touch on it brings the notification sheet: □ yes　□ asked by itself　□ no ___
+- "How do you feel?", the ratings and the Live Activity show five faces, not the hikers with a pack: □ yes　□ no ___
+
+Ten seconds with someone who has never seen it (the plan's 1.2): people asked ___, passed ___ on the first screen, ___ on Home, ___ on the widget; the words they used:
+___

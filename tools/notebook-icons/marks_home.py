@@ -1,9 +1,10 @@
-"""首页一组（样稿 home/strokes.py 第 140–261 行，逐字搬来）：12 个 32 格图标（笔压比例 0.8）与外框记号
-grabber、四档坡度 tier-*、铅笔圈 ring（比例 1.0）。场景占位的 hill、walker 与图表箭头 arrow 不导出（画面归画师，handoff 第 2 节）。
+"""首页一组（样稿 home/strokes.py 第 140–261 行，逐字搬来）：11 个 32 格图标（笔压比例 0.8）与外框记号
+grabber、四档坡度 tier-*、铅笔圈 ring（比例 1.0）。场景占位的 hill、walker 与图表箭头 arrow 不导出（画面归画师，handoff 第 2 节）；body-age，
+the backpack, not since 25 December 2026: body age wears the heart.
 """
 import math
 
-from pen import APP, APP_WIDGET, Mark, arc, catmull, dot, line, resample, rrect, stroke
+from pen import APP, APP_WIDGET, Mark, arc, catmull, dot, line, resample, stroke
 
 
 def settings():
@@ -57,15 +58,6 @@ def rain():
     ps = cloud_parts(0.92, 0.92, 0.0, -3.4, seed=41)
     for i, x in enumerate((11.2, 16.4, 21.6)):
         ps.append(stroke(line((x, 23.6), (x-1.5, 28.0), 0.0, 6), w=1.9, wmin=0.6, seed=45+i, step=0.4, smooth=0, press=0.2))
-    return ps
-
-
-def backpack():
-    ps = []
-    ps.append(stroke(rrect(8.6, 10.2, 23.4, 28.2, 4.4, 0.4, 0.07), w=2.2, seed=51, press=0.2, smooth=1))
-    ps.append(stroke(arc(16, 10.4, 3.1, 175, 365, 20, 0.02), w=1.9, seed=52, press=0.3))
-    ps.append(stroke(rrect(11.6, 18.6, 20.4, 25.0, 1.8, 0.2, 0.05), w=1.6, wmin=0.5, seed=53, press=0.25))
-    ps.append(stroke(line((11.4, 15.0), (20.6, 15.1), 0.15), w=1.25, wmin=0.45, seed=54))
     return ps
 
 
@@ -156,7 +148,6 @@ MARKS = [
     Mark('weather-clear', clear, *ICON, APP_WIDGET, 'home'),
     Mark('weather-cloudy', cloudy, *ICON, APP_WIDGET, 'home'),
     Mark('weather-rain', rain, *ICON, APP_WIDGET, 'home'),
-    Mark('body-age', backpack, *ICON, APP, 'home'),
     Mark('todays-road', road, *ICON, APP, 'home'),
     Mark('focus', book, *ICON, APP, 'home'),
     Mark('check-in', checkin, *ICON, APP, 'home'),

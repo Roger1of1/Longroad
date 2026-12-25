@@ -187,37 +187,3 @@ struct DayStripFitTests {
         #expect(DayStripFit.headSide(preferred: 34, column: 8, ringRoom: 12) == 0)
     }
 }
-
-@Suite("BesideOrUnderFit: a piece beside its text while the text keeps its line or half the line")
-struct BesideOrUnderFitTests {
-
-    @Test("A piece wider than the line, or that leaves the text too little of it, goes under the text")
-    func widePieces() {
-        #expect(!BesideOrUnderFit.fitsBeside(width: 216, piece: 151.5, gap: 14, text: 260))
-        #expect(!BesideOrUnderFit.fitsBeside(width: 216, piece: 287, gap: 14, text: 560), "wider than the line")
-    }
-
-    @Test("A calibration check's count beside its words at the default size, under them at xxxLarge on 320 pt")
-    func calibrationCount() {
-        // The line after the check mark: 216 − 22 − 10 at the default size, 216 − 29.8 − 10 at xxxLarge; the words' longest
-        // line (a gate's sentence) far wider than either.
-        #expect(BesideOrUnderFit.fitsBeside(width: 184, piece: 75.1, gap: 8, text: 400))
-        #expect(!BesideOrUnderFit.fitsBeside(width: 176.2, piece: 101.7, gap: 8, text: 600))
-        #expect(BesideOrUnderFit.fitsBeside(width: 258.2, piece: 101.7, gap: 8, text: 600), "xxxLarge on 402 pt")
-    }
-
-    @Test("A short text that keeps its whole line stays beside, though under half the line")
-    func shortText() {
-        // Offered exactly its one-line width (a stack measuring it): 92 + 14 + 80.
-        #expect(BesideOrUnderFit.fitsBeside(width: 186, piece: 92, gap: 14, text: 80))
-        #expect(!BesideOrUnderFit.fitsBeside(width: 185, piece: 92, gap: 14, text: 80))
-    }
-
-    @Test("Exactly half counts; less does not; an unmeasured line keeps them beside")
-    func threshold() {
-        #expect(BesideOrUnderFit.fitsBeside(width: 200, piece: 90, gap: 10, text: 300))
-        #expect(!BesideOrUnderFit.fitsBeside(width: 200, piece: 91, gap: 10, text: 300))
-        #expect(BesideOrUnderFit.fitsBeside(width: 0, piece: 500, gap: 10, text: 300))
-        #expect(BesideOrUnderFit.fitsBeside(width: .infinity, piece: 500, gap: 10, text: 300))
-    }
-}
