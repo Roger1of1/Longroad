@@ -5,8 +5,8 @@ import VitalsCore
 /// a quieter line, how long it lasts. Pure.
 ///
 /// Each morning is judged afresh, so a day that looks old after a short night, a late one or a day with few steps is over by the next
-/// morning. A hard night is not: a confirmed one keeps every morning old for a week (`InsightsConstants.FigureAge.redWindowNights`), so
-/// that day says a week and never promises tomorrow. A mark the person set themselves lasts until they take it off.
+/// morning. A hard night is not: a confirmed one keeps every morning old for a week (`FigureAgeAdviceTests` holds the sentence to the
+/// rule), so that day says a week and never promises tomorrow. A mark the person set themselves lasts until they take it off.
 public struct FigureAgeAdvice: Sendable, Equatable {
     public let sentence: CatalogLine
     public let note: CatalogLine?

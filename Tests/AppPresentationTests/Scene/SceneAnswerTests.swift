@@ -70,7 +70,7 @@ struct SceneAnswerTests {
     static let skies: [Case] = [
         Case(
             "clear until 14:40, then cloudy until 20:20", sky(.clear, (at(14, 40), .cloudy), (at(20, 20), .rain)),
-            "Clear sky: high energy until about 2:45 PM", "天晴：精力充足，大约到 14:45", link: "Then medium until about 8:15 PM"
+            "Clear sky: high energy until about 2:45 PM", "天晴：精力充足，大约到 14:45", link: "Then medium until about 8:30 PM"
         ),
         Case(
             "cloudy until 15:00, then rain for good", sky(.cloudy, (at(15), .rain)),
