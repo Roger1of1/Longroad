@@ -36,8 +36,8 @@ extension HomeFrame {
         guard readouts.isLoaded, let state = verdict?.state, case .subtitle(let sentence) = state,
               state.todayLine == .subtitle(isSystemState: false) else { return nil }
         return SceneDayAdvice.make(
-            sentence: sentence, action: readouts.action, slope: readouts.slope, typicalSteps: readouts.typicalSteps,
-            ageYears: readouts.actualAge, pages: layout.entries
+            sentence: sentence, action: readouts.action, slope: readouts.slope, road: readouts.road,
+            typicalSteps: readouts.typicalSteps, pages: layout.entries
         )
     }
 }

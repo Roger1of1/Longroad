@@ -11642,7 +11642,7 @@
       }
     },
     "scene.answer.fact.steps %@" : {
-      "comment" : "Home, under the day's sentence, once touched: a typical day with the walk in it. %@ is a number of steps to the hundred, \"9,100\". \"Brings today to\", because \"makes\" was read as the steps of the walk alone.",
+      "comment" : "Home, under the day's sentence, once touched: where today is heading, with the walk in it. %@ is a number of steps to the hundred, \"8,300\". \"Brings today to\", because \"makes\" was read as the steps of the walk alone.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

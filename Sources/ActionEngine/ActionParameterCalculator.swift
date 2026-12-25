@@ -30,8 +30,8 @@ public enum ActionParameterCalculator {
         ageYears < P.walkOver60Age ? P.walkTargetSteps : P.walkTargetStepsOver60
     }
 
-    /// N for a typical day of `typical` steps, once the person's own steps decide it. Home and the Home Screen widget ask it whether the
-    /// walk they show is the one these steps give, before they say anything about the steps (D-UI-25).
+    /// N for a typical day of `typical` steps, once the person's own steps decide it. The Steps page and the Home Screen widget ask it
+    /// whether the walk they show is the one these steps give, before they say where its length comes from (D-UI-25).
     public static func walkMinutes(typicalSteps typical: Double, ageYears: Double) -> Int {
         let gap = walkGoal(ageYears: ageYears) - typical
         guard gap > 0 else { return P.walkMinutesRange.lowerBound }

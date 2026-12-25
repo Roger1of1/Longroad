@@ -25,14 +25,15 @@ public struct SceneDayAdvice: Sendable, Equatable {
 
     /// `sentence`: the words Home shows; `action`: today's report's line of advice. The two are matched by writing the advice out
     /// again, so that a fact never stands under another sentence (a state of the system, the advice of a day before).
+    /// `road`: today's steps as the Steps page has them. `typicalSteps`: the person's typical day (`TypicalSteps.of`).
     /// `pages`: the pages Home offers (`HomeLayout.Layout.entries`); one that is missing opens Details instead.
     public static func make(
-        sentence: String, action: ActionLineFact?, slope: SlopeReadout.State, typicalSteps: Double?, ageYears: Int?,
+        sentence: String, action: ActionLineFact?, slope: SlopeReadout.State, road: RoadReadout.State, typicalSteps: Double?,
         pages: [HomeLayout.Entry]
     ) -> SceneDayAdvice {
         guard let advised = advised(sentence, action) else { return .none }
         let fact: CatalogLine? = switch advised.action {
-        case .walk where !advised.isKeptUp: walkFact(action, typicalSteps: typicalSteps, ageYears: ageYears)
+        case .walk where !advised.isKeptUp: walkFact(action, road: road, typicalSteps: typicalSteps)
         case .easyDay where !advised.isKeptUp: easyDayFact(action, slope: slope)
         default: nil
         }
@@ -77,14 +78,25 @@ public struct SceneDayAdvice: Sendable, Equatable {
         }
     }
 
-    /// "That brings today to about 8,100 steps": a typical day with the walk in it, to the hundred ("makes" was read as the steps of
-    /// the walk alone). Only where these steps are what gave the walk its length; in the first months it is the same for everyone
-    /// (`ActionConstants.Parameters.walkColdStartMinutes`).
-    private static func walkFact(_ action: ActionLineFact?, typicalSteps: Double?, ageYears: Int?) -> CatalogLine? {
-        guard let minutes = action?.parameter, let typicalSteps, let ageYears,
-              ActionParameterCalculator.walkMinutes(typicalSteps: typicalSteps, ageYears: Double(ageYears)) == Int(minutes) else { return nil }
-        let total: Double = typicalSteps + minutes * ActionConstants.Parameters.walkStepsPerMinute
-        return CatalogLine("scene.answer.fact.steps \(CatalogLine.text)", .count(Int((total / 100).rounded()) * 100))
+    /// "That brings today to about 8,300 steps": where today is heading, with the walk in it, to the hundred ("makes" was read as the
+    /// steps of the walk alone). It is a sum about today, so it is true whatever gave the walk its length, in the first months too.
+    /// Until later on 25 December 2026 it was a typical day's sum said as today's: with 9,400 steps by the evening it named fewer.
+    private static func walkFact(_ action: ActionLineFact?, road: RoadReadout.State, typicalSteps: Double?) -> CatalogLine? {
+        guard let minutes = action?.parameter, let today = withoutTheWalk(road, typicalSteps: typicalSteps) else { return nil }
+        let total: Double = today + minutes * ActionConstants.Parameters.walkStepsPerMinute
+        return CatalogLine("scene.answer.fact.steps \(CatalogLine.text)", .count(StepsCurve.estimate(total)))
+    }
+
+    /// Where today comes to by itself: the number the Steps page gives for bedtime (`RoadReadout.heading`). Where there is none (no
+    /// pace, no usual bedtime, or that has passed) a typical day, and never less than there are steps already; nil without either.
+    private static func withoutTheWalk(_ road: RoadReadout.State, typicalSteps: Double?) -> Double? {
+        switch road {
+        case .waiting:
+            return typicalSteps
+        case .reading(let today):
+            if let heading = today.heading { return Double(heading) }
+            return typicalSteps.map { max($0, Double(today.steps)) }
+        }
     }
 
     /// The hill's own answer, on a day whose advice comes from it: the week's heart fell below the usual, or last night's did.

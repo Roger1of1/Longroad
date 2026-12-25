@@ -4,7 +4,8 @@ import Insights
 import VitalsCore
 
 /// The steps of a typical day (25 December 2026, D-UI-25, `docs/plans/2026-12-24-clear-first-minute.md`, section 3.13 (e)): one rule for
-/// everyone who says them, Home ("That brings today to about 8,300 steps") and the Home Screen widget ("5,800 steps a day, goal 8,000").
+/// everyone who says them: the Steps page ("your usual day, 5,800 steps"), the Home Screen widget ("5,800 steps a day, goal 8,000"), and
+/// Home where today has no number of its own yet (`SceneDayAdvice`).
 ///
 /// In AppCore because the rule needs both the action engine's numbers and the step series (Insights). Pure: it reads no store.
 public enum TypicalSteps {

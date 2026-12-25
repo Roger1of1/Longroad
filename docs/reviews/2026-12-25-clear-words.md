@@ -33,7 +33,12 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
   catalogue (`WidgetOneNameTests`), one helper for "no word over the person" in the UI tests, and the tour's count (291 launches).
 - Done: the rhythm screen and the reading shortcut say "hill"; the still widget's sentence in the gallery says what the picture means; Delete All Data forgets the widget card's close mark and the
   scene Home's hint.
-- Nothing of this lane is left to build. What only a Mac or a phone can show stands at the end; the open points before it.
+- In work: eleven findings of an independent reader of Home, Details, focus and "How do you feel?" (the evening of 25 December, UTC), Home's own files included. Each is checked against the code first
+  and is a commit of its own; what stands in the list below is done:
+  1. **"That brings today to about 8,300 steps" was a usual day's sum, said as today's.** It starts now where today is heading: the number the Steps page gives for bedtime, never less than the steps so
+     far; without that number a typical day, without either nothing. One rule (`SceneDayAdvice`), for Home, the Steps page and the sample. The sample's two days with a walk head for 5,800 without it
+     (the pace is slower, the steps so far and his place on the road are the same), so their line still says 8,300.
+- What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions
 
