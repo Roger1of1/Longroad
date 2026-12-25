@@ -27,8 +27,8 @@ picture means?
 
 **Every day (very little)**
 - Wear the watch to sleep as often as you can. Otherwise live as usual.
-- Look at the picture in the morning. Touch the hill, the sky or the person when you want to know why.
-- When you feel like it, answer "How do you feel?". It tunes the energy forecast.
+- Look at the picture in the morning. Touch the road, the sky or the person when you want to know why.
+- When you feel like it, answer "How do you feel?". It helps the app learn your energy.
 - Something wrong, confusing or ugly: take a screenshot and send it with a sentence through TestFlight.
 
 **What the picture says**
@@ -46,7 +46,7 @@ picture means?
 - **The moving widget.** To add it:
   1. Touch and hold an empty spot of the Home Screen until the icons jiggle. Tap Edit, then Add Widget.
   2. Search for Longroad and choose Hillside Walker, small or medium.
-  3. Tap the person on the widget: the line says why. Tap anywhere else: the app opens.
+  3. Tap the person on the widget: the line answers. Tap again, and the app opens.
   - A Longroad widget from an old test build may be blank now. Remove it and add this one.
 
 **Please watch for**
@@ -57,7 +57,8 @@ picture means?
 **Expected, not a fault**
 - The person stands still with Reduce Motion on (Settings > Accessibility > Motion) and on the Always-On display.
 - The person walks by day while you sit. The walk is part of the picture; it doesn't say that you are walking.
-- Longroad asks for notifications only in your first focus session. If you want its rare alerts too, allow them in Longroad's Settings, under Notifications.
+- Longroad asks for notifications only in a focus session, when you want a reminder to get up. If you want its rare alerts too, allow them in Longroad's Settings, under
+  Notifications.
 
 **Three questions, once a week**
 1. Did an alert come this week? Did it make sense (ill, drinking, short sleep, nothing)?
@@ -96,7 +97,7 @@ The test lasts about 4 to 6 weeks. A test build works for up to 90 days; TestFli
 
 **每天（很少）**
 - 尽量戴着手表睡觉，其他照常。
-- 早上看一眼；想知道为什么，就点一下山坡、天空或小人。
+- 早上看一眼；想知道为什么，就点一下路、天空或小人。
 - 想起来就答一下「感觉怎样？」。
 - 哪里不对、看不懂、不好看：截个屏，写一句话，用 TestFlight 发给我。
 
@@ -111,7 +112,7 @@ The test lasts about 4 to 6 weeks. A test build works for up to 90 days; TestFli
 - 点画面，每个回答你信不信？
 - 「详细数据」里，找不找得到你想看的？
 - 身体年龄：要戴着表睡一周，还要有心肺适能读数；没有的话，戴着表在户外快走几次。
-- 会动的小组件：长按主屏幕空白处 → 编辑 → 添加小组件 → 搜 Longroad → 选「山坡小人」。点小人，那行字会说原因；点别处，打开 app。
+- 会动的小组件：长按主屏幕空白处 → 编辑 → 添加小组件 → 搜 Longroad → 选「山坡小人」。点一下小人，那行字会回答；再点一下，打开 app。
 
 **请留意：** 小人有没有闪、空白、叠影、突然跳动、变成黑块；字有没有被截断；用几天后看看电池里 Longroad 排第几。
 

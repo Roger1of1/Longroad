@@ -4,7 +4,7 @@ Dated 25 December 2026 (UTC; the evening of 24 December in Seattle). Three verti
 one borrowed iPhone. To be filmed on **12 to 14 January 2027 with the exact public build** and posted from about 15 January (plan
 [2026-12-24-clear-first-minute.md](../plans/2026-12-24-clear-first-minute.md), section 6.7).
 
-Written before that build exists. The words quoted from the app are the plan's (3.10). Read them beside the real screens first (the checklist at the end); where a
+Written before that build exists. The words quoted from the app are the plan's (3.10 to 3.12). Read them beside the real screens first (the checklist at the end); where a
 word differs, the app is right and the caption changes.
 
 ## Rules for every shot
@@ -60,16 +60,17 @@ Under the video: "A sample day, not my numbers. Longroad draws one picture a day
 
 What it must leave behind: *it lives on my Home Screen, and it answers.*
 
-Where: your own phone, in the morning, after last night's sleep has come in. The words on the screen are whatever that day says; the captions hold on every day. A widget
-on the Home Screen never shows a sample.
+Where: your own phone, after last night's sleep has come in, between about 11 AM and 3 PM. In the morning (until about 11, or two hours after a late night has come in) the
+widget's line may already say why you look as you do ("Slept less, so old today"). After that it says what the day is for, and the first tap gives the reason. The words are
+whatever that day says; the captions hold on every day. Of your three days take one on which the person is a kid or old. A widget on the Home Screen never shows a sample.
 
 | s | Hand and camera | On the screen | Caption | 中文（可选） | Said | Why this shot |
 |---|---|---|---|---|---|---|
-| 0–3 | Camera. The finger taps the person on the widget within the first second, from below, so that the words stay free | The line changes, for example from "High energy: walk 25 min" to "Old today: slept less" | My body today. Tap for why. | 今天的我，点一下看原因 | "This is how my body's doing today." | The Home Screen is where everyone already looks; the line answers at once |
-| 3–7 | Camera, the same take. Two more taps, a full second apart | The recovery line, then the energy line, for example "Flat: normal recovery" and "Clear sky: high energy" | Each tap gives another reason. | 再点，换一个原因 | "Tap again: my recovery. Again: my energy." | Shows that it is not a sticker |
-| 7–10 | Camera, the same take. Tap beside the person | The app opens on the same picture | Open it. Touch the picture. | 打开，再点画面 | "Open it, and it's the same picture." | From the widget into the app without a word about menus |
-| 10–14 | Recording, cut above the foot card. Touch the person | Your answer with your hours, for example "You slept less, so you look old today" | The person: me, after last night. | 小人：昨晚之后的我 | "The person is me, after last night." | One cause, one fact |
-| 14–17 | Recording, the same. Touch the sky | For example "Clear sky: high energy until about 2:45 PM" | The sky: my energy now. | 天：现在的精力 | "The sky is my energy right now." | A time of day makes it useful |
+| 0–3 | Camera. The finger taps the person on the widget within the first second, from below, so that the words stay free | The line answers, for example "High energy: walk 25 min" becomes "Slept less, so old today" | My body today. Tap for why. | 今天的我，点一下看原因 | "This is how my body's doing today." | The Home Screen is where everyone already looks; the line answers at once |
+| 3–6 | Camera, the same take. When the words have changed, tap again, anywhere on the widget | The app opens on the same picture | Tap again, and it opens. | 再点一下，就打开 | "Tap again, and it opens." | From the widget into the app without a word about menus |
+| 6–10 | Recording, cut above the foot card. Touch the person | Your answer with your hours, for example "You slept less, so you look old today" | The person: me, after last night. | 小人：昨晚之后的我 | "The person is me, after last night." | One cause, one fact |
+| 10–13 | Recording, the same. Touch the sky | For example "Clear sky: high energy until about 2:45 PM" | The sky: my energy now. | 天：现在的精力 | "The sky is my energy right now." | A time of day makes it useful |
+| 13–17 | Recording, the same. Touch the road | For example "Flat road: your recovery is normal", and under it "From your heart over the last 7 nights" | The hill: my last 7 nights. | 坡：最近 7 晚的恢复 | "And the hill is my recovery, over seven nights." | All three are said, each with its own time |
 | 17–21 | Your phone on a shelf films you: lacing your shoes at the door, or sitting down with a tea | No app. The caption says what the day's sentence said (table below) | It says walk. I walk. | 它说走走，我就去 | "It says take a walk. So I do." | A person, a place, a reason to have the app |
 | 21–25 | End card (below) | | | | "You need an Apple Watch you sleep with." | What it takes |
 
@@ -77,15 +78,17 @@ The shot at 17 s follows the day's sentence. Never act a day you did not have:
 
 | The day's sentence | Caption | 中文（可选） | Said | Film |
 |---|---|---|---|---|
-| A walk, of any length, or "Get outside …" | It says walk. I walk. | 它说走走，我就去 | "It says take a walk. So I do." | shoes, the door |
+| A walk, of any length | It says walk. I walk. | 它说走走，我就去 | "It says take a walk. So I do." | shoes, the door |
 | Take it easy today | It says easy. I rest. | 它说轻松点，我就歇 | "It says take it easy. So I do." | a tea, a window |
 | Carry on | It says carry on. I do. | 它说照旧，那就照旧 | "It says carry on. So I do." | your coffee, your desk |
 | A bedtime, or more sleep | It says bed early. I will. | 它说早点睡，那就早睡 | "It says go to bed early. So I will." | a lamp going out |
 
-**For a second take,** tap on until the day's line is back (the tap after the energy line). The next tap says the person's reason again. A reason leaves by itself after 10
-seconds. The small words "Tap for why" on the widget go away after three taps; the shot works with and without them.
+**For a second take of the widget:** an answer stands for 10 seconds, and in that time any tap opens the app. Each new first tap answers with the next reading: the person,
+recovery, energy. After half an hour it begins with the person again. The small words "Tap for why" go away after three taps; the shot works with and without them.
 
-Under the video: "My own numbers of that morning. The line changes when my energy does, and a tap says why."
+**For the recordings:** touch each part once, when the day's sentence is back (about 8 seconds). A second touch on the same part opens its page.
+
+Under the video: "My own numbers of that day. The line changes during the day, and a tap says why."
 
 ## Video 3: My body age (25 s, all your own)
 
@@ -99,11 +102,11 @@ shot of this video in the same week (12 to 14 January is Tuesday to Thursday).
 | 0–4 | Camera. The finger taps the card within the first second; the page opens; come closer until the number fills the width | "By our formula, your body age is", and your number, the largest thing on the page | My body age, by our formula: N | 按我们的公式：N 岁 | "By our formula, my body age is N." | A number holds a viewer, and the words say whose number it is |
 | 4–9 | Recording. Scroll slowly to "What makes it younger or older" | One row for each thing that counts, the biggest first | Fitness, sleeping heart rate, regular sleep. | 体能、睡眠心率、作息 | "It compares my fitness and my sleep with typical people my age." | "How do they know?" is the first question |
 | 9–13 | Camera, or a recording with a dot. The finger points at one row of each kind | Your rows, with "Makes it younger" or "Makes it older" | What makes mine younger, and older. | 什么让它变小，什么变大 | "This makes it younger. This makes it older." If you have one kind only, say that sentence alone | It can move, so it is worth looking again |
-| 13–17 | Recording, cut above the foot card. Home; touch the person | Your answer of that morning | The person? That's only last night. | 小人说的只是昨晚 | "The person on the hill is something else: only last night." | People mix the two up; on many days they disagree |
+| 13–17 | Recording. The quiet line under the number; then Home, cut above the foot card, and touch the person | "This moves over months. The picture shows last night.", then your answer of that day | The person? That's only last night. | 小人说的只是昨晚 | "The person on the hill is something else: only last night." | People mix the two up; on many days they disagree |
 | 17–21 | Your phone films your face, at a window | No app | It doesn't say how long I'll live. | 只是估计，不预测寿命 | "It's an estimate. It doesn't say how long I'll live." | Saying the limit is why the rest is believed |
 | 21–25 | End card (below) | | | | "Want yours? Sleep with your watch." | What to do next |
 
-- **Your real age** stands in the line under the number ("… than your real age, …"), and the difference on the card. To keep it to yourself, lay the caption over that line.
+- **Your real age** stands on the card and under the number on the page ("… than your real age, …"). If you do not want to show it, lay the caption over that line in both places.
 - **The chart** on that page may be nearly empty in January: it begins again when the formula changes. Do not film it.
 - If "Early" stands beside your number, leave it in the picture and say "an early number".
 
@@ -160,7 +163,7 @@ Small, under them: "For general wellness only. Not a medical device."
 1. Battery over half, Low Power Mode off, the cable out. With Low Power Mode on, or on a hot phone, the app draws half as many pictures a second. Let the phone cool between takes.
 2. Do Not Disturb on, on both phones (Control Center > Focus).
 3. Open Longroad once and wait until Home shows today's readings. Then look at the widget: its line belongs to the same day.
-4. Film between about 9 AM and 3 PM, when your own picture is in daylight like the sample.
+4. Film between about 9 AM and 3 PM, when your own picture is in daylight like the sample; Video 2 from 11 AM.
 5. Brightness at about three quarters. The phone flat on a table by a window, no lamp above it. The other phone still, on a stand or a stack of books, tilted a little so that you do
    not see yourself in the glass. Touch and hold on its picture to lock focus and light.
 6. The finger comes from below. The words that change stand at the top.
@@ -188,8 +191,8 @@ they say "a game" or "the weather", change the caption, not the shot.
 - [ ] That build is the one frozen on 8 January, and no later one reaches the public group before the videos are out. A test build works for up to 90 days.
 - [ ] Every sentence quoted in this list stands on the screen, word for word. Where it does not, the caption or the spoken line is changed here.
 - [ ] A fresh install opens on the sample day, with the stamp, and "Look around first" asks for nothing.
-- [ ] On the widget the first tap says something about the person, the second about recovery, the third about energy, each at once. If the second tap is slow on your phone,
-      end the first shot after one tap and hold it.
+- [ ] On the widget the first tap changes the words at once, and the next tap opens the app. If the words take longer than a second, tell the main line, and begin Video 2 with the
+      touch on the person in the app.
 - [ ] A tap beside the person opens the app.
 - [ ] The Body age page shows a number, and it is the one you say.
 - [ ] The link works on a phone that is not signed in to your developer account (only with a public link).

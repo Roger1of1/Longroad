@@ -49,7 +49,7 @@ Do not explain the hill before they ask. If they need you to explain it, that is
 
 **For a running club**
 
-> Easy day or not? I'm building Longroad, an iPhone app that draws how your body is doing as one picture, from the Apple Watch you sleep with. The hill is your recovery over the last 7
+> Is this week wearing you out? I'm building Longroad, an iPhone app that draws how your body is doing as one picture, from the Apple Watch you sleep with. The hill is your recovery over the last 7
 > nights: downhill is good, a climb is low. The sky is your energy now. It is not a training plan. Tell me when it matches your legs and when it doesn't. Free test: `<link>`. You need
 > iOS 26 and a watch you sleep with. For general wellness, not a medical device.
 
@@ -87,7 +87,7 @@ Print the code at least 2.5 cm wide and scan it once from the printed page. Ask 
 | Do I need an Apple Watch? | Yes, and you have to wear it to sleep. With only an iPhone, Longroad can count your steps, but it can't draw your day. | 要，而且睡觉时要戴着。只有 iPhone 的话能数步数，画不出你的一天。 |
 | Is it medical? | No. It is for general wellness only and is not a medical device; it doesn't say whether you have a health condition. For medical decisions, talk with your doctor. | 不是医疗器械，只作健康参考，不判断你有没有健康问题。医疗决定请咨询医生。 |
 | Where does my data go? | It stays on your iPhone: no account, no server. In the test version, Apple's TestFlight shows me crash reports, how often the app is opened, and the feedback you choose to send. | 只留在你的 iPhone 上，没有账号，也没有服务器。测试版里，Apple 的 TestFlight 会给我看崩溃报告、打开次数和你主动发的反馈。 |
-| Why is my body age older than I am? | Something in it is below what is typical for your age and sex, most often the watch's cardio fitness reading. The page shows which. It is an estimate by our own formula, and it doesn't predict how long you will live. | 有一项不如同龄同性别的一般水平，多半是手表测的心肺适能，页面上写着是哪项。这是按我们自己的公式估的，不预测寿命。 |
+| Why is my body age older than I am? | Something in it is less good than is typical for your age and sex, most often the watch's cardio fitness reading. The page shows which. It is an estimate by our own formula, and it doesn't predict how long you will live. | 有一项不如同龄同性别的一般水平，多半是手表测的心肺适能，页面上写着是哪项。这是按我们自己的公式估的，不预测寿命。 |
 | Why is the person old today? | Last night was rougher than your usual: less sleep, a late bedtime, or a heart that didn't rest as well. Touch the person and it says which. About one day in four is like that. | 昨晚比你平常差：睡得少、睡得晚，或者心脏没歇好。点一下小人就知道是哪个。大约四天里有一天会这样。 |
 | How long until it knows me? | One night with the watch is enough for a first picture. The hill needs about four weeks of nights to learn your usual, and the nights your watch recorded in the last 90 days already count. | 戴着表睡一晚，就有第一张画。山坡要大约四周才知道你平常什么样，最近 90 天里已有的夜晚也算。 |
 | Does it cost anything? | The test is free, with nothing to buy in it. The App Store version is planned as a paid app; no price is announced. | 测试版免费，里面没有任何要买的。以后上架的版本打算收费，价格还没公布。 |
@@ -99,6 +99,9 @@ Print the code at least 2.5 cm wide and scan it once from the printed page. Ask 
 year older and one in five read 5 or more years older; of women of 25, about half and one in ten. (Made-up people and an assumed watch error, `tools/age-sim`; nobody real was
 measured.) Say it before they open the page: "It may say older. It compares you with typical people your age, and a watch tends to read fit people's fitness low." Two studies found that
 ([fitness reference check](../research/2026-12-24-fitness-reference-check.md)). Never say that a lower number means healthier.
+
+**For you, before you talk to runners.** They will ask whether today is a day to run. Longroad does not say that yet: it gives one sentence for the day, about a walk, rest or bedtime.
+Say so, and write down what they would want to hear.
 
 ## Where each fact comes from
 

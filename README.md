@@ -32,7 +32,7 @@ Everything is computed on the phone. There is no server, no account and no third
 |---|---|
 | **One glance** | Home and the widget show one picture. A downhill means good recovery, a climb means low; a clear sky means high energy, rain means low; a kid means a better night than usual, an old person a rougher one. Nothing is written over the figure. |
 | **Touch it and it answers** | In the TestFlight builds, touching the hill, the sky or the person says what it means and why, and so does the Home Screen widget. Their first screen is a sample day with three choices (Rested, Usual, Worn out). The App Store build keeps the classic Home and the painted widget. |
-| **The numbers behind it** | Energy, Recovery, You today, Steps and Body age each have a page that says what the reading is based on. Details lists them all. |
+| **The numbers behind it** | Energy, Recovery, last night, Steps and Body age each have a page that says what the reading is based on. Details lists them all. |
 | **A field notebook around the picture** | Outside the picture, the app is drawn like a field notebook: gridded paper, pen blue for what you can tap, timers as shapes rather than numbers, and a matching dark version. |
 | **Daily readiness** | A personal state model (discounted dynamic linear model, acute change detection with a confirmation layer, long-term trends) learns your own normal from overnight data. |
 | **Body age** | One number, updated weekly, from slow-moving signals (cardio fitness, sleeping heart rate, sleep regularity and, from age 50, walking speed), shown beside your real age. A wellness estimate; Methods gives the formula and its uncertainty. |
@@ -67,7 +67,7 @@ Everything is computed on the phone. There is no server, no account and no third
 | Algorithms and data products, Apple-Watch-only support (phase 7) | Done |
 | Gray-box UI: paywall, onboarding, settings, scene, focus, widget, methods (phase 6) | Done |
 | Final UI in the "Field Notebook" style, cards on every screen: home readouts and detail pages, focus, check-in, paywall, settings, methods, onboarding, Live Activity | Done |
-| Hand-drawn artwork | The illustrator's watercolor figure at three ages (the child, the grown-up in his coat, the older man with his cane) and the app icon are in; her next batch (the scenery, a hanging scarf tail, the five rating figures) waits on timing |
+| Hand-drawn artwork | The illustrator's watercolor figure at three ages (the child, the grown-up in his coat, the older man with his cane) and the app icon are in; her next batch (the scenery, a hanging scarf tail) waits on timing. The five faces of the ratings are drawn by `tools/notebook-icons` |
 | Figure animation | In `main` since 9 November 2026: one clip player, the walk, and a figure that breathes and acts in every posture. On the work branch: the run, sitting on the ground to rest and read, livelier picks, and the figure drawn at the day's age ([handoff](docs/handoffs/figure-animation.md)) |
 | TestFlight and App Store submission | First build (1.0.0) uploaded to App Store Connect on 27 October 2026; build 1594.2 in internal beta testing since 9 November 2026; the on-device checklist is open |
 

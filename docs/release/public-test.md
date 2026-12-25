@@ -88,9 +88,9 @@ Asked for with each build. A length limit is not verified (an old forum post say
 > Please open the app before you read on. Then tell me in one sentence: what does the picture say?
 >
 > 1. The first minute. Tap Rested, Usual and Worn out, then "Use my data". Was there a step you didn't understand?
-> 2. Your own picture. Touch the hill, the sky and the person. Is there an answer you don't believe?
+> 2. Your own picture. Touch the road, the sky and the person. Is there an answer you don't believe?
 > 3. Details, then Body age. Is it clear where the number comes from?
-> 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person on it. Does anything flicker, jump or go blank?
+> 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: the line answers. Tap again: the app opens. Does anything flicker, jump or go blank?
 > 5. After a few days, look at Settings > Battery. Is Longroad near the top?
 >
 > Something wrong or confusing? Take a screenshot and send it with a sentence through TestFlight. It shows your readings, so look at it first.
@@ -102,9 +102,9 @@ Chinese (optional):
 > 先打开 app，再往下看。用一句话告诉我：这幅画在说什么？
 >
 > 1. 第一分钟：点「歇够了」「和平常一样」「累着了」，再点「用我的数据」。哪一步没看懂？
-> 2. 你自己的画：点山坡、天空和小人。哪个回答你不信？
+> 2. 你自己的画：点路、天空和小人。哪个回答你不信？
 > 3. 「详细数据」里的身体年龄：看得出这个数怎么来的吗？
-> 4. 小组件：长按主屏幕 → 编辑 → 添加小组件 → 搜 Longroad → 选「山坡小人」，再点小人。有没有闪、跳、空白？
+> 4. 小组件：长按主屏幕 → 编辑 → 添加小组件 → 搜 Longroad → 选「山坡小人」。点一下小人，那行字会回答；再点一下，打开 app。有没有闪、跳、空白？
 > 5. 用几天后，看看电池里 Longroad 排第几。
 >
 > 哪里不对，截个屏，写一句话，用 TestFlight 发给我。截图里有你的读数，发之前看一眼。
@@ -119,7 +119,7 @@ Chinese (optional):
 >
 > TO REVIEW IT WITHOUT AN APPLE WATCH OR HEALTH DATA
 > 1. The app opens on a sample day, marked "Sample day". Tap Rested, Usual or Worn out: the picture changes.
-> 2. Tap "Look around first". It asks for no permission. Touch the hill, the sky or the person, and a sentence says what it means. "Details" at the top opens every page with sample readings.
+> 2. Tap "Look around first". It asks for no permission. Touch the road, the sky or the person, and a sentence says what it means. "Details" at the top opens every page with sample readings.
 > 3. "Use my data" asks for Apple Health. With no nights recorded by an Apple Watch, the app stays on the sample and says what it needs.
 >
 > WHAT THE PICTURE SHOWS
@@ -132,7 +132,7 @@ Chinese (optional):
 > OTHER FEATURES
 > - Focus session (button under the picture): work or reading with walk breaks, also as a Live Activity. A built-in personal experiment varies the length of the breaks slightly; Settings turns it off.
 > - "How do you feel?": a short answer kept on the device.
-> - Widgets: a moving picture for the Home Screen ("Hillside Walker", small and medium) and still ones for the Lock Screen. A tap on the person in the Home Screen widget shows the reason for the day. A tap elsewhere opens the app.
+> - Widgets: a moving picture for the Home Screen ("Hillside Walker", small and medium) and still ones for the Lock Screen. On the Home Screen widget the first tap on the person changes the line to an answer, for example why the person looks old today. The next tap opens the app, as a tap beside the person always does.
 > - How that widget moves: SwiftUI timer text, with fonts in the app that hold the drawn frames. Public API only. It stands still with Reduce Motion and on the Always-On display, and a switch in Settings stops it.
 > - Notifications, all local: rare strain alerts, a weekly summary on Sunday evening, a nudge to walk during focus.
 > - Settings > Your data: encrypted backup export and import, a diagnostics report the user sees in full before sharing it, Delete all data.

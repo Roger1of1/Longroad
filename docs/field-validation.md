@@ -717,6 +717,7 @@ sheet. Since 3.7.0 (Roger, 2 November 2026) it asks for neither type and reads n
 ## 54. 我的感觉：打卡与身体不适（2026-10-08，灰盒入口）
 
 - 首页页脚的「How do you feel?」点开能选感觉（五个评分小人）、可选精力（五个小方框）、记下即收起；再打开，「今天早些时候」显示刚记的那一档：□ 是
+  (Since D-UI-25, 25 December 2026, five faces stand where the five hikers stood.)
 - 「我身体不适」→ 显示「从某日起标着」与「好些了」「删掉」；第二天结算后，调试页事件里有 `userStateTag`，那一夜的 engineRun 标签带
   FEELING_UNWELL，那夜若红也不推：□ 是
 - 「好些了」之后进行中的标消失；误标「删掉」后引擎从检查点续跑（调试页 engineReplay 的理由 `userStateTagsChanged`）：□ 是
@@ -735,6 +736,7 @@ sheet. Since 3.7.0 (Roger, 2 November 2026) it asks for neither type and reads n
   the watch. No list of checks and no range:
   □ yes　□ not there yet
 - 计时只有形状与词：读段一页横线随时间填满、走动段「今天的路」上的标记往前挪、运动没有终点记号，进度只说 Just started / Halfway through / Almost done，任何地方没有计时数字：□ 是
+  (Since D-UI-25, 25 December 2026, the scene Home says when the stretch began and about when it ends, as clock times. There is still no running count.)
 
 ## 56. Same-day naps reach the spirit forecast (LP1, SceneEngine 3.8.0; pending Roger's adoption of the spec 10.3 note)
 
@@ -1226,7 +1228,7 @@ Record:
 
 ## 84. The clear first minute on the phone (D-UI-25, 25 December 2026 UTC)
 
-What a stranger meets in the Beta build ([plan](plans/2026-12-24-clear-first-minute.md); 3.10 and 3.11 win over the sections before them). Do it once on a phone without
+What a stranger meets in the Beta build ([plan](plans/2026-12-24-clear-first-minute.md); 3.10 to 3.12 win over the sections before them). Do it once on a phone without
 Longroad (or after deleting it, with a backup exported first) and once on Roger's own phone, updated over the build before. What each lane wants looked at in its
 own part stands in its note (`docs/reviews/2026-12-25-clear-*.md`). Record words, dates and builds only, never a reading.
 
@@ -1236,8 +1238,8 @@ First launch:
 - It opens on the sample: "One picture of how your body is doing", the stamp "Sample day", three choices, "Tap one. The picture changes.": □ yes　□ no ___
 - Rested, Usual and Worn out change the hill, the sky and the person at once, and the sentence with them: □ yes　□ no ___
 - "Look around first": no permission sheet appears, not now and not at the next launch: □ yes　□ asked for ___
-- "Use my data": one page, then Apple's Health sheet, and no other question. Home then says when the own picture comes, shows the three choices, and no reading:
-  □ yes　□ no ___
+- "Use my data": one page, then Apple's Health sheet, and no other question. Home then says when the own picture comes, shows the three choices under "Samples to look
+  at while you wait" with none of them chosen, and no reading: □ yes　□ no ___
 - The first own picture takes the sample's place by itself, and "Sample day" gives way to the date: after ___ minutes　□ the next morning　□ no ___
 
 Home on an ordinary day:
@@ -1249,17 +1251,25 @@ Home on an ordinary day:
 - "Details" opens the sheet; the words there, on the pages, on Home and on the widget are the same for the same reading: □ yes　□ differ: ___
 
 Body age:
-- One number, open at once, with the years younger or older than the real age beside it: □ yes　□ no ___
+- One number, open at once, with the years younger or older than the real age beside it, on the card in Details and on its page; on the page one quiet line says that it
+  moves over months and the picture shows last night: □ yes　□ no ___
 - Without a recent cardio fitness reading (28 days with AgeEngine 3.7.1, 90 with 3.8.0), or with fewer than 7 scored nights: no number, and the line says what is
   missing: □ yes　□ not seen
 
 The widget (small and medium, added from the gallery):
-- One line, starting with the state ("High energy: walk 25 min"), whole, never over the head: □ yes　□ no ___
-- A tap on the person changes the line at once; each further tap gives the next reason; after about 10 s the line is back; a tap elsewhere opens the app:
-  □ yes　□ slow (___ s)　□ no ___
+- One line, whole, never over the head. It starts with the state ("High energy: walk 25 min"). On a morning on which the person is a kid or old for a known reason it
+  says that instead ("Slept less, so old today"), until about 11: □ yes　□ no ___
+- The first tap on the person changes the line at once; the next tap, anywhere on the widget, opens the app; untouched, the line is back after about 10 s; a tap beside
+  the person opens the app: □ yes　□ slow (___ s)　□ no ___
 - By day the person walks also when the phone's owner sits; no flicker, no jump, no black box over ___ days: □ yes　□ no ___
 - Reduce Motion and Always-On: a still picture with the line. Low Power Mode and StandBy: the person keeps moving (Roger's decision W-3): □ yes　□ no ___
 - Settings → Battery after three days: Longroad ___ %
+
+A focus session on Home (plan 3.10 (j), 3.12 (g)):
+- The headline names the end ("Focus until about 10:20 AM") and what comes then ("Then walk 10 min"); the page fills in the foot card; nothing stands over the person:
+  □ yes　□ no ___
+- The first session offers a reminder, and only a touch on it brings the notification sheet: □ yes　□ asked by itself　□ no ___
+- "How do you feel?", the ratings and the Live Activity show five faces, not the hikers with a pack: □ yes　□ no ___
 
 Ten seconds with someone who has never seen it (the plan's 1.2): people asked ___, passed ___ on the first screen, ___ on Home, ___ on the widget; the words they used:
 ___

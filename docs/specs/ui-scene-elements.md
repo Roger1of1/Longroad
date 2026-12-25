@@ -13,7 +13,7 @@
 > **25 December 2026 (D-UI-25, the clear first minute): what a person reads.** Nothing hides body age any more, and no screen shows its range, a checklist or "on par"
 > (持平): one number and one sentence against the real age, "Early" beside a first number, no number without a recent cardio fitness reading (28 days with
 > AgeEngine 3.7.1, 90 with 3.8.0) or under seven scored nights. Where a row below says 遮住, 区间, 校准中 or Early estimate about what is *shown*, this note wins; the interval is still computed and stored.
-> The screens call the slope Recovery (Good, Normal, Low, Very low for Go, Steady, Care, Recover), the weather Energy (High, Medium, Low), the daily figure You today
+> The screens call the slope Recovery (Good, Normal, Low, Very low for Go, Steady, Care, Recover), the weather Energy (High, Medium, Low), the daily figure Last night (its page: You today)
 > and the pulled-up sheet Details. The names in this table are the code's.
 
 画面是一面山坡：一面坡、坡上一个小人、天上的天气、最下面一行字。每个元素只表达一种时间尺度。**几个月**的变化看小人的体型和虚实，年龄数字也属于这一层（组件里点小人出 3 秒年龄行；app 里在画面之外的首页身体年龄条目与详情页，2026-10-09 起，A4；2026-12-25 起不再遮住，D-UI-25）。**一天**的状态看坡度和小人的精神头，早上结算后当天不变，字幕行里的日动作也在这一层。**几个小时**的变化看天气（晴、多云、雨）、小人在坡上的位置和他前方的虚线投影。**此刻**看小人的姿态和专注计时。数据不够时，画面画成「没画完」的样子，表示「还不知道」：坡画成虚线，天空留白，小人画成线稿。画面绝不拿旧值冒充今天。画面上只有三种数字或字（app 的读数区在画面之外出数字，D-UI-8，不算在这里）：组件里点小人后出现 3 秒的年龄行、「走 N 分钟」这类动作参数、Live Activity 上的钟点。
