@@ -15,7 +15,8 @@ public struct SceneAnswer: Sendable, Equatable {
     public let part: ScenePart
     /// The answer, in the headline's place.
     public let sentence: CatalogLine
-    /// What the person said about their energy, where that is another word than the sky's; nil otherwise. Smaller, under the answer.
+    /// What the person said about their energy, where that is another word than the sky's, or the sky has none; nil otherwise. Smaller,
+    /// under the answer.
     public let said: CatalogLine?
     /// The fact behind the answer; nil where none is at hand. Whole or not at all.
     public let fact: CatalogLine?
@@ -38,10 +39,10 @@ public struct SceneAnswer: Sendable, Equatable {
 extension SceneAnswer {
 
     /// The sky: how much energy, and until about when (to the quarter hour, `ApproximateClock`); its fact is what comes next.
-    /// `spirit` is where the person's own answer is kept, while it lives.
+    /// `spirit` is where the person's own answer is kept, while it lives: the only reading there is on a morning without a forecast.
     public static func sky(_ sky: WeatherReadout.State, spirit: SpiritReadout.State, at now: Date, calendar: Calendar) -> SceneAnswer {
         guard case .forecast(let forecast) = sky else {
-            return SceneAnswer(part: .sky, sentence: CatalogLine("scene.answer.sky.waiting"))
+            return SceneAnswer(part: .sky, sentence: CatalogLine("scene.answer.sky.waiting"), said: said(spirit, sky: nil))
         }
         let said: CatalogLine? = said(spirit, sky: EnergyWord(forecast.current))
         switch forecast.title {
@@ -94,9 +95,9 @@ extension SceneAnswer {
         return CatalogLine(key, .time(end))
     }
 
-    /// The person's own answer, where it is alive and says another word than the sky: the word they chose, not the one a day of
-    /// strain draws him at.
-    private static func said(_ spirit: SpiritReadout.State, sky: EnergyWord) -> CatalogLine? {
+    /// The person's own answer, where it is alive and says another word than the sky (nil: the sky has none): the word they chose,
+    /// not the one a day of strain draws him at.
+    private static func said(_ spirit: SpiritReadout.State, sky: EnergyWord?) -> CatalogLine? {
         guard case .reading(let reading) = spirit, case .reported(let value?, let observedAt?) = reading.source,
               let own = SpiritBand(energy: value).map(EnergyWord.init), own != sky else { return nil }
         let key: String = switch own {

@@ -23,7 +23,7 @@ extension HomeFrame {
         answeringParts.map { part in
             let answer: SceneAnswer = answer(part, calendar: calendar)
             return switch part {
-            case .sky: SceneKeyCell.sky(readouts.weather, answer: answer)
+            case .sky: SceneKeyCell.sky(readouts.weather, spirit: readouts.energy, answer: answer)
             case .hill: SceneKeyCell.hill(readouts.slope, answer: answer)
             case .you: SceneKeyCell.you(readouts.figureAge, answer: answer)
             }

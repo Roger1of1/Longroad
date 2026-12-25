@@ -43,6 +43,8 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
      under it but the hint on its day, and the hint's day is stored only when the hint is drawn. A touch on the words is a touch on that part. The classic Home keeps its empty line.
   3. **VoiceOver called the person's cell "Last night" on every day,** over "You moved more yesterday" too. The cells are Energy, Recovery and You today now, whatever they read
      (`SceneKeyCell.spokenName`); Voice Control takes these names and the words that are seen on a cell.
+  4. **Without a forecast Home's energy said "Waiting" while Details said "High energy"** from the person's own answer. The cell takes that answer's word now, and the line "You said high at 8:10 AM"
+     stands under the sky's sentence. The empty sky and its mark stay empty.
 - What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions

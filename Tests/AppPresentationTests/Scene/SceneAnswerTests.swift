@@ -235,6 +235,17 @@ struct SceneAnswerTests {
         #expect(answer.said.map { CatalogText.shared.words($0, .chinese) } == chinese)
     }
 
+    @Test("Without a forecast their answer is all there is to say, so its line stands whatever it is", arguments: [
+        (1, "You said low at 9:05 AM"), (2, "You said low at 9:05 AM"), (3, "You said medium at 9:05 AM"), (4, "You said high at 9:05 AM"),
+        (5, "You said high at 9:05 AM"),
+    ])
+    func saidWithoutAForecast(value: Int, line: String) {
+        let answer = Self.sky(nil, spirit: Self.said(value))
+        #expect(CatalogText.shared.words(answer.sentence, .english) == "The sky fills in once last night's sleep is here")
+        #expect(answer.said.map { CatalogText.shared.words($0, .english) } == line)
+        #expect(Self.sky(nil, spirit: .unknown(lastAnswerAt: Self.at(6))).said == nil, "an answer that has run out is not said")
+    }
+
     @Test("On a day of strain the line keeps the word the person chose, not the one he is drawn at")
     func saidOnAStrainDay() {
         let answer = Self.sky(.rain, spirit: Self.said(5, heldBack: true, drawn: .low))

@@ -1250,6 +1250,8 @@ Home on an ordinary day:
   after about 8 s the day's sentence is back: □ yes　□ late　□ no ___
 - A day that asks for nothing (somebody new for their first six weeks; everybody after 8 PM without a bedtime): the big sentence is what the person says when tapped, such
   as "You slept less, so you look old today"; the first tap on it adds the fact, the second opens "You today": □ yes　□ no words at all　□ no ___
+- "How do you feel?" answered before last night's sleep has come in: "Energy now" says the word of the answer, the same as Energy in Details, and a tap says when it was
+  given: □ yes　□ not seen　□ no ___
 - A pull up that begins on the road or on the cells opens Details: □ yes　□ no ___
 - VoiceOver: three buttons, "Energy", "Recovery" and "You today", each with its whole answer; a double tap opens the page, and no answer goes away by itself. With Voice
   Control "Tap You today" works, and so does the word seen on the cell ("Tap Yesterday"): □ yes　□ no ___

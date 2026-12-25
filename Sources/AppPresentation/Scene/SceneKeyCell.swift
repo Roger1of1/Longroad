@@ -6,7 +6,8 @@ import VitalsCore
 /// One cell of the key row in the scene Home's foot card (D-UI-25, 25 December 2026; the plan's 3.3 and 3.10 a): a piece of the
 /// picture, a small label that names the time it speaks of, and the reading in a word or two. A touch gives the part's answer.
 ///
-/// Pure, from the readouts the picture is drawn from. A cell whose night is not in yet says "Waiting", never yesterday's word.
+/// Pure, from the readouts the picture is drawn from. A cell whose night is not in yet says "Waiting", never yesterday's word; what the
+/// person said about their energy this morning needs no night.
 public struct SceneKeyCell: Sendable, Equatable, Identifiable {
 
     /// The piece of the picture that stands for the reading; nil inside: nothing read, drawn as the picture draws it then.
@@ -48,18 +49,18 @@ public struct SceneKeyCell: Sendable, Equatable, Identifiable {
 
     static let waiting = CatalogLine("scene.key.waiting")
 
-    /// Energy now: the sky's word.
-    public static func sky(_ sky: WeatherReadout.State, answer: SceneAnswer) -> SceneKeyCell {
-        let label = CatalogLine("scene.key.sky")
-        guard case .forecast(let forecast) = sky else {
-            return SceneKeyCell(mark: .sky(nil), label: label, value: waiting, answer: answer)
+    /// Energy now: the sky's word. Without a forecast the word of the person's own answer while it counts, as Details has it; the sky in
+    /// the picture is empty then, and so is the mark.
+    public static func sky(_ sky: WeatherReadout.State, spirit: SpiritReadout.State, answer: SceneAnswer) -> SceneKeyCell {
+        let weather: Weather? = if case .forecast(let forecast) = sky { forecast.current } else { nil }
+        let word: EnergyWord? = weather.map { EnergyWord($0) } ?? EnergyWord(ownAnswer: spirit)
+        let value: CatalogLine = switch word {
+        case .high?: CatalogLine("scene.key.sky.high")
+        case .medium?: CatalogLine("scene.key.sky.medium")
+        case .low?: CatalogLine("scene.key.sky.low")
+        case nil: waiting
         }
-        let key: String = switch EnergyWord(forecast.current) {
-        case .high: "scene.key.sky.high"
-        case .medium: "scene.key.sky.medium"
-        case .low: "scene.key.sky.low"
-        }
-        return SceneKeyCell(mark: .sky(forecast.current), label: label, value: CatalogLine(key), answer: answer)
+        return SceneKeyCell(mark: .sky(weather), label: CatalogLine("scene.key.sky"), value: value, answer: answer)
     }
 
     /// The week's recovery: the hill's word.
