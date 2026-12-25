@@ -128,6 +128,24 @@ struct FigureAgeSceneTests {
         }
     }
 
+    @Test("When the age was set travels with its level: through the copies and the store, not without a level, and no key without it")
+    func theTimeItWasSet() throws {
+        let set = SceneFixtures.now.addingTimeInterval(-3_600)
+        func snapshot(_ level: FigureAgeLevel?, setAt: Date?) -> SceneSnapshot {
+            SceneSnapshot(
+                base: SceneComposer.compose(Self.withLevel(SceneFixtures.inputs(), level, cause: .strain)), generatedAt: SceneFixtures.now,
+                weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil, eveningSubtitle: nil, figureAgeSetAt: setAt
+            )
+        }
+        let aged = snapshot(.old, setAt: set)
+        #expect(aged.figureAgeSetAt == set)
+        #expect(aged.replacing(base: aged.base, ageLineUntil: SceneFixtures.now).figureAgeSetAt == set)
+        #expect(try SceneSnapshotCodec.decode(SceneSnapshotCodec.encode(aged)) == aged)
+        #expect(snapshot(nil, setAt: set).figureAgeSetAt == nil, "no age, no morning of it")
+        let older = String(decoding: try SceneSnapshotCodec.encode(snapshot(.old, setAt: nil)), as: UTF8.self)
+        #expect(!older.contains("figureAgeSetAt"), "\(older)")
+    }
+
     @Test("Encoding is additive: nil adds no key, a level is its name, older payloads decode nil")
     func encodingIsAdditive() throws {
         let encoder = JSONEncoder()

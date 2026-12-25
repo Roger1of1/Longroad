@@ -50,6 +50,34 @@ struct FigureAgeShadowTests {
         #expect(Set(DailyFigureAge.Reason.allCases.map(\.cause)) == Set(FigureAgeCause.allCases))
     }
 
+    /// `days` back from the record's own day.
+    private static func earlier(
+        days: Int, level: FigureAgeLevel = .old, reason: DailyFigureAge.Reason = .sleepLength, backfilled: Bool = false
+    ) -> FigureAgeShadow {
+        FigureAgeShadow(
+            engineVersion: "2.19.0", cycleID: CycleID("c-\(days)"), day: day.adding(days: -days), dayIndex: 120 - days,
+            recordedAt: recordedAt.addingTimeInterval(-86_400 * Double(days)), settlementKind: .final, level: level, basis: .history,
+            reason: reason, score: nil, night: nil, sleepLength: nil, bedtime: nil, movement: nil, cycleShift: nil, percentile: nil,
+            historyDays: 40, backfilled: backfilled
+        )
+    }
+
+    /// The widget's joke about an age is for its first morning (plan 3.13 (a)).
+    @Test("The morning before: the latest earlier record, at most two days back, with the same age for the same reason; none that was written after the fact")
+    func theMorningBefore() {
+        let record = Self.record()
+        func repeats(_ records: [FigureAgeShadow]) -> Bool { record.repeatsTheMorningBefore(in: records) }
+        #expect(repeats([Self.earlier(days: 1)]) && repeats([record, Self.earlier(days: 1)]))
+        #expect(repeats([Self.earlier(days: 2)]), "one night without a record between")
+        #expect(!repeats([]) && !repeats([record]) && !repeats([Self.earlier(days: 3)]))
+        #expect(!repeats([Self.earlier(days: 1, reason: .lateBedtime)]), "old again, for another reason")
+        #expect(!repeats([Self.earlier(days: 1, level: .child)]))
+        #expect(!repeats([Self.earlier(days: 1, level: .middle, reason: .usual), Self.earlier(days: 2)]), "the latest one counts")
+        #expect(!repeats([Self.earlier(days: 1, backfilled: true)]), "that one was never shown")
+        let ordinary = Self.earlier(days: 0, level: .middle, reason: .usual)
+        #expect(!ordinary.repeatsTheMorningBefore(in: [Self.earlier(days: 1, level: .middle, reason: .usual)]), "no age to joke about")
+    }
+
     @Test("Canonical bytes: sorted keys, seconds since 1970, names not ranks; nil members left out; round trip")
     func canonicalBytes() throws {
         let data = try CanonicalJSON.encode(Self.record())

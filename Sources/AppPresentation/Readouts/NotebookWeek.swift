@@ -18,7 +18,7 @@ public struct NotebookWeek: Sendable, Equatable {
     /// The ledger's length: the last seven days.
     public static let dayCount = 7
     /// Days of series read for the usual: the latest week plus the four before it, with a day to spare.
-    public static let usualLookbackDays = 35
+    public static let usualLookbackDays = UsualNight.lookbackDays
 
     public struct Day: Sendable, Equatable {
         public let day: LocalDay
@@ -97,7 +97,7 @@ public struct NotebookWeek: Sendable, Equatable {
     /// The days of series each row reads: a night series is keyed by the night's anchor day (the evening it began), so the
     /// sleep read for a column is the night before it and ends yesterday; steps are keyed by their own day and end today.
     public static func sleepRange(today: LocalDay) -> ClosedRange<LocalDay> {
-        today.adding(days: -usualLookbackDays - 1)...today.adding(days: -1)
+        UsualNight.days(today: today)
     }
 
     public static func stepsRange(today: LocalDay) -> ClosedRange<LocalDay> {
@@ -129,9 +129,9 @@ public struct NotebookWeek: Sendable, Equatable {
         return Bars(values: values, usual: usual(series))
     }
 
-    /// The person's usual: the series' own summary; nil when the engine has none. Home's fact about last night's sleep reads the
-    /// same one (`HomeUsuals`), so the two never print different usuals.
+    /// The person's usual: the series' own summary; nil when the engine has none. One rule for this tab, Home's fact about last
+    /// night's sleep and the Home Screen widget (`MetricSeries.usual`, `UsualNight`), so no two of them print different usuals.
     public static func usual(_ series: MetricSeries?) -> Double? {
-        series?.summary.previousFourWeekMean.flatMap { mean in mean.isFinite && mean > 0 ? mean : nil }
+        series?.usual
     }
 }

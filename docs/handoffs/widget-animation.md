@@ -12,9 +12,9 @@ they change what this page says (the seat and the knees, the lane cap, a master 
 
 ## What it is
 
-- **Two widgets, neither in the public build** (registered in `Widget/LongroadWidgetBundle.swift`): the drawn figure's in the
+- **Three widgets, none in the public build** (registered in `Widget/LongroadWidgetBundle.swift`): the drawn figure's in the
   Internal and Beta builds (compiled under `LONGROAD_FREE`), its motion test in the Internal build alone since 17 December 2026
-  (`LONGROAD_MOTION_TEST` on top of `LONGROAD_FREE`, project.yml).
+  (`LONGROAD_MOTION_TEST` on top of `LONGROAD_FREE`, project.yml), and beside it since 25 December 2026 the words test.
   - The drawn figure's widget (`Widget/DrawnFigure/DrawnFigureWidget.swift`, small and medium), in the gallery "Hillside
     Walker" / "山坡小人" since 18 December 2026 (until then "Longroad — drawn figure (prototype)"; the next bullet): the
     Hillside Walker's widget with the figure drawn as one of six drawn stills of the child (D-UI-21), chosen by the entry's
@@ -29,11 +29,14 @@ they change what this page says (the seat and the knees, the lane cap, a master 
     the technique from the prototype's gating. To look at it on a phone, install the Internal build (scheme `Longroad
     Internal`). Its probe's 30 fonts (`LRDrawnProbeSeated*`, 1.63 MB in the widget and again in the app) still ship in Beta,
     unused there: taking them out needs a second widget Info.plist and a harness rule of its own, not done.
+  - "Longroad — words test (MVP)" (`Widget/DrawnFigure/WordsTestWidget.swift`): the drawn widget itself over a made-up morning,
+    the same one at any hour, to try the words and the touch. A simulator, or a phone before its first night, has nothing to
+    say, and a sample may never stand in the real widget.
 - **One Hillside Walker on the Home Screen (18 December 2026).** Roger, asked which of the two widgets is the finished one:
   "只留会动的". In the Internal and Beta builds the drawn widget is the Hillside Walker's Home Screen widget:
-  - it shows the Hillside Walker's own name and description in the gallery (`WidgetCopy.displayName`, `.description`; the
-    description is true of the moving picture, which draws the day's slope, the figure's place on it and the weather), and
-    its own name and sentence are gone (`DrawnFigureCopy` was removed);
+  - it shows the Hillside Walker's own name in the gallery (`WidgetCopy.displayName`), and its own name and sentence are gone
+    (`DrawnFigureCopy` was removed). Since 25 December 2026 it has a sentence of its own again, about what it does
+    (`WidgetFacts.galleryDescription`: "Your recovery and energy in one moving picture. Tap for more.");
   - the painted scene's widget (`SceneWidget`) offers only its three Lock Screen sizes there (`SceneWidget.families` under
     `LONGROAD_FREE`), so the Home Screen gallery, and StandBy, have one Hillside Walker, the one that moves. Release keeps all
     five sizes on the painted scene's widget; `BuildVariantGuardTests.hillsideWalkerSizesByBuild` holds both lists;
@@ -80,6 +83,56 @@ several seconds after an install). A drawn widget never waits for the app (Widge
 
 Before the first unlock after a restart, the store's marker is now "not readable yet" (30-minute retry), not a version mismatch
 (`SceneWidgetStoreGate.unreadable`, the Hillside Walker too).
+
+## The words in the sky, and the touch (25 December 2026)
+
+Three people who had never seen the app were shown the widget alone: "a sticker". So it says something now (D-UI-25; plan
+[2026-12-24-clear-first-minute.md](../plans/2026-12-24-clear-first-minute.md), sections 3.8 and 3.13).
+
+- **At rest one line** stands along the top: last night until eleven o'clock ("Slept 5 h 50, so you look old"), then the day's
+  sentence in Home's words. Under it (medium: beside it) "Tap for more", until three touches were answered.
+- **One touch, ten seconds.** On him or on the line: the line becomes the person's number beside their usual ("Slept 5 h 50, usually
+  7 h 36"), "Medium energy" stands by the sky's piece, "7-night recovery: low" in the hill. A touch anywhere else opens the app. While
+  the answer stands there is no control, and a touch anywhere opens the app on what the line at rest was about
+  (`longroad://scene?answer=recovery`).
+- **What says it.** `WidgetFacts` (pure; the words in `WidgetFacts+Copy.swift`) reads the entry's picture and nothing else: the numbers
+  travel with it (`SceneParameters.readout`), so the widget can never name a state it does not draw. `SceneWidgetTimeline.withWords` puts
+  the words into the entries and adds **at most two** (the end of the morning, the end of an answer), each only where the words change.
+- **Where it stands.** `SceneLineBand` (the line) and `SceneLinePlaces` (the two words, the finger's places) are pure and worked out
+  from the layout the picture is drawn from. `SceneLinePlacesTests` holds every room clear of him, the sky's piece, the ground line, the
+  other words and the edge, on every slope and size, at forty places on the road. To see it: `tools/watercolor-art/render_widget_words.py`.
+- **The view** (`DrawnFigureWords`) lies over the picture as a sibling in one stack: plain texts and two clear controls. **It never holds
+  the picture, and nothing round it does** (no mask, opacity, blend or group: `WidgetWordsGuardTests`), because the clip is up to a
+  hundred timer texts, and whatever held them made them flicker or drew a black box.
+- **The control over him is a `Toggle` that is always off.** WidgetKit draws a toggle's two states ahead, so the answer comes with the
+  finger and not with the next timeline. `DrawnFigureWords.chosen` is the one constant that puts a `Button` in its place, whose answer
+  comes when the new timeline does. Under the line lies such a button too, for a phone that keeps the toggle's touches to its frame.
+- **The touch is stored** as one App Group value, `widget.tap` (`WidgetTap`: the size, the time, how many were answered). A second touch
+  while the answer stands changes nothing. Delete All Data clears it.
+- **VoiceOver** hears one button, "What the picture says", with the line as its value, then the picture. Where the system hides private
+  content (a locked phone) no word is drawn.
+- **To try it without a night:** the Internal build's "Longroad — words test (MVP)". Its small size has the toggle and its medium size
+  the button, so one build tries both on a phone. `tools/widget-sim-check.sh` touches the small one.
+- **A cost to know:** the words add no font, no picture and no timer. An entry that is about to answer holds the texts of both states.
+
+**If the phone shows a fault,** in this order: the button instead of the toggle (`DrawnFigureWords.chosen`); no control at all
+(`WidgetLine.answer` nil: the line alone, and every touch opens the app); a build whose widget does not move (next section).
+
+## A build whose widget does not move (`LONGROAD_STILL_WIDGET`, 25 December 2026)
+
+For the day App Review objects to how the widget moves, or a new iOS breaks it for everyone. The widget then shows one frame of his
+clip, held still in the same light picture, with the same words and the same touch. No timer is drawn anywhere in it.
+
+1. In `project.yml`, on the configuration's line under `SWIFT_ACTIVE_COMPILATION_CONDITIONS` (Beta's is the launch build's), write the
+   flag after the others: `LONGROAD_FREE LONGROAD_STILL_WIDGET`.
+2. The type-check on Linux names the same flags, and `BuildVariantGuardTests` compares the two: add `-D LONGROAD_STILL_WIDGET` to that
+   configuration's line in `tools/linux-check/app-typecheck/typecheck.sh`, `silcheck.sh` and `needles.sh`.
+3. `BuildVariantGuardTests.stillWidgetBuild` says that no configuration sets the flag today: change its expectation with it.
+4. Generate the project, build and upload as always.
+
+What changes by itself: `DrawnFigureMotionSwitch.isOff` is always true, Settings has no "Moving widget" row, and the gallery's sentence
+no longer says that the picture moves. The fonts stay in the bundle: his still is one glyph of one of them. On one phone alone the same
+is done in Settings, "Moving widget", without a new build.
 
 ## Pitfall: black, then a box, before the first picture (26 November 2026)
 
@@ -187,10 +240,11 @@ while, the prototype only later. When each began, the figure jumped to another p
 
 ## The stopwatch: how long the widgets take, on the phone (27 November 2026)
 
-The Internal and Beta widget extension records its first moments; the app shows them. No cable and no Console.
+The Internal widget extension records its first moments; the app shows them. No cable and no Console. (Until 25 December 2026 the
+Beta did too. It is a tester's tool, so the Beta writes nothing now and removes the file an earlier build left.)
 
-- **What is recorded** (SceneRendering's `DrawnFigureStopwatch`, written by `DrawnFigureStopwatchLog` in
-  `Widget/DrawnFigure/DrawnFigureWidget.swift`):
+- **What is recorded** (SceneRendering's `DrawnFigureStopwatch`, written by
+  `Widget/DrawnFigure/DrawnFigureStopwatchLog.swift`):
   - the first time the extension's code ran in this launch (the widget bundle made), written with the process's first
     drawn-widget event;
   - each placeholder, snapshot (gallery or live) and timeline a drawn widget was asked for, when the provider answered and how
@@ -208,7 +262,7 @@ The Internal and Beta widget extension records its first moments; the app shows 
 - **Where:** `Library/Caches/drawn-figure-stopwatch.json` in the App Group container, the latest 60 events. Delete All Data
   removes it (`DrawnFigure.clearWidgetStopwatch`). Release has none of it: the file's name, the writer and the page are
   Release-only needles of `tools/check-release-harness.sh`.
-- **How to read it on the phone:** in the Internal or Beta app, Settings, "Scene & focus", **Widget start times (beta)** ("组件
+- **How to read it on the phone:** in the Internal app, Settings, "Scene & focus", **Widget start times (beta)** ("组件
   启动计时（测试版）"). The page shows each drawn widget's latest start (`DrawnFigureStopwatch.latestStart`): its build, then one
   line a step, the time in ms since the first step, what it was, its size and its numbers. A start is a sequence that begins
   with the extension's launch or a placeholder, or holds a timeline that starts still; a request more than 10 s after the
@@ -227,7 +281,8 @@ The Internal and Beta widget extension records its first moments; the app shows 
 the relay lanes too, each its drawn second twice over 2 s at 10 fps (20 lanes, 60 Texts, the pulse `LRDrawnPulse2-Regular`
 every loop shares); `DrawnFigureLanes`, the exclusive lanes and the blink are gone, and the table is version 2 (loops and
 sequences one `DrawnFigureLoops.Clip`). Lanes count from the start of the entry's UTC day less 60 s (the hour's before). The
-moving figure has a kill switch in the beta Settings ("Moving widget figure (beta)", App Group key `LongroadDrawnFigureStill`),
+moving figure has a kill switch in Settings ("Moving widget"; "Moving widget figure (beta)" until 25 December 2026; App Group key
+`LongroadDrawnFigureStill`),
 read first; the motion test respects Reduce Motion and the switch; no breadcrumbs are written; the widgets' words live in
 `Widget/DrawnFigure/DrawnFigureDiagnostic.swift`. The table below is how it was until then.
 
@@ -265,7 +320,8 @@ Reduce Motion is on", fonts missing, no table, a placeholder instead of the app'
 breadcrumb in the App Group (`widget.drawnFigure.prototype` and `.motionTest`: the line, the picture, the family, the dates),
 which nothing reads yet. **Since 2 December 2026 the line is drawn only over a still** (at the top of the prototype's painted
 scene, at the bottom of the motion test's still; Roger: "下面还有那一行字遮住", at the bottom of the moving picture it covered the
-figure's feet and the ground). Over a moving picture its words are the picture's accessibility label
+figure's feet and the ground), **and since 25 December 2026 in the Internal build alone**, along the bottom of a still, under which the
+widget is what the Beta shows (`DrawnFigurePicture`: every still is a frame of the clip in the light picture). Over a moving picture its words are the picture's accessibility label
 (`DrawnFigureLightScene.words`, the motion test's label), so VoiceOver reads them and the simulator check
 (UITests/WidgetSimCheckTests.swift) still finds each widget by its ▶ or ■; where the system hides private content the label keeps
 only the scene's words.
@@ -289,11 +345,18 @@ corner on the pixel grid (`snapped`).
 | `Sources/WidgetCore/DrawnFigurePrototype+Scene.swift` | The two choices read from a scene (`DrawnFigureDrawing(parameters:)`, `decide(parameters:)`), apart so the rest of the drawn figure's WidgetCore files build on Linux (27 November 2026) |
 | `Sources/SceneRendering/DrawnFigureStopwatch.swift` | The stopwatch's record (27 November 2026): its events, encoding, trimming, and a widget's latest start with each step's ms. In SceneRendering because the app links it and not WidgetCore |
 | `Sources/WidgetCore/DrawnFigurePrototype.swift` | The six drawings and their choice from the scene |
+| `Sources/WidgetCore/WidgetFacts.swift`, `WidgetFacts+Copy.swift` | What the widget says (25 December 2026): the line at rest, the three words after a touch, both languages |
+| `Sources/WidgetCore/WidgetTap.swift`, `WidgetLine.swift`, `SceneWidgetTimeline+Words.swift` | The touch and its ten seconds; the words of one entry; the timeline with words, and he walking by day (`SceneWidgetEntry.pictured`) |
+| `Sources/SceneRendering/SceneLineBand.swift`, `SceneLinePlaces.swift`, `SceneLineInk.swift` | Where the words stand and what a finger meets, and their ink by the picture's light. Pure |
+| `Widget/DrawnFigure/DrawnFigureWords.swift`, `Widget/Intents/PictureWordsIntent.swift` | The words over the picture, the two controls, and what a touch writes |
+| `Widget/DrawnFigure/DrawnFigurePicture.swift` | What an entry shows of him: his clip, or a frame of it held still (25 December 2026) |
+| `Widget/DrawnFigure/DrawnFigureStopwatchLog.swift` | The stopwatch's writer, Internal only |
 | `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` | The diagnostic line's text (in WidgetCore until 20 November 2026). The widgets' gallery names stood here until 18 December 2026 (`DrawnFigureCopy`): the drawn widget shows `WidgetCopy`'s since, the motion test's are `MotionTestCopy` in its own file |
 | `Widget/DrawnFigure/DrawnFigureLoopView.swift` | The SwiftUI lanes (`DrawnFigureClipView`), timer Texts masked by their shutters; a clip's first frame without timers (`DrawnFigureFirstFrame`, the same glyph view) |
-| `Widget/DrawnFigure/DrawnFigureWidget.swift` | The drawn widget (the Hillside Walker's Home Screen sizes in Internal and Beta), its light picture (`DrawnFigureLightScene`), the kill switch's reader, the drawings' loader, the font-registration check, the request log and the stopwatch's writer (`DrawnFigureRequestLog`, `DrawnFigureStopwatchLog`) |
-| `App/Home/DrawnFigure.swift` | The beta Settings rows: the figure preview, the kill switch, the stopwatch's page (`DrawnFigureStopwatchPage`, "Widget start times (beta)") and its file's removal on Delete All Data, the clip preview ("Widget clip (beta)", 28 November 2026; its words also name a picked pack on the stopwatch's page) |
+| `Widget/DrawnFigure/DrawnFigureWidget.swift` | The drawn widget (the Hillside Walker's Home Screen sizes in Internal and Beta), its light picture (`DrawnFigureLightScene`), the kill switch's reader, the drawings' loader, the font-registration check and the request log (`DrawnFigureRequestLog`) |
+| `App/Home/DrawnFigure.swift` | The Settings rows: the kill switch ("Moving widget", Beta and Internal) and, in Internal alone since 25 December 2026, the figure preview, the stopwatch's page (`DrawnFigureStopwatchPage`, "Widget start times (beta)") and its file's removal on Delete All Data, the clip preview ("Widget clip (beta)", 28 November 2026; its words also name a picked pack on the stopwatch's page) |
 | `Widget/DrawnFigure/MotionTestWidget.swift` | The motion test widget |
+| `Widget/DrawnFigure/WordsTestWidget.swift` | The words test widget: the drawn widget over a made-up morning (25 December 2026) |
 | `Widget/Views/WidgetSample.swift` | `unredactedSample(_:)`: the placeholder, the gallery's sample, drawn as it is, not masked into grey blocks (26 November 2026; "Pitfall" above) |
 | `Widget/DrawnFigure/drawn-loops.json`, `LRDrawn*.ttf` | The baked table and its fonts: 283 fonts, 14.87 MB on 20 November 2026 (six loops of 20, A's 100, B's 60, three pulses; A's `overheadFrames` for the timed check); 313 fonts, 14,447,312 bytes before the packs; **453 fonts, 22,721,760 bytes since 28 November 2026** (the seven drawn packs under `ages` add 140); **415 fonts, 20,131,664 bytes since 16 December 2026** (Three Ages v4: four packs, and the grown-up's and the older man's stand and seat as cycles; [v4-integration.md](v4-integration.md)). Written by the bake, never by hand |
 | `Widget/DrawnFigure/Info-Prototype.plist`, `App/Info-Prototype.plist` | Widget and app Info.plists of Internal and Beta, with every font in `UIAppFonts` (the app bundles them too since 18 November, so whichever process draws the timer finds them). Written by the bake |
@@ -349,7 +412,9 @@ commit the fonts with the frames. A new sequence also needs its name in `DrawnFi
   (`tools/widget-sim-check/analyze.py`: CHANGES ACTION at two or more). `tools/widget-sim-check/timed_check.py` then checks that
   the screenshots follow the sequence's phase in order. Since 26 November 2026 it also films the first 10 s after each Add
   Widget and judges them (`first_frames.py`, step 4b: no grey box, the picture settles and stays; "Pitfall" above) and keeps the
-  widget's request log. Give the script the T7's `LONGROAD_DERIVED_DATA` (CLAUDE.md). Latest
+  widget's request log. Since 25 December 2026 it touches the words too (step 3c, after the film: the words test placed, then him,
+  him again, the line, the far side; `touches.log`, the pictures in `touches/`), and says after how many milliseconds the words
+  were there. Give the script the T7's `LONGROAD_DERIVED_DATA` (CLAUDE.md). Latest
   evidence: `docs/ui-screenshots/widget-sim-7b4ff08d/` (both widgets drew the figure in every screenshot, 41 distinct pictures and
   3 changes of action each; 88 of 88 timed screenshots in phase).
 - **What the simulator cannot show:** it redraws every timer in step, so it cannot show the phone's flicker, its memory limits or
@@ -362,7 +427,8 @@ The drawn-figure prototype now plays the day's age. Each action drawn for one ag
 table's `ages`. One table, WidgetCore's `DrawnFigurePlays`, says which pack each state plays; with no pack, the child's drawings
 play as before. Seven packs are installed: `child.run`; `middle.walk`, `middle.stand`, `middle.seat`, `middle.run`;
 `old.stand`, `old.seat`. The older man's walk (3 s, 30 lanes, `LRDrawnPulse3`) is added later with one manifest entry and a
-bake. A beta Settings row, "Widget clip (beta)", plays any pack on the phone.
+bake. In the Internal build a Settings row, "Widget clip (beta)", plays any pack on the phone (in the Beta too until 25 December
+2026).
 
 - The hand-over and its checks: [drawn-ages.md](drawn-ages.md).
 - The bake, the manifest and how to add a pack: `tools/widget-bake/drawn-ages/NOTES.md`.
@@ -599,7 +665,7 @@ from `figureShear`, and neither moved on the small or the medium widget; the lan
 **Limits.** The bend takes the whole picture, so the head and the shoulders tilt with the slope: across a head about 10 pt wide
 in the small widget, about 1 pt on Go, 2 pt on Care and 3 pt on Recover. The app bends only the low body (`SceneFrameGround`).
 The shear resamples the clip's glyphs, a little softer than pixel for pixel. A transform over the timers has not been seen on a
-phone: if the moving widget turns black or flickers, the beta Settings' switch shows the painted still, and the bend is the
+phone: if the moving widget turns black or flickers, "Moving widget" in Settings shows a still, and the bend is the
 first suspect. The drawings' own floats remain: some walk frames lift both feet off the ground (the app drops each frame; the
 fonts are baked as drawn), a bake change left for its own round.
 
@@ -667,7 +733,7 @@ wanted again, has to be baked into the glyphs.
   The pool is one small `Canvas` under the figure. If the moving widget turns black after it, switch the motion off in the beta
   Settings and say which weather and slope it showed.
 - **The bend and the light picture's art (4 December 2026) not yet seen on a phone** ("The landing" and "The light picture's
-  sky and ground" above). If the moving widget turns black or flickers after them, switch the motion off in the beta Settings
+  sky and ground" above). If the moving widget turns black or flickers after them, switch the motion off in Settings
   and report which weather and slope it showed.
 
 - **The cold start's first second (27 November 2026) not yet seen on a phone.** That a static text in a lane's font draws the

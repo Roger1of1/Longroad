@@ -24,6 +24,24 @@ extension InsightsService {
         }
     }
 
+    /// What is usual for the person, seen from `today` (`UsualDay`, 25 December 2026, D-UI-25): what the scene service sets the day's
+    /// numbers beside, from the same series and by the same rules as Home's facts and the week's tab. One read of the store for the
+    /// night and the steps. nil: it could not be read.
+    public func usualDay(today: LocalDay) async -> UsualDay? {
+        let days: ClosedRange<LocalDay> = UsualNight.days(today: today)
+        do {
+            let inputs = try await seriesInputs(days: days)
+            let sleep: MetricSeries = MetricSeriesBuilder.series(.sleepDuration, inputs: inputs, days: days)
+            let steps: MetricSeries = MetricSeriesBuilder.series(.steps, inputs: inputs, days: days)
+            return UsualDay(
+                night: UsualNight(sleep: sleep), steps: TypicalSteps.of(steps, today: today), ageYears: sources.ageYears
+            )
+        } catch {
+            logger.error("The usual day could not be read: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
     /// 组装序列输入（读库部分）。`reports` = 调用方已读的每周期最后一份报告（准备度解释，T20）；nil 时这里读。
     func seriesInputs(days: ClosedRange<LocalDay>, reports: [DailyReport]? = nil) async throws -> SeriesInputs {
         let earliest = Date(timeIntervalSince1970: TimeInterval(days.lowerBound.dayNumber - SeriesInputs.leadInDays - 2) * 86_400)

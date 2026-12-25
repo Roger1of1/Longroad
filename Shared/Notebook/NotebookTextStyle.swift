@@ -279,6 +279,26 @@ struct NotebookFontModifier: ViewModifier {
     }
 }
 
+/// A lining-figure role at a size the caller has scaled already: the words in the Home Screen widget's sky (25 December 2026,
+/// D-UI-25), which follow the person's text size only as far as their band is high (`SceneLineBand.wordsSize(scale:)`), so the size
+/// is the caller's sum and not a `@ScaledMetric` of the role's. Bold Text and the figures as everywhere else.
+struct NotebookLineModifier: ViewModifier {
+    let role: NotebookFont.LiningRole
+    /// Points, scaled for the text size.
+    let scaledSize: CGFloat
+    @Environment(\.legibilityWeight) private var legibilityWeight
+    @Environment(\.locale) private var locale
+
+    func body(content: Content) -> some View {
+        let request = NotebookFont.Request(face: role.face, size: role.size, relativeTo: role.relativeTo)
+        let chinese: Bool = NotebookFont.isChinese(locale)
+        let font: Font = NotebookFont.role(for: legibilityWeight) {
+            NotebookFont.typeset(request, scaledSize: scaledSize, lining: true, chinese: chinese) ?? role.font
+        }
+        return content.font(font)
+    }
+}
+
 extension View {
     /// Field Notebook 的字样（见 `NotebookTextStyle`）。`color` 换掉字样的缺省墨色（`nil` 用缺省）；换色只能经这里，
     /// 在后面再写 `.foregroundStyle` 不起作用。
@@ -296,6 +316,11 @@ extension View {
     /// which always draws the regular face. The role is read when the view is drawn, under the environment's weight.
     func notebookFont(_ role: @autoclosure @escaping () -> Font) -> some View {
         modifier(NotebookFontModifier(role: role))
+    }
+
+    /// A lining-figure role at `scaledSize` points, a size the caller has scaled for the text size itself (`NotebookLineModifier`).
+    func notebookLine(_ role: NotebookFont.LiningRole, scaledSize: CGFloat) -> some View {
+        modifier(NotebookLineModifier(role: role, scaledSize: scaledSize))
     }
 }
 

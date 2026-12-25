@@ -432,7 +432,7 @@ struct DrawnFigureAgesTests {
         #expect(clip.seconds == 3 && clip.lanes == 30)
         // Without it (the seven installed on 28 November 2026) that day plays the child's drawings, and starts on their frame.
         #expect(DrawnFigurePlays.play(walking, age: .old, chosen: nil, table: tables[1]) == nil)
-        #expect(tables[1].startClip(for: .walking) == a)
+        #expect(tables[1].startClip(for: .walking) == loops["walk"])
     }
 
     // MARK: - The bundled table

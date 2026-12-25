@@ -239,6 +239,23 @@
         }
       }
     },
+    "Size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尺寸"
+          }
+        }
+      }
+    },
     "Start Exercise Focus" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -338,6 +355,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "桌面组件上的专注按钮：没有会话时开始，会话中结束。"
+          }
+        }
+      }
+    },
+    "What the Picture Says" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What the Picture Says"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画里说了什么"
           }
         }
       }
@@ -16600,6 +16634,24 @@
         }
       }
     },
+    "settings.movingWidget" : {
+      "comment" : "Settings, Scene & focus (Beta): the tick box that stops the figure moving in the Home Screen widget",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moving widget"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会动的小组件"
+          }
+        }
+      }
+    },
     "settings.nightData.appleWatch" : {
       "comment" : "夜间数据来源：Apple Watch（品牌名不译）",
       "extractionState" : "manual",
@@ -18786,42 +18838,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "走路"
-          }
-        }
-      }
-    },
-    "settings.widgetMotion.footer" : {
-      "comment" : "Beta builds only: the footnote of the drawn-figure widgets' kill switch.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Off: the drawn widgets show their still picture. For when the moving figure misbehaves."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关掉：手绘组件只画静止的画。小人动得不对时用。"
-          }
-        }
-      }
-    },
-    "settings.widgetMotion.title" : {
-      "comment" : "Beta builds only: the drawn-figure widgets' kill switch (Settings, Scene and focus).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moving widget figure (beta)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "组件小人会动（测试版）"
           }
         }
       }

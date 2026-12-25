@@ -1,7 +1,6 @@
 import FocusSession
 import Foundation
 import SceneEngine
-import Storage
 
 /// 组件看到的进行中会话：种类、开始、兜底时刻与预排段表——按钮显示「开始」还是「结束」靠它（规格 10.5「组件按钮在会话中变为结束」），
 /// 库里还没有场景快照时小人的姿态也靠它（`posture(at:)`）。
@@ -19,12 +18,6 @@ public struct SceneWidgetFocus: Sendable, Equatable {
         self.kind = kind
         self.start = start
         self.segments = segments
-    }
-
-    /// 行 → 会话；已结束或种类解不开的行给 nil（按没有会话处理）。段表解不开不影响按钮，只让姿态按种类。
-    public init?(_ row: FocusSessionSnapshot) {
-        guard row.end == nil, let kind = FocusKind(rawValue: row.kind) else { return nil }
-        self.init(kind: kind, start: row.start, segments: (try? FocusSessionCodec.decodeSegments(row.segmentsPayload)) ?? [])
     }
 
     /// 兜底时刻：读书 3 h、运动 4 h（`FocusKind.timeout`）。

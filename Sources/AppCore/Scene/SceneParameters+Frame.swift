@@ -22,7 +22,9 @@ extension SceneParameters {
             spiritReading: spiritReading,
             figureAge: figureAge,
             figureAgeCause: figureAgeCause,
-            recovering: recovering
+            recovering: recovering,
+            advice: advice,
+            readout: readout
         )
     }
 }

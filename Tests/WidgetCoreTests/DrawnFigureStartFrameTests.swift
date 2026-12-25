@@ -150,7 +150,8 @@ struct DrawnFigureStartFrameTests {
         let moving: Date = now.addingTimeInterval(DrawnFigureTimeline.warmUp)
         var clips: [DrawnFigureLoops.Clip] = try DrawnFigureDrawing.allCases.map { try #require(table.startClip(for: $0), "\($0)") }
         clips.append(try #require(table.motionTestTile))
-        #expect(table.startClip(for: .walking) == table.sequence(.walkStopStretch))
+        #expect(table.startClip(for: .walking) == table.loop(.walk), "the walk is its own loop since 25 December 2026")
+        #expect(table.startClip(for: .standing) == table.sequence(.walkStopStretch))
         #expect(table.startClip(for: .seatedYawn) == table.sequence(.tiredYawn))
         #expect(table.startClip(for: .knees) == table.loop(.knees))
         for clip in clips {
@@ -160,6 +161,28 @@ struct DrawnFigureStartFrameTests {
             #expect(file == start.font + ".ttf", "\(file)")
             #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(file).path), "\(file)")
         }
+    }
+
+    /// Every still of the drawn widget that stays (Reduce Motion, Always-On, "Moving widget" off) is the clip's first frame, the pose
+    /// each clip was chosen to begin with, and not whichever frame the entry's hour falls on (25 December 2026, D-UI-25,
+    /// `DrawnFigureTimeline.heldFrameDate`).
+    @Test("a still that stays is frame 0 of whatever clip or cycle the entry would play, at any time of day")
+    func heldFrame() throws {
+        let table = try DrawnFigureLoops.decode(
+            Data(contentsOf: Self.root.appendingPathComponent("Widget/DrawnFigure/drawn-loops.json"))
+        )
+        let clips: [DrawnFigureLoops.Clip] = DrawnFigureDrawing.allCases.compactMap { table.startClip(for: $0) }
+            + table.packs.compactMap { table.clip($0) }
+        let cycles: [DrawnFigureCycle] = table.cyclePacks.compactMap { table.cycle($0) }
+        #expect(clips.count > 6 && !cycles.isEmpty)
+        for seconds in stride(from: 0.0, through: 86_400, by: 4_999.7) {
+            let entry: Date = now.addingTimeInterval(seconds)
+            let held: Date = DrawnFigureTimeline.heldFrameDate(entry: entry)
+            for clip in clips { #expect(clip.startFrame(at: held)?.frame == 0) }
+            for cycle in cycles { #expect(cycle.startFrame(at: held)?.frame == 0) }
+        }
+        // Not so at the entry's own time, or the rule would say nothing.
+        #expect(clips.contains { $0.startFrame(at: now.addingTimeInterval(0.7))?.frame != 0 })
     }
 
     // MARK: - Helpers

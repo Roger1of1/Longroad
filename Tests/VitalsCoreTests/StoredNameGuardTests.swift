@@ -36,7 +36,8 @@ struct StoredNameGuardTests {
         ],
         "App/Home/Scene/HomeStyle.swift": ["LongroadTouchHint"],
         "Widget/WidgetStoreAccess.swift": ["LongroadFigureAgePreview"],
-        "Widget/DrawnFigure/DrawnFigureWidget.swift": ["LongroadDrawnFigureStill", "LongroadDrawnFigureClip"],
+        "Widget/DrawnFigure/DrawnFigureWidget.swift": ["LongroadDrawnFigureStill"],
+        "Widget/DrawnFigure/DrawnFigureDiagnostic.swift": ["LongroadDrawnFigureClip"],
         "Sources/AppCore/Constants/AppCoreConstants.swift": [
             "scene.reloadBudget", "scene.widgetLastReload", "scene.heartRateBaseline", "scene.activityRecognition",
             "notification.acuteBudget", "scene.degradationLedger",
@@ -58,7 +59,7 @@ struct StoredNameGuardTests {
         "Sources/Ingestion/Whoop/UserDefaultsRequestBudgetStore.swift": ["whoop.requestBudget"],
         "Sources/Ingestion/Whoop/UserDefaultsWhoopTrafficStore.swift": ["whoop.traffic"],
         "Sources/WidgetCore/EntitlementAccess.swift": ["entitlement.access"],
-        "Sources/WidgetCore/WidgetCoreConstants.swift": ["widget.ageLineUntil", "app.preferences", "widget.freshPicture"],
+        "Sources/WidgetCore/WidgetCoreConstants.swift": ["widget.ageLineUntil", "app.preferences", "widget.freshPicture", "widget.tap"],
     ]
 
     /// The event log's kinds (`EventLogEntry.kind`): the readers fetch a history by its kind, so a renamed kind starts that
@@ -133,7 +134,7 @@ struct StoredNameGuardTests {
         "Sources/AppCore/Constants/AppCoreConstants+Diagnostics.swift": ["Diagnostics"],
         "Sources/AppCore/Diagnostics/MetricKitEnergy.swift": ["longroadEnergy"],
         "App/Home/DrawnFigure.swift": ["drawn-figure-stopwatch.json"],
-        "Widget/DrawnFigure/DrawnFigureWidget.swift": ["drawn-figure-stopwatch.json"],
+        "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift": ["drawn-figure-stopwatch.json"],
         "Sources/AppCore/Insights/WellnessExportFile.swift": ["wellness-export-"],
         "Sources/WhoopClient/KeychainCredentialStore.swift": ["com.longroad.app.whoop", "client_id", "client_secret", "tokens"],
     ]
@@ -145,6 +146,7 @@ struct StoredNameGuardTests {
         "Widget/SceneWidget.swift": ["com.longroad.app.widget.scene"],
         "Widget/DrawnFigure/DrawnFigureWidget.swift": ["com.longroad.app.widget.drawn-prototype"],
         "Widget/DrawnFigure/MotionTestWidget.swift": ["com.longroad.app.widget.motion-test"],
+        "Widget/DrawnFigure/WordsTestWidget.swift": ["com.longroad.app.widget.words-test"],
         "App/Home/DrawnFigure.swift": ["com.longroad.app.widget.drawn-prototype", "com.longroad.app.widget.motion-test"],
         "Sources/AppCore/Constants/AppCoreConstants+Notification.swift": ["acute.", "weekly.", "notification.walk.rate."],
         "Sources/AppCore/Constants/AppCoreConstants.swift": ["focus.walk."],

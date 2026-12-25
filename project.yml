@@ -84,7 +84,7 @@ settings:
     # reads LONGROAD_FREE in `WidgetStoreAccess`. Release (the App Store build) and Debug (the paywall UI tests) keep the purchase.
     # LONGROAD_MOTION_TEST (17 December 2026) compiles the drawn widget's motion test in, on top of LONGROAD_FREE (Internal alone):
     # a test widget (`Widget/DrawnFigure/MotionTestWidget.swift`) for the simulator check (tools/widget-sim-check.sh builds
-    # Internal) and Roger's own build. Beta, the build testers get, has no test widget in its gallery (Roger, that day: "把多余的
+    # Internal) and Roger's own build, and since 25 December 2026 the words test beside it (`WordsTestWidget.swift`). Beta, the build testers get, has no test widget in its gallery (Roger, that day: "把多余的
     # widget删掉就只剩下成品"); tools/check-release-harness.sh fails a Beta or a Release build that holds it.
     Debug:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG LONGROAD_WHOOP

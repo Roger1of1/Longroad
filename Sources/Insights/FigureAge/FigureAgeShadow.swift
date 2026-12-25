@@ -96,6 +96,24 @@ public struct FigureAgeShadow: Sendable, Equatable, Codable {
     /// Whether the week strip's backfill wrote it (`backfilled`).
     public var isBackfilled: Bool { backfilled == true }
 
+    /// Whether the figure had this day's age on the morning before too, for the same reason (25 December 2026, D-UI-25,
+    /// `docs/plans/2026-12-24-clear-first-minute.md`, section 3.13 (a)): the Home Screen widget makes a joke of such an age ("so you look
+    /// old") on its first morning only.
+    ///
+    /// `records`: the records of the days before, in any order (this one may be among them). The morning before is the latest earlier
+    /// one, at most `longestGapDays` days back, so one night without a record between changes nothing. A record written after the fact
+    /// was never shown (`isBackfilled`) and does not count. false for a grown-up's day: that is no age to joke about.
+    public func repeatsTheMorningBefore(in records: [FigureAgeShadow]) -> Bool {
+        guard level != .middle else { return false }
+        let earlier: [FigureAgeShadow] = records.filter { !$0.isBackfilled && $0.day < day }
+        guard let before = earlier.max(by: { $0.day < $1.day }),
+              LocalDay.days(from: before.day, to: day) <= Self.longestGapDays else { return false }
+        return before.level == level && before.reason == reason
+    }
+
+    /// How many days back the morning before may lie (`repeatsTheMorningBefore`).
+    public static let longestGapDays = 2
+
     /// The record of `outcome` for a cycle. Every number is finite by construction (the rule reads only finite readings).
     public init(
         outcome: DailyFigureAge.Outcome, cycleID: CycleID, day: LocalDay, recordedAt: Date, settlementKind: SettlementKind,

@@ -551,6 +551,10 @@ app's own hill came with lane H, below.
   and Worn out each turn the hill, the sky and the person at once. "Use my data" asks for Health; "Look around first" asks for nothing, that day or later. The same page stands
   on Home until the person's own first picture, with one honest line about when that comes, and behind "How it works" in Settings. The public build keeps its present first
   run. Its UI tests (`SampleDayTests`) are written and type-checked; they run on the Mac.
+- Lane E, done ([note](reviews/2026-12-25-clear-widget.md), with two pictures to show a person): the moving widget says one line and answers a touch (plan 3.13), and he walks
+  through the day instead of stopping after a moment. The words read the picture and nothing else; no new timer, font or picture. SceneEngine 3.15.0 carries the numbers
+  they say. The simulator check touches the words by itself (step 3c). For the day something does not hold on a phone there are three steps back, the last a build
+  whose widget does not move (`LONGROAD_STILL_WIDGET`).
 - The sentence for a missing cardio fitness reading says where a reading comes from and tells nobody to walk, because it also meets people who use a wheelchair. Open for later:
   the day's advice still says "walk" and "steps" to them, as it always has.
 - The page that explains the method (`MethodsContent`) opens in Home's words: the hill is your recovery over seven nights, the sky your energy, the person you. It

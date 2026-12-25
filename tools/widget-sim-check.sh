@@ -33,7 +33,12 @@
 #      WIDGET_SIM_MEMORY_ROUNDS renders the script forces (the simulator's appearance turned dark, then light: every widget drawn
 #      again); the peak, the steady footprint and the growth across the renders go into report.txt and memory.json, and a peak
 #      above the budget (58 MB on the simulator since its first reading of 24 November 2026, memory.py;
-#      WIDGET_SIM_MEMORY_BUDGET_MB) fails the check.
+#      WIDGET_SIM_MEMORY_BUDGET_MB) fails the check;
+#   6. (25 December 2026, D-UI-25) the touch, after the memory's judged readings, which are of the two widgets alone: a second UI
+#      test, `testTouchTheWords`, puts the words test beside them (the drawn widget over a made-up morning, Internal only: a
+#      simulator has had no night, so its Hillside Walker has nothing to say) and touches him, him again, the line and the far
+#      side: the words come, the app opens, the words come, the app opens. Its steps go into touches.log, its pictures into
+#      touches/. One more memory reading, with the three widgets there, is said and not judged.
 # Each step is logged and the simulator's screen kept after it; a step that fails stops the run with what it saw. The long
 # commands are stopped after a time limit, and on every exit the status bar's override is cleared and the screenshots are made
 # PNG (as BMP they take about 600 MB) (review B-25, 20 November 2026).
@@ -42,7 +47,8 @@
 # drawn widgets were found, each MOVES and CHANGES ACTION, neither shows a blank screenshot (B-9), the extension's memory
 # peak is within its budget (23 November 2026; not measured, when no process was found, is said and does not fail), and each
 # filmed widget's first seconds settle on a picture with no grey box, no sky without its figure once the gallery has gone, and
-# never go back (26 November 2026; not filmed, by a UI test of before that day, is said and does not fail). It is the last line
+# never go back (26 November 2026; not filmed, by a UI test of before that day, is said and does not fail), and the four touches
+# did what they should (25 December 2026; not tried, with --skip-test, is said and does not fail). It is the last line
 # the check itself says; the report's two lines (the next paragraph) follow it on the terminal.
 #
 # The outcome goes to the work branch by itself (19 December 2026): on every way out, a stop before anything is started
@@ -368,32 +374,37 @@ with_timeout 60 xcrun simctl status_bar "${UDID}" override --time "9:41" --batte
 sleep 5
 keep_screen booted
 
+# Runs WidgetSimCheckTests' test $1 on the Internal build. In the run's folder: xcodebuild's log $2, the test's own steps $3 (its
+# [widget-sim] lines), the result bundle $4 and the test's attachments in $5. Returns xcodebuild's status, 124 when it was stopped.
+run_ui_test() {
+  local log="${OUT}/$2" steps="${OUT}/$3" result="${OUT}/$4" folder="${OUT}/$5" ran=0
+  rm -rf "${result}"
+  with_timeout "${TEST_TIMEOUT}" env TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1 xcodebuild test -project Longroad.xcodeproj -scheme "Longroad Widget Check" \
+    -destination "platform=iOS Simulator,id=${UDID}" -derivedDataPath "${DERIVED}" \
+    -only-testing:"LongroadUITests/WidgetSimCheckTests/$1" -resultBundlePath "${result}" \
+    >"${log}" 2>&1 || ran=$?
+  grep -F '[widget-sim]' "${log}" | sed 's/^.*\[widget-sim\]/[widget-sim]/' | awk '!seen[$0]++' >"${steps}" || true
+  if [ -d "${result}" ]; then
+    mkdir -p "${folder}"
+    with_timeout 600 xcrun xcresulttool export attachments --path "${result}" --output-path "${folder}" >/dev/null 2>&1 || true
+    python3 -I tools/name-screenshots.py "${folder}" >/dev/null 2>&1 || true
+    if [ ! -s "${steps}" ]; then
+      # The log did not echo the test's stdout: the test's own transcript (attachment widget_sim_log).
+      find "${folder}" -maxdepth 1 -type f -name 'widget_sim_log*' ! -name '*.png' -exec cat {} + >"${steps}" 2>/dev/null || true
+    fi
+  fi
+  sed 's/^/  /' "${steps}" | tee -a "${LOG}"
+  return "${ran}"
+}
+
 # ---- 2. Build the Internal configuration and place the widgets ------------------------------------------------------------
 RECTS=""
 SCREEN_WIDTH_PT=""
 if [ "${RUN_TEST}" = 1 ]; then
   step "2. generate the project, build Internal for the simulator, run WidgetSimCheckTests (about 10 minutes)"
   with_timeout 900 tools/generate-project.sh >>"${LOG}" 2>&1 || die "tools/generate-project.sh failed (see ${LOG})"
-  RESULT="${OUT}/widget-sim.xcresult"
-  rm -rf "${RESULT}"
   status=0
-  with_timeout "${TEST_TIMEOUT}" env TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1 xcodebuild test -project Longroad.xcodeproj -scheme "Longroad Widget Check" \
-    -destination "platform=iOS Simulator,id=${UDID}" -derivedDataPath "${DERIVED}" \
-    -only-testing:LongroadUITests/WidgetSimCheckTests/testPlaceTheDrawnFigureWidgets -resultBundlePath "${RESULT}" \
-    >"${OUT}/xcodebuild.log" 2>&1 || status=$?
-  grep -F '[widget-sim]' "${OUT}/xcodebuild.log" | sed 's/^.*\[widget-sim\]/[widget-sim]/' | awk '!seen[$0]++' \
-    >"${OUT}/ui-test-steps.log" || true
-  if [ -d "${RESULT}" ]; then
-    mkdir -p "${OUT}/ui-test"
-    with_timeout 600 xcrun xcresulttool export attachments --path "${RESULT}" --output-path "${OUT}/ui-test" >/dev/null 2>&1 || true
-    python3 -I tools/name-screenshots.py "${OUT}/ui-test" >/dev/null 2>&1 || true
-    if [ ! -s "${OUT}/ui-test-steps.log" ]; then
-      # The log did not echo the test's stdout: the test's own transcript (attachment widget_sim_log).
-      find "${OUT}/ui-test" -maxdepth 1 -type f -name 'widget_sim_log*' ! -name '*.png' -exec cat {} + \
-        >"${OUT}/ui-test-steps.log" 2>/dev/null || true
-    fi
-  fi
-  sed 's/^/  /' "${OUT}/ui-test-steps.log" | tee -a "${LOG}"
+  run_ui_test testPlaceTheDrawnFigureWidgets xcodebuild.log ui-test-steps.log widget-sim.xcresult ui-test || status=$?
   keep_screen after-ui-test
   if grep -q -E 'Test (Case|case).*skipped|Skipped' "${OUT}/xcodebuild.log" && ! grep -q 'RECT ' "${OUT}/ui-test-steps.log"; then
     die "the UI test was skipped: TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK did not reach it (see ${OUT}/xcodebuild.log)"
@@ -451,6 +462,29 @@ if [ "${MEMORY_ROUNDS}" -gt 0 ]; then
     memory_sample "render-${round}-${appearance}-later"
   done
   with_timeout 60 xcrun simctl ui "${UDID}" appearance light >/dev/null 2>&1 || true
+fi
+
+# ---- 3c. The touch --------------------------------------------------------------------------------------------------------
+# Whatever comes of it, the film is judged first: a touch that fails is a line of the report and fails the check at the end.
+TOUCHES=4
+touch_line="TOUCHES NOT TRIED (--skip-test)"
+touch_memory=""
+touch_status=0
+if [ "${RUN_TEST}" = 1 ]; then
+  step "3c. the words test: a touch on him and one on the line answer, one while the words stand and one beside them open the app"
+  run_ui_test testTouchTheWords xcodebuild-touches.log touches.log widget-touches.xcresult touches || touch_status=$?
+  keep_screen after-touches
+  touch_memory=$(with_timeout 120 python3 -I tools/widget-sim-check/memory.py sample "${UDID}" "${OUT}/memory-words-test.jsonl" \
+    with-the-words-test 2>&1 || true)
+  say "  ${touch_memory:=memory with-the-words-test: not read}"
+  held=$(grep -c -E 'TOUCHED [a-z-]+ ok' "${OUT}/touches.log" || true)
+  if [ "${touch_status}" = 0 ] && [ "${held}" = "${TOUCHES}" ]; then
+    touch_line="TOUCHES OK: $(grep -o -E 'the words after [0-9]+ ms' "${OUT}/touches.log" | paste -s -d ',' - | sed 's/,/, /g')"
+  else
+    touch_failed=$(grep -E 'TOUCHED .* FAILED|FAILED ' "${OUT}/touches.log" | sed 's/^\[widget-sim\] //' | cut -c1-160 | head -3 | paste -s -d ';' - || true)
+    touch_line="TOUCHES NOT OK: ${held} of ${TOUCHES} held (xcodebuild exit ${touch_status}): ${touch_failed:-see xcodebuild-touches.log}"
+    touch_status=1
+  fi
 fi
 
 # ---- 4. Count the pictures ------------------------------------------------------------------------------------------------
@@ -519,6 +553,14 @@ if [ "${memory_status}" = 3 ]; then
   echo "CHECK FAILED: the widget extension's memory is over its budget (${OUT}/memory.json)" >>"${OUT}/report.txt"
 fi
 
+say "  ${touch_line}"
+echo "${touch_line}" >>"${OUT}/report.txt"
+[ -z "${touch_memory}" ] || echo "${touch_memory} (three widgets: not judged)" >>"${OUT}/report.txt"
+if [ "${touch_status}" != 0 ]; then
+  analyzed=3
+  echo "CHECK FAILED: a touch on the words test did not do what it should (${OUT}/touches.log, ${OUT}/touches/)" >>"${OUT}/report.txt"
+fi
+
 # The screenshots as PNG, the BMPs removed: `cleanup`, on the way out.
 say "== done: ${OUT}/report.txt, the contact sheets ${OUT}/sheet-*.png, the screenshots ${OUT}/shots/, the UI test's steps ${OUT}/ui-test/"
 motion=$(grep -E '^widget motion-test' "${OUT}/report.txt" || echo "widget motion-test: not found by the UI test (see the regions)")
@@ -532,6 +574,7 @@ say "VERDICT ${motion}"
 say "VERDICT ${prototype}"
 say "VERDICT ${first_line}"
 say "VERDICT ${memory_line}"
+say "VERDICT ${touch_line}"
 say "${verdict}"
 REPORT_WHAT=$(printf '%s' "${verdict}" | cut -c1-400)
 if [ "${analyzed}" = 3 ]; then

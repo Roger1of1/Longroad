@@ -7,7 +7,9 @@ test became the Internal build's alone), and the drawn widget's is the Hillside 
 `WidgetCopy.displayName`, since 18 December 2026 (Roger: "只留会动的"; until then a name of its own, "Longroad — drawn figure
 (prototype)"; its tag stays `prototype`, as its kind does). That name finds one widget only because the painted scene's widget
 offers no Home Screen size in the builds that have the drawn one (`SceneWidget.families` under LONGROAD_FREE), which is checked
-here too. And the words the UI test finds the widgets by (the diagnostic line's ▶ and ■, the motion test's "TEST") are the ones
+here too. Since 25 December 2026 (D-UI-25) also the words test's, `WordsTestCopy.name` in Widget/DrawnFigure/WordsTestWidget.swift,
+which the second UI test places and touches; the two sentences that test looks for are held to the widget's own words by
+Tests/WidgetCoreTests/WidgetFactsTests.swift (`theWordsTestsMorning`). And the words the UI test finds the widgets by (the diagnostic line's ▶ and ■, the motion test's "TEST") are the ones
 DrawnFigureDiagnostic writes. On Linux, before a Mac round.
 
     python3 -I tools/widget-sim-check/tests/test_names.py
@@ -22,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[3]
 UI_TEST = ROOT / "UITests" / "WidgetSimCheckTests.swift"
 WIDGET_COPY = ROOT / "Sources" / "WidgetCore" / "WidgetCopy.swift"
 MOTION_TEST = ROOT / "Widget" / "DrawnFigure" / "MotionTestWidget.swift"
+WORDS_TEST = ROOT / "Widget" / "DrawnFigure" / "WordsTestWidget.swift"
 DRAWN_WIDGET = ROOT / "Widget" / "DrawnFigure" / "DrawnFigureWidget.swift"
 SCENE_WIDGET = ROOT / "Widget" / "SceneWidget.swift"
 DIAGNOSTIC = ROOT / "Widget" / "DrawnFigure" / "DrawnFigureDiagnostic.swift"
@@ -61,6 +64,24 @@ class Names(unittest.TestCase):
     def test_each_widget_shows_the_name_the_ui_test_looks_for(self):
         self.assertIn(".configurationDisplayName(MotionTestCopy.name.text(WidgetLanguage.current))", MOTION_TEST.read_text())
         self.assertIn(".configurationDisplayName(WidgetCopy.displayName.text(WidgetLanguage.current))", DRAWN_WIDGET.read_text())
+
+    def test_the_touched_widget_is_the_words_test(self):
+        found = re.search(r'static let wordsTest = "([^"]+)"', UI_TEST.read_text())
+        self.assertIsNotNone(found, f"{UI_TEST}: no wordsTest")
+        self.assertEqual(found.group(1), english_name("name", WORDS_TEST))
+        self.assertIn(".configurationDisplayName(WordsTestCopy.name.text(WidgetLanguage.current))", WORDS_TEST.read_text())
+        self.assertNotIn(found.group(1), [name for name, _ in ui_test_widgets()], "a widget of its own in the gallery")
+
+    def test_the_script_counts_the_ui_tests_touches(self):
+        script = SCRIPT.read_text()
+        self.assertIn("run_ui_test testTouchTheWords ", script)
+        ui_test = UI_TEST.read_text()
+        self.assertIn("func testTouchTheWords()", ui_test)
+        # The touches that answer, and the ones that open the app: each logs one `TOUCHED <what> ok`.
+        answering = re.search(r"for \(what, place\) in \[(.*?)\] \{", ui_test)
+        self.assertIsNotNone(answering, f"{UI_TEST}: no list of the touches that answer")
+        touches = len(re.findall(r'\("[a-z-]+", \w+\)', answering.group(1))) + len(re.findall(r"opensTheApp\(app, touching:", ui_test))
+        self.assertEqual(re.search(r"^TOUCHES=(\d+)$", script, re.M).group(1), str(touches))
 
     def test_the_drawn_widget_is_the_only_hillside_walker_in_the_home_screen_gallery(self):
         # The painted scene's widget shows the same name: in the build this check films, it must offer no Home Screen size, or

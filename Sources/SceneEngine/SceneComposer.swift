@@ -17,6 +17,7 @@ import VitalsCore
 /// | 天气缺失 | `emptySky` | |
 /// | The figure's age (3.12.0) | — | `figureAge` from the morning's record; grown-up when body age is off; nil while sketched |
 /// | Why it has that age (3.15.0) | — | `figureAgeCause` from the same record; nil when body age is off or while sketched |
+/// | The day's numbers beside the usual ones (3.15.0) | — | `readout` from the settlement's own report; only the walk's steps without a sleep record or while sketched |
 /// | Recovering from a workout (3.13.0) | — | `recovering` while E(t) is above the resting threshold, whatever the posture |
 ///
 /// 3.10.0 (9 November 2026, Roger: "只要有当天的数据，小人就用彩色画……只有新装第一天、还完全没有数据的时候，才用灰色线稿"):
@@ -122,7 +123,9 @@ public enum SceneComposer {
             spiritReading: reading,
             figureAge: figureAge(facts: facts, sketch: sketch),
             figureAgeCause: figureAgeCause(facts: facts, sketch: sketch),
-            recovering: recovering(exerciseRecovery: inputs.exerciseRecovery)
+            recovering: recovering(exerciseRecovery: inputs.exerciseRecovery),
+            advice: inputs.advice,
+            readout: readout(inputs.readout, facts: facts, sketch: sketch)
         )
     }
 
@@ -154,6 +157,14 @@ public enum SceneComposer {
     public static func figureAgeCause(facts: SettlementFacts, sketch: SketchFlags) -> FigureAgeCause? {
         guard facts.figureAge != nil, !facts.bodyAgeOptOut, !sketch.contains(.figureSketch) else { return nil }
         return facts.figureAgeCause
+    }
+
+    /// The day's numbers beside the usual ones (3.15.0): the inputs' own. Without a sleep record of this morning, and while the figure
+    /// is the no-data sketch, only the walk's steps, which no night gave: the picture says then that there is no reading. Body age off
+    /// changes nothing here: the numbers are the night's and the week's, not an age.
+    public static func readout(_ readout: DayReadout?, facts: SettlementFacts, sketch: SketchFlags) -> DayReadout? {
+        let hasNight: Bool = facts.hasSleepRecord && !sketch.contains(.figureSketch)
+        return hasNight ? readout : DayReadout(walkSteps: readout?.walkSteps)
     }
 
     // MARK: - Today's data (3.10.0)

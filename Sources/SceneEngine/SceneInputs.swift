@@ -42,6 +42,11 @@ public struct SceneInputs: Sendable, Equatable, Codable {
     /// and window as the sky's timeline; empty without forecast inputs. The composer uses it only when the sky is drawn
     /// (`facts.hasSleepRecord`), so spirit is predicted exactly when the sky is.
     public let predictedSpirit: [SpiritTransition]
+    /// What `subtitle` asks for, when it is the day's advice (3.15.0); nil when it is a sentence about the system, an older day's words
+    /// or nothing.
+    public let advice: DayAdvice?
+    /// The day's numbers beside the person's usual ones (3.15.0), of today's own settlement; nil where none is known.
+    public let readout: DayReadout?
 
     public init(
         facts: SettlementFacts,
@@ -60,7 +65,9 @@ public struct SceneInputs: Sendable, Equatable, Codable {
         currentEnergy: [CurrentEnergyReport] = [],
         knownSleepStarts: [Date] = [],
         spiritHorizon: Date? = nil,
-        predictedSpirit: [SpiritTransition] = []
+        predictedSpirit: [SpiritTransition] = [],
+        advice: DayAdvice? = nil,
+        readout: DayReadout? = nil
     ) {
         self.facts = facts
         self.ladder = ladder
@@ -79,6 +86,8 @@ public struct SceneInputs: Sendable, Equatable, Codable {
         self.knownSleepStarts = knownSleepStarts
         self.spiritHorizon = spiritHorizon
         self.predictedSpirit = predictedSpirit
+        self.advice = advice
+        self.readout = readout
     }
 
     // MARK: - Codable (additive: encodings without the LP4 keys decode with the defaults; defaults are not encoded)
@@ -87,6 +96,7 @@ public struct SceneInputs: Sendable, Equatable, Codable {
         case facts, ladder, stepsNow, stepRatePerMinute120, activity, exerciseRecovery, weather, body, session, subtitle, now
         case habitualBedtime
         case spiritPolicy, currentEnergy, knownSleepStarts, spiritHorizon, predictedSpirit
+        case advice, readout
     }
 
     public init(from decoder: any Decoder) throws {
@@ -108,6 +118,8 @@ public struct SceneInputs: Sendable, Equatable, Codable {
         knownSleepStarts = try container.decodeIfPresent([Date].self, forKey: .knownSleepStarts) ?? []
         spiritHorizon = try container.decodeIfPresent(Date.self, forKey: .spiritHorizon)
         predictedSpirit = try container.decodeIfPresent([SpiritTransition].self, forKey: .predictedSpirit) ?? []
+        advice = try container.decodeIfPresent(DayAdvice.self, forKey: .advice)
+        readout = try container.decodeIfPresent(DayReadout.self, forKey: .readout)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -130,5 +142,7 @@ public struct SceneInputs: Sendable, Equatable, Codable {
         if !knownSleepStarts.isEmpty { try container.encode(knownSleepStarts, forKey: .knownSleepStarts) }
         try container.encodeIfPresent(spiritHorizon, forKey: .spiritHorizon)
         if !predictedSpirit.isEmpty { try container.encode(predictedSpirit, forKey: .predictedSpirit) }
+        try container.encodeIfPresent(advice, forKey: .advice)
+        try container.encodeIfPresent(readout, forKey: .readout)
     }
 }

@@ -6,7 +6,7 @@ import Testing
 /// provider's `placeholder(in:)` under `.redacted(reason: .placeholder)`, which masks every image and every text into a grey
 /// block of its size: the drawn still became a box. So every Home Screen widget's placeholder is the gallery's sample (made up,
 /// no one's data), built as one (`isSample: true`), and its configuration lifts the mask for a sample (`.unredactedSample(`),
-/// or, for a widget that draws no one's data in any entry (the motion test), for every entry (`.unredacted()`).
+/// or, for a widget that draws no one's data in any entry (the motion test and the words test), for every entry (`.unredacted()`).
 /// docs/handoffs/widget-animation.md, "Pitfall: black, then a box, before the first picture". Reads the sources, so it runs on
 /// Linux too.
 @Suite("Source: every widget's placeholder is a sample drawn unredacted (no grey blocks before the first timeline)")
@@ -16,7 +16,8 @@ struct WidgetPlaceholderGuardTests {
     func configurationsLiftTheMask() throws {
         let files = try RepositorySources.swiftFiles(in: ["Widget"]).filter { $0.source.contains("StaticConfiguration(") }
         #expect(files.map(\.path).sorted() == [
-            "Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/SceneWidget.swift",
+            "Widget/DrawnFigure/DrawnFigureWidget.swift", "Widget/DrawnFigure/MotionTestWidget.swift",
+            "Widget/DrawnFigure/WordsTestWidget.swift", "Widget/SceneWidget.swift",
         ], "a widget added or moved: give its placeholder the same care")
         for file in files {
             let configuration: String = Self.text(of: file.source, from: "StaticConfiguration(", to: ".configurationDisplayName")
