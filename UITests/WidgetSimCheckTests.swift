@@ -54,7 +54,7 @@ final class WidgetSimCheckTests: XCTestCase {
         let type: XCUIElement.ElementType
         let frame: CGRect
         let label: String
-        /// What the element says beside its name: the words test's control has the line at rest there.
+        /// What the element says beside its name: the words test's control has the line at rest there, and right after it the answer.
         var value: String = ""
     }
 
@@ -383,7 +383,7 @@ final class WidgetSimCheckTests: XCTestCase {
     // MARK: - The words test
 
     /// The words test's widget in SpringBoard's tree: where its picture is, and its words (at rest the value of the control over him, after a
-    /// touch the label of the words that stand). nil while neither is there.
+    /// touch the label of the words that stand; `isAnswered` tells the two apart). nil while neither is there.
     @MainActor
     private func wordsTest(_ springboard: XCUIApplication) -> (picture: CGRect, says: String)? {
         let elements: [Seen] = seen(springboard)
@@ -395,6 +395,12 @@ final class WidgetSimCheckTests: XCTestCase {
             return (picture(in: icon, of: elements), says)
         }
         return nil
+    }
+
+    /// Whether `says` is the answer that stands. At rest the control's value has the answer too, after the line (`WidgetLine.spoken`), so
+    /// that VoiceOver need not find it in ten seconds; only once it stands is the line gone.
+    private static func isAnswered(_ says: String) -> Bool {
+        says.contains(lineAnswered) && !says.contains(lineAtRest)
     }
 
     @MainActor
@@ -415,7 +421,7 @@ final class WidgetSimCheckTests: XCTestCase {
             attachment.lifetime = .keepAlways
             add(attachment)
         }
-        let came: Bool = waitUntil { self.wordsTest(springboard)?.says.contains(Self.lineAnswered) == true }
+        let came: Bool = waitUntil { self.wordsTest(springboard).map { Self.isAnswered($0.says) } == true }
         return came ? milliseconds() : nil
     }
 
