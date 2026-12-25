@@ -128,8 +128,9 @@ each part remembers that it has arrived, so a return from the background, a rebu
 opening) show everything at once. A part that only comes to be later (the verdict card once the entitlement is known) arrives when
 it does, with no wait.
 
-The scene Home plays the picture, the verdict (and on the first run its two links, in the summary's place), then its actions strip
-with the Notebook's handle 35 ms after the classic Home's last part (0.39 s), all at rest in about 0.95 s (`Opening.sceneLength`).
+The scene Home plays the picture, the verdict, then its actions strip with the Notebook's handle 35 ms after the classic Home's last
+part (0.39 s), all at rest in about 0.95 s (`Opening.sceneLength`). Before the first picture a sample day stands there, which plays no
+opening (D-UI-25).
 Its four notes arrived 35 ms apart before the strip until 1 December 2026, when they left the scene Home (D-UI-23).
 
 The first paint in session blooms as the opening's picture does (UI plan lane 3 part 2, 23 November 2026; the scene Home only):

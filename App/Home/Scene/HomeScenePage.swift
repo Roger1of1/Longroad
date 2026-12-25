@@ -21,14 +21,14 @@ import SwiftUI
 ///
 /// Used in place of `HomePage` where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the public build never)
 /// and Home is not locked (`SceneScreenContent.scenePages`). Since UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it
-/// draws its own first run, its morning without a sleep record and the entitlement's pending seconds as the page before the paint:
-/// the notebook's paper, the pencil's road and figure, the words in the notebook's inks (`SceneHomeSketch`); the locked Home and the
-/// example keep their own pages.
+/// draws its morning without a sleep record and the entitlement's pending seconds as the page before the paint: the notebook's paper,
+/// the pencil's road and figure, the words in the notebook's inks (`SceneHomeSketch`); the locked Home and the example keep their own
+/// pages.
 ///
-/// - The cold-launch opening (docs/specs/notebook-motion.md): the picture blooms, then the verdict (and on the first run its two
-///   links), then the strip with the handle; the still mode and Reduce Motion show everything at rest (`openingPart`).
-/// - VoiceOver reads the words (and on the first run their links), the picture's description, then the key row's three buttons, each
-///   with its whole answer, and the actions. A double tap on a cell opens its page.
+/// - The cold-launch opening (docs/specs/notebook-motion.md): the picture blooms, then the verdict, then the strip with the handle; the
+///   still mode and Reduce Motion show everything at rest (`openingPart`).
+/// - VoiceOver reads the words, the picture's description, then the key row's three buttons, each with its whole answer, and the
+///   actions. A double tap on a cell opens its page.
 /// - On a sample day (D-UI-25, 24 December 2026) the same page stands at one moment (`fixedTime`) and wears the sample's stamp,
 ///   words and foot (`sample`, `SceneSampleChrome`, which says how to build one). Both nil: the person's own Home.
 struct HomeScenePage: View {
@@ -261,7 +261,7 @@ struct HomeScenePage: View {
                 let plan: SceneHomeSketch.Plan = SceneHomePicture.plan(model: model, at: date)
                 let layout: HomeLayout.Layout = homeLayout(date)
                 HomeFooter(layout: layout, actions: actions) {
-                    // A session has the row on every day; the key row not on the first run, which has nothing to read yet.
+                    // A session has the row on every day; the key row not before the first picture, when there is nothing to read yet.
                     if layout.showsSessionEntry {
                         sessionRow(homeFrame(date))
                     } else if layout.showsKeyRow, plan.pictureOpensPages {
