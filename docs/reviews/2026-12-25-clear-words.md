@@ -84,7 +84,7 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - **"Remind me then"** is offered on a focused stretch with a walk after it, until a walk has begun once or the person has been asked about notifications. It asks the system's question and then
   schedules the walks of the running session again (`FocusPort.remindOfWalks`): what was scheduled at the start, before the permission, the system did not keep. Where the system refuses already
   (`WalkReminder.refused`) the way is Settings' own, `URL.notificationSettings`, and the way back tries once more by itself: the person has asked for the reminder already.
-- **Beyond the plan's words,** where its section 3.14 does not say it already: "Tomorrow morning starts fresh." (3.7) is not said after hard nights; "Then back to it" (3.10 (j)) not on the last walk
+- **Beyond the plan's words,** where its section 3.14 does not say it already: "Tomorrow morning starts fresh." (3.6) is not said after hard nights; "Then back to it" (3.10 (j)) not on the last walk
   before the limit; the widget's hill on a dashed road (3.13) says that recovery is waiting while the sky is empty too, and nothing under a sentence that says why already.
 - **The classic Home** keeps its session card, with the new words. Its line says both things at once: "Until about 10:55 AM, then walk 5 min".
 - **"How do you feel?" is a new version of both questions** (`InsightsConstants.CheckIn`, version 2), because `CheckInQuestion` asks for one whenever the words of the answers change. The stored
@@ -115,7 +115,8 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 **The eleven findings,** on 25 December, 17:46 to 18:01 UTC, on `4b908c08` (this branch and the joined one at one commit) with two comments wrapped anew. What came after it (`2e772998`) is the lead's
 change of three English words in `SceneVocabulary`, which only a Mac runs the tests of.
 
-- The tests that match, on Linux: 178 tests in 22 suites, all pass.
+- The tests that match, on Linux: 178 tests in 22 suites, all pass. Once more after the last merge (`4c3a02b9`, lane E's second round in it), with the tests of last night's rule: 198 in 26 suites, all
+  pass. The type-check was not repeated there: the joined tree has its own.
 - Type-check on Linux: the packages, the app in Debug, Release, Internal and Beta, `WidgetCoreTests`, `SceneRenderingTests`, `AppPresentationTests` and `AppCoreTests`: no error, no warning.
 - The UI tests' type-check: the same eight errors in seven files as below, all Linux's own.
 - `python3 tools/strings.py check`, the stubs' guard and the repository's checks: pass.
@@ -137,6 +138,9 @@ corrected (`6f33cf87`), and that wider filter has not been run again here.
   recovery reading" on those days, and Home, Details and the page say "Learning".
 - The person's own cell has one word for no reading, "Waiting", and its answer says that they are drawn "once last night is in". A morning without a usual to compare with has a night and no person all
   the same: finding 7's flaw, one cell further. It belongs with the rule for last night (3.14 (a)), so it is left to it.
+- The UI tests' old-timer's day (`UITestReadouts.oldTimer`, and `noAdvice` after it) sleeps 7 h 20 against a usual 7 h 36. Since `3c86e247` hours that near stand under no answer, so nothing there
+  shows the person's answer with its fact any more: `testTouchingThePictureAnswers`, the old-timer's case of `testSceneWordsNeverCoverTheFigure` and the tour's `home-scene-answerYou-small` pass and see
+  less than they were made for. A night of 5 h 50 (`asleepHours`, with 6 h 10 `inBedHours`, as in the sample's worn-out day) brings it back.
 - The classic Home (the public build) and the Lock Screen's rectangle still draw the faint dashes ahead of the person, which Methods no longer describes: only the scene Home and the Home Screen
   widgets leave them out (`withoutProjectedPosition`).
 - The App Store subtitle still says "hillside" (`docs/release/app-store-submission.md`, with a replacement proposed beside it): Roger's decision.
