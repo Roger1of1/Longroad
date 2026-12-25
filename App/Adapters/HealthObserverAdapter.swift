@@ -59,11 +59,13 @@ final class HealthObserverAdapter {
     /// answer. Not in a UI test (`-DVUITest`, which never touches HealthKit or the App Group), not where Health data is unavailable,
     /// and not before onboarding is completed: onboarding's second step asks for the read authorization, and an observer executed
     /// before it is answered may end with "authorization not determined" and would not be executed again in this process (the
-    /// foreground path then executes them once the hub exists, as before).
+    /// foreground path then executes them once the hub exists, as before). Nor while Health is put off ("Look around first",
+    /// `HealthConsent`): the same path executes them after "Use my data".
     static func executeAtLaunch() {
         guard UITestScenario.current == nil, HKHealthStore.isHealthDataAvailable() else { return }
-        guard let defaults = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier),
-              AppPreferences.load(from: SharedDefaults(defaults)).onboardingCompleted else { return }
+        guard let defaults = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier) else { return }
+        let preferences = AppPreferences.load(from: SharedDefaults(defaults))
+        guard preferences.onboardingCompleted, HealthConsent.admitsHealth(choice: preferences.healthChoice) else { return }
         process(store: processStore).executeQueries()
     }
 

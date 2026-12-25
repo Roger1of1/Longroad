@@ -7,13 +7,23 @@ extension AppEnvironment: HealthAccessPort {
 
     /// 引导的「Allow Access」与设置页的补做：一张授权页申请全部读权限，再补齐依赖 HealthKit 的一半。
     ///
-    /// During onboarding (UI plan lane 3, 21 November 2026) it then starts, without waiting for them, the read-only probe for the
-    /// last page and the early reading of the history (`readHistoryDuringOnboarding()`, which does nothing once onboarding is
-    /// completed): the history is read while the remaining pages are on screen.
+    /// During onboarding (UI plan lane 3, 21 November 2026) it then reads the history ahead (`readHistoryAhead()`).
+    /// Health put off on the sample day's page ("Look around first", D-UI-25): the button here is then the other "Use my data", with
+    /// everything that follows from it (`startUsingHealth()`); asking alone would leave the history unread.
     func requestHealthAccess() async {
+        guard admitsHealth else {
+            await startUsingHealth()
+            return
+        }
         await requestHealthAuthorizationOnce()
         await ensureHealthReady()
         guard !preferences.onboardingCompleted else { return }
+        readHistoryAhead()
+    }
+
+    /// Without waiting for them: the read-only probe for the first day's words, then the early reading of the history while onboarding
+    /// is still on screen (`readHistoryDuringOnboarding()`, which does nothing once onboarding is completed).
+    func readHistoryAhead() {
         Task {
             _ = await self.probeNightHistory()
             await self.readHistoryDuringOnboarding()

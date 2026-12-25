@@ -114,4 +114,28 @@ struct AppPreferencesTests {
         #expect(try JSONDecoder().decode(AppPreferences.self, from: Data(#"{"figureFamily":3}"#.utf8)).figureFamily == "first")
         #expect(AppStateBackup.mergedPreferences(local: plain, backup: chosen).figureFamily == "woman")
     }
+
+    @Test("The Health choice: not encoded while there is none (stored JSON unchanged), round-trips, an unknown value reads as none, a restore keeps the device's own")
+    func healthChoice() throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let plain = AppPreferences(onboardingCompleted: true)
+        #expect(plain.healthChoice == nil)
+        let plainJSON = String(decoding: try encoder.encode(plain), as: UTF8.self)
+        #expect(!plainJSON.contains("healthChoice"))
+        #expect(try JSONDecoder().decode(AppPreferences.self, from: Data(plainJSON.utf8)) == plain)
+        for choice in [HealthChoice.requested, .deferred] {
+            var chosen = plain
+            chosen.healthChoice = choice
+            let json = String(decoding: try encoder.encode(chosen), as: UTF8.self)
+            #expect(json.contains(#""healthChoice":"\#(choice.rawValue)""#))
+            #expect(try JSONDecoder().decode(AppPreferences.self, from: Data(json.utf8)) == chosen)
+        }
+        let unknown = try JSONDecoder().decode(AppPreferences.self, from: Data(#"{"healthChoice":"later","hidesAgeLine":true}"#.utf8))
+        #expect(unknown.healthChoice == nil && unknown.hidesAgeLine)
+        let here = AppPreferences(healthChoice: .deferred)
+        let there = AppPreferences(healthChoice: .requested)
+        #expect(AppStateBackup.mergedPreferences(local: here, backup: there).healthChoice == .deferred)
+        #expect(AppStateBackup.mergedPreferences(local: plain, backup: there).healthChoice == nil)
+    }
 }

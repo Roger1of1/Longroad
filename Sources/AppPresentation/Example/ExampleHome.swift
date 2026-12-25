@@ -324,6 +324,10 @@ extension ExampleHome: HealthAccessPort {
         refuse(.healthRequest)
     }
 
+    public func startUsingHealth() async {
+        refuse(.healthRequest)
+    }
+
     /// The facts are the example's own; nothing is read from Health.
     public func reloadHealthFacts() async {}
 }

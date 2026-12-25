@@ -39,9 +39,21 @@ public final class HealthAccessModel {
     /// 申请读权限，之后重读请求状态。设备不支持时什么也不做。
     public func request() async {
         guard !isRequesting, requested != nil else { return }
+        await ask { await port.requestHealthAccess() }
+    }
+
+    /// "Use my data" (D-UI-25): the request with everything that follows from it (`HealthAccessPort.startUsingHealth()`). It goes through
+    /// also where Health was asked for before (iOS then shows no sheet) and on a device without Health: the choice counts, and the sample
+    /// day's status line says what is missing. A second tap while Apple's sheet is up does nothing.
+    public func startUsing() async {
+        guard !isRequesting else { return }
+        await ask { await port.startUsingHealth() }
+    }
+
+    private func ask(_ request: () async -> Void) async {
         isRequesting = true
         defer { isRequesting = false }
-        await port.requestHealthAccess()
+        await request()
         requested = await port.healthAuthorizationRequested()
         hasLoaded = true
     }

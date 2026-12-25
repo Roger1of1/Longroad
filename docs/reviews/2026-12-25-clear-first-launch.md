@@ -16,10 +16,12 @@ for the Mac round and is listed at the end.
 
 ## State
 
-- **Done:** the three sample days as data, one story each, with a test for each thing a touch can read; what the page shows in each mode
-  (`SampleHomePlan`) and what it says about the person's own day (`SampleStatus`), with their words.
-- **Next, in order:** `HealthChoice` and the one way to start reading Health; the Health page behind "Use my data";
-  "What do I need?"; the row in Settings; the launch arguments; the sample page itself; UI tests for each state.
+- **Done:** the three sample days as data, one story each, with a test for each thing a touch can read, their share of usual and their steps held to the
+  rules every surface prints them with; what the page shows in each mode (`SampleHomePlan`), what it says about the person's own day (`SampleStatus`) and
+  when it stands on Home (`SceneHomePageKind`); what was said about Health (`HealthChoice`) and the one way to begin with it (`startUsingHealth()`); the
+  first run that begins on the sample, as a flow and a model (`OnboardingFlow`, `OnboardingModel`, `startsOnSample`), not switched on yet.
+- **Next, in order:** the Health page behind "Use my data"; "What do I need?"; the sample page itself, on lane C's key row; the row in Settings; the
+  launch arguments; UI tests for each state.
 - **Open:** nothing yet.
 
 ## Decisions
@@ -34,6 +36,18 @@ Chosen here because the plan does not say.
 - **The status promises nothing it cannot know** (`SampleStatus.make`): "No nights found yet" and "Wear your watch tonight" come before "Drawing your own
   day now", because the reading goes on for minutes with steps alone and a rule that fills up would promise a picture today.
 - **Two closed sets of days** (`ExampleHome.ClassicDay`, `SampleDay`) in place of one list: neither screen can be asked for a day it does not have.
+- **Rested ends at about 8,300 steps, not 9,100.** The fact under a walk ("That brings today to about 8,300 steps") is the typical day plus 100 steps a
+  minute, and it has to equal the "of about" under the steps (3.13 g). A person whose walk is 25 minutes long has a typical day of 5,800 (goal 8,000), so
+  both days with a walk come to 8,300.
+- **The share of usual comes from the nights themselves**, through `ReadinessSummary.percentOffUsual()`: 9, 0 and -21. Nothing is typed in.
+- **The consent sits at the doors to Health**, not in the callers (`AppEnvironment.admitsHealth`): the two requests, the preparation (which also
+  registers the observers), the profile, the history. A launch, a widget button, a background task and the observers are held alike.
+- **"Use my data" registers the first day's order in the same turn as the choice is stored** (`firstDayReplay`), so that coming back to the app from
+  Apple's sheet waits for the history instead of settling a first picture without it. A person who left the app meanwhile gets the foreground work on
+  coming back; before, the end of a long replay marked the app as in the foreground.
+- **An imported backup ends "Look around first"**: Home then shows a history of one's own, and Health is asked for as at any launch.
+- **While Health is put off it reads as not requested**, also where iOS kept an answer from before "Delete all data": the button that asks has to stand.
+- **Connecting WHOOP while Health is put off reads nothing** (Internal builds only); "Use my data" starts both.
 
 ## Checks
 

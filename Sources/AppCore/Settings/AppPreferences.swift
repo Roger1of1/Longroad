@@ -40,6 +40,11 @@ public struct AppPreferences: Sendable, Equatable, Codable {
     /// keeps this device's). Encoded only when true, so the stored JSON of everyone who has not reached a walk yet, and of every
     /// version before it, is unchanged; older JSON without it reads false.
     public var focusIntroduced: Bool
+    /// What the person said about Apple Health on the sample day's page (D-UI-25, 25 December 2026): `HealthConsent` decides by it
+    /// whether Health is asked for and read. nil = no record, today's behaviour. Device-local like `onboardingCompleted` and
+    /// `notificationChoice` (a restore keeps this device's). Encoded only when set, so the stored JSON of everyone who began with an
+    /// earlier version is unchanged.
+    public var healthChoice: HealthChoice?
 
     public init(
         hidesAgeLine: Bool = false,
@@ -51,7 +56,8 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         experimentEnabled: Bool = true,
         bodyAgeOptOut: Bool = false,
         figureFamily: String = AppCoreConstants.Settings.defaultFigureFamily,
-        focusIntroduced: Bool = false
+        focusIntroduced: Bool = false,
+        healthChoice: HealthChoice? = nil
     ) {
         self.hidesAgeLine = hidesAgeLine
         self.selfRatingEnabled = selfRatingEnabled
@@ -63,11 +69,12 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         self.bodyAgeOptOut = bodyAgeOptOut
         self.figureFamily = figureFamily.isEmpty ? AppCoreConstants.Settings.defaultFigureFamily : figureFamily
         self.focusIntroduced = focusIntroduced
+        self.healthChoice = healthChoice
     }
 
     private enum CodingKeys: String, CodingKey {
         case hidesAgeLine, selfRatingEnabled, defersAcuteAlertsToWhoop, rhythmOverrides, onboardingCompleted, notificationChoice
-        case experimentEnabled, bodyAgeOptOut, figureFamily, focusIntroduced
+        case experimentEnabled, bodyAgeOptOut, figureFamily, focusIntroduced, healthChoice
     }
 
     public init(from decoder: any Decoder) throws {
@@ -86,10 +93,12 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         let family = (try? container.decodeIfPresent(String.self, forKey: .figureFamily)) ?? nil
         figureFamily = family.flatMap { $0.isEmpty ? nil : $0 } ?? defaults.figureFamily
         focusIntroduced = (try? container.decodeIfPresent(Bool.self, forKey: .focusIntroduced)) ?? defaults.focusIntroduced
+        // A value this version does not know reads as no record, as with `notificationChoice`.
+        healthChoice = (try? container.decodeIfPresent(HealthChoice.self, forKey: .healthChoice)) ?? nil
     }
 
-    /// The synthesized encoding's keys, but `figureFamily` only when it is not the default and `focusIntroduced` only when true
-    /// (their docs).
+    /// The synthesized encoding's keys, but `figureFamily` only when it is not the default, `focusIntroduced` only when true and
+    /// `healthChoice` only when set (their docs).
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(hidesAgeLine, forKey: .hidesAgeLine)
@@ -106,6 +115,7 @@ public struct AppPreferences: Sendable, Equatable, Codable {
         if focusIntroduced {
             try container.encode(focusIntroduced, forKey: .focusIntroduced)
         }
+        try container.encodeIfPresent(healthChoice, forKey: .healthChoice)
     }
 
     /// 没存过、或存的内容解不开 → 默认值（与 `ProfileSettings.load` 同一取舍：解不开不是用户能修的错）。
