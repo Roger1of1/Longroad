@@ -30,7 +30,7 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - Done: a tap on a head in the week tab says why he looked so that day, and the card at the foot of Details' Today tab that says how to put the picture on the Home Screen (`WidgetOfferCard`,
   3.6; the plan allowed it to be cut).
 - Done, with lanes D and E on the branch: one 30-minute rule for "as usual" (`NightHours.mostMinutesAsUsual`; Details and the widget each had a copy), the widget's words held to the app's
-  catalogue (`WidgetOneNameTests`), one helper for "no word over the person" in the UI tests, and the tour's count (291 launches).
+  catalogue (`WidgetOneNameTests`), one helper for "no word over the person" in the UI tests, and the tour's count.
 - Done: the rhythm screen and the reading shortcut say "hill"; the still widget's sentence in the gallery says what the picture means; Delete All Data forgets the widget card's close mark and the
   scene Home's hint.
 - In work: eleven findings of an independent reader of Home, Details, focus and "How do you feel?" (the evening of 25 December, UTC), Home's own files included. Each is checked against the code first
@@ -38,6 +38,9 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
   1. **"That brings today to about 8,300 steps" was a usual day's sum, said as today's.** It starts now where today is heading: the number the Steps page gives for bedtime, never less than the steps so
      far; without that number a typical day, without either nothing. One rule (`SceneDayAdvice`), for Home, the Steps page and the sample. The sample's two days with a walk head for 5,800 without it
      (the pace is slower, the steps so far and his place on the road are the same), so their line still says 8,300.
+  2. **A day that asks for nothing left the scene Home without a word,** and used up the hint's only day unseen. For somebody new it was the usual day: the walk and the bedtime open 42 days after the
+     first scored night. The person tells of it now, in the words of their own answer; without a reading of them the sky does, without a forecast the hill (`SceneAnswer.speaker`). Nothing stands
+     under it but the hint on its day, and the hint's day is stored only when the hint is drawn. A touch on the words is a touch on that part. The classic Home keeps its empty line.
 - What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions

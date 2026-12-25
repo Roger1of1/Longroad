@@ -83,6 +83,24 @@ final class HomeAnswersTests: XCTestCase {
         Self.expectPage(of: .hill, in: app)
     }
 
+    /// A day that asks for nothing, as somebody new has it for six weeks: the person tells of it, a touch on the words is a touch on
+    /// the person, and the fact comes in under words that stay as they are.
+    @MainActor
+    func testADayWithoutASentenceIsToldByThePerson() {
+        continueAfterFailure = false
+        let app = Self.open(.homeNoAdvice, arguments: LaunchScenario.touchHintArguments)
+        let words: String = AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app).label
+        let answer: String? = AppLaunch.element(Part.you.cell, in: app).value as? String
+        XCTAssertFalse(words.isEmpty, "Home is not without a word")
+        XCTAssertEqual(answer?.hasPrefix(words), true, "the words are the person's answer: \(words)")
+
+        AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app).tap()
+        Self.expectAnswer(of: .you, in: app)
+        XCTAssertEqual(AppLaunch.element(AccessibilityID.Scene.answer, in: app).label, words, "the same words, with the fact under them")
+        AppLaunch.element(AccessibilityID.Scene.answer, in: app).tap()
+        Self.expectPage(of: .you, in: app)
+    }
+
     /// The road is a tap only: a finger that goes on belongs to the page, as everywhere else on the picture (`NotebookPull`).
     @MainActor
     func testAPullUpFromTheRoadOpensDetailsAndAsksNothing() {

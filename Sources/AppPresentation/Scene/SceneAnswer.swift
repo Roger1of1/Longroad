@@ -204,6 +204,23 @@ extension SceneAnswer {
     }
 }
 
+// MARK: - A day without a sentence of its own
+
+extension SceneAnswer {
+
+    /// The part that speaks for a day without a sentence of its own: what it would answer is the scene Home's headline. The person
+    /// where there is a reading of them, else the sky where it has a forecast, else the hill, which always says how it stands; nil
+    /// where no part answers. `parts`: the ones that do (the person is not among them while body age is off).
+    ///
+    /// For somebody new it is the usual day: the walk and the bedtime open 42 days after the first scored night
+    /// (`ActionConstants.ColdStart.dailyActionsOpenDay`). Until later on 25 December 2026 the picture stood without a word then.
+    public static func speaker(among parts: [ScenePart], person: FigureAgeReadout.State, sky: WeatherReadout.State) -> ScenePart? {
+        if parts.contains(.you), case .reading = person { return .you }
+        if parts.contains(.sky), case .forecast = sky { return .sky }
+        return parts.contains(.hill) ? .hill : nil
+    }
+}
+
 extension CatalogLine {
     /// A length of time as a sentence says it: "5 h 50", "8 h", "45 min".
     public static func duration(_ parts: DurationParts) -> CatalogLine {

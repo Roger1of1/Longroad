@@ -1248,6 +1248,8 @@ Home on an ordinary day:
   (there the middle one says "Recovery"): □ yes　□ cut off: ___
 - A touch on the road, the sky, the person or their cell answers in the big sentence, at once with the tick, with a fact under it; the second touch opens the page;
   after about 8 s the day's sentence is back: □ yes　□ late　□ no ___
+- A day that asks for nothing (somebody new for their first six weeks; everybody after 8 PM without a bedtime): the big sentence is what the person says when tapped, such
+  as "You slept less, so you look old today"; the first tap on it adds the fact, the second opens "You today": □ yes　□ no words at all　□ no ___
 - A pull up that begins on the road or on the cells opens Details: □ yes　□ no ___
 - VoiceOver: three buttons, each with its name and its whole answer; a double tap opens the page, and no answer goes away by itself: □ yes　□ no ___
 - The hill is one straight line from the left edge to the right edge of the picture: □ yes　□ no

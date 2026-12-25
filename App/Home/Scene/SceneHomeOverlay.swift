@@ -14,8 +14,9 @@ import SwiftUI
 /// **The words answer** (D-UI-25, 25 December 2026; the plan's 3.4 and 3.10 b). Until something is touched they are the day's. A
 /// touch on the sky's piece, the hill, the person or their cell in the foot card puts that part's answer in their place, with the
 /// fact behind it in one pen line, and a touch on the words then opens the part's page. The day's own sentence is touched the same
-/// way. While a focus session runs its own words stand where the day's do (`SceneSessionWords`), and a part still answers over them.
-/// What is said, and by whom, is decided in `speech` alone.
+/// way. A day without a sentence of its own is told by the person in the picture, or by the sky or the hill where nothing is known of
+/// them (`SceneAnswer.speaker`). While a focus session runs its own words stand where the day's do (`SceneSessionWords`), and a part
+/// still answers over them. What is said, and by whom, is decided in `speech` alone.
 ///
 /// Nothing is guessed (20 November 2026, outside review A-1): the text column at the top (the date, a landing card, the words and
 /// what stands under them) is measured here, the strip at the foot by the page (`footHeight`). The column stands on
@@ -111,9 +112,8 @@ struct SceneHomeOverlay: View {
     private static let columnTop: CGFloat = 2
     /// The air under the column's last line inside its scroll view.
     private static let scrollFoot: CGFloat = 8
-    /// The spots in the notebook the day's words are known by (`changesAsPaper`): the person's own, and a sample day's.
-    private static let ownWords = "home.verdict"
-    private static let sampleWords = "sample.verdict"
+    /// The spot in the notebook the day's words are known by (`changesAsPaper`): the person's own, and a sample day's.
+    private var wordsPlace: String { sample == nil ? "home.verdict" : "sample.verdict" }
 
     var body: some View {
         let parameters: SceneParameters = SceneHomePicture.parameters(model: model, at: date, under: model.chrome)
@@ -162,9 +162,9 @@ struct SceneHomeOverlay: View {
         .onChange(of: frame.readouts.isLoaded, initial: true) { _, isLoaded in
             if isLoaded { onDataRead() }
         }
-        // On the person's own Home the hint has its one day (`SceneTouchHint.shown`).
-        .onChange(of: showsHint(plan), initial: true) { _, shows in
-            if shows, sample == nil { touches.hintShown(today) }
+        // On the person's own Home the hint has its one day (`SceneTouchHint.shown`): the first one it is drawn on.
+        .onChange(of: drawsHint(plan), initial: true) { _, draws in
+            if draws, sample == nil { touches.hintShown(today) }
         }
     }
 
@@ -349,12 +349,14 @@ struct SceneHomeOverlay: View {
     // MARK: - What is said
 
     /// The words at the top at this moment, and whose they are: the one place that decides it. A sample day's own headline, else the
-    /// answer of the part that was touched, else a running focus session's, else the day's; nil: none (the entitlement is pending).
+    /// answer of the part that was touched, else a running focus session's, else the day's, or on a day without a sentence what one
+    /// of the parts says; nil: none (the entitlement is pending, or there is nothing to say and nothing that answers).
     private func speech(_ plan: SceneHomeSketch.Plan) -> SceneSpeech? {
         if let headline = sample?.headline { return Self.sampleSpeech(headline, spokenValue: spokenProgress) }
         guard plan.showsWords else { return nil }
-        if let part = answeredPart(plan) { return answerSpeech(part) }
+        if let part = answeredPart(plan) { return answerSpeech(part, plan) }
         if let words = sessionWords(plan) { return sessionSpeech(words) }
+        if let part = speaker(plan) { return speakerSpeech(part, plan) }
         return daySpeech(plan)
     }
 
@@ -363,12 +365,15 @@ struct SceneHomeOverlay: View {
         touch.part.flatMap { answering(plan).contains($0) ? $0 : nil }
     }
 
+    /// The running session, where Home tells of it in the day's place.
+    private var sessionPanel: FocusPanelState? {
+        sample == nil && frame.layout.showsSessionEntry ? frame.panel : nil
+    }
+
     /// The running session's words where they are what is said: not over an answer, nor over what Home has to say at once (a session
     /// that could not be ended).
     private func sessionWords(_ plan: SceneHomeSketch.Plan) -> SceneSessionWords? {
-        guard sample == nil, plan.showsWords, frame.layout.showsSessionEntry, let panel = frame.panel, answeredPart(plan) == nil else {
-            return nil
-        }
+        guard plan.showsWords, let panel = sessionPanel, answeredPart(plan) == nil else { return nil }
         if case .notice? = frame.verdict?.state { return nil }
         return SceneSessionWords.make(
             stage: HomeFrame.stage(of: panel), end: panel.progress.interval.upperBound, nextWalkMinutes: panel.nextWalkMinutes,
@@ -380,7 +385,7 @@ struct SceneHomeOverlay: View {
     private func sessionSpeech(_ words: SceneSessionWords) -> SceneSpeech {
         let next: String? = words.next?.words(locale)
         return SceneSpeech(
-            voice: .day(place: Self.ownWords), headline: words.headline.words(locale), quieter: next,
+            voice: .day(place: wordsPlace), headline: words.headline.words(locale), quieter: next,
             identifier: AccessibilityID.Focus.headline, spokenValue: next.map { Text(verbatim: $0) }
         )
     }
@@ -398,17 +403,43 @@ struct SceneHomeOverlay: View {
         )
     }
 
-    /// The part's answer, with the fact behind it; a touch opens the part's page.
-    private func answerSpeech(_ part: ScenePart) -> SceneSpeech {
+    /// The part's answer, with the fact behind it; a touch opens the part's page. Where its sentence was the headline already
+    /// (`speakerSpeech`) the words stay as they stand, and only the fact comes in under them.
+    private func answerSpeech(_ part: ScenePart, _ plan: SceneHomeSketch.Plan) -> SceneSpeech {
         let answer: SceneAnswer = frame.answer(part, calendar: .autoupdatingCurrent)
         let sentence: String = answer.sentence.words(locale)
         let said: String? = answer.said?.words(locale)
         let link: String = answer.link.words(locale)
-        let facts: [String] = [said, answer.fact?.words(locale)].compactMap { $0 }
+        let voice: SceneSpeech.Voice = speaker(plan) == part
+            ? .day(place: wordsPlace) : .answer([sentence, said ?? "", link].joined(separator: "\n"))
         return SceneSpeech(
-            voice: .answer([sentence, said ?? "", link].joined(separator: "\n")), headline: sentence, quieter: said, below: .fact(link),
-            touch: { touches.touched(.words, nil) }, open: { touches.open(.page(part.page)) }, identifier: AccessibilityID.Scene.answer,
-            spokenValue: Text(verbatim: facts.joined(separator: ". ")), isPrivate: true
+            voice: voice, headline: sentence, quieter: said, below: .fact(link), touch: { touches.touched(.words, nil) },
+            open: { touches.open(.page(part.page)) }, identifier: AccessibilityID.Scene.answer, spokenValue: spokenFacts(of: answer),
+            isPrivate: true
+        )
+    }
+
+    /// What VoiceOver says after an answer's sentence: what the person said themselves, and the fact.
+    private func spokenFacts(of answer: SceneAnswer) -> Text {
+        let facts: [String] = [answer.said, answer.fact].compactMap { $0?.words(locale) }
+        return Text(verbatim: facts.joined(separator: ". "))
+    }
+
+    /// The part that speaks for a day without a sentence of its own; nil on every other day, while a session's words stand there, and
+    /// while nothing can answer.
+    private func speaker(_ plan: SceneHomeSketch.Plan) -> ScenePart? {
+        guard frame.verdict == nil, sessionPanel == nil else { return nil }
+        return SceneAnswer.speaker(among: answering(plan), person: frame.readouts.figureAge, sky: frame.readouts.weather)
+    }
+
+    /// Its sentence as the day's headline, with nothing under it but the hint on its day: a touch on the words is a touch on the
+    /// part, and the fact comes under them.
+    private func speakerSpeech(_ part: ScenePart, _ plan: SceneHomeSketch.Plan) -> SceneSpeech {
+        let answer: SceneAnswer = frame.answer(part, calendar: .autoupdatingCurrent)
+        return SceneSpeech(
+            voice: .day(place: wordsPlace), headline: answer.sentence.words(locale), below: hint(plan),
+            touch: { touches.touched(.part(part), nil) }, open: { touches.open(.page(part.page)) },
+            identifier: AccessibilityID.Scene.dayVerdict, spokenValue: spokenFacts(of: answer), isPrivate: true
         )
     }
 
@@ -418,7 +449,7 @@ struct SceneHomeOverlay: View {
     /// unsettled picture's sentence, which a first run without a ready night source can show, carries none.
     private func daySpeech(_ plan: SceneHomeSketch.Plan) -> SceneSpeech? {
         guard let verdict = frame.verdict, let sentence = verdict.state.sentence(firstPictureDay: verdict.firstPictureDay) else { return nil }
-        var speech = SceneSpeech(voice: .day(place: sample == nil ? Self.ownWords : Self.sampleWords), headline: sentence)
+        var speech = SceneSpeech(voice: .day(place: wordsPlace), headline: sentence)
         switch verdict.state {
         case .setup:
             speech.touch = actions.openSetup
@@ -445,18 +476,22 @@ struct SceneHomeOverlay: View {
         case .notice, .pendingEntitlement, .locked, .empty:
             break
         }
-        if speech.below == nil, showsHint(plan) {
-            let hint: CatalogLine = SceneTouchHint.line(personAnswers: answering(plan).contains(.you))
-            speech.below = .hint(hint.words(locale))
-        }
+        if speech.below == nil { speech.below = hint(plan) }
         return speech
     }
 
-    /// Whether the line that says the picture can be touched stands under the day's words: while nothing is answered, on the days
+    /// The line that says the picture can be touched, where it stands under the day's words: while nothing is answered, on the days
     /// `SceneTouchHint` gives it. Never with VoiceOver on, which has the key row's buttons and not the picture.
-    private func showsHint(_ plan: SceneHomeSketch.Plan) -> Bool {
-        guard !voiceOver, touch.asked == nil, sessionWords(plan) == nil, !answering(plan).isEmpty else { return false }
-        return touches.hint.stands(on: today, isSample: sample != nil)
+    private func hint(_ plan: SceneHomeSketch.Plan) -> SceneSpeech.Below? {
+        let parts: [ScenePart] = answering(plan)
+        guard !voiceOver, touch.asked == nil, !parts.isEmpty, touches.hint.stands(on: today, isSample: sample != nil) else { return nil }
+        return .hint(SceneTouchHint.line(personAnswers: parts.contains(.you)).words(locale))
+    }
+
+    /// The hint is among the words as they are drawn now: not under a session's, and not where there are no words.
+    private func drawsHint(_ plan: SceneHomeSketch.Plan) -> Bool {
+        guard case .hint? = speech(plan)?.below else { return false }
+        return true
     }
 
     private var today: LocalDay {
