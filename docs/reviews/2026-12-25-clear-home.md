@@ -33,9 +33,12 @@ feels or sounds on a phone waits for the Mac round and is listed at the end.
 - **Open, for others:**
   - Lane D: the sample shows its key row once its readouts serve the `.sleepDuration` and `.steps` series and today's report an action; without them the
     answers stand with "See why" under them.
-  - Lane E: its widget's link should name the parts as `AppCoreConstants.Links.answerParts` has them. A name this build does not know opens the plain Home.
+  - Lane E: its widget's link names the parts as `AppCoreConstants.Links.answerParts` has them (`person`, `recovery`, `energy`; read on `claude/clear-widget`
+    at `f516464b`), and is the plain link where the line was the day's sentence. The names stand in two places (`WidgetFacts.Part`, `Links`), so
+    `AppContractTests` should compare them. A name this build does not know opens the plain Home.
   - Lane F: a focus session can speak through `SceneHomeOverlay.speech` and stand in the foot card's top row (plan 3.10 j). Until then its card stands over the
-    buttons as before and the key row is away.
+    buttons as before and the key row is away. When the session speaks, its start should put a standing answer away (`SceneTouch.putAway`): at an
+    accessibility text size an answer has no time of its own, and the key row that would change it is gone.
 - **The plan's 3.10 to 3.13 win over 3.3 and 3.4** where they differ.
 
 ## Decisions
