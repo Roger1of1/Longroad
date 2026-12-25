@@ -170,6 +170,7 @@ let package = Package(
             sources: [
                 "Insights/TypicalSteps.swift", "Notifications/NotificationChoice.swift", "Notifications/NotificationConsent.swift",
                 "Notifications/NotificationPermission.swift", "Settings/HealthChoice.swift", "Settings/HealthConsent.swift",
+                "Settings/OnboardingFlow.swift", "Settings/OnboardingStep.swift",
             ]
         ),
         .testTarget(
