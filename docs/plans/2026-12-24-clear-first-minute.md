@@ -881,7 +881,8 @@ it ends (`SceneSnapshot.lastNightUntil`), so that what Home prints of the night'
 the steps before it, the day's advice) falls silent with the picture, without a refresh too. The week's recovery stays on Home, which reads it
 from the same report over seven nights; the widget says it only beside the day's advice, and a picture without last night has none.
 
-**(f) VoiceOver**: the control is a button, "What the picture says" / 画里说了什么, with the line as its value; after the touch it reads the line and the two words as one text.
+**(f) VoiceOver**: the control is a button, "What the picture says" / 画里说了什么. Its value is the line and right after it the whole answer, so nobody has to
+find in ten seconds what a touch put there (25 December, after the outside review); after the touch it reads the line and the two words as one text.
 
 **(g) Home says the same numbers** (lane C):
 

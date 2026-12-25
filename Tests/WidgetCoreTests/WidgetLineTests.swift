@@ -158,6 +158,25 @@ struct WidgetLineTests {
         #expect(Self.line(Self.timeline(language: .zhHans), at: Self.now)?.answer?.energy == "精力充足")
     }
 
+    /// An outside review of 25 December 2026: the answer arrived as another element and was gone after ten seconds.
+    @Test("VoiceOver reads the line and the whole answer at once, each word once, and while the answer stands its words")
+    func whatIsSpoken() {
+        #expect(Self.line(Self.timeline(), at: Self.now)?.spoken(.en)
+            == "Take a 25-min walk. 5,800 steps a day, goal 8,000. High energy. 7-night recovery: low")
+        let morning = Self.snapshot(ageSetAt: Fixture.at(hour: 7))
+        #expect(Self.line(Self.timeline(morning), at: Self.now)?.spoken(.en)
+            == "Slept 5 h 50, so you look old. Slept 5 h 50, usually 7 h 36. High energy. 7-night recovery: low")
+        #expect(Self.line(Self.timeline(morning, language: .zhHans), at: Self.now)?.spoken(.zhHans)
+            == "睡了 5 小时 50，显老。睡了 5 小时 50，平常 7 小时 36。精力充足。近 7 晚恢复：偏低")
+        // A line that a touch leaves is not read twice.
+        let late = Self.snapshot(ageSetAt: Fixture.at(hour: 7), cause: .lateBedtime)
+        #expect(Self.line(Self.timeline(late), at: Self.now)?.spoken(.en)
+            == "Late to bed, so you look old. High energy. 7-night recovery: low")
+        let answered = Self.timeline(tap: Self.tapped(), now: Self.now.addingTimeInterval(1)).entries.first?.line
+        #expect(answered?.spoken(.en) == "5,800 steps a day, goal 8,000. High energy. 7-night recovery: low")
+        #expect(WidgetLine(words: WidgetFacts.Words(line: "Waiting on sleep data")).spoken(.en) == "Waiting on sleep data")
+    }
+
     @Test("While the answer stands the app opens on what the line at rest was about")
     func whereTheAppOpens() {
         func about(_ snapshot: SceneSnapshot) -> WidgetFacts.Part? {

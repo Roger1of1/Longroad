@@ -6,7 +6,7 @@ import VitalsCore
 /// the longest scaled a little (`WidgetWordsWidthTests`). Home's own sentences are not here: they come with the picture.
 extension WidgetFacts {
 
-    /// The control over him and over the line, for VoiceOver: a button whose value is the line at rest.
+    /// The control over him and over the line, for VoiceOver: a button whose value is all the picture says (`WidgetLine.spoken`).
     public static let control = LocalizedCopy(en: "What the picture says", zhHans: "画里说了什么")
     /// The small line under the one at rest until the widget has answered a few touches (`WidgetTap.teaches`).
     public static let tapHint = LocalizedCopy(en: "Tap for more", zhHans: "点一下看更多")

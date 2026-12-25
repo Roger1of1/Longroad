@@ -116,6 +116,9 @@ Each finding was checked against the code first.
    baseline, the usual beside it is the last weeks' mean, and any difference was enough. The hours stand beside a child or an old man now only
    when the two are more than 30 minutes apart; else the line is the reason alone ("Slept less, so you look old"), and a touch leaves it.
    *Left, for whoever has Home's words.* `SceneAnswer.slept` prints the two hours under "You slept less, …" at any difference.
+6. **VoiceOver could miss the answer.** True: it came as another element and was gone after ten seconds. The button's value is now the line and the
+   whole answer ("Take a 25-min walk. 5,800 steps a day, goal 8,000. High energy. 7-night recovery: low"), so nothing has to be touched to hear it. A
+   touch still answers and then opens the app.
 
 ## Checks
 
@@ -173,7 +176,8 @@ With the Beta (the build people get) and then, for points 3 and 4, the Internal 
 7. **The looks:** dark, tinted, clear, the largest text size, a sun, a cloud and rain; the words never touch him, the sun or the road.
    Where the phone hides private content while it is locked (StandBy): no words.
 8. **Still:** Reduce Motion on, and Settings, "Moving widget" off: one clean frame of him in the same picture, the words and the touch as before.
-9. **VoiceOver:** "What the picture says, button, Slept 5 h 50, so you look old"; after a double tap the three words as one text.
+9. **VoiceOver:** "What the picture says", then the line and the whole answer, "button"; after a double tap the three words as one text, and
+   another double tap opens the app.
 10. **The night:** near bedtime he sits and rests, and he is still resting at 00:30. At 04:00 the day begins.
 11. **One hour on the Home Screen,** then a workday and a night: the battery's share for Longroad, and whether he ever stood still, black or double.
 12. **A night without the watch.** The next morning: the hill and the sky as the day before, a grown-up in the picture, no hours of sleep on the

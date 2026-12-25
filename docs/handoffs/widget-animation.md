@@ -110,8 +110,9 @@ Three people who had never seen the app were shown the widget alone: "a sticker"
   comes when the new timeline does. Under the line lies such a button too, for a phone that keeps the toggle's touches to its frame.
 - **The touch is stored** as one App Group value, `widget.tap` (`WidgetTap`: the size, the time, how many were answered). A second touch
   while the answer stands changes nothing. Delete All Data clears it.
-- **VoiceOver** hears one button, "What the picture says", with the line as its value, then the picture. Where the system hides private
-  content (a locked phone) no word is drawn.
+- **VoiceOver** hears one button, "What the picture says", then the picture. The button's value is the line and the whole answer
+  (`WidgetLine.spoken`), because the answer stands for ten seconds only. Where the system hides private content (a locked phone) no word
+  is drawn.
 - **To try it without a night:** the Internal build's "Longroad — words test (MVP)". Its small size has the toggle and its medium size
   the button, so one build tries both on a phone. `tools/widget-sim-check.sh` touches the small one.
 - **A cost to know:** the words add no font, no picture and no timer. An entry that is about to answer holds the texts of both states.
