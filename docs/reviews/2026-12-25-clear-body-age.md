@@ -131,3 +131,24 @@ On Linux, no simulator; each on the tree it names. Times and machine load are le
 Text widths, measured with the app's own font files at every text size: every word of the page fits the narrowest column (216 pt, a
 320-pt screen), the widest at AX5 being 202 pt; the card's number with its unit takes 126 of 256 pt at AX5, and "Early" goes under
 it there. On a 375-pt screen and wider it stays beside the number at every size.
+
+## For the Mac round and the phone
+
+Only the Mac can run these:
+
+- Unit tests: `HomeReadoutsModelTests` (`bodyAgeWithoutAnEstimate`, `earlyEstimateFromLatestWeekly`), `SceneScreenModelTests` (the first
+  run's `isReadingHistory`), `SceneFocusSettingsModelTests` (the one switch), `AppCopyLanguageTests`, `SceneServiceTests` and
+  `BodyAgeOptOutSceneTests` (the widget's line).
+- UI tests: `HomeTests.testBodyAgeIsOpenAtOnce`, `NotebookFitTests.testBodyAgePagesFit`, the two body-age audits in
+  `AccessibilityAuditTests`.
+- Screenshots: `detail-bodyAge`, `detail-bodyAgeCalibrating`, `notebook` and `home-more`.
+
+To look at on the phone:
+
+- The page: the number is there in the first frame; "Real age 36" does not touch the pen line, over or under the dashed line; at the
+  largest text size those words stand under the chart, and only the last day is printed.
+- The card in the sheet: "33" with a small "yrs", the sentence under it; "Early" after the number while it is an early one.
+- Settings, Scene & focus: one row, "Show body age". Off, the card, the entry and the widget's line are gone, and the person in the
+  picture keeps changing with the nights. Someone who had hidden body age with either old switch finds it off.
+- The older widget (Release): a tap says "Body age −3 yrs" for three seconds.
+- Without a birthday in Health: "By our formula, your body age differs by", the difference with its sign, no chart.
