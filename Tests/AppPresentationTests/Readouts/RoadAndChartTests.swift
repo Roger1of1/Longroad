@@ -31,15 +31,18 @@ struct RoadAndChartTests {
         let day = RoadReadout.make(
             parameters: Self.parameters(position: 0.624), stepsNow: 6_240.4, projection: Self.projection(from: 6_240.4, to: 9_137)
         )
-        #expect(day == .reading(RoadReadout(position: 0.624, steps: 6_240, byBedtime: 9_100)))
+        let reading = RoadReadout(position: 0.624, steps: 6_240, heading: 9_100)
+        #expect(day == .reading(reading) && reading.byBedtime == 9_100)
         #expect(StepsCurve.estimate(9_150) == 9_200 && StepsCurve.estimate(9_149) == 9_100)
 
         let noPace = RoadReadout.make(parameters: Self.parameters(position: 0.07), stepsNow: 520, projection: nil)
-        #expect(noPace == .reading(RoadReadout(position: 0.07, steps: 520, byBedtime: nil)))
+        #expect(noPace == .reading(RoadReadout(position: 0.07, steps: 520, heading: nil)))
         let evening = RoadReadout.make(
             parameters: Self.parameters(position: 0.9), stepsNow: 9_120, projection: Self.projection(from: 9_120, to: 9_140)
         )
-        #expect(evening == .reading(RoadReadout(position: 0.9, steps: 9_120, byBedtime: nil)), "\"9,120 steps, about 9,100 by bedtime\" says nothing")
+        let atRest = RoadReadout(position: 0.9, steps: 9_120, heading: 9_120)
+        #expect(evening == .reading(atRest), "the day's own number is never under the steps so far")
+        #expect(atRest.byBedtime == nil, "\"9,120 steps, about 9,100 by bedtime\" says nothing")
     }
 
     @Test("No picture, no step sample or a broken place on the road: waiting, never a card of steps without a number; zero steps are a reading")
@@ -49,9 +52,9 @@ struct RoadAndChartTests {
         #expect(RoadReadout.make(parameters: Self.parameters(position: 0.3), stepsNow: nil, projection: nil) == .waiting)
         #expect(RoadReadout.make(parameters: Self.parameters(position: .nan), stepsNow: 100, projection: nil) == .waiting)
         let zero = RoadReadout.make(parameters: Self.parameters(position: 0), stepsNow: 0, projection: nil)
-        #expect(zero == .reading(RoadReadout(position: 0, steps: 0, byBedtime: nil)))
+        #expect(zero == .reading(RoadReadout(position: 0, steps: 0, heading: nil)))
         let over = RoadReadout.make(parameters: Self.parameters(position: 1.2), stepsNow: 12_000, projection: nil)
-        #expect(over == .reading(RoadReadout(position: 1, steps: 12_000, byBedtime: nil)))
+        #expect(over == .reading(RoadReadout(position: 1, steps: 12_000, heading: nil)))
     }
 
     // MARK: - 时长

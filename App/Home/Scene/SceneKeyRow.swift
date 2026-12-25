@@ -14,7 +14,8 @@ import SwiftUI
 ///   That it all fits, on every phone, is `SceneKeyCellTests`'.
 /// - **At the accessibility text sizes** the three pieces stand alone on one line, and the answer at the top has the words.
 /// - **The cell that answers** lies on the notebook's clear blue with its word in pen.
-/// - **VoiceOver** meets three buttons that each say the reading's name and its whole answer; a double tap opens its page.
+/// - **VoiceOver** meets three buttons, Energy, Recovery and You today (`SceneKeyCell.spokenName`), that each say their whole answer; a
+///   double tap opens the page. Voice Control knows them by these names and by the words that are seen on them.
 /// - **Before Home's readings are read** there are no cells and the row keeps its place, so that nothing moves when they come.
 struct SceneKeyRow: View {
     let cells: [SceneKeyCell]
@@ -51,11 +52,17 @@ struct SceneKeyRow: View {
         .buttonStyle(SceneFootCellButtonStyle(isChosen: isChosen))
         .privacySensitive()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(ReadoutText.plainName(cell.id.page)))
+        .accessibilityLabel(Text(verbatim: cell.spokenName.words(locale)))
+        .accessibilityInputLabels(inputLabels(cell))
         .accessibilityValue(Text(verbatim: spoken(cell.answer)))
         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { open(cell.id) }
         .accessibilityIdentifier(AccessibilityID.Scene.keyCell(cell.id.rawValue))
+    }
+
+    /// What Voice Control hears the cell by: its name, or the words that are seen on it ("Tap Yesterday").
+    private func inputLabels(_ cell: SceneKeyCell) -> [Text] {
+        [cell.spokenName, cell.label, cell.value].map { Text(verbatim: $0.words(locale)) }
     }
 
     /// The answer as the headline would say it, with what the person said about themselves where that is another word.

@@ -266,8 +266,11 @@ struct WidgetFactsTests {
         #expect(hill.answer == WidgetFacts.Words(line: pair, recovery: "7-night recovery: low"))
         let bare = Self.said(Self.picture(slope: .care, weather: nil))
         #expect(bare.rest.line == "7-night recovery: low" && bare.answer == nil, "nothing more to say, so nothing to touch")
+        // No reading at all: the night is still on its way, as Home's cells and Details say. Until later on 25 December 2026 the line was
+        // "No recovery reading", as if none would come.
         let nothing = Self.said(Self.picture(weather: nil, sketch: [.dashedGround, .emptySky]))
-        #expect(nothing.rest.line == "No recovery reading" && nothing.answer == nil, "the line is never empty")
+        #expect(nothing.rest.line == "Waiting on sleep data" && nothing.answer == nil, "the line is never empty")
+        #expect(Self.said(Self.picture(weather: nil, sketch: [.dashedGround, .emptySky]), .zhHans).rest.line == "等待昨晚的数据")
     }
 
     @Test("An end is said to the quarter hour, never one that has passed, and written as the day's sentence writes a time")
@@ -307,6 +310,13 @@ struct WidgetFactsTests {
             let dashed = Self.said(Self.picture(slope: slope, sketch: [.dashedGround]))
             #expect(dashed.answer?.recovery == "No recovery reading", "\(slope): the angle is no reading")
         }
+        // A dashed road under an empty sky waits for last night, as Home's cell says; under a sky there is no reading today.
+        let awaited = Self.picture(weather: nil, says: "In bed by 11 PM", advice: Self.bed, sketch: [.dashedGround, .emptySky])
+        #expect(Self.said(awaited).answer?.recovery == "7-night recovery: waiting")
+        #expect(Self.said(awaited, .zhHans).answer?.recovery == "近 7 晚恢复：等数据")
+        // A line that says why itself is not answered with "no reading".
+        let pending = Self.picture(says: "Waiting on sleep data", sketch: [.dashedGround])
+        #expect(Self.said(pending).answer == WidgetFacts.Words(line: "Waiting on sleep data", energy: "High energy"))
         for (weather, text) in [(Weather.clear, "High energy"), (.cloudy, "Medium energy"), (.rain, "Low energy")] {
             #expect(Self.said(Self.picture(weather: weather)).answer?.energy == text)
             #expect(Self.said(Self.picture(weather: weather, says: "In bed by 11 PM", advice: Self.bed, sketch: [.emptySky])).answer?.energy == nil)

@@ -18,7 +18,7 @@ struct HomeSummaryTests {
         remaining: ReadoutFixtures.hours(4), next: [], strip: [], stripEnd: ReadoutFixtures.now.addingTimeInterval(ReadoutFixtures.hours(8)),
         forecastAt: ReadoutFixtures.now
     ))
-    static let road = RoadReadout.State.reading(RoadReadout(position: 0.624, steps: 6_240, byBedtime: 9_100))
+    static let road = RoadReadout.State.reading(RoadReadout(position: 0.624, steps: 6_240, heading: 9_100))
 
     static func summary(
         access: HomeLayout.Access = .open, isLoaded: Bool = true, slope: SlopeReadout.State = slope,
@@ -57,7 +57,7 @@ struct HomeSummaryTests {
 
     @Test("First run: the steps alone (recovery and energy wait for the first night)")
     func firstRun() {
-        let first = RoadReadout.State.reading(RoadReadout(position: 0.12, steps: 1_200, byBedtime: nil))
+        let first = RoadReadout.State.reading(RoadReadout(position: 0.12, steps: 1_200, heading: nil))
         #expect(Self.summary(slope: .waiting(.firstData), weather: .waiting, road: first) == HomeSummary(parts: [.steps(1_200)]))
     }
 

@@ -38,10 +38,10 @@ struct SlopeDetailPage: View {
         }
     }
 
-    /// The nights the word speaks of; "On hold" without a reading.
+    /// The nights the word speaks of; "On hold" while last night is on its way, and nothing where no reading is.
     private var stamp: Text? {
-        if case .waiting = readouts.slope { return Text("detail.stamp.onHold") }
-        return HomeLayout.Entry.slope.notebookTime
+        guard case .waiting(let wait) = readouts.slope else { return HomeLayout.Entry.slope.notebookTime }
+        return wait.kind == .waiting ? Text("detail.stamp.onHold") : nil
     }
 }
 
@@ -177,11 +177,11 @@ private struct SlopeWaitingBody: View {
         return model.nightSource == .appleWatch
     }
 
-    /// What it waits for; on a day it cannot judge, why ("Too few nights this week").
+    /// What it waits for, or how long learning takes; on a day that gets no reading, why ("Too few nights this week").
     private var lead: LocalizedStringKey {
         switch wait {
-        case .firstData: "detail.slope.wait.lead.firstData"
         case .lastNight: "detail.slope.wait.lead.lastNight"
+        case .firstData, .notAssessed(.bandNotEstablished): "detail.slope.wait.lead.learning"
         case .notAssessed(let reason): ReadoutText.hazeReason(reason)
         }
     }

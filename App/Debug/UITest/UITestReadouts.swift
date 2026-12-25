@@ -47,6 +47,8 @@ enum UITestReadouts {
             script = goDownhillSeat
         case .homeSteepRainSeat:
             script = steepRainSeat
+        case .homeNoAdvice:
+            script = noAdvice
         }
         return ExampleDay.make(script, at: now, calendar: calendar, language: language)
     }
@@ -63,6 +65,15 @@ enum UITestReadouts {
     static var oldTimer: ExampleDay.Script {
         var script = ExampleDay.Script.calibrated
         script.figureAges = [.child, .middle, .middle, .old, .child, .middle, .old]
+        return script
+    }
+
+    /// `oldTimer`'s day without its walk (25 December 2026): a settled picture with no sentence of its own, so that the person tells of
+    /// the day on the scene Home (`SceneAnswer.speaker`), with a reason and two numbers behind it. Not a sample anyone sees: the
+    /// screenshot tour's `home-scene-noAdvice` stop, `HomeAnswersTests` and the smoke test use it.
+    static var noAdvice: ExampleDay.Script {
+        var script = oldTimer
+        script.action = nil
         return script
     }
 

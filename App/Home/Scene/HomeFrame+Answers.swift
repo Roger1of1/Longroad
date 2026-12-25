@@ -23,7 +23,7 @@ extension HomeFrame {
         answeringParts.map { part in
             let answer: SceneAnswer = answer(part, calendar: calendar)
             return switch part {
-            case .sky: SceneKeyCell.sky(readouts.weather, answer: answer)
+            case .sky: SceneKeyCell.sky(readouts.weather, spirit: readouts.energy, answer: answer)
             case .hill: SceneKeyCell.hill(readouts.slope, answer: answer)
             case .you: SceneKeyCell.you(readouts.figureAge, answer: answer)
             }
@@ -36,8 +36,8 @@ extension HomeFrame {
         guard readouts.isLoaded, let state = verdict?.state, case .subtitle(let sentence) = state,
               state.todayLine == .subtitle(isSystemState: false) else { return nil }
         return SceneDayAdvice.make(
-            sentence: sentence, action: readouts.action, slope: readouts.slope, typicalSteps: readouts.typicalSteps,
-            ageYears: readouts.actualAge, pages: layout.entries
+            sentence: sentence, action: readouts.action, slope: readouts.slope, road: readouts.road,
+            typicalSteps: readouts.typicalSteps, pages: layout.entries
         )
     }
 }

@@ -57,6 +57,10 @@ enum UITestScenario: String {
     /// `homeSteepRain`'s Recover morning with the child seated on the very steep slope (5 December 2026): resting, the seat of a
     /// Recover morning, tired in the rain (`UITestReadouts.steepRainSeat`).
     case homeSteepRainSeat
+    /// Home on a day that asks for nothing (25 December 2026, D-UI-25): `homeOldTimer`'s without its walk, as somebody new has it for
+    /// their first six weeks, and everybody late in the evening. The scene Home's words are the person's answer then
+    /// (`UITestReadouts.noAdvice`).
+    case homeNoAdvice
     /// Any launch after "Look around first" (25 December 2026, D-UI-25): the first run is behind, Health and notifications are put off and
     /// the system has been asked for neither. With `-DVHome scene` a sample day stands on Home.
     case homeLookingAround

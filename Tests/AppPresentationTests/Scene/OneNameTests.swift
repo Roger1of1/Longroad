@@ -55,6 +55,38 @@ struct OneNameTests {
         #expect(Self.text.words(SceneAnswerTests.hill(hill.tier).sentence, .chinese).contains(hill.chinese))
     }
 
+    struct Dashed: Sendable, CustomTestStringConvertible {
+        let wait: SlopeReadout.Wait
+        /// The end of the entry of the card's and the page's title ("home.slope.wait.learning").
+        let title: String
+        /// What the cell, the answer and the title have in common, in each language.
+        let english: String
+        let chinese: String
+
+        var testDescription: String { english }
+    }
+
+    /// The titles are chosen by the same `SlopeReadout.Wait.kind` in the app target (`ReadoutText.slopeWaitTitle`).
+    @Test("A recovery that has no reading is called the same too: awaited, still being learned, or none today", arguments: [
+        Dashed(wait: .lastNight, title: "lastNight", english: "sleep", chinese: "昨晚的"),
+        Dashed(wait: .firstData, title: "learning", english: "learn", chinese: "了解"),
+        Dashed(wait: .notAssessed(.bandNotEstablished), title: "learning", english: "learn", chinese: "了解"),
+        Dashed(wait: .notAssessed(.travelNotAssessed), title: "none", english: "reading", chinese: "读数"),
+        Dashed(wait: .notAssessed(.weekWindowThin), title: "none", english: "reading", chinese: "读数"),
+    ])
+    func dashedRoad(_ dashed: Dashed) throws {
+        let cell: SceneKeyCell = SceneKeyCellTests.hill(waiting: dashed.wait)
+        for (language, word) in [(CatalogText.Language.english, dashed.english), (.chinese, dashed.chinese)] {
+            let title: String = Self.inside(try Self.value("home.slope.wait.\(dashed.title)", language))
+            let answer: String = Self.inside(Self.text.words(cell.answer.sentence, language))
+            #expect(title.contains(word) && answer.contains(word), "\(title) / \(answer)")
+            // The cell has room for a word or two: the first of the title's, or its reading.
+            let value: String = Self.inside(Self.text.words(cell.value, language))
+            #expect(dashed.wait.kind == .waiting ? value == (language == .english ? "waiting" : "等数据") : value.contains(word), "\(value)")
+        }
+        #expect(try Self.value("home.slope.wait.\(dashed.title)", .english).hasPrefix(Self.text.words(cell.value, .english)))
+    }
+
     // MARK: Energy
 
     struct Sky: Sendable, CustomTestStringConvertible {

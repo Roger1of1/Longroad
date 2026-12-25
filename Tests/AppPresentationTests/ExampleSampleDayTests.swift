@@ -45,13 +45,13 @@ struct ExampleSampleDayTests {
         Story(
             day: .rested, tier: .go, band: .above, mornings: 4, percentOffUsual: 9, sky: .clear, next: [(.cloudy, [14, 45]), (.rain, [20, 30])],
             energy: .high, age: .child, reason: .sleepLength, week: [.middle, .middle, .old, .middle, .middle, .child, .child],
-            asleepMinutes: 500, steps: 3_240, stepsByBedtime: 8_300,
+            asleepMinutes: 500, steps: 3_240, stepsByBedtime: 5_800,
             sentence: (.walk, ActionParameters(walkMinutes: 25), 1), posture: .walking
         ),
         Story(
             day: .usual, tier: .steady, band: .within, mornings: 14, percentOffUsual: 0, sky: .cloudy, next: [(.clear, [11, 30]), (.rain, [20, 30])],
             energy: .steady, age: .middle, reason: .usual, week: [.middle, .child, .middle, .old, .middle, .middle, .middle],
-            asleepMinutes: 450, steps: 2_610, stepsByBedtime: 8_300,
+            asleepMinutes: 450, steps: 2_610, stepsByBedtime: 5_800,
             sentence: (.walk, ActionParameters(walkMinutes: 25), 1), posture: .walking
         ),
         Story(
@@ -196,7 +196,9 @@ struct ExampleSampleDayTests {
         }
     }
 
-    @Test("The walk is as long as his typical day makes it (goal 8,000), and with it the day comes to the steps by bedtime")
+    /// The day's own number leaves the walk out: until later on 25 December 2026 both days headed for 8,300 by themselves, and the walk's
+    /// line named the same 8,300.
+    @Test("The walk is as long as his typical day makes it (goal 8,000); the day heads for that same number, and with the walk for 8,300")
     func walk() async throws {
         let calendar = try ExampleHomeTests.calendar()
         for story in Self.stories {
@@ -209,7 +211,8 @@ struct ExampleSampleDayTests {
             let minutes = try #require(story.sentence.parameters.walkMinutes)
             let steps = TypicalSteps.behindWalk(minutes: minutes, typical: typical, ageYears: 40)
             #expect(steps == WalkSteps(typical: 5_800, goal: 8_000), "\(story.day): his steps gave the walk its length")
-            #expect(typical + 100 * Double(minutes) == story.stepsByBedtime, "\(story.day): one number, wherever it is read")
+            #expect(story.stepsByBedtime == typical, "\(story.day): an ordinary day's steps, without the walk")
+            #expect(story.stepsByBedtime + 100 * Double(minutes) == 8_300, "\(story.day): what the walk's line says (`touches`)")
         }
     }
 
@@ -269,15 +272,17 @@ struct ExampleSampleDayTests {
             let energy = try #require(readouts.energy(drawn: drawn, at: home.now))
             let slope = try #require(readouts.slope(drawn: drawn, firstRun: false, hrv: nil))
             let age = try #require(readouts.figureAge(drawn: drawn))
-            // As Home puts them together (`HomeFrame.answer`, `HomeFrame.dayAdvice`).
+            // As Home puts them together (`HomeFrame.answer`, `HomeFrame.dayAdvice`, `HomeReadouts.make`).
             let answers: [SceneAnswer] = [
                 SceneAnswer.sky(sky, spirit: energy, at: home.now, calendar: calendar),
                 SceneAnswer.hill(slope, percent: readouts.recoveryPercent(drawn: drawn)),
                 SceneAnswer.you(age, sleep: readouts.sleepAgainstUsual(drawn: drawn)),
             ]
+            let steps = try #require(readouts.todayDetail)
             let advice = SceneDayAdvice.make(
-                sentence: sentence, action: readouts.todayReport(drawn: drawn)?.action, slope: slope, typicalSteps: readouts.typicalSteps,
-                ageYears: readouts.actualAge, pages: HomeLayout.Entry.allCases
+                sentence: sentence, action: readouts.todayReport(drawn: drawn)?.action, slope: slope,
+                road: RoadReadout.make(parameters: drawn.base, stepsNow: steps.stepsNow, projection: steps.stepsProjection),
+                typicalSteps: readouts.typicalSteps, pages: HomeLayout.Entry.allCases
             )
             var lines: [CatalogLine] = answers.flatMap { [$0.sentence, $0.link] }
             lines.append(try #require(advice.fact, "\(story.day): the day's sentence has its reason"))

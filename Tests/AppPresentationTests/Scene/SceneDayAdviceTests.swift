@@ -19,12 +19,17 @@ struct SceneDayAdviceTests {
     }
 
     private static func advice(
-        _ sentence: String, _ action: ActionLineFact?, tier: StatusTier = .steady, steps: Double? = nil, age: Int? = 34,
-        pages: [HomeLayout.Entry] = everyPage
+        _ sentence: String, _ action: ActionLineFact?, tier: StatusTier = .steady, road: RoadReadout.State = .waiting,
+        typical: Double? = nil, pages: [HomeLayout.Entry] = everyPage
     ) -> SceneDayAdvice {
         SceneDayAdvice.make(
-            sentence: sentence, action: action, slope: slope(tier), typicalSteps: steps, ageYears: age, pages: pages
+            sentence: sentence, action: action, slope: slope(tier), road: road, typicalSteps: typical, pages: pages
         )
+    }
+
+    /// Today's steps so far and where they are heading by bedtime, as the Steps page has them.
+    private static func today(_ steps: Int, heading: Int?) -> RoadReadout.State {
+        .reading(RoadReadout(position: 0.4, steps: steps, heading: heading))
     }
 
     /// The sentence the engine writes for `fact`, in `language`: what Home shows.
@@ -54,7 +59,7 @@ struct SceneDayAdviceTests {
         for (target, page) in [(ActionID.walk, HomeLayout.Entry.road), (.easyDay, .slope), (.bedtime, .figureAge), (.extraSleep, .figureAge)] {
             for sentence in ActionConstants.Copy.consolidation[target] ?? [] {
                 for language in CopyLanguage.allCases {
-                    let advice = Self.advice(sentence.text(language), hold, tier: .recover, steps: 5_600)
+                    let advice = Self.advice(sentence.text(language), hold, tier: .recover, typical: 5_600)
                     #expect(advice == SceneDayAdvice(fact: nil, page: page), "\(sentence.text(language))")
                 }
             }
@@ -71,35 +76,51 @@ struct SceneDayAdviceTests {
     func otherSentences() throws {
         let walk: ActionLineFact = Self.action(.walk, parameter: 25)
         #expect(Self.advice("Last night isn't in yet", walk) == .none)
-        #expect(Self.advice(try Self.sentence(Self.action(.walk, parameter: 30)), walk, steps: 5_600) == .none)
+        #expect(Self.advice(try Self.sentence(Self.action(.walk, parameter: 30)), walk, typical: 5_600) == .none)
         #expect(Self.advice("Take it easy today", nil, tier: .recover) == .none)
         #expect(Self.advice("", walk) == .none)
     }
 
     // MARK: The facts
 
-    @Test("A walk worked out from the person's own steps says what it makes of the day", arguments: [
-        // A gap of 2,400 steps is 24 minutes, said as 25: 5,600 and 2,500 more.
-        (5_600.0, 25.0, "That brings today to about 8,100 steps", "走完今天差不多 8,100 步"),
-        // A day of 8,000 and more: the shortest walk.
-        (8_340, 15, "That brings today to about 9,800 steps", "走完今天差不多 9,800 步"),
-        // Far under the mark: the longest one, and the total falls short of it.
-        (1_210, 45, "That brings today to about 5,700 steps", "走完今天差不多 5,700 步"),
+    /// Until later on 25 December 2026 the sum was always a typical day's, and only where that day had given the walk its length: a
+    /// sentence about today that did not count today's steps.
+    @Test("A walk says what it makes of today: the steps by bedtime, as the Steps page gives them, and 100 for each minute", arguments: [
+        // The sample's day: 2,610 so far, about 5,800 by bedtime.
+        (2_610, 5_800, 25.0, "That brings today to about 8,300 steps", "走完今天差不多 8,300 步"),
+        // 6 PM on a long day. A typical day of 5,800 would have said 8,300: fewer than there are already.
+        (9_400, 10_000, 25, "That brings today to about 12,500 steps", "走完今天差不多 12,500 步"),
+        // A quiet day heads for less than a typical one, and the walk is counted from there.
+        (900, 3_100, 45, "That brings today to about 7,600 steps", "走完今天差不多 7,600 步"),
+        // The pace leads no further than the steps so far, which are then the day's own number.
+        (9_120, 9_120, 15, "That brings today to about 10,600 steps", "走完今天差不多 10,600 步"),
     ])
-    func walks(steps: Double, minutes: Double, english: String, chinese: String) throws {
+    func walks(steps: Int, heading: Int, minutes: Double, english: String, chinese: String) throws {
         let fact: ActionLineFact = Self.action(.walk, parameter: minutes)
-        let line = try #require(Self.advice(try Self.sentence(fact), fact, steps: steps).fact)
+        let advice = Self.advice(try Self.sentence(fact), fact, road: Self.today(steps, heading: heading), typical: 5_800)
+        let line = try #require(advice.fact)
         #expect(CatalogText.shared.words(line, .english) == english)
         #expect(CatalogText.shared.words(line, .chinese) == chinese)
     }
 
-    @Test("The first months' walk is the same for everyone, so it says nothing of the person's steps")
+    @Test("Without a number for bedtime the typical day stands in, never with fewer steps than there are; without either, nothing is said")
+    func walksWithoutAPace() throws {
+        let fact: ActionLineFact = Self.action(.walk, parameter: 25)
+        let sentence: String = try Self.sentence(fact)
+        let about: (Int) -> CatalogLine = { CatalogLine("scene.answer.fact.steps \(CatalogLine.text)", .count($0)) }
+        #expect(Self.advice(sentence, fact, road: .waiting, typical: 5_640).fact == about(8_100), "no steps today yet")
+        #expect(Self.advice(sentence, fact, road: Self.today(520, heading: nil), typical: 5_640).fact == about(8_100), "no usual bedtime")
+        #expect(Self.advice(sentence, fact, road: Self.today(9_400, heading: nil), typical: 5_800).fact == about(11_900), "late at night")
+        #expect(Self.advice(sentence, fact, road: .waiting, typical: nil) == SceneDayAdvice(fact: nil, page: .road))
+        #expect(Self.advice(sentence, fact, road: Self.today(520, heading: nil), typical: nil).fact == nil, "520 so far is no day's number")
+    }
+
+    @Test("The first months' walk is as long for everyone; its sum is today's all the same")
     func coldStartWalk() throws {
         let fact: ActionLineFact = Self.action(.walk, parameter: Double(ActionConstants.Parameters.walkColdStartMinutes))
-        #expect(Self.advice(try Self.sentence(fact), fact, steps: 3_000).fact == nil, "3,000 steps would have asked for 45 minutes")
-        #expect(Self.advice(try Self.sentence(fact), fact, steps: nil).fact == nil, "too few days to speak of a usual one")
-        #expect(Self.advice(try Self.sentence(fact), fact, steps: 5_600, age: nil).fact == nil, "no age, no goal")
-        #expect(Self.advice(try Self.sentence(fact), fact, steps: 5_600, age: 64).fact == nil, "at 64 the goal is 6,000: 15 minutes")
+        let advice = Self.advice(try Self.sentence(fact), fact, road: Self.today(1_400, heading: 4_000), typical: nil)
+        let minutes: Int = ActionConstants.Parameters.walkColdStartMinutes
+        #expect(advice.fact == CatalogLine("scene.answer.fact.steps \(CatalogLine.text)", .count(4_000 + 100 * minutes)))
     }
 
     @Test("An easy day because of recovery shows the hill's own answer", arguments: [TriggerSource.hrvBelowBand, .hrvDailyDrop])
