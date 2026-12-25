@@ -153,11 +153,15 @@ extension ExampleDay {
 
     public struct ActionStep: Sendable, Equatable {
         public let id: ActionID
+        /// What the engine would have found that asks for it: what a touch on the day's sentence answers comes from here
+        /// (`SceneDayAdvice`).
+        public let source: TriggerSource
         public let parameters: ActionParameters
         public let variant: Int
 
-        public init(id: ActionID, parameters: ActionParameters, variant: Int) {
+        public init(id: ActionID, source: TriggerSource, parameters: ActionParameters, variant: Int) {
             self.id = id
+            self.source = source
             self.parameters = parameters
             self.variant = variant
         }
@@ -208,7 +212,9 @@ extension ExampleDay.Script {
             ExampleDay.WeatherStep(hoursFromNow: 4 + 10.0 / 60, weather: .cloudy),
             ExampleDay.WeatherStep(hoursFromNow: 10, weather: .rain),
         ]
-        script.action = ExampleDay.ActionStep(id: .walk, parameters: ActionParameters(walkMinutes: 25), variant: 1)
+        script.action = ExampleDay.ActionStep(
+            id: .walk, source: .behaviorAge, parameters: ActionParameters(walkMinutes: 25), variant: 1
+        )
         // The ledger's columns show, oldest first: these six nights and then last night (7 h 20 min); these six days and today.
         script.sleepNights = nights(21, around: 7.6, scale: 0.15) + [8.1, 7.6, 7.4, 5.9, 8.0, nil]
         script.usualSleepHours = 7.6
@@ -290,7 +296,7 @@ extension ExampleDay.Script {
             ExampleDay.WeatherStep(hoursFromNow: 1 + 50.0 / 60, weather: .cloudy),
             ExampleDay.WeatherStep(hoursFromNow: 5 + 10.0 / 60, weather: .rain),
         ]
-        script.action = ExampleDay.ActionStep(id: .easyDay, parameters: .none, variant: 0)
+        script.action = ExampleDay.ActionStep(id: .easyDay, source: .hrvBelowBand, parameters: .none, variant: 0)
         return script
     }
 }
@@ -441,7 +447,7 @@ extension ExampleDay {
         }
 
         /// A scored night: readiness takes the 7-night mean and the band from that night of the HRV series (the readout and the
-        /// chart share one source); body age is that week's released value.
+        /// chart share one source); body age is that week's released value. Last night's holds the day's advice, as a settlement's does.
         func scoredReport(day: LocalDay, tier: StatusTier, isLastNight: Bool) -> DailyReport {
             let wakeDay = day.adding(days: 1)
             let daysAgo = Double(LocalDay.days(from: wakeDay, to: today))
@@ -462,9 +468,20 @@ extension ExampleDay {
                 generatedAt: now.addingTimeInterval(-daysAgo * Self.day - script.hoursAwake * Self.hour + 10 * 60),
                 versions: Self.versions, settlementKind: .final, coverage: coverage,
                 baseline: BaselineDepth(validHRVNights: 60, bandEstablished: true), confidence: script.confidence, haze: .clear,
-                readiness: readiness, offSignal: .none, bodyAge: bodyAgeSummary(), action: nil, feel: nil, dataNotes: [], revision: nil,
-                wakeDay: wakeDay
+                readiness: readiness, offSignal: .none, bodyAge: bodyAgeSummary(), action: isLastNight ? actionLine() : nil, feel: nil,
+                dataNotes: [], revision: nil, wakeDay: wakeDay
             )
+        }
+
+        /// The day's advice as a report carries it (`InsightsInputsBuilder.actionLine`): the line of it that Home shows is `subtitle()`.
+        func actionLine() -> ActionLineFact? {
+            script.action.map { step in
+                let parameter: Int? = step.parameters.walkMinutes ?? step.parameters.bedtimeMinuteOfDay ?? step.parameters.extraSleepMinutes
+                return ActionLineFact(
+                    actionKey: step.id.rawValue, variant: step.variant, sourceKey: step.source.rawValue, parameter: parameter.map(Double.init),
+                    basisDays: nil
+                )
+            }
         }
 
         /// Last night pending (Apple Watch only, before the sync): a provisional settlement, no sleep record, full haze (awaiting
