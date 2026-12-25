@@ -66,13 +66,14 @@ enum ReadoutFixtures {
         MetricContribution(metric: metric, deviation: years, years: years, weight: weight, retention: 0.5, isGreyed: greyed)
     }
 
-    /// 一次周更估计：中心 Δ、区间两端（Δ 年）、显示整数（nil = 校准中）。
+    /// 一次周更估计：中心 Δ、区间两端（Δ 年）、显示整数（nil = 校准中）；`missing`: what stands in the way of a number.
     static func estimate(
-        delta: Double, lower: Double, upper: Double, displayed: Int?, contributions: [MetricContribution]? = nil, weekIndex: Int = 352
+        delta: Double, lower: Double, upper: Double, displayed: Int?, missing: BaselineAgeEstimate.Missing? = nil,
+        contributions: [MetricContribution]? = nil, weekIndex: Int = 352
     ) -> BaselineAgeEstimate {
         let interval = AgeInterval(systematic: lower...upper, statisticalHalfWidth: 0, biasHalfWidth: 0)
         return BaselineAgeEstimate(
-            delta: delta, interval: interval, displayedDelta: displayed, isCalibrating: displayed == nil,
+            delta: delta, interval: interval, displayedDelta: displayed, isCalibrating: displayed == nil, missing: missing,
             contributions: contributions ?? AgeMetric.allCases.map { contribution($0, years: -0.5) },
             weekIndex: weekIndex
         )

@@ -196,6 +196,13 @@ struct WeeklyAgeUpdaterTests {
         #expect(stored([.sleepRHR: observation(52), .vo2Max: observation(47, isStale: true)], missing: nil).earlyDelta(ageYears: 40) == nil)
         #expect(stored([.sleepRHR: observation(52), .vo2Max: observation(47)], missing: nil).earlyDelta(ageYears: 40) == -3)
         #expect(stored([.sleepRHR: observation(52), .vo2Max: observation(47)], missing: .nights).earlyDelta(ageYears: 40) == nil)
+        // What such an estimate still needs: what it says, and for one that does not say, the reading that is not counted.
+        #expect(stored(heartRateOnly, missing: nil).stillNeeds == .cardioFitness)
+        #expect(stored([.sleepRHR: observation(52), .vo2Max: observation(47)], missing: nil).stillNeeds == nil)
+        #expect(stored([.sleepRHR: observation(52), .vo2Max: observation(47)], missing: .nights).stillNeeds == .nights)
+        // Without a birthday there is no age to raise the number to.
+        #expect(stored([.sleepRHR: observation(52), .vo2Max: observation(47)], missing: nil).earlyDelta(ageYears: 19) == -1)
+        #expect(stored([.sleepRHR: observation(52), .vo2Max: observation(47)], missing: nil).earlyDelta(ageYears: nil) == -3)
     }
 
     // MARK: - No number (AgeEngine 3.7.1, the plan of 24 December 2026, 4.3)

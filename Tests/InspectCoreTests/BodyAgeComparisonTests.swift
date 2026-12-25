@@ -82,7 +82,7 @@ struct BodyAgeComparisonTests {
         let without = lines(inputs(age: 36, fitness: nil, heartRate: 54, regularity: 85, speed: 1.3), readings: [])
         #expect(without.contains("| VO2 max | 没有 | 48.9 | 0.6 | 不计 | 41.9 | 0.8 | 不计 |"))
         #expect(without.contains("| 显示 |  |  |  | -1（35 岁） |  |  | 没有数字（缺心肺适能） |"))
-        let young = lines(inputs(age: 20, fitness: 60, heartRate: 48, regularity: 90, speed: 1.3), readings: readings(daysAgo: [1], 60))
-        #expect(young.contains("| 显示 |  |  |  | -3（17 岁） |  |  | -2（18 岁） |"))
+        let young = lines(inputs(age: 19, fitness: 60, heartRate: 48, regularity: 90, speed: 1.3), readings: readings(daysAgo: [1], 60))
+        #expect(young.contains("| 显示 |  |  |  | -2（17 岁） |  |  | -1（18 岁） |"))
     }
 }

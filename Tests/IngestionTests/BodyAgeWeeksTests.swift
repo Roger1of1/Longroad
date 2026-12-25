@@ -1,5 +1,6 @@
 import AgeEngine
 import Foundation
+import Insights
 import Testing
 @testable import Ingestion
 
@@ -45,6 +46,31 @@ struct BodyAgeWeeksTests {
         #expect(numbers([monday, thursday]) == [-3])
         // A row of the old formula settled later in that week (a second device, an import) does not take the week from the new one.
         #expect(numbers([Settlement(day: 26, -1, version: "3.7.1"), thursday]) == [-3])
+    }
+
+    @Test("What is left out for its formula: the older weeks with a number, except the week of the update, which has its new one")
+    func leftOut() {
+        let old = [Settlement(day: 0, -1, version: ""), Settlement(day: 7, nil, version: "3.7.0"), Settlement(day: 14, 0, version: "3.7.1")]
+        let update = [Settlement(day: 21, -1, version: "3.7.1"), Settlement(day: 24, -3)]
+        #expect(BodyAgeWeeks.leftOut(old + update).map(\.ageWeekIndex) == [100, 102])
+        #expect(BodyAgeWeeks.leftOut(update).isEmpty)
+        #expect(BodyAgeWeeks.leftOut([Settlement(day: 0, -3), Settlement(day: 7, -3)]).isEmpty, "someone who has only had this formula")
+    }
+
+    /// The chart says "From this formula on" on this day.
+    @Test("The formula's first day: the first charted one, while an older week lies before it in the window")
+    func formulaStart() {
+        let today = LocalDay(dayNumber: 20_600)
+        let window = today.adding(days: -84)...today
+        func start(_ charted: [Int], leftOut: [Int]) -> LocalDay? {
+            BodyAgeWeeks.formulaStart(
+                charted: charted.map { today.adding(days: -$0) }, leftOut: leftOut.map { today.adding(days: -$0) }, days: window
+            )
+        }
+        #expect(start([14, 7, 0], leftOut: [28, 21]) == today.adding(days: -14))
+        #expect(start([14, 7, 0], leftOut: []) == nil, "nothing was left out")
+        #expect(start([84, 77, 0], leftOut: [98, 91]) == nil, "the older weeks are out of the window")
+        #expect(start([], leftOut: [28]) == nil, "no week of this formula yet")
     }
 
     @Test("Each week's last settlement counts; early numbers and weeks without a number are left out")

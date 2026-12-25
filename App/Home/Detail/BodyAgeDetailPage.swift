@@ -13,7 +13,8 @@ import SwiftUI
 ///
 /// While there is no number the first card says what it takes (`BodyAgeFigures.Wait`), and only the folded card follows. A chart
 /// or rows with nothing in them are left out, not explained. Without a birthday the number is the difference itself, with its
-/// sign, and there is no chart. No "What it means today": body age asks nothing of today.
+/// sign, and there is no chart. Under the chart "From this formula on" stands only for someone whose earlier weeks had numbers from
+/// an older formula. No "What it means today": body age asks nothing of today.
 ///
 /// Until then the page opened veiled (A4), gave the likely range beside the number and as a band in the chart (D-UI-10 items 3
 /// and 4), called four years either way "on par with your peers" (item 7) and listed four calibration checks (A10).
@@ -79,6 +80,11 @@ struct BodyAgeDetailPage: View {
             DetailPiece(seed: DetailPieces.chart, startsWithSection: true) {
                 DetailSection(Text("detail.bodyAge.chart.title \(ReadoutConstants.bodyAgeChartWeeks)")) {
                     WeeklyAgeChart(line: line)
+                    if line.beginsWithNewFormula {
+                        Text("detail.bodyAge.chart.newFormula")
+                            .notebookText(.fine)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
         }

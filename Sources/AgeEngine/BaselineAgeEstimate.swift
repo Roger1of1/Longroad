@@ -83,14 +83,23 @@ public struct BaselineAgeEstimate: Sendable, Equatable, Codable {
 
 extension BaselineAgeEstimate {
 
-    /// The early number of a person of `ageYears`: the centre rounded as the lag rounds it, with the same floor as the number that follows it
-    /// (`BodyAgeFloor`). nil when there is no number, or already a regular one.
-    ///
-    /// An estimate stored by 3.7.0 or earlier does not say what is missing; without a counted cardio fitness it has no early number either.
-    public func earlyDelta(ageYears: Double) -> Int? {
+    /// What the person still needs for a number, whichever version stored the estimate: `missing`; and for one of 3.7.0 or earlier, which
+    /// did not say, cardio fitness while it calibrates without a counted reading. One of theirs that shows a number keeps it until the
+    /// next settlement works it out again.
+    public var stillNeeds: Missing? {
+        if let missing { return missing }
         let fitnessCounts = contributions.contains { $0.metric == .vo2Max && !$0.isGreyed }
-        guard isCalibrating, missing == nil, fitnessCounts else { return nil }
-        return BodyAgeFloor.raised(IntegerLag.roundedCandidate(delta), ageYears: ageYears)
+        return isCalibrating && !fitnessCounts ? .cardioFitness : nil
+    }
+
+    /// The early number of a person of `ageYears`: the centre rounded as the lag rounds it, with the same floor as the number that follows it
+    /// (`BodyAgeFloor`). nil when there is no number, or already a regular one. `ageYears` nil: the birthday is not known, and nothing is
+    /// raised.
+    public func earlyDelta(ageYears: Double?) -> Int? {
+        guard isCalibrating, stillNeeds == nil else { return nil }
+        let rounded = IntegerLag.roundedCandidate(delta)
+        guard let ageYears else { return rounded }
+        return BodyAgeFloor.raised(rounded, ageYears: ageYears)
     }
 }
 

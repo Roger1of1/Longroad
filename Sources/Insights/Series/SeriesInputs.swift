@@ -99,6 +99,9 @@ public struct SeriesInputs: Sendable, Equatable {
     public let heartRateRecoverySamples: [Sample]
     public let sleepRegularity: [Weekly]
     public let bodyAge: [Weekly]
+    /// The first day of `bodyAge` when weeks with a number from an older formula come before it in the window and are left out; nil when
+    /// there are none, as for anyone who has only had the formula in force.
+    public let bodyAgeFormulaStart: LocalDay?
     /// 滞后典型范围的档案选项（女性皮温刻度下限等，`BaselineOptions.forProfile`）。
     public let baselineOptions: BaselineOptions
     /// 单条 VO2 max 估计的 SD（不确定度 ± 它；生产给年龄引擎的常数 `AgeInputsBuilder.vo2MaxSampleSD`）。
@@ -122,7 +125,8 @@ public struct SeriesInputs: Sendable, Equatable {
 
     public init(
         nights: [Night], appleDays: [AppleDay] = [], vo2Samples: [Sample] = [], heartRateRecoverySamples: [Sample] = [],
-        sleepRegularity: [Weekly] = [], bodyAge: [Weekly] = [], baselineOptions: BaselineOptions = .standard, vo2SampleSD: Double,
+        sleepRegularity: [Weekly] = [], bodyAge: [Weekly] = [], bodyAgeFormulaStart: LocalDay? = nil,
+        baselineOptions: BaselineOptions = .standard, vo2SampleSD: Double,
         whoopDeviceChanges: [LocalDay] = [], appleDeviceChanges: [LocalDay] = [], holidays: Set<LocalDay> = [],
         revisionDays: Set<LocalDay> = [], userTagged: [ClosedRange<LocalDay>] = [], reproductivePauses: [ClosedRange<LocalDay>] = [],
         experimentLocks: [LocalDay] = [], appleDataAvailable: Bool = true, nightSource: NightSource = .whoop
@@ -133,6 +137,7 @@ public struct SeriesInputs: Sendable, Equatable {
         self.heartRateRecoverySamples = heartRateRecoverySamples
         self.sleepRegularity = sleepRegularity
         self.bodyAge = bodyAge
+        self.bodyAgeFormulaStart = bodyAgeFormulaStart
         self.baselineOptions = baselineOptions
         self.vo2SampleSD = vo2SampleSD
         self.whoopDeviceChanges = whoopDeviceChanges

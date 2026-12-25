@@ -59,8 +59,8 @@ public enum MethodsContent {
                 zhHans: "你最近日子里最好的四分之一是小孩的一天，最吃力的四分之一是老人的一天，其余是大人的一天，都和你自己最近八周的日子排。头三周你自己的日子还不够，先用一条固定的线。几晚显示身体负荷偏大、或你标了身体不适的那天，是老人的一天；出行的日子是大人的一天，因为那几晚不作比较。年龄每天早上定一次，当天不变；它是你这些日子的一幅画，不是测量。"
             ),
             LocalizedCopy(
-                en: "If you have a menstrual cycle, recording it in the Health app makes the figure fairer to it: heart rate runs a little higher in the second half of the cycle, and the app can only allow for that when it knows the phase. Turning body age off in Settings also keeps the figure a grown-up every day.",
-                zhHans: "如果你有月经周期，在健康 app 里记录它会让小人对它更公平：周期后半段心率会略高一些，app 只有知道处在哪个阶段时才能把它算进去。在设置里关掉身体年龄，小人也会每天都是大人。"
+                en: "If you have a menstrual cycle, recording it in the Health app makes the figure fairer to it: heart rate runs a little higher in the second half of the cycle, and the app can only allow for that when it knows the phase.",
+                zhHans: "如果你有月经周期，在健康 app 里记录它会让小人对它更公平：周期后半段心率会略高一些，app 只有知道处在哪个阶段时才能把它算进去。"
             ),
         ]),
         MethodsSection(topic: .dataSources, title: LocalizedCopy(en: "Where the numbers come from", zhHans: "数字从哪来"), paragraphs: [
@@ -127,8 +127,8 @@ public enum MethodsContent {
                 zhHans: "头几周的睡眠心率取这些夜的平均；大约三周后，改用 app 其他地方也在用的趋势。"
             ),
             LocalizedCopy(
-                en: "The formula changed once, with age engine 3.8.0: cardio fitness is compared with people in the United States (FRIEND) instead of fitter Norwegians (HUNT, Loe 2013), less is taken off each signal, and the total no longer shrinks with age. If your number moved then, the formula changed, not your body. The chart starts there.",
-                zhHans: "算法在年龄引擎 3.8.0 换过一次：心肺适能改和美国人比（FRIEND），不再和体能更好的挪威人比（HUNT，Loe 2013）；每个信号少扣一些；总和不再随年龄收缩。如果你的数字那时动了，变的是算法，不是你的身体。图也从那时画起。"
+                en: "The formula changed once, with age engine 3.8.0: cardio fitness is compared with people in the United States (FRIEND) instead of fitter Norwegians (HUNT, Loe 2013), less is taken off each signal, and the total no longer shrinks with age. If your number moved then, the formula changed, not your body. The chart leaves out the weeks before.",
+                zhHans: "算法在年龄引擎 3.8.0 换过一次：心肺适能改和美国人比（FRIEND），不再和体能更好的挪威人比（HUNT，Loe 2013）；每个信号少扣一些；总和不再随年龄收缩。如果你的数字那时动了，变的是算法，不是你的身体。图里不画那之前的几周。"
             ),
         ]),
         MethodsSection(topic: .coefficients, title: LocalizedCopy(en: "Where each coefficient comes from", zhHans: "每个系数的文献"), paragraphs: [

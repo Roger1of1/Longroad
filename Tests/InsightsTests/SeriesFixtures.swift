@@ -92,12 +92,13 @@ enum SeriesFixtures {
     static func inputs(
         nights: [SeriesInputs.Night] = [], appleDays: [SeriesInputs.AppleDay] = [], vo2: [SeriesInputs.Sample] = [],
         recovery: [SeriesInputs.Sample] = [], sri: [SeriesInputs.Weekly] = [], bodyAge: [SeriesInputs.Weekly] = [],
+        bodyAgeFormulaStart: LocalDay? = nil,
         whoopChanges: [LocalDay] = [], appleChanges: [LocalDay] = [], holidays: Set<LocalDay> = [], revisions: Set<LocalDay> = [],
         userTagged: [ClosedRange<LocalDay>] = [], appleData: Bool = true, nightSource: NightSource = .whoop
     ) -> SeriesInputs {
         SeriesInputs(
             nights: nights, appleDays: appleDays, vo2Samples: vo2, heartRateRecoverySamples: recovery, sleepRegularity: sri,
-            bodyAge: bodyAge, vo2SampleSD: 1.2, whoopDeviceChanges: whoopChanges, appleDeviceChanges: appleChanges, holidays: holidays,
+            bodyAge: bodyAge, bodyAgeFormulaStart: bodyAgeFormulaStart, vo2SampleSD: 1.2, whoopDeviceChanges: whoopChanges, appleDeviceChanges: appleChanges, holidays: holidays,
             revisionDays: revisions, userTagged: userTagged, appleDataAvailable: appleData, nightSource: nightSource
         )
     }

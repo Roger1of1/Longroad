@@ -592,6 +592,24 @@
         }
       }
     },
+    "detail.bodyAge.chart.newFormula" : {
+      "comment" : "Under the body-age chart, for a person whose earlier weeks were worked out with an older formula and are not drawn.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From this formula on"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从新公式算起"
+          }
+        }
+      }
+    },
     "detail.bodyAge.chart.realAge %lld" : {
       "comment" : "On the dashed line of the body-age chart: the real age in years.",
       "extractionState" : "manual",

@@ -30,6 +30,9 @@ public struct WeeklyAgeLine: Sendable, Equatable {
     public let weeks: [Week]
     /// Where the dashed line stands.
     public let actualAge: Int
+    /// Earlier weeks of the window had a number from an older formula and are left out, so the page says that the line begins with
+    /// this one. False for everybody who has only had this formula: to them the line begins where their numbers begin.
+    public let beginsWithNewFormula: Bool
     /// The years from the chart's foot to its top: the weeks and the dashed line, with a quarter of their spread over and under
     /// them. That keeps the dashed line a sixth of the plot away from its edge at the least, the room its words take there.
     public let domain: ClosedRange<Double>
@@ -42,7 +45,8 @@ public struct WeeklyAgeLine: Sendable, Equatable {
         }
         let values: [Double] = weeks.map { week in Double(week.years) } + [Double(actualAge)]
         guard weeks.count >= fewestWeeks, let domain = ChartScale.paddedDomain(values, padding: 0.25, minimumSpan: 6) else { return nil }
-        return WeeklyAgeLine(weeks: weeks, actualAge: actualAge, domain: domain)
+        let beginsWithNewFormula: Bool = series.annotations.contains { annotation in annotation.kind == .formulaChange }
+        return WeeklyAgeLine(weeks: weeks, actualAge: actualAge, beginsWithNewFormula: beginsWithNewFormula, domain: domain)
     }
 
     /// How far along the line a week stands, 0 the first and 1 the last, by its day: a week without a number leaves its gap.

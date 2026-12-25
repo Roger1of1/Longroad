@@ -13,9 +13,9 @@ import Insights
 ///   exports.
 /// - **No range is shown.** The interval is still worked out, stored and exported with the estimate (`BaselineAgeEstimate`,
 ///   `BodyAgeSummary`); D-UI-10 items 3 and 4 and A4 had it beside the number until then.
-/// - **Which of the three** (`state`): the report's body age; without one the latest weekly estimate, as a settled number once
-///   the engine shows one, as an early number while it calibrates (A10, `EarlyBodyAgeEstimate`); else what is missing (`Wait`).
-///   Body age turned off is the caller's to hold back before this.
+/// - **Which of the three** (`state`): the report's body age; without one the latest weekly estimate: what the person still needs
+///   when it has no number (`Wait`), a settled number once the engine shows one, an early number while it calibrates (A10,
+///   `EarlyBodyAgeEstimate`). Body age turned off is the caller's to hold back before this.
 public struct BodyAgeFigures: Sendable, Equatable {
 
     /// The real age in whole years; nil: the birthday is not known.
@@ -84,8 +84,8 @@ public struct BodyAgeFigures: Sendable, Equatable {
     public enum Wait: Sendable, Equatable, CaseIterable {
         /// Not enough nights: wear the watch to sleep for a week.
         case nights
-        /// No cardio fitness reading to go by: a few brisk walks outdoors. `state` does not return this yet, because AgeEngine 3.7.0
-        /// gives a number without one (plan, section 4.3).
+        /// No cardio fitness reading in the last 90 days: a few brisk walks outdoors. Without one the formula would give nearly
+        /// everyone their own age back, so AgeEngine gives no number (3.7.1; plan, section 4.3).
         case cardioFitness
         /// Nothing read yet: the person's history is still being read (`state`), or the readouts are not there
         /// (`HomeReadouts.make`). Asking for a week of nights would be wrong to someone whose nights are on their way in.
@@ -93,8 +93,8 @@ public struct BodyAgeFigures: Sendable, Equatable {
     }
 
     /// `summary`: the body age in today's report. `latestEstimate`: the latest weekly estimate (`InsightsPort.latestAgeWeekly()`).
-    /// `isReadingHistory`: the first read of the person's past nights is under way. Without a report and an estimate, or with an
-    /// estimate in which nothing counted, the nights are not in yet, or not read yet.
+    /// `isReadingHistory`: the first read of the person's past nights is under way; what is missing then may be on its way in, so a
+    /// wait is "not read yet". Without a report and an estimate the nights are not in yet.
     public static func state(
         summary: BodyAgeSummary?, latestEstimate: BaselineAgeEstimate?, actualAge: Int?, isReadingHistory: Bool = false
     ) -> State {
@@ -109,7 +109,11 @@ public struct BodyAgeFigures: Sendable, Equatable {
                 return .early(early)
             }
         }
-        return .waiting(isReadingHistory ? .notRead : .nights)
+        guard !isReadingHistory else { return .waiting(.notRead) }
+        switch latestEstimate?.stillNeeds {
+        case .cardioFitness: return .waiting(.cardioFitness)
+        case .nights, nil: return .waiting(.nights)
+        }
     }
 
     // MARK: - What makes it younger or older
