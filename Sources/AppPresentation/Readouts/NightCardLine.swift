@@ -19,10 +19,11 @@ public enum NightCardLine: Sendable, Equatable {
         guard case .reading(let today) = person else { return sleep.map(beside) }
         switch (today.level, today.shownReason) {
         case (.child, .sleepLength):
-            // The record judges a night against its own baseline; where the four-week usual says otherwise, the sentence stands alone.
-            if let sleep, sleep.difference > 0 { return .more(sleep.usual) }
+            // The record judges a night against its own baseline; where the four-week usual says otherwise, or calls the night as usual,
+            // the sentence stands alone, as Home's answer and the widget's line do.
+            if let sleep, sleep.difference > NightHours.mostMinutesAsUsual { return .more(sleep.usual) }
         case (.old, .sleepLength):
-            if let sleep, sleep.difference < 0 { return .less(sleep.usual) }
+            if let sleep, sleep.difference < -NightHours.mostMinutesAsUsual { return .less(sleep.usual) }
         case (.middle, .usual):
             if let sleep { return beside(sleep) }
         default:

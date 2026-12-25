@@ -109,13 +109,12 @@ Each finding was checked against the code first.
    (`SceneWidgetEntry.session`): "Focus until 10:22 AM", "Walk until 10:32 AM", to the minute because the stretch is planned; "Focusing" where the
    picture does not know the end, "Exercising" in a workout. A touch leaves the line, names the sky and the hill, and says nothing of last night.
 4. **"High energy until 2:45 PM" could stand until 2:50.** True: the end was rounded to the nearest quarter hour, as on Home, but on the widget nothing
-   changes the line before the energy itself does. It is rounded up there now: "until 3 PM".
-   *Left, for whoever has Home's words.* Home says "until about 2:45 PM" for the same end until that has passed, so the two can be a quarter of an hour
-   apart. They would agree if `ApproximateClock.quarterHour` rounded up for everyone.
+   changes the line before the energy itself does. It is rounded up now: "until 3 PM". So that Home and Details do not say "about 2:45 PM" for the same
+   end, the one rule rounds up for everyone (`ApproximateClock.quarterHour`).
 5. **22 minutes under the usual was "as usual" one morning and "so you look old" on another.** True: the daily age judges a night against its own
    baseline, the usual beside it is the last weeks' mean, and any difference was enough. The hours stand beside a child or an old man now only
    when the two are more than 30 minutes apart; else the line is the reason alone ("Slept less, so you look old"), and a touch leaves it.
-   *Left, for whoever has Home's words.* `SceneAnswer.slept` prints the two hours under "You slept less, …" at any difference.
+   Home's answer (`SceneAnswer.slept`) and the card "Last night" in Details (`NightCardLine`) keep the same half hour (`NightHours.mostMinutesAsUsual`).
 6. **VoiceOver could miss the answer.** True: it came as another element and was gone after ten seconds. The button's value is now the line and the
    whole answer ("Take a 25-min walk. 5,800 steps a day, goal 8,000. High energy. 7-night recovery: low"), so nothing has to be touched to hear it. A
    touch still answers and then opens the app.

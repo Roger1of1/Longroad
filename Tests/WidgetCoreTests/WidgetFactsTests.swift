@@ -299,7 +299,8 @@ struct WidgetFactsTests {
         #expect(Self.said(Self.picture(weather: nil, sketch: [.dashedGround, .emptySky]), .zhHans).rest.line == "等待昨晚的数据")
     }
 
-    /// Until an outside review of 25 December 2026 the nearest quarter hour stood there: "until 2:45 PM" at 2:49.
+    /// Until an outside review of 25 December 2026 the nearest quarter hour stood there: "until 2:45 PM" at 2:49. Home names the same one
+    /// (`ApproximateClock`, the one rule).
     @Test("An end is said to the quarter hour it falls on or the next one, so that the time has never passed while the line stands; written as the day's sentence writes a time")
     func quarterHours() {
         func line(_ end: Date, at now: Date = Fixture.at(hour: 9)) -> String {

@@ -190,11 +190,12 @@ extension SceneAnswer {
     }
 
     /// "5 h 50 asleep, usually 7 h 36", where it bears the answer out. The record judges a night against its own baseline and the
-    /// usual here is the last weeks' mean; on the rare morning the two disagree, "you slept less" does not stand over a longer night.
+    /// usual here is the last weeks' mean; on the rare morning the two disagree, "you slept less" does not stand over a night that is
+    /// longer, or as long as usual in the words of every other morning (`NightHours.mostMinutesAsUsual`, the widget's rule too).
     private static func slept(_ today: FigureAgeReadout, _ sleep: SleepAgainstUsual) -> CatalogLine? {
         let bearsOut: Bool = switch (today.level, today.shownReason) {
-        case (.child, .sleepLength): sleep.difference > 0
-        case (.old, .sleepLength): sleep.difference < 0
+        case (.child, .sleepLength): sleep.difference > NightHours.mostMinutesAsUsual
+        case (.old, .sleepLength): sleep.difference < -NightHours.mostMinutesAsUsual
         case (.middle, .usual): true
         default: false
         }

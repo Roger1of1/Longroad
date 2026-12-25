@@ -230,10 +230,7 @@ public enum WidgetFacts {
         }
         let text: String
         if let energyUntil {
-            // The quarter hour Home names in the last moment before the change, never an earlier one: this line stands until then, and a
-            // time rounded down would stand there after it had passed.
-            let last: Date = energyUntil.addingTimeInterval(-1)
-            let end: Date = ApproximateClock.quarterHour(energyUntil, after: last, calendar: calendar)
+            let end: Date = ApproximateClock.quarterHour(energyUntil, after: now, calendar: calendar)
             text = Rest.until(energy).text(language, [Name.clock: clock(end, calendar: calendar, language: language)])
         } else if energy == .low, isEvening(now, calendar: calendar) {
             text = Rest.lowThisEvening.text(language)

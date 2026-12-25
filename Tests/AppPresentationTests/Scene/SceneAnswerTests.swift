@@ -310,6 +310,9 @@ struct SceneAnswerTests {
         #expect(Self.you(.old, .sleepLength, slept: 8).fact == nil, "you slept less, 8 h against a usual 7 h 36")
         #expect(Self.you(.child, .sleepLength, slept: 7).fact == nil, "you slept longer, 7 h against a usual 7 h 36")
         #expect(Self.you(.old, .sleepLength, slept: 7.6).fact == nil, "the same length is not less")
+        #expect(Self.you(.old, .sleepLength, slept: 7.1).fact == nil, "30 minutes less is as usual on every other morning")
+        #expect(Self.you(.old, .sleepLength, slept: 7.05).fact != nil && Self.you(.child, .sleepLength, slept: 8.15).fact != nil)
+        #expect(Self.you(.child, .sleepLength, slept: 8.1).fact == nil, "and so is 30 minutes more")
         #expect(Self.you(.middle, .usual, slept: 9).fact != nil, "on an ordinary day the two simply stand side by side")
     }
 
