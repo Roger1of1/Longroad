@@ -231,6 +231,62 @@ struct ExampleSampleDayTests {
         }
     }
 
+    /// What a touch says on each day, in the words a person reads (the plan's 3.4, 3.10 b and 3.13 g): the sky, the hill and the
+    /// person, each with the pen line under it, and last the line under the day's sentence.
+    static let touches: [SampleDay: [String]] = [
+        .rested: [
+            "Clear sky: high energy until about 2:45 PM", "Then medium until about 8:30 PM",
+            "Downhill: you have recovered well this week", "9% above your usual over the last 7 nights",
+            "You slept longer, so you're like a kid today", "8 h 20 asleep, usually 7 h 36",
+            "That brings today to about 8,300 steps",
+        ],
+        .usual: [
+            "Clouds: medium energy until about 11:30 AM", "Then high until about 8:30 PM",
+            "Flat road: your recovery is normal", "As usual over the last 7 nights",
+            "You're your usual self today", "7 h 30 asleep, usually 7 h 36",
+            "That brings today to about 8,300 steps",
+        ],
+        .wornOut: [
+            "Rain: low energy until about 12:15 PM", "Then medium for the rest of the day",
+            "Steep hill: your recovery is very low", "21% below your usual over the last 7 nights",
+            "You slept less, so you look old today", "5 h 50 asleep, usually 7 h 36",
+            "Steep hill: your recovery is very low",
+        ],
+    ]
+
+    @Test("What a touch says on each sample day, word for word, from the same readings its pages have: no part of the three waits or has nothing to say")
+    func touchAnswers() async throws {
+        let calendar = try ExampleHomeTests.calendar()
+        for story in Self.stories {
+            let (home, drawn, readouts) = try await Self.load(story)
+            let scene = home.sceneModel()
+            await scene.load()
+            guard case .subtitle(let sentence) = scene.chrome else {
+                Issue.record("\(story.day): the words are the day's sentence, not \(scene.chrome)")
+                continue
+            }
+            let sky = try #require(readouts.weather(drawn: drawn, at: home.now))
+            let energy = try #require(readouts.energy(drawn: drawn, at: home.now))
+            let slope = try #require(readouts.slope(drawn: drawn, firstRun: false, hrv: nil))
+            let age = try #require(readouts.figureAge(drawn: drawn))
+            // As Home puts them together (`HomeFrame.answer`, `HomeFrame.dayAdvice`).
+            let answers: [SceneAnswer] = [
+                SceneAnswer.sky(sky, spirit: energy, at: home.now, calendar: calendar),
+                SceneAnswer.hill(slope, percent: readouts.recoveryPercent(drawn: drawn)),
+                SceneAnswer.you(age, sleep: readouts.sleepAgainstUsual(drawn: drawn)),
+            ]
+            let advice = SceneDayAdvice.make(
+                sentence: sentence, action: readouts.todayReport(drawn: drawn)?.action, slope: slope, typicalSteps: readouts.typicalSteps,
+                ageYears: readouts.actualAge, pages: HomeLayout.Entry.allCases
+            )
+            var lines: [CatalogLine] = answers.flatMap { [$0.sentence, $0.link] }
+            lines.append(try #require(advice.fact, "\(story.day): the day's sentence has its reason"))
+            let words: [String] = lines.map { CatalogText.shared.words($0, .english) }
+            #expect(words == Self.touches[story.day], "\(story.day)")
+            #expect(answers.allSatisfy { $0.said == nil }, "\(story.day): the sample person has said nothing")
+        }
+    }
+
     @Test("Body age is the formula's for the sample person, the same on every sample day and on the classic example")
     func bodyAge() async throws {
         let calendar = try ExampleHomeTests.calendar()
