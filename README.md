@@ -188,4 +188,4 @@ The privacy policy is in [docs/privacy-policy.md](docs/privacy-policy.md).
 
 ---
 
-This repository is private. All rights reserved; no use or distribution without permission.
+The code can be read here; it is not open source. All rights reserved; no use or distribution without permission.
