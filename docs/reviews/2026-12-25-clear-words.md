@@ -53,6 +53,8 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
      without a score. One rule (`SlopeReadout.Wait.kind`) for the cell, its answer, the card and the page in Details and the classic Home; the page's line for the first weeks no longer promises a
      reading after the first night. The widget says "Waiting on sleep data" when it has no reading at all, and "No recovery reading" on a dashed road: whether the usual is still being
      learned does not travel with the picture (that would be an engine change), so on such a day it does not say "Learning".
+  8. **Methods described faint dashes ahead of the person,** which the scene Home and the widgets no longer draw. It speaks of the dashed line on the Steps page now, in both languages. The classic
+     Home of the public build and the Lock Screen's rectangle still draw the dashes.
 - What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions

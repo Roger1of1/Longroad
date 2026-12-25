@@ -279,6 +279,17 @@ struct MethodsContentTests {
         }
     }
 
+    /// The scene Home and the Home Screen widgets draw nothing ahead of the person (`SceneParameters.withoutProjectedPosition`); the page
+    /// "Steps" keeps the dashed line, in its chart.
+    @Test("D-UI-25: where today's pace leads is told of the Steps page, not of dashes ahead of the person")
+    func theWayAheadIsOnTheStepsPage() throws {
+        let picture = try #require(MethodsContent.sections.first { $0.topic == .readingTheScene })
+        let english = picture.paragraphs(.en).joined(separator: " ")
+        let chinese = picture.paragraphs(.zhHans).joined()
+        #expect(!english.localizedCaseInsensitiveContains("dashes ahead") && !chinese.contains("前方"))
+        #expect(english.contains("The dashed line on the Steps page") && chinese.contains("「步数」页上的虚线"))
+    }
+
     @Test("D-UI-25: body age is not hidden, its range is not on the page, and the person is not faded: Methods no longer says so")
     func nothingOfTheOldDisplay() {
         let english = MethodsContent.sections.flatMap { $0.paragraphs(.en) }.joined(separator: " ")

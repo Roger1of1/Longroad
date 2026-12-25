@@ -1438,6 +1438,9 @@ their angle, where 18° from edge to edge would cross most of its height.
 
 #### 虚线投影 û（傍晚能走到哪）
 
+> **25 December 2026 (D-UI-25):** the scene Home and the Home Screen widgets no longer draw it (`SceneParameters.withoutProjectedPosition`), because nothing beside it said what it was. The classic
+> Home and the Lock Screen's rectangle still do, and the Steps page has it as the dashed line of its chart; Methods speaks of that one.
+
 **画面上**：
 - 从小人脚下（u）沿坡往前，画到 û 的一段淡虚线。
 - 占位画法：彩色时为赭色，单色或锁屏时为墨色；不透明度 0.85，线宽 1.5 pt，虚线 3/4，抬离坡线 4 pt，终点有一个半径 2.5 pt 的小圆点。
