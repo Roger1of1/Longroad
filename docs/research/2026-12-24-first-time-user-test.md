@@ -45,3 +45,40 @@ What all three said:
 
 The same three people, the same ten questions, on pictures of the new screens. Aim: the hill, the sky, the person and the widget at 8 or more, answered from
 Home alone, without a page underneath.
+
+## Second run: the new screens as pictures
+
+Late on 24 December (Seattle), on 15 pictures of the screens of the plan's sections 3.1 to 3.9, drawn with the app's own art and layout by a web preview (not the
+app itself): the first screen and two of its choices, the sample Home, the Health page, waiting, an ordinary Home, the hill and the person touched, the page behind
+the person, Details, body age, a tired day, the widget at rest and touched. Same three people, fresh, same questions; "What is the Notebook?" became "What is behind
+the little page icon at the top right?".
+
+| Question | Maya | David | Xiao Chen |
+|---|---|---|---|
+| What does the app do for me? | 6 → 8 | 6 → 8 | 7 → 9 |
+| What does the hill tell me? | 6 → 8 | 6 → 7 | 7 → 9 |
+| What do the sun, cloud and rain tell me? | 6 → 8 | 5 → 8 | 6 → 9 |
+| Who is the person, and why young or old? | 5 → 9 | 5 → 8 | 6 → 9 |
+| What should I do today? | 6 → 9 | 6 → 9 | 6 → 8 |
+| What is "Start focus", and why is it here? | 5 → 3 | 3 → 2 | 5 → 2 |
+| Notebook, now Details | 7 → 9 | 7 → 8 | 7 → 9 |
+| What is my body age, and how does the app know? | 6 → 7 | 6 → 7 | 7 → 8 |
+| What can I tap on the main screen? | 5 → 6 | 5 → 6 | 5 → 7 |
+| What does the widget tell me? | 3 → 7 | 2 → 7 | 3 → 7 |
+
+("Start focus" fell because no focus screen was among the pictures this time: nobody can tell from the button alone.)
+
+What worked: "You slept less, so you look old today" ("the clearest sentence in the app"); the three choices of the first screen, by comparing; the Health page.
+
+What still failed, for all three:
+
+- The day contradicts itself: high energy and a clear sky, but an old man with a cane who slept less; or everything low, and "You today: as usual". Nothing says that
+  the three are about now, the last seven nights and last night.
+- "See why" repeats the answer. They wanted the hours asleep ("less than what?") and what recovery is measured from ("recovery from what?").
+- "Looking old today" and "3 years younger" on one page: two ages.
+- Medium, Normal and As usual under "Drawing your own day now" were taken for their own readings.
+- Nothing shows that the picture can be touched; the page icon says "document"; the widget's sun says "weather".
+- "Start focus": a book, no explanation, on a health screen.
+
+Would they keep it? All three "a week or two", mostly for the picture and the widget; none would pay for what they saw. The runner wants to know whether to run
+today, and in hours and heart rate. Changes made from this: the plan's section 3.10.
