@@ -452,6 +452,21 @@ struct SceneServiceTests {
         #expect(walks[2].positionDelta == FocusSessionMachine.walkPositionDelta(walkingMinutes: 5, ladder: Fixture.ladder, stepsAtStart: 4_000))
     }
 
+    @Test("He rests from half an hour before the usual bedtime, and midnight does not get him up: at half past twelve he still rests, at 04:00 a new day begins")
+    func restsThroughTheNight() async throws {
+        let harness = try await Harness()
+        try await harness.seedNormalDay()   // asleep at 23:00 on every recorded night
+        for (day, hour, posture) in [(0, 21.0, Posture.reading), (0, 23.5, .resting), (1, 0.5, .resting), (1, 2.5, .resting)] {
+            let now = Fixture.at(day: day, hour: hour)
+            harness.clock.set(now)
+            let slots = Int(now.timeIntervalSince(Fixture.at(day: 0, hour: 7)) / 300)
+            await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: slots, steps: 0, heartRate: 60)
+            try await harness.service.refreshPosition(reason: .postureOrPosition)
+            let (_, snapshot) = try await harness.latestSnapshot()
+            #expect(snapshot.generatedAt == now && snapshot.base.posture == posture, "day \(day), \(hour) h: \(snapshot.base.posture)")
+        }
+    }
+
     @Test("运动结束：记下结束时刻让 E(t) 回落（长锻炼后静坐画歇着）、reason exerciseEnd、按 exerciseEnd 计数")
     func exerciseEndedRecomputesRecovery() async throws {
         let harness = try await Harness()

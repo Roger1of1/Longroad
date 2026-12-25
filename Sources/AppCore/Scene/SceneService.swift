@@ -463,6 +463,7 @@ public actor SceneService {
         var forecastTimelineEnd: Date?
         /// LP3: where `forecast.wakeTime` came from (main sleep, first heart-rate sample, or the 06:00 clock fallback).
         var forecastWakeSource: IssuedForecast.WakeSource
+        /// The scene day's (`SceneInputsBuilder.habitualBedtimeOfSceneDay`): after midnight still the evening just gone.
         var habitualBedtime: Date?
         /// LP4: the scene day's energy answers, recorded sleep starts, its 04:00 end and the predicted spirit timeline
         /// (`SceneInputsBuilder+CurrentEnergy`).
@@ -572,11 +573,13 @@ public actor SceneService {
             issuedAt: now
         )
         let parameters = forecastParameters()
-        let habitualBedtime = habitualBedtimeToday(sleeps: sleeps, now: now)
+        let bedtimeClock: TimeInterval? = SceneInputsBuilder.habitualBedtimeSecondsOfDay(sleeps: sleeps, now: now, calendar: calendar)
         var timeline: [WeatherTransition] = []
         var timelineEnd: Date?
         if let forecast {
-            let end = SceneInputsBuilder.forecastEnd(wakeTime: forecast.wakeTime, habitualBedtime: habitualBedtime)
+            let end = SceneInputsBuilder.forecastEnd(
+                wakeTime: forecast.wakeTime, habitualBedtime: habitualBedtimeToday(sleeps: sleeps, now: now)
+            )
             timeline = WeatherForecaster.timeline(
                 from: forecast.wakeTime, until: end, step: SceneConstants.Forecast.timelineStep,
                 inputs: forecast, parameters: parameters
@@ -604,7 +607,9 @@ public actor SceneService {
             weatherTimeline: timeline,
             forecastTimelineEnd: timelineEnd,
             forecastWakeSource: wakeSource,
-            habitualBedtime: habitualBedtime,
+            habitualBedtime: bedtimeClock.map {
+                SceneInputsBuilder.habitualBedtimeOfSceneDay(secondsOfDay: $0, now: now, calendar: calendar)
+            },
             currentEnergy: energy.reports, knownSleepStarts: energy.sleepStarts, spiritHorizon: energy.horizon,
             predictedSpirit: predictedSpirit,
             buckets: buckets, activity: activity.current,

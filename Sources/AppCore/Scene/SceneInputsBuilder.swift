@@ -288,6 +288,13 @@ public enum SceneInputsBuilder {
         return dayStart.addingTimeInterval(offset)
     }
 
+    /// The habitual bedtime of the scene day that holds `now`, which begins at 04:00 (`SceneHorizon`; 25 December 2026): between midnight and
+    /// 04:00 the evening just gone, where `habitualBedtime` already gives the coming one. For his pose and for where the day is heading: he
+    /// rests from half an hour before it until 04:00, and does not get up at midnight.
+    public static func habitualBedtimeOfSceneDay(secondsOfDay: TimeInterval, now: Date, calendar: Calendar) -> Date {
+        habitualBedtime(secondsOfDay: secondsOfDay, now: SceneHorizon.dayStart(containing: now, calendar: calendar), calendar: calendar)
+    }
+
     /// 当地 20:00 晚间条目时刻（规格 10.6「20:00 晚间动作条目」）：`now` 所在当地日的**钟面** 20:00（按 `calendar` 的日期分量），
     /// 不是「零点 + 20 小时」——夏令时切换日两者差一小时（阶段 4b Task 16，与动作引擎的字幕时窗 `ActionSubtitle` 同一算法：
     /// 晚间动作的晚窗从当地 20:00 起，条目时刻必须与它对齐）。日历算不出时（不该发生）退回秒级算术。
