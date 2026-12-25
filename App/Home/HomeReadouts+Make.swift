@@ -26,14 +26,13 @@ extension HomeReadouts {
             energy: readouts.energy(drawn: drawn, at: date) ?? .waiting,
             figureAge: readouts.figureAge(drawn: drawn) ?? .waiting,
             recoveryPercent: readouts.recoveryPercent(drawn: drawn),
+            slept: readouts.sleptHours(drawn: drawn).flatMap(DurationParts.make(hours:)),
             sleep: readouts.sleepAgainstUsual(drawn: drawn),
             action: readouts.todayReport(drawn: drawn)?.action,
             typicalSteps: readouts.typicalSteps,
             actualAge: readouts.actualAge,
             bodyAge: readouts.bodyAge(drawn: drawn, isReadingHistory: scene.isReadingHistory) ?? .waiting(.notRead),
-            road: RoadReadout.make(
-                parameters: parameters, stepsNow: detail?.stepsNow, sleptHours: readouts.sleptHours(drawn: drawn), firstRun: firstRun
-            ),
+            road: RoadReadout.make(parameters: parameters, stepsNow: detail?.stepsNow, projection: detail?.stepsProjection),
             stamp: drawn?.generatedAt,
             firstRun: firstRun,
             isLoaded: readouts.isLoaded,

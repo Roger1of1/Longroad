@@ -217,7 +217,7 @@ struct NotebookHubRoadLine: View {
                 valueCentreY: Self.plotPadding + end.y * max(0, height - stampRoom)
             ) {
                 plot(points)
-                value(Int(steps.rounded()))
+                value(StepsCurve.estimate(steps))
                 value(ProjectionLabelFit.referenceSteps)
                     .hidden()
             }

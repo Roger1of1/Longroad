@@ -186,13 +186,15 @@ struct NotebookWeekTests {
         // The figure-age page's week: keyed by the night's anchor day, the last one last night.
         let levels: [FigureAgeLevel?] = [.child, .middle, nil, .old, .child, .middle, .old]
         let heads: [FigureAgePage.Day] = levels.indices.map { index in
-            FigureAgePage.Day(day: today.adding(days: index - 7), level: levels[index], isToday: index == 6)
+            FigureAgePage.Day(
+                day: today.adding(days: index - 7), recorded: levels[index].map { FigureAgeReadout(level: $0, reason: .usual) }, isToday: index == 6
+            )
         }
         #expect(week.headLevels(heads) == levels)
         #expect(week.headLevels(heads).last == .old, "today's column: last night's head")
         #expect(week.headLevels([]) == [FigureAgeLevel?](repeating: nil, count: 7))
         // A head recorded tonight (anchored today) belongs to tomorrow's column, which the ledger does not have yet.
-        let tonight = [FigureAgePage.Day(day: today, level: .child, isToday: true)]
+        let tonight = [FigureAgePage.Day(day: today, recorded: FigureAgeReadout(level: .child, reason: .usual), isToday: true)]
         #expect(week.headLevels(tonight).allSatisfy { $0 == nil })
     }
 

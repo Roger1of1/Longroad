@@ -6,9 +6,9 @@ import SceneRendering
 import SwiftUI
 import VitalsCore
 
-/// The hub's "Last 7 days" tab: a ledger card of the last seven days, today last and washed in pen, one row for each reading that
-/// has data. The figure's row is each day's head (the figure-age records the "You, today" page already loads), recovery a small
-/// slope glyph by the day's tier, sleep and road a bar a day with a dashed line at the person's usual. Which rows there are and
+/// The "Last 7 days" tab of Details: a ledger card of the last seven days, today last and washed in pen, one row for each reading that
+/// has data. The person's row is each day's head (the records the "You today" page already loads), recovery a small slope glyph by
+/// the day's tier, sleep and steps a bar a day with a dashed line at the person's usual. Which rows there are and
 /// what they read is `NotebookWeek`'s; a day without a value shows the notebook's dash.
 ///
 /// The ledger keeps the design's arrangement while it can be made to fit comfortably, Apple's way (`NotebookWeekLedgerFit`;
@@ -331,13 +331,12 @@ struct NotebookHubWeekView: View {
         }
     }
 
-    /// The unit under a row's name ("hours", "steps"); none under "You" and "Recovery", whose picture words ("the figure", "the
-    /// slope") are gone since 28 November 2026 (Roger, the UI text audit's L6).
+    /// The unit under a row's name ("hours"); none under "You" and "Recovery", whose picture words ("the figure", "the slope") are
+    /// gone since 28 November 2026 (Roger, the UI text audit's L6), nor under "Steps", which is its own unit (D-UI-25).
     private func rowCaption(_ row: Row) -> Text? {
         switch row {
-        case .figure, .recovery: nil
+        case .figure, .recovery, .road: nil
         case .sleep: Text("home.notebook.week.hours")
-        case .road: Text("home.unit.steps")
         }
     }
 
@@ -433,7 +432,7 @@ struct NotebookHubWeekView: View {
         switch row {
         case .figure:
             guard let level = level(index) else { return Text("home.notebook.week.none") }
-            return Text(ReadoutText.figureAgeTitle(level))
+            return Text(ReadoutText.figureAgeLook(level))
         case .recovery:
             guard let slope = slope(index) else { return Text("home.notebook.week.none") }
             return Text(Self.recoveryWord(slope))
@@ -441,11 +440,10 @@ struct NotebookHubWeekView: View {
             guard let hours = week.sleep?.values[index], let parts = DurationParts.make(hours: hours) else {
                 return Text("home.notebook.week.none")
             }
-            return ReadoutText.duration(parts)
+            return ReadoutText.spokenDuration(parts)
         case .road:
             guard let steps = week.steps?.values[index] else { return Text("home.notebook.week.none") }
-            let count: Text = Text(Int(steps.rounded()), format: .number)
-            return Text("home.notebook.valueUnit \(count) \(Text("home.unit.steps"))")
+            return ReadoutText.steps(Int(steps.rounded()))
         }
     }
 

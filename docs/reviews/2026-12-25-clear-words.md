@@ -17,21 +17,28 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 ## State
 
 - Done: the two step totals of one page are one number: the curve counts the bucket that holds the waking moment, as the total does (`StepsCurve.cumulative`).
-- Next: the names, Details, the pages, focus, the tests.
-- Open: what waits for another lane is named under "What waits".
-
-## What waits
-
-- Lane C (`claude/clear-home`): the session row in the key row's place (3.10 (j)); the sentences `SceneAnswer` also says.
-- Lane E (`claude/clear-widget`): the share of the usual on `ReadinessSummary` (the Recovery page's opening) and the typical day's steps (the Steps page). This lane writes no second copy.
+- Done: Details' cards and groups (Energy, Steps, Last night, Recovery, Body age), the week tab, and the pages Energy, Steps, Recovery and You today in the plan's names, each with the
+  person's number beside their usual where there is one.
+- Next: the focus session on the scene Home (3.10 (j)) and the focus words, "How do you feel?", the day's sentences, "figure" out of the app's English, the test of retired words.
+- Open: the compile and the filtered tests of the second point were still waiting for a slot on the shared machine when it was pushed; their results stand under "Checks" from the next commit on.
 
 ## Decisions
 
-(Anything chosen that the plan does not say.)
+- **A page's top** follows the tested preview: the name and the time in the top row, the state as the title on the sheet, one line with the fact under it, and the hero card with nothing
+  but the number and its drawing. A page that waits for data has the wait as its title.
+- **Recovery** opens with Home's own sentence (`SceneAnswer.hill(_:percent:).fact`): one rule, one string. There is no second key under `detail.`.
+- **The calm line** ends with "It isn't a health check." (Chinese: 不是体检结果) where the plan says "medical reading": the word "medical" is on `ForbiddenList`.
+- **Energy** says the sky's word. Without a forecast it says the word of the person's own answer and shows a small card that says what it waits for; without either, one line.
+- **Steps** shows one number and no sleep or bedtime rows. The advice card is there only on a day whose advice is a walk, with the reason for its length: the usual day beside the goal
+  (`TypicalSteps`, `WalkSteps`), only where those two gave it.
+- **Last night** says the hours beside the usual when they differ by half an hour or more, "about your usual" under that; another cause keeps its own sentence. Neither "old" nor "kid" stands in the list.
+- **You today** puts a number beside its usual only when the record has both (`AgainstUsual`). The typical day of its steps is the walk's own (`TypicalSteps`). The seven heads are buttons: a
+  tap says what made that day.
+- "Energy now" and "Energy today" on the classic Home stay: they name two different readings there.
 
 ## Checks
 
-(Command, result.)
+- `python3 tools/strings.py check`: pass.
 
 ## For the Mac round and the phone
 

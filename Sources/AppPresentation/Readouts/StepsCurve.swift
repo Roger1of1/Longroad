@@ -43,6 +43,11 @@ public enum StepsCurve {
         return points
     }
 
+    /// Steps that are only estimated, as every sentence and label writes them: to the hundred ("About 9,100 by bedtime", "~9,100").
+    public static func estimate(_ steps: Double) -> Int {
+        Int((steps / 100).rounded()) * 100
+    }
+
     /// 虚线投影：此刻（`now`, `stepsNow`）→ 睡前（`end`, `projected`）；任一缺失、非有限，或 `end` 不晚于此刻为 nil。
     public static func projection(stepsNow: Double?, at now: Date, projected: Double?, until end: Date?) -> [Point]? {
         guard let stepsNow, let projected, let end, stepsNow.isFinite, projected.isFinite, end > now else { return nil }

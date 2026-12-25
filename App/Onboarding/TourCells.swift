@@ -134,7 +134,7 @@ struct TourCell: View {
     }
 }
 
-/// 坡度四档（样稿 `tiers()`）：坡名与档名就是首页坡度详情四档表的字（`ReadoutText.tierSlopeWord` / `tierWord`，只在那里写一次），
+/// 坡度四档（样稿 `tiers()`）：坡名与档名就是首页坡度详情四档表的字（`ReadoutText.tierSlopeWord` 与 `recoveryWord`，只在那里写一次），
 /// 记号是共用的 `NotebookMark.tier`；示例那一档（`TourPage.exampleSlope`）铅笔圈上。档的记号是 40 × 24 的坡形，画成 36 × 22。
 struct TourSlopeTiers: View {
     let example: SlopeTier
@@ -146,7 +146,7 @@ struct TourSlopeTiers: View {
                     mark: .tier(tier),
                     markSize: CGSize(width: 36, height: 22),
                     name: Text(ReadoutText.tierSlopeWord(tier)),
-                    hint: Text(ReadoutText.tierWord(tier)),
+                    hint: Text(ReadoutText.recoveryWord(tier)),
                     isCurrent: tier == example,
                     dimsMark: true
                 )

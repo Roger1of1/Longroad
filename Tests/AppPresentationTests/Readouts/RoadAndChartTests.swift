@@ -3,9 +3,9 @@ import SceneEngine
 import Testing
 @testable import AppPresentation
 
-/// 首页第四条与详情页小图要的几样：今天的路（D-UI-10 第 8 条）、时长拆成时分、坐标换算与格线、累计步数曲线。
-/// 只用纯包的类型：也在云端的探测包里编、跑（例外 E10）。
-@Suite("Readouts：今天的路、时长、坐标与格线、步数曲线")
+/// What the steps' card and the pages' small drawings need: today's steps, a length of time in hours and minutes, scales and rules, the
+/// steps' curve. Pure types only, so these run on Linux too (exception E10).
+@Suite("Readouts: steps, durations, scales and rules, the steps' curve")
 struct RoadAndChartTests {
 
     private static func parameters(position: Double, sketch: SketchFlags = []) -> SceneParameters {
@@ -16,31 +16,42 @@ struct RoadAndChartTests {
         )
     }
 
-    // MARK: - 今天的路
+    // MARK: - Today's steps
 
-    @Test("今天的路：u 四舍五入成百分数、步数取整；昨晚睡着的时长在写 slept、不在写 sleep not in yet；首跑写 steps only")
-    func roadReadingAndContexts() {
-        let slept = RoadReadout.make(parameters: Self.parameters(position: 0.624), stepsNow: 6_240.4, sleptHours: 7 + 1.0 / 3, firstRun: false)
-        #expect(slept == .reading(RoadReadout(percent: 62, position: 0.624, steps: 6_240, context: .slept(hours: 7 + 1.0 / 3))))
-
-        let waiting = RoadReadout.make(parameters: Self.parameters(position: 0.07), stepsNow: 520, sleptHours: nil, firstRun: false)
-        #expect(waiting == .reading(RoadReadout(percent: 7, position: 0.07, steps: 520, context: .sleepNotIn)))
-
-        let first = RoadReadout.make(parameters: Self.parameters(position: 0.71), stepsNow: 7_180, sleptHours: 7, firstRun: true)
-        #expect(first == .reading(RoadReadout(percent: 71, position: 0.71, steps: 7_180, context: .stepsOnly)))
+    /// The dashed line's two ends, as `StepsCurve.projection` gives them.
+    private static func projection(from now: Double, to bedtime: Double) -> [StepsCurve.Point] {
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        return [StepsCurve.Point(at: start, steps: now), StepsCurve.Point(at: start.addingTimeInterval(8 * 3_600), steps: bedtime)]
     }
 
-    @Test("今天的路：没有画 → 还没有；没有步数样本、小人也停在起点 → 还没有；没有步数但小人走了 → 照出（步数写「—」）；u 钳到 0…1")
-    func roadWaitingAndClamps() {
-        #expect(RoadReadout.make(parameters: nil, stepsNow: 3_000, sleptHours: 7, firstRun: false) == .waiting)
-        #expect(RoadReadout.make(parameters: Self.parameters(position: 0), stepsNow: nil, sleptHours: 7, firstRun: false) == .waiting)
-        #expect(RoadReadout.make(parameters: Self.parameters(position: .nan), stepsNow: 100, sleptHours: 7, firstRun: false) == .waiting)
-        let noSteps = RoadReadout.make(parameters: Self.parameters(position: 0.3), stepsNow: nil, sleptHours: 6, firstRun: false)
-        #expect(noSteps == .reading(RoadReadout(percent: 30, position: 0.3, steps: nil, context: .slept(hours: 6))))
-        let zeroSteps = RoadReadout.make(parameters: Self.parameters(position: 0), stepsNow: 0, sleptHours: 6, firstRun: false)
-        #expect(zeroSteps == .reading(RoadReadout(percent: 0, position: 0, steps: 0, context: .slept(hours: 6))), "走了 0 步也是读数")
-        let over = RoadReadout.make(parameters: Self.parameters(position: 1.2), stepsNow: 12_000, sleptHours: 8, firstRun: false)
-        #expect(over == .reading(RoadReadout(percent: 100, position: 1, steps: 12_000, context: .slept(hours: 8))))
+    /// Until 25 December 2026 the reading was the place on the road in per cent, with last night's hours beside it: the person took
+    /// it for a share of a goal (D-UI-25). It is the count now, and where the day's pace leads.
+    @Test("Today's steps are a whole number; where the pace leads by bedtime is said to the hundred, and only while it is more")
+    func stepsAndBedtime() {
+        let day = RoadReadout.make(
+            parameters: Self.parameters(position: 0.624), stepsNow: 6_240.4, projection: Self.projection(from: 6_240.4, to: 9_137)
+        )
+        #expect(day == .reading(RoadReadout(position: 0.624, steps: 6_240, byBedtime: 9_100)))
+        #expect(StepsCurve.estimate(9_150) == 9_200 && StepsCurve.estimate(9_149) == 9_100)
+
+        let noPace = RoadReadout.make(parameters: Self.parameters(position: 0.07), stepsNow: 520, projection: nil)
+        #expect(noPace == .reading(RoadReadout(position: 0.07, steps: 520, byBedtime: nil)))
+        let evening = RoadReadout.make(
+            parameters: Self.parameters(position: 0.9), stepsNow: 9_120, projection: Self.projection(from: 9_120, to: 9_140)
+        )
+        #expect(evening == .reading(RoadReadout(position: 0.9, steps: 9_120, byBedtime: nil)), "\"9,120 steps, about 9,100 by bedtime\" says nothing")
+    }
+
+    @Test("No picture, no step sample or a broken place on the road: waiting, never a card of steps without a number; zero steps are a reading")
+    func stepsWaiting() {
+        #expect(RoadReadout.make(parameters: nil, stepsNow: 3_000, projection: nil) == .waiting)
+        #expect(RoadReadout.make(parameters: Self.parameters(position: 0), stepsNow: nil, projection: nil) == .waiting)
+        #expect(RoadReadout.make(parameters: Self.parameters(position: 0.3), stepsNow: nil, projection: nil) == .waiting)
+        #expect(RoadReadout.make(parameters: Self.parameters(position: .nan), stepsNow: 100, projection: nil) == .waiting)
+        let zero = RoadReadout.make(parameters: Self.parameters(position: 0), stepsNow: 0, projection: nil)
+        #expect(zero == .reading(RoadReadout(position: 0, steps: 0, byBedtime: nil)))
+        let over = RoadReadout.make(parameters: Self.parameters(position: 1.2), stepsNow: 12_000, projection: nil)
+        #expect(over == .reading(RoadReadout(position: 1, steps: 12_000, byBedtime: nil)))
     }
 
     // MARK: - 时长

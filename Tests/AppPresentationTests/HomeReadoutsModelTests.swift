@@ -305,10 +305,56 @@ struct HomeReadoutsModelTests {
         #expect(readout.isSDNN && readout.usualRange != nil, "报告没补齐带：退回序列的带")
         #expect(h.model.sleepingHeartRate(drawn: drawn) == 54)
 
+        // Steps and Energy read no series: last night's hours, which their pages used to print, are on the page You today.
+        let slopeRequests: Int = h.insights.seriesRequests.count
         await h.model.loadDetail(.road)
-        #expect(h.insights.seriesRequests.last?.metric == .bedtime)
-        #expect(h.insights.seriesRequests.last?.days == TodayReport.lookup(today: ReadoutFixtures.today))
+        await h.model.loadDetail(.weather)
+        #expect(h.insights.seriesRequests.count == slopeRequests)
         #expect(h.scene.calls.filter { $0 == "todayDetail" }.count == 2)
+    }
+
+    @Test("You today reads last night's bedtime, and the heart's and the steps' weeks behind last night; each number stands beside its usual or not at all")
+    func youTodayAgainstTheUsual() async throws {
+        let h = try Harness()
+        let report = ReadoutFixtures.report()
+        h.insights.reports = [report]
+        h.insights.seriesByMetric[.steps] = Self.series(.steps, usual: nil, values: Array(repeating: 7_940, count: 28))
+        await h.model.load()
+        let drawn = ReadoutFixtures.snapshot()
+        #expect(h.model.heartAgainstUsual(drawn: drawn) == nil && h.model.stepsAgainstUsual(drawn: drawn) == nil, "read when the page opens")
+
+        h.insights.seriesByMetric[.sleepingHeartRate] = Self.lastNight(.sleepingHeartRate, day: report.day, value: 58.4, usual: 53.8)
+        h.insights.seriesByMetric[.steps] = Self.lastNight(.steps, day: report.day, value: 4_208, usual: 9_999)
+        let home: Int = h.insights.seriesRequests.count
+        await h.model.loadDetail(.figureAge)
+        let requested = h.insights.seriesRequests.dropFirst(home)
+        #expect(requested.map(\.metric) == [.bedtime, .sleepingHeartRate, .steps])
+        #expect(requested.map(\.days) == [
+            TodayReport.lookup(today: ReadoutFixtures.today), NotebookWeek.sleepRange(today: ReadoutFixtures.today),
+            NotebookWeek.stepsRange(today: ReadoutFixtures.today),
+        ])
+        #expect(h.model.heartAgainstUsual(drawn: drawn) == AgainstUsual(value: 58, usual: 54))
+        // The typical day is the walk's (`TypicalSteps`), not the series' own four-week mean, so that every page says one usual day.
+        #expect(h.model.stepsAgainstUsual(drawn: drawn) == AgainstUsual(value: 4_208, usual: 7_900))
+
+        h.insights.seriesByMetric[.sleepingHeartRate] = Self.lastNight(.sleepingHeartRate, day: report.day, value: 58.4, usual: nil)
+        await h.model.loadDetail(.figureAge)
+        #expect(h.model.heartAgainstUsual(drawn: drawn) == nil, "half of the pair says nothing")
+        h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now)
+        #expect(h.model.stepsAgainstUsual(drawn: drawn) == nil)
+    }
+
+    /// A series with one day's value and its own usual.
+    private static func lastNight(_ metric: MetricID, day: LocalDay, value: Double, usual: Double?) -> MetricSeries {
+        MetricSeries(
+            metric: metric, style: MetricStyleCatalog.style(for: metric), days: day...day,
+            points: [SeriesPoint(
+                day: day, value: value, rolling7: nil, lnValue: nil, band: nil, uncertainty: nil, outlier: nil, excludedFromBaseline: false,
+                source: .appleWatch, deviceEpoch: 0, annotationIDs: []
+            )],
+            annotations: [],
+            summary: SeriesSummary(latestWeekMean: nil, previousFourWeekMean: usual, change: nil, verdict: .notEnoughChangeToCall, validDays: 1, coverage: 1)
+        )
     }
 
     @Test("Home's slope reads no HRV series: opening the slope page (its series has a band and SDNN nights) does not change it")
@@ -469,14 +515,14 @@ struct HomeReadoutsModelTests {
         )
     }
 
-    /// 洛杉矶日历、此刻 `now`：锚点日 `anchor` 那晚入睡钟点 `minute`、在床 7 小时 20 分，打开今天的路详情页读到的在床时段。
+    /// 洛杉矶日历、此刻 `now`：锚点日 `anchor` 那晚入睡钟点 `minute`、在床 7 小时 20 分，打开 You today 那一页读到的在床时段。
     private static func losAngelesSleepWindow(anchor: LocalDay, minute: Double, now: Date) async throws -> ClosedRange<Date>? {
         let zone = try #require(TimeZone(identifier: "America/Los_Angeles"))
         let h = try Harness(timeZone: zone, now: now)
         h.insights.reports = [ReadoutFixtures.report(day: anchor, wakeDay: anchor.adding(days: 1))]
         h.insights.seriesByMetric[.bedtime] = bedtimeSeries(day: anchor, minute: minute)
         await h.model.load()
-        await h.model.loadDetail(.road)
+        await h.model.loadDetail(.figureAge)
         return h.model.sleepWindow(drawn: ReadoutFixtures.snapshot())
     }
 

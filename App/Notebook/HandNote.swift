@@ -141,7 +141,7 @@ private struct HandNotePreview: View {
             HandNote(text: Text("detail.legend.usualRange"))
             HandNote(text: Text("detail.legend.usualRange"))
                 .environment(\.copyLanguage, .zhHans)
-            ChartNoteRow(note: Text("detail.slope.note.within"), trailingInset: 34)
+            ChartNoteRow(note: Text("detail.legend.usualRange"), trailingInset: 34)
             Rectangle()
                 .fill(NotebookColor.washBand.color)
                 .frame(height: 60)

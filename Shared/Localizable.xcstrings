@@ -522,6 +522,24 @@
         }
       }
     },
+    "detail.about %@" : {
+      "comment" : "A fact's value: an estimated time, to the quarter hour.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大约 %@"
+          }
+        }
+      }
+    },
     "detail.bodyAge.a11y %@ %@ %@" : {
       "comment" : "VoiceOver, the body-age page: the line over the number, the number, the line under it.",
       "extractionState" : "manual",
@@ -989,13 +1007,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your answer to “How do you feel?” counts for %lld hours, or until a recorded sleep or %@, whichever comes first. Without one, the figure follows an estimate from your sleep and the time of day, the same forecast as the sky. On a day your body is recovering it is kept steady at most. The slope does not change with it."
+            "value" : "Your answer to “How do you feel?” counts for %1$lld hours, or until a recorded sleep or %2$@, whichever comes first, and the person in the picture walks with it. Without an answer they follow the forecast. On a day your recovery is very low they are drawn at medium energy at most."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你对“感觉怎样？”的回答管 %lld 小时，到记录到的下一次睡眠或 %@ 为止，以先到的为准。没有回答时，小人跟着按你的睡眠和时段做的估计走，和天空是同一个预报。身体在恢复的日子里，它最多保持平稳。坡度不跟着它变。"
+            "value" : "你对“感觉怎样？”的回答算 %1$lld 小时，或者到有睡眠记录、到 %2$@ 为止，以先到的为准，画里的小人就按它走。没有回答时，小人跟着预报走。恢复很低的那天，最多按精力一般来画。"
           }
         }
       }
@@ -1007,31 +1025,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No recent answer, so this is estimated from your sleep and the time of day."
+            "value" : "Estimated from your sleep and the time of day."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近没有回答，所以这是按你的睡眠和时段估计的。"
+            "value" : "按你的睡眠和现在的时间估计的。"
           }
         }
       }
     },
-    "detail.energy.lead.expired" : {
-      "comment" : "Energy page lead: the answer expired and there is no estimate.",
+    "detail.energy.lead.expired %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your last answer has expired, and there is no estimate without last night's sleep."
+            "value" : "Your answer from %@ has run out, and last night's sleep isn't in yet."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上一次的回答已过时效，没有昨晚的睡眠也估计不了。"
+            "value" : "%@ 的回答已经过时，昨晚的睡眠也还没到。"
           }
         }
       }
@@ -1043,13 +1060,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your body is recovering today, so the figure is kept steady at most."
+            "value" : "Your recovery is very low today, so the picture shows medium energy at most."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天身体在恢复，所以小人最多保持平稳。"
+            "value" : "今天恢复很低，所以画里最多按精力一般来画。"
           }
         }
       }
@@ -1061,7 +1078,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "From your answer. The figure walks with this energy until it expires."
+            "value" : "From your answer. You walk with this energy in the picture until it runs out."
           }
         },
         "zh-Hans" : {
@@ -1079,13 +1096,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No answer yet today, and no estimate without last night's sleep."
+            "value" : "It needs last night's sleep, or your answer to “How do you feel?”."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天还没有回答，没有昨晚的睡眠也估计不了。"
+            "value" : "要有昨晚的睡眠，或者你回答一次“感觉怎样？”。"
           }
         }
       }
@@ -1096,13 +1113,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your energy holds for the rest of the day. Use it for what matters."
+            "value" : "Use it for what matters."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天接下来精力都够用。用在要紧的事上。"
+            "value" : "用在要紧的事上。"
           }
         }
       }
@@ -1113,116 +1130,83 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Do the demanding work before %@."
+            "value" : "Do the demanding work before about %@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "费脑的事放在 %@ 之前。"
+            "value" : "费脑的事放在 %@ 左右之前。"
           }
         }
       }
     },
-    "detail.energy.means.cloudy.rest" : {
+    "detail.energy.means.cloudy" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lighter work suits you for the rest of the day."
+            "value" : "Lighter work suits you now."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天接下来适合做轻一点的事。"
+            "value" : "现在适合做轻一点的事。"
           }
         }
       }
     },
-    "detail.energy.means.cloudy.until %@" : {
+    "detail.energy.means.rain" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lighter work suits you now. It changes around %@."
+            "value" : "Keep to easy tasks, or rest."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "现在适合做轻一点的事。%@ 前后会变。"
+            "value" : "先做简单的事，或者休息。"
           }
         }
       }
     },
-    "detail.energy.means.rain.rest" : {
+    "detail.energy.row.said" : {
+      "comment" : "The Energy page: the person's own answer, while it counts.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Energy is low for the rest of the day. Keep to easy tasks, or rest."
+            "value" : "You said"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天接下来精力偏低。做简单的事，或者休息。"
+            "value" : "你说的"
           }
         }
       }
     },
-    "detail.energy.means.rain.until %@" : {
+    "detail.energy.stamp" : {
+      "comment" : "The Energy page's time: the forecast is an estimate.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Energy is low now. Keep to easy tasks, or rest, until %@."
+            "value" : "Now, estimated"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "现在精力偏低。%@ 之前做简单的事，或者休息。"
-          }
-        }
-      }
-    },
-    "detail.energy.row.now" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Right now"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在"
-          }
-        }
-      }
-    },
-    "detail.figureAge.about" : {
-      "comment" : "Today's age page: a part about the person's usual.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About your usual"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "和平常差不多"
+            "value" : "现在，估计的"
           }
         }
       }
@@ -1233,13 +1217,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use it."
+            "value" : "A good day for the harder things."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "趁状态好，用起来。"
+            "value" : "适合做点难的事。"
+          }
+        }
+      }
+    },
+    "detail.figureAge.action.freshStart" : {
+      "comment" : "The page You today, on a day drawn old: it does not last.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomorrow morning starts fresh."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明早重新开始。"
           }
         }
       }
@@ -1250,43 +1252,79 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An earlier night tonight changes tomorrow's figure."
+            "value" : "An earlier night could change how you look tomorrow."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今晚早点睡，明天的人物就会变。"
+            "value" : "今晚早点睡，明天的样子可能就变了。"
           }
         }
       }
     },
-    "detail.figureAge.below" : {
-      "comment" : "Today's age page: a part below the person's usual.",
+    "detail.figureAge.action.unwell" : {
+      "comment" : "The page You today, while the person has marked that they feel unwell.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Below your usual"
+            "value" : "When you're better, take the mark off under “How do you feel?”."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比平常差一些"
+            "value" : "好些了，就在“感觉怎样？”里把它去掉。"
           }
         }
       }
     },
-    "detail.figureAge.better" : {
-      "comment" : "Today's age page: a part better than the person's usual.",
+    "detail.figureAge.action.walk" : {
+      "comment" : "The page You today, on a day drawn old after a day with few steps.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Better than your usual"
+            "value" : "A walk today could change how you look tomorrow."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天多走走，明天的样子可能就变了。"
+          }
+        }
+      }
+    },
+    "detail.figureAge.compare.about" : {
+      "comment" : "The page You today: a part that was about as usual, where no number is known.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About as usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和平常差不多"
+          }
+        }
+      }
+    },
+    "detail.figureAge.compare.better" : {
+      "comment" : "The page You today: last night's sleep, where the usual hours are not known.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Better than usual"
           }
         },
         "zh-Hans" : {
@@ -1297,56 +1335,344 @@
         }
       }
     },
-    "detail.figureAge.day.ago %lld %@" : {
-      "comment" : "Week strip, spoken: an earlier day's age.",
+    "detail.figureAge.compare.calmer" : {
+      "comment" : "The page You today: last night's heart, where no number is known.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld days ago, %2$@"
+            "value" : "Calmer than usual"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 天前，%2$@"
+            "value" : "比平常平静"
           }
         }
       }
     },
-    "detail.figureAge.day.today %@" : {
-      "comment" : "Week strip, spoken: today's age.",
+    "detail.figureAge.compare.less" : {
+      "comment" : "The page You today: yesterday's steps, where the usual day is not known.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today, %@"
+            "value" : "Less than usual"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天，%@"
+            "value" : "比平常少"
           }
         }
       }
     },
-    "detail.figureAge.day.yesterday %@" : {
-      "comment" : "Week strip, spoken: yesterday's age.",
+    "detail.figureAge.compare.lessCalm" : {
+      "comment" : "The page You today: last night's heart, where no number is known.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yesterday, %@"
+            "value" : "Less calm than usual"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨天，%@"
+            "value" : "没有平常平静"
+          }
+        }
+      }
+    },
+    "detail.figureAge.compare.more" : {
+      "comment" : "The page You today: yesterday's steps, where the usual day is not known.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More than usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常多"
+          }
+        }
+      }
+    },
+    "detail.figureAge.compare.worse" : {
+      "comment" : "The page You today: last night's sleep, where the usual hours are not known.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worse than usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常差"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.better %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: a bit better than usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：比平常好一点"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.goodRest %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: you rested well"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：歇得好"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.hardNights %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: a few hard nights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：前几晚没歇好"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.lateToBed %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: you went to bed late"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：睡得晚"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.movedLess %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: you moved less the day before"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：前一天动得少"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.movedMore %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: you moved more the day before"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：前一天动得多"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.none %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: no reading"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：没有读数"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.poorRest %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: you rested poorly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：没歇好"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.sleptLess %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: you slept less"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：睡得少"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.sleptMore %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: you slept longer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：睡得多"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.travelling %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: you were travelling"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：在路上"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.unwell %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: you felt unwell"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：身体不适"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.usual %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: your usual self"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：和平常一样"
+          }
+        }
+      }
+    },
+    "detail.figureAge.day.worse %@" : {
+      "comment" : "A day of the strip on the page You today; the place is the weekday, or Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: a bit worse than usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：比平常差一点"
           }
         }
       }
@@ -1358,154 +1684,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Against your own recent days, never your birthday or other people. Set once each morning and kept all day."
+            "value" : "Last night's sleep, your heart while you slept and yesterday's steps, each against your own usual, never your birthday or other people. Set once each morning and kept all day. This is about last night. Body age moves over months."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "和你自己最近的日子比，不看生日，也不和别人比。每天早上定一次，当天不变。"
-          }
-        }
-      }
-    },
-    "detail.figureAge.letter.child" : {
-      "comment" : "Week strip label under a child's head (one letter).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "C"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小"
-          }
-        }
-      }
-    },
-    "detail.figureAge.letter.middle" : {
-      "comment" : "Week strip label under a grown-up's head (one letter).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "G"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "大"
-          }
-        }
-      }
-    },
-    "detail.figureAge.letter.none" : {
-      "comment" : "Week strip label for a day without an age.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "–"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "–"
-          }
-        }
-      }
-    },
-    "detail.figureAge.letter.old" : {
-      "comment" : "Week strip label under an old-timer's head (one letter).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "老"
-          }
-        }
-      }
-    },
-    "detail.figureAge.means.child" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A light, quick day."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轻快的一天。"
-          }
-        }
-      }
-    },
-    "detail.figureAge.means.middle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "An ordinary day for you."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "对你来说是平常的一天。"
-          }
-        }
-      }
-    },
-    "detail.figureAge.means.old" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It resets each morning."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每天早上重新算。"
-          }
-        }
-      }
-    },
-    "detail.figureAge.none" : {
-      "comment" : "Week strip, spoken: a day without an age.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No age set"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有定年龄"
+            "value" : "昨晚的睡眠、睡着时的心跳和昨天的步数，都只和你自己的平常比，不看生日，也不和别人比。每天早上定一次，当天不变。这说的是昨晚；身体年龄要几个月才会变。"
           }
         }
       }
@@ -1535,13 +1720,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yesterday's movement"
+            "value" : "Yesterday's steps"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨天的活动"
+            "value" : "昨天的步数"
           }
         }
       }
@@ -1578,6 +1763,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "和你的平常比"
+          }
+        }
+      }
+    },
+    "detail.figureAge.slept %@ %@" : {
+      "comment" : "The page You today: last night's hours and the usual (\"5 h 50\", \"7 h 36\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You slept %1$@. Your usual is %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚睡了 %1$@，平常是 %2$@。"
+          }
+        }
+      }
+    },
+    "detail.figureAge.usually %@ %@" : {
+      "comment" : "The page You today: last night's number beside the usual one (\"5 h 50, usually 7 h 36\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, usually %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，平常 %2$@"
           }
         }
       }
@@ -1816,70 +2037,54 @@
         }
       }
     },
-    "detail.gloss.energy" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How much you have in the tank, now and through today."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在和今天接下来，你还有多少劲。"
-          }
-        }
-      }
-    },
     "detail.gloss.figureAge" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today's body against your own recent days."
+            "value" : "A better night than usual draws a kid. A rougher one draws an old person."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天的身体，和你自己最近这些天比。"
+            "value" : "比平常歇得好，就画成小孩；歇得差，就画成老人。"
           }
         }
       }
     },
-    "detail.gloss.road" : {
+    "detail.gloss.slope %lld" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How far through today's movement you are."
+            "value" : "How well you've recovered over the last %lld nights, from your heart while you sleep."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天的活动量走到哪了。"
+            "value" : "最近 %lld 晚恢复得怎么样，看你睡着时的心跳。"
           }
         }
       }
     },
-    "detail.gloss.slope" : {
+    "detail.heart.calm" : {
+      "comment" : "Under a sleeping heart rate beside its usual: what moves it.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How your body is coping, from your heart overnight."
+            "value" : "A late meal, alcohol, stress or a hard workout can raise it. It isn't a health check."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身体扛得怎么样，看的是你夜里的心跳。"
+            "value" : "吃得晚、喝了酒、压力大或练得狠，都会让它变高。这不是体检结果。"
           }
         }
       }
@@ -2208,24 +2413,6 @@
         }
       }
     },
-    "detail.road.caption" : {
-      "comment" : "Caption under the big step count.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steps so far today"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天到现在的步数"
-          }
-        }
-      }
-    },
     "detail.road.chart.a11y" : {
       "comment" : "VoiceOver label of the steps chart.",
       "extractionState" : "manual",
@@ -2239,7 +2426,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天到现在的步数，以及按今天的步速到睡前能走到哪"
+            "value" : "今天到现在的步数，以及照今天的节奏，睡前大约能走到多少"
           }
         }
       }
@@ -2275,79 +2462,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "到 %2$@ 走了 %1$@；按今天的步速，到 %4$@ 约 %3$@ 步"
-          }
-        }
-      }
-    },
-    "detail.road.chart.title" : {
-      "comment" : "Section heading over the steps chart.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steps today"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天的步数"
-          }
-        }
-      }
-    },
-    "detail.road.fact.byBedtime" : {
-      "comment" : "Fact label on the Today's road page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By bedtime"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "到睡前"
-          }
-        }
-      }
-    },
-    "detail.road.fact.byBedtime.sub %@" : {
-      "comment" : "Small note under the bedtime projection.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At today's pace, by %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按今天的步速，到 %@"
-          }
-        }
-      }
-    },
-    "detail.road.fact.slept" : {
-      "comment" : "Fact label on the Today's road page.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slept"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "睡了"
+            "value" : "到 %2$@ 走了 %1$@；照今天的节奏，到 %4$@ 约 %3$@ 步"
           }
         }
       }
@@ -2359,13 +2474,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your place on the road comes from today's steps, counted against fixed steps along the way, and starts a little further back after a night under %lld hours. The dashed line shows where today's pace leads by bedtime."
+            "value" : "The dashed line is where today's pace leads by bedtime. In the picture, your place on the road follows today's steps, and starts a little further back after a night under %lld hours."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你在路上的位置按今天的步数算，对照路上固定的几级台阶；前一晚睡不到 %lld 小时，起点往后挪一点。虚线是按今天的步速到睡前能走到哪。"
+            "value" : "虚线是照今天的节奏，睡前大约能走到的步数。画里，你在路上的位置跟着今天的步数走；前一晚睡不到 %lld 小时，起点就往后挪一点。"
           }
         }
       }
@@ -2377,66 +2492,49 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your place on the road follows today's steps, counted against fixed steps along the way. Once last night's sleep is in, a short night moves the start back a little."
+            "value" : "The dashed line is where today's pace leads by bedtime. In the picture, your place on the road follows today's steps."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你在路上的位置按今天的步数算，对照路上固定的几级台阶。昨晚的睡眠进来之后，睡得短会让起点往后挪一点。"
+            "value" : "虚线是照今天的节奏，睡前大约能走到的步数。画里，你在路上的位置跟着今天的步数走。"
           }
         }
       }
     },
-    "detail.road.means" : {
+    "detail.road.walk.closer %lld %@ %@" : {
+      "comment" : "The Steps page, under the day's walk, where the longest walk does not close the gap.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your place on the road follows today's steps."
+            "value" : "%1$lld minutes brings your usual day, %2$@ steps, closer to the goal, %3$@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你在路上的位置跟着今天的步数走。"
+            "value" : "走 %1$lld 分钟，你平常一天（%2$@ 步）就离目标（%3$@ 步）更近。"
           }
         }
       }
     },
-    "detail.road.sub.pace %@" : {
-      "comment" : "Day so far page: the projected steps by bedtime, with their noun (ReadoutText.steps).",
+    "detail.road.walk.closes %lld %@ %@" : {
+      "comment" : "The Steps page, under the day's walk: where its length comes from.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On pace for about %@ by bedtime."
+            "value" : "%1$lld minutes closes the gap between your usual day, %2$@ steps, and the goal, %3$@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "照这个节奏，睡前大约 %@。"
-          }
-        }
-      }
-    },
-    "detail.road.wait.lead" : {
-      "comment" : "Lead on the Today's road page while waiting.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today's road starts once today's first data is in."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天的第一份数据进来，今天的路就开始了。"
+            "value" : "走 %1$lld 分钟，就补上你平常一天（%2$@ 步）和目标（%3$@ 步）之间的差。"
           }
         }
       }
@@ -2693,13 +2791,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Go gently today."
+            "value" : "Take it easy today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天悠着点。"
+            "value" : "今天轻松点。"
           }
         }
       }
@@ -2733,7 +2831,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天好好歇一歇，明天也安排轻一点。"
+            "value" : "今天好好休息，明天也安排轻一点。"
           }
         }
       }
@@ -2762,13 +2860,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Above range"
+            "value" : "Above your usual"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高于范围"
+            "value" : "高于你的平常范围"
           }
         }
       }
@@ -2780,13 +2878,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Below range"
+            "value" : "Below your usual"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低于范围"
+            "value" : "低于你的平常范围"
           }
         }
       }
@@ -2798,13 +2896,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Within range"
+            "value" : "Inside your usual"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在范围内"
+            "value" : "在你的平常范围内"
+          }
+        }
+      }
+    },
+    "detail.slope.calm" : {
+      "comment" : "The Recovery page, under the week's word: what moves it, for whoever reads \"Very low\" and worries.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It moves with short nights, stress and hard training. It isn't a health check."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡少了、压力大、练狠了都会让它变。这不是体检结果。"
           }
         }
       }
@@ -2959,13 +3075,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ is above your usual %2$@, so the slope is downhill."
+            "value" : "%1$@ is above your usual %2$@, so recovery is good."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 高于平常的 %2$@，所以是下坡。"
+            "value" : "%1$@ 高于你平常的 %2$@，所以恢复很好。"
           }
         }
       }
@@ -2977,13 +3093,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ is above your usual %2$@, so the slope turned downhill today."
+            "value" : "%1$@ is above your usual %2$@, so recovery turned good today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 高于平常的 %2$@，所以坡度今天变成了下坡。"
+            "value" : "%1$@ 高于你平常的 %2$@，所以今天恢复变成了很好。"
           }
         }
       }
@@ -2995,13 +3111,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ is below your usual %2$@, so the slope is uphill."
+            "value" : "%1$@ is below your usual %2$@, so recovery is low."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 低于平常的 %2$@，所以是上坡。"
+            "value" : "%1$@ 低于你平常的 %2$@，所以恢复偏低。"
           }
         }
       }
@@ -3013,13 +3129,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ is below your usual %2$@, so the slope turned uphill today."
+            "value" : "%1$@ is below your usual %2$@, so recovery turned low today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 低于平常的 %2$@，所以坡度今天变成了上坡。"
+            "value" : "%1$@ 低于你平常的 %2$@，所以今天恢复变成了偏低。"
           }
         }
       }
@@ -3031,13 +3147,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ is just inside your usual %2$@, not far enough in to count as a shift, so the slope counts as uphill."
+            "value" : "%1$@ is just inside your usual %2$@, not far enough in to count as a change, so recovery still reads low."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 刚进平常的 %2$@，进得不够深，不算明显的变化，所以仍算上坡。"
+            "value" : "%1$@ 刚进你平常的 %2$@，进得不够深，还不算变化，所以恢复仍是偏低。"
           }
         }
       }
@@ -3049,13 +3165,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ is just inside your usual %2$@, not far enough in to count as a shift, so the slope counts as downhill."
+            "value" : "%1$@ is just inside your usual %2$@, not far enough in to count as a change, so recovery still reads good."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 刚进平常的 %2$@，进得不够深，不算明显的变化，所以仍算下坡。"
+            "value" : "%1$@ 刚进你平常的 %2$@，进得不够深，还不算变化，所以恢复仍是很好。"
           }
         }
       }
@@ -3067,13 +3183,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ is just outside your usual %2$@, not far enough to count as a shift, so the slope counts as flat."
+            "value" : "%1$@ is just outside your usual %2$@, not far enough to count as a change, so recovery still reads normal."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 刚出平常的 %2$@，出得不够远，不算明显的变化，所以仍算平地。"
+            "value" : "%1$@ 刚出你平常的 %2$@，出得不够远，还不算变化，所以恢复仍是正常。"
           }
         }
       }
@@ -3085,13 +3201,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your sleeping heart rate has run well above its usual lately, so the slope is very steep."
+            "value" : "Your sleeping heart rate has been above your usual, so the hill is very steep."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近你的睡眠心率明显高于平常，所以是很陡的坡。"
+            "value" : "你的睡眠心率这几晚高于平常，所以坡很陡。"
           }
         }
       }
@@ -3103,13 +3219,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ sits inside your usual %2$@: no clear shift, so the slope is flat."
+            "value" : "%1$@ is within your usual %2$@, so recovery is normal."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 落在平常的 %2$@ 之内，没有明显的变化，所以是平地。"
+            "value" : "%1$@ 在你平常的 %2$@ 之内，所以恢复正常。"
           }
         }
       }
@@ -3121,13 +3237,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ sits inside your usual %2$@, so the slope turned flat today."
+            "value" : "%1$@ is within your usual %2$@, so recovery turned normal today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 落在平常的 %2$@ 之内，所以坡度今天变成了平地。"
+            "value" : "%1$@ 在你平常的 %2$@ 之内，所以今天恢复变成了正常。"
           }
         }
       }
@@ -3139,13 +3255,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There isn't enough data yet, so the slope stays flat."
+            "value" : "There isn't enough data yet, so recovery reads normal for now."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "数据还不够，所以坡度先停在平地。"
+            "value" : "数据还不够，所以恢复先按正常算。"
           }
         }
       }
@@ -3157,13 +3273,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your sleeping heart rate ran well above its usual this past week, so the slope is very steep for now."
+            "value" : "Your sleeping heart rate was above your usual this past week, so the hill is very steep for now."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这一周里你的睡眠心率明显高过平常，所以坡度暂时是很陡的坡。"
+            "value" : "你的睡眠心率这一周高于平常，所以坡暂时很陡。"
           }
         }
       }
@@ -3175,13 +3291,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your overnight readings look a little off, so the slope stays flat."
+            "value" : "Your overnight readings look a little off, so recovery reads normal for now."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "夜里的读数有点不对劲，所以坡度先停在平地。"
+            "value" : "夜里的读数有点不对劲，所以恢复先按正常算。"
           }
         }
       }
@@ -3319,207 +3435,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We compare your last %1$lld nights of HRV with your own past %2$lld weeks. The slope only changes after a clear, lasting shift, so it won't flip day to day."
+            "value" : "We compare your last %1$lld nights of HRV with your own past %2$lld weeks. Recovery only changes after a clear, lasting shift, so it won't flip day to day."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把你最近 %1$lld 晚的心率变异性和你自己过去 %2$lld 周比。只有明显而持续的变化才会改坡度，不会一天一变。"
-          }
-        }
-      }
-    },
-    "detail.slope.means.care" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your body is a little strained."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天身体有点吃力。"
-          }
-        }
-      }
-    },
-    "detail.slope.means.go" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your body has recovered well."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "身体恢复得很好。"
-          }
-        }
-      }
-    },
-    "detail.slope.means.recover" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your body is under strain."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "身体负担不小。"
-          }
-        }
-      }
-    },
-    "detail.slope.means.steady" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your body is handling things as usual."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "身体和平常一样扛得住。"
-          }
-        }
-      }
-    },
-    "detail.slope.note.above" : {
-      "comment" : "Pencil note on the HRV chart (decorative).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Above your usual"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "高于平常"
-          }
-        }
-      }
-    },
-    "detail.slope.note.below" : {
-      "comment" : "Pencil note on the HRV chart (decorative).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Below your usual"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "低于平常"
-          }
-        }
-      }
-    },
-    "detail.slope.note.within" : {
-      "comment" : "Pencil note on the HRV chart (decorative).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Within your usual"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在平常之内"
-          }
-        }
-      }
-    },
-    "detail.slope.picture.downhill" : {
-      "comment" : "The Slope page: the slope the picture draws today, downhill (Go, since 2 December 2026, D-UI-24).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downhill"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下坡"
-          }
-        }
-      }
-    },
-    "detail.slope.picture.flat" : {
-      "comment" : "The Slope page: the slope the picture draws today, flat (Steady, since 2 December 2026, D-UI-24).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flat ground"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平地"
-          }
-        }
-      }
-    },
-    "detail.slope.picture.steep" : {
-      "comment" : "The Slope page: the slope the picture draws today, very steep (Recover).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Very steep slope"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "很陡的坡"
-          }
-        }
-      }
-    },
-    "detail.slope.picture.uphill" : {
-      "comment" : "The Slope page: the slope the picture draws today, uphill (Care).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uphill"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上坡"
+            "value" : "把你最近 %1$lld 晚的心率变异性和你自己过去 %2$lld 周比。只有明显而持续的变化才会改，不会一天一变。"
           }
         }
       }
@@ -3577,75 +3499,6 @@
         }
       }
     },
-    "detail.slope.sub.above %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. Above your own usual range."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@。高于你自己的平常范围。"
-          }
-        }
-      }
-    },
-    "detail.slope.sub.below %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. Below your own usual range."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@。低于你自己的平常范围。"
-          }
-        }
-      }
-    },
-    "detail.slope.sub.within %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. Inside your own usual range."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@。在你自己的平常范围内。"
-          }
-        }
-      }
-    },
-    "detail.slope.tier.care" : {
-      "comment" : "Tier word under the uphill slope.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Care"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "悠着点"
-          }
-        }
-      }
-    },
     "detail.slope.tier.downhill" : {
       "comment" : "One of the four slopes on the Slope page, in the tour and in the rhythm settings: Go's (D-UI-24).",
       "extractionState" : "manual",
@@ -3678,60 +3531,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "平地"
-          }
-        }
-      }
-    },
-    "detail.slope.tier.go" : {
-      "comment" : "Tier word under the downhill slope.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Go"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "放开走"
-          }
-        }
-      }
-    },
-    "detail.slope.tier.recover" : {
-      "comment" : "Tier word under the very steep slope.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recover"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歇一歇"
-          }
-        }
-      }
-    },
-    "detail.slope.tier.steady" : {
-      "comment" : "Tier word under the flat slope.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steady"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "稳着来"
           }
         }
       }
@@ -3779,13 +3578,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your first reading comes once your first night is in. Until then the slope stays dashed."
+            "value" : "It comes once your first night is in. Until then the road is dashed."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "第一晚的数据进来后才有第一个读数，在那之前坡是虚线。"
+            "value" : "第一晚的数据进来后就有了，在那之前路是虚线。"
           }
         }
       }
@@ -3797,31 +3596,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last night's data hasn't come in yet, so today's reading is on hold."
+            "value" : "Last night's sleep isn't in yet, so today's reading is on hold."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨晚的数据还没进来，今天的读数先等一等。"
-          }
-        }
-      }
-    },
-    "detail.slope.wait.lead.notAssessed" : {
-      "comment" : "Lead on the Slope page when today is not assessed.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Longroad skips a day when the data can't be trusted, and picks up again on its own."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "数据靠不住的那天 Longroad 就不评，之后会自己接上。"
+            "value" : "昨晚的睡眠还没进来，今天的读数先等一等。"
           }
         }
       }
@@ -3851,13 +3632,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your watch hands last night's sleep to the Health app after you wake. Until it arrives, the slope is drawn dashed. Longroad never shows yesterday's reading as today's."
+            "value" : "Your watch hands last night's sleep to the Health app after you wake. Until it arrives, the road is drawn dashed. Longroad never shows yesterday's reading as today's."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你醒来后，手表才把昨晚的睡眠交给健康 app。它到之前，坡画成虚线。Longroad 不会拿昨天的读数当今天的。"
+            "value" : "你醒来后，手表才把昨晚的睡眠交给健康 app。它到之前，路画成虚线。Longroad 不会拿昨天的读数当今天的。"
           }
         }
       }
@@ -4049,13 +3830,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Always cloudy"
+            "value" : "Always medium"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "总说多云"
+            "value" : "总说一般"
           }
         }
       }
@@ -4103,13 +3884,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Focus time left before the next dip"
+            "value" : "Until your energy dips"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下一个低谷之前还能专注多久"
+            "value" : "之后精力会下降"
           }
         }
       }
@@ -4121,13 +3902,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Until the next change"
+            "value" : "Until it changes"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "到下一次变化还有多久"
+            "value" : "之后会变"
           }
         }
       }
@@ -4139,31 +3920,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Until the dip lifts"
+            "value" : "Until it picks up"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低谷还要多久过去"
-          }
-        }
-      }
-    },
-    "detail.weather.caption.rest" : {
-      "comment" : "Caption when the sky no longer changes today.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No more changes today"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天不再变了"
+            "value" : "之后精力会回来"
           }
         }
       }
@@ -4175,13 +3938,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Forecast for the rest of today, as stretches of clear, cloudy and rain"
+            "value" : "Your energy for the rest of today, in stretches of high, medium and low"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天余下时段的预报：晴、多云、有雨各段"
+            "value" : "今天接下来的精力，分成充足、一般、偏低几段"
           }
         }
       }
@@ -4204,24 +3967,6 @@
         }
       }
     },
-    "detail.weather.forecastAt %@" : {
-      "comment" : "Weather page stamp: when the forecast was made.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forecast at %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 的预报"
-          }
-        }
-      }
-    },
     "detail.weather.how" : {
       "comment" : "How the weather is figured.",
       "extractionState" : "manual",
@@ -4229,13 +3974,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Built from how long you've been awake, last night's sleep, your body clock's afternoon dip, recent exercise and sleep debt. It's tuned to your answers to the energy question in check-ins."
+            "value" : "Built from how long you've been awake, last night's sleep, your body clock's afternoon dip, recent exercise and sleep debt. It learns from your answers to “And your energy?”."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按你醒了多久、昨晚的睡眠、生物钟的午后低谷、最近的运动与睡眠欠账来算，并按你在打卡里对「精力」那一问的回答调过。"
+            "value" : "按你醒了多久、昨晚的睡眠、生物钟的午后低谷、最近的运动与睡眠欠账来算，并从你对“精力呢？”的回答里学。"
           }
         }
       }
@@ -4283,13 +4028,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Then clear"
+            "value" : "Then high energy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "之后转晴"
+            "value" : "之后精力充足"
           }
         }
       }
@@ -4301,13 +4046,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Then cloudy"
+            "value" : "Then medium energy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "之后转多云"
+            "value" : "之后精力一般"
           }
         }
       }
@@ -4319,31 +4064,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Then rain"
+            "value" : "Then low energy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "之后转雨"
-          }
-        }
-      }
-    },
-    "detail.weather.untilTime %@" : {
-      "comment" : "Small note under a forecast fact: when that sky ends.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Until %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "到 %@"
+            "value" : "之后精力偏低"
           }
         }
       }
@@ -4355,13 +4082,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The forecast starts from when you woke and how you slept. Both come in with last night's data, and until then the sky stays blank."
+            "value" : "The forecast comes with last night's sleep. Until then the sky stays empty."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "预报从你几点醒、睡得怎样算起。这两样都随昨晚的数据一起来，在那之前天空是空的。"
+            "value" : "预报要等昨晚的睡眠进来才有，在那之前天空是空的。"
           }
         }
       }
@@ -4373,13 +4100,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear"
+            "value" : "High"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "晴"
+            "value" : "充足"
           }
         }
       }
@@ -4391,13 +4118,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudy"
+            "value" : "Medium"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "多云"
+            "value" : "一般"
           }
         }
       }
@@ -4409,13 +4136,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rain"
+            "value" : "Low"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有雨"
+            "value" : "偏低"
           }
         }
       }
@@ -5332,42 +5059,6 @@
         }
       }
     },
-    "home.duration %lld %lld" : {
-      "comment" : "A duration in hours and minutes, e.g. sleep length.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld h %2$lld min"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld 小时 %2$lld 分"
-          }
-        }
-      }
-    },
-    "home.energy.band.drained" : {
-      "comment" : "Energy entry sentence: the figure's energy band now.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Low on energy"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "精力不足"
-          }
-        }
-      }
-    },
     "home.energy.band.high" : {
       "comment" : "Energy entry sentence: the figure's energy band now.",
       "extractionState" : "manual",
@@ -5375,13 +5066,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plenty of energy"
+            "value" : "High energy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "精力充沛"
+            "value" : "精力充足"
           }
         }
       }
@@ -5393,31 +5084,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A little low on energy"
+            "value" : "Low energy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "精力有点不足"
+            "value" : "精力偏低"
           }
         }
       }
     },
-    "home.energy.band.steady" : {
-      "comment" : "Energy entry sentence: the figure's energy band now.",
+    "home.energy.band.medium" : {
+      "comment" : "Energy in words: the middle of three.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steady energy"
+            "value" : "Medium energy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "精力平稳"
+            "value" : "精力一般"
           }
         }
       }
@@ -5440,24 +5131,6 @@
         }
       }
     },
-    "home.energy.estimated.until %@" : {
-      "comment" : "Energy entry line: the estimate and until when it holds.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From your sleep and the time of day, until %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按你的睡眠和时段估计，到 %@ 为止"
-          }
-        }
-      }
-    },
     "home.energy.expired %@" : {
       "comment" : "Energy entry line: the last answer's time, no longer counted.",
       "extractionState" : "manual",
@@ -5465,13 +5138,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noted %@ · expired"
+            "value" : "Your answer from %@ has run out"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 记下 · 已过时效"
+            "value" : "%@ 的回答已经过时"
           }
         }
       }
@@ -5483,13 +5156,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kept steady today while your body recovers"
+            "value" : "Medium at most today, while you recover"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天身体在恢复，小人最多保持平稳"
+            "value" : "今天还在恢复，最多算一般"
           }
         }
       }
@@ -5530,6 +5203,24 @@
         }
       }
     },
+    "home.energy.restOfDay" : {
+      "comment" : "Details, the energy card's second line when the sky does not change again today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For the rest of the day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天接下来都是"
+          }
+        }
+      }
+    },
     "home.energy.unknown" : {
       "comment" : "Energy entry sentence: neither an answer nor an estimate.",
       "extractionState" : "manual",
@@ -5555,13 +5246,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Answer “How do you feel?” and the figure follows"
+            "value" : "Answer “How do you feel?” to fill this in"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "回答“感觉怎样？”，小人就跟着变"
+            "value" : "回答“感觉怎样？”，这里就有了"
           }
         }
       }
@@ -5573,13 +5264,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Until %@"
+            "value" : "Until about %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "到 %@ 为止"
+            "value" : "大约到 %@"
           }
         }
       }
@@ -5643,7 +5334,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You, today"
+            "value" : "You today"
           }
         },
         "zh-Hans" : {
@@ -5678,13 +5369,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Day so far"
+            "value" : "Steps"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天走到哪"
+            "value" : "步数"
           }
         }
       }
@@ -5730,13 +5421,67 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A child's day"
+            "value" : "Like a kid today"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "小孩的一天"
+            "value" : "今天像个小孩"
+          }
+        }
+      }
+    },
+    "home.figureAge.look.child" : {
+      "comment" : "How the person looks on a day of the week, as VoiceOver reads the week's row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Like a kid"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "像个小孩"
+          }
+        }
+      }
+    },
+    "home.figureAge.look.middle" : {
+      "comment" : "How the person looks on a day of the week, as VoiceOver reads the week's row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your usual self"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和平常一样"
+          }
+        }
+      }
+    },
+    "home.figureAge.look.old" : {
+      "comment" : "How the person looks on a day of the week, as VoiceOver reads the week's row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking old"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有点显老"
           }
         }
       }
@@ -5748,13 +5493,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A grown-up's day"
+            "value" : "Your usual self today"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "大人的一天"
+            "value" : "今天和平常一样"
           }
         }
       }
@@ -5766,13 +5511,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An old-timer's day"
+            "value" : "Looking old today"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "老人的一天"
+            "value" : "今天有点显老"
           }
         }
       }
@@ -5826,7 +5571,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨天比平常走得多。"
+            "value" : "昨天比平常动得多。"
           }
         }
       }
@@ -5838,13 +5583,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your heart was calmer than usual last night."
+            "value" : "You rested well last night."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨晚心跳比平常更平稳。"
+            "value" : "昨晚歇得好。"
           }
         }
       }
@@ -5862,7 +5607,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比平常多睡了一会儿。"
+            "value" : "昨晚比平常睡得多。"
           }
         }
       }
@@ -5874,13 +5619,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A lighter day than usual."
+            "value" : "A bit better than usual."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比平常轻松一些。"
+            "value" : "比平常好一点。"
           }
         }
       }
@@ -5928,7 +5673,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A later night than usual."
+            "value" : "You went to bed later than usual."
           }
         },
         "zh-Hans" : {
@@ -5946,7 +5691,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yesterday was quieter than usual."
+            "value" : "You moved less than usual yesterday."
           }
         },
         "zh-Hans" : {
@@ -5964,13 +5709,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your heart ran above its usual last night. Take it gently."
+            "value" : "You rested poorly last night. Take it easy today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨晚心率比平常高，慢慢来。"
+            "value" : "昨晚没歇好，今天轻松点。"
           }
         }
       }
@@ -5982,7 +5727,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A shorter night than usual."
+            "value" : "You slept less than usual."
           }
         },
         "zh-Hans" : {
@@ -6000,13 +5745,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your nights point to extra strain. An easy day."
+            "value" : "A few hard nights. Take it easy today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这几晚显示身体负荷偏大，今天放轻松。"
+            "value" : "这几晚没歇好，今天轻松点。"
           }
         }
       }
@@ -6036,13 +5781,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A heavier day than usual. Take it gently."
+            "value" : "A bit worse than usual."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比平常吃力一些，慢慢来。"
+            "value" : "比平常差一点。"
           }
         }
       }
@@ -6156,13 +5901,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You, today"
+            "value" : "Last night"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天的你"
+            "value" : "昨晚"
           }
         }
       }
@@ -6173,13 +5918,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Day so far"
+            "value" : "Steps"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天走到哪"
+            "value" : "步数"
           }
         }
       }
@@ -6201,19 +5946,91 @@
         }
       }
     },
+    "home.notebook.night.about %@" : {
+      "comment" : "Details, the card Last night: the usual night's hours (\"7 h 36\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About your usual %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和平常的 %@差不多"
+          }
+        }
+      }
+    },
+    "home.notebook.night.asleep %@" : {
+      "comment" : "Details, the card Last night: the time asleep (\"5 h 50\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ asleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡了 %@"
+          }
+        }
+      }
+    },
+    "home.notebook.night.less %@" : {
+      "comment" : "Details, the card Last night: the usual night's hours (\"7 h 36\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less than your usual %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常的 %@少"
+          }
+        }
+      }
+    },
+    "home.notebook.night.more %@" : {
+      "comment" : "Details, the card Last night: the usual night's hours (\"7 h 36\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More than your usual %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常的 %@多"
+          }
+        }
+      }
+    },
     "home.notebook.recovery.care" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A bit strained"
+            "value" : "Low"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有点吃力"
+            "value" : "偏低"
           }
         }
       }
@@ -6224,13 +6041,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fully recovered"
+            "value" : "Good"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完全恢复"
+            "value" : "很好"
+          }
+        }
+      }
+    },
+    "home.notebook.recovery.goodNight" : {
+      "comment" : "Details, the recovery card's second line: the person is a kid after a good night while recovery is low or very low.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night was good. Your week is still low."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚歇得好，但这几晚还是偏低。"
           }
         }
       }
@@ -6241,13 +6076,49 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Strained"
+            "value" : "Very low"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "很吃力"
+            "value" : "很低"
+          }
+        }
+      }
+    },
+    "home.notebook.recovery.roughNight.good" : {
+      "comment" : "Details, the recovery card's second line: the person looks old after a rough night while recovery is good.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night was rough. Your week is still good."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚没歇好，但这几晚还是很好。"
+          }
+        }
+      }
+    },
+    "home.notebook.recovery.roughNight.normal" : {
+      "comment" : "Details, the recovery card's second line: the person looks old after a rough night while recovery is normal.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night was rough. Your week is still normal."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚没歇好，但这几晚还算正常。"
           }
         }
       }
@@ -6258,13 +6129,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steady"
+            "value" : "Normal"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "平稳"
+            "value" : "正常"
           }
         }
       }
@@ -6311,13 +6182,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notebook"
+            "value" : "Details"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "笔记本"
+            "value" : "详细数据"
           }
         }
       }
@@ -6528,36 +6399,38 @@
         }
       }
     },
-    "home.notebook.when.lastNight" : {
+    "home.notebook.when.months" : {
+      "comment" : "On the body-age card in Details, after its name: the time it covers.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last night"
+            "value" : "Past months"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨晚"
+            "value" : "最近几个月"
           }
         }
       }
     },
-    "home.notebook.when.longer" : {
+    "home.notebook.when.nights %lld" : {
+      "comment" : "On the recovery card in Details, after its name: the nights it covers.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longer"
+            "value" : "Last %lld nights"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "长期"
+            "value" : "最近 %lld 晚"
           }
         }
       }
@@ -6596,74 +6469,20 @@
         }
       }
     },
-    "home.road.sleepNotIn" : {
-      "comment" : "Today's road context while last night's sleep has not arrived.",
+    "home.road.byBedtime %@" : {
+      "comment" : "Under today's steps: where today's pace leads by bedtime, a count of steps to the hundred.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sleep not in yet"
+            "value" : "About %@ by bedtime"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "睡眠还没进来"
-          }
-        }
-      }
-    },
-    "home.road.slept %@" : {
-      "comment" : "Today's road context: last night's sleep.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slept %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "睡了 %@"
-          }
-        }
-      }
-    },
-    "home.road.stepsOnly" : {
-      "comment" : "Today's road context before any night has been scored.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steps only so far"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目前只算步数"
-          }
-        }
-      }
-    },
-    "home.road.title %lld" : {
-      "comment" : "Today's road entry sentence and detail title.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld%% of today's road"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今天的路走了 %lld%%"
+            "value" : "照这样走，睡前大约 %@ 步"
           }
         }
       }
@@ -6830,78 +6649,6 @@
         }
       }
     },
-    "home.slope.title.care" : {
-      "comment" : "Slope entry sentence: the slope and the tier for today.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uphill · Care"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上坡 · 悠着点"
-          }
-        }
-      }
-    },
-    "home.slope.title.go" : {
-      "comment" : "Slope entry sentence: the slope and the tier for today.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downhill · Go"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下坡 · 放开走"
-          }
-        }
-      }
-    },
-    "home.slope.title.recover" : {
-      "comment" : "Slope entry sentence: the slope and the tier for today.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Very steep · Recover"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "很陡的坡 · 歇一歇"
-          }
-        }
-      }
-    },
-    "home.slope.title.steady" : {
-      "comment" : "Slope entry sentence: the slope and the tier for today.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flat · Steady"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平地 · 稳着来"
-          }
-        }
-      }
-    },
     "home.slope.wait.firstData" : {
       "comment" : "Slope entry sentence before any night has been scored.",
       "extractionState" : "manual",
@@ -7064,24 +6811,6 @@
         }
       }
     },
-    "home.unit.steps" : {
-      "comment" : "Unit after a step count.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "steps"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "步"
-          }
-        }
-      }
-    },
     "home.unit.years" : {
       "comment" : "Unit after a body-age value.",
       "extractionState" : "manual",
@@ -7107,13 +6836,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear for the rest of the day"
+            "value" : "High energy for the rest of the day"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天余下都是晴"
+            "value" : "今天接下来精力都充足"
           }
         }
       }
@@ -7125,13 +6854,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudy for the rest of the day"
+            "value" : "Medium energy for the rest of the day"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天余下都是多云"
+            "value" : "今天接下来精力都一般"
           }
         }
       }
@@ -7143,13 +6872,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rain for the rest of the day"
+            "value" : "Low energy for the rest of the day"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天余下都有雨"
+            "value" : "今天接下来精力都偏低"
           }
         }
       }
@@ -7161,13 +6890,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear until %@"
+            "value" : "High energy until about %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "晴到 %@"
+            "value" : "精力充足，大约到 %@"
           }
         }
       }
@@ -7179,13 +6908,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudy until %@"
+            "value" : "Medium energy until about %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "多云到 %@"
+            "value" : "精力一般，大约到 %@"
           }
         }
       }
@@ -7197,13 +6926,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rain until %@"
+            "value" : "Low energy until about %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有雨到 %@"
+            "value" : "精力偏低，大约到 %@"
           }
         }
       }
@@ -12274,6 +12003,60 @@
         }
       }
     },
+    "scene.checkIn.energy.high" : {
+      "comment" : "\"And your energy?\", the scale of five.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "充足"
+          }
+        }
+      }
+    },
+    "scene.checkIn.energy.low" : {
+      "comment" : "\"And your energy?\", the scale of five.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "偏低"
+          }
+        }
+      }
+    },
+    "scene.checkIn.energy.medium" : {
+      "comment" : "\"And your energy?\", the scale of five.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一般"
+          }
+        }
+      }
+    },
     "scene.checkIn.energy.question" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12287,6 +12070,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "精力呢？"
+          }
+        }
+      }
+    },
+    "scene.checkIn.energy.veryHigh" : {
+      "comment" : "\"And your energy?\", the scale of five.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Very high"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很足"
+          }
+        }
+      }
+    },
+    "scene.checkIn.energy.veryLow" : {
+      "comment" : "\"And your energy?\", the scale of five, lowest first.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Very low"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很低"
           }
         }
       }
@@ -13596,60 +13415,6 @@
         }
       }
     },
-    "scene.summary.age.child" : {
-      "comment" : "Home's summary line, first part: today's age.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A child's day"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小孩的一天"
-          }
-        }
-      }
-    },
-    "scene.summary.age.middle" : {
-      "comment" : "Home's summary line, first part: today's age.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A grown-up's day"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "大人的一天"
-          }
-        }
-      }
-    },
-    "scene.summary.age.old" : {
-      "comment" : "Home's summary line, first part: today's age.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "An old-timer's day"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "老人的一天"
-          }
-        }
-      }
-    },
     "scene.summary.join %@ %@" : {
       "comment" : "Home's summary line: joins two parts (Gentle slope · Clear).",
       "extractionState" : "manual",
@@ -13686,146 +13451,74 @@
         }
       }
     },
-    "scene.summary.road %lld" : {
-      "comment" : "Home's summary line: how far along today's road the figure is, in percent.",
+    "scene.summary.recovery.good" : {
+      "comment" : "The classic Home's summary line: the week's recovery.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld%% of today's road"
+            "value" : "Good recovery"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天的路走了 %lld%%"
+            "value" : "恢复很好"
           }
         }
       }
     },
-    "scene.summary.sky.clear" : {
-      "comment" : "Home's summary line: the sky now, clear.",
+    "scene.summary.recovery.low" : {
+      "comment" : "The classic Home's summary line: the week's recovery.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear"
+            "value" : "Low recovery"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "晴"
+            "value" : "恢复偏低"
           }
         }
       }
     },
-    "scene.summary.sky.cloudy" : {
-      "comment" : "Home's summary line: the sky now, cloudy.",
+    "scene.summary.recovery.normal" : {
+      "comment" : "The classic Home's summary line: the week's recovery.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cloudy"
+            "value" : "Normal recovery"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "多云"
+            "value" : "恢复正常"
           }
         }
       }
     },
-    "scene.summary.sky.rain" : {
-      "comment" : "Home's summary line: the sky now, rain.",
+    "scene.summary.recovery.veryLow" : {
+      "comment" : "The classic Home's summary line: the week's recovery.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rain"
+            "value" : "Very low recovery"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有雨"
-          }
-        }
-      }
-    },
-    "scene.summary.slope.downhill" : {
-      "comment" : "Home's summary line: the slope in the picture, downhill (Go, since 2 December 2026, D-UI-24).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downhill"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下坡"
-          }
-        }
-      }
-    },
-    "scene.summary.slope.flat" : {
-      "comment" : "Home's summary line: the slope in the picture, flat (Steady, since 2 December 2026, D-UI-24).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flat"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平地"
-          }
-        }
-      }
-    },
-    "scene.summary.slope.steep" : {
-      "comment" : "Home's summary line: the slope in the picture, very steep (Recover).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Very steep slope"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "很陡的坡"
-          }
-        }
-      }
-    },
-    "scene.summary.slope.uphill" : {
-      "comment" : "Home's summary line: the slope in the picture, uphill (Care).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uphill"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上坡"
+            "value" : "恢复很低"
           }
         }
       }
