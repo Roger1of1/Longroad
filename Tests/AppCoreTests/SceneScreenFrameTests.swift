@@ -2,6 +2,7 @@ import FocusSession
 import Foundation
 import SceneEngine
 import Testing
+import VitalsCore
 @testable import AppCore
 
 /// app 屏取参（规格 10.2 / 10.6）。阶段 6 Task 9（裁定 R-P6-6，美术接缝）起关键帧相位恒 0：肢体动画的时钟归渲染层
@@ -71,12 +72,12 @@ struct SceneScreenFrameTests {
             body: base.body, spirit: base.spirit, posture: base.posture, keyframePhase: base.keyframePhase, sketch: base.sketch,
             figureOpacity: base.figureOpacity, subtitle: base.subtitle, ageLine: base.ageLine, sceneVersion: base.sceneVersion,
             spiritReading: reading, figureAge: .old, figureAgeCause: .strain, recovering: true,
-            night: NightHours(asleepHours: 5.8, usualHours: 7.6)
+            readout: DayReadout(night: NightHours(asleepHours: 5.8, usualHours: 7.6))
         )
         let frame = SceneScreenFrame.parameters(snapshot: Self.snapshot(base: withReading, generatedAt: start), at: start)
         #expect(frame.spiritReading == reading)
         #expect(frame.figureAge == .old && frame.figureAgeCause == .strain && frame.recovering, "the frame keeps what it does not set")
-        #expect(frame.night == withReading.night && frame.night != nil)
+        #expect(frame.readout == withReading.readout && frame.readout?.night != nil)
     }
 
     @Test("帧取时间线在该时刻的姿态：会话读段内画翻书")

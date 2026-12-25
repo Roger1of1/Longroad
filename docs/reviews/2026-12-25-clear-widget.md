@@ -25,24 +25,29 @@ Not in this lane: the second step (plan 3.8.5).
     (0.79, 0.37) and medium (0.80, 0.33), both 0.165 large, and the medium one's top margin 0.19, so that his head stays under the words.
     `tools/watercolor-art/scene_picture.py` has the same numbers. The straight ground line and the rule that moves the piece away from a
     steep one are lane H's.
+  - The shared rules of 3.13 (e), one each for Home and the widget: `ReadinessSummary.shareOffUsual`/`percentOffUsual`
+    (Insights), `TypicalSteps.of`/`behindWalk` (AppCore), `UsualNight` (Insights; `NotebookWeek.usual(_:)` calls it), `WalkSteps`
+    (VitalsCore), and `ActionParameterCalculator.walkGoal`/`walkMinutes(typicalSteps:ageYears:)` split out so that they can be asked.
   - The advice's kind beside the day's sentence (`DayAdvice`, VitalsCore; `SceneParameters.advice`, `SceneSnapshot.eveningAdvice`) and the
     time his age was set (`SceneSnapshot.figureAgeSetAt`), both optional and left out of the encoding when nil: the widget's line is made
     from the kind, never from the sentence's words.
 - In work, committed as it stands so that nothing is lost, **not built or tested yet** (the queue for the four cores was full):
-  - last night's hours beside the person's usual night, travelling with the picture (`NightHours`, VitalsCore; `SettlementFacts.night`,
-    `SceneParameters.night`, `SceneSnapshot.base.night`): both numbers or neither, whole minutes, left out of the encoding when nil, only
-    from today's settled report. The rule for the usual night stands once, `Insights.UsualNight`; `NotebookWeek.usual(_:)` calls it;
+  - the day's numbers beside the person's usual ones, travelling with the picture as one optional value (`DayReadout`, VitalsCore;
+    `SceneInputs.readout`, `SceneParameters.readout`): last night's hours beside the usual night (`NightHours`, both or neither, whole
+    minutes), the week's recovery in whole per cent off the usual (nil under 5%), the typical day's steps beside the goal where they gave
+    today's walk its length (`WalkSteps`), and whether his age is the morning before's for the same reason
+    (`FigureAgeShadow.repeatsTheMorningBefore`). From today's settled report only, left out of the encoding when nil. AppCore puts them
+    together in one pure place (`UsualDay.swift`); the usual night and the typical day are read together, once a day and settlement;
   - the words and the touch wired into the widget (`DrawnFigureWords`, `NextFactIntent`, the provider's `withWords`), on the plan's older
     rule; section 3.13 (one touch names the whole picture) replaces it next;
   - one rule for every still (`DrawnFigurePicture`): a frame of his clip in the light picture; the child's walk is his plain loop;
   - the tester's line, the stopwatch, the clip preview and the figure preview in the Internal build alone; Settings' "Moving widget" row
     under a plain name; `LONGROAD_STILL_WIDGET`, a build whose widget never moves.
-- Next: plan 3.13 as it was changed at 04:20: the other numbers that travel (the recovery's share of the usual, the typical day's steps
-  and the goal, the same age as the morning before), then the hours in the line and the three words with one touch.
+- Next: plan 3.13 as it was changed at 04:20: the hours in the line, and the three words with one touch.
 - Open: nothing yet.
-- **For the merge: SceneRendering's version.** The layout's paragraph in `SceneRendering.swift` is headed "The next version after 3.39.0,
-  numbered when it is merged"; `SceneRendering.version` and its pin in `SceneRenderingPackageTests` are as they were. Later commits of this
-  lane that change what a build draws add to the same paragraph.
+- **For the merge: SceneRendering's version.** The layout's paragraph in `SceneRendering.swift` is 3.40.0, as the lead numbered it;
+  `SceneRendering.version` keeps the highest number, 3.41.0. Later commits of this lane that change what a build draws add to the same
+  paragraph.
 
 ## Decisions
 

@@ -24,7 +24,7 @@ extension SceneParameters {
             figureAgeCause: figureAgeCause,
             recovering: recovering,
             advice: advice,
-            night: night
+            readout: readout
         )
     }
 }

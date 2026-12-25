@@ -58,11 +58,11 @@ public actor SceneService {
     private let forecastParameters: @Sendable () -> ForecastParameters
     /// 字幕行上的动作（类型注释）；nil = 没有动作引擎（测试用）。
     private let actionLines: (@Sendable (Date) async -> ActionLines)?
-    /// The person's usual night seen from a day (SceneEngine 3.15.0): what the picture sets last night's hours beside (`nightHours`).
-    private let usualNight: (@Sendable (LocalDay) async -> UsualNight?)?
-    /// The last usual night read, and what it was read for: one read a day and settlement, since the read goes through five weeks of
+    /// What is usual for the person seen from a day (SceneEngine 3.15.0): what the picture sets the day's numbers beside (`DayReadout`).
+    private let usualDay: (@Sendable (LocalDay) async -> UsualDay?)?
+    /// The last usual day read, and what it was read for: one read a day and settlement, since the read goes through five weeks of
     /// the store and a refresh comes every few minutes.
-    private var usualNightRead: (day: LocalDay, settledAt: Date, night: UsualNight)?
+    private var usualDayRead: (day: LocalDay, settledAt: Date, usual: UsualDay)?
     private let now: @Sendable () -> Date
     /// Replaced when the device's time zone changes (`adopt(calendar:)`).
     private var calendar: Calendar
@@ -99,9 +99,9 @@ public actor SceneService {
     ///   默认规格初值。
     /// - `actionLines`：此刻的动作行与 20:00 起的行（阶段 4b Task 16）。生产由组合根传 `ActionLineReader.lines(at:)`；缺省 nil，
     ///   nil 时字幕只有系统状态句（`eveningSubtitle` 恒 nil）。
-    /// - `usualNight`: the person's usual night seen from a day (`InsightsService.usualNight(today:)`, of the generation of services
+    /// - `usualDay`: what is usual for the person seen from a day (`InsightsService.usualDay(today:)`, of the generation of services
     ///   in place then); nil from it: not to be read now, asked again at the next refresh. Default nil: no picture carries the
-    ///   night's hours.
+    ///   night's hours or the walk's steps.
     /// - `writeFence`：数据删除的写入栅栏（类型注释）；生产由组合根与数据删除服务共用一个。缺省一个没人推进的（恒放行）。
     /// - `language`：快照里的字的语言（没有缺省值：漏传是编译错误）。
     /// - `spiritPolicy` (LP4): how spirit is chosen; default `.morningTier` (the 3.10.0 picture, the rollback). The composition root
@@ -114,7 +114,7 @@ public actor SceneService {
         protectedDataAvailable: @escaping @Sendable () async -> Bool = { true },
         forecastParameters: @escaping @Sendable () -> ForecastParameters = { .initial },
         actionLines: (@Sendable (Date) async -> ActionLines)? = nil,
-        usualNight: (@Sendable (LocalDay) async -> UsualNight?)? = nil,
+        usualDay: (@Sendable (LocalDay) async -> UsualDay?)? = nil,
         writeFence: ErasureWriteFence = ErasureWriteFence(),
         language: CopyLanguage,
         spiritPolicy: SpiritPolicy = .morningTier,
@@ -129,7 +129,7 @@ public actor SceneService {
         self.protectedDataAvailable = protectedDataAvailable
         self.forecastParameters = forecastParameters
         self.actionLines = actionLines
-        self.usualNight = usualNight
+        self.usualDay = usualDay
         self.now = now
         self.calendar = calendar
         self.writeFence = writeFence
@@ -448,8 +448,12 @@ public actor SceneService {
         var report: DailyReport?
         var freshness: SettlementFreshness
         var facts: SettlementFacts
-        /// When the record the facts' `figureAge` comes from was written; nil without one (SceneEngine 3.15.0).
-        var figureAgeSetAt: Date?
+        /// The record the facts' `figureAge` comes from; nil without one (SceneEngine 3.15.0).
+        var figureAge: FigureAgeShadow?
+        /// Whether the morning before had the same age for the same reason (`FigureAgeShadow.repeatsTheMorningBefore`).
+        var isAgeRepeated: Bool
+        /// What is usual for the person; nil: not known, or the picture is not of today's cycle.
+        var usual: UsualDay?
         var ladder: MicrolifeLadder
         var forecast: ForecastInputs?
         /// 这次刷新用的精神预报参数（时刻表与 E(t) 同一份）。
@@ -493,7 +497,11 @@ public actor SceneService {
         }
         let settlement = try await store.latestSettlement()
         let cycleID = settlement?.cycleID ?? AppCoreConstants.Scene.unsettledCycleID
-        let (sleeps, freshness, facts, figureAgeSetAt, report, ladder, wakeSleep) = try await sceneBasis(settlement: settlement, at: now)
+        let (sleeps, freshness, facts, figureAge, report, ladder, wakeSleep) = try await sceneBasis(settlement: settlement, at: now)
+        // SceneEngine 3.15.0: what the day's numbers are set beside, only for a picture of today's own cycle.
+        var usual: UsualDay?
+        if let settlement, freshness == .current { usual = await readUsualDay(settledAt: settlement.settledAt, at: now) }
+        let isAgeRepeated: Bool = await repeatsTheMorningBefore(figureAge)
 
         // 日内桶：从主睡眠 end（或当地日零点）到现在，栅格对齐当地日的 5 分钟格（不随起床时刻平移）。读不到 → 空桶 + degraded，不中断。
         let intradayStart = wakeSleep?.end ?? calendar.startOfDay(for: now)
@@ -590,8 +598,8 @@ public actor SceneService {
         }
 
         return Context(
-            settlement: settlement, cycleID: cycleID, report: report, freshness: freshness, facts: facts, figureAgeSetAt: figureAgeSetAt,
-            ladder: ladder, forecast: forecast,
+            settlement: settlement, cycleID: cycleID, report: report, freshness: freshness, facts: facts, figureAge: figureAge,
+            isAgeRepeated: isAgeRepeated, usual: usual, ladder: ladder, forecast: forecast,
             forecastParameters: parameters,
             weatherTimeline: timeline,
             forecastTimelineEnd: timelineEnd,
@@ -608,16 +616,16 @@ public actor SceneService {
     /// 睡眠照读、今晨主睡眠取库里最新的已结束主睡眠（起床超过一个清醒日的不算）、事实位是「还不知道」的线稿、阶梯是参照阶梯、
     /// 新鲜度按陈旧（没有可信的当日值）、没有报告。
     private func sceneBasis(settlement: DailySettlementSnapshot?, at now: Date) async throws -> (
-        sleeps: [SleepRecord], freshness: SettlementFreshness, facts: SettlementFacts, figureAgeSetAt: Date?, report: DailyReport?,
+        sleeps: [SleepRecord], freshness: SettlementFreshness, facts: SettlementFacts, figureAge: FigureAgeShadow?, report: DailyReport?,
         ladder: MicrolifeLadder, wakeSleep: SleepRecord?
     ) {
         if let settlement {
-            let (sleeps, freshness, facts, figureAgeSetAt, report) = try await settlementFacts(settlement, at: now)
+            let (sleeps, freshness, facts, figureAge, report) = try await settlementFacts(settlement, at: now)
             // 今晨主睡眠（`wakeSleep`）：结算的那一觉，或待打分 / 陈旧时库里最新的；起床超过一个清醒日的不当今晨的。
             let wakeSleep = Self.wakeSleep(settlement: settlement, sleeps: sleeps, freshness: freshness, now: now)
             // A row without a ladder (no age settlement wrote it) draws with the reference ladder for this sleep, as below.
             let ladder = try SceneInputsBuilder.ladder(settlement: settlement, totalSleepTime: wakeSleep?.totalSleepTime)
-            return (sleeps, freshness, facts, figureAgeSetAt, report, ladder, wakeSleep)
+            return (sleeps, freshness, facts, figureAge, report, ladder, wakeSleep)
         }
         let lookback = now.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400)
         let sleeps = try await store.sleeps(from: lookback, to: now.addingTimeInterval(86_400))
@@ -706,7 +714,7 @@ public actor SceneService {
     private func settlementFacts(
         _ settlement: DailySettlementSnapshot, at now: Date
     ) async throws -> (
-        sleeps: [SleepRecord], freshness: SettlementFreshness, facts: SettlementFacts, figureAgeSetAt: Date?, report: DailyReport?
+        sleeps: [SleepRecord], freshness: SettlementFreshness, facts: SettlementFacts, figureAge: FigureAgeShadow?, report: DailyReport?
     ) {
         let lookback = now.addingTimeInterval(-Double(AppCoreConstants.Scene.sleepLookbackDays) * 86_400)
         let sleeps = try await store.sleeps(from: lookback, to: now.addingTimeInterval(86_400))
@@ -715,12 +723,11 @@ public actor SceneService {
         let bodyAgeOptOut = AppPreferences.load(from: defaults).bodyAgeOptOut
         let report = try await DailyReportLog.current(store: store, settlement: settlement)
         let figureAge = freshness == .current ? await recordedFigureAge(cycleID: settlement.cycleID) : nil
-        let night = freshness == .current ? await nightHours(of: report, settledAt: settlement.settledAt, at: now) : nil
         let facts = SceneInputsBuilder.facts(
             settlement: settlement, report: report, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut,
-            figureAge: figureAge?.level, figureAgeCause: figureAge?.reason.cause, night: night
+            figureAge: figureAge?.level, figureAgeCause: figureAge?.reason.cause
         )
-        return (sleeps, freshness, facts, figureAge?.recordedAt, report)
+        return (sleeps, freshness, facts, figureAge, report)
     }
 
     /// The figure's age the morning's settlement recorded for `cycleID` (the daily age's phase 2, SceneEngine 3.12.0): the cycle's
@@ -738,19 +745,32 @@ public actor SceneService {
         }
     }
 
-    /// Last night's hours asleep beside the usual night (SceneEngine 3.15.0): the hours are the settlement's own report's, as Home
-    /// prints them (`HomeReadoutsModel.sleptHours`), the usual night is the insights service's. nil where either is not known. The
-    /// usual night is read once a day and settlement; a read that failed, or that came before the service was built, is asked again
-    /// at the next refresh.
-    private func nightHours(of report: DailyReport?, settledAt: Date, at now: Date) async -> NightHours? {
-        guard let asleep = report?.coverage.asleepHours, let usualNight else { return nil }
-        let today = LocalDay(date: now, calendar: calendar)
-        if let read = usualNightRead, read.day == today, read.settledAt == settledAt {
-            return NightHours(asleepHours: asleep, usualHours: read.night.hours)
+    /// Whether the morning before had `record`'s age for the same reason (`FigureAgeShadow.repeatsTheMorningBefore`, SceneEngine
+    /// 3.15.0), from the records of the days its rule may look back. false without a record, on a grown-up's day (nothing is read then)
+    /// and after a read that failed, which only logs.
+    private func repeatsTheMorningBefore(_ record: FigureAgeShadow?) async -> Bool {
+        guard let record, record.level != .middle else { return false }
+        let lookback = Double(FigureAgeShadow.longestGapDays + 1) * 86_400
+        do {
+            let events = try await store.events(
+                kind: FigureAgeShadow.eventKind, from: record.recordedAt.addingTimeInterval(-lookback), to: record.recordedAt
+            )
+            return record.repeatsTheMorningBefore(in: FigureAgeShadowLog.records(in: events))
+        } catch {
+            logger.error("Reading the morning before's age failed: \(String(describing: error), privacy: .public)")
+            return false
         }
-        guard let night = await usualNight(today) else { return nil }
-        usualNightRead = (day: today, settledAt: settledAt, night: night)
-        return NightHours(asleepHours: asleep, usualHours: night.hours)
+    }
+
+    /// What is usual for the person, seen from today (SceneEngine 3.15.0; the insights service's). Read once a day and settlement; a
+    /// read that failed, or that came before the service was built, is asked again at the next refresh.
+    private func readUsualDay(settledAt: Date, at now: Date) async -> UsualDay? {
+        guard let usualDay else { return nil }
+        let today = LocalDay(date: now, calendar: calendar)
+        if let read = usualDayRead, read.day == today, read.settledAt == settledAt { return read.usual }
+        guard let usual = await usualDay(today) else { return nil }
+        usualDayRead = (day: today, settledAt: settledAt, usual: usual)
+        return usual
     }
 
     /// 开头检查时还解锁、读 `what` 时才锁上：与开头就锁着同一条静默退出路径（不写快照、不 reload、不落 degraded、不缓存 HR_base）。
@@ -788,6 +808,12 @@ public actor SceneService {
         let systemState = SubtitleComposer.systemState(
             isProvisional: context.facts.isProvisional, needsReauth: context.needsReauth, appleNight: appleNight, language: language
         )
+        // SceneEngine 3.15.0: what the line asks for, never beside a sentence about the system, and the day's numbers.
+        let advice: DayAdvice? = systemState == nil ? lines?.nowAdvice : nil
+        let readout = DayReadout(
+            report: context.freshness == .current ? context.report : nil, usual: context.usual, advice: advice,
+            isAgeRepeated: context.isAgeRepeated && !context.facts.bodyAgeOptOut
+        )
         let inputs = SceneInputs(
             facts: context.facts,
             ladder: context.ladder,
@@ -809,8 +835,8 @@ public actor SceneService {
             knownSleepStarts: context.knownSleepStarts,
             spiritHorizon: context.spiritHorizon,
             predictedSpirit: context.predictedSpirit,
-            // SceneEngine 3.15.0: what the line asks for, never beside a sentence about the system.
-            advice: systemState == nil ? lines?.nowAdvice : nil
+            advice: advice,
+            readout: readout
         )
         let base = SceneComposer.compose(inputs)
         // SceneEngine 3.13.0: when the base's `recovering` ends, to the end of the widget's timeline, from the same E(t).
@@ -843,7 +869,7 @@ public actor SceneService {
             currentEnergyInputs: CurrentEnergyInputs(inputs),
             recoveringUntil: recoveringUntil,
             eveningAdvice: systemState == nil ? lines?.eveningAdvice : nil,
-            figureAgeSetAt: context.figureAgeSetAt
+            figureAgeSetAt: context.figureAge?.recordedAt
         )
         let row = SceneSnapshotSnapshot(
             cycleID: context.cycleID, generatedAt: now, reason: reason,

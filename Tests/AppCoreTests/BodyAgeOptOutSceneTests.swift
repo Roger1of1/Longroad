@@ -81,23 +81,4 @@ struct BodyAgeOptOutSceneTests {
         #expect(parameters.figureAge == .middle, "one switch: body age off keeps a grown-up's day")
         #expect(parameters.figureAgeCause == nil, "and gives no reason for it")
     }
-
-    @Test("Last night's hours (SceneEngine 3.15.0) reach a current settlement's facts only, with a report or without, and body age off keeps them")
-    func nightFacts() throws {
-        let settlement = try Fixture.settlement()
-        let night = try #require(NightHours(asleepHours: 5.8, usualHours: 7.6))
-        let report = ReportSceneConsistencyTests.report(haze: .complete, tier: .steady)
-        for report in [nil, report] {
-            func facts(_ freshness: SettlementFreshness, optOut: Bool = false) -> SettlementFacts {
-                SceneInputsBuilder.facts(
-                    settlement: settlement, report: report, freshness: freshness, language: .en, bodyAgeOptOut: optOut, night: night
-                )
-            }
-            #expect(facts(.current).night == night)
-            #expect(facts(.current, optOut: true).night == night)
-            #expect(facts(.stale).night == nil)
-            #expect(facts(.pendingNewerCycle(hasSleepRecord: true)).night == nil, "the night of a cycle that is no longer today's")
-        }
-        #expect(SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .en).night == nil)
-    }
 }

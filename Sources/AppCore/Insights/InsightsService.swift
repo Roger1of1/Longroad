@@ -41,11 +41,13 @@ public actor InsightsService {
     /// 生产装配（计划 Task 19 的签名；Task 23 加档案的基线选项与假日表，缺省与男性档案、只判星期相同）：外部量走 `InsightsSources.live`。
     public init(
         store: VitalsStore, engine: EngineService, preferences: SharedDefaults, now: @escaping @Sendable () -> Date,
-        baselineOptions: BaselineOptions = .standard, holidays: HolidayCalendar = .weekdayOnly
+        baselineOptions: BaselineOptions = .standard, holidays: HolidayCalendar = .weekdayOnly, ageYears: Double? = nil
     ) {
         self.init(
             store: store,
-            sources: .live(engine: engine, preferences: preferences, baselineOptions: baselineOptions, holidays: holidays),
+            sources: .live(
+                engine: engine, preferences: preferences, baselineOptions: baselineOptions, holidays: holidays, ageYears: ageYears
+            ),
             preferences: preferences, now: now
         )
     }

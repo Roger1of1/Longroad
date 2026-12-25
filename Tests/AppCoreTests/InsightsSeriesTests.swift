@@ -52,7 +52,7 @@ struct InsightsSeriesTests {
             store: store,
             sources: InsightsSources(
                 relabels: { await engine.currentRelabels() }, crossSource: { nil }, hardwareChanges: { [] },
-                baselineOptions: BaselineOptions.forProfile(Self.profile)
+                baselineOptions: BaselineOptions.forProfile(Self.profile), ageYears: Self.profile.ageYears
             ),
             preferences: makeDefaults(), now: { Fixture.at(day: 0, hour: 8) }
         )
@@ -131,5 +131,19 @@ struct InsightsSeriesTests {
         #expect(steps.points.last?.value == 6_700)
         let vo2 = try #require(await service.series(.cardioFitness, days: Self.day(-12)...Self.day(-1)))
         #expect(vo2.points.filter { $0.value != nil }.count == 2)
+    }
+
+    /// What the Home Screen widget sets the day's numbers beside (25 December 2026, D-UI-25) is what the week's tab and Home say.
+    @Test("The usual day: the sleep series' own usual, the typical day's steps by their one rule, and the profile's age, from one read")
+    func usualDay() async throws {
+        let (_, _, service) = try await harness()
+        let today = Self.day(0)
+        let usual = try #require(await service.usualDay(today: today))
+        let days = UsualNight.days(today: today)
+        let sleep = try #require(await service.series(.sleepDuration, days: days))
+        let steps = try #require(await service.series(.steps, days: days))
+        #expect(usual.night == UsualNight(sleep: sleep) && usual.night.hours != nil)
+        #expect(usual.steps == TypicalSteps.of(steps, today: today) && usual.steps != nil)
+        #expect(usual.ageYears == 38)
     }
 }

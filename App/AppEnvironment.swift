@@ -378,9 +378,9 @@ final class AppEnvironment {
             // 精神预报的个人参数（阶段 4 Task 11）：每次刷新读一次，校准周任务改了下一次刷新就生效。
             forecastParameters: { ForecastCalibrationState.load(from: defaults).parameters },
             actionLines: { await actionLines.current.lines(at: $0) },
-            // Last night's hours beside the usual night, for the widget's line (SceneEngine 3.15.0): none until this generation's
+            // What the day's numbers are set beside, for the widget's line (SceneEngine 3.15.0): nothing until this generation's
             // insights service is in place.
-            usualNight: { await insightsSlot.current?.usualNight(today: $0) },
+            usualDay: { await insightsSlot.current?.usualDay(today: $0) },
             writeFence: writeFence,
             language: AppLanguage.current,
             // LP4 Step C (SceneEngine 3.11.0, Roger's go of 10 November 2026): the figure's spirit follows current energy, the
@@ -1489,7 +1489,7 @@ final class AppEnvironment {
         // 持有引擎服务，随它重建。
         let insights = InsightsService(
             store: store, engine: engine, preferences: defaults, now: now,
-            baselineOptions: BaselineOptions.forProfile(newProfile), holidays: holidays
+            baselineOptions: BaselineOptions.forProfile(newProfile), holidays: holidays, ageYears: newProfile.ageYears
         )
         insightsSlot.set(insights)
         // No blood pressure prompt (Roger, 1 November 2026, decision 12, F1), and since AgeEngine 3.7.0 (2 November 2026) Apple

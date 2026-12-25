@@ -184,9 +184,9 @@ public enum SceneWidgetPlanner {
                 figureAgeCause: base.figureAgeCause,
                 // SceneEngine 3.13.0: the snapshot's recovering state stays, as the expansion turns it off (`recoveringUntil`).
                 recovering: base.recovering,
-                // SceneEngine 3.15.0: what the day's sentence asks for, beside the sentence, and last night's hours.
+                // SceneEngine 3.15.0: what the day's sentence asks for, beside the sentence, and the day's numbers.
                 advice: base.advice,
-                night: base.night
+                readout: base.readout
             ),
             ageLineUntil: nil
         )

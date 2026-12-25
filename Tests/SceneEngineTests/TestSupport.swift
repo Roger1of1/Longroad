@@ -117,15 +117,14 @@ enum SceneFixtures {
         bodyAgeOptOut: Bool = false,
         isAcuteStrain: Bool = false,
         figureAge: FigureAgeLevel? = nil,
-        figureAgeCause: FigureAgeCause? = nil,
-        night: NightHours? = nil
+        figureAgeCause: FigureAgeCause? = nil
     ) -> SettlementFacts {
         SettlementFacts(
             statusTier: statusTier, isProvisional: isProvisional, isScored: isScored,
             hasSleepRecord: hasSleepRecord, watchWornYesterday: watchWornYesterday,
             isAgeCalibrating: isAgeCalibrating, ageDisplayDelta: ageDisplayDelta,
             ageHalfWidth: ageHalfWidth, ageLine: ageLine, isTravel: isTravel, bodyAgeOptOut: bodyAgeOptOut,
-            isAcuteStrain: isAcuteStrain, figureAge: figureAge, figureAgeCause: figureAgeCause, night: night
+            isAcuteStrain: isAcuteStrain, figureAge: figureAge, figureAgeCause: figureAgeCause
         )
     }
 
@@ -161,7 +160,8 @@ enum SceneFixtures {
         currentEnergy: [CurrentEnergyReport] = [],
         knownSleepStarts: [Date] = [],
         spiritHorizon: Date? = nil,
-        predictedSpirit: [SpiritTransition] = []
+        predictedSpirit: [SpiritTransition] = [],
+        readout: DayReadout? = nil
     ) -> SceneInputs {
         SceneInputs(
             facts: facts, ladder: ladder, stepsNow: stepsNow, stepRatePerMinute120: stepRatePerMinute120,
@@ -169,7 +169,7 @@ enum SceneFixtures {
             exerciseRecovery: exerciseRecovery, weather: weather, body: body, session: session,
             subtitle: subtitle, now: now, habitualBedtime: habitualBedtime,
             spiritPolicy: spiritPolicy, currentEnergy: currentEnergy, knownSleepStarts: knownSleepStarts,
-            spiritHorizon: spiritHorizon, predictedSpirit: predictedSpirit
+            spiritHorizon: spiritHorizon, predictedSpirit: predictedSpirit, readout: readout
         )
     }
 }

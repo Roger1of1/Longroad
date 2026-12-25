@@ -2,6 +2,7 @@ import ActionEngine
 import FocusSession
 import Foundation
 import HealthKitSource
+import Ingestion
 import Insights
 import SceneEngine
 import Storage
@@ -27,7 +28,7 @@ struct SceneServiceTests {
         /// - `forecastParameters`：精神预报参数的来源（阶段 4 Task 11，读本 harness 的 defaults）；nil = 不注入（服务默认规格初值）。
         /// - `actionLines`：字幕行上的动作（阶段 4b Task 16）；nil = 不注入（字幕只有系统状态句）。`store` 给了就共用它（动作服务与场景服务同一个库）。
         /// - `writeFence`：数据删除的写入栅栏（R-P5-B16）；nil = 服务缺省的（没人推进，恒放行）。
-        /// - `usualNight`: the person's usual night seen from a day (`SceneService.init`); nil: not given.
+        /// - `usualDay`: what is usual for the person seen from a day (`SceneService.init`); nil: not given.
         /// - `appInForeground`: whether the app counts as in the foreground (widget reloads as `.foreground`); default false.
         init(
             now: Date = Fixture.at(day: 0, hour: 10), sources: [SourceDescriptor] = [Fixture.watch, Fixture.phone],
@@ -35,7 +36,7 @@ struct SceneServiceTests {
             forecastParameters: (@Sendable (SharedDefaults) -> ForecastParameters)? = nil,
             store: VitalsStore? = nil,
             actionLines: (@Sendable (Date) async -> ActionLines)? = nil,
-            usualNight: (@Sendable (LocalDay) async -> UsualNight?)? = nil,
+            usualDay: (@Sendable (LocalDay) async -> UsualDay?)? = nil,
             writeFence: ErasureWriteFence? = nil,
             appInForeground: @escaping @Sendable () -> Bool = { false }
         ) async throws {
@@ -55,7 +56,7 @@ struct SceneServiceTests {
                     protectedDataAvailable: protectedDataAvailable,
                     forecastParameters: { forecastParameters(defaults) },
                     actionLines: actionLines,
-                    usualNight: usualNight,
+                    usualDay: usualDay,
                     writeFence: writeFence ?? ErasureWriteFence(),
                     language: .zhHans,
                     appInForeground: appInForeground
@@ -66,7 +67,7 @@ struct SceneServiceTests {
                     defaults: defaults, now: clock.closure, calendar: Fixture.calendar,
                     protectedDataAvailable: protectedDataAvailable,
                     actionLines: actionLines,
-                    usualNight: usualNight,
+                    usualDay: usualDay,
                     writeFence: writeFence ?? ErasureWriteFence(),
                     language: .zhHans,
                     appInForeground: appInForeground
@@ -536,51 +537,84 @@ struct SceneServiceTests {
         #expect(snapshot.figureAgeSetAt == Fixture.at(day: 0, hour: 7.5), "when it was recorded, not when this picture was made")
     }
 
-    /// The usual nights a test's scene service is told, and the days it asked for (`usualNight`).
-    private actor UsualNights {
+    /// The usual days a test's scene service is told, and the days it asked for (`usualDay`).
+    private actor UsualDays {
         private(set) var asked: [LocalDay] = []
-        private var hours: Double?
+        private var usual: UsualDay?
 
-        init(hours: Double?) { self.hours = hours }
+        init(_ usual: UsualDay?) { self.usual = usual }
 
-        func set(_ newHours: Double?) { hours = newHours }
+        func set(_ newUsual: UsualDay?) { usual = newUsual }
 
-        func read(_ day: LocalDay) -> UsualNight? {
+        func read(_ day: LocalDay) -> UsualDay? {
             asked.append(day)
-            return hours.map { UsualNight(hours: $0) }
+            return usual
         }
     }
 
-    /// SceneEngine 3.15.0: the widget says last night in numbers, the two Home prints. They are the settlement's own report's hours and
-    /// the usual night of the insights service, and a refresh every few minutes does not read five weeks of nights each time.
-    @Test("Last night's hours: the snapshot carries the report's own beside the usual night, both or neither; the usual is read once a day and settlement, and asked again after a read that failed")
-    func lastNightsHours() async throws {
-        let usual = UsualNights(hours: nil)
-        let harness = try await Harness(usualNight: { await usual.read($0) })
+    /// SceneEngine 3.15.0: the widget says the day in numbers, the ones Home prints. They are the settlement's own report's beside what is
+    /// usual by the insights service, and a refresh every few minutes does not read five weeks of days each time.
+    @Test("The day's numbers: the snapshot carries the report's own beside the usual day; the usual is read once a day and settlement, and asked again after a read that failed")
+    func dayReadout() async throws {
+        let usual = UsualDays(nil)
+        let harness = try await Harness(
+            actionLines: { _ in ActionLines(now: "出门走 25 分钟", fromEvening: nil, nowAdvice: .walk(minutes: 25)) },
+            usualDay: { await usual.read($0) }
+        )
         try await harness.seedNormalDay()
         await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
-        try await harness.service.refreshAfterSettlement()
-        #expect(try await harness.latestSnapshot().snapshot.base.night == nil, "no report of this settlement, so no hours asleep")
-        #expect(await usual.asked.isEmpty)
-
         let report = ReportSceneConsistencyTests.report(haze: .complete, tier: .steady)
         try await DailyReportLog.append(report, at: Fixture.at(day: 0, hour: 7.5), store: harness.store)
         try await harness.service.refreshAfterSettlement()
-        #expect(try await harness.latestSnapshot().snapshot.base.night == nil, "the usual night could not be read")
+        #expect(try await harness.latestSnapshot().snapshot.base.readout == nil, "the usual day could not be read")
         let failed = await usual.asked.count
         #expect(failed > 0)
 
-        await usual.set(7.6)
+        let known = UsualDay(night: UsualNight(hours: 7.6), steps: 5_780, ageYears: 41)
+        await usual.set(known)
         try await harness.service.refreshAfterSettlement()
-        let expected = try #require(NightHours(asleepHours: report.coverage.asleepHours, usualHours: 7.6))
-        #expect(try await harness.latestSnapshot().snapshot.base.night == expected)
+        let expected = try #require(DayReadout(report: report, usual: known, advice: .walk(minutes: 25), isAgeRepeated: false))
+        #expect(expected.night?.asleepMinutes == 420 && expected.walkSteps?.typical == 5_800)
+        #expect(try await harness.latestSnapshot().snapshot.base.readout == expected)
         let read = await usual.asked
         #expect(read.last == LocalDay(date: Fixture.at(day: 0, hour: 10), calendar: Fixture.calendar))
 
         harness.clock.advance(by: 600)
         try await harness.service.refreshAfterSettlement()
-        #expect(try await harness.latestSnapshot().snapshot.base.night == expected)
+        #expect(try await harness.latestSnapshot().snapshot.base.readout == expected)
         #expect(await usual.asked.count == read.count, "one read for a day and settlement")
+    }
+
+    /// The widget's joke about an age is for its first morning (plan 3.13 (a)).
+    @Test("The same age as the morning before, for the same reason: the snapshot says so; with body age off, or for another reason, it does not")
+    func repeatedAge() async throws {
+        func record(_ cycleID: String, day: Int, reason: DailyFigureAge.Reason) -> FigureAgeShadow {
+            FigureAgeShadow(
+                engineVersion: "test", cycleID: CycleID(cycleID), day: LocalDay(date: Fixture.at(day: day, hour: 7.5), calendar: Fixture.calendar),
+                dayIndex: 40 + day, recordedAt: Fixture.at(day: day, hour: 7.5), settlementKind: .final, level: .old, basis: .history,
+                reason: reason, score: nil, night: nil, sleepLength: nil, bedtime: nil, movement: nil, cycleShift: nil, percentile: nil,
+                historyDays: 40
+            )
+        }
+        for reason in [DailyFigureAge.Reason.sleepLength, .lateBedtime] {
+            let harness = try await Harness()
+            try await harness.seedNormalDay()
+            await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 36, steps: 100, heartRate: 60)
+            for (cycleID, day, why) in [("cycle-before", -1, reason), ("cycle-0", 0, DailyFigureAge.Reason.sleepLength)] {
+                let entry = record(cycleID, day: day, reason: why)
+                try await harness.store.appendEvent(
+                    cycleID: cycleID, kind: FigureAgeShadow.eventKind, detail: try CanonicalJSON.encode(entry), at: entry.recordedAt
+                )
+            }
+            try await harness.service.refreshAfterSettlement()
+            let told: Bool? = try await harness.latestSnapshot().snapshot.base.readout?.isAgeRepeated
+            #expect(told == (reason == .sleepLength ? true : nil), "\(reason)")
+            var preferences = AppPreferences.load(from: harness.defaults)
+            preferences.bodyAgeOptOut = true
+            preferences.save(to: harness.defaults)
+            try await harness.service.refreshAfterSettlement()
+            #expect(try await harness.latestSnapshot().snapshot.base.readout?.isAgeRepeated == nil, "\(reason)")
+        }
     }
 
     @Test("断续活动：最近 20 分钟内有高尔夫锻炼时运动退出宽限 4 桶（识别状态在结束量级的桶上仍保持运动）")

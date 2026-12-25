@@ -125,7 +125,7 @@ public enum SceneComposer {
             figureAgeCause: figureAgeCause(facts: facts, sketch: sketch),
             recovering: recovering(exerciseRecovery: inputs.exerciseRecovery),
             advice: inputs.advice,
-            night: night(facts: facts, sketch: sketch)
+            readout: readout(inputs.readout, facts: facts, sketch: sketch)
         )
     }
 
@@ -159,11 +159,12 @@ public enum SceneComposer {
         return facts.figureAgeCause
     }
 
-    /// Last night's hours beside the usual night (3.15.0): the facts' own, none without a sleep record of this morning and none while
-    /// the figure is the no-data sketch. Body age off changes nothing here: the hours are the night's, not an age.
-    public static func night(facts: SettlementFacts, sketch: SketchFlags) -> NightHours? {
-        guard facts.hasSleepRecord, !sketch.contains(.figureSketch) else { return nil }
-        return facts.night
+    /// The day's numbers beside the usual ones (3.15.0): the inputs' own. Without a sleep record of this morning, and while the figure
+    /// is the no-data sketch, only the walk's steps, which no night gave: the picture says then that there is no reading. Body age off
+    /// changes nothing here: the numbers are the night's and the week's, not an age.
+    public static func readout(_ readout: DayReadout?, facts: SettlementFacts, sketch: SketchFlags) -> DayReadout? {
+        let hasNight: Bool = facts.hasSleepRecord && !sketch.contains(.figureSketch)
+        return hasNight ? readout : DayReadout(walkSteps: readout?.walkSteps)
     }
 
     // MARK: - Today's data (3.10.0)
