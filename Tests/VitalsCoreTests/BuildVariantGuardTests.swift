@@ -229,7 +229,7 @@ struct BuildVariantGuardTests {
         #expect(choosers == ["App/Screens/SceneScreenContent.swift"], "\(choosers)")
     }
 
-    /// The beta builds' record of the scene Home's hint, "Touch the road, the sky or the person" (25 December 2026; until then the count
+    /// The beta builds' record of the scene Home's hint, "Tap the road, the sky or the person" (25 December 2026; until then the count
     /// of the Notebook's openings, which ended the line under the grabber): the public build never draws the scene Home, so the record
     /// and its user-defaults key are compiled only under the flag, in `HomeStyle.swift`, and the release harness looks for both names in
     /// Release only.

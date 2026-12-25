@@ -11687,7 +11687,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touch the road, the sky or the person"
+            "value" : "Tap the road, the sky or the person"
           }
         },
         "zh-Hans" : {
@@ -11705,7 +11705,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touch the road or the sky"
+            "value" : "Tap the road or the sky"
           }
         },
         "zh-Hans" : {
@@ -12065,13 +12065,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your heart rested well, so you're like a kid today"
+            "value" : "You rested well, so you're like a kid today"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨晚心脏歇得好，今天的你像个小孩"
+            "value" : "昨晚歇得好，今天的你像个小孩"
           }
         }
       }
@@ -12173,13 +12173,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rough night for your heart, so you look old today"
+            "value" : "You rested poorly, so you look old today"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨晚心脏没歇好，今天的你有点显老"
+            "value" : "昨晚没歇好，今天的你有点显老"
           }
         }
       }

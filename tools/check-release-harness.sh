@@ -51,7 +51,7 @@
 #                             the TEST-ONLY bodies (made from the first PSD's pixels, never art) would ship
 #    Release only (RELEASE_ONLY_NEEDLES): what the Beta and Internal builds compile in on purpose and the public App Store build
 #    must not contain:
-#      TouchHintStore         the beta builds' record of the scene Home's hint, "Touch the road, the sky or the person" (25 December
+#      TouchHintStore         the beta builds' record of the scene Home's hint, "Tap the road, the sky or the person" (25 December
 #                             2026; the count of the Notebook's openings, `NotebookOpensCount`, until then): the app's
 #                             `TouchHintStore` and the user-defaults key `LongroadTouchHint` (its other needle), under the flag
 #                             (`App/Home/Scene/HomeStyle.swift`); found in Release, the public build would keep a record for a Home

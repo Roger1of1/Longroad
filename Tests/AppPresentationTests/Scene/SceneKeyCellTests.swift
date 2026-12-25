@@ -132,11 +132,15 @@ struct SceneKeyCellTests {
         }
     }
 
-    @Test("\"7-night recovery\" stands whole from 402 pt, \"Recovery\" on narrower phones")
+    @Test("At the default text size \"7-night recovery\" stands whole from 402 pt and a tenth smaller from 375; \"Recovery\" below that")
     func nights() throws {
         let regular = try Self.face("AlegreyaSans-Regular")
+        func room(_ screen: Double) -> Double { SceneKeyRowFit.textRoom(cell: Self.cell(screen), valueSize: 15) }
         let label: Double = regular.width(of: "7-night recovery", size: 12.5)
-        #expect(label <= SceneKeyRowFit.textRoom(cell: Self.cell(402), valueSize: 15))
-        #expect(label > SceneKeyRowFit.textRoom(cell: Self.cell(375), valueSize: 15))
+        #expect(label <= room(402) && label > room(393))
+        let tight: Double = SceneKeyRowFit.tightLabelScale * 12.5
+        #expect(tight >= 11, "small print, but no smaller")
+        #expect(label * SceneKeyRowFit.tightLabelScale <= room(375) && label * SceneKeyRowFit.tightLabelScale > room(360))
+        #expect(regular.width(of: "Recovery", size: 12.5) <= room(320))
     }
 }
