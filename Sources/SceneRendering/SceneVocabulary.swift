@@ -27,7 +27,7 @@ public enum SceneVocabulary {
         self.posture(posture).text(language)
     }
 
-    /// 小人此刻在做什么（Live Activity 页边的姿势小人、整画旁白里的那一段）：「小人在走路」/「Figure walking」。
+    /// 小人此刻在做什么（Live Activity 页边的姿势小人、整画旁白里的那一段）：「小人在走路」/「Person walking」。
     public static func figureLabel(_ posture: Posture, language: CopyLanguage) -> String {
         Words.figure.text(language, ["posture": postureWord(posture, language: language)])
     }
@@ -266,11 +266,12 @@ public enum SceneVocabulary {
     }
 
     private enum Words {
-        static let figure = LocalizedCopy(en: "Figure {posture}", zhHans: "小人{posture}")
+        /// "Figure" is never the person's name in the app's English (D-UI-25): VoiceOver said "Figure walking" until 25 December 2026.
+        static let figure = LocalizedCopy(en: "Person {posture}", zhHans: "小人{posture}")
         static let projection = LocalizedCopy(en: "dotted path ahead", zhHans: "前方有一段虚线")
         /// The app's word is the hill (D-UI-25); "Slope not set yet" until later on 25 December 2026. The Chinese always said 坡.
         static let slopeNotSet = LocalizedCopy(en: "Hill not set yet", zhHans: "坡还没定")
-        static let figureSketch = LocalizedCopy(en: "figure still a sketch", zhHans: "小人还是线稿")
+        static let figureSketch = LocalizedCopy(en: "person still a sketch", zhHans: "小人还是线稿")
         /// The walk's stops (the action pruning, 14 November 2026): the figure stands for a moment or sits down now and then.
         static let walkStops = LocalizedCopy(en: "stopping for a rest now and then", zhHans: "走一阵歇一会儿")
         static let separator = LocalizedCopy(en: ", ", zhHans: "，")
