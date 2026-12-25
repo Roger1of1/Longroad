@@ -41,7 +41,7 @@ Changed here because a line of the plan ends in them; each change is small and a
 - **The app's shell:** `App/Root/AppRootView.swift`, `App/AppEnvironment+Data.swift`, `App/Adapters/HealthObserverAdapter.swift`, `App/Chrome/AccessibilityID.swift` (three new).
 - **Shared logic:** `Sources/AppCore/DataRights/AppStateBackup.swift` (documentation), `Settings/HomePreferences.swift`, `Sources/AppPresentation/Ports/HealthAccessPort.swift`,
   `Connect/HealthAccessModel.swift`, `Motion/NotebookMotion.swift`.
-- **Tests and tools:** `App/Debug/UITest/*`, `UITests/HomeTests.swift`, `UITests/AccessibilityAuditTests.swift`, `UITests/Support/*`, `Package.swift` (one comment),
+- **Tests and tools:** `Tests/VitalsCoreTests/BuildVariantGuardTests.swift`, `App/Debug/UITest/*`, `UITests/HomeTests.swift`, `UITests/AccessibilityAuditTests.swift`, `UITests/Support/*`, `Package.swift` (one comment),
   `tools/linux-check/Package.swift.linux`, `tools/check-release-harness.sh`, `docs/schemas/app-group-values.schema.json`.
 
 ### Left as it is
@@ -98,6 +98,8 @@ Chosen here because the plan does not say.
   sample's sky.
 - **Before the store has been read once, Home says nothing about a first picture** (`SceneChromeInputs.hasReadPicture`), on both Homes. Without it a cold launch
   could say for an instant that the first picture is on its way, also to someone who has pictures; under Reduce Motion it stood there before the sample came.
+- **The guard over `SceneHome.isChosen` holds a closed list now** (`BuildVariantGuardTests`): six files ask which Home a build draws, because the sample day,
+  its first launch and "How it works" belong to the scene Home alone. Which Home is drawn is still chosen in one file.
 - **A Debug build that sells and draws the scene Home** (`-DVHome scene`) keeps the trial page after the Health page; no build that ships has both.
 
 ## Checks
@@ -110,7 +112,10 @@ Chosen here because the plan does not say.
 | page kind, consent, flow | `SceneHomePageKindTests`, `HealthConsentTests`, `OnboardingFlowTests` and the two above (scratch package) | 33 tests passed |
 | page kind, consent, flow | type-check: AppCore, AppPresentation, SceneRendering with its tests | 0 errors, 0 warnings |
 | the app half | type-check: app debug | 0 errors, 0 warnings |
-| the app half | type-check of AppCoreTests and AppPresentationTests, `SceneScreenModelTests`, `AppPreferencesTests` and eleven more suites | running |
+| the app half | type-check: AppCoreTests, AppPresentationTests, SceneRenderingTests | 0 errors, 0 warnings |
+| the app half | 16 suites of AppCore and AppPresentation run for real (scratch package; the two tests that need a real store are left out) | 160 tests passed |
+| the joined tree | VitalsCoreTests whole, with the source guards and the catalogue's tests (scratch package) | 297 tests passed; one guard was changed, below |
+| the joined tree | type-check: app and UI tests in Debug and Release, the changed packages with their tests | running |
 
 ## For the Mac round and the phone
 
