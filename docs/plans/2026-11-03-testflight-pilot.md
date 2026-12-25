@@ -56,7 +56,8 @@ and that they can stop at any time. Backups and passphrases travel separately an
 ## 5. Weekly questions (to Roger, by message)
 
 1. Did any alert ("something's off", amber, red) come this week? Did it make sense (ill, drinking, bad sleep, nothing)?
-2. On how many mornings did the slope tier (Recover, Care, Steady, Go) match how you felt: most, some, few?
+2. On how many days did the hill (recovery over the last 7 nights: good, normal, low, very low; until 25 December 2026 the words Go, Steady, Care, Recover)
+   match how the week felt: most, some, few?
 3. Did the energy forecast's sky match your day: most, some, few? Anything that felt wrong?
 4. (Optional) battery, anything that broke or confused you.
 

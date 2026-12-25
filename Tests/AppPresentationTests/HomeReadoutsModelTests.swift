@@ -190,7 +190,7 @@ struct HomeReadoutsModelTests {
         #expect(!h.insights.calls.contains("latestAgeWeekly"))
         #expect(!h.insights.calls.contains("series(bodyAge)"))
         #expect(h.model.bodyAge(drawn: ReadoutFixtures.snapshot()) == nil)
-        #expect(h.model.calibration == nil && h.model.bodyAgeFactors.isEmpty && h.model.bodyAgeWeekIndex == nil)
+        #expect(h.model.bodyAgeFactors.isEmpty)
         #expect(h.model.series(.bodyAge) == nil)
     }
 
@@ -214,7 +214,7 @@ struct HomeReadoutsModelTests {
         }
     }
 
-    @Test("校准中（A10）：报告没有身体年龄、周更在校准 → 早期估计（生日给实际年龄）、四道门、What moves it")
+    @Test("While it calibrates (A10): no body age in the report, a calibrating weekly estimate → an early number, and what makes it younger")
     func earlyEstimateFromLatestWeekly() async throws {
         let h = try Harness()
         h.health.healthFacts = HealthProfileFacts(
@@ -229,11 +229,18 @@ struct HomeReadoutsModelTests {
             Issue.record("校准中应给早期估计")
             return
         }
-        #expect(early.figures.point == 37 && early.figures.likelyRange == 34...40)
-        let checklist = try #require(h.model.calibration)
-        #expect(checklist.passedCount == 2)
+        #expect(early.figures == BodyAgeFigures(actualAge: 40, delta: -3, weekIndex: 352))
         #expect(h.model.bodyAgeFactors.map(\.metric) == [.vo2Max, .sleepRHR, .sleepRegularity, .walkingSpeed])
-        #expect(h.model.bodyAgeWeekIndex == 352)
+    }
+
+    /// Someone who already has years of nights sees them being read on the first run: "not read yet", not "a week to go".
+    @Test("Without a weekly estimate: a week of nights to go, or not read yet while the past nights are being read for the first time")
+    func bodyAgeWithoutAnEstimate() async throws {
+        let h = try Harness()
+        h.insights.reports = [ReadoutFixtures.report()]
+        await h.model.load()
+        #expect(h.model.bodyAge(drawn: ReadoutFixtures.snapshot()) == .waiting(.nights))
+        #expect(h.model.bodyAge(drawn: ReadoutFixtures.snapshot(), isReadingHistory: true) == .waiting(.notRead))
     }
 
     @Test("正式值：报告里的身体年龄优先；身体年龄页的数据来源只列四项（AgeEngine 3.7.0 起没有血压计一行）")
@@ -251,7 +258,7 @@ struct HomeReadoutsModelTests {
             Issue.record("报告有身体年龄应为正式值")
             return
         }
-        #expect(figures.delta == -6 && figures.presentation == .youngerThanPeers && figures.point == nil, "生日不知道：只有 Δ")
+        #expect(figures == BodyAgeFigures(actualAge: nil, delta: -6, weekIndex: 352), "生日不知道：只有 Δ")
         let sources = h.model.dataSources(for: .bodyAge)
         #expect(sources.flatMap(\.inputs) == [.cardioFitness, .sleepingHeartRate, .sleepRegularity, .walkingSpeed])
         #expect(!sources.contains { $0.source == .healthApp })

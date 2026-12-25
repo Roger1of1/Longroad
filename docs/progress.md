@@ -387,9 +387,11 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     "Choices made without Roger" and "Open for Roger"). The choices: no scrolling road on Home (stops and starts play in
     place); the joins dissolve on a slope instead of cutting; the last posture is kept in memory only; the grown-up's run has
     no transition; only the played frames of the transitions are in the repository; the tired and recovering rests blink
-    too. The open point: `google/nano-banana` made several keys and the belly edit, and the rights section of
-    `Widget/DrawnFigure/PROVENANCE.md` does not cover that service yet. Recommendation: keep the six as built, and add the
-    service's terms to that section before any public release.
+    too. The open point: `google/nano-banana` made several keys and the belly edit. Since 25 December 2026 the rights section
+    of `Widget/DrawnFigure/PROVENANCE.md` has a row for it: Replicate's terms, read, give the output to the customer, commercial
+    use included; the model page and Google's API terms are known only from a web search's summaries, which say nothing against
+    it. Recommendation: keep the six as built, and open those two pages by hand before any public release (two minutes in a
+    browser).
 18. **The finished widget's line of diagnosis.** Which widget is the finished one is settled: asked at about 13:20 on 17
     December 2026 (after "能不能把多余的widget删掉就只剩下成品"), Roger answered at about 08:35 on 18 December: "只留会动的",
     the recommended way. Built that morning (the entry of 18 December): on the test builds' Home Screen only the moving
@@ -527,8 +529,18 @@ widget; a second first-time-user test on its pictures: every answer about the pi
 straight line from the left edge to the right edge (D-UI-26, plan 3.11), and English is the main language. Both are in the preview since about midnight; the
 app's own hill is lane H.
 
-**On the integration branch so far (25 December, about 00:10):** SceneEngine 3.15.0 (the figure is never painted pale; the picture carries the reason of the day's
-age, so the widget can answer a tap), the room for the widgets' line of words, body age without its veil and with one switch, the seam for the sample day.
+**On the integration branch so far (25 December, about 04:00):**
+- SceneEngine 3.15.0: the figure is never painted pale; the picture carries the reason of the day's age, so the widget can answer a tap.
+- Lane A, done ([note](reviews/2026-12-25-clear-body-age.md)): body age is one number and one sentence in every place, without the veil, the range, "on par" and
+  the calibration checks; without a number it says what it takes; one switch in Settings.
+- "How do you feel?" in five plain faces (all three testers took the five small hikers for other people).
+- Lane G, done ([note](reviews/2026-12-25-clear-launch.md)): the [launch kit](release/launch-kit.md), the videos' [shot list](release/launch-shot-list.md), the
+  [public-test plan](release/public-test.md), and the store, support and tester pages in the new words.
+- The room for the widgets' line of words; the seam for the sample day.
+
+**Round three of the first-time-user test (25 December, about 00:15):** the hill, the sky and the person 7 to 9 of 10 (from 5 to 7), "What should I do today?" 8 to 9
+(from 6), the widget 6 to 7 (from 2 to 3), "Start focus" 2 to 5: all three simulated users prefer "Focus 40 min" with a timer (Roger's to decide). What they stumbled over
+is plan section 3.12. The preview page has all of it.
 
 **Next.** Lanes A to H of the plan on `claude/clear-<lane>`, merged into `claude/clear-first-minute`; pictures for Roger; his answers to the plan's section 9; then the Mac round.
 Nothing is merged into the work branch or `main` before his yes.

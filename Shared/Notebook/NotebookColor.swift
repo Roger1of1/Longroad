@@ -39,12 +39,11 @@ enum NotebookColor: String, CaseIterable, Sendable {
     case recessShadow = "recess-shadow"
     case recessLip = "recess-lip"
 
-    // 数据色块、斜线阴影与虚线（取自画面：晴 = 杏、多云 = 淡紫、雨 = 灰蓝）。
+    // 数据色块与虚线（取自画面：晴 = 杏、多云 = 淡紫、雨 = 灰蓝）。
     case washClear = "wash-clear"
     case washCloud = "wash-cloud"
     case washRain = "wash-rain"
     case washBand = "wash-band"
-    case hatch
     case markBand = "mark-band"
     case dashline
 

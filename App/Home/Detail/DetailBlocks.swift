@@ -5,17 +5,18 @@ import SwiftUI
 // 详情页共用的几块（样稿 field-notebook 的 `.fig`、`.facts`、`.sec`、`.src`、`.legend`；D-UI-8 详情页）：大读数与说明、一条事实（`DetailFact`，给 `DetailRows` 的行）、
 // 带小标题的一节、数据来源行、图例。只排版：字、数、标识都由各页给；一律可折行、不缩字（D-UI-10 第 21 条）。
 
-/// 大读数（样稿 `.fig`）：Reddit Mono 细 54 的数 + 单位（可以几段连写「4 h 10 m」），下面一行说明；右边可选一个限定词
-///（body age's "Early estimate", a quiet small-caps label in the second ink, as the entry's eyebrow sets it）。
-/// 放不下时限定词另起一行。没有数时只有说明（校准中、还没有）。
+/// 大读数（样稿 `.fig`）：Reddit Mono 细 54 的数 + 单位（可以几段连写「4 h 10 m」），下面一行说明（可以没有）；数的右边可选一个限定词
+///（body age's "Early", a quiet small-caps label in the second ink, as the entry's eyebrow sets it）。
+/// 放不下时限定词另起一行。没有数时只有说明。
 ///
-/// One `LabelStampLayout` (the qualifier at the line's end, at least 24 pt after the figure, as the `HStack` with a `Spacer` had)
-/// instead of a `ViewThatFits` with two copies of the figure: one set of views through the audit's text-size steps (see
-/// `RowOrColumnLayout`). Until 20 November 2026 the slot held the confidence tally and its words (D-UI-10 item 5, amended).
+/// One `LabelStampLayout` (the qualifier right after the figure; until 25 December 2026 at the line's far end) instead of a
+/// `ViewThatFits` with two copies of the figure: one set of views through the audit's text-size steps (see `RowOrColumnLayout`).
+/// Until 20 November 2026 the slot held the confidence tally and its words (D-UI-10 item 5, amended).
 struct DetailFigure: View {
     let value: HeroValue?
-    let caption: Text
-    /// "Early estimate"; nil for none.
+    /// The line under the value; nil: the page says it elsewhere (body age, whose sentence stands under the number).
+    let caption: Text?
+    /// "Early"; nil for none.
     var qualifier: Text? = nil
     /// A pencil mark under the value (D-UI-14 item 3); nil draws none.
     var emphasis: HeroEmphasis? = nil
@@ -23,7 +24,7 @@ struct DetailFigure: View {
     @ScaledMetric(relativeTo: .largeTitle) private var markScale: CGFloat = 1
 
     var body: some View {
-        LabelStampLayout(alignment: .lastTextBaseline, gap: 24, lineGap: 8, placement: .lineEnd) {
+        LabelStampLayout(alignment: .lastTextBaseline, gap: 14, lineGap: 8) {
             figure
             if let qualifier {
                 qualifier
@@ -40,9 +41,11 @@ struct DetailFigure: View {
                 value
                     .overlay(alignment: .bottom) { emphasisMark }
             }
-            caption
-                .notebookText(.fine)
-                .fixedSize(horizontal: false, vertical: true)
+            if let caption {
+                caption
+                    .notebookText(.fine)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -238,8 +241,8 @@ extension NotebookMetrics {
 }
 
 /// The detail pages' cards by place (D-UI-15 v3): the first three are the slope page's (`SlopePieces`), so every page's
-/// headline, facts and chart-and-method cards keep the same edges; body age's two further cards take their own. Only one page
-/// is open at a time, and no two cards on a page share a seed.
+/// headline, facts and chart-and-method cards keep the same edges. Only one page is open at a time, and no two cards on a page
+/// share a seed.
 enum DetailPieces {
     /// The title and the headline reading.
     static let headline: Int = 3
@@ -247,9 +250,7 @@ enum DetailPieces {
     static let facts: Int = 6
     /// The chart, or the method when a page has no chart, with "How it's figured".
     static let chart: Int = 8
-    /// Body age's calibration checks.
-    static let checks: Int = 11
-    /// Body age's "What moves it" and "How it's figured".
+    /// The folded card at a page's foot ("How it's figured" and the data source).
     static let method: Int = 5
 }
 
@@ -423,24 +424,19 @@ struct ChartLegend: View {
     }
 }
 
-/// 图例的小记号：带（斜线）、淡彩的带、线、点、面积、虚线。The lines are drawn by hand, as the charts' lines are (`HandDrawnLine`).
+/// 图例的小记号：淡彩的带、线、点、面积、虚线。The lines are drawn by hand, as the charts' lines are (`HandDrawnLine`).
 enum ChartSwatch: View {
-    case band
     /// The usual range as a light wash (the slope chart, mock E).
     case wash
     case line
     case dot
     case area
     case dashed
+    /// The body-age chart's dashed line at the real age, straight as the chart rules it.
+    case reference
 
     var body: some View {
         switch self {
-        case .band:
-            ZStack {
-                Rectangle().fill(NotebookColor.washBand.color)
-                HatchLines().fill(NotebookColor.hatch.color)
-            }
-            .clipShape(Rectangle())
         case .wash:
             RoundedRectangle(cornerRadius: 2)
                 .fill(NotebookColor.washBand.color)
@@ -457,6 +453,9 @@ enum ChartSwatch: View {
         case .dashed:
             HandDrawnLine(points: Self.stroke, insets: .zero, seed: 93, amplitude: 0.5)
                 .stroke(NotebookColor.pen.color, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+        case .reference:
+            ChartHLine(y: 0.5)
+                .stroke(NotebookColor.ink3.color, style: WeeklyAgeChart.referenceStroke)
         }
     }
 

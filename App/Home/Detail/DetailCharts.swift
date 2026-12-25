@@ -482,191 +482,143 @@ struct ForecastChart: View {
 
 // MARK: - 身体年龄：最近 12 周
 
-/// 身体年龄的一周一个点（周更的 Δ 加上实际年龄画成岁；不知道生日时画 Δ、参照是 0）。
-struct AgeWeek: Equatable {
-    let day: LocalDay
-    let value: Double
-    let interval: ClosedRange<Double>?
-
-    /// 序列 → 周（只取有值的；区间同样平移）。
-    static func weeks(_ series: MetricSeries?, actualAge: Int?) -> [AgeWeek] {
-        let base: Double = Double(actualAge ?? 0)
-        return (series?.points ?? []).compactMap { point in
-            point.value.map { delta in
-                AgeWeek(day: point.day, value: base + delta,
-                        interval: point.uncertainty.map { (base + $0.lowerBound)...(base + $0.upperBound) })
-            }
-        }
-    }
-}
-
-/// 身体年龄的 12 周图：可能的区间（斜线带）、周更的线与末端的钢笔点和数、实际年龄的参照虚线（「Your age」）、横格与日子。
+/// Body age's last 12 weeks (`WeeklyAgeLine`; D-UI-25, 25 December 2026): one line through the weekly numbers, the last one in
+/// pen at its end, and one dashed line at the real age with its words on it. No band, no range and no scale at the side.
+///
+/// The words stand on the side of the dashed line the body age leaves free (`WeeklyAgeLine.wordsGoUnder`). At the accessibility
+/// text sizes they are wider than the plot of a narrow phone (264 pt at AX5 in the 146 a 320-pt layout leaves), so there they
+/// stand under the chart beside a piece of the line, and of the two days under the plot only the last is printed: side by side
+/// they would run into each other. The days' line grows with the text, and the plot keeps its height.
 struct WeeklyAgeChart: View {
-    let weeks: [AgeWeek]
-    let reference: Double
+    let line: WeeklyAgeLine
 
     @Environment(\.calendar) private var calendar
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The line's last value as drawn now (`ChartEndValue`): the plot leaves it room.
     @State private var endWidth: CGFloat = 0
+    /// The line of days under the plot.
+    @ScaledMetric(relativeTo: .caption2) private var daysLine: CGFloat = 16
 
-    /// The plot's margins, the right one room for the line's last value (`ChartEndValue.room`).
+    private static let plotHeight: CGFloat = 112
+    /// The paper between the plot's foot and the days.
+    private static let daysDrop: CGFloat = 8
+    /// The paper between the dashed line and its words.
+    private static let wordsGap: CGFloat = 4
+    /// The dashed line's stroke, in the chart and in the piece of it under the chart (`ChartSwatch.reference`).
+    static let referenceStroke = StrokeStyle(lineWidth: 1, dash: [3, 3])
+
+    /// The plot's margins: 2 pt for the first week's pen stroke, room for the line's last value at the right
+    /// (`ChartEndValue.room`), for the words over the dashed line at the top and for the days at the bottom.
     private var insets: ChartInsets {
-        ChartInsets(leading: 28, trailing: ChartEndValue.room(for: endWidth), top: 14, bottom: 24)
+        ChartInsets(leading: 2, trailing: ChartEndValue.room(for: endWidth), top: 14, bottom: Self.daysDrop + daysLine)
     }
 
     var body: some View {
-        if let domain {
-            plot(domain: domain)
-                .frame(height: 150)
+        VStack(alignment: .leading, spacing: 0) {
+            plot
+                .frame(height: insets.top + Self.plotHeight + insets.bottom)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("detail.bodyAge.chart.a11y \(ReadoutConstants.bodyAgeChartWeeks)"))
-                .chartScrubbing(points: scrubPoints(domain: domain), insets: insets, summary: spokenValue)
-                .inkWritesOnce(at: "detail.bodyAge.chart", data: MotionFingerprint.of(weeks.count, weeks.last?.day, weeks.last?.value ?? 0))
+                .chartScrubbing(points: scrubPoints, insets: insets, summary: spokenValue)
+                .inkWritesOnce(at: "detail.bodyAge.chart", data: inkData)
                 .background(alignment: .topLeading) {
-                    ChartEndValue.Measurer(value: weeks.last?.value, width: $endWidth)
+                    ChartEndValue.Measurer(value: line.weeks.last.map { week in Double(week.years) }, width: $endWidth)
                 }
+            if dynamicTypeSize.isAccessibilitySize {
+                ChartLegend(items: [ChartLegend.Item(swatch: .reference, label: referenceWords)])
+                    .accessibilityHidden(true)
+            }
         }
     }
 
-    /// The weekly line's course: its first and last weeks with their values ("38 on Aug 11, 37 on Nov 2"), then the age the
-    /// dashed line marks ("your age 40") when there is one (without a birth year the line is the difference and the reference
-    /// 0). Empty with fewer than two weeks.
-    private var spokenValue: Text {
-        guard weeks.count > 1, let first = weeks.first, let last = weeks.last,
-              let firstDate = first.day.startDate(in: calendar), let lastDate = last.day.startDate(in: calendar) else {
-            return Text(verbatim: "")
-        }
-        let from: Int = Int(first.value.rounded())
-        let to: Int = Int(last.value.rounded())
-        let fromDay: Text = ReadoutText.shortDay(firstDate)
-        let toDay: Text = ReadoutText.shortDay(lastDate)
-        let age: Int = Int(reference.rounded())
-        guard age > 0 else {
-            return Text("detail.bodyAge.chart.a11yValue \(from) \(fromDay) \(to) \(toDay)")
-        }
-        return Text("detail.bodyAge.chart.a11yValue.age \(from) \(fromDay) \(to) \(toDay) \(age)")
-    }
-
-    private var domain: ClosedRange<Double>? {
-        var values: [Double] = [reference]
-        for week in weeks {
-            values += [week.value, week.interval?.lowerBound, week.interval?.upperBound].compactMap { $0 }
-        }
-        return ChartScale.paddedDomain(values, padding: 0.1, minimumSpan: 6)
-    }
-
-    private func x(_ index: Int) -> Double {
-        weeks.count > 1 ? Double(index) / Double(weeks.count - 1) : 0.5
-    }
-
-    private func plot(domain: ClosedRange<Double>) -> some View {
-        let scale = ChartScale.Linear(domain: domain, range: 0...1, flipped: true)
-        let banded = weeks.indices.filter { weeks[$0].interval != nil }
-        let upper: [ChartPoint] = banded.compactMap { index in
-            weeks[index].interval.map { ChartPoint(x: x(index), y: scale.position(of: $0.upperBound)) }
-        }
-        let lower: [ChartPoint] = banded.compactMap { index in
-            weeks[index].interval.map { ChartPoint(x: x(index), y: scale.position(of: $0.lowerBound)) }
-        }
-        let line: [ChartPoint] = weeks.indices.map { ChartPoint(x: x($0), y: scale.position(of: weeks[$0].value)) }
-        let referenceY: Double = scale.position(of: reference)
+    private var plot: some View {
+        let points: [ChartPoint] = line.weeks.map(point)
+        let referenceY: Double = y(line.actualAge)
         return ZStack {
-            HatchedBand(shape: ChartBand(upper: upper, lower: lower, insets: insets))
-                .inkSetDown(.wash)
             ChartGrid(ticks: [], insets: insets)
             ChartHLine(y: referenceY, insets: insets)
-                .stroke(NotebookColor.ink3.color, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-            HandDrawnLine(points: line, insets: insets, seed: 51)
+                .stroke(NotebookColor.ink3.color, style: Self.referenceStroke)
+            HandDrawnLine(points: points, insets: insets, seed: 51)
                 .inkStroke(NotebookColor.ink.color, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-            ChartEndDot(point: line.last, insets: insets)
+            ChartEndDot(point: points.last, insets: insets)
             ChartLabels(labels: referenceLabels(referenceY) + dayLabels, insets: insets, style: .stamp)
-            ChartLabels(labels: endLabel(line.last), insets: insets, style: .factValue, color: NotebookColor.pen)
+            ChartLabels(labels: endLabel(points.last), insets: insets, style: .factValue, color: NotebookColor.pen)
                 .inkSetDown(.marks)
         }
     }
 
-    /// The points a finger can read: each week on the line, its age in years and the week's day.
-    private func scrubPoints(domain: ClosedRange<Double>) -> [ChartScrubPoint] {
-        let scale = ChartScale.Linear(domain: domain, range: 0...1, flipped: true)
-        var points: [ChartScrubPoint] = []
-        for index in weeks.indices {
-            guard let date = weeks[index].day.startDate(in: calendar) else { continue }
-            let marker = ChartPoint(x: x(index), y: scale.position(of: weeks[index].value))
-            let amount: Text = Text("detail.scrub.years \(Int(weeks[index].value.rounded()))")
-            points.append(ChartScrubPoint(marker: marker, readout: Text("detail.scrub.line \(amount) \(ReadoutText.shortDay(date))")))
-        }
-        return points
+    /// Where a week stands in the plot: the first at the left edge, the last at the right, each in between at its day.
+    private func point(_ week: WeeklyAgeLine.Week) -> ChartPoint {
+        ChartPoint(x: line.place(of: week), y: y(week.years))
+    }
+
+    private func y(_ years: Int) -> Double {
+        ChartScale.Linear(domain: line.domain, range: 0...1, flipped: true).position(of: Double(years))
+    }
+
+    // MARK: Words
+
+    /// "Real age 36".
+    private var referenceWords: Text {
+        Text("detail.bodyAge.chart.realAge \(line.actualAge)")
     }
 
     private func referenceLabels(_ y: Double) -> [ChartLabel] {
-        [
-            ChartLabel(text: Text(Int(reference.rounded()), format: .number), at: ChartPoint(x: 0, y: y), anchor: .trailing, dx: -7),
-            ChartLabel(text: Text("detail.bodyAge.chart.yourAge"), at: ChartPoint(x: 1, y: y), anchor: .bottomTrailing, dy: -4),
-        ]
+        guard !dynamicTypeSize.isAccessibilitySize else { return [] }
+        let under: Bool = line.wordsGoUnder
+        return [ChartLabel(
+            text: referenceWords, at: ChartPoint(x: 0, y: y), anchor: under ? .topLeading : .bottomLeading,
+            dy: under ? Self.wordsGap : -Self.wordsGap
+        )]
     }
 
+    /// The first week's day and the last one's, under the ends of the line.
     private var dayLabels: [ChartLabel] {
-        guard !weeks.isEmpty else { return [] }
-        let picks: [(Int, Alignment)] = [(0, .topLeading), (weeks.count / 2, .top), (weeks.count - 1, .topTrailing)]
-        return picks.compactMap { index, anchor in
-            weeks[index].day.startDate(in: calendar).map { date in
-                ChartLabel(text: ReadoutText.shortDay(date), at: ChartPoint(x: x(index), y: 1), anchor: anchor, dy: 8)
-            }
+        var labels: [ChartLabel] = []
+        if !dynamicTypeSize.isAccessibilitySize, let first = line.weeks.first?.day.startDate(in: calendar) {
+            labels.append(ChartLabel(
+                text: ReadoutText.shortDay(first), at: ChartPoint(x: 0, y: 1), anchor: .topLeading, dy: Self.daysDrop
+            ))
         }
+        if let last = line.weeks.last?.day.startDate(in: calendar) {
+            labels.append(ChartLabel(
+                text: ReadoutText.shortDay(last), at: ChartPoint(x: 1, y: 1), anchor: .topTrailing, dy: Self.daysDrop
+            ))
+        }
+        return labels
     }
 
     private func endLabel(_ point: ChartPoint?) -> [ChartLabel] {
-        guard let point, let value = weeks.last?.value else { return [] }
-        return [ChartLabel(text: Text(Int(value.rounded()), format: .number), at: point, anchor: .leading, dx: ChartEndValue.gap)]
+        guard let point, let years = line.weeks.last?.years else { return [] }
+        return [ChartLabel(text: Text(years, format: .number), at: point, anchor: .leading, dx: ChartEndValue.gap)]
     }
-}
 
-/// 校准中（D-UI-10 第 4 条）：还没有年龄线——一个虚线框写「No age line yet」；有早期估计时右端画它的点与区间（竖着的一段）和
-/// 实际年龄的参照虚线。虚线 = 还没有（样稿 `.chart-wait`）。
-struct EarlyAgeChart: View {
-    let point: Double?
-    let range: ClosedRange<Double>?
-    let reference: Double?
+    // MARK: Touch, VoiceOver and ink
 
-    private static let insets = ChartInsets(leading: 28, trailing: 34, top: 14, bottom: 14)
-
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 2)
-                .strokeBorder(NotebookColor.dashline.color, style: StrokeStyle(lineWidth: NotebookMetrics.hairline, dash: [3, 3]))
-            if let point, let domain {
-                estimate(point: point, domain: domain)
-            }
-            Text("detail.bodyAge.chart.none")
-                .notebookText(.sectionCaption)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(NotebookColor.piece.color)
+    /// The points a finger can read: each week on the line, its age in years and the week's day.
+    private var scrubPoints: [ChartScrubPoint] {
+        line.weeks.compactMap { week in
+            guard let date = week.day.startDate(in: calendar) else { return nil }
+            let amount: Text = Text("detail.scrub.years \(week.years)")
+            return ChartScrubPoint(marker: point(week), readout: Text("detail.scrub.line \(amount) \(ReadoutText.shortDay(date))"))
         }
-        .frame(height: 110)
-        .accessibilityElement(children: .combine)
     }
 
-    private var domain: ClosedRange<Double>? {
-        let values: [Double] = [point, range?.lowerBound, range?.upperBound, reference].compactMap { $0 }
-        return ChartScale.paddedDomain(values, padding: 0.15, minimumSpan: 6)
-    }
-
-    private func estimate(point: Double, domain: ClosedRange<Double>) -> some View {
-        let scale = ChartScale.Linear(domain: domain, range: 0...1, flipped: true)
-        let x: Double = 0.92
-        let rangeTop: Double = scale.position(of: range?.upperBound ?? point)
-        let rangeBottom: Double = scale.position(of: range?.lowerBound ?? point)
-        return ZStack {
-            if let reference {
-                ChartHLine(y: scale.position(of: reference), insets: Self.insets)
-                    .stroke(NotebookColor.ink3.color, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-            }
-            ChartBlock(x0: x - 0.02, x1: x + 0.02, y0: rangeTop, y1: rangeBottom, insets: Self.insets)
-                .fill(NotebookColor.markBand.color)
-            ChartEndDot(point: ChartPoint(x: x, y: scale.position(of: point)), insets: Self.insets)
+    /// The weekly line's course for VoiceOver: its first and last weeks with their values, then the age the dashed line marks
+    /// ("38 on Oct 12, 33 on Dec 28; your real age 36").
+    private var spokenValue: Text {
+        guard let first = line.weeks.first, let last = line.weeks.last,
+              let firstDate = first.day.startDate(in: calendar), let lastDate = last.day.startDate(in: calendar) else {
+            return Text(verbatim: "")
         }
-        .accessibilityHidden(true)
+        let from: Text = ReadoutText.shortDay(firstDate)
+        let to: Text = ReadoutText.shortDay(lastDate)
+        return Text("detail.bodyAge.chart.a11yValue.age \(first.years) \(from) \(last.years) \(to) \(line.actualAge)")
+    }
+
+    /// What the ink shows: the weeks and the line's last value. A new week writes it anew; scrolling back does not.
+    private var inkData: Int {
+        MotionFingerprint.of(line.weeks.count, line.weeks.last?.day, line.weeks.last?.years)
     }
 }
 

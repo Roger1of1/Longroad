@@ -405,7 +405,7 @@ read as calendar age.
 
 1. "By our formula, your body age is" / 按我们的公式，你的身体年龄是 (`.lead`)
 2. **33** and "yrs" / 岁. The largest thing on the page (`DetailFigure`, as today). "Early" / 初步 beside it while it is an early number.
-3. "3 years younger than your real age, 36" / 比实际年龄小 3 岁（36 岁）
+3. "3 years younger than your real age, 36" / 比实际的 36 岁小 3 岁
 4. The chart: 12 weeks, one line for body age, one dashed line for the real age. No band, no legend for a range.
 5. "What makes it younger or older" / 什么让它变小或变大: one row per signal that counts, biggest effect first, with "Makes it younger" 让它变小 or
    "Makes it older" 让它变大. Walking speed is not listed under 50, where it does not count.
@@ -414,8 +414,8 @@ read as calendar age.
 
 | Case | Line 3 |
 |---|---|
-| difference < 0 | "%lld years younger than your real age, %lld" ("1 year" in the singular) / 比实际年龄小 %lld 岁（%lld 岁） |
-| difference > 0 | "%lld years older than your real age, %lld" / 比实际年龄大 %lld 岁（%lld 岁） |
+| difference < 0 | "%1$lld years younger than your real age, %2$lld" ("1 year" in the singular) / 比实际的 %2$lld 岁小 %1$lld 岁 |
+| difference > 0 | "%1$lld years older than your real age, %2$lld" / 比实际的 %2$lld 岁大 %1$lld 岁 |
 | 0 | "The same as your real age" / 和实际年龄一样 |
 | no birthday known | the number shown is the signed difference, line 1 reads "By our formula, your body age differs by" / 按我们的公式，你的身体年龄相差 |
 
@@ -744,6 +744,113 @@ degrees: the line runs from 151 to 96 of 170 pt, the sky's piece ends at 90 and 
 **Checks to change:** the layout's tests (the line has two ends on the canvas's edges and no other point, on every family, slope and size; the road's ends lie on it), the
 sky's clearance for every family, slope and place on the road, the app probe and `check_scene_picture.py`. One SceneRendering version, one paragraph, new fingerprints
 where a picture's description changes. New decision D-UI-26 (the lead writes it at the merge).
+
+### 3.12 Round three: what the third test changed (25 December)
+
+The same three people on 19 English pictures of round two with the straight hill, a focus session and the feeling sheet
+([the test](../research/2026-12-24-first-time-user-test.md), "Third run"). The picture itself now reads (7 to 9 of 10 everywhere). What still failed, and what we do. Wins over 3.1 to 3.11.
+
+**(a) The widget: one touch answers, the next opens the app** (lane E). All three expected a touch to open the app, were surprised that the words changed, and would touch again "still trying
+to open the app". So the widget keeps the rule Home has: the first touch answers, the second opens that reading.
+
+- At rest the control stands over him as planned. Touched, the line answers at once. The entry that carries the answer (10 s) has **no control**: a touch anywhere, on him too, opens the
+  app. Where it costs little, the app opens on the same answer (the widget's URL names the part, Home answers as if that part had been touched); else on Home.
+- A quick second touch before the reload runs the intent once more: while an answer stands it changes nothing.
+- Which line answers: the one that is not standing (his reason, or the day's line), then recovery, then energy, one further with each first touch; from the start again after 30 minutes
+  or on a new day.
+- **In the morning the line says why he looks so.** On a day when he is a child or an old man for a known reason, the line from the morning's settlement until 11:00 (two hours when the
+  settlement came after 9:00) is that reason, then the table of 3.10 (h). It is the first thing anyone asks about an old man on a phone, and the sentence people repeat.
+- **Cause first,** as a sentence (widths at 14 pt): "Slept less, so old today" (122) · "Poor rest, so old today" (119) · "Late to bed, so old today" (131) · "Moved less, so old today" (131) · "Hard nights, so
+  old today" (136) · "Slept more, so a kid today" (139) · "Rested well, so a kid today" (142) · "Moved more, so a kid today" (148). Chinese the same way round: 昨晚睡得少，今天显老 · 昨晚没歇好，今天显老 · 昨晚睡得晚，
+  今天显老 · 昨天动得少，今天显老 · 这几晚没歇好，今天显老 · 昨晚睡得多，今天像小孩 · 昨晚歇得好，今天像小孩 · 昨天动得多，今天像小孩. Without a known reason: "Looking old today", "Like a kid today". Unwell, travelling and the usual self as in 3.8.2.
+- "Tap for why" stands only under the day's line, never under his reason.
+
+**(b) The first screen shows Rested, and Rested is the chosen cell** (lane D), as 3.1 has it: the child runs down an easy hill in the sun. The preview had opened on Usual: a flat road under a
+cloud, "no hill at all", "a weather forecast".
+
+**(c) Waiting is not a question** (lane D). While their own day is being drawn, all three took Rested, Usual and Worn out for a question about themselves. In that mode the line over the choices says
+"Samples to look at while you wait" / 等的时候，看看几个示例 (in every waiting case of 3.2), and no choice is marked until one is touched. If the first import knows how far it is, the thin rule shows it;
+no minutes are promised.
+
+**(d) "Touch the road, the sky or the person"** / 点一下路、天空或小人 (lanes C and D), because on a flat day there is no hill to touch. Answers keep their word (flat road, easy hill, steep hill).
+
+**(e) "Try another day"** / 换一天看看 instead of "Try another" (lane D).
+
+**(f) The sample's steps fit its clock** (lane D): 6,240 steps by 10:30 was read as a mistake by all three. At 10:30: Rested 3,240 so far, about 9,100 by bedtime; Usual 2,610, about 8,300; Worn out
+1,180, about 5,000. His place on the road follows from them as on a real day.
+
+**(g) Focus** (lane F).
+- Under the headline "Then walk 10 min" / 然后走 10 分钟. "When the page is full" meant nothing to anyone; the page that fills needs no words.
+- The first-time link is "Remind me then ›" / 到点提醒我 ›: "Remind me to stand up" sounded as if the reminder were already on.
+- The mark of "End focus" is a filled square. The outline was taken for a tick box.
+- The button: all three would touch "Focus 40 min" with a timer (sure 9 of 10) and not "Start focus" with a book ("reading", "meditation", "Do Not Disturb"). Still Roger's word (3.10 (i), section 9).
+
+**(h) Details and the pages** (lane F).
+- The card You today is called "Last night" / 昨晚, like its cell on Home. The page behind keeps its title.
+- The card Body age is built like the others: title the number, "33" with a small "yrs" / 33 岁, second line "3 years younger than your real age, 36".
+- "Last night's heart" says which way is good: "Calmer than usual" / 比平常平静, "About as usual" / 和平常差不多, "Less calm than usual" / 没有平常平静.
+- Body age, one quiet line under the number's sentence: "This moves over months. The picture shows last night." / 这个数几个月才动一点，画里说的是昨晚. In three runs everyone stumbled over "old today" beside "3 years
+  younger", and nobody opens a folded row.
+- "Your energy answers help the app learn you." / 你的回答会帮它更懂你的精力. "Tune the forecast" was taken for the weather.
+- **Five faces instead of five hikers** in "How do you feel?", the session's rating, the stretch's rating and the Live Activity: the hikers with hat and pack are "a different person", and the Live
+  Activity shows them without a word. Drawn with the same pen (`tools/notebook-icons/marks_figures.py`; a round head, two eyes, one mouth: turned down, slightly down, level, smiling, an open smile), in
+  the same boxes under the same names (`figure-rate-*`), so nothing else changes.
+
+**Not changed.** Home gets no second line that says why he looks old, although all three wondered: they wanted to touch him to find out, and the answer was "the clearest screen". Roger took such a line away
+on 28 November. "Recovery" stays the name (sure 7, 7, 9 of what the hill tells). For later, for the advice itself: a runner wants to hear whether today is a day to run.
+
+### 3.13 Round four: the widget says the hours, and one touch names the whole picture (25 December)
+
+Three more runs, of the widget alone ([the test](../research/2026-12-24-first-time-user-test.md), runs four to six). With 3.12 (a) as it was, "What does the widget tell me?" stayed at 6 (4 for the widget
+without the app behind it): the first touch gave "another sentence, never the one I wanted". Everyone wanted the hours in the line, and the sun and the hill explained. Wins over 3.8.1, 3.8.2, 3.10 (h) and
+3.12 (a) wherever they differ.
+
+**(a) At rest: one line, with the number where there is one** (lane E). In the morning (until 11:00, or two hours after a settlement later than 9:00) the line is last night:
+
+| The morning's record | English (width at 14 pt, room 150) | Chinese |
+|---|---|---|
+| a child, slept longer | Slept 8 h 20, so you’re a kid (145) | 睡了 8 小时 20，像小孩 |
+| old, slept less | Slept 5 h 50, so you look old (148) | 睡了 5 小时 50，显老 |
+| the usual self | Slept 7 h 30, as usual (111); if the two differ by more than 30 minutes: Slept 6 h 40, usually 7 h 36 (141) | 睡了 7 小时 30，和平常一样 · 睡 6 小时 40，平常 7 小时 36 |
+| a child, another reason | Rested well, so you’re a kid (144) · Moved more, so you’re a kid (150) | 昨晚歇得好，今天像小孩 · 昨天动得多，今天像小孩 |
+| old, another reason | Poor rest, so you look old (134) · Late to bed, so you look old (146) · Moved less, so you look old (146) · Hard nights, so you look old (151) | 昨晚没歇好，今天显老 · 昨晚睡得晚，今天显老 · 昨天动得少，今天显老 · 这几晚没歇好，今天显老 |
+| slept longer or less, without the two numbers | Slept more, so you’re a kid · Slept less, so you look old | 昨晚睡得多，今天像小孩 · 昨晚睡得少，今天显老 |
+| the usual self without the numbers, no known reason, unwell, travelling | the day's line; else as in 3.8.2 | the same |
+
+An easy day that the hill asks for, on a morning of the usual self, keeps the day's line: "Low recovery: take it easy". From eleven o'clock the day's line stands (3.10 (h)), with the walk as something to do and
+not as a record: "High energy: walk for 25 min" (156, scaled 0.96), "Medium energy: walk for 25 min" (175, 0.86) / 精力充足，去走 25 分钟.
+
+Hours as on Home, without "min": "5 h 50", "8 h", "7 h 05". "So you look old", not "so old today": it was read as "very old", and nobody was sure that the old man was meant to be them.
+
+**(b) One touch names the whole picture.** For ten seconds a word stands on every part of it, always the same three, the three of Home's key row:
+
+- **The line** is last night in numbers: "Slept 5 h 50, usually 7 h 36". Where his reason is another one, or without the numbers, it is his reason as in (a) ("Poor rest, so you look old", "Your usual self
+  today"): two readings of one night never contradict each other.
+- **By the sky's piece**: "High energy", "Medium energy", "Low energy" / 精力充足 · 精力一般 · 精力偏低. No word without a sky reading.
+- **In the hill**: "Good recovery this week", "Normal recovery this week", "Low recovery this week", "Very low recovery this week" / 这几晚恢复很好 · 正常 · 偏低 · 很低. On a dashed road "No recovery reading"
+  / 没有恢复读数.
+
+Where a word stands says what it explains, so the words are short and nothing covers him (D-UI-23). There is no round of answers any more: every touch gives today's three. The count is kept for the hint
+only.
+
+*Places.* Small: energy 12.5 pt, 28 to 43 pt from the top (the hint's band), at the 10 pt margin on the piece's side, so right above it; recovery 12.5 pt, 6 pt above the bottom edge, 12 pt from the left edge on a
+flat road and downhill, from the right edge uphill, where there is more hill. Medium: 14 pt; energy beside the piece, toward the middle, at its height; recovery 7 pt above the bottom edge, 16 pt from the
+side. A pure function with a test over the four slopes, his whole road, the three ages walking and seated, both sizes and every word in both languages: no word meets him, the sky's piece, the pencil line, another
+word or the edge. If Dynamic Type or a language needs it, the words scale to 0.85 before anything moves.
+
+**(c) The control lies over him and over the words** (the line and the hint), because people touch the words that say "tap". While the three words stand there is no control, and a touch anywhere opens the app on
+what the line at rest was about: last night on him, low recovery on the hill, energy on the day.
+
+**(d) The hint** is "Tap for more" / 点一下看更多, under every line at rest, until three touches were answered.
+
+**(e) What travels with the picture**: last night's hours asleep and the person's usual, the two numbers Home prints, both or neither, optional and left out when nil, in the same SceneEngine 3.15.0. The rule for
+"the usual night" stands once, in Insights, for Home, the week and the widget.
+
+**(f) VoiceOver**: the control is a button, "What the picture says" / 画里说了什么, with the line as its value; after the touch it reads the three words as one text.
+
+**(g) Home's fact under the day** is "That brings today to about 9,100 steps" / 走完今天差不多 9,100 步 (lane C): "That makes about 9,100 steps" was read as "25 minutes is 9,100 steps?".
+
+**For later.** Three old mornings in a row are no longer funny ("not five mornings running"): from the second one on, the line could be the plain pair of numbers. It needs yesterday's age beside today's.
 
 ---
 

@@ -288,17 +288,3 @@ struct ChartLabels: View {
         .accessibilityHidden(true)
     }
 }
-
-/// 斜线阴影的带（平常范围、可能的区间）：垫 `wash-band`，上面斜线。
-struct HatchedBand<S: Shape>: View {
-    let shape: S
-
-    var body: some View {
-        ZStack {
-            shape.fill(NotebookColor.washBand.color)
-            HatchLines()
-                .fill(NotebookColor.hatch.color)
-                .clipShape(shape)
-        }
-    }
-}

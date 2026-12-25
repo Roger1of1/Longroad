@@ -24,7 +24,7 @@ import XCTest
 /// - **Sizes:** at 320 pt the smallest (xSmall), the default, xLarge, xxLarge, xxxLarge, AX1, AX3 and AX5 (`zoomedSizes`); at the
 ///   simulator's own width the smallest, the default, xxxLarge and AX5 (`nativeSizes`).
 /// - **Pages:** the hub's Today and Last 7 days tabs on the old-timer's day (all four rows of the ledger, the heads on the
-///   card), the "You, today" page, Energy, Day so far, Recovery, Body age, and Body age calibrating.
+///   card), the "You, today" page, Energy, Day so far, Recovery, Body age, and Body age while it is early.
 /// - **Languages:** English on every page; Chinese too on the two pages Roger named (the hub's tabs and "You, today"), whose
 ///   weekday stamps and day letters are wider in Chinese. Roger's full check (`--full-audit`, `DV_FULL_AUDIT=1`) adds Chinese
 ///   on the other pages. About 108 launches in the main pass (72 at 320 pt, 36 at 402), about 170 in the full check; 36 on the
@@ -159,8 +159,8 @@ final class NotebookFitTests: XCTestCase {
         }
     }
 
-    /// Body age with its number (nothing to tap first since 25 December 2026, D-UI-25), and while it calibrates (each check's
-    /// count at the line's end, or under its words).
+    /// Body age with its number (nothing to tap first since 25 December 2026, D-UI-25), and while it calibrates ("Early" beside the
+    /// number, or under it).
     @MainActor
     func testBodyAgePagesFit() {
         continueAfterFailure = true
@@ -172,8 +172,8 @@ final class NotebookFitTests: XCTestCase {
                         language: language, size: size, width: width
                     )
                     checkPage(
-                        .homeBodyAgeCalibrating, screen: "detailBodyAge", anchor: AccessibilityID.Detail.calibrationGate("scoredNights"),
-                        page: "Body age, calibrating", language: language, size: size, width: width
+                        .homeBodyAgeCalibrating, screen: "detailBodyAge", anchor: AccessibilityID.Detail.bodyAgeValue,
+                        page: "Body age, early", language: language, size: size, width: width
                     )
                 }
             }
