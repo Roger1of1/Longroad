@@ -28,7 +28,29 @@ for the Mac round and is listed at the end.
 - **Merged:** the integration branch at `3fc36c2d` (lane C's Home, AgeEngine 3.8.0: the sample person now has the 96 nights the formula asks for and reads
   37, "3 years younger than your real age, 40").
 - **Next, in order:** the type-check and the filtered tests of the joined tree; the last checks.
-- **Open:** nothing yet.
+- **Open:** see "Left as it is" below.
+
+### Files outside this lane's list
+
+Changed here because a line of the plan ends in them; each change is small and additive unless it says otherwise.
+
+- **Lane C:** `Scene/SceneScreenModel.swift` (`hasReadPicture`, `followFirstPicture()`), `Scene/SceneChrome.swift` and `SceneChromeInputs.swift` (`hasReadPicture`),
+  `App/Home/Scene/HomeScenePage.swift` (one name in a comment).
+- **Lane F's pages:** `App/Home/Detail/HomeDetailSheet.swift`, `App/Notebook/DetailSheetFrame.swift`, `NotebookCard.swift`, `HealthAccessPanel.swift`,
+  `Hub/NotebookHubSheet.swift` (the stamp "Sample day", the page "What do I need?", "Use my data" where Health was put off).
+- **The app's shell:** `App/Root/AppRootView.swift`, `App/AppEnvironment+Data.swift`, `App/Adapters/HealthObserverAdapter.swift`, `App/Chrome/AccessibilityID.swift` (three new).
+- **Shared logic:** `Sources/AppCore/DataRights/AppStateBackup.swift` (documentation), `Settings/HomePreferences.swift`, `Sources/AppPresentation/Ports/HealthAccessPort.swift`,
+  `Connect/HealthAccessModel.swift`, `Motion/NotebookMotion.swift`.
+- **Tests and tools:** `App/Debug/UITest/*`, `UITests/HomeTests.swift`, `UITests/AccessibilityAuditTests.swift`, `UITests/Support/*`, `Package.swift` (one comment),
+  `tools/linux-check/Package.swift.linux`, `tools/check-release-harness.sh`, `docs/schemas/app-group-values.schema.json`.
+
+### Left as it is
+
+- **Nights before a late permission are not read.** The first import completes also when Health answers with nothing, and iOS never says whether reading was
+  allowed. Someone who allows Health only a day later, in the Health app, gets their nights from then on and not the 90 days before. It was so before this
+  lane; the status line only says "No nights found yet" and leads to "What do I need?".
+- **The scene Home's old first-run words** ("What comes when", "See an example") are now reachable only in a focus session before the first own picture.
+  With lane F's words for a session they have no place left and can go.
 
 ## Decisions
 
@@ -74,6 +96,8 @@ Chosen here because the plan does not say.
 - **A widget's link to an answer does nothing on a sample day**: the answers there are not the person's.
 - **"How do you feel?" from the sample is stored with what the person's own Home would have shown** (`checkInExposure` of their own model), never with the
   sample's sky.
+- **Before the store has been read once, Home says nothing about a first picture** (`SceneChromeInputs.hasReadPicture`), on both Homes. Without it a cold launch
+  could say for an instant that the first picture is on its way, also to someone who has pictures; under Reduce Motion it stood there before the sample came.
 - **A Debug build that sells and draws the scene Home** (`-DVHome scene`) keeps the trial page after the Health page; no build that ships has both.
 
 ## Checks
@@ -90,4 +114,21 @@ Chosen here because the plan does not say.
 
 ## For the Mac round and the phone
 
-Nothing yet.
+On a phone with the Beta build, a fresh install (delete the app first; "Delete all data" is the second way):
+
+1. **The first frame is the painted Rested day, and the person walks.** No blank paper before it, no veil, no sheet. The opening sentence stands clear of the
+   status bar, "Rested" is marked, and nothing written touches the person. Look at how long it takes from the tap on the icon.
+2. **Rested, Usual, Worn out:** the picture turns within about a third of a second; hill, sky and person change together, without a flash of paper between two.
+3. **"Look around first":** no system sheet that day, at the next launch, after a restart of the phone, after "How do you feel?" and after "Start focus". Touch
+   the road, the sky, the person and the three cells; open Details, every page in it says "Sample day".
+4. **"Use my data", "Continue":** Apple's Health sheet once, then the sample again with one line about one's own day, no blank page in between. Leave the app
+   while the sheet stands and come back. Refuse everything: "No nights found yet", then "What do I need?" and its button into the Health app.
+5. **The first own picture** comes in over 0.6 s on its own when it is ready, never under an open sheet, and the sample does not come back after it. With a watch
+   that has nights in Health this takes minutes; note how many.
+6. **A tester who already has pictures** updates and sees no change, and "How it works" in Settings opens the same page with "Close" alone.
+7. Reduce Motion (days change at once), VoiceOver (order: sentence, choices, buttons; the marked choice is said as selected), the largest text sizes, dark
+   appearance (the card under the picture), an iPhone SE.
+
+On the Mac: `SampleDayTests` (8 tests), `HomeTests.testSceneFirstRunIsTheSampleDay`, the six new audits (`testSampleFirstScreen`, `...Dark`, `testSampleLookingAround`,
+`testSampleWhileWaiting`, `testUseMyData`, `testFirstRunNeeds`), the tour's 15 `sample-...` stops, `tools/check-release-harness.sh` on
+the Release build (two new DEBUG arguments), and the full suites of AppCore and AppPresentation, which run only there.

@@ -142,6 +142,7 @@ public final class SceneScreenModel {
             needsProfile: healthPort.needsProfile,
             backfillPhase: backfillProgress?.phase,
             hasSettledSnapshot: hasSettledSnapshot,
+            hasReadPicture: hasReadPicture,
             // The subtitle alone (`SceneTimelineBuilder.subtitle`), not the full parameters it is part of: the chrome is read for
             // every frame of Home's text (UI review U5, 8 November 2026).
             subtitle: snapshot.map { SceneTimelineBuilder.subtitle(at: date, snapshot: $0) } ?? ""

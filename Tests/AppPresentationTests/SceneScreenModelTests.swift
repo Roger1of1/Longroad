@@ -380,6 +380,7 @@ struct SceneScreenModelTests {
         var settledBetween: Bool?
         h.scene.betweenPictureReads = { settledBetween = h.model.hasSettledSnapshot }
         #expect(!h.model.hasReadPicture, "nothing read yet: nobody knows whether there is one")
+        #expect(h.model.chrome == .empty, "so nobody is told that the first one is on its way")
         await h.model.load()
         #expect(settledBetween == false)
         #expect(h.model.hasReadPicture && h.model.snapshot != nil && !h.model.hasSettledSnapshot)
@@ -390,7 +391,7 @@ struct SceneScreenModelTests {
         let h = try Harness()
         h.scene.snapshotResult = .failure(FakePortError.scripted)
         await h.model.load()
-        #expect(!h.model.hasReadPicture)
+        #expect(!h.model.hasReadPicture && h.model.chrome == .empty)
         h.scene.snapshotResult = .success(nil)
         await h.model.load()
         #expect(h.model.hasReadPicture && !h.model.hasSettledSnapshot)

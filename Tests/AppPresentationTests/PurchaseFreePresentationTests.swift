@@ -26,7 +26,8 @@ struct PurchaseFreePresentationTests {
         for cached in Self.staleCaches {
             let inputs = SceneChromeInputs(
                 entitlement: .unlocked, cachedEntitlement: cached, now: Self.now, notice: nil, whoopState: .notConfigured,
-                nightSource: .appleWatch, needsProfile: false, backfillPhase: nil, hasSettledSnapshot: true, subtitle: ""
+                nightSource: .appleWatch, needsProfile: false, backfillPhase: nil, hasSettledSnapshot: true, hasReadPicture: true,
+                subtitle: ""
             )
             let chrome = SceneChrome.resolve(inputs)
             #expect(chrome == .empty, "\(String(describing: cached))")
