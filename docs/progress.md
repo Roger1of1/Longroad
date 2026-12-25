@@ -623,6 +623,9 @@ hand-over says what it has to show.
      where they change; Settings' walk-rhythm table shows a settled comparison's minutes, as the button does.
    - *Checked:* the stopping and answering simulations again on the new planner, preregistered in [the paper](plans/2026-12-25-focus-first-stretch.md) before they ran. 1,000 sequences on the whole grid:
      all five criteria hold (previews page, [section 45](replay-previews-linux.md)). The official numbers are the Mac's, still to be run.
+     The whole tree again after the button and its review (`2d51aeb0`, until 12:58): 3,891 Linux tests in 577 suites pass; the app and the widget in four configurations, every Mac-only package
+     and test, and the SIL pass without an error or a warning; no release word where it must not be; the Python suites pass, and the pictures' probe did on `a830b75b` (no drawing code has
+     changed since). Nothing has run on a Mac or on a phone.
 3. **A public TestFlight link, for at most 200 people.** [release/public-test.md](release/public-test.md) is brought up to the yes. The privacy policy has a new section, "Test Versions", in the app, in
    `docs/privacy-policy.md` and in the hosted page's source; the hosted page itself is still the old one. Two pages on one image service's terms are left to open by hand (to-do 17).
 

@@ -4,9 +4,10 @@
 > Written by the session that planned it and led its eight lanes. **Not merged into the work branch, and nothing goes to `main`, before
 > Roger's yes.** Times are Seattle time.
 >
-> **State (25 December, 10:40): complete.** All eight lanes are in, with the fixes that four independent reviews led to. Checked on Linux on `2b121a3c`, the last commit that changes the app: the app and the
-> widget type-check in all four configurations, and every Mac-only package and test with them, without an error or a warning; 3,887 tests in 577 suites pass (one signature earlier; those that read the
-> sources, again on it); the pictures' probe and the Python tools' tests pass.
+> **State (25 December, 12:58): complete, with Roger's three answers of 11:14 in it** ("What Roger decided", below). All eight lanes are in, with the fixes that four independent
+> reviews led to, and after them the focus button, with those of a fifth. Checked on Linux on `2d51aeb0`, the last commit that changes code (`15584f2d` is the last that changes the app): the app
+> and the widget type-check in all four configurations, and every Mac-only package and test with them, the SIL pass included, without an error or a warning; 3,891 tests in 577 suites
+> pass; the Python tools' tests pass, and the pictures' probe did on `a830b75b`, since when no drawing code has changed.
 > **Not run: anything on a Mac or on a phone.** The next step is the Mac round (below, "What the Mac round has to show").
 
 ## Why
