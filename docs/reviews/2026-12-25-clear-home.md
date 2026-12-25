@@ -17,9 +17,10 @@ feels or sounds on a phone waits for the Mac round and is listed at the end.
 
 - **Done:** the seam for lane D: `HomeScenePage(fixedTime:sample:playsOpening:)`, `SceneSampleChrome` (its doc comment says how to build a sample day on
   it), the sample's foot card with its choices, `HomeActionStrip`'s `top` slot. All nil by default: the person's own Home draws as before.
-- **Next, in order:** `ApproximateClock` for lanes D, E and F; the answers' pure type and its strings; the clause break of the headline; the key row with
-  the picture's own pieces as marks; the hit targets; the response in the picture; UI tests; the walking rule from lane E when it arrives on the
-  integration branch.
+- **Done:** `ApproximateClock.quarterHour(_:after:calendar:)` for lanes D, E and F. It returns a `Date`; the caller writes it in its own clock style and puts
+  "about" in the sentence.
+- **Next, in order:** the seam's round two (plan 3.10 c and f); the answers' pure type and its strings; the clause break of the headline; the key row with
+  the picture's own pieces as marks; the hit targets; the response in the picture; UI tests; the walking rule from lane E.
 - **Open:** `SceneSampleChrome.Row.readings` keeps the row's height and draws nothing until the key row is built (a later commit of this lane; the value's
   shape does not change).
 - **Changes of the lead's to the plan's 3.3 and 3.4 (25 December 2026, from drawing the screens with the app's art), built and folded into the plan with
@@ -47,6 +48,7 @@ Chosen here because the plan does not say.
 |---|---|---|
 | the seam | `build-upper.sh`, `build-ui.sh`, `typecheck.sh app debug` | 0 errors, 0 warnings |
 | the seam | `python3 tools/strings.py check` | clean |
+| `ApproximateClock` | `swift test` on VitalsCore with `ApproximateClockTests` alone, in a package of its own | 7 tests passed |
 
 ## For the Mac round and the phone
 
