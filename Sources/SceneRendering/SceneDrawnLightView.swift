@@ -17,18 +17,18 @@ import SwiftUI
 ///   forecast). In one ink no wash, and the piece as an ink silhouette, as the painted scene draws it.
 /// - **The ground** (at the slope's own angle again since 4 December 2026; Roger: "坡度完全没有看到"): the hill's wash under the
 ///   line (the palette's hill colour where it cannot be read) with a rainy day's shade, the line in pencil and the projection's
-///   dashes, as the painted scene draws them (`PlaceholderLayout`: the slope at its tier's angle; ink and no wash in one ink,
-///   dashed in a sketch). With a landing (`SceneDrawnLanding`) the line runs straight at the road's gradient under the figure,
-///   which differs from the line only where the road turns under it (from 2 to 4 December 2026 it lay level there, which on the
-///   small widget flattened nearly all of the slope).
+///   dashes, as the painted scene draws them (`PlaceholderLayout`: one straight line across the picture at the slope's angle; ink
+///   and no wash in one ink, dashed in a sketch). From 2 to 4 December 2026 the line lay level under the figure (a landing), which
+///   on the small widget flattened nearly all of the slope; until 25 December it was only straightened there, where the road
+///   turned. The road no longer turns (D-UI-26), so the line needs nothing under him.
 /// - **The figure**: the clip where the still would stand (`FigurePlacement.scene`: its origin pixel on the rig figure's ground
 ///   point at u, the reference's scale, so a tile baked at 3x is pixel for pixel on the 170 pt reference), its corner on whole
-///   device pixels; with a landing on a slope, bent to it: a vertical shear about its ground point at the road's gradient
+///   device pixels; on a slope, bent to it: a vertical shear about its ground point at the road's gradient
 ///   (`PlaceholderLayout.figureShear`), so the clips, drawn on level ground, stand on the line with their uprights upright.
 /// - **The pool of shadow under the figure** (since 7 December 2026; Roger: "小人坐着的时候，他没有影子"): the painted scene's
 ///   (`FigureGroundShadow`), where it lays one, as it lays one under a drawn figure: the rig's still pose of the environment's body
 ///   (`sceneFigureBody`; the widget names the clip's age), lit by the picture's light. Part of the backdrop, on the hill and under
-///   the pencil line, cut to the ground under this picture's line; its pigment multiplied by the hill's own colour beforehand
+///   the pencil line, cut to the ground under the line; its pigment multiplied by the hill's own colour beforehand
 ///   (`WatercolorArt.Shadow.hillTint`) and laid plainly, where the painted scene multiplies it over the hill.
 ///
 /// Nothing over the figure: no blend, mask, opacity, light or veil. The clip is drawn as the motion test draws it, bare, under
@@ -44,7 +44,6 @@ public struct SceneDrawnLightView: View {
     private let parameters: SceneParameters
     private let context: SceneRenderContext
     private let motion: SceneDrawnFigure.Motion
-    private let landing: SceneDrawnLanding?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
@@ -52,15 +51,10 @@ public struct SceneDrawnLightView: View {
     /// The body the pool of shadow is the rig's still of (`SceneFigureBody`; nil, the reference): the widget names the clip's age.
     @Environment(\.sceneFigureBody) private var sceneFigureBody
 
-    /// `landing`: where the figure's frames touch the ground (`SceneDrawnLanding`): with one, the figure is bent to the slope and
-    /// the line runs straight under it; nil, the figure as drawn on the line as laid out.
-    public init(
-        parameters: SceneParameters, context: SceneRenderContext, motion: SceneDrawnFigure.Motion, landing: SceneDrawnLanding? = nil
-    ) {
+    public init(parameters: SceneParameters, context: SceneRenderContext, motion: SceneDrawnFigure.Motion) {
         self.parameters = parameters
         self.context = context
         self.motion = motion
-        self.landing = landing
     }
 
     public var body: some View {
@@ -74,13 +68,11 @@ public struct SceneDrawnLightView: View {
                 appearance, parameters: parameters, monochrome: context.drawsMonochrome, daylight: context.daylight
             )
             let palette = PlaceholderPalette(theme: picture, parameters: parameters, monochrome: context.drawsMonochrome)
-            let ground: [CGPoint] = Self.ground(layout: layout, position: parameters.position, landing: landing)
-            let shear: CGFloat = Self.shear(layout: layout, landing: landing)
             ZStack(alignment: .topLeading) {
                 if context.layers.contains(.backdrop) {
                     let figureBody: FigureBody? = sceneFigureBody.flatMap { $0.isComplete ? $0.body : nil }
                     SceneDrawnLightBackdrop(
-                        layout: layout, ground: ground, palette: palette, paper: picture.paper, parameters: parameters,
+                        layout: layout, palette: palette, paper: picture.paper, parameters: parameters,
                         daylight: context.daylight, dark: appearance.paper.relativeLuminance < 0.5,
                         shadow: Self.shadow(
                             parameters: parameters, layout: layout, palette: palette, daylight: context.daylight, body: figureBody
@@ -96,7 +88,7 @@ public struct SceneDrawnLightView: View {
                     let pivot: CGFloat = layout.groundPoint(at: parameters.position).x - box.minX
                     SceneDrawnMotionView(motion: motion, style: style, placement: placement, size: box.size, silhouette: nil)
                         .frame(width: box.width, height: box.height)
-                        .modifier(SceneDrawnBend(shear: shear, pivotX: pivot))
+                        .modifier(SceneDrawnBend(shear: layout.figureShear, pivotX: pivot))
                         .offset(x: box.minX, y: box.minY)
                 }
             }
@@ -106,19 +98,6 @@ public struct SceneDrawnLightView: View {
         .accessibilityLabel(Text(SceneVocabulary.accessibilityLabel(for: parameters, language: language)))
         // Laid as two views, only the backdrop's speaks, as `SceneView` does.
         .accessibilityHidden(!context.layers.contains(.backdrop))
-    }
-
-    /// The ground line (points): the layout's, or with `landing` straight at the road's gradient under the figure standing at
-    /// `position`, at the figure's scale (`PlaceholderLayout.groundPolyline(landing:at:pointsPerUnit:)`).
-    static func ground(layout: PlaceholderLayout, position: Double, landing: SceneDrawnLanding?) -> [CGPoint] {
-        let unit: Double = FigurePlacement.scene(layout, at: position).pointsPerUnit
-        return layout.groundPolyline(landing: landing, at: position, pointsPerUnit: unit)
-    }
-
-    /// The figure's bend (dy/dx, y down): the road's gradient where a landing is given (`PlaceholderLayout.figureShear`: none on
-    /// level ground), none without one.
-    static func shear(layout: PlaceholderLayout, landing: SceneDrawnLanding?) -> CGFloat {
-        landing == nil ? 0 : layout.figureShear
     }
 
     /// The vertical shear `shear` about x = `pivotX` (the figure's ground point in its box): x stays, and y moves by `shear` times
@@ -192,8 +171,6 @@ struct SceneDrawnLightShadow: Sendable, Equatable {
 /// it).
 struct SceneDrawnLightBackdrop: View {
     let layout: PlaceholderLayout
-    /// The ground line (`SceneDrawnLightView.ground`).
-    let ground: [CGPoint]
     let palette: PlaceholderPalette
     /// The picture's paper (`SceneTheme.picture`): the sky where the palette paints none.
     let paper: SceneColor
@@ -255,7 +232,7 @@ struct SceneDrawnLightBackdrop: View {
     /// nothing where the palette fills no hill (one ink, a dashed ground).
     @ViewBuilder
     private var hill: some View {
-        let area: Path = Self.ground(ground, closedIn: layout.size)
+        let area: Path = WatercolorBackdrop.groundArea(layout)
         if let fill = palette.groundFill {
             if let wash = WatercolorArt.image("hill", dark: night) {
                 Self.fill(wash, size: layout.size)
@@ -271,9 +248,9 @@ struct SceneDrawnLightBackdrop: View {
     }
 
     /// The pool of shadow (`shadow`) on the hill, under the pencil line: the painted scene's sprite where it lays it
-    /// (`WatercolorGroundShadow`: turned to the slope, its ground line on the line), cut to the ground under this picture's line;
-    /// its pigment multiplied by the hill's colour (`hillTint`) and laid plainly, one still picture with no blend. Nothing where
-    /// the palette fills no hill or the sprite cannot be read.
+    /// (`WatercolorGroundShadow`: turned to the slope, its ground line on the line), cut to the ground under it; its pigment
+    /// multiplied by the hill's colour (`hillTint`) and laid plainly, one still picture with no blend. Nothing where the palette
+    /// fills no hill or the sprite cannot be read.
     @ViewBuilder
     private func pool(_ shadow: SceneDrawnLightShadow) -> some View {
         let pool: FigureGroundShadow = shadow.pool
@@ -281,13 +258,11 @@ struct SceneDrawnLightBackdrop: View {
             let placement: FigurePlacement = shadow.placement
             let layout: PlaceholderLayout = layout
             let frame: CGRect = WatercolorGroundShadow.frame(of: pool, placement: placement, layout: layout)
-            let area: Path = Self.ground(ground, closedIn: layout.size)
             let image = Image(decorative: sprite, scale: 1).interpolation(.high)
             let multiply: Color = tint.color
             Canvas { context, _ in
                 WatercolorGroundShadow.draw(
-                    pool, sprite: image, placement: placement, layout: layout, origin: frame.origin, ground: area, tint: multiply,
-                    in: &context
+                    pool, sprite: image, placement: placement, layout: layout, origin: frame.origin, tint: multiply, in: &context
                 )
             }
             .frame(width: frame.width, height: frame.height)
@@ -324,8 +299,10 @@ struct SceneDrawnLightBackdrop: View {
         let style = StrokeStyle(
             lineWidth: width, lineCap: .round, lineJoin: .round, dash: dashed ? SceneTheme.dashedGroundPattern : []
         )
+        var ground = Path()
+        ground.addLines(layout.groundPolyline)
         return ZStack(alignment: .topLeading) {
-            Self.ground(ground, closedIn: nil)
+            ground
                 .stroke(color.color.opacity(opacity), style: style)
             if let projected = parameters.projectedPosition {
                 projection(to: projected)
@@ -427,17 +404,5 @@ struct SceneDrawnLightBackdrop: View {
         case .cloudy: "cloudy"
         case .rain: "rain"
         }
-    }
-
-    /// The ground line through `points`; closed along the bottom of a canvas of `size` when one is given (the hill under it).
-    static func ground(_ points: [CGPoint], closedIn size: CGSize?) -> Path {
-        var path = Path()
-        path.addLines(points)
-        if let size {
-            path.addLine(to: CGPoint(x: size.width, y: size.height))
-            path.addLine(to: CGPoint(x: 0, y: size.height))
-            path.closeSubpath()
-        }
-        return path
     }
 }

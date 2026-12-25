@@ -105,7 +105,9 @@ func exportLayout(_ path: String) -> Int32 {
                 "frame": frame.name, "canvas": frame.canvas.rawValue, "composition": frame.composition.rawValue, "size": [Double(frame.size.width), Double(frame.size.height)],
                 "bottomInset": frame.bottomInset,
                 "insets": frame.insets, "slope": slope.rawValue, "slopeDegrees": slope.degrees,
+                "drawnDegrees": layout.slopeRadians * 180 / .pi,
                 "groundStart": point(layout.groundStart), "groundEnd": point(layout.groundEnd),
+                "groundLowY": Double(layout.groundLowY), "hillTop": Double(layout.hillTop),
                 "figureSize": Double(layout.figureSize), "figureHeight": Double(layout.figureHeight),
                 "weatherCenter": point(layout.weatherCenter), "weatherSize": Double(layout.weatherSize),
                 "polyline": layout.groundPolyline.map(point), "projection": [point(projection.start), point(projection.end)],
@@ -204,6 +206,16 @@ private func picturePoses(
     return (everyday, stretch, stills)
 }
 
+/// Every posture's still on a ground drawn at `degrees`, as a widget draws it (`PlaceholderLayout.figureSlopeDegrees`: the flat
+/// Lock Screen picture draws its hill flatter than its tier's angle).
+private func pictureStills(_ slope: SlopeTier, degrees: Double, body: FigureBody?) -> [FigurePose] {
+    Posture.allCases.map { posture in
+        let parameters: SceneParameters = sceneParameters(slope: slope, posture: posture)
+        let request = FigurePoseRequest(parameters: parameters, slopeDegrees: degrees, time: nil)
+        return RigPoseSource(body: body ?? .reference).pose(for: request)
+    }
+}
+
 /// `picturePoses(_:body:)`, made once per slope tier and body.
 nonisolated(unsafe) private var madePicturePoses: [String: (everyday: [FigurePose], stretch: [FigurePose], stills: [FigurePose])] = [:]
 
@@ -263,10 +275,11 @@ func checkPicture() {
         for frame in PictureFrame.all where frame.canvas != .appScreen && frame.canvas != .accessoryCircular {
             let layout = frame.layout(slope)
             let canvas = CGRect(origin: .zero, size: frame.size)
+            let stills: [FigurePose] = pictureStills(slope, degrees: layout.figureSlopeDegrees, body: body)
             for step in 0...20 {
                 let u = Double(step) / 20
                 let placement = FigurePlacement.scene(layout, at: u, bodyScale: FigureBodyFit.scale(of: body))
-                for pose in poses.stills {
+                for pose in stills {
                     let parts: [CGRect] = pose.parts.compactMap { drawnBounds($0, placement) }
                     for part in parts {
                         expect(part.minY >= canvas.minY && part.minX >= canvas.minX && part.maxX <= canvas.maxX,
@@ -466,8 +479,8 @@ private func checkShadows() {
 /// and every posture's still; the rules of the composition (`SceneLayoutMetrics.FullScreen`):
 /// - the figure and its furthest frame keep `side` (16 pt) inside the left and right edges;
 /// - nothing of the figure or of the sky's piece rises above 0.29 of the height (the verdict's block);
-/// - the figure's feet line (the ground at u) stays `bottomFree` (150 pt) above the bottom edge (the actions strip and the home
-///   indicator), and no part of it comes lower than the ground line by more than the seat's small sink;
+/// - the ground line's lowest point, at the screen's edge, stays `bottomFree` (150 pt) above the bottom edge (the actions strip and
+///   the home indicator), and no part of the figure comes lower than its ground point by more than the seat's small sink;
 /// - the sky's pieces keep a clearance (`apart`, 8 pt, for the everyday frames; the framed picture's 12 pt cannot hold on the steepest
 ///   slope on both sides of the change of sides, 193 pt on the 402-pt screen; the stretch's drawn parts may touch the sky's disc by their bounding rects, never overlap it: the ground line starts further left than the figure's range, which lifts a figure on the steepest slope 6 pt toward the sun);
 /// - the annotations' geometry (`SceneGeometry`) holds the figure: every frame's drawn parts lie inside the rect the host keeps clear,
@@ -476,7 +489,7 @@ private func checkShadows() {
 private func checkFullScreenPicture() {
     let side: CGFloat = 16, bottomFree: CGFloat = 150, apart: CGFloat = 8, groundRoom: CGFloat = 112
     let sunDrop: CGFloat = 0.35
-    // The ground's low end over the foot's top (SceneRendering 3.27.0): at least `groundRoom`, the foot's top from the inset alone.
+    // The road's low end over the foot's top (SceneRendering 3.27.0): at least `groundRoom`, the foot's top from the inset alone.
     var leastRoom = CGFloat.infinity, whereRoom = ""
     var leastSide = CGFloat.infinity, leastTop = CGFloat.infinity, leastBottom = CGFloat.infinity, leastApart = CGFloat.infinity
     var leastStretch = CGFloat.infinity, leastSky = CGFloat.infinity, sinkMost = -CGFloat.infinity
@@ -487,6 +500,7 @@ private func checkFullScreenPicture() {
         let top = 0.29 * frame.size.height
         for slope in SlopeTier.allCases {
             let layout = frame.layout(slope)
+            leastBottom = min(leastBottom, frame.size.height - layout.groundLowY)
             let footTop: CGFloat = frame.size.height - max(CGFloat(frame.bottomInset) - 6, 0) - 78
             let room: CGFloat = footTop - max(layout.groundStart.y, layout.groundEnd.y)
             if room < leastRoom {
@@ -500,7 +514,6 @@ private func checkFullScreenPicture() {
                     let u = Double(step) / 20
                     let placement = FigurePlacement.scene(layout, at: u, bodyScale: FigureBodyFit.scale(of: body))
                     let ground = layout.groundPoint(at: u)
-                    leastBottom = min(leastBottom, frame.size.height - ground.y)
                     let skies = weathers.map { WatercolorSky.pieces($0.weather, in: layout, figureAt: u) }
                     for pieces in skies {
                         for piece in pieces { leastSky = min(leastSky, piece.paintRect.minY - top) }
@@ -545,14 +558,14 @@ private func checkFullScreenPicture() {
     expect(leastSide >= 0, "picture: on the full screen the figure comes within \(side + leastSide) pt of an edge (\(whereSide))")
     expect(leastTop >= 0, "picture: on the full screen the figure rises \(-leastTop) pt into the verdict's block (\(whereTop))")
     expect(leastSky >= -0.01, "picture: on the full screen a sky's piece rises \(-leastSky) pt into the verdict's block")
-    expect(leastBottom >= bottomFree - 0.01, "picture: on the full screen the feet line comes within \(leastBottom) pt of the bottom edge")
+    expect(leastBottom >= bottomFree - 0.01, "picture: on the full screen the ground line comes within \(leastBottom) pt of the bottom edge")
     expect(leastApart >= apart, "picture: on the full screen the figure comes within \(leastApart) pt of the sky's pieces (\(whereApart))")
     expect(leastStretch >= 0, "picture: on the full screen the stretch overlaps the sky's pieces (\(whereStretch))")
-    expect(leastRoom >= groundRoom - 0.01, "picture: on the full screen the ground's low end keeps \(leastRoom) pt over the foot (\(whereRoom))")
+    expect(leastRoom >= groundRoom - 0.01, "picture: on the full screen the road's low end keeps \(leastRoom) pt over the foot (\(whereRoom))")
     print(String(format: "picture: on the full screen (5 screens, 375 x 667 to 440 x 956) the figure keeps %.1f pt inside the edges (%@), %.1f pt "
                  + "under the verdict's top line (%@), %.1f pt from the sky's pieces (%@), the stretch %.1f pt (%@); the sky's piece %.1f pt "
-                 + "under it; the feet line %.1f pt over the bottom edge; no part sinks more than %.1f pt under the ground line; "
-                 + "a frame reaches %.3f ahead and %.3f behind the ground point, %.3f wide, in child heights; the ground's low end "
+                 + "under it; the ground line %.1f pt over the bottom edge at its lowest; no part sinks more than %.1f pt under the ground "
+                 + "point; a frame reaches %.3f ahead and %.3f behind it, %.3f wide, in child heights; the road's low end "
                  + "%.1f pt over the foot's top at the least (%@)",
                  Double(side + leastSide), whereSide, Double(leastTop), whereTop, Double(leastApart), whereApart, Double(leastStretch),
                  whereStretch, Double(leastSky), Double(leastBottom), Double(sinkMost), Double(aheadMost), Double(behindMost),

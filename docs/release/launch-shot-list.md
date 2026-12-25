@@ -49,7 +49,7 @@ three. To touch the hill, touch the ground under the line, not the small bar nea
 | 0–3 | Camera. "Rested" is chosen. The finger taps "Worn out" within the first second and leaves | Sun turns to rain, the hill climbs, the kid becomes an old person: "Low recovery, steep hill. Low energy, rain" | Worn out? The hill gets steep. | 累着了，坡就陡 | "Worn out? The hill gets steep." | The biggest change one touch can make in the app |
 | 3–6 | Camera or recording. Tap "Rested" | Downhill, sun, a kid: "Good recovery, easy hill. High energy, clear sky" | Rested? Downhill and sunshine. | 歇够了，就是下坡 | "Rested? It runs downhill." | The opposite makes the rule clear without a word about it |
 | 6–9 | Tap "Usual" | Flat road, clouds, a grown-up: "Normal recovery, flat road. Medium energy, clouds" | Usual? A flat road. | 和平常一样，是平路 | "A usual day is flat." | Three days, and the picture is understood |
-| 9–13 | Recording. Touch the hill | "Steep hill: your recovery is very low", and under it "From your heart over the last 7 nights" | The hill: your last 7 nights. | 坡：最近 7 晚的恢复 | "The hill is your recovery, over seven nights." | Says whose nights and how many; prevents "one bad night" |
+| 9–13 | Recording. Touch the hill | "Steep hill: your recovery is very low", and under it "21% below your usual over the last 7 nights" | The hill: your last 7 nights. | 坡：最近 7 晚的恢复 | "The hill is your recovery, over seven nights." | Says whose nights and how many; prevents "one bad night" |
 | 13–16 | Recording. Touch the sky | "Rain: low energy until about 12:15 PM" | The sky: your energy now. | 天：现在的精力 | "The sky is your energy right now." | Without it, people read the weather |
 | 16–20 | Recording. Touch the person | "You slept less, so you look old today", and "5 h 50 asleep, usually 7 h 36" | The person: you, after last night. | 小人：昨晚之后的你 | "And the person is you, after last night." | The line people repeat to a friend |
 | 20–25 | End card (below) | | | | "Sleep with your Apple Watch, and tomorrow you have your own." | What to do next |
@@ -60,17 +60,18 @@ Under the video: "A sample day, not my numbers. Longroad draws one picture a day
 
 What it must leave behind: *it lives on my Home Screen, and it answers.*
 
-Where: your own phone, after last night's sleep has come in, between about 11 AM and 3 PM. In the morning (until about 11, or two hours after a late night has come in) the
-widget's line may already say why you look as you do ("Slept less, so old today"). After that it says what the day is for, and the first tap gives the reason. The words are
-whatever that day says; the captions hold on every day. Of your three days take one on which the person is a kid or old. A widget on the Home Screen never shows a sample.
+Where: your own phone, after last night's sleep has come in, **before 11 AM** if you can. Until about 11 (or two hours after a late night has come in) the widget's line is last
+night with its hours, and on the first morning of an age it says why you look as you do: "Slept 5 h 50, so you look old". That is the picture to have. After 11 the line is what the
+day is for ("Take a 25-min walk"). The words are whatever that day says; the captions hold on every day. Of your three days take one on which the person is a kid or old. A widget on
+the Home Screen never shows a sample.
 
 | s | Hand and camera | On the screen | Caption | 中文（可选） | Said | Why this shot |
 |---|---|---|---|---|---|---|
-| 0–3 | Camera. The finger taps the person on the widget within the first second, from below, so that the words stay free | The line answers, for example "High energy: walk 25 min" becomes "Slept less, so old today" | My body today. Tap for why. | 今天的我，点一下看原因 | "This is how my body's doing today." | The Home Screen is where everyone already looks; the line answers at once |
+| 0–3 | Camera. Hold still for one second so that the line can be read, then tap the person on the widget, from below, so that the words stay free | The line gives your number beside your usual, for example "Slept 5 h 50, so you look old" becomes "Slept 5 h 50, usually 7 h 36", and two words appear: "Medium energy" by the sun, "7-night recovery: normal" in the hill | My body today. One tap says why. | 今天的我，点一下就说清楚 | "This is how my body's doing today." | The Home Screen is where everyone already looks; the line answers at once |
 | 3–6 | Camera, the same take. When the words have changed, tap again, anywhere on the widget | The app opens on the same picture | Tap again, and it opens. | 再点一下，就打开 | "Tap again, and it opens." | From the widget into the app without a word about menus |
 | 6–10 | Recording, cut above the foot card. Touch the person | Your answer with your hours, for example "You slept less, so you look old today" | The person: me, after last night. | 小人：昨晚之后的我 | "The person is me, after last night." | One cause, one fact |
 | 10–13 | Recording, the same. Touch the sky | For example "Clear sky: high energy until about 2:45 PM" | The sky: my energy now. | 天：现在的精力 | "The sky is my energy right now." | A time of day makes it useful |
-| 13–17 | Recording, the same. Touch the road | For example "Flat road: your recovery is normal", and under it "From your heart over the last 7 nights" | The hill: my last 7 nights. | 坡：最近 7 晚的恢复 | "And the hill is my recovery, over seven nights." | All three are said, each with its own time |
+| 13–17 | Recording, the same. Touch the road | For example "Uphill: your recovery is low this week", and under it "12% below your usual over the last 7 nights" | The hill: my last 7 nights. | 坡：最近 7 晚的恢复 | "And the hill is my recovery, over seven nights." | All three are said, each with its own time |
 | 17–21 | Your phone on a shelf films you: lacing your shoes at the door, or sitting down with a tea | No app. The caption says what the day's sentence said (table below) | It says walk. I walk. | 它说走走，我就去 | "It says take a walk. So I do." | A person, a place, a reason to have the app |
 | 21–25 | End card (below) | | | | "You need an Apple Watch you sleep with." | What it takes |
 
@@ -83,8 +84,8 @@ The shot at 17 s follows the day's sentence. Never act a day you did not have:
 | Carry on | It says carry on. I do. | 它说照旧，那就照旧 | "It says carry on. So I do." | your coffee, your desk |
 | A bedtime, or more sleep | It says bed early. I will. | 它说早点睡，那就早睡 | "It says go to bed early. So I will." | a lamp going out |
 
-**For a second take of the widget:** an answer stands for 10 seconds, and in that time any tap opens the app. Each new first tap answers with the next reading: the person,
-recovery, energy. After half an hour it begins with the person again. The small words "Tap for why" go away after three taps; the shot works with and without them.
+**For a second take of the widget:** the words stand for 10 seconds, and in that time any tap opens the app. Every first tap writes the same three things, so a take can be
+repeated as often as you like. The small words "Tap for more" go away after three taps; the shot works with and without them.
 
 **For the recordings:** touch each part once, when the day's sentence is back (about 8 seconds). A second touch on the same part opens its page.
 

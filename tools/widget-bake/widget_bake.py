@@ -138,7 +138,7 @@ def px_per_psd(catalog: dict, k: float) -> float:
 
 
 def ground_line(catalog: dict, family: str, slope: float):
-    """PlaceholderLayout with zero insets: the ground line's two ends (pt) and the canvas size (pt)."""
+    """PlaceholderLayout with zero insets: the road's two ends on the ground line (pt) and the canvas size (pt)."""
     w, h = catalog["widget"]["families"][family]
     m = catalog["widget"]["metrics"][family]
     short = min(w, h)

@@ -13,21 +13,26 @@ struct PlaceholderLayoutTests {
         PlaceholderLayout(size: canvas.referenceSize, canvas: canvas, slope: slope)
     }
 
-    @Test("坡线角度逐档等于 SlopeTier.degrees（放不下时缩坡长不改角度），四档可分辨")
+    @Test("The road's angle is its tier's own (a road too long for the picture is shortened, not tilted down), 0.55 of it on the flat Lock Screen picture; the four tiers are told apart by 3 degrees and more")
     func slopeAngleIsHonest() {
         for canvas in Self.slopedCanvases {
+            // Since the line runs through the whole picture (25 December 2026, D-UI-26) the flat Lock Screen family draws every hill
+            // flatter: at its own angle the steepest would climb into the sky's piece.
+            let scale: Double = canvas == .accessoryRectangular ? 0.55 : 1
             var angles: [Double] = []
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(canvas, slope)
                 let dx = layout.groundEnd.x - layout.groundStart.x
                 let rise = layout.groundStart.y - layout.groundEnd.y
                 let degrees = atan2(rise, dx) * 180 / .pi
-                #expect(isApproximatelyEqual(degrees, slope.degrees, tolerance: 1e-9), "\(canvas) \(slope)")
+                #expect(isApproximatelyEqual(degrees, slope.degrees * scale, tolerance: 1e-9), "\(canvas) \(slope)")
                 #expect(dx > 0)
                 angles.append(degrees)
             }
-            #expect(angles == angles.sorted())
-            #expect(Set(angles).count == SlopeTier.allCases.count)
+            #expect(angles.count == SlopeTier.allCases.count)
+            for (flatter, steeper) in zip(angles, angles.dropFirst()) {
+                #expect(steeper - flatter > 3, "\(canvas): \(flatter) and \(steeper) degrees")
+            }
         }
     }
 
@@ -134,9 +139,10 @@ struct PlaceholderLayoutTests {
             let share = Double(layout.figureHeight / Self.homeSize.height)
             #expect(isApproximatelyEqual(share, 0.342, tolerance: 0.002), "\(slope): the figure's share \(share)")
             #expect(isApproximatelyEqual(Double(layout.figureHeight), Double(layout.figureSize) * SceneLayoutMetrics.figureHeight, tolerance: 1e-9))
-            // The road's low end is on the ground line a fifth of the way up the frame (0.82 of the scene's rect): its start on an
-            // uphill or level road, its end on Go's downhill.
-            #expect(isApproximatelyEqual(Double(layout.groundLowY / Self.homeSize.height), 0.8, tolerance: 0.005), "\(slope)")
+            // The road's low end is a fifth of the way up the frame (0.82 of the scene's rect): its start on an uphill or level
+            // road, its end on Go's downhill. The ground line runs on down from there (since 25 December 2026, D-UI-26).
+            let low: CGFloat = max(layout.groundStart.y, layout.groundEnd.y)
+            #expect(isApproximatelyEqual(Double(low / Self.homeSize.height), 0.8, tolerance: 0.005), "\(slope)")
             // The road keeps its whole length on every tier (nothing is shortened for the head on Home): the middle 57 % of the
             // scene, so u = 0.5 is the picture's middle.
             #expect(isApproximatelyEqual(Double(layout.groundEnd.x - layout.groundStart.x), 0.466 * 354, tolerance: 1e-6), "\(slope)")
@@ -171,7 +177,9 @@ struct PlaceholderLayoutTests {
                 let rect: CGRect = insets.frame(in: size)
                 for slope in SlopeTier.allCases {
                     let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope, insets: insets)
-                    #expect(layout.weatherPlace(figureAt: 0) == WeatherPlace(center: layout.weatherCenter, side: 1), "\(canvas) \(slope)")
+                    // Its own place on the right, or a little nearer the middle where the hill climbs into it (since 25 December
+                    // 2026, D-UI-26; `SceneStraightHillTests` holds the rule).
+                    #expect(layout.weatherPlace(figureAt: 0) == layout.weatherPlace(side: 1), "\(canvas) \(slope)")
                     for step in 0...40 {
                         let u = Double(step) / 40
                         let figure = layout.groundPoint(at: u)
@@ -183,10 +191,10 @@ struct PlaceholderLayoutTests {
                         } else {
                             #expect(place.side == 1 && place.center.x > rect.midX, "\(canvas) \(slope) u = \(u)")
                         }
-                        // The piece's centre and the figure are never in the same half, so at least the weather place's own
-                        // distance from the middle lies between them.
+                        // The piece's centre and the figure are never in the same half, so at least the piece's own distance
+                        // from the middle lies between them.
                         let apart = abs(place.center.x - figure.x)
-                        #expect(apart >= abs(layout.weatherCenter.x - rect.midX) - 1e-6, "\(canvas) \(slope) u = \(u): \(apart) pt apart")
+                        #expect(apart >= abs(place.center.x - rect.midX) - 1e-6, "\(canvas) \(slope) u = \(u): \(apart) pt apart")
                     }
                 }
             }
@@ -200,27 +208,31 @@ struct PlaceholderLayoutTests {
         #expect(circular.weatherPlace(figureAt: 1) == WeatherPlace(center: circular.weatherCenter, side: 1))
     }
 
-    @Test("Go's downhill (SceneEngine 3.14.0): the line falls to the right, its low end (u = 1) where the level line lies, in every family")
+    @Test("Go's downhill (SceneEngine 3.14.0): the road falls to the right, its low end (u = 1) where the level road lies, in every family; the line runs on, down to the picture's right edge")
     func downhill() {
         for canvas in Self.slopedCanvases {
             for (size, insets) in [(canvas.referenceSize, SceneLayoutInsets.zero), (Self.homeSize, Self.homeInsets)] {
                 let down = PlaceholderLayout(size: size, canvas: canvas, slope: .go, insets: insets)
                 let flat = PlaceholderLayout(size: size, canvas: canvas, slope: .steady, insets: insets)
                 let up = PlaceholderLayout(size: size, canvas: canvas, slope: .care, insets: insets)
-                // One baseline for every tier: the level line, the uphill's left end and the downhill's right end.
+                // One baseline for every tier: the level road, the uphill road's left end and the downhill road's right end.
                 #expect(flat.groundStart.y == flat.groundEnd.y, "\(canvas)")
                 #expect(down.groundEnd.y == flat.groundStart.y && up.groundStart.y == flat.groundStart.y, "\(canvas)")
-                #expect(down.groundLowY == flat.groundLowY && up.groundLowY == flat.groundLowY, "\(canvas)")
+                // The line's own lowest point is at the picture's edge (since 25 December 2026, D-UI-26; until then it lay level
+                // past the road's ends): the right edge on a downhill, the left one on an uphill.
+                #expect(down.groundLowY == down.groundPolyline.last?.y && up.groundLowY == up.groundPolyline.first?.y, "\(canvas)")
+                #expect(down.groundLowY > flat.groundLowY && up.groundLowY > flat.groundLowY, "\(canvas)")
                 // It falls from the left to the right, at its angle; u = 0 is the high end.
                 #expect(down.groundStart.y < down.groundEnd.y, "\(canvas)")
                 let degrees = atan2(Double(down.groundStart.y - down.groundEnd.y), Double(down.groundEnd.x - down.groundStart.x)) * 180 / .pi
-                #expect(isApproximatelyEqual(degrees, -6, tolerance: 1e-9), "\(canvas): \(degrees)")
+                #expect(isApproximatelyEqual(degrees, canvas == .accessoryRectangular ? -3.3 : -6, tolerance: 1e-9), "\(canvas): \(degrees)")
                 #expect(isApproximatelyEqual(down.groundPoint(at: 0), down.groundStart, tolerance: 1e-9))
                 #expect(isApproximatelyEqual(down.groundPoint(at: 1), down.groundEnd, tolerance: 1e-9))
-                // The level run-in at the high end's height, the road, the level run-out on the baseline, edge to edge.
+                // One straight line, edge to edge, over the road's high end on the left and under its low end on the right.
                 #expect(down.groundPolyline == [
-                    CGPoint(x: 0, y: down.groundStart.y), down.groundStart, down.groundEnd, CGPoint(x: size.width, y: down.groundEnd.y),
+                    CGPoint(x: 0, y: down.groundY(at: 0)), CGPoint(x: size.width, y: down.groundY(at: size.width)),
                 ])
+                #expect(down.groundY(at: 0) < down.groundStart.y && down.groundY(at: size.width) > down.groundEnd.y, "\(canvas)")
                 // Shortened, if at all, as an uphill of the same size would be: never longer than the level road.
                 #expect(down.groundStart.x == flat.groundStart.x && down.groundEnd.x <= flat.groundEnd.x + 1e-9, "\(canvas)")
             }

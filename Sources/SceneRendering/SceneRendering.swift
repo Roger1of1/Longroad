@@ -570,13 +570,24 @@ import SwiftUI
 /// that ends at a quarter of the height stands on the picture on every screen, slope, body and place, as before
 /// (`SceneTextColumnTests`). Only the scene Home (Internal and Beta) reads the reach; nothing is drawn differently, and
 /// Release is as in 3.37.0 (`release-poses` unchanged).
-/// The next version after 3.39.0, numbered when it is merged (25 December 2026, D-UI-25): the Home Screen widgets' pictures leave
+/// 3.40.0 (25 December 2026, D-UI-25): the Home Screen widgets' pictures leave
 /// a band along their top for one line of words (`SceneLineBand`: 10 to 28 of 170 pt on the small one, 10 to 30 on the medium
 /// one). The sky's piece moves under it and is drawn smaller and whole on either side: centre (0.79, 0.37) and size 0.165 on the
 /// small one ((0.84, 0.17) and 0.20 before, its rays over the corner), (0.80, 0.33) and 0.165 on the medium one ((0.91, 0.20) and
 /// 0.22). His head stays under the words: the medium one's top margin is 0.19 (0.06 before), so its two steep roads are shorter
 /// at the same angles (162 pt on Care's 11°, 97 on Recover's 18°, of a road of 262). Every build's Home Screen widgets and the tour's
 /// example draw it so; the app's own pictures and the Lock Screen's are as before.
+/// 3.41.0 (25 December 2026, D-UI-26; Roger, of the first pictures of the clarity pass: one hill through the whole picture, not a
+/// level piece and a corner; plan `docs/plans/2026-12-24-clear-first-minute.md`, section 3.11; 3.39.0 and 3.40.0 are that pass's two
+/// other pictures): in every picture with a ground the line is one straight line from the canvas's left edge to its right edge, at
+/// the slope's own angle, through the road he walks (`PlaceholderLayout.groundY(at:)`, `groundPolyline`); it was level before the
+/// road and after it. The hill's wash, the dashed hill and the pool of shadow follow the line, and the landing under the drawn
+/// widgets' figure (`SceneDrawnLanding`, 2 to 4 December 2026) is gone: it straightened the line where the road turned. The sky's
+/// piece keeps 0.95 of its size and 4 pt clear of the line, at right angles to it: that moves it toward the middle on Recover's hill
+/// on the medium widget and the tour's example (94 and 92 pt), nowhere on the app's own pictures or the small widget. The flat Lock
+/// Screen widget draws the four slopes at 0.55 of their angle (`SceneLayoutMetrics.slopeScale`), its sky's piece kept clear the same
+/// way. He does not move: the road, his size, his lean and his ground point are as before to the pixel, but for that flat widget,
+/// where his ground is up to 3.1 pt lower. The sky's own light stands where it stood. Every build draws it.
 public enum SceneRendering {
-    public static let version = "3.38.0"
+    public static let version = "3.41.0"
 }

@@ -50,14 +50,14 @@ let pureSceneRendering = [
     "PlaceholderLayout.swift", "SceneLineBand.swift", "SceneLineInk.swift", "SceneLinePlaces.swift", "WatercolorSky.swift",
     "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift", "SceneNotebookHandle.swift",
     "DrawnFigureStopwatch.swift", "SceneFrameGround.swift", "SceneFrameReels.swift", "SceneMoves.swift", "SceneIdleTimeline.swift",
-    "SceneDrawnLanding.swift", "SceneFrameTransitions.swift",
+    "SceneFrameTransitions.swift",
 ]
 let pureSceneRenderingTests = [
     "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "SceneGeometryTests.swift",
     "SceneTextColumnTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
     "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "SceneNotebookHandleTests.swift", "FigureReachTests.swift",
     "DrawnFigureStopwatchTests.swift", "SceneFrameGroundTests.swift", "SceneFrameReelsTests.swift", "TestSupport.swift",
-    "SceneDrawnLandingTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "SceneLineBandTests.swift",
+    "SceneStraightHillTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "SceneLineBandTests.swift",
     "SceneLineInkTests.swift",
 ]
 

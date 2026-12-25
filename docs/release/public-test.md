@@ -90,7 +90,7 @@ Asked for with each build. A length limit is not verified (an old forum post say
 > 1. The first minute. Tap Rested, Usual and Worn out, then "Use my data". Was there a step you didn't understand?
 > 2. Your own picture. Touch the road, the sky and the person. Is there an answer you don't believe?
 > 3. Details, then Body age. Is it clear where the number comes from?
-> 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: the line answers. Tap again: the app opens. Does anything flicker, jump or go blank?
+> 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: the line shows your number beside your usual, and two words name the sun and the hill. Tap again: the app opens. Does anything flicker, jump or go blank?
 > 5. After a few days, look at Settings > Battery. Is Longroad near the top?
 >
 > Something wrong or confusing? Take a screenshot and send it with a sentence through TestFlight. It shows your readings, so look at it first.
@@ -132,7 +132,7 @@ Chinese (optional):
 > OTHER FEATURES
 > - Focus session (button under the picture): work or reading with walk breaks, also as a Live Activity. A built-in personal experiment varies the length of the breaks slightly; Settings turns it off.
 > - "How do you feel?": a short answer kept on the device.
-> - Widgets: a moving picture for the Home Screen ("Hillside Walker", small and medium) and still ones for the Lock Screen. On the Home Screen widget the first tap on the person changes the line to an answer, for example why the person looks old today. The next tap opens the app, as a tap beside the person always does.
+> - Widgets: a moving picture for the Home Screen ("Hillside Walker", small and medium) and still ones for the Lock Screen. On the Home Screen widget the first tap on the person or on the line writes, for ten seconds, the person's own number beside their usual (for example "Slept 5 h 50, usually 7 h 36") and two words that name the sun and the hill. The next tap opens the app, as a tap beside the person always does.
 > - How that widget moves: SwiftUI timer text, with fonts in the app that hold the drawn frames. Public API only. It stands still with Reduce Motion and on the Always-On display, and a switch in Settings stops it.
 > - Notifications, all local: rare strain alerts, a weekly summary on Sunday evening, a nudge to walk during focus.
 > - Settings > Your data: encrypted backup export and import, a diagnostics report the user sees in full before sharing it, Delete all data.

@@ -87,8 +87,9 @@ struct WatercolorSkyTests {
                 let reach = light.rect.width * WatercolorSky.lightReach
                 #expect(light.rect.midX - reach >= frame.minX && light.rect.midX + reach <= frame.maxX, "\(slope) u = \(u)")
                 #expect(light.rect.midY - reach >= frame.minY, "\(slope) u = \(u)")
-                // The sun's lowest ray ends above the highest ground of the tier (the top of the road).
-                #expect(light.rect.midY + reach < layout.groundEnd.y, "\(slope) u = \(u)")
+                // The sun's lowest ray ends above the tier's highest ground (the line's high end, at the frame's edge).
+                let highest: CGFloat = min(layout.groundY(at: 0), layout.groundY(at: frame.maxX))
+                #expect(light.rect.midY + reach < highest, "\(slope) u = \(u)")
             }
         }
     }

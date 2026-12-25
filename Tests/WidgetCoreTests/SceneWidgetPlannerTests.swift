@@ -3,6 +3,7 @@ import Foundation
 import SceneEngine
 import SceneRendering
 import Testing
+import VitalsCore
 @testable import WidgetCore
 
 /// 快照 → 组件时间线（阶段 3 计划 Task 14 测试清单的条目三条 + Task 8 留下的锚点坑）。
