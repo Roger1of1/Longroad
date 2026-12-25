@@ -1,6 +1,7 @@
 import Foundation
 import ModelEngine
 import VitalsCore
+@testable import Ingestion
 
 /// 固定种子的「像真人」的 WHOOP + Apple 历史（检查点续跑的性质测试与临时基准共用）。
 ///
@@ -108,5 +109,26 @@ enum SyntheticHistory {
             if !missing { result.append(record) }
         }
         return result
+    }
+
+    /// 生产顺序建行：无标签行 → 序列器打标签 → 贴上去（与 `EngineService.run` 前半段相同）。
+    static func rows(_ days: [SyntheticDay]) -> [FeatureRow] {
+        var cycles: [CycleRecord] = []
+        var sleeps: [SleepRecord] = []
+        var recoveries: [CycleID: RecoveryRecord] = [:]
+        var dailies: [CycleID: AppleDailyRecord] = [:]
+        let fetchedAt = Date(timeIntervalSince1970: 1_890_000_000)
+        for (index, day) in days.enumerated() {
+            let end = index + 1 < days.count ? days[index + 1].onset : day.onset.addingTimeInterval(86_400)
+            cycles.append(day.closedCycle(end: end))
+            sleeps.append(day.sleep())
+            recoveries[day.cycleID] = day.recovery()
+            dailies[day.cycleID] = day.appleDaily(end: end, fetchedAt: fetchedAt)
+        }
+        let unlabeled = FeatureRowBuilder.rows(
+            cycles: cycles, sleeps: sleeps, recoveries: recoveries, appleDailies: dailies, labels: [:]
+        )
+        let labels = ContextLabelSequencer.labels(cycles: cycles, sleeps: sleeps, recoveries: recoveries, rows: unlabeled)
+        return unlabeled.map { $0.adding(labels: labels[$0.cycleID] ?? []) }
     }
 }

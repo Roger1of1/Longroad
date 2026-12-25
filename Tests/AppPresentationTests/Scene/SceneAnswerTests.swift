@@ -143,8 +143,8 @@ struct SceneAnswerTests {
             "昨晚睡得多，今天的你像个小孩", link: "8 h 30 asleep, usually 7 h 36"
         ),
         Case(
-            "child, night heart", you(.child, .nightHeart, slept: 8.5), "Your heart rested well, so you're like a kid today",
-            "昨晚心脏歇得好，今天的你像个小孩"
+            "child, night heart", you(.child, .nightHeart, slept: 8.5), "You rested well, so you're like a kid today",
+            "昨晚歇得好，今天的你像个小孩"
         ),
         Case("child, moved more", you(.child, .movement), "You moved more yesterday, so you're like a kid today", "昨天动得多，今天的你像个小孩"),
         Case("child, no single reason", you(.child, .usual, slept: 8.5), "You're like a kid today", "今天的你像个小孩"),
@@ -157,8 +157,8 @@ struct SceneAnswerTests {
             "昨晚睡得少，今天的你有点显老", link: "5 h 50 asleep, usually 7 h 36"
         ),
         Case(
-            "old, night heart", you(.old, .nightHeart, slept: 6), "Rough night for your heart, so you look old today",
-            "昨晚心脏没歇好，今天的你有点显老"
+            "old, night heart", you(.old, .nightHeart, slept: 6), "You rested poorly, so you look old today",
+            "昨晚没歇好，今天的你有点显老"
         ),
         Case("old, late to bed", you(.old, .lateBedtime, slept: 6), "You went to bed late, so you look old today", "昨晚睡得晚，今天的你有点显老"),
         Case("old, moved less", you(.old, .movement), "You moved less yesterday, so you look old today", "昨天动得少，今天的你有点显老"),

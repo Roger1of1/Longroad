@@ -72,7 +72,7 @@ struct AgeInputsBuilderVO2Tests {
         let profile = UserProfile(sex: .male, ageYears: 40, isRegularlyTrained: false, menstrualCycleLengthDays: nil)
         func build(_ workouts: [WorkoutRecord]) -> (inputs: AgeInputs, gate: CalibrationGateInputs) {
             AgeInputsBuilder.inputs(
-                profile: profile, settings: ProfileSettings(), outputs: [], scoredNights: 30, firstScoredCycleStart: Self.day(-60),
+                profile: profile, settings: ProfileSettings(), outputs: [], nights: [], scoredNights: 30, firstScoredCycleStart: Self.day(-60),
                 appleDailies: [], vo2MaxSamples: samples, sleeps: [], workouts: workouts, now: Self.now,
                 calendar: Calendar.deterministic(offset: 0)
             )

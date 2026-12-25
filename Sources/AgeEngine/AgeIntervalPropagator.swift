@@ -6,11 +6,11 @@ import ModelEngine
 /// - **系统项**（`AgeInterval.systematic`）：b ∈ {0.085, 0.10} × r 盒子。中心值对每个 r_i 是线性的，所以固定 b 时
 ///   Σ r_i · w_i · ln(HR_i) / b · deviation_i 在 r 盒子上的极值在「按贡献符号逐项取端」的顶点上：正项取 r 高端、负项取 r 低端
 ///   得最大，反过来得最小。不假设各 r 完全相关（各 r 同时推到 low 或 high 的四角在贡献正负混合时互相抵消，会低报
-///   「指标重叠」）。两个 b 的极值各自收缩、截断 ±10 后取 [min, max]。Σ 对 r 线性、与 1/b 成正比，中心 (b 0.09, r mid)
+///   「指标重叠」）。两个 b 的极值各自截断 ±10 后取 [min, max]。Σ 对 r 线性、与 1/b 成正比，中心 (b 0.09, r mid)
 ///   必在其内，不需要再与中心取凸包。
 /// - **统计项**（`statisticalHalfWidth`）：每指标 hw_HRCI = max(|years(HR_hi) − years(HR_mid)|, |years(HR_lo) − years(HR_mid)|)，
 ///   hw_post = 1.96 × posteriorSD × |r · w · yearsPerUnit|（VO2 max 的 yearsPerUnit 先换到 mL/kg/min），
-///   然后 s(age) × √Σ(hw_HRCI² + hw_post²)。各指标的 HR 抽样误差与后验误差视为独立。
+///   然后 √Σ(hw_HRCI² + hw_post²)。各指标的 HR 抽样误差与后验误差视为独立。
 /// - **偏置项**：VO2 max 在算且未校准 → ±2.6 岁。
 /// - (Until AgeEngine 3.6.0 an Apple Watch hypertension notification also added 2 years to the upper end; 3.7.0 no longer reads
 ///   those notifications.)
@@ -23,6 +23,9 @@ import ModelEngine
 /// 统计项在 (b = 0.09, r = mid) 上算，然后与系统项线性相加——系统项是「哪套参数」的不确定，统计项是「数据」的不确定，
 /// 两者不是同一分布的随机量，不做平方和合成。整个传播只用一趟 (b 0.09, r mid) 贡献：系统项的每一项由它的偏差、权重
 /// 与 r 表重算（偏差与 b、r 无关）。
+///
+/// AgeEngine 3.8.0 took the factor s(age) out of it, as out of the centre, and its second factors are larger, so the interval is wider than
+/// 3.7.1's. It is computed, stored and exported; no screen shows it any more (D-UI-25).
 public enum AgeIntervalPropagator {
 
     public static func interval(_ inputs: AgeInputs) -> AgeInterval {
@@ -33,7 +36,6 @@ public enum AgeIntervalPropagator {
     /// `midContributions` 必须是 `BaselineAgeCalculator.contributions(inputs, b: AgeParameters.Gompertz.b, retention: .mid)`。
     public static func interval(_ inputs: AgeInputs, midContributions: [MetricContribution]) -> AgeInterval {
         precondition(midContributions.map(\.metric) == AgeMetric.allCases, "midContributions 必须按 AgeMetric.allCases 顺序齐全")
-        let shrinkage = BaselineAgeCalculator.shrinkage(ageYears: inputs.profile.ageYears)
 
         var components: [Double] = []
         for contribution in midContributions where !contribution.isGreyed {
@@ -42,22 +44,18 @@ public enum AgeIntervalPropagator {
         }
 
         return AgeInterval(
-            systematic: systematicRange(midContributions: midContributions, shrinkage: shrinkage),
-            statisticalHalfWidth: statisticalHalfWidth(components: components, shrinkage: shrinkage),
+            systematic: systematicRange(midContributions: midContributions),
+            statisticalHalfWidth: statisticalHalfWidth(components: components),
             biasHalfWidth: biasHalfWidth(inputs)
         )
     }
 
     // MARK: - 分项（测试可见）
 
-    /// 系统项（见类型注释）：每个 b 上逐项取 r 端的 Σ 极小与极大，收缩、截断 ±10，再取两个 b 的 [min, max]。
+    /// 系统项（见类型注释）：每个 b 上逐项取 r 端的 Σ 极小与极大，截断 ±10，再取两个 b 的 [min, max]。
     /// 每项按 `BaselineAgeCalculator.contributions` 的同一表达式 r × w × yearsPerUnit(b) × unitDeviation 求值，
     /// 所以只有一个在算的指标（或各项同号）时，端点与 `center(inputs, b:, retention: .low / .high)` 逐位相同。灰项不计。
-    static func systematicRange(midContributions: [MetricContribution], shrinkage: Double) -> ClosedRange<Double> {
-        let clamp = AgeParameters.Clamp.totalDeltaYears
-        func shrunkAndClamped(_ sum: Double) -> Double {
-            min(max(shrinkage * sum, clamp.lowerBound), clamp.upperBound)
-        }
+    static func systematicRange(midContributions: [MetricContribution]) -> ClosedRange<Double> {
         let bRange = AgeParameters.Gompertz.bRange
         var lower = Double.infinity
         var upper = -Double.infinity
@@ -80,15 +78,15 @@ public enum AgeIntervalPropagator {
                 boxMin += min(atLow, atHigh)
                 boxMax += max(atLow, atHigh)
             }
-            lower = min(lower, shrunkAndClamped(boxMin))
-            upper = max(upper, shrunkAndClamped(boxMax))
+            lower = min(lower, BaselineAgeCalculator.clampedTotal(boxMin))
+            upper = max(upper, BaselineAgeCalculator.clampedTotal(boxMax))
         }
         return lower...upper
     }
 
-    /// s × √Σ components²。`components` 是各指标的 hw_HRCI 与 hw_post 混排，顺序无关。
-    static func statisticalHalfWidth(components: [Double], shrinkage: Double) -> Double {
-        shrinkage * components.reduce(0) { $0 + $1 * $1 }.squareRoot()
+    /// √Σ components²。`components` 是各指标的 hw_HRCI 与 hw_post 混排，顺序无关。
+    static func statisticalHalfWidth(components: [Double]) -> Double {
+        components.reduce(0) { $0 + $1 * $1 }.squareRoot()
     }
 
     /// 该指标在 HR CI 两端的年数与中心年数之差，取较大者（简报 `hrCIHalfWidthRule`：ln 是凹函数、两侧不对称，取较大者偏保守）。

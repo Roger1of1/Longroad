@@ -10,11 +10,13 @@ import VitalsCore
 
 /// 只够 `AgeService` 用的假 HealthKit 摘要：VO2 max 样本可配，`appleDaily` 不在这条路径上被调。
 private actor StubHealth: HealthSummarising {
-    private let vo2: [(date: Date, value: Double)]
+    private var vo2: [(date: Date, value: Double)]
     private(set) var lastRange: Range<Date>?
     private(set) var vo2Calls = 0
 
     init(vo2: [(date: Date, value: Double)] = []) { self.vo2 = vo2 }
+
+    func add(_ reading: (date: Date, value: Double)) { vo2.append(reading) }
 
     func appleDaily(for cycleID: CycleID, window: Range<Date>) async throws -> AppleDailyRecord {
         AppleDailyRecord(
@@ -114,18 +116,29 @@ struct AgeServiceTests {
         )
     }
 
-    private func output(day: Int, labels: Set<ContextLabel> = [], band: BandPosition = .within) -> DailyEngineOutput {
+    /// `heartRateObserved` false: the trend is still the prior, as in everybody's first two weeks.
+    private func output(
+        day: Int, labels: Set<ContextLabel> = [], band: BandPosition = .within, heartRateObserved: Bool = true
+    ) -> DailyEngineOutput {
         DailyEngineOutput(
             cycleID: CycleID("\(day + 1)"), dayIndex: day,
             activeLayers: ActiveLayers(acuteRules: true, acuteCUSUM: true, longTerm: false, behavior: false, swcBand: true),
             labels: labels,
             features: [
                 .lnRMSSD: FeatureDailyOutput(level: 4.0, levelInterval: 3.8...4.2, deviationFromLevel: 0.1, standardizedInnovation: nil, logPredictiveDensity: nil),
-                .sleepRHR: FeatureDailyOutput(level: 52, levelInterval: 50...54, deviationFromLevel: -1, standardizedInnovation: nil, logPredictiveDensity: nil),
+                .sleepRHR: FeatureDailyOutput(
+                    level: 52, levelInterval: 50...54, deviationFromLevel: heartRateObserved ? -1 : nil, standardizedInnovation: nil,
+                    logPredictiveDensity: nil
+                ),
             ],
             baselineZ: [:], acute: .none, acuteIsYellow: false, cusumStatistic: 0, cusumIsRed: false,
             band: band, longTermFindings: [], behaviorFindings: [], degradations: []
         )
+    }
+
+    /// Three cardio fitness readings in the 60 days before day 60: with `seededStore`, a person who has a number.
+    private var fitnessReadings: [(date: Date, value: Double)] {
+        [(EngineFixtures.date(day: 20), 44), (EngineFixtures.date(day: 40), 45), (EngineFixtures.date(day: 55), 46)]
     }
 
     private func weeklyEvents(in store: VitalsStore) async throws -> [AgeWeeklyEvent] {
@@ -136,19 +149,21 @@ struct AgeServiceTests {
 
     @Test("同一周第二次结算复用周更估计（不再写 ageWeekly），跨周触发新周更并写第二条 ageWeekly 事件")
     func weeklyEstimateReusedWithinWeekAndRefreshedAcrossWeeks() async throws {
-        let store = try makeStore()
-        let service = try makeService(store: store)
-        // 第 1 天 = 2026-09-02（周三）清晨结算；第 2 天周四；第 6 天 = 09-08（周二）跨到下一周。
-        let wednesday = try await settle(service, day: 1, output: output(day: 1))
-        let thursday = try await settle(service, day: 2, output: output(day: 2))
-        #expect(thursday.weekly == wednesday.weekly)
+        // A person with a number (AgeEngine 3.7.1): without one there is nothing to reuse, see the tests below.
+        let store = try await seededStore()
+        let service = try makeService(store: store, health: StubHealth(vo2: fitnessReadings))
+        // 第 60 天 = 2026-10-31（周六）清晨结算；第 61 天周日；第 62 天 = 11-02（周一）跨到下一周。
+        let saturday = try await settle(service, day: 59, output: output(day: 59))
+        #expect(saturday.weekly.displayedDelta != nil)
+        let sunday = try await settle(service, day: 60, output: output(day: 60))
+        #expect(sunday.weekly == saturday.weekly)
         #expect(try await weeklyEvents(in: store).count == 1)
 
-        let nextWeek = try await settle(service, day: 6, output: output(day: 6))
-        #expect(nextWeek.weekly.weekIndex == wednesday.weekly.weekIndex + 1)
+        let nextWeek = try await settle(service, day: 61, output: output(day: 61))
+        #expect(nextWeek.weekly.weekIndex == saturday.weekly.weekIndex + 1)
         let events = try await weeklyEvents(in: store)
         #expect(events.count == 2)
-        #expect(events.map(\.weekIndex) == [wednesday.weekly.weekIndex, nextWeek.weekly.weekIndex])
+        #expect(events.map(\.weekIndex) == [saturday.weekly.weekIndex, nextWeek.weekly.weekIndex])
         #expect(events.last?.ageEngineVersion == AgeEngine.version)
         // 三份状态各一行。
         #expect(try await store.loadState(featureKey: AgeService.ageLagFeatureKey) != nil)
@@ -158,16 +173,102 @@ struct AgeServiceTests {
 
     @Test("周更输入只在周更那一支加载：同一周复用估计的结算不查 HealthKit")
     func weeklySourcesLoadOnlyOnWeeklyBranch() async throws {
+        let health = StubHealth(vo2: fitnessReadings)
+        let service = try makeService(store: try await seededStore(), health: health)
+        _ = try await settle(service, day: 59, output: output(day: 59))
+        #expect(await health.vo2Calls == 1)
+        _ = try await settle(service, day: 60, output: output(day: 60))
+        #expect(await health.vo2Calls == 1, "同周复用不加载周更输入")
+        _ = try await settle(service, day: 61, output: nil)
+        #expect(await health.vo2Calls == 1, "引擎失败沿用也不加载")
+        _ = try await settle(service, day: 62, output: output(day: 62))
+        #expect(await health.vo2Calls == 2)
+    }
+
+    // MARK: - No number yet (AgeEngine 3.7.1; the plan of 24 December 2026, 4.3)
+
+    @Test("Without a number every settlement asks again, and nothing is stored as shown: one event until the answer changes, no lag row, no body-shape row")
+    func withoutANumberEverySettlementAsksAgain() async throws {
         let store = try makeStore()
         let health = StubHealth()
         let service = try makeService(store: store, health: health)
-        _ = try await settle(service, day: 1, output: output(day: 1))
-        #expect(await health.vo2Calls == 1)
-        _ = try await settle(service, day: 2, output: output(day: 2))
+        // Settled on Thursday, 3 September 2026, and on Friday.
+        for day in 1...2 {
+            let settled = try await settle(service, day: day, output: output(day: day))
+            #expect(settled.weekly.missing == .cardioFitness && settled.weekly.displayedDelta == nil && settled.weekly.isCalibrating)
+            #expect(await health.vo2Calls == day)
+        }
+        // On Saturday the engine failed: nothing new to ask with.
         _ = try await settle(service, day: 3, output: nil)
-        #expect(await health.vo2Calls == 1, "同周复用与引擎失败沿用都不加载周更输入")
-        _ = try await settle(service, day: 6, output: output(day: 6))
         #expect(await health.vo2Calls == 2)
+        #expect(try await weeklyEvents(in: store).count == 1, "the same answer twice is one event")
+        #expect(try await store.loadState(featureKey: AgeService.weeklyFeatureKey) != nil)
+        #expect(try await store.loadState(featureKey: AgeService.ageLagFeatureKey) == nil)
+        #expect(try await store.loadState(featureKey: AgeService.bodyShapeFeatureKey) == nil)
+
+        // The first cardio fitness reading, before the Sunday of the same week: the answer changes that morning. Heart rate and fitness
+        // are there now; the store holds no night, so it is the week of nights that is missing.
+        await health.add((EngineFixtures.date(day: 4), 45))
+        let answered = try await settle(service, day: 4, output: output(day: 4))
+        #expect(answered.weekly.missing == .nights)
+        let events = try await weeklyEvents(in: store)
+        #expect(events.map(\.estimate.missing) == [.cardioFitness, .nights])
+        #expect(Set(events.map(\.weekIndex)).count == 1)
+    }
+
+    @Test("The first number comes the day the seventh night is in, in the middle of a week, and stands for the rest of it")
+    func firstNumberOnTheDayOfTheSeventhNight() async throws {
+        let store = try makeStore()
+        let fetchedAt = EngineFixtures.date(day: 400)
+        func ingest(_ days: Range<Int>) async throws {
+            let set = EngineFixtures.consecutiveDays(days.count, from: days.lowerBound)
+            for record in set.cycles { _ = try await store.ingest(cycle: record, fetchedAt: fetchedAt) }
+            for record in set.recoveries.values.sorted(by: { $0.cycleID.rawValue < $1.cycleID.rawValue }) {
+                _ = try await store.ingest(recovery: record, fetchedAt: fetchedAt)
+            }
+        }
+        let health = StubHealth(vo2: [(EngineFixtures.date(day: 4), 45)])
+        let service = try makeService(store: store, health: health)
+
+        // Six nights (days 2 to 7), settled on Wednesday, 9 September. The trend is still everybody's prior.
+        try await ingest(2..<8)
+        let six = try await settle(service, day: 7, output: output(day: 7, heartRateObserved: false))
+        #expect(six.weekly.missing == .nights)
+        #expect(six.ageLine == AgeLineFormatter.calibratingText)
+
+        // The seventh, on Thursday: a number, an early one. Its heart rate is the mean of the nights, not the prior.
+        try await ingest(8..<9)
+        let seven = try await settle(service, day: 8, output: output(day: 8, heartRateObserved: false))
+        #expect(seven.weekly.weekIndex == six.weekly.weekIndex)
+        #expect(seven.weekly.missing == nil && seven.weekly.isCalibrating && seven.weekly.displayedDelta == nil)
+        let heartRate = try #require(seven.weekly.contributions.first { $0.metric == .sleepRHR })
+        #expect(!heartRate.isGreyed && heartRate.deviation == 52 - 60)
+        #expect(try await weeklyEvents(in: store).map(\.estimate.missing) == [.nights, nil])
+
+        // It is a number now: the week keeps it.
+        let calls = await health.vo2Calls
+        let friday = try await settle(service, day: 9, output: output(day: 9, heartRateObserved: false))
+        #expect(friday.weekly == seven.weekly)
+        #expect(await health.vo2Calls == calls)
+    }
+
+    @Test("A released number whose cardio fitness is gone: no number, and the integer last shown is left where it is, row and version")
+    func aWeekWithoutANumberLeavesTheLagRow() async throws {
+        let store = try await seededStore()
+        let health = StubHealth(vo2: fitnessReadings)
+        let service = try makeService(store: store, health: health)
+        let released = try await settle(service, day: 60, output: output(day: 60))
+        #expect(released.weekly.displayedDelta != nil)
+        let lag = try #require(try await store.loadState(featureKey: AgeService.ageLagFeatureKey))
+        let shape = try #require(try await store.loadState(featureKey: AgeService.bodyShapeFeatureKey))
+        try await store.saveState(featureKey: AgeService.ageLagFeatureKey, payload: lag.data, engineVersion: "3.7.0", at: .distantPast)
+
+        // Far enough on that no reading of the three counts.
+        let empty = try await settle(service, day: 200, output: output(day: 200))
+        #expect(empty.weekly.missing == .cardioFitness && empty.weekly.displayedDelta == nil && empty.weekly.isCalibrating)
+        let kept = try #require(try await store.loadState(featureKey: AgeService.ageLagFeatureKey))
+        #expect(kept.data == lag.data && kept.engineVersion == "3.7.0")
+        #expect(try await store.loadState(featureKey: AgeService.bodyShapeFeatureKey)?.data == shape.data)
     }
 
     @Test("打分夜账本：第二次周更只取账本边界之后的周期，计数与首个打分日仍等于整表")
@@ -344,10 +445,8 @@ struct AgeServiceTests {
             (cycleID: "\(day + 1)", kind: EngineService.engineRunEventKind,
              detail: try encoder.encode(output(day: day)), at: EngineFixtures.date(day: 60, hour: 7))
         })
-        // 近 8 周 3 条 VO2 max 样本（40 天前、20 天前、5 天前），最近一条在 28 天内。
-        let health = StubHealth(vo2: [
-            (EngineFixtures.date(day: 20), 44), (EngineFixtures.date(day: 40), 45), (EngineFixtures.date(day: 55), 46),
-        ])
+        // 近 8 周 3 条 VO2 max 样本（40 天前、20 天前、5 天前）。
+        let health = StubHealth(vo2: fitnessReadings)
         let service = try makeService(store: store, health: health)
 
         let settlement = try await settle(service, day: 60, output: output(day: 60))
@@ -369,7 +468,7 @@ struct AgeServiceTests {
         // 体型平滑：首次推进 = Δ。
         #expect(event.bodyShape.smoothedDelta == settlement.weekly.delta)
         #expect(event.bodyShape.lastWeekIndex == settlement.weekly.weekIndex)
-        // VO2 样本查全部历史（观测只用 60 日窗，校准门还要累计条数）。
+        // VO2 样本查全部历史（观测只用近 60 日、至多 90 日，校准门还要累计条数）。
         #expect(await health.lastRange == Date.distantPast..<EngineFixtures.date(day: 61, hour: 7.5))
     }
 
@@ -473,6 +572,72 @@ struct AgeServiceTests {
         #expect(incrementalGate == fullGate)
     }
 
+    // MARK: - A changed formula (AgeEngine 3.8.0; the preregistration of 25 December 2026)
+
+    private func lagState(in store: VitalsStore) async throws -> (state: DisplayLagState, version: String) {
+        let row = try #require(try await store.loadState(featureKey: AgeService.ageLagFeatureKey))
+        return (try JSONDecoder().decode(DisplayLagState.self, from: row.data), row.engineVersion)
+    }
+
+    /// Turns this week's rows into what an older version would have left: its own number, in its own name.
+    private func rewind(_ store: VitalsStore, to version: String, showing delta: Int) async throws {
+        var lag = try await lagState(in: store).state
+        lag.displayedDelta = delta
+        lag.lastRounded = delta
+        try await store.saveState(
+            featureKey: AgeService.ageLagFeatureKey, payload: try JSONEncoder().encode(lag), engineVersion: version, at: .distantPast
+        )
+        let weekly = try #require(try await store.loadState(featureKey: AgeService.weeklyFeatureKey))
+        try await store.saveState(featureKey: AgeService.weeklyFeatureKey, payload: weekly.data, engineVersion: version, at: .distantPast)
+    }
+
+    /// The week's estimate gone, as after a backfill: the next settlement works it out again.
+    private func forgetTheWeek(in store: VitalsStore) async throws {
+        try await store.saveState(
+            featureKey: AgeService.weeklyFeatureKey, payload: Data("gone".utf8), engineVersion: AgeEngine.version, at: .distantPast
+        )
+    }
+
+    @Test("On a store written by an older formula the first settlement shows the new number, within a week already counted, and only the first", arguments: ["3.6.0", "3.7.0", "3.7.1"])
+    func theFirstSettlementAfterTheUpdateShowsTheNewNumber(oldVersion: String) async throws {
+        let store = try await seededStore()
+        let health = StubHealth(vo2: fitnessReadings)
+        let service = try makeService(store: store, health: health)
+        // Fitness 45, 4.90 above the median: −1.559735; heart rate 52, 8 under 60: −0.679972; sleep regularity 95: −0.520550.
+        let saturday = try await settle(service, day: 59, output: output(day: 59))
+        #expect(abs(saturday.weekly.delta + 2.760258) < 1e-5)
+        #expect(saturday.weekly.displayedDelta == -3)
+
+        // The update arrives that day, on a store where the week has been counted and 0 is shown.
+        try await rewind(store, to: oldVersion, showing: 0)
+        let sunday = try await settle(service, day: 60, output: output(day: 60))
+        #expect(sunday.weekly.weekIndex == saturday.weekly.weekIndex)
+        #expect(sunday.weekly.displayedDelta == -3)
+        let stored = try await lagState(in: store)
+        #expect(stored.state.displayedDelta == -3 && stored.version == AgeEngine.version)
+        #expect(try await weeklyEvents(in: store).map(\.ageEngineVersion) == [AgeEngine.version, AgeEngine.version])
+
+        // Not a second time: worked out again that Sunday with other readings, the centre is far from −3, and the lag holds the number.
+        await health.add((EngineFixtures.date(day: 61, hour: 1), 75))
+        await health.add((EngineFixtures.date(day: 61, hour: 2), 75))
+        try await forgetTheWeek(in: store)
+        let again = try await settle(service, day: 60, output: output(day: 60))
+        #expect(again.weekly.delta < -5)
+        #expect(again.weekly.displayedDelta == -3)
+    }
+
+    @Test("A version that does not change the formula leaves the lag to its two weeks: a row of 3.8.0 is not replaced at once")
+    func aRowOfTheSameFormulaKeepsTheLag() async throws {
+        let store = try await seededStore()
+        let service = try makeService(store: store, health: StubHealth(vo2: fitnessReadings))
+        _ = try await settle(service, day: 59, output: output(day: 59))
+        try await rewind(store, to: "3.8.0", showing: 0)
+        try await forgetTheWeek(in: store)
+        #expect(try await settle(service, day: 60, output: output(day: 60)).weekly.displayedDelta == 0, "the same week")
+        #expect(try await settle(service, day: 61, output: output(day: 61)).weekly.displayedDelta == 0, "the first week it crosses")
+        #expect(try await settle(service, day: 68, output: output(day: 68)).weekly.displayedDelta == -3, "the second")
+    }
+
     // MARK: - 阶段 7 Task 7：活动步数与 VO2 max 高温剔除
 
     /// 第 d 天白天（07:00–23:00，与 `settle` 的上一周期白天同一窗）里的一次锻炼。
@@ -561,31 +726,31 @@ struct AgeServiceTests {
 
     @Test("A locked device (research HK-1): the day's workouts or the counts inside them throw the lock from settle, before the activity event is stored; unlocked, the same day settles with them")
     func lockedDayActivityThrows() async throws {
-        let store = try makeStore()
+        let store = try await seededStore()
         let activity = StubActivity(
             workouts: [
-                workout(day: 3, fromHour: 9, minutes: 60, kind: .nonAmbulatory, mets: 8),
-                workout(day: 4, fromHour: 9, minutes: 60, kind: .nonAmbulatory, mets: 8),
+                workout(day: 59, fromHour: 9, minutes: 60, kind: .nonAmbulatory, mets: 8),
+                workout(day: 60, fromHour: 9, minutes: 60, kind: .nonAmbulatory, mets: 8),
             ],
             countedPerWorkout: [.steps: 300]
         )
-        let service = try makeService(store: store, activity: activity)
-        // Day 3 settles this week's estimate; day 4 (the same week) reuses it, so only the day's own reads are left.
-        _ = try await settle(service, day: 3, output: output(day: 3), previousSteps: 4_000)
+        let service = try makeService(store: store, health: StubHealth(vo2: fitnessReadings), activity: activity)
+        // Day 59 settles this week's number; day 60 (the same week) reuses it, so only the day's own reads are left.
+        _ = try await settle(service, day: 59, output: output(day: 59), previousSteps: 4_000)
         #expect(try await activityEvents(in: store).count == 1)
         #expect(try await weeklyEvents(in: store).count == 1)
 
         for countsOnly in [false, true] {
             await activity.fail(with: HealthSourceError.protectedDataUnavailable, countsOnly: countsOnly)
             await #expect(throws: HealthSourceError.protectedDataUnavailable, "countsOnly \(countsOnly)") {
-                try await settle(service, day: 4, output: output(day: 4), previousSteps: 4_000)
+                try await settle(service, day: 60, output: output(day: 60), previousSteps: 4_000)
             }
             #expect(try await activityEvents(in: store).count == 1, "no activity event for a day read on a locked device")
         }
 
         await activity.fail(with: nil)
-        _ = try await settle(service, day: 4, output: output(day: 4), previousSteps: 4_000)
-        #expect(try await activityEvents(in: store).map(\.daytimeCycleID) == [CycleID("3"), CycleID("4")])
+        _ = try await settle(service, day: 60, output: output(day: 60), previousSteps: 4_000)
+        #expect(try await activityEvents(in: store).map(\.daytimeCycleID) == [CycleID("59"), CycleID("60")])
         #expect(try await weeklyEvents(in: store).count == 1)
     }
 
@@ -626,8 +791,8 @@ struct AgeServiceTests {
         #expect(vo2.exclusions.map(\.sampleDate) == [hotEnd.addingTimeInterval(1_800)])
         #expect(vo2.consideredSamples == 4 && vo2.sdSamples == 3 && vo2.sampleSD == 1.2)
         let contribution = try #require(event.estimate.contributions.first { $0.metric == .vo2Max })
-        // 均值只含三条：45（HUNT 40 岁参照 48.15 → 偏差 −3.15）。
-        #expect(abs(contribution.deviation - (45 - 48.15)) < 1e-9)
+        // 均值只含三条：45（FRIEND 40 岁参照 40.10 → 偏差 +4.90；until AgeEngine 3.7.1 the HUNT mean, 48.15）。
+        #expect(abs(contribution.deviation - (45 - 40.10)) < 1e-9)
         #expect(event.gate.vo2MaxSamplesTotal == 4, "校准门不看剔除")
 
         let plainStore = try await seededStore()

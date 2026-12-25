@@ -3,7 +3,7 @@ import AppPresentation
 import SwiftUI
 
 /// VO2 max 校准（规格 6.3；「You」页上带箭头的一行，样稿没画这一页，按本系统）：页眉「You」、标题、导语（填实验室或跑步测试的实测值；组合根按
-/// 填入这一刻的手表近 60 天平均估计算出偏差，之后不再重算）；一个数字字段（Reddit Mono、钢笔蓝下划线、单位 mL/kg/min）与「Save」；
+/// 填入这一刻手表算进身体年龄的估计算出偏差，之后不再重算）；一个数字字段（Reddit Mono、钢笔蓝下划线、单位 mL/kg/min）与「Save」；
 /// 存下的偏差一行；四种结果写成状态行（`VO2CalibrationMessage`；越界那句写出可信范围 `AgeParameters.Metric.VO2Max.clampRange`，输入框回填原值）。
 ///
 /// 数字键盘没有回车键，而 `TextField(value:format:)` 只在提交（回车或失焦）时才写回绑定：键盘上方一个「Done」收键盘；「Save」也先收键盘。

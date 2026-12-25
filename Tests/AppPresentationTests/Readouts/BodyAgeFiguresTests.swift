@@ -163,15 +163,64 @@ struct BodyAgeFiguresTests {
         )
     }
 
-    /// Someone whose past nights are still being read must not be told to wear the watch for a week.
-    @Test("Without a number: a week of nights to go, or not read yet while the history comes in; an estimate of grayed-out signals is none")
-    func waits() {
-        let nothingCounted = ReadoutFixtures.estimate(
-            delta: 0, lower: 0, upper: 0, displayed: nil, contributions: AgeMetric.allCases.map { ReadoutFixtures.contribution($0, years: 0, greyed: true) }
+    /// An estimate that has no number, and what its person is asked for.
+    struct Waiting: Sendable, CustomTestStringConvertible {
+        let testDescription: String
+        let estimate: BaselineAgeEstimate?
+        let wait: BodyAgeFigures.Wait
+    }
+
+    /// What the engine works out from the other signals alone is close to the real age for everybody: it is in the estimate
+    /// (`delta`, −0.4 here) and must not come out as an early number.
+    static let waiting: [Waiting] = [
+        Waiting(testDescription: "no estimate yet", estimate: nil, wait: .nights),
+        Waiting(
+            testDescription: "no cardio fitness reading in 90 days",
+            estimate: ReadoutFixtures.estimate(delta: -0.4, lower: -2, upper: 1, displayed: nil, missing: .cardioFitness), wait: .cardioFitness
+        ),
+        Waiting(
+            testDescription: "fewer than seven scored nights",
+            estimate: ReadoutFixtures.estimate(delta: -2.6, lower: -6, upper: 1, displayed: nil, missing: .nights), wait: .nights
+        ),
+        // Stored by AgeEngine 3.7.0 or earlier, which said nothing of what is missing; there until the next settlement.
+        Waiting(
+            testDescription: "an older estimate in which cardio fitness did not count",
+            estimate: ReadoutFixtures.estimate(
+                delta: -0.4, lower: -2, upper: 1, displayed: nil,
+                contributions: AgeMetric.allCases.map { ReadoutFixtures.contribution($0, years: -0.4, greyed: $0 == .vo2Max) }
+            ),
+            wait: .cardioFitness
+        ),
+    ]
+
+    /// Someone whose past nights are still being read must not be told to wear the watch for a week, nor to go for walks.
+    @Test("Without a number: what it takes, or not read yet while the history comes in", arguments: waiting)
+    func waits(_ person: Waiting) {
+        #expect(BodyAgeFigures.state(summary: nil, latestEstimate: person.estimate, actualAge: 40) == .waiting(person.wait))
+        #expect(
+            BodyAgeFigures.state(summary: nil, latestEstimate: person.estimate, actualAge: 40, isReadingHistory: true) == .waiting(.notRead)
         )
-        for estimate in [nil, nothingCounted] {
-            #expect(BodyAgeFigures.state(summary: nil, latestEstimate: estimate, actualAge: 40) == .waiting(.nights))
-            #expect(BodyAgeFigures.state(summary: nil, latestEstimate: estimate, actualAge: 40, isReadingHistory: true) == .waiting(.notRead))
+        // The day's report still has the last number it was made with: that is the number shown.
+        let summary = BodyAgeSummary(displayDelta: -2, interval: -4...0, presentation: .onParWithPeers, weekIndex: 352, lowConfidenceItems: [])
+        #expect(
+            BodyAgeFigures.state(summary: summary, latestEstimate: person.estimate, actualAge: 40)
+                == .released(BodyAgeFigures(actualAge: 40, delta: -2, weekIndex: 352))
+        )
+    }
+
+    /// The two sentences that ask for something, and the plain one while the history is read (`ReadoutText.bodyAgeWait`).
+    @Test("Each wait has its sentence in both languages")
+    func waitSentences() throws {
+        let catalog = try Catalog.read()
+        let source: String = try Catalog.text("App/Home/ReadoutText.swift")
+        for (wait, key, english, chinese) in [
+            (".nights", "home.bodyAge.wait.nights", "for a week", "一周"),
+            (".cardioFitness", "home.bodyAge.wait.cardioFitness", "brisk outdoor walks", "快走"),
+            (".notRead", "home.entry.pending", "", ""),
+        ] {
+            #expect(source.contains("case \(wait): \"\(key)\""), "\(wait)")
+            #expect(try english.isEmpty || catalog.value(key, "en").contains(english), "\(wait)")
+            #expect(try chinese.isEmpty || catalog.value(key, "zh-Hans").contains(chinese), "\(wait)")
         }
     }
 
@@ -183,6 +232,11 @@ struct BodyAgeFiguresTests {
             #expect(early.figures == BodyAgeFigures(actualAge: 30, delta: shown, weekIndex: 352), "\(delta)")
         }
         #expect(EarlyBodyAgeEstimate.make(estimate: ReadoutFixtures.estimate(delta: 1, lower: 0, upper: 2, displayed: 1), actualAge: 30) == nil)
+        // The engine's floor holds for the early number too (AgeEngine 3.8.0): nobody is shown a body age under 18. Without a birthday
+        // there is no age to raise it to.
+        let young = ReadoutFixtures.estimate(delta: -2.6, lower: -5, upper: 0, displayed: nil)
+        #expect(EarlyBodyAgeEstimate.make(estimate: young, actualAge: 19)?.figures.point == 18)
+        #expect(EarlyBodyAgeEstimate.make(estimate: young, actualAge: nil)?.figures.delta == -3)
     }
 
     // MARK: - What makes it younger or older

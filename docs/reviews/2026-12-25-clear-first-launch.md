@@ -25,8 +25,9 @@ for the Mac round and is listed at the end.
   "What do I need?" (`FirstRunNeedsPage`), the row in Settings, and the switch on Home (`SceneScreenContent.turnPage`).
 - **Done, not type-checked yet:** UI tests (`SampleDayTests`, 8 tests), the tour's 15 stops and 6 audits, on a launch scenario of their own
   (`homeLookingAround`) and a DEBUG count of what the system was asked for (`-DVRequestMark YES`).
-- **Next, in order:** the integration branch once more, with AgeEngine 3.8.0 (one argument in `ExamplePerson`); the type-check and the filtered tests of
-  the joined tree; the last checks.
+- **Merged:** the integration branch at `3fc36c2d` (lane C's Home, AgeEngine 3.8.0: the sample person now has the 96 nights the formula asks for and reads
+  37, "3 years younger than your real age, 40").
+- **Next, in order:** the type-check and the filtered tests of the joined tree; the last checks.
 - **Open:** nothing yet.
 
 ## Decisions

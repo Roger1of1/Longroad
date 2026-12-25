@@ -38,8 +38,8 @@ enum ExamplePerson {
         guard let profile else { return nil }
         var nothingShownYet = DisplayLagState()
         return WeeklyAgeUpdater.update(
-            &nothingShownYet, inputs: AgeInputs(profile: profile, metrics: measurements), gateIsCalibrating: isCalibrating,
-            weekIndex: weekIndex
+            &nothingShownYet, inputs: AgeInputs(profile: profile, metrics: measurements), scoredNights: scoredNights,
+            gateIsCalibrating: isCalibrating, weekIndex: weekIndex
         )
     }
 }

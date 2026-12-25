@@ -2,7 +2,7 @@ import Foundation
 import VitalsCore
 
 /// 序列上的标注（计划 Task 23）：换设备、出行、身体不适、公共假日、引擎修订（报告带修订的日）、周期建模暂停（只标「暂停」、不写原因）、
-/// 实验定案日、高原与时钟拨动（阶段 7 Task 15 的标签，经 `labelSegments`）。只取与窗相交的；渲染用键（`detailKey`）在
+/// 实验定案日、高原与时钟拨动（阶段 7 Task 15 的标签，经 `labelSegments`）；body age alone also has the day its present formula begins。只取与窗相交的；渲染用键（`detailKey`）在
 /// `ReportCopy` 的 `series.annotation.<kind>`，不存文字。顺序：起始日升序，同日按 `AnnotationKind` 的声明顺序，再按 id。纯函数。
 public enum SeriesAnnotator {
 
@@ -38,6 +38,9 @@ public enum SeriesAnnotator {
         }
         for day in inputs.experimentLocks where days.contains(day) {
             result.append(annotation(.experimentLocked, day...day))
+        }
+        if metric == .bodyAge, let start = inputs.bodyAgeFormulaStart, days.contains(start) {
+            result.append(annotation(.formulaChange, start...start))
         }
         let order = Dictionary(uniqueKeysWithValues: AnnotationKind.allCases.enumerated().map { ($1, $0) })
         return result.sorted {

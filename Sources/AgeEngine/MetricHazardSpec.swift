@@ -3,7 +3,7 @@ import Foundation
 /// 规格 6.3 HR 表一行的结构化表示（`AgeParameters.Metric` 的伴生类型）：剂量形状（每单位 HR 与其 95% CI、单位大小，或专用曲线）、
 /// 基础权重、三集合保留比、输入截断区间。
 ///
-/// 参照点不在这里：VO2 max 参照来自 HUNT 常模（按年龄性别）、睡眠 RHR 按性别并可被覆盖、SRI 是队列中位，
+/// 参照点不在这里：VO2 max 参照来自 FRIEND 常模（按年龄性别）、睡眠 RHR 按性别并可被覆盖、SRI 是队列中位，
 /// 由 `BaselineAgeCalculator.reference(for:profile:)` 统一给出。
 ///
 /// 剂量形状（阶段 7 Task 6，AgeEngine 3.4.0）：四项仍是「ln HR 对指标线性」（`Dose.logLinear`）；SRI 改为 Windred 2024 五分位的

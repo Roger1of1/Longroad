@@ -19,7 +19,7 @@ import SwiftUI
 /// keeps; how long an answer stands is `SceneAnswerClock`'s. `asked` lets a link from outside have a part answered.
 ///
 /// Used in place of `HomePage` where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the public build never)
-/// and Home is not locked (`SceneScreenContent.showsSceneHome`). Since UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it
+/// and Home is not locked (`SceneScreenContent.scenePages`). Since UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it
 /// draws its own first run, its morning without a sleep record and the entitlement's pending seconds as the page before the paint:
 /// the notebook's paper, the pencil's road and figure, the words in the notebook's inks (`SceneHomeSketch`); the locked Home and the
 /// example keep their own pages.
@@ -107,6 +107,10 @@ struct HomeScenePage: View {
         }
         // Another sample day: what was asked of the one before is put away.
         .onChange(of: sample?.day) { touch.putAway() }
+        // A sample day opened over Home may have taught what the hint says.
+        .onChange(of: isCovered) { _, covered in
+            if !covered { hint = SceneHome.touchHint }
+        }
         .onChange(of: scenePhase) { _, phase in
             // A pull the system interrupted (a call, the app switcher) settles back.
             if phase != .active { pull.touchEnded(motion: motion) }

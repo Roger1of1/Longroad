@@ -19,7 +19,8 @@ public struct ProfileSettings: Sendable, Equatable, Codable {
     public var lifeTableRegion: String?
     /// 实验室 / 跑步测试的 VO2 max（mL/kg/min）；nil = 未校准，用 Apple 估计值。
     public var vo2MaxCalibration: Double?
-    /// 规格 6.3 的校准偏置 = `vo2MaxCalibration` − 填入当时的 Apple 60 日均值（mL/kg/min），**一次算好存这里、不每周重算**：
+    /// 规格 6.3 的校准偏置 = `vo2MaxCalibration` − 填入当时算进身体年龄的手表读数（mL/kg/min; the mean of the last 60 days, or, without one,
+    /// the latest of the last 90, since AgeEngine 3.8.0），**一次算好存这里、不每周重算**：
     /// 每周按当前均值重算会把 VO2 max 永远钉在实验室值上，跟踪不到之后的变化。由设置页在用户填入校准值时调
     /// `AgeInputsBuilder.vo2MaxCalibrationOffset(calibration:samples:now:)` 算好写入；nil 且 `vo2MaxCalibration` 非 nil 时
     /// `AgeInputsBuilder` 按当前均值临时算一份（首周过渡，见其注释）。

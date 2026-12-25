@@ -319,6 +319,18 @@ struct MetricSeriesTests {
         #expect(steps.annotations.filter { $0.kind == .deviceChange }.map(\.days.lowerBound) == [F.day(14)])
     }
 
+    @Test("The day the present body-age formula begins is marked on the body-age series alone, and only inside the window")
+    func formulaChange() {
+        let weeks = [SeriesInputs.Weekly(day: F.day(6), value: -3), SeriesInputs.Weekly(day: F.day(13), value: -3)]
+        let inputs = F.inputs(nights: F.nights(20), bodyAge: weeks, bodyAgeFormulaStart: F.day(6))
+        let bodyAge = MetricSeriesBuilder.series(.bodyAge, inputs: inputs, days: F.range(0, 19))
+        #expect(bodyAge.annotations.map(\.kind) == [.formulaChange] && bodyAge.annotations.first?.days == F.day(6)...F.day(6))
+        #expect(MetricSeriesBuilder.series(.hrv, inputs: inputs, days: F.range(0, 19)).annotations.isEmpty)
+        #expect(MetricSeriesBuilder.series(.bodyAge, inputs: inputs, days: F.range(7, 19)).annotations.isEmpty)
+        let sameFormula = F.inputs(nights: F.nights(20), bodyAge: weeks)
+        #expect(MetricSeriesBuilder.series(.bodyAge, inputs: sameFormula, days: F.range(0, 19)).annotations.isEmpty)
+    }
+
     @Test("来源与设备代次：有值的点记来源；代次 = 这一天及之前这个来源的换设备次数")
     func deviceEpoch() {
         let inputs = F.inputs(nights: F.nights(15), whoopChanges: [F.day(5), F.day(10)])

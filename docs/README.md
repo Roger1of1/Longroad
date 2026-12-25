@@ -10,6 +10,7 @@
 | [history/progress-2026-11-06-to-2026-11-20.md](history/progress-2026-11-06-to-2026-11-20.md) | progress.md's entries from 6 to 20 November 2026, moved verbatim on 5 December 2026 | Record |
 | [history/progress-2026-11-21-to-2026-12-03.md](history/progress-2026-11-21-to-2026-12-03.md) | progress.md's entries from 21 November to 3 December 2026, moved verbatim on 18 December 2026 | Record |
 | [handoffs/2026-11-20-review-guide.md](handoffs/2026-11-20-review-guide.md) | The way in to the work branch for an outside review: the areas, the latest validation, the branches not merged | Current |
+| [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md) | Hand-over of `claude/clear-first-minute` (D-UI-25, D-UI-26): what changes for a person, the eight lanes and their notes, the rules a later change must keep, what the Mac round and the phone have to show | Current, being completed |
 | [handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md) | Hand-over of the UI plan branch `claude/ui-plan` to the work branch's session: what it holds, what the next Mac round and a phone must show, what is open | Current |
 | [reviews/](reviews/) | The outside review of 19 November 2026 and what was done about each item, one note per lane (`2026-11-20-fixes-*.md`) | Record |
 | [field-validation.md](field-validation.md) | 实机验证清单（第 0–83 项）与记录表 | 现行 |

@@ -59,8 +59,8 @@ public enum MethodsContent {
                 zhHans: "你最近日子里最好的四分之一是小孩的一天，最吃力的四分之一是老人的一天，其余是大人的一天，都和你自己最近八周的日子排。头三周你自己的日子还不够，先用一条固定的线。几晚显示身体负荷偏大、或你标了身体不适的那天，是老人的一天；出行的日子是大人的一天，因为那几晚不作比较。年龄每天早上定一次，当天不变；它是你这些日子的一幅画，不是测量。"
             ),
             LocalizedCopy(
-                en: "If you have a menstrual cycle, recording it in the Health app makes the figure fairer to it: heart rate runs a little higher in the second half of the cycle, and the app can only allow for that when it knows the phase. Turning body age off in Settings also keeps the figure a grown-up every day.",
-                zhHans: "如果你有月经周期，在健康 app 里记录它会让小人对它更公平：周期后半段心率会略高一些，app 只有知道处在哪个阶段时才能把它算进去。在设置里关掉身体年龄，小人也会每天都是大人。"
+                en: "If you have a menstrual cycle, recording it in the Health app makes the figure fairer to it: heart rate runs a little higher in the second half of the cycle, and the app can only allow for that when it knows the phase.",
+                zhHans: "如果你有月经周期，在健康 app 里记录它会让小人对它更公平：周期后半段心率会略高一些，app 只有知道处在哪个阶段时才能把它算进去。"
             ),
         ]),
         MethodsSection(topic: .dataSources, title: LocalizedCopy(en: "Where the numbers come from", zhHans: "数字从哪来"), paragraphs: [
@@ -77,40 +77,58 @@ public enum MethodsContent {
                 zhHans: "全部计算在这台手机上完成，数据不上传任何服务器；存储文件排除在 iCloud 备份之外，唯一的备份路径是设置页的加密导出。"
             ),
             LocalizedCopy(
-                en: "Baseline age is a \"risk-equivalent age\": each measure's hazard ratio (HR) for all-cause mortality is converted into how many years older or younger it is equivalent to, Δ = s(age) × Σ r·w·ln(HR) / b. Home keeps your body age hidden until you choose to show it, next to your actual age; the Body age page adds the likely range. How it's put together is under How body age is figured.",
-                zhHans: "基准年龄用「风险等效年龄」：把每个指标对全因死亡的风险比（HR）换算成「相当于年龄大或小几岁」，Δ = s(年龄) × Σ r·w·ln(HR) / b。首页上的身体年龄默认遮住，你点了才显示，旁边是实际年龄；「身体年龄」页另给可能区间。怎么合起来的，见「身体年龄怎么算」。"
+                en: "Body age is a \"risk-equivalent age\": each measure's hazard ratio (HR) for all-cause mortality is turned into how many years older or younger it is equivalent to, Δ = Σ r·c·ln(HR) / b. The app shows one whole number beside your real age. How it's put together is under How body age is figured.",
+                zhHans: "身体年龄用「风险等效年龄」：把每个指标对全因死亡的风险比（HR）换算成「相当于年龄大或小几岁」，Δ = Σ r·c·ln(HR) / b。app 只给一个整数，旁边是你的实际年龄。怎么合起来的，见「身体年龄怎么算」。"
             ),
             LocalizedCopy(
                 en: "There's also an internal quantity, the \"microlife\" (1 microlife = 30 minutes of life expectancy; Spiegelhalter 2012): last night's sleep and today's steps converted into a daily difference. It sets the figure's position on the slope; neither the word nor its value ever appears on screen.",
                 zhHans: "另有一个只在内部用的量「微生命」（1 微生命 = 30 分钟预期寿命，Spiegelhalter 2012）：昨夜睡眠与今天步数折算的日均差额，决定小人在坡上的位置，画面上不出现这个词和它的数值。"
             ),
         ]),
-        // 身体年龄怎么算（Field Notebook 例外 E7、A10；样稿 § 10）：先用平常话，再给数——每个信号值几岁、公式、区间；校准期给早期估计与四道门。
+        // 身体年龄怎么算（Field Notebook 例外 E7、A10；样稿 § 10）：先用平常话，再给数——每个信号值几岁、公式；then when there is a number
+        // (AgeEngine 3.7.1): the first one, the regular one, and none without cardio fitness; how long a fitness reading counts; and that the
+        // formula changed once (3.8.0).
         // 门槛与 `AgeParameters.Display.CalibrationExit` 同源（`MethodsContentTests.bodyAgeSectionFollowsTheEngine` 核对）。
         MethodsSection(topic: .howBodyAgeIsFigured, title: LocalizedCopy(en: "How body age is figured", zhHans: "身体年龄怎么算"), paragraphs: [
             LocalizedCopy(
-                en: "Four slow signals are each compared with typical people your age and sex: cardio fitness (VO₂ max), sleeping heart rate, sleep regularity and, from age 50, walking speed. Better than typical counts as younger, worse as older.",
-                zhHans: "四个变化慢的信号各自与同龄、同性别的典型人群比：心肺适能（VO₂ max）、睡眠心率、睡眠规律性，以及 50 岁起的步速。比典型好算年轻，比典型差算年老。"
+                en: "Body age compares your fitness and sleep habits with typical people your age and sex. It doesn't predict how long you will live.",
+                zhHans: "身体年龄是把你的体能和睡眠习惯，跟同龄同性别的典型人群比较。它不预测寿命。"
             ),
             LocalizedCopy(
-                en: "Overlap between signals is discounted, the total shrinks a little as you get older (s(age) goes from 1.0 under 45 to 0.7 from 65), and it never goes past 10 years either way. It updates once a week, on Mondays.",
-                zhHans: "信号之间的重叠要打折；年龄越大，总和收得越多一点（s(年龄) 从 45 岁以下的 1.0 到 65 岁起的 0.7）；无论哪个方向都不超过 10 岁。每周一更新一次。"
+                en: "Four slow signals go into it: cardio fitness (VO₂ max), sleeping heart rate, sleep regularity and, from age 50, walking speed. Better than typical counts as younger, worse as older.",
+                zhHans: "算进去的是四个变化慢的信号：心肺适能（VO₂ max）、睡眠心率、睡眠规律性，以及 50 岁起的步速。比典型好算年轻，比典型差算年老。"
             ),
             LocalizedCopy(
-                en: "What each signal is worth is its hazard ratio (HR) for all-cause mortality, turned into years with b = 0.09 per year: cardio fitness about −1.5 years per +1 MET of VO₂ max (HR 0.87); sleeping heart rate about +1.3 years per +10 bpm (HR 1.12); walking speed about −1.4 years per +0.1 m/s (HR 0.88). Sleep regularity follows a curve from Windred 2024 rather than a fixed step per point (see Where each coefficient comes from).",
-                zhHans: "每个信号的分量是它对全因死亡的风险比（HR），按 b = 0.09 / 年换成年数：心肺适能每 +1 MET 的 VO₂ max 约 −1.5 岁（HR 0.87）；睡眠心率每 +10 bpm 约 +1.3 岁（HR 1.12）；步速每 +0.1 m/s 约 −1.4 岁（HR 0.88）。睡眠规律性按 Windred 2024 的曲线，不是每一分固定多少（见「每个系数的文献」）。"
+                en: "What two signals share is counted once, and each reading counts a little less than in the studies, because a watch isn't a laboratory. The total never goes past 10 years either way, and an adult's body age never goes below 18. It updates once a week, on Mondays.",
+                zhHans: "两个信号重叠的部分只算一次；每个读数比研究里少算一点，因为手表不是实验室。总和无论哪个方向都不超过 10 岁，成年人的身体年龄不低于 18 岁。每周一更新一次。"
             ),
             LocalizedCopy(
-                en: "Put together, Δ = s(age) × Σ r·w·ln(HR) / b, where r and w are each signal's overlap retention and weight, capped at ±10 years. A typical range is about ±1–2 years with a VO₂ max calibration and about ±4 years without one.",
-                zhHans: "合起来是 Δ = s(年龄) × Σ r·w·ln(HR) / b，r 与 w 是每个信号的重叠保留比与权重，截断在 ±10 岁。典型区间：做过 VO₂ max 校准时约 ±1–2 岁，没做时约 ±4 岁。"
+                en: "Before those two discounts, what each signal is worth is its hazard ratio (HR) for all-cause mortality, turned into years with b = 0.09 per year: cardio fitness about −1.5 years per +1 MET of VO₂ max (HR 0.87); sleeping heart rate about +1.3 years per +10 bpm (HR 1.12); walking speed about −1.4 years per +0.1 m/s (HR 0.88). Sleep regularity follows a curve from Windred 2024 rather than a fixed step per point (see Where each coefficient comes from).",
+                zhHans: "打这两道折之前，每个信号的分量是它对全因死亡的风险比（HR），按 b = 0.09 / 年换成年数：心肺适能每 +1 MET 的 VO₂ max 约 −1.5 岁（HR 0.87）；睡眠心率每 +10 bpm 约 +1.3 岁（HR 1.12）；步速每 +0.1 m/s 约 −1.4 岁（HR 0.88）。睡眠规律性按 Windred 2024 的曲线，不是每一分固定多少（见「每个系数的文献」）。"
             ),
             LocalizedCopy(
-                en: "While it's calibrating, body age is an early estimate: Home and the Body age page show that week's figure and its range, marked \"Early estimate\", and the page lists which of four checks are met. The checks are 21 scored nights, 4 valid weeks of sleep regularity, VO₂ max estimates in the last 8 weeks with at least 3 in total, and walking speed samples in at least 4 of the last 8 weeks. Until then the figure's build is locked at the middle level.",
-                zhHans: "校准期间，身体年龄是早期估计：首页和「身体年龄」页给出那一周的估计与区间，标「早期估计」，页上列出四道门满足了哪几道。四道门是：打分夜满 21 晚、睡眠规律性满 4 个有效周、VO₂ max 近 8 周有估计且累计至少 3 条、步速近 8 周里至少 4 周有样本。在那之前，小人的体型锁在持平档。"
+                en: "Put together, Δ = Σ r·c·ln(HR) / b, capped at ±10 years: r is what's left of a signal after its overlap with the others, and c is how well a watch reading stands for the true value. After both, cardio fitness moves body age about 1.1 years per MET, sleeping heart rate about 0.85 years per 10 bpm, and sleep regularity somewhere between −0.5 and +2.2 years.",
+                zhHans: "合起来是 Δ = Σ r·c·ln(HR) / b，截断在 ±10 岁：r 是扣掉和其他信号的重叠之后剩下的部分，c 是手表读数能多大程度代表真实值。两样都算上之后，心肺适能每 1 MET 约动 1.1 岁，睡眠心率每 10 bpm 约动 0.85 岁，睡眠规律性在 −0.5 到 +2.2 岁之间。"
             ),
             LocalizedCopy(
-                en: "If there's still no VO₂ max or walking speed sample 8 weeks after the first scored day, that check stops holding things up and the signal is left out (its contribution is grayed out). Once body age has had a regular reading, it doesn't go back to calibrating.",
-                zhHans: "首个打分日起满 8 周仍没有 VO₂ max 或步速样本的，那一道门不再拦着，这个信号不计入（贡献标灰）。身体年龄一旦出过正式值，就不再回到校准。"
+                en: "The first number needs a week of sleep and your cardio fitness: 7 scored nights, and a VO₂ max estimate from the last 90 days. It comes on the day both are there, marked \"Early\", and can still move by about a year. It's a regular reading from 21 scored nights, 4 valid weeks of sleep regularity, and 3 VO₂ max estimates, at least 1 of them in the last 8 weeks; from age 50 it also waits for walking speed samples in at least 4 of the last 8 weeks.",
+                zhHans: "第一个数字要一周的睡眠和你的心肺适能：7 个打分夜，加上近 90 天里的一条 VO₂ max 估计。两样都有的那天就出数，标「初步」，之后还可能变动 1 岁左右。满 21 个打分夜、4 个有效周的睡眠规律性、3 条 VO₂ max 估计（近 8 周里至少 1 条）之后是正式值；50 岁起还要等步速近 8 周里至少 4 周有样本。"
+            ),
+            LocalizedCopy(
+                en: "Without cardio fitness there is no number, for someone who had one too: without it most people would read close to their real age, however fit they are. The next VO₂ max estimate brings it back. If there's still no walking speed sample 8 weeks after the first scored day, body age stops waiting for it and leaves it out. A regular reading doesn't go back to \"Early\".",
+                zhHans: "没有心肺适能就没有数字，出过数字的人也一样：少了它，不管体能好不好，多数人读出来都和实际年龄差不多。下一条 VO₂ max 估计来了，数字就回来。首个打分日起满 8 周仍没有步速样本的，不再等它，也不计入。出过正式值之后，不会再退回「初步」。"
+            ),
+            LocalizedCopy(
+                en: "Cardio fitness is the average of your VO₂ max estimates from the last 60 days. When there are none, the latest one from the last 90 days counts in full, so a few weeks without an outdoor walk don't pull your body age back to your real age.",
+                zhHans: "心肺适能取最近 60 天 VO₂ max 估计的平均。60 天里一条都没有，就按最近 90 天里最新的一条全算，所以几周没在户外走路，身体年龄不会因此退回实际年龄。"
+            ),
+            LocalizedCopy(
+                en: "In the first weeks your sleeping heart rate is the plain average of your nights. After about three weeks it's the trend the rest of the app uses.",
+                zhHans: "头几周的睡眠心率取这些夜的平均；大约三周后，改用 app 其他地方也在用的趋势。"
+            ),
+            LocalizedCopy(
+                en: "The formula changed once, with age engine 3.8.0: cardio fitness is compared with people in the United States (FRIEND) instead of fitter Norwegians (HUNT, Loe 2013), less is taken off each signal, and the total no longer shrinks with age. If your number moved then, the formula changed, not your body. The chart leaves out the weeks before.",
+                zhHans: "算法在年龄引擎 3.8.0 换过一次：心肺适能改和美国人比（FRIEND），不再和体能更好的挪威人比（HUNT，Loe 2013）；每个信号少扣一些；总和不再随年龄收缩。如果你的数字那时动了，变的是算法，不是你的身体。图里不画那之前的几周。"
             ),
         ]),
         MethodsSection(topic: .coefficients, title: LocalizedCopy(en: "Where each coefficient comes from", zhHans: "每个系数的文献"), paragraphs: [
@@ -119,30 +137,28 @@ public enum MethodsContent {
                 zhHans: "Gompertz 斜率 b = 0.09 / 年：成人死亡率每年上升约 8–10%，所以约 9% 的风险差 ≈ 1 岁（敏感性范围 8.5–10%）。Spiegelhalter 与 WHOOP 取 0.10，PhenoAge 取 0.0917，历史 Gompertz 拟合约 0.08，这里取中值。"
             ),
             LocalizedCopy(
-                en: "VO₂ max: each +1 MET carries an all-cause mortality HR of 0.87 (95% confidence interval 0.84–0.90), from the Kodama 2009 meta-analysis; about −1.5 years per MET, weight w = 0.6.",
-                zhHans: "VO₂ max：每 +1 MET 全因死亡 HR 0.87（95% 置信区间 0.84–0.90），Kodama 2009 荟萃分析；约 −1.5 岁 / MET，权重 w = 0.6。"
+                en: "The factor c is our own judgment, not a measured quantity. It says how well a watch reading stands for the true value: 0.8 for cardio fitness, which the watch estimates from outdoor walks and runs; 0.9 for sleeping heart rate, which it measures; 0.8 for sleep regularity, which is worked out from when you fell asleep and woke up.",
+                zhHans: "系数 c 是我们自己的判断，不是测出来的量。它说的是手表读数能多大程度代表真实值：心肺适能 0.8，因为那是手表从户外走路和跑步估出来的；睡眠心率 0.9，因为那是直接测的；睡眠规律性 0.8，因为那是从入睡和醒来的时间算出来的。"
             ),
             LocalizedCopy(
-                en: "Sleeping resting heart rate: each +10 bpm carries HR 1.12, the geometric middle of Zhang 2016 (all-cause, 1.09) and Johansen 2013 (nighttime heart rate, 1.17); about +1.3 years, w = 0.6. Note that this is measured as nighttime heart rate.",
-                zhHans: "睡眠静息心率：每 +10 bpm HR 1.12，取 Zhang 2016 全因 1.09 与 Johansen 2013 夜间心率 1.17 的几何中值；约 +1.3 岁，w = 0.6。注意是「夜间心率」口径。"
+                en: "VO₂ max: each +1 MET carries an all-cause mortality HR of 0.87 (95% confidence interval 0.84–0.90), from the Kodama 2009 meta-analysis; about −1.5 years per MET; c = 0.8.",
+                zhHans: "VO₂ max：每 +1 MET 全因死亡 HR 0.87（95% 置信区间 0.84–0.90），Kodama 2009 荟萃分析；约 −1.5 岁 / MET；c = 0.8。"
             ),
             LocalizedCopy(
-                en: "Sleep regularity (SRI): since age engine 3.4.0 it follows the quintile results of Windred 2024 (UK Biobank) as a curve rather than a straight line. Against the least regular fifth (median SRI 65.1), HR is 0.80 at 75.6, 0.75 at 81.0, 0.72 at 85.2 and 0.70 at 89.8, flat below and above those points; w = 0.5. This comes from a single cohort with an average age of 62.",
-                zhHans: "睡眠规律性 SRI：年龄引擎 3.4.0 起按 Windred 2024（UK Biobank）的五分位结果连成一条曲线，不再线性化。相对最不规律的五分之一（SRI 中位 65.1），SRI 75.6 时 HR 0.80、81.0 时 0.75、85.2 时 0.72、89.8 时 0.70，两端之外持平；w = 0.5。单一队列、平均 62 岁人群。"
+                en: "Sleeping resting heart rate: each +10 bpm carries HR 1.12, the geometric middle of Zhang 2016 (all-cause, 1.09) and Johansen 2013 (nighttime heart rate, 1.17); about +1.3 years; c = 0.9. Note that this is measured as nighttime heart rate.",
+                zhHans: "睡眠静息心率：每 +10 bpm HR 1.12，取 Zhang 2016 全因 1.09 与 Johansen 2013 夜间心率 1.17 的几何中值；约 +1.3 岁；c = 0.9。注意是「夜间心率」口径。"
             ),
             LocalizedCopy(
-                en: "Walking speed: each +0.1 m/s carries HR 0.88 (Studenski 2011, pooled from nine cohorts, gait speed measured at study visits in adults 65 and older); about −1.4 years. Under 50 it doesn't count toward age and is only tracked as a trend; w = 0.3 from 50 to 64 and w = 0.5 from 65 on.",
-                zhHans: "步速：每 +0.1 m/s HR 0.88（Studenski 2011，九队列汇总，≥65 岁人群在研究随访时测的步速）；约 −1.4 岁。50 岁以下不计入年龄、只看趋势，50–64 岁 w = 0.3，65 岁及以上 w = 0.5。"
+                en: "Sleep regularity (SRI): since age engine 3.4.0 it follows the quintile results of Windred 2024 (UK Biobank) as a curve rather than a straight line. Against the least regular fifth (median SRI 65.1), HR is 0.80 at 75.6, 0.75 at 81.0, 0.72 at 85.2 and 0.70 at 89.8, flat below and above those points; c = 0.8. This comes from a single cohort with an average age of 62.",
+                zhHans: "睡眠规律性 SRI：年龄引擎 3.4.0 起按 Windred 2024（UK Biobank）的五分位结果连成一条曲线，不再线性化。相对最不规律的五分之一（SRI 中位 65.1），SRI 75.6 时 HR 0.80、81.0 时 0.75、85.2 时 0.72、89.8 时 0.70，两端之外持平；c = 0.8。单一队列、平均 62 岁人群。"
+            ),
+            LocalizedCopy(
+                en: "Walking speed: each +0.1 m/s carries HR 0.88 (Studenski 2011, pooled from nine cohorts, gait speed measured at study visits in adults 65 and older); about −1.4 years. Those are older people, so walking speed has a factor by age in the place of c: 0 under 50, where it is only tracked as a trend, 0.3 from 50 to 64, and 0.5 from 65 on.",
+                zhHans: "步速：每 +0.1 m/s HR 0.88（Studenski 2011，九队列汇总，≥65 岁人群在研究随访时测的步速）；约 −1.4 岁。那是年纪大的人，所以步速不用 c，用按年龄的系数：50 岁以下是 0（只看趋势），50–64 岁 0.3，65 岁及以上 0.5。"
             ),
             LocalizedCopy(
                 en: "Behavior items that feed microlives but not age: steps (smoothed from the Paluch 2022 quartile HRs) and sleep duration (under 6 hours HR 1.27, halved to allow for reverse causation; long sleep isn't penalized). The total offset is hard-capped at ±10 years.",
                 zhHans: "只进微生命、不进年龄的行为项：步数（Paluch 2022 四分位 HR 平滑）、睡眠时长（不足 6 小时 HR 1.27，按反向因果打五折；长睡不惩罚）。总偏移硬截断 ±10 岁。"
-            ),
-        ]),
-        MethodsSection(topic: .shrinkage, title: LocalizedCopy(en: "Shrinkage factor s(age)", zhHans: "收缩系数 s(年龄)"), paragraphs: [
-            LocalizedCopy(
-                en: "The older you are, the fewer \"years\" the same hazard ratio is worth: risk-equivalent age is an upper bound on the difference in remaining life (Pang & Hanley 2021). So the sum is multiplied by a shrinkage factor: 1.0 under 45, 0.9 for 45–54, 0.8 for 55–64, and 0.7 for 65 and older.",
-                zhHans: "年龄越大，同样的风险比对应的「年数」越少——风险等效年龄是剩余寿命差的上界（Pang & Hanley 2021）。所以总和乘一个收缩系数：45 岁以下 1.0，45–54 岁 0.9，55–64 岁 0.8，65 岁及以上 0.7。"
             ),
         ]),
         MethodsSection(
@@ -172,12 +188,12 @@ public enum MethodsContent {
         ),
         MethodsSection(topic: .referencePopulation, title: LocalizedCopy(en: "Reference population", zhHans: "参照人群"), paragraphs: [
             LocalizedCopy(
-                en: "\"Your age ±0 yrs\" means you're at the median for people of your age and sex. The reference isn't a \"health-optimized individual\"; otherwise a typical user would start out \"6 years older than actual.\"",
-                zhHans: "「比实际 ±0 岁」的意思是：和同龄、同性别人群的中位数一样。参照不是「健康优化的个体」——否则典型用户一上来就会「比实际老 6 岁」。"
+                en: "A body age the same as your real age means you're about typical for your age and sex. The reference isn't a \"health-optimized individual\"; otherwise a typical user would start out \"6 years older than actual.\"",
+                zhHans: "身体年龄和实际年龄一样，意思是你和同龄、同性别的典型人差不多。参照不是「健康优化的个体」——否则典型用户一上来就会「比实际老 6 岁」。"
             ),
             LocalizedCopy(
-                en: "The VO₂ max reference is the HUNT study's age- and sex-specific norms (Loe 2013); walking speed is referenced to 1.3 m/s, and SRI to 81, the median of the Windred 2024 cohort.",
-                zhHans: "VO₂ max 的参照是 HUNT 研究的同龄同性别常模（Loe 2013）；步速参照 1.3 m/s；SRI 参照 81（Windred 2024 队列的中位数）。"
+                en: "The VO₂ max reference is the median for your age and sex in the FRIEND registry, measured on treadmills in US laboratories (Kaminsky 2015): at 40, about 40 mL/kg/min for a man and 28 for a woman. Walking speed is referenced to 1.3 m/s, and SRI to 81, the median of the Windred 2024 cohort.",
+                zhHans: "VO₂ max 的参照是 FRIEND 登记库里同龄同性别的中位数，在美国的实验室用跑步机测得（Kaminsky 2015）：40 岁时，男性约 40 mL/kg/min，女性约 28。步速参照 1.3 m/s；SRI 参照 81（Windred 2024 队列的中位数）。"
             ),
             LocalizedCopy(
                 en: "The sleeping resting heart rate reference points (60 bpm for men, 64 for women) come from WHOOP's healthspan thresholds, not population medians; you can change them in Settings.",
@@ -186,36 +202,42 @@ public enum MethodsContent {
         ]),
         MethodsSection(topic: .uncertainty, title: LocalizedCopy(en: "Uncertainty", zhHans: "不确定度"), paragraphs: [
             LocalizedCopy(
-                en: "The likely range on the Body age page (for example 35–39) combines the 95% confidence intervals of each hazard ratio, the low and high ends of the retention ratios, b ∈ [0.085, 0.10], ±1.96 standard deviations of the Kalman posterior, and systematic sensor bias; a typical width is about ±1–2 years with a VO₂ max calibration and about ±4 years without one. The three main sources are the hazard-ratio confidence intervals, overlapping measures, and the Gompertz slope.",
-                zhHans: "「身体年龄」页上的可能区间（例如 35–39）合起来是：各风险比的 95% 置信区间、保留比的上下端、b ∈ [0.085, 0.10]、卡尔曼后验 ±1.96 个标准差、传感器系统偏置，典型宽度：做过 VO₂ max 校准时约 ±1–2 岁，没做时约 ±4 岁。三个主要来源是风险比的置信区间、指标重叠与 Gompertz 斜率。"
+                en: "Body age is a comparison, not a measurement to the year. Each week's number is stored with a range, which the app doesn't show: typically about ±2–3 years with a VO₂ max calibration and about ±4–6 years without one. The range combines the 95% confidence intervals of each hazard ratio, the low and high ends of the retention ratios, b ∈ [0.085, 0.10], ±1.96 standard deviations of the Kalman posterior, and systematic sensor bias. Without a calibration, the biggest part is the watch's estimate of VO₂ max.",
+                zhHans: "身体年龄是一次比较，不是精确到一岁的测量。每周的数字都带着一个区间一起存下，app 不显示它：典型宽度是做过 VO₂ max 校准时约 ±2–3 岁，没做时约 ±4–6 岁。区间合起来的是：各风险比的 95% 置信区间、保留比的上下端、b ∈ [0.085, 0.10]、卡尔曼后验 ±1.96 个标准差、传感器系统偏置。没做校准时，最大的一块是手表对 VO₂ max 的估计。"
             ),
             LocalizedCopy(
-                en: "The app uses a numeric range rather than words like \"about\" or \"maybe\": numeric ranges don't erode trust, while verbal vagueness does (van der Bles 2020).",
-                zhHans: "用数值区间，不用「大约」「可能」：数值区间不损害信任，口头的模糊才损害（van der Bles 2020）。"
+                en: "The range stays off the page because most of it is the same every week, so it can't tell you whether you are changing. Where the number goes over a few months can.",
+                zhHans: "区间不上页面，是因为它大半每周都一样，说明不了你有没有变化；看数字在几个月里往哪走，才看得出。"
             ),
             LocalizedCopy(
-                en: "The displayed whole number has hysteresis: it only changes when the posterior mean crosses x.5 and stays on the same side for two weekly updates in a row, or when the cumulative change exceeds that measure's minimal detectable change (MDC95). Baseline age updates once a week, on Mondays, and is frozen the rest of the time.",
-                zhHans: "显示的整数有滞后：后验均值越过 x.5、且连续两次周更都在同侧，或累计变化超过该指标的最小可检测变化（MDC95），才改显示。基准年龄每周一更新一次，其余时间冻结。"
-            ),
-            LocalizedCopy(
-                en: "When the range is wide the figure is drawn slightly faded: fully solid when the half-width is within 1.5 years, and at 0.7 opacity when it's 3 years or more.",
-                zhHans: "区间宽时小人略虚：区间半宽 1.5 岁以内全实，3 岁及以上不透明度 0.7。"
+                en: "The displayed whole number has hysteresis: it only changes when the posterior mean crosses x.5 and stays on the same side for two weekly updates in a row, or when the cumulative change exceeds that measure's minimal detectable change (MDC95). Body age updates once a week, on Mondays, and is frozen the rest of the time.",
+                zhHans: "显示的整数有滞后：后验均值越过 x.5、且连续两次周更都在同侧，或累计变化超过该指标的最小可检测变化（MDC95），才改显示。身体年龄每周一更新一次，其余时间冻结。"
             ),
         ]),
         MethodsSection(
             topic: .vo2Calibration,
-            title: LocalizedCopy(en: "Without a VO₂ max calibration, the range is wider", zhHans: "没做 VO₂ max 校准时区间更宽"),
+            title: LocalizedCopy(en: "A lab VO₂ max corrects for your watch", zhHans: "实测的 VO₂ max 可以校正手表"),
             paragraphs: [
                 LocalizedCopy(
                     en: "Apple Watch's VO₂ max is an estimate, and the direction of its systematic error varies by person: in highly fit people it underestimates by about 6 mL/kg/min, while across a broad range of fitness the average error is only about 1.4.",
                     zhHans: "Apple Watch 的 VO₂ max 是估计值，系统偏差方向因人而异：高体能人群约低估 6 mL/kg/min，宽体能样本的平均偏差只有约 1.4。"
                 ),
                 LocalizedCopy(
-                    en: "Without a calibration value from a lab or running test, the age range carries an extra bias term of about ±2.6 years. Once you enter a measured value in Settings, the app computes the offset from your watch's average estimate over the 60 days before you entered it, stores it, and never recalculates it; recalculating every week would pin VO₂ max to the lab value forever and miss any later change.",
-                    zhHans: "没有实验室或跑步测试的校准值时，年龄区间多带一项约 ±2.6 岁的偏置区间。在设置页填一次实测值后，app 用「填入当时」手表近 60 天的平均估计算出偏差并存下来，之后不再重算——每周重算会把 VO₂ max 永远钉在实验室值上，跟踪不到之后的变化。"
+                    en: "When the watch reads low for you, body age reads older than it should. Once you enter a measured value from a lab or running test in Settings, the app computes the offset from the cardio fitness it counts at that moment (your watch's average over the last 60 days), stores it, and never recalculates it; recalculating every week would pin VO₂ max to the lab value forever and miss any later change. Without a measured value, the stored range carries an extra bias term of about ±2.6 years.",
+                    zhHans: "手表对你偏低时，身体年龄就会偏大。在设置页填一次实验室或跑步测试的实测值后，app 用「填入当时」算进去的心肺适能（手表近 60 天的平均）算出偏差并存下来，之后不再重算——每周重算会把 VO₂ max 永远钉在实验室值上，跟踪不到之后的变化。没有实测值时，存下的区间多带一项约 ±2.6 岁的偏置。"
                 ),
             ]
         ),
+        MethodsSection(topic: .shrinkage, title: LocalizedCopy(en: "Shrinkage factor s(age)", zhHans: "收缩系数 s(年龄)"), paragraphs: [
+            LocalizedCopy(
+                en: "The older you are, the less remaining life the same hazard ratio stands for: risk-equivalent age is an upper bound on the difference in remaining life (Pang & Hanley 2021). So microlives, which count time, are multiplied by a shrinkage factor: 1.0 under 45, 0.9 for 45–54, 0.8 for 55–64, and 0.7 for 65 and older.",
+                zhHans: "年龄越大，同样的风险比对应的剩余寿命越少——风险等效年龄是剩余寿命差的上界（Pang & Hanley 2021）。微生命算的是时间，所以要乘一个收缩系数：45 岁以下 1.0，45–54 岁 0.9，55–64 岁 0.8，65 岁及以上 0.7。"
+            ),
+            LocalizedCopy(
+                en: "Body age isn't multiplied by it (since age engine 3.8.0). It is a difference in age, and the same hazard ratio is worth about the same number of years at every age.",
+                zhHans: "身体年龄不乘它（年龄引擎 3.8.0 起）：它是年龄的差，同样的风险比在哪个年龄都差不多值同样的岁数。"
+            ),
+        ]),
         MethodsSection(
             topic: .remainingLifeExpectancy,
             title: LocalizedCopy(en: "Remaining life expectancy and life tables", zhHans: "剩余寿命期望与寿命表"),

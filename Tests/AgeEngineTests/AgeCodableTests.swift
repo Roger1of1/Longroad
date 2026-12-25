@@ -15,6 +15,12 @@ struct AgeCodableTests {
         return try JSONDecoder().decode(T.self, from: data)
     }
 
+    private func json<T: Encodable>(_ value: T) throws -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try #require(String(data: try encoder.encode(value), encoding: .utf8))
+    }
+
     @Test("AgeInputs 往返：含全部可选字段与乱序字典")
     func ageInputsRoundTrip() throws {
         let inputs = AgeInputs(
@@ -67,14 +73,21 @@ struct AgeCodableTests {
     @Test("估计与滞后状态 Codable 往返")
     func estimateAndLagStateRoundTrip() throws {
         var lag = DisplayLagState()
-        let estimate = WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), gateIsCalibrating: false, weekIndex: 2934)
+        let estimate = WeeklyAgeUpdater.update(&lag, inputs: makeTypicalInputs(), scoredNights: 30, gateIsCalibrating: false, weekIndex: 2934)
         #expect(try roundTrip(estimate) == estimate)
         #expect(try roundTrip(lag) == lag)
         #expect(try roundTrip(DisplayLagState()) == DisplayLagState())
         // 校准中的估计（displayedDelta nil）
         var frozen = DisplayLagState()
-        let calibrating = WeeklyAgeUpdater.update(&frozen, inputs: makeTypicalInputs(), gateIsCalibrating: true, weekIndex: 1)
+        let calibrating = WeeklyAgeUpdater.update(&frozen, inputs: makeTypicalInputs(), scoredNights: 30, gateIsCalibrating: true, weekIndex: 1)
         #expect(try roundTrip(calibrating) == calibrating)
+        // AgeEngine 3.7.1: an estimate says what is missing for a number, and only then has the key.
+        let waiting = WeeklyAgeUpdater.update(&frozen, inputs: makeTypicalInputs(), scoredNights: 6, gateIsCalibrating: true, weekIndex: 1)
+        #expect(waiting.missing == .nights)
+        #expect(try roundTrip(waiting) == waiting)
+        #expect(try json(waiting).contains("\"missing\":\"nights\""))
+        #expect(try !json(estimate).contains("missing") && !json(calibrating).contains("missing"))
+        #expect(BaselineAgeEstimate.Missing.allCases.map(\.rawValue) == ["cardioFitness", "nights"], "stored names")
         // 区间字段齐全：往返后派生的 lower / upper 与 halfWidth 相同
         let interval = AgeIntervalPropagator.interval(AgeInputs(profile: makeProfile(), metrics: [.vo2Max: observation(50)]))
         let decoded = try roundTrip(interval)
@@ -115,6 +128,8 @@ struct AgeCodableTests {
         let json = try #require(String(data: reencoded, encoding: .utf8))
         #expect(!json.contains("systolicBP") && !json.contains("hypertension"))
         #expect(try JSONDecoder().decode(BaselineAgeEstimate.self, from: reencoded) == estimate)
+        // Nothing stored before 3.7.1 says what is missing: it decodes to nil and keeps the number it showed.
+        #expect(estimate.missing == nil)
         // A calibrating estimate has no displayedDelta key (the synthesized encoder's encodeIfPresent) and decodes too.
         let calibrating = Self.estimate360.replacingOccurrences(of: "\"displayedDelta\":-3,", with: "")
         #expect(try JSONDecoder().decode(BaselineAgeEstimate.self, from: Data(calibrating.utf8)).displayedDelta == nil)

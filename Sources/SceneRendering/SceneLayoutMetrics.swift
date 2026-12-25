@@ -124,11 +124,13 @@ enum SceneLayoutMetrics {
         /// line (about 50 pt) and the Notebook's handle with its air (62 pt: a 5 pt grabber, 7 pt, a 17 pt caption, 16 pt above
         /// and below). It binds on a 375 x 667 pt screen (0.715 of the height) and on a 390 x 844 pt one (0.742), not on the
         /// 402 x 874 pt reference. Kept when the notes left the scene Home (1 December 2026, D-UI-23), so the composition did not
-        /// move: the handle now has the room to itself (`SceneNotebookHandle.bandTop`).
+        /// move. Since 25 December 2026 (D-UI-25) the foot's card holds the key row too, 53 pt of this room, and the Notebook's
+        /// grabber stands in the rest (`SceneNotebookHandle.bandTop`; its caption is gone).
         static let groundRoom: Double = 112
         /// The actions strip's nominal reach over the bottom safe-area inset at the default text size (pt): its 64 pt card and the
         /// 14 pt under it (the Mac screenshots of 63f4ba13: the card's top 106 pt over the bottom edge of a 402 x 874 pt screen,
-        /// 78 pt on a 375 x 667 pt one). A fixed metric of the foot, so the picture never waits for the strip's measure.
+        /// 78 pt on a 375 x 667 pt one). A fixed metric of the foot, so the picture never waits for the strip's measure; the key
+        /// row over the buttons is not in it, because it stands in `groundRoom`.
         static let footReach: Double = 78
         /// How far the foot sits into the bottom safe-area inset (pt): `HomeScenePage` pads the strip by the inset less 6.
         static let footInsetOverlap: Double = 6

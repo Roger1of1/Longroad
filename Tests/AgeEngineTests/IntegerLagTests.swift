@@ -164,6 +164,35 @@ struct IntegerLagTests {
         #expect(state.weekIndex == 3)
     }
 
+    // MARK: - commitAtOnce (AgeEngine 3.8.0)
+
+    @Test("commitAtOnce shows the rounded number whatever the state holds, in the week the state has already seen; the lag goes on from there")
+    func commitAtOnceSkipsTheLag() {
+        var state = DisplayLagState()
+        IntegerLag.update(&state, delta: 3.2, levels: steady, weekIndex: 7)
+        let levels: [AgeMetric: Double] = [.vo2Max: 46, .sleepRHR: 57, .sleepRegularity: 81]
+        #expect(IntegerLag.commitAtOnce(&state, delta: -1.6, levels: levels, weekIndex: 7) == -2)
+        #expect(state == makeLagState(displayed: -2, lastRounded: -2, levels: levels, weekIndex: 7))
+        // As after a first showing: one crossing waits, the second changes.
+        #expect(IntegerLag.update(&state, delta: -2.6, levels: levels, weekIndex: 7) == -2, "the same week")
+        #expect(IntegerLag.update(&state, delta: -2.6, levels: levels, weekIndex: 8) == -2)
+        #expect(IntegerLag.update(&state, delta: -2.6, levels: levels, weekIndex: 9) == -3)
+    }
+
+    @Test("commitAtOnce on an empty state is a first showing; an older week's settlement shows its number and does not move the week back")
+    func commitAtOnceKeepsTheLaterWeek() {
+        var empty = DisplayLagState()
+        #expect(IntegerLag.commitAtOnce(&empty, delta: 2.5, levels: steady, weekIndex: 4) == 3)
+        #expect(empty == makeLagState(displayed: 3, lastRounded: 3, levels: steady, weekIndex: 4))
+
+        var ahead = makeLagState(displayed: 1, lastRounded: 1, levels: steady, weekIndex: 9)
+        #expect(IntegerLag.commitAtOnce(&ahead, delta: 4.4, levels: steady, weekIndex: 8) == 4)
+        #expect(ahead.weekIndex == 9)
+        // Week 9 has been counted, so asking for it again changes nothing.
+        #expect(IntegerLag.update(&ahead, delta: 5.2, levels: steady, weekIndex: 9) == 4)
+        #expect(ahead.lastRounded == 4)
+    }
+
     @Test("MDC95 比较只看两边都有的指标；新出现的指标不触发")
     func mdcIgnoresMetricsMissingOnEitherSide() {
         var state = DisplayLagState()

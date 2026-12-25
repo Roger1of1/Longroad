@@ -4,7 +4,7 @@ import Foundation
 /// 依次点几下（`taps`），落到锚点元素（屏级 `AccessibilityID`，或只在那一状态出现的元素）出现为止。附件命名 `<屏>_<语言>_<深浅>_<字号>`。
 ///
 /// 缺省跑 en、zh-Hans × 浅色 × 默认字号（定了深浅的站如 `checkInDark` 按自己的深浅拍，定了字号的站如 `home-moreLong` 按自己的字号拍），另加 `alsoDark` 的站各一张英文深色（`darkExtras`）：
-/// 276 launches, counted on 25 December 2026（117 stops in both languages, 16 in English only, 26 English dark extras；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`，6 the Notebook's fit, `notebookFitStops`，15 the sample day's, `sampleStops`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
+/// 283 launches, counted on 25 December 2026（119 stops in both languages, 18 in English only, 27 English dark extras；其中 9 站是公开版 `public-*`，6 站是 Beta 版 `beta-*`，5 站是「See an example」`example-*`，6 the Notebook's fit, `notebookFitStops`，15 the sample day's, `sampleStops`），收口脚本每次都跑、全部带回 `docs/ui-screenshots/`；`DV_SCREENSHOT_TOUR_ONLY` 只跑列出的站（`selectedStops`）；
 /// 环境变量 `DV_SCREENSHOT_TOUR_FULL=1`（`xcodebuild` 前缀
 /// `TEST_RUNNER_` 传进测试进程）跑全矩阵：en、zh-Hans、伪语言（en + `-NSDoubleLocalizedStrings YES`，每个字串加倍，查截断）× 浅、深 × 默认、AX5（the largest size; named "AX3" until 30 November 2026, `LaunchScenario.ContentSize`）。
 enum ScreenshotTour {
@@ -367,6 +367,30 @@ enum ScreenshotTour {
         Stop(
             name: "home-scene-largestText", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor, size: .ax5,
             arguments: LaunchScenario.sceneHomeArguments
+        ),
+        // An answer standing (25 December 2026, D-UI-25): the first touch on a cell of the key row, held by the tour's still mode.
+        // Recovery on the steep rainy day, light and dark: the words, the pen line under them, the road's stronger line and the
+        // cell in blue. The person's answer on the smallest phone, where its sentence breaks after the first clause and the words
+        // come nearest his head; Energy's at the largest text size, where the cells are marks alone and the words scroll. And Home
+        // as on a new phone, with the line that says it can be touched.
+        Stop(
+            name: "home-scene-answerRecovery", scenario: .homeSteepRain, taps: [AccessibilityID.Scene.keyCell("hill")],
+            tapRoot: LaunchScenario.sceneSettledAnchor, anchor: AccessibilityID.Scene.answer,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "home-scene-answerYou-small", scenario: .homeOldTimer, taps: [AccessibilityID.Scene.keyCell("you")],
+            tapRoot: LaunchScenario.sceneSettledAnchor, anchor: AccessibilityID.Scene.answer,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
+        ),
+        Stop(
+            name: "home-scene-answerEnergy-largestText", scenario: .homeCalibrated, taps: [AccessibilityID.Scene.keyCell("sky")],
+            tapRoot: LaunchScenario.sceneSettledAnchor, anchor: AccessibilityID.Scene.answer, size: .ax5,
+            arguments: LaunchScenario.sceneHomeArguments, englishOnly: true
+        ),
+        Stop(
+            name: "home-scene-hint", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.touchHintArguments, englishOnly: true
         ),
         Stop(
             // The first run in a build with WHOOP: the sample day with the history's thin rule under the sentence (until 25 December 2026

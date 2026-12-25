@@ -209,7 +209,7 @@ final class SampleDayTests: XCTestCase {
         for language in ["en", "zh-Hans"] {
             for day in ["rested", "usual", "wornOut"] {
                 expectFit(.fresh, LaunchScenario.sampleDayArguments(day), choosing + start, language)
-                expectFit(.homeLookingAround, LaunchScenario.sampleDayArguments(day) + ["-DVTouchHint", "YES"], looking, language)
+                expectFit(.homeLookingAround, LaunchScenario.sampleDayArguments(day) + LaunchScenario.touchHintArguments, looking, language)
             }
             expectFit(.fresh, [], choosing + start, language)
             expectFit(.homeFirstRun, ["-DVFirstPicture", "stale"], waiting, language)
@@ -227,8 +227,9 @@ final class SampleDayTests: XCTestCase {
             let control = Self.element(identifier, in: app)
             XCTAssertTrue(control.waitForExistence(timeout: AppLaunch.timeout) && control.isHittable, "\(name): \(identifier)")
         }
-        AppLaunch.assertWordsKeepOffTheFigure(
-            [AccessibilityID.Scene.chromeLine, AccessibilityID.Sample.line, AccessibilityID.Sample.needs], in: app, name
+        AppLaunch.expectWords(
+            [AccessibilityID.Scene.chromeLine, AccessibilityID.Sample.line, AccessibilityID.Sample.needs],
+            offTheFigure: AppLaunch.figureZones(in: app, name), name, in: app
         )
         app.terminate()
     }

@@ -18,7 +18,8 @@ public enum MicrolifeConverter {
 
     // MARK: - k
 
-    /// k(age, sex) = 17,532 × s(age) / (RLE × 365.25)。s(age) 用基准年龄的收缩表（`BaselineAgeCalculator.shrinkage`）。
+    /// k(age, sex) = 17,532 × s(age) / (RLE × 365.25)。s(age) is `BaselineAgeCalculator.shrinkage`, the table body age read too until
+    /// AgeEngine 3.7.1; since 3.8.0 it is read here only, and k is bit for bit what it was.
     public static func k(ageYears: Double, sex: Sex, lifeTable: LifeTable) -> Double {
         let rle = lifeTable.remainingLifeExpectancy(sex: sex, ageYears: ageYears)
         let shrinkage = BaselineAgeCalculator.shrinkage(ageYears: ageYears)

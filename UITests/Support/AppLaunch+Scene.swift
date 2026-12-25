@@ -1,14 +1,18 @@
 import XCTest
 
-/// What the scene Home's suites read off its picture, by DEBUG's marks (`LaunchScenario.sceneMarksArguments`).
+/// Whether the scene Home's words keep off the figure, by DEBUG's marks of where his frames reach (`LaunchScenario.sceneMarksArguments`).
 extension AppLaunch {
 
     /// The text column's least air over the figure's reach (`SceneTextColumn.figureClearance`, 8 pt), less a point for the frames'
     /// rounding.
-    static let figureClearance: CGFloat = 7
+    private static let figureClearance: CGFloat = 7
 
-    /// Where the figure's frames reach, the highest zone first, each grown by the air the words keep. Empty without the marks.
-    static func figureZones(in app: XCUIApplication) -> [CGRect] {
+    /// Where the figure's frames reach, the highest zone first, each grown by the air the words keep. The column is measured on its first
+    /// frame and moves into its scroll view on the next, so the page settles before anything is measured.
+    static func figureZones(in app: XCUIApplication, _ name: String, file: StaticString = #filePath, line: UInt = #line) -> [CGRect] {
+        let first = element(AccessibilityID.Scene.figureReach(0), in: app)
+        XCTAssertTrue(first.waitForExistence(timeout: timeout), "\(name): the figure's reach is marked", file: file, line: line)
+        settle()
         var zones: [CGRect] = []
         while true {
             let zone = element(AccessibilityID.Scene.figureReach(zones.count), in: app)
@@ -17,16 +21,12 @@ extension AppLaunch {
         }
     }
 
-    /// Fails for each of `words` (identifiers) that stands on the picture and meets the figure's reach; where the words scroll in a view
-    /// of their own instead, that view must end above the figure. Failures are reported at the caller's line.
-    static func assertWordsKeepOffTheFigure(
-        _ words: [String], in app: XCUIApplication, _ name: String, file: StaticString = #filePath, line: UInt = #line
+    /// The words over the picture (`identifiers`, those that are there) keep off every one of the figure's `zones`, where they stand on
+    /// it; where they scroll, the scroll view ends above him.
+    static func expectWords(
+        _ identifiers: [String] = [AccessibilityID.Scene.chromeLine], offTheFigure zones: [CGRect], _ name: String, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
     ) {
-        let first = element(AccessibilityID.Scene.figureReach(0), in: app)
-        XCTAssertTrue(first.waitForExistence(timeout: timeout), "\(name): the figure's reach is marked", file: file, line: line)
-        // The column is measured on its first frame and moves into its scroll view on the next.
-        settle()
-        let zones: [CGRect] = figureZones(in: app)
         XCTAssertFalse(zones.isEmpty, "\(name): zones", file: file, line: line)
         let scroll = element(AccessibilityID.Scene.textScroll, in: app)
         if scroll.exists {
@@ -36,12 +36,13 @@ extension AppLaunch {
             )
             return
         }
-        for identifier in words {
-            let one = element(identifier, in: app)
-            guard one.exists else { continue }
+        XCTAssertTrue(element(AccessibilityID.Scene.chromeLine, in: app).exists, "\(name): the words", file: file, line: line)
+        for identifier in identifiers {
+            let words = element(identifier, in: app)
+            guard words.exists else { continue }
             for zone in zones {
                 XCTAssertFalse(
-                    one.frame.intersects(zone), "\(name): \(identifier) at \(one.frame) meets the figure's reach at \(zone)",
+                    words.frame.intersects(zone), "\(name): \(identifier) at \(words.frame) meets the figure's reach at \(zone)",
                     file: file, line: line
                 )
             }

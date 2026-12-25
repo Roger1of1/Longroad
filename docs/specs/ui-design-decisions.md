@@ -764,7 +764,8 @@
   3. **The first screen after install is the picture itself,** on a sample day with three choices (Rested, Usual, Worn out). No tutorial. "Use my data" or
      "Look around first": whoever looks around first is asked for nothing.
   4. **Nothing needs a tap to be revealed.** Body age opens at once: one number, "By our formula, your body age is", without a range, a band or
-     "on par". One switch in Settings hides it.
+     "on par". One switch in Settings hides it. The number itself is less cautious with AgeEngine 3.8.0 (plan section 4; needs Roger's yes): a typical person reads
+     about their real age instead of two years older, a fit one younger. Without a cardio fitness reading there is no number.
   5. **The widget says one sentence and answers a tap:** its sky carries the day's sentence; touching the person says why (You today, Recovery, Energy in
      turn). He walks by day and sits only for a reason.
 - **What it replaces.** D-UI-10 item 7 and A4 (body age hidden on every visit) and D-UI-14 item 1's veil; D-UI-12's page headings for these readings and its

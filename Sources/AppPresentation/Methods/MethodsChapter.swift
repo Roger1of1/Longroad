@@ -30,9 +30,9 @@ public enum MethodsChapter: String, Sendable, Equatable, CaseIterable, Identifia
         .readingTheScene, .figureAge, .dataSources, .deviceMigration,
         .acuteBenignCauses, .transientImmuneCost, .alcohol, .nightShift,
         .forecastModel,
-        .howBodyAgeIsFigured, .coefficients, .shrinkage, .retentionAndOverlap, .referencePopulation, .uncertainty, .vo2Calibration,
+        .howBodyAgeIsFigured, .coefficients, .retentionAndOverlap, .referencePopulation, .uncertainty, .vo2Calibration,
         .sleepRegularityApproximation,
-        .remainingLifeExpectancy, .microlifeLimits, .activityRecognitionLag,
+        .shrinkage, .remainingLifeExpectancy, .microlifeLimits, .activityRecognitionLag,
         .experimentPower,
     ]
 
@@ -45,10 +45,11 @@ public enum MethodsChapter: String, Sendable, Equatable, CaseIterable, Identifia
             .slope
         case .forecastModel:
             .weather
-        case .howBodyAgeIsFigured, .coefficients, .shrinkage, .retentionAndOverlap, .referencePopulation, .uncertainty, .vo2Calibration,
+        case .howBodyAgeIsFigured, .coefficients, .retentionAndOverlap, .referencePopulation, .uncertainty, .vo2Calibration,
              .sleepRegularityApproximation:
             .bodyAge
-        case .remainingLifeExpectancy, .microlifeLimits, .activityRecognitionLag:
+        // s(age) multiplies microlives only, since AgeEngine 3.8.0: it stands beside the remaining life expectancy they divide by.
+        case .shrinkage, .remainingLifeExpectancy, .microlifeLimits, .activityRecognitionLag:
             .todaysRoad
         case .experimentPower:
             .focus

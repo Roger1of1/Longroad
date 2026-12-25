@@ -5,6 +5,8 @@ import Foundation
 ///
 /// Three equal cells share the foot card. The words keep one line each and shrink a little where they must, never under
 /// `smallestScale`; where even that is too wide (larger text on a narrow phone) the cell gives its picture up and keeps the words.
+/// A label with a shorter form is drawn a little smaller before it gives way to it: "7-night recovery" is what stops the question why
+/// one bad night makes no hill, and the commonest phones miss it by a point or two.
 /// The picture's piece keeps its size: larger text is for reading, and needs the room.
 public enum SceneKeyRowFit {
     /// The piece of the picture, a square.
@@ -17,6 +19,9 @@ public enum SceneKeyRowFit {
     public static let cellGap: Double = 4
     /// The least a word is shrunk to.
     public static let smallestScale: Double = 0.7
+    /// The step between a label's full form and its shorter one: the full form at this share of its size, a size of its own
+    /// (`NotebookFont.captionTight`), because `ViewThatFits` goes by the width a text asks for, not by what it could shrink to.
+    public static let tightLabelScale: Double = 0.9
     /// The value's type size at the default text size (`NotebookFont.emphasis`).
     public static let valueSize: Double = 15
     /// The widest value, in its own type sizes (ems): "和平常一样"; the widest English one is "Moved more", 4.9.
