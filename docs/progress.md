@@ -573,6 +573,17 @@ app's own hill came with lane H, below.
   under its week ("Week of Dec 21") instead of a Monday on which nothing was worked out; the first week of a new formula says why the number may have jumped; somebody
   without a birthday or a sex in Health is asked for them, where the public build asked for a week of nights for ever; the public build's two first-days timelines have
   body age after a week of nights; lane B's way back names three passages of Methods that a revert brings back without a conflict.
+- **The rest of what they found, mended by the lanes that built it** (each finding read against the code first, and a commit of its own; the notes have the lists):
+  - *What was untrue.* After a night without the watch, the night before it was drawn and told as last night's: a settled night is "last night" for twenty hours now
+    (`AppCore.LastNight`), and after that nothing speaks of it. The walk's sum on Home was an ordinary day's, not today's. In the evening the widget could name a time that had passed.
+    People without a WHOOP read "Awaiting WHOOP score". Over somebody who sat and read, the widget said "Take a 25-min walk".
+  - *What was silent.* On a day without advice (most days of the first six weeks) Home had no word at all; now the person says it, else the sky, else the hill. A dashed road says which of three
+    things it is. VoiceOver heard only the widget's first line, never the answer.
+  - *What Health was asked for.* After "Delete all data" an unlock on the first screen read and stored the person's nights before anything was answered; nothing is read before
+    the answer now, by any way in (`HealthConsentGuardTests` holds it at the source). Whoever refused at first and allowed later never got the ninety days of history, because
+    HealthKit answers a refusal like an empty record. Apple's sheet swiped away left "Drawing your own day now" standing until the next launch.
+  - *One rule for a time that is estimated:* the quarter hour it falls on, or the next one, on every surface. Home had the nearest one, so it could say "until about 2:45 PM" where the widget said
+    "until 3 PM". And one half hour for "as usual": hours stand for "slept less" only beyond it, on Home and in Details as on the widget.
 - One rule each for two numbers that Home and the widget both print (from lane E): the week's recovery beside the usual
   (`ReadinessSummary.shareOffUsual`) and the steps of a typical day (`TypicalSteps`).
 - Checked on the joined tree before the last five lanes came in (`65fe5833`): the app's type-check clean in every configuration, 3,503 Linux tests with one failure,

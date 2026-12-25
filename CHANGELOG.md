@@ -76,7 +76,19 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     The tester's line, the stopwatch and the previews are in the Internal build alone. `LONGROAD_STILL_WIDGET`, set nowhere, builds a
     widget that does not move;
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
-    the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md)).
+    the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md));
+  - what four independent reviews found on 25 December, mended (the plan's 3.14). A night is "last night" for twenty hours after it ended; after
+    that Home, Details and the widget give no age, reason, hours or advice from it, where a night without the watch used to bring back
+    the one before as last night's. On a day without advice Home speaks all the same: the person's sentence, else the sky's, else the
+    hill's. "That brings today to about 8,300 steps" adds the walk to where today is heading, not to an ordinary day. A missing
+    recovery reading is "Waiting", "Learning" or "No reading", by its cause. The widget: before the first settled night it asks for the watch and
+    names WHOOP only to somebody who wears one; during a focus session its line is the session's ("Focus until 10:22 AM"); hours stand
+    beside a young or an old day only where they differ from the usual by more than half an hour; VoiceOver hears the line and its answer
+    together. A time that energy lasts is said to the quarter hour it falls on or the next one, the same on Home, in Details and on the
+    widget. Whoever refuses Health and allows it later gets the ninety days of history (until now the empty answer was final), and reads "No nights
+    found yet" until then. Nothing is read from Health, and nothing drawn from it, before the first screen is answered, "Delete all data"
+    included; Apple's sheet swiped away leaves "Use my data" where it stood. On the first day the sample stays while the only night on record is
+    long over. "Remind me then" leads to the system's settings where notifications are refused.
   - Changed outputs:
     - AgeEngine 3.7.0 → 3.7.1 (`6823e435`): when there is a number (`BaselineAgeEstimate.missing`, optional, not encoded when nil); the
       first weeks' sleeping heart rate is the nights' mean. No arithmetic moves.
@@ -90,7 +102,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     - SceneEngine 3.14.0 → 3.15.0 (`1548dbe8`): `figureOpacity` is always 1 (until now 0.7 to 1 by the width of the body-age
       interval), and `figureAgeCause` is new beside the figure's age level (optional, not encoded when nil). Lane E's additions under the
       same version, for the widget's words: when the age was recorded (`SceneSnapshot.figureAgeSetAt`), what the day's sentence asks for
-      (`advice`, `eveningAdvice`) and the day's numbers beside the usual ones (`readout`), all optional and not encoded when nil. The scene grids'
+      (`advice`, `eveningAdvice`), the day's numbers beside the usual ones (`readout`) and until when its night is "last night"
+      (`lastNightUntil`, `AppCore.LastNight`), all optional and not encoded when nil. A picture refreshed after that moment has no figure age, cause,
+      advice or night's hours; the hill and the sky stay. The scene grids'
       fingerprints moved (`MorningTierGoldenTests`' two grids, `RecoveringSceneTests`'), and each test still gives the old value
       with the fade put back. No replay number moves (the replay lab reads no scene).
     - `AppPreferences.healthChoice` (no version of its own): what was said about Health on the first screen, "requested" or "deferred";
@@ -104,6 +118,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     - "How do you feel?" is version 2 of both its questions (`InsightsConstants.CheckIn`), because the words of the answers changed. The stored numbers stay 1 to 5,
       an answer counts in the picture as before (`SceneConstants.Scene.CurrentEnergy.questionVersions`), and the closed evaluation of the energy answers
       keeps to version 1. No stored byte of an old answer moves.
+    - The backfill's record of a resource carries how many nights counted (`BackfillResourceProgress.scored`, no version of its own; optional, not
+      encoded when nil), so that an empty first reading is asked again and a full one is not.
     - `widget.tap` in the App Group (no version of its own): a touch on the moving widget, its size, its time and how many were answered;
       Internal and Beta only, not in a backup, removed by "Delete all data".
     - SceneRendering 3.38.0 → 3.41.0 (`5f760d31`; 3.39.0 and 3.40.0 are the lines above): the ground's line, wash and shadow in every picture with a ground; the sky's piece nearer the middle on Recover's

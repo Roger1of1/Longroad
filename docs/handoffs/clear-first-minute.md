@@ -47,9 +47,13 @@ Each note has its decisions, its checks, and lists for the Mac and the phone.
 | C Home answers a touch | `claude/clear-home` | [note](../reviews/2026-12-25-clear-home.md) | in |
 | D The sample and first launch | `claude/clear-first-launch` | [note](../reviews/2026-12-25-clear-first-launch.md) | in |
 | E The widget speaks and answers | `claude/clear-widget` | [note](../reviews/2026-12-25-clear-widget.md) | in |
-| F Words, Details, pages, focus | `claude/clear-words` | [note](../reviews/2026-12-25-clear-words.md) | being finished |
+| F Words, Details, pages, focus | `claude/clear-words` | [note](../reviews/2026-12-25-clear-words.md) | in |
 | G The launch papers | `claude/clear-launch` | [note](../reviews/2026-12-25-clear-launch.md) | in |
 | H One straight hill | `claude/clear-slope` | [note](../reviews/2026-12-25-clear-slope.md) | in |
+
+After the lanes were in, four readers who had built none of it reviewed the whole (25 December, morning). What they found and what was decided is the plan's section 3.14;
+the lanes that had built a thing mended it, and each note says how. The three worst: the night before last told as last night's after a night without the watch; Health read
+before the first screen was answered, after "Delete all data"; and no history, ever, for somebody who refuses Health at first and allows it later.
 
 ## Versions
 
@@ -70,6 +74,12 @@ All stored additions are optional and left out of the encoding when they are nil
 7. **A word on the first screen, Home, Details, body age or the widget that changes** changes too in `docs/release/launch-shot-list.md`,
    `docs/field-validation.md` (item 84), `docs/release/pilot-tester-guide.md` and `docs/release/public-test.md`. They quote the screens.
 8. **English is the main language** (Roger, 24 December). Every sentence still has its Chinese.
+9. **A settled night is "last night" for twenty hours** after its main sleep ended (`AppCore.LastNight`; `SceneSnapshot.lastNightUntil`). After that no surface gives an age, a
+   reason, hours or advice from it. A new sentence about the night asks that rule first.
+10. **Nothing is read from Health before the first screen is answered** (`HealthConsent.admitsReading`). A new way in to the engine goes through `AppEnvironment.hub`;
+    `HealthConsentGuardTests` fails on any other.
+11. **A time that is estimated** is said by `ApproximateClock`: the quarter hour it falls on, or the next one. A time that is planned (a focus stretch, on the widget) is said to
+    the minute.
 
 ## What the Mac round has to show
 
@@ -94,6 +104,11 @@ against stub SDKs. New or changed tests worth reading first when something is re
   `FigureAgeReadoutTests`, `NotebookWeekTests`, `FocusSessionServiceTests`, `FeelCheckInServiceTests`, `SceneCurrentEnergyTests`, `SessionPresentationTests` and `AppCopyLanguageTests`;
   UI: `FocusSessionTests`, `CheckInTests`, `HomeTests` (a head in the week, the widget card, You today), `NotebookFitTests`, the audits `testHomeSceneFocus`, `testHomeSceneWalk` and
   `testNotebookWidgetCard`; the tour's `home-scene-focus`, `home-scene-focus-small`, `home-scene-walk` and `notebook-widget`.
+- **What the reviews changed** (all of it from the morning of 25 December): `SceneServiceTests`, `SceneLastNightTests` and `ExampleSampleDayTests` (the night's twenty hours; the
+  sample's steps), `BackfillLateAccessTests`, `OnboardingModelTests`, `SceneScreenModelTests` and `FirstDayPictureTests` (Health allowed late; a first night that is long over),
+  `ProfileSettingsModelTests`, `SceneScreenFocusTests` and `FocusPanelStateTests` ("Remind me then" where notifications are refused), `SceneVocabularyTests`, `SessionWithoutSceneTests`;
+  UI: `HomeAnswersTests` (`testADayWithoutASentenceIsToldByThePerson`, `testTheSkyUnderScrollingWordsHearsATap`), `SampleDayTests` (Apple's sheet without an answer), the
+  tour's `home-scene-noAdvice`.
 - **The replay lab:** `swift run -c release EngineReplayCLI --preset full --sri-only`, and `--preset holdout --sri-only`: the sections on sleep regularity must come out as
   they are recorded, apart from the version line.
 - **For Roger's decision on the formula:** `lr-inspect` on a copy of his phone's store; section 5 has the table "新旧公式对照", one real week through both.
@@ -107,7 +122,11 @@ One pass: [field-validation.md](../field-validation.md), item 84. What each lane
 - a widget's link opening Home on an answer (`longroad://scene?answer=recovery`, from Notes or Safari);
 - the card at the foot of Details that says how to put the picture on the Home Screen: it asks the system whether a widget is there, and goes when one is placed;
 - "Remind me then" in the middle of a first focus session, which brings the system's own question once;
-- answers that stay while VoiceOver or Switch Control is on.
+- answers that stay while VoiceOver or Switch Control is on; and VoiceOver on the widget, which reads the line with its answer;
+- a night without the watch: from the next morning on Home, Details and the widget say nothing of the night before, while the hill and the sky stay;
+- Health: Apple's sheet swiped away, or the phone locked under it ("Use my data" stands there again); refusing everything once, then allowing it in Settings (the ninety days of
+  history come in, and the first picture after them); "Delete all data", then a lock and an unlock on the first screen (the sample stays, nothing is read);
+- "Remind me then" where notifications were refused before: it opens the system's settings for Longroad.
 
 ## The dates
 

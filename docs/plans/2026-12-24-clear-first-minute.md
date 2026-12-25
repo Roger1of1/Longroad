@@ -229,6 +229,7 @@ This ends the endless "tomorrow" that people without a watch read today.
 
 **"What do I need?"** is `FirstRunDetailPage.swift` cut down to one card and one button:
 "An Apple Watch worn to sleep draws your hill, your sky and you." / 戴着 Apple Watch 睡觉，才能画出你的山坡、天空和小人。
+"Allow both sleep and heart rate in Health. With only one, no night counts." / 在健康 app 里，睡眠和心率都要允许读取。只允许一个，哪一晚都不算。
 "With only an iPhone, Longroad can count your steps, but it cannot draw your day." / 只有 iPhone 的话，能数步数，但画不出你的一天。
 "It takes a few weeks to learn your usual. Until then the hill is a dashed line." / 要几周才知道你平常什么样。在那之前，山坡先画成虚线。
 Button: "Check Health access" / 查看健康权限 (the Settings Health page).
@@ -906,10 +907,11 @@ rules below come from what they found; each was checked against the code first. 
 
 **(a) "Last night" is last night.** A settled night counts as last night for 20 hours after its main sleep ended (`AppCoreConstants.Scene.maximumAwakeSpan`).
 After that nobody prints its hours, and the person is the grown-up again, with "Last night: Waiting" on Home. The hill stays, because it reads seven
-nights, and the sky stays, because it is today's own forecast. A day without the watch is a day like others, not a dashed road.
+nights, and the sky stays, because it is today's own forecast. A day without the watch is a day like others, not a dashed road. The two hours stand for
+"slept less" or "slept more" only when they are more than half an hour apart, on every surface: inside that a night is "as usual".
 
-**(b) On the first day the sample stays** while the only settled picture is of a night that ended more than 20 hours ago. "Your own day comes tomorrow"
-must not be followed by a picture of last Monday.
+**(b) On the first day the sample stays** while the only settled picture is of a night that had been over for more than 20 hours when the history was read
+(`AppCore.FirstDayPicture`). "Your own day comes tomorrow" must not be followed by a picture of last Monday.
 
 **(c) Home always has a headline.** On a day without advice it is what the person would answer to a touch ("You slept less, so you look old today"); without
 a reading of the person, the sky's answer; without that, the hill's. The advice of the walk opens 42 days after the first scored night, so for
@@ -935,7 +937,9 @@ is the session's as well.
 
 **(g) No means no, in every state:** nothing reads Health before the first screen is answered, nor after "Look around first", a deletion and an unlock of
 the phone included. Whoever refuses in Apple's sheet reads "No nights found yet" with "What do I need?", not "Add your birthday and sex". Whoever allows
-it later gets the 90 days behind it.
+it later gets the 90 days behind it. Where Apple's sheet goes away without an answer (swiped away, or the phone locked under it), nothing is on its way:
+Home stands as after "Look around first", and "Use my data" brings the sheet back; the app does not by itself. "What do I need?" names heart rate beside
+sleep, because a night without it never counts, and Settings, You offers "Use my data" while nothing has been read.
 
 **(h) Body age** stands under the week it is from ("Week of Dec 21"), not under a day on which it was not worked out. In the first week of a new formula
 the quiet line under the number is "New formula, so your number may have jumped. From here it moves over months." Somebody whose birthday or sex is not
