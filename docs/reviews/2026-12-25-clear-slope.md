@@ -27,7 +27,8 @@ He does not move: the road, his size, his feet, his lean and the clips of the dr
 - Done: today's values written down and committed before the change (`c62b8c23`; they passed on the code before it); the line, the sky's
   rule, the flat Lock Screen widget, the landing removed; the tests changed to the new ground; the copies (Python, the renderers, the
   app probe); the pictures, looked at; the version; the merge of `claude/clear-first-minute` at `65fe5833` (lane A in it).
-- Next: the full checks on the merged code.
+- Reviewed by the lead and joined with `claude/clear-first-minute` at `1d821ce3` (25 December, 04:20 in Seattle).
+- Next: the full checks on the joined code (queued).
 - Open: nothing.
 - **For the merge: SceneRendering is 3.41.0 here.** The branch held 3.38.0, the plan keeps 3.39.0 for lane C's highlight, and lane E's
   paragraph asks for the number after it. Whoever merges the three keeps the highest number and gives lane E's paragraph its own.
