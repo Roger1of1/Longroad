@@ -829,6 +829,8 @@ does". Wins over 3.8.1, 3.8.2, 3.10 (h), 3.12 (a) and the hill's fact in 3.10 (b
 | the usual self without the numbers, no known reason, unwell, travelling | the day's line; else as in 3.8.2 | the same |
 
 The joke is for the first morning ("funny once", "not five mornings running"); from the second one on he is still old, and the line is the plain pair.
+Hours stand beside "so you're a kid" and "so you look old" only when the two are more than 30 minutes apart; nearer than that the same night is "as usual"
+on other mornings, so the line is the reason without them (25 December, after the outside review).
 
 An easy day that the hill asks for, on a morning of the usual self, keeps the day's line: "Low recovery: take it easy". **From eleven o'clock the day's line stands, in the words of Home**: "Take a 25-min walk" / 出门走 25 分钟.
 "Medium energy: walk for 25 min" is gone: "advice, or all I have energy for?".

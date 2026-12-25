@@ -112,6 +112,10 @@ Each finding was checked against the code first.
    changes the line before the energy itself does. It is rounded up there now: "until 3 PM".
    *Left, for whoever has Home's words.* Home says "until about 2:45 PM" for the same end until that has passed, so the two can be a quarter of an hour
    apart. They would agree if `ApproximateClock.quarterHour` rounded up for everyone.
+5. **22 minutes under the usual was "as usual" one morning and "so you look old" on another.** True: the daily age judges a night against its own
+   baseline, the usual beside it is the last weeks' mean, and any difference was enough. The hours stand beside a child or an old man now only
+   when the two are more than 30 minutes apart; else the line is the reason alone ("Slept less, so you look old"), and a touch leaves it.
+   *Left, for whoever has Home's words.* `SceneAnswer.slept` prints the two hours under "You slept less, …" at any difference.
 
 ## Checks
 

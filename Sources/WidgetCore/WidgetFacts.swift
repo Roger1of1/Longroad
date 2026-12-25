@@ -268,14 +268,16 @@ public enum WidgetFacts {
 
     // MARK: - The numbers
 
-    /// "Slept 5 h 50, usually 7 h 36". nil without the two numbers, and where they would contradict the reason of today's age: a child
-    /// for a longer night that is no longer than the usual one.
+    /// "Slept 5 h 50, usually 7 h 36". nil without the two numbers, and where they would not bear out the reason of today's age: a child
+    /// for a longer night, or an old man for a shorter one, that is within half an hour of the usual. On any other morning the widget
+    /// calls such a night "as usual".
     private static func nightPair(_ parameters: SceneParameters, language: CopyLanguage) -> String? {
         guard let night = parameters.readout?.night else { return nil }
         if parameters.figureAgeCause == .sleepLength {
+            let more: Int = night.asleepMinutes - night.usualMinutes
             switch parameters.figureAge {
-            case .child: guard night.asleepMinutes > night.usualMinutes else { return nil }
-            case .old: guard night.asleepMinutes < night.usualMinutes else { return nil }
+            case .child: guard more > NightHours.mostMinutesAsUsual else { return nil }
+            case .old: guard more < -NightHours.mostMinutesAsUsual else { return nil }
             case .middle, nil: break
             }
         }

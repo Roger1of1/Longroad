@@ -146,6 +146,32 @@ struct WidgetFactsTests {
         Self.check(bare, morning: true)
     }
 
+    /// An outside review of 25 December 2026: 22 minutes under the usual was "as usual" one morning and "so you look old" on another. The
+    /// record judges a night against its own baseline, the usual here is the last weeks' mean.
+    @Test("The hours stand beside his reason only where they bear it out, by more than the half hour that is \"as usual\" on other mornings")
+    func hoursThatBearTheReasonOut() {
+        let less = "Slept less, so you look old"
+        let more = "Slept more, so you’re a kid"
+        let nights: [(level: FigureAgeLevel, asleep: Int, line: String, hours: String?)] = [
+            (.old, 434, less, nil), (.old, 426, less, nil), (.old, 425, "Slept 7 h 05, so you look old", "Slept 7 h 05, usually 7 h 36"),
+            (.child, 486, more, nil), (.child, 487, "Slept 8 h 07, so you’re a kid", "Slept 8 h 07, usually 7 h 36"),
+        ]
+        for (level, asleep, line, hours) in nights {
+            for again in [false, true] {
+                let readout = Self.readout(night: Self.night(asleep), again: again)
+                let saying = Self.said(Self.picture(advice: Self.walk, age: level, cause: .sleepLength, readout: readout), morning: true)
+                // The second morning of one age has the two numbers at rest, where they may be said at all.
+                #expect(saying.rest.line == (again ? hours ?? line : line), "\(level), \(asleep) min, again \(again)")
+                #expect(saying.answer?.line == hours ?? line && saying.about == .person, "\(level), \(asleep) min, again \(again)")
+            }
+        }
+        // After the morning the hours do not come back with a touch either; under another reason they are only the night's.
+        let day = Self.picture(says: "In bed by 11 PM", advice: Self.bed, age: .old, cause: .sleepLength, readout: Self.readout(night: Self.night(434)))
+        #expect(Self.said(day).answer?.line == "In bed by 11 PM")
+        let late = Self.picture(says: "In bed by 11 PM", advice: Self.bed, age: .old, cause: .lateBedtime, readout: Self.readout(night: Self.night(434)))
+        #expect(Self.said(late).answer?.line == "Slept 7 h 14, usually 7 h 36")
+    }
+
     @Test("A morning with nothing to say about the night has the day's line: no known reason, unwell, travelling, no numbers, a word about the system")
     func theQuietMorning() {
         let pair = "Slept 5 h 50, usually 7 h 36"
