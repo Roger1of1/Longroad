@@ -124,10 +124,10 @@ private struct RhythmTierBlock: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// 档名（样稿 p-rhy「Flat · Go」）：坡名 · 档名，两个词就是首页坡度详情四档表的字（`ReadoutText`，只在那里写一次）。
+    /// 档名（样稿 p-rhy「Flat · Go」）：坡名 · 档名，两个词就是 Recovery 那一页的字（`ReadoutText`，只在那里写一次）。
     private var headText: Text {
         let slope = SlopeTier(tier: tier)
-        return Text("settings.rhythm.tierHead \(Text(ReadoutText.tierSlopeWord(slope))) \(Text(ReadoutText.tierWord(slope)))")
+        return Text("settings.rhythm.tierHead \(Text(ReadoutText.tierSlopeWord(slope))) \(Text(ReadoutText.recoveryWord(slope)))")
     }
 }
 

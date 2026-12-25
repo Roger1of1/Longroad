@@ -10,7 +10,7 @@ import os
 ///
 /// - `start`：`Activity.request`；用户关闭了 Live Activity 时抛 `ActivityKitPresenterError.disabled`，会话照常（服务只记日志）。
 ///   Every other Longroad activity is ended first, `.immediate`: one focus card at a time, so a finished session's card (up for
-///   15 minutes with its rating figures) is not left stacked under the new one.
+///   15 minutes with its rating faces) is not left stacked under the new one.
 /// - `update`：找不到活动无副作用。
 /// - `end`：`dismissalPolicy: .after(now + retention)`——收尾内容（成本句 + 自评按钮）保留 15 分钟；ActivityKit 之后不能再 update，
 ///   所以 AppCore 只在成本句到达后才调这里（Task 9 传下）。Only a card that is still running (`.active` or `.stale`) is ended: one

@@ -273,6 +273,7 @@ DECIDED = {
     ('dark/paths.json', 'icons', 'check'): 'C1：check 取 seed 331，不取深色样稿的 seed 181',
     ('onboarding/onb-paths.json', 'icons', 'walk'): 'C2：walk 取专注样稿的主角，不取引导样稿的火柴人',
     ('onboarding/onb-paths.json', 'icons', 'run'): 'C2：run 取专注样稿的主角（头带），不取引导样稿的火柴人',
+    ('focus/paths.json', 'icons', 'end'): 'the stop square is filled since 25 December 2026 (marks_session.py): the outline read as a tick box',
     ('focus/paths.json', 'figs', 'rate-drag'): FACES,
     ('focus/paths.json', 'figs', 'rate-tired'): FACES,
     ('focus/paths.json', 'figs', 'rate-okay'): FACES,

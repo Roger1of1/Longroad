@@ -2,8 +2,8 @@ import SwiftUI
 import WidgetCore
 
 /// 那一句之下的一块（锁屏与灵动岛展开态共用；样稿 `.sysbar`、`.la-rate`）：读段、走动段是一条系统进度条（运动会话没有）；
-/// 读书会话的走动段在进度条下另放五个分段自评小人（`segmentRatingTarget`，阶段 6 裁定 R-P6-11；D-UI-10 第 16 条）；
-/// 收尾且等自评时是五个评分小人（A3）。会话号取 `context.attributes.sessionID`。
+/// 读书会话的走动段在进度条下另放五张分段自评的脸（`segmentRatingTarget`，阶段 6 裁定 R-P6-11；D-UI-10 第 16 条）；
+/// 收尾且等自评时是五张评分的脸（A3）。会话号取 `context.attributes.sessionID`。
 ///
 /// 锁屏那一条与灵动岛展开态的高度都由系统封顶 160 pt，超出的部分从底下截掉——正好是能点的小人。所以放小人时收紧：
 /// 锁屏照样稿 `.la-rate` 的下边距 -6、进度条上方从 14 收到 8；灵动岛（`inIsland`）的小人小一号（`.island`），上方只空 6。
@@ -44,7 +44,7 @@ struct FocusActivityDetail: View {
         inIsland ? 0 : -6
     }
 
-    /// 进度条上方：样稿 `.sysbar` 的 14；下面还有分段自评小人时锁屏收到 8、灵动岛收到 6。
+    /// 进度条上方：样稿 `.sysbar` 的 14；下面还有分段自评的脸时锁屏收到 8、灵动岛收到 6。
     private var barTop: CGFloat {
         guard presentation.showsRatingFigures else { return 14 }
         return inIsland ? 6 : 8

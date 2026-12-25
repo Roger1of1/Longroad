@@ -39,4 +39,12 @@ struct FocusFirstUseTests {
         #expect(!FocusFirstUse.showsLines(introduced: false, onReadingStretch: false))
         #expect(!FocusFirstUse.showsLines(introduced: true, onReadingStretch: true))
     }
+
+    @Test("\"Remind me then\" stands beside a walk that is ahead, until one has begun or notifications have been asked for")
+    func reminder() {
+        #expect(FocusFirstUse.offersReminder(introduced: false, nextWalkMinutes: 5, notificationsRequested: false))
+        #expect(!FocusFirstUse.offersReminder(introduced: false, nextWalkMinutes: 5, notificationsRequested: true), "asked once")
+        #expect(!FocusFirstUse.offersReminder(introduced: false, nextWalkMinutes: nil, notificationsRequested: false), "nothing to say")
+        #expect(!FocusFirstUse.offersReminder(introduced: true, nextWalkMinutes: 5, notificationsRequested: false), "focus is known")
+    }
 }

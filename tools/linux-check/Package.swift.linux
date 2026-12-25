@@ -161,7 +161,7 @@ let package = Package(
                 "Scene/SceneHomeSketch.swift", "Scene/SceneChromeState.swift", "Scene/FirstRunStatus.swift", "Scene/SetupPrompt.swift",
                 "Scene/SceneNotice.swift", "Scene/SceneInkTable.swift", "Scene/CatalogLine.swift", "Scene/HeadlineBreak.swift",
                 "Scene/SceneAnswer.swift", "Scene/SceneDayAdvice.swift", "Scene/SceneKeyCell.swift", "Scene/SceneKeyRowFit.swift",
-                "Scene/SceneTouch.swift", "Scene/SceneTouchHint.swift", "Paywall/LockReason.swift",
+                "Scene/SceneSessionWords.swift", "Scene/SceneTouch.swift", "Scene/SceneTouchHint.swift", "Paywall/LockReason.swift",
             ]
         ),
         .testTarget(

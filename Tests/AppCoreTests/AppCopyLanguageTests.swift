@@ -83,7 +83,7 @@ struct AppCopyLanguageTests {
         #expect(chinese.allSatisfy { $0.title == "起身走走" && $0.body == "走 5 分钟" })
         #expect(english.map(\.id) == chinese.map(\.id) && english.map(\.id) == NotificationPlan.ids(for: state), "id 与语言无关")
         #expect(SessionProgress.Stage.allCases.map { SessionProgress(stage: $0, interval: start...start, countsDown: false).title(.en) }
-            == ["Reading", "Walk break", "Exercising"])
+            == ["Focusing", "Walk break", "Exercising"])
         let cost = FocusCost(elevationBPM: 10, slopePer10Min: 0, recoveryMinutes: 3, seatedMinutes: 95, hrCoverage: 1)
         let ended = FocusSessionState(
             id: state.id, kind: .reading, start: start, rhythm: state.rhythm, statusTier: .steady, plannedSegments: state.plannedSegments,

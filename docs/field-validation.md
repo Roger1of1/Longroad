@@ -716,7 +716,7 @@ sheet. Since 3.7.0 (Roger, 2 November 2026) it asks for neither type and reads n
 
 ## 54. 我的感觉：打卡与身体不适（2026-10-08，灰盒入口）
 
-- 首页页脚的「How do you feel?」点开能选感觉（五个评分小人）、可选精力（五个小方框）、记下即收起；再打开，「今天早些时候」显示刚记的那一档：□ 是
+- 首页页脚的「How do you feel?」点开能选感觉（五张脸）、可选精力（五个小方框，每个下面有词）、记下即收起；再打开，「今天早些时候」显示刚记的那一档：□ 是
   (Since D-UI-25, 25 December 2026, five faces stand where the five hikers stood.)
 - 「我身体不适」→ 显示「从某日起标着」与「好些了」「删掉」；第二天结算后，调试页事件里有 `userStateTag`，那一夜的 engineRun 标签带
   FEELING_UNWELL，那夜若红也不推：□ 是

@@ -209,6 +209,7 @@ struct ExampleHomeTests {
         #expect(try await home.endFocus() == nil)
         await #expect(throws: ExampleRefusal(write: .rateSession)) { try await home.rateSession(rating, sessionID: sessionID) }
         await home.rateSegment(sessionID: sessionID, readingIndex: 0, rating: rating)
+        await home.remindOfWalks()
         await home.recordNotificationFeedback(notificationID: "weekly.1", useful: true)
         await #expect(throws: ExampleRefusal(write: .readProducts)) { try await home.entitlementProducts() }
         await #expect(throws: ExampleRefusal(write: .purchase)) { try await home.purchase(.unlock) }
@@ -228,9 +229,9 @@ struct ExampleHomeTests {
         }
 
         let expected: [ExampleHome.Write] = [
-            .startFocus, .endFocus, .rateSession, .rateSegment, .notificationFeedback, .readProducts, .purchase, .restorePurchases,
-            .preferences, .profileSettings, .notificationReadiness, .vo2Calibration, .whoopCredentials, .whoopConnection,
-            .healthRequest, .export,
+            .startFocus, .endFocus, .rateSession, .rateSegment, .walkReminders, .notificationFeedback, .readProducts, .purchase,
+            .restorePurchases, .preferences, .profileSettings, .notificationReadiness, .vo2Calibration, .whoopCredentials,
+            .whoopConnection, .healthRequest, .export,
         ]
         #expect(home.refusedWrites == expected)
         #expect(heard.writes == expected)

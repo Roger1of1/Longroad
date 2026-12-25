@@ -60,9 +60,10 @@ struct SceneSpeechView: View {
     /// How far beyond the words a touch still counts: a headline alone is 36 pt high.
     private static let reach: CGFloat = 4
 
-    /// What fades: the speaker, and the line below. The day's own sentence changes as paper.
+    /// What fades: the speaker, the quieter words and the line below. The day's own sentence changes as paper.
     private struct Change: Hashable {
         let voice: SceneSpeech.Voice
+        let quieter: String?
         let below: SceneSpeech.Below?
     }
 
@@ -74,7 +75,8 @@ struct SceneSpeechView: View {
                 .transition(.opacity)
         }
         .animation(
-            motion == .still ? nil : NotebookMotion.Answer.words.animation, value: Change(voice: speech.voice, below: speech.below)
+            motion == .still ? nil : NotebookMotion.Answer.words.animation,
+            value: Change(voice: speech.voice, quieter: speech.quieter, below: speech.below)
         )
     }
 
@@ -110,6 +112,7 @@ struct SceneSpeechView: View {
             headline
             if let quieter = speech.quieter {
                 line(quieter, .secondary, ink.secondary)
+                    .transition(.opacity)
             }
             if let below = speech.below {
                 belowLine(below)

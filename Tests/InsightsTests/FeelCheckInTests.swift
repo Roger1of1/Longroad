@@ -196,16 +196,17 @@ struct FeelCheckInTests {
             #expect(try CanonicalJSON.decode(FeelCheckIn.self, from: data) == checkIn)
         }
         let text = String(decoding: try CanonicalJSON.encode(Self.typed(exposure: Self.exposure)), as: UTF8.self)
-        #expect(text.contains(#""energyQuestion":{"id":"checkIn.energy","version":1}"#))
-        #expect(text.contains(#""feelQuestion":{"id":"checkIn.feel","version":1}"#))
+        #expect(text.contains(#""energyQuestion":{"id":"checkIn.energy","version":2}"#))
+        #expect(text.contains(#""feelQuestion":{"id":"checkIn.feel","version":2}"#))
         #expect(text.contains(#""sky":"rain""#) && text.contains(#""spirit":"drained""#))
         // A blank sky and line art leave their keys out (nil), the exposure itself stays.
         let blank = String(decoding: try CanonicalJSON.encode(Self.typed(exposure: lineArt)), as: UTF8.self)
         #expect(blank.contains(#""exposure":{"#) && !blank.contains(#""sky""#) && !blank.contains("snapshotGeneratedAt"))
         #expect(CheckInExposure.Sky.allCases.map(\.rawValue) == ["clear", "cloudy", "rain"])
         #expect(CheckInExposure.Spirit.allCases.map(\.rawValue) == ["high", "steady", "low", "drained"])
-        #expect(InsightsConstants.CheckIn.energyQuestion == CheckInQuestion(id: "checkIn.energy", version: 1))
-        #expect(InsightsConstants.CheckIn.feelQuestion == CheckInQuestion(id: "checkIn.feel", version: 1))
+        // Version 2 since 25 December 2026 (D-UI-25): both scales got words of their own.
+        #expect(InsightsConstants.CheckIn.energyQuestion == CheckInQuestion(id: "checkIn.energy", version: 2))
+        #expect(InsightsConstants.CheckIn.feelQuestion == CheckInQuestion(id: "checkIn.feel", version: 2))
     }
 
     @Test("Old payloads: a check-in stored before 31 October 2026 decodes with questions and exposure not recorded, and keeps its bytes")

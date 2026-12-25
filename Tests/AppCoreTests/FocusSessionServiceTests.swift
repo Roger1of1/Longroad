@@ -134,6 +134,26 @@ struct FocusSessionServiceTests {
         #expect(try await harness.scene.store.experimentUnits(from: .distantPast, to: .distantFuture).isEmpty)
     }
 
+    /// "Remind me then" (D-UI-25): the walks were scheduled at the start, before the person had allowed notifications.
+    @Test("remindOfWalks schedules the running session's walks that are still ahead, under their own ids; without a session, nothing")
+    func remindOfWalksSchedulesTheWalksAhead() async throws {
+        let harness = try await Harness()
+        try await harness.service.remindOfWalks()
+        #expect(await harness.notifications.scheduled.isEmpty, "no session")
+
+        // Steady: 40 minutes and a walk of 5. At 10:50 the first walk is over.
+        _ = try await harness.service.start(kind: .reading)
+        let atStart: [NotificationRequestSpec] = await harness.notifications.scheduled
+        harness.scene.clock.set(Fixture.at(day: 0, hour: 10 + 50.0 / 60))
+        try await harness.service.remindOfWalks()
+        let again: [NotificationRequestSpec] = Array(await harness.notifications.scheduled.dropFirst(atStart.count))
+        #expect(atStart.count > 1 && again == Array(atStart.dropFirst()))
+
+        _ = try await harness.service.end(reason: .user)
+        try await harness.service.remindOfWalks()
+        #expect(await harness.notifications.scheduled.count == atStart.count + again.count, "an ended session has none ahead")
+    }
+
     @Test("Recover 档读 25 走 10，8 个走动段封顶 8 条通知；kind nil 时按识别选（静坐 → 读书）")
     func rhythmFollowsTierAndNotificationCap() async throws {
         let harness = try await Harness()

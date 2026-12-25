@@ -13,7 +13,7 @@ public struct CurrentEnergyReport: Sendable, Equatable, Codable, Hashable {
     public let availableAt: Date
     /// The surface it came from (`CheckInEntry` raw value in production); opaque to the engine.
     public let surface: String
-    /// The energy question's version. The LP4-D5 band mapping covers only `SceneConstants.Scene.CurrentEnergy.questionVersion`.
+    /// The energy question's version. The LP4-D5 band mapping covers `SceneConstants.Scene.CurrentEnergy.questionVersions`.
     public let questionVersion: Int
     /// A stable record id (the check-in id in production): the tie-break when two reports share `observedAt`.
     public let recordID: String
@@ -29,7 +29,7 @@ public struct CurrentEnergyReport: Sendable, Equatable, Codable, Hashable {
 
     /// The band of the answer (LP4-D5), or nil when the value or the question version is not covered by the mapping.
     public var band: SpiritBand? {
-        guard questionVersion == SceneConstants.Scene.CurrentEnergy.questionVersion else { return nil }
+        guard SceneConstants.Scene.CurrentEnergy.questionVersions.contains(questionVersion) else { return nil }
         return SpiritBand(energy: value)
     }
 

@@ -3,15 +3,15 @@ import WidgetCore
 
 /// 锁屏上的专注 Live Activity：笔记本的一条（D-UI-9；样稿 focus-and-feeling p9 `.la`）。纸与 15 pt 方格（底色由
 /// `activityBackgroundTint` 给）、页边栏里此刻姿势的小人与双页边线；正文列从上到下：小型大写的标签与下一次天色转变一行，
-/// 此刻该做什么的一句（收尾是成本句），再下面是一条系统进度条（走动段另有分段自评小人）或收尾的五个评分小人。
+/// 此刻该做什么的一句（收尾是成本句），再下面是一条系统进度条（走动段另有分段自评的脸）或收尾的五张评分的脸。
 ///
 /// 收尾不出「10:02 – 11:47 AM」那样的时间戳：内容状态里没有会话的起止（`current` 收尾时是 nil），不为它改内容契约。
 ///
 /// 字号封顶 xLarge（`FocusActivityMetrics.dynamicTypeLimit`，字号守门 `DynamicTypeSourceGuardTests` 的例外）：高度由系统封顶 160 pt，
-/// 超出从底下截掉，而底下是固定高的评分小人行。
+/// 超出从底下截掉，而底下是固定高的评分的脸行。
 struct FocusActivityLockScreenView: View {
     let presentation: FocusActivityPresentation
-    /// `context.attributes.sessionID`：分段自评小人带上它（`RateSegmentIntent`）。
+    /// `context.attributes.sessionID`：分段自评的脸带上它（`RateSegmentIntent`）。
     let sessionID: UUID
 
     var body: some View {
@@ -34,7 +34,7 @@ struct FocusActivityLockScreenView: View {
     }
 }
 
-/// 正文列（样稿 `.la-tx`）：标签与天色一行、那一句、进度条或评分小人。
+/// 正文列（样稿 `.la-tx`）：标签与天色一行、那一句、进度条或评分的脸。
 private struct FocusActivityText: View {
     let presentation: FocusActivityPresentation
     let sessionID: UUID
@@ -49,7 +49,7 @@ private struct FocusActivityText: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                     .padding(.top, 6)
-                    // 成本句未到、等自评时这一句就是评分小人那一组的组名（`RatingButtonsView`）：读屏只在组上读一次。
+                    // 成本句未到、等自评时这一句就是评分的脸那一组的组名（`RatingButtonsView`）：读屏只在组上读一次。
                     .accessibilityHidden(presentation.sayRepeatsRatingQuestion)
                     .privacySensitive(presentation.sayIsHealthData)
             }

@@ -3,149 +3,96 @@ import AppPresentation
 import SceneEngine
 import SwiftUI
 
-/// The Day so far page (the road; D-UI-10 rule 8; product v3, "A metric's page"). Top to bottom: the plain name with its gloss;
-/// the hero card (the share of today's road in words, the pace to bedtime, today's steps, and the steps line with its dashed
-/// projection, drawn large, which a finger can read); "What it means today"; slept and by bedtime as rows; and "How it's figured"
-/// and the data source, folded. The method is written as it is: fixed step stages and the start taken back after a night under
-/// 6 hours, not a comparison with the person's usual. While it waits it says it starts with last night's sleep. No confidence
-/// (rule 5).
+/// The Steps page (the road; D-UI-10 rule 8; product v3, "A metric's page"; the words of D-UI-25, 25 December 2026). Top to bottom: today's
+/// steps and about how many there will be by bedtime; the steps' line with its dashed projection, drawn large, which a finger can
+/// read; on a day whose advice is a walk, that advice and the steps it comes from; and "How it's figured" and the data source, folded.
+///
+/// One number for the day's steps, in the title: until 25 December 2026 the page led with a share of "today's road", printed the steps a
+/// second time in the card, and the projection three times. The hours slept, which stood here because a short night takes the road's
+/// start back, are on the page You today.
 struct RoadDetailPage: View {
     let readouts: HomeReadouts
     let model: HomeReadoutsModel
-    let drawn: SceneSnapshot?
-    /// Home's verdict line, the action for today, where the scene has one.
+    /// Home's sentence for the day, where the scene has one; shown here where it advises a walk.
     let verdict: String?
     let close: NotebookCloseAction
 
     var body: some View {
-        switch readouts.road {
-        case .reading(let readout):
-            DetailSheetFrame(
-                mark: .todaysRoad, label: Text(HomeLayout.Entry.road.labelKey), stamp: readouts.stamp.map(ReadoutText.time),
-                close: close, identifier: AccessibilityID.Detail.sheet
-            ) {
-                RoadReadingBody(readout: readout, firstRun: readouts.firstRun, model: model, drawn: drawn, verdict: verdict)
-                    .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.road.rawValue)))
-            }
-        case .waiting:
-            DetailSheetFrame(
-                mark: .todaysRoad, label: Text(HomeLayout.Entry.road.labelKey), stamp: Text("home.stamp.notYet"), close: close,
-                identifier: AccessibilityID.Detail.sheet
-            ) {
-                VStack(alignment: .leading, spacing: 0) {
-                    DetailPageHeader(title: Text(HomeLayout.Entry.road.labelKey), gloss: Text("detail.gloss.road"))
-                    DetailHeroCard(state: Text(waitTitle), sub: Text("detail.road.wait.lead")) {}
-                    DetailFoldedCard(sources: model.dataSources(for: .road), showsDataByWhoop: model.showsDataByWhoop(for: .road)) {
-                        RoadHowText(firstRun: readouts.firstRun)
-                    }
+        DetailSheetFrame(
+            mark: .todaysRoad, label: Text(HomeLayout.Entry.road.labelKey), stamp: stamp, close: close, identifier: AccessibilityID.Detail.sheet
+        ) {
+            VStack(alignment: .leading, spacing: 0) {
+                switch readouts.road {
+                case .reading(let readout):
+                    reading(readout)
+                case .waiting:
+                    DetailPageHeader(state: Text("home.road.wait"))
                 }
-                .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.road.rawValue)))
+                DetailFoldedCard(sources: model.dataSources(for: .road), showsDataByWhoop: model.showsDataByWhoop(for: .road)) {
+                    howText
+                }
             }
+            .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.road.rawValue)))
         }
     }
 
-    private var waitTitle: LocalizedStringKey { "home.road.wait" }
-}
+    private var stamp: Text? {
+        if case .waiting = readouts.road { return Text("home.stamp.notYet") }
+        return HomeLayout.Entry.road.notebookTime
+    }
 
-/// 有读数时的正文。
-private struct RoadReadingBody: View {
-    let readout: RoadReadout
-    let firstRun: Bool
-    let model: HomeReadoutsModel
-    let drawn: SceneSnapshot?
-    let verdict: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            DetailPageHeader(title: Text(HomeLayout.Entry.road.labelKey), gloss: Text("detail.gloss.road"))
-            DetailHeroCard(state: Text("home.road.title \(readout.percent)"), sub: paceSub) {
-                DetailFigure(value: hero, caption: Text("detail.road.caption"), emphasis: .underline)
-                    .settles(at: "detail.road.hero", value: readout.steps ?? 0)
-                if let detail = model.todayDetail {
-                    HeroDrawing {
-                        StepsDrawing(detail: detail)
-                    }
-                }
+    @ViewBuilder
+    private func reading(_ readout: RoadReadout) -> some View {
+        DetailPageHeader(state: ReadoutText.steps(readout.steps), line: ReadoutText.byBedtime(readout))
+        if let detail = model.todayDetail {
+            DetailHeroCard {
+                StepsDrawing(detail: detail)
             }
-            .inkWritesOnce(at: "detail.road.headline", data: MotionFingerprint.of(readout.steps != nil))
-            DetailMeansCard(sentence: Text("detail.road.means"), action: action)
-            DetailPiece(seed: DetailPieces.facts) {
-                DetailRows(rows: [DetailRowItem(sleptFact), DetailRowItem(bedtimeFact)])
-            }
-            DetailFoldedCard(sources: model.dataSources(for: .road), showsDataByWhoop: model.showsDataByWhoop(for: .road)) {
-                RoadHowText(firstRun: firstRun)
-            }
+            .inkWritesOnce(at: "detail.road.headline", data: MotionFingerprint.of(readout.byBedtime != nil))
+        }
+        if let walk = walkAdvice {
+            DetailMeansCard(walk.sentence, reason: walk.reason)
         }
     }
 
-    /// "On pace for about 9,100 steps by bedtime." (nothing when the pace or the habitual bedtime is missing).
-    private var paceSub: Text? {
-        guard let projected = model.todayDetail?.projectedSteps else { return nil }
-        return Text("detail.road.sub.pace \(ReadoutText.steps(Int(projected.rounded())))")
-    }
-
-    /// Home's verdict line as the action, where the scene has one.
-    private var action: Text? {
+    /// The day's advice where it is a walk, in Home's own words, and the steps that gave it its length (nothing is claimed while it is the
+    /// same for everyone).
+    private var walkAdvice: (sentence: Text, reason: Text?)? {
         guard let verdict, !verdict.isEmpty else { return nil }
-        return Text(verbatim: verdict)
-    }
-
-    private var hero: HeroValue? {
-        readout.steps.map { steps in HeroValue(settling: steps, unit: Text("home.unit.steps")) }
-    }
-
-    /// 「Slept 7 h 20 m · 11:10 PM – 6:30 AM」；昨晚的还没进来写「—」与「Not in yet」。The hours and the minutes are each a number
-    /// with its unit in the small unit style, as Home's weather value is set ("4 h 10 m"); VoiceOver reads the duration as a
-    /// sentence writes it ("7 h 20 min").
-    private var sleptFact: DetailFact {
-        let parts: DurationParts? = model.sleptHours(drawn: drawn).flatMap(DurationParts.make(hours:))
-        let window: ClosedRange<Date>? = model.sleepWindow(drawn: drawn)
-        return DetailFact(
-            label: Text("detail.road.fact.slept"),
-            value: parts.map(ReadoutText.duration),
-            unit: nil,
-            note: window.map { window in Text("detail.span \(ReadoutText.time(window.lowerBound)) \(ReadoutText.time(window.upperBound))") }
-                ?? (parts == nil ? Text("detail.notInYet") : nil),
-            segments: parts.map(Self.durationSegments)
+        let advice = SceneDayAdvice.make(
+            sentence: verdict, action: readouts.action, slope: readouts.slope, typicalSteps: readouts.typicalSteps,
+            ageYears: readouts.actualAge, pages: [.road]
         )
+        guard advice.page == .road else { return nil }
+        // Home's own fact stands on the same steps: without it the sentence is about yesterday's walk, or no steps are behind it.
+        guard advice.fact != nil,
+              let walk = WalkReason.make(action: readouts.action, typicalSteps: readouts.typicalSteps, ageYears: readouts.actualAge) else {
+            return (Text(verbatim: verdict), nil)
+        }
+        let typical: Text = Text(walk.steps.typical, format: .number)
+        let goal: Text = Text(walk.steps.goal, format: .number)
+        let reason: Text = walk.reachesGoal
+            ? Text("detail.road.walk.closes \(walk.minutes) \(typical) \(goal)")
+            : Text("detail.road.walk.closer \(walk.minutes) \(typical) \(goal)")
+        return (Text(verbatim: verdict), reason)
     }
 
-    private static func durationSegments(_ parts: DurationParts) -> [ReadoutValue.Segment] {
-        [
-            ReadoutValue.Segment(number: Text(parts.hours, format: .number), unit: Text("home.unit.hours")),
-            ReadoutValue.Segment(number: Text(parts.minutes, format: .number), unit: Text("home.unit.minutes")),
-        ]
-    }
-
-    /// 「By bedtime ~9,100 steps · At today's pace, by 11 PM」；推不出来（步速、习惯入睡缺一）写「—」。
-    private var bedtimeFact: DetailFact {
-        let detail = model.todayDetail
-        let projected: Double? = detail?.projectedSteps
-        return DetailFact(
-            label: Text("detail.road.fact.byBedtime"),
-            value: projected.map { steps in Text("detail.road.about \(Text(Int(steps.rounded()), format: .number))") },
-            unit: projected == nil ? nil : Text("home.unit.steps"),
-            note: detail?.habitualBedtime.map { bedtime in
-                Text("detail.road.fact.byBedtime.sub \(bedtime, format: .dateTime.hour().minute())")
-            }
-        )
+    /// 「How it's figured」的正文：首跑时只有步数（还没有睡眠可扣）；其余照实写步数台阶与短睡的起点扣减。
+    private var howText: DetailParagraph {
+        readouts.firstRun
+            ? DetailParagraph(Text("detail.road.how.firstRun"))
+            : DetailParagraph(Text("detail.road.how \(ReadoutConstants.shortSleepHours)"))
     }
 }
 
-/// 「Steps today」：今晨起的累计与按此刻步速的虚线（`StepsCurve`），and its legend. The hero card's one drawing.
+/// 今晨起的累计与按此刻步速的虚线（`StepsCurve`），and its legend: the page's one drawing.
 private struct StepsDrawing: View {
     let detail: SceneTodayDetail
 
     var body: some View {
-        let actual: [StepsCurve.Point] = StepsCurve.cumulative(buckets: detail.buckets, since: detail.since, until: detail.at)
-        let projection: [StepsCurve.Point]? = StepsCurve.projection(
-            stepsNow: detail.stepsNow, at: detail.at, projected: detail.projectedSteps, until: detail.habitualBedtime
-        )
+        let projection: [StepsCurve.Point]? = detail.stepsProjection
         VStack(alignment: .leading, spacing: 10) {
-            Text("detail.road.chart.title")
-                .notebookText(.sectionCaption)
-                .fixedSize(horizontal: false, vertical: true)
-            StepsChart(actual: actual, projection: projection, stepCap: detail.stepCap)
+            StepsChart(actual: detail.stepsCurve, projection: projection, stepCap: detail.stepCap)
             ChartLegend(items: legend(hasProjection: projection != nil))
         }
     }
@@ -156,18 +103,5 @@ private struct StepsDrawing: View {
             items.append(ChartLegend.Item(swatch: .dashed, label: Text("detail.legend.atPace")))
         }
         return items
-    }
-}
-
-/// 「How it's figured」的正文：首跑时只有步数（还没有睡眠可扣）；其余照实写步数台阶与短睡的起点扣减。
-private struct RoadHowText: View {
-    let firstRun: Bool
-
-    var body: some View {
-        if firstRun {
-            DetailParagraph(Text("detail.road.how.firstRun"))
-        } else {
-            DetailParagraph(Text("detail.road.how \(ReadoutConstants.shortSleepHours)"))
-        }
     }
 }

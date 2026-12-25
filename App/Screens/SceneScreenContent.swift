@@ -18,7 +18,7 @@ import VitalsCore
 ///   section, and no buttons (`HomeLayout`); until Home's readouts are read once, the entries in Notes say "Not yet".
 ///   The purchase-free build (`environment.purchasesAvailable == false`) is unlocked from the start: Home never locks, never says the
 ///   trial ends soon, and never presents the paywall (`paywallPresented`).
-/// - **开始与结束**（A1，例外 E1）：页脚一颗按钮，`startFocus()` / `endFocus()`；画上没有手势。结束弹层（成本句 + 五个小人或 OK）
+/// - **开始与结束**（A1，例外 E1）：页脚一颗按钮，`startFocus()` / `endFocus()`；画上没有手势。结束弹层（成本句 + 五张脸或 OK）
 ///   收起时记进跳过自评的记忆。
 /// - **读数**：屏幕出现时与权益、场景修订号、画的快照一变就重读（`HomeReadoutsModel.load(drawnAt:)`）；详情页打开时读它的序列。
 ///   A refresh changes both the revision and the drawn snapshot: the readouts read once for the pair
@@ -88,7 +88,7 @@ struct SceneScreenContent: View {
             settings: environment, language: AppLanguage.current, now: environment.now
         ))
         // The composition root's zone, read at each use: it follows a time-zone change with the process alive, as the check-in's
-        // does (`CheckInPort.timeZone`), so "today" on Home is the picture's day after a flight.
+        // does (`AppEnvironment.timeZone`), so "today" on Home is the picture's day after a flight.
         _readouts = State(initialValue: HomeReadoutsModel(
             insights: environment, scene: environment, experiment: environment, health: environment, settings: environment,
             whoop: environment, entitlement: environment, language: AppLanguage.current, timeZone: { environment.timeZone },
@@ -189,7 +189,8 @@ struct SceneScreenContent: View {
             }
             .sheet(isPresented: $showsNotebook, onDismiss: { otherSheetDismissed() }) {
                 NotebookHubSheet(
-                    scene: model, readouts: readouts, now: environment.now, homeFrame: { date in homeFrame(at: date) }
+                    scene: model, readouts: readouts, now: environment.now, offersWidget: model.hasSettledSnapshot,
+                    homeFrame: { date in homeFrame(at: date) }
                 ) {
                     showsNotebook = false
                 }
@@ -567,7 +568,8 @@ struct SceneScreenContent: View {
             },
             seeExample: { openSheet { showsExample = true } },
             notesRowsAppeared: { notesUnfold.rowsAppeared() },
-            openNotebook: { openSheet { showsNotebook = true } }
+            openNotebook: { openSheet { showsNotebook = true } },
+            remindOfWalks: { Task { await model.remindOfWalks() } }
         )
     }
 
@@ -626,7 +628,7 @@ struct SceneScreenContent: View {
             openSheet { showsSettings = true }
         case .checkIn:
             openSheet { openCheckIn() }
-        case .focus:
+        case .focus, .firstFocus:
             if !model.isSessionActive { await model.startFocus() }
         case .sessionEnd:
             if !model.isSessionActive { await model.startFocus() }
@@ -635,7 +637,7 @@ struct SceneScreenContent: View {
             notesUnfold = HomeNotesUnfold(isOpen: true)
         case .example, .exampleRain:
             openSheet { showsExample = true }
-        case .notebook, .notebookWeek:
+        case .notebook, .notebookWeek, .widgetOffer:
             openSheet { showsNotebook = true }
         case .firstRunNeeds:
             openSheet { showsNeeds = true }

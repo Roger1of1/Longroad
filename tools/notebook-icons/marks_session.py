@@ -5,7 +5,7 @@ check 在样稿里有三版：引导 / 设置（seed 331）、专注（seed 551�
 重新上墨共享记号「so one concept keeps one icon across the app」，两份样稿已经在用它（地图 C1、批评 C12）。另两版只留在样稿里，
 `build.py --verify-mocks` 把它们列为已裁定的不同。
 """
-from pen import APP, APP_WIDGET, Mark, arc, catmull, dot, line, poly, rrect, stroke
+from pen import APP, APP_WIDGET, Mark, arc, catmull, dot, line, poly, poly_to_path, rrect, stroke
 
 
 def bell():
@@ -19,7 +19,10 @@ def bell():
 
 
 def end():
-    return [stroke(rrect(9.4, 9.4, 22.6, 22.6, 2.6, 0.45, 0.08), w=2.1, seed=541, press=0.2)]
+    # A stop square, filled since 25 December 2026 (D-UI-25): the outline alone was taken for a tick box. The pen's line stays round
+    # it, so its edge is as uneven as every other mark's.
+    square = (10.0, 10.0, 22.0, 22.0, 2.4)
+    return [stroke(rrect(*square, 0.45, 0.08), w=2.1, seed=541, press=0.2), poly_to_path(rrect(*square, 0.45, 0.0))]
 
 
 def check():

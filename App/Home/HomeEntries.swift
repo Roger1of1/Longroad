@@ -17,6 +17,8 @@ struct HomeReadouts {
     /// The last nights' recovery (per cent off the usual) and last night's sleep beside the usual, today's advice and what it was made
     /// from: the facts behind the scene Home's words (`HomeFrame+Answers`, D-UI-25). Each nil where it is not known.
     let recoveryPercent: Int?
+    /// Last night's time asleep (Details' card "Last night"), and the same beside the usual; the second needs both.
+    let slept: DurationParts?
     let sleep: SleepAgainstUsual?
     let action: ActionLineFact?
     let typicalSteps: Double?
@@ -38,7 +40,7 @@ struct HomeReadouts {
 /// Since D-UI-14 (26 October 2026, mock D) they live in Home's "Notes" section, one tap under the summary line,
 /// and all four are full notebook entries again (label and record time, sentence, value with its micro mark, chevron); tapping
 /// one opens its detail sheet as before. At most two pencil notes (English only, `ReadoutMeasure`'s `note`): "Your usual" by the
-/// slope's range and "Then cloudy" by the weather strip. 权益未判定的那几秒（R-P6-23）与首页读数还没读过一次时，一律按「还没有」画、
+/// slope's range and "Then medium energy" by the weather strip. 权益未判定的那几秒（R-P6-23）与首页读数还没读过一次时，一律按「还没有」画、
 /// 点了不开（`showsValues == false`）。
 ///
 /// D-UI-15 as revised (27 October 2026; Roger: the entries must not be joined, and the icons go on white): each entry is a paper
@@ -85,7 +87,7 @@ struct HomeEntries: View {
             case .road:
                 RoadEntry(state: readouts.road, stamp: readouts.stamp) { onOpen(.road) }
             case .energy:
-                EnergyEntry(state: readouts.energy) { onOpen(.energy) }
+                EnergyEntry(state: readouts.energy, now: readouts.now) { onOpen(.energy) }
             case .figureAge:
                 FigureAgeEntry(state: readouts.figureAge) { onOpen(.figureAge) }
             }
@@ -159,8 +161,8 @@ private struct NotYetEntry: View {
 
 // MARK: - 坡度
 
-/// 坡度（样稿 slope 条目）：「Since Mon, Oct 19」、坡与档、7 夜均值（ms）、平常范围的带与点（铅笔注「Your usual」）；
-/// 还没有时说它在等什么。
+/// Recovery (the mock's slope entry): since when, the week's recovery in a word, the 7-night average (ms), and the usual range's band
+/// with the dot (pencil note "Your usual"). While it waits it says for what.
 private struct SlopeEntry: View {
     let state: SlopeReadout.State
     let since: Date?
@@ -172,7 +174,7 @@ private struct SlopeEntry: View {
         case .reading(let readout):
             let domain: ClosedRange<Double>? = MicroMarkDomain.range(band: readout.usualRange, value: readout.milliseconds)
             ReadoutEntry(
-                mark: .slope, label: Text(HomeLayout.Entry.slope.labelKey), stamp: sinceText, title: Text(ReadoutText.slopeTitle(readout.tier)),
+                mark: .slope, label: Text(HomeLayout.Entry.slope.labelKey), stamp: sinceText, title: Text(ReadoutText.recoveryWord(readout.tier)),
                 identifier: HomeLayout.Entry.slope.identifier,
                 pieceSeed: HomeLayout.Entry.slope.pieceSeed, action: action
             ) {
@@ -234,18 +236,21 @@ private struct SlopeEntry: View {
 
 // MARK: - 天气
 
-/// 天气（样稿 weather 条目）：此刻的天气图标、预报时刻、「Clear until 4:30 AM」、到下一次换天气还有多久、色条（铅笔注「Then cloudy」）。
-/// 还没有预报时说它从哪一晚开始。
+/// Energy today (the mock's weather entry): the sky's icon now, the forecast's time, "High energy until about 4:30 PM", how long until it
+/// changes, and the strip (pencil note "Then medium energy"). Without a forecast it says which night it starts from.
 private struct WeatherEntry: View {
     let readouts: HomeReadouts
     let action: () -> Void
+
+    @Environment(\.calendar) private var calendar
 
     var body: some View {
         switch readouts.weather {
         case .forecast(let readout):
             ReadoutEntry(
                 mark: ReadoutText.weatherMark(readout.current), label: Text(HomeLayout.Entry.weather.labelKey),
-                stamp: ReadoutText.time(readout.forecastAt), title: ReadoutText.weatherTitle(readout.title),
+                stamp: ReadoutText.time(readout.forecastAt),
+                title: ReadoutText.weatherTitle(readout.asSaid(at: readouts.now, calendar: calendar).title),
                 identifier: HomeLayout.Entry.weather.identifier, pieceSeed: HomeLayout.Entry.weather.pieceSeed, action: action
             ) {
                 ReadoutMeasure(
@@ -291,12 +296,16 @@ private struct WeatherEntry: View {
 // MARK: - Energy (LP4 Step C)
 
 /// Energy (LP4-D7, 10 November 2026): the band the figure's spirit draws now, in words, with where it comes from: "Noted 2:40 PM"
-/// for an answer to "How do you feel?", "Estimated" for the body's prediction (the same forecast as the sky), and until when.
-/// On a strain day the line says the figure is kept steady. Neither an answer nor an estimate: "Not known yet", never "steady".
+/// for an answer to "How do you feel?", "Estimated" for the body's prediction (the same forecast as the sky), and until about when.
+/// On a strain day the line says that the picture stays at medium at most. Neither an answer nor an estimate: "Not known yet",
+/// never "medium".
 /// The answer's value is not shown as a number; the measure is `privacySensitive` like the age line.
 private struct EnergyEntry: View {
     let state: SpiritReadout.State
+    let now: Date
     let action: () -> Void
+
+    @Environment(\.calendar) private var calendar
 
     var body: some View {
         switch state {
@@ -306,7 +315,7 @@ private struct EnergyEntry: View {
                 title: Text(ReadoutText.energyBand(readout.band)), identifier: HomeLayout.Entry.energy.identifier,
                 pieceSeed: HomeLayout.Entry.energy.pieceSeed, action: action
             ) {
-                ReadoutMeasure(value: ReadoutValue(segments: []), context: ReadoutText.energyContext(readout))
+                ReadoutMeasure(value: ReadoutValue(segments: []), context: ReadoutText.energyContext(readout, at: now, calendar: calendar))
                     .privacySensitive()
             }
         case .unknown(let lastAnswerAt):
@@ -325,11 +334,11 @@ private struct EnergyEntry: View {
     }
 }
 
-// MARK: - Today's age (the daily age's phase 2)
+// MARK: - You today (the figure's level)
 
-/// Today's age (11 November 2026): "A child's day", "A grown-up's day" or "An old-timer's day", with the morning record's one-line
-/// reason under it ("Your heart was calmer than usual last night."); no number, no years. Before this morning's age is set:
-/// "Not set yet". The page opens the reason, the three parts, the last seven days and how it is set.
+/// You today (11 November 2026; the words of D-UI-25): "Like a kid today", "Your usual self today" or "Looking old today", with the morning
+/// record's one-line reason under it ("Your heart was calmer than usual last night."); no number, no years. Before this morning's
+/// record: "Not set yet". The page opens the reason, the three parts, the last seven days and how it is set.
 private struct FigureAgeEntry: View {
     let state: FigureAgeReadout.State
     let action: () -> Void
@@ -400,7 +409,7 @@ private struct BodyAgeEntry: View {
 
 // MARK: - 今天的路
 
-/// 今天的路（样稿 road 条目；D-UI-10 第 8 条）：「62% of today's road」、今天的步数、路的刻度、昨晚睡了多久。
+/// Steps (the mock's road entry; D-UI-10 item 8): today's steps, about how many there will be by bedtime, and the road with its ticks.
 private struct RoadEntry: View {
     let state: RoadReadout.State
     let stamp: Date?
@@ -411,10 +420,10 @@ private struct RoadEntry: View {
         case .reading(let readout):
             ReadoutEntry(
                 mark: .todaysRoad, label: Text(HomeLayout.Entry.road.labelKey), stamp: stamp.map(ReadoutText.time),
-                title: Text("home.road.title \(readout.percent)"), identifier: HomeLayout.Entry.road.identifier,
+                title: ReadoutText.steps(readout.steps), identifier: HomeLayout.Entry.road.identifier,
                 pieceSeed: HomeLayout.Entry.road.pieceSeed, action: action
             ) {
-                ReadoutMeasure(value: Self.value(readout.steps), context: Self.context(readout.context)) {
+                ReadoutMeasure(value: ReadoutValue(segments: []), context: ReadoutText.byBedtime(readout)) {
                     RoadMicroMark(position: readout.position)
                 }
             }
@@ -425,23 +434,6 @@ private struct RoadEntry: View {
                 pieceSeed: HomeLayout.Entry.road.pieceSeed,
                 action: action
             )
-        }
-    }
-
-    static func value(_ steps: Int?) -> ReadoutValue {
-        guard let steps else { return ReadoutValue.pending }
-        return ReadoutValue(Text(steps, format: .number), unit: Text("home.unit.steps"))
-    }
-
-    static func context(_ context: RoadReadout.Context) -> Text {
-        switch context {
-        case .slept(let hours):
-            guard let parts = DurationParts.make(hours: hours) else { return Text("home.road.sleepNotIn") }
-            return Text("home.road.slept \(ReadoutText.duration(parts))")
-        case .stepsOnly:
-            return Text("home.road.stepsOnly")
-        case .sleepNotIn:
-            return Text("home.road.sleepNotIn")
         }
     }
 }

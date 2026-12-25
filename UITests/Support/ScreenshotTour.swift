@@ -244,6 +244,11 @@ enum ScreenshotTour {
         // rows, the figure's heads, recovery, sleep and steps, as a person sees them (the calm day has no heads to show).
         Stop(name: "notebook", scenario: .homeCalibrated, screen: "notebook", anchor: AccessibilityID.Notebook.card("slope"), alsoDark: true),
         Stop(name: "notebook-week", scenario: .homeOldTimer, screen: "notebookWeek", anchor: AccessibilityID.Notebook.week, alsoDark: true),
+        // The foot of Today for somebody without one of the widgets: how to add it, unfolded (D-UI-25).
+        Stop(
+            name: "notebook-widget", scenario: .homeCalibrated, screen: "widgetOffer", taps: [AccessibilityID.Notebook.widgetCard],
+            tapRoot: AccessibilityID.Notebook.sheet, anchor: AccessibilityID.Notebook.widgetSteps, reveal: AccessibilityID.Notebook.widgetSteps
+        ),
         Stop(name: "detail-slope", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"), alsoDark: true),
         Stop(name: "detail-weather", scenario: .homeCalibrated, screen: "detailWeather", anchor: AccessibilityID.Detail.page("weather")),
         Stop(name: "detail-bodyAge", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.bodyAgeValue),
@@ -349,6 +354,20 @@ enum ScreenshotTour {
         Stop(
             name: "home-scene-steepRainSeat", scenario: .homeSteepRainSeat, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments, englishOnly: true
+        ),
+        // A focus session (25 December 2026, D-UI-25): its words and "Remind me then" where the day's sentence stands, what runs in the
+        // key row's place, light and dark and on the smallest phone; and the sample walk, whose question is in the foot card.
+        Stop(
+            name: "home-scene-focus", scenario: .homeCalibrated, screen: "firstFocus", anchor: AccessibilityID.Focus.remindMe,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "home-scene-focus-small", scenario: .homeCalibrated, screen: "firstFocus", anchor: AccessibilityID.Focus.remindMe,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout, englishOnly: true
+        ),
+        Stop(
+            name: "home-scene-walk", scenario: .homeCalibrated, screen: "segmentRating", anchor: AccessibilityID.Focus.segmentRatingStrip,
+            arguments: LaunchScenario.sceneHomeArguments
         ),
         Stop(
             name: "home-scene-sky2200", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,

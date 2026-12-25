@@ -9,7 +9,7 @@ import VitalsCore
 /// - **不需要 app 醒来**：内容状态一次带上当前段与下一段，`staleDate` = 当前段结束。`isStale` 时改画下一段的姿态与进度
 ///   （读段过期 → 走动姿态 + 走动段进度；走动段过期 → 下一读段）。没有下一段（最后一段、运动会话）就停在当前段，直到它的终点：
 ///   The last segment going stale at its end is the session's timeout (decision 14, Roger, 1 November 2026). Nothing redraws the
-///   content after that until the app ends the activity, so it draws the end state without rating figures, not the last
+///   content after that until the app ends the activity, so it draws the end state without rating faces, not the last
 ///   segment. A content that went stale earlier (an exercise session at a weather change) cannot redraw at the timeout: one
 ///   stale date per content, so the app's reconciliation at its next launch stays the backstop (`FocusSessionService`).
 /// - **进度只用形状**：读段、走动段的区间（`SceneFocusTimer`，与组件计时细线同一口径）交给系统 `ProgressView(timerInterval:)`；
@@ -24,7 +24,7 @@ import VitalsCore
 /// - **自评开关**：设置里关掉自评（`selfRatingEnabled`，组件进程经 `SelfRatingPreference` 读 App Group 里的偏好）时，收尾不放自评按钮、
 ///   走动段不给分段自评——与 app 内的结束弹层只有「好」、走动通知不带自评动作（阶段 7 裁定 R-P7-B2）同一个开关。
 /// - **画成笔记本的一条**（D-UI-9；样稿 focus-and-feeling p9、p10）：页边里一个姿势小人（`pose`，生成器出的记号，画师的人设出来后只换资产）、
-///   小型大写的标签（`label`）、一句此刻该做什么（`say`）、下一次天色转变、一条系统进度条；收尾时五个评分小人（A3）。锁屏与灵动岛同一个姿势。
+///   小型大写的标签（`label`）、一句此刻该做什么（`say`）、下一次天色转变、一条系统进度条；收尾时五张评分的脸（A3）。锁屏与灵动岛同一个姿势。
 /// - **Only weather changes still ahead**: the content's `upcomingWeather` is built when the content is (session start, segment
 ///   boundaries, the app's clock checks), so by the time the system draws it some of its changes may have passed. The presentation
 ///   takes the moment it is drawn for (`now`, the widget process's clock when the system renders the activity) and drops every
@@ -130,16 +130,15 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         }
     }
 
-    /// 小型大写的标签：收尾「专注结束」，进行中按姿态（没有当前段时也按内容里的姿态；站着、歇着为「专注中」）。
+    /// 小型大写的标签：收尾「专注结束」，进行中按姿态（没有当前段时也按内容里的姿态；读段、站着、歇着为「专注中」）。
     public func label(language: CopyLanguage) -> String {
         if ending != nil {
             return WidgetCopy.focusEnded.text(language)
         }
         switch posture {
-        case .reading: return WidgetCopy.reading.text(language)
         case .walking: return WidgetCopy.walkBreak.text(language)
         case .running: return WidgetCopy.exercising.text(language)
-        case .standing, .resting: return WidgetCopy.focusing.text(language)
+        case .reading, .standing, .resting: return WidgetCopy.focusing.text(language)
         }
     }
 
@@ -167,14 +166,14 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         ending?.sentence != nil
     }
 
-    /// 那一句就是评分小人那一组的组名（收尾、成本句未到、等自评：`say` 给的是 `WidgetCopy.rateSession`）。读屏在评分组上念一次就够，
+    /// 那一句就是评分的脸那一组的组名（收尾、成本句未到、等自评：`say` 给的是 `WidgetCopy.rateSession`）。读屏在评分组上念一次就够，
     /// 视图把这一句从读屏里藏掉（字照样画着）；成本句、进行中的那一句照常读。
     public var sayRepeatsRatingQuestion: Bool {
         guard let ending else { return false }
         return ending.sentence == nil && ending.awaitingRating
     }
 
-    /// 那一句之下放不放五个评分小人：收尾等自评，或读书会话的走动段（分段自评）。锁屏那一条与灵动岛展开态的高度由系统封顶 160 pt，
+    /// 那一句之下放不放五张评分的脸：收尾等自评，或读书会话的走动段（分段自评）。锁屏那一条与灵动岛展开态的高度由系统封顶 160 pt，
     /// 视图据此收紧版面（灵动岛放小人时不写标签那一行）。
     public var showsRatingFigures: Bool {
         if let ending {
@@ -183,7 +182,7 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         return segmentRatingTarget != nil
     }
 
-    /// 进度条的旁白：读段「Reading progress」、走动段「Walk break progress」；没有进度条（运动、收尾）为 nil。
+    /// 进度条的旁白：读段「Focus progress」、走动段「Walk break progress」；没有进度条（运动、收尾）为 nil。
     public func progressLabel(language: CopyLanguage) -> String? {
         switch timer?.kind {
         case .reading: WidgetCopy.readingProgress.text(language)

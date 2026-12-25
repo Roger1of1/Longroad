@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Field Notebook 的手绘记号（D-UI-9）：图标、评分小人、Live Activity 姿势与外框记号。
+/// Field Notebook 的手绘记号（D-UI-9）：图标、评分的脸、Live Activity 姿势与外框记号。
 ///
 /// 资产由 `tools/notebook-icons/build.py` 生成在 `Shared/Notebook.xcassets/Notebook/`（app 与 widget 共用，D-UI-10 第 1 条），
 /// 一律是模板矢量图——颜色跟 `foregroundStyle`（墨、钢笔蓝；锈红只在「删除全部数据」，A5）。rawValue 就是资产名，case 名是它的小驼峰；
@@ -60,7 +60,7 @@ enum NotebookMark: String, CaseIterable, Sendable {
     case minus
     case plus
 
-    // 主角小人（36×46）：五个评分小人用于专注结束自评、分段自评、打卡与 Live Activity（A3）；四个姿势给 Live Activity 与灵动岛。
+    // 主角小人（36×46）：五张评分的脸用于专注结束自评、分段自评、打卡与 Live Activity（A3）；四个姿势给 Live Activity 与灵动岛。
     case figureRateDrag = "figure-rate-drag"
     case figureRateTired = "figure-rate-tired"
     case figureRateOkay = "figure-rate-okay"
@@ -71,7 +71,7 @@ enum NotebookMark: String, CaseIterable, Sendable {
     case figurePoseWalk = "figure-pose-walk"
     case figurePoseRun = "figure-pose-run"
 
-    // 外框记号：详情页抓手（40×6）、坡度四档（40×24）、铅笔圈（96×60，横向拉伸着用）、评分小人外的高铅笔圈（60×92）。
+    // 外框记号：详情页抓手（40×6）、坡度四档（40×24）、铅笔圈（96×60，横向拉伸着用）、评分的脸外的高铅笔圈（60×92）。
     case grabber
     // The four kinds of slope (D-UI-24): downhill, flat, uphill, very steep.
     case tierDownhill = "tier-downhill"

@@ -680,7 +680,7 @@ struct SceneScreenModelTests {
             #expect(CheckInExposure.shownSpirit(band).depth == band.depth && CheckInExposure.shownSpirit(band).rawValue == band.rawValue)
         }
         #expect(SpiritShadowEvaluation.correctionWindow == SceneConstants.Scene.CurrentEnergy.correctionWindow)
-        #expect(SpiritShadowEvaluation.question.version == SceneConstants.Scene.CurrentEnergy.questionVersion)
+        #expect(SceneConstants.Scene.CurrentEnergy.questionVersions.contains(SpiritShadowEvaluation.question.version))
         for source in SpiritReading.Source.allCases {
             #expect(CheckInExposure.shadowSource(source).rawValue == source.rawValue)
         }

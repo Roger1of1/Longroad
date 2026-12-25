@@ -331,6 +331,20 @@ public final class SceneScreenModel {
         )
     }
 
+    /// "Remind me then" stands beside a session's next walk (D-UI-25; `FocusFirstUse.offersReminder`).
+    public func offersWalkReminder(_ panel: FocusPanelState?) -> Bool {
+        let preferences: HomePreferences = settingsPort.homePreferences
+        return FocusFirstUse.offersReminder(
+            introduced: preferences.focusIntroduced, nextWalkMinutes: panel?.nextWalkMinutes,
+            notificationsRequested: preferences.notificationsRequested
+        )
+    }
+
+    /// "Remind me then": asks for notifications, once, and has the walks of this session that are still ahead announced.
+    public func remindOfWalks() async {
+        await focusPort.remindOfWalks()
+    }
+
     private func refreshSession() async {
         do {
             session = try await focusPort.currentSession()
