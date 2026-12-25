@@ -25,9 +25,9 @@ import math
 # SceneLayoutMetrics.metrics(for:), by `SceneCanvas` raw value: x by the scene's width, y by its height, sizes by its shorter side.
 METRICS = {
     "systemSmall": dict(slopeStartX=0.12, slopeEndX=0.72, baselineY=0.84, topMarginY=0.08, figureSize=0.30,
-                        weatherCenterX=0.84, weatherCenterY=0.17, weatherSize=0.20, figureCenterX=0.5, figureCenterY=0.5),
-    "systemMedium": dict(slopeStartX=0.08, slopeEndX=0.80, baselineY=0.84, topMarginY=0.06, figureSize=0.30,
-                         weatherCenterX=0.91, weatherCenterY=0.2, weatherSize=0.22, figureCenterX=0.5, figureCenterY=0.5),
+                        weatherCenterX=0.79, weatherCenterY=0.37, weatherSize=0.165, figureCenterX=0.5, figureCenterY=0.5),
+    "systemMedium": dict(slopeStartX=0.08, slopeEndX=0.80, baselineY=0.84, topMarginY=0.19, figureSize=0.30,
+                         weatherCenterX=0.80, weatherCenterY=0.33, weatherSize=0.165, figureCenterX=0.5, figureCenterY=0.5),
     "accessoryRectangular": dict(slopeStartX=0.07, slopeEndX=0.74, baselineY=0.9, topMarginY=0.04, figureSize=0.5,
                                  weatherCenterX=0.88, weatherCenterY=0.3, weatherSize=0.38, figureCenterX=0.5, figureCenterY=0.5),
     "accessoryCircular": dict(slopeStartX=0.5, slopeEndX=0.5, baselineY=0.5, topMarginY=0, figureSize=0.52,
@@ -53,6 +53,10 @@ FIGURE_HEADROOM = 1.29         # SceneLayoutMetrics.figureHeadroom: the hair's r
 PROJECTION_LIFT = 4.0          # SceneLayoutMetrics.projectionLift (pt)
 TRACK_MIN_LENGTH = 0.9         # SceneLayoutMetrics.trackMinLengthFraction (x the figure box)
 TRACK_OFFSET = 0.16            # SceneLayoutMetrics.trackOffsetFraction (x the figure box)
+# SceneLineBand: the band of sky the Home Screen widgets' one line of words stands in, by family: its top and bottom as shares of
+# the picture's height, the room at the left and right edge and the words' size in points.
+LINE_BAND = dict(systemSmall=dict(top=10 / 170, bottom=28 / 170, inset=10.0, textSize=14.0),
+                 systemMedium=dict(top=10 / 170, bottom=30 / 170, inset=10.0, textSize=16.0))
 
 # The app screen until 10 November 2026: a figure 26 % of Home's frame tall on a ground line at 0.70, the top's room measured
 # from the figure box, the weather place fixed. Only for before-and-after renders.

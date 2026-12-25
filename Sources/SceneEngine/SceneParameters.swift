@@ -19,7 +19,9 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     public let keyframePhase: Double
     /// 线稿态标志。
     public let sketch: SketchFlags
-    /// 小人不透明度 ∈ [0.7, 1.0]，按年龄区间半宽；线稿态时仍算出但渲染忽略。
+    /// The figure's opacity. Always 1 since SceneEngine 3.15.0 (D-UI-25: a person is never drawn pale because a number is unsure);
+    /// until then 0.7 to 1 by the width of the body-age range. Kept in the encoding, which only grows; a sketch's own faintness is
+    /// the renderer's.
     public let figureOpacity: Double
     /// 字幕行（渲染按家族截断）。
     public let subtitle: String
@@ -40,6 +42,11 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     /// figure as before. Independent of `spiritReading`. Optional and not encoded when nil, so older payloads decode as nil and a
     /// composition without a level encodes as before.
     public let figureAge: FigureAgeLevel?
+    /// Why the figure has that age today (SceneEngine 3.15.0, D-UI-25): the reason of the same morning record `figureAge` comes
+    /// from (`SettlementFacts.figureAgeCause`), so the widget can answer a tap with it and the reason can never be another day's.
+    /// nil whenever `figureAge` is, when body age is off (a grown-up's day then, whatever the record says), and in snapshots before
+    /// 3.15.0. Nothing is drawn from it. Optional and not encoded when nil.
+    public let figureAgeCause: FigureAgeCause?
     /// Whether the body is still recovering from a workout (SceneEngine 3.13.0, the action pruning,
     /// `docs/research/2026-11-14-action-pruning.md` section 10): true while the two-process forecast's recovery value E(t) after the
     /// last workout (`SceneInputs.exerciseRecovery`, its end from `ActivityRecognizer`'s `lastExerciseEnd` or a recorded workout) is
@@ -66,6 +73,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         sceneVersion: String,
         spiritReading: SpiritReading? = nil,
         figureAge: FigureAgeLevel? = nil,
+        figureAgeCause: FigureAgeCause? = nil,
         recovering: Bool = false
     ) {
         self.slopeTier = slopeTier
@@ -83,6 +91,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         self.sceneVersion = sceneVersion
         self.spiritReading = spiritReading
         self.figureAge = figureAge
+        self.figureAgeCause = figureAgeCause
         self.recovering = recovering
     }
 
@@ -96,7 +105,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     /// false, and every composition that is not recovering encodes to the bytes it had before.
     enum CodingKeys: String, CodingKey {
         case slopeTier, position, projectedPosition, weather, body, spirit, posture, keyframePhase, sketch, figureOpacity, subtitle
-        case ageLine, sceneVersion, spiritReading, figureAge, recovering
+        case ageLine, sceneVersion, spiritReading, figureAge, figureAgeCause, recovering
     }
 
     public init(from decoder: any Decoder) throws {
@@ -116,6 +125,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         sceneVersion = try c.decode(String.self, forKey: .sceneVersion)
         spiritReading = try c.decodeIfPresent(SpiritReading.self, forKey: .spiritReading)
         figureAge = try c.decodeIfPresent(FigureAgeLevel.self, forKey: .figureAge)
+        figureAgeCause = try c.decodeIfPresent(FigureAgeCause.self, forKey: .figureAgeCause)
         recovering = try c.decodeIfPresent(Bool.self, forKey: .recovering) ?? false
     }
 
@@ -136,6 +146,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
         try c.encode(sceneVersion, forKey: .sceneVersion)
         try c.encodeIfPresent(spiritReading, forKey: .spiritReading)
         try c.encodeIfPresent(figureAge, forKey: .figureAge)
+        try c.encodeIfPresent(figureAgeCause, forKey: .figureAgeCause)
         if recovering { try c.encode(true, forKey: .recovering) }
     }
 }

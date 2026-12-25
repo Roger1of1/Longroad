@@ -79,21 +79,6 @@ extension SceneConstants {
             public static let recover = Spirit(eyeBrightness: 0.4, headPitchDegrees: -8, footLift: 0.4, cadenceScale: 0.80)
         }
 
-        // MARK: 不透明度（规格 10.2「区间宽时小人略虚」；半宽来自 6.4 区间）
-
-        public enum Opacity {
-            /// 半宽 ≤ 1.5 岁全实。
-            public static let fullHalfWidth: Double = 1.5
-            /// 半宽 ≥ 3 岁到底。
-            public static let minHalfWidth: Double = 3.0
-            /// 到底的不透明度 0.7。
-            public static let floor: Double = 0.7
-            /// 线性段斜率系数：α = clamp(1 − slope × (hw − 1.5) / 1.5, 0.7, 1.0)。
-            /// 裁定值（阶段 3 计划附录 B 第 4 条，2026-09-19，规格原值 0.2）：0.2 在 hw = 3 给 0.8，与同段文字「≥ 3 岁 0.7」矛盾，
-            /// 取文字端点，系数改 0.3（= 1 − floor，使 hw = minHalfWidth 恰好到底）；规格 10.2 同步改。
-            public static let slope: Double = 0.3
-        }
-
         // MARK: 年龄行、晚间条目、字幕（规格 10.2 / 10.6）
 
         /// 点小人出年龄行，3 秒收回（规格 10.2「三秒收回」、10.6「年龄行的 3 秒收回条目」）。

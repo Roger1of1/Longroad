@@ -42,6 +42,14 @@ struct FigureAgeShadowTests {
         #expect(FigureAgeShadow.eventKind == "figureAgeShadow")
     }
 
+    /// The picture carries the record's reason under the same name (`VitalsCore.FigureAgeCause`, SceneEngine 3.15.0), so a snapshot
+    /// and a record of one morning can be read side by side.
+    @Test("Every reason has its cause for the picture, under the same raw value, and there is no other cause")
+    func everyReasonHasItsCause() {
+        #expect(DailyFigureAge.Reason.allCases.map(\.cause.rawValue) == DailyFigureAge.Reason.allCases.map(\.rawValue))
+        #expect(Set(DailyFigureAge.Reason.allCases.map(\.cause)) == Set(FigureAgeCause.allCases))
+    }
+
     @Test("Canonical bytes: sorted keys, seconds since 1970, names not ranks; nil members left out; round trip")
     func canonicalBytes() throws {
         let data = try CanonicalJSON.encode(Self.record())

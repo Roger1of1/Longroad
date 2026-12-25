@@ -22,6 +22,21 @@ extension DailyFigureAge {
         case unwell
         /// Override: travel.
         case travel
+
+        /// The same reason as the picture carries it (`VitalsCore.FigureAgeCause`, same raw value): AppCore hands it to the scene
+        /// with the level of the same record. Case by case, so a new reason does not compile without one.
+        public var cause: FigureAgeCause {
+            switch self {
+            case .nightHeart: .nightHeart
+            case .sleepLength: .sleepLength
+            case .lateBedtime: .lateBedtime
+            case .movement: .movement
+            case .usual: .usual
+            case .strain: .strain
+            case .unwell: .unwell
+            case .travel: .travel
+            }
+        }
     }
 
     /// How a day's level was decided. Raw values are a contract (`FigureAgeShadow`).

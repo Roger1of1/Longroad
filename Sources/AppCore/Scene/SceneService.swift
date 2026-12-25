@@ -702,19 +702,19 @@ public actor SceneService {
         let figureAge = freshness == .current ? await recordedFigureAge(cycleID: settlement.cycleID) : nil
         let facts = SceneInputsBuilder.facts(
             settlement: settlement, report: report, freshness: freshness, language: language, bodyAgeOptOut: bodyAgeOptOut,
-            figureAge: figureAge
+            figureAge: figureAge?.level, figureAgeCause: figureAge?.reason.cause
         )
         return (sleeps, freshness, facts, report)
     }
 
-    /// The figure's age the morning's settlement recorded for `cycleID` (the daily age's phase 2, SceneEngine 3.12.0): the level of
-    /// the cycle's `figureAgeShadow` record (`FigureAgeShadowLog.records`, the earliest per cycle), never recomputed here; nil when
-    /// the cycle has none. A failed read draws the reference figure for this refresh and only logs: the record is the picture's
-    /// detail, not its basis.
-    private func recordedFigureAge(cycleID: String) async -> FigureAgeLevel? {
+    /// The figure's age the morning's settlement recorded for `cycleID` (the daily age's phase 2, SceneEngine 3.12.0): the cycle's
+    /// `figureAgeShadow` record (`FigureAgeShadowLog.records`, the earliest per cycle), whose level the figure is drawn at and whose
+    /// reason the widget answers a tap with (3.15.0), both never recomputed here; nil when the cycle has none. A failed read draws
+    /// the reference figure for this refresh and only logs: the record is the picture's detail, not its basis.
+    private func recordedFigureAge(cycleID: String) async -> FigureAgeShadow? {
         do {
             let events = try await store.events(kind: FigureAgeShadow.eventKind, cycleIDs: [cycleID])
-            return FigureAgeShadowLog.records(in: events).first { $0.cycleID.rawValue == cycleID }?.level
+            return FigureAgeShadowLog.records(in: events).first { $0.cycleID.rawValue == cycleID }
         } catch {
             logger.error("Reading the figure's age record failed, drawing the reference figure: \(String(describing: error), privacy: .public)")
             return nil
