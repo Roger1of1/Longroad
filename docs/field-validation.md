@@ -1251,7 +1251,11 @@ Home on an ordinary day:
 - A day that asks for nothing (most days of somebody's first six weeks; later some days, and an evening after 8 PM without a bedtime): the big sentence is what the person
   says when tapped, such as "You slept less, so you look old today"; the first tap on it adds the fact, the second opens "You today": □ yes　□ no words at all　□ no ___
 - A dashed road says why, in the same words on Home, in Details and on the page: "Waiting" until last night's sleep has come in, "Learning" in the first weeks, "No reading"
-  on a day that gets none (a trip, a night without a score). The widget says "Waiting on sleep data" or "No recovery reading": □ yes　□ not seen: ___　□ no ___
+  on a day that gets none (a trip, a night without a score). The widget says "Waiting on sleep data" or "No recovery reading", the Lock Screen's one line "Hill not set yet":
+  □ yes　□ not seen: ___　□ no ___
+- On a day that says "Take a 25-min walk", a tap on the words adds "That brings today to about 8,300 steps": the number the Steps page gives for bedtime plus 100 steps for each minute, so
+  in the evening it is never fewer than there are already: □ yes　□ not seen　□ no ___
+- On a day drawn old for hard nights ("This week"), "You today" says that a hard night can show for up to a week, and not that tomorrow starts fresh: □ yes　□ not seen　□ no ___
 - "How do you feel?" answered before last night's sleep has come in: "Energy now" says the word of the answer, the same as Energy in Details, and a tap says when it was
   given: □ yes　□ not seen　□ no ___
 - At the largest text size (Settings > Accessibility > Display & Text Size), where the words scroll: a tap beside the words on the sun or the cloud answers, a tap on the
