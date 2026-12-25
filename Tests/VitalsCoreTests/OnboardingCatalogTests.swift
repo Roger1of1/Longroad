@@ -106,12 +106,22 @@ struct OnboardingCatalogTests {
         }
     }
 
-    @Test("目录：收尾不再说点小人看年龄行（A4），身体年龄先给早期估计（A10）")
-    func finaleTalksAboutEarlyEstimate() throws {
+    /// A body age takes seven nights and a cardio fitness reading (AgeEngine 3.7.1). Until 25 December 2026 both timelines had it in "the
+    /// months after"; somebody with nights on the watch can have it the day they install.
+    @Test("目录：收尾不再说点小人看年龄行（A4）; body age comes after a week, not in the months after, on both timelines")
+    func finalePutsBodyAgeAfterAWeek() throws {
         let catalog = try UIStringCatalogTests.catalog()
-        let later = try #require(catalog.entries["onboarding.finale.later.body"])
-        #expect(later.en?.value.contains("early estimate") == true)
-        #expect(later.zhHans?.value.contains("早期估计") == true)
+        for (weeks, months) in [
+            ("onboarding.finale.weeks.body", "onboarding.finale.later.body"),
+            ("detail.firstRun.when.weeks.body", "detail.firstRun.when.months.body"),
+        ] {
+            let soon = try #require(catalog.entries[weeks])
+            #expect(soon.en?.value.contains("After a week of nights, your body age appears") == true, "\(weeks)")
+            #expect(soon.zhHans?.value.contains("睡满一周，身体年龄") == true, "\(weeks)")
+            let later = try #require(catalog.entries[months])
+            #expect(later.en?.value.range(of: "body age", options: .caseInsensitive) == nil, "\(months)")
+            #expect(later.zhHans?.value.contains("身体年龄") == false, "\(months)")
+        }
         for entry in try Self.entries() where entry.key.hasPrefix("onboarding.finale.") {
             #expect(entry.en?.value.range(of: "age line", options: .caseInsensitive) == nil, "\(entry.key) 还在说年龄行")
             #expect(entry.en?.value.range(of: "tap the figure", options: .caseInsensitive) == nil, "\(entry.key) 还在说点小人")

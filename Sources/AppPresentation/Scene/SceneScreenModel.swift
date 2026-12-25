@@ -161,6 +161,11 @@ public final class SceneScreenModel {
         SceneChrome.firstRun(chromeInputs(at: clock())) == .fetchingHistory
     }
 
+    /// Health gives no birthday or no sex, which every reading against the person's own age needs (`HomeReadouts.make`).
+    public var needsProfile: Bool {
+        healthPort.needsProfile
+    }
+
     /// 首跑「回填中」那一句下面的细线填到哪（0…1，A11）：只在叠层是 `.firstRun(.fetchingHistory)` 时给，其余 nil（不画线）。
     /// 不出数字：旁白读 `ProgressBucket.bucket(fraction:)` 的三档词。
     public func backfillFill(under chrome: SceneChromeState) -> Double? {

@@ -54,8 +54,10 @@ work is on `claude/clear-first-minute`.
 6. **Cardio fitness is named before the nights** when both are missing: the sentence for the nights promises a body age after a week.
 7. **The report's haze sentence** said "Body age is still calibrating". It also stands for somebody whose last fitness reading is too old
    now, so it says "Body age is waiting for more readings". Nothing in the app shows this sentence yet; it is stored with a report.
-8. **The integer lag keeps the formula's own number; only what is shown stops at 18.** So a birthday moves a young person's number the
-   same day. The early number has the same floor. Someone who is not 18 yet has their own age for a floor.
+8. **The integer lag keeps the formula's own number; only what is shown stops at 18.** So a birthday moves a young person's number with
+   the next week's estimate, without the usual wait. Until that Monday the page adds the stored difference to the new age: someone who stood
+   at 18 on the day before turning 21 reads 19 for up to six days, then 18 again. Left as it is; it needs a very fit person under 22. The
+   early number has the same floor. Someone who is not 18 yet has their own age for a floor.
 9. **What "holds for 90 days" means, reading by reading:** the mean of the last 60 days' estimates; when there are none, the latest one of
    the last 90 days that was not taken in heat, with one reading's spread, and never marked old. The offset of a lab value is taken
    against the same counted reading; the two settings sentences about it follow ("recent estimates", "the last 90 days").
@@ -64,14 +66,16 @@ work is on `claude/clear-first-minute`.
 11. **The chart starts again, and says so only to those who had another formula.** The plan has "From this formula on" under every chart
     with fewer than 12 weeks. To someone new, whose line starts where their numbers start, the sentence would speak of a formula they never
     had. So the series marks the day the formula in force begins only when older weeks with a number were left out of the window
-    (`AnnotationKind.formulaChange`), and the page shows the line for that mark. The week of the update shows its new number.
+    (`AnnotationKind.formulaChange`), and the page shows the line for that mark. The week of the update shows its new number; with one
+    week there is no chart yet, so the quiet line under the number says it: "New formula, so your number may have jumped. From here it
+    moves over months." (`WeeklyAgeLine.isFirstWeekOfNewFormula`).
 12. **The replay lab and `lr-inspect` section 8 keep 0.5 for sleep regularity**, the factor of the versions they are about, so the recorded
     section can be reproduced. The plan expected the lab's years column to move; 3.8.0's years are those times 1.6.
 13. **The two reference tables differ by 5 to 12 mL/kg/min**, not by 6 to 10 as the preregistration and the research page say. The
     specification has the right figure; the preregistration stays as it was committed.
 14. **The golden bit patterns were read on Linux** and are pinned for both platforms. The Mac decides if it disagrees.
 15. **Methods.** The shrinkage factor is told with microlives, the only place left that reads it. The sentences on a "middle build" and on
-    how a range is shown are gone with what they described. One paragraph says that the formula changed once.
+    how a range is shown are gone with what they described. One paragraph says that the formula changed with 3.8.0.
 16. **What an estimate stored by 3.7.0 or earlier still needs** (it did not say) is cardio fitness, when it calibrates without a counted
     reading: the page asks for the walks, not for a week of nights, until the next settlement works the week out again.
 17. **The picture's body shape has a second reader.** The plan's 4.6 says that only the placeholder figure draws it. The painted figure of
@@ -119,13 +123,18 @@ The launch then ships the new page on 3.7.1's arithmetic: the two waits stay, th
 25 December and undone again:
 
 1. `git revert` of `39df1b43` (Methods, the specification, the settings sentences): one conflict, in `MethodsContent.swift`, the paragraph on
-   "The formula changed once". It goes.
+   "The formula changed with age engine 3.8.0". It goes. Three passages come back **without** a conflict, in both languages, and are not
+   true any more, because the new page stays: that Home "keeps your body age hidden until you choose to show it" and the page "adds the
+   likely range"; "The likely range on the Body age page (for example 35–39)"; and that the figure is "drawn slightly faded" when the range
+   is wide (its opacity is 1 since the new page). Take them out again.
 2. `git revert` of `1b2d6856` (the engine): one small conflict each in `BaselineAgeEstimate.swift` (keep `stillNeeds`; the early number has no floor any
    more, so `EarlyBodyAgeEstimate` reads `earlyDelta` without the age), `SeriesInputsAssembler.swift`, `MicrolifeConverterTests.swift`,
-   `WeeklyAgeUpdaterTests.swift` and `docs/architecture.md`; and three files to delete, `BodyAgeWeeks.swift` with its tests and
-   `BodyAgeComparisonTests.swift`. The mark `AnnotationKind.formulaChange` and the line under the chart lose their source and go too.
+   `WeeklyAgeUpdaterTests.swift`, `AgeIntervalPropagatorTests.swift` and `docs/architecture.md`; and three files to delete,
+   `BodyAgeWeeks.swift` with its tests and `BodyAgeComparisonTests.swift`. The mark `AnnotationKind.formulaChange`, the line under the
+   chart and the quiet line of the first week lose their source and go too.
 3. If a build with 3.8.0 has been on a phone, call the result 3.9.0, not 3.7.1, so that the store never goes back to a version it has seen.
-   On such a phone the number needs up to two weeks to come back.
+   On such a phone the number needs up to two weeks to come back. And there `BodyAgeWeeks.swift` has to stay, with the version turned
+   round, so that the chart leaves out the weeks of 3.8.0: without it both formulas' weeks stand in one line and nothing says so.
 
 ## What other lanes must know
 

@@ -45,8 +45,19 @@ public struct WeeklyAgeLine: Sendable, Equatable {
         }
         let values: [Double] = weeks.map { week in Double(week.years) } + [Double(actualAge)]
         guard weeks.count >= fewestWeeks, let domain = ChartScale.paddedDomain(values, padding: 0.25, minimumSpan: 6) else { return nil }
-        let beginsWithNewFormula: Bool = series.annotations.contains { annotation in annotation.kind == .formulaChange }
-        return WeeklyAgeLine(weeks: weeks, actualAge: actualAge, beginsWithNewFormula: beginsWithNewFormula, domain: domain)
+        return WeeklyAgeLine(weeks: weeks, actualAge: actualAge, beginsWithNewFormula: isMarkedNew(series), domain: domain)
+    }
+
+    /// The new formula has one week so far and an older one had weeks before it. The number may have jumped, on any day of the week,
+    /// and there is no line yet to say where it begins: the page says so under the number.
+    public static func isFirstWeekOfNewFormula(_ series: MetricSeries?) -> Bool {
+        guard let series, isMarkedNew(series) else { return false }
+        let weeks: Int = series.points.filter { point in point.value != nil }.count
+        return weeks < fewestWeeks
+    }
+
+    private static func isMarkedNew(_ series: MetricSeries) -> Bool {
+        series.annotations.contains { annotation in annotation.kind == .formulaChange }
     }
 
     /// How far along the line a week stands, 0 the first and 1 the last, by its day: a week without a number leaves its gap.

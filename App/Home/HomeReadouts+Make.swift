@@ -31,7 +31,9 @@ extension HomeReadouts {
             action: readouts.todayReport(drawn: drawn)?.action,
             typicalSteps: readouts.typicalSteps,
             actualAge: readouts.actualAge,
-            bodyAge: readouts.bodyAge(drawn: drawn, isReadingHistory: scene.isReadingHistory) ?? .waiting(.notRead),
+            bodyAge: readouts.bodyAge(
+                drawn: drawn, isReadingHistory: scene.isReadingHistory, needsProfile: scene.needsProfile
+            ) ?? .waiting(.notRead),
             road: RoadReadout.make(parameters: parameters, stepsNow: detail?.stepsNow, projection: detail?.stepsProjection),
             stamp: drawn?.generatedAt,
             firstRun: firstRun,

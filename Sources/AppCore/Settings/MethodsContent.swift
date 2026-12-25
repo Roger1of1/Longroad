@@ -89,7 +89,7 @@ public enum MethodsContent {
         ]),
         // 身体年龄怎么算（Field Notebook 例外 E7、A10；样稿 § 10）：先用平常话，再给数——每个信号值几岁、公式；then when there is a number
         // (AgeEngine 3.7.1): the first one, the regular one, and none without cardio fitness; how long a fitness reading counts; and that the
-        // formula changed once (3.8.0).
+        // formula changed with 3.8.0.
         // 门槛与 `AgeParameters.Display.CalibrationExit` 同源（`MethodsContentTests.bodyAgeSectionFollowsTheEngine` 核对）。
         MethodsSection(topic: .howBodyAgeIsFigured, title: LocalizedCopy(en: "How body age is figured", zhHans: "身体年龄怎么算"), paragraphs: [
             LocalizedCopy(
@@ -129,8 +129,8 @@ public enum MethodsContent {
                 zhHans: "头几周的睡眠心率取这些夜的平均；大约三周后，改用 app 其他地方也在用的趋势。"
             ),
             LocalizedCopy(
-                en: "The formula changed once, with age engine 3.8.0: cardio fitness is compared with people in the United States (FRIEND) instead of fitter Norwegians (HUNT, Loe 2013), less is taken off each signal, and the total no longer shrinks with age. If your number moved then, the formula changed, not your body. The chart leaves out the weeks before.",
-                zhHans: "算法在年龄引擎 3.8.0 换过一次：心肺适能改和美国人比（FRIEND），不再和体能更好的挪威人比（HUNT，Loe 2013）；每个信号少扣一些；总和不再随年龄收缩。如果你的数字那时动了，变的是算法，不是你的身体。图里不画那之前的几周。"
+                en: "The formula changed with age engine 3.8.0: cardio fitness is compared with people in the United States (FRIEND) instead of fitter Norwegians (HUNT, Loe 2013), less is taken off each signal, and the total no longer shrinks with age. If your number moved then, the formula changed, not your body. The chart leaves out the weeks before.",
+                zhHans: "算法在年龄引擎 3.8.0 换了：心肺适能改和美国人比（FRIEND），不再和体能更好的挪威人比（HUNT，Loe 2013）；每个信号少扣一些；总和不再随年龄收缩。如果你的数字那时动了，变的是算法，不是你的身体。图里不画那之前的几周。"
             ),
         ]),
         MethodsSection(topic: .coefficients, title: LocalizedCopy(en: "Where each coefficient comes from", zhHans: "每个系数的文献"), paragraphs: [

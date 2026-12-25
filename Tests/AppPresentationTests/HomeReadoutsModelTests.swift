@@ -241,6 +241,7 @@ struct HomeReadoutsModelTests {
         await h.model.load()
         #expect(h.model.bodyAge(drawn: ReadoutFixtures.snapshot()) == .waiting(.nights))
         #expect(h.model.bodyAge(drawn: ReadoutFixtures.snapshot(), isReadingHistory: true) == .waiting(.notRead))
+        #expect(h.model.bodyAge(drawn: ReadoutFixtures.snapshot(), needsProfile: true) == .waiting(.profile))
     }
 
     @Test("正式值：报告里的身体年龄优先；身体年龄页的数据来源只列四项（AgeEngine 3.7.0 起没有血压计一行）")

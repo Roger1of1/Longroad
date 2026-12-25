@@ -392,18 +392,13 @@ private struct BodyAgeEntry: View {
     /// The number is `privacySensitive`, as every body age is (spec 10.2).
     private func figuresEntry(_ figures: BodyAgeFigures, isEarly: Bool) -> some View {
         ReadoutEntry(
-            mark: .heart, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: stamp(figures),
+            mark: .heart, label: Text(HomeLayout.Entry.bodyAge.labelKey), stamp: ReadoutText.bodyAgeWeek(figures, calendar: calendar),
             title: ReadoutText.bodyAgeTitle(figures), qualifier: isEarly ? Text("home.bodyAge.earlyEstimate") : nil,
             identifier: HomeLayout.Entry.bodyAge.identifier, pieceSeed: HomeLayout.Entry.bodyAge.pieceSeed, action: action
         ) {
             ReadoutMeasure(value: ReadoutValue(ReadoutText.bodyAgeNumber(figures), unit: Text("home.unit.years")))
                 .privacySensitive()
         }
-    }
-
-    /// 周更的那个星期一（「Mon, Oct 6」）。
-    private func stamp(_ figures: BodyAgeFigures) -> Text? {
-        WeekIndexDate.mondayStart(ofWeek: figures.weekIndex, calendar: calendar).map(ReadoutText.weekdayDay)
     }
 }
 

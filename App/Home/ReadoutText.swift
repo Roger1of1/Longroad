@@ -390,9 +390,18 @@ enum ReadoutText {
         return Text("detail.bodyAge.a11y \(lead) \(bodyAgeNumber(figures)) \(line)")
     }
 
+    /// "Week of Oct 6": the week the number is from, by its Monday. Not the day it was worked out: a first number comes on any day
+    /// of the week, and so does a new formula's (`WeeklyAgeRhythm`).
+    static func bodyAgeWeek(_ figures: BodyAgeFigures, calendar: Calendar) -> Text? {
+        WeekIndexDate.mondayStart(ofWeek: figures.weekIndex, calendar: calendar).map { monday in
+            Text("detail.bodyAge.week \(monday, format: .dateTime.month(.abbreviated).day())")
+        }
+    }
+
     /// What stands in the number's place while there is none.
     static func bodyAgeWait(_ wait: BodyAgeFigures.Wait) -> LocalizedStringKey {
         switch wait {
+        case .profile: "home.bodyAge.wait.profile"
         case .nights: "home.bodyAge.wait.nights"
         case .cardioFitness: "home.bodyAge.wait.cardioFitness"
         case .notRead: "home.entry.pending"

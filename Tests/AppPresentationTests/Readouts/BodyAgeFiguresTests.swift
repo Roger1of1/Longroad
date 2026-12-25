@@ -200,20 +200,31 @@ struct BodyAgeFiguresTests {
         #expect(
             BodyAgeFigures.state(summary: nil, latestEstimate: person.estimate, actualAge: 40, isReadingHistory: true) == .waiting(.notRead)
         )
+        // Without a birthday or a sex there will never be one, and the reading of the history stands still for the want of them.
+        #expect(
+            BodyAgeFigures.state(summary: nil, latestEstimate: person.estimate, actualAge: nil, isReadingHistory: true, needsProfile: true)
+                == .waiting(.profile)
+        )
         // The day's report still has the last number it was made with: that is the number shown.
         let summary = BodyAgeSummary(displayDelta: -2, interval: -4...0, presentation: .onParWithPeers, weekIndex: 352, lowConfidenceItems: [])
         #expect(
             BodyAgeFigures.state(summary: summary, latestEstimate: person.estimate, actualAge: 40)
                 == .released(BodyAgeFigures(actualAge: 40, delta: -2, weekIndex: 352))
         )
+        #expect(
+            BodyAgeFigures.state(summary: summary, latestEstimate: person.estimate, actualAge: nil, needsProfile: true)
+                == .released(BodyAgeFigures(actualAge: nil, delta: -2, weekIndex: 352)),
+            "a number in hand stays when Health stops giving the birthday"
+        )
     }
 
-    /// The two sentences that ask for something, and the plain one while the history is read (`ReadoutText.bodyAgeWait`).
+    /// The three sentences that ask for something, and the plain one while the history is read (`ReadoutText.bodyAgeWait`).
     @Test("Each wait has its sentence in both languages")
     func waitSentences() throws {
         let catalog = try Catalog.read()
         let source: String = try Catalog.text("App/Home/ReadoutText.swift")
         for (wait, key, english, chinese) in [
+            (".profile", "home.bodyAge.wait.profile", "birthday and sex", "生日和性别"),
             (".nights", "home.bodyAge.wait.nights", "for a week", "一周"),
             (".cardioFitness", "home.bodyAge.wait.cardioFitness", "brisk outdoor walks", "快走"),
             (".notRead", "home.entry.pending", "", ""),

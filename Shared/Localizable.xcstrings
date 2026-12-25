@@ -875,6 +875,24 @@
         }
       }
     },
+    "detail.bodyAge.newFormula" : {
+      "comment" : "Under the number in the first week of a new formula, for a person who had numbers from an older one; stands in detail.bodyAge.overMonths' place.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New formula, so your number may have jumped. From here it moves over months."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公式换新了，数字可能一下子变了。之后几个月才动一点。"
+          }
+        }
+      }
+    },
     "detail.bodyAge.older %lld %lld" : {
       "comment" : "1: the difference in years. 2: the real age. The order differs between the languages. One year has its own key.",
       "extractionState" : "manual",
@@ -929,20 +947,20 @@
         }
       }
     },
-    "detail.bodyAge.updated %@" : {
-      "comment" : "Body age page stamp: the Monday of the latest update.",
+    "detail.bodyAge.week %@" : {
+      "comment" : "Body age stamp: the week the number is from, by its Monday (\"Week of Oct 6\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Updated %@"
+            "value" : "Week of %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 更新"
+            "value" : "%@那一周"
           }
         }
       }
@@ -2090,19 +2108,19 @@
       }
     },
     "detail.firstRun.when.months.body" : {
-      "comment" : "First-run timeline step. Body age shows an early estimate while it calibrates (A10).",
+      "comment" : "First-run timeline step. Body age is not here any more: it comes after a week.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Body age starts as an early estimate and firms up as data builds. Slower changes come into view after that."
+            "value" : "Slower changes, such as your fitness, come into view."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身体年龄先给早期估计，数据越攒越稳；更慢的变化要再往后才看得出。"
+            "value" : "体能这类变化慢的，慢慢也看得出来。"
           }
         }
       }
@@ -2162,19 +2180,19 @@
       }
     },
     "detail.firstRun.when.weeks.body" : {
-      "comment" : "First-run timeline step.",
+      "comment" : "First-run timeline step. Body age takes seven nights.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your place on the road follows your steps from day one."
+            "value" : "Your place on the road follows your steps from day one. After a week of nights, your body age appears."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从第一天起，你走多少步，小人就在路上走多远。"
+            "value" : "从第一天起，你走多少步，小人就在路上走多远。睡满一周，身体年龄也会出来。"
           }
         }
       }
@@ -5251,6 +5269,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "戴着手表睡一周，这里就会出现你的身体年龄。"
+          }
+        }
+      }
+    },
+    "home.bodyAge.wait.profile" : {
+      "comment" : "In the body age's place for a person whose birthday or sex Health does not give.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body age needs your birthday and sex. Add them in the Health app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体年龄要用你的生日和性别，去健康 app 里填一下。"
           }
         }
       }
@@ -8559,18 +8595,19 @@
       }
     },
     "onboarding.finale.later.body" : {
+      "comment" : "First-run timeline, the months after. Body age is not here any more: it comes after a week.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Body age starts as an early estimate and firms up as data builds. Slower changes come into view after that."
+            "value" : "Slower changes, such as your fitness, come into view."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身体年龄先给早期估计，数据越攒越稳；更慢的变化要再往后才看得出。"
+            "value" : "体能这类变化慢的，慢慢也看得出来。"
           }
         }
       }
@@ -8752,19 +8789,19 @@
       }
     },
     "onboarding.finale.weeks.body" : {
-      "comment" : "First-run timeline, the first few weeks: the road is still dashed (the lead says so), and the person already moves along it.",
+      "comment" : "First-run timeline, the first few weeks: the road is still dashed (the lead says so), and the person already moves along it. Body age takes seven nights.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your place on the road follows your steps from day one."
+            "value" : "Your place on the road follows your steps from day one. After a week of nights, your body age appears."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从第一天起，你走多少步，小人就在路上走多远。"
+            "value" : "从第一天起，你走多少步，小人就在路上走多远。睡满一周，身体年龄也会出来。"
           }
         }
       }

@@ -770,6 +770,9 @@
   5. **The widget says one sentence and answers a tap:** its sky carries one line, last night's hours until 11:00 and the day's sentence after that. One touch
      turns the line into the person's number beside their usual and names the sky ("Medium energy") and the hill ("7-night recovery: low") for ten seconds;
      the next touch opens the app. He walks by day and sits only for a reason.
+  6. **True in every state** (four independent reviews, 25 December; plan 3.14). "Last night" is said for 20 hours after that night ended and of no other night.
+     Home always has a headline: on a day without advice it is what the person would answer. "Waiting" stands only for what will come. Whoever says no to Health
+     is not read, and is not asked for a birthday instead of a night.
 - **What it replaces.** D-UI-10 item 7 and A4 (body age hidden on every visit) and D-UI-14 item 1's veil; D-UI-12's page headings for these readings and its
   slope words Go, Steady, Care and Recover as visible words (the engine's tiers keep their names); D-UI-19 items 4 and 6 as far as they name the sheet
   ("Notebook" becomes "Details") and the onboarding pages; the tap behaviour in D-UI-23 (a touch answers first, the second opens); the visible words of

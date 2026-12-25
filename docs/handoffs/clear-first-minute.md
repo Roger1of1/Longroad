@@ -14,7 +14,7 @@ tap for no reason; body age is too cautious. He wants something that can be show
 every introduction. First how people receive, understand and touch the information; the character's animation after that.
 
 The decisions are D-UI-25 and D-UI-26 in [ui-design-decisions.md](../specs/ui-design-decisions.md). The specification is
-[the plan](../plans/2026-12-24-clear-first-minute.md); where its sections disagree, the later one wins (3.13, then 3.12, then 3.11 and 3.10, then the rest).
+[the plan](../plans/2026-12-24-clear-first-minute.md); where its sections disagree, the later one wins (3.14, then 3.13, then 3.12, then 3.11 and 3.10, then the rest).
 
 ## What changes for a person
 

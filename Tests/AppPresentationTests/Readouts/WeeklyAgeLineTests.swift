@@ -54,6 +54,16 @@ struct WeeklyAgeLineTests {
         #expect(updated.beginsWithNewFormula && updated.weeks == plain.weeks)
     }
 
+    /// The new number comes with the first settlement after the update, on any day of the week. That week has no line to say where it
+    /// begins, so the page says under the number why it may have jumped; from the second week on the line says it.
+    @Test("The first week of a new formula is told apart: from its later weeks, and from a person who has only had this one")
+    func firstWeekOfANewFormula() {
+        #expect(WeeklyAgeLine.isFirstWeekOfNewFormula(series([nil, -3], annotations: [.formulaChange])))
+        #expect(!WeeklyAgeLine.isFirstWeekOfNewFormula(series([-3, -3], annotations: [.formulaChange])), "the line says it now")
+        #expect(!WeeklyAgeLine.isFirstWeekOfNewFormula(series([-3], annotations: [.travel])), "a first number, and no older formula")
+        #expect(!WeeklyAgeLine.isFirstWeekOfNewFormula(nil))
+    }
+
     /// The words "Real age 36" stand between the dashed line and the plot's edge, which has to leave them room.
     @Test("The dashed line stands at least a sixth of the plot from its edges, whatever the weeks")
     func dashedLineKeepsRoom() throws {

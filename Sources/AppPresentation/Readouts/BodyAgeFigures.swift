@@ -24,7 +24,7 @@ public struct BodyAgeFigures: Sendable, Equatable {
     public let delta: Int
     /// The body age: the real age plus the difference; nil without a birthday.
     public let point: Int?
-    /// The week the number is from (it is worked out weekly: "Updated Mon, Oct 6").
+    /// The week the number is from ("Week of Oct 6").
     public let weekIndex: Int
 
     public init(actualAge: Int?, delta: Int, weekIndex: Int) {
@@ -82,6 +82,9 @@ public struct BodyAgeFigures: Sendable, Equatable {
 
     /// Why there is no number: one text each, said in the number's place (`ReadoutText.bodyAgeWait`).
     public enum Wait: Sendable, Equatable, CaseIterable {
+        /// Health gives no birthday or no sex. The engine needs both and does not run without them, so the number would never come,
+        /// however many nights there are.
+        case profile
         /// Not enough nights: wear the watch to sleep for a week.
         case nights
         /// No cardio fitness reading in the last 90 days: a few brisk walks outdoors. Without one the formula would give nearly
@@ -94,9 +97,11 @@ public struct BodyAgeFigures: Sendable, Equatable {
 
     /// `summary`: the body age in today's report. `latestEstimate`: the latest weekly estimate (`InsightsPort.latestAgeWeekly()`).
     /// `isReadingHistory`: the first read of the person's past nights is under way; what is missing then may be on its way in, so a
-    /// wait is "not read yet". Without a report and an estimate the nights are not in yet.
+    /// wait is "not read yet". Without a report and an estimate the nights are not in yet. `needsProfile`: the birthday or the sex is
+    /// not in Health; asked before the history, whose reading stands still for the want of them.
     public static func state(
-        summary: BodyAgeSummary?, latestEstimate: BaselineAgeEstimate?, actualAge: Int?, isReadingHistory: Bool = false
+        summary: BodyAgeSummary?, latestEstimate: BaselineAgeEstimate?, actualAge: Int?, isReadingHistory: Bool = false,
+        needsProfile: Bool = false
     ) -> State {
         if let summary {
             return .released(make(summary: summary, actualAge: actualAge))
@@ -109,6 +114,7 @@ public struct BodyAgeFigures: Sendable, Equatable {
                 return .early(early)
             }
         }
+        guard !needsProfile else { return .waiting(.profile) }
         guard !isReadingHistory else { return .waiting(.notRead) }
         switch latestEstimate?.stillNeeds {
         case .cardioFitness: return .waiting(.cardioFitness)

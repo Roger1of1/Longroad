@@ -23,7 +23,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - body age opens at once, as one number and one sentence, on its page, the Notebook's card, the classic Home's entry and the
     sample: "By our formula, your body age is 33", "3 years younger than your real age, 36". Gone: the veil and the tap that
     lifted it, the likely range, "on par with your peers", the four calibration checks. Without a number it says what it takes
-    (a week of nights with the watch, or a recent cardio fitness reading). The chart is one line beside the real age;
+    (a birthday and a sex in Health, a week of nights with the watch, or a recent cardio fitness reading). The chart is one line beside
+    the real age. The number stands under its week ("Week of Dec 21"), and in a new formula's first week the line under it says why it
+    may have jumped;
   - a body-age formula that is less cautious (AgeEngine 3.8.0; **Roger's yes or no by 2 January 2027**, on the two tables of
     [lane B's note](docs/reviews/2026-12-25-clear-age-engine.md), which also has the way back). One factor per signal for how well a
     watch reading stands for the true value instead of two judgements and an age factor; cardio fitness compared with typical people

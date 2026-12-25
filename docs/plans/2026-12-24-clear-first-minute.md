@@ -890,6 +890,40 @@ what the line at rest was about: last night on him, low recovery on the hill, a 
 
 ---
 
+### 3.14 After four independent reviews (25 December): what a person must never be told
+
+Four readers who had not built any of it went through the joined tree: the first launch and what is stored, Home and Details, the widget, body age. The
+rules below come from what they found; each was checked against the code first. Where an earlier section says otherwise, these hold.
+
+**(a) "Last night" is last night.** A settled night counts as last night for 20 hours after its main sleep ended (`AppCoreConstants.Scene.maximumAwakeSpan`).
+After that nobody prints its hours, and the person is the grown-up again, with "Last night: Waiting" on Home. The hill stays, because it reads seven
+nights, and the sky stays, because it is today's own forecast. A day without the watch is a day like others, not a dashed road.
+
+**(b) On the first day the sample stays** while the only settled picture is of a night that ended more than 20 hours ago. "Your own day comes tomorrow"
+must not be followed by a picture of last Monday.
+
+**(c) Home always has a headline.** On a day without advice it is what the person would answer to a touch ("You slept less, so you look old today"); without
+a reading of the person, the sky's answer; without that, the hill's. The advice of the walk opens 42 days after the first scored night, so for
+somebody new this is most days. The line that says the picture can be touched stands under it on its one day, and that day counts only when the line
+was drawn.
+
+**(d) "That brings today to about 8,300 steps" is today's sum:** what the Steps page expects by bedtime, plus the walk. A typical day stands in only where
+there is no such number.
+
+**(e) "Waiting" only for what will come.** The Recovery cell says "Learning" while the person's usual is being learned and "No reading" on a day that will
+have none.
+
+**(f) The widget before the first settled night** says "Waiting on sleep data" until 14:00 and "Wear your watch tonight" from then on. It names WHOOP only to
+somebody who uses one. During a focus session its line is the session's. A time it names is never already past.
+
+**(g) No means no, in every state:** nothing reads Health before the first screen is answered, nor after "Look around first", a deletion and an unlock of
+the phone included. Whoever refuses in Apple's sheet reads "No nights found yet" with "What do I need?", not "Add your birthday and sex". Whoever allows
+it later gets the 90 days behind it.
+
+**(h) Body age** stands under the week it is from ("Week of Dec 21"), not under a day on which it was not worked out. In the first week of a new formula
+the quiet line under the number is "New formula, so your number may have jumped. From here it moves over months." Somebody whose birthday or sex is not
+in Health is asked for them, not for a week of nights. The two timelines of the public build's first days have body age after a week of nights.
+
 ## 4. The body-age formula: AgeEngine 3.8.0
 
 One release or none. Dropping a discount without changing the reference would make the typical US wearer read about 3 years older.

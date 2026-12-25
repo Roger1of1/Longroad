@@ -568,6 +568,11 @@ app's own hill came with lane H, below.
 - The page that explains the method (`MethodsContent`) opens in Home's words: the hill is your recovery over seven nights, the sky your energy, the person you. It
   still said a figure on a hillside, resistance, and that a strained morning is never drawn, although such a morning can draw you old. `opensInHomesWords` holds the text to
   the engines' own numbers and keeps the retired names out of every section. The page's text and its tests now run on Linux too.
+- **Four independent reviews (about 08:45 to 09:10)**, by readers who had not built any of it: the first launch and what is stored, Home and Details, the widget,
+  body age. What a person must never be told, and the rules that came out of it, are plan section 3.14 (D-UI-25, item 6). Body age, mended first: the number stands
+  under its week ("Week of Dec 21") instead of a Monday on which nothing was worked out; the first week of a new formula says why the number may have jumped; somebody
+  without a birthday or a sex in Health is asked for them, where the public build asked for a week of nights for ever; the public build's two first-days timelines have
+  body age after a week of nights; lane B's way back names three passages of Methods that a revert brings back without a conflict.
 - One rule each for two numbers that Home and the widget both print (from lane E): the week's recovery beside the usual
   (`ReadinessSummary.shareOffUsual`) and the steps of a typical day (`TypicalSteps`).
 - Checked on the joined tree before the last five lanes came in (`65fe5833`): the app's type-check clean in every configuration, 3,503 Linux tests with one failure,

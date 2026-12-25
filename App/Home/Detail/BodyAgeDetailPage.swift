@@ -13,8 +13,9 @@ import SwiftUI
 ///
 /// While there is no number the first card says what it takes (`BodyAgeFigures.Wait`), and only the folded card follows. A chart
 /// or rows with nothing in them are left out, not explained. Without a birthday the number is the difference itself, with its
-/// sign, and there is no chart. Under the chart "From this formula on" stands only for someone whose earlier weeks had numbers from
-/// an older formula. No "What it means today": body age asks nothing of today.
+/// sign, and there is no chart. Someone whose earlier weeks had numbers from an older formula is told so: in the new one's first
+/// week by the quiet line under the number, which may have jumped, and from the second on by "From this formula on" under the chart.
+/// No "What it means today": body age asks nothing of today.
 ///
 /// Until then the page opened veiled (A4), gave the likely range beside the number and as a band in the chart (D-UI-10 items 3
 /// and 4), called four years either way "on par with your peers" (item 7) and listed four calibration checks (A10).
@@ -50,16 +51,12 @@ struct BodyAgeDetailPage: View {
         }
     }
 
-    /// "Updated Mon, Oct 6": the Monday of the week the number is from.
+    /// "Week of Oct 6": the week the number is from (`ReadoutText.bodyAgeWeek`).
     private var stamp: Text? {
-        let week: Int
         switch readouts.bodyAge {
-        case .released(let figures): week = figures.weekIndex
-        case .early(let estimate): week = estimate.figures.weekIndex
-        case .waiting: return nil
-        }
-        return WeekIndexDate.mondayStart(ofWeek: week, calendar: calendar).map { date in
-            Text("detail.bodyAge.updated \(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())")
+        case .released(let figures): ReadoutText.bodyAgeWeek(figures, calendar: calendar)
+        case .early(let estimate): ReadoutText.bodyAgeWeek(estimate.figures, calendar: calendar)
+        case .waiting: nil
         }
     }
 
@@ -68,10 +65,12 @@ struct BodyAgeDetailPage: View {
     @ViewBuilder
     private func number(_ figures: BodyAgeFigures, isEarly: Bool) -> some View {
         let factors: [BodyAgeFigures.Factor] = model.bodyAgeFactors
+        let isNewFormula: Bool = WeeklyAgeLine.isFirstWeekOfNewFormula(model.series(.bodyAge))
+        let quietLine: LocalizedStringKey = isNewFormula ? "detail.bodyAge.newFormula" : "detail.bodyAge.overMonths"
         DetailPiece(seed: DetailPieces.headline) {
             VStack(alignment: .leading, spacing: 6) {
                 BodyAgeHeadline(figures: figures, isEarly: isEarly)
-                Text("detail.bodyAge.overMonths")
+                Text(quietLine)
                     .notebookText(.fine)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -267,10 +267,12 @@ public final class HomeReadoutsModel {
     /// 身体年龄：正式值、校准中的早期估计（A10），或者没有数时在等什么；关闭身体年龄、不能出数或还没读过为 nil。身体年龄是周更的数，
     /// 不随昨晚变：报告挑不到（新的一夜待结算）时照样按最新一次周更给。`isReadingHistory`: the first read of the person's past nights
     /// is under way (`SceneScreenModel.isReadingHistory`), so a missing number is "not read yet" and not a week of nights to go.
-    public func bodyAge(drawn: SceneSnapshot?, isReadingHistory: Bool = false) -> BodyAgeFigures.State? {
+    /// `needsProfile`: Health gives no birthday or no sex (`SceneScreenModel.needsProfile`), without which there is never a number.
+    public func bodyAge(drawn: SceneSnapshot?, isReadingHistory: Bool = false, needsProfile: Bool = false) -> BodyAgeFigures.State? {
         guard admitsReadouts, !bodyAgeOptOut, isLoaded else { return nil }
         return BodyAgeFigures.state(
-            summary: todayReport(drawn: drawn)?.bodyAge, latestEstimate: ageWeekly?.estimate, actualAge: actualAge, isReadingHistory: isReadingHistory
+            summary: todayReport(drawn: drawn)?.bodyAge, latestEstimate: ageWeekly?.estimate, actualAge: actualAge,
+            isReadingHistory: isReadingHistory, needsProfile: needsProfile
         )
     }
 

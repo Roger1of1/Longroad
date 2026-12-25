@@ -174,7 +174,9 @@ struct WeeklyAgeUpdaterTests {
         #expect(changed.displayedDelta == shown && old.displayedDelta == -5)
     }
 
-    @Test("A birthday lowers the floor the same day: 20 shows 2 years younger, 21 shows 3, with the same readings and no wait")
+    /// The page adds the stored difference to today's age and a week's number stands until Monday, so between the birthday and that
+    /// Monday someone who stood at 18 reads 19.
+    @Test("A birthday lowers the floor with the next week's number: 20 shows 2 years younger, 21 shows 3, with the same readings and no wait")
     func floorMovesWithTheBirthday() {
         var lag = DisplayLagState()
         #expect(WeeklyAgeUpdater.update(&lag, inputs: fitYoungMan(of: 20), scoredNights: 30, gateIsCalibrating: false, weekIndex: 1).displayedDelta == -2)
