@@ -699,6 +699,18 @@ The line changes when the sky does, because the timeline has an entry there alre
 **(i) For Roger: the focus button.** Recommendation: "Focus 40 min" / 专注 40 分钟, with the length of the day's own rhythm (25 to 50), and a timer for a mark where the open book is
 now. Nobody in either test knew what "Start focus" does. Until he says yes, the button stays exactly as it is (28 November).
 
+**(j) A focus session on the scene Home speaks like the rest of Home** (lane F, after lane C's key row; the classic Home keeps its session card). Today's session card stands over
+the buttons, about 200 pt high with its first-use text, and covers his legs; the headline goes on saying what the day is for. Instead:
+
+- **The headline is the session**: "Focus until about 10:20 AM" / 专注到大约 10:20, and under it "When the page is full, walk 10 min" / 这一页写满，就走 10 分钟. In the walk: "Walk until about
+  10:30 AM" / 走到大约 10:30, "Then back to it" / 然后接着专注. In a workout: the present title and hint. The end is `panel.progress.interval.upperBound` through `ApproximateClock`. A touch on the sky, the
+  hill or him answers as on any day, and the session's headline comes back after 8 seconds.
+- **The session row takes the key row's place in the foot card, at the key row's height** (52 pt): on the left two lines as in a cell, "Focusing" / 专注中 and "Since 9:40 AM" / 9:40 开始; on the
+  right the shape that fills (the page, the road, the trail of `SessionTimers`), 40 pt high, its spoken progress word unchanged. Nothing stands over the picture, so he is whole on every slope.
+- **How the stretch felt** (`WalkBreakRating`) takes that row for the walk until it is answered or the walk ends: the question over the five figures in their compact size (74 pt in all).
+- **First time only**, where the blue line of an answer stands: "Remind me to stand up ›" / 到点提醒我起身 › (3.7). The two first-use texts (`focus.firstUse.*`) go from the scene Home.
+- "End focus" stays where "Start focus" stood.
+
 ### 3.11 The hill is one straight line, and English comes first (Roger, the night of 24 December)
 
 Roger, on the first pictures: "你这个坡度的话，它只有一小段坡，我想整个坡贯穿这个平面。… 比如说上坡就是从左边端到右边端都是一个上坡，而不是说一个平面然后折线，这样的话看着不太干净。" And: "我们是要以英文为主体，你甚至没有中文版的都没什么关系。"
