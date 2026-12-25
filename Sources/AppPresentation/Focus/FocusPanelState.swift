@@ -17,12 +17,18 @@ public struct FocusPanelState: Sendable, Equatable {
     public let segmentRating: SegmentRatingPrompt?
     /// 读段里：紧接着的走动段走几分钟（`NextWalk.minutes`）；走动段、运动、读段后面没有走动段为 nil。
     public let nextWalkMinutes: Int?
+    /// On a walk: a focused stretch follows it (`NextWalk.returnsToFocus`). False off a walk, and on the last one before the limit.
+    public let returnsToFocus: Bool
 
-    public init(progress: SessionProgress, bucket: ProgressBucket, segmentRating: SegmentRatingPrompt?, nextWalkMinutes: Int? = nil) {
+    public init(
+        progress: SessionProgress, bucket: ProgressBucket, segmentRating: SegmentRatingPrompt?, nextWalkMinutes: Int? = nil,
+        returnsToFocus: Bool = false
+    ) {
         self.progress = progress
         self.bucket = bucket
         self.segmentRating = segmentRating
         self.nextWalkMinutes = nextWalkMinutes
+        self.returnsToFocus = returnsToFocus
     }
 
     /// 会话在 `date` 的面板；已结束（含已过兜底而未落库）为 nil。
@@ -32,13 +38,14 @@ public struct FocusPanelState: Sendable, Equatable {
             progress: progress,
             bucket: ProgressBucket.bucket(fraction: Self.fraction(of: progress.interval, at: date)),
             segmentRating: Self.segmentRating(session: session, at: date),
-            nextWalkMinutes: NextWalk.minutes(in: session, at: date)
+            nextWalkMinutes: NextWalk.minutes(in: session, at: date),
+            returnsToFocus: NextWalk.returnsToFocus(in: session, at: date)
         )
     }
 
     /// The moments at which the panel of `session` can change other than by its timer and progress word (`bucket`): each planned
     /// stretch's start and end, the session's timeout and its end. Between two of them `make(session:at:)` gives the same stage,
-    /// interval, walk-break rating and next walk. Home reads its text on them (`HomeTextSchedule`), and ticks only the timer shape
+    /// interval, walk-break rating and what comes next. Home reads its text on them (`HomeTextSchedule`), and ticks only the timer shape
     /// and the progress word every second (UI review U5, 8 November 2026). Ascending, each moment once.
     public static func boundaries(of session: FocusSessionState) -> [Date] {
         var moments: Set<Date> = [session.timeoutDate]
@@ -54,7 +61,9 @@ public struct FocusPanelState: Sendable, Equatable {
 
     /// 同一面板去掉分段自评条（设置里关掉了自评，或这一条已经点过）。
     public var withoutSegmentRating: FocusPanelState {
-        FocusPanelState(progress: progress, bucket: bucket, segmentRating: nil, nextWalkMinutes: nextWalkMinutes)
+        FocusPanelState(
+            progress: progress, bucket: bucket, segmentRating: nil, nextWalkMinutes: nextWalkMinutes, returnsToFocus: returnsToFocus
+        )
     }
 
     /// 这一段走过的比例（读段倒计时也按走过的算：「刚开始 / 过半 / 快结束」说的是这一段过了多少）。零长的段按走完。

@@ -31,6 +31,26 @@ public struct SlopeReadout: Sendable, Equatable {
         case lastNight
         /// 其余让坡度不评估的原因（打不了分、出行、本周有效夜太少、带未建立、陈旧）。
         case notAssessed(HazeReason)
+
+        /// What a missing reading is called, on every surface alike (D-UI-25, 25 December 2026): Home's cell and its answer, the card and
+        /// the page in Details, the classic Home. Until then the cell said "Waiting" on a trip and through the first weeks too, when no
+        /// reading was on its way.
+        public enum Kind: Sendable, Equatable, CaseIterable {
+            /// Last night's data is on its way, and the reading with it.
+            case waiting
+            /// The first weeks: there is no usual yet to set a week against.
+            case learning
+            /// None today: a trip, a night without a score, too few nights this week, data out of date.
+            case noReading
+        }
+
+        public var kind: Kind {
+            switch self {
+            case .lastNight: .waiting
+            case .firstData, .notAssessed(.bandNotEstablished): .learning
+            case .notAssessed: .noReading
+            }
+        }
     }
 
     public enum State: Sendable, Equatable {

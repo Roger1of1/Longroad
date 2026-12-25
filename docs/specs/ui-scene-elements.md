@@ -1438,6 +1438,9 @@ their angle, where 18° from edge to edge would cross most of its height.
 
 #### 虚线投影 û（傍晚能走到哪）
 
+> **25 December 2026 (D-UI-25):** the scene Home and the Home Screen widgets no longer draw it (`SceneParameters.withoutProjectedPosition`), because nothing beside it said what it was. The classic
+> Home and the Lock Screen's rectangle still do, and the Steps page has it as the dashed line of its chart; Methods speaks of that one.
+
 **画面上**：
 - 从小人脚下（u）沿坡往前，画到 û 的一段淡虚线。
 - 占位画法：彩色时为赭色，单色或锁屏时为墨色；不透明度 0.85，线宽 1.5 pt，虚线 3/4，抬离坡线 4 pt，终点有一个半径 2.5 pt 的小圆点。
@@ -1858,7 +1861,7 @@ their angle, where 18° from edge to edge would cross most of its height.
 
 **画面上**：锁屏日期旁的一行，用 Label(text, systemImage:) 画。
 - 天气 SF Symbol（晴 sun.max.fill / 多云 cloud.sun.fill / 雨 cloud.rain.fill）+ 坡度词「下坡 / 平地 / 上坡 / 很陡的坡」。英文为 Downhill / Flat / Uphill / Very steep (since 2 December 2026, D-UI-24; until then 平地 / 缓坡 / 上坡 / 陡坡, Flat / Gentle slope / Uphill / Steep)。
-- 坡面虚线时，坡度词换成「坡还没定」（Slope not set yet）。
+- 坡面虚线时，坡度词换成「坡还没定」（Hill not set yet；2026-12-25 前英文写 Slope not set yet）。
 - 天空空白时不给天气符号。没有睡眠记录时两者同时成立，只剩「坡还没定」四个字。
 - 组件占位时整行只有占位句，没有符号：「打开 Longroad」（没有场景、快照过期、库打不开），或「打开 Longroad 完成更新」（需要更新 app）。
 - 不画场景，没有小人，没有字幕。

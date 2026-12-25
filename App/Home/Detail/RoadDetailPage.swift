@@ -60,11 +60,11 @@ struct RoadDetailPage: View {
     private var walkAdvice: (sentence: Text, reason: Text?)? {
         guard let verdict, !verdict.isEmpty else { return nil }
         let advice = SceneDayAdvice.make(
-            sentence: verdict, action: readouts.action, slope: readouts.slope, typicalSteps: readouts.typicalSteps,
-            ageYears: readouts.actualAge, pages: [.road]
+            sentence: verdict, action: readouts.action, slope: readouts.slope, road: readouts.road,
+            typicalSteps: readouts.typicalSteps, pages: [.road]
         )
         guard advice.page == .road else { return nil }
-        // Home's own fact stands on the same steps: without it the sentence is about yesterday's walk, or no steps are behind it.
+        // Home has a fact under today's own walk wherever a typical day is known: without one the sentence is about yesterday's walk.
         guard advice.fact != nil,
               let walk = WalkReason.make(action: readouts.action, typicalSteps: readouts.typicalSteps, ageYears: readouts.actualAge) else {
             return (Text(verbatim: verdict), nil)

@@ -43,7 +43,8 @@ enum ReadoutText {
     }
 
     /// A reading's plain name on its card in Details ("Energy", "Steps", "Last night", "Recovery", "Body age"). The person's card is
-    /// called by the time it speaks of, like its cell on Home; the page behind it is "You today" (`HomeLayout.Entry.labelKey`).
+    /// called by the time it speaks of; the page behind it is "You today" (`HomeLayout.Entry.labelKey`), and so is their cell on Home
+    /// for VoiceOver (`SceneKeyCell.spokenName`).
     static func plainName(_ entry: HomeLayout.Entry) -> LocalizedStringKey {
         switch entry {
         case .energy, .weather: "home.notebook.name.energy"
@@ -66,24 +67,25 @@ enum ReadoutText {
         }
     }
 
-    /// 还没有坡度读数的标题。
+    /// 还没有坡度读数的标题。Home's cell says the same in a word (`SlopeReadout.Wait.kind`).
     static func slopeWaitTitle(_ wait: SlopeReadout.Wait) -> LocalizedStringKey {
-        switch wait {
-        case .firstData: "home.slope.wait.firstData"
-        case .lastNight: "home.slope.wait.lastNight"
-        case .notAssessed: "home.slope.wait.notAssessed"
+        switch wait.kind {
+        case .waiting: "home.slope.wait.lastNight"
+        case .learning: "home.slope.wait.learning"
+        case .noReading: "home.slope.wait.none"
         }
     }
 
-    /// 坡度不评估的原因（短语；完整的句子在 Insights 的 `ReportCopy`，读数区用短的）。
+    /// 坡度不评估的原因（短语；完整的句子在 Insights 的 `ReportCopy`，读数区用短的）。Of a day that gets no reading; the first weeks have
+    /// their own title and line.
     static func hazeReason(_ reason: HazeReason) -> LocalizedStringKey {
         switch reason {
         case .unscorable: "home.slope.reason.unscorable"
         case .travelNotAssessed: "home.slope.reason.travel"
         case .weekWindowThin: "home.slope.reason.thinWeek"
-        case .bandNotEstablished: "home.slope.reason.learning"
         case .stale: "home.slope.reason.stale"
-        case .awaitingScore, .noSleepRecord, .watchWearLow, .appleDataUnavailable, .bodyAgeCalibrating: "home.slope.reason.other"
+        case .awaitingScore, .noSleepRecord, .bandNotEstablished, .watchWearLow, .appleDataUnavailable, .bodyAgeCalibrating:
+            "home.slope.reason.other"
         }
     }
 

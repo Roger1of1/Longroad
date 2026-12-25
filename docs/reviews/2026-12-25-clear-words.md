@@ -30,10 +30,38 @@ Specification: [the plan](../plans/2026-12-24-clear-first-minute.md), sections 2
 - Done: a tap on a head in the week tab says why he looked so that day, and the card at the foot of Details' Today tab that says how to put the picture on the Home Screen (`WidgetOfferCard`,
   3.6; the plan allowed it to be cut).
 - Done, with lanes D and E on the branch: one 30-minute rule for "as usual" (`NightHours.mostMinutesAsUsual`; Details and the widget each had a copy), the widget's words held to the app's
-  catalogue (`WidgetOneNameTests`), one helper for "no word over the person" in the UI tests, and the tour's count (291 launches).
+  catalogue (`WidgetOneNameTests`), one helper for "no word over the person" in the UI tests, and the tour's count.
 - Done: the rhythm screen and the reading shortcut say "hill"; the still widget's sentence in the gallery says what the picture means; Delete All Data forgets the widget card's close mark and the
   scene Home's hint.
-- Nothing of this lane is left to build. What only a Mac or a phone can show stands at the end; the open points before it.
+- In work: eleven findings of an independent reader of Home, Details, focus and "How do you feel?" (the evening of 25 December, UTC), Home's own files included. Each is checked against the code first
+  and is a commit of its own; what stands in the list below is done:
+  1. **"That brings today to about 8,300 steps" was a usual day's sum, said as today's.** It starts now where today is heading: the number the Steps page gives for bedtime, never less than the steps so
+     far; without that number a typical day, without either nothing. One rule (`SceneDayAdvice`), for Home, the Steps page and the sample. The sample's two days with a walk head for 5,800 without it
+     (the pace is slower, the steps so far and his place on the road are the same), so their line still says 8,300.
+  2. **A day that asks for nothing left the scene Home without a word,** and used up the hint's only day unseen. For somebody new it was the usual day: the walk and the bedtime open 42 days after the
+     first scored night. The person tells of it now, in the words of their own answer; without a reading of them the sky does, without a forecast the hill (`SceneAnswer.speaker`). Nothing stands
+     under it but the hint on its day, and the hint's day is stored only when the hint is drawn. A touch on the words is a touch on that part. The classic Home keeps its empty line.
+  3. **VoiceOver called the person's cell "Last night" on every day,** over "You moved more yesterday" too. The cells are Energy, Recovery and You today now, whatever they read
+     (`SceneKeyCell.spokenName`); Voice Control takes these names and the words that are seen on a cell.
+  4. **Without a forecast Home's energy said "Waiting" while Details said "High energy"** from the person's own answer. The cell takes that answer's word now, and the line "You said high at 8:10 AM"
+     stands under the sky's sentence. The empty sky and its mark stay empty.
+  5. **"Tomorrow morning starts fresh." after hard nights was untrue:** one confirmed hard night draws an old person for seven mornings. That day says "A hard night can show for up to a week." now;
+     the other days keep the fresh start, which is true there. Which sentence stands on which day is a pure rule with a test against the engine's own window (`FigureAgeAdvice`).
+  6. **At the largest text sizes the sky could not be tapped,** nor an answer put away: the words' scroll view lies over the picture. What is empty in it hears the picture's taps now, in the picture's
+     own coordinates; the words keep theirs and a drag still scrolls.
+  7. **Recovery said "Waiting" on days when nothing was on its way.** It says "Waiting" only while last night is, "Learning" until the person's usual is known, "No reading" on a trip or after a night
+     without a score. One rule (`SlopeReadout.Wait.kind`) for the cell, its answer, the card and the page in Details and the classic Home; the page's line for the first weeks no longer promises a
+     reading after the first night. The widget says "Waiting on sleep data" when it has no reading at all, and "No recovery reading" on a dashed road: whether the usual is still being
+     learned does not travel with the picture (that would be an engine change), so on such a day it does not say "Learning".
+  8. **Methods described faint dashes ahead of the person,** which the scene Home and the widgets no longer draw. It speaks of the dashed line on the Steps page now, in both languages. The classic
+     Home of the public build and the Lock Screen's rectangle still draw the dashes.
+  9. **The last walk before the three-hour limit said "Then back to it", and the session ended with it.** On an ordinary day (40 and 5 minutes) that is the fourth walk of every session that runs its
+     full length. The line stands only where a focused stretch follows (`NextWalk.returnsToFocus`), on the scene Home and on the classic Home's card.
+  10. **"Remind me then" did nothing and disappeared where the system refuses notifications** (after a Delete All Data, for one: the system keeps the refusal, Longroad forgets that it asked). The
+      permission is read first now. Where the system asks no more, the tap opens Longroad's page in the system settings, as Settings does; nothing is noted and the line stays. Back in the app with
+      notifications on, the walks are announced and the line goes.
+  11. **"Slope not set yet" is "Hill not set yet"** on the Lock Screen's one line and in VoiceOver's description of the picture: the app speaks of the hill. The Chinese said 坡 all along and stays.
+- What only a Mac or a phone can show stands at the end; the open points before it.
 
 ## Decisions
 
@@ -94,7 +122,6 @@ corrected (`6f33cf87`), and that wider filter has not been run again here.
 
 ## Open points
 
-- `SceneVocabulary.slopeNotSet` still says "Slope not set yet", on the Lock Screen's one line and in VoiceOver's description. The plan's 2.3 changes only the age words there, so it stayed.
 - The App Store subtitle still says "hillside" (`docs/release/app-store-submission.md`, with a replacement proposed beside it): Roger's decision.
 - One Chinese reader who has not seen the app reads the Chinese before the freeze (6.6).
 

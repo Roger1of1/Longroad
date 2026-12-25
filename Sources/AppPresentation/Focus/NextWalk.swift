@@ -18,4 +18,12 @@ public enum NextWalk {
         guard minutes.isFinite, minutes > 0 else { return nil }
         return max(1, Int(minutes.rounded()))
     }
+
+    /// Whether the session goes back to focusing after the walk of `date` ("Then back to it"). Not after the last walk before the
+    /// three-hour limit: the session ends with it, as on every ordinary day's 40 and 5 minutes, which fill the limit with four pairs.
+    /// False off a walk.
+    public static func returnsToFocus(in session: FocusSessionState, at date: Date) -> Bool {
+        guard session.kind == .reading, case .walking(_, let index) = FocusSessionMachine.phase(of: session, at: date) else { return false }
+        return session.plannedSegments.dropFirst(index + 1).first?.kind == .reading
+    }
 }

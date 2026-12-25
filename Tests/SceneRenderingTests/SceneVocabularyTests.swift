@@ -42,7 +42,8 @@ struct SceneVocabularyTests {
         let english = SceneVocabulary.accessibilityLabel(
             for: SceneSamples.parameters(slope: .care, weather: .cloudy, posture: .walking, sketch: [.dashedGround]), language: .en
         )
-        #expect(english.hasPrefix("Uphill, Cloudy, Figure walking") && english.hasSuffix("Slope not set yet"))
+        // The app speaks of the hill, never of the slope (D-UI-25); "Slope not set yet" until later on 25 December 2026.
+        #expect(english.hasPrefix("Uphill, Cloudy, Figure walking") && english.hasSuffix("Hill not set yet"))
     }
 
     @Test("旁白：天空空白时不报天气")

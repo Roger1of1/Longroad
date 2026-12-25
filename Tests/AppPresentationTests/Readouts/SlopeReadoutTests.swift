@@ -72,6 +72,26 @@ struct SlopeReadoutTests {
         #expect(Self.reading(SlopeReadout.make(report: partial, sceneIsDashed: false, firstRun: false)) != nil)
     }
 
+    /// Until later on 25 December 2026 Home's cell said "Waiting" for all of them.
+    @Test("A missing reading is \"waiting\" only while last night is on its way, \"learning\" until the usual is known, else no reading")
+    func whatAMissingReadingIsCalled() {
+        #expect(SlopeReadout.Wait.lastNight.kind == .waiting)
+        #expect(SlopeReadout.Wait.firstData.kind == .learning)
+        for reason in HazeReason.allCases {
+            let expected: SlopeReadout.Wait.Kind = reason == .bandNotEstablished ? .learning : .noReading
+            #expect(SlopeReadout.Wait.notAssessed(reason).kind == expected, "\(reason)")
+        }
+        // Through the reports: a night still awaited is waited for in the first weeks and on a trip too.
+        func kind(_ reasons: [HazeReason]) -> SlopeReadout.Wait.Kind? {
+            let report = ReadoutFixtures.report(tier: nil, haze: .full(reasons), confidence: nil)
+            guard case .waiting(let wait) = SlopeReadout.make(report: report, sceneIsDashed: true, firstRun: false) else { return nil }
+            return wait.kind
+        }
+        #expect(kind([.awaitingScore, .bandNotEstablished]) == .waiting && kind([.noSleepRecord, .travelNotAssessed]) == .waiting)
+        #expect(kind([.bandNotEstablished, .bodyAgeCalibrating]) == .learning)
+        #expect(kind([.travelNotAssessed]) == .noReading && kind([.unscorable, .bandNotEstablished]) == .noReading)
+    }
+
     @Test("since：同一显示档往前数到最早一份的醒来日；不可评估的日子跳过不打断；遇到不同档即停")
     func sinceSkipsHazeDaysAndStopsAtTierChange() throws {
         let today = ReadoutFixtures.today

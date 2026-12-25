@@ -30,14 +30,18 @@ extension AppEnvironment: FocusPort {
         await experiments.segmentRated(sessionID: sessionID, readingIndex: readingIndex, rating: rating, at: now())
     }
 
-    /// The person answers the system's own question first; a refusal leaves nothing to schedule, which the scheduler only logs.
-    func remindOfWalks() async {
+    /// The person answers the system's own question first; a refusal there leaves nothing to schedule, which the scheduler only logs.
+    /// An older refusal (from before a Delete All Data) the system does not ask about again: the way out is Settings' own
+    /// (`NotificationConsent.settingsAction`), and the person counts as not asked.
+    func remindOfWalks() async -> WalkReminder {
+        if NotificationConsent.settingsAction(for: await notificationPermission()) == .openSystemSettings { return .refused }
         await requestNotificationAuthorization()
         do {
             try await focus.remindOfWalks()
         } catch {
             logger.error("Scheduling the session's walks after the permission failed: \(String(describing: error), privacy: .public)")
         }
+        return .asked
     }
 
     var ratingMemory: RatingPromptMemory {

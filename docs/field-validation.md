@@ -1248,8 +1248,17 @@ Home on an ordinary day:
   (there the middle one says "Recovery"): □ yes　□ cut off: ___
 - A touch on the road, the sky, the person or their cell answers in the big sentence, at once with the tick, with a fact under it; the second touch opens the page;
   after about 8 s the day's sentence is back: □ yes　□ late　□ no ___
+- A day that asks for nothing (most days of somebody's first six weeks; later some days, and an evening after 8 PM without a bedtime): the big sentence is what the person
+  says when tapped, such as "You slept less, so you look old today"; the first tap on it adds the fact, the second opens "You today": □ yes　□ no words at all　□ no ___
+- A dashed road says why, in the same words on Home, in Details and on the page: "Waiting" until last night's sleep has come in, "Learning" in the first weeks, "No reading"
+  on a day that gets none (a trip, a night without a score). The widget says "Waiting on sleep data" or "No recovery reading": □ yes　□ not seen: ___　□ no ___
+- "How do you feel?" answered before last night's sleep has come in: "Energy now" says the word of the answer, the same as Energy in Details, and a tap says when it was
+  given: □ yes　□ not seen　□ no ___
+- At the largest text size (Settings > Accessibility > Display & Text Size), where the words scroll: a tap beside the words on the sun or the cloud answers, a tap on the
+  empty sky puts the answer away, and the words still scroll under a finger: □ yes　□ no ___
 - A pull up that begins on the road or on the cells opens Details: □ yes　□ no ___
-- VoiceOver: three buttons, each with its name and its whole answer; a double tap opens the page, and no answer goes away by itself: □ yes　□ no ___
+- VoiceOver: three buttons, "Energy", "Recovery" and "You today", each with its whole answer; a double tap opens the page, and no answer goes away by itself. With Voice
+  Control "Tap You today" works, and so does the word seen on the cell ("Tap Yesterday"): □ yes　□ no ___
 - The hill is one straight line from the left edge to the right edge of the picture: □ yes　□ no
 - "Details" opens the sheet; the words there, on the pages, on Home and on the widget are the same for the same reading: □ yes　□ differ: ___
 
@@ -1273,7 +1282,11 @@ The widget (small and medium, added from the gallery):
 A focus session on Home (plan 3.10 (j), 3.12 (g)):
 - The headline names the end ("Focus until about 10:20 AM") and what comes then ("Then walk 10 min"); the page fills in the foot card; nothing stands over the person:
   □ yes　□ no ___
+- On a walk the line under it is "Then back to it"; on the last walk before three hours, where the session ends (with 40 and 5 minutes: from 2 h 55 min on), there is none:
+  □ yes　□ not seen　□ no ___
 - The first session offers a reminder, and only a touch on it brings the notification sheet: □ yes　□ asked by itself　□ no ___
+- With notifications off for Longroad in the system settings and Longroad new again (Delete All Data; the system keeps the refusal): "Remind me then" opens Longroad's page
+  there. Turned on, and back in the app, the line is gone and the walk is announced; not turned on, the line is still there: □ yes　□ not tried　□ no ___
 - "How do you feel?", the ratings and the Live Activity show five faces, not the hikers with a pack: □ yes　□ no ___
 
 Ten seconds with someone who has never seen it (the plan's 1.2): people asked ___, passed ___ on the first screen, ___ on Home, ___ on the widget; the words they used:

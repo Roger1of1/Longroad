@@ -179,6 +179,17 @@ extension CoordinateSpaceProtocol where Self == LocalCoordinateSpace {
     public static var local: LocalCoordinateSpace { LocalCoordinateSpace() }
 }
 
+// A tap heard in the page's own coordinates from inside a scroll view (25 December 2026).
+extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
+    public static func named(_ name: some Hashable) -> NamedCoordinateSpace { NamedCoordinateSpace() }
+}
+extension View {
+    nonisolated public func coordinateSpace(_ name: NamedCoordinateSpace) -> some View { _Modified<Self>() }
+    nonisolated public func onTapGesture(
+        count: Int = 1, coordinateSpace: some CoordinateSpaceProtocol = .local, perform action: @escaping (CGPoint) -> Void
+    ) -> some View { _Modified<Self>() }
+}
+
 public struct DragGesture: Gesture {
     public struct Value: Equatable, Sendable {
         public var time: Date

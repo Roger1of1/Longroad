@@ -49,6 +49,19 @@ struct WidgetOneNameTests {
         }
     }
 
+    /// The picture does not carry whether the person's usual is still being learned: on such a day Home's cell says "Learning" and the
+    /// widget only that there is no reading.
+    @Test("A dashed road: awaited or without a reading, in the words of Home's cell, its answer and Details' title")
+    func dashedRoad() throws {
+        for language in CopyLanguage.allCases {
+            #expect(WidgetFacts.Rest.nightAwaited.text(language) == (try AppCatalogue.value("home.slope.wait.lastNight", language)))
+            let waiting: String = try AppCatalogue.value("scene.key.waiting", language).lowercased()
+            #expect(WidgetFacts.Picture.recoveryWaiting.text(language).hasSuffix((language == .en ? ": " : "：") + waiting))
+            let none: String = WidgetFacts.Picture.noRecovery.text(language)
+            #expect(try AppCatalogue.value("scene.answer.hill.none", language).contains(none), "\(none)")
+        }
+    }
+
     @Test("An easy day the hill asks for names the recovery as the line at the edge of Home's sheet does")
     func easyDays() throws {
         for (copy, name) in [(WidgetFacts.Rest.easyDayLowRecovery, "low"), (WidgetFacts.Rest.easyDayVeryLowRecovery, "veryLow")] {

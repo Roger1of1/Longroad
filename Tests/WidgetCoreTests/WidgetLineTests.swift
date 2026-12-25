@@ -82,11 +82,11 @@ struct WidgetLineTests {
         #expect(timeline.entries.last?.placeholder == .stale && timeline.entries.last?.line == nil)
         let locked = SceneWidgetTimeline.locked(at: Self.now).withWords(tap: Self.tapped(), size: "small", calendar: Self.calendar, language: .en)
         #expect(locked == SceneWidgetTimeline.locked(at: Self.now))
-        // A session before the first settlement: a picture without a reading, which says so and has nothing to add.
+        // A session before the first settlement: a picture without a reading, which says what it waits for and has nothing to add.
         let session = SceneWidgetPlanner
             .sessionWithoutSceneTimeline(focus: SceneWidgetFocus(kind: .reading, start: Self.now), now: Self.now)
             .withWords(tap: nil, size: "small", calendar: Self.calendar, language: .en)
-        #expect(session.entries.first?.line == WidgetLine(words: WidgetFacts.Words(line: "No recovery reading")))
+        #expect(session.entries.first?.line == WidgetLine(words: WidgetFacts.Words(line: "Waiting on sleep data")))
     }
 
     @Test("The hint stands under every line at rest, last night's too, until three touches were answered, and never under an answer")
