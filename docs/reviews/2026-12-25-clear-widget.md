@@ -119,7 +119,8 @@ Not in this lane: the second step (plan 3.8.5).
      changed them: the button would do the same, more simply.
    - **"him" or "line" fails:** no answer came. Look at `touches.log`: the control's frame, or the intent.
    - **"again" or "far-side" fails:** a control lies where none should.
-3. In its report, the memory line. The last one was a peak of 57.7 MB of 58 on the simulator (`docs/ui-screenshots/widget-sim-d1baa2ce/`). This lane
+3. In its report, the memory line. The last one was a peak of 54.9 MB of 58 on the simulator (18 December, `c806f1c8`; 57.7 on 2 December, before
+   v4's smaller packs). This lane
    takes timers away and adds a few texts, so it should not rise. The two judged widgets have no words on a fresh simulator; the reading "with the
    words test" does, and is said without being judged.
 
