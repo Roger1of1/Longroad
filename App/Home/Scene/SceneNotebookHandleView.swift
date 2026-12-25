@@ -41,25 +41,23 @@ struct SceneNotebookHandleView: View {
     }
 
     var body: some View {
-        if placed.mode != .none {
-            Capsule()
-                .fill(words.primary.opacity(Self.gripOpacity(chalk: chalk, increasedContrast: increasedContrast)))
-                .frame(width: SceneNotebookHandle.gripSize.width, height: SceneNotebookHandle.gripSize.height)
-                .frame(width: placed.target.width, height: placed.target.height)
-                .background {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(pressed ? words.primary.opacity(0.08) : Color.clear)
-                }
-                .contentShape(.rect)
-                .gesture(handle)
-                .onChange(of: touching) { _, now in
-                    guard !now else { return }
-                    NotebookPull.afterEnd(pull, motion: motion)
-                }
-                .accessibilityHidden(true)
-                .accessibilityIdentifier(AccessibilityID.Scene.notebookHandle)
-                .position(x: placed.target.midX, y: placed.target.midY)
-        }
+        Capsule()
+            .fill(words.primary.opacity(Self.gripOpacity(chalk: chalk, increasedContrast: increasedContrast)))
+            .frame(width: SceneNotebookHandle.gripSize.width, height: SceneNotebookHandle.gripSize.height)
+            .frame(width: placed.target.width, height: placed.target.height)
+            .background {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(pressed ? words.primary.opacity(0.08) : Color.clear)
+            }
+            .contentShape(.rect)
+            .gesture(handle)
+            .onChange(of: touching) { _, now in
+                guard !now else { return }
+                NotebookPull.afterEnd(pull, motion: motion)
+            }
+            .accessibilityHidden(true)
+            .accessibilityIdentifier(AccessibilityID.Scene.notebookHandle)
+            .position(x: placed.target.midX, y: placed.target.midY)
     }
 
     /// How far a finger has gone from where it touched down (points).
