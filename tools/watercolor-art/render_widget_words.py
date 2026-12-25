@@ -228,7 +228,7 @@ class Places:
         at_right = layout.ground_y(0) > layout.ground_y(width_pt)
         across = max(min(LONGEST_RECOVERY * word["size"], width_pt - 2 * word["side"]), 0)
         left = width_pt - word["side"] - across if at_right else word["side"]
-        bottom = height_pt - word["bottom"]
+        bottom = height_pt - word["bottom"] * height_pt / 170
         top = min(max(layout.ground_y(left), layout.ground_y(left + across)) + GAP, bottom)
         return (left, top, left + across, bottom), "right" if at_right else "left"
 

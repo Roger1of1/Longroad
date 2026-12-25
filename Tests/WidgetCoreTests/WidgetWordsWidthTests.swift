@@ -84,12 +84,13 @@ struct WidgetWordsWidthTests {
         let medium = try FontWidths(named: "AlegreyaSans-Medium")
         for language in CopyLanguage.allCases {
             let hint: String = WidgetFacts.tapHint.text(language)
-            let largest = Double(SceneLineBand.hintSize(scale: 3))
-            #expect(regular.width(of: hint, size: largest) <= Double(SceneLineBand.hintWidth), "\(hint)")
-            for (canvas, size) in Self.sizes where canvas == .systemMedium {
+            for (canvas, size) in Self.sizes {
                 let band = try #require(SceneLineBand(canvas: canvas, size: size))
+                let largest = Double(band.hintSize(scale: 3))
+                #expect(regular.width(of: hint, size: largest) <= Double(SceneLineBand.hintWidth), "\(hint) on \(canvas) \(size)")
+                guard canvas == .systemMedium else { continue }
                 for scale in [1.0, 1.35, 3] {
-                    let second: Double = regular.width(of: hint, size: Double(SceneLineBand.hintSize(scale: scale)))
+                    let second: Double = regular.width(of: hint, size: Double(band.hintSize(scale: scale)))
                     let room: Double = Double(size.width - 2 * band.inset) - second - Double(SceneLinePlaces.hintGap)
                     let asked = Double(band.wordsSize(scale: scale))
                     // The hint stands beside a line at rest only.

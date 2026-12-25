@@ -34,16 +34,20 @@ struct DrawnFigureWords: View {
     /// The entry's date: the time of day the picture is lit at, and so the ink.
     let date: Date
 
-    /// Which control answers a touch on him. **One constant**, so that the other can take its place if a phone shows that one of them
-    /// does not hold (`docs/reviews/2026-12-25-clear-widget.md`, "For the Mac round and the phone").
+    /// Which control answers a touch on him: the widget's (`chosen`), but on the Internal build's words test, whose medium size has the
+    /// other one, so that one build tries both.
+    var control: Control = Self.chosen
+
+    /// **One constant**, so that the other control can take its place if a phone shows that this one does not hold
+    /// (`docs/reviews/2026-12-25-clear-widget.md`, "For the Mac round and the phone").
+    static let chosen: Control = .toggle
+
     enum Control {
         /// A toggle that is always off. Its two states are drawn ahead, so the answer shows with the touch.
         case toggle
         /// A button of his column's size beside plain words: the answer shows when the timeline after the touch is there, a moment later.
         case button
     }
-
-    static var control: Control { .toggle }
 
     @Environment(\.widgetFamily) private var family
     @Environment(\.redactionReasons) private var redactionReasons
@@ -87,7 +91,7 @@ struct DrawnFigureWords: View {
             .frame(width: strip.width, height: strip.height)
             .offset(x: strip.minX, y: strip.minY)
             .accessibilityHidden(true)
-        switch Self.control {
+        switch control {
         case .toggle:
             overHim(toggle(answer: answer, intent: intent, hint: hint, strip: strip, band: band, places: places), places: places)
         case .button:
@@ -186,7 +190,7 @@ private struct DrawnFigureWordsFace: View {
                     sentence
                         .frame(height: band.height)
                     small
-                        .frame(height: SceneLineBand.hintHeight)
+                        .frame(height: band.hintHeight)
                 }
             case nil:
                 sentence
@@ -210,7 +214,7 @@ private struct DrawnFigureWordsFace: View {
 
     private var small: some View {
         Text(verbatim: WidgetFacts.tapHint.text(WidgetLanguage.current))
-            .notebookLine(NotebookFont.widgetHint(size: SceneLineBand.hintSize), scaledSize: SceneLineBand.hintSize(scale: textScale))
+            .notebookLine(NotebookFont.widgetHint(size: SceneLineBand.hintSize), scaledSize: band.hintSize(scale: textScale))
             .lineLimit(1)
             .fixedSize()
     }

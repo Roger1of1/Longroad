@@ -4,8 +4,9 @@ import Foundation
 /// the sky's piece on either side, so that the words never touch the sun, the cloud or the rain.
 ///
 /// Ruled values: 10 to 28 pt of a small widget 170 pt high, with words of 14 pt; 10 to 30 pt of a medium one, with words of 16 pt
-/// (at 14 they look lost in its wider sky). The band is a share of the picture's height, so it keeps its place on every size of
-/// widget; the inset and the words' size are points on all of them.
+/// (at 14 they look lost in its wider sky). The band, the room of the small second line under it and what the hill's word keeps from the
+/// bottom are shares of the picture's height, as the picture itself is, so they keep their places on every size of widget; the insets and
+/// the words' sizes are points on all of them.
 ///
 /// Foundation only, so the picture is held against it off the Mac (`SceneLineBandTests`); `tools/watercolor-art/scene_picture.py`
 /// copies it (`LINE_BAND`): change both together.
@@ -22,11 +23,12 @@ public struct SceneLineBand: Sendable, Equatable {
     /// What the hill's word keeps from the picture's side and from its bottom (pt).
     let hillInset: CGFloat
     let hillBottom: CGFloat
+    /// The height of the small second line's room under the band (pt).
+    public let hintHeight: CGFloat
 
-    /// The small second line's size at the default text size, its height, and the room it is given under the band (pt): "Tap for more"
-    /// and its translation, at the largest that height holds.
+    /// The small second line's size at the default text size, and the width of its room (pt): "Tap for more" and its translation, at the
+    /// largest that room's height holds.
     public static let hintSize: CGFloat = 12
-    public static let hintHeight: CGFloat = 14
     static let hintWidth: CGFloat = 90
     /// The longest word by the sky's piece ("Medium energy") and in the hill ("7-night recovery: very low"), in either language, as
     /// multiples of their size.
@@ -55,33 +57,36 @@ public struct SceneLineBand: Sendable, Equatable {
     }
 
     /// The small second line's size at that text size, in the same way.
-    public static func hintSize(scale: CGFloat) -> CGFloat {
-        min(hintSize * max(scale, 0), hintHeight / inkHeight)
+    public func hintSize(scale: CGFloat) -> CGFloat {
+        min(Self.hintSize * max(scale, 0), hintHeight / Self.inkHeight)
     }
 
     /// The band of a picture `size` large in the family `canvas`; nil for a family with no line of words in its sky (the Lock
     /// Screen's two, and the app's own screen, whose headline has a column of its own).
     public init?(canvas: SceneCanvas, size: CGSize) {
         let bottomShare: CGFloat
+        let hillShare: CGFloat
         switch canvas {
         case .systemSmall:
             bottomShare = 28.0 / 170
+            hillShare = 6.0 / 170
             textSize = 14
             wordSize = 12.5
             hillInset = 12
-            hillBottom = 6
         case .systemMedium:
             bottomShare = 30.0 / 170
+            hillShare = 7.0 / 170
             textSize = 16
             wordSize = 14
             hillInset = 16
-            hillBottom = 7
         case .accessoryRectangular, .accessoryCircular, .appScreen:
             return nil
         }
         let height: CGFloat = max(size.height, 0)
         top = height * 10 / 170
         bottom = height * bottomShare
+        hillBottom = height * hillShare
+        hintHeight = height * 14 / 170
         inset = 10
     }
 }

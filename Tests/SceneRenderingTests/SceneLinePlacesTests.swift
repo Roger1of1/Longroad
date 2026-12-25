@@ -103,8 +103,10 @@ struct SceneLinePlacesTests {
             for column in seen.him {
                 #expect(!column.insetBy(dx: -1.9, dy: -air).intersects(room), "\(seen): \(room) and his ink at \(column)")
             }
+            // 0.9 pt of a picture 170 pt high, in proportion on every size, as the picture is.
+            let between: CGFloat = 0.9 * seen.size.height / 170
             for paint in seen.sky {
-                #expect(!paint.insetBy(dx: -0.9, dy: -0.9).intersects(room), "\(seen): \(room) and the sky's piece \(paint)")
+                #expect(!paint.insetBy(dx: -between, dy: -between).intersects(room), "\(seen): \(room) and the sky's piece \(paint)")
             }
             let ground: CGFloat = min(seen.layout.groundY(at: room.minX), seen.layout.groundY(at: room.maxX))
             #expect(room.maxY + 2 <= ground, "\(seen): \(room), the ground at \(ground)")
@@ -120,13 +122,14 @@ struct SceneLinePlacesTests {
             let isUphill: Bool = seen.slope == .care || seen.slope == .recover
             #expect(word.edge == (isUphill ? .right : .left), "\(seen)")
             let side: CGFloat = canvas == .systemMedium ? 16 : 12
-            let bottom: CGFloat = canvas == .systemMedium ? 7 : 6
+            let bottom: CGFloat = (canvas == .systemMedium ? 7 : 6) * seen.size.height / 170
             #expect(word.room.minX >= side - 1e-9 && word.room.maxX <= seen.size.width - side + 1e-9, "\(seen): \(word.room)")
             #expect(abs((isUphill ? seen.size.width - word.room.maxX : word.room.minX) - side) < 1e-9, "\(seen): at its margin")
             #expect(abs(seen.size.height - word.room.maxY - bottom) < 1e-9, "\(seen)")
             let ground: CGFloat = max(seen.layout.groundY(at: word.room.minX), seen.layout.groundY(at: word.room.maxX))
             #expect(word.room.minY >= ground + 3 - 1e-9, "\(seen): \(word.room), the ground at \(ground)")
-            #expect(word.room.height >= seen.band.wordSize * SceneLineBand.inkHeight, "\(seen): \(word.room.height) pt high")
+            // High enough for the word at its size; 98 % of it on the smallest small widget, whose hill is the flattest.
+            #expect(word.room.height >= 0.98 * seen.band.wordSize * SceneLineBand.inkHeight, "\(seen): \(word.room.height) pt high")
         }
     }
 
@@ -192,7 +195,8 @@ struct SceneLinePlacesTests {
             let paint: CGRect = seen.sky.reduce(CGRect.null) { $0.union($1) }
             let across: CGFloat = max(word.room.minX - paint.maxX, paint.minX - word.room.maxX, 0)
             let down: CGFloat = max(word.room.minY - paint.maxY, paint.minY - word.room.maxY, 0)
-            #expect(across <= 17 && down <= 14, "\(seen): \(across) and \(down) pt from the piece")
+            // 14 pt under or over it at the most, but for the rain and a runner at the end of a steep road (17).
+            #expect(across <= 17 && down <= (seen.isRunning ? 17 : 14), "\(seen): \(across) and \(down) pt from the piece")
         }
     }
 

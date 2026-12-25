@@ -89,9 +89,9 @@ struct SceneLineBandTests {
             #expect(band.wordsSize(scale: 1.05) == band.textSize * 1.05)
             let largest: CGFloat = band.wordsSize(scale: 3)
             #expect(largest > band.textSize && largest * SceneLineBand.inkHeight <= band.height + 1e-9, "\(canvas) \(size): \(largest) pt")
+            #expect(band.hintSize(scale: 1) == SceneLineBand.hintSize, "\(canvas) \(size): 12 pt on the smallest iPhone too")
+            #expect(band.hintSize(scale: 3) * SceneLineBand.inkHeight <= band.hintHeight + 1e-9, "\(canvas) \(size)")
         }
-        #expect(SceneLineBand.hintSize(scale: 1) == SceneLineBand.hintSize)
-        #expect(SceneLineBand.hintSize(scale: 3) * SceneLineBand.inkHeight <= SceneLineBand.hintHeight + 1e-9)
     }
 
     // MARK: - The places over a picture
@@ -169,7 +169,7 @@ struct SceneLineBandTests {
                     let plain: CGRect = places.strip(showsHint: false)
                     #expect(plain.origin == .zero && plain.width == size.width, "\(canvas) \(size)")
                     #expect(abs(plain.height - band.bottom) < 1e-9, "\(canvas) \(size): from the top down to the line's end")
-                    let second: CGFloat = places.hint == .under ? SceneLineBand.hintHeight : 0
+                    let second: CGFloat = places.hint == .under ? band.hintHeight : 0
                     #expect(places.strip(showsHint: true).height == plain.height + second)
                 }
             }

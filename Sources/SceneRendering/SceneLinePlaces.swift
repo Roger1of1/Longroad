@@ -44,8 +44,9 @@ public struct SceneLinePlaces: Sendable, Equatable {
     public let energy: Word?
     /// In the hill, on the side where there is more of it.
     public let recovery: Word
-    /// The picture's width (pt).
+    /// The picture's width, and the height of the small second line's room (pt).
     private let width: CGFloat
+    private let hintHeight: CGFloat
 
     /// Between the line and what stands beside it (pt): the small second line, or a word.
     public static let hintGap: CGFloat = 8
@@ -62,6 +63,7 @@ public struct SceneLinePlaces: Sendable, Equatable {
         let him = SceneFigureRoom(in: layout, at: parameters.position, isRunning: parameters.posture == .running)
         let sky: [SkyPiece] = Self.sky(of: parameters, in: layout)
         width = max(size.width, 0)
+        hintHeight = band.hintHeight
         // Everyone else's head stays under the band (`SceneLayoutMetrics.figureHeadroom`); a runner's flying hair reaches a few points
         // into it at the end of a steep road, and the line then stands that much higher, as wide and as large as ever.
         let rise: CGFloat = max(band.bottom - him.top, 0)
@@ -101,13 +103,13 @@ public struct SceneLinePlaces: Sendable, Equatable {
     /// What a touch on the words is: the strip of sky from the picture's top to the last of its lines, from edge to edge. `showsHint`:
     /// the small second line is drawn.
     public func strip(showsHint: Bool) -> CGRect {
-        let second: CGFloat = showsHint && hint == .under ? SceneLineBand.hintHeight : 0
+        let second: CGFloat = showsHint && hint == .under ? hintHeight : 0
         return CGRect(x: 0, y: 0, width: width, height: words.maxY + second)
     }
 
     /// The room of the small second line under the band.
     static func under(_ band: SceneLineBand) -> CGRect {
-        CGRect(x: band.inset, y: band.bottom, width: SceneLineBand.hintWidth, height: SceneLineBand.hintHeight)
+        CGRect(x: band.inset, y: band.bottom, width: SceneLineBand.hintWidth, height: band.hintHeight)
     }
 
     /// The sky's piece as the picture of `parameters` shows it; nothing on an empty sky.
