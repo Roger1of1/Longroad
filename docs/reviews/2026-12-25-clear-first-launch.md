@@ -23,22 +23,26 @@ for the Mac round and is listed at the end.
   Home's model follows a first picture that is on its way (`followFirstPicture()`).
 - **Done, the app half:** the sample page on lane C's key row and page (`SampleHomeScreen`, `SampleDays`), the page before Apple's sheet (`UseMyDataPage`),
   "What do I need?" (`FirstRunNeedsPage`), the row in Settings, and the switch on Home (`SceneScreenContent.turnPage`).
-- **Done, not type-checked yet:** UI tests (`SampleDayTests`, 8 tests), the tour's 15 stops and 6 audits, on a launch scenario of their own
-  (`homeLookingAround`) and a DEBUG count of what the system was asked for (`-DVRequestMark YES`).
-- **Merged:** the integration branch at `3fc36c2d` (lane C's Home, AgeEngine 3.8.0: the sample person now has the 96 nights the formula asks for and reads
-  37, "3 years younger than your real age, 40").
-- **Next, in order:** the type-check and the filtered tests of the joined tree; the last checks.
+- **Done:** UI tests (`SampleDayTests`, 8 tests), the tour's 15 stops and 6 audits, on a launch scenario of their own (`homeLookingAround`) and a DEBUG count
+  of what the system was asked for (`-DVRequestMark YES`). They are type-checked here and run only on a Mac.
+- **Done, last:** the advice in a sample day's report, the status that goes on following the history, and the old first run's words, links and rule taken out
+  of the scene Home (see "Decisions").
+- **Merged:** the integration branch at `10d065ca`, with all eight lanes in it (the sample person has the 96 nights AgeEngine 3.8.0 asks for and reads 37,
+  "3 years younger than your real age, 40").
+- **Next:** nothing on Linux; the Mac round and the phone, at the end of this note.
 - **Open:** see "Left as it is" below.
 
 ### Files outside this lane's list
 
 Changed here because a line of the plan ends in them; each change is small and additive unless it says otherwise.
 
-- **Lane C:** `Scene/SceneScreenModel.swift` (`hasReadPicture`, `followFirstPicture()`), `Scene/SceneChrome.swift` and `SceneChromeInputs.swift` (`hasReadPicture`),
-  `App/Home/Scene/HomeScenePage.swift` (one name in a comment).
+- **Lane C:** `Scene/SceneScreenModel.swift` (`hasReadPicture`, `followFirstPicture()`), `Scene/SceneChrome.swift` and `SceneChromeInputs.swift` (`hasReadPicture`).
+  Once that lane was done, in a commit of its own that only takes away: `Scene/SceneHomeSketch.swift`, `App/Home/Scene/SceneHomeOverlay.swift`, and the
+  comments that named the old first run in `HomeScenePage.swift`, `HomeStyle.swift` and `Sources/SceneRendering/SceneTextColumn.swift`.
 - **Lane F's pages:** `App/Home/Detail/HomeDetailSheet.swift`, `App/Notebook/DetailSheetFrame.swift`, `NotebookCard.swift`, `HealthAccessPanel.swift`,
   `Hub/NotebookHubSheet.swift` (the stamp "Sample day", the page "What do I need?", "Use my data" where Health was put off).
-- **The app's shell:** `App/Root/AppRootView.swift`, `App/AppEnvironment+Data.swift`, `App/Adapters/HealthObserverAdapter.swift`, `App/Chrome/AccessibilityID.swift` (three new).
+- **The app's shell:** `App/Root/AppRootView.swift`, `App/AppEnvironment+Data.swift`, `App/Adapters/HealthObserverAdapter.swift`, `App/Chrome/AccessibilityID.swift` (three new,
+  `Scene.firstRunWhenLink` gone).
 - **Shared logic:** `Sources/AppCore/DataRights/AppStateBackup.swift` (documentation), `Settings/HomePreferences.swift`, `Sources/AppPresentation/Ports/HealthAccessPort.swift`,
   `Connect/HealthAccessModel.swift`, `Motion/NotebookMotion.swift`.
 - **Tests and tools:** `Tests/VitalsCoreTests/BuildVariantGuardTests.swift`, `App/Debug/UITest/*`, `UITests/HomeTests.swift`, `UITests/AccessibilityAuditTests.swift`, `UITests/Support/*`, `Package.swift` (one comment),
@@ -49,8 +53,6 @@ Changed here because a line of the plan ends in them; each change is small and a
 - **Nights before a late permission are not read.** The first import completes also when Health answers with nothing, and iOS never says whether reading was
   allowed. Someone who allows Health only a day later, in the Health app, gets their nights from then on and not the 90 days before. It was so before this
   lane; the status line only says "No nights found yet" and leads to "What do I need?".
-- **The scene Home's old first-run words** ("What comes when", "See an example") are now reachable only in a focus session before the first own picture.
-  With lane F's words for a session they have no place left and can go.
 
 ## Decisions
 
@@ -100,6 +102,13 @@ Chosen here because the plan does not say.
   could say for an instant that the first picture is on its way, also to someone who has pictures; under Reduce Motion it stood there before the sample came.
 - **The guard over `SceneHome.isChosen` holds a closed list now** (`BuildVariantGuardTests`): six files ask which Home a build draws, because the sample day,
   its first launch and "How it works" belong to the scene Home alone. Which Home is drawn is still chosen in one file.
+- **The scene Home says nothing of a first run any more.** A sample day stands there until the first own picture and says where it is, so the two links ("See
+  an example", "What to expect"), the history's thin rule from Home's own line and the sentence "Your first picture arrives ..." are gone from the scene page.
+  Two instants could still show them: a launch before the store has been read, and the fade in which the page gives way to the sample (also when a focus
+  session ends before the first picture). The classic Home of the public build keeps its first run.
+- **A sample day's report carries its advice, with what asked for it** (`ExampleDay.ActionStep.source`). Without it a touch on the sample's sentence opened
+  Details instead of answering ("That brings today to about 8,300 steps"), and the Steps page had no reason for the walk. On the classic example the Steps
+  page now shows the day's walk too, as it does with a real report.
 - **A Debug build that sells and draws the scene Home** (`-DVHome scene`) keeps the trial page after the Health page; no build that ships has both.
 
 ## Checks
