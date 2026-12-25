@@ -56,6 +56,9 @@ public final class SceneScreenModel {
 
     /// 最新一行快照是不是还没有任何结算时写的（T36；例外 E3）。没有快照为 false。
     public private(set) var snapshotIsUnsettled = false
+    /// The store has been asked for the picture once: until then an absent one means "not read yet", not "none"
+    /// (`SceneHomePageKind`).
+    public private(set) var hasReadPicture = false
     /// 首次回填的进度记录（例外 E3：只在没有已结算的快照时读；首跑那一句与下面的细线用它，A11）；有已结算的快照后为 nil。
     public private(set) var backfillProgress: BackfillProgress?
     /// What the first day holds (UI plan lane 3, `FirstPictureOutlook`), read with the backfill's progress while there is no
@@ -246,8 +249,12 @@ public final class SceneScreenModel {
     public func load() async {
         loadedRevision = scenePort.sceneRevision
         do {
-            snapshot = try await scenePort.latestSceneSnapshot()
-            snapshotIsUnsettled = try await scenePort.latestSceneSnapshotIsUnsettled()
+            // Both before either is set: between the two reads an unsettled picture would pass for a settled one.
+            let latest: SceneSnapshot? = try await scenePort.latestSceneSnapshot()
+            let isUnsettled: Bool = try await scenePort.latestSceneSnapshotIsUnsettled()
+            snapshot = latest
+            snapshotIsUnsettled = isUnsettled
+            hasReadPicture = true
         } catch {
             logger.error("读取场景快照失败：\(String(describing: error), privacy: .public)")
         }

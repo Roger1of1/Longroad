@@ -132,15 +132,16 @@ let package = Package(
         // five small Foundation-only types it names.
         // Since 25 December 2026 all of `Readouts/` (until then six files by name): what Home and the pages say, pure functions of
         // the engines' types. Its tests run here too, but for the two that need the model's harness or AppCore.
-        // The clear first minute (25 December 2026, D-UI-25): the sample day's page (`SampleHomePlan`) and what it says about the
-        // person's own day (`SampleStatus`); their tests read the words from `Shared/Localizable.xcstrings`.
+        // The clear first minute (25 December 2026, D-UI-25): the sample day's page (`SampleHomePlan`), what it says about the person's
+        // own day (`SampleStatus`; their tests read the words from `Shared/Localizable.xcstrings`), and when it stands on Home
+        // (`SceneHomePageKind`).
         .target(
             name: "AppPresentation", dependencies: ["Ingestion", "FocusSession", "Insights", "SceneEngine", "AgeEngine", "VitalsCore"],
             sources: [
                 "Motion", "Readouts", "Scene/BackfillFill+Progress.swift",
                 "Onboarding/OnboardingPipelineHold.swift", "Onboarding/FirstPictureOutlook.swift",
                 "Onboarding/FirstPictureOutlook+Ingestion.swift", "Onboarding/TourExampleSize.swift", "Focus/FocusFirstUse.swift",
-                "Example/SampleDay.swift", "Example/SampleHomePlan.swift", "Example/SampleStatus.swift",
+                "Example/SampleDay.swift", "Example/SampleHomePlan.swift", "Example/SampleStatus.swift", "Example/SceneHomePageKind.swift",
                 "Scene/SceneHomeSketch.swift", "Scene/SceneChromeState.swift", "Scene/FirstRunStatus.swift", "Scene/SetupPrompt.swift",
                 "Scene/SceneNotice.swift", "Scene/SceneInkTable.swift", "Paywall/LockReason.swift",
             ]

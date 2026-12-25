@@ -370,6 +370,32 @@ struct SceneScreenModelTests {
         #expect(h.focus.sessionRatings.map(\.sessionID) == [session.id] && h.focus.sessionRatings.map(\.rating) == [four])
     }
 
+    // MARK: - Whether there is a picture (D-UI-25)
+
+    @Test("An unsettled picture never passes for one's own first picture, not even between the store's two reads")
+    func unsettledPictureArrivesWithItsMark() async throws {
+        let h = try Harness()
+        h.scene.snapshotResult = .success(Self.snapshot(subtitle: "Waiting on sleep data"))
+        h.scene.snapshotIsUnsettled = true
+        var settledBetween: Bool?
+        h.scene.betweenPictureReads = { settledBetween = h.model.hasSettledSnapshot }
+        #expect(!h.model.hasReadPicture, "nothing read yet: nobody knows whether there is one")
+        await h.model.load()
+        #expect(settledBetween == false)
+        #expect(h.model.hasReadPicture && h.model.snapshot != nil && !h.model.hasSettledSnapshot)
+    }
+
+    @Test("A store that cannot be read leaves the question open; the next read answers it")
+    func failedReadLeavesTheQuestionOpen() async throws {
+        let h = try Harness()
+        h.scene.snapshotResult = .failure(FakePortError.scripted)
+        await h.model.load()
+        #expect(!h.model.hasReadPicture)
+        h.scene.snapshotResult = .success(nil)
+        await h.model.load()
+        #expect(h.model.hasReadPicture && !h.model.hasSettledSnapshot)
+    }
+
     // MARK: - 首跑与回填细线（例外 E3、A11）
 
     /// 回填进行中、夜间历史一步：睡眠一类拉完（90 天）、其余三类还没拉到记录。

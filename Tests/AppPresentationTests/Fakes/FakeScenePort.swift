@@ -25,8 +25,12 @@ final class FakeScenePort: ScenePort {
         return try snapshotResult.get()
     }
 
+    /// Runs between the two reads of the picture: what a view would see there.
+    @ObservationIgnored var betweenPictureReads: (() -> Void)?
+
     func latestSceneSnapshotIsUnsettled() async throws -> Bool {
         calls.append("latestSceneSnapshotIsUnsettled")
+        betweenPictureReads?()
         return try snapshotResult.get() != nil && snapshotIsUnsettled
     }
 
