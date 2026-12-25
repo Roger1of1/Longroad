@@ -1700,7 +1700,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: you were travelling"
+            "value" : "%@: you were traveling"
           }
         },
         "zh-Hans" : {
@@ -5941,7 +5941,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You're travelling, so today isn't compared."
+            "value" : "You're traveling, so today isn't compared."
           }
         },
         "zh-Hans" : {
@@ -12441,7 +12441,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You're travelling, so today isn't compared"
+            "value" : "You're traveling, so today isn't compared"
           }
         },
         "zh-Hans" : {
@@ -13462,7 +13462,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Travelling"
+            "value" : "Traveling"
           }
         },
         "zh-Hans" : {

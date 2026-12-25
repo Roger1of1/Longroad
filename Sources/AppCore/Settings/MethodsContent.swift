@@ -43,7 +43,7 @@ public enum MethodsContent {
                 zhHans: "天空是你接下来一到三小时的精力：天晴是充足，多云是一般，下雨是偏低。它不是真实天气，也不是明天。"
             ),
             LocalizedCopy(
-                en: "The person is you, and shows three things. Age: a kid, a grown-up or an old-timer, today against your own recent days (see the next section). Energy: how much you have right now, from your latest answer to “How do you feel?” for up to three hours, otherwise from the same estimate as the sky; on a day your recovery is very low it stays at medium at most. Posture: what you're doing right now. The hill doesn't follow your energy: it moves over days, not hours.",
+                en: "The person is you, and shows three things. Age: a kid, a grown-up or an old person, today against your own recent days (see the next section). Energy: how much you have right now, from your latest answer to “How do you feel?” for up to three hours, otherwise from the same estimate as the sky; on a day your recovery is very low it stays at medium at most. Posture: what you're doing right now. The hill doesn't follow your energy: it moves over days, not hours.",
                 zhHans: "小人就是你，带着三样东西。年龄：小孩、大人或老人，是今天和你自己最近的日子比（见下一节）。精力：你此刻有多少精力，最近一次「感觉怎样？」的回答最多管三小时，没有回答时和天空是同一个估计；恢复很低的那天，最多按一般来画。姿态：你此刻在做什么。坡不跟着精力变：它按天变，不按小时变。"
             ),
             LocalizedCopy(
@@ -53,11 +53,11 @@ public enum MethodsContent {
         ]),
         MethodsSection(topic: .figureAge, title: LocalizedCopy(en: "How old you look each morning", zhHans: "每天早上，画里的你几岁"), paragraphs: [
             LocalizedCopy(
-                en: "Each morning, once last night is in, you're drawn as a kid, a grown-up or an old-timer. It reads three things you already have: your heart while you slept (sleeping heart rate, overnight HRV where your watch records it, and breathing when it runs above usual), last night's sleep (how long, and a later bedtime than usual), and yesterday's steps. Each is compared only with your own usual, never with your birthday, your body age or other people.",
+                en: "Each morning, once last night is in, you're drawn as a kid, a grown-up or an old person. It reads three things you already have: your heart while you slept (sleeping heart rate, overnight HRV where your watch records it, and breathing when it runs above usual), last night's sleep (how long, and a later bedtime than usual), and yesterday's steps. Each is compared only with your own usual, never with your birthday, your body age or other people.",
                 zhHans: "每天早上，昨晚的数据进来之后，你会被画成小孩、大人或老人。它读你已经有的三样东西：睡着时的心跳（睡眠心率、手表记录时的夜间 HRV、比平常高时的呼吸）、昨晚的睡眠（睡了多久、是不是比平常睡得晚）和昨天的步数。每一样只和你自己的平常比，不看生日、不看身体年龄，也不和别人比。"
             ),
             LocalizedCopy(
-                en: "Your best quarter of recent days is a kid's day, the hardest quarter an old-timer's day, and the rest a grown-up's day, ranked against your own days of the last eight weeks. For your first three weeks a fixed line stands in until there are enough of your own days. Nights that point to extra strain, or a day you mark as feeling unwell, make an old-timer's day; travelling makes a grown-up's day, because those nights aren't compared. The age is set once each morning and stays the same all day, and it is a picture of your days, not a measurement.",
+                en: "Your best quarter of recent days is a kid's day, the hardest quarter an old person's day, and the rest a grown-up's day, ranked against your own days of the last eight weeks. For your first three weeks a fixed line stands in until there are enough of your own days. Nights that point to extra strain, or a day you mark as feeling unwell, make an old person's day; traveling makes a grown-up's day, because those nights aren't compared. The age is set once each morning and stays the same all day, and it is a picture of your days, not a measurement.",
                 zhHans: "你最近日子里最好的四分之一画成小孩，最吃力的四分之一画成老人，其余画成大人，都和你自己最近八周的日子排。头三周你自己的日子还不够，先用一条固定的线。几晚显示身体负荷偏大、或你标了身体不适的那天，画成老人；出行的日子画成大人，因为那几晚不作比较。年龄每天早上定一次，当天不变；它是你这些日子的一幅画，不是测量。"
             ),
             LocalizedCopy(

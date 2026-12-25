@@ -87,7 +87,7 @@ struct SceneKeyCellTests {
         Case(state: "child, moved", cell: you(.child, .movement), label: "Yesterday", value: "Moved more", chinese: "昨天 动得多"),
         Case(state: "child", cell: you(.child, .usual), label: "Last night", value: "A bit better", chinese: "昨晚 比平常好"),
         Case(state: "middle", cell: you(.middle, .usual), label: "Last night", value: "As usual", chinese: "昨晚 和平常一样"),
-        Case(state: "travel", cell: you(.middle, .travel), label: "Today", value: "Travelling", chinese: "今天 在路上"),
+        Case(state: "travel", cell: you(.middle, .travel), label: "Today", value: "Traveling", chinese: "今天 在路上"),
         Case(state: "old, slept", cell: you(.old, .sleepLength), label: "Last night", value: "Slept less", chinese: "昨晚 睡得少"),
         Case(state: "old, heart", cell: you(.old, .nightHeart), label: "Last night", value: "Poor rest", chinese: "昨晚 没歇好"),
         Case(state: "old, late", cell: you(.old, .lateBedtime), label: "Last night", value: "Late to bed", chinese: "昨晚 睡得晚"),

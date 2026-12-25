@@ -84,7 +84,7 @@ extension WidgetFacts {
         static let usualSelf = LocalizedCopy(en: "Your usual self today", zhHans: "今天和平常一样")
         static let old = LocalizedCopy(en: "Looking old today", zhHans: "今天有点显老")
         static let unwell = LocalizedCopy(en: "Unwell: rest today", zhHans: "身体不适，多休息")
-        static let travelling = LocalizedCopy(en: "Travelling today", zhHans: "今天在路上")
+        static let travelling = LocalizedCopy(en: "Traveling today", zhHans: "今天在路上")
 
         /// Why he is a child or an old man, where the last nights or the day before gave the reason; nil otherwise. The causes an age can
         /// have are those the app shows (`FigureAgeReadout.shownReason`).

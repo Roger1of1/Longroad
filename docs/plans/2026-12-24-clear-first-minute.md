@@ -306,7 +306,7 @@ the headline, which does not point at the picture and stays as the fallback; K2'
 | Reason | English | Chinese |
 |---|---|---|
 | child: sleep length, night heart, movement, other | Slept more, Good night, Moved more, Like a kid | 睡得多、歇得好、动得多、像个小孩 |
-| middle: usual, travel | As usual, Travelling | 一切如常、在路上 |
+| middle: usual, travel | As usual, Traveling | 一切如常、在路上 |
 | old: sleep length, night heart, late bedtime, movement | Slept less, Rough night, Late night, Moved less | 睡得少、没歇好、睡得晚、动得少 |
 | old: strain, unwell, other | Hard week, Unwell, Looking old | 这几天累、身体不适、有点显老 |
 | any cell waiting for last night | Waiting | 等数据 |
@@ -376,7 +376,7 @@ Keys `scene.answer.*`. Checked with the app's font: every English line fits two 
 | you, child, moved more | You moved more yesterday, so you're like a kid today | 昨天动得多，今天的你像个小孩 |
 | you, child, no single reason | You're like a kid today | 今天的你像个小孩 |
 | you, middle | You're your usual self today | 今天的你和平常一样 |
-| you, travelling | You're travelling, so today isn't compared | 你在路上，今天先不比较 |
+| you, travelling | You're traveling, so today isn't compared | 你在路上，今天先不比较 |
 | you, old, slept less | You slept less, so you look old today | 昨晚睡得少，今天的你有点显老 |
 | you, old, night heart | Rough night for your heart, so you look old today | 昨晚心脏没歇好，今天的你有点显老 |
 | you, old, late | You went to bed late, so you look old today | 昨晚睡得晚，今天的你有点显老 |
@@ -491,7 +491,8 @@ make sense.
 - You today: titles "Like a kid today" 今天像个小孩, "Your usual self today" 今天和平常一样, "Looking old today" 今天有点显老. Gloss: "A better night than
   usual draws a kid. A rougher one draws an old person." / 比平常歇得好，就画成小孩；歇得差，就画成老人。 Under the heads stand weekday letters.
   A tap on a head shows that day's reason in one line under the strip ("Tuesday: you slept less" / 周二：睡得少). "Tomorrow morning starts
-  fresh." / 明早重新开始。 "An earlier night could make you look younger tomorrow." / 今晚早点睡，明天可能就年轻一点。
+  fresh." / 明早重新开始。 (not after hard nights: one of them can show for a week, and that day says so). "An earlier night could change how you look
+  tomorrow." / 今晚早点睡，明天的样子可能就变了。
   (Never "figure" in the app's English: beside numbers it reads as "number".)
 - Steps: title "Steps". When the day's advice is a walk worked out from the person's own steps (`ActionParameterCalculator.walkMinutes`, not the
   cold-start 25), one sentence says why: "%lld minutes closes the gap between your usual day and %@ steps." /
@@ -544,7 +545,7 @@ A tap anywhere else opens the app.
 | Fact | English | Chinese |
 |---|---|---|
 | child: slept longer, night heart, moved more, other | Kid today: slept more · Kid today: good night · Kid today: moved more · Like a kid today | 今天像小孩：昨晚睡得多 · 今天像小孩：昨晚歇得好 · 今天像小孩：昨天动得多 · 今天像个小孩 |
-| middle, travelling | Your usual self today · Travelling today | 今天和平常一样 · 今天在路上 |
+| middle, travelling | Your usual self today · Traveling today | 今天和平常一样 · 今天在路上 |
 | old: slept less, night heart, late | Old today: slept less · Old today: rough night · Old today: late night | 今天显老：昨晚睡得少 · 今天显老：昨晚没歇好 · 今天显老：昨晚睡得晚 |
 | old: moved less, strain, unwell, other | Old today: moved less · Old today: hard week · Unwell: rest today · Looking old today | 今天显老：昨天动得少 · 今天显老：这几晚累 · 身体不适，多休息 · 今天有点显老 |
 | Recovery | Downhill: good recovery · Flat: normal recovery · Uphill: low recovery · Steep: very low recovery | 下坡：恢复很好 · 平路：恢复正常 · 上坡：恢复偏低 · 陡坡：恢复很低 |
@@ -628,7 +629,7 @@ to 7 to 9, the widget from 2 to 3 up to 7. What still confused all three, and th
 | him: sleep length, night heart, late bedtime, usual, no single reason, waiting | Last night / 昨晚 | Slept more, Slept less / 睡得多、睡得少 · Good rest, Poor rest / 歇得好、没歇好 · Late to bed / 睡得晚 · As usual / 和平常一样 · A bit better, A bit worse / 比平常好、比平常差 · Waiting / 等数据 |
 | him: movement | Yesterday / 昨天 | Moved more, Moved less / 动得多、动得少 |
 | him: strain | This week / 这几晚 | Hard nights / 没歇好 |
-| him: travelling, unwell | Today / 今天 | Travelling, Unwell / 在路上、身体不适 |
+| him: travelling, unwell | Today / 今天 | Traveling, Unwell / 在路上、身体不适 |
 
 The readings keep their one name everywhere else (Energy, Recovery, You today: pages, Details, VoiceOver). His head is the cell's mark, so the row needs no "You".
 
@@ -715,7 +716,7 @@ now. Nobody in either test knew what "Start focus" does. Until he says yes, the 
 the buttons, about 200 pt high with its first-use text, and covers his legs; the headline goes on saying what the day is for. Instead:
 
 - **The headline is the session**: "Focus until about 10:20 AM" / 专注到大约 10:20, and under it "When the page is full, walk 10 min" / 这一页写满，就走 10 分钟. In the walk: "Walk until about
-  10:30 AM" / 走到大约 10:30, "Then back to it" / 然后接着专注. In a workout: the present title and hint. The end is `panel.progress.interval.upperBound` to the nearest five minutes (`ApproximateClock.fiveMinutes`, new beside `quarterHour`: a quarter of an hour is too coarse for a stretch of 25 to 50 minutes). A touch on the sky, the
+  10:30 AM" / 走到大约 10:30, "Then back to it" / 然后接着专注 (not on the last walk before the limit, which nothing follows). In a workout: the present title and hint. The end is `panel.progress.interval.upperBound` to the nearest five minutes (`ApproximateClock.fiveMinutes`, new beside `quarterHour`: a quarter of an hour is too coarse for a stretch of 25 to 50 minutes). A touch on the sky, the
   hill or him answers as on any day, and the session's headline comes back after 8 seconds.
 - **The session row takes the key row's place in the foot card, at the key row's height** (52 pt): on the left two lines as in a cell, "Focusing" / 专注中 and "Since 9:40 AM" / 9:40 开始; on the
   right the shape that fills (the page, the road, the trail of `SessionTimers`), 40 pt high, its spoken progress word unchanged. Nothing stands over the picture, so he is whole on every slope.
@@ -854,7 +855,8 @@ Hours as on Home, without "min": "5 h 50", "8 h", "7 h 05". "So you look old", n
   It was "Heart rested less this week" for an hour: a scare for all three ("is something wrong with my heart?"). The heart is named on the Recovery page only, where there is room to explain it.
 - **By the sky's piece**: "High energy", "Medium energy", "Low energy" / 精力充足 · 精力一般 · 精力偏低. No word without a sky reading.
 - **In the hill**: "7-night recovery: good", "… normal", "… low", "… very low" (125 at 12.5 pt) / 近 7 晚恢复：很好 · 正常 · 偏低 · 很低: the words of Home's key row. The nights have to be there: "awful night, normal recovery?" was asked
-  by all three until the app told them that recovery covers a week. On a dashed road "No recovery reading" / 没有恢复读数.
+  by all three until the app told them that recovery covers a week. On a dashed road "No recovery reading" / 没有恢复读数; while last night is still on its way,
+  which the picture shows by its empty sky, "7-night recovery: waiting" / 近 7 晚恢复：等数据; nothing where the line itself says why.
 
 Where a word stands says what it explains, so the words are short and nothing covers him (D-UI-23). There is no round of answers any more: every touch gives today's three. The count is kept for the hint only.
 

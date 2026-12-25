@@ -151,7 +151,7 @@ struct SceneAnswerTests {
         Case(
             "middle", you(.middle, .usual, slept: 7), "You're your usual self today", "今天的你和平常一样", link: "7 h asleep, usually 7 h 36"
         ),
-        Case("travelling", you(.middle, .travel, slept: 7), "You're travelling, so today isn't compared", "你在路上，今天先不比较"),
+        Case("travelling", you(.middle, .travel, slept: 7), "You're traveling, so today isn't compared", "你在路上，今天先不比较"),
         Case(
             "old, slept less", you(.old, .sleepLength, slept: 5 + 50.0 / 60), "You slept less, so you look old today",
             "昨晚睡得少，今天的你有点显老", link: "5 h 50 asleep, usually 7 h 36"

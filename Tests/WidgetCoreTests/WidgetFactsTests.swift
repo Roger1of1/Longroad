@@ -194,7 +194,7 @@ struct WidgetFactsTests {
         // Without a sentence of Home's he says who he is today, before the energy does.
         let plain: [(FigureAgeLevel, FigureAgeCause?, String, String)] = [
             (.child, nil, "Like a kid today", "今天像个小孩"), (.old, nil, "Looking old today", "今天有点显老"),
-            (.old, .unwell, "Unwell: rest today", "身体不适，多休息"), (.middle, .travel, "Travelling today", "今天在路上"),
+            (.old, .unwell, "Unwell: rest today", "身体不适，多休息"), (.middle, .travel, "Traveling today", "今天在路上"),
             (.middle, .usual, "Your usual self today", "今天和平常一样"),
         ]
         for (level, cause, en, zh) in plain {
