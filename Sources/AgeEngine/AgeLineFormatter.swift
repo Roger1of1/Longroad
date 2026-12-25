@@ -1,6 +1,7 @@
 import Foundation
 
-/// 点小人才出现的那一行年龄（规格 6.4「比实际 −3 岁 (35–39)」；规格 10.6 年龄行 3 秒）。
+/// 点小人才出现的那一行年龄（规格 6.4「比实际 −3 岁 (35–39)」；规格 10.6 年龄行 3 秒）。This is the stored form; what the widget
+/// shows has no range (`AgeLineText`, D-UI-25).
 ///
 /// 区间端点 = actualAge + 区间端点 ⊕ 当日状态项（单侧：正加上界、负加下界）后四舍五入（half away from zero，与 Δ 的候选同规则）。
 /// 显示点 actualAge + displayedDelta 总在括号里的区间内：整数滞后会让显示点落后于本周区间，若被挤到区间外就把该端拉到显示点。

@@ -37,7 +37,7 @@ struct BodyAgeOptOutSceneTests {
         let closed = SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .zhHans, bodyAgeOptOut: true)
         let reopened = SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .zhHans, bodyAgeOptOut: false)
         #expect(closed.ageLine.isEmpty)
-        #expect(reopened.ageLine == "比实际 −3 岁 (35–39)")
+        #expect(reopened.ageLine == "身体年龄 −3 岁")
         #expect(reopened == SceneInputsBuilder.facts(settlement: settlement, freshness: .current, language: .zhHans))
     }
 

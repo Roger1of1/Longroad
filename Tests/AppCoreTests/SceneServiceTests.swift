@@ -489,7 +489,7 @@ struct SceneServiceTests {
         let (row, snapshot) = try await harness.latestSnapshot()
         #expect(row.reason == "ageLine")
         #expect(snapshot.ageLineUntil == until)
-        #expect(snapshot.base.ageLine == "比实际 −3 岁 (35–39)")
+        #expect(snapshot.base.ageLine == "身体年龄 −3 岁")
         let entries = SceneTimelineBuilder.entries(snapshot: snapshot, from: Fixture.at(day: 0, hour: 10), until: Fixture.at(day: 0, hour: 11))
         #expect(entries.first?.showsAgeLine == true)
         #expect(entries.dropFirst().first?.date == until)
