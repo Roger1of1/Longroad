@@ -373,12 +373,12 @@ struct SceneScreenContent: View {
     }
 
     /// Where the person's own day is, said over the sample; nil while Health is put off. The probe reads Apple Watch nights alone, so for
-    /// WHOOP's it has nothing to say.
+    /// WHOOP's it has nothing to say; until it has answered it is still looking.
     private var sampleStatus: SampleStatus? {
         let chrome: SceneChromeState = model.chrome
+        let outlook: FirstPictureOutlook? = environment.nightSource == .whoop ? nil : model.firstPicture ?? .checking
         return SampleStatus.make(
-            isHealthAsked: !environment.homePreferences.isLookingAround, chrome: chrome,
-            outlook: environment.nightSource == .whoop ? nil : model.firstPicture, fill: model.backfillFill(under: chrome)
+            isHealthAsked: !environment.homePreferences.isLookingAround, chrome: chrome, outlook: outlook, fill: model.backfillFill(under: chrome)
         )
     }
 

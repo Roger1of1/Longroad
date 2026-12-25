@@ -8,7 +8,9 @@ import Foundation
 /// The first of these that holds:
 ///
 /// 1. **What Home says in any state:** something that did not start or was not saved (three seconds), something only the person
-///    can do, the trial's last day.
+///    can do, the trial's last day. The birthday and the sex are asked for only once there are nights: HealthKit gives a refused
+///    detail as "not set", so whoever refused everything in Apple's sheet was sent to fill in two details they may have filled in
+///    long ago, and never read that no night was found (a review, 25 December 2026). Not while the probe is still looking either.
 /// 2. **No night on record.** Nothing can be drawn, and the link under the sentence says what is needed. It comes before the
 ///    reading: that goes on for minutes with steps and workouts alone, and ends without a picture.
 /// 3. **Nights, but not last night,** or not a whole one: the first picture follows tonight's. Before the reading for the same
@@ -29,7 +31,7 @@ public enum SampleStatus: Sendable, Equatable {
     /// The status under the person's own `chrome`; nil while Health has not been asked for (`isHealthAsked` false): nothing is on
     /// its way, so nothing is said.
     ///
-    /// `outlook`: what the probe found; nil while it cannot say, and for nights that come from WHOOP, which it does not read.
+    /// `outlook`: what the probe found; `.checking` while it cannot say, nil for nights that come from WHOOP, which it does not read.
     /// `fill`: the reading's rule (`SceneScreenModel.backfillFill(under:)`); nil when nothing is being read or nobody knows.
     public static func make(
         isHealthAsked: Bool, chrome: SceneChromeState, outlook: FirstPictureOutlook?, fill: Double?
@@ -38,7 +40,8 @@ public enum SampleStatus: Sendable, Equatable {
         var isFetching = false
         switch chrome {
         case .notice(let notice): return .notice(notice)
-        case .setup(let prompt): return .setup(prompt)
+        case .setup(let prompt):
+            if prompt != .completeProfileInHealth || outlook == nil || outlook?.history != nil { return .setup(prompt) }
         case .trialEndingSoon: return .trialEndingSoon
         case .firstRun(let status): isFetching = status == .fetchingHistory
         case .pendingEntitlement, .locked, .subtitle, .empty: break

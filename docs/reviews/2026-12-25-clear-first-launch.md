@@ -88,6 +88,15 @@ entitlement. The observers do not run it.
 **Known and left:** where an unlock or an observer settles before the person comes back to the app, the first picture comes from at most three nights and is drawn
 once more after the history is read.
 
+### The review's findings
+
+An independent review read this lane to its end on 25 December. Each finding was checked against the code first; each has its own commit.
+
+- **Refusing everything led to "Add your birthday and sex in Health"** (true). HealthKit gives a refused birthday as one that is not set, and that sentence came
+  before every other, so "No nights found yet" and "What do I need?" were never reached. Now it is asked for only beside nights (`SampleStatus.make`), and
+  while the probe still looks the line says "Drawing your own day now". Settings, You: where a detail is missing, the footnote says that access may be
+  turned off. What App Review's phone sees is again what [public-test.md](../release/public-test.md) promises: the sample, and what it needs.
+
 ## Decisions
 
 Chosen here because the plan does not say.

@@ -5,7 +5,8 @@ import SwiftUI
 /// 设置的「You」页（阶段 6 第 3.4 节；规格 10.6「设置页」、6.3、6.6、16 第 4 条；样稿 `p-set` 的 You 一节，D-UI-10 第 13 条「You」仍是一页）：
 ///
 /// - 「From Apple Health」：性别 / 出生年份 / 经期（`ProfileFactRows`，读自健康 app、只读——两份会各说各话），「Read again from Health」与
-///   没填时「Add details in Health」；脚注说要改去健康 app 改。
+///   没填时「Add details in Health」；脚注说要改去健康 app 改。Where one is missing the footnote says instead that access may be turned off
+///   (25 December 2026): HealthKit gives a refused detail as "not set", and the button above it already leads to Health.
 /// - 「Reference points」：地区（寿命表与公共假日，R-P6-16；点开选地区的半高弹层）、规律训练（小方框）、VO2 max 校准 ▸、睡眠 RHR 参照点 ▸
 ///   （没改过时值后面一个「Default」小注）。
 /// - 「WHOOP」：换设备日期 ▸（R-P6-15）。Not in the public build (`AppEnvironment.whoopAvailable == false`; public release scope).
@@ -61,7 +62,8 @@ struct ProfileSettingsPage: View {
 
     private var healthSection: some View {
         IndexSection(
-            mark: .person, title: Text("settings.profile.health.header"), footnote: Text("settings.profile.health.footer"),
+            mark: .person, title: Text("settings.profile.health.header"),
+            footnote: Text(model.facts.needsHealthDetails ? "settings.health.footer" : "settings.profile.health.footer"),
             style: .card(seed: Self.healthSeed)
         ) {
             ProfileFactRows(facts: model.healthFacts)

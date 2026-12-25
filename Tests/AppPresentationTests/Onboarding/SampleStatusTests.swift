@@ -69,7 +69,7 @@ struct SampleStatusTests {
             for notice in [SceneNotice.startFailed, .endFailed, .ratingNotSaved] {
                 #expect(Self.status(chrome: .notice(notice), outlook: outlook) == .notice(notice))
             }
-            for prompt in [SetupPrompt.completeProfileInHealth, .connectWhoop, .reconnectWhoop] {
+            for prompt in [SetupPrompt.connectWhoop, .reconnectWhoop] {
                 #expect(Self.status(chrome: .setup(prompt), outlook: outlook) == .setup(prompt))
             }
             #expect(Self.status(chrome: .trialEndingSoon, outlook: outlook) == .trialEndingSoon)
@@ -79,6 +79,23 @@ struct SampleStatusTests {
             #expect(Self.status(chrome: chrome, outlook: Self.history(.scored, reading: .done)) == .today, "\(chrome)")
             #expect(Self.status(chrome: chrome, outlook: nil) == .drawing(progress: nil), "\(chrome)")
         }
+    }
+
+    /// Until 25 December 2026 this sentence came first in every state, and a person who had refused Apple's sheet read it for ever:
+    /// HealthKit gives a refused birthday as one that is not set.
+    @Test("The birthday and the sex are asked for only beside nights: without one, no nights found; while still looking, drawing")
+    func profile() {
+        let chrome = SceneChromeState.setup(.completeProfileInHealth)
+        let asked = SampleStatus.setup(.completeProfileInHealth)
+        #expect(Self.status(chrome: chrome, outlook: .noHistory) == .noNights, "refused everything, or a phone with nothing in Health")
+        #expect(Self.status(chrome: chrome, outlook: .noHistory)?.offersNeeds == true, "with the way to what is needed")
+        #expect(Self.status(chrome: chrome, outlook: .checking) == .drawing(progress: nil), "nothing to flash by")
+        for lastNight in [Outlook.LastNight.scored, .incomplete, .none] {
+            for reading in [Self.reading, .done] {
+                #expect(Self.status(chrome: chrome, outlook: Self.history(lastNight, reading: reading)) == asked, "\(lastNight), \(reading)")
+            }
+        }
+        #expect(Self.status(chrome: chrome, outlook: nil) == asked, "nights from WHOOP: the probe reads none")
     }
 
     /// Every status there is, with the English and the Chinese a person reads.
