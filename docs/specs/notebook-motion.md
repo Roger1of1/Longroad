@@ -95,6 +95,22 @@ a list, and on the picture nothing moved before the finger lifted 70 pt higher.
 With Reduce Motion the paper still follows the finger (the person moves it), but it fades where it stands instead of settling
 back, and it does not run on to the sheet's place: the sheet rises over it. In the still mode it goes at once.
 
+### The scene Home answers a touch (`NotebookMotion.Answer`, 25 December 2026)
+
+A touch on a part of the picture, on its cell in the key row or on the day's sentence is answered at the top (D-UI-25,
+[the plan](../plans/2026-12-24-clear-first-minute.md), sections 3.3 and 3.4). **The words come first**: they change in the same update as the light tick, and the
+picture's own response follows.
+
+| Token | Value | Reason |
+|---|---|---|
+| `words` | ease-out, 0.12 s, a plain cross-fade | Under a finger the paper's fold (0.2 s and a slide) reads as slow. The day's sentence still changes as paper when it changes by itself. |
+| `hold` | 8 s | Then the day's sentence comes back. No limit under VoiceOver, under Switch Control and at the accessibility text sizes (`SceneTouch.hold`): whoever listens or reads very large needs a time of their own. The time does not run under a sheet, and leaving the app ends it. |
+
+The picture's response is SceneRendering's (`SceneHighlight`, 0.18 s ease-out, no overshoot) and stands as long as the answer: the sky's piece grows to 1.06, up
+and away from the figure; the road's line is drawn 1.7 times as wide at full strength, behind his feet; the figure keeps to his own life, and only his cell
+answers. With Reduce Motion the picture's response is there at once and the words keep their short fade. In the still mode everything changes at once and an answer
+has no time limit.
+
 ### Stamps press (`NotebookMotion.Stamp`)
 
 A pen-outlined button (the primary button, the pill) scales to **0.97** and its ink goes a shade deeper (5 % towards black on the
@@ -139,7 +155,7 @@ Motion, nothing in the still mode. The classic Home's framed picture changes wit
 | Onboarding pages | - | - | Each page's content is laid down the first time it is shown (`OnboardingPage`). | - |
 | Onboarding's last page (the first day, UI plan lane 3) | - | - | When the first day's outlook changes the form (checking to a history, reading to read), the title block and the road change as paper (`changesAsPaper`, as Home's verdict); the reading rule's fill follows the backfill unanimated. | - |
 | Landing cards | - | - | Come down 14 pt once per notification; flicked away sideways until answered. | - |
-| Home | - | - | The opening (cold launch only); the Notes rows unfold 35 ms apart and fold in 0.2 s; the verdict's words change as paper. | - |
+| Home | - | - | The opening (cold launch only); the Notes rows unfold 35 ms apart and fold in 0.2 s; the verdict's words change as paper; on the scene Home an answer takes their place in a 0.12 s fade. | On the scene Home a selection tick when a part answers a touch. |
 | Every pen-outlined button, tappable row | - | - | - | Stamp press (all button styles). |
 
 **Left still, and why.** The age on body age's page (and today's age) is an identity, not a measurement coming to rest: a figure that

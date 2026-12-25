@@ -1243,10 +1243,13 @@ First launch:
 - The first own picture takes the sample's place by itself, and "Sample day" gives way to the date: after ___ minutes　□ the next morning　□ no ___
 
 Home on an ordinary day:
-- The three cells name their time and their state ("Energy now", "7-night recovery", "Last night"), whole at the default and at the largest ordinary text size:
-  □ yes　□ cut off: ___
-- A touch on the hill, the sky and the person each answers in the big sentence, with a fact under it; the second touch opens the page; after about 8 s the day's
-  sentence is back: □ yes　□ no ___
+- Under the headline "Tap the road, the sky or the person" until the first touch, and never again: □ yes　□ no ___
+- The three cells name their time and their state ("Energy now", "7-night recovery", "Last night"), whole at the default and at the largest ordinary text size
+  (there the middle one says "Recovery"): □ yes　□ cut off: ___
+- A touch on the road, the sky, the person or their cell answers in the big sentence, at once with the tick, with a fact under it; the second touch opens the page;
+  after about 8 s the day's sentence is back: □ yes　□ late　□ no ___
+- A pull up that begins on the road or on the cells opens Details: □ yes　□ no ___
+- VoiceOver: three buttons, each with its name and its whole answer; a double tap opens the page, and no answer goes away by itself: □ yes　□ no ___
 - The hill is one straight line from the left edge to the right edge of the picture: □ yes　□ no
 - "Details" opens the sheet; the words there, on the pages, on Home and on the widget are the same for the same reading: □ yes　□ differ: ___
 
