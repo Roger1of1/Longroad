@@ -406,6 +406,23 @@ struct SceneScreenModelTests {
         return progress
     }
 
+    /// The same backfill once it is done: 21 nights, 19 of which count.
+    private static func finishedBackfill() -> BackfillProgress {
+        var progress = backfillInNightHistory()
+        progress.recoveries.records = 21
+        progress.recoveries.scored = 19
+        progress.phase = .completed
+        return progress
+    }
+
+    /// A finished backfill that found nothing: Health refused, or no Apple Watch.
+    private static func emptyBackfill() -> BackfillProgress {
+        var progress = backfillInNightHistory()
+        progress.recoveries.scored = 0
+        progress.phase = .completed
+        return progress
+    }
+
     @Test("T36 的未结算快照在时照样是首跑：回填中出 fetchingHistory、读回填进度、细线按记录填（夜间一步 0.7 × 平均覆盖）")
     func unsettledSnapshotStillShowsFirstRun() async throws {
         let h = try Harness()
@@ -438,9 +455,7 @@ struct SceneScreenModelTests {
     @Test("The first day (UI plan lane 3): with last night on record, the first-run line says the first picture arrives today; a settled snapshot clears the outlook")
     func firstPictureToday() async throws {
         let h = try Harness()
-        var finished = Self.backfillInNightHistory()
-        finished.phase = .completed
-        h.scene.progress = finished
+        h.scene.progress = Self.finishedBackfill()
         h.scene.history = NightHistorySummary(
             nightsFound: 21, scoredNightsBeforeLatest: 18, latestNightScored: true,
             latestNightEnd: h.clock.now.addingTimeInterval(-3 * 3600), bandExpectedOnLatestDay: false
@@ -489,7 +504,7 @@ struct SceneScreenModelTests {
             case 2:
                 h.scene.progress = Self.backfillInNightHistory()
                 h.scene.history = Self.nineteenNights
-            default: h.scene.progress?.phase = .completed
+            default: h.scene.progress = Self.finishedBackfill()
             }
         }
         await h.model.followFirstPicture()
@@ -504,17 +519,60 @@ struct SceneScreenModelTests {
     @Test("Nights without last night are settled at once, but the rule still moves while the history is being read")
     func followsTheReadingToItsEnd() async throws {
         let h = try Harness(advancing: true)
-        h.scene.history = .empty
+        // Until 25 December 2026 this said it of no nights at all; those are asked for on and on (`followsUntilHealthIsAllowed`).
+        h.scene.history = NightHistorySummary(
+            nightsFound: 21, scoredNightsBeforeLatest: 18, latestNightScored: true,
+            latestNightEnd: Self.start.addingTimeInterval(-3 * 86_400), bandExpectedOnLatestDay: false
+        )
         h.scene.progress = Self.backfillInNightHistory()
         var asks = 0
         h.scene.beforeProgress = {
             asks += 1
-            if asks == 4 { h.scene.progress?.phase = .completed }
+            if asks == 4 { h.scene.progress = Self.finishedBackfill() }
         }
         await h.model.followFirstPicture()
         #expect(asks == 4)
-        #expect(h.model.firstPicture == .noHistory)
+        #expect(h.model.firstPicture?.firstPictureDay == .tomorrow)
         #expect(!h.model.hasReadPicture, "also where the store's own first answer is still on its way")
+    }
+
+    /// Health refused, everything read, nothing found; the person allows it in the Health app and comes back. The sentence turns from "No
+    /// nights found yet" to "Drawing your own day now" while the app runs on, never by way of "Your own day comes today": the nights the
+    /// probe sees first have not been read by anyone.
+    @Test("Without a night it goes on asking, and turns by itself once Health is allowed: from no nights to drawing, then the read")
+    func followsUntilHealthIsAllowed() async throws {
+        let h = try Harness(advancing: true)
+        h.scene.history = .empty
+        h.scene.progress = Self.emptyBackfill()
+        await h.model.load()
+        func status() -> SampleStatus? {
+            let chrome: SceneChromeState = h.model.chrome
+            return SampleStatus.make(
+                isHealthAsked: true, chrome: chrome, outlook: h.model.firstPicture, fill: h.model.backfillFill(under: chrome)
+            )
+        }
+        var asks = 0
+        var said: [SampleStatus?] = []
+        h.scene.beforeProgress = {
+            asks += 1
+            if asks > 1 { said.append(status()) }
+            switch asks {
+            // Allowed: the probe sees the nights at once, the look comes with the foreground trigger, then the history is read.
+            case 40: h.scene.history = Self.nineteenNights
+            case 41: h.scene.progress = Self.backfillInNightHistory()
+            case 42: h.scene.progress = Self.finishedBackfill()
+            default: break
+            }
+        }
+        await h.model.followFirstPicture()
+
+        #expect(asks == 42, "it ends once the history is read")
+        try #require(said.count == 41)
+        #expect(said.prefix(39).allSatisfy { $0 == .noNights }, "a minute and more without a night")
+        #expect(said[39] == .drawing(progress: nil), "seen, and not read yet")
+        let drawing: SampleStatus = try #require(said[40])
+        #expect(try #require(drawing.progress) > 0, "being read")
+        #expect(status() == .today)
     }
 
     @Test("The first picture ends it: a picture loaded while it asks is not followed by an outlook")

@@ -685,12 +685,22 @@ struct OnboardingModelTests {
         #expect(day.model.firstPicture == .history(.init(scoredNights: 19, reading: .done, second: .nightsToGo(10), lastNight: .scored)))
     }
 
-    @Test("No history: the page is today's, and nothing is followed")
+    /// Until 25 December 2026 nothing was followed here, and a person who allowed Health in the Health app came back to the old page.
+    @Test("No history: the page is today's and goes on asking; with nights (Health allowed since) the reading starts again and is followed")
     func noHistory() async {
-        let day = Self.firstDay(history: .empty, reading: [nil])
+        var refused = Self.progress(.completed)
+        refused.recoveries.scored = 0
+        let day = Self.firstDay(history: .empty, reading: [refused, refused, refused, Self.progress(.whoop), Self.progress(.replay)])
+        var pages: [FirstPictureOutlook] = []
+        day.port.beforeHistory = {
+            pages.append(day.model.firstPicture)
+            if day.waits.value == 2 { day.port.history = Self.nineteen }
+        }
         await day.model.followFirstPicture()
-        #expect(day.model.firstPicture == .noHistory)
-        #expect(day.waits.value == 0)
+        #expect(pages.prefix(3) == [.checking, .noHistory, .noHistory])
+        #expect(day.port.earlyReads == 2, "once on arriving, once when there was something to read")
+        #expect(day.waits.value == 4)
+        #expect(day.model.firstPicture.history?.reading == .done)
     }
 
     @Test("A form once shown is not taken back for checking")

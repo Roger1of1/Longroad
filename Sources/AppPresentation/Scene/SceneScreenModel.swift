@@ -300,7 +300,8 @@ public final class SceneScreenModel {
     /// While the sample day stands in the first picture's place (D-UI-25, `SampleStatus`): how far the reading is and what the watch
     /// holds, every `firstPictureRefreshInterval` seconds instead of once a minute, so that the status and its rule follow. Ends once
     /// asking brings nothing new (`FirstPictureOutlook.isSettled`, and nothing is being read); from there `keepFresh()` is enough, and the
-    /// picture itself comes with `sceneRevision`. The view's task: cancelled when the sample goes.
+    /// picture itself comes with `sceneRevision`. Without a night it goes on asking: the person may come back from the Health app at any
+    /// moment, and the sentence has to turn then. The view's task: cancelled when the sample goes.
     public func followFirstPicture() async {
         while !Task.isCancelled {
             await refreshFirstPicture()

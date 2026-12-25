@@ -24,8 +24,12 @@ final class FakeOnboardingPort: OnboardingPort {
     @ObservationIgnored var readingProgress: BackfillProgress?
     @ObservationIgnored private(set) var earlyReads = 0
 
+    /// Runs before each answer of the probe: a person who goes to the Health app and back while the model asks.
+    @ObservationIgnored var beforeHistory: (() -> Void)?
+
     func nightHistory() async -> NightHistorySummary? {
-        history
+        beforeHistory?()
+        return history
     }
 
     func historyReadingProgress() async -> BackfillProgress? {

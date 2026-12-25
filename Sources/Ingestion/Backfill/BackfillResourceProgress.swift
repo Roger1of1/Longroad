@@ -8,6 +8,9 @@ public struct BackfillResourceProgress: Sendable, Equatable, Codable {
     public var records = 0
     /// 其中的小睡条数（只有睡眠这一类有）。
     public var naps = 0
+    /// Of the recoveries, those with a score (`ScoreState.hasScore`), the nights that count: a finished read without one looks again
+    /// (`BackfillPlanner.looksAgain(after:)`). nil for the other resources, and in rows from before 25 December 2026.
+    public var scored: Int?
     /// 下一页的游标；nil 且 `pages == 0` = 还没开始，nil 且 `isDone` = 拉完了。
     public var nextToken: String?
     /// 拉完了（最后一页没有游标，或页数到了上限）。

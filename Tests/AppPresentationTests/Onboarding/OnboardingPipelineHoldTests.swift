@@ -1,3 +1,4 @@
+import Foundation
 import Ingestion
 import Testing
 @testable import AppPresentation
@@ -32,14 +33,40 @@ struct OnboardingPipelineHoldTests {
     func unfinished() {
         for asksNow in [false, true] {
             for phase in [BackfillProgress.Phase.whoop, .health, .replay] {
-                #expect(OnboardingPipelineHold.backfillUnfinished(phase: phase, asksForHealthNow: asksNow))
+                #expect(OnboardingPipelineHold.backfillUnfinished(progress: Self.progress(phase, scored: 0), asksForHealthNow: asksNow))
             }
             for phase in [BackfillProgress.Phase.completed, .notNeeded] {
-                #expect(!OnboardingPipelineHold.backfillUnfinished(phase: phase, asksForHealthNow: asksNow))
+                #expect(!OnboardingPipelineHold.backfillUnfinished(progress: Self.progress(phase, scored: 19), asksForHealthNow: asksNow))
             }
         }
-        #expect(OnboardingPipelineHold.backfillUnfinished(phase: nil, asksForHealthNow: true), "one first picture, from the whole history")
-        #expect(!OnboardingPipelineHold.backfillUnfinished(phase: nil, asksForHealthNow: false), "today's order for everyone else")
+        #expect(OnboardingPipelineHold.backfillUnfinished(progress: nil, asksForHealthNow: true), "one first picture, from the whole history")
+        #expect(!OnboardingPipelineHold.backfillUnfinished(progress: nil, asksForHealthNow: false), "today's order for everyone else")
+    }
+
+    /// A backfill at `phase` that has found 21 nights, `scored` of which count.
+    static func progress(_ phase: BackfillProgress.Phase, scored: Int) -> BackfillProgress {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var progress = BackfillProgress(window: now.addingTimeInterval(-90 * 86_400)..<now, startedAt: now)
+        progress.phase = phase
+        progress.recoveries.records = 21
+        progress.recoveries.scored = scored
+        return progress
+    }
+
+    /// Whoever refused Health and allowed it since: settled first, their first picture would come from the three nights the settlement
+    /// reads, and be redrawn from the whole history a minute later.
+    @Test("Health allowed late: a finished read that found no night that counts comes before the settlement, in Get started's work and in every foreground trigger")
+    func allowedLate() {
+        let looksAgain = Self.progress(.completed, scored: 0)
+        for asksNow in [false, true] {
+            #expect(OnboardingPipelineHold.backfillUnfinished(progress: looksAgain, asksForHealthNow: asksNow))
+        }
+        #expect(OnboardingPipelineHold.foregroundReadsFirst(progress: looksAgain))
+        #expect(!OnboardingPipelineHold.foregroundReadsFirst(progress: Self.progress(.completed, scored: 1)))
+        #expect(!OnboardingPipelineHold.foregroundReadsFirst(progress: nil), "nothing decided: the settlement first, as before")
+        for phase in [BackfillProgress.Phase.whoop, .health, .replay, .notNeeded] {
+            #expect(!OnboardingPipelineHold.foregroundReadsFirst(progress: Self.progress(phase, scored: 0)), "\(phase): beside the screen, as before")
+        }
     }
 
     @Test("A hub run that joined the early read and stopped for want of the engine runs once more")

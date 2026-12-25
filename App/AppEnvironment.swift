@@ -222,7 +222,8 @@ final class AppEnvironment {
     @ObservationIgnored private(set) var backfill: BackfillService
     /// The last answer of the first day's probe and when it was read (`probeNightHistory()`, AppEnvironment+FirstDay.swift).
     @ObservationIgnored var nightHistoryProbe: (summary: NightHistorySummary, at: Date)?
-    /// Get started's replay while it runs (`completeOnboarding()`); a foreground trigger waits for it.
+    /// Get started's replay while it runs (`completeOnboarding()`), or the history of a person who allowed Health late
+    /// (`readHistoryAllowedLate()`); a foreground trigger waits for it.
     @ObservationIgnored private var firstDayReplay: Task<Void, Never>?
     /// 当前生效的夜间来源（阶段 7 车道 I，裁定 R-P7-I10；规则见 `resolveNightSource`）。启动时先按档案设置（没选过按 WHOOP），
     /// 申请授权、HealthKit 就绪、连上与断开 WHOOP、设置里换来源之前都重算一次（`refreshNightSource`）。
@@ -597,6 +598,7 @@ final class AppEnvironment {
     /// 然后结算与刷新；通知授权与后台刷新提交放到独立任务里，不挡首屏与首次结算。
     func appBecameActive() async {
         foreground.set(true)
+        forgetNightHistoryWithoutNights()
         // 阶段 5：回前台重读一次交易（在别处退款、别的设备上买了、家长批准），闸的准入与付费墙随之更新。本机缓存，很快。
         await entitlements.refresh()
         // A time zone changed while suspended: swap the calendar before this trigger's pipeline (`AppEnvironment+TimeZone.swift`).
@@ -613,12 +615,31 @@ final class AppEnvironment {
         await requestProfileAdditionsOnce()
         scheduleDeferredStartupWork()
         await refreshWhoopState()
+        let hasReadHistory: Bool = await readHistoryAllowedLate()
         let signpost = WorkSignpost.begin("foregroundSettle")
         await hub?.appBecameActive()
         signpost.end()
         sceneRevision += 1
-        startBackfill()
+        if !hasReadHistory { startBackfill() }
         startLiveRefresh()
+    }
+
+    /// Health allowed late (D-UI-25; `BackfillService` type doc): a finished read that found no night that counts looks again at every
+    /// trigger, and in a foreground one before the settlement (`OnboardingPipelineHold.foregroundReadsFirst`), so that a person who comes
+    /// back from the Health app gets their first picture as on the first day, once, against their whole history. Registered as
+    /// `firstDayReplay`: another foreground trigger waits for it. Returns whether the backfill has run; with nothing in Health that is
+    /// one query.
+    private func readHistoryAllowedLate() async -> Bool {
+        guard OnboardingPipelineHold.foregroundReadsFirst(progress: await backfill.progress()) else { return false }
+        let reading = Task { @MainActor in
+            await self.continueBackfill()
+        }
+        firstDayReplay = reading
+        await reading.value
+        if firstDayReplay == reading {
+            firstDayReplay = nil
+        }
+        return true
     }
 
     /// The live refresh while the app is in the foreground (`TriggerHub` type doc "Live refresh while the app is open"): after each
@@ -914,9 +935,9 @@ final class AppEnvironment {
     private func beginFirstDay(after preparation: @escaping @MainActor () async -> Void = {}) -> Task<Void, Never> {
         let replay = Task { @MainActor in
             await preparation()
-            let phase: BackfillProgress.Phase? = await self.backfill.progress()?.phase
+            let progress: BackfillProgress? = await self.backfill.progress()
             let unfinished: Bool = OnboardingPipelineHold.backfillUnfinished(
-                phase: phase, asksForHealthNow: self.preferences.healthChoice == .requested
+                progress: progress, asksForHealthNow: self.preferences.healthChoice == .requested
             )
             let order = OnboardingPipelineHold.completion(hasHub: self.hub != nil, backfillUnfinished: unfinished)
             if order == .replayFirst {

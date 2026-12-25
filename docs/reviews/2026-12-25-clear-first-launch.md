@@ -29,7 +29,9 @@ for the Mac round and is listed at the end.
   of the scene Home (see "Decisions").
 - **Merged:** the integration branch at `10d065ca`, with all eight lanes in it (the sample person has the 96 nights AgeEngine 3.8.0 asks for and reads 37,
   "3 years younger than your real age, 40").
-- **Next:** nothing on Linux; the Mac round and the phone, at the end of this note.
+- **After the merge (from 9:00 on 25 December):** the hole of the late permission is closed (finding 3 of the review of this lane; see
+  "Health allowed late" below). The review's other findings on this lane follow, one commit each, in "The review's findings".
+- **Next:** those findings; then the Mac round and the phone, at the end of this note.
 - **Open:** see "Left as it is" below.
 
 ### Files outside this lane's list
@@ -45,14 +47,46 @@ Changed here because a line of the plan ends in them; each change is small and a
   `Scene.firstRunWhenLink` gone).
 - **Shared logic:** `Sources/AppCore/DataRights/AppStateBackup.swift` (documentation), `Settings/HomePreferences.swift`, `Sources/AppPresentation/Ports/HealthAccessPort.swift`,
   `Connect/HealthAccessModel.swift`, `Motion/NotebookMotion.swift`.
+- **The backfill, for the late permission:** `Sources/Ingestion/Backfill/BackfillService.swift`, `BackfillPlanner+LateAccess.swift` (new),
+  `BackfillResourceProgress.swift` (`scored`, an optional count), `AppleNight/AppleNightHistory.swift` (`scoredNights`).
 - **Tests and tools:** `Tests/VitalsCoreTests/BuildVariantGuardTests.swift`, `App/Debug/UITest/*`, `UITests/HomeTests.swift`, `UITests/AccessibilityAuditTests.swift`, `UITests/Support/*`, `Package.swift` (one comment),
   `tools/linux-check/Package.swift.linux`, `tools/check-release-harness.sh`, `docs/schemas/app-group-values.schema.json`.
 
 ### Left as it is
 
-- **Nights before a late permission are not read.** The first import completes also when Health answers with nothing, and iOS never says whether reading was
-  allowed. Someone who allows Health only a day later, in the Health app, gets their nights from then on and not the 90 days before. It was so before this
-  lane; the status line only says "No nights found yet" and leads to "What do I need?".
+- **A kind of data without which nights still count is not noticed when it is allowed late.** See the table under "Health allowed late".
+
+### Health allowed late
+
+iOS never says whether reading was allowed: a refusal reads like an empty record. So the first import completed with nothing for whoever refused, and
+nothing else ever brought the nights from before the day they allowed it (nothing in iOS or here hands them over: a settlement reads 72 hours,
+`AppleNightlyReader.recentWindow`; its catch-up needs a stored cycle to start from, `CatchUpPlanner.cycleFetchStart`; the observers only settle).
+
+**Now** a finished import that found no night that counts looks once more at each run (`BackfillPlanner.looksAgain`). With such a night it starts over in the
+same run and goes the way of the first one. "Counts" is scored, and that covers sleep allowed without heart rate too. In a foreground trigger this comes
+before the settlement (`OnboardingPipelineHold.foregroundReadsFirst`), so the first picture is drawn once, against the whole history. The sentence turns by
+itself: `SampleStatus` goes on asking while there is no night, and nights beside a finished import that had none read as "Drawing your own day now",
+never as "Your own day comes today".
+
+What a person who allows only a part gets, once they allow the rest:
+
+| Refused at first | What they see | After allowing it |
+|---|---|---|
+| everything, or sleep | "No nights found yet" | the whole history, at the next return to the app |
+| heart rate, not sleep | the same: no night has a score | the same |
+| heart rate variability | their own picture, with a dashed road | the last 72 hours of nights at once, then every new one. The road needs 28 nights with it, so it stays dashed for up to four weeks |
+| steps | their own picture, with the person at the foot of the hill | the days settled from then on; the weeks before stay without steps |
+
+The last two are left: noticing them means storing which kinds the finished import had and comparing them at each run, more than a few lines.
+
+**What the look costs** a person without a watch: `HealthKitSource.appleNightRead` asks which sources wrote sleep, one `HKSourceQuery`, and returns when none is
+an Apple Watch. For a source it has not told apart yet (`com.apple.health.<UUID>`, an iPhone's own sleep schedule) it reads one sample, once per run of
+the app. A person with a watch and no sleep recorded pays two queries more. Only nights without heart rate cost more, six or seven queries a night, and
+for those the look goes back 72 hours, not 90 days. The runs: each return to the app, an unlock while the app is alive, a background refresh, a change of the
+entitlement. The observers do not run it.
+
+**Known and left:** where an unlock or an observer settles before the person comes back to the app, the first picture comes from at most three nights and is drawn
+once more after the history is read.
 
 ## Decisions
 

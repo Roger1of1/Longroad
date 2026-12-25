@@ -174,14 +174,13 @@ public enum FirstPictureOutlook: Sendable, Equatable {
         history.map { $0.hasLastNight ? .today : .tomorrow }
     }
 
-    /// Nothing more to wait for on the last page: no history, or a history whose first stop no longer changes (read, or no last
-    /// night on record, where the first stop is tomorrow's). Checking and a reading in progress are not settled.
+    /// Nothing more to wait for: a history whose first stop no longer changes (read, or no last night on record, where the first stop is
+    /// tomorrow's). Checking and a reading in progress are not settled, and neither is no history (25 December 2026): whoever refused
+    /// Apple's sheet may be in the Health app just now, allowing it, and the page has to say so when they are back.
     public var isSettled: Bool {
         switch self {
-        case .checking:
+        case .checking, .noHistory:
             return false
-        case .noHistory:
-            return true
         case .history(let history):
             return history.reading == .done || !history.hasLastNight
         }

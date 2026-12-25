@@ -34,21 +34,27 @@ public enum OnboardingPipelineHold {
     /// `hasHub`: the engine and the trigger hub exist (the profile is complete). `backfillUnfinished`: the backfill's progress is
     /// at the night history, the daytime history or the replay (lead's review D, 23 November 2026: a quick tapper reaches Get
     /// started while the early read is still reading; settling first would draw a picture from part of the history and redraw it
-    /// after the backfill's settlement), or Health was asked for just now (`backfillUnfinished(phase:asksForHealthNow:)`). Completed or
+    /// after the backfill's settlement), or Health was asked for just now (`backfillUnfinished(progress:asksForHealthNow:)`). Completed or
     /// not needed keeps today's order.
     public static func completion(hasHub: Bool, backfillUnfinished: Bool) -> Completion {
         hasHub && backfillUnfinished ? .replayFirst : .foregroundFirst
     }
 
-    /// Whether the backfill still owes the first picture its history. `phase`: where its progress stands, nil while nothing is decided
-    /// yet. `asksForHealthNow` ("Use my data", `HealthChoice.requested`, D-UI-25): Apple's sheet was answered a moment ago, so nothing has
-    /// been decided and nothing is read, and the history comes first. Without that record nil keeps today's order.
-    public static func backfillUnfinished(phase: BackfillProgress.Phase?, asksForHealthNow: Bool) -> Bool {
-        switch phase {
-        case .whoop, .health, .replay: true
-        case .completed, .notNeeded: false
-        case nil: asksForHealthNow
-        }
+    /// Whether the backfill still owes the first picture its history. `progress`: nil while nothing is decided yet; one that is finished
+    /// owes nothing, unless it found no night that counts and looks again (`foregroundReadsFirst(progress:)`). `asksForHealthNow` ("Use my
+    /// data", `HealthChoice.requested`, D-UI-25): Apple's sheet was answered a moment ago, so nothing has been decided and nothing is
+    /// read, and the history comes first. Without that record nil keeps today's order.
+    public static func backfillUnfinished(progress: BackfillProgress?, asksForHealthNow: Bool) -> Bool {
+        guard let progress else { return asksForHealthNow }
+        return !progress.isFinished || foregroundReadsFirst(progress: progress)
+    }
+
+    /// Whether a foreground trigger runs the backfill before it settles (25 December 2026): only after a finished read that found no
+    /// night that counts and looks again (`BackfillPlanner.looksAgain(after:)`). Whoever has allowed Health since has a history now, and
+    /// the settlement alone would draw their first picture from the three nights it reads. For anyone else the settlement comes first and
+    /// the backfill after it, beside the screen.
+    public static func foregroundReadsFirst(progress: BackfillProgress?) -> Bool {
+        progress.map(BackfillPlanner.looksAgain(after:)) ?? false
     }
 
     /// A backfill run through the hub can join an early read already in flight (`BackfillService.run` merges concurrent calls

@@ -38,6 +38,11 @@ public struct NightHistorySummary: Sendable, Equatable {
         self.bandExpectedAfterTonight = bandExpectedAfterTonight
     }
 
+    /// The scored nights the gate counts, the latest one included; 0: nothing to draw a picture from.
+    public var scoredNights: Int {
+        scoredNightsBeforeLatest + (latestNightScored ? 1 : 0)
+    }
+
     /// No night found (no Apple Watch, access refused, or a WHOOP night source, whose history this does not read).
     public static let empty = NightHistorySummary(
         nightsFound: 0, scoredNightsBeforeLatest: 0, latestNightScored: false, latestNightEnd: nil, bandExpectedOnLatestDay: false

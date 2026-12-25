@@ -119,6 +119,8 @@ struct FirstPictureOutlookTests {
         #expect(FirstPictureOutlook.ReadingInput(progress: progress) == .inProgress(fill: 0))
         progress.phase = .health
         #expect(FirstPictureOutlook.ReadingInput(progress: progress) == .inProgress(fill: BackfillFill.nightHistoryEnd))
+        progress.recoveries.records = 30
+        progress.recoveries.scored = 19
         for phase in [BackfillProgress.Phase.replay, .completed, .notNeeded] {
             progress.phase = phase
             #expect(FirstPictureOutlook.ReadingInput(progress: progress) == .done)
@@ -131,5 +133,35 @@ struct FirstPictureOutlookTests {
         #expect(outlook == .history(.init(scoredNights: 19, reading: .done, second: .nightsToGo(10), lastNight: .scored)))
         #expect(FirstPictureOutlook.make(summary: nil, progress: progress, now: Self.now) == .checking)
         #expect(FirstPictureOutlook.make(summary: .empty, progress: nil, now: Self.now) == .noHistory)
+    }
+
+    @Test("Health allowed late: nights beside a finished read that had found none are not read yet, so the picture is on its way, not due today")
+    func allowedLate() {
+        var progress = BackfillProgress(window: Self.now.addingTimeInterval(-90 * 86_400)..<Self.now, startedAt: Self.now)
+        progress.phase = .completed
+        #expect(FirstPictureOutlook.ReadingInput(progress: progress) == .notStarted)
+        let summary = NightHistorySummary(
+            nightsFound: 30, scoredNightsBeforeLatest: 18, latestNightScored: true,
+            latestNightEnd: Self.now.addingTimeInterval(-3600), bandExpectedOnLatestDay: false
+        )
+        let outlook = FirstPictureOutlook.make(summary: summary, progress: progress, now: Self.now)
+        #expect(outlook.history?.reading == .inProgress(fill: 0))
+        #expect(!outlook.isSettled)
+        // Sleep allowed without the heart rate that scores a night: 30 nights, none of which counts.
+        progress.recoveries.records = 30
+        progress.recoveries.scored = 0
+        #expect(FirstPictureOutlook.ReadingInput(progress: progress) == .notStarted)
+        // A history that came with a backup was never read here, and is not missing anything.
+        progress.phase = .notNeeded
+        #expect(FirstPictureOutlook.ReadingInput(progress: progress) == .done)
+    }
+
+    @Test("Settled is what no longer changes by itself: not checking, not a reading on its way, and not a person without nights, who may be allowing Health just now")
+    func settled() {
+        #expect(!FirstPictureOutlook.checking.isSettled)
+        #expect(!FirstPictureOutlook.noHistory.isSettled)
+        #expect(Self.make(Self.inputs(before: 30)).isSettled)
+        #expect(!Self.make(Self.inputs(before: 30), reading: .inProgress(fill: 0.5)).isSettled)
+        #expect(Self.make(Self.inputs(before: 30, endedHoursAgo: 72), reading: .inProgress(fill: 0.5)).isSettled, "tomorrow, however far it is")
     }
 }

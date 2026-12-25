@@ -107,6 +107,23 @@ import WhoopClient
 ///（`authorizedHistorySince`），变了就落一条 `apple.limitedHistory` 降级事件（reason 是界或「已放开」）。查不到（锁屏、出错）沿用记下的。
 /// 往前放了（放开成完整历史、或换成更早的界）→ 补读一次：修订跳过过的行让四项修订整体再做；WHOOP 已完成的回填回到第 2 步补日聚合；
 /// Apple 夜间来源的回填从头再来（重读不花 WHOOP 请求）。没有这个 API 的系统与工具链（iOS 27 / Xcode 27 之前）界恒为 nil，一切照旧。
+///
+/// # Health allowed late (D-UI-25, 25 December 2026)
+///
+/// HealthKit answers a refusal like an empty record, so for a person who refuses Apple's sheet the backfill ends at once, with nothing
+/// in it. When they allow Health later, nothing else brings the nights from before that day: a settlement reads 72 hours
+/// (`AppleNightlyReader.recentWindow`), its catch-up has no stored cycle to start from (`CatchUpPlanner.cycleFetchStart`: that is the
+/// backfill's work), and an observer only settles. So a completed backfill that found no night that counts looks again at every run
+/// (`BackfillPlanner.looksAgain`, `lateAccessWindow`), in a source that reads HealthKit (`historyAccessWidened()`):
+///
+/// - **Still none**, or a look that fails (a locked phone): `.alreadyCompleted`, as before. The look leaves no progress, no event and
+///   no line in the log; without a sleep record of a Watch it is a single query for the sources.
+/// - **A night counts:** the backfill starts over in the same run (`lateAccessRestart`) and goes the way of the first one, to its
+///   replay, its event and the `.backfill` settlement. Catch-up waits meanwhile (`blocksCatchUp()`).
+///
+/// "Counts" is scored: a person who allowed sleep without heart rate has nights that do not, and the rule holds for them too. A kind of
+/// data without which nights still count (heart rate variability, steps), allowed later, is not noticed here: it comes with the nights
+/// and days that are read from then on.
 public actor BackfillService: BackfillGating {
     /// 进度行的 `featureKey`（`EngineStateRecord`；下划线开头，不与 `FeatureKey.rawValue` 撞名）。
     public static let featureKey = "_backfill"
@@ -218,6 +235,11 @@ public actor BackfillService: BackfillGating {
             var progress: BackfillProgress
             if let stored = try await loadProgress() {
                 progress = stored
+                if let restarted = await restartedByLateAccess(stored, at: started) {
+                    progress = restarted
+                    try await save(progress)
+                    logger.notice("The finished read had no night that counts; there is one now, so the history is read from its start")
+                }
             } else if try await historyCoversWindow(now: started) {
                 var skipped = BackfillProgress(window: BackfillPlanner.window(endingAt: started), startedAt: started)
                 skipped.phase = .notNeeded
@@ -309,6 +331,8 @@ public actor BackfillService: BackfillGating {
         let oldestStart: Date?
         let nextToken: String?
         let changed: Bool
+        /// The recoveries with a score; nil for the other resources (`BackfillResourceProgress.scored`).
+        var scored: Int?
     }
 
     /// `resources` 里的各类逐类逐页拉（按给的顺序，每类在 `progress.window(for:)` 里拉），每页落库后写回进度。
@@ -384,6 +408,9 @@ public actor BackfillService: BackfillGating {
             state.pages += 1
             state.records += fetched.count
             state.naps += fetched.naps
+            if let scored = fetched.scored {
+                state.scored = (state.scored ?? 0) + scored
+            }
             if let oldest = fetched.oldestStart {
                 state.oldestStart = min(state.oldestStart ?? oldest, oldest)
             }
@@ -420,7 +447,8 @@ public actor BackfillService: BackfillGating {
             }
             let starts = page.records.compactMap { sleepStarts[$0.sleepID] }
             return FetchedPage(
-                count: page.records.count, naps: 0, oldestStart: starts.min(), nextToken: page.nextToken, changed: changed
+                count: page.records.count, naps: 0, oldestStart: starts.min(), nextToken: page.nextToken, changed: changed,
+                scored: page.records.filter(\.scoreState.hasScore).count
             )
         case .cycles:
             let page = try await whoop.cyclePage(start: start, end: end, nextToken: nextToken)
@@ -815,6 +843,19 @@ public actor BackfillService: BackfillGating {
         return true
     }
 
+    // MARK: - Health allowed late
+
+    /// Type doc, "Health allowed late": the progress of the backfill that starts over because a completed one, which had found no night
+    /// that counts, would find one now. nil: nothing to look for, a source that does not read HealthKit, still no such night, or a look
+    /// that failed; the next run looks again.
+    private func restartedByLateAccess(_ finished: BackfillProgress, at timestamp: Date) async -> BackfillProgress? {
+        guard let window = BackfillPlanner.lateAccessWindow(after: finished, now: timestamp),
+              await whoop.historyAccessWidened(),
+              let page = try? await whoop.recoveryPage(start: window.lowerBound, end: window.upperBound, nextToken: nil),
+              page.records.contains(where: \.scoreState.hasScore) else { return nil }
+        return BackfillPlanner.lateAccessRestart(after: finished, now: timestamp)
+    }
+
     // MARK: - 有限历史
 
     /// 类型注释「有限历史」：查这次的界，与进度里记的比；变了就记下、落一条 `apple.limitedHistory`，往前放了（放开）就补读
@@ -869,12 +910,7 @@ public actor BackfillService: BackfillGating {
         guard progress.phase != .notNeeded else { return }
         if readsHealthKit {
             guard previous.addingTimeInterval(HealthKitSource.authorizedHistoryNightMargin) > progress.windowStart else { return }
-            var restarted = BackfillProgress(
-                window: BackfillPlanner.catchUpWindowStart(floor: progress.catchUpFloor, now: timestamp)..<timestamp, startedAt: timestamp
-            )
-            restarted.catchUpFloor = progress.catchUpFloor
-            restarted.carryRevisions(from: progress)
-            progress = restarted
+            progress = BackfillPlanner.startedOver(after: progress, now: timestamp)
             logger.notice("有限历史放开：Apple 夜间来源的回填从头再来")
         } else if (progress.dailiesBeforeAuthorizedHistory ?? 0) > 0, progress.phase == .completed || progress.phase == .replay {
             if progress.phase == .completed {

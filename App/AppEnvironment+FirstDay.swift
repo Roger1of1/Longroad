@@ -51,7 +51,9 @@ extension AppEnvironment {
     /// locked): the page shows its checking state and asks again. `.empty` for a WHOOP night source (this reads Apple nights only),
     /// a device without Health, and Health access not requested (the person chose "Not now" on the tour's Health page: nothing can be
     /// read before Get started asks again, so the page says what it says today). Reused for `nightHistoryProbeLifetime`, an answer without
-    /// a night for `emptyNightHistoryProbeLifetime`.
+    /// a night for `emptyNightHistoryProbeLifetime`, and one without a night that counts only until the app is in front again
+    /// (`forgetNightHistoryWithoutNights()`). A read asks for the source lists first: they are from the last trigger, and the heart rate
+    /// allowed since would be missing from them, which leaves every night without a score.
     ///
     /// Someone who came by the sample day (a stored `HealthChoice`, D-UI-25) and has not been through Apple's sheet gets nil, not
     /// `.empty`: "No nights found yet" would be said while that very sheet is up.
@@ -74,6 +76,7 @@ extension AppEnvironment {
         case true?: break
         }
         guard await ensureHealthReady() else { return nil }
+        _ = try? await health.refreshSourceCache()
         do {
             let window: Range<Date> = BackfillPlanner.window(endingAt: at)
             let nights: [AppleNightRecord] = try await health.appleNights(from: window.lowerBound, to: at, now: at)
@@ -85,6 +88,12 @@ extension AppEnvironment {
                 .notice("The night-history probe could not read (locked or not ready): \(String(describing: error), privacy: .public)")
             return nil
         }
+    }
+
+    /// The app is in front again, perhaps from the Health app: an answer without a night that counts is asked for anew.
+    func forgetNightHistoryWithoutNights() {
+        guard let summary = nightHistoryProbe?.summary, summary.scoredNights == 0 else { return }
+        nightHistoryProbe = nil
     }
 
     /// The probe, for the onboarding's last page (`OnboardingPort`) and Home's first-run page and line (`ScenePort`): one answer, so

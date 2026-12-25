@@ -62,7 +62,7 @@ actor FakeBackfillWhoop: WhoopBackfillReading {
 
     static let pageSize = 25
 
-    private let dataset: BackfillDataset
+    private var dataset: BackfillDataset
     private(set) var calls: [Call] = []
     private var callCounts: [BackfillResource: Int] = [:]
     /// 某资源第 n 次（从 1 数）调用抛的错误，只抛一次。
@@ -85,6 +85,11 @@ actor FakeBackfillWhoop: WhoopBackfillReading {
 
     func setReadsHealthKit(_ value: Bool) {
         readsHealthKit = value
+    }
+
+    /// Another history from here on (Health allowed late, `BackfillLateAccessTests`).
+    func set(_ dataset: BackfillDataset) {
+        self.dataset = dataset
     }
 
     func historyAccessWidened() async -> Bool {

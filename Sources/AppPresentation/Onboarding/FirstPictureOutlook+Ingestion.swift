@@ -30,9 +30,14 @@ extension FirstPictureOutlook.ReadingInput {
 
     /// The backfill's phase as the reading: the night history and the daytime aggregates are reading (the rule Home draws,
     /// `BackfillFill`); the replay (which waits for Get started), completed and not needed are read; no progress yet is not
-    /// started.
+    /// started. Neither is one that found no night that counts and will look again (`BackfillPlanner.looksAgain(after:)`): nights the
+    /// probe finds beside it were allowed since, and nobody has read them.
     public init(progress: BackfillProgress?) {
         guard let progress else {
+            self = .notStarted
+            return
+        }
+        if BackfillPlanner.looksAgain(after: progress) {
             self = .notStarted
             return
         }

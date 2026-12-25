@@ -417,12 +417,17 @@ public final class OnboardingModel {
     }
 
     /// While the last page is on screen (the view's task; cancelled when it goes): starts the early reading, then reads the
-    /// outlook until there is nothing more to wait for (`FirstPictureOutlook.isSettled`). Elsewhere a no-op.
+    /// outlook until there is nothing more to wait for (`FirstPictureOutlook.isSettled`). Where it had found no history and there is one
+    /// now (Health allowed since, in the Health app), the reading starts again. Elsewhere a no-op.
     public func followFirstPicture() async {
         guard step == .finale else { return }
         onboarding.readHistoryEarly()
         while !Task.isCancelled {
+            let before: FirstPictureOutlook = firstPicture
             await refreshFirstPicture()
+            if before == .noHistory, firstPicture.history != nil {
+                onboarding.readHistoryEarly()
+            }
             guard !firstPicture.isSettled else { return }
             await sleep(Self.firstPictureRefreshInterval)
         }
