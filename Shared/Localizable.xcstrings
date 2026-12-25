@@ -7742,13 +7742,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slope"
+            "value" : "Recovery"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "坡度"
+            "value" : "恢复"
           }
         }
       }
@@ -7759,13 +7759,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today's road"
+            "value" : "Steps"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天的路"
+            "value" : "步数"
           }
         }
       }
@@ -7776,13 +7776,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Weather"
+            "value" : "Energy"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "天气"
+            "value" : "精力"
           }
         }
       }

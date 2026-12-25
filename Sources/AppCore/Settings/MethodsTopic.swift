@@ -35,7 +35,7 @@ public enum MethodsTopic: String, Sendable, Equatable, CaseIterable {
     case transientImmuneCost
     /// 饮酒未记录。
     case alcohol
-    /// 精神预报是人群模型经个人睡眠调制。
+    /// 精力预报是人群模型经个人睡眠调制。
     case forecastModel
     /// 活动识别在手机端有分钟级延迟。
     case activityRecognitionLag

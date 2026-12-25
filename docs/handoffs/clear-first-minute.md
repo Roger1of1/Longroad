@@ -47,7 +47,7 @@ Each note has its decisions, its checks, and lists for the Mac and the phone.
 | C Home answers a touch | `claude/clear-home` | [note](../reviews/2026-12-25-clear-home.md) | in |
 | D The sample and first launch | `claude/clear-first-launch` | [note](../reviews/2026-12-25-clear-first-launch.md) | in |
 | E The widget speaks and answers | `claude/clear-widget` | [note](../reviews/2026-12-25-clear-widget.md) | in |
-| F Words, Details, pages, focus | `claude/clear-words` | `docs/reviews/2026-12-25-clear-words.md` | being finished |
+| F Words, Details, pages, focus | `claude/clear-words` | [note](../reviews/2026-12-25-clear-words.md) | being finished |
 | G The launch papers | `claude/clear-launch` | [note](../reviews/2026-12-25-clear-launch.md) | in |
 | H One straight hill | `claude/clear-slope` | [note](../reviews/2026-12-25-clear-slope.md) | in |
 
@@ -90,14 +90,24 @@ against stub SDKs. New or changed tests worth reading first when something is re
 - **The widget:** `SceneServiceTests`, `SceneTodayDetailTests` and `SceneWidgetTimelineTests`, which run only there. Then `tools/widget-sim-check.sh`: its new step 3c places the Internal
   build's words test and touches it four times (`VERDICT TOUCHES OK`), and the memory line stays under 58 MB (57.7 at the last reading, 2 December). Lane E's note says
   what each failure means, and the three steps back if the phone shows a fault.
+- **Details, the pages, focus and feeling:** `HomeReadoutsModelTests`, `SceneScreenModelTests`, `SceneScreenFocusTests`, `ExampleHomeTests`, `CheckInModelTests`,
+  `FigureAgeReadoutTests`, `NotebookWeekTests`, `FocusSessionServiceTests`, `FeelCheckInServiceTests`, `SceneCurrentEnergyTests`, `SessionPresentationTests` and `AppCopyLanguageTests`;
+  UI: `FocusSessionTests`, `CheckInTests`, `HomeTests` (a head in the week, the widget card, You today), `NotebookFitTests`, the audits `testHomeSceneFocus`, `testHomeSceneWalk` and
+  `testNotebookWidgetCard`; the tour's `home-scene-focus`, `home-scene-focus-small`, `home-scene-walk` and `notebook-widget`.
 - **The replay lab:** `swift run -c release EngineReplayCLI --preset full --sri-only`, and `--preset holdout --sri-only`: the sections on sleep regularity must come out as
   they are recorded, apart from the version line.
 - **For Roger's decision on the formula:** `lr-inspect` on a copy of his phone's store; section 5 has the table "新旧公式对照", one real week through both.
 
 ## On the phone
 
-One pass: [field-validation.md](../field-validation.md), item 84. What each lane wants looked at beyond it is in its note. Two things a simulator does not show: a widget's link
-opening Home on an answer (`longroad://scene?answer=recovery`, from Notes or Safari), and answers that stay while VoiceOver or Switch Control is on.
+One pass: [field-validation.md](../field-validation.md), item 84. What each lane wants looked at beyond it is in its note: the widget's eleven points in lane E's, the eight of Details, focus and
+"How do you feel?" in lane F's. A simulator does not show these:
+
+- the touch on the moving widget: whether the words come with the finger, whether he flickers or turns black under them, and whether the second touch opens the app;
+- a widget's link opening Home on an answer (`longroad://scene?answer=recovery`, from Notes or Safari);
+- the card at the foot of Details that says how to put the picture on the Home Screen: it asks the system whether a widget is there, and goes when one is placed;
+- "Remind me then" in the middle of a first focus session, which brings the system's own question once;
+- answers that stay while VoiceOver or Switch Control is on.
 
 ## What waits for Roger
 

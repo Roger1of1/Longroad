@@ -514,6 +514,7 @@ struct SceneScreenModelTests {
         await h.model.followFirstPicture()
         #expect(asks == 4)
         #expect(h.model.firstPicture == .noHistory)
+        #expect(!h.model.hasReadPicture, "also where the store's own first answer is still on its way")
     }
 
     @Test("The first picture ends it: a picture loaded while it asks is not followed by an outlook")

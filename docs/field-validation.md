@@ -1214,7 +1214,7 @@ Steps (a Beta or Internal build of the branch, on Roger's iPhone, after a mornin
 2. Open the page from that answer: the reason with its numbers, the parts in words, the strip of the last seven days (today ringed, last) and the folded method.
    Days settled before this build show a level too once the page has been opened (written once, then fixed).
 3. The Home Screen widget draws the same person, and a tap on it gives the same reason. VoiceOver on the picture names the look.
-4. Internal builds only: Settings → Scene & focus → "Figure preview (beta)": tap through the three. Home's figure and the widgets (after a moment) change; the
+4. Internal builds only: Settings → Scene & focus → "How you look (beta)": tap through the three. Home's figure and the widgets (after a moment) change; the
    readings keep the recorded level. Leave it on the last one overnight: the next morning it reads "Today" and the figure is the day's own again.
 5. Turn "Show body age" off: the person still changes with the nights, and the reading "You today" stays. Turn it on again.
 6. lr-inspect section 17 (item 82): the days the page backfilled show as b in the phone's line and are not compared.
