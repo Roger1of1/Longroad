@@ -562,8 +562,6 @@ struct BuildVariantGuardTests {
         #expect(scriptLines.contains("  check_drawn_figure \"${config}\" \"${app}\""), "the release harness does not run the drawn-figure check")
     }
 
-    /// The file names of the drawn clips' fonts start with this (`LRDrawnWalk0-Regular.ttf`, `LRDrawnPulse2-Regular.ttf`: the
-    /// PostScript names tools/widget-bake/drawn_bake.py gives them), and project.yml leaves them out by this pattern.
     /// A build whose drawn widget cannot move (25 December 2026, D-UI-25: App Review may object to how it moves, and then a Beta without
     /// it has to be made within a day): one more compilation condition, `LONGROAD_STILL_WIDGET`, on a configuration's line in project.yml.
     /// The widget's switch and the app's Settings row read it and nothing else does. No configuration sets it today, and the still
@@ -590,6 +588,8 @@ struct BuildVariantGuardTests {
         #expect(handbook.contains(flag))
     }
 
+    /// The file names of the drawn clips' fonts start with this (`LRDrawnWalk0-Regular.ttf`, `LRDrawnPulse2-Regular.ttf`: the
+    /// PostScript names tools/widget-bake/drawn_bake.py gives them), and project.yml leaves them out by this pattern.
     static let drawnLoopFontPrefix = "LRDrawn"
     static let drawnLoopFontPattern = "LRDrawn*.ttf"
     /// The drawn Home's files (`drawn-home.json` and `drawn-home-<clip>.frames`, tools/drawn-home/pack.py): Release leaves them
