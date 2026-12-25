@@ -114,9 +114,12 @@ extension SceneAnswer {
 
     /// How many nights the slope averages (`ReadinessSummary.rolling7LnRMSSD`).
     static let hillNights: Int = InsightsConstants.Series.rolling7Days
+    /// Under this many percent off the usual, the week is "as usual".
+    static let leastPercent: Int = 5
 
-    /// The hill: how the last week's nights recovered the person; its fact is what it reads.
-    public static func hill(_ slope: SlopeReadout.State) -> SceneAnswer {
+    /// The hill: how the last week's nights recovered the person; its fact is how far those nights stand from the person's usual
+    /// (`share`: -0.12 is 12% below it; nil where it is not known).
+    public static func hill(_ slope: SlopeReadout.State, share: Double?) -> SceneAnswer {
         switch slope {
         case .reading(let reading):
             let key: String = switch reading.tier {
@@ -125,8 +128,7 @@ extension SceneAnswer {
             case .care: "scene.answer.hill.low"
             case .recover: "scene.answer.hill.veryLow"
             }
-            let fact = CatalogLine("scene.answer.fact.heart \(CatalogLine.number)", .count(hillNights))
-            return SceneAnswer(part: .hill, sentence: CatalogLine(key), fact: fact)
+            return SceneAnswer(part: .hill, sentence: CatalogLine(key), fact: week(reading, share: share))
         case .waiting(let wait):
             let key: String = switch wait {
             case .lastNight: "scene.answer.hill.waiting"
@@ -135,6 +137,28 @@ extension SceneAnswer {
             }
             return SceneAnswer(part: .hill, sentence: CatalogLine(key))
         }
+    }
+
+    /// "12% below your usual over the last 7 nights", where the number says what the hill says. A hill can be held for some days, or
+    /// be steep because of one bad night, while the week is back at its usual; then the line only says what the hill reads. On a
+    /// flat road a number inside the usual range still says "normal", and stands.
+    private static func week(_ reading: SlopeReadout, share: Double?) -> CatalogLine {
+        let nights: CatalogLine.Value = .count(hillNights)
+        let heartbeat = CatalogLine("scene.answer.fact.heart \(CatalogLine.number)", nights)
+        guard let share, share.isFinite else { return heartbeat }
+        let percent = Int((100 * share).rounded())
+        let isUsual: Bool = abs(percent) < leastPercent
+        let bearsOut: Bool = switch reading.tier {
+        case .go: percent >= leastPercent
+        case .steady: isUsual || reading.bandWord == .within
+        case .care, .recover: percent <= -leastPercent
+        }
+        guard bearsOut else { return heartbeat }
+        if isUsual { return CatalogLine("scene.answer.fact.week.usual \(CatalogLine.number)", nights) }
+        let key: String = percent < 0
+            ? "scene.answer.fact.week.below \(CatalogLine.number) \(CatalogLine.number)"
+            : "scene.answer.fact.week.above \(CatalogLine.number) \(CatalogLine.number)"
+        return CatalogLine(key, .count(abs(percent)), nights)
     }
 }
 

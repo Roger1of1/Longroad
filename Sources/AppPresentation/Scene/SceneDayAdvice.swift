@@ -91,6 +91,6 @@ public struct SceneDayAdvice: Sendable, Equatable {
     private static func easyDayFact(_ action: ActionLineFact?, slope: SlopeReadout.State) -> CatalogLine? {
         guard let source = action?.sourceKey.flatMap(TriggerSource.init), source == .hrvBelowBand || source == .hrvDailyDrop,
               case .reading(let reading) = slope, reading.tier == .care || reading.tier == .recover else { return nil }
-        return SceneAnswer.hill(slope).sentence
+        return SceneAnswer.hill(slope, share: nil).sentence
     }
 }

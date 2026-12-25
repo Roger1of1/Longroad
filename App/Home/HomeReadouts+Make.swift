@@ -25,6 +25,8 @@ extension HomeReadouts {
             weather: readouts.weather(drawn: drawn, at: date) ?? .waiting,
             energy: readouts.energy(drawn: drawn, at: date) ?? .waiting,
             figureAge: readouts.figureAge(drawn: drawn) ?? .waiting,
+            // The one function for it is on its way to Insights with the widget's line (plan 3.13 e); until then no number.
+            recoveryShare: nil,
             sleep: readouts.sleepAgainstUsual(drawn: drawn),
             action: readouts.todayReport(drawn: drawn)?.action,
             typicalSteps: readouts.typicalSteps,

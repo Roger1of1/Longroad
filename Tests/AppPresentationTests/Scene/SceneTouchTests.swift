@@ -58,6 +58,12 @@ struct SceneTouchTests {
         #expect(touch.asked == nil)
     }
 
+    @Test("A finger that has gone where the Notebook's pull begins is no touch any more, wherever it lifts")
+    func stayed() {
+        #expect(SceneTouch.stayed(farthest: 0) && SceneTouch.stayed(farthest: NotebookMotion.Pull.startDistance - 0.01))
+        #expect(!SceneTouch.stayed(farthest: NotebookMotion.Pull.startDistance) && !SceneTouch.stayed(farthest: 200))
+    }
+
     @Test("An answer stands for eight seconds, and for as long as it is wanted under VoiceOver, Switch Control and accessibility text sizes")
     func hold() {
         #expect(SceneTouch.hold(voiceOver: false, switchControl: false, accessibilitySize: false) == 8)

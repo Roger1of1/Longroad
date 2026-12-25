@@ -14,7 +14,7 @@ extension HomeFrame {
     func answer(_ part: ScenePart, calendar: Calendar) -> SceneAnswer {
         switch part {
         case .sky: .sky(readouts.weather, spirit: readouts.energy, at: readouts.now, calendar: calendar)
-        case .hill: .hill(readouts.slope)
+        case .hill: .hill(readouts.slope, share: readouts.recoveryShare)
         case .you: .you(readouts.figureAge, sleep: readouts.sleep)
         }
     }

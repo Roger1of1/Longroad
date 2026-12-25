@@ -117,4 +117,10 @@ struct SceneDayAdviceTests {
         let fact: ActionLineFact = Self.action(.easyDay, source: .consecutiveHardDays)
         #expect(Self.advice(try Self.sentence(fact), fact, tier: .care) == SceneDayAdvice(fact: nil, page: .slope))
     }
+
+    @Test("What VoiceOver's double tap opens at once is what the second touch opens: the page, or Details where there is none")
+    func opening() {
+        #expect(SceneDayAdvice(fact: nil, page: .road).opening == .page(.road))
+        #expect(SceneDayAdvice.none.opening == .details)
+    }
 }

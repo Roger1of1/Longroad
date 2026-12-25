@@ -11447,13 +11447,13 @@
       }
     },
     "scene.answer.fact.heart %lld" : {
-      "comment" : "Home, the pen line under an answer: the fact behind it. It opens the page.",
+      "comment" : "Home, the pen line under the hill's answer where the week's number is not at hand or says something else than the hill. It opens the page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "From your heart over the last %lld nights"
+            "value" : "From your heartbeat while asleep, last %lld nights"
           }
         },
         "zh-Hans" : {
@@ -11496,6 +11496,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "走完今天差不多 %@ 步"
+          }
+        }
+      }
+    },
+    "scene.answer.fact.week.above %lld %lld" : {
+      "comment" : "Home, the pen line under the hill's answer: how far the last nights' recovery is over the person's own usual. It opens the page. Numbers: percent, nights.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld%% above your usual over the last %2$lld nights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %2$lld 晚比平常高 %1$lld%%"
+          }
+        }
+      }
+    },
+    "scene.answer.fact.week.below %lld %lld" : {
+      "comment" : "Home, the pen line under the hill's answer: how far the last nights' recovery is under the person's own usual. It opens the page. Numbers: percent, nights.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld%% below your usual over the last %2$lld nights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %2$lld 晚比平常低 %1$lld%%"
+          }
+        }
+      }
+    },
+    "scene.answer.fact.week.usual %lld" : {
+      "comment" : "Home, the pen line under the hill's answer: the last nights' recovery is within a few percent of the person's own usual. It opens the page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As usual over the last %lld nights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 %lld 晚和平常一样"
           }
         }
       }

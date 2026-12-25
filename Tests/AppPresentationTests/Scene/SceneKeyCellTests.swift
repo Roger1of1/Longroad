@@ -31,7 +31,7 @@ struct SceneKeyCellTests {
         let state = SlopeReadout.make(
             report: tier.map { ReadoutFixtures.report(tier: $0) }, sceneIsDashed: tier == nil, firstRun: false
         )
-        return SceneKeyCell.hill(state, answer: SceneAnswer.hill(state))
+        return SceneKeyCell.hill(state, answer: SceneAnswer.hill(state, share: nil))
     }
 
     static func you(_ level: FigureAgeLevel, _ reason: DailyFigureAge.Reason) -> SceneKeyCell {
