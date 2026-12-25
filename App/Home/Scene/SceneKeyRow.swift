@@ -9,9 +9,9 @@ import SwiftUI
 ///
 /// - **The pieces are the picture's own**: the sky's sun or cloud, the road with the hill under it, the day's head. They keep 28 pt
 ///   at every text size; where the words need the room (larger text on a narrow phone) a cell keeps its words and gives its piece up.
-/// - **The words** keep one line each. A label too long for its cell gives way to its shorter form, and what is still too wide is
-///   drawn a little smaller, never under `SceneKeyRowFit.smallestScale`. That it all fits, on every phone, is
-///   `SceneKeyCellTests`'.
+/// - **The words** keep one line each. A label too long for its cell is drawn at `SceneKeyRowFit.tightLabelScale` before it gives
+///   way to its shorter form, and what is still too wide is drawn a little smaller, never under `SceneKeyRowFit.smallestScale`.
+///   That it all fits, on every phone, is `SceneKeyCellTests`'.
 /// - **At the accessibility text sizes** the three pieces stand alone on one line, and the answer at the top has the words.
 /// - **The cell that answers** lies on the notebook's clear blue with its word in pen.
 /// - **VoiceOver** meets three buttons that each say the reading's name and its whole answer; a double tap opens its page.
@@ -115,9 +115,10 @@ private struct SceneKeyCellFace: View {
         VStack(alignment: .leading, spacing: 0) {
             ViewThatFits(in: .horizontal) {
                 if cell.shortLabel != nil {
-                    label(cell.label)
+                    label(cell.label, NotebookFont.caption)
+                    label(cell.label, NotebookFont.captionTight)
                 }
-                label(cell.shortLabel ?? cell.label)
+                label(cell.shortLabel ?? cell.label, NotebookFont.caption)
                     .minimumScaleFactor(SceneKeyRowFit.smallestScale)
             }
             Text(verbatim: cell.value.words(locale))
@@ -128,9 +129,9 @@ private struct SceneKeyCellFace: View {
         }
     }
 
-    private func label(_ line: CatalogLine) -> some View {
+    private func label(_ line: CatalogLine, _ font: @autoclosure @escaping () -> Font) -> some View {
         Text(verbatim: line.words(locale))
-            .notebookFont(NotebookFont.caption)
+            .notebookFont(font())
             .foregroundStyle(NotebookColor.ink2.color)
             .lineLimit(1)
     }

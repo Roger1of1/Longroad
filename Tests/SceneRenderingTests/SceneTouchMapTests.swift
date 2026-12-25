@@ -46,12 +46,12 @@ struct SceneTouchMapTests {
         )
         let nominal: Double = SceneLayoutMetrics.FullScreen.footTop(height: Double(screen.size.height), bottomInset: Double(screen.inset))
         let footTop = CGFloat(nominal) - row
-        let grabber: CGRect = SceneNotebookHandle.place(
-            bandTop: SceneNotebookHandle.bandTop(geometry: geometry), footTop: footTop, width: screen.size.width, caption: nil
-        ).target
+        let placed = SceneNotebookHandle.place(
+            bandTop: SceneNotebookHandle.bandTop(geometry: geometry), footTop: footTop, width: screen.size.width
+        )
         return Case(
             name: "\(screen.size) \(slope) u = \(u) body \(body.id ?? "child") \(posture)", size: screen.size, footTop: footTop,
-            geometry: geometry, map: SceneTouchMap(geometry: geometry, grabber: grabber, footTop: footTop)
+            geometry: geometry, map: SceneTouchMap(geometry: geometry, grabber: placed?.target ?? .zero, footTop: footTop)
         )
     }
 

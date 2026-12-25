@@ -88,7 +88,7 @@ Asked for with each build. A length limit is not verified (an old forum post say
 > Please open the app before you read on. Then tell me in one sentence: what does the picture say?
 >
 > 1. The first minute. Tap Rested, Usual and Worn out, then "Use my data". Was there a step you didn't understand?
-> 2. Your own picture. Touch the road, the sky and the person. Is there an answer you don't believe?
+> 2. Your own picture. Tap the road, the sky and the person. Is there an answer you don't believe?
 > 3. Details, then Body age. Is it clear where the number comes from?
 > 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: the line shows your number beside your usual, and two words name the sun and the hill. Tap again: the app opens. Does anything flicker, jump or go blank?
 > 5. After a few days, look at Settings > Battery. Is Longroad near the top?
@@ -119,7 +119,7 @@ Chinese (optional):
 >
 > TO REVIEW IT WITHOUT AN APPLE WATCH OR HEALTH DATA
 > 1. The app opens on a sample day, marked "Sample day". Tap Rested, Usual or Worn out: the picture changes.
-> 2. Tap "Look around first". It asks for no permission. Touch the road, the sky or the person, and a sentence says what it means. "Details" at the top opens every page with sample readings.
+> 2. Tap "Look around first". It asks for no permission. Tap the road, the sky or the person, and a sentence says what it means. "Details" at the top opens every page with sample readings.
 > 3. "Use my data" asks for Apple Health. With no nights recorded by an Apple Watch, the app stays on the sample and says what it needs.
 >
 > WHAT THE PICTURE SHOWS

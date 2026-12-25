@@ -772,7 +772,8 @@ cloud, "no hill at all", "a weather forecast".
 "Samples to look at while you wait" / 等的时候，看看几个示例 (in every waiting case of 3.2), and no choice is marked until one is touched. If the first import knows how far it is, the thin rule shows it;
 no minutes are promised.
 
-**(d) "Touch the road, the sky or the person"** / 点一下路、天空或小人 (lanes C and D), because on a flat day there is no hill to touch. Answers keep their word (flat road, easy hill, steep hill).
+**(d) "Tap the road, the sky or the person"** / 点一下路、天空或小人 (lanes C and D), because on a flat day there is no hill to touch. (It said "Touch" until 25 December, 04:55: the iPhone's word is "tap", and the
+widget's hint and the sample's prompt say it already.) Answers keep their word (flat road, easy hill, steep hill).
 
 **(e) "Try another day"** / 换一天看看 instead of "Try another" (lane D).
 

@@ -342,6 +342,8 @@ enum NotebookFont {
     static var legend: Font { face(.text, size: 13, relativeTo: .footnote) }
     /// 12.5：坡度档的说明、循环注 `.tier span`、`.loopnote`、`.end-foot small`。
     static var caption: Font { face(.text, size: 12.5, relativeTo: .caption) }
+    /// 11.25, 0.9 of `caption` (`SceneKeyRowFit.tightLabelScale`): a label of the scene Home's key row that would otherwise lose a word.
+    static var captionTight: Font { face(.text, size: 11.25, relativeTo: .caption) }
 
     // MARK: - 小型大写标签（Alegreya Sans SC Medium）
     //
