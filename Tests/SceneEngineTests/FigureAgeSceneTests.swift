@@ -4,17 +4,20 @@ import VitalsCore
 @testable import SceneEngine
 
 /// The figure's daily age in the picture (SceneEngine 3.12.0, phase 2; design note `docs/plans/2026-11-10-figure-daily-age-design.md`
-/// §10): `SettlementFacts.figureAge` → `SceneParameters.figureAge` → the stored snapshot, unchanged through the day's expansion.
+/// §10): `SettlementFacts.figureAge` → `SceneParameters.figureAge` → the stored snapshot, unchanged through the day's expansion; and
+/// since 3.15.0 its cause beside it (`figureAgeCause`, D-UI-25), the same way.
 @Suite("The figure's daily age in the scene (3.12.0)")
 struct FigureAgeSceneTests {
 
-    static func withLevel(_ inputs: SceneInputs, _ level: FigureAgeLevel?, optOut: Bool? = nil) -> SceneInputs {
+    static func withLevel(
+        _ inputs: SceneInputs, _ level: FigureAgeLevel?, cause: FigureAgeCause? = nil, optOut: Bool? = nil
+    ) -> SceneInputs {
         let f = inputs.facts
         let facts = SettlementFacts(
             statusTier: f.statusTier, isProvisional: f.isProvisional, isScored: f.isScored, hasSleepRecord: f.hasSleepRecord,
             watchWornYesterday: f.watchWornYesterday, isAgeCalibrating: f.isAgeCalibrating, ageDisplayDelta: f.ageDisplayDelta,
             ageHalfWidth: f.ageHalfWidth, ageLine: f.ageLine, isTravel: f.isTravel, bodyAgeOptOut: optOut ?? f.bodyAgeOptOut,
-            isAcuteStrain: f.isAcuteStrain, figureAge: level
+            isAcuteStrain: f.isAcuteStrain, figureAge: level, figureAgeCause: cause
         )
         return SceneInputs(
             facts: facts, ladder: inputs.ladder, stepsNow: inputs.stepsNow, stepRatePerMinute120: inputs.stepRatePerMinute120,
@@ -25,7 +28,7 @@ struct FigureAgeSceneTests {
         )
     }
 
-    /// Every field but the age.
+    /// Every field but the age and its cause.
     static func withoutAge(_ p: SceneParameters) -> SceneParameters {
         SceneParameters(
             slopeTier: p.slopeTier, position: p.position, projectedPosition: p.projectedPosition, weather: p.weather, body: p.body,
@@ -39,6 +42,7 @@ struct FigureAgeSceneTests {
         let cases = MorningTierGoldenTests.grid().map { (name: $0.name, inputs: Self.withLevel($0.inputs, nil)) }
         #expect(try MorningTierGoldenTests.hash(cases) == MorningTierGoldenTests.goldenHash)
         #expect(cases.allSatisfy { SceneComposer.compose($0.inputs).figureAge == nil })
+        #expect(cases.allSatisfy { SceneComposer.compose($0.inputs).figureAgeCause == nil })
     }
 
     @Test("A level changes the age alone: every other field as without it, the spirit included, under both policies")
@@ -76,9 +80,42 @@ struct FigureAgeSceneTests {
         #expect(SceneComposer.figureAge(facts: facts, sketch: []) == .old)
     }
 
+    // MARK: - The cause (3.15.0)
+
+    @Test("The cause goes with its level and changes nothing else, under both policies")
+    func causeChangesOnlyItself() {
+        for policy in [SpiritPolicy.morningTier, .currentEnergy] {
+            for (name, plain) in MorningTierGoldenTests.grid() {
+                let inputs = MorningTierGoldenTests.withCurrentEnergy(plain, policy: policy)
+                let without = SceneComposer.compose(Self.withLevel(inputs, .old))
+                #expect(without.figureAgeCause == nil, "\(name)")
+                for cause in FigureAgeCause.allCases {
+                    let composed = SceneComposer.compose(Self.withLevel(inputs, .old, cause: cause))
+                    #expect(composed.figureAge == .old && composed.figureAgeCause == cause, "\(name) \(cause)")
+                    #expect(Self.withoutAge(composed) == Self.withoutAge(without), "\(name) \(cause)")
+                }
+            }
+        }
+    }
+
+    @Test("No cause without its level: not without a record, not with body age off, not while the figure is the no-data sketch")
+    func noCauseWithoutItsLevel() {
+        let inputs = SceneFixtures.inputs()
+        #expect(SceneFixtures.facts(figureAgeCause: .strain).figureAgeCause == nil, "a cause without a level is no cause")
+        #expect(SceneComposer.compose(Self.withLevel(inputs, nil, cause: .strain)).figureAgeCause == nil)
+        let optedOut = SceneComposer.compose(Self.withLevel(inputs, .old, cause: .strain, optOut: true))
+        #expect(optedOut.figureAge == .middle && optedOut.figureAgeCause == nil, "a grown-up's day by a setting has no cause")
+        let facts = SceneFixtures.facts(
+            statusTier: nil, isProvisional: true, isScored: false, hasSleepRecord: false, figureAge: .old, figureAgeCause: .strain
+        )
+        let sketched = SceneComposer.compose(SceneFixtures.inputs(facts: facts, stepsNow: nil))
+        #expect(sketched.sketch.contains(.figureSketch) && sketched.figureAgeCause == nil)
+    }
+
     @Test("Set once each morning: the expansion keeps the base's level at every later moment")
     func expansionKeepsTheLevel() {
-        let inputs = MorningTierGoldenTests.withCurrentEnergy(Self.withLevel(SceneFixtures.inputs(), .child), policy: .currentEnergy)
+        let aged = Self.withLevel(SceneFixtures.inputs(), .child, cause: .movement)
+        let inputs = MorningTierGoldenTests.withCurrentEnergy(aged, policy: .currentEnergy)
         let base = SceneComposer.compose(inputs)
         let snapshot = SceneSnapshot(
             base: base, generatedAt: inputs.now, weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil,
@@ -86,7 +123,8 @@ struct FigureAgeSceneTests {
         )
         for hours in [0.0, 1, 3, 6, 12] {
             let later = inputs.now.addingTimeInterval(hours * 3_600)
-            #expect(SceneTimelineBuilder.parameters(at: later, snapshot: snapshot).figureAge == .child)
+            let parameters = SceneTimelineBuilder.parameters(at: later, snapshot: snapshot)
+            #expect(parameters.figureAge == .child && parameters.figureAgeCause == .movement)
         }
     }
 
@@ -116,5 +154,16 @@ struct FigureAgeSceneTests {
         let agedBytes = try SceneSnapshotCodec.encode(snapshot(composed))
         #expect(try SceneSnapshotCodec.decode(agedBytes).base.figureAge == .old)
         #expect(try SceneSnapshotCodec.decode(noneBytes).base == none)
+
+        // The cause (3.15.0): a level without one encodes as before; with one, its name; both round-trip.
+        #expect(!agedJSON.contains("figureAgeCause"))
+        #expect(!(String(data: agedBytes, encoding: .utf8) ?? "").contains("figureAgeCause"))
+        let caused = SceneFixtures.facts(figureAge: .old, figureAgeCause: .lateBedtime)
+        let causedJSON = try #require(String(data: try encoder.encode(caused), encoding: .utf8))
+        #expect(causedJSON.contains("\"figureAgeCause\":\"lateBedtime\""))
+        #expect(try JSONDecoder().decode(SettlementFacts.self, from: Data(causedJSON.utf8)) == caused)
+        let causedBase = SceneComposer.compose(Self.withLevel(SceneFixtures.inputs(), .old, cause: .lateBedtime))
+        #expect(try SceneSnapshotCodec.decode(try SceneSnapshotCodec.encode(snapshot(causedBase))).base == causedBase)
+        #expect(causedBase.figureAgeCause == .lateBedtime)
     }
 }

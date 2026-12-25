@@ -1,7 +1,7 @@
 import Foundation
 import VitalsCore
 
-/// 结算给场景的事实（规格 10.6 线稿态表的输入、10.2 年龄行与不透明度）。由 Task 11 从当日结算与最近一次周更算好，
+/// 结算给场景的事实（规格 10.6 线稿态表的输入、10.2 年龄行）。由 Task 11 从当日结算与最近一次周更算好，
 /// 以值类型传入，场景引擎不 import AgeEngine（widget 进程不链接它）。
 public struct SettlementFacts: Sendable, Equatable, Codable {
     /// 今晨四档（报告的显示档，R-P7-3）；nil = 报告 haze 全（等打分、打不了分、出行不评估、带未建立等）。
@@ -19,7 +19,8 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
     public let isAgeCalibrating: Bool
     /// 滞后后的显示整数 Δ；校准中为 nil。
     public let ageDisplayDelta: Int?
-    /// 年龄区间半宽（岁），决定不透明度。
+    /// 年龄区间半宽（岁）。Until SceneEngine 3.15.0 it faded the figure; the composer no longer reads it, and it is kept for the
+    /// encoding.
     public let ageHalfWidth: Double
     /// 点小人才出现的年龄行（`AgeLineFormatter` 已排好版；校准中为「校准中」）。
     public let ageLine: String
@@ -40,6 +41,9 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
     /// `SceneParameters.figureAge` (body age off keeps a grown-up's day; a sketched figure has none). It never reads the spirit, and
     /// the spirit never reads it. Older encodings lack the key and decode nil; nil is not encoded.
     public let figureAge: FigureAgeLevel?
+    /// Why it has that level (SceneEngine 3.15.0): the reason of the same record. nil whenever `figureAge` is. Older encodings lack
+    /// the key and decode nil; nil is not encoded.
+    public let figureAgeCause: FigureAgeCause?
 
     public init(
         statusTier: StatusTier?,
@@ -54,7 +58,8 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         isTravel: Bool,
         bodyAgeOptOut: Bool = false,
         isAcuteStrain: Bool = false,
-        figureAge: FigureAgeLevel? = nil
+        figureAge: FigureAgeLevel? = nil,
+        figureAgeCause: FigureAgeCause? = nil
     ) {
         self.statusTier = statusTier
         self.isProvisional = isProvisional
@@ -69,11 +74,12 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         self.bodyAgeOptOut = bodyAgeOptOut
         self.isAcuteStrain = isAcuteStrain
         self.figureAge = figureAge
+        self.figureAgeCause = figureAge == nil ? nil : figureAgeCause
     }
 
     private enum CodingKeys: String, CodingKey {
         case statusTier, isProvisional, isScored, hasSleepRecord, watchWornYesterday, isAgeCalibrating, ageDisplayDelta, ageHalfWidth
-        case ageLine, isTravel, bodyAgeOptOut, isAcuteStrain, figureAge
+        case ageLine, isTravel, bodyAgeOptOut, isAcuteStrain, figureAge, figureAgeCause
     }
 
     public init(from decoder: any Decoder) throws {
@@ -91,6 +97,7 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         bodyAgeOptOut = try container.decodeIfPresent(Bool.self, forKey: .bodyAgeOptOut) ?? false
         isAcuteStrain = try container.decodeIfPresent(Bool.self, forKey: .isAcuteStrain) ?? false
         figureAge = try container.decodeIfPresent(FigureAgeLevel.self, forKey: .figureAge)
+        figureAgeCause = try container.decodeIfPresent(FigureAgeCause.self, forKey: .figureAgeCause)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -109,8 +116,9 @@ public struct SettlementFacts: Sendable, Equatable, Codable {
         if bodyAgeOptOut { try container.encode(bodyAgeOptOut, forKey: .bodyAgeOptOut) }
         // false is not encoded either: facts of an ordinary day encode as before 3.11.0.
         if isAcuteStrain { try container.encode(isAcuteStrain, forKey: .isAcuteStrain) }
-        // nil is not encoded: facts without a level encode as before 3.12.0.
+        // nil is not encoded: facts without a level encode as before 3.12.0, and without its cause as before 3.15.0.
         try container.encodeIfPresent(figureAge, forKey: .figureAge)
+        try container.encodeIfPresent(figureAgeCause, forKey: .figureAgeCause)
     }
 
     /// 状态档是否可用于坡度与精神头：临时结算、未 SCORED、TRAVEL 都按「缺档」处理（规格 10.6 线稿态表第一行）。Public since 3.9.0: the

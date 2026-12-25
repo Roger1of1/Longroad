@@ -25,11 +25,6 @@ struct SceneConstantsTests {
         #expect(S.SpiritByTier.care == Spirit(eyeBrightness: 0.6, headPitchDegrees: -3, footLift: 0.6, cadenceScale: 0.90))
         #expect(S.SpiritByTier.recover == Spirit(eyeBrightness: 0.4, headPitchDegrees: -8, footLift: 0.4, cadenceScale: 0.80))
 
-        #expect(S.Opacity.fullHalfWidth == 1.5)
-        #expect(S.Opacity.minHalfWidth == 3.0)
-        #expect(S.Opacity.floor == 0.7)
-        #expect(S.Opacity.slope == 0.3)   // 裁定：规格原值 0.2 与「≥ 3 岁 0.7」矛盾
-
         #expect(S.ageLineDuration == 3)
         #expect(S.eveningEntryHour == 20)
         #expect(S.Subtitle.maxSmall(.zhHans) == 12 && S.Subtitle.maxSmall(.en) == 22)
@@ -220,22 +215,21 @@ struct SketchStateTests {
 @Suite("SceneComposer 合成")
 struct SceneComposerTests {
 
-    @Test("不透明度端点与线性：hw 1.5 → 1.0、2.25 → 0.85、3 → 0.7、4 → 0.7；0 → 1.0")
-    func opacity() {
-        #expect(isApproximatelyEqual(SceneComposer.figureOpacity(halfWidth: 1.5), 1.0, tolerance: 1e-12))
-        #expect(isApproximatelyEqual(SceneComposer.figureOpacity(halfWidth: 2.25), 0.85, tolerance: 1e-12))
-        #expect(isApproximatelyEqual(SceneComposer.figureOpacity(halfWidth: 3), 0.7, tolerance: 1e-12))
-        #expect(isApproximatelyEqual(SceneComposer.figureOpacity(halfWidth: 4), 0.7, tolerance: 1e-12))
-        #expect(isApproximatelyEqual(SceneComposer.figureOpacity(halfWidth: 0), 1.0, tolerance: 1e-12))
-        #expect(SceneComposer.figureOpacity(halfWidth: .nan) == 1.0)
-        let composed = SceneComposer.compose(SceneFixtures.inputs(facts: SceneFixtures.facts(ageHalfWidth: 2.25)))
-        #expect(isApproximatelyEqual(composed.figureOpacity, 0.85, tolerance: 1e-12))
-        // 线稿态时仍算出（渲染忽略）。
+    /// Until SceneEngine 3.15.0 a body-age range wider than 1.5 years to either side faded the figure, down to 0.7 at 3 years, which
+    /// drew nearly everyone without a lab value as a pale person (D-UI-25).
+    @Test("The figure is never faded (3.15.0): full strength whatever the body-age range's width, in color and in a sketch")
+    func neverFaded() {
+        for halfWidth in [0, 1.5, 2.25, 3, 4, 40, Double.nan, .infinity] {
+            for calibrating in [false, true] {
+                let facts = SceneFixtures.facts(isAgeCalibrating: calibrating, ageHalfWidth: halfWidth)
+                #expect(SceneComposer.compose(SceneFixtures.inputs(facts: facts)).figureOpacity == 1, "\(halfWidth) \(calibrating)")
+            }
+        }
         let sketch = SceneComposer.compose(SceneFixtures.inputs(
             facts: SceneFixtures.facts(isScored: false, hasSleepRecord: false, ageHalfWidth: 3.5), stepsNow: nil
         ))
         #expect(sketch.sketch.contains(.figureSketch))
-        #expect(isApproximatelyEqual(sketch.figureOpacity, 0.7, tolerance: 1e-12))
+        #expect(sketch.figureOpacity == 1)
     }
 
     @Test("姿态接线：stateDuration = now − stateSince、E(now)、有效状态档、入睡时刻与会话覆盖都传到 PostureMapper")

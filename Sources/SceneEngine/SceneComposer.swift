@@ -13,9 +13,10 @@ import VitalsCore
 /// | No step sample today (Health data unreadable, or not synced since waking) | — | u = 0, no projection |
 /// | None of today's data: no main sleep this morning, no steps, no scored settlement (3.10.0) | `figureSketch` | u = 0 (no steps) |
 /// | 基准年龄校准中 | `lockedBody` | 体型持平; the figure is in color (3.10.0) |
-/// | 用户关闭身体年龄（阶段 7 Task 7） | `lockedBody` | 体型持平、不透明度全实、年龄行空 |
+/// | 用户关闭身体年龄（阶段 7 Task 7） | `lockedBody` | 体型持平、年龄行空 |
 /// | 天气缺失 | `emptySky` | |
 /// | The figure's age (3.12.0) | — | `figureAge` from the morning's record; grown-up when body age is off; nil while sketched |
+/// | Why it has that age (3.15.0) | — | `figureAgeCause` from the same record; nil when body age is off or while sketched |
 /// | Recovering from a workout (3.13.0) | — | `recovering` while E(t) is above the resting threshold, whatever the posture |
 ///
 /// 3.10.0 (9 November 2026, Roger: "只要有当天的数据，小人就用彩色画……只有新装第一天、还完全没有数据的时候，才用灰色线稿"):
@@ -23,7 +24,8 @@ import VitalsCore
 /// and no longer sketches the figure (the body-age card says "Early estimate"); low watch wear yesterday no longer changes the
 /// picture (the report's partial haze still says so in the details), so the position follows today's steps whenever there are any.
 ///
-/// 不透明度按半宽照算（线稿态时渲染忽略）。
+/// The figure is always drawn at full strength (3.15.0, D-UI-25): until then a wide body-age range faded it, so a person was drawn
+/// pale because a number was unsure.
 public enum SceneComposer {
 
     public static func compose(_ inputs: SceneInputs) -> SceneParameters {
@@ -113,12 +115,13 @@ public enum SceneComposer {
             posture: posture,
             keyframePhase: 0,
             sketch: sketch,
-            figureOpacity: facts.bodyAgeOptOut ? 1 : figureOpacity(halfWidth: facts.ageHalfWidth),
+            figureOpacity: 1,
             subtitle: inputs.subtitle,
             ageLine: facts.bodyAgeOptOut ? "" : facts.ageLine,
             sceneVersion: SceneEngine.version,
             spiritReading: reading,
             figureAge: figureAge(facts: facts, sketch: sketch),
+            figureAgeCause: figureAgeCause(facts: facts, sketch: sketch),
             recovering: recovering(exerciseRecovery: inputs.exerciseRecovery)
         )
     }
@@ -143,6 +146,14 @@ public enum SceneComposer {
     public static func figureAge(facts: SettlementFacts, sketch: SketchFlags) -> FigureAgeLevel? {
         guard let level = facts.figureAge, !sketch.contains(.figureSketch) else { return nil }
         return facts.bodyAgeOptOut ? .middle : level
+    }
+
+    /// Why the figure has the age it is drawn at (3.15.0): the reason of the record `figureAge(facts:sketch:)` takes the level from,
+    /// so the two never come from different mornings; none while there is no level, while the figure is the no-data sketch, and with
+    /// body age off (the grown-up's day drawn then is a setting, not something the body did).
+    public static func figureAgeCause(facts: SettlementFacts, sketch: SketchFlags) -> FigureAgeCause? {
+        guard facts.figureAge != nil, !facts.bodyAgeOptOut, !sketch.contains(.figureSketch) else { return nil }
+        return facts.figureAgeCause
     }
 
     // MARK: - Today's data (3.10.0)
@@ -189,16 +200,5 @@ public enum SceneComposer {
     static func visibleProjection(_ projected: Double?, position: Double) -> Double? {
         guard let projected, projected - position > SceneConstants.Scene.Projection.minimumGap else { return nil }
         return projected
-    }
-
-    // MARK: - 不透明度
-
-    /// α = clamp(1 − slope × (hw − 1.5) / 1.5, 0.7, 1.0)；半宽非有限按全实。
-    static func figureOpacity(halfWidth: Double) -> Double {
-        typealias Opacity = SceneConstants.Scene.Opacity
-        guard halfWidth.isFinite else { return 1 }
-        let span = Opacity.minHalfWidth - Opacity.fullHalfWidth
-        let alpha = 1 - Opacity.slope * (halfWidth - Opacity.fullHalfWidth) / span
-        return Swift.min(1, Swift.max(Opacity.floor, alpha))
     }
 }
