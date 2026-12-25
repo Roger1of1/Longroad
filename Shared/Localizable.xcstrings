@@ -12362,18 +12362,19 @@
       }
     },
     "scene.notebook.button" : {
+      "comment" : "The header's button on Home: opens Details, the sheet with the day's readings. The scene Home shows the word; the classic Home and the accessibility text sizes show the page icon and speak it.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notebook"
+            "value" : "Details"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "笔记本"
+            "value" : "详细数据"
           }
         }
       }

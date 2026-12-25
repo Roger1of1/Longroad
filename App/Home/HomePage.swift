@@ -441,16 +441,26 @@ private struct HomeBody: View {
 ///
 /// D-UI-15 v3 (27 October 2026): the two actions share one card, the strip (seed 4), between the same edges as Home's other
 /// cards and 8 pt beyond the buttons on every side; Start focus is a pen outline on it (mock S1) with concentric corners. The
-/// strip grows with the buttons, stacked or side by side.
-struct HomeFooter: View {
+/// strip grows with the buttons, stacked or side by side. `top`: the strip's row over them (`HomeActionStrip`), on the scene Home.
+struct HomeFooter<Top: View>: View {
     let layout: HomeLayout.Layout
     let actions: HomeActions
     /// Home's opening, or nil: the strip arrives with the first action, the check-in link with the second.
-    var opening: HomeOpening? = nil
+    let opening: HomeOpening?
+    let top: Top
+
+    init(layout: HomeLayout.Layout, actions: HomeActions, opening: HomeOpening? = nil, @ViewBuilder top: () -> Top) {
+        self.layout = layout
+        self.actions = actions
+        self.opening = opening
+        self.top = top()
+    }
 
     var body: some View {
         if layout.primary != nil || layout.showsCheckIn {
             HomeActionStrip(identifier: AccessibilityID.Scene.bottomLinks) {
+                top
+            } buttons: {
                 buttons
             }
             .openingPart(.firstAction, of: opening)
@@ -474,6 +484,13 @@ struct HomeFooter: View {
             .accessibilityIdentifier(AccessibilityID.Scene.checkInLink)
             .openingPart(.secondAction, of: opening)
         }
+    }
+}
+
+extension HomeFooter where Top == EmptyView {
+    /// The buttons alone.
+    init(layout: HomeLayout.Layout, actions: HomeActions, opening: HomeOpening? = nil) {
+        self.init(layout: layout, actions: actions, opening: opening) { EmptyView() }
     }
 }
 

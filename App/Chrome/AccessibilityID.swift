@@ -158,12 +158,14 @@ enum AccessibilityID {
         /// The sample Home (a container), and the "Sample day" stamp where the date stands.
         static let screen = "sample.screen"
         static let stamp = "sample.stamp"
+        /// The quieter line under the sample's headline.
+        static let line = "sample.line"
         /// One of the three choices, by its day: `rested`, `usual`, `wornOut`.
         static func choice(_ day: String) -> String { "sample.choice." + day }
         static let useMyData = "sample.useMyData"
         static let lookAround = "sample.lookAround"
         static let changeDay = "sample.changeDay"
-        /// The line that says how far the person's own first picture is, and "What do I need?" beside it.
+        /// The sentence that says how far the person's own first picture is, and "What do I need?" under it.
         static let status = "sample.status"
         static let needs = "sample.needs"
         /// "Close", where the sample was opened from Settings.

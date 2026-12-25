@@ -242,7 +242,9 @@ struct HomeScenePage: View {
     @ViewBuilder
     private var strip: some View {
         if let sample {
-            SceneSampleFoot(sample: sample)
+            HomeTextTimeline(model: model, restarts: false) { scheduled in
+                SceneSampleFoot(sample: sample, layout: homeLayout(fixedTime ?? scheduled), actions: actions)
+            }
         } else {
             HomeTextTimeline(model: model, restarts: false) { date in
                 // While the entitlement is pending (a few seconds, never in the purchase-free builds) nothing to act on

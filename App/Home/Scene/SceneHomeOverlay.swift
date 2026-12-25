@@ -58,8 +58,8 @@ struct SceneHomeOverlay: View {
     /// Home offers Details here, and Settings: always on the person's own Home, on a sample day as it asks.
     private var opensDetails: Bool { sample?.showsDetails ?? true }
     private var opensSettings: Bool { sample?.showsSettings ?? true }
-    /// The picture's parts answer a touch: always on the person's own Home, on a sample day once its days to try are put away.
-    private var partsAnswer: Bool { sample.map { !$0.isChoosing } ?? true }
+    /// The picture's parts answer a touch: always on the person's own Home, on a sample day where its readings stand in the foot card.
+    private var partsAnswer: Bool { sample.map { $0.choices == nil } ?? true }
 
     /// The words on the page before the paint (`SceneHomeSketch.Plan.onPaper`): the notebook's own inks, in the appearance's
     /// colours (never the time of day's), with no veil (there is no wash under them).
@@ -125,6 +125,10 @@ struct SceneHomeOverlay: View {
             ZStack(alignment: .topLeading) {
                 if plan.pictureOpensPages, partsAnswer {
                     taps(geometry)
+                }
+                // While the days to try are up, a touch on him draws the next one.
+                if let choices = sample?.choices, let next = choices.next {
+                    tap(on: geometry.figureRect, identifier: AccessibilityID.Scene.figure) { choices.choose(next) }
                 }
                 if !scrolls {
                     column(ink, plan)
@@ -208,20 +212,14 @@ struct SceneHomeOverlay: View {
 
     private func header(_ ink: SceneInk.Words) -> some View {
         HStack(spacing: 0) {
-            dateOrStamp
-                .notebookText(.headerLabel, ink: ink.secondary)
-                .textCase(.lowercase)
-                .fixedSize(horizontal: false, vertical: true)
+            dateOrStamp(ink)
                 .padding(.leading, Self.columnLeading)
             Spacer(minLength: 8)
             if opensDetails {
-                Button(action: actions.openNotebook) {
-                    MarkImage(.page)
-                        .frame(width: iconSize, height: iconSize)
-                }
-                .buttonStyle(SceneIconButtonStyle(ink: ink.primary))
-                .accessibilityLabel(Text("scene.notebook.button"))
-                .accessibilityIdentifier(AccessibilityID.Scene.notebookButton)
+                Button(action: actions.openNotebook) { detailsLabel }
+                    .buttonStyle(SceneIconButtonStyle(ink: ink.primary))
+                    .accessibilityLabel(Text("scene.notebook.button"))
+                    .accessibilityIdentifier(AccessibilityID.Scene.notebookButton)
             }
             if opensSettings {
                 Button(action: actions.openSettings) {
@@ -241,16 +239,44 @@ struct SceneHomeOverlay: View {
         .accessibilitySortPriority(40)
     }
 
-    /// The day the picture is of: today's date, or the sample's stamp.
+    /// The day the picture is of: today's date, or the sample's stamp, outlined so that it does not read as a date.
     @ViewBuilder
-    private var dateOrStamp: some View {
+    private func dateOrStamp(_ ink: SceneInk.Words) -> some View {
         if let sample {
-            Text(sample.stamp)
+            headerLabel(Text(sample.stamp), ink)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 4).strokeBorder(ink.secondary, lineWidth: NotebookMetrics.hairline)
+                }
                 .accessibilityIdentifier(AccessibilityID.Sample.stamp)
         } else {
             TimelineView(.everyMinute) { context in
-                Text(AppClock.shown(context.date), format: .dateTime.weekday(.wide).month(.wide).day())
+                headerLabel(Text(AppClock.shown(context.date), format: .dateTime.weekday(.wide).month(.wide).day()), ink)
             }
+        }
+    }
+
+    private func headerLabel(_ text: Text, _ ink: SceneInk.Words) -> some View {
+        text
+            .notebookText(.headerLabel, ink: ink.secondary)
+            .textCase(.lowercase)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The button that opens Details says its name: nobody guessed the page icon (D-UI-25). At the accessibility text sizes, where
+    /// the word would leave the date no room, the icon stands for it.
+    @ViewBuilder
+    private var detailsLabel: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            MarkImage(.page)
+                .frame(width: iconSize, height: iconSize)
+        } else {
+            Text("scene.notebook.button")
+                .notebookFont(NotebookFont.button)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 8)
         }
     }
 
@@ -300,22 +326,33 @@ struct SceneHomeOverlay: View {
         .sceneVeil(ink)
     }
 
-    /// A sample day's words: its headline (its own sentence where it has none), then its line with the rule and the link.
+    /// A sample day's words: its headline (its own sentence where it has none), the quieter line, the thin rule and the link.
     private func sampleBlock(_ sample: SceneSampleChrome, _ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Group {
-                if let headline = sample.headline {
-                    headlineText(Text(verbatim: headline), ink)
-                        .answersAtOnce(headline)
-                } else if let verdict = frame.verdict {
-                    sentence(verdict.state, ink, firstPictureDay: verdict.firstPictureDay)
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(AccessibilityID.Scene.chromeLine)
-            .accessibilitySortPriority(100)
+            sampleHeadline(sample, ink)
+                .modifier(SceneBackfillSpokenValue(fraction: sample.progress))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier(AccessibilityID.Scene.chromeLine)
+                .accessibilitySortPriority(100)
             if let line = sample.line {
-                sampleLine(line, ink, plan)
+                Text(line)
+                    .notebookText(.lead, ink: ink.secondary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier(AccessibilityID.Sample.line)
+                    .accessibilitySortPriority(99)
+                    .answersAtOnce(line)
+            }
+            if let progress = sample.progress {
+                BackfillRule(fraction: progress, progressInk: penInk(ink, plan), trackInk: ruleTrackInk(ink, plan))
+                    .frame(height: 2)
+                    .padding(.top, 2)
+                    .accessibilityHidden(true)
+            }
+            if let link = sample.link {
+                penLink(Text(link.title), ink, plan, open: link.open)
+                    .accessibilityIdentifier(link.identifier)
+                    .accessibilitySortPriority(98)
             }
         }
         .padding(.leading, Self.columnLeading)
@@ -324,45 +361,36 @@ struct SceneHomeOverlay: View {
         .sceneVeil(ink)
     }
 
-    /// The line under a sample's headline: plain words, or a pen link of its own where a tap on it does something; then its thin rule
-    /// and its link. The pen's marks take the words' ink over the painting, as the first run's do (`penInk`).
-    private func sampleLine(_ line: SceneSampleChrome.Line, _ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    /// The sample's largest words: its own, as a button where they ask for something (as "Add your birthday" does on Home); without
+    /// any, the sample day's own sentence.
+    @ViewBuilder
+    private func sampleHeadline(_ sample: SceneSampleChrome, _ ink: SceneInk.Words) -> some View {
+        if let headline = sample.headline {
             Group {
-                if let open = line.open {
-                    sampleLink(line.text, ink, plan, open: open)
+                if let open = headline.open {
+                    Button(action: open) {
+                        headlineText(Text(verbatim: headline.text), ink)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("scene.setup.hint"))
                 } else {
-                    Text(line.text)
-                        .notebookText(.lead, ink: ink.secondary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                    headlineText(Text(verbatim: headline.text), ink)
                 }
             }
-            .modifier(SceneBackfillSpokenValue(fraction: line.progress))
-            .accessibilityIdentifier(line.identifier)
-            .accessibilitySortPriority(99)
-            .answersAtOnce(line.text)
-            if let progress = line.progress {
-                BackfillRule(fraction: progress, progressInk: penInk(ink, plan), trackInk: ruleTrackInk(ink, plan))
-                    .frame(height: 2)
-                    .padding(.top, 2)
-                    .accessibilityHidden(true)
-            }
-            if let link = line.link {
-                sampleLink(link.title, ink, plan, open: link.open)
-                    .accessibilityIdentifier(link.identifier)
-                    .accessibilitySortPriority(98)
-            }
+            .accessibilityIdentifier(headline.identifier ?? "")
+            .answersAtOnce(headline.text)
+        } else if let verdict = frame.verdict {
+            sentence(verdict.state, ink, firstPictureDay: verdict.firstPictureDay)
         }
     }
 
     /// A pen link with its chevron, its words on the column's edge.
-    private func sampleLink(
-        _ title: LocalizedStringKey, _ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan, open: @escaping () -> Void
+    private func penLink(
+        _ words: Text, _ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan, open: @escaping () -> Void
     ) -> some View {
         Button(action: open) {
             LabelStampLayout(alignment: .center, gap: 2) {
-                Text(title)
+                words
                     .fixedSize(horizontal: false, vertical: true)
                 LinkChevron()
             }
