@@ -12,6 +12,9 @@ import VitalsCore
 /// 2. 年龄最早在第 28 天才可能解除「校准中」（SRI 要 4 个有效周）。从那天起到「校准中」结束（第 60 天），重新起步的滤波器与从没坏过的
 ///    同一个滤波器在年龄的分辨率上分不开：睡眠 RHR 水平差不到 0.1 bpm、后验 SD 相差不到 5%，年龄中心与区间的差都不到 0.01 岁；
 ///    ln rMSSD 水平差不到 0.03 ln，状态项的差不到 0.02 岁。
+///    Since AgeEngine 3.7.1 (25 December 2026) an early number is shown before that, from the seventh scored night. The premise holds for
+///    it too: until the trend has taken in a week of nights the body age reads the nights' own mean, which no restart touches, and
+///    from then on the two trends are as close as from the 28th day (`earlyNumberDoesNotSeeTheRestart`).
 /// 注意这不是「只宽不窄」：没有观测的头两周，重新起步的先验少折扣几天，后验 SD 反而窄约 10%（两边都在 60 bpm 量级、年龄还在
 /// 「校准中」）；有观测之后两边的 SD 互有高低（±1–4%）。
 @Suite("年龄输入：重新初始化后「校准中」的特征在年龄的分辨率上与没坏的滤波器相同（R4-C-5）")
@@ -49,6 +52,39 @@ struct AgeRecalibrationRulingTests {
             #expect(later[corruptAt + 2].degradations.contains { $0.key == "sleepRHR.restored" }, "第 \(corruptAt) 天坏")
             #expect(later.allSatisfy { $0.recalibratingFeatures == nil }, "第 \(corruptAt) 天坏")
         }
+    }
+
+    @Test(
+        "Premise 2 before the 28th day (AgeEngine 3.7.1): from the seventh night on the restarted filter gives an early number the same heart rate",
+        arguments: [UInt64(4_711), 17, 99]
+    )
+    func earlyNumberDoesNotSeeTheRestart(dataSeed: UInt64) throws {
+        let rows = SyntheticHistory.rows(SyntheticHistory.days(40, seed: dataSeed))
+        let clean = EngineRunner.replay(rows: rows, profile: profile, seed: seed, calibrationSimulations: simulations).outputs
+        let broken = corruptedOutputs(rows, key: .sleepRHR, corruptAt: 3)
+        #expect(broken[5].degradations.contains { $0.key == "sleepRHR.reinitialized" })
+        var fromTheNights = 0
+        var fromTheTrend = 0
+        for t in 0..<earliestAgeDisplay {
+            let nights = Array(rows[0...t])
+            let now = rows[t].cycleStart.addingTimeInterval(12 * 3_600)
+            let readings: [MetricObservation?] = [clean, broken].map {
+                AgeInputsBuilder.sleepRHRObservation(outputs: Array($0[0...t]), nights: nights, now: now)
+            }
+            guard let healthy = readings[0], let restarted = readings[1] else {
+                #expect(readings == [nil, nil], "day \(t)")
+                continue
+            }
+            guard AgeInputsBuilder.hasSettledTrend(.sleepRHR, outputs: Array(clean[0...t])) else {
+                #expect(restarted == healthy, "day \(t): the nights' mean")
+                fromTheNights += 1
+                continue
+            }
+            #expect(abs(restarted.value - healthy.value) < 0.1, "day \(t), bpm")
+            #expect(abs(restarted.posteriorSD / healthy.posteriorSD - 1) < 0.05, "day \(t), SD")
+            fromTheTrend += 1
+        }
+        #expect(fromTheNights >= 7 && fromTheTrend >= 3, "both kinds of days are there")
     }
 
     @Test(

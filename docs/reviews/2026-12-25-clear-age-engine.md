@@ -27,6 +27,11 @@ work is on `claude/clear-first-minute`.
 - **Next:** nothing in this lane. The full Linux tests and the whole type-check are the lead's, on the joined tree.
 - **Open, for others:** Roger's yes or no by 2 January 2027 (plan 4.8), on the tables below and on section 5 of the inspect report; lane D's
   sample person needs one more argument (see "What other lanes must know").
+- **Open, for the lead and the lanes that own the page's words:** the sentence "Take a few brisk outdoor walks with your watch" also meets people
+  who use a wheelchair. Apple names only outdoor walks, runs and hikes as the workouts a cardio fitness reading comes from, so they may never
+  get one; until 3.7.0 they had a number from the other signals. The app reads wheelchair use from Health (`HealthProfileFacts.usesWheelchair`),
+  so the page could say to them "Body age needs a cardio fitness reading. Apple Watch makes one from outdoor walks, runs and hikes." and ask
+  for nothing. Not built here.
 
 ## Decisions
 
@@ -125,7 +130,7 @@ The launch then ships the new page on 3.7.1's arithmetic: the two waits stay, th
 
 - **Lane D (the sample person):** `WeeklyAgeUpdater.update` has a new argument after `inputs`, `scoredNights:`. With 3.8.0 the sample man of 40
   (VO₂ max 47, 54 bpm, regularity 84) reads 37, "3 years younger than your real age, 40". His `ExamplePerson.estimate` needs
-  `scoredNights: 96` (the count its gate has already); with fewer than 7 he would have no number.
+  `scoredNights: scoredNights` there, the 96 its gate counts; with fewer than 7 he would have no number.
   `CalibrationGate.isCalibrating` has a new first argument, `ageYears:`: walking speed holds the gate from 50 only.
 - **Everyone:** without cardio fitness there is no number and no early number (`BaselineAgeEstimate.missing`, `stillNeeds`); ask
   `BodyAgeFigures.state` and nothing else.
@@ -140,7 +145,10 @@ The launch then ships the new page on 3.7.1's arithmetic: the two waits stay, th
 | Linux tests of 3.7.1 (`AgeEngineTests`, `IngestionTests`, `ReportCopyTests`), 25 December, 08:20 UTC | 440 tests in 61 suites passed; the Mac-only packages type-check without an error or a warning |
 | Linux tests of 3.8.0 (the same, and `SRITallyTests`, `ActionEngineTests`, `InsightsTests`), 08:44 UTC | 818 tests in 123 suites passed, the plan's table 4.5 among them to 1e-5 |
 | `python3 tools/age-sim/everyday.py` | the two tables above |
-| The merged tree: Linux tests of what this lane touches, and the type-check of the Mac-only packages and the app | running |
+| Linux tests of the merged tree (`c4de2949`), what this lane touches and every guard (`AgeEngineTests`, `IngestionTests`, `InsightsTests`, `AppPresentationTests`, `SRITallyTests`, `SceneEngineTests`, `VitalsCoreTests`, `ActionEngineTests`, `Guard`), 13:15 UTC | 1,617 tests in 267 suites, one failure, not this lane's: `DynamicTypeSourceGuardTests` on `App/Home/Scene/SceneSampleChrome.swift`, on the lead's list already |
+| Type-check against the stub SDKs, 12:49 and 13:16 UTC: `InspectCore`, the Mac-only part of Ingestion, SceneRendering, the app in Debug, and the tests of AppCore, AppPresentation, InspectCore and Ingestion | no error and no warning, after one missing import in `BodyAgeOneNumberTests` |
+| `MethodsContentTests` and `BodyAgeComparisonTests`, which the package builds on a Mac only, as copies on Linux, 12:42 UTC | passed |
+| `python3 tools/strings.py check`, `python3 tools/repo-check/repo_check.py` | clean; no broken link in a file of this lane |
 
 ## For the Mac round and the phone
 
