@@ -35,7 +35,9 @@ public enum ReportCopy {
         en: "Apple Health data isn't available right now",
         zhHans: "现在读不到健康 App 的数据"
     )
-    public static let hazeBodyAgeCalibrating = LocalizedCopy(en: "Body age is still calibrating", zhHans: "身体年龄还在校准")
+    /// True of an early body age and of none at all, for someone new and for someone whose last fitness reading is too old
+    /// (AgeEngine 3.7.1).
+    public static let hazeBodyAgeCalibrating = LocalizedCopy(en: "Body age is waiting for more readings", zhHans: "身体年龄还在等更多读数")
     public static let hazeStale = LocalizedCopy(
         en: "The latest data is more than a day and a half old",
         zhHans: "最新的数据已经超过一天半了"
