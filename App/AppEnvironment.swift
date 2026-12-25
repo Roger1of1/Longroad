@@ -181,6 +181,12 @@ final class AppEnvironment {
     private(set) var profileSettings: ProfileSettings
     /// 最近一次从 HealthKit 读到的性别、生日、经期中位间隔（设置页显示；nil = 还没读过）。
     private(set) var healthFacts: HealthProfileFacts?
+    /// Whether this run's request was answered, as iOS says once Apple's sheet has gone (`learnHealthAnswer()`); false: it would still ask,
+    /// the sheet was swiped away, or the phone was locked under it. Nil: not asked yet, the sheet is up, or iOS could not say.
+    private(set) var healthRequestAnswered: Bool?
+    /// Nothing of the person's own is on its way, as far as they know: "Look around first", or Apple's sheet went away without an answer.
+    /// The sample day then stands with "Use my data" (`SceneScreenContent`), and so does the You page in Settings.
+    var isHealthPutOff: Bool { homePreferences.isLookingAround || healthRequestAnswered == false }
     /// WHOOP 连接状态（`refreshWhoopState()` 更新）。
     private(set) var whoopState: WhoopConnectionState = .notConfigured
     /// HealthKit 里检测到 WHOOP 来源的步数写入（规格 4.4、10.7 第四步）；来源缓存刷上之后才知道。
@@ -898,8 +904,8 @@ final class AppEnvironment {
     /// `.backfill` settlement, so the first picture is drawn once, against the whole history. Home is already on screen (the root
     /// route follows the flag), showing "Getting your history" with the backfill's rule until the settlement's scene revision.
     /// A run that stops short (a locked phone, the source lists not ready) returns, and the foreground trigger follows as before.
-    /// Otherwise (no hub, the backfill completed or not needed; not yet decided, unless "Use my data" asked for Health a moment ago,
-    /// `OnboardingPipelineHold.backfillUnfinished`) today's order; a failed replay leaves the progress at the replay and the foreground
+    /// Otherwise (no hub, the backfill completed with nights or not needed; not yet decided, unless "Use my data" asked for Health a moment
+    /// ago, `OnboardingPipelineHold.backfillUnfinished`) today's order; a failed replay leaves the progress at the replay and the foreground
     /// trigger's `startBackfill()` tries again, so nothing is lost.
     ///
     /// The decision and the replay run as one task, `firstDayReplay`, registered in the same main-actor turn as the flag is set (no
@@ -921,6 +927,7 @@ final class AppEnvironment {
     /// replay, then the foreground trigger. It is registered (`firstDayReplay`) in the same main-actor turn as the choice is stored, so
     /// the return to the app when Apple's sheet closes waits for it, instead of settling a first picture without a history.
     func startUsingHealth() async {
+        askForHealthAgain()
         updatePreferences {
             $0.healthChoice = .requested
             $0.notificationChoice = HealthConsent.notificationChoice(keeping: $0.notificationChoice)
@@ -1154,16 +1161,20 @@ final class AppEnvironment {
         hasWhoopStepWrites = false
         authorization = nil
         authorizedNightSource = nil
+        healthRequestAnswered = nil
         nightHistoryProbe = nil
         let health = self.health
         Task { await health.forgetSources() }
     }
 
     /// 一张授权页申请全部读权限（每个进程只在前台申请一次；已授权过系统直接返回）。并发进来的等同一个请求。
+    /// A sheet that went away without an answer comes back by a button (`askForHealthAgain()`) or at the next launch, not by the return to
+    /// the app that its going away is.
     func requestHealthAuthorizationOnce() async {
-        guard admitsHealth else { return }
+        guard admitsHealth, healthRequestAnswered != false else { return }
         if let authorization {
             await authorization.value
+            await learnHealthAnswer()
             return
         }
         // 车道 I：任务里先定夜间来源——Apple Watch 来源多申请 Apple 夜间读项（首启引导跳过 WHOOP 的人在这一步就申请齐）。
@@ -1173,9 +1184,34 @@ final class AppEnvironment {
             await self.refreshNightSource()
             self.authorizedNightSource = self.nightSource
             await healthAuthorizer.requestAuthorization(sex: nil, nightSource: self.nightSource)
+            await self.learnHealthAnswer()
         }
+        healthRequestAnswered = nil
         authorization = task
         await task.value
+    }
+
+    /// Asks iOS, once Apple's sheet has gone, whether it was answered. Where it would still ask, the request is forgotten: kept, "Drawing your
+    /// own day now" stood until the next launch, and no button asked again (a review, 25 December 2026). Reading is not held by it: iOS says
+    /// the same of a person with a year of their own days when one kind of data was added since. Where it cannot say (a locked phone), the
+    /// next foreground trigger comes by here again (`requestHealthAuthorizationOnce()`).
+    private func learnHealthAnswer() async {
+        guard healthRequestAnswered == nil else { return }
+        healthRequestAnswered = await healthAuthorizer.authorizationRequested(nightSource: nightSource)
+        guard healthRequestAnswered == false else { return }
+        authorization = nil
+        authorizedNightSource = nil
+    }
+
+    /// "Use my data" and "Allow access" ask anew after a sheet that went away without an answer. What was read meanwhile was read without one
+    /// (no birthday, no source lists): it goes, so that this is a first day like any other. Not where an engine runs, whose person has
+    /// answered before.
+    func askForHealthAgain() {
+        guard healthRequestAnswered == false else { return }
+        if builtHub == nil {
+            forgetHealth()
+        }
+        healthRequestAnswered = nil
     }
 
     /// 知道档案性别之后比首启那张授权页多出来的读项（阶段 7 Task 34，裁定 R-P7-I4）：女性档案是生殖健康三类（避孕、妊娠、哺乳，

@@ -372,19 +372,20 @@ struct SceneScreenContent: View {
         )
     }
 
-    /// Where the person's own day is, said over the sample; nil while Health is put off. The probe reads Apple Watch nights alone, so for
-    /// WHOOP's it has nothing to say; until it has answered it is still looking.
+    /// Where the person's own day is, said over the sample; nil while Health is put off, a sheet without an answer included
+    /// (`AppEnvironment.isHealthPutOff`): then "Use my data" stands there. The probe reads Apple Watch nights alone, so for WHOOP's it has
+    /// nothing to say; until it has answered it is still looking.
     private var sampleStatus: SampleStatus? {
         let chrome: SceneChromeState = model.chrome
         let outlook: FirstPictureOutlook? = environment.nightSource == .whoop ? nil : model.firstPicture ?? .checking
         return SampleStatus.make(
-            isHealthAsked: !environment.homePreferences.isLookingAround, chrome: chrome, outlook: outlook, fill: model.backfillFill(under: chrome)
+            isHealthAsked: !environment.isHealthPutOff, chrome: chrome, outlook: outlook, fill: model.backfillFill(under: chrome)
         )
     }
 
     /// The sample stands in for a picture that is on its way.
     private var awaitsFirstPicture: Bool {
-        shownPage == .sample && !environment.homePreferences.isLookingAround
+        shownPage == .sample && !environment.isHealthPutOff
     }
 
     /// "Start focus" and "How do you feel?" are the person's own, on their own models: a check-in given over the sample is stored with what

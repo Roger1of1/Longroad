@@ -12,6 +12,9 @@ extension LaunchScenario {
     /// Not for the audits or the screenshots: it is not for VoiceOver.
     static let requestMarkArguments = ["-DVRequestMark", "YES"]
 
+    /// Apple's sheet goes away without an answer the first time it is up, as when it is swiped down (`DebugLaunchScreen.dismissesHealthSheet`).
+    static let dismissedSheetArguments = ["-DVHealthSheet", "dismissed"]
+
     /// Which sample day is drawn first (`DebugLaunchScreen.sampleDay`): `rested`, `usual` or `wornOut`, marked as if it had been touched.
     static func sampleDayArguments(_ day: String) -> [String] { ["-DVSampleDay", day] }
 

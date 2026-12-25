@@ -25,6 +25,7 @@ struct HealthConsentGuardTests {
             "@ObservationIgnored private var builtHub: TriggerHub?",
             "var hub: TriggerHub? { admitsHealthReading ? builtHub : nil }",
             "builtHub = nil",
+            "if builtHub == nil {",
             "builtHub = nil",
             "builtHub = hub",
         ])
@@ -93,9 +94,26 @@ struct HealthConsentGuardTests {
         for line in [
             "_ = pipelineGate.issueGeneration()", "engine = nil", "coordinator = nil", "notificationCoordinator = nil", "insightsSlot.set(nil)",
             "builtHub = nil", "backgroundRefresh = nil", "profile = nil", "healthFacts = nil", "healthReady = false", "healthGate.reset()",
-            "authorization = nil", "nightHistoryProbe = nil", "Task { await health.forgetSources() }",
+            "authorization = nil", "healthRequestAnswered = nil", "nightHistoryProbe = nil", "Task { await health.forgetSources() }",
         ] {
             #expect(forgotten.contains(line), "\(line)")
+        }
+    }
+
+    /// `SampleDayTests.testASheetWithoutAnAnswerComesBackByTheButton` runs it on the Mac.
+    @Test("Apple's sheet gone without an answer: the request is forgotten, a return to the app asks nothing, and both buttons ask again")
+    func anUnansweredSheet() throws {
+        let request = try Self.body(of: "requestHealthAuthorizationOnce")
+        #expect(request.first { $0.hasPrefix("guard ") } == "guard admitsHealth, healthRequestAnswered != false else { return }")
+        #expect(request.contains("await self.learnHealthAnswer()"), "asked as soon as the sheet has gone")
+        let answer = try Self.body(of: "learnHealthAnswer")
+        #expect(answer.contains("guard healthRequestAnswered == false else { return }") && answer.contains("authorization = nil"))
+        let buttons = [("startUsingHealth", Self.root), ("requestHealthAccess", "App/Ports/AppEnvironment+HealthAccessPort.swift")]
+        for (button, path) in buttons {
+            let taps = try Self.body(of: button, in: path)
+            let again = try #require(taps.firstIndex(of: "askForHealthAgain()"), "\(button)")
+            let asks = try #require(taps.firstIndex(of: "await requestHealthAuthorizationOnce()"), "\(button)")
+            #expect(again < asks, "\(button)")
         }
     }
 }

@@ -112,6 +112,28 @@ final class SampleDayTests: XCTestCase {
         Self.expectRequests("health 1, notifications 0", in: app)
     }
 
+    /// Apple's sheet swiped away: nobody has answered, so nothing is on its way, and Home stands as after "Look around first". The app does not
+    /// put the sheet up again by itself, not even on a return to it; the button does, and that time the answer counts.
+    @MainActor
+    func testASheetWithoutAnAnswerComesBackByTheButton() {
+        continueAfterFailure = false
+        let app = Self.open(.fresh, arguments: LaunchScenario.dismissedSheetArguments)
+        Self.element(AccessibilityID.Sample.useMyData, in: app).tap()
+        Self.expectHealthPage(in: app)
+        Self.element(AccessibilityID.Onboarding.healthContinue, in: app).tap()
+        Self.expectLooking(in: app)
+        XCTAssertFalse(Self.element(AccessibilityID.Onboarding.screen, in: app).exists, "the first run is over")
+        Self.leaveAndReturn(to: app)
+        Self.expectLooking(in: app)
+        Self.expectRequests("health 1, notifications 0", in: app)
+
+        Self.element(AccessibilityID.Sample.useMyData, in: app).tap()
+        Self.expectHealthPage(in: app)
+        Self.element(AccessibilityID.Onboarding.healthContinue, in: app).tap()
+        Self.expectWaiting(in: app)
+        Self.expectRequests("health 2, notifications 0", in: app)
+    }
+
     // MARK: - While the person's own day is on its way
 
     /// Every outlook of the first day (`-DVFirstPicture`) keeps the sample on Home under a sentence of its own; only "No nights found yet"

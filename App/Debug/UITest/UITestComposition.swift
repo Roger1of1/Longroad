@@ -117,7 +117,7 @@ extension AppEnvironment {
             systemCleaner: NoopSystemCleaner(),
             privateDefaults: privateDefaults,
             whoopAuthorizer: whoopAuthorizer,
-            healthAuthorizer: StubHealthAuthorizer(requested: hasAsked),
+            healthAuthorizer: StubHealthAuthorizer(requested: hasAsked, dismissesFirstSheet: DebugLaunchScreen.dismissesHealthSheet),
             revokeTransport: revokeTransport,
             entitlementOverride: nil,
             appGroupSuiteName: suiteName,

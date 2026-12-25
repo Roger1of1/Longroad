@@ -47,6 +47,8 @@
 #                             build that read it would open a new phone on another day than the one it is designed to open on
 #      DVRequestMark          the count of what the system was asked for (`DebugLaunchScreen.marksRequests`, `-DVRequestMark YES`; the UI
 #                             tests only): a shipping build that read it would put an element over the app that says nothing to anyone
+#      DVHealthSheet          Apple's sheet that ends without an answer (`DebugLaunchScreen.dismissesHealthSheet`, `-DVHealthSheet
+#                             dismissed`; the UI tests only)
 #                             `BuildVariantGuardTests` fails when an app source reads a `DV…` launch argument not listed here
 #      AuditLabScreen, DebugScreen  the DEBUG-only screens (the audit lab, the developer's data page)
 #      LONGROAD-TEST-ONLY-FIGURE-BODY  the marker in every TEST-ONLY figure body's table (`App/Debug/FigureBodies/
@@ -164,7 +166,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks DVTouchHint DVSampleDay DVRequestMark)
+NEEDLES=(DVUITest UITestComposition ScriptedPurchaseStore UITestReadouts DVPublicBuild DVFreeBuild DVScreen DVEntitlement DVStep DVColorScheme DVLanding DVEndSheetLarge DVEndSheetSample DVWhoopConnect DVFigureClip DVFigureDirector DVFigureTriggers DVFigureAt DVFrameLog DVFigureRenderer DVFigureBody DVClock DVLayoutWidth AuditLabScreen DebugScreen LONGROAD-TEST-ONLY-FIGURE-BODY DVMotion DVHome DVFirstPicture DVSceneMarks DVTouchHint DVSampleDay DVRequestMark DVHealthSheet)
 # Searched in the Release configuration only (see 1. above): compiled into Beta and Internal on purpose.
 RELEASE_ONLY_NEEDLES=(TouchHintStore LongroadTouchHint drawn-prototype drawn-standing LRDrawn LongroadDrawnFigureStill drawn-figure-stopwatch)
 # Searched in Release and in Beta (see 1. above): compiled into Internal alone on purpose.

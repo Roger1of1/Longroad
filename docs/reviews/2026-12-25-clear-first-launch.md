@@ -112,6 +112,12 @@ An independent review read this lane to its end on 25 December. Each finding was
   more than 20 hours when the history was read (`FirstDayPicture`; the span is `AppCoreConstants.Scene.maximumAwakeSpan`, the same as the sentence's). It
   is judged at the reading and not now: a person who had their own picture on the first day and leaves the watch off the night after keeps it. The scene
   Home alone: the classic one has no sample, so there the old picture is the better page. Ordinary days and the widget are lane E's half.
+- **A sheet that went away without an answer left "Drawing your own day now" standing until the next launch** (true by the code: the run kept its one request,
+  and every button waited for it. How iOS ends a request whose sheet is swiped away, or under which the phone is locked, is for the phone to show). Once the
+  sheet has gone iOS is asked whether it would still ask (`learnHealthAnswer()`; where it cannot say, the next return to the app asks it again). If so the
+  request is forgotten and the sample stands as after "Look around first", with "Use my data"; that button and "Allow access" in Settings ask again
+  (`askForHealthAgain()`). A return to the app does not, because the sheet's going away is one; the next launch does, as before. Reading is not held back
+  by it: iOS says the same of a person with a year of days when one new kind of data is not decided yet.
 
 ## Decisions
 
@@ -129,8 +135,8 @@ Chosen here because the plan does not say.
   minute, and it has to equal the "of about" under the steps (3.13 g). A person whose walk is 25 minutes long has a typical day of 5,800 (goal 8,000), so
   both days with a walk come to 8,300.
 - **The share of usual comes from the nights themselves**, through `ReadinessSummary.percentOffUsual()`: 9, 0 and -21. Nothing is typed in.
-- **The consent sits at the doors to Health**, not in the callers (`AppEnvironment.admitsHealth`): the two requests, the preparation (which also
-  registers the observers), the profile, the history. A launch, a widget button, a background task and the observers are held alike.
+- **The consent sits at the doors to Health**, not in the callers (`AppEnvironment.admitsHealth`, `admitsHealthReading`): the two requests, the preparation
+  (which also registers the observers), the profile, the history, the trigger hub. A launch, a widget button, a background task and the observers are held alike.
 - **"Use my data" registers the first day's order in the same turn as the choice is stored** (`firstDayReplay`), so that coming back to the app from
   Apple's sheet waits for the history instead of settling a first picture without it. A person who left the app meanwhile gets the foreground work on
   coming back; before, the end of a long replay marked the app as in the foreground.
@@ -152,7 +158,7 @@ Chosen here because the plan does not say.
 - **The first run ends on the sample without an empty page in between** (`SceneHomePageKind`, `comesFromSample`): someone who has just come from it cannot
   have a picture, so nothing has to be read first.
 - **UI tests count what the system is asked for.** A sheet that does not come cannot be seen by a test, so the stubs for Health and notifications count
-  their calls and a DEBUG element tells the test. Three identifiers were missing and are new: `Sample.checkHealth`, `Sample.detailsStamp`, `Root.requests`.
+  their calls and a DEBUG element tells the test. `-DVHealthSheet dismissed` lets the first sheet end without an answer. Three identifiers were missing and are new: `Sample.checkHealth`, `Sample.detailsStamp`, `Root.requests`.
 - **A choice lasts for the run of the app.** At the next launch the sample begins on Rested again; nothing about it is stored.
 - **A widget's link to an answer does nothing on a sample day**: the answers there are not the person's.
 - **"How do you feel?" from the sample is stored with what the person's own Home would have shown** (`checkInExposure` of their own model), never with the
@@ -217,7 +223,9 @@ On a phone with the Beta build, a fresh install (delete the app first; "Delete a
     one's own takes its place, and Settings, Apple Health offers "Allow access".
 11. **Installed without last night on record** (the watch off for two nights, then a fresh install): the sample stands all day with "Your own day comes
     tomorrow", and one's own picture comes the morning after a night with the watch.
+12. **Apple's sheet swiped away**, and once more with the phone locked while it stands: the sample stands with "Use my data" and no sentence about one's own
+    day, the sheet does not come back by itself, and the button brings it back. If "Drawing your own day now" stands instead, iOS did not end the request.
 
-On the Mac: `SampleDayTests` (8 tests), `HomeTests.testSceneFirstRunIsTheSampleDay`, the six new audits (`testSampleFirstScreen`, `...Dark`, `testSampleLookingAround`,
+On the Mac: `SampleDayTests` (9 tests), `HomeTests.testSceneFirstRunIsTheSampleDay`, the six new audits (`testSampleFirstScreen`, `...Dark`, `testSampleLookingAround`,
 `testSampleWhileWaiting`, `testUseMyData`, `testFirstRunNeeds`), the tour's 15 `sample-...` stops, `tools/check-release-harness.sh` on
-the Release build (two new DEBUG arguments), and the full suites of AppCore and AppPresentation, which run only there.
+the Release build (three new DEBUG arguments), and the full suites of AppCore and AppPresentation, which run only there.

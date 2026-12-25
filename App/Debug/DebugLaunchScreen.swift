@@ -351,6 +351,16 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
+    /// `-DVHealthSheet dismissed` (DEBUG only, 25 December 2026; the UI tests alone): the first request for Health access in this run ends
+    /// without an answer, as when Apple's sheet is swiped away; the next one is answered (`StubHealthAuthorizer`).
+    static var dismissesHealthSheet: Bool {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "DVHealthSheet") == "dismissed"
+        #else
+        false
+        #endif
+    }
+
     /// `-DVScreen onboarding -DVStep profile`：引导直接从某一步开始（`OnboardingStep` 的 rawValue）。
     static var onboardingStep: OnboardingStep? {
         #if DEBUG

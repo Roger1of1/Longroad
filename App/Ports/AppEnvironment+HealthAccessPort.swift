@@ -8,13 +8,15 @@ extension AppEnvironment: HealthAccessPort {
     /// 引导的「Allow Access」与设置页的补做：一张授权页申请全部读权限，再补齐依赖 HealthKit 的一半。
     ///
     /// During onboarding (UI plan lane 3, 21 November 2026) it then reads the history ahead (`readHistoryAhead()`).
-    /// Health put off on the sample day's page ("Look around first", D-UI-25): the button here is then the other "Use my data", with
-    /// everything that follows from it (`startUsingHealth()`); asking alone would leave the history unread.
+    /// Health put off by someone who came by the sample day (D-UI-25; "Look around first", or "Use my data" and a sheet without an answer):
+    /// the button here is then the other "Use my data", with everything that follows from it (`startUsingHealth()`); asking alone would
+    /// leave the history unread. After the tour's own unanswered sheet it is the sheet alone that comes again.
     func requestHealthAccess() async {
-        guard admitsHealth else {
+        guard !isHealthPutOff || preferences.healthChoice == nil else {
             await startUsingHealth()
             return
         }
+        askForHealthAgain()
         await requestHealthAuthorizationOnce()
         await ensureHealthReady()
         guard !preferences.onboardingCompleted else { return }
