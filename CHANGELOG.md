@@ -33,6 +33,11 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - one switch in Settings, "Show body age", over the two stored preferences;
   - he is never painted pale (his fade followed the width of the body-age range), and the picture carries the reason of the
     day's age, so that the widget can answer a touch with it;
+  - the first launch of the test builds is the picture itself, on a sample day: "One picture of how your body is doing", and Rested,
+    Usual and Worn out each turn the hill, the sky and the person at once. "Use my data" asks for Apple Health; "Look around first" asks for
+    nothing, that day or at a later launch. The page stays on Home until the person's own first picture, with one honest line about when
+    that comes ("No nights found yet" with "What do I need?" where there is nothing to draw from), and opens again behind "How it works" in
+    Settings. The six-page tour and the page of blank squared paper are the public build's alone now;
   - "How do you feel?" is answered by five plain faces instead of five small hikers, which testers took for other people;
   - the hill is one straight line from the picture's left edge to its right edge, at the slope's own angle, on every screen, widget
     and Lock Screen picture (Roger, 24 December: "整个坡贯穿这个平面"; D-UI-26). Gone: the level pieces before and after the
@@ -66,6 +71,8 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       interval), and `figureAgeCause` is new beside the figure's age level (optional, not encoded when nil). The scene grids'
       fingerprints moved (`MorningTierGoldenTests`' two grids, `RecoveringSceneTests`'), and each test still gives the old value
       with the fade put back. No replay number moves (the replay lab reads no scene).
+    - `AppPreferences.healthChoice` (no version of its own): what was said about Health on the first screen, "requested" or "deferred";
+      optional, not encoded when nil, never written by a build without the sample day, not taken from a backup.
     - SceneRendering 3.39.0 (`ee1c6873`, inside 3.41.0 below): what the picture shows while a part answers a touch (`sceneHighlight`:
       the sky's piece at 1.06, the road's line at 1.7 of its width), and the three marks of the key row. Without an answer every
       picture is drawn as before; no test's stored picture, fingerprint, stored byte or replay number moves.

@@ -4,9 +4,8 @@
 > Written by the session that planned it and led its eight lanes. **Not merged into the work branch, and nothing goes to `main`, before
 > Roger's yes.** Times are Seattle time.
 >
-> **State (25 December, about 05:30):** lanes A, B, C, G and H are in; D (the sample and first launch), E (the widget) and F (words, Details,
-> pages, focus) are being finished on `claude/clear-first-launch`, `claude/clear-widget` and `claude/clear-words`. This page is complete when
-> this line says so.
+> **State (25 December, about 06:00):** lanes A, B, C, D, G and H are in; E (the widget) and F (words, Details, pages, focus) are being finished
+> on `claude/clear-widget` and `claude/clear-words`. This page is complete when this line says so.
 
 ## Why
 
@@ -46,7 +45,7 @@ Each note has its decisions, its checks, and lists for the Mac and the phone.
 | A Body age, one number | `claude/clear-body-age` | [note](../reviews/2026-12-25-clear-body-age.md) | in |
 | B AgeEngine 3.7.1 and 3.8.0 | `claude/clear-age-engine` | [note](../reviews/2026-12-25-clear-age-engine.md) | in |
 | C Home answers a touch | `claude/clear-home` | [note](../reviews/2026-12-25-clear-home.md) | in |
-| D The sample and first launch | `claude/clear-first-launch` | `docs/reviews/2026-12-25-clear-first-launch.md` | being finished |
+| D The sample and first launch | `claude/clear-first-launch` | [note](../reviews/2026-12-25-clear-first-launch.md) | in |
 | E The widget speaks and answers | `claude/clear-widget` | [note](../reviews/2026-12-25-clear-widget.md) | being finished |
 | F Words, Details, pages, focus | `claude/clear-words` | `docs/reviews/2026-12-25-clear-words.md` | being finished |
 | G The launch papers | `claude/clear-launch` | [note](../reviews/2026-12-25-clear-launch.md) | in |

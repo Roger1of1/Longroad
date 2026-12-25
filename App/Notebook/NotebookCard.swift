@@ -176,6 +176,7 @@ private struct ClosingRuleMask: ViewModifier {
 
 /// The settings index's cards, one per section, in the order of `SettingsSection` (seeds are a constant per place).
 enum SettingsCardSeed {
+    static let howItWorks: Int = 8
     static let purchase: Int = 2
     static let connections: Int = 3
     static let you: Int = 5

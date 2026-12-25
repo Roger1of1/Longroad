@@ -14,5 +14,8 @@ public protocol HealthAccessPort: AnyObject {
     func healthAuthorizationRequested() async -> Bool?
     /// 申请读权限（一张授权页）并补齐依赖 HealthKit 的一半。
     func requestHealthAccess() async
+    /// "Use my data" (D-UI-25): stores the choice, asks for Health and starts reading the history for the first picture; returns once
+    /// Apple's sheet is answered. The only call that ends "Look around first" (`HealthConsent`).
+    func startUsingHealth() async
     func reloadHealthFacts() async
 }

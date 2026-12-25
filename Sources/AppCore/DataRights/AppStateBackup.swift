@@ -31,6 +31,9 @@ import VitalsCore
 ///   都是本人的选择，其中实验开关与「急性交给 WHOOP」不带会在重装后悄悄恢复随机化与急性推送。
 ///   **不取两项**：`onboardingCompleted` 与 `notificationChoice` 记的是本机这次安装走过的引导与系统通知授权（授权按安装计），
 ///   新设备上以本地为准。备份里带的是整份 JSON（源设备上存的原样字节），取舍在写回时做。
+///   Not taken either, for the same reason: `healthChoice` (25 December 2026, D-UI-25), what was said about Health on this installation.
+///   A device whose person was only looking around ends that with the import itself (`HealthConsent.choice(withoutSampleDay:)`, in
+///   `AppEnvironment.importEncryptedBackup`), not with a value from the other device.
 ///
 /// # 不进备份（设备本地、时效性、或可重建）
 ///

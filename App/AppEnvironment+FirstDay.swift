@@ -10,8 +10,11 @@ import VitalsCore
 /// the last page whether the watch already holds a record.
 extension AppEnvironment {
 
-    /// How long the probe's answer is reused before HealthKit is read again (the last page and Home's first-run page ask often).
+    /// How long the probe's answer is reused before HealthKit is read again (the last page, the sample day's status and Home's first-run
+    /// page ask often).
     static let nightHistoryProbeLifetime: TimeInterval = 10 * 60
+    /// The same where no night was found: whoever reads "No nights found yet" may be in the Health app just now, allowing it.
+    static let emptyNightHistoryProbeLifetime: TimeInterval = 30
 
     /// Reads the history early: the backfill's night history and daytime aggregates through the pipeline gate, **without the
     /// engine** (`BackfillService.run(engine: nil)`, the no-hub branch `continueBackfill()` takes before the profile exists), so it
@@ -46,8 +49,12 @@ extension AppEnvironment {
     /// The probe (read only): the Apple Watch's nights in the backfill's window, counted by `AppleNightHistory`. Nothing is
     /// written; no entitlement, profile or engine is needed. nil while it cannot answer (the source lists not ready, the phone
     /// locked): the page shows its checking state and asks again. `.empty` for a WHOOP night source (this reads Apple nights only),
-    /// a device without Health, and Health access not requested (the person chose "Not now" on the Health page: nothing can be
-    /// read before Get started asks again, so the page says what it says today). Reused for `nightHistoryProbeLifetime`.
+    /// a device without Health, and Health access not requested (the person chose "Not now" on the tour's Health page: nothing can be
+    /// read before Get started asks again, so the page says what it says today). Reused for `nightHistoryProbeLifetime`, an answer without
+    /// a night for `emptyNightHistoryProbeLifetime`.
+    ///
+    /// Someone who came by the sample day (a stored `HealthChoice`, D-UI-25) and has not been through Apple's sheet gets nil, not
+    /// `.empty`: "No nights found yet" would be said while that very sheet is up.
     func probeNightHistory() async -> NightHistorySummary? {
         #if DEBUG
         if let canned = DebugFirstPicture.current {
@@ -55,12 +62,15 @@ extension AppEnvironment {
         }
         #endif
         let at = now()
-        if let cached = nightHistoryProbe, at.timeIntervalSince(cached.at) < Self.nightHistoryProbeLifetime, at >= cached.at {
-            return cached.summary
+        if let cached = nightHistoryProbe, at >= cached.at {
+            let isEmpty: Bool = cached.summary.nightsFound == 0
+            let lifetime: TimeInterval = isEmpty ? Self.emptyNightHistoryProbeLifetime : Self.nightHistoryProbeLifetime
+            if at.timeIntervalSince(cached.at) < lifetime { return cached.summary }
         }
         guard nightSource == .appleWatch, healthStore != nil else { return .empty }
         switch await healthAuthorizationRequested() {
-        case nil, false?: return .empty
+        case nil: return .empty
+        case false?: return preferences.healthChoice == nil ? .empty : nil
         case true?: break
         }
         guard await ensureHealthReady() else { return nil }

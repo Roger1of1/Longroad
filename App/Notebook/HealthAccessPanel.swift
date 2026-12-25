@@ -32,16 +32,20 @@ struct HealthAccessPanel: View {
 /// 心率（含血压读数）、活动、锻炼与心肺适能、睡眠、档案；夜间来源是 Apple Watch 时另有一行夜间读项（`includesAppleWatchNights`）。
 struct HealthReasonsList: View {
     let includesAppleWatchNights: Bool
+    /// Its own small-caps head with the rule under it. False under a row that says the same (`UseMyDataPage`: "Everything it reads").
+    var showsTitle: Bool = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("onboarding.health.reasons.title")
-                .notebookText(.sectionCaption)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.leading, NotebookMetrics.textLeading)
-                .padding(.bottom, 6)
-            NotebookRule()
+            if showsTitle {
+                Text("onboarding.health.reasons.title")
+                    .notebookText(.sectionCaption)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.leading, NotebookMetrics.textLeading)
+                    .padding(.bottom, 6)
+                NotebookRule()
+            }
             reason(.heart, "onboarding.health.reason.heart")
             reason(.walk, "onboarding.health.reason.movement")
             reason(.run, "onboarding.health.reason.workouts")

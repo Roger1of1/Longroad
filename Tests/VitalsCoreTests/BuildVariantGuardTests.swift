@@ -223,10 +223,28 @@ struct BuildVariantGuardTests {
 
     /// Only `SceneScreenContent` chooses which Home is drawn, through `SceneHome.isChosen` (false in the public build). The beta
     /// builds' "Home" switch and its stored choice were removed on 23 November 2026 (UI plan lane 3 part 2, U-1 step 2).
-    @Test("Only SceneScreenContent chooses the Home, through SceneHome.isChosen")
+    ///
+    /// Until 25 December 2026 it was also the only file to ask. The sample day belongs to the scene Home (D-UI-25), so what leads to
+    /// it asks the same question: the first run that begins on it (`OnboardingScreen`), the launch that opens on it (`AppRootView`),
+    /// "How it works" (`SettingsScreen`), "What do I need?" (`HomeDetailSheet`), and the end of "Look around first" in a build
+    /// without it (`AppEnvironment`). The list stays closed: each name on it is something the public build does differently.
+    @Test("Only SceneScreenContent chooses the Home, through SceneHome.isChosen; who else asks is a closed list")
     func onlySceneScreenContentChoosesTheHome() throws {
-        let choosers = try RepositorySources.swiftFiles(in: ["App"]).filter { $0.source.contains("SceneHome.isChosen") }.map(\.path)
-        #expect(choosers == ["App/Screens/SceneScreenContent.swift"], "\(choosers)")
+        let files = try RepositorySources.swiftFiles(in: ["App"])
+        let askers: [String] = files.filter { $0.source.contains("SceneHome.isChosen") }.map(\.path)
+        #expect(
+            askers == [
+                "App/AppEnvironment.swift", "App/Home/Detail/HomeDetailSheet.swift", "App/Onboarding/OnboardingScreen.swift",
+                "App/Root/AppRootView.swift", "App/Screens/SceneScreenContent.swift", "App/Settings/SettingsScreen.swift",
+            ],
+            "\(askers)"
+        )
+        let choosers: [String] = files.filter { file in
+            let code: String = file.source.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+                .joined(separator: "\n")
+            return code.contains(/\bHomePage\(/) && code.contains(/\bHomeScenePage\(/)
+        }.map(\.path)
+        #expect(choosers == ["App/Screens/SceneScreenContent.swift"], "draws the one or the other: \(choosers)")
     }
 
     /// The beta builds' record of the scene Home's hint, "Tap the road, the sky or the person" (25 December 2026; until then the count

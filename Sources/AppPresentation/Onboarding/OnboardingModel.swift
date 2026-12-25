@@ -35,6 +35,12 @@ import VitalsCore
 /// Purchase-free build (`purchasesAvailable == false`: the Beta and Internal configurations, decision of 27 October 2026): the trial
 /// step never appears, whatever the entitlement says (pending included), a DEBUG start on it opens the finale, and its purchase,
 /// unlock and restore are no-ops.
+///
+/// From the sample day (`startsOnSample`: the builds that draw the scene Home; D-UI-25, 25 December 2026): `.tour` is the sample's page
+/// with two ways on. "Use my data" is Continue to the Health page, whose one button asks and goes on by itself (`useMyData()`); back
+/// from there is the sample again. "Look around first" ends onboarding at once and asks for nothing (`lookAround()`). Nothing here asks
+/// for notifications: the first focus session offers them. The flow has no last page, so what stands at its end ends onboarding
+/// (`advance()`).
 @Observable @MainActor
 public final class OnboardingModel {
 
@@ -51,6 +57,8 @@ public final class OnboardingModel {
         case continueWithAppleWatch
         /// 申请健康读权限（Allow access）。
         case allowHealth
+        /// Asks for Health, starts reading and goes on by itself (Continue on the sample flow's Health page).
+        case useMyData
         /// 申请通知权限（Allow notifications）。
         case allowNotifications
         /// 开始免费试用（报价里有试用项）。
@@ -69,6 +77,8 @@ public final class OnboardingModel {
     public let whoopAvailable: Bool
     /// The App Store purchase is part of this build (the composition root's `purchasesAvailable`). False = no trial step.
     public let purchasesAvailable: Bool
+    /// Onboarding begins on the sample day instead of the tour (see the type comment): the builds that draw the scene Home.
+    public let startsOnSample: Bool
     public private(set) var isRequestingNotifications = false
     /// 购买或恢复开始那一刻试用一页给的是哪一种（`offersTrial`），付费墙回到可买、读商品或读不到的样子（取消、失败、恢复没找到）才放开。
     /// 读到的报价付费墙自己留住（`PaywallModel.offer`）；这里管没读到报价、按权益猜的那一种——试用用过时恢复成已解锁，猜的会翻成试用。
@@ -97,9 +107,9 @@ public final class OnboardingModel {
     public static let firstPictureRefreshInterval: TimeInterval = 2
 
     /// `start`：DEBUG `-DVStep` 给的起始一步；nil = 从头（`OnboardingFlow.first`）。`.profile` starts on the page that holds it (health);
-    /// `.trial` in the purchase-free build starts on the finale. `whoopAvailable`, `purchasesAvailable`: the build variant (see the
-    /// type comment). `now`: the clock the first day's outlook is read at; `sleep`: the wait between its reads (both injectable for
-    /// tests).
+    /// `.trial` in the purchase-free build starts on the finale. `whoopAvailable`, `purchasesAvailable`, `startsOnSample`: the build
+    /// variant (see the type comment). `now`: the clock the first day's outlook is read at; `sleep`: the wait between its reads (both
+    /// injectable for tests).
     public init(
         onboarding: any OnboardingPort,
         whoop: any WhoopConnectionPort,
@@ -109,6 +119,7 @@ public final class OnboardingModel {
         settings: any SettingsPort,
         whoopAvailable: Bool,
         purchasesAvailable: Bool,
+        startsOnSample: Bool,
         start: OnboardingStep?,
         now: @escaping @Sendable () -> Date = { Date() },
         sleep: @escaping @Sendable (TimeInterval) async -> Void = { seconds in try? await Task.sleep(for: .seconds(seconds)) }
@@ -124,6 +135,7 @@ public final class OnboardingModel {
         step = page == .trial && !purchasesAvailable ? .finale : page
         self.whoopAvailable = whoopAvailable
         self.purchasesAvailable = purchasesAvailable
+        self.startsOnSample = startsOnSample
         nightPath = !whoopAvailable || settings.profileSettings.nightSource == .appleWatch ? .appleWatch : .whoop
         connection = WhoopConnectionModel(port: whoop)
         healthAccess = HealthAccessModel(port: health)
@@ -141,7 +153,8 @@ public final class OnboardingModel {
     public var steps: [OnboardingStep] {
         OnboardingFlow.steps(
             hasWhoopStepWrites: hasWhoopStepWrites || step == .whoopWrites,
-            showsTrial: showsTrial || step == .trial
+            showsTrial: showsTrial || step == .trial,
+            startsOnSample: startsOnSample
         )
     }
 
@@ -174,6 +187,8 @@ public final class OnboardingModel {
             case .appleWatch: return .continueWithAppleWatch
             case .whoop: return connection.isConnected ? .continueWithWhoop : .connect
             }
+        case .health where startsOnSample:
+            return .useMyData
         case .health:
             return healthAccess.requested == false ? .allowHealth : .next
         case .notifications:
@@ -203,7 +218,7 @@ public final class OnboardingModel {
         switch primaryAction {
         case .allowHealth, .allowNotifications, .startTrial, .unlock:
             true
-        case .next, .connect, .continueWithWhoop, .continueWithAppleWatch, .finish:
+        case .next, .connect, .continueWithWhoop, .continueWithAppleWatch, .useMyData, .finish:
             false
         }
     }
@@ -217,12 +232,14 @@ public final class OnboardingModel {
     // MARK: - 前进与后退
 
     /// 下一步（Continue 与「以后再说」共用）。最后一屏是空操作；进行中忽略。
+    /// The sample's flow has no last page with a button of its own: past its end, whichever page stands there, onboarding ends.
     public func advance() {
         guard !isBusy else { return }
-        guard let next = OnboardingFlow.next(after: step, hasWhoopStepWrites: hasWhoopStepWrites, showsTrial: showsTrial) else {
-            return
+        if let next = nextStep {
+            step = next
+        } else if startsOnSample {
+            Task { await finish() }
         }
-        step = next
     }
 
     /// 上一步。第一步是空操作。
@@ -244,6 +261,8 @@ public final class OnboardingModel {
             continueWithAppleWatch()
         case .allowHealth:
             await healthAccess.request()
+        case .useMyData:
+            await useMyData()
         case .allowNotifications:
             await allowNotifications()
         case .startTrial:
@@ -263,6 +282,27 @@ public final class OnboardingModel {
         } else {
             advance()
         }
+    }
+
+    // MARK: - From the sample day (D-UI-25)
+
+    /// "Continue" on the Health page behind "Use my data": Apple's sheet comes up, the history begins to be read, and the page goes on by
+    /// itself, whatever was answered there (iOS does not tell an app; Home says what it found).
+    public func useMyData() async {
+        guard startsOnSample, step == .health, !isBusy else { return }
+        await healthAccess.startUsing()
+        advance()
+    }
+
+    /// "Look around first": nothing is asked for, now or at a later launch (`HealthConsent`), and onboarding is over; Home goes on with the
+    /// same sample.
+    public func lookAround() async {
+        guard startsOnSample, step == .tour, !isBusy else { return }
+        settings.updatePreferences {
+            $0.healthChoice = .deferred
+            $0.notificationChoice = HealthConsent.notificationChoice(keeping: $0.notificationChoice)
+        }
+        await complete()
     }
 
     // MARK: - 夜间数据（R-P6-34）
@@ -352,9 +392,15 @@ public final class OnboardingModel {
 
     // MARK: - 收尾
 
-    /// 「Get started」：只调一次 `completeOnboarding()`；进行中与之后再点都忽略。
+    /// 「Get started」：只调一次 `completeOnboarding()`；进行中与之后再点都忽略。Only where the flow ends (`.finale`; from the sample, its last
+    /// page).
     public func finish() async {
-        guard step == .finale, !isFinishing else { return }
+        guard nextStep == nil else { return }
+        await complete()
+    }
+
+    private func complete() async {
+        guard !isFinishing else { return }
         isFinishing = true
         await onboarding.completeOnboarding()
     }
@@ -387,6 +433,12 @@ public final class OnboardingModel {
     /// The duplicate-steps step applies: Health reports WHOOP writing steps, in a build with WHOOP (the public build never names WHOOP).
     private var hasWhoopStepWrites: Bool {
         whoopAvailable && health.hasWhoopStepWrites
+    }
+
+    private var nextStep: OnboardingStep? {
+        OnboardingFlow.next(
+            after: step, hasWhoopStepWrites: hasWhoopStepWrites, showsTrial: showsTrial, startsOnSample: startsOnSample
+        )
     }
 
     private var previousStep: OnboardingStep? {

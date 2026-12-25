@@ -19,6 +19,7 @@ final class RecordingNotificationScheduler: NotificationScheduling, Notification
 
     func requestAuthorization() async {
         state.withLock { $0.permission = .allowed }
+        await UITestRequests.shared.askedForNotifications()
     }
 
     func permission() async -> NotificationPermission {

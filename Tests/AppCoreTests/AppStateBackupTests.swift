@@ -26,7 +26,7 @@ struct AppStateBackupTests {
             rhythmOverrides: RhythmOverrides(
                 go: Rhythm(readingMinutes: 40, walkingMinutes: 6), care: Rhythm(readingMinutes: 20, walkingMinutes: 10)
             ),
-            onboardingCompleted: true, notificationChoice: .requested, experimentEnabled: false
+            onboardingCompleted: true, notificationChoice: .requested, experimentEnabled: false, healthChoice: .requested
         )
         static let lifecycle = ExperimentLifecycleState(
             startedAt: Fixture.at(day: -180, hour: 20), modes: [.walkLength: .fixedHigh], streak: [.readingInterval: -2],
@@ -122,7 +122,7 @@ struct AppStateBackupTests {
         let targetStore = try Fixture.makeStore()
         let targetDefaults = makeDefaults()
         targetDefaults.defaults.set("42", forKey: EngineSeed.defaultsKey)
-        AppPreferences(onboardingCompleted: true, notificationChoice: .deferred).save(to: targetDefaults)
+        AppPreferences(onboardingCompleted: true, notificationChoice: .deferred, healthChoice: .deferred).save(to: targetDefaults)
 
         // 先表后 App Group（组合根的顺序）。
         _ = try await targetStore.importEnvelope(backup)
@@ -145,6 +145,7 @@ struct AppStateBackupTests {
         #expect(preferences.experimentEnabled == Source.preferences.experimentEnabled)
         #expect(preferences.onboardingCompleted)
         #expect(preferences.notificationChoice == .deferred)
+        #expect(preferences.healthChoice == .deferred, "what was said about Health on this installation")
         // 设备本地的键一个都没带过来。
         for key in Self.deviceLocalKeys {
             #expect(targetDefaults.defaults.object(forKey: key) == nil, "\(key) 不该随备份走")
@@ -247,12 +248,12 @@ struct AppStateBackupTests {
         #expect(NotificationReadiness.load(from: defaults) == [.acute])
     }
 
-    @Test("偏好：备份与本地只差引导完成、通知授权选择这两项本机字段时不写（unchanged）")
+    @Test("偏好：备份与本地只差引导完成、通知授权选择、健康选择这几项本机字段时不写（unchanged）")
     func preferencesDifferingOnlyInDeviceFieldsAreUnchanged() throws {
         let defaults = makeDefaults()
-        let local = AppPreferences(hidesAgeLine: true, onboardingCompleted: true, notificationChoice: .deferred)
+        let local = AppPreferences(hidesAgeLine: true, onboardingCompleted: true, notificationChoice: .deferred, healthChoice: .deferred)
         local.save(to: defaults)
-        let backup = AppPreferences(hidesAgeLine: true, onboardingCompleted: false, notificationChoice: .requested)
+        let backup = AppPreferences(hidesAgeLine: true, onboardingCompleted: false, notificationChoice: .requested, healthChoice: .requested)
         let state = ExportEnvelope.AppState(preferences: try JSONEncoder().encode(backup))
         #expect(AppStateBackup.restore(state, into: defaults).preferences == .unchanged)
         #expect(AppPreferences.load(from: defaults) == local)

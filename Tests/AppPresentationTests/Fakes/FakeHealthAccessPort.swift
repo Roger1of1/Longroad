@@ -22,6 +22,31 @@ final class FakeHealthAccessPort: HealthAccessPort {
         if requested != nil { requested = true }
     }
 
+    func startUsingHealth() async {
+        calls.append("startUsingHealth")
+        if holdsStart {
+            await withCheckedContinuation { heldStarts.append($0) }
+        }
+        onStart?()
+        if requested != nil { requested = true }
+    }
+
+    // MARK: - Apple's sheet ("Use my data", D-UI-25)
+
+    /// While true, `startUsingHealth` waits after its call is recorded, as while Apple's sheet is up, until `releaseStart()`.
+    @ObservationIgnored var holdsStart = false
+    /// What the reading finds once the sheet is answered.
+    @ObservationIgnored var onStart: (() -> Void)?
+    @ObservationIgnored private var heldStarts: [CheckedContinuation<Void, Never>] = []
+
+    func releaseStart() {
+        let held = heldStarts
+        heldStarts = []
+        for continuation in held {
+            continuation.resume()
+        }
+    }
+
     func reloadHealthFacts() async {
         calls.append("reloadHealthFacts")
     }

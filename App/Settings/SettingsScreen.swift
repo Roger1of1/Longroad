@@ -128,6 +128,7 @@ private struct SettingsRootPage: View {
     let todayTier: StatusTier?
     let open: (SettingsRoute) -> Void
 
+    @State private var showsHowItWorks = false
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -137,12 +138,35 @@ private struct SettingsRootPage: View {
             title: Text("common.settings"),
             identifier: AccessibilityID.Settings.screen
         ) {
+            if SceneHome.isChosen {
+                howItWorks
+            }
             ForEach(
                 SettingsSection.sections(for: environment.entitlement, purchasesAvailable: environment.purchasesAvailable), id: \.self
             ) { section in
                 content(for: section)
             }
         }
+        .fullScreenCover(isPresented: $showsHowItWorks) {
+            HowItWorksScreen { showsHowItWorks = false }
+        }
+        #if DEBUG
+        .onAppear {
+            if DebugLaunchScreen.current == .howItWorks { showsHowItWorks = true }
+        }
+        #endif
+    }
+
+    /// "How it works" (D-UI-25, the plan's 3.9), before everything else: the sample day with its three choices, full screen. On a card of
+    /// its own, without a head: it is one row. The public build draws the classic Home, which the page does not explain.
+    private var howItWorks: some View {
+        NotebookCard(seed: SettingsCardSeed.howItWorks, top: 4, bottom: 4, endsWithRuledRow: true) {
+            RuledRow(mark: .slope, title: Text("settings.howItWorks"), showsChevron: true) {
+                showsHowItWorks = true
+            }
+            .accessibilityIdentifier(AccessibilityID.Settings.howItWorks)
+        }
+        .padding(.top, NotebookMetrics.pieceSpacing)
     }
 
     @ViewBuilder

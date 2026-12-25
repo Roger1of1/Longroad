@@ -282,6 +282,11 @@ public enum NotebookMotion {
         public static let dissolve = MotionCurve.easeOut(0.35)
         /// The same with Reduce Motion: a plain fade.
         public static let reducedDissolve = MotionCurve.easeOut(0.2)
+        /// The person's own first picture takes the sample's place: their page fades in over it, slowly enough to be seen happening.
+        public static let ownDay = MotionCurve.easeOut(0.6)
+        /// The same with Reduce Motion, and every other change between the two pages (a focus session, which has the person's own; the
+        /// store's first answer at a launch).
+        public static let pageChange = MotionCurve.easeOut(0.2)
     }
 
     // MARK: - Reduce Motion

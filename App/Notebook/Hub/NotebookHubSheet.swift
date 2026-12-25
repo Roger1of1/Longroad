@@ -36,10 +36,13 @@ struct NotebookHubSheet: View {
     let now: @Sendable () -> Date
     /// Home's frame at a moment (layout, readouts): the hub shows the same readouts Home's Notes does.
     let homeFrame: (Date) -> HomeFrame
+    /// The moment the pages opened from here stand at instead of the clock's (a sample day: `HomeDetailSheet.fixedTime`); nil on Home.
+    var fixedTime: Date? = nil
     let onClose: () -> Void
 
     @State private var tab: NotebookHubTab = NotebookHubSheet.startingTab
     @State private var detail: HomeDetailRoute?
+    @Environment(\.sampleMark) private var sampleMark
 
     /// The tab the hub opens on: Today; DEBUG's `-DVScreen notebookWeek` opens the week.
     private static var startingTab: NotebookHubTab {
@@ -74,7 +77,7 @@ struct NotebookHubSheet: View {
         .presentationDragIndicator(.hidden)
         .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Notebook.sheet))
         .sheet(item: $detail) { route in
-            HomeDetailSheet(page: route.page, scene: scene, readouts: readouts, now: now) {
+            HomeDetailSheet(page: route.page, scene: scene, readouts: readouts, now: now, fixedTime: fixedTime) {
                 detail = nil
             }
         }
@@ -111,10 +114,13 @@ struct NotebookHubSheet: View {
                     .notebookText(.pageTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                TimelineView(.everyMinute) { context in
-                    Text(AppClock.shown(context.date), format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
-                        .notebookText(.headerLabel)
-                        .fixedSize(horizontal: false, vertical: true)
+                if let sampleMark {
+                    headerStamp(Text(sampleMark.key))
+                        .accessibilityIdentifier(AccessibilityID.Sample.detailsStamp)
+                } else {
+                    TimelineView(.everyMinute) { context in
+                        headerStamp(Text(AppClock.shown(context.date), format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                    }
                 }
             }
             .padding(.leading, NotebookMetrics.textLeading)
@@ -130,6 +136,13 @@ struct NotebookHubSheet: View {
                 .padding(.top, 8)
                 .accessibilityHidden(true)
         }
+    }
+
+    /// What stands beside the title: today's date, or that this is a sample day.
+    private func headerStamp(_ text: Text) -> some View {
+        text
+            .notebookText(.headerLabel)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// "Today" and "Last 7 days": side by side while they fit, under one another when the text is large. The words are 24 pt apart
