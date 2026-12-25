@@ -61,6 +61,12 @@ extension WidgetFacts {
         }
     }
 
+    /// The lines while a focus session runs. Without a known end they are the Live Activity's words (`WidgetCopy.focusing`, `exercising`).
+    enum Focus {
+        static let until = LocalizedCopy(en: "Focus until {X}", zhHans: "专注到 {X}")
+        static let walkUntil = LocalizedCopy(en: "Walk until {X}", zhHans: "走到 {X}")
+    }
+
     /// Why he looks so, cause first: "you", because nobody was sure that the old man was meant to be them.
     enum Why {
         static let childSleptHours = LocalizedCopy(en: "Slept {A}, so you’re a kid", zhHans: "睡了 {A}，像小孩")
@@ -183,6 +189,8 @@ extension WidgetFacts {
         CopyEntry("widget.number.night", Number.night),
         CopyEntry("widget.number.recovery", Number.recovery),
         CopyEntry("widget.number.steps", Number.steps),
+        CopyEntry("widget.focus.until", Focus.until),
+        CopyEntry("widget.focus.walkUntil", Focus.walkUntil),
     ]
 
     /// The words by the sky's piece.

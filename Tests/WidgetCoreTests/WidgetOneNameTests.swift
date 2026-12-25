@@ -85,6 +85,17 @@ struct WidgetOneNameTests {
         }
     }
 
+    /// Home rounds a stretch's end to five minutes and says so; the widget gives the minute it is planned for.
+    @Test("A focus session: Home's headline without its \"about\"")
+    func focusSession() throws {
+        for (copy, key) in [(WidgetFacts.Focus.until, "focus.until %@"), (WidgetFacts.Focus.walkUntil, "focus.walk.until %@")] {
+            let english: String = try AppCatalogue.value(key, .en)
+            let chinese: String = try AppCatalogue.value(key, .zhHans)
+            #expect(copy.en == english.replacingOccurrences(of: "about %@", with: "{X}"), "\(english)")
+            #expect(copy.zhHans == chinese.replacingOccurrences(of: "大约 %@", with: " {X}"), "\(chinese)")
+        }
+    }
+
     @Test("The person: the title of the page \"You today\"")
     func person() throws {
         for (copy, name) in [(WidgetFacts.Why.child, "child"), (WidgetFacts.Why.usualSelf, "middle"), (WidgetFacts.Why.old, "old")] {

@@ -17,6 +17,9 @@ public struct SceneWidgetEntry: Sendable, Equatable {
     public let focusActive: Bool
     /// 读段倒计时 / 走动段计时（`SceneFocusTimer.current(in:at:)`）；不在读 / 走段里为 nil。
     public let focusTimer: SceneFocusTimer?
+    /// What that session has the person do (`SceneWidgetFocus.session(at:timer:)`, 25 December 2026, D-UI-25): the widget says it in the
+    /// day's sentence's place. nil: none runs, or a placeholder.
+    public let session: WidgetFacts.Session?
     /// 非 nil = 画的是占位线稿。
     public let placeholder: SceneWidgetPlaceholder?
     /// The words in the Home Screen widget's sky and what a touch on him does (`SceneWidgetTimeline.withWords`, 25 December 2026);
@@ -30,6 +33,7 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         showsAgeLine: Bool,
         focusActive: Bool,
         focusTimer: SceneFocusTimer?,
+        session: WidgetFacts.Session? = nil,
         placeholder: SceneWidgetPlaceholder?,
         line: WidgetLine? = nil
     ) {
@@ -38,6 +42,7 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         self.showsAgeLine = showsAgeLine
         self.focusActive = focusActive
         self.focusTimer = focusTimer
+        self.session = session
         self.placeholder = placeholder
         self.line = line
     }
@@ -116,11 +121,13 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         line == nil && placeholder == nil && !parameters.ageLine.isEmpty
     }
 
-    /// 字幕位置的一行（规格 10.6「字幕行」）：年龄行 > 占位句（锁定时是锁定句）> 字幕；都没有为 nil。
+    /// 字幕位置的一行（规格 10.6「字幕行」）：年龄行 > 占位句（锁定时是锁定句）> the focus session's line > 字幕；都没有为 nil。
     /// 字幕按家族与语言截断到 `maxSubtitleCharacters`（`SceneConstants.Scene.Subtitle.maxSmall(_:)` / `maxMedium(_:)`），
     /// 年龄行与占位句不截（它们短且必须完整）。年龄行与字幕是 app 进程渲染好的字；占位句按 `language` 渲染（阶段 5 copy-en）。None on a widget
     /// with words in its sky (`line`): they are its one line.
-    public func caption(maxSubtitleCharacters: Int, language: CopyLanguage) -> SceneWidgetCaption? {
+    public func caption(
+        maxSubtitleCharacters: Int, calendar: Calendar = .autoupdatingCurrent, language: CopyLanguage
+    ) -> SceneWidgetCaption? {
         guard line == nil else { return nil }
         if showsAgeLine, placeholder == nil {
             return .ageLine(parameters.ageLine)
@@ -128,7 +135,8 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         if let placeholder {
             return .placeholder(placeholder.message(language: language))
         }
-        let subtitle = SceneWidgetCaption.truncated(parameters.subtitle, to: maxSubtitleCharacters)
+        let day: String = session.map { WidgetFacts.line($0, calendar: calendar, language: language) } ?? parameters.subtitle
+        let subtitle = SceneWidgetCaption.truncated(day, to: maxSubtitleCharacters)
         return subtitle.isEmpty ? nil : .subtitle(subtitle)
     }
 }

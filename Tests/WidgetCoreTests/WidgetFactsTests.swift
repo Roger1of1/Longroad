@@ -284,6 +284,52 @@ struct WidgetFactsTests {
         #expect(line(Fixture.at(hour: 23.95)) == "Low energy until 12 AM")
     }
 
+    // MARK: - A focus session
+
+    /// An outside review of 25 December 2026: over somebody who sat and read, the line said "Take a 25-min walk".
+    @Test("While a focus session runs the line is the session's, in the morning too; a touch leaves it, names the sky and the hill, and says nothing of last night")
+    func aFocusSession() {
+        let end = Fixture.at(hour: 10 + 22.0 / 60)
+        let sessions: [(session: WidgetFacts.Session, en: String, zh: String)] = [
+            (.focusing(until: end), "Focus until 10:22 AM", "专注到 10:22"), (.focusing(until: nil), "Focusing", "专注中"),
+            (.walking(until: end), "Walk until 10:22 AM", "走到 10:22"), (.exercising, "Exercising", "在运动"),
+        ]
+        let readout = Self.readout(percent: -12, steps: (5_800, 8_000))
+        let pictures: [SceneParameters] = [
+            Self.picture(slope: .care, advice: Self.walk, age: .old, cause: .sleepLength, readout: readout),
+            Self.picture(slope: .care, advice: .easyDay, age: .middle, cause: .usual, readout: readout),
+            Self.picture(slope: .care, says: "Reconnect WHOOP", readout: readout), Self.picture(slope: .care, readout: readout),
+        ]
+        for (session, en, zh) in sessions {
+            for (index, picture) in pictures.enumerated() {
+                for morning in [true, false] {
+                    func said(_ language: CopyLanguage) -> WidgetFacts.Saying {
+                        WidgetFacts.saying(
+                            picture, session: session, isMorning: morning, energyUntil: Fixture.at(hour: 14), at: Fixture.at(hour: 10),
+                            calendar: Fixture.calendar, language: language
+                        )
+                    }
+                    let english = said(.en)
+                    #expect(english.rest == WidgetFacts.Words(line: en) && english.about == nil, "\(en), picture \(index)")
+                    #expect(
+                        english.answer == WidgetFacts.Words(line: en, energy: "High energy", recovery: "7-night recovery: low"),
+                        "\(en), picture \(index)"
+                    )
+                    #expect(said(.zhHans).rest.line == zh, "\(zh), picture \(index)")
+                }
+            }
+            // Before the first settled night the picture has no reading: nothing to touch, whatever the day's words would be.
+            for words in [nil, "Waiting on sleep data"] {
+                let blank = Self.picture(weather: nil, says: words, sketch: [.dashedGround, .emptySky])
+                let saying = WidgetFacts.saying(
+                    blank, session: session, isMorning: false, energyUntil: nil, at: Fixture.at(hour: 10), calendar: Fixture.calendar,
+                    language: .en
+                )
+                #expect(saying.rest.line == en && saying.answer == nil, "\(en)")
+            }
+        }
+    }
+
     // MARK: - After a touch
 
     @Test("One touch names the whole picture: the number along the top, energy by the sky's piece, recovery in the hill")

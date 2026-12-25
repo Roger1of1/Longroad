@@ -90,7 +90,8 @@ Three people who had never seen the app were shown the widget alone: "a sticker"
 [2026-12-24-clear-first-minute.md](../plans/2026-12-24-clear-first-minute.md), sections 3.8 and 3.13).
 
 - **At rest one line** stands along the top: last night until eleven o'clock ("Slept 5 h 50, so you look old"), then the day's
-  sentence in Home's words. Under it (medium: beside it) "Tap for more", until three touches were answered.
+  sentence in Home's words. Under it (medium: beside it) "Tap for more", until three touches were answered. While a focus session runs the
+  line is the session's ("Focus until 10:22 AM"), and a touch leaves it.
 - **One touch, ten seconds.** On him or on the line: the line becomes the person's number beside their usual ("Slept 5 h 50, usually
   7 h 36"), "Medium energy" stands by the sky's piece, "7-night recovery: low" in the hill. A touch anywhere else opens the app. While
   the answer stands there is no control, and a touch anywhere opens the app on what the line at rest was about

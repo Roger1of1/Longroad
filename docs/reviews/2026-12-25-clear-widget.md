@@ -105,6 +105,9 @@ Each finding was checked against the code first.
    cuts the rest. And where this morning's sleep is on record and only has to settle, the first sentence stays: whoever wore the watch is not told to.
    *Left.* The scene service cannot know whether a WHOOP is connected before its first cycle is in; for those minutes, in the Internal build, the words
    are the watch's.
+3. **Over somebody who sat and read, the line advised a walk.** True, on the painted widget too, beside "End focus". Now the line is the session's
+   (`SceneWidgetEntry.session`): "Focus until 10:22 AM", "Walk until 10:32 AM", to the minute because the stretch is planned; "Focusing" where the
+   picture does not know the end, "Exercising" in a workout. A touch leaves the line, names the sky and the hill, and says nothing of last night.
 
 ## Checks
 
@@ -169,6 +172,8 @@ With the Beta (the build people get) and then, for points 3 and 4, the Internal 
     widget or on Home ("Last night: Waiting"), and no "you look old" from the day before.
 13. **The first day, before any night has settled** (a phone that has never worn a watch to bed): in the morning the widget says "Waiting on sleep
     data", after 14:00 "Wear your watch to bed", without the app having been opened in between.
+14. **A focus session,** started in the app: the widget says "Focus until …" with the end of the stretch, "Walk until …" in the break, and the day's
+    line again after "End focus". The same on the Release build's widget, beside its button.
 
 ### If something does not hold
 

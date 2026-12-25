@@ -920,8 +920,12 @@ have none.
 
 **(f) The widget before the first settled night** says "Waiting on sleep data" until 14:00 and "Wear your watch to bed" / 今晚戴着表睡 from then on (Home's
 "Wear your watch tonight" is one letter longer than the small widget's line holds). Where this morning's sleep is on record and only has to settle, the
-first sentence stays. It names WHOOP only to somebody whose nights come from one. During a focus session its line is the session's. A time it names is
-never already past.
+first sentence stays. It names WHOOP only to somebody whose nights come from one. A time it names is never already past.
+
+During a focus session its line is the session's, whatever the hour: "Focus until 10:22 AM" / 专注到 10:22, "Walk until 10:32 AM" / 走到 10:32. The stretch is
+planned, so its end is said to the minute; Home, whose words follow the clock, says "about 10:20 AM". Where no end is known, and in a workout, "Focusing" and
+"Exercising", the Live Activity's words. A touch leaves this line and names the sky and the hill, and says nothing of last night. The painted widget's caption
+is the session's as well.
 
 **(g) No means no, in every state:** nothing reads Health before the first screen is answered, nor after "Look around first", a deletion and an unlock of
 the phone included. Whoever refuses in Apple's sheet reads "No nights found yet" with "What do I need?", not "Add your birthday and sex". Whoever allows

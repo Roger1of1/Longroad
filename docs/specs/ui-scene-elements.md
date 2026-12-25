@@ -1937,6 +1937,8 @@ their angle, where 18° from edge to edge would cross most of its height.
 **画面上**：
 - 场景底部一行字，多数日子是空的。
 - 组件：纸色胶囊，caption2 粗体，1 行，最小缩放 0.7，privacySensitive。它和年龄行、占位句共用这个位置，优先级为 年龄行 > 占位句 > 字幕。超长时按字素截断，末位换成「…」。
+- While a focus session runs the widgets show the session's line in the subtitle's place (25 December 2026, D-UI-25): "Focus until 10:22 AM",
+  "Walk until 10:32 AM", without a known end "Focusing", in a workout "Exercising" (`WidgetFacts.line(_:calendar:language:)`).
 - app 屏：底部叠层行（subheadline、次要色、privacySensitive），会被其它提示抢位（见「app 屏叠层行」）。
 
 **代表什么**：内容只能是三类：第 8 节的日动作（A / B / C / D / E 巩固句）、第 9.2 节的中性观察句（第一版没有）、系统状态句。急性层的任何状态都不写字幕行。
