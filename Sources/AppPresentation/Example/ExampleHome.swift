@@ -7,17 +7,19 @@ import os
 import SceneEngine
 import VitalsCore
 
-/// "See an example" (Roger, 31 October 2026): a full Home on sample data, for anyone who has no nights of their own yet. App
-/// Review's reviewers usually have no Apple Watch with sleep history, and without data the app shows only its first-run sketch
-/// (guideline 2.1). The option is visible and documented (guideline 2.5.19 rules out hidden features): a pen link on the
-/// night-data page of onboarding and on Home until its first settled picture (`ExampleEntry`), and it is named in the review
-/// notes. It works the same in Release, Beta and Internal.
+/// A full Home on sample data, for anyone who has no nights of their own yet. App Review's reviewers usually have no Apple Watch
+/// with sleep history, and without data the app has nothing of the person's to draw (guideline 2.1). It is visible and documented
+/// (guideline 2.5.19 rules out hidden features) and named in the review notes. Two screens show it:
+///
+/// - **The scene Home's sample day** (D-UI-25, 24 December 2026; `SampleHomeScreen` in the app): the first screen of a fresh
+///   install, and Home until the person's own first picture, on one of three days (`SampleDay`).
+/// - **"See an example"** (Roger, 31 October 2026; `ExampleHomeScreen`), where Home is the classic one: a pen link on the
+///   night-data page of onboarding and on Home until its first settled picture (`ExampleEntry`), on one of two (`ClassicDay`).
 ///
 /// This object answers every port Home's two models read (`sceneModel()`, `readoutsModel()`) from one `ExampleDay`: the
-/// picture with the walking figure, the verdict, the summary, Notes, and the four detail pages with their charts, on a calm day
-/// (`Day.calm`) or a steep, rainy one (`Day.steepRain`), each at one moment of today (`instant(for:on:calendar:)`: 10:30 and
-/// 15:00 local time). The person in it wears an Apple Watch at night (the App Store build has no other source), has Longroad
-/// unlocked, keeps the default preferences and was born on 20 May 1986.
+/// picture with the walking figure, the verdict, the summary, Notes, and the detail pages with their charts, each day at one
+/// moment of today (`instant(for:on:calendar:)`). The person in it is `ExamplePerson`: an Apple Watch at night (the App Store
+/// build has no other source), Longroad unlocked, the default preferences.
 ///
 /// **Read-only by construction.** It holds no store, no HealthKit source, no notification scheduler, widget reloader, Live
 /// Activity presenter, background scheduler or App Store connection, and it never reaches the composition root: the example
@@ -30,28 +32,23 @@ import VitalsCore
 @MainActor
 public final class ExampleHome {
 
-    /// The two days the example shows.
-    public enum Day: String, Sendable, CaseIterable {
-        /// A calm day: Steady's flat ground, a clear sky clouding over in the afternoon, body age on par (`ExampleDay.Script.calibrated`).
-        case calm
-        /// A steep, rainy day: a Recover day after a short night, rain now and again this evening (`ExampleDay.Script.steepRain`).
-        case steepRain
+    /// The days there are to show, by the screen that shows them.
+    public enum Day: Sendable, Hashable, CaseIterable {
+        /// The classic Home's example.
+        case classic(ClassicDay)
+        /// The scene Home's sample.
+        case sample(SampleDay)
 
-        /// The other day (the example's switch).
-        public var other: Day {
-            switch self {
-            case .calm: .steepRain
-            case .steepRain: .calm
-            }
-        }
+        public static let allCases: [Day] = ClassicDay.allCases.map(Day.classic) + SampleDay.allCases.map(Day.sample)
 
         /// The local time of day the example stands at (`ExampleHome.instant(for:on:calendar:)`): the scripts count their times
         /// from it, so the calm day woke at 7:00 and goes to bed about 23:30, and the steep, rainy day woke at 7:30 after a short
-        /// night and goes to bed about 23:00, whatever time it is when the example is opened.
+        /// night and goes to bed about 23:00, whatever time it is when the example is opened. The three sample days share one
+        /// moment, so their light is the same and any two pictures of them compare.
         public var timeOfDay: (hour: Int, minute: Int) {
             switch self {
-            case .calm: (10, 30)
-            case .steepRain: (15, 0)
+            case .classic(.calm), .sample: (10, 30)
+            case .classic(.steepRain): (15, 0)
             }
         }
 
@@ -59,11 +56,30 @@ public final class ExampleHome {
         public var script: ExampleDay.Script {
             var script: ExampleDay.Script
             switch self {
-            case .calm: script = .calibrated
-            case .steepRain: script = .steepRain
+            case .classic(.calm): script = .calibrated
+            case .classic(.steepRain): script = .steepRain
+            case .sample(.rested): script = .rested
+            case .sample(.usual): script = .usual
+            case .sample(.wornOut): script = .wornOut
             }
             script.nightSource = .appleWatch
             return script
+        }
+    }
+
+    /// The two days of the classic Home's example.
+    public enum ClassicDay: String, Sendable, CaseIterable {
+        /// A calm day: Steady's flat ground, a clear sky clouding over in the afternoon (`ExampleDay.Script.calibrated`).
+        case calm
+        /// A steep, rainy day: a Recover day after a short night, rain now and again this evening (`ExampleDay.Script.steepRain`).
+        case steepRain
+
+        /// The other day (the example's switch).
+        public var other: ClassicDay {
+            switch self {
+            case .calm: .steepRain
+            case .steepRain: .calm
+            }
         }
     }
 
@@ -89,11 +105,6 @@ public final class ExampleHome {
 
     /// The `UserDefaults` domain of the example's session-end prompt memory (`ratingMemory`); never written (see the type).
     public static let defaultsSuiteName = "com.longroad.app.example"
-
-    /// The example's person: born on 20 May 1986 (Home's body age compares with the actual age), nothing else from Health.
-    public static let healthFacts = HealthProfileFacts(
-        sex: nil, dateOfBirth: DateComponents(year: 1986, month: 5, day: 20), menstrualCycleLengthDays: nil
-    )
 
     public let day: Day
     /// The moment the example stands at; its clock does not move (`sceneModel()`, `readoutsModel(calendar:)`).
@@ -300,7 +311,7 @@ extension ExampleHome: WhoopConnectionPort {
 // MARK: - Health
 
 extension ExampleHome: HealthAccessPort {
-    public var healthFacts: HealthProfileFacts? { Self.healthFacts }
+    public var healthFacts: HealthProfileFacts? { ExamplePerson.healthFacts }
     public var needsProfile: Bool { false }
     public var hasWhoopStepWrites: Bool { false }
 
@@ -379,7 +390,7 @@ extension ExampleHome: InsightsPort {
         preferences.bodyAgeOptOut ? nil : sample.ageWeekly
     }
 
-    /// The scripted records (none in "See an example"); nothing is backfilled, the example writes nothing.
+    /// The scripted records (none on the classic example's two days); nothing is backfilled, the example writes nothing.
     public func figureAgeRecords(backfilling: Bool) async -> [FigureAgeShadow] {
         preferences.bodyAgeOptOut ? [] : sample.figureAgeRecords
     }

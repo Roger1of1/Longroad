@@ -16,19 +16,28 @@ for the Mac round and is listed at the end.
 
 ## State
 
-- **Done:** this note.
-- **Next, in order:** the three sample days with their test per day; `SampleStatus`; `HealthChoice` and the one way to start reading Health; the sample
-  page itself; the Health page behind "Use my data"; "What do I need?"; the row in Settings; the launch arguments and UI tests for each state.
+- **Done:** the three sample days as data, one story each, with a test for each thing a touch can read.
+- **Next, in order:** `SampleStatus` and the page's plan; `HealthChoice` and the one way to start reading Health; the Health page behind "Use my data";
+  "What do I need?"; the row in Settings; the launch arguments; the sample page itself; UI tests for each state.
 - **Open:** nothing yet.
 
 ## Decisions
 
 Chosen here because the plan does not say.
 
+- **One person, one body age.** The five example days (three samples, two of the classic example) are the same person's (`ExamplePerson`), and the body age
+  on each is worked out by the real formula from their measurements. A typed-in number would contradict the formula at its next change.
+- **Worn out has one cause a night can show.** Woken at 5:30 after 5 h 50 min asleep, the second short night; the hill is steep because all seven nights are
+  under the usual, which the test holds.
+- **The day's sentence is the action engine's own** (`ActionCopy`), so the samples follow any later change of its words.
+- **Two closed sets of days** (`ExampleHome.ClassicDay`, `SampleDay`) in place of one list: neither screen can be asked for a day it does not have.
+
 ## Checks
 
 | Commit | Command | Result |
 |---|---|---|
+| the sample days | package built for real on Linux (scratch), `ExampleHomeTests`, `ExampleSampleDayTests` | 19 tests passed |
+| the sample days | type-check: AppPresentation, AppPresentationTests, app debug | 0 errors, 0 warnings |
 
 ## For the Mac round and the phone
 

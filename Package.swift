@@ -170,9 +170,10 @@ let package = Package(
         .testTarget(
             name: "AppPresentationTests",
             // 2026-10-10（E4）：加 AgeEngine（`Readouts/` 的测试造 `BaselineAgeEstimate`、核对 `CalibrationGate` 与 `AgeLineFormatter`）。
+            // 25 December 2026 (D-UI-25): ActionEngine, for the sample days' sentence (`ActionCopy`).
             dependencies: [
                 "AppPresentation", "AppCore", "Ingestion", "Storage", "SceneEngine", "FocusSession", "Experiment", "VitalsCore", "WhoopClient",
-                "Insights", "AgeEngine",
+                "Insights", "AgeEngine", "ActionEngine",
                 "TestSupport",
             ]
         ),

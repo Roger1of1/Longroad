@@ -8,11 +8,12 @@ import Testing
 import VitalsCore
 @testable import AppPresentation
 
-/// "See an example" (Roger, 31 October 2026): the sample day is deterministic, stands at one ordinary moment of the day and has
-/// plausible values; Home's two models read all of it (Home, Notes and the four detail pages) without a single write, and nothing
-/// lands in the defaults domain it is given; every write a port offers is refused and changes nothing; the person in it is an
-/// Apple Watch user (no WHOOP anywhere); Home offers it only until its first settled picture. The calendar is UTC on the readout
-/// fixtures' day (9 October 2026), the language English.
+/// The sample days, the classic Home's two ("See an example", Roger, 31 October 2026) and the scene Home's three (D-UI-25,
+/// 24 December 2026): a day is deterministic, stands at one ordinary moment of the day and has plausible values; Home's two models
+/// read all of it (Home, Notes and the detail pages) without a single write, and nothing lands in the defaults domain it is given;
+/// every write a port offers is refused and changes nothing; the person in it is an Apple Watch user (no WHOOP anywhere). The
+/// classic Home offers its example only until its first settled picture. What the three days say is `ExampleSampleDayTests`. The
+/// calendar is UTC on the readout fixtures' day (9 October 2026), the language English.
 @Suite("See an example: ExampleDay and ExampleHome")
 @MainActor
 struct ExampleHomeTests {
@@ -77,7 +78,7 @@ struct ExampleHomeTests {
 
     // MARK: - Determinism, the moment and plausibility
 
-    @Test("Deterministic: the same day, instant, calendar and language give the same sample; the two days differ")
+    @Test("Deterministic: the same day, instant, calendar and language give the same sample; no two days are alike")
     func deterministic() throws {
         let calendar = try Self.calendar()
         for day in ExampleHome.Day.allCases {
@@ -86,18 +87,25 @@ struct ExampleHomeTests {
             let second = ExampleDay.make(day.script, at: at, calendar: calendar, language: .en)
             #expect(first == second, "\(day)")
         }
-        let calm = ExampleDay.make(ExampleHome.Day.calm.script, at: try Self.instant(.calm), calendar: calendar, language: .en)
-        let rain = ExampleDay.make(ExampleHome.Day.steepRain.script, at: try Self.instant(.calm), calendar: calendar, language: .en)
-        #expect(calm != rain)
-        #expect(ExampleHome.Day.calm.other == .steepRain && ExampleHome.Day.steepRain.other == .calm)
+        let at = try Self.instant(.classic(.calm))
+        let days: [ExampleDay] = ExampleHome.Day.allCases.map { ExampleDay.make($0.script, at: at, calendar: calendar, language: .en) }
+        #expect(days.count == 5)
+        for (index, day) in days.enumerated() {
+            #expect(days[(index + 1)...].allSatisfy { $0 != day }, "\(ExampleHome.Day.allCases[index])")
+        }
+        #expect(ExampleHome.ClassicDay.allCases.map(\.other) == [.steepRain, .calm])
     }
 
-    @Test("One ordinary moment: the calm day at 10:30 (woken 7:00, bed 23:30), the steep, rainy day at 15:00 (woken 7:30, bed 23:00); the models' clock holds it")
+    @Test("One ordinary moment: the calm day and the three sample days at 10:30 (bed 23:30), the steep, rainy day at 15:00 (woken 7:30, bed 23:00); the models' clock holds it")
     func standsAtOneMoment() async throws {
         let calendar = try Self.calendar()
         let expected: [ExampleHome.Day: (now: [Int], wake: [Int], bed: [Int])] = [
-            .calm: ([10, 30], [7, 0], [23, 30]),
-            .steepRain: ([15, 0], [7, 30], [23, 0]),
+            .classic(.calm): ([10, 30], [7, 0], [23, 30]),
+            .classic(.steepRain): ([15, 0], [7, 30], [23, 0]),
+            .sample(.rested): ([10, 30], [7, 0], [23, 30]),
+            .sample(.usual): ([10, 30], [7, 0], [23, 30]),
+            // Woken early: the short night's one cause.
+            .sample(.wornOut): ([10, 30], [5, 30], [23, 30]),
         ]
         let domain = try Domain()
         defer { domain.remove() }
@@ -115,7 +123,7 @@ struct ExampleHomeTests {
         }
     }
 
-    @Test("Plausible values on both days: HRV, sleeping heart rate, sleep, bedtimes and steps in everyday ranges")
+    @Test("Plausible values on every day: HRV, sleeping heart rate, sleep, bedtimes and steps in everyday ranges")
     func plausible() throws {
         let calendar = try Self.calendar()
         for day in ExampleHome.Day.allCases {
@@ -141,8 +149,8 @@ struct ExampleHomeTests {
     @Test("The calm day's last seven days fill the Notebook's ledger: sleep and steps with a usual, a short night, a low day, one missing night")
     func calmDayLedger() throws {
         let calendar = try Self.calendar()
-        let now = try Self.instant(.calm)
-        let sample = ExampleDay.make(ExampleHome.Day.calm.script, at: now, calendar: calendar, language: .en)
+        let now = try Self.instant(.classic(.calm))
+        let sample = ExampleDay.make(ExampleHome.Day.classic(.calm).script, at: now, calendar: calendar, language: .en)
         let today = LocalDay(date: now, calendar: calendar)
         let week = NotebookWeek.make(
             today: today, tiers: [:], sleep: sample.series(.sleepDuration, days: NotebookWeek.sleepRange(today: today)),
@@ -160,13 +168,13 @@ struct ExampleHomeTests {
         let days: [Double] = steps.values.compactMap { $0 }
         #expect(days.contains { $0 < 5_000 } && days.contains { $0 > 11_000 }, "a low day and a long walk")
         // The steep, rainy day has neither series: its ledger keeps the recovery row only.
-        let rain = ExampleDay.make(ExampleHome.Day.steepRain.script, at: now, calendar: calendar, language: .en)
+        let rain = ExampleDay.make(ExampleHome.Day.classic(.steepRain).script, at: now, calendar: calendar, language: .en)
         #expect(rain.series[.sleepDuration] == nil && rain.series[.steps] == nil)
     }
 
     // MARK: - Read-only
 
-    @Test("Home and all four detail pages read without a single write; nothing lands in the defaults domain")
+    @Test("Home and all its detail pages read without a single write; nothing lands in the defaults domain")
     func readsWithoutWriting() async throws {
         let domain = try Domain()
         defer { domain.remove() }
@@ -189,7 +197,7 @@ struct ExampleHomeTests {
         defer { domain.remove() }
         let heard = Heard()
         let home = ExampleHome(
-            day: .calm, at: try Self.instant(.calm), calendar: try Self.calendar(), language: .en, defaults: domain.shared
+            day: .classic(.calm), at: try Self.instant(.classic(.calm)), calendar: try Self.calendar(), language: .en, defaults: domain.shared
         ) {
             heard.writes.append($0)
         }
@@ -240,7 +248,7 @@ struct ExampleHomeTests {
     func startFocusStartsNothing() async throws {
         let domain = try Domain()
         defer { domain.remove() }
-        let home = try Self.strictHome(.calm, domain: domain)
+        let home = try Self.strictHome(.classic(.calm), domain: domain)
         let scene = home.sceneModel()
         await scene.load()
         await scene.startFocus()
@@ -256,7 +264,7 @@ struct ExampleHomeTests {
     func calmDay() async throws {
         let domain = try Domain()
         defer { domain.remove() }
-        let home = try Self.strictHome(.calm, domain: domain)
+        let home = try Self.strictHome(.classic(.calm), domain: domain)
         let (scene, readouts) = try await Self.loadEverything(home)
         let drawn = try #require(scene.drawnSnapshot)
         #expect(scene.hasSettledSnapshot)
@@ -287,7 +295,7 @@ struct ExampleHomeTests {
     func steepRainyDay() async throws {
         let domain = try Domain()
         defer { domain.remove() }
-        let home = try Self.strictHome(.steepRain, domain: domain)
+        let home = try Self.strictHome(.classic(.steepRain), domain: domain)
         let (scene, readouts) = try await Self.loadEverything(home)
         let drawn = try #require(scene.drawnSnapshot)
         guard case .reading(let slope)? = readouts.slope(drawn: drawn, firstRun: false, hrv: readouts.series(.hrv)) else {

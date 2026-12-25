@@ -9,7 +9,7 @@ import SwiftUI
 ///
 /// - **What it shows:** Home itself (`HomePage`): the painted picture with the walking figure, the date, the verdict, the summary
 ///   line, Notes with the four readout entries and their four detail pages with the charts (`HomeDetailSheet`). A calm day by
-///   default (`ExampleHome.Day.calm`), a steep, rainy one a tap away.
+///   default (`ExampleHome.ClassicDay.calm`), a steep, rainy one a tap away.
 /// - **How it is marked:** "Example" in the header's margin, where Settings sits on Home (`ExampleHomeHeader`), and as the stamp
 ///   of every detail sheet (`marksExample`); the footer's first button says how to leave: "Back to my data" from Home, "Close
 ///   example" from onboarding (`ExampleHomeFooter`). VoiceOver's escape closes it too.
@@ -28,12 +28,23 @@ struct ExampleHomeScreen: View {
     let origin: ExampleEntry.Origin
     let onClose: () -> Void
 
-    /// The day shown; nil until the page first appears (`onAppear`).
-    @State private var shown: ExampleSession?
+    /// The day shown and its models; nil until the page first appears (`onAppear`).
+    @State private var shown: Shown?
     @State private var detail: HomeDetailRoute?
     @State private var notesExpanded = false
     @Environment(\.calendar) private var calendar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct Shown {
+        let day: ExampleHome.ClassicDay
+        let session: ExampleSession
+
+        @MainActor
+        init(day: ExampleHome.ClassicDay) {
+            self.day = day
+            session = ExampleSession(day: .classic(day))
+        }
+    }
 
     init(origin: ExampleEntry.Origin, onClose: @escaping () -> Void) {
         self.origin = origin
@@ -41,7 +52,7 @@ struct ExampleHomeScreen: View {
     }
 
     /// The calm day; DEBUG's `-DVScreen exampleRain` starts on the steep, rainy one (screenshot tour).
-    private static var firstDay: ExampleHome.Day {
+    private static var firstDay: ExampleHome.ClassicDay {
         #if DEBUG
         if DebugLaunchScreen.current == .exampleRain { return .steepRain }
         #endif
@@ -58,11 +69,11 @@ struct ExampleHomeScreen: View {
             }
             .sheet(item: $detail) { route in
                 if let shown {
-                    detailSheet(route, of: shown)
+                    detailSheet(route, of: shown.session)
                 }
             }
             .onAppear {
-                if shown == nil { shown = ExampleSession(day: Self.firstDay) }
+                if shown == nil { shown = Shown(day: Self.firstDay) }
             }
     }
 
@@ -77,30 +88,17 @@ struct ExampleHomeScreen: View {
     }
 
     /// The page reads its day once it is up, and again for each day switched to (`task(id:)` runs the latest `shown`).
-    private func page(_ shown: ExampleSession) -> some View {
+    private func page(_ shown: Shown) -> some View {
+        let session: ExampleSession = shown.session
         let chrome = HomeExampleChrome(
-            day: shown.home.day, time: shown.home.now, origin: origin, switchDay: switchDay, close: onClose
+            day: shown.day, time: session.home.now, origin: origin, switchDay: switchDay, close: onClose
         )
         return HomePage(
-            model: shown.scene, homeFrame: { date in frame(at: date, of: shown) }, homeLayout: { date in layout(at: date, of: shown) },
+            model: session.scene, homeFrame: { _ in session.frame(calendar: calendar) }, homeLayout: { _ in session.layout },
             notesExpanded: notesExpanded, mentionsWhoop: false, noted: nil, actions: actions, example: chrome
         )
         .modifier(HomePictureCover(hidesPicture: detail != nil))
-        .task(id: shown.home.day) {
-            await shown.scene.load()
-            await shown.readouts.load()
-        }
-    }
-
-    // MARK: - The frame
-
-    /// What the example's Home draws: at the example's moment whatever the schedule says (`scheduled` is not read), always
-    /// open, never in a session, and it never offers itself.
-    private func frame(at scheduled: Date, of shown: ExampleSession) -> HomeFrame {
-        HomeFrame.make(
-            scene: shown.scene, readouts: shown.readouts, chrome: shown.scene.chrome, access: .open, panel: nil, calendar: calendar,
-            at: shown.home.now, offersExample: false
-        )
+        .task(id: shown.day) { await session.load() }
     }
 
     /// A detail page of the example: at the example's moment, its stamp saying "Example".
@@ -112,10 +110,6 @@ struct ExampleHomeScreen: View {
             detail = nil
         }
         .environment(\.marksExample, true)
-    }
-
-    private func layout(at scheduled: Date, of shown: ExampleSession) -> HomeLayout.Layout {
-        HomeFrame.layout(readouts: shown.readouts, access: .open, panel: nil)
     }
 
     // MARK: - Actions
@@ -139,27 +133,7 @@ struct ExampleHomeScreen: View {
     private func switchDay() {
         guard let current = shown else { return }
         notesExpanded = false
-        shown = ExampleSession(day: current.home.day.other)
-    }
-}
-
-/// One day of the example and Home's two models over it.
-@MainActor
-private struct ExampleSession {
-    let home: ExampleHome
-    let scene: SceneScreenModel
-    let readouts: HomeReadoutsModel
-
-    /// `day` at its moment today, on the device's civil calendar (as the composition root's), in the app's language.
-    init(day: ExampleHome.Day) {
-        let calendar: Calendar = CivilCalendar.gregorian(from: .current)
-        let instant: Date = ExampleHome.instant(for: day, on: AppClock.now(), calendar: calendar)
-        let home = ExampleHome(
-            day: day, at: instant, calendar: calendar, language: AppLanguage.current, defaults: ExampleHome.appDefaults()
-        )
-        self.home = home
-        scene = home.sceneModel()
-        readouts = home.readoutsModel(calendar: calendar)
+        shown = Shown(day: current.day.other)
     }
 }
 
@@ -168,7 +142,7 @@ private struct ExampleSession {
 /// What Home draws in place of its own header and footer when it shows the example (`HomePage.example`), and the moment its
 /// picture stands at (`time`, `HomePicture.fixedTime`).
 struct HomeExampleChrome {
-    let day: ExampleHome.Day
+    let day: ExampleHome.ClassicDay
     let time: Date
     let origin: ExampleEntry.Origin
     let switchDay: () -> Void
