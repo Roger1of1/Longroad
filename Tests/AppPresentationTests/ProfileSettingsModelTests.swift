@@ -130,14 +130,14 @@ struct ProfileSettingsModelTests {
     func profileFactsStates() async {
         let notRead = ProfileFactsDisplay(facts: nil)
         #expect(notRead.sex == .notRead && notRead.birthYear == .notRead && notRead.cycle == .notRead)
-        #expect(notRead.showsCycle && !notRead.needsHealthDetails)
+        #expect(notRead.showsCycle && !notRead.needsHealthDetails && notRead.isEmpty)
 
         let missing = ProfileFactsDisplay(facts: HealthProfileFacts(sex: nil, dateOfBirth: nil, menstrualCycleLengthDays: nil))
         #expect(missing.sex == .missing && missing.birthYear == .missing && missing.cycle == .notModeled)
-        #expect(missing.needsHealthDetails)
+        #expect(missing.needsHealthDetails && missing.isEmpty, "refused, or not answered for: neither detail is known")
         // 生日只填了月日、没有年份：仍是没填。
         let noYear = ProfileFactsDisplay(facts: HealthProfileFacts(sex: .male, dateOfBirth: DateComponents(month: 5, day: 1), menstrualCycleLengthDays: nil))
-        #expect(noYear.birthYear == .missing && noYear.needsHealthDetails)
+        #expect(noYear.birthYear == .missing && noYear.needsHealthDetails && !noYear.isEmpty)
 
         let female = ProfileFactsDisplay(
             facts: HealthProfileFacts(sex: .female, dateOfBirth: DateComponents(year: 1990, month: 5, day: 1), menstrualCycleLengthDays: 28.5)

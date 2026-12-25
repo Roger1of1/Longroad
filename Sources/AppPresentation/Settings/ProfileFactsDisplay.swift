@@ -66,4 +66,12 @@ public struct ProfileFactsDisplay: Sendable, Equatable {
     public var needsHealthDetails: Bool {
         sex == .missing || birthYear == .missing
     }
+
+    /// Neither detail is known. While Health is put off that is because nobody has answered for them yet, so the You page says "not read yet"
+    /// and offers "Use my data"; with one of them known the person has answered before, and the page stays as it is.
+    public var isEmpty: Bool {
+        if case .value = sex { return false }
+        if case .value = birthYear { return false }
+        return true
+    }
 }

@@ -23,7 +23,7 @@ for the Mac round and is listed at the end.
   Home's model follows a first picture that is on its way (`followFirstPicture()`).
 - **Done, the app half:** the sample page on lane C's key row and page (`SampleHomeScreen`, `SampleDays`), the page before Apple's sheet (`UseMyDataPage`),
   "What do I need?" (`FirstRunNeedsPage`), the row in Settings, and the switch on Home (`SceneScreenContent.turnPage`).
-- **Done:** UI tests (`SampleDayTests`, 8 tests), the tour's 15 stops and 6 audits, on a launch scenario of their own (`homeLookingAround`) and a DEBUG count
+- **Done:** UI tests (`SampleDayTests`, 10 tests), the tour's 15 stops and 6 audits, on a launch scenario of their own (`homeLookingAround`) and a DEBUG count
   of what the system was asked for (`-DVRequestMark YES`). They are type-checked here and run only on a Mac.
 - **Done, last:** the advice in a sample day's report, the status that goes on following the history, and the old first run's words, links and rule taken out
   of the scene Home (see "Decisions").
@@ -43,7 +43,7 @@ Changed here because a line of the plan ends in them; each change is small and a
   comments that named the old first run in `HomeScenePage.swift`, `HomeStyle.swift` and `Sources/SceneRendering/SceneTextColumn.swift`.
 - **Lane F's pages:** `App/Home/Detail/HomeDetailSheet.swift`, `App/Notebook/DetailSheetFrame.swift`, `NotebookCard.swift`, `HealthAccessPanel.swift`,
   `Hub/NotebookHubSheet.swift` (the stamp "Sample day", the page "What do I need?", "Use my data" where Health was put off).
-- **The app's shell:** `App/Root/AppRootView.swift`, `App/AppEnvironment+Data.swift`, `App/Adapters/HealthObserverAdapter.swift`, `App/Chrome/AccessibilityID.swift` (three new,
+- **The app's shell:** `App/Root/AppRootView.swift`, `App/AppEnvironment+Data.swift`, `App/Adapters/HealthObserverAdapter.swift`, `App/Chrome/AccessibilityID.swift` (four new,
   `Scene.firstRunWhenLink` gone).
 - **Shared logic:** `Sources/AppCore/DataRights/AppStateBackup.swift` (documentation), `Settings/HomePreferences.swift`, `Sources/AppPresentation/Ports/HealthAccessPort.swift`,
   `Connect/HealthAccessModel.swift`, `Motion/NotebookMotion.swift`.
@@ -120,6 +120,8 @@ An independent review read this lane to its end on 25 December. Each finding was
   by it: iOS says the same of a person with a year of days when one new kind of data is not decided yet.
 - **Sleep allowed, heart rate not** (true: a night counts with a score, and that needs heart rate). "What do I need?" has a fourth row: "Allow both sleep and
   heart rate in Health. With only one, no night counts."
+- **Settings, You, while looking around** (true: three times "Not read yet", and "Read again from Health" did nothing). "Use my data" stands in its place, with
+  the page of the sample's button behind it, and after an unanswered sheet too, unless a detail is on record.
 
 ## Decisions
 
@@ -160,7 +162,7 @@ Chosen here because the plan does not say.
 - **The first run ends on the sample without an empty page in between** (`SceneHomePageKind`, `comesFromSample`): someone who has just come from it cannot
   have a picture, so nothing has to be read first.
 - **UI tests count what the system is asked for.** A sheet that does not come cannot be seen by a test, so the stubs for Health and notifications count
-  their calls and a DEBUG element tells the test. `-DVHealthSheet dismissed` lets the first sheet end without an answer. Three identifiers were missing and are new: `Sample.checkHealth`, `Sample.detailsStamp`, `Root.requests`.
+  their calls and a DEBUG element tells the test. `-DVHealthSheet dismissed` lets the first sheet end without an answer. Four identifiers were missing and are new: `Sample.checkHealth`, `Sample.detailsStamp`, `Root.requests`, `Settings.useMyData`.
 - **A choice lasts for the run of the app.** At the next launch the sample begins on Rested again; nothing about it is stored.
 - **A widget's link to an answer does nothing on a sample day**: the answers there are not the person's.
 - **"How do you feel?" from the sample is stored with what the person's own Home would have shown** (`checkInExposure` of their own model), never with the
@@ -228,6 +230,6 @@ On a phone with the Beta build, a fresh install (delete the app first; "Delete a
 12. **Apple's sheet swiped away**, and once more with the phone locked while it stands: the sample stands with "Use my data" and no sentence about one's own
     day, the sheet does not come back by itself, and the button brings it back. If "Drawing your own day now" stands instead, iOS did not end the request.
 
-On the Mac: `SampleDayTests` (9 tests), `HomeTests.testSceneFirstRunIsTheSampleDay`, the six new audits (`testSampleFirstScreen`, `...Dark`, `testSampleLookingAround`,
+On the Mac: `SampleDayTests` (10 tests), `HomeTests.testSceneFirstRunIsTheSampleDay`, the six new audits (`testSampleFirstScreen`, `...Dark`, `testSampleLookingAround`,
 `testSampleWhileWaiting`, `testUseMyData`, `testFirstRunNeeds`), the tour's 15 `sample-...` stops, `tools/check-release-harness.sh` on
 the Release build (three new DEBUG arguments), and the full suites of AppCore and AppPresentation, which run only there.

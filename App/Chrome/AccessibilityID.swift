@@ -295,6 +295,8 @@ enum AccessibilityID {
         /// 选地区的半高弹层与它的关闭键（Field Notebook）。
         static let regionClose = "settings.regionClose"
         static let regionSheet = "settings.regionSheet"
+        /// "Use my data" on the You page, while Health is put off (D-UI-25).
+        static let useMyData = "settings.useMyData"
         /// 「You」页上睡眠 RHR 参照点、VO2 max 校准两行与它们推出的子页（Field Notebook：从行内输入变成子页）。
         static let rhrPage = "settings.rhrPage"
         static let rhrScreen = "settings.rhrScreen"

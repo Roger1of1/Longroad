@@ -7,8 +7,9 @@ import SwiftUI
 /// medical device; one button. There is no "Allow access" and no "Not now" here: Apple asks for one button before its sheet and for no
 /// second way out, and the way out is one step back, to the sample.
 ///
-/// The second page of a first run that begins on the sample day (`OnboardingContent`), and full screen over the sample on Home
-/// (`UseMyDataScreen`). It has no page name and no number: it is a question, not a lesson. "About you" and the region stand in Settings.
+/// The second page of a first run that begins on the sample day (`OnboardingContent`), and full screen over the sample on Home and over
+/// Settings, You (`UseMyDataScreen`). It has no page name and no number: it is a question, not a lesson. "About you" and the region stand
+/// in Settings.
 struct UseMyDataPage: View {
     let context: OnboardingPageContext
     /// "Continue": Apple's sheet, and what follows from it.
@@ -68,7 +69,8 @@ struct UseMyDataPage: View {
     }
 }
 
-/// The same page over Home's sample day, full screen. It closes by itself once Apple's sheet is answered; back, and VoiceOver's
+/// The same page over Home's sample day, and over Settings, You, full screen. It closes by itself once Apple's sheet has gone; where that
+/// went without an answer, the button that opened this page stands there again (`AppEnvironment.isHealthPutOff`). Back, and VoiceOver's
 /// escape, close it with nothing asked.
 struct UseMyDataScreen: View {
     let onClose: () -> Void

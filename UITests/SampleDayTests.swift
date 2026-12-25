@@ -134,6 +134,24 @@ final class SampleDayTests: XCTestCase {
         Self.expectRequests("health 2, notifications 0", in: app)
     }
 
+    /// Settings, You, while looking around: nothing has been read, so there is nothing to read again; the sample's own button stands there,
+    /// with the same page behind it. Once Health is asked for, the page reads as ever.
+    @MainActor
+    func testTheYouPageOffersMyDataWhileLookingAround() {
+        continueAfterFailure = false
+        let app = Self.open(.homeLookingAround)
+        Self.element(AccessibilityID.Scene.settingsButton, in: app).tap()
+        AppLaunch.reveal(AccessibilityID.Settings.profilePage, in: app).tap()
+        let useMyData = Self.element(AccessibilityID.Settings.useMyData, in: app)
+        XCTAssertTrue(useMyData.waitForExistence(timeout: AppLaunch.timeout), "the way to one's own data")
+        useMyData.tap()
+        Self.expectHealthPage(in: app)
+        Self.element(AccessibilityID.Onboarding.healthContinue, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: useMyData), "asked for, and answered")
+        XCTAssertTrue(Self.element(AccessibilityID.Settings.profileFacts, in: app).exists, "still on the page")
+        Self.expectRequests("health 1, notifications 0", in: app)
+    }
+
     // MARK: - While the person's own day is on its way
 
     /// Every outlook of the first day (`-DVFirstPicture`) keeps the sample on Home under a sentence of its own; only "No nights found yet"
