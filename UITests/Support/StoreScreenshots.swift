@@ -45,14 +45,11 @@ enum StoreScreenshots {
         // A day to take it easy: a steep slope in the rain.
         Stop(name: "02-steep-rain", scenario: .homeSteepRain, anchor: AccessibilityID.Scene.summary),
         // The numbers behind the picture: Notes open under the verdict.
-        Stop(name: "03-notes", scenario: .homeCalibrated, screen: "homeMore", anchor: AccessibilityID.Scene.bodyAgeReveal),
+        Stop(name: "03-notes", scenario: .homeCalibrated, screen: "homeMore", anchor: AccessibilityID.Scene.summary),
         // The slope's page: last night's heart rate variability against the usual range, and the last 28 nights.
         Stop(name: "04-slope", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope")),
-        // Body age, shown (it stays hidden until tapped), with its 12-week chart.
-        Stop(
-            name: "05-body-age", scenario: .homeCalibrated, screen: "detailBodyAge", taps: [AccessibilityID.Detail.bodyAgeShow],
-            tapRoot: AccessibilityID.Detail.bodyAgeShow, anchor: AccessibilityID.Detail.bodyAgeHide
-        ),
+        // Body age with its 12-week chart.
+        Stop(name: "05-body-age", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.bodyAgeValue),
         // A focus session running on Home, with its walk breaks.
         Stop(name: "06-focus", scenario: .homeCalibrated, screen: "focus", anchor: AccessibilityID.Focus.panel),
         // The first onboarding page: the picture explained.

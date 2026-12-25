@@ -17,7 +17,7 @@ import VitalsCore
 ///   person's usual. No sub line: the picture's word under the state ("Gentle") is gone since 28 November 2026 (Roger, the UI
 ///   text audit's L6), as is every card's picture word after its name.
 /// - **You, today** (the figure): the day's sentence and why, and the last seven days as heads.
-/// - **Body age**: veiled until revealed, exactly as Home's entry is (`bodyAgeRevealed`), then the entry's own words.
+/// - **Body age**: the entry's own words and the number.
 struct NotebookHubToday: View {
     let entries: [HomeLayout.Entry]
     let showsValues: Bool
@@ -27,8 +27,6 @@ struct NotebookHubToday: View {
     let detail: SceneTodayDetail?
     let figureWeek: [FigureAgePage.Day]
     let family: String
-    let bodyAgeRevealed: Bool
-    let onRevealBodyAge: () -> Void
     let onOpen: (HomeLayout.Entry) -> Void
 
     var body: some View {
@@ -340,25 +338,7 @@ struct NotebookHubToday: View {
         }
     }
 
-    @ViewBuilder
     private func bodyAgeFigures(_ figures: BodyAgeFigures, isEarly: Bool) -> some View {
-        if bodyAgeRevealed {
-            bodyAgeRevealedCard(figures, isEarly: isEarly)
-        } else {
-            let headline: Text = Text("home.bodyAge.hidden")
-            let face = NotebookHubCardFace(
-                mark: .bodyAge, name: Text(HomeLayout.Entry.bodyAge.notebookName), headline: headline, sub: nil, value: nil
-            )
-            NotebookHubVeiledCard(
-                face: face, spoken: Text("home.notebook.card.a11y.short \(face.name) \(headline)"),
-                identifier: AccessibilityID.Notebook.card(HomeLayout.Entry.bodyAge.rawValue),
-                seed: HomeLayout.Entry.bodyAge.pieceSeed, revealIdentifier: AccessibilityID.Notebook.bodyAgeReveal,
-                onReveal: onRevealBodyAge, action: { onOpen(.bodyAge) }
-            )
-        }
-    }
-
-    private func bodyAgeRevealedCard(_ figures: BodyAgeFigures, isEarly: Bool) -> some View {
         let range: ClosedRange<Int> = figures.likelyRange ?? figures.deltaRange
         let headline: Text = ReadoutText.bodyAgeTitle(figures)
         let sub: Text

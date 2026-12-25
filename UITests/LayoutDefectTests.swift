@@ -84,9 +84,8 @@ final class LayoutDefectTests: XCTestCase {
             )
             scenario.extraArguments = LaunchScenario.zoomedLayout
             let app = AppLaunch.launch(scenario)
-            XCTAssertTrue(
-                AppLaunch.element(AccessibilityID.Scene.bodyAgeReveal, in: app).waitForExistence(timeout: AppLaunch.timeout), language
-            )
+            // The summary line is there once the readouts are read; before that the cards would say "Not yet".
+            XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout), language)
             // Notes opening scrolls the verdict's card up a moment after it appears (150 ms, then a 0.35 s ease-out).
             AppLaunch.settle(1.5)
             let strip = AppLaunch.element(AccessibilityID.Scene.bottomLinks, in: app)

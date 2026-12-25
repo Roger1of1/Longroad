@@ -97,7 +97,8 @@ final class PublicBuildTests: XCTestCase {
         continueAfterFailure = false
         for language in ["en", "zh-Hans"] {
             let app = AppLaunch.launch(LaunchScenario(.homeCalibrated, language: language, screen: "homeMore").publicBuild())
-            XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.bodyAgeReveal, in: app).waitForExistence(timeout: AppLaunch.timeout))
+            // The summary line: the readouts are read, so the entries say their values and not "Not yet".
+            XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.summary, in: app).waitForExistence(timeout: AppLaunch.timeout))
             assertNoWhoop(in: app, "home-more \(language)")
             app.terminate()
         }

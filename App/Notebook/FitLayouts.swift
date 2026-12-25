@@ -84,16 +84,13 @@ private struct DayStripArrangement {
 }
 
 /// A text that wraps and a piece of its own width, side by side while the text keeps its one-line width or at least half the
-/// line (`BesideOrUnderFit`), else one under the other, each offered the whole line. Two subviews: the text, then the piece.
+/// line (`BesideOrUnderFit`), else the piece under the text, each offered the whole line. Two subviews: the text, then the piece.
 ///
-/// - `pieceLeads`: the piece comes first, before the text on the line (the body-age veil before its words) and over it when they
-///   stack; the row is as wide as its content. Otherwise the piece ends the line, as an `HStack` with a `Spacer` before it put
-///   it (a calibration check's count), and goes under the text when they stack; the row takes the whole line.
-/// - Beside, the piece is offered its ideal width (at most the line) and the text the rest; they line up on `alignment`.
+/// - Beside, the piece ends the line, as an `HStack` with a `Spacer` before it put it (a calibration check's count): it is
+///   offered its ideal width (at most the line) and the text the rest; they line up on `alignment`. The row takes the whole line.
 /// - Unlike an `HStack`, the text is never squeezed into a sliver beside a wide piece, and a piece is never offered more than
-///   the line (the veil, a flexible frame up to its size, then takes the line; a count wraps).
+///   the line (a count wraps).
 struct BesideOrUnderLayout: Layout {
-    var pieceLeads: Bool = false
     let gap: CGFloat
     var lineGap: CGFloat = 4
     var alignment: VerticalAlignment = .top
@@ -146,41 +143,24 @@ struct BesideOrUnderLayout: Layout {
         let reference: CGFloat = max(textSize[alignment], pieceSize[alignment])
         let textY: CGFloat = reference - textSize[alignment]
         let pieceY: CGFloat = reference - pieceSize[alignment]
-        let textX: CGFloat
-        let pieceX: CGFloat
-        let width: CGFloat
-        if pieceLeads {
-            pieceX = 0
-            textX = pieceSize.width + gap
-            width = textX + textSize.width
-        } else {
-            textX = 0
-            let natural: CGFloat = textSize.width + gap + pieceSize.width
-            width = max(lineWidth ?? natural, natural)
-            pieceX = width - pieceSize.width
-        }
+        let natural: CGFloat = textSize.width + gap + pieceSize.width
+        let width: CGFloat = max(lineWidth ?? natural, natural)
         arrangement.offers = [textOffer, pieceOffer]
-        arrangement.origins = [CGPoint(x: textX, y: textY), CGPoint(x: pieceX, y: pieceY)]
+        arrangement.origins = [CGPoint(x: 0, y: textY), CGPoint(x: width - pieceSize.width, y: pieceY)]
         let height: CGFloat = max(textY + textSize.height, pieceY + pieceSize.height)
         arrangement.size = CGSize(width: width, height: height)
         return arrangement
     }
 
-    /// The piece over the text (`pieceLeads`) or under it, each offered the whole line.
+    /// The piece under the text, each offered the whole line.
     private func stacked(_ text: LayoutSubview, _ piece: LayoutSubview, width: CGFloat) -> BesideOrUnderArrangement {
         var arrangement = BesideOrUnderArrangement()
         let offer = ProposedViewSize(width: width, height: nil)
         let textSize: CGSize = text.sizeThatFits(offer)
         let pieceSize: CGSize = piece.sizeThatFits(offer)
-        let first: CGFloat = pieceLeads ? pieceSize.height : textSize.height
-        let textY: CGFloat = pieceLeads ? first + lineGap : 0
-        let pieceY: CGFloat = pieceLeads ? 0 : first + lineGap
         arrangement.offers = [offer, offer]
-        arrangement.origins = [CGPoint(x: 0, y: textY), CGPoint(x: 0, y: pieceY)]
-        let contentWidth: CGFloat = max(textSize.width, pieceSize.width)
-        arrangement.size = CGSize(
-            width: pieceLeads ? contentWidth : width, height: textSize.height + lineGap + pieceSize.height
-        )
+        arrangement.origins = [.zero, CGPoint(x: 0, y: textSize.height + lineGap)]
+        arrangement.size = CGSize(width: width, height: textSize.height + lineGap + pieceSize.height)
         return arrangement
     }
 }
