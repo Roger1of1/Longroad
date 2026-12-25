@@ -2209,9 +2209,9 @@ end on a downhill: `PlaceholderLayout`), so what stands under the ground (the No
 
 #### 1–5 自评小人
 
-**画面上**：五个小人，从拖着腿到精神抖擞，点一下就行，没有数字。两个入口：
+**画面上**：五张脸，从难过到开心，点一下就行，没有数字（Since 25 December 2026: plain ink faces instead of five hikers, whom first-time users took for another person）。两个入口：
 - app 的结束弹层、走动段的分段自评与打卡（2026-10-10 第 2、3 步起是 `RatingFigureStrip`，A3）：记号 `figure-rate-*` 加词「拖着腿 / 有点累 / 还行 / 挺好 / 精神抖擞」（SceneVocabulary.selfRatingWord）。结束弹层上方问「这一场过得怎么样？」，下方有「Skip」。
-- Live Activity 收尾与走动段的五个评分小人（2026-10-10 第 6a 步起是 `RatingFigureStrip` 的紧凑排法，A3）：记号 `figure-rate-*`，只有小人，词只给读屏（SceneVocabulary.selfRatingWord）。
+- Live Activity 收尾与走动段的同五张脸（2026-10-10 第 6a 步起是 `RatingFigureStrip` 的紧凑排法，A3）：记号 `figure-rate-*`，只有脸，词只给读屏（SceneVocabulary.selfRatingWord）。
 
 **代表什么**：你自己觉得这一段过得怎么样。它是个人实验唯一可靠的结局指标，也是精神预报（天气）唯一的校准标签。 Since 22 October 2026 (research handoff LP2, SceneEngine 3.7.0) it is stored as a `sessionRating` label and no longer calibrates or scores the energy forecast; only check-in energy answers do.
 

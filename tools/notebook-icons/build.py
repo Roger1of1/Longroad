@@ -266,11 +266,17 @@ NOT_EXPORTED = {
     'arrow-tap': 'A1 删掉了单击画面开始专注，这个标注作废',
 }
 # 已裁定的不同（D-UI-10 第 19 条；地图 C1、C2）：样稿里的另一版画法不导出。
+FACES = 'the five answers are plain faces since 25 December 2026 (marks_figures.py), not the mock-up\'s five hikers'
 DECIDED = {
     ('focus/paths.json', 'icons', 'check'): 'C1：check 取引导 / 设置那一版（seed 331），不取专注样稿的 seed 551',
     ('dark/paths.json', 'icons', 'check'): 'C1：check 取 seed 331，不取深色样稿的 seed 181',
     ('onboarding/onb-paths.json', 'icons', 'walk'): 'C2：walk 取专注样稿的主角，不取引导样稿的火柴人',
     ('onboarding/onb-paths.json', 'icons', 'run'): 'C2：run 取专注样稿的主角（头带），不取引导样稿的火柴人',
+    ('focus/paths.json', 'figs', 'rate-drag'): FACES,
+    ('focus/paths.json', 'figs', 'rate-tired'): FACES,
+    ('focus/paths.json', 'figs', 'rate-okay'): FACES,
+    ('focus/paths.json', 'figs', 'rate-good'): FACES,
+    ('focus/paths.json', 'figs', 'rate-full'): FACES,
 }
 
 
