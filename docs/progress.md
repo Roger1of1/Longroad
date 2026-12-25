@@ -539,6 +539,9 @@ app's own hill came with lane H, below.
 - The room for the widgets' line of words; the seam for the sample day.
 - Lane H, done ([note](reviews/2026-12-25-clear-slope.md), with a picture of before and now): the hill is one straight line from the left edge to the right edge in
   every picture of the app, the widgets and the Lock Screen (D-UI-26, SceneRendering 3.41.0). He stands where he stood; the sky's piece keeps clear of the line.
+- Lane C, the most of it ([note](reviews/2026-12-25-clear-home.md)): the scene Home answers. The foot card has a key row (Energy now, 7-night recovery, and the
+  person with last night), each cell a piece of the picture; a touch on a cell, the sky, the hill or the person puts its answer in the headline's place with the number behind it, and a second touch
+  opens the page. "Swipe up for the Notebook" is gone, the header's button says "Details". `longroad://scene?answer=recovery` opens Home on an answer, for the widget. Still to come: its UI tests.
 - One rule each for two numbers that Home and the widget both print (from lane E): the week's recovery beside the usual
   (`ReadinessSummary.shareOffUsual`) and the steps of a typical day (`TypicalSteps`).
 - Checked on the joined tree before lane H came in (`65fe5833`): the app's type-check clean in every configuration, 3,503 Linux tests with one failure,
