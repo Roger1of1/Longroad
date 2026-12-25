@@ -224,13 +224,27 @@ private let pictureBodies: [FigureBody?] = [nil] + ["middle", "old"].compactMap 
     try? FigureBody.load(contentsOf: bodyURL(id))
 }
 
+/// Every twentieth of the road, and both sides of the place where the sky's piece changes sides (`PlaceholderLayout.weatherPlace`): the
+/// figure stands nearest to it there, and no twentieth falls on it.
+private func stillPlaces(on layout: PlaceholderLayout) -> [Double] {
+    let steps: [Double] = (0...20).map { Double($0) / 20 }
+    guard layout.weatherPlace(figureAt: 0).side != layout.weatherPlace(figureAt: 1).side else { return steps }
+    var before = 0.0, after = 1.0
+    while after - before > 1e-6 {
+        let middle: Double = (before + after) / 2
+        if layout.weatherPlace(figureAt: middle).side == 1 { before = middle } else { after = middle }
+    }
+    return steps + [before, after]
+}
+
 /// The picture's composition, checked with the figure Release draws (the layout's own rules are `PlaceholderLayoutTests`):
 /// - On Home, on every slope tier and at every twentieth of the road, every frame of the walking, standing, resting and
 ///   reading figure, and of the stretch after a focus session, stays `inside` points inside the frame (the wash's ragged edge
 ///   lies 2 to 17 pt inside it along the sides; tools/watercolor-art/check_scene_picture.py measures the mask itself). The
 ///   everyday frames keep `apart` points clear of the paint of every sky's pieces (the sun where it stands and where it
 ///   sinks, the moon, the cloud, the rain); the stretch, three seconds with the arms out and up, never touches it.
-/// - In the widgets and the onboarding example, every posture's still stays inside the canvas and clear of the sky's pieces.
+/// - In the widgets and the onboarding example, every posture's still stays inside the canvas and clear of the sky's pieces, on both
+///   sides of the place where the piece changes sides too (`stillPlaces`).
 func checkPicture() {
     let home = PictureFrame.home
     let inside: CGFloat = 20, apart: CGFloat = 12, stillApart: CGFloat = 3
@@ -276,8 +290,7 @@ func checkPicture() {
             let layout = frame.layout(slope)
             let canvas = CGRect(origin: .zero, size: frame.size)
             let stills: [FigurePose] = pictureStills(slope, degrees: layout.figureSlopeDegrees, body: body)
-            for step in 0...20 {
-                let u = Double(step) / 20
+            for u in stillPlaces(on: layout) {
                 let placement = FigurePlacement.scene(layout, at: u, bodyScale: FigureBodyFit.scale(of: body))
                 for pose in stills {
                     let parts: [CGRect] = pose.parts.compactMap { drawnBounds($0, placement) }
