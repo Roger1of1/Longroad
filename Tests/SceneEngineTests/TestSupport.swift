@@ -116,14 +116,15 @@ enum SceneFixtures {
         isTravel: Bool = false,
         bodyAgeOptOut: Bool = false,
         isAcuteStrain: Bool = false,
-        figureAge: FigureAgeLevel? = nil
+        figureAge: FigureAgeLevel? = nil,
+        figureAgeCause: FigureAgeCause? = nil
     ) -> SettlementFacts {
         SettlementFacts(
             statusTier: statusTier, isProvisional: isProvisional, isScored: isScored,
             hasSleepRecord: hasSleepRecord, watchWornYesterday: watchWornYesterday,
             isAgeCalibrating: isAgeCalibrating, ageDisplayDelta: ageDisplayDelta,
             ageHalfWidth: ageHalfWidth, ageLine: ageLine, isTravel: isTravel, bodyAgeOptOut: bodyAgeOptOut,
-            isAcuteStrain: isAcuteStrain, figureAge: figureAge
+            isAcuteStrain: isAcuteStrain, figureAge: figureAge, figureAgeCause: figureAgeCause
         )
     }
 

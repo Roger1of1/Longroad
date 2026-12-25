@@ -16,10 +16,12 @@ Not in this lane: the second step (plan 3.8.5).
 
 ## State
 
-- Done: the walking rule, `SceneParameters.walkingByDay(focusActive:)` (`Sources/SceneEngine/SceneParameters+ByDay.swift`), with
-  `figureEnergyBand`, which it reads, moved to SceneEngine unchanged. Nothing calls the rule yet, so no picture changes and no
-  version moves.
-- Next: the rest of part 1, SceneEngine 3.15.0 (`figureAgeCause`, `figureOpacity` always 1).
+- Done:
+  - The walking rule, `SceneParameters.walkingByDay(focusActive:)` (`Sources/SceneEngine/SceneParameters+ByDay.swift`), with
+    `figureEnergyBand`, which it reads, moved to SceneEngine unchanged. Nothing calls the rule yet, so no picture changes with it.
+  - SceneEngine 3.15.0: the figure is never faded (`figureOpacity` is always 1), and the reason of the morning's recorded figure age
+    travels beside its level (`SettlementFacts.figureAgeCause`, `SceneParameters.figureAgeCause`, VitalsCore's `FigureAgeCause`).
+- Next: the sky piece's new place and the band of the line; then the line itself.
 - Open: nothing yet.
 
 ## Decisions
@@ -31,9 +33,21 @@ Not in this lane: the second step (plan 3.8.5).
 - **For lane C:** call it once, on the parameters about to be drawn, before anything reads them (`parameters.walkingByDay(focusActive:)`);
   never on a snapshot that is stored. It returns the same value when nothing changes, and applied twice it changes nothing more.
 
+- **`figureOpacity` stays in the encoding** and is always 1: stored formats only grow, and every renderer reads it. The rule that
+  computed it and its constants are gone. `SettlementFacts.ageHalfWidth` stays for the same reason; nothing reads it any more.
+- **A cause never travels without a level.** `SettlementFacts` drops a cause that comes without one, and the composer drops both for
+  the no-data sketch and the cause alone when body age is off (the grown-up drawn then is a setting, not something the body did).
+
 ## Checks
 
 - `tools/linux-check/run.sh --filter SceneEngineTests` with the rule: 314 tests in 57 suites passed (25 December, 07:33 UTC).
+- SceneEngine 3.15.0: `run.sh --filter "SceneRenderingTests|SceneEngineTests|InsightsTests|WidgetCoreTests|VitalsCoreTests"` (07:55 UTC): of 1058 tests every one
+  passes but one that is not this lane's (`StoredNameGuardTests`, "Every constant named like a stored name is pinned, or said not to be
+  stored": `AccessibilityID.Scene.keyRow` of `5f2d97c1` wants a line in the guard's `notStored`). The new fingerprints
+  (`MorningTierGoldenTests` 0xf3f3_79cb_8d17_0ba9 and 0x248e_2897_f8a6_d582, `RecoveringSceneTests` 0xa2a7_8bfd_4227_c0e3) were computed on
+  Linux; they do not depend on the math library, and the Mac round confirms them.
+- Type-check on Linux of the same change: VitalsCore, SceneEngine, Insights, AppCore, AppPresentation, SceneRendering, WidgetCore and
+  the tests of AppCore, WidgetCore and SceneRendering: no error, no warning.
 
 ## For the Mac round and the phone
 

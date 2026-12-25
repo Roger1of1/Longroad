@@ -143,9 +143,11 @@ struct RecoveringSceneTests {
     // MARK: - The pinned grid
 
     /// `MorningTierGoldenTests`'s grid with E(t) 0.25 (every case recovering; seated 20 minutes rests instead of reading), FNV-1a 64
-    /// of the same snapshot bytes with the version pinned. Computed on Linux on 14 November 2026 from this source; the grid stays off
-    /// libm (`MorningTierGoldenTests`), so the bytes are the same on macOS; the Mac round confirms it.
-    static let recoveringHash: UInt64 = 0x916b_fa86_bf85_87f1
+    /// of the same snapshot bytes with the version pinned. Computed on Linux on 25 December 2026 from this source (SceneEngine
+    /// 3.15.0); the grid stays off libm (`MorningTierGoldenTests`), so the bytes are the same on macOS; the Mac round confirms it.
+    /// `recoveringHashWithFade`: the same under 3.13.0 and 3.14.0, reproduced with the figure's fade put back.
+    static let recoveringHash: UInt64 = 0xa2a7_8bfd_4227_c0e3
+    static let recoveringHashWithFade: UInt64 = 0x916b_fa86_bf85_87f1
 
     @Test("The morning-tier grid recovering: every case carries the flag, and the grid composes to its recorded bytes; at rest, the old ones")
     func recoveringGolden() throws {
@@ -155,6 +157,7 @@ struct RecoveringSceneTests {
         for (name, inputs) in recovering { #expect(SceneComposer.compose(inputs).recovering, "\(name)") }
         let hash = try MorningTierGoldenTests.hash(recovering)
         #expect(hash == Self.recoveringHash, "0x\(String(hash, radix: 16))")
+        #expect(try MorningTierGoldenTests.hash(recovering, legacyFade: true) == Self.recoveringHashWithFade)
         #expect(hash != MorningTierGoldenTests.goldenHash)
         #expect(try MorningTierGoldenTests.hash(grid) == MorningTierGoldenTests.goldenHash)
     }

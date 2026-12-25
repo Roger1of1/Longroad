@@ -5,7 +5,7 @@ import VitalsCore
 
 /// LP5 (22 October 2026, docs/research/2026-10-22-lp5-quality-freshness-audit.md): each quality/freshness rule in
 /// `SceneComposer` touches only its own axis. A missing or stale daily input dashes the slope or blanks the sky but keeps the
-/// chronic body-age information (body shape, age line, opacity); body-age calibration locks the body while the composed position
+/// chronic body-age information (body shape, age line); body-age calibration locks the body while the composed position
 /// and projection stay real. Since SceneEngine 3.10.0 (9 November 2026, Roger) low watch wear yesterday changes nothing in the
 /// picture, missing steps only hold the position at the start, and the figure is sketched only with none of today's data, so
 /// `figureSketch` again means "the position is a placeholder" (audit gap G6 closed). The sketch table itself is pinned in
@@ -28,14 +28,12 @@ struct QualityAxisIndependenceTests {
         #expect(parameters.sketch == [.dashedGround, .emptySky])
         #expect(parameters.slopeTier == .steady, "an old tier is not drawn as today's slope")
         #expect(parameters.weather == nil, "no forecast without last night's sleep")
-        // Chronic axis: weekly body shape, age line and interval opacity are untouched.
+        // Chronic axis: weekly body shape and age line are untouched.
         #expect(parameters.body == Self.complete.body)
         #expect(parameters.body != .level)
         #expect(parameters.ageLine == facts.ageLine)
-        // Interval opacity still follows the settlement's half-width (2.25 -> 0.85), not reset to solid; the default 1.5 would give
-        // 1.0 and could not tell "kept" from "reset".
-        #expect(isApproximatelyEqual(parameters.figureOpacity, 0.85, tolerance: 1e-12))
-        #expect(parameters.figureOpacity < Self.complete.figureOpacity)
+        // The figure is never faded (3.15.0): until then the settlement's half-width (2.25 here) drew it at 0.85.
+        #expect(parameters.figureOpacity == 1)
         // Today's live axis: the position still follows today's steps (rested origin, same as the complete day on this ladder).
         #expect(!parameters.sketch.contains(.figureSketch))
         #expect(parameters.position == Self.complete.position)
