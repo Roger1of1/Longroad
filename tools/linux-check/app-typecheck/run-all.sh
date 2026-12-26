@@ -22,7 +22,7 @@ UITEST_LOG="$OUT/logs/LongroadUITests-debug.log"
 if [ ! -f "$UITEST_LOG" ]; then
     status=1
 else
-    unexpected=$(grep -E '^(/|<unknown>).*(error|warning):' "$UITEST_LOG" \
+    unexpected=$(grep -E "$DIAG.*(error|warning):" "$UITEST_LOG" \
         | grep -vE "renamed to 'init\(block:\)'|'NSNumber' does not conform to expected type 'CVarArg'|cannot find 'executionTimeAllowance' in scope" || true)
     if [ -n "$unexpected" ]; then
         status=1

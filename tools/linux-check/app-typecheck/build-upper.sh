@@ -17,9 +17,9 @@ emit_full() {
     "$SW" -parse-as-library -swift-version 6 -I "$M" -emit-module -module-name "$name" -enable-testing $TIMING \
         -emit-module-path "$M/$name.swiftmodule" "$@" > "$LOG/$name.log" 2>&1
     local rc=$?
-    grep -E '^(/|<unknown>).*(error|warning):' "$LOG/$name.log" | sort -u | awk 'NR <= 60'
+    grep -E "$DIAG.*(error|warning):" "$LOG/$name.log" | sort -u | awk 'NR <= 60'
     # swiftc exits 0 with warnings; the bar is zero.
-    [ "$rc" = 0 ] && ! grep -qE '^(/|<unknown>).*warning:' "$LOG/$name.log"
+    [ "$rc" = 0 ] && ! grep -qE "$DIAG.*warning:" "$LOG/$name.log"
 }
 what=${1:-all}
 status=0
