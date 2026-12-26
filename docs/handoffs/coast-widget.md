@@ -13,7 +13,7 @@ can and cannot hold on a phone: [widget-animation.md](widget-animation.md).
 ## State
 
 - Done: 1, the still coast, both sizes, every state, with its checks and pictures. SceneRendering 3.43.0. Not yet seen on a Mac or a phone.
-- Next: 2 waits until the lanes are joined (the lead, 25 December 2026, late evening); nothing of it is begun, the design neither.
+- In progress: 2, the proof (branch `claude/coast-ground`, 26 December 2026): the design below stands and was tried on composed pictures; the fonts, the widget's view and the video are being built.
 - Open: the Mac round and the phone (below).
 
 ## How it is drawn
@@ -48,6 +48,33 @@ to front: the bay with its own sky, the sky's piece, the dunes, the path, the da
   the room and keep their places. The painted scene (Release, the Lock Screen, and this widget where no clip is found) has no such grass, and its sky's piece stands where it stood.
 - **The word in the ground is chalk by day too**: the grass is dark green. Its room begins 0.06 of his height under the line (3.7 pt on a widget 170 pt high; 3 on every size before), which keeps the word its size and gives it 4.66:1 at the least.
 - **The lighthouse and the layers are placed in Swift that builds on Linux**, and the Python that draws and measures the picture copies it. `render_widget_words.py layout` holds the copy against the Swift's own numbers.
+
+## The ground that moves
+
+Lane `claude/coast-ground`, 26 December 2026 (Seattle). Roger, 25 December 2026: the background has to move back so that "不会显得人在原地踏步" (he does not look as if he were marching on the spot). **A proof for one walk
+(the grown-up's) in one light (a clear day)**, small and medium: a play picked in the Internal build's "Widget clip (beta)" row, never the day's own. The Beta, the public build and every other play stay as they are.
+
+**What moves.** One strip, the path with the grass beside it, goes back under him at one pace. The dunes, the bay, the lighthouse and the sky stand still: they are far away. Under the strip the still picture has only the dunes and
+the one colour that runs on below.
+
+**How.** One font holds the strip once. In a timer's text the seconds pair becomes a place of the strip: blank, strip, blank, always 1,920 px wide, the blanks telling how far he has come at that second. Twenty relay lanes show it, dated as
+the lanes that play him; each lane lies a frame's step further on by a plain offset. So the ground runs on for a whole minute, and its last frame joins its first.
+
+**Numbers** (3 pixels a point on a widget 170 pt high):
+
+| | |
+| --- | --- |
+| step a frame, at 10 frames a second | 16 px (5.33 pt) |
+| the strip | 1,200 x 132 px (400 x 44 pt), 8 of them a minute, drawn as five pieces of 240 px |
+| texts on screen | 120: his 60 and the ground's 60 |
+
+**Where this differs from the lead's design, and why:**
+
+- **A step of 16 px, not 15.72, and he is 1.8% larger** (62.3 pt instead of 61.2). At 15.72 px a frame the strip would lie between two pixels in 24 of 25 frames, and its hard edge would be blurred in each; two lanes rounded apart would show it
+  twice. So the step is a whole number of pixels, and he is drawn as much larger as makes his own step the same.
+- **The strip is 400 pt long, not 393.** The path's picture is 376.6 pt long and the grass's 422.2 (the coast's unit on this widget is 0.273 pt), so neither could be cut to 393. The path is drawn 6.2% wider and the grass 5.3% narrower instead: no new seam.
+- **Five pieces, not one picture**, so that a line of text is 1,920 px long and not 3,600.
+- **The picture is a clear noon whatever the hour and the weather** while this play is picked: the strip exists in that light alone.
 
 ## Checks
 
