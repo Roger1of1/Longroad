@@ -3,6 +3,7 @@ import SceneEngine
 
 /// The coast's table (25 December 2026; `coast.json`, tools/coast/bake.py, format `longroad-coast` version 1): the four layers he
 /// walks along on the scene Home, in units, and the files that hold them in every light; and the Recovery page's one road (`Scale`).
+/// The moving Home Screen widget has a table and small pictures of its own (`coast-widget.json`), without that road.
 ///
 /// One unit is `unit` points where the child stands `child` points tall; everywhere else both scale together
 /// (`SceneCoastLayout`).
@@ -75,7 +76,7 @@ struct SceneCoastTable: Sendable, Equatable {
     let path: Strip
     let bank: Strip
     let bayPlace: BayPlace
-    let scale: Scale
+    let scale: Scale?
 
     /// The table in `data`; an error naming what is wrong when it is not this format and version, a layer or one of its lights is
     /// missing, a measure is not a finite number (a length, a depth and a unit above 0), a file's name leads out of the folder, or
@@ -102,14 +103,15 @@ struct SceneCoastTable: Sendable, Equatable {
         }
         return SceneCoastTable(
             unit: raw.unit, child: raw.child, bay: strips[0], dunes: strips[1], path: strips[2], bank: strips[3],
-            bayPlace: BayPlace(overGround: over, horizon: horizon, tower: tower, towerAt: at), scale: try scale(raw.scale)
+            bayPlace: BayPlace(overGround: over, horizon: horizon, tower: tower, towerAt: at), scale: try raw.scale.map(scale)
         )
     }
 
     /// Every file the table names.
     var files: [String] {
         let strips: [String] = [bay, dunes, path, bank].flatMap { $0.lights.values.map(\.file) }
-        return (strips + [scale.day.picture.file, scale.night.picture.file]).sorted()
+        let scales: [String] = scale.map { [$0.day.picture.file, $0.night.picture.file] } ?? []
+        return (strips + scales).sorted()
     }
 
     private static func strip(_ name: String, _ raw: Raw.Layer, lights names: [String]) throws -> Strip {
@@ -201,6 +203,6 @@ struct SceneCoastTable: Sendable, Equatable {
         let unit: Double
         let child: Double
         let layers: [String: Layer]
-        let scale: Scale
+        let scale: Scale?
     }
 }

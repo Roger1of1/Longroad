@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Bakes the coast he walks along on the scene Home (25 December 2026; docs/plans/2026-12-25-coast-and-pages.md, section 3).
+"""Bakes the coast he walks along on the scene Home and on the moving Home Screen widget (25 December 2026;
+docs/plans/2026-12-25-coast-and-pages.md, sections 3 and 5).
 
 Four strips of art stand behind and before him, back to front: the bay with its own sky (level whatever the road does), the
 dunes, the path under his feet, the grass in front of them. Their sources lie unchanged in `source/` (PROVENANCE.md says where they
@@ -22,8 +23,12 @@ against the road's and its share of the road's lean, all in units (`unit` points
 tall); each strip's lowest colours (`deep`), which run on down where the ground falls away under it; and every file's name and size.
 Every name starts with `coast`: project.yml leaves `coast*` out of Release, and tools/check-release-harness.sh refuses it there.
 
-    python3 tools/coast/bake.py bake       # writes App/Coast/
-    python3 tools/coast/bake.py check      # reads App/Coast/ back against the sources
+A second, small set goes to `Widget/Coast/` (`widget()`): the same four layers in the same lights, only as much of each as a widget
+shows of it, three pixels to a point there, with a table of the same shape and no `scale`. A widget is a small process, so the set is
+held to two limits: its files, and what one light's pictures and the sky's pieces take in memory once decoded.
+
+    python3 tools/coast/bake.py bake       # writes App/Coast/ and Widget/Coast/
+    python3 tools/coast/bake.py check      # reads both back against the sources
 
 Pillow with WebP support and numpy, at the versions tools/widget-bake/bake.sh pins. The encoder is deterministic for one libwebp,
 so `check` compares pictures, not bytes: every file decodes at its size, its alpha is the freshly made picture's, its colour
@@ -37,7 +42,9 @@ import io
 import json
 import math
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 from PIL import Image, ImageDraw, features
@@ -118,12 +125,50 @@ SCALE_SMOOTH = 21
 SCALE_STANDS = {"go": 37.25, "steady": 111.75, "care": 186.25, "recover": 260.75}
 SCALE_AIR = {"day": ("#e6edf3", "#f6f2e6"), "night": ("#2b3042", "#3b3a3e")}
 
+# The moving Home Screen widget's own set (docs/handoffs/coast-widget.md). On the largest widget, 170 points high, the child stands
+# `WIDGET_CHILD` points tall; its pictures have three pixels to a point there, and a smaller widget draws them smaller.
+WIDGET_OUT = ROOT / "Widget" / "Coast"
+WIDGET_TABLE = "coast-widget.json"
+WIDGET_CHILD = 0.36 * 170
+WIDGET_FINE = 3
+WIDGET_PIXELS = WIDGET_FINE * WIDGET_CHILD / CHILD * UNIT  # to a unit
+# Its layers in units: what a widget shows of each. `edge` is its top edge from the walking line, as above, and `cut` how much of the
+# source's top is left out for it.
+# - The bay hangs from the picture's top. Home's whole sky is drawn together over the lighthouse's cap (`BAY_LEVEL`), so that the blue
+#   of its top and the warm air over the hills both show; from there down it is as painted, to where the dunes cover it at every place
+#   on every road. It is as wide as leaves one lighthouse in sight.
+# - The dunes and the grass run on down in their own colour (`deep`); over the last `fade` units their picture goes over to it.
+WIDGET_LAYERS = {
+    "bay": {"length": 1224, "depth": 498, "speed": 0.061, "overGround": 0, "horizon": 381, "tower": 843, "towerAt": 0.92},
+    "dunes": {"length": 967, "depth": 106, "edge": -96, "speed": 0.29, "lean": 0.4, "deep": 120, "cut": 72, "fade": 30},
+    "path": {"length": 1380, "depth": 88, "edge": -61, "speed": 1, "lean": 1, "cut": 0},
+    "bank": {"length": 1547, "depth": 190, "edge": 4, "speed": 1.18, "lean": 1, "deep": 320, "cut": 22, "fade": 60},
+}
+# A row of the bay's source a little over the lighthouse's cap: over it the sky is drawn together, under it nothing is.
+BAY_LEVEL = 372
+# The grass stands behind him there, and a word right under its edge (`widget_grass`).
+GRASS = {"blades": 5, "flat": 0.85, "rim": (1, 4), "sooner": 75}
+# Where the two near dunes still stand apart at the lower edge of the source (units along the strip), and how they fall toward each other
+# there: a widget shows what lies under that edge, so the tool goes on with them until they meet.
+DUNES_APART, DUNES_FALL = (828.5, 937), (0.21, 0.15)
+# On the medium widget's hills the dunes rise behind the word by the sky's piece. A cloudy day's are lighter there by this than Home's:
+# its tint leaves them just too dark for the ink (4.5:1, tools/watercolor-art/render_widget_words.py check).
+DUNES_LIFT = {"cloudy": 1.07}
+# Its limits: the folder's bytes, and what one light's pictures take decoded (four bytes a pixel) with the pieces of that light's sky.
+WIDGET_MOST_BYTES = 1_200_000
+WIDGET_MOST_DECODED = 4_000_000
+SKY_PIECES = {"clear": ("sun",), "cloudy": ("sun", "cloud"), "rain": ("rain", "cloud")}
+
 
 # ---------------------------------------------------------------------------------------------------------------------------
 # Light
 
 def colour(text: str) -> np.ndarray:
     return np.array([int(text[i:i + 2], 16) for i in (1, 3, 5)], dtype=float) / 255
+
+
+def hexed(rgb: np.ndarray) -> str:
+    return "#%02x%02x%02x" % tuple(int(v) for v in np.clip(np.round(rgb * 255), 0, 255))
 
 
 def luminosity(rgb: np.ndarray) -> np.ndarray:
@@ -199,9 +244,14 @@ def pale(rgb: np.ndarray, paper: np.ndarray, share: float) -> np.ndarray:
     return paper + (rgb - paper) * share
 
 
-def lights_of(layer: str) -> dict[str, np.ndarray]:
-    """Every light of one layer: name -> height x width x 3 (the bay) or 4 (a strip) in 0...1."""
-    art = np.asarray(Image.open(SOURCES / LAYERS[layer]["source"]).convert("RGBA"), dtype=float) / 255
+def painted(layer: str) -> np.ndarray:
+    """One layer as painted: height x width x 4 in 0...1."""
+    return np.asarray(Image.open(SOURCES / LAYERS[layer]["source"]).convert("RGBA"), dtype=float) / 255
+
+
+def lights_of(layer: str, art: np.ndarray | None = None) -> dict[str, np.ndarray]:
+    """Every light of one layer, of `art` (None: as painted): name -> height x width x 3 (the bay) or 4 (a strip) in 0...1."""
+    art = painted(layer) if art is None else art
     rgb, alpha = art[..., :3], art[..., 3:]
     strip = layer != "bay"
     made = {light: day(rgb, light, strip) for light in LIGHTS}
@@ -221,8 +271,7 @@ def deep_colours(strip: np.ndarray) -> list[str]:
     first, so the ground under a strip has no seam either)."""
     low = strip[-8:-3, :, :3]
     ends = np.linspace(0, low.shape[1], DEEP_PATCHES + 1).round().astype(int)
-    patches = [low[:, a:b].mean(axis=(0, 1)) for a, b in zip(ends, ends[1:])]
-    return ["#%02x%02x%02x" % tuple(int(v) for v in np.clip(np.round(p * 255), 0, 255)) for p in patches]
+    return [hexed(low[:, a:b].mean(axis=(0, 1))) for a, b in zip(ends, ends[1:])]
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -234,7 +283,7 @@ def picture(pixels: np.ndarray) -> Image.Image:
 
 
 def encode(name: str, image: Image.Image) -> bytes:
-    soft = name.startswith("coast-scale") or (name.startswith("coast-bay-") and ("night" in name or "pale" in name))
+    soft = "-scale" in name or ("-bay-" in name and ("night" in name or "pale" in name))
     out = io.BytesIO()
     image.save(out, "WEBP", quality=SOFT_QUALITY if soft else QUALITY, method=METHOD, alpha_quality=100)
     return out.getvalue()
@@ -286,7 +335,180 @@ def scale(light: str, strips: dict[str, tuple[Image.Image, list[str]]]) -> Image
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
-# The folder
+# The widget's set
+
+def ring_mean(values: np.ndarray, reach: int) -> np.ndarray:
+    """Each value along a closed ring as the soft mean of the `reach` neighbours on either side."""
+    window = np.hanning(2 * reach + 1)
+    window /= window.sum()
+    return np.convolve(np.concatenate([values[-reach:], values, values[:reach]]), window, "valid")
+
+
+def rows_between(art: np.ndarray, edges: np.ndarray) -> np.ndarray:
+    """New rows of `art`: the n-th is the mean of what lies between `edges[n]` and `edges[n + 1]` (its rows, any fraction of one; a line
+    of numbers for all columns, or one a column), so a part drawn together stays smooth."""
+    height, width = art.shape[:2]
+    edges = np.clip(np.broadcast_to(edges if edges.ndim == 2 else edges[:, None], (len(edges), width)), 0, height)
+    total = np.concatenate([np.zeros((1, *art.shape[1:])), np.cumsum(art, axis=0)])
+    whole, columns = np.minimum(edges.astype(int), height - 1), np.arange(width)[None]
+    upto = total[whole, columns] + art[whole, columns] * (edges - whole)[..., None]
+    return np.diff(upto, axis=0) / np.maximum(np.diff(edges, axis=0), 1e-9)[..., None]
+
+
+def resized(art: np.ndarray, box: tuple[float, float, float, float], size: tuple[int, int]) -> np.ndarray:
+    """The part `box` (left, top, right, bottom) of `art` at `size` (width, height), every channel for itself."""
+    channels = [Image.fromarray(art[..., k].astype(np.float32), "F").resize(size, Image.LANCZOS, box=box) for k in range(art.shape[-1])]
+    return np.stack([np.asarray(channel, dtype=float) for channel in channels], -1)
+
+
+def straight(premultiplied: np.ndarray) -> np.ndarray:
+    alpha = np.clip(premultiplied[..., 3:], 0, 1)
+    return np.concatenate([np.clip(premultiplied[..., :3] / np.maximum(alpha, 1e-4), 0, 1) * (alpha > 1e-4), alpha], -1)
+
+
+def premultiplied(art: np.ndarray) -> np.ndarray:
+    return np.concatenate([art[..., :3] * art[..., 3:], art[..., 3:]], -1)
+
+
+def widget_bay(art: np.ndarray) -> np.ndarray:
+    """One light of the bay as the widget has it: its columns round the lighthouse, and its sky drawn together, most at the top and not
+    at all from `BAY_LEVEL` down."""
+    layer = WIDGET_LAYERS["bay"]
+    row, column = (LAYERS["bay"][side] / art.shape[axis] for axis, side in enumerate(("depth", "length")))  # units
+    lighthouse = TOWER / column
+    width, height = (round(layer[side] * WIDGET_PIXELS) for side in ("length", "depth"))
+    left = lighthouse - layer["tower"] / column
+    across = resized(art, (left, 0, left + layer["length"] / column, art.shape[0]), (width, art.shape[0]))
+    edges = np.linspace(0, layer["depth"], height + 1)
+    taken = HORIZON * row - layer["horizon"]
+    level = layer["horizon"] - (HORIZON - BAY_LEVEL) * row
+    return rows_between(across, (edges + taken * (1 - (1 - np.minimum(edges / level, 1)) ** 2)) / row)
+
+
+def widget_grass(art: np.ndarray) -> np.ndarray:
+    """The grass as painted, made ready for the widget, where it stands behind his shoes and a word stands right under its edge:
+
+    - its edge (its soft mean, so that no blade breaks) lies `blades` units under the strip's top where it is highest, and elsewhere
+      deeper by only what `flat` leaves of the painting's own rise and fall;
+    - no blade begins over the strip's top, which lies under his soles: the blades are drawn together into the room over the edge;
+    - under a rim as light as painted (`rim`, units under the edge: where it ends, where the dark is reached) comes the green the
+      painting has only `sooner` units further down, so that the word has a dark ground."""
+    fine = art.shape[0] / LAYERS["bank"]["depth"]
+    line, top = -LAYERS["bank"]["edge"] * fine, WIDGET_LAYERS["bank"]["cut"] * fine
+    whole = np.argmax(art[..., 3] >= 0.999, axis=0)
+    edge = ring_mean(whole.astype(float), round(30 * fine))
+    moved = top + GRASS["blades"] * fine + (edge - edge.min()) * (1 - GRASS["flat"])
+    rows = np.arange(art.shape[0] + 1, dtype=float)[:, None]
+    over = line + (rows - top) * (edge - line) / (moved - top)
+    made = rows_between(premultiplied(art), np.where(rows < moved, np.maximum(over, 0), rows + edge - moved))
+    made[: round(top)] = 0
+    made = straight(made)
+
+    # The painting's mean colour at each row under the edge, and from which row each now takes its own.
+    under = np.minimum(whole + np.arange(art.shape[0] - whole.max())[:, None], art.shape[0] - 1)
+    greens = smooth_rows(art[under, np.arange(art.shape[1])[None], :3].mean(axis=1), 3)
+    depths = np.arange(len(greens), dtype=float)
+    ends, dark = (depth * fine for depth in GRASS["rim"])
+    deeper = np.interp(depths, [0, ends, dark, 2 * GRASS["sooner"] * fine], [0, ends, GRASS["sooner"] * fine, 2 * GRASS["sooner"] * fine])
+    share = np.stack([np.interp(np.maximum(deeper, depths), depths, greens[:, c]) for c in range(3)], -1) / greens
+    new_edge = ring_mean(np.argmax(made[..., 3] >= 0.999, axis=0).astype(float), round(3 * fine))
+    depth = np.clip(np.arange(art.shape[0])[:, None] - new_edge[None], 0, len(greens) - 1).astype(int)
+    made[..., :3] *= share[depth]
+    return made
+
+
+def widget_strip(name: str, art: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """One light of a strip as the widget has it, and the colours that run on under it, `DEEP_PATCHES` from its left end to its right
+    (none under the path)."""
+    layer = WIDGET_LAYERS[name]
+    fine = art.shape[0] / LAYERS[name]["depth"]
+    fade = round(layer.get("fade", 0) * WIDGET_PIXELS)
+    size = tuple(round(layer[side] * WIDGET_PIXELS) for side in ("length", "depth"))
+    beside = np.concatenate([premultiplied(art)] * 3, axis=1)
+    end = min(layer["cut"] + layer["depth"], LAYERS[name]["depth"])
+    rows = round((end - layer["cut"]) * WIDGET_PIXELS)
+    box = (art.shape[1], layer["cut"] * fine, 2 * art.shape[1], end * fine)
+    made = straight(resized(beside, box, (size[0], rows)))
+    if not fade:
+        return made, np.zeros((0, 3))
+    low = art[-round(60 * fine):-round(30 * fine)] if name == "bank" else art[-8:-3]
+    parts = np.linspace(0, art.shape[1], DEEP_PATCHES + 1).round().astype(int)
+    deep = np.stack([low[:, a:b, :3].mean(axis=(0, 1)) for a, b in zip(parts, parts[1:])])
+    if name == "dunes":
+        deep = np.broadcast_to(deep[1:9].mean(axis=0), deep.shape)  # one green, the near dunes'
+        made = np.concatenate([made, under_the_dunes(made, deep[0], size[1] - rows)])
+    down = np.clip((np.arange(size[1]) + 0.5 - (size[1] - fade)) / fade, 0, 1)
+    share = (down * down * (3 - 2 * down))[:, None, None]
+    made[..., :3] = made[..., :3] * (1 - share) + along(deep, size[0])[None] * share
+    return made, deep
+
+
+def under_the_dunes(made: np.ndarray, green: np.ndarray, rows: int) -> np.ndarray:
+    """What the source leaves out under the dunes: the near ones' last rows to and fro, and between them, where the far one is still in
+    sight, their green closing over it from both sides."""
+    down = (np.arange(rows)[:, None] + 0.5) / WIDGET_PIXELS
+    across = (np.arange(made.shape[1])[None] + 0.5) / WIDGET_PIXELS
+    (left, right), (left_fall, right_fall) = DUNES_APART, DUNES_FALL
+
+    def between(start: np.ndarray, end: np.ndarray) -> np.ndarray:
+        """How much of each pixel lies between two edges, which may pass the strip's right end."""
+        sides = [np.minimum(place - start, end - place) for place in (across, across + WIDGET_LAYERS["dunes"]["length"])]
+        return np.clip(np.maximum(*sides) * WIDGET_PIXELS + 0.5, 0, 1)[..., None]
+
+    again = np.arange(rows) % 28
+    near, plain = made[made.shape[0] - 1 - np.minimum(again, 27 - again)], np.append(green, 1)
+    mirrored = between(left - down / left_fall - 3, right + down / right_fall + 3)  # there the rows to and fro would open them again
+    apart = between(left + down / left_fall, right - down / right_fall)
+    near = near + (plain - near) * mirrored
+    return near + (made[-1:] - near) * apart
+
+
+def along(deep: np.ndarray, width: int) -> np.ndarray:
+    """The colours under a strip at each of `width` places from its left end to its right, as the app's gradient has them
+    (`WatercolorCoast.Row`): each in the middle of its part, and the last joined to the first."""
+    join = (deep[0] + deep[-1]) / 2
+    places = np.concatenate([[0], (np.arange(len(deep)) + 0.5) / len(deep), [1]])
+    colours = np.concatenate([[join], deep, [join]])
+    return np.stack([np.interp((np.arange(width) + 0.5) / width, places, colours[:, c]) for c in range(3)], -1)
+
+
+def widget() -> tuple[dict, dict[str, Image.Image]]:
+    """The widget's table and pictures, as `everything()` gives Home's."""
+    table: dict = {"format": FORMAT, "version": VERSION, "unit": UNIT, "child": CHILD, "layers": {}}
+    pictures: dict[str, Image.Image] = {}
+    for name, layer in WIDGET_LAYERS.items():
+        entry = {key: value for key, value in layer.items() if key not in ("cut", "fade")} | {"lights": {}}
+        art = widget_grass(painted(name)) if name == "bank" else None
+        for light, pixels in lights_of(name, art).items():
+            if name == "dunes":
+                pixels[..., :3] *= DUNES_LIFT.get(light, 1)
+            made, deep = (widget_bay(pixels), []) if name == "bay" else widget_strip(name, pixels)
+            file = f"coast-widget-{name}-{light}.webp"
+            pictures[file] = picture(made)
+            entry["lights"][light] = {"file": file, "size": list(pictures[file].size)}
+            if "deep" in layer:
+                entry["lights"][light]["deep"] = [hexed(colour) for colour in deep]
+        table["layers"][name] = entry
+    return table, pictures
+
+
+def decoded(table: dict) -> dict[str, int]:
+    """What each light of the day and of the night takes in memory: its pictures and its sky's pieces, four bytes a pixel."""
+    taken = {}
+    for weather, pieces in SKY_PIECES.items():
+        for night in (False, True):
+            lights = {"bay": f"{weather}-night" if night else weather}
+            sizes = [entry["lights"][lights.get(name, "night" if night else weather)]["size"] for name, entry in table["layers"].items()]
+            for piece in pieces:
+                file = "moon" if night and piece == "sun" else piece + ("-dark" if night else "")
+                with Image.open(WASHES / f"watercolor-{file}.png") as sheet:
+                    sizes.append(sheet.size)
+            taken[lights["bay"]] = sum(width * height * 4 for width, height in sizes)
+    return taken
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# The folders
 
 def everything() -> tuple[dict, dict[str, Image.Image]]:
     """The table without its encoder's line, and every picture by its file's name."""
@@ -317,50 +539,70 @@ def everything() -> tuple[dict, dict[str, Image.Image]]:
     return table, pictures
 
 
+class Folder(NamedTuple):
+    """One of the two folders this tool writes, and how it makes it: the table without its encoder's line, and the pictures by name."""
+    place: Path
+    table: str
+    most: int
+    make: Callable[[], tuple[dict, dict[str, Image.Image]]]
+
+
+FOLDERS = (Folder(OUT, TABLE, MOST_BYTES, everything), Folder(WIDGET_OUT, WIDGET_TABLE, WIDGET_MOST_BYTES, widget))
+
+
 def encoder() -> dict:
     return {"pillow": Image.__version__, "webp": features.version("webp"), "quality": QUALITY, "softQuality": SOFT_QUALITY,
             "alphaQuality": 100, "method": METHOD}
 
 
 def cmd_bake(args) -> int:
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    table, pictures = everything()
-    table["encoder"] = encoder()
-    for old in out.glob("coast*"):
-        if old.name not in pictures:
-            old.unlink()
-    total = 0
-    for name, image in sorted(pictures.items()):
-        blob = encode(name, image)
-        (out / name).write_bytes(blob)
-        total += len(blob)
-    (out / TABLE).write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
-    print(f"coast: {len(pictures)} pictures, {total / 1024 / 1024:.2f} MB, in {out}")
+    for folder in FOLDERS:
+        out = args.root / folder.place.relative_to(ROOT)
+        out.mkdir(parents=True, exist_ok=True)
+        table, pictures = folder.make()
+        table["encoder"] = encoder()
+        for old in out.glob("coast*"):
+            if old.name not in pictures:
+                old.unlink()
+        for name, image in sorted(pictures.items()):
+            (out / name).write_bytes(encode(name, image))
+        (out / folder.table).write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+        print(f"coast: {said(out)}, in {out}")
     return 0
 
 
-def check_folder(folder: Path, table: dict, pictures: dict[str, Image.Image]) -> list[str]:
-    """Every problem with `folder` against the table and the pictures this tool makes from the sources."""
-    path = folder / TABLE
+def said(out: Path) -> str:
+    files = list(out.iterdir())
+    return f"{len(files) - 1} pictures, {sum(file.stat().st_size for file in files) / 1024 / 1024:.2f} MB"
+
+
+def check_folder(out: Path, folder: Folder, table: dict, pictures: dict[str, Image.Image]) -> list[str]:
+    """Every problem with `out`, a copy of `folder`, against the table and the pictures this tool makes from the sources."""
+    path = out / folder.table
     if not path.exists():
-        return [f"{TABLE} is missing"]
+        return [f"{folder.table} is missing"]
     problems = []
     packed = json.loads(path.read_text())
     packed.pop("encoder", None)
     if packed != json.loads(json.dumps(table)):
-        problems += [f"{TABLE}: {key} is not what the tool writes" for key in sorted(set(packed) | set(table))
+        problems += [f"{folder.table}: {key} is not what the tool writes" for key in sorted(set(packed) | set(table))
                      if packed.get(key) != json.loads(json.dumps(table)).get(key)]
-    names = {p.name for p in folder.iterdir()}
+    names = {p.name for p in out.iterdir()}
     problems += [f"{name} is missing" for name in sorted(set(pictures) - names)]
-    problems += [f"{name} is not one of the coast's files" for name in sorted(names - set(pictures) - {TABLE})]
+    problems += [f"{name} is not one of the coast's files" for name in sorted(names - set(pictures) - {folder.table})]
     for name in sorted(set(pictures) & names):
-        with Image.open(folder / name) as packed_picture:
+        with Image.open(out / name) as packed_picture:
             problems += compare(name, pictures[name], packed_picture)
-    total = sum(p.stat().st_size for p in folder.iterdir())
-    if total > MOST_BYTES:
-        problems.append(f"{total} bytes, at most {MOST_BYTES}")
+    total = sum(p.stat().st_size for p in out.iterdir())
+    if total > folder.most:
+        problems.append(f"{total} bytes, at most {folder.most}")
     return problems
+
+
+def decoded_problems(table: dict) -> list[str]:
+    """Every light of the widget's `table` that takes more memory than a widget may give it."""
+    return [f"the widget's {light} takes {taken:,} bytes decoded, at most {WIDGET_MOST_DECODED:,}"
+            for light, taken in decoded(table).items() if taken > WIDGET_MOST_DECODED]
 
 
 def compare(name: str, made: Image.Image, packed: Image.Image) -> list[str]:
@@ -390,26 +632,31 @@ def source_problems(folder: Path = SOURCES) -> list[str]:
 
 
 def cmd_check(args) -> int:
-    folder = Path(args.dir)
-    problems = source_problems() + check_folder(folder, *everything())
+    problems, clean = source_problems(), []
+    for folder in FOLDERS:
+        out = args.root / folder.place.relative_to(ROOT)
+        table, pictures = folder.make()
+        problems += [f"{out.name}: {problem}" for problem in check_folder(out, folder, table, pictures)]
+        if folder.table == WIDGET_TABLE:
+            problems += decoded_problems(table)
+            clean.append(f"the widget's {said(out)}, at most {max(decoded(table).values()) / 1e6:.2f} MB decoded for one light")
+        else:
+            clean.append(f"Home's {said(out)}")
     for problem in problems:
         print(f"coast: {problem}", file=sys.stderr)
-    if problems:
-        return 1
-    files = list(folder.iterdir())
-    print(f"coast: clean: {len(files) - 1} pictures, {sum(f.stat().st_size for f in files) / 1024 / 1024:.2f} MB, as their sources")
-    return 0
+    if not problems:
+        print(f"coast: clean, as their sources: {'; '.join(clean)}")
+    return 1 if problems else 0
 
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    bake = commands.add_parser("bake", help="write the coast's pictures and their table")
-    bake.add_argument("--out", default=str(OUT))
-    bake.set_defaults(run=cmd_bake)
-    check = commands.add_parser("check", help="read them back against the sources")
-    check.add_argument("--dir", default=str(OUT))
-    check.set_defaults(run=cmd_check)
+    for name, run, about in (("bake", cmd_bake, "write the coast's pictures and their tables"),
+                             ("check", cmd_check, "read them back against the sources")):
+        command = commands.add_parser(name, help=about)
+        command.add_argument("--root", type=Path, default=ROOT, help="the checkout whose App/Coast and Widget/Coast are meant")
+        command.set_defaults(run=run)
     args = parser.parse_args(argv)
     if not features.check("webp"):
         print("coast: this Pillow cannot write WebP", file=sys.stderr)

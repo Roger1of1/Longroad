@@ -34,7 +34,7 @@ struct SceneCoastLayoutTests {
         let table: SceneCoastTable = try #require(Self.table)
         let there: [String] = try FileManager.default.contentsOfDirectory(atPath: Self.folder.path).filter { $0 != "coast.json" }
         #expect(table.files == there.sorted() && there.count == 28)
-        #expect(table.scale.stands.count == 4 && table.bank.lights["clear"]?.deep.count == 12)
+        #expect(table.scale?.stands.count == 4 && table.bank.lights["clear"]?.deep.count == 12)
     }
 
     @Test("on the 402 x 874 pt Home: a unit is 0.874 pt; the path, the dunes and the grass by the walking line, the bay from the screen's top with its lighthouse at 0.84 of the width")

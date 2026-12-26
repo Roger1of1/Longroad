@@ -15,7 +15,7 @@ struct SceneLinePlacesTests {
 
     /// His ink on the picture, whichever frame is shown: the measured outline (`SceneFigureRoom.Outline`), each column from its top down
     /// to the ground under it, which bends him to the slope.
-    private static func ink(_ outline: SceneFigureRoom.Outline, on layout: PlaceholderLayout, at u: Double) -> [CGRect] {
+    static func ink(_ outline: SceneFigureRoom.Outline, on layout: PlaceholderLayout, at u: Double) -> [CGRect] {
         let foot: CGPoint = layout.groundPoint(at: u)
         let height: CGFloat = layout.figureHeight
         let width: CGFloat = SceneFigureRoom.Outline.column * height
@@ -127,7 +127,8 @@ struct SceneLinePlacesTests {
             #expect(abs((isUphill ? seen.size.width - word.room.maxX : word.room.minX) - side) < 1e-9, "\(seen): at its margin")
             #expect(abs(seen.size.height - word.room.maxY - bottom) < 1e-9, "\(seen)")
             let ground: CGFloat = max(seen.layout.groundY(at: word.room.minX), seen.layout.groundY(at: word.room.maxX))
-            #expect(word.room.minY >= ground + 3 - 1e-9, "\(seen): \(word.room), the ground at \(ground)")
+            // Under the path and the grass's light edge (3 pt under the line until the coast, 25 December 2026).
+            #expect(word.room.minY >= ground + 0.06 * seen.layout.figureHeight - 1e-9, "\(seen): \(word.room), the ground at \(ground)")
             // High enough for the word at its size; 97 % of it on the smallest small widgets, whose hill is the flattest.
             #expect(word.room.height >= 0.97 * seen.band.wordSize * SceneLineBand.inkHeight, "\(seen): \(word.room.height) pt high")
         }

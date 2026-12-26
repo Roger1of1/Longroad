@@ -612,6 +612,15 @@ import SwiftUI
 /// at every hour, and the sky's piece stands in the sky's own close-up only (`PlaceholderLayout.showsSkyPiece`). Every build has them.
 /// Home (section 8): `SceneNotebookHandle` places one line under the grabber again, and a host can give the picture's element actions
 /// (`ScenePictureActions`); neither changes what the picture draws.
+/// 3.43.0 (25 December 2026, D-UI-27; the same plan, section 5): the coast behind him in the moving Home Screen widget too. The light picture
+/// (`SceneDrawnLightView`) draws it where its environment names one: the bay with its own sky, the sky's piece, the dunes, the path with
+/// the soft pool of shadow (`WatercolorPathShadow`) and the grass, each a plain picture under one transform, all of them behind his clip and
+/// at rest (`SceneDrawnLightCoast`, `SceneCoastLayout+Widget`). The art is a small set of its own (`tools/coast/bake.py`, `Widget/Coast/`): the
+/// bay with Home's whole sky over it, and grass that begins under his soles, because nothing may lie over the clip. The lighthouse stands
+/// clear of him, of the sky's piece and of every word, at a few places a road (`SceneCoastLighthouse`); the word in the ground begins 0.06
+/// of his height under the line (3 pt before) and is chalk by day too on the coast (`SceneLinePlaces`, `SceneLineInk`). One ink and a full
+/// sketch are drawn as before. Only the Internal and Beta builds' widget names a coast; every other picture, and Release, is as in 3.42.0
+/// (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.42.0"
+    public static let version = "3.43.0"
 }

@@ -33,6 +33,8 @@ struct DrawnFigureWords: View {
     let parameters: SceneParameters
     /// The entry's date: the time of day the picture is lit at, and so the ink.
     let date: Date
+    /// The picture has the coast behind him (`DrawnFigureCoast`), whose grass is dark by day too.
+    let isOnCoast: Bool
 
     /// Which control answers a touch on him: the widget's (`chosen`), but on the Internal build's words test, whose medium size has the
     /// other one, so that one build tries both.
@@ -141,7 +143,9 @@ struct DrawnFigureWords: View {
     private func face(
         _ words: WidgetFacts.Words, hint: SceneLinePlaces.Hint?, band: SceneLineBand, places: SceneLinePlaces
     ) -> DrawnFigureWordsFace {
-        DrawnFigureWordsFace(words: words, hint: hint, band: band, places: places, parameters: parameters, date: date)
+        DrawnFigureWordsFace(
+            words: words, hint: hint, band: band, places: places, parameters: parameters, date: date, isOnCoast: isOnCoast
+        )
     }
 }
 
@@ -153,6 +157,7 @@ private struct DrawnFigureWordsFace: View {
     let places: SceneLinePlaces
     let parameters: SceneParameters
     let date: Date
+    let isOnCoast: Bool
 
     /// The person's text size, 1 at the default one.
     @ScaledMetric(relativeTo: .footnote) private var textScale: CGFloat = 1
@@ -168,9 +173,10 @@ private struct DrawnFigureWordsFace: View {
             }
             if let recovery = words.recovery {
                 word(recovery, in: places.recovery, isInTheHill: true)
+                    .foregroundStyle(ink(inTheGround: true))
             }
         }
-        .foregroundStyle(ink)
+        .foregroundStyle(ink(inTheGround: false))
         .contentTransition(.identity)
     }
 
@@ -239,12 +245,14 @@ private struct DrawnFigureWordsFace: View {
             .offset(x: room.minX, y: room.minY)
     }
 
-    /// The scene Home's ink for its words in the sky, turning with this picture's light; the plain full-strength colour of text on a
-    /// tinted or a clear Home Screen, whose inks are the system's.
-    private var ink: Color {
+    /// The scene Home's ink for its words in the sky, turning with this picture's light, or the one for the word in the ground; the
+    /// plain full-strength colour of text on a tinted or a clear Home Screen, whose inks are the system's.
+    private func ink(inTheGround: Bool) -> Color {
         guard renderingMode == .fullColor else { return .primary }
         let daylight = SceneDaylight(at: date, calendar: .autoupdatingCurrent)
-        let ink = SceneLineInk(parameters: parameters, daylight: daylight, darkAppearance: colorScheme == .dark)
+        let ink = SceneLineInk(
+            parameters: parameters, daylight: daylight, darkAppearance: colorScheme == .dark, onCoast: isOnCoast, inTheGround: inTheGround
+        )
         return SceneColor(hex: ink.hex(increasedContrast: contrast == .increased)).color
     }
 }

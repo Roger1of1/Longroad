@@ -9,8 +9,9 @@ import Synchronization
 /// pictures and their table (`SceneCoastTable`, tools/coast/bake.py), read from one folder.
 ///
 /// Set as the environment's `sceneCoast` beside `sceneFigureFrames`, it takes the place of the painted sky's wash and hill
-/// (`WatercolorCoast`), and the road moves back under him by what his shoe covers (`SceneFigurePlayer`). Nil, the default, draws
-/// the picture exactly as before: Release, the classic Home, the onboarding example, the widgets.
+/// (`WatercolorCoast`), and the road moves back under him by what his shoe covers (`SceneFigurePlayer`). The moving Home Screen widget
+/// sets its own small set on its light picture, which draws it at rest behind his clip (`SceneDrawnLightCoast`). Nil, the default,
+/// draws the picture exactly as before: Release, the classic Home, the onboarding example, the other widgets.
 public final class SceneCoast: @unchecked Sendable {
     /// One decoded picture and the colours that run on under it; told apart by its file.
     struct Picture: Equatable {
@@ -42,6 +43,8 @@ public final class SceneCoast: @unchecked Sendable {
 
     let table: SceneCoastTable
     private let folder: URL
+    /// The most bytes this one keeps beside the pictures asked for last.
+    private let budget: Int
 
     /// A decoded picture. Images are immutable once made, so one may be read from any thread.
     private struct Decoded: @unchecked Sendable {
@@ -60,8 +63,9 @@ public final class SceneCoast: @unchecked Sendable {
     private let decoding = DispatchQueue(label: "scene-coast.decode", qos: .userInitiated)
 
     /// The coast whose table is `url` (the pictures beside it); nil, with one console line saying why, when the table cannot be read
-    /// or names a file that is not there.
-    public static func load(table url: URL) -> SceneCoast? {
+    /// or names a file that is not there. `keepsOneLight`: no picture stays decoded but those asked for last, for a process with little
+    /// memory (the widget's).
+    public static func load(table url: URL, keepsOneLight: Bool = false) -> SceneCoast? {
         do {
             let table: SceneCoastTable = try SceneCoastTable.read(Data(contentsOf: url))
             let folder: URL = url.deletingLastPathComponent()
@@ -69,16 +73,17 @@ public final class SceneCoast: @unchecked Sendable {
                 print("[coast] \(file) is missing; the hill is painted as before")
                 return nil
             }
-            return SceneCoast(table: table, folder: folder)
+            return SceneCoast(table: table, folder: folder, budget: keepsOneLight ? 0 : budget)
         } catch {
             print("[coast] \(url.lastPathComponent) cannot be read (\(error)); the hill is painted as before")
             return nil
         }
     }
 
-    init(table: SceneCoastTable, folder: URL) {
+    private init(table: SceneCoastTable, folder: URL, budget: Int) {
         self.table = table
         self.folder = folder
+        self.budget = budget
     }
 
     /// The pictures in `light` of the layers that `place` puts in sight, decoded now where they are not kept; nil when one cannot be.
@@ -108,9 +113,10 @@ public final class SceneCoast: @unchecked Sendable {
         return Pictures(bay: shown[0], dunes: shown[1], path: shown[2], bank: shown[3])
     }
 
-    /// The Recovery page's one road, by day or by night; nil when it cannot be decoded.
+    /// The Recovery page's one road, by day or by night; nil when the table has none or it cannot be decoded.
     func scale(night: Bool) -> CGImage? {
-        let file: String = (night ? table.scale.night : table.scale.day).picture.file
+        guard let scale = table.scale else { return nil }
+        let file: String = (night ? scale.night : scale.day).picture.file
         return images([file])?[file]?.image
     }
 
@@ -135,7 +141,7 @@ public final class SceneCoast: @unchecked Sendable {
             state.recency.removeAll { found[$0] != nil }
             state.recency.append(contentsOf: files.filter { found[$0] != nil })
             var bytes: Int = state.images.values.reduce(0) { $0 + $1.bytes }
-            while bytes > Self.budget, let oldest = state.recency.first, found[oldest] == nil {
+            while bytes > budget, let oldest = state.recency.first, found[oldest] == nil {
                 state.recency.removeFirst()
                 if let dropped = state.images.removeValue(forKey: oldest) { bytes -= dropped.bytes }
             }
@@ -167,8 +173,8 @@ struct SceneCoastTowerKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// The coast to draw behind and before the drawn figure (`SceneCoast`; the scene Home and the pages' headers set it, together with
-    /// `sceneFigureFrames`: only that figure walks along it). A picture of the backdrop alone (`SceneLayers.backdrop`) draws it at rest.
-    /// Nil, the painted sky and hill.
+    /// `sceneFigureFrames`: only that figure walks along it). A picture of the backdrop alone (`SceneLayers.backdrop`) draws it at rest,
+    /// and so does the moving widget's light picture (`SceneDrawnLightView`). Nil, the painted sky and hill.
     public var sceneCoast: SceneCoast? {
         get { self[SceneCoastKey.self] }
         set { self[SceneCoastKey.self] = newValue }
