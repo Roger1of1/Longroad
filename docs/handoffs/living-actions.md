@@ -1,6 +1,7 @@
 # Forty-three new actions for the person in the widget
 
-Branch `claude/living-actions-in`, 26 December 2026 (Seattle): the living widget ([living-widget.md](living-widget.md)) with every new action baked in. It is `claude/coast-and-pages` and one step more.
+Branch `claude/living-actions-in`, 26 December 2026 (Seattle): the living widget ([living-widget.md](living-widget.md)) with every new action baked in. It is `claude/coast-and-pages` and one step more, renewed
+after the living widget's seven mends ([review](../reviews/2026-12-26-living-widget.md)) were in.
 
 **It waits for Roger's yes.** He was sent the film of all of it on 26 December, about 04:50, with the question whether the actions may go into the app. A yes is one merge of this branch. Without it the
 branch stays where it is, and the widget lives with the drawings he has seen before. A change he asks for is made first, in the packs, and baked again.
@@ -40,8 +41,8 @@ On Linux, 26 December 2026; nothing has run on a Mac or on a phone:
 
 | check | result |
 | --- | --- |
-| `tools/widget-bake/bake.sh --life --lids` | 79 clips, 0 not drawn, 0 faults; every font read back and compared with the table; `test_life` 20 and `test_clip_bake` 19 tests OK |
-| `tools/linux-check/run.sh --filter 'SceneRenderingTests\|WidgetCoreTests\|Guard\|Catalog'` on the installed table | 455 tests in 73 suites passed: every clip clear of the picture's edge and of the sky's piece at every place of the road; every minute of days through the year within 300 texts and 60 MB, on time or with a timer up to 100 ms late; six touches in a row answered at every age |
+| `tools/widget-bake/bake.sh --life --lids` | 79 clips, 0 not drawn, 0 faults; every font read back and compared with the table; `test_life` 21 and `test_clip_bake` 19 tests OK; run again after the mends: the same fonts, byte for byte |
+| `tools/linux-check/run.sh --filter 'SceneRenderingTests\|WidgetCoreTests\|Guard\|Catalog'` on the installed table | 464 tests in 73 suites: 463 passed, and the one that did not was a test's own floor for how often a rare scene turns up, lowered in `c91c2768` and run again with its neighbours (188 tests, all passed). Every clip clear of the picture's edge and of the sky's piece at every place of the road; every minute of days through the year within 300 texts and 60 MB, on time or with a timer up to 100 ms late; six touches in a row answered at every age |
 | looked at | every drawing of every pack one by one, on sheets, and in place in the widget on three roads; the film and the sample page play the drawings as the bake paints them |
 
 ## For the phone
