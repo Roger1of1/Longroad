@@ -49,8 +49,6 @@ struct SceneScreenContent: View {
     @State private var detail: HomeDetailRoute?
     /// The Notebook hub is open over Home.
     @State private var showsNotebook = false
-    /// The part of the picture a link is about (`AppLink.answer`), until its page is opened (`openAskedPage`).
-    @State private var askedPart: ScenePart?
     /// Home's Notes section (D-UI-14): closed on every entry to Home; open, and whether its rows have been told to arrive
     /// (`HomeNotesUnfold`).
     @State private var notesUnfold = HomeNotesUnfold()
@@ -111,9 +109,6 @@ struct SceneScreenContent: View {
             .task(id: awaitsFirstPicture) {
                 if awaitsFirstPicture { await model.followFirstPicture() }
             }
-            .task(id: linkAsk) { [ask = linkAsk] in
-                await openAskedPage(ask)
-            }
             // The session-end sheet waits while another sheet is up (one sheet at a time); `onDismiss` (`sheets(over:)`) opens it after.
             // The openers tell the model at once (`openSheet`); this keeps it current as sheets close.
             .onChange(of: otherSheetPresented) { _, presented in
@@ -161,11 +156,9 @@ struct SceneScreenContent: View {
             }
             // The Notes section closes again once the app has been in the background (D-UI-14). Back from the system settings, "Remind me
             // then" is done if notifications were allowed there.
-            // A link whose page could not open yet (a sheet lay over Home) is not kept for another visit.
             .onChange(of: scenePhase) { _, phase in
                 if phase == .background {
                     notesUnfold.close()
-                    askedPart = nil
                 }
                 if phase == .active { Task { await model.returnedToApp() } }
             }
@@ -375,10 +368,7 @@ struct SceneScreenContent: View {
 
     private func stand(on page: SceneHomePageKind) {
         shownPage = page
-        guard page == .sample else { return }
-        hasShownSample = true
-        // What a link is about belongs to the person's own Home.
-        askedPart = nil
+        if page == .sample { hasShownSample = true }
     }
 
     private func pageAnimation(of change: SceneHomePageKind.Change) -> Animation? {
@@ -645,47 +635,15 @@ struct SceneScreenContent: View {
 
     /// 组件的深链（`longroad://scene`，根视图收下的，`OpenedLinks`）落在这一屏：收起叠在上面的设置页与详情页（方法页在设置页的导航栈里，
     /// 一起收起），回到首页。
-    /// The example closes too: the link means the person's own Home. While the widget says a line of its own, its link names what the line
-    /// is about (`longroad://scene?answer=recovery`, D-UI-25), and over the scene Home the page that explains it opens (D-UI-29); the
-    /// classic Home is simply there, and so is a sample day, whose pages are not the person's.
+    /// The example closes too: the link means the person's own Home.
     private func follow(_ link: AppLink) {
         switch link {
         case .scene:
             showHome()
-        case .answer(let part):
-            showHome()
-            if SceneHome.isChosen, standingPage == .own { askedPart = part }
         case .whoopCallback, .unknown:
             // Never kept (`OpenedLinks.opened(_:)`).
             break
         }
-    }
-
-    /// What `openAskedPage` goes by.
-    private struct LinkAsk: Equatable {
-        let part: ScenePart?
-        /// Home's readings are read, and no sheet lies over it.
-        let isFree: Bool
-    }
-
-    private var linkAsk: LinkAsk {
-        LinkAsk(part: askedPart, isFree: readouts.isLoaded && !otherSheetPresented && model.endSheet == nil)
-    }
-
-    /// Opens the page of the part a link is about: what the widget's line said, explained. A part that has no page here (the person, with
-    /// body age off) leaves Home as it is, and so does a person who has opened something else before the page could come.
-    private func openAskedPage(_ ask: LinkAsk) async {
-        guard let part = ask.part, ask.isFree else { return }
-        do {
-            // A sheet the link has closed is still on its way down.
-            try await Task.sleep(for: HomePictureCover.delay)
-        } catch {
-            if askedPart == part { askedPart = nil }
-            return
-        }
-        askedPart = nil
-        guard standingPage == .own, homeLayout(at: environment.now()).parts.contains(part) else { return }
-        openSheet { detail = HomeDetailRoute(page: part.page) }
     }
 
     /// (The full check-in stays: an answer may be half given on it. The quick note holds none.)

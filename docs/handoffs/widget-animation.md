@@ -101,7 +101,7 @@ Three people who had never seen the app were shown the widget alone: "a sticker"
   7h 36m"; on an easy day the hill asks for, the Recovery page's headline, "Your body needs more rest": no per cent on the Home Screen, D-UI-28),
   "Medium energy" stands by the sky's piece, "7-night recovery: low" in the hill. A touch anywhere else opens the app. While
   the answer stands there is no control, and a touch anywhere opens the app on the page of what the line at rest was about
-  (`longroad://scene?answer=recovery`; until D-UI-29, later on 25 December 2026, on Home's own answer).
+  (`longroad://scene?answer=recovery`; until D-UI-29, later on 25 December 2026, on Home's own answer; gone with the widget's words on 26 December).
 - **What says it.** `WidgetFacts` (pure; the words in `WidgetFacts+Copy.swift`) reads the entry's picture and nothing else: the numbers
   travel with it (`SceneParameters.readout`), so the widget can never name a state it does not draw. `SceneWidgetTimeline.withWords` puts
   the words into the entries and adds **at most two** (the end of the morning, the end of an answer), each only where the words change.

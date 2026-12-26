@@ -63,7 +63,7 @@ Chosen here, where the plan does not say:
    still answers (`SceneGeometry.skyPlace`): that page asks "How do you feel?". With body age off the person has no page, and the road he stands on takes the touch (`SceneTouchMap`'s `hasPerson`).
 5. **The words of the line are part of the road:** a finger on them opens Recovery, not Details. The grabber's own target ends where they begin.
 6. **"Use my data" alone, and "Close" alone, take the card's whole width.**
-7. **The widget's link** (`longroad://scene?answer=person|recovery|energy`; the link names a part of the picture and nothing finer, so the line about a walk, the day's own sentence,
+7. **The widget's link.** *Taken out on 26 December 2026 with the widget's words (D-UI-31): the widget's link is the plain `longroad://scene` again, and what follows is history.* (`longroad://scene?answer=person|recovery|energy`; the link names a part of the picture and nothing finer, so the line about a walk, the day's own sentence,
    opens plain Home) opens the part's page 0.6 s after Home is free: its readings read, no other sheet up. A person who opens something else first is not interrupted; a part without a page leaves Home as it is; a sample day drops
    the link. The root hears it (`AppRootView`) and keeps what it means until Home or the first run stands (`OpenedLinks`), because neither is there yet when the link starts the app; it is forgotten when the
    app leaves the screen. `-DVLink` (DEBUG only) hands a link to the root before the composition root is built, so that a UI test can follow it; `tools/check-release-harness.sh` looks for it.

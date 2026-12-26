@@ -198,4 +198,4 @@ reads every font back and compares its sixty values with the table).
 - `docs/field-validation.md`: rows about the widget's words, "Tap for more" and the motion test; the phone's list above.
 - `docs/release/pilot-tester-guide.md` ("What the picture says"), `docs/release/launch-shot-list.md` (the shot with "Tap for more"), `docs/release/public-test.md`: the widget has no words now; touch him, and he answers.
 - `CHANGELOG.md` and `docs/progress.md`: `SceneRendering` 3.46.0; the fonts 20.13 MB to 10.51.
-- The app still reads `longroad://scene?answer=...` (`Sources/AppCore/AppLink.swift`, `App/Screens/SceneScreenContent.swift`), which only the widget's words sent. Nothing sends it now; it can go.
+- `longroad://scene?answer=...`, which only the widget's words sent, went after this lane's hand-over: the link is the plain `longroad://scene` again.
