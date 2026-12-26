@@ -2,11 +2,10 @@ import FocusSession
 import Foundation
 import VitalsCore
 
-/// 会话结束的弹层内容（规格 10.5「结束时的一句话」与「自评」）：成本句（一次性出现，不留在画面上）与是否请求一到五自评。纯值。
+/// 会话结束的弹层内容（规格 10.5「结束时的一句话」与「自评」）：结束句（一次性出现，不留在画面上）与是否请求一到五自评。纯值。
 public struct SessionEndSummary: Sendable, Equatable, Identifiable {
     public let sessionID: UUID
-    /// `FocusCostCalculator.sentence`（按组合根给的语言渲染）：中文 ≤ 20 字、英文 ≤ 40，心率覆盖 < 60% 时只说坐了多久；
-    /// 运动会话可能为空。
+    /// `FocusCostCalculator.sentence`（按组合根给的语言渲染）: how long the session was; empty for one of under a minute.
     public let sentence: String
     /// 自评开着（设置）且这场还没评过。
     public let asksForRating: Bool
@@ -19,13 +18,13 @@ public struct SessionEndSummary: Sendable, Equatable, Identifiable {
         self.asksForRating = asksForRating
     }
 
-    /// 本人在 app 里点结束之后。成本句按 `language`（阶段 5 copy-en）。
+    /// 本人在 app 里点结束之后。结束句按 `language`（阶段 5 copy-en）。
     public static func make(
         state: FocusSessionState, cost: FocusCost, selfRatingEnabled: Bool, language: CopyLanguage
     ) -> SessionEndSummary {
         SessionEndSummary(
             sessionID: state.id,
-            sentence: FocusCostCalculator.sentence(cost, language: language),
+            sentence: FocusCostCalculator.sentence(session: state, cost: cost, language: language),
             asksForRating: selfRatingEnabled && state.selfRating == nil
         )
     }

@@ -112,9 +112,9 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
-    /// `-DVEndSheetSample reading|exercise`（与 `-DVScreen sessionEnd` 一起用）：结束弹层的成本句、事实行与时刻戳改画样例会话
-    ///（`sampleEndedSession`），截图巡览与审计对照样稿 p5 的三格 / 两格事实行——UI 测试的心率桶是空的，真开真结束的那一场只有
-    /// 「坐了 0 分钟」一格。弹层照旧由真结束的那一场弹出（id、自评与收起的记忆走真路径）。Release 恒为 nil。
+    /// `-DVEndSheetSample reading|exercise`（与 `-DVScreen sessionEnd` 一起用）：结束弹层的那一句、数字与时刻戳改画样例会话
+    ///（`sampleEndedSession`），给截图巡览与审计——UI 测试里真开真结束的那一场不到一分钟、也没有心率桶：没有那一句，也没有「See the numbers」。
+    /// 弹层照旧由真结束的那一场弹出（id、自评与收起的记忆走真路径）。Release 恒为 nil。
     static var endSheetSample: FocusKind? {
         #if DEBUG
         switch UserDefaults.standard.string(forKey: "DVEndSheetSample") {

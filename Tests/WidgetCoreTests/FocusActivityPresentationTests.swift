@@ -75,7 +75,7 @@ struct FocusActivityPresentationTests {
         #expect(ended.label(language: .en) == FocusActivityPresentation(
             content: Self.content(current: nil, next: nil, isEnded: true), isStale: false, now: Self.start
         ).label(language: .en), "the same label as an ended session")
-        #expect(ended.say(language: .en) == nil, "no rating to ask for, no cost sentence")
+        #expect(ended.say(language: .en) == nil, "no rating to ask for, no sentence")
 
         let walkingLast = FocusActivityPresentation(
             content: Self.content(current: Self.walking, next: nil, posture: FocusConstants.Posture.walking), isStale: true,
@@ -109,9 +109,9 @@ struct FocusActivityPresentationTests {
         #expect(presentation.say(language: .en) == "Ends on its own when you stop")
     }
 
-    @Test("收尾：站着等评分；标签「专注结束」，那一句是成本句；句子未到时等自评就问一句，不等就没有这一句")
+    @Test("收尾：站着等评分；标签「专注结束」，那一句是结束句；句子未到时等自评就问一句，不等就没有这一句")
     func ending() {
-        let sentence = "坐了 95 分钟，心率略高，起身后落得快"
+        let sentence = "专注了 1\u{00A0}小时\u{00A0}35\u{00A0}分"
         let rated = FocusActivityPresentation(
             content: Self.content(current: nil, next: nil, posture: FocusConstants.Posture.standing, isEnded: true, sentence: sentence, awaitingRating: true),
             isStale: false, now: Self.start
@@ -135,7 +135,7 @@ struct FocusActivityPresentationTests {
             isStale: false, now: Self.start
         )
         #expect(quiet.label(language: .en) == "Focus ended")
-        #expect(quiet.say(language: .en) == nil, "不等自评、成本句也没到：只有标签")
+        #expect(quiet.say(language: .en) == nil, "不等自评、结束句也没到：只有标签")
     }
 
     @Test("那一句与评分小人：句子未到、等自评时那一句就是评分组的组名（读屏只读组名一次）；放不放评分小人按收尾等自评或走动段的分段自评")
@@ -151,19 +151,15 @@ struct FocusActivityPresentationTests {
         let pending = ended(nil, true)
         #expect(pending.sayRepeatsRatingQuestion && pending.showsRatingFigures)
         #expect(pending.say(language: .en) == WidgetCopy.rateSession.text(.en))
-        let rated = ended("Sat 95 min", true)
+        let rated = ended("You focused for 45\u{00A0}min", true)
         #expect(!rated.sayRepeatsRatingQuestion && rated.showsRatingFigures)
         let quiet = ended(nil, false)
         #expect(!quiet.sayRepeatsRatingQuestion && !quiet.showsRatingFigures)
-        let sentenceOnly = ended("Sat 95 min", false)
+        let sentenceOnly = ended("You focused for 45\u{00A0}min", false)
         #expect(!sentenceOnly.sayRepeatsRatingQuestion && !sentenceOnly.showsRatingFigures)
-        // Only the cost sentence (heart-rate data) is privacy-sensitive; the rating question and the session's lines are not.
-        #expect(rated.sayIsHealthData && sentenceOnly.sayIsHealthData)
-        #expect(!pending.sayIsHealthData && !quiet.sayIsHealthData)
 
         let reading = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: false, now: Self.start)
         #expect(!reading.sayRepeatsRatingQuestion && !reading.showsRatingFigures)
-        #expect(!reading.sayIsHealthData)
         let walking = FocusActivityPresentation(content: Self.content(current: Self.reading, next: Self.walking), isStale: true, now: Self.start)
         #expect(!walking.sayRepeatsRatingQuestion && walking.showsRatingFigures)
         let walkingQuiet = FocusActivityPresentation(
@@ -280,7 +276,7 @@ struct FocusActivityPresentationTests {
         #expect(shown(checked, isStale: true, minutes: 210) == nil)
     }
 
-    @Test("进行中的标签、那一句、进度条旁白与天气词都不含数字（成本句是规格 10.6 的例外）")
+    @Test("进行中的标签、那一句、进度条旁白与天气词都不含数字（结束句是规格 10.6 的例外）")
     func captionsHaveNoDigits() {
         let segments: [(Segment, String)] = [
             (Self.reading, FocusConstants.Posture.reading),
@@ -339,7 +335,7 @@ struct FocusActivityPresentationTests {
         #expect(walking.segmentRatingTarget == nil)
         #expect(walking.posture == .walking && walking.timer?.kind == .walking)
 
-        let sentence = "Sat 95 min"
+        let sentence = "You focused for 45\u{00A0}min"
         let ended = FocusActivityPresentation(
             content: Self.content(current: nil, next: nil, posture: FocusConstants.Posture.standing, isEnded: true, sentence: sentence, awaitingRating: true),
             isStale: false, now: Self.start, selfRatingEnabled: false

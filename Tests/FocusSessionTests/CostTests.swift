@@ -3,6 +3,8 @@ import Testing
 import VitalsCore
 @testable import FocusSession
 
+/// Until 25 December 2026 several of these also read the sentence made of the measures ("心率略高，起身后落得快"). The sentence says only how long the
+/// session was now (`SentenceTests`), so they check the measures themselves; the end sheet's words for them are in `SessionEndFactsTests`.
 @Suite("专注成本四量（规格 10.5）")
 struct CostTests {
     let base = 60.0
@@ -14,44 +16,39 @@ struct CostTests {
         return state
     }
 
-    @Test("成本：高多少三档边界 5/6/15/16", arguments: [
-        (65.0, 5.0, "跟平时一样"),
-        (66.0, 6.0, "略高"),
-        (75.0, 15.0, "略高"),
-        (76.0, 16.0, "高不少"),
-    ])
-    func elevationTiers(hr: Double, elevation: Double, wording: String) throws {
+    @Test("成本：高多少 = 会话内心率桶均值 − HR_base", arguments: [(65.0, 5.0), (66.0, 6.0), (75.0, 15.0), (76.0, 16.0)])
+    func elevation(hr: Double, elevation: Double) throws {
         let state = session(endedAt: 95)
         let cost = FocusCostCalculator.cost(session: state, buckets: FocusFixture.constantBuckets(count: 19, hr: hr), baseline: base, until: FocusFixture.at(95))
         let value = try #require(cost.elevationBPM)
         #expect(isApproximatelyEqual(value, elevation, tolerance: 1e-9))
-        #expect(FocusCostCalculator.elevationWording(value).zhHans == "心率" + wording)
         #expect(cost.seatedMinutes == 90)
         #expect(cost.hrCoverage == 1)
-        // 常量心率：斜率 0，不说一路往上。
+        // 常量心率：斜率 0。
         let slope = try #require(cost.slopePer10Min)
         #expect(isApproximatelyEqual(slope, 0, tolerance: 1e-9))
     }
 
-    @Test("成本：斜率 >2 才说一路往上——合成上升 3 bpm/10 min")
-    func slopeRising() throws {
+    @Test("成本：斜率是心率对时间的最小二乘，bpm / 10 min——合成上升 3、上升 1.5、下降 3")
+    func slopeOfRisingAndFallingHeartRate() throws {
         // 40 分钟无走动段，8 桶每桶 +1.5 bpm = 3 bpm / 10 min。
         let state = session(endedAt: 40)
         let rising = FocusFixture.buckets(count: 8) { 60 + 1.5 * Double($0) }
         let cost = FocusCostCalculator.cost(session: state, buckets: rising, baseline: base, until: FocusFixture.at(40))
         let slope = try #require(cost.slopePer10Min)
         #expect(isApproximatelyEqual(slope, 3, tolerance: 1e-9))
-        #expect(FocusCostCalculator.sentence(cost, language: .zhHans) == "坐了 40 分钟，心率一路往上")
-        // 1.5 bpm / 10 min：不说，改说高多少（均值 60 + 0.75 × 3.5 = 62.625 → 跟平时一样）。
+        #expect(cost.seatedMinutes == 40)
+        // 1.5 bpm / 10 min；均值 60 + 0.75 × 3.5 = 62.625。
         let gentle = FocusFixture.buckets(count: 8) { 60 + 0.75 * Double($0) }
         let gentleCost = FocusCostCalculator.cost(session: state, buckets: gentle, baseline: base, until: FocusFixture.at(40))
         let gentleSlope = try #require(gentleCost.slopePer10Min)
         #expect(isApproximatelyEqual(gentleSlope, 1.5, tolerance: 1e-9))
-        #expect(FocusCostCalculator.sentence(gentleCost, language: .zhHans) == "坐了 40 分钟，心率跟平时一样")
-        // 一路往下（−3）也不说。
+        #expect(gentleCost.elevationBPM == 2.625)
+        // 一路往下（−3）。
         let falling = FocusFixture.buckets(count: 8) { 80 - 1.5 * Double($0) }
         let fallingCost = FocusCostCalculator.cost(session: state, buckets: falling, baseline: base, until: FocusFixture.at(40))
-        #expect(FocusCostCalculator.sentence(fallingCost, language: .zhHans).contains("一路往上") == false)
+        let fallingSlope = try #require(fallingCost.slopePer10Min)
+        #expect(isApproximatelyEqual(fallingSlope, -3, tolerance: 1e-9))
     }
 
     @Test("成本：斜率至少 3 桶才算（两点不是趋势）")
@@ -65,7 +62,7 @@ struct CostTests {
 
     @Test("成本：回落分钟数取首次 ≤ base+5、多段平均")
     func recoveryFirstBucketWithinTargetAveraged() throws {
-        // 单走动段（50–55）：55 min 桶 72、60 min 68、65 min 64 → 首次 ≤ 65 在 +10 min → 一般。
+        // 单走动段（50–55）：55 min 桶 72、60 min 68、65 min 64 → 首次 ≤ 65 在 +10 min。
         let single = session(endedAt: 95)
         let singleBuckets = FocusFixture.buckets(count: 19) { index in
             switch index {
@@ -78,9 +75,10 @@ struct CostTests {
         let singleCost = FocusCostCalculator.cost(session: single, buckets: singleBuckets, baseline: base, until: FocusFixture.at(95))
         let singleRecovery = try #require(singleCost.recoveryMinutes)
         #expect(singleRecovery == 10)
-        #expect(FocusCostCalculator.recoveryWording(singleRecovery).zhHans == "起身后一般")
-        // 均值 (16 × 62 + 72 + 68 + 64) / 19 = 62.95 → 跟平时一样。
-        #expect(FocusCostCalculator.sentence(singleCost, language: .zhHans) == "坐了 90 分钟，心率跟平时一样，起身后一般")
+        // 均值 (16 × 62 + 72 + 68 + 64) / 19 = 62.95。
+        let singleElevation = try #require(singleCost.elevationBPM)
+        #expect(isApproximatelyEqual(singleElevation, 1_196.0 / 19.0 - 60.0, tolerance: 1e-9))
+        #expect(singleCost.seatedMinutes == 90)
 
         // 两个走动段（50–55、105–110）：第一段 +10 min，第二段 110 桶 70、115 桶 63 → +5 min；均值 7.5。
         let double = session(endedAt: 120)
@@ -99,26 +97,26 @@ struct CostTests {
         #expect(doubleRecovery == 7.5)
     }
 
-    @Test("成本：走动后始终不回落——观察超过 10 分钟取下界（落得慢），不足则不计")
+    @Test("成本：走动后始终不回落——观察超过 10 分钟取下界，不足则不计")
     func recoveryCensored() {
-        // 55 → 95 全部 80 bpm：下界 = 最后桶终点 95 − 55 = 40 min → 落得慢。
+        // 55 → 95 全部 80 bpm：下界 = 最后桶终点 95 − 55 = 40 min。
         let long = session(endedAt: 95)
         let hot = FocusFixture.buckets(count: 19) { $0 >= 11 ? 80 : 62 }
         let longCost = FocusCostCalculator.cost(session: long, buckets: hot, baseline: base, until: FocusFixture.at(95))
         #expect(longCost.recoveryMinutes == 40)
-        #expect(FocusCostCalculator.sentence(longCost, language: .zhHans).hasSuffix("起身后落得慢"))
         // 62 min 结束：只观察到 55、60 两桶（下界 10 min）→ 不计 → nil。
         let short = session(endedAt: 62)
         let shortCost = FocusCostCalculator.cost(session: short, buckets: hot, baseline: base, until: FocusFixture.at(62))
         #expect(shortCost.recoveryMinutes == nil)
     }
 
-    @Test("成本：无走动段则回落为 nil，句子省略起身后")
+    @Test("成本：无走动段则回落为 nil，另外三量照算")
     func noWalkNoRecovery() {
         let state = session(endedAt: 30)
         let cost = FocusCostCalculator.cost(session: state, buckets: FocusFixture.constantBuckets(count: 6, hr: 70), baseline: base, until: FocusFixture.at(30))
         #expect(cost.recoveryMinutes == nil)
-        #expect(FocusCostCalculator.sentence(cost, language: .zhHans) == "坐了 30 分钟，心率略高")
+        #expect(cost.elevationBPM == 10)
+        #expect(cost.seatedMinutes == 30)
     }
 
     @Test("成本：走动段被截断（会话在走动中结束）不算回落")
@@ -129,8 +127,8 @@ struct CostTests {
         #expect(cost.seatedMinutes == 50)
     }
 
-    @Test("成本：覆盖 <60% 只说坐了多久，但四量仍照算")
-    func lowCoverageOnlySeated() throws {
+    @Test("成本：覆盖 <60% 不够说心率，但四量仍照算")
+    func lowCoverageStillComputes() throws {
         let state = session(endedAt: 95)
         // 19 桶只有 10 桶有心率：52.6%。
         let sparse = FocusFixture.buckets(count: 19) { $0 < 10 ? 75 : nil }
@@ -139,8 +137,8 @@ struct CostTests {
         #expect(!cost.hasSufficientHRCoverage)
         let elevation = try #require(cost.elevationBPM)
         #expect(elevation == 15)
-        #expect(FocusCostCalculator.sentence(cost, language: .zhHans) == "坐了 90 分钟")
-        // 恰好 60%：说。
+        #expect(cost.seatedMinutes == 90)
+        // 恰好 60%：够。
         let enough = FocusFixture.buckets(count: 20) { $0 < 12 ? 75 : nil }
         var twenty = FocusFixture.reading(tier: .go)
         FocusSessionMachine.end(&twenty, at: FocusFixture.at(100), reason: .user)
@@ -158,7 +156,6 @@ struct CostTests {
         #expect(cost.recoveryMinutes == nil)
         #expect(cost.hrCoverage == 0)
         #expect(cost.seatedMinutes == 90)
-        #expect(FocusCostCalculator.sentence(cost, language: .zhHans) == "坐了 90 分钟")
         // 桶全 nil 同样。
         let blank = FocusCostCalculator.cost(session: state, buckets: FocusFixture.buckets(count: 19) { _ in nil }, baseline: base, until: FocusFixture.at(95))
         #expect(blank.elevationBPM == nil)
@@ -188,6 +185,5 @@ struct CostTests {
         let cost = FocusCostCalculator.cost(session: state, buckets: FocusFixture.constantBuckets(count: 9, hr: 130), baseline: base, until: FocusFixture.at(45))
         #expect(cost.seatedMinutes == 0)
         #expect(cost.elevationBPM == 70)
-        #expect(FocusCostCalculator.sentence(cost, language: .zhHans) == "心率高不少")
     }
 }

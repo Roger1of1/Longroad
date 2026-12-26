@@ -60,7 +60,7 @@ READOUT_SOURCE_PREFIX = "detail.source."
 # 不以小写字母开头，只有三种例外——跟在数后面的单位（下面的显式清单；加单位键要同时加进这里与 Swift 那张表）、以占位符开头的值
 # （句首是数或日期）、以小写字母开头的专有名词（`iPhone`）。
 LOWERCASE_START_KEYS = [
-    "detail.unit.bpm", "focus.endSheet.unit.bpm", "focus.endSheet.unit.minutes", "home.unit.hours", "home.unit.minutes", "home.unit.ms",
+    "detail.unit.bpm", "focus.endSheet.unit.bpm", "home.unit.hours", "home.unit.minutes", "home.unit.ms",
     "home.unit.years", "paywall.price.once", "paywall.terms.daysUnit", "settings.rhythm.minUnit",
 ]
 LOWERCASE_START_WORDS = ["iPhone"]

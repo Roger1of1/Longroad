@@ -9,7 +9,7 @@ import WidgetKit
 /// 内容状态是 `FocusSession.LiveActivityContent`（`Shared/FocusActivityAttributes.swift`），画什么由
 /// `WidgetCore.FocusActivityPresentation` 决定（有测试）：`isStale` 时自己换到下一段，不需要 app 醒来 `update`；
 /// 读书会话的走动段放五张分段自评的脸（`RateSegmentIntent`，对着刚结束的读段，阶段 6 裁定 R-P6-11）；
-/// 收尾时成本句 + 五张评分的脸（`RateFocusIntent`，A3）。设置里关掉自评时两组脸都不放（`SelfRatingPreference`，读 App Group 的偏好）。
+/// 收尾时结束句 + 五张评分的脸（`RateFocusIntent`，A3）。设置里关掉自评时两组脸都不放（`SelfRatingPreference`，读 App Group 的偏好）。
 ///
 /// - **锁屏**是笔记本的一条：纸色底（`activityBackgroundTint`，随系统外观取浅、深两档的纸）、方格与双页边线、页边里的姿势小人。
 /// - **灵动岛**：墨变成黑底上的粉笔色（各区 `focusIslandEnvironment()`）。紧凑态左边永远是此刻姿势的小人，右边是圆环、下一次天色或一个勾；

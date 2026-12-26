@@ -10,7 +10,7 @@ import VitalsCore
 /// The size is measured with the default `JSONEncoder`: ActivityKit does not document how it encodes a local `request` or
 /// `update`, but a push's `content-state` must decode with default JSON settings, so the default JSON form is the encoding the
 /// limit is stated against. The worst case is built from what the app can produce, every optional field set at once (a
-/// combination no real content has): the longest cost sentence in either language, one weather change on every 5-minute grid
+/// combination no real content has): the longest sentence a session ends with in either language, one weather change on every 5-minute grid
 /// point of the 3-hour forecast window, fractional timestamps of the longest printed width, the longest posture word.
 @Suite("Live Activity limits: 4 KB of data, eight hours of life (WG-1)")
 struct LiveActivityLimitsTests {
@@ -19,7 +19,8 @@ struct LiveActivityLimitsTests {
     static let activityKitDataLimit = 4_096
     /// What the worst case must stay under: three quarters of the limit, a margin of 1,024 bytes kept free whatever the content
     /// grows to. On 1 November 2026 the worst case measured 2,012 bytes in English and 2,023 in Chinese (49% of the limit, about
-    /// 2 KB to spare); 36 weather changes of about 45 bytes each are three quarters of it, and a real 3-hour sky has a handful.
+    /// 2 KB to spare; the sentence has been shorter since 25 December 2026); 36 weather changes of about 45 bytes each are three
+    /// quarters of it, and a real 3-hour sky has a handful.
     static let sizeBudget = activityKitDataLimit * 3 / 4
     /// ActivityKit ends an activity after this long.
     static let activityKitMaximumActive: TimeInterval = 8 * 3_600
@@ -43,32 +44,21 @@ struct LiveActivityLimitsTests {
         let sessionID: UUID
     }
 
-    /// The longest cost sentence `FocusCostCalculator.sentence` produces in `language`, in UTF-8 bytes: every banding of the
-    /// three heart-rate measures, with and without enough coverage, at seated minutes of each digit width up to the longest
-    /// session.
-    static func longestCostSentence(_ language: CopyLanguage) -> String {
+    /// The longest sentence `FocusCostCalculator.sentence` produces in `language`, in UTF-8 bytes: both kinds of session, at every whole
+    /// minute up to the longest one's timeout. Of several as long, the last.
+    static func longestSentence(_ language: CopyLanguage) -> String {
         let longestMinutes = Int(max(FocusConstants.readingTimeout, FocusConstants.exerciseTimeout) / 60)
-        let minutes = [1, 10, 100, longestMinutes]
-        let elevations: [Double?] = [nil, 0, 10, 20]
-        let slopes: [Double?] = [nil, 0, 5]
-        let recoveries: [Double?] = [nil, 3, 8, 12]
-        let coverages: [Double] = [0, 1]
         var longest = ""
-        for seated in minutes {
-            for elevation in elevations {
-                for slope in slopes {
-                    for recovery in recoveries {
-                        for coverage in coverages {
-                            let cost = FocusCost(
-                                elevationBPM: elevation, slopePer10Min: slope, recoveryMinutes: recovery,
-                                seatedMinutes: seated, hrCoverage: coverage
-                            )
-                            let sentence = FocusCostCalculator.sentence(cost, language: language)
-                            if sentence.utf8.count > longest.utf8.count {
-                                longest = sentence
-                            }
-                        }
-                    }
+        for kind in FocusKind.allCases {
+            for minutes in 1...longestMinutes {
+                var state = FocusSessionMachine.start(
+                    kind: kind, at: start, statusTier: .steady, rhythm: Rhythm.standard(for: .steady), id: FocusFixture.id
+                )
+                state.end = start.addingTimeInterval(Double(minutes) * 60)
+                let cost = FocusCost(elevationBPM: 20, slopePer10Min: 5, recoveryMinutes: 12, seatedMinutes: minutes, hrCoverage: 1)
+                let sentence = FocusCostCalculator.sentence(session: state, cost: cost, language: language)
+                if sentence.utf8.count >= longest.utf8.count {
+                    longest = sentence
                 }
             }
         }
@@ -93,7 +83,7 @@ struct LiveActivityLimitsTests {
             staleDate: readingEnd,
             posture: posture,
             isEnded: false,
-            costSentence: longestCostSentence(language),
+            costSentence: longestSentence(language),
             awaitingRating: false,
             upcomingWeather: upcoming
         )
@@ -122,15 +112,10 @@ struct LiveActivityLimitsTests {
         }
     }
 
-    @Test("The longest cost sentence in each language is a full one: three clauses, three-digit minutes, inside the copy budget")
-    func longestSentencesAreFull() {
-        for language in CopyLanguage.allCases {
-            let sentence = Self.longestCostSentence(language)
-            let separator = FocusConstants.Cost.Wording.separator.text(language)
-            #expect(sentence.components(separatedBy: separator).count == 3, "\(language.rawValue): \(sentence)")
-            #expect(sentence.filter { ("0"..."9").contains($0) }.count == 3, "\(language.rawValue): \(sentence)")
-            #expect(CopyBudget.costSentence.length(of: sentence) <= FocusConstants.Cost.maxSentenceLength(language))
-        }
+    @Test("The longest sentence in each language is a workout's, a minute before its time limit")
+    func longestSentences() {
+        #expect(Self.longestSentence(.en) == "You worked out for 3h\u{00A0}59m")
+        #expect(Self.longestSentence(.zhHans) == "运动了 3\u{00A0}小时\u{00A0}59\u{00A0}分")
     }
 
     @Test("The stand-in mirrors FocusActivityAttributes: one stored property, the session's UUID")

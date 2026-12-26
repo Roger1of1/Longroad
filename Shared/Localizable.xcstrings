@@ -5845,41 +5845,25 @@
       }
     },
     "focus.endSheet.aboutUsual" : {
+      "comment" : "Under the session's heart rate (+3 bpm).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "About your usual"
+            "value" : "About what's normal for you"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "和平时差不多"
-          }
-        }
-      }
-    },
-    "focus.endSheet.backToUsual" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back to usual"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "回到平时"
+            "value" : "和平常差不多"
           }
         }
       }
     },
     "focus.endSheet.ended" : {
-      "comment" : "Label of the end-of-session sheet, beside the session's times; the sheet's heading for VoiceOver (no title under it since 28 November 2026, L14).",
+      "comment" : "Label of the end-of-session sheet, beside the session's times, and the sheet's heading for VoiceOver; the sentence under it says how long it was.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5914,18 +5898,19 @@
       }
     },
     "focus.endSheet.fact.afterWalks" : {
+      "comment" : "Behind “See the numbers” on the end-of-session sheet: how long the heart rate took after a walk; its value is “5 min or less”, “No walk yet”.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After walks"
+            "value" : "Back to normal after a walk"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "走动之后"
+            "value" : "走动后回到平常"
           }
         }
       }
@@ -5948,35 +5933,37 @@
       }
     },
     "focus.endSheet.fact.seated" : {
+      "comment" : "Behind “See the numbers” on the end-of-session sheet: a row's name; its value is a length of time (1h 35m).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seated"
+            "value" : "Focused"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "坐着"
+            "value" : "专注"
           }
         }
       }
     },
     "focus.endSheet.fact.session" : {
+      "comment" : "Behind “See the numbers” on the sheet a workout ends with: a row's name; its value is a length of time (48 min).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Session"
+            "value" : "Worked out"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这一场"
+            "value" : "运动"
           }
         }
       }
@@ -5994,6 +5981,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点一下就好。可以在设置里关掉。"
+          }
+        }
+      }
+    },
+    "focus.endSheet.how" : {
+      "comment" : "The first words behind “See the numbers” on the sheet a focus session or a workout ends with.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We compare your heart rate in this session with what's normal for you when you sit still."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我们拿你这一场的心率，和你平常坐着不动时的心率比。"
+          }
+        }
+      }
+    },
+    "focus.endSheet.minutes.atLeast %lld" : {
+      "comment" : "How long the heart rate took to come back to normal after a walk, where it may have been longer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min or more"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟以上"
+          }
+        }
+      }
+    },
+    "focus.endSheet.minutes.atMost %lld" : {
+      "comment" : "How long the heart rate took to come back to normal after a walk: the shortest that can be told.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min or less"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟以内"
           }
         }
       }
@@ -6033,12 +6074,13 @@
       }
     },
     "focus.endSheet.oneStretch" : {
+      "comment" : "Under the time focused: no walk between.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One stretch"
+            "value" : "In one stretch"
           }
         },
         "zh-Hans" : {
@@ -6050,18 +6092,19 @@
       }
     },
     "focus.endSheet.overUsual" : {
+      "comment" : "Under the session's heart rate (+8 bpm).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Over your usual"
+            "value" : "Higher than what's normal for you"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比平时高"
+            "value" : "比平常高"
           }
         }
       }
@@ -6102,36 +6145,20 @@
         }
       }
     },
-    "focus.endSheet.slowToSettle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slow to settle"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "落得慢"
-          }
-        }
-      }
-    },
     "focus.endSheet.stretches %lld" : {
+      "comment" : "Under the time focused, for two and more; the walks were between them.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld stretches"
+            "value" : "In %lld stretches"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 段"
+            "value" : "分 %lld 段"
           }
         }
       }
@@ -6187,23 +6214,6 @@
         }
       }
     },
-    "focus.endSheet.unit.minutes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "min"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分钟"
-          }
-        }
-      }
-    },
     "focus.endSheet.walkNotFinished" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6222,18 +6232,19 @@
       }
     },
     "focus.endSheet.wrappedUp" : {
+      "comment" : "Under a workout's length: the watch saw it stop.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wrapped up on its own"
+            "value" : "Ended on its own"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自己收的尾"
+            "value" : "自己结束的"
           }
         }
       }

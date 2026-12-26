@@ -5,8 +5,8 @@ import SwiftUI
 import WidgetKit
 
 // Live Activity 与灵动岛的 #Preview（样稿 focus-and-feeling p9、p10）：读段（云在前头）、走动段（云在前头 + 五张分段自评的脸）、
-// 运动（雨在前头）、收尾等评分（两行成本句 + 五张评分的脸）、收尾成本句未到（问一句）。浅色、深色在画布的外观切换里看；灵动岛永远是黑底。
-// 走动段带天气、收尾两行成本句是最高的两种：锁屏与灵动岛展开态都由系统封顶 160 pt，在默认字号与 xLarge 下看小人行没被截掉。
+// 运动（雨在前头）、收尾等评分（结束句 + 五张评分的脸）、收尾结束句未到（问一句）。浅色、深色在画布的外观切换里看；灵动岛永远是黑底。
+// 走动段带天气是最高的一种：锁屏与灵动岛展开态都由系统封顶 160 pt，在默认字号与 xLarge 下看小人行没被截掉。
 
 private enum PreviewContents {
     static let now = Date()
@@ -30,7 +30,7 @@ private enum PreviewContents {
     )
     static let ended = LiveActivityContent(
         current: nil, next: nil, staleDate: nil, posture: FocusConstants.Posture.standing,
-        isEnded: true, costSentence: "Sat 95 min, HR a bit high, fast drop after walks", awaitingRating: true, upcomingWeather: []
+        isEnded: true, costSentence: "You focused for 1h\u{00A0}35m", awaitingRating: true, upcomingWeather: []
     )
     static let endedWithoutSentence = LiveActivityContent(
         current: nil, next: nil, staleDate: nil, posture: FocusConstants.Posture.standing,

@@ -5,29 +5,28 @@ import SceneRendering
 import SwiftUI
 import VitalsCore
 
-/// 会话结束的弹层（Field Notebook 第 3 步；样稿 focus-and-feeling p5「Focus ended」；规格 10.5「自评」）：
-/// 72% 高的详情页（`DetailSheetFrame`）——页眉是「Focus ended」+ 起止时刻（a heading for VoiceOver），然后事实行
-///（`SessionFactsRow`，数由 `SessionEndFacts` 给，D-UI-10 第 23 条），然后五张评分的脸（A3，`RatingFigureStrip`）+ Skip；
-/// 设置里关掉自评时只有 OK。
+/// 会话结束的弹层（Field Notebook 第 3 步；规格 10.5「自评」）：72% 高的详情页（`DetailSheetFrame`）——页眉是「Focus ended」+ 起止时刻
+///（a heading for VoiceOver）。Under it one card: the sentence the session ends with ("You focused for 1h 35m", `SessionEndSummary.sentence`; the Lock
+/// Screen's card and the Shortcuts reply say the same one), then the question with five faces（A3，`RatingFigureStrip`）+ Skip；设置里关掉自评时只有 OK。
 ///
-/// - **No cost sentence and no caption** (Roger, 28 November 2026, the UI text audit's L14): the title "Sat 95 min, HR a bit high,
-///   fast drop after walks" said the three facts under it again, and "What this session cost your body. It isn't a score."
-///   explained the format. The facts open the card, without the rule over them (the card's edge is above them). The cost
-///   sentence itself is unchanged in AppCore and still ends the Live Activity (`FocusActivityPresentation`).
+/// - **The numbers are behind the closed row under the card** (25 December 2026, D-UI-28, plan section 4.8), "See the numbers", the pages' own
+///   (`NumbersFold`, `SessionNumbers`). Until then they opened the sheet: "Heart rate +6 bpm, Over your usual", "After walks ≤ 5 min". Without a heart rate
+///   there is nothing to add to the sentence, and no row (`SessionEndFacts.hasNumbers`). A session of under a minute has no sentence: the card
+///   opens with the question.
 ///
-/// - **初始化器不变**（场景屏 `SceneScreenContent` 照旧 `SessionEndSheet(summary:) { rating in … }`）：事实行要那一场会话的状态，
+/// - **初始化器不变**（场景屏 `SceneScreenContent` 照旧 `SessionEndSheet(summary:) { rating in … }`）：数字要那一场会话的状态，
 ///   调用方可以给 `session`（场景屏模型的 `session`，结束后就是这一场）；没给时弹层自己经组合根的 `FocusPort.currentSession()` 取一次
-///  （收尾保留期内就是刚结束的那一场），id 对不上就不画事实行与时刻戳。
+///  （收尾保留期内就是刚结束的那一场），id 对不上就不画数字与时刻戳。
 /// - **点一个小人**：那个小人圈上铅笔圈、其余淡到 .38 并不可点，Skip 一行换成「Noted: <词>」，停 0.9 秒（样稿）再交给 `onRate`
 ///   （场景屏模型据此收起弹层并记下）。弹层在这 0.9 秒里被划掉也照样记——等待被取消时直接交出。
 /// - **Skip 与划掉**都经弹层收起的回调（场景屏的 `onDismiss` → `SceneScreenModel.endSheetDismissed()`）记进 `RatingPromptMemory`，
 ///   保留期内重开 app 不再补弹这一场。没有关闭键（样稿：只有 Skip）。
 /// - 字号不设上限：正文在 `DetailSheetFrame` 的滚动区里，中号与整页两档；无障碍字号（或 DEBUG 的 `-DVEndSheetLarge`）只开整页。
-///   整张弹层 `privacySensitive`（事实行的心率与时长都是本人的健康数据）。
+///   整张弹层 `privacySensitive`（里面有本人的心率）。
 /// - **Height and Home's figure** (D-UI-16): `atFullHeight` tells the screen whether the sheet stands at full height, dragged up
 ///   or opened there. Under it Home's figure stops walking; above the partial height it walks on (`HomeSheetCover`).
-/// - DEBUG 的 `-DVEndSheetSample reading|exercise`：事实行与时刻戳改画样例会话（`DebugLaunchScreen.sampleEndedSession`，
-///   截图巡览与审计对照样稿 p5）；自评、Skip 与收起照旧走真结束的那一场。
+/// - DEBUG 的 `-DVEndSheetSample reading|exercise`：那一句、数字与时刻戳改画样例会话（`DebugLaunchScreen.sampleEndedSession`，
+///   截图巡览与审计用）；自评、Skip 与收起照旧走真结束的那一场。
 struct SessionEndSheet: View {
     let summary: SessionEndSummary
     let session: FocusSessionState?
@@ -61,8 +60,6 @@ struct SessionEndSheet: View {
 
     /// The sheet's card (a constant per place).
     private static let cardSeed: Int = 6
-    /// The card above the facts when they open it: 16 pt to the first label, less the cell's own 11 pt (`SessionFactsRow`).
-    private static let factsTop: CGFloat = 5
 
     var body: some View {
         DetailSheetFrame(
@@ -82,9 +79,19 @@ struct SessionEndSheet: View {
         .task(id: picked) { await commit(picked) }
     }
 
-    // MARK: - 页眉与标题
+    // MARK: - 页眉与那一句
 
-    /// 这一场的事实行；会话对不上（或还没取到）为 nil。
+    /// The sentence of the session the sheet draws: the ended one's, or the sample's.
+    private var sentence: String {
+        #if DEBUG
+        if DebugLaunchScreen.endSheetSample != nil, let sample = shownSession, let cost = sample.cost {
+            return FocusCostCalculator.sentence(session: sample, cost: cost, language: language)
+        }
+        #endif
+        return summary.sentence
+    }
+
+    /// 这一场的数字；会话对不上（或还没取到）为 nil。
     private var facts: SessionEndFacts? {
         guard let candidate = shownSession, candidate.id == summary.sessionID else { return nil }
         return SessionEndFacts.make(state: candidate)
@@ -137,22 +144,28 @@ struct SessionEndSheet: View {
 
     // MARK: - 正文
 
-    /// One card on the sheet (D-UI-15 carried to the sheets, 28 October 2026): the facts, then the rating with Skip (or OK), so
-    /// the whole ending reads as one note. The facts open the card (L14, 28 November 2026): no rule over them, and the card's top
-    /// less a cell's own 11 pt above its label (`factsTop`), so the first label stands 16 pt under the card's edge, where the
-    /// title stood.
+    /// One card (D-UI-15 carried to the sheets, 28 October 2026): the sentence, then the rating with Skip (or OK), so the whole ending reads as one
+    /// note. The numbers are the closed row under it, last for VoiceOver too. At the partial height both are in sight on the smallest phone: 64 pt of
+    /// header, a card of about 240, a gap of 12 and the row's 50 make 366 of the 480 that are 72% of 667.
     private var sheetContent: some View {
-        let items: [SessionEndFacts.Item] = facts?.items ?? []
-        return NotebookCard(
-            seed: Self.cardSeed, placement: .sheetColumn, top: items.isEmpty ? 16 : Self.factsTop, bottom: summary.asksForRating ? 8 : 18
-        ) {
-            if !items.isEmpty {
-                SessionFactsRow(items: items, ruleAbove: false)
+        VStack(alignment: .leading, spacing: NotebookMetrics.pieceSpacing) {
+            NotebookCard(seed: Self.cardSeed, placement: .sheetColumn, top: 16, bottom: summary.asksForRating ? 8 : 18) {
+                if !sentence.isEmpty {
+                    Text(verbatim: sentence)
+                        .notebookText(.cardHeadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, summary.asksForRating ? 18 : 22)
+                }
+                if summary.asksForRating {
+                    ratingSection
+                } else {
+                    okButton
+                }
             }
-            if summary.asksForRating {
-                ratingSection
-            } else {
-                okButton
+            if let facts, facts.hasNumbers {
+                NumbersFold {
+                    SessionNumbers(items: facts.items)
+                }
             }
         }
     }
@@ -163,7 +176,6 @@ struct SessionEndSheet: View {
             Text("focus.endSheet.question")
                 .notebookText(.sectionCaption)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 18)
                 .padding(.bottom, 6)
             strip
             if let picked {
@@ -233,7 +245,6 @@ struct SessionEndSheet: View {
             Text("common.ok")
         }
         .buttonStyle(.notebookPrimary)
-        .padding(.top, 22)
         .accessibilityIdentifier(AccessibilityID.Focus.okButton)
     }
 
@@ -253,7 +264,7 @@ struct SessionEndSheet: View {
 }
 
 #if DEBUG
-/// 预览：读书（成本句、三格事实、五张脸）、运动（两格）、自评关着（OK）；浅色与深色。
+/// 预览：读书（那一句、五张脸、收着的数字）、运动、自评关着（OK）；浅色与深色。
 private struct SessionEndSheetPreview: View {
     let kind: FocusKind
     let asksForRating: Bool
@@ -270,7 +281,7 @@ private struct SessionEndSheetPreview: View {
     }
 
     private var summary: SessionEndSummary {
-        let sentence = kind == .reading ? "Sat 95 min, HR a bit high, fast drop after walks" : "HR quite high"
+        let sentence: String = session.cost.map { FocusCostCalculator.sentence(session: session, cost: $0, language: .en) } ?? ""
         return SessionEndSummary(sessionID: Self.id, sentence: sentence, asksForRating: asksForRating)
     }
 

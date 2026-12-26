@@ -272,7 +272,7 @@ enum NotebookFont {
     static var sectionTitle: Font { face(.textMedium, size: 20, relativeTo: .title3) }
     /// 19：Live Activity 的那一句 `.la-say`。
     static var liveActivityLine: Font { face(.textMedium, size: 19, relativeTo: .title3) }
-    /// 16.5：Live Activity 收尾的成本句 `.la-say.cost`（比进行中的那一句小一号，两行放得下）。
+    /// 16.5：Live Activity 收尾的结束句 `.la-say.cost`（比进行中的那一句小一号）。
     static var liveActivityCost: Font { face(.textMedium, size: 16.5, relativeTo: .callout) }
 
     // MARK: - Home (D-UI-14, mock A2): upright Alegreya Sans with lining figures
@@ -367,7 +367,7 @@ enum NotebookFont {
     static var marginLabel: Font { face(.smallCaps, size: 12.5, relativeTo: .caption2) }
     /// 12.5: the Live Activity's label (lock screen and Dynamic Island, `.la-top`, `.xc`), the mock's entry-label size. It did not
     /// take the 23 October step up: the lock-screen view and the expanded island are capped at 160 pt by the system and already
-    /// sit close to that cap with the two-line cost sentence and the rating faces.
+    /// sit close to that cap with a sentence of two lines and the rating faces.
     static var liveActivityLabel: Font { face(.smallCaps, size: 12.5, relativeTo: .caption) }
 
     // MARK: - 读数（Reddit Mono）：数据是印上去的、精确的；计时不出数字（A2），所以没有计时的角色。

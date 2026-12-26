@@ -176,12 +176,12 @@ public enum FocusSessionMachine {
     /// - `.tick`：进行中且到兜底 → 兜底收尾；进行中未到 → 刷新 Live Activity 内容（服务按 `==` 去重）；其余忽略。
     /// - `.userEnd`：进行中 → 以 `.user` 收尾（到兜底则为 `.timeout`）。
     /// - `.exerciseEnded`：运动会话进行中 → 以 `.auto` 收尾；读书会话忽略（读书没有自动收尾）。
-    /// - `.costComputed`：已结束 → 填 `cost`、Live Activity 带成本句；未结束忽略。
+    /// - `.costComputed`：已结束 → 填 `cost`、Live Activity 带结束句；未结束忽略。
     /// - `.rate`：已结束且未评 → 填 `selfRating`、记事件、Live Activity 不再等评；已评或未结束忽略（一次点击，首击为准）。
     ///
     /// 收尾 effects 顺序固定：取消通知（读书）→ 记 `ended` 事件 → 算成本 → Live Activity 收尾内容 → 到期撤下 → reload。
     ///
-    /// `language`：Live Activity 内容里成本句的语言（阶段 5 copy-en；由组合根在边界上决定，没有缺省值）。
+    /// `language`：Live Activity 内容里结束句的语言（阶段 5 copy-en；由组合根在边界上决定，没有缺省值）。
     public static func reduce(
         _ state: FocusSessionState?, event: FocusEvent, upcomingWeather: [UpcomingWeather] = [], language: CopyLanguage
     ) -> FocusTransition {

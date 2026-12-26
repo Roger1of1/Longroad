@@ -43,7 +43,7 @@ struct LiveActivityContentTests {
         #expect(content.posture == "running")
     }
 
-    @Test("结束后 isEnded、awaitingRating = selfRating == nil、成本句")
+    @Test("结束后 isEnded、awaitingRating = selfRating == nil、结束句")
     func endedContent() {
         var state = FocusFixture.reading(tier: .go)
         FocusSessionMachine.end(&state, at: FocusFixture.at(95), reason: .user)
@@ -55,7 +55,7 @@ struct LiveActivityContentTests {
         #expect(awaiting.next == nil)
         #expect(awaiting.staleDate == nil)
         #expect(awaiting.posture == "standing")
-        #expect(awaiting.costSentence == "坐了 95 分钟，心率略高，起身后落得快")
+        #expect(awaiting.costSentence == "专注了 1\u{00A0}小时\u{00A0}35\u{00A0}分")
 
         state.selfRating = SelfRating(rawValue: 4)
         let rated = LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(96), cost: cost, upcomingWeather: [], language: .zhHans)
@@ -64,6 +64,11 @@ struct LiveActivityContentTests {
         #expect(LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(96), cost: nil, upcomingWeather: [], language: .zhHans).costSentence == nil)
         let empty = FocusCost(elevationBPM: nil, slopePer10Min: nil, recoveryMinutes: nil, seatedMinutes: 0, hrCoverage: 0)
         #expect(LiveActivityContentBuilder.content(for: state, at: FocusFixture.at(96), cost: empty, upcomingWeather: [], language: .zhHans).costSentence == nil)
+        // A workout says its own length, from start to end.
+        var workout = FocusFixture.exercise()
+        FocusSessionMachine.end(&workout, at: FocusFixture.at(45), reason: .auto)
+        #expect(LiveActivityContentBuilder.content(for: workout, at: FocusFixture.at(46), cost: empty, upcomingWeather: [], language: .en).costSentence
+            == "You worked out for 45\u{00A0}min")
         // 兜底到点但未落库：也是收尾内容。
         let fresh = FocusFixture.reading(tier: .go)
         #expect(LiveActivityContentBuilder.content(for: fresh, at: FocusFixture.at(180), cost: nil, upcomingWeather: [], language: .zhHans).isEnded)

@@ -6,6 +6,8 @@ import Foundation
 ///   不需要 app 醒来更新；走动段中 `current` = 走动段、`next` = 下一读段、`staleDate` = 走动段结束（同一规则：过期就画 `next`）。
 /// - 运动会话：`current` = 运动段（到 4 h 兜底）、`next` nil。
 /// - 结束后：`isEnded`、`costSentence`（成本算出后才有）、`awaitingRating = selfRating == nil`；收尾状态保留 15 分钟。
+///   Since 3.3.0 `costSentence` holds how long the session was ("You focused for 1h 35m", `FocusCostCalculator.sentence`) and nothing about what
+///   it cost; the name stays because it is the encoded key.
 /// - `posture` 是 `SceneEngine.Posture.rawValue`（不 import SceneEngine，计划附录 B 第 1 条），锁屏与灵动岛显示同一姿态。
 /// - `upcomingWeather`：未来 3 h 内的天气转换（时刻 + 档位），会话服务从最新场景快照的天气时刻表取（规格 10.3 预报窗的用途，
 ///   计划附录 B 第 5 条）。

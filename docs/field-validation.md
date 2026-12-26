@@ -463,7 +463,7 @@ WidgetKit 文档给的预算是 40–70 次/日。用占位组件加一个带时
 - 辅助功能里把字号调到最大一档（组件的动态字号上限），英文字幕：□ 仍一行（缩小）　□ 截断 ___；与中文一样处理：□ 是　□ 否
 - The age line on the small painted widget (App Store build), in English "Body age −3 yrs", at its longest "Body age +10 yrs" (no range since
   25 December 2026, D-UI-25): □ whole on one line　□ shrunk to ___　□ cut off
-- Live Activity 锁屏收尾的英文成本句（最长「Sat 180 min, HR kept rising, usual drop after walks」）：□ 两行内显示全　□ 截断
+- Live Activity 锁屏收尾的那一句（最长「You worked out for 3h 59m」；since 25 December 2026, D-UI-28）：□ 一行显示全　□ 折成两行　□ 截断
 
 按 app 设语言（`AppLanguage` / `WidgetLanguage` 都读各自 bundle 的 `preferredLocalizations`）：
 
@@ -644,7 +644,7 @@ T34 读健康 app「周期跟踪 → 因素」里记的避孕、妊娠、哺乳�
 ### 46. VoiceOver 与 AX5 字号全程
 
 - 只用 VoiceOver 能走完引导（两条路：Connect WHOOP 与 Use Apple Watch instead）并按首页的「Focus 40 min」(the day's own minutes, 25 to 50) 开一次专注、结束、自评：□ 是
-- 画的旁白读出坡度、天气、位置、精神头、姿态，不读度量数字（成本句例外）；首页读数条目与详情页读出看得见的数；身体年龄直接读出数和那一句（R-P6-4 修订；2026-12-25 起不再遮，D-UI-25）：□ 是
+- 画的旁白读出坡度、天气、位置、精神头、姿态，不读度量数字（专注结束那一句的时长例外）；首页读数条目与详情页读出看得见的数；身体年龄直接读出数和那一句（R-P6-4 修订；2026-12-25 起不再遮，D-UI-25）：□ 是
 - AX5 字号下首页（读数条目与今天一行折行，不截断）、详情页、引导、付费墙、设置、方法页无截断（滚动可达）：□ 是
 
 ### 47. Field Notebook 外框在深浅色、「增强对比度」与 AX5 下可读（2026-10-15 改写；原「Liquid Glass 控件叠在场景上可读」随 R-P6-5 作废）
@@ -832,7 +832,7 @@ scheme (`Longroad`) or open Details. Wear the Apple Watch to sleep, and copy the
   that session: □ yes　□ no
 - With Settings open, end a session from the widget, rate it on the Lock Screen, and close Settings within the minute: no rating
   sheet opens for it (an unrated one does open): □ yes　□ opens
-- With the phone locked, the ended session's cost sentence is redacted (privacy-sensitive): □ yes　□ visible
+- With the phone locked, the ended session's card says the whole sentence, "You focused for 1h 35m" (nothing about the heart, so not redacted since 25 December 2026, D-UI-28): □ yes　□ hidden
 
 ### 68. See an example (App Review 2.1)
 - Since 25 December 2026 only the App Store build (scheme `Longroad`) has this link; the Beta and Internal builds open on the sample day itself (item 84).
