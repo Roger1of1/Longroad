@@ -201,7 +201,8 @@ let package = Package(
         .target(
             name: "AppCore", dependencies: ["ActionEngine", "Insights", "SceneEngine", "VitalsCore"],
             sources: [
-                "AppLink.swift", "Constants/AppCoreConstants.swift", "Insights/TypicalSteps.swift", "Insights/UsualDay.swift",
+                "AppLink.swift", "Constants/AppCoreConstants.swift", "Constants/AppCoreConstants+Screen.swift",
+                "Insights/TypicalSteps.swift", "Insights/UsualDay.swift",
                 "Notifications/NotificationChoice.swift", "Notifications/NotificationConsent.swift",
                 "Notifications/NotificationPermission.swift", "Scene/LastNight.swift", "Scene/SubtitleComposer.swift",
                 "Settings/HealthChoice.swift", "Settings/HealthConsent.swift", "Settings/MethodsContent.swift",
