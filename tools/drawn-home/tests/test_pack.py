@@ -66,6 +66,34 @@ class PackClipTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pack.every(paths[:29], 2)
 
+    def test_a_loop_drawn_twice_is_packed_once(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        paths = []
+        for index, data in enumerate((b"a", b"b", b"c", b"a", b"b", b"c")):
+            path = folder / f"frame-{index:03}.png"
+            path.write_bytes(data)
+            paths.append(path)
+        self.assertEqual(pack.once(paths), paths[:3])
+        self.assertEqual(pack.once(paths[:3]), paths[:3])
+        self.assertEqual(pack.once(paths[:5]), paths[:5])  # not whole times over
+
+    def test_walks_and_runs_play_every_drawing_and_other_loops_every_second(self):
+        """Since the road moves back under him (25 December 2026) a walk and a run play at the drawings' own 30 a second."""
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        paths = []
+        for index in range(30):
+            path = folder / f"frame-{index:03}.png"
+            path.write_bytes(bytes([index]))
+            paths.append(path)
+        for name, rate in (("child.walk", 30), ("old.walk", 30), ("middle.run", 30), ("child.knees", 15)):
+            clip = pack.loop_clip(name, paths, 30, [3, 4], "drawn")
+            self.assertEqual((clip.fps, len(clip.paths), clip.origin), (rate, rate, (3.0, 4.0)), name)
+        table = pack.read_table(pack.OUT)["clips"]
+        rates = {name: entry["fps"] for name, entry in table.items() if name.endswith((".walk", ".run"))}
+        self.assertEqual(set(rates.values()), {30}, rates)
+
     def test_file_names(self):
         self.assertEqual(pack.file_name("middle.walk"), "drawn-home-middle-walk.frames")
         self.assertEqual(pack.file_name("child.walkStopStretch"), "drawn-home-child-walkStopStretch.frames")
@@ -112,6 +140,24 @@ class CheckTests(unittest.TestCase):
         del table["clips"]["test.walk"]["ground"]
         (self.folder / pack.TABLE).write_text(json.dumps(table))
         self.assertTrue(any("ground None" in p for p in pack.check_folder(self.folder, None)))
+
+    def test_finds_a_road_that_is_not_the_frames(self):
+        """Each clip that walks has its road, one number a frame, and it is what its frames measure; no other clip has one."""
+        clips = pack.read_table(pack.OUT)["clips"]
+        self.assertEqual(pack.check_road(pack.OUT, clips, "middle.walk"), [])
+        walk = clips["middle.walk"]
+        good = list(walk["road"])
+        walk["road"] = good[:4] + [good[4] + 1] + good[5:]
+        found = pack.check_road(pack.OUT, clips, "middle.walk")
+        self.assertEqual(len(found), 1)
+        self.assertIn("the road at frames [4]", found[0])
+        walk["road"] = good[:-1]
+        self.assertIn("29 numbers of road for 30 frames", pack.check_road(pack.OUT, clips, "middle.walk")[0])
+        del walk["road"]
+        self.assertIn("0 numbers of road", pack.check_road(pack.OUT, clips, "middle.walk")[0])
+        self.assertEqual(pack.check_road(pack.OUT, clips, "middle.stand"), [])
+        clips["middle.stand"]["road"] = [0.0]
+        self.assertIn("measures none", pack.check_road(pack.OUT, clips, "middle.stand")[0])
 
     def test_refuses_another_format(self):
         table = json.loads((self.folder / pack.TABLE).read_text())

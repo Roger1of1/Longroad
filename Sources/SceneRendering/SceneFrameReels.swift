@@ -59,8 +59,9 @@ public enum SceneFrameAge: String, Sendable, CaseIterable, Hashable {
 ///
 /// The grown-up and the older man follow the widget's table (`DrawnFigurePlays`): seated the seat, standing the stand, walking
 /// the walk, running the run (the older man, who has none, the walk), recovering on foot the stand, tired as fine. The child
-/// has more drawings: walking, the walk with a stop to stretch (the widget's sequence A); tired on foot, the yawn (sequence B);
-/// seated and tired, the seated yawn; recovering on foot, hands on knees.
+/// has more drawings: tired on foot, the yawn (the widget's sequence B); seated and tired, the seated yawn; recovering on foot,
+/// hands on knees. Walking he walks, as the others do, and the road moves back under him (25 December 2026; until then the walk
+/// with a stop to stretch, the widget's sequence A, on a road that stood still); the stretch is a move of his standing idle.
 public enum SceneFrameReels {
     /// The grown-up's and the older man's actions per state, first choice first; each is `<age>.<action>`.
     public static let actions: [SceneFrameState: [String]] = [
@@ -81,7 +82,7 @@ public enum SceneFrameReels {
         .seatedTired: ["child.seatYawn", "child.seat"],
         .standing: ["child.stand"],
         .standingTired: ["child.tiredYawn", "child.standYawn", "child.stand"],
-        .walking: ["child.walkStopStretch", "child.walk"],
+        .walking: ["child.walk", "child.walkStopStretch"],
         .walkingTired: ["child.tiredWalk", "child.walk"],
         .running: ["child.run", "child.walk"],
         .runningTired: ["child.tiredRun", "child.run", "child.walk"],
@@ -257,8 +258,8 @@ public struct SceneFramePlayhead: Sendable, Equatable {
 
 /// The packer's table of frames (`drawn-home.json`, tools/drawn-home/pack.py, format `longroad-drawn-home` version 1): for each
 /// clip the file holding its frames one after another, the rate it plays at, the size every frame shares (pixels), the origin
-/// pixel (figure space's origin, the ground point under the standing hip) and each frame's byte range in the file; and, since 3
-/// December 2026, the moves table (`SceneMoves`, tools/drawn-moves/moves.json) the idle states compose their moves from.
+/// pixel (figure space's origin, the ground point under the standing hip), each frame's byte range in the file and, since 25
+/// December 2026, the ground each frame of a walk covers; and, since 3 December 2026, the moves table (`SceneMoves`, tools/drawn-moves/moves.json) the idle states compose their moves from.
 public struct SceneFrameTable: Sendable, Equatable {
     public struct Clip: Sendable, Equatable {
         public let file: String
@@ -271,6 +272,10 @@ public struct SceneFrameTable: Sendable, Equatable {
         public let frames: [Range<Int>]
         /// How its frames meet the ground (`SceneFrameGround`, 2 December 2026); nil, drawn as packed (a table from before).
         public let ground: SceneFrameGround?
+        /// How far the ground passes under him from each frame to the next, in the clip's pixels (25 December 2026,
+        /// tools/drawn-home/road.py): what the coast's road moves back by (`SceneRoadTravel`). Empty for a clip that stays where
+        /// it is, and in a table from before.
+        public let road: [Double]
     }
 
     public enum ReadError: Error, Equatable {
@@ -290,8 +295,9 @@ public struct SceneFrameTable: Sendable, Equatable {
     /// The table in `data`; an error naming what is wrong when it is not this format and version, a rate does not divide 30
     /// (Home's clock), a size or origin is not a positive or finite number, the frames' ranges do not follow one another from
     /// the file's start, a clip's ground (optional since 2 December 2026, `SceneFrameGround`; its lean optional since 5 December
-    /// 2026, the lean's weights since 6 December, one a frame) names no bend or holds numbers it refuses, or its moves (optional
-    /// since 2 December 2026) are ones `SceneMoves.read(_:)` refuses.
+    /// 2026, the lean's weights since 6 December, one a frame) names no bend or holds numbers it refuses, its road (optional since
+    /// 25 December 2026) is not one number a frame, none below 0, or its moves (optional since 2 December 2026) are ones
+    /// `SceneMoves.read(_:)` refuses.
     public static func read(_ data: Data) throws -> SceneFrameTable {
         let raw: Raw
         do {
@@ -355,8 +361,12 @@ public struct SceneFrameTable: Sendable, Equatable {
             else { throw ReadError.badClip(name, "ground \(given)") }
             ground = read
         }
+        let road: [Double] = raw.road ?? []
+        guard road.isEmpty || road.count == ranges.count, road.allSatisfy({ $0.isFinite && $0 >= 0 }) else {
+            throw ReadError.badClip(name, "road \(road)")
+        }
         return Clip(file: raw.file, fps: raw.fps, width: raw.size[0], height: raw.size[1], originX: raw.originPx[0],
-                    originY: raw.originPx[1], frames: ranges, ground: ground)
+                    originY: raw.originPx[1], frames: ranges, ground: ground, road: road)
     }
 
     private struct Raw: Decodable {
@@ -367,6 +377,7 @@ public struct SceneFrameTable: Sendable, Equatable {
             let originPx: [Double]
             let frames: [[Int]]
             let ground: Ground?
+            let road: [Double]?
         }
 
         struct Ground: Decodable {

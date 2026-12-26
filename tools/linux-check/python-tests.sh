@@ -95,6 +95,7 @@ else:
     print("" if features.check("webp") else "WebP in Pillow")')
 if [ -z "${webp}" ]; then
   suite "the drawn Home's packer (tools/drawn-home/tests)" drawn-home "${PYTHON}" -I -B "${ROOT}/tools/drawn-home/tests/test_pack.py"
+  suite "the drawn figure's road (tools/drawn-home/tests)" drawn-road "${PYTHON}" -I -B "${ROOT}/tools/drawn-home/tests/test_road.py"
   suite "the coast's bake (tools/coast/tests)" coast "${PYTHON}" -I -B "${ROOT}/tools/coast/tests/test_bake.py"
   suite "the drawn widget clear of the sky (tools/widget-bake/tests)" drawn-clear-of-sky \
     "${PYTHON}" -I -B "${ROOT}/tools/widget-bake/tests/test_drawn_clear_of_sky.py"

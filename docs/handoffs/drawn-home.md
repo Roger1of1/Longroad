@@ -28,7 +28,7 @@ widgets that draw the rig are unchanged.
   | seated, tired | tiredSeat → seat | `child.seatYawn` → seat |
   | standing | stand | `child.stand` |
   | standing, tired | tell → stand | `child.tiredYawn` → standYawn → stand |
-  | walking | walk | `child.walkStopStretch` → walk |
+  | walking | walk | `child.walk` → walkStopStretch (the other way round until 25 December 2026) |
   | walking, tired | tiredWalk → walk | `child.tiredWalk` → walk |
   | running | run → walk | `child.run` → walk |
   | running, tired | tiredRun → run → walk | `child.tiredRun` → run → walk |
@@ -38,8 +38,8 @@ widgets that draw the rig are unchanged.
   are packed. An age with no clip for a state plays the child's. An idle state whose composition has a drawn move rests on its
   composition's rest clip instead and plays its moves ("The idle moves" below): today the child standing (`child.stand`, with
   his stretch), standing tired (`child.stand`, with his yawn) and seated tired (`child.seat`, with his seated yawn).
-- **When.** Every clip loops and is read at the clock's own time, 15 drawings a second (the child's two sequences at 10), on
-  the scene's clock (`SceneAnimationClock`: 30 fps at most, 15 under Low Power Mode or heat, paused under a sheet, in the
+- **When.** Every clip loops and is read at the clock's own time, the walks and runs at 30 drawings a second (since 25 December
+  2026; 15 before), the rest at 15 (the child's two sequences at 10), on the scene's clock (`SceneAnimationClock`: 30 fps at most, 15 under Low Power Mode or heat, paused under a sheet, in the
   background and out of sight). A change of clip dissolves over 0.3 s; after a gap over a second (the app was away) it cuts
   (`SceneFramePlayhead`).
 - **Where.** Each frame's origin pixel (the ground point under the standing hip) lands on the figure's ground point at u, at
@@ -177,6 +177,7 @@ lean look in motion.
 | What | Where |
 |---|---|
 | The packer and its tests | `tools/drawn-home/pack.py`, `tools/drawn-home/tests/test_pack.py` (run by `tools/linux-check/python-tests.sh`) |
+| The ground each drawing covers | `tools/drawn-home/road.py`, `tests/test_road.py`; each walking clip's `road` in the table |
 | The packed frames | `App/DrawnHome/drawn-home.json` and one `drawn-home-<clip>.frames` a clip (the frames' WebP bytes one after another) |
 | The table's reader, the choice, the playhead | `Sources/SceneRendering/SceneFrameReels.swift` (pure; its tests run on Linux) |
 | The idle moves | `tools/drawn-moves/moves.json` (the table, its README), `Sources/SceneRendering/SceneMoves.swift` (its reader, a composition resolved), `SceneIdleTimeline.swift` (the glances and the moves; pure, `SceneMovesTests` run on Linux) |
@@ -191,21 +192,33 @@ lean look in motion.
 ```sh
 python3 tools/drawn-home/pack.py pack     # writes App/DrawnHome/ from the widget bake's sources
 python3 tools/drawn-home/pack.py check    # reads it back against the sources
+python3 tools/drawn-home/pack.py road --footprints FOLDER   # measures only the roads again, and draws the footprints
 ```
 
 It reads the same sources as the widget's bake: `tools/widget-bake/drawn-ages/` (ages.json, the eight age packs, 30 fps),
 `drawn-frames/` (loops.json, the child's six loops, 30 fps) and `drawn-sequences/` (sequences.json, the child's two sequences
-retimed to 10 fps). A 30 fps clip plays every second frame at 15 fps. Each clip's frames are cropped to the box round all its
+retimed to 10 fps). The walks and runs keep every drawing (30 fps), a loop its source holds twice once; any other 30 fps clip
+plays every second frame at 15 fps. Each clip's frames are cropped to the box round all its
 frames' ink (one size and one origin a clip) and encoded as lossy WebP at quality 90 with lossless alpha: 16 clips, 14.2 MB
 (the eight packs alone 7.3 MB; 37.9 MB as PNG). `check` requires the alpha exactly and the colour within 3 levels on average
 where the frame is opaque. Pillow (with WebP) and numpy; the system python3 here has Pillow 13.0.0 and libwebp 1.6.0, written
 into the table.
 
+**The road** (25 December 2026, for the coast he walks along: [coast-scene.md](coast-scene.md)). Every clip that walks says how far
+the ground passes under him from each frame to the next, in its own pixels (`road`; 0 where he stands). `road.py` measures it from
+the packed frames: the shoes on the ground are found again a few drawings later, and the road is what explains their moves. Its
+picture of footprints (time downward, place on the road across) shows at a glance whether a shoe holds: an upright band. Measured on
+25 December 2026, points on a 402 x 874 Home, the farthest a flat shoe lies from its place: the child's walk 0.04, the grown-up's
+0.03, the older man's 0.5; `check` refuses more than 1 in a walk. The runs 0.7, but for the child's run where its loop closes (2.7)
+and one step (1.5), where the drawn shoe itself jumps; the stops and starts 1.3, but for one drawing of the older man's stop in which
+his shoes change places (3.3). The older man's cane is set down a little early: its tip slides 5 pt in his walk.
+
 ## Adding a clip
 
 1. Put its frames where the widget's bake reads them and add its line: an age pack to `drawn-ages/ages.json` (key
    `<age>.<action>`, the actions above), a child's loop to `drawn-frames/loops.json` and the packer's `CHILD_LOOPS`.
-2. `python3 tools/drawn-home/pack.py pack` and `check`; commit `App/DrawnHome/` with it.
+2. `python3 tools/drawn-home/pack.py pack` and `check`; commit `App/DrawnHome/` with it. A clip that walks needs a line in the
+   packer's `GAITS`; look at its footprints.
 3. If its name is not in `SceneFrameReels`' lists, add it where it should play; `SceneFrameReelsTests.everyStatePlays` says
    what each state plays with the repository's table.
 4. The widget's bake is separate (`tools/widget-bake/bake.sh`), with its own font cap (about 0.42 MB left on 3 December 2026).

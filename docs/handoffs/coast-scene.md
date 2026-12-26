@@ -13,15 +13,18 @@ rest moves with it, slower the farther off it is. Release, the classic Home, the
 2. The pack (`tools/drawn-home/pack.py`): walks and runs at 30 drawings a second, and for every clip how much ground each drawing
    covers.
 3. The pure layout of the four layers and the road's distance (`Sources/SceneRendering`), the views, the light of the day, the
-   evening and the night, the road and the sky that are not known, the Recovery page's four road tiles, and the ink for words and
-   the grabber on the grass.
+   evening and the night, the road and the sky that are not known, the Recovery page's scale (one road that steepens, with today's
+   person on it), and the ink for words and the grabber on the grass.
 4. The probe that composes the real art with the Swift layout's numbers, and its pictures.
 
 ## State
 
-- Done: 1, the art. `tools/coast/bake.py bake|check` writes and checks `App/Coast/` (34 pictures and `coast.json`, 3.30 MB of the
+- Done: 1, the art. `tools/coast/bake.py bake|check` writes and checks `App/Coast/` (28 pictures and `coast.json`, 3.30 MB of the
   5 MB allowed); the folder is a resource of Debug, Internal and Beta, left out of Release by name and by the release harness.
-- Next: 2, the pack.
+- Done: 2, the pack. `App/DrawnHome/` carries the walks and runs at 30 drawings a second and, for every clip that walks, the ground
+  each drawing covers (`road`; `tools/drawn-home/road.py`, `pack.py road|check`); the app reads it (`SceneFrameTable.Clip.road`).
+  The folder grows from 27 to 29.6 MB. The child's walking day plays `child.walk`.
+- Next: 3, the layout, the road's distance and the views.
 - Open: nothing yet.
 
 ## Decisions
@@ -38,14 +41,25 @@ rest moves with it, slower the farther off it is. Release, the classic Home, the
   strips darken by the ratio of today's night hill to its day. The lighthouse stays pale; no lamp is lit in it, as nothing says so.
 - **Pale** (an unknown road or sky) is the same art thinned on the page's paper: 30% of its pigment by day, half by night.
 - **The bay's soft gradients are encoded finer** (WebP 98 by night and pale, 93 for the rest): at 90 a night sky stood in blocks.
-- **The Recovery page's four tiles have a night version** each, for the page's dark appearance.
+- **The stops and starts stay at 15 drawings a second**; the road moves with them, drawing by drawing. At 30 they exist on
+  `claude/v4-motion` only (`docs/specs/ui-mocks/v4-motion-2026-12-15/round2/`): 238 more frames, about 7 MB more in the app and 38 MB
+  more of sources in the repository. Whether he looks jerky as he sets off or stops is for the phone to say.
+- **The older man sets off at 32 pt a second and walks on at 79**: his start is drawn at less than half his walk's pace, and the road
+  goes by the shoe. Before, on a road that stood still, it did not show. Look at it on the phone; the cure would be to play his start
+  faster, a change of the figure's own motion.
+- **The Recovery page's scale is one road** that steepens from left to right (the lead, later the same evening: three first-time
+  readers took the four small roads of the plan for four nights that looked alike). It is baked by day and by night,
+  `coast-scale.webp` and `coast-scale-night.webp`, 298 x 104 pt; `coast.json` gives where each tier's person stands on it.
 
 ## Checks
 
 | check | result |
 | --- | --- |
-| `tools/coast/bake.py check` (Pillow 13.0.0, libwebp 1.6.0) | clean: 34 pictures, 3.30 MB, as their sources |
-| `tools/coast/tests/test_bake.py` | 15 tests, OK |
+| `tools/coast/bake.py check` (Pillow 13.0.0, libwebp 1.6.0) | clean: 28 pictures, 3.30 MB, as their sources |
+| `tools/coast/tests/test_bake.py` | 18 tests, OK |
+| `tools/drawn-home/pack.py check` | 28 clips checked, 29.57 MB |
+| `tools/drawn-home/tests/test_pack.py`, `test_road.py` | 31 and 8 tests, OK |
+| `tools/linux-check/run.sh --filter "SceneFrame\|SceneMoves\|FigureReach"` | 54 tests passed |
 | `tools/linux-check/run.sh --filter BuildVariantGuardTests` | 20 tests passed |
 
 ## For the Mac round and the phone

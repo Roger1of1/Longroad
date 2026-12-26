@@ -224,12 +224,13 @@ struct SceneFrameTransitionsTests {
                 )
             }
         }
-        // The older man's walk is 3 s: his stop starts on a whole three seconds.
+        // The older man's walk is a second and a half (each of its drawings once, since 25 December 2026): his stop starts on a
+        // whole number of them.
         var changes = SceneFrameChanges()
         let shape: (String) -> (fps: Int, count: Int)? = { name in table.clips[name].map { (fps: $0.fps, count: $0.frames.count) } }
         _ = changes.show("old.walk", at: Self.minute + 0.5, shape: shape)
         _ = changes.show("old.stand", at: Self.minute + 1.5, shape: shape)
         let stop = try #require(changes.plan.first)
-        #expect(stop.clip == "old.stop" && Self.isFrameZero(stop.start, period: 3) && stop.start - (Self.minute + 1.5) < 3)
+        #expect(stop.clip == "old.stop" && Self.isFrameZero(stop.start, period: 1.5) && stop.start - (Self.minute + 1.5) < 1.5)
     }
 }
