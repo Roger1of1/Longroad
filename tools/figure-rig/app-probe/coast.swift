@@ -121,11 +121,17 @@ private func coastPicture(
         "groundPolyline": layout.groundPolyline.map(pair), "childHeight": Double(layout.figureHeight),
         "origin": pair(placement.origin), "pointsPerUnit": placement.pointsPerUnit, "pixelsPerUnit": frames.pixelsPerUnit,
         "rows": ["bay": numbers(place.bay), "dunes": numbers(place.dunes), "path": numbers(place.path), "bank": numbers(place.bank)],
-        "horizon": place.horizon, "minute": one.minute, "knowsRoad": one.knowsRoad ?? true, "weatherSize": Double(layout.weatherSize),
+        "twilight": [
+            "horizon": place.twilight.horizon, "rose": place.twilight.rose, "violet": place.twilight.violet, "nightTo": place.twilight.nightTo,
+            "nightStops": daylight.nightStops(band: place.twilight.nightBand).map { [$0.location, $0.opacity] },
+        ] as [String: Any],
+        "minute": one.minute, "weatherSize": Double(layout.weatherSize),
         "lights": ["bay": [light.bay.day, light.bay.night], "strips": [light.strips.day, light.strips.night]],
         "night": daylight.night, "glow": daylight.glow, "isDawn": daylight.isDawn,
-        "nightStops": daylight.nightStops.map { [$0.location, $0.opacity] },
     ]
+    if let dashes = light.dashes {
+        picture["dashes"] = ["ink": Int(dashes.ink), "strength": dashes.strength] as [String: Any]
+    }
     if let weather {
         picture["weather"] = weather.rawValue
         // A close-up without its piece has a weather size of 0: a page's header shows the sky's piece on Energy only.

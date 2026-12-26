@@ -41,7 +41,6 @@ COAST = ROOT / "App" / "Coast"
 DRAWN = ROOT / "App" / "DrawnHome"
 RUN = ROOT / "tools" / "figure-rig" / "app-probe" / "run.sh"
 OVERLAP = 0.5                                            # WatercolorCoast.Row.overlap
-SEA = 0.35                                               # WatercolorCoast.sea
 POOL, POOL_STOPS = (0x48, 0x2E, 0x1C), ((0, 0.42), (0.55, 0.26), (1, 0))      # WatercolorArt.Shadow.path, .pathStops
 # `SlopeTier`'s raw values, from Go to Recover, and what the app calls the road.
 SLOPES = {"flat": "downhill", "gentle": "flat", "uphill": "uphill", "steep": "steep"}
@@ -220,11 +219,17 @@ def under(size: tuple[int, int], left: float, top: float, place: dict, deep: np.
     return Image.fromarray(out, "RGBA")
 
 
-def evening(down: np.ndarray, horizon: float, dawn: bool) -> np.ndarray:
-    """The colour of the twilight's glow at `down` (0 the picture's top, 1 its foot): `WatercolorSkyGlow` with its `sea`."""
+def fallen(down: np.ndarray, twilight: dict, stops: list) -> np.ndarray:
+    """How much of the night shows at `down` (0 the picture's top, 1 its foot): `WatercolorNightFall`."""
+    return np.interp(np.clip(down / twilight["nightTo"], 0, 1), [stop[0] for stop in stops], [stop[1] for stop in stops])
+
+
+def evening(down: np.ndarray, twilight: dict, dawn: bool) -> np.ndarray:
+    """The colour of the twilight's glow at `down`: `WatercolorSkyGlow` over a sea."""
     top, middle, low = ((sky_times.DAWN_GLOW_TOP, sky_times.DAWN_GLOW_MIDDLE, sky_times.DAWN_GLOW_HORIZON) if dawn
                         else (sky_times.GLOW_TOP, sky_times.GLOW_MIDDLE, sky_times.GLOW_HORIZON))
-    stops = [(0, top), (sky_times.GLOW_MIDDLE_AT * horizon, middle), (horizon, low), (horizon + SEA * (1 - horizon), middle), (1, top)]
+    horizon = twilight["horizon"]
+    stops = [(0, top), (sky_times.GLOW_MIDDLE_AT * horizon, middle), (horizon, low), (twilight["rose"], middle), (twilight["violet"], top)]
     return np.stack([np.interp(down, [stop[0] for stop in stops], [stop[1][c] for stop in stops]) for c in range(3)], axis=-1)
 
 
@@ -247,16 +252,14 @@ class Coast:
         return row(self.size, self.given["rows"][name], tick["corners"][name], name, light)
 
     def bay(self, tick: dict) -> Image.Image:
-        day, night = self.given["lights"]["bay"]
+        (day, night), twilight = self.given["lights"]["bay"], self.given["twilight"]
         sky = self.layer("bay", night if self.night >= 1 else day, tick)
-        if 0 < self.night < 1:
-            y = (np.arange(self.size[1]) + 0.5) / self.size[1] / self.given["horizon"]
-            stops = self.given["nightStops"]
-            fallen = np.interp(np.clip(y, 0, 1), [s[0] for s in stops], [s[1] for s in stops])
-            mask = Image.fromarray(np.repeat(np.round(fallen * 255).astype(np.uint8)[:, None], self.size[0], axis=1), "L")
-            sky = Image.composite(self.layer("bay", night, tick), sky, mask)
         down = (np.arange(self.size[1], dtype=np.float32) + 0.5) / self.size[1]
-        return sky_times.multiply(sky, evening(down, self.given["horizon"], self.given["isDawn"])[:, None, :], self.glow)
+        if 0 < self.night < 1:
+            shares = np.round(fallen(down, twilight, twilight["nightStops"]) * 255).astype(np.uint8)
+            mask = Image.fromarray(np.repeat(shares[:, None], self.size[0], axis=1), "L")
+            sky = Image.composite(self.layer("bay", night, tick), sky, mask)
+        return sky_times.multiply(sky, evening(down, twilight, self.given["isDawn"])[:, None, :], self.glow)
 
     def strip(self, name: str, tick: dict) -> Image.Image:
         if not self.given["rows"][name]["isInSight"]:
@@ -286,13 +289,12 @@ class Coast:
         return sheet
 
     def dashes(self, tick: dict) -> Image.Image:
-        """The pencil's dashes along the line he walks on, where the road is not known."""
-        sheet = Image.new("RGBA", self.size, (0, 0, 0, 0))
-        if self.given["knowsRoad"]:
+        """The dashes along the line he walks on, where the road is not known."""
+        sheet, line = Image.new("RGBA", self.size, (0, 0, 0, 0)), self.given.get("dashes")
+        if not line:
             return sheet
         draw = ImageDraw.Draw(sheet)
-        ink = sky_times.mix(rp.still.PENCIL[False], rp.still.PENCIL[True], self.light["ink"])
-        fill = tuple(round(v) for v in ink) + (round(255 * rp.still.PENCIL_OPACITY * rp.DASHED_GROUND["opacity"]),)
+        fill = *(line["ink"] >> shift & 0xFF for shift in (16, 8, 0)), round(255 * line["strength"])
         on, off = rp.DASHED_GROUND["dash"]
         fall, x = self.given["rows"]["path"]["fall"], -(tick["gone"] % (on + off))
         while x < self.points[0]:

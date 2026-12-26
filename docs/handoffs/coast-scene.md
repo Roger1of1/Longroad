@@ -48,7 +48,8 @@ A page's header is a `SceneView` in one of the close-up compositions; these envi
   waiting under it, and its road begins where the lighthouse stands. `\.sceneFigurePlayer` is only for a host that rebuilds its picture
   in place and wants the road to go on (`SceneHomePicture`).
 - The coast takes the header's ground line and the child's drawn height from `PlaceholderLayout`; the bay hangs from the top only in
-  `.fullScreen`, in every other composition it stands on the ground line. It is cut at the picture's edges, he is not.
+  `.fullScreen`, in every other composition it stands on the ground line, or lower where the lighthouse would be cut. It is cut at the
+  picture's edges, he is not.
 
 ## Decisions
 
@@ -62,7 +63,12 @@ A page's header is a `SceneView` in one of the close-up compositions; these envi
 - **Night is painted, not filtered.** Each row of the bay by night takes the colour today's night sky has at that height on Home
   (`watercolor-sky-*-dark.png`, one for each weather), the water a deep blue of its own, and the painting's relief lies over it; the
   strips darken by the ratio of today's night hill to its day. The lighthouse stays pale; no lamp is lit in it, as nothing says so.
-- **Pale** (an unknown road or sky) is the same art thinned on the page's paper: 30% of its pigment by day, half by night.
+- **The evening at the top of a page** (the lead, 25 December, late): the picture is low, so the night dims the whole of it at once, the
+  top a little ahead (falling to the horizon it was a dark band over a light picture), and the water is rose and violet within 15% of
+  the height under the horizon. And the bay stands lower there wherever the lighthouse would be cut, with 8 pt of sky over its lantern:
+  30 to 37 pt lower for the child and for whoever sits, a few points for the older man and on the downhill road.
+- **Pale** (an unknown road or sky) is the same art thinned on the page's paper: 30% of its pigment by day, half by night. The dashes of
+  an unknown road turn from ink to chalk at once, at 0.62 of the night: mixed of the two they were the gray of the path at 18:45.
 - **The bay's soft gradients are encoded finer** (WebP 98 by night and pale, 93 for the rest): at 90 a night sky stood in blocks.
 - **The stops and starts stay at 15 drawings a second**; the road moves with them, drawing by drawing. At 30 they exist on
   `claude/v4-motion` only (`docs/specs/ui-mocks/v4-motion-2026-12-15/round2/`): 238 more frames, about 7 MB more in the app and 38 MB

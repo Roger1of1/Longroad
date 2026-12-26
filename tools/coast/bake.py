@@ -93,12 +93,13 @@ SEA = {"clear": ("#3a3c42", "#1e2836"), "cloudy": ("#3a3d44", "#202936"), "rain"
 RELIEF = 1.25
 TOWER_NIGHT = np.array([0.46, 0.45, 0.46])
 STRIP_NIGHT = np.array([0.44, 0.42, 0.40])
-# The lighthouse's outline in the source: its cap, and its gallery and tower.
+# The lighthouse's outline in the source: its cap, and its gallery and tower; and how far under the bay's top it begins.
 TOWER_OUTLINE = (
     ((1514, 396.5), (1514.5, 391), (1517, 388), (1521, 386.5), (1521.5, 383), (1522.8, 383), (1523, 386.5), (1527, 388),
      (1530, 391), (1531.5, 396.5)),
     ((1511, 396), (1534, 396), (1534, 398.5), (1532.5, 400), (1535.5, 431), (1507, 435.5), (1513.5, 400), (1511, 398.5)),
 )
+LANTERN_UNDER_TOP = round(min(y for outline in TOWER_OUTLINE for _, y in outline) / 724 * 857, 1)
 # Pale: the page's paper by day and by night (`WatercolorArt.paper`), and how much of the art's pigment lies on it.
 PAPER = np.array([247, 244, 238]) / 255
 PAPER_NIGHT = np.array([23, 27, 38]) / 255
@@ -297,7 +298,8 @@ def everything() -> tuple[dict, dict[str, Image.Image]]:
         entry = {key: value for key, value in layer.items() if key != "source"}
         entry["lights"] = {}
         if name == "bay":
-            entry.update({"overGround": BAY_OVER_GROUND, "horizon": HORIZON_UNDER_TOP, "tower": TOWER, "towerAt": TOWER_AT})
+            entry.update({"overGround": BAY_OVER_GROUND, "horizon": HORIZON_UNDER_TOP, "lantern": LANTERN_UNDER_TOP, "tower": TOWER,
+                          "towerAt": TOWER_AT})
         for light, pixels in lights_of(name).items():
             file = f"coast-{name}-{light}.webp"
             pictures[file] = picture(pixels)
