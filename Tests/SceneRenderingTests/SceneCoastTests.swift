@@ -80,7 +80,7 @@ struct SceneCoastTests {
         try Pixels(view, size: one.size).hold(one.colours)
     }
 
-    /// The moving Home Screen widget's picture, and the colours of tools/watercolor-art/render_widget_words.py in it.
+    /// The picture of the Home Screen widget in which he lives, and the colours of tools/watercolor-art/render_living_widget.py in it.
     struct WidgetCase: Sendable, CustomTestStringConvertible {
         let canvas: SceneCanvas
         let slope: SlopeTier
@@ -93,31 +93,34 @@ struct SceneCoastTests {
         var testDescription: String { "\(canvas), \(slope), \(weather), at \(Int(minute) / 60)" }
     }
 
-    /// The bay's sky high and low and its water, the dunes, the path, and the grass at the picture's foot; on the medium widget's hill the
-    /// sun too, which stands clear of the path's grass, and in the small one's rain the cloud. The sun is told from the bare sky by the deeper
-    /// edge round its pale middle, 57 of 255 apart from it, and the cloud by the night's light on it, 37 apart.
+    /// The bay's sky, the sea at the horizon and near, the dunes, the path and the grass, none nearer to him than his pool of shadow. Then the
+    /// sky's piece: the sun's pale middle and its deeper edge (49 and 59 of 255 apart from the picture without it), the rain's cloud and its
+    /// veil at night (33 and 40), and the sun on the left, across from him.
     nonisolated private static let widgets: [WidgetCase] = [
         WidgetCase(
             canvas: .systemMedium, slope: .care, position: 0.62, weather: .clear, minute: 720,
             colours: [
-                (40, 24, 0xF7E5C8), (60, 62, 0xFDE6C6), (60, 95, 0xDADACE), (40, 125, 0x92A47E), (60, 133, 0xDFC48A), (300, 150, 0x31564E),
-                (20, 164, 0x345B52), (262, 56, 0xFDEEC8), (270, 47, 0xF9CD88),
+                (36, 18, 0xFDE3C1), (246, 24, 0xFDE5C6), (96, 57, 0xD8D8CE), (30, 100, 0xC8D2C7), (47, 127, 0x8FA37D), (163, 125, 0xF4D5A3),
+                (249, 108, 0xF2D3A2), (145, 159, 0x476D55), (330, 145, 0x31574F), (304, 46, 0xFDEEC7), (288, 36, 0xFAD190),
             ]
         ),
         WidgetCase(
             canvas: .systemSmall, slope: .recover, position: 0.3, weather: .rain, minute: 1_380,
             colours: [
-                (20, 20, 0x495572), (110, 60, 0x3F475D), (12, 96, 0x2B3853), (80, 109.4, 0x2C3241), (20, 141, 0x635236), (150, 150, 0x16241F),
-                (142, 74, 0x5B667F),
+                (24, 18, 0x3D4559), (60, 33, 0x3B435A), (24, 57, 0x2B3855), (24, 87, 0x2B3240), (5, 131, 0x52503E), (143, 113, 0x69583F),
+                (145, 150, 0x202D23), (140, 23, 0x5A637D), (122, 51, 0x5A6680),
             ]
         ),
         WidgetCase(
             canvas: .systemMedium, slope: .steady, position: 0.62, weather: .clear, minute: 720, sketch: .dashedGround,
-            colours: [(40, 24, 0xF6E5CA), (120, 100, 0xDEDBD0), (220, 127.2, 0xE1E2D5), (300, 137, 0xE9E3CC), (200, 164, 0xBCC7BF)]
+            colours: [
+                (246, 24, 0xFDE5C6), (126, 105, 0xCCD4C8), (356, 128, 0xE5E5D6), (36, 156, 0xF3E5D0), (246, 164, 0xCED5C4),
+                (64, 47, 0xFDF0CB), (76, 36, 0xF9CD87),
+            ]
         ),
     ]
 
-    @Test("the moving widget's picture stands on its own small coast, each layer where the tool that measures its words has it", arguments: widgets)
+    @Test("the living widget's picture stands on its own small coast, each layer where the tool that measures it has it", arguments: widgets)
     func widget(_ one: WidgetCase) throws {
         let coast: SceneCoast = try #require(
             SceneCoast.load(table: Self.root.appendingPathComponent("Widget/Coast/coast-widget.json"), keepsOneLight: true)
@@ -130,7 +133,9 @@ struct SceneCoastTests {
         let parameters: SceneParameters = SceneSamples.parameters(
             slope: one.slope, position: one.position, weather: one.weather, sketch: one.sketch
         )
-        let context = SceneRenderContext.widget(one.canvas, layers: .backdrop, daylight: SceneDaylight(minuteOfDay: one.minute))
+        let context = SceneRenderContext(
+            canvas: one.canvas, animatesLimbs: false, layers: .backdrop, daylight: SceneDaylight(minuteOfDay: one.minute), composition: .living
+        )
         let view = SceneDrawnLightView(parameters: parameters, context: context, motion: motion)
             .frame(width: size.width, height: size.height)
             .environment(\.sceneCoast, coast)

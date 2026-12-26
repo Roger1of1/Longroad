@@ -14,7 +14,7 @@ import SceneEngine
 /// composition is tuned for the largest body, and all bundled bodies share one scale, `FigureBodyFit`), its feet on a ground line a fifth of the way up from the
 /// bottom (`baselineY` 0.82 of the scene's rect; it was 0.70), so the sky's wash has the room and the hill is a band, not a slab.
 /// The Home Screen widgets already drew the figure 36 % of their height tall and keep their proportions; the onboarding example
-/// is the medium widget's picture set in a frame.
+/// is the medium widget's picture set in a frame. The widget in which he lives has a composition of its own (`living`).
 ///
 /// The Home Screen widgets' sky (25 December 2026, D-UI-25): one line of words stands at the picture's top (`SceneLineBand`), so
 /// the sky's piece stands under it, smaller, and far enough from both edges to be whole on its own side and on the other, where
@@ -53,8 +53,9 @@ enum SceneLayoutMetrics {
         var slopeScale: Double = 1
     }
 
-    static func metrics(for canvas: SceneCanvas) -> CanvasMetrics {
-        switch canvas {
+    static func metrics(for canvas: SceneCanvas, composition: SceneComposition = .framed) -> CanvasMetrics {
+        if composition == .living, let living = living(canvas) { return living }
+        return switch canvas {
         case .systemSmall:
             CanvasMetrics(
                 slopeStartX: 0.12, slopeEndX: 0.72, baselineY: 0.84, topMarginY: 0.08, figureSize: 0.30,
@@ -88,6 +89,56 @@ enum SceneLayoutMetrics {
                 weatherCenterX: 0.84, weatherCenterY: 0.12, weatherSize: 0.185, figureCenterX: 0.5, figureCenterY: 0.5
             )
         }
+    }
+
+    /// The Home Screen widget in which he lives (`SceneComposition.living`, 26 December 2026); nil for the families that have none.
+    ///
+    /// **He is 0.6 of the picture's height tall**, the grown-up 102 pt of 170 (76 before): `figureSize` 0.401 draws one unit of the drawn
+    /// people at 0.07 pt, 0.21 pixels of their pictures, so that a step of the grown-up's walk is a whole number of pixels, 21, and the
+    /// ground that moves under him never lies between two. No word stands over him, so his hair may come within a tenth of the height of
+    /// the top; the road is lower and shorter for it, and the sky's piece stands high on the right. On the small picture that piece is the
+    /// smaller one: at 0.19 the picture's edge cut the clouds.
+    private static func living(_ canvas: SceneCanvas) -> CanvasMetrics? {
+        switch canvas {
+        case .systemSmall:
+            CanvasMetrics(
+                slopeStartX: 0.10, slopeEndX: 0.66, baselineY: 0.86, topMarginY: 0.10, figureSize: 0.401,
+                weatherCenterX: 0.765, weatherCenterY: 0.23, weatherSize: 0.165, figureCenterX: 0.5, figureCenterY: 0.5
+            )
+        case .systemMedium:
+            CanvasMetrics(
+                slopeStartX: 0.08, slopeEndX: 0.78, baselineY: 0.86, topMarginY: 0.10, figureSize: 0.401,
+                weatherCenterX: 0.82, weatherCenterY: 0.26, weatherSize: 0.19, figureCenterX: 0.5, figureCenterY: 0.5
+            )
+        case .appScreen, .accessoryRectangular, .accessoryCircular:
+            nil
+        }
+    }
+
+    /// What the living widget's sky keeps clear of on a road that climbs or falls (`PlaceholderLayout.weatherPlace(side:)`): the grass
+    /// along the path.
+    enum LivingSky {
+        /// The room one piece's paint takes round the piece's place, in weather sizes: how far it reaches toward the picture's middle
+        /// (`inward`) and toward its edge (`outward`; the clouds and the rain are turned over in the left half), how far under the place it
+        /// ends (`foot`), and the radius its lower corners are round with. `air` is what it keeps over the grass (points).
+        struct Room: Sendable, Equatable {
+            let inward: CGFloat
+            let outward: CGFloat
+            let foot: CGFloat
+            let corner: CGFloat
+            let air: CGFloat
+        }
+
+        /// The sun and the moon with their rays, a disc (the sun sinks 0.35 lower as it fades at dusk, behind the grass where it must).
+        static let light = Room(inward: 0.893, outward: 0.893, foot: 0.893, corner: 0.893, air: 3)
+        static let fairCloud = Room(inward: 0.86, outward: 1.28, foot: 0.73, corner: 0.47, air: 3)
+        static let rainCloud = Room(inward: 0.91, outward: 1.33, foot: 0.33, corner: 0, air: 3)
+        /// The rain may fall into the grass.
+        static let rain = Room(inward: 0.70, outward: 0.77, foot: 0.82, corner: 0, air: 0)
+        /// Every piece keeps the same place, whatever the weather is, so it is clear of the grass for all four.
+        static let rooms: [Room] = [light, fairCloud, rainCloud, rain]
+        /// How high the grass stands over the line he walks on, a share of the child's height (14.4 pt on a widget 170 pt high).
+        static let grass: CGFloat = 0.176
     }
 
     /// The full-screen composition of the app screen (the scene Home, product v3, 13 November 2026; `SceneComposition.fullScreen`),
@@ -177,7 +228,7 @@ enum SceneLayoutMetrics {
     /// The close-up `composition` is, on a road of `slope`; nil for the two pictures of Home.
     static func closeUp(_ composition: SceneComposition, slope: SlopeTier) -> CloseUp? {
         switch composition {
-        case .framed, .fullScreen: nil
+        case .framed, .fullScreen, .living: nil
         case .closeRoad:
             // The steeper the road, the lower and the further left he stands on it: the climb ahead of him is what the page is about.
             switch slope {
@@ -205,6 +256,10 @@ enum SceneLayoutMetrics {
     /// was the figure box's, a sixth less than the drawn figure, and on a steep slope the head left a widget at the end of the
     /// road.
     static let figureHeadroom: Double = 1.29
+
+    /// How far above its ground point a raised arm reaches in the living widget, as a multiple of the child's drawn height: a quarter of
+    /// the grown-up's height over the grown-up's hair (1456 of the child's 1168 units, 1.25 times).
+    static let livingArm: Double = 1.56
 
     /// How near the ground line may come to the centre of the sky's piece, measured at right angles to the line: this many weather
     /// sizes, which is half the sun's sheet (`WatercolorSky.sunWidth`), and this many points more. Where a steep hill would come

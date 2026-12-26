@@ -8,7 +8,7 @@ import Testing
 struct CloseUpLayoutTests {
 
     private static let widths: [Double] = [375, 390, 393, 402, 430, 440]
-    private static let closeUps: [SceneComposition] = SceneComposition.allCases.filter { $0 != .framed && $0 != .fullScreen }
+    private static let closeUps: [SceneComposition] = SceneComposition.allCases.filter { SceneLayoutMetrics.closeUp($0, slope: .steady) != nil }
 
     private static func layout(
         _ composition: SceneComposition, _ slope: SlopeTier, width: Double = 402, insets: SceneLayoutInsets = .zero

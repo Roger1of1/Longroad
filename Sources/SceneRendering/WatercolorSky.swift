@@ -78,9 +78,10 @@ enum WatercolorSky {
     /// (`dx` is on the place's own side): the figure is on the other side, and toward him no piece reaches further than the sun's light.
     static let cloudyCloudWidth: CGFloat = 2.66
     static let cloudyCloudOffset: (dx: CGFloat, dy: CGFloat) = (0.21, 0.22)
-    /// The rain falls from under its cloud, slanting a little toward the figure on its way down.
+    /// The rain falls from under its cloud, slanting a little toward the figure on its way down. The cloud's foot keeps the room the living
+    /// widget gives it over the grass (`SceneLayoutMetrics.LivingSky.rainCloud`).
     static let rainCloudWidth: CGFloat = 2.76
-    static let rainCloudOffset: (dx: CGFloat, dy: CGFloat) = (0.162, -0.20)
+    static let rainCloudOffset: (dx: CGFloat, dy: CGFloat) = (0.162, -0.202)
     static let rainWidth: CGFloat = 2.1
     static let rainOffset: (dx: CGFloat, dy: CGFloat) = (0, 0.57)
 

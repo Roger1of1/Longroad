@@ -1,12 +1,12 @@
 import Foundation
 import SceneEngine
 
-/// The coast behind the figure of the moving Home Screen widget (25 December 2026; docs/handoffs/coast-widget.md): the scene Home's,
-/// standing still, in the widget's own small pictures (`Widget/Coast/`, tools/coast/bake.py), and its lighthouse where there is room
-/// for one (`SceneCoastLighthouse`).
+/// The coast behind him in the Home Screen widget in which he lives (`SceneComposition.living`; 25 December 2026, in Home's composition
+/// since the 26th; docs/handoffs/coast-widget.md): the scene Home's, standing still, in the widget's own small pictures (`Widget/Coast/`,
+/// tools/coast/bake.py), and its lighthouse where there is room for one (`SceneCoastLighthouse`).
 ///
 /// Foundation only, so it is checked off the Mac (`SceneCoastWidgetTests`). `tools/watercolor-art/widget_coast.py` copies it: change
-/// both together (`render_widget_words.py layout` compares them).
+/// both together (`render_living_widget.py layout` compares them).
 extension SceneCoastLayout {
     /// The coast in a widget's picture of `parameters`, laid out in `layout`.
     init(table: SceneCoastTable, behind parameters: SceneParameters, in layout: PlaceholderLayout) {
@@ -46,63 +46,64 @@ extension SceneCoastLayout.Row {
     }
 }
 
-/// Where the lighthouse stands in a widget's picture: at the first of a few places at which it touches neither him, nor the sky's piece,
-/// wherever the sun has sunk to at dusk, nor a word, at rest or after a touch. A few places and not the best one for every step, so that
-/// it stays where it is while the day's steps move him along the road: it changes its place where the sky's piece changes its side, and
-/// at most once more on a hill.
+/// Where the lighthouse stands in a widget's picture, a small thing on the far shore: at the first of a few places at which it touches
+/// neither him nor the sky's piece, wherever the sun has sunk to at dusk. A few places and not the best one for every step, so that it
+/// stays where it is while the day's steps move him along the road.
 enum SceneCoastLighthouse {
     /// Its paint, in the table's units, from its own column and the sea's horizon, down positive. (`tower_mask` in tools/coast/bake.py
     /// says what of the art it is; its tests hold the two together.)
     static let paint = CGRect(x: -17.8, y: -97.1, width: 34.4, height: 62.2)
-    /// What it keeps from the sky's piece and from a word (points); from him it keeps a word's distance (`SceneFigureRoom`).
+    /// What it keeps from the sky's piece (points); from him it keeps `SceneFigureRoom`'s distance.
     static let air: CGFloat = 2
     /// Its place where it has none in the picture: beyond the right edge, and no mirrored copy of the bay shows another.
     static let outOfSight: Double = 1.1
 
-    /// A place on the picture, a share of its width, and how far up the road he may be with it there: on a hill the dunes rise with him
-    /// and hide it further on.
-    struct Place: Sendable, Equatable {
-        let share: Double
-        var until: Double = 1
-    }
-
-    /// The places on a family's picture by the road, the best first. Seen on the pictures: ahead of him near the edge while there is
-    /// water behind it there; on the medium widget's hills, whose right half is ground, in the middle and then behind him.
-    static func places(_ canvas: SceneCanvas, _ slope: SlopeTier) -> [Place] {
-        switch (canvas, slope) {
-        case (.systemMedium, .go), (.systemMedium, .steady): [Place(share: 0.96), Place(share: 0.975)]
-        case (.systemMedium, .care): [Place(share: 0.58, until: 0.8), Place(share: 0.35)]
-        case (.systemMedium, .recover): [Place(share: 0.38, until: 0.9), Place(share: 0.2)]
-        case (_, .recover): [Place(share: 0.92, until: 0.85), Place(share: 0.65), Place(share: 0.42)]
-        case (_, .go), (_, .steady), (_, .care): [Place(share: 0.92), Place(share: 0.65)]
+    /// Its places on a family's picture by the road, shares of the width, the best first; none on the small widget, where he and the
+    /// cloud leave it no room. On the medium one it stands between him and the sky's piece, on the steepest road left of that; the second
+    /// place is for the end of the road, where he stands before the first one or is past it.
+    static func places(_ canvas: SceneCanvas, _ slope: SlopeTier) -> [Double] {
+        guard canvas == .systemMedium else { return [] }
+        switch slope {
+        case .go, .steady: return [0.6, 0.35]
+        case .care: return [0.6]
+        case .recover: return [0.3, 0.4]
         }
     }
 
     /// Its place in the picture of `parameters`, a share of the width.
     static func place(in layout: PlaceholderLayout, of parameters: SceneParameters, table: SceneCoastTable) -> Double {
-        guard let words = SceneLinePlaces(parameters: parameters, canvas: layout.canvas, size: layout.size) else { return outOfSight }
         let him = SceneFigureRoom(in: layout, at: parameters.position, isRunning: parameters.posture == .running)
-        let taken: [CGRect] = words.rooms + SceneLinePlaces.sky(of: parameters, in: layout).map { piece in
-            let drop: CGFloat = piece.art == .sun ? SceneGeometry.sunDrop * layout.weatherSize : 0
-            return CGRect(x: piece.paint.minX, y: piece.paint.minY, width: piece.paint.width, height: piece.paint.height + drop)
-        }
+        let sky: [CGRect] = paint(of: parameters, in: layout)
         let coast = SceneCoastLayout(table: table, layout: layout, position: parameters.position)
-        let free: Place? = places(layout.canvas, parameters.slopeTier).first { place in
-            guard parameters.position <= place.until else { return false }
-            let itself: CGRect = box(at: place.share, on: coast, in: layout, table: table)
+        var places: [Double] = places(layout.canvas, parameters.slopeTier)
+        // Once he is past the first place it is not taken again: the lighthouse would jump back behind him.
+        let foot: CGFloat = layout.groundPoint(at: parameters.position).x
+        if places.count > 1, foot > layout.size.width * CGFloat(places[0]) { places.removeFirst() }
+        let free: Double? = places.first { share in
+            let itself: CGRect = box(at: share, on: coast, in: layout, table: table)
             let room: CGRect = itself.insetBy(dx: -air, dy: -air)
-            return !him.meets(itself) && !taken.contains { $0.intersects(room) }
+            return !him.meets(itself) && !sky.contains { $0.intersects(room) }
         }
-        return free?.share ?? outOfSight
+        return free ?? outOfSight
     }
 
     /// The box of its paint with its column at `share` of the width (points).
     static func box(at share: Double, on coast: SceneCoastLayout, in layout: PlaceholderLayout, table: SceneCoastTable) -> CGRect {
         let unit: CGFloat = layout.figureHeight * CGFloat(table.unit / table.child)
         let column: CGFloat = layout.size.width * CGFloat(share)
-        let sea: CGFloat = layout.size.height * CGFloat(coast.twilight.horizon)
+        let sea: CGFloat = coast.bay.top + CGFloat(table.bayPlace.horizon) * unit
         return CGRect(
             x: column + paint.minX * unit, y: sea + paint.minY * unit, width: paint.width * unit, height: paint.height * unit
         )
+    }
+
+    /// The paint of the sky's pieces, the sun's down to where it has sunk at dusk; none on an empty sky.
+    private static func paint(of parameters: SceneParameters, in layout: PlaceholderLayout) -> [CGRect] {
+        guard let weather = parameters.weather, !parameters.sketch.contains(.emptySky) else { return [] }
+        let place: WeatherPlace = layout.weatherPlaceOverGrass(figureAt: parameters.position)
+        return WatercolorSky.pieces(weather, in: layout, at: place).map { piece in
+            let drop: CGFloat = piece.art == .sun ? SceneGeometry.sunDrop * layout.weatherSize : 0
+            return CGRect(x: piece.paint.minX, y: piece.paint.minY, width: piece.paint.width, height: piece.paint.height + drop)
+        }
     }
 }

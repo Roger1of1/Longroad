@@ -5,8 +5,8 @@ without a seam in every light, and so does the ground that runs on under it; the
 the folders the repository carries (App/Coast/, Widget/Coast/) are what the tool makes, and `check` finds a file missing, a file too
 many, a number changed by hand, an altered picture and a folder over its limit.
 
-The widget's set: one lighthouse, where the table and the Swift have it; Home's sky down to it, the bay as painted from there; the
-grass begins under his soles, covers the path's lower end and is dark right under its edge; both limits hold.
+The widget's set: every layer at Home's place and as painted, cut only where nothing is painted or no widget shows it; one lighthouse,
+where the table and the Swift have it; a strip ends in the colours that run on under it; both limits hold.
 
     python3 -I tools/coast/tests/test_bake.py
 """
@@ -109,10 +109,12 @@ class NightTests(unittest.TestCase):
 
 class JoinTests(unittest.TestCase):
     def test_each_strip_joins_its_own_copy_in_every_light(self):
-        # The last column beside the first changes no more than neighbours do anywhere in the strip.
+        # The last column beside the first changes no more than neighbours do anywhere in the strip. The widget's path and grass stand
+        # still and are cut off where it ends; the ones that move in it (tools/widget-bake/ground_bake.py) are whole, and shorter.
         for name in STRIPS:
             for light, pixels in LIGHTS[name].items():
-                for whose, strip in (("Home's", pixels), ("the widget's", levels(name, light) / 255)):
+                widgets = levels("dunes", light) / 255 if name == "dunes" else bake.widget_strip(name, pixels, width=1260)[0]
+                for whose, strip in (("Home's", pixels), ("the widget's", widgets)):
                     ends, steps = join(strip)
                     self.assertLess(ends, steps * 1.25, f"{whose} {name} {light}")
 
@@ -173,59 +175,63 @@ class ScaleTests(unittest.TestCase):
 
 
 class WidgetTests(unittest.TestCase):
-    """The small set the moving widget draws: what of the art is in it, and where."""
+    """The small set the widget in which he lives draws: what of the art is in it, and where."""
 
-    def units(self, name: str, row: float) -> float:
-        """How far a row of the widget's picture lies under the walking line (the bay: under the picture's top), in units."""
-        return bake.WIDGET_LAYERS[name].get("edge", 0) + row / bake.WIDGET_PIXELS
+    # The widest picture there is, 348 x 157 points, in units of the coast.
+    WIDEST = 348 / (bake.WIDGET_CHILD * 157 / 170 / bake.CHILD * bake.UNIT)
+
+    def test_every_layer_lies_where_home_has_it_and_is_as_painted(self):
+        left, top, right, bottom = bake.WIDGET_BAY
+        unit = bake.LAYERS["bay"]["depth"] / 724  # to a row of the source
+        layers, home = WIDGET_TABLE["layers"], TABLE["layers"]
+        for name in ("horizon", "lantern", "overGround"):
+            self.assertAlmostEqual(layers["bay"][name] + top * unit, home["bay"][name], delta=0.1)
+        for light, pixels in LIGHTS["bay"].items():
+            self.assertLess(np.abs(levels("bay", light) - pixels[top:bottom, left:right] * 255).max(), 0.51, light)
+        for name in STRIPS:
+            layer = bake.WIDGET_LAYERS[name]
+            self.assertEqual(layers[name]["edge"] - layer["cut"], home[name]["edge"], name)
+            self.assertEqual([layers[name][key] for key in ("speed", "lean")], [home[name][key] for key in ("speed", "lean")], name)
+            fine = LIGHTS[name]["clear"].shape[0] / home[name]["depth"]
+            # Down to where it goes over into its lowest colours, or to its painted end.
+            deep = min(layer["depth"] - layer.get("fade", 0), home[name]["depth"] - layer["cut"])
+            rows = round(deep * bake.WIDGET_PIXELS)
+            for light, pixels in LIGHTS[name].items():
+                self.assertEqual(pixels[:int(layer["cut"] * fine), :, 3].max(initial=0), 0, f"{name} {light}: paint over the cut")
+                made = levels(name, light)
+                box = (0, layer["cut"] * fine, made.shape[1] / bake.WIDGET_PIXELS * fine, (layer["cut"] + rows / bake.WIDGET_PIXELS) * fine)
+                painted = bake.resized(bake.premultiplied(pixels), box, (made.shape[1], rows)) * 255
+                # (A strip one unit out of its place is off by 1.8 or more.)
+                self.assertLess(np.abs(bake.premultiplied(made[:rows] / 255) * 255 - painted).mean(), 1.2, f"{name} {light}")
+
+    def test_the_bay_the_path_and_the_grass_are_as_wide_as_the_widest_widget(self):
+        layers = WIDGET_TABLE["layers"]
+        for name in ("path", "bank"):
+            self.assertGreaterEqual(layers[name]["length"], self.WIDEST, name)
+        # The bay from edge to edge with its lighthouse at any of its places, so that no mirrored copy shows a second one.
+        swift = (bake.ROOT / "Sources" / "SceneRendering" / "SceneCoastLayout+Widget.swift").read_text()
+        places = [float(share) for found in re.findall(r"case \.\w+(?:, \.\w+)?: return \[([\d., ]+)\]", swift) for share in found.split(",")]
+        self.assertEqual(sorted(places), [0.3, 0.35, 0.4, 0.6, 0.6])
+        bay = layers["bay"]
+        self.assertGreaterEqual(bay["tower"], max(places) * self.WIDEST)
+        self.assertGreaterEqual(bay["length"] - bay["tower"], (1 - min(places)) * self.WIDEST)
 
     def test_one_lighthouse_stands_where_the_table_and_the_swift_have_it(self):
-        mask = bake.widget_bay(bake.tower_mask(724, 2172)[..., None])[..., 0]
-        bay, table = bake.WIDGET_LAYERS["bay"], WIDGET_TABLE["layers"]["bay"]
-        rows, columns = np.nonzero(mask > 0.5)
-        found = (columns.min() / bake.WIDGET_PIXELS - table["tower"], rows.min() / bake.WIDGET_PIXELS - table["horizon"],
-                 (columns.max() + 1) / bake.WIDGET_PIXELS - table["tower"], (rows.max() + 1) / bake.WIDGET_PIXELS - table["horizon"])
+        left, top, right, bottom = bake.WIDGET_BAY
+        unit, bay = bake.LAYERS["bay"]["depth"] / 724, WIDGET_TABLE["layers"]["bay"]
+        rows, columns = np.nonzero(bake.tower_mask(724, 2172)[top:bottom, left:right] > 0.5)
+        found = (columns.min() * unit - bay["tower"], rows.min() * unit - bay["horizon"],
+                 (columns.max() + 1) * unit - bay["tower"], (rows.max() + 1) * unit - bay["horizon"])
         swift = (bake.ROOT / "Sources" / "SceneRendering" / "SceneCoastLayout+Widget.swift").read_text()
         x, y, width, height = map(float, re.search(
             r"static let paint = CGRect\(x: (\S+), y: (\S+), width: (\S+), height: (\S+)\)", swift).groups())
         for here, there in zip(found, (x, y, x + width, y + height)):
-            self.assertAlmostEqual(here, there, delta=1.3, msg=f"{found}: a pixel is {1 / bake.WIDGET_PIXELS:.2f} units")
-        self.assertAlmostEqual(rows.min() / bake.WIDGET_PIXELS, table["lantern"], delta=1.3)
-        # The picture ends over the water, and a second one, the mirrored copy's, is further off than the largest widget is wide.
-        self.assertGreater(bay["depth"], bay["horizon"] + 100)
-        self.assertGreater(2 * min(bay["tower"], bay["length"] - bay["tower"]), 364 / (bake.WIDGET_CHILD / bake.CHILD * bake.UNIT) / 2)
-
-    def test_the_sky_is_homes_from_its_top_and_the_bay_as_painted_from_the_lighthouse_down(self):
-        whole, layer = LIGHTS["bay"], WIDGET_TABLE["layers"]["bay"]
-        fine = 724 / bake.LAYERS["bay"]["depth"]  # the source's rows to a unit
-        left, wide = bake.TOWER - layer["tower"], layer["length"]
-        for light in whole:
-            made = levels("bay", light)
-            self.assertLess(np.abs(np.median(made[:4], axis=(0, 1)) - np.median(whole[light][:8], axis=(0, 1)) * 255).max(), 4, light)
-            level = layer["horizon"] - (bake.HORIZON - bake.BAY_LEVEL) / fine
-            first = round(level * bake.WIDGET_PIXELS)
-            box = (left * fine, bake.BAY_LEVEL, (left + wide) * fine, (bake.HORIZON / fine + layer["depth"] - layer["horizon"]) * fine)
-            under = bake.resized(whole[light], box, (made.shape[1], made.shape[0] - first)) * 255
-            self.assertLess(np.abs(made[first:] - under).mean(), 3, light)
-
-    def test_the_grass_begins_under_his_soles_and_covers_the_paths_end(self):
-        for light in LIGHTS["bank"]:
-            alpha = levels("bank", light)[..., 3]
-            self.assertLess(alpha[0].max(), 40, f"{light}: a blade is cut off at the strip's top")
-            open_rows = np.flatnonzero((alpha < 250).any(axis=1))
-            self.assertLess(self.units("bank", open_rows.max() + 1), self.units("path", levels("path", light).shape[0]), light)
-
-    def test_the_grass_is_dark_right_under_its_edge(self):
-        """The word in the ground stands from 13.5 units under the line on (`SceneLinePlaces.underTheLine`); its chalk needs a dark green
-        behind it, all but at the very top (tools/watercolor-art/render_widget_words.py check measures it in every room)."""
-        for light in ("clear", "cloudy", "rain"):
-            green = levels("bank", light)[round((18 - 4) * bake.WIDGET_PIXELS):, :, :3] / 255
-            linear = np.where(green <= 0.04045, green / 12.92, ((green + 0.055) / 1.055) ** 2.4) @ np.array([0.2126, 0.7152, 0.0722])
-            self.assertLess(np.percentile(linear, 95), 0.145, light)
+            self.assertAlmostEqual(here, there, delta=1.3, msg=f"{found}: a pixel is {unit:.2f} units")
+        self.assertAlmostEqual(rows.min() * unit, bay["lantern"], delta=1.3)
 
     def test_from_where_a_strip_hides_what_is_behind_it(self):
         """The Swift's tests lay the layers by these (`SceneCoastWidgetTests.hides`), in units under each strip's top."""
-        for name, units in (("dunes", 54), ("path", 37), ("bank", 14)):
+        for name, units in (("dunes", 54), ("path", 37), ("bank", 47)):
             for light in LIGHTS[name]:
                 open_rows = np.flatnonzero((levels(name, light)[..., 3] < 250).any(axis=1))
                 self.assertLessEqual((open_rows.max() + 1) / bake.WIDGET_PIXELS, units, f"{name} {light}")
@@ -262,7 +268,7 @@ class WidgetTests(unittest.TestCase):
             self.assertEqual(bake.decoded(WIDGET_TABLE)[light], sum(4 * width * height for width, height in sizes))
         large = json.loads(json.dumps(WIDGET_TABLE))
         large["layers"]["bay"]["lights"]["rain"]["size"] = [2002, 408]
-        self.assertRegex(" ".join(bake.decoded_problems(large)), r"^the widget's rain takes [\d,]+ bytes decoded, at most 4,000,000$")
+        self.assertRegex(" ".join(bake.decoded_problems(large)), r"^the widget's rain takes [\d,]+ bytes decoded, at most 4,600,000$")
 
 
 class FolderTests(unittest.TestCase):
