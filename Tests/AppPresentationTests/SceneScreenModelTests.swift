@@ -611,6 +611,41 @@ struct SceneScreenModelTests {
         #expect(h.model.verdictLine(under: h.model.chrome)?.label == .now)
     }
 
+    // MARK: - The day's sentence, for Details (D-UI-30, 26 December 2026)
+
+    @Test("The day's sentence is the drawn picture's own, whatever Home says over it; none before the first picture, while the entitlement is not known, or locked")
+    func daySentence() async throws {
+        let h = try Harness()
+        await h.model.load()
+        #expect(h.model.daySentence(at: Self.start, under: h.model.chrome) == nil, "no picture yet")
+
+        h.scene.snapshotResult = .success(Self.snapshot(subtitle: "Walk 25 min today"))
+        await h.model.load()
+        for chrome: SceneChromeState in [.subtitle("x"), .setup(.completeProfileInHealth), .notice(.startFailed), .trialEndingSoon, .empty] {
+            #expect(h.model.daySentence(at: Self.start, under: chrome) == "Walk 25 min today", "\(chrome)")
+        }
+        #expect(h.model.daySentence(at: Self.start, under: .pendingEntitlement(drawsLastScene: true)) == nil)
+        #expect(h.model.daySentence(at: Self.start, under: .locked(.trialEnded)) == nil)
+
+        h.scene.snapshotResult = .success(Self.snapshot(subtitle: ""))
+        await h.model.load()
+        #expect(h.model.daySentence(at: Self.start, under: h.model.chrome) == nil, "a day without a sentence")
+    }
+
+    @Test("The evening's sentence takes the day's place where the picture's does")
+    func daySentenceInTheEvening() async throws {
+        let h = try Harness()
+        let day: SceneParameters = Self.snapshot(subtitle: "Walk 25 min today").base
+        let evening: Date = Self.start.addingTimeInterval(3_600)
+        h.scene.snapshotResult = .success(SceneSnapshot(
+            base: day, generatedAt: Self.start.addingTimeInterval(-600), weatherTimeline: [], postureTimeline: [], eveningEntryAt: evening,
+            ageLineUntil: nil, eveningSubtitle: "Try to be in bed by 11:00 PM"
+        ))
+        await h.model.load()
+        #expect(h.model.daySentence(at: Self.start, under: h.model.chrome) == "Walk 25 min today")
+        #expect(h.model.daySentence(at: evening, under: h.model.chrome) == "Try to be in bed by 11:00 PM")
+    }
+
     // MARK: - LP6: the check-in's exposure (31 October 2026)
 
     @Test("Check-in exposure: the sky and the figure's spirit vector the picture draws at that instant, from the drawn snapshot")

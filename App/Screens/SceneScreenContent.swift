@@ -270,8 +270,8 @@ struct SceneScreenContent: View {
                     .zIndex(0)
             case .own:
                 HomeScenePage(
-                    model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
-                    mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, playsOpening: !hasShownSample
+                    model: model, homeFrame: { date in homeFrame(at: date) }, mentionsWhoop: mentionsWhoop, noted: notedSegment,
+                    actions: actions, playsOpening: !hasShownSample
                 )
                 .transition(.opacity)
                 .zIndex(1)
@@ -377,9 +377,7 @@ struct SceneScreenContent: View {
     // MARK: - The sample day
 
     private var samplePage: some View {
-        SampleHomeScreen(
-            place: .home, days: sampleDays, status: sampleStatus, homeLayout: homeLayout(at: environment.now()), actions: sampleActions
-        )
+        SampleHomeScreen(place: .home, days: sampleDays, status: sampleStatus, actions: sampleActions)
     }
 
     /// Where the person's own day is, said over the sample; nil while Health is put off, a sheet without an answer included
@@ -398,8 +396,8 @@ struct SceneScreenContent: View {
         shownPage == .sample && !environment.isHealthPutOff
     }
 
-    /// "Start focus" and "How do you feel?" are the person's own, on their own models: a check-in given over the sample is stored with what
-    /// their own Home would have shown, never with the sample's sky.
+    /// "How do you feel?" is the person's own, on their own models: a check-in given over the sample is stored with what their own Home would
+    /// have shown, never with the sample's sky.
     private var sampleActions: SampleHomeScreen.Actions {
         SampleHomeScreen.Actions(
             useMyData: { openSheet { showsUseMyData = true } },
@@ -410,10 +408,8 @@ struct SceneScreenContent: View {
                 case .paywall: actions.openTrialPaywall()
                 }
             },
-            openSettings: actions.openSettings,
             openDetail: { page in openSheet { sampleDetail = HomeDetailRoute(page: page) } },
             openDetails: { openSheet { showsSampleDetails = true } },
-            startFocus: actions.startFocus,
             checkIn: actions.checkIn
         )
     }

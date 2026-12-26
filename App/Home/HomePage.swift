@@ -15,6 +15,8 @@ struct HomeFrame {
     let readouts: HomeReadouts
     let summary: HomeSummary
     let verdict: HomeVerdictLine?
+    /// The day in one sentence, whatever Home says at the moment: Details' title, and a sample day's headline (`dayWords`).
+    let dayLine: DayLine?
     let offersExample: Bool
     /// The session entry shows focus's first-use lines (U-10, `SceneScreenModel.showsFocusFirstUse`).
     let focusFirstUse: Bool
@@ -37,9 +39,13 @@ struct HomeFrame {
             access: access, isLoaded: values.isLoaded, slope: values.slope, weather: values.weather, road: values.road,
             entries: layout.entries, figureAge: values.figureAge
         )
+        let dayLine: DayLine? = DayLine.make(
+            sentence: scene.daySentence(at: date, under: chrome), parts: values.isLoaded ? layout.parts : [], person: values.figureAge,
+            sky: values.weather
+        )
         return HomeFrame(
             layout: layout, panel: panel, readouts: values, summary: summary, verdict: scene.verdictLine(under: chrome),
-            offersExample: offersExample, focusFirstUse: scene.showsFocusFirstUse(panel),
+            dayLine: dayLine, offersExample: offersExample, focusFirstUse: scene.showsFocusFirstUse(panel),
             offersWalkReminder: scene.offersWalkReminder(panel)
         )
     }
@@ -450,29 +456,18 @@ private struct HomeBody: View {
 ///
 /// D-UI-15 v3 (27 October 2026): the two actions share one card, the strip (seed 4), between the same edges as Home's other
 /// cards and 8 pt beyond the buttons on every side; Start focus is a pen outline on it (mock S1) with concentric corners. The
-/// strip grows with the buttons, stacked or side by side. `top`: the strip's row over them (`HomeActionStrip`), on the scene Home.
-struct HomeFooter<Top: View>: View {
+/// strip grows with the buttons, stacked or side by side. The classic Home's alone since 26 December 2026: on the scene Home a session
+/// starts from Details, and "How do you feel?" is a mark on the ground (D-UI-30, `SceneHomeOverlay`).
+struct HomeFooter: View {
     let layout: HomeLayout.Layout
     let actions: HomeActions
     /// Home's opening, or nil: the strip arrives with the first action, the check-in link with the second.
-    let opening: HomeOpening?
-    let top: Top
-
-    init(layout: HomeLayout.Layout, actions: HomeActions, opening: HomeOpening? = nil, @ViewBuilder top: () -> Top) {
-        self.layout = layout
-        self.actions = actions
-        self.opening = opening
-        self.top = top()
-    }
+    var opening: HomeOpening? = nil
 
     var body: some View {
         if layout.primary != nil || layout.showsCheckIn {
-            HomeActionStrip(identifier: AccessibilityID.Scene.bottomLinks) {
-                top
-            } buttons: {
-                buttons
-            }
-            .openingPart(.firstAction, of: opening)
+            HomeActionStrip(identifier: AccessibilityID.Scene.bottomLinks) { buttons }
+                .openingPart(.firstAction, of: opening)
         }
     }
 
@@ -495,13 +490,6 @@ struct HomeFooter<Top: View>: View {
             .accessibilityIdentifier(AccessibilityID.Scene.checkInLink)
             .openingPart(.secondAction, of: opening)
         }
-    }
-}
-
-extension HomeFooter where Top == EmptyView {
-    /// The buttons alone.
-    init(layout: HomeLayout.Layout, actions: HomeActions, opening: HomeOpening? = nil) {
-        self.init(layout: layout, actions: actions, opening: opening) { EmptyView() }
     }
 }
 

@@ -71,6 +71,15 @@ class CopyTests(unittest.TestCase):
         layout = (SOURCES / "SceneRendering" / "SceneCoastLayout.swift").read_text()
         self.assertEqual(float(re.search(r"let roadDepth: \w+ = ([\d.]+)", handle).group(1)), ink.ROAD_DEPTH)
         self.assertEqual(float(re.search(r"let overLantern: \w+ = ([\d.]+)", layout).group(1)), ink.OVER_LANTERN)
+        marks = [float(re.search(rf"static let {name}: CGFloat = ([\d.]+)", handle).group(1))
+                 for name in ("markLift", "leastInset", "captionLift", "noteMargin", "targetHeight")]
+        icon = float(re.search(r"static let marginIcon: CGFloat = ([\d.]+)",
+                               (ROOT / "Shared" / "Notebook" / "NotebookMetrics.swift").read_text()).group(1))
+        self.assertEqual(marks[:3], [ink.MARK_LIFT, ink.LEAST_INSET, ink.CAPTION_LIFT])
+        self.assertEqual((icon, marks[3] + (marks[4] - icon) / 2), (ink.MARK, ink.MARK_EDGE))
+        view = (ROOT / "App" / "Home" / "Scene" / "SceneNotebookHandleView.swift").read_text()
+        self.assertEqual(float(re.search(r"static let strength: Double = ([\d.]+)", view).group(1)), ink.GRIP_STRENGTH)
+        self.assertEqual(tuple(map(int, re.search(r"gripSize = CGSize\(width: (\d+), height: (\d+)\)", handle).groups())), ink.GRIP)
 
     def test_homes_column_is_the_apps(self):
         overlay = (ROOT / "App" / "Home" / "Scene" / "SceneHomeOverlay.swift").read_text()
@@ -117,8 +126,18 @@ class MeasureTests(unittest.TestCase):
         self.assertGreaterEqual(line.least(noon, pixels, inks[0], tone, strength), 4.5)
         self.assertLess(line.least(noon, pixels, inks[0], tone, 0), 3)
 
+    def test_the_marks_at_the_foot_need_no_veil(self):
+        # At noon, on the brightest grass: in the chalk as it is they hold 4:1, at the half of it the grabber had they would not hold 2.5.
+        size, (_, bottom) = (402, 874), ink.SCREENS[(402, 874)]
+        noon = ink.sky_times.daylight(720)
+        for one in ink.marks(ink.home_layouts(size, bottom)["gentle"], "clear", True, "", bottom):
+            chalk, pixels = np.array(ink.ink_for(one.zone, noon["night"])[0][0], np.float32), one.lit(noon)
+            self.assertGreaterEqual(float(ink.ratio(pixels, chalk).min()), 4)
+            self.assertLess(float(ink.ratio(pixels, pixels * 0.5 + chalk * 0.5).min()), 2.5)
+
     def test_words_over_the_sea_need_a_veil_of_their_own(self):
-        # At 5:33 in the morning, on the line over the figure's head.
+        # At 5:33 in the morning, on the line over the figure's head (12 pt further from the sea since he is drawn larger, 26 December 2026:
+        # on the sentence's veil it stood at 2.4:1 until then).
         size, (top, bottom) = (402, 874), ink.SCREENS[(402, 874)]
         layout = ink.home_layouts(size, bottom)["gentle"]
         lowest = [one for one in ink.the_column(layout, "clear", top, ink.LOWEST[size]) if one.zone == "sentence low"][0]
@@ -127,7 +146,7 @@ class MeasureTests(unittest.TestCase):
         with_its_own, with_the_sentences = (lowest.least(dawn, pixels, inks[0], tone, strength)
                                          for inks, tone, strength in (ink.ink_for(zone, dawn["night"]) for zone in ("sentence low", "sentence")))
         self.assertGreaterEqual(with_its_own, 4.5)
-        self.assertLess(with_the_sentences, 2.5)
+        self.assertLess(with_the_sentences, 3.2)
 
     def test_a_date_set_large_needs_the_low_words_ink(self):
         # Over a landing card it is no block with the words, and in the largest type it comes down three lines, 157 pt.

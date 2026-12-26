@@ -39,11 +39,12 @@ METRICS = {
                       weatherCenterX=0.84, weatherCenterY=0.12, weatherSize=0.185, figureCenterX=0.5, figureCenterY=0.5),
 }
 # SceneLayoutMetrics.FullScreen: the scene Home's picture over the whole screen (fractions of the screen's width and height). Since
-# SceneRendering 3.27.0 (21 November 2026) the road's low end is at 0.75 (0.707 before) and keeps `groundRoom` pt over the foot's
-# top, which follows from the screen's bottom safe-area inset and fixed metrics (`foot_top`).
-FULL_SCREEN = dict(groundY=0.75, roadStartX=86.0 / 402, roadEndX=316.0 / 402, childHeight=196.0 / 874, childHeightOfWidth=196.0 / 402,
-                   weatherX=0.79, weatherY=0.364, sunWidthOfWidth=92.0 / 402, topClearY=0.29, sideMargin=16.0, bottomFree=150.0,
-                   groundRoom=112.0, footReach=78.0, footInsetOverlap=6.0,
+# SceneRendering 3.27.0 (21 November 2026) the road's low end keeps `groundRoom` pt over the foot's top, which follows from the screen's
+# bottom safe-area inset and fixed metrics (`foot_top`). On 26 December 2026 (D-UI-30) the child grew from 196 to 220 pt on an 874-pt
+# screen, the road's low end went from 0.75 to 0.765 and the sky's piece from 0.364 to 0.32.
+FULL_SCREEN = dict(groundY=0.765, roadStartX=86.0 / 402, roadEndX=316.0 / 402, childHeight=220.0 / 874, childHeightOfWidth=220.0 / 402,
+                   weatherX=0.79, weatherY=0.32, sunWidthOfWidth=92.0 / 402, topClearY=0.29, skyTopY=0.25, sideMargin=16.0,
+                   bottomFree=150.0, groundRoom=99.0, footReach=78.0, footInsetOverlap=6.0,
                    reachAhead=0.62, reachBehind=0.47, headroom=1.49, sideChangeX=0.48)
 
 # SceneLayoutMetrics.CloseUp (D-UI-28, 25 December 2026): the top of a page, 196 pt high across a sheet 402 pt wide (x scales with the
@@ -197,7 +198,7 @@ class Layout:
         tangent = math.tan(radians)
         span = road_span(nominal, rise, tangent)
         start_rise, end_rise = end_rises(span, tangent)
-        reach_up = (f["weatherY"] - f["topClearY"]) * height
+        reach_up = (f["weatherY"] - f["skyTopY"]) * height
         sun = min(f["sunWidthOfWidth"] * width, 2 * reach_up)
 
         self.size = (width, height)

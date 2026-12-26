@@ -3,9 +3,10 @@ import SceneEngine
 import Testing
 @testable import SceneRendering
 
-/// The full-screen composition (the scene Home, product v3): the prototype's numbers on its 402 x 874 pt screen, and the rules
-/// that hold on every size from 375 x 667 to 440 x 956 pt. The figure's own frames against the screen's edges are the app
-/// probe's check (`tools/figure-rig/app-probe/run.sh check`); the layout's rules are here.
+/// The full-screen composition (the scene Home, product v3): its numbers on a 402 x 874 pt screen, and the rules that hold on every size
+/// from 375 x 667 to 440 x 956 pt. The figure's own frames against the screen's edges are the app probe's check
+/// (`tools/figure-rig/app-probe/run.sh check`); the layout's rules are here. Since 26 December 2026 the person is 1.12 of his size before and
+/// the road's low end lies at 0.765 of the height, not 0.75: the card with the two buttons has left the foot of Home (D-UI-30).
 @Suite("Full-screen composition")
 struct FullScreenLayoutTests {
 
@@ -26,7 +27,7 @@ struct FullScreenLayoutTests {
         )
     }
 
-    @Test("On the 402 x 874 pt screen: the road's low end at 0.75 of the height, the figure's range kept 16 pt clear of the edges")
+    @Test("On the 402 x 874 pt screen: the road's low end at 0.765 of the height, the figure's range kept 16 pt clear of the edges")
     func prototypeNumbers() {
         let layout = Self.layout(CGSize(width: 402, height: 874), .steady)
         // The line's slope keeps the prototype's span; the figure walks its inner part, which keeps the furthest frame 16 pt inside
@@ -34,15 +35,15 @@ struct FullScreenLayoutTests {
         #expect(isApproximatelyEqual(Double(layout.groundStart.x), 86, tolerance: 0.01))
         #expect(isApproximatelyEqual(Double(layout.groundEnd.x), 316, tolerance: 0.01))
         // Typed steps: the compiler was slow on the literals' arithmetic inside the macro (the type-check guard, under load).
-        let child: Double = 196
+        let child: Double = 220
         let lowEnd: Double = 16 + 0.47 * child
         let highEnd: Double = 402 - 16 - 0.62 * child
-        let groundY: Double = 0.75 * 874
+        let groundY: Double = 0.765 * 874
         let weatherX: Double = 0.79 * 402
-        let weatherY: Double = 0.364 * 874
+        let weatherY: Double = 0.32 * 874
         #expect(isApproximatelyEqual(Double(layout.groundPoint(at: 0).x), lowEnd, tolerance: 0.01))
         #expect(isApproximatelyEqual(Double(layout.groundPoint(at: 1).x), highEnd, tolerance: 0.01))
-        #expect(isApproximatelyEqual(Double(layout.figureHeight), 196, tolerance: 0.01))
+        #expect(isApproximatelyEqual(Double(layout.figureHeight), child, tolerance: 0.01))
         #expect(isApproximatelyEqual(Double(layout.groundStart.y), groundY, tolerance: 0.01))
         #expect(isApproximatelyEqual(Double(layout.weatherCenter.x), weatherX, tolerance: 0.01))
         #expect(isApproximatelyEqual(Double(layout.weatherCenter.y), weatherY, tolerance: 0.01))
@@ -61,10 +62,10 @@ struct FullScreenLayoutTests {
         #expect(Metrics.footTop(height: 667, bottomInset: 0) == 589)
         #expect(Metrics.footTop(height: 667, bottomInset: 4) == 589)
         #expect(Metrics.footTop(height: 844, bottomInset: 34) == 738)
-        #expect(Metrics.groundRoom == 112 && Metrics.footReach == 78 && Metrics.footInsetOverlap == 6)
+        #expect(Metrics.groundRoom == 99 && Metrics.footReach == 78 && Metrics.footInsetOverlap == 6)
     }
 
-    @Test("The road's low end keeps 112 pt over the foot's top: it binds on 375 x 667 and 390 x 844, not on 402 x 874")
+    @Test("The road's low end keeps 99 pt over the top of a card at the foot: it binds on 375 x 667 and 390 x 844, not on 402 x 874")
     func groundRoom() {
         typealias Metrics = SceneLayoutMetrics.FullScreen
         for size in Self.screens {
@@ -73,14 +74,14 @@ struct FullScreenLayoutTests {
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(size, slope)
                 let low: CGFloat = max(layout.groundStart.y, layout.groundEnd.y)
-                #expect(foot - low >= 112 - 0.01, "\(size) \(slope): \(foot - low) pt over the foot")
-                #expect(low <= 0.75 * size.height + 0.01, "\(size) \(slope)")
+                #expect(foot - low >= 99 - 0.01, "\(size) \(slope): \(foot - low) pt over the foot")
+                #expect(low <= 0.765 * size.height + 0.01, "\(size) \(slope)")
             }
         }
         // Where it binds and where it does not (the gentle slope; the low end does not depend on the tier).
         let expected: [(CGSize, Double)] = [
-            (CGSize(width: 375, height: 667), 477), (CGSize(width: 390, height: 844), 626),
-            (CGSize(width: 402, height: 874), 655.5), (CGSize(width: 440, height: 956), 717),
+            (CGSize(width: 375, height: 667), 490), (CGSize(width: 390, height: 844), 639),
+            (CGSize(width: 402, height: 874), 668.61), (CGSize(width: 440, height: 956), 731.34),
         ]
         for (size, y) in expected {
             let layout = Self.layout(size, .steady)
@@ -88,20 +89,20 @@ struct FullScreenLayoutTests {
         }
         let small = Self.layout(CGSize(width: 375, height: 667), .steady)
         let share: Double = Double(small.groundStart.y) / 667
-        #expect(share > 0.715 && share < 0.716)
+        #expect(share > 0.734 && share < 0.735)
     }
 
     @Test("Without a bottom inset the foot's top is lower; a negative or non-finite inset counts as none")
     func insetEdges() {
         let size = CGSize(width: 390, height: 844)
         let none = Self.layout(size, .steady, bottomInset: 0)
-        // 844 - 78 - 112 = 654 over the foot, so 0.75 of the height (633) binds.
-        #expect(isApproximatelyEqual(Double(none.groundStart.y), 633, tolerance: 0.001))
+        // 844 - 78 - 99 = 667 over the foot, so 0.765 of the height (645.66) binds.
+        #expect(isApproximatelyEqual(Double(none.groundStart.y), 645.66, tolerance: 0.001))
         #expect(Self.layout(size, .steady, bottomInset: -20) == none)
         #expect(Self.layout(size, .steady, bottomInset: .nan) == none)
         #expect(Self.layout(size, .steady, bottomInset: .infinity) == none)
         // A screen too short for the room: the ground goes no lower than the room allows, and never below the top.
-        let tiny = Self.layout(CGSize(width: 320, height: 180), .steady, bottomInset: 0)
+        let tiny = Self.layout(CGSize(width: 320, height: 177), .steady, bottomInset: 0)
         #expect(tiny.groundStart.y == 0)
     }
 
@@ -117,7 +118,7 @@ struct FullScreenLayoutTests {
         }
     }
 
-    @Test("Nothing of the sky's piece or of the highest figure above 0.29 of the height, at the high end of every road")
+    @Test("Nothing of the highest figure above 0.29 of the height, at the high end of every road, and nothing of the sky's piece above a quarter")
     func headroom() {
         for size in Self.screens {
             for slope in SlopeTier.allCases {
@@ -132,7 +133,7 @@ struct FullScreenLayoutTests {
                     let place = layout.weatherPlace(side: side)
                     for weather in [Weather.clear, .cloudy, .rain] {
                         for piece in WatercolorSky.pieces(weather, in: layout, at: place) {
-                            #expect(piece.paintRect.minY >= top - 0.01, "\(size) \(weather) \(piece.art)")
+                            #expect(piece.paintRect.minY >= 0.25 * size.height - 0.01, "\(size) \(weather) \(piece.art)")
                         }
                     }
                 }
@@ -194,6 +195,22 @@ struct FullScreenLayoutTests {
                 #expect(behind >= 16 - 0.01, "\(size) \(slope)")
                 #expect(ahead <= size.width - 16 + 0.01, "\(size) \(slope)")
             }
+        }
+    }
+
+    /// It stood at 0.364 of the height until 26 December 2026, under a sentence; the words that are left keep clear of it as they did.
+    @Test("The sun is 92 pt wide on a 402 pt screen and keeps that share of every one, 0.32 of the height down, under two lines of headline with a line under them")
+    func skySize() {
+        let bars: [CGFloat] = [59, 20, 47, 59, 62]
+        for (size, bar) in zip([CGSize(width: 402, height: 874), CGSize(width: 375, height: 667), CGSize(width: 390, height: 844),
+                                CGSize(width: 430, height: 932), CGSize(width: 440, height: 956)], bars) {
+            let layout = Self.layout(size, .steady)
+            let sun: CGFloat = layout.weatherSize * WatercolorSky.sunWidth
+            #expect(isApproximatelyEqual(Double(sun), 92.0 / 402 * Double(size.width), tolerance: 0.001), "\(size): \(sun)")
+            #expect(isApproximatelyEqual(Double(layout.weatherCenter.y), 0.32 * Double(size.height), tolerance: 0.001), "\(size)")
+            // The header (44) under the status bar, 8 pt, the headline (36 a line), 4 pt and the line under it (17): `SceneTextColumnTests`.
+            let words: CGFloat = bar + 2 + 44 + 8 + 2 * 36 + 4 + 17
+            #expect(layout.weatherCenter.y - sun / 2 >= words + 3, "\(size): the sun from \(layout.weatherCenter.y - sun / 2), the words to \(words)")
         }
     }
 

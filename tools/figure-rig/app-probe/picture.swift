@@ -506,7 +506,7 @@ private func checkShadows() {
 /// tier, every twentieth of the road, every body, every frame of every posture Release plays (the everyday frames and the stretch)
 /// and every posture's still; the rules of the composition (`SceneLayoutMetrics.FullScreen`):
 /// - the figure and its furthest frame keep `side` (16 pt) inside the left and right edges;
-/// - nothing of the figure or of the sky's piece rises above 0.29 of the height (the verdict's block);
+/// - nothing of the figure rises above 0.29 of the height, and nothing of the sky's piece above a quarter of it (the words' place);
 /// - the ground line's lowest point, at the screen's edge, stays `bottomFree` (150 pt) above the bottom edge (the actions strip and
 ///   the home indicator), and no part of the figure comes lower than its ground point by more than the seat's small sink;
 /// - the sky's pieces keep a clearance (`apart`, 8 pt, for the everyday frames; the framed picture's 12 pt cannot hold on the steepest
@@ -515,7 +515,7 @@ private func checkShadows() {
 ///   widened by a margin, so no annotation placed beside it lands on the figure.
 /// Reports the least of each.
 private func checkFullScreenPicture() {
-    let side: CGFloat = 16, bottomFree: CGFloat = 150, apart: CGFloat = 8, groundRoom: CGFloat = 112
+    let side: CGFloat = 16, bottomFree: CGFloat = 150, apart: CGFloat = 8, groundRoom: CGFloat = 99
     let sunDrop: CGFloat = 0.35
     // The road's low end over the foot's top (SceneRendering 3.27.0): at least `groundRoom`, the foot's top from the inset alone.
     var leastRoom = CGFloat.infinity, whereRoom = ""
@@ -525,7 +525,7 @@ private func checkFullScreenPicture() {
     var whereSide = "", whereTop = "", whereApart = "", whereStretch = ""
     for frame in PictureFrame.fullScreens {
         let screen = CGRect(origin: .zero, size: frame.size)
-        let top = 0.29 * frame.size.height
+        let top = 0.29 * frame.size.height, skyTop = 0.25 * frame.size.height
         for slope in SlopeTier.allCases {
             let layout = frame.layout(slope)
             leastBottom = min(leastBottom, frame.size.height - layout.groundLowY)
@@ -544,7 +544,7 @@ private func checkFullScreenPicture() {
                     let ground = layout.groundPoint(at: u)
                     let skies = weathers.map { WatercolorSky.pieces($0.weather, in: layout, figureAt: u) }
                     for pieces in skies {
-                        for piece in pieces { leastSky = min(leastSky, piece.paintRect.minY - top) }
+                        for piece in pieces { leastSky = min(leastSky, piece.paintRect.minY - skyTop) }
                     }
                     for (stretching, frames) in [(false, poses.everyday), (true, poses.stretch), (false, poses.stills)] {
                         for (index, pose) in frames.enumerated() {
@@ -584,15 +584,15 @@ private func checkFullScreenPicture() {
         }
     }
     expect(leastSide >= 0, "picture: on the full screen the figure comes within \(side + leastSide) pt of an edge (\(whereSide))")
-    expect(leastTop >= 0, "picture: on the full screen the figure rises \(-leastTop) pt into the verdict's block (\(whereTop))")
-    expect(leastSky >= -0.01, "picture: on the full screen a sky's piece rises \(-leastSky) pt into the verdict's block")
+    expect(leastTop >= 0, "picture: on the full screen the figure rises \(-leastTop) pt into the words' place (\(whereTop))")
+    expect(leastSky >= -0.01, "picture: on the full screen a sky's piece rises \(-leastSky) pt into the words' place")
     expect(leastBottom >= bottomFree - 0.01, "picture: on the full screen the ground line comes within \(leastBottom) pt of the bottom edge")
     expect(leastApart >= apart, "picture: on the full screen the figure comes within \(leastApart) pt of the sky's pieces (\(whereApart))")
     expect(leastStretch >= 0, "picture: on the full screen the stretch overlaps the sky's pieces (\(whereStretch))")
     expect(leastRoom >= groundRoom - 0.01, "picture: on the full screen the road's low end keeps \(leastRoom) pt over the foot (\(whereRoom))")
     print(String(format: "picture: on the full screen (5 screens, 375 x 667 to 440 x 956) the figure keeps %.1f pt inside the edges (%@), %.1f pt "
-                 + "under the verdict's top line (%@), %.1f pt from the sky's pieces (%@), the stretch %.1f pt (%@); the sky's piece %.1f pt "
-                 + "under it; the ground line %.1f pt over the bottom edge at its lowest; no part sinks more than %.1f pt under the ground "
+                 + "under 0.29 of the height (%@), %.1f pt from the sky's pieces (%@), the stretch %.1f pt (%@); the sky's piece %.1f pt "
+                 + "under a quarter; the ground line %.1f pt over the bottom edge at its lowest; no part sinks more than %.1f pt under the ground "
                  + "point; a frame reaches %.3f ahead and %.3f behind it, %.3f wide, in child heights; the road's low end "
                  + "%.1f pt over the foot's top at the least (%@)",
                  Double(side + leastSide), whereSide, Double(leastTop), whereTop, Double(leastApart), whereApart, Double(leastStretch),

@@ -223,9 +223,8 @@ def check_wash(document: dict, failures: list[str]) -> tuple[int, float]:
 
 def check_full_screen(document: dict, failures: list[str]) -> tuple[int, float, float]:
     """The scene Home's clearances on every full-screen frame, from the figure's reach in the export (every posture Release plays,
-    all three bodies): 16 pt inside both edges, nothing of the figure or of a sky's piece above 0.29 of the height, the ground
-    line's lowest point 150 pt over the bottom and the road's low end `groundRoom` (112) pt over the foot's top (SceneRendering
-    3.27.0). Returns the places checked, the least room at the sides and the least under the top line (pt)."""
+    all three bodies): 16 pt inside both edges, nothing of the figure above 0.29 of the height or of a sky's piece above a quarter,
+    the ground line's lowest point 150 pt over the bottom and the road's low end `groundRoom` (99) pt over the foot's top. Returns the places checked, the least room at the sides and the least under the top line (pt)."""
     count, side, top = 0, float("inf"), float("inf")
     for entry in document["layouts"]:
         if entry.get("composition") != "fullScreen":
@@ -242,8 +241,8 @@ def check_full_screen(document: dict, failures: list[str]) -> tuple[int, float, 
             for weather, pieces in place["skies"].items():
                 for art, (x, y, w, h) in pieces:
                     px, py, pw, ph = scene_picture.PAINT[art]
-                    if y + py * h < 0.29 * height - 1e-6:
-                        failures.append(f"{what} u={place['u']} {weather} {art}: the sky's piece rises into the verdict's block")
+                    if y + py * h < 0.25 * height - 1e-6:
+                        failures.append(f"{what} u={place['u']} {weather} {art}: the sky's piece rises into the words' place")
             x, y, w, h = place["reach"]
             count += 1
             side = min(side, x, width - (x + w))
@@ -251,7 +250,7 @@ def check_full_screen(document: dict, failures: list[str]) -> tuple[int, float, 
             if x < 16 - 1e-6 or width - (x + w) < 16 - 1e-6:
                 failures.append(f"{what} u={place['u']}: the figure comes within {min(x, width - (x + w)):.1f} pt of an edge")
             if y < 0.29 * height - 1e-6:
-                failures.append(f"{what} u={place['u']}: the figure rises {0.29 * height - y:.1f} pt into the verdict's block")
+                failures.append(f"{what} u={place['u']}: the figure rises {0.29 * height - y:.1f} pt into the words' place")
     return count, side, top
 
 

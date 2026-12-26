@@ -62,7 +62,7 @@ struct SceneGeometryTests {
                 #expect(Self.holds(geometry.skyRect, piece.paintRect))
             }
             #expect(geometry.skyRect.insetBy(dx: -0.01, dy: -0.01).contains(geometry.skyCenter))
-            #expect(geometry.skyRect.minY >= 0.29 * 874 - 0.01)
+            #expect(geometry.skyRect.minY >= 0.25 * 874 - 0.01)
         }
         let empty = SceneGeometry(size: Self.size, parameters: Self.parameters(weather: nil), context: .appFullScreen())
         #expect(empty.skyRect == .zero)

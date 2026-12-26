@@ -67,7 +67,7 @@ struct SceneCoastLayout: Sendable, Equatable {
 
     /// The least the lighthouse begins ahead of him, a share of the width. On the last part of his road he would stand before it at
     /// `BayPlace.towerAt`, and none of his drawings reaches this far (`SceneCoastLayoutTests`).
-    static let towerAhead: Double = 0.25
+    static let towerAhead: Double = 0.28
     /// The least sky over the lighthouse's lantern at the top of a page (points).
     static let overLantern: CGFloat = 8
 

@@ -1,10 +1,9 @@
 import AppPresentation
 import SwiftUI
 
-/// The row over the two buttons in the scene Home's foot card (`HomeActionStrip`'s `top` slot; D-UI-25, 24 December 2026): one
-/// line of 44-pt cells and a printed rule that parts it from the buttons. Only while something is under way that the two buttons do not
-/// say: a running focus session (`SceneSessionRow`), or the three sample days of "How it works" (`SceneSampleChoices`), those with one
-/// quiet line over them that says what they are for. On every other day the card holds its two buttons (D-UI-29).
+/// The row over the button in the scene Home's card at the foot (`HomeActionStrip`'s `top` slot; D-UI-25, 24 December 2026): one
+/// line of 44-pt cells and a printed rule that parts it from the button. A running focus session (`SceneSessionRow`), or the three sample
+/// days of "How it works" (`SceneSampleChoices`), those with one quiet line over them that says what they are for.
 ///
 /// The row adds 52 pt to the card, 70 with the line. The card keeps 8 pt over its content already
 /// (`NotebookMetrics.actionStripPadding`), and the cells take 4 of them: they start 4 pt under the card's edge, the rule lies 4 pt

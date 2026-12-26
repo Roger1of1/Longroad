@@ -5,10 +5,37 @@ import SceneRendering
 import SwiftUI
 import VitalsCore
 
-/// The foot card's row while a focus session runs (D-UI-25, 25 December 2026; the plan's 3.10 j): what runs and since when, in two
-/// lines, and beside them the shape that fills (`SessionProgressShape`). The buttons under it stay where they are when a session starts or
-/// ends, and nothing stands over the picture. How long the stretch lasts and what comes after it is the headline's to say
-/// (`SceneSessionWords`).
+/// The scene Home's card while a focus session runs, and only then (D-UI-30, 26 December 2026): the session's row over "End focus", on the
+/// strip the classic Home's actions stand on. Until that day the card stood there every day, with two buttons under the row.
+struct SceneSessionFoot: View {
+    let panel: FocusPanelState
+    let now: Date
+    let noted: NotedSegment?
+    let onRateSegment: (SegmentRatingPrompt, SelfRating) -> Void
+    let onEnd: () -> Void
+
+    var body: some View {
+        HomeActionStrip(identifier: AccessibilityID.Scene.bottomLinks) {
+            SceneSessionRow(panel: panel, now: now, noted: noted, onRateSegment: onRateSegment)
+        } buttons: {
+            Button(action: onEnd) {
+                // Alone on the strip it is offered the whole line (`RowOrColumnLayout.Distribution.spread`), and takes it.
+                Label {
+                    Text("focus.end")
+                } icon: {
+                    MarkImage(.end)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.notebookPrimary)
+            .accessibilityIdentifier(AccessibilityID.Focus.endButton)
+        }
+    }
+}
+
+/// The card's row (D-UI-25, 25 December 2026; the plan's 3.10 j): what runs and since when, in two lines, and beside them the shape that
+/// fills (`SessionProgressShape`). Nothing stands over the picture. How long the stretch lasts and what comes after it is the headline's to
+/// say (`SceneSessionWords`).
 ///
 /// - **On a walk** the row first asks how the stretch before it felt: the question over the five faces, 30 pt more, until one is
 ///   tapped or the walk ends. What was tapped then stands in the second line for the rest of the walk.
@@ -91,7 +118,7 @@ struct SceneSessionRow: View {
 }
 
 #if DEBUG
-/// Preview: a focused stretch, a walk that asks, the walk once answered, and a workout, on the foot card.
+/// Preview: the card in a focused stretch, on a walk that asks, on the walk once answered, and in a workout.
 private struct SceneSessionRowPreview: View {
     private static let start = Date(timeIntervalSinceReferenceDate: 812_000_000)
 
@@ -104,11 +131,7 @@ private struct SceneSessionRowPreview: View {
     }
 
     private func card(_ panel: FocusPanelState, noted: NotedSegment? = nil) -> some View {
-        HomeActionStrip(identifier: "preview.foot") {
-            SceneSessionRow(panel: panel, now: Self.start.addingTimeInterval(120), noted: noted, onRateSegment: { _, _ in })
-        } buttons: {
-            FocusToggleButton(isSessionActive: true, onStart: {}, onEnd: {})
-        }
+        SceneSessionFoot(panel: panel, now: Self.start.addingTimeInterval(120), noted: noted, onRateSegment: { _, _ in }, onEnd: {})
     }
 
     var body: some View {

@@ -183,6 +183,14 @@ public final class SceneScreenModel {
         HomeVerdictLine.make(chrome: chrome, backfillFill: backfillFill(under: chrome), firstPictureDay: firstPicture?.firstPictureDay)
     }
 
+    /// The drawn picture's own sentence at `date` (its advice, or what the system waits for), whatever Home's chrome says at the moment:
+    /// Details begins with it (`DayLine`; D-UI-30, 26 December 2026). Nil without one, and until the entitlement is known.
+    public func daySentence(at date: Date, under chrome: SceneChromeState) -> String? {
+        guard chrome.admitsInteraction, let snapshot else { return nil }
+        let sentence: String = SceneTimelineBuilder.subtitle(at: date, snapshot: snapshot)
+        return sentence.isEmpty ? nil : sentence
+    }
+
     /// 屏幕要画的快照（时刻表、计时细线、首页读数都从它来）：锁定与「未判定且预判锁定」时为 nil——绝不画上次的场景（R-P5-B6）。
     public func drawnSnapshot(under chrome: SceneChromeState) -> SceneSnapshot? {
         chrome.drawsLastScene ? snapshot : nil

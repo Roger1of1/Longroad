@@ -7,8 +7,8 @@ import Foundation
 /// frame Release draws).
 ///
 /// - **On the picture** while the column's measured bottom stays `figureClearance` above the figure's highest reach (`clearsFigure`).
-///   The composition keeps the sky's piece and the figure under 0.29 of the height (`SceneLayoutMetrics.FullScreen.topClearY`),
-///   so at the usual text sizes the column always stands there.
+///   The composition keeps the figure under 0.29 of the height and the sky's piece under a quarter of it
+///   (`SceneLayoutMetrics.FullScreen.topClearY`, `skyTopY`), so at the usual text sizes the column always stands there.
 /// - **In a scroll view** where it would come down onto the figure (a large text size, a three-line verdict on a small screen, a
 ///   landing card): the column scrolls in a view that ends `figureClearance` above the figure, and never under the strip
 ///   (`scrollBottom`). No word is laid over the figure at any text size (26 November 2026; Roger, on his phone: the words over the

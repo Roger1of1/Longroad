@@ -20,7 +20,7 @@ struct SceneInk: Equatable {
     /// What the words lie on.
     let picture: SceneInkTable.Picture
     /// Increase Contrast is on.
-    let increasedContrast: Bool
+    private let increasedContrast: Bool
     /// Reduce Transparency is on.
     let solidVeil: Bool
 
@@ -66,7 +66,7 @@ struct SceneInk: Equatable {
     }
 
     /// The zone's words are in chalk now.
-    func isChalk(in zone: SceneInkTable.Zone) -> Bool {
+    private func isChalk(in zone: SceneInkTable.Zone) -> Bool {
         SceneInkTable.usesChalk(zone, on: picture, night: night)
     }
 

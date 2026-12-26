@@ -9,8 +9,8 @@ import SwiftUI
 /// - **What stands on it** in each place and mode is decided in one pure function (`SampleHomePlan`), and what it says about the person's
 ///   own day in another (`SampleStatus`); this view gives them words and connects the buttons.
 /// - **Two worlds, never mixed.** The picture, its answers and its readings come from the sample's own models (`SampleDays`), which hold no
-///   store, no Health and no App Group and refuse every write (`ExampleHome`). The person's own come in as `status` and `homeLayout`
-///   alone, and the buttons that are really theirs act on theirs, through `actions`.
+///   store, no Health and no App Group and refuse every write (`ExampleHome`). The person's own comes in as `status` alone, and what is
+///   really theirs acts on theirs, through `actions`.
 /// - **The page itself never changes identity between days:** that is what lets one picture dissolve into the next in place. Until the
 ///   first day is built only the notebook's paper is there; a first run never sees it (`AppRootView` awaits `SampleDays.loadFirst()`).
 /// - Its sheets are the caller's, over the whole of its page (`SampleSheets`): a reading's page on the first screen, and on Home Details
@@ -24,11 +24,9 @@ struct SampleHomeScreen: View {
         var openNeeds: () -> Void = {}
         /// A touch on a status sentence that asks for something (`SampleStatus.destination`).
         var openDestination: (SampleStatus.Destination) -> Void = { _ in }
-        var openSettings: () -> Void = {}
         var openDetail: (HomeLayout.Entry) -> Void = { _ in }
         var openDetails: () -> Void = {}
-        /// Home's own two, while the person's own day is on its way.
-        var startFocus: () -> Void = {}
+        /// The person's own quick note, while their own day is on its way.
         var checkIn: () -> Void = {}
         var close: () -> Void = {}
     }
@@ -37,8 +35,6 @@ struct SampleHomeScreen: View {
     let days: SampleDays
     /// Where the person's own day is; nil until Health is asked for.
     var status: SampleStatus? = nil
-    /// The person's own Home's buttons at this moment; only shown while their own day is on its way.
-    var homeLayout: HomeLayout.Layout? = nil
     let actions: Actions
 
     @Environment(\.calendar) private var calendar
@@ -71,8 +67,8 @@ struct SampleHomeScreen: View {
     private func page(of shown: SampleDays.Shown) -> some View {
         let session: ExampleSession = shown.session
         return HomeScenePage(
-            model: session.scene, homeFrame: { _ in session.frame(calendar: calendar) }, homeLayout: { _ in homeLayout ?? session.layout },
-            mentionsWhoop: false, noted: nil, actions: homeActions, fixedTime: session.home.now, sample: chrome(of: shown.day, plan)
+            model: session.scene, homeFrame: { _ in session.frame(calendar: calendar) }, mentionsWhoop: false, noted: nil,
+            actions: homeActions, fixedTime: session.home.now, sample: chrome(of: shown.day, plan)
         )
     }
 
@@ -82,7 +78,7 @@ struct SampleHomeScreen: View {
         SceneSampleChrome(
             day: day.rawValue, stamp: SampleMark.sampleDay.key, headline: headline(plan.headline), line: line(under: plan.headline),
             progress: status?.progress, link: link(under: plan.headline), choices: plan.marked.map(choices),
-            buttons: buttons(plan.buttons), showsDetails: plan.showsDetails, showsSettings: plan.showsSettings
+            foot: plan.buttons.map(foot), showsDetails: plan.showsDetails
         )
     }
 
@@ -135,12 +131,11 @@ struct SampleHomeScreen: View {
         }
     }
 
-    private func buttons(_ buttons: SampleHomePlan.Buttons) -> SceneSampleChrome.Buttons {
+    private func foot(_ buttons: SampleHomePlan.Buttons) -> SceneSampleChrome.Foot {
         switch buttons {
-        case .start: .own(useMyData, lookAround)
-        case .useMyData: .own(useMyData, nil)
-        case .home: .home
-        case .close: .own(close, nil)
+        case .start: SceneSampleChrome.Foot(primary: useMyData, secondary: lookAround)
+        case .useMyData: SceneSampleChrome.Foot(primary: useMyData)
+        case .close: SceneSampleChrome.Foot(primary: close)
         }
     }
 
@@ -163,12 +158,11 @@ struct SampleHomeScreen: View {
         )
     }
 
-    /// What the page itself calls: the header's buttons, a touch on the picture, and Home's own buttons.
+    /// What the page itself calls: Details, a touch on the picture, and the quick note.
     private var homeActions: HomeActions {
         HomeActions(
-            openSettings: actions.openSettings, openSetup: {}, openTrialPaywall: {}, startFocus: actions.startFocus, endFocus: {},
-            checkIn: actions.checkIn, toggleNotes: {}, openDetail: actions.openDetail, rateSegment: { _, _, _ in }, seeExample: {},
-            openNotebook: actions.openDetails
+            openSettings: {}, openSetup: {}, openTrialPaywall: {}, startFocus: {}, endFocus: {}, checkIn: actions.checkIn, toggleNotes: {},
+            openDetail: actions.openDetail, rateSegment: { _, _, _ in }, seeExample: {}, openNotebook: actions.openDetails
         )
     }
 
