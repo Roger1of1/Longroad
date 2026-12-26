@@ -10,7 +10,7 @@ The Home Screen widget of the Internal and Beta builds is a picture without a wo
 1. No word in any state, the person at 0.6 of the widget's height, and three pencil strokes over his head as the answer to a finger. **Done.**
 2. The engine: a clip of any length up to a minute plays on 20 lanes (60 texts); a clip goes from a posture to a posture; holds; chain fonts; budgets held by code. **Done.**
 3. The scenes and the day: a minute that repeats with up to two short scenes in it, a new minute about every quarter of an hour, the evening on the seat, the night asleep. **Done.**
-4. The touch: he looks at you in the very picture the finger touches, and the new timeline goes on from there with his answer. Stored with its count, touches in a row growing. **Done**; the look and the answers that begin on it since the evening
+4. The touch: he looks at you in the very picture the finger touches, and the new timeline goes on from there with his answer. Stored with its count, touches in a row growing. **Done**; the look and the answers that begin on it since the morning
    of 26 December (`claude/instant-answer`).
 5. Films of it, drawn from the baked fonts by the lanes' own arithmetic. **Left for later** (below).
 6. The new actions (`claude/living-actions`): **one command, when Roger has said yes** (below). The ground's strip: **left for later** (below).
@@ -154,7 +154,7 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
   | 4 | looks ahead, stops, has had enough, sets off | has had enough | laughs |
   | he was in the middle of a clip | finishes it, then the first two times a start and a laugh (he was busy and did not see the finger coming), then his trick, enough | finishes it, turns to us, the answer above | the same |
 
-- **Stopped out of the walk he sets off again twelve or thirteen seconds after his answer** (half a minute at most), in the day's next part, and blinks until then: with the set-off in the same minute it would be about 345 texts. Where
+- **Stopped out of the walk he sets off again twelve or thirteen seconds after his answer as a rule** (36 at most), in the day's next part, and blinks until then: with the set-off in the same minute it would be about 345 texts. Where
   he had stopped already when you touched him, the set-off is in the answer's own minute.
 - **What he would have begun meanwhile he does not begin:** he is looking at you. The state the finger brought was drawn before the finger came and does begin it; where the new timeline is on the screen later than that, he jumps from the clip's first pictures
   back into his look. How often, if the timeline is seen half a second, one, two seconds after it is made: walking 2 to 3, 4 to 6 and 2 to 3 touches of a hundred, at rest at most 1, 1 to 2 and none. Touched again while he still looks, he looks on, and what
@@ -221,11 +221,11 @@ system comes too late. And of the look (`DrawnFigureLooksTests`): a finger at ev
 and what the new timeline shows is the same picture at every tenth until he answers, but for the clip he does not begin; before and after it every change is a join of the table; wherever the piece covers him he is seen on it, and nowhere else. The review's simulation of weeks on a Home Screen (not in the repository) says the same of about 9,000 timelines; its numbers are in the review. **Not proved:** the same at 1 ms steps on the baked fonts (`lanes.py` does it for the older plans; the bake
 reads every font back and compares its sixty values with the table).
 
-**The look at a finger**, checked in the evening of 26 December on Linux (`claude/instant-answer`; its drawings: [living-actions.md](living-actions.md), "Checks"):
+**The look at a finger**, checked on the morning of 26 December on Linux (`claude/instant-answer`; its drawings: [living-actions.md](living-actions.md), "Checks"):
 
 | check | result |
 | --- | --- |
-| `tools/linux-check/run.sh --filter 'DrawnFigure\|WidgetPictureGuard\|BuildVariantGuard'` | 84 tests in 8 suites passed |
+| `tools/linux-check/run.sh`, the whole of it | 4,015 tests in 589 suites passed; the Python tools' tests too, but for `test_this_checkout_is_clean`, which misses 186 pictures this clone does not have |
 | a finger at every tenth of a minute, every age and posture, eight delays (`DV_SLOW_TESTS=1`, `inOneBreathAtEveryTenth`) | 94,256 touches, 83,800 of them while he looks when the timeline is made: at every tenth until he answers the picture the finger brought, but for the clip he does not begin (1,728, 3,168 and 4,032 touches, if the timeline is seen 0.5, 1 and 1.5 s after it is made). All of the 83,800 get the answer the table has for them; where he comes out of a clip and only then looks at us, 3,404 of 4,032, and the others the answer before it |
 | `app-typecheck`, all of it: App and Widget in four builds, the Mac-only tests, the packages' bodies, the release harness's words | 0 errors, 0 warnings |
 | the review's simulation of a Home Screen on this code | 6,132 minutes in both states without a fault. Over 156 days on which a timeline is seen the moment it is made, no jump at any of 4,161 touches; over thirty on which it is seen 0.5 to 1.5 s after it, 44 of 825 (5 of a hundred), each the clip he does not begin. Nobody touching him, no jump but where he grows older; the app's own changes and a late entry jump less often than before |

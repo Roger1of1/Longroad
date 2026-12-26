@@ -144,7 +144,7 @@ Size: the two folders together are 101 MB; the limit at the very end is 80. The 
 
 Not proven: nobody has seen them on a phone, and binary alpha and a palette (the bake) have not been tried on them. They were looked at as single frames, not as a person watches a moving widget.
 
-## The looks at a finger, and what begins on them (26 December 2026, evening; `claude/instant-answer`)
+## The looks at a finger, and what begins on them (26 December 2026, the morning in Seattle; `claude/instant-answer`)
 
 A touch on the widget is answered in the very picture the finger touches: he turns his head to us and smiles, his legs going on. The new timeline goes on with that picture and has him wave, laugh, do his trick or say enough. Forty-two packs, fourteen an age, **put together from
 what was there; nothing was bought or generated**: `tools/build_looks.py MATTES PACKS OUT [AGE...] [NAME...]`. Every picture of them, to look at: `looks/child.webp`, `looks/middle.webp`, `looks/old.webp`.
