@@ -46,7 +46,7 @@ def walk_travel(age):
     if 'roadPxPerFrameList' in b: v = b['roadPxPerFrameList'][:A['loop']]
     else:
         f = [la.premul(la.walk(age, k)) for k in range(A['loop'])]; v = [travel(f[k], f[(k + 1) % len(f)]) for k in range(len(f))]
-        ok = [i for i, x in enumerate(v) if x is not None and x > 0]; med = float(np.median([v[i] for i in ok])); print('measured', v); v = [med] * len(v)
+        ok = [i for i, x in enumerate(v) if x is not None and x > 0]; med = float(np.median([v[i] for i in ok])); v = [med] * len(v)
     _WT[age] = [round(sum(v[k:k + 3]), 2) for k in range(0, A['loop'], 3)]; return _WT[age]
 def head(p):
     """Hair top, scarf top and hair box, from the colours (arms above the head do not count)."""

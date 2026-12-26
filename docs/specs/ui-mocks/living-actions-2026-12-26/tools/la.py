@@ -48,7 +48,7 @@ def flow(a, b, sigma=2.0, win=21):
     f = cv2.calcOpticalFlowFarneback(grey(a), grey(b), None, 0.5, 5, win, 3, 5, 1.2, 0)
     return cv2.GaussianBlur(f, (0, 0), sigma) if sigma else f
 GX, GY = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
-def warp(p, f, t): return cv2.remap(p, GX - t * f[..., 0], GY - t * f[..., 1], cv2.INTER_LINEAR, borderValue=0)
+def warp(p, f, t): t = float(t); return cv2.remap(p, GX - t * f[..., 0], GY - t * f[..., 1], cv2.INTER_LINEAR, borderValue=0)
 def shift(p, dx, dy): return cv2.warpAffine(p, np.float32([[1, 0, dx], [0, 1, dy]]), (W, H), flags=cv2.INTER_LINEAR, borderValue=0)
 def morph(a, b, t):
     """t = 0 is a, t = 1 is b, each moved along the flow towards the other (for joins, whose two pictures are nearly one)."""
