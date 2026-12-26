@@ -185,8 +185,6 @@ enum InkRevealPath: Sendable, Equatable {
     /// The pencil ring (`ring`, 96 × 60): its stroke starts at the left, a little above the middle (5.9, 21.3), and goes over
     /// the top.
     static let ring: InkRevealPath = .sweep(fromX: 5.9 / 96, fromY: 21.3 / 60)
-    /// The tall ring around a rating face (`ring-tall`, 60 × 92): from the upper left (6, 24), over the top.
-    static let ringTall: InkRevealPath = .sweep(fromX: 6.0 / 60, fromY: 24.0 / 92)
 }
 
 /// The mask that reveals a mark along its path: everything shown at `progress` 1, nothing at 0, with a soft edge between, and

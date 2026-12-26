@@ -34,14 +34,13 @@ public enum NotebookMotion {
         public static let noteArrow = MotionCurve.easeOut(0.3)
         /// One pen mark of a wrist's length: an underline, a check, a brace.
         public static let mark = MotionCurve.easeOut(0.3)
-        /// The second stroke of a double underline follows the first while it is still being drawn, as a hand does.
-        public static let secondStrokeGap: TimeInterval = 0.18
         /// A ring around a word, swept once from where the pen sets down: longer than a straight mark, it goes all the way round.
         public static let ring = MotionCurve.easeOut(0.45)
         /// Hatching and washes are laid, not drawn: they fade in.
         public static let wash = MotionCurve.easeOut(0.3)
-        /// The pen marks on a headline (ring, underline) wait for the number they mark to have settled.
-        public static let headlineGap: TimeInterval = Number.settle.duration
+        /// The pen marks something printed (the ring around today, the line under a number) once it has been read, not while the eye
+        /// is on its way to it.
+        public static let headlineGap: TimeInterval = 0.45
         /// The soft edge of handwriting as it is revealed, in points: wet ink, not a mask's cut.
         public static let revealEdge: Double = 10
         /// How far a reveal reaches past the frame it covers, in points: tilted handwriting and overshooting strokes stay whole.
@@ -52,8 +51,9 @@ public enum NotebookMotion {
         public static let inViewPoints: Double = 64
 
         /// The beats of ink on one card, in the order a hand makes them. A chart uses the first seven, a note on its own the
-        /// next two; a headline's pen marks (the ring on today's tier, the underline under the number) start when the number
-        /// has settled. (The confidence tally's beat went with the tally, 20 November 2026.)
+        /// next two; the pen marks on what is printed (a ring, the underline under a number) come a moment after it
+        /// (`headlineGap`). (The confidence tally's beat went with the tally, 20 November 2026; a double underline's second stroke
+        /// with the detail pages' hero numbers, 25 December 2026.)
         public enum Beat: Sendable, Equatable, CaseIterable {
             case wash
             case stroke
@@ -68,7 +68,6 @@ public enum NotebookMotion {
             case loneArrow
             case ring
             case underline
-            case secondUnderline
         }
 
         /// When `beat` starts after its card's ink begins, and how it runs.
@@ -85,23 +84,8 @@ public enum NotebookMotion {
             case .loneArrow: MotionBeat(delay: noteArrowGap, curve: noteArrow)
             case .ring: MotionBeat(delay: headlineGap, curve: ring)
             case .underline: MotionBeat(delay: headlineGap, curve: mark)
-            case .secondUnderline: MotionBeat(delay: headlineGap + secondStrokeGap, curve: mark)
             }
         }
-    }
-
-    // MARK: - Measured numbers settle
-
-    /// A monospaced readout that is the hero of its card settles into place like an instrument; small numbers do not animate.
-    public enum Number {
-        /// It settles from 92 % of its value: enough travel to read as a needle coming to rest, not a count-up from zero.
-        public static let startShare: Double = 0.92
-        /// About 0.45 s with a strong ease-out: most of the way at once, then a slow last step.
-        public static let settle = MotionCurve.strongEaseOut(0.45)
-        /// On a data refresh the old value gives way to the new in a short cross-fade…
-        public static let change = MotionCurve.easeOut(0.2)
-        /// …with a slide of this many points in the direction of the change (up when it rose).
-        public static let changeTravel: Double = 4
     }
 
     // MARK: - Paper settles
@@ -120,9 +104,9 @@ public enum NotebookMotion {
         public static let fold = MotionCurve.easeOut(0.2)
         /// A sheet's content rises this far as the sheet arrives, in points.
         public static let sheetRise: Double = 8
-        /// Ink and numbers on a sheet wait this long after it starts to rise, so they are written on a sheet that has arrived.
+        /// Ink on a sheet waits this long after it starts to rise, so it is written on a sheet that has arrived.
         public static let sheetLead: TimeInterval = 0.3
-        /// A row's number starts to settle this long after its row begins to arrive, when the row can be read.
+        /// What is written on a row starts this long after the row begins to arrive, when the row can be read.
         public static let rowReadable: TimeInterval = 0.12
         /// The verdict's words change with a slide this small, in points (the old ones leave on `fold`).
         public static let changeTravel: Double = 4

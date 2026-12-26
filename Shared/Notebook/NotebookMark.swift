@@ -88,7 +88,6 @@ enum NotebookMark: String, CaseIterable, Sendable {
     // are drawn stretched along their length (`MarkImage(_, stretches: true)`); the bracket is the left one (mirror it for the right);
     // the arrow runs right from its top left and bends down to its tip at the bottom right.
     case underline
-    case underlineDouble = "underline-double"
     case brace
     case bracket
     case arrowCurved = "arrow-curved"
