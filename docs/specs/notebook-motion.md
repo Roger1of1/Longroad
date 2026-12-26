@@ -19,8 +19,9 @@ still.
 Two smaller rules complete it: **stamps press** (a pen-outlined button gives under the finger) and **measured numbers settle** (a
 card's hero readout comes to rest like an instrument). One orchestrated moment exists: **the opening** on a cold launch.
 
-Not in the language, on purpose: bounce, glow, shimmer, count-up from zero, parallax, anything that loops, any transition between
-screens of our own (the system's push and sheet stay). No single animation runs longer than 1 s (`NotebookMotion.longestAnimation`);
+Not in the language, on purpose: bounce, glow, shimmer, count-up from zero, parallax of the page (cards or text that slide against
+each other), anything that loops, any transition between screens of our own (the system's push and sheet stay). The picture is
+paint and is no page: since 25 December 2026 its coast moves back under the person's steps, each layer at its own speed (D-UI-27). No single animation runs longer than 1 s (`NotebookMotion.longestAnimation`);
 a sequence of them may.
 
 ## Tokens, each with its reason
