@@ -18,18 +18,25 @@ The public build's painted widget and the Lock Screen keep what they have.
 
 ## State
 
-- Done: this note.
-- Next: the table's format, the minute's layers (`DrawnFigureMinute`) and their tests; then step 1.
+- Done: the layout of the moving widget's picture (`SceneComposition.living`: `PlaceholderLayout(size:canvas:slope:composition: .living)`), with its tests. Nothing draws it
+  yet: the widget still shows the picture of 25 December.
+- Next: the table of what he does (`tools/widget-bake/drawn-minutes/life.json`), the minute's layers (`DrawnFigureMinute`) and their tests; then step 1.
 - Open: everything a phone has to show (below).
 
 ## Decisions
 
 (What the plan does not say and this lane chose; filled as it is built.)
 
+- **The road ends where an arm raised a quarter of his height over his hair still fits** (`SceneLayoutMetrics.livingArm`), so on the steepest road it is 34 per cent of the small picture's
+  width instead of 39. The other three slopes keep the length their numbers give them.
+- **The sky's piece keeps clear of the grass with its real boxes** (the wide clouds, the rain, the light's disc; `SceneLayoutMetrics.LivingSky`). Only the steepest road of the wide widget
+  moves it, to the middle of the picture (0.51 of its width).
+
 ## Checks
 
 | check | result |
 | --- | --- |
+| `run.sh --filter SceneRenderingTests` (Linux) with the layout | 227 tests in 29 suites passed |
 
 ## For the Mac round and the phone
 

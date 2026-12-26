@@ -306,8 +306,10 @@ extension PlaceholderLayout {
     /// sun's longest ray keeps `SceneLinePlaces.gap` from the grass along the path (`SceneLinePlaces.grass`), which the painted scene's hill
     /// does not have. The steepest hill has no such place: there it goes as near as it keeps the same `gap` from him at the road's end,
     /// and a tenth of a point higher, which leaves as much over the grass where it is painted. The words' band leaves no room to go higher.
+    /// The living widget's own place is over the grass already (`weatherPlace(side:)`).
     func weatherPlaceOverGrass(figureAt u: Double) -> WeatherPlace {
         let place: WeatherPlace = weatherPlace(figureAt: u)
+        guard composition != .living else { return place }
         let room: CGFloat = sunReach + SceneLinePlaces.gap
         let under: CGFloat = room / CGFloat(cos(slopeRadians)) + SceneLinePlaces.grass * figureHeight
         let byGrass: CGFloat = groundStaysUnder(place.center.y + under)
