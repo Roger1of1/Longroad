@@ -35,8 +35,10 @@ What stands on Home now, in every state (the table of [coast-home.md](coast-home
   slip; the pages' margins, their one top row, Recovery's line and the scale's shore; the UI tests, the audits, the fit test and the screenshot
   tour that touch what moved. The lead's branch is merged in as of `c0120640`.
 - Left for later: composed pictures of the remaining states (the night, a steep road, the largest text sizes, the sample while the own day is on its
-  way) on one sheet. The tour takes each of them on the Mac.
-- Open: nothing that stands in the way of a build. The UI tests have only been type-checked; they run on the Mac.
+  way) on one sheet. The tour takes each of them on the Mac. And the whole of `tools/figure-rig/app-probe/run.sh check`: only its
+  `check-picture` has run on this tree.
+- Open: on a road the app does not know the grabber has 2.65:1 at dusk on the smallest screen, under the 3:1 a mark should have (3.5:1 on the grass).
+  Details opens from the mark at the top too. The UI tests have only been type-checked; they run on the Mac.
 
 ![Seven screens on the usual and the small phone, beside Home as it was until 25 December](../reviews/media/2026-12-26-quiet-home/screens.jpg)
 
