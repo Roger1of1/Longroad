@@ -627,17 +627,6 @@ def check_timer_tail(path: Path, hours: int = 3, sampled_hours: int = 50) -> dic
 # every multiple of P.
 
 CYCLE_SECONDS = 60
-# The periods a cycle may have: divisors of 60 (a lane's timer meets its window at the same seconds values every period) whose
-# window shutter's square, half the period, leaves windows of several seconds.
-CYCLE_PERIODS = (20, 30, 60)
-# The hold lanes' window shutter of a minute: a square for this many consecutive seconds values (0 .. WINDOW_SECONDS - 1).
-WINDOW_SECONDS = 30
-# Every shutter edge but a window's own two lies at least this far (seconds) from it: a hold lane's window is at least this long
-# and at most the window shutter's square less this.
-HOLD_MARGIN_SECONDS = 1
-# A minute's chain font's places when every one chains: place c reads 2c and 2c + 1, and 2c + 2 is its own frame again, so n
-# places read 0 .. 2n <= 59.
-CHAIN_LANES = 29
 
 
 def window_square(seconds: int = CYCLE_SECONDS) -> int:
@@ -645,114 +634,6 @@ def window_square(seconds: int = CYCLE_SECONDS) -> int:
     closing shutter of a window w then never both show outside it (2 k <= P + w), and every edge but the window's own lies at
     least HOLD_MARGIN_SECONDS from it."""
     return seconds // 2
-
-
-def chain_lanes(seconds: int = CYCLE_SECONDS) -> int:
-    """A chain font's places in a cycle of `seconds` when every one chains: n places read the values 0 .. 2n of its pattern of
-    `seconds` values (fewer after a gap; every lane with the same two pictures shares one place)."""
-    return (seconds - 1) // 2
-
-
-def window_seconds(seconds_value: int, square: int = WINDOW_SECONDS, period: int = CYCLE_SECONDS) -> bool:
-    """A window shutter: the em square for the seconds values s with s mod `period` in 0 .. square - 1, nothing otherwise (a
-    pulse of period P is the window of one second)."""
-    return seconds_value % period < square
-
-
-def hold_window_frames(fps: int, seconds: int = CYCLE_SECONDS) -> tuple[int, int]:
-    """The shortest and the longest window a hold lane may have in a cycle of `seconds`, in frames at `fps`."""
-    return HOLD_MARGIN_SECONDS * fps, (window_square(seconds) - HOLD_MARGIN_SECONDS) * fps
-
-
-def hold_min_frames(fps: int) -> int:
-    """The shortest run of one picture played on hold lanes: its two layers are one frame shorter than the run."""
-    return hold_window_frames(fps)[0] + 1
-
-
-def cycle_holds(codes: list, fps: int) -> list[tuple[int, int]]:
-    """The holds of a cycle whose frame f shows picture codes[f]: every maximal run of one picture at least `hold_min_frames`
-    long, as (a, b), 0 <= a < N, b - a its length (b past N for a run across the minute's end). A cycle of one picture is no
-    cycle (a still is drawn as a still)."""
-    count = len(codes)
-    starts = [f for f in range(count) if codes[f] != codes[f - 1]]
-    if not starts:
-        raise ValueError("a cycle of one picture: nothing changes, so nothing plays")
-    runs = [(start, starts[(j + 1) % len(starts)] + (count if j + 1 == len(starts) else 0)) for j, start in enumerate(starts)]
-    return [(a, b) for a, b in runs if b - a >= hold_min_frames(fps)]
-
-
-def hold_windows(a: int, b: int, fps: int, seconds: int = CYCLE_SECONDS) -> tuple[list, list]:
-    """The hold [a, b)'s hold lanes in a cycle of `seconds`: layer A over [a, b - 1) and layer B over [a + 1, b), each a list
-    of windows (opens, closes) in frames. A layer longer than a hold lane's window may be is cut into n pieces of about its length
-    over n; layer B's cuts lie half a piece from layer A's, so a change of lane in one layer always happens while the other spans
-    it."""
-    span = b - a - 1
-    shortest, longest = hold_window_frames(fps, seconds)
-    pieces = -(-span // longest)
-    if pieces <= 1:
-        layer_a, layer_b = [(a, b - 1)], [(a + 1, b)]
-    else:
-        cuts_a = [a + (2 * j * span + pieces) // (2 * pieces) for j in range(1, pieces)]
-        cuts_b = [a + 1 + ((2 * j - 1) * span + pieces) // (2 * pieces) for j in range(1, pieces + 1)]
-        layer_a = list(zip([a] + cuts_a, cuts_a + [b - 1]))
-        layer_b = list(zip([a + 1] + cuts_b, cuts_b + [b]))
-    for opens, closes in layer_a + layer_b:
-        if not shortest <= closes - opens <= longest:
-            raise ValueError(f"a hold lane over frames [{opens}, {closes}): {closes - opens} frames, not {shortest} to {longest}")
-    return layer_a, layer_b
-
-
-def cycle_plan(codes: list, fps: int, max_lanes: int = SEQUENCE_MAX_LANES, seconds: int = CYCLE_SECONDS) -> dict:
-    """The lanes of a cycle of `seconds` (one of CYCLE_PERIODS) at `fps` whose frame f shows picture codes[f] (any hashable
-    picture keys): its holds (`cycle_holds`), their hold lanes (`hold_windows`), the relay lanes of every other frame, and the
-    chain fonts (lists of 60 entries: the picture each seconds value draws, None for nothing; a pattern of `seconds` values
-    repeated). A relay lane is {"frame": i, "font": f, "value": v}: open [(i - 1)/F, (i + 1)/F) of every period, its picture
-    turning from font f's value v - 1 to v at i/F, and f's value v + 1 its own picture too; a hold lane is {"opens": o,
-    "closes": c, "font": f, "value": v}: open [o/F, c/F) of every period (c past N for a window across the period's end),
-    drawing font f's value v. The relay lanes take their places in order from the end of the longest hold, so a hold's picture
-    is the own frame of the relay lane at its first frame; a lane whose two pictures (the frame before, its own) an earlier
-    lane has already takes that lane's place, so a move played twice is stored once. Raises ValueError for a plan the lanes
-    cannot play (more than `max_lanes` lanes)."""
-    if seconds not in CYCLE_PERIODS:
-        raise ValueError(f"a cycle of {seconds} s: its period is one of {CYCLE_PERIODS}")
-    count = seconds * fps
-    if len(codes) != count:
-        raise ValueError(f"{len(codes)} frames, not {count} ({seconds} s at {fps} fps)")
-    if not isinstance(fps, int) or fps < 3 or TICK % fps:
-        raise ValueError(f"a cycle at {fps} fps: F must be at least 3 and divide {TICK}")
-    holds = cycle_holds(codes, fps)
-    inside = {f % count for a, b in holds for f in range(a + 1, b)}
-    start = max(holds, key=lambda hold: (hold[1] - hold[0], -hold[0]))[1] % count if holds else 0
-    order = sorted((f for f in range(count) if f not in inside), key=lambda f: (f - start) % count)
-    patterns, relays, places, end = [], [], {}, None
-    for frame in order:
-        pair = (codes[(frame - 1) % count], codes[frame])
-        if pair not in places:
-            # The next value of this font: chained (its frame before the last place's own, at `end`), else after a gap; the
-            # first of a new font where its own's second value would pass the pattern.
-            value = None if end is None else end + (1 if patterns[-1][end] == pair[0] else 2)
-            if value is None or value + 1 >= seconds:
-                patterns.append([None] * seconds)
-                value = 1
-            patterns[-1][value - 1] = pair[0]
-            patterns[-1][value] = patterns[-1][value + 1] = pair[1]
-            places[pair], end = (len(patterns) - 1, value), value + 1
-        font, value = places[pair]
-        relays.append({"frame": frame, "font": font, "value": value})
-    fonts = [[pattern[s % seconds] for s in range(60)] for pattern in patterns]
-    own = {relay["frame"]: relay for relay in relays}
-    hold_lanes = []
-    for a, b in holds:
-        first = own[a % count]
-        for layer in hold_windows(a, b, fps, seconds):
-            for opens, closes in layer:
-                base = opens - opens % count
-                hold_lanes.append({"opens": opens - base, "closes": closes - base, "font": first["font"], "value": first["value"]})
-    lanes_count = len(relays) + len(hold_lanes)
-    if lanes_count > max_lanes:
-        raise ValueError(f"{len(relays)} relay and {len(hold_lanes)} hold lanes: more than {max_lanes}")
-    return {"fps": fps, "seconds": seconds, "frames": count, "score": list(codes), "holdRuns": holds, "fonts": fonts,
-            "relays": sorted(relays, key=lambda r: r["frame"]), "holds": hold_lanes, "lanes": lanes_count}
 
 
 def cycle_dates(plan: dict) -> list[dict]:

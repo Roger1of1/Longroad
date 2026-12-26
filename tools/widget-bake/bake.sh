@@ -1,35 +1,16 @@
 #!/bin/bash
 # The widget bake in one command (docs/plans/2026-11-02-widget-animation-plan.md, step 2; docs/research/2026-11-04-widget-bake.md):
 # the production figure's poses from the app's own code, drawn with the illustrator's parts, packed into timer-font banks,
-# checked, and described in a manifest. Linux or a Mac; nothing in App/, Widget/ or Sources/ is touched.
+# checked, and described in a manifest. Linux or a Mac; that bake touches nothing in App/, Widget/ or Sources/, --life does.
 #
 #   tools/widget-bake/bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE]
-#   tools/widget-bake/bake.sh --drawn FRAMES|standin [--sequences SEQ|assembled]... [--ages DIR] [--cycles DIR] [--install]
+#   tools/widget-bake/bake.sh --life [--lids]
 #
-# --sequences SEQ (19 November 2026, with --drawn): the multi-second sequences in the folder SEQ too (its sequences.json:
-# `walkStopStretch`, `tiredYawn`; drawn_bake.py's docstring), each from the first folder given that has it; `assembled` is the
-# sequences cut together from the drawn loops (drawn_bake.py assemble), labelled so. The prototype's bake since then:
-#   tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences \
-#     --sequences assembled --install
-# --ages DIR (27 November 2026, with --drawn): the drawn ages' clips in DIR too (its ages.json; drawn_bake.py's docstring), under
-# the table's "ages". The prototype's bake since then:
-#   tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences \
-#     --sequences assembled --ages tools/widget-bake/drawn-ages --install
-# --cycles DIR (2 December 2026, with --drawn): the cycles in DIR too (its cycles.json: a minute that rests and acts, on hold and
-# relay lanes; drawn_bake.py's `bake_cycle`, lanes.py's cycles), under the table's "cycles". The prototype's bake since then:
-#   tools/widget-bake/bake.sh --drawn tools/widget-bake/drawn-frames --sequences tools/widget-bake/drawn-sequences \
-#     --sequences assembled --ages tools/widget-bake/drawn-ages --cycles tools/widget-bake/drawn-cycles --install
-#
-# --drawn FRAMES (18 November 2026, the drawn-figure widget prototype, D-UI-21): instead of the rig's catalog, the drawn frames
-# in the folder FRAMES (its loops.json: `walk`, and any of `stand`, `standYawn`, `seated`, `seatedYawn`, `knees`; drawn_bake.py's
-# docstring) become relay banks at 3x with their checks (drawn_bake.py bake; since 20 November 2026 a loop is its drawn second
-# twice at 10 fps on 20 relay lanes, as the sequences are), baked a second time (every font byte-identical); with --install, the
-# fonts and their table (drawn-loops.json) go into Widget/DrawnFigure/, with the Internal and Beta Info.plists that register the
-# fonts (Widget/DrawnFigure/Info-Prototype.plist and App/Info-Prototype.plist), and the installed fonts are checked to be this
-# bake's byte for byte (drawn_bake.py installed; without --install it only says whether they are); then the bake's tests, which
-# read the installed table too. `--drawn standin` bakes a STAND-IN made from the walking still (drawn_bake.py standin),
-# labelled as one all the way to the release harness, which refuses it in Internal and Beta. --only, --catalog and --no-repro
-# are the rig's and are refused with --drawn. About 1.5 minutes for the six loops and the two sequences.
+# --life (26 December 2026, docs/handoffs/living-widget.md): the widget in which he lives. Every clip of drawn-minutes/life.json whose
+# drawings are there is baked, checked and put into Widget/DrawnFigure/ with its table (drawn-clips.json) and the Info.plists of the
+# Internal and Beta builds (clip_bake.py renew), then the tests that read them run: the one command after a new folder in
+# drawn-actions/. --lids first paints the child's lids (child_lids.py): new drawings, so only once Roger has seen them. About two
+# minutes. Until 26 December 2026 `--drawn` baked the widget before it (docs/handoffs/widget-animation.md).
 #
 #   1. probe      the catalog's poses from the app's code (probe/probe.sh: FigureRig in loop mode via RigPoseSource's mapping,
 #                 the action stage for bursts), twice (the second export must be byte-identical)
@@ -58,11 +39,9 @@ CATALOG=$HERE/catalog.json
 INSTALL=0
 REPRO=1
 ONLY=()
-DRAWN=""
-SEQUENCES=()
-AGES=""
-CYCLES=""
-USAGE="usage: bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE] | --drawn FRAMES|standin [--sequences SEQ|assembled]... [--ages DIR] [--cycles DIR] [--install]"
+LIFE=0
+LIDS=0
+USAGE="usage: bake.sh [--install] [--only PREFIXES] [--no-repro] [--catalog FILE] | --life [--lids]"
 RIG_OPTIONS=""
 # An option that takes a value, given none: the usage, not "unbound variable" (the review's B-34).
 needs_value() {
@@ -74,33 +53,23 @@ needs_value() {
 }
 while [ $# -gt 0 ]; do
     case "$1" in
-        --install) INSTALL=1 ;;
+        --install) INSTALL=1; RIG_OPTIONS="$RIG_OPTIONS $1" ;;
+        --life) LIFE=1 ;;
+        --lids) LIDS=1 ;;
         --no-repro) REPRO=0; RIG_OPTIONS="$RIG_OPTIONS $1" ;;
         --only) needs_value "$@"; ONLY=(--only "$2"); RIG_OPTIONS="$RIG_OPTIONS $1"; shift ;;
         --catalog) needs_value "$@"; CATALOG=$(cd "$(dirname "$2")" && pwd)/$(basename "$2"); RIG_OPTIONS="$RIG_OPTIONS $1"; shift ;;
-        --drawn) needs_value "$@"; DRAWN=$2; shift ;;
-        --sequences) needs_value "$@"; SEQUENCES+=("$2"); shift ;;
-        --ages) needs_value "$@"; AGES=$2; shift ;;
-        --cycles) needs_value "$@"; CYCLES=$2; shift ;;
         *) echo "$USAGE" >&2
            exit 2 ;;
     esac
     shift
 done
-if [ -n "$DRAWN" ] && [ -n "$RIG_OPTIONS" ]; then
-    echo "bake.sh: --drawn bakes the drawn frames; ${RIG_OPTIONS# } belong to the rig's catalog bake" >&2
+if [ "$LIFE" = 1 ] && [ -n "$RIG_OPTIONS" ]; then
+    echo "bake.sh: --life bakes the widget in which he lives; ${RIG_OPTIONS# } belong to the rig's catalog bake" >&2
     exit 2
 fi
-if [ -z "$DRAWN" ] && [ ${#SEQUENCES[@]} -gt 0 ]; then
-    echo "bake.sh: --sequences needs --drawn" >&2
-    exit 2
-fi
-if [ -z "$DRAWN" ] && [ -n "$AGES" ]; then
-    echo "bake.sh: --ages needs --drawn" >&2
-    exit 2
-fi
-if [ -z "$DRAWN" ] && [ -n "$CYCLES" ]; then
-    echo "bake.sh: --cycles needs --drawn" >&2
+if [ "$LIDS" = 1 ] && [ "$LIFE" = 0 ]; then
+    echo "bake.sh: --lids needs --life" >&2
     exit 2
 fi
 case "$OUT" in
@@ -140,49 +109,13 @@ fi
 # Fonts carry a creation time; a fixed one makes two runs byte-identical (fontTools honours SOURCE_DATE_EPOCH).
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1793750400}   # 4 November 2026, 00:00 UTC
 
-if [ -n "$DRAWN" ]; then
-    # The drawn frames' banks (drawn_bake.py): bake with the checks, bake again and compare, the tests, then --install.
-    if [ "$DRAWN" = standin ]; then
-        DRAWN=$OUT/drawn-standin
-        "$PY" -I -B "$HERE/drawn_bake.py" standin "$DRAWN"
+if [ "$LIFE" = 1 ]; then
+    if [ "$LIDS" = 1 ]; then
+        "$PY" -I -B "$HERE/child_lids.py"
     fi
-    SEQ_ARGS=()
-    for seq in ${SEQUENCES[@]+"${SEQUENCES[@]}"}; do
-        if [ "$seq" = assembled ]; then
-            seq=$OUT/sequences-assembled
-            "$PY" -I -B "$HERE/drawn_bake.py" assemble "$seq"
-        fi
-        SEQ_ARGS+=(--sequences "$seq")
-    done
-    if [ -n "$AGES" ]; then
-        SEQ_ARGS+=(--ages "$AGES")
-    fi
-    if [ -n "$CYCLES" ]; then
-        SEQ_ARGS+=(--cycles "$CYCLES")
-    fi
-    "$PY" -I -B "$HERE/drawn_bake.py" bake "$DRAWN" ${SEQ_ARGS[@]+"${SEQ_ARGS[@]}"} --out "$OUT/drawn"
-    "$PY" -I -B "$HERE/drawn_bake.py" bake "$DRAWN" ${SEQ_ARGS[@]+"${SEQ_ARGS[@]}"} --out "$OUT/drawn-repro" --fonts-only > /dev/null
-    "$PY" -I -B "$HERE/drawn_bake.py" compare "$OUT/drawn" "$OUT/drawn-repro" | tee "$OUT/drawn/compare.txt"
-    if [ "$INSTALL" = 1 ]; then
-        "$PY" -I -B "$HERE/drawn_bake.py" install "$OUT/drawn"
-        # Installed means byte for byte this bake (the review's B-20).
-        if ! "$PY" -I -B "$HERE/drawn_bake.py" installed "$OUT/drawn" | tee "$OUT/drawn/installed.txt"; then
-            echo "bake.sh: BREACH: the installed fonts are not this bake's" >&2
-            exit 1
-        fi
-    elif ! "$PY" -I -B "$HERE/drawn_bake.py" installed "$OUT/drawn" > "$OUT/drawn/installed.txt"; then
-        echo "bake.sh: NOTE the fonts in Widget/DrawnFigure are not this bake's ($(cat "$OUT/drawn/installed.txt")); --install puts them there"
-    else
-        echo "bake.sh: the fonts in Widget/DrawnFigure are this bake's, byte for byte"
-    fi
-    # The tests after the install: some read the installed table and plists.
-    if ! "$PY" -I -B "$HERE/tests/test_widget_bake.py" > "$OUT/drawn/tests.txt" 2>&1; then
-        tail -20 "$OUT/drawn/tests.txt" >&2
-        echo "bake.sh: BREACH: the bake's tests (see $OUT/drawn/tests.txt)" >&2
-        exit 1
-    fi
-    tail -1 "$OUT/drawn/tests.txt"
-    echo "bake.sh: the drawn loops and sequences pass every check; outputs in $OUT/drawn"
+    "$PY" -I -B "$HERE/clip_bake.py" renew
+    "$PY" -I -B "$HERE/tests/test_life.py"
+    "$PY" -I -B "$HERE/tests/test_clip_bake.py"
     exit 0
 fi
 export WIDGET_BAKE_PROBE_DIR=${WIDGET_BAKE_PROBE_DIR:-${TMPDIR:-/tmp}/longroad-widget-bake-probe}

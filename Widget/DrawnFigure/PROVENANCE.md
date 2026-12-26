@@ -1,7 +1,23 @@
 # The drawn-figure prototype's drawings: where they come from
 
-Not bundled: project.yml's widget target excludes this file in every configuration. The table the widget reads is
-`drawn-figure.json` beside it; the first paragraph below was its `provenance` field until 17 November 2026.
+Not bundled: project.yml's widget target excludes this file in every configuration.
+
+## What is installed now (26 December 2026)
+
+The table `drawn-clips.json` and its fonts (`LRDrawnLife*-Regular.ttf`, 154 of them, 10.51 MB; Internal and Beta carry them twice, in
+the widget and in the app): 35 clips of 579 pictures, baked by `tools/widget-bake/bake.sh --life` under the pinned tools from
+`tools/widget-bake/drawn-minutes/life.json` ([docs/handoffs/living-widget.md](../../docs/handoffs/living-widget.md)). **Nothing was
+generated for it.** Its pictures are frames the app and the widget had before, whose sources are told below: the loops and rests of
+`tools/widget-bake/drawn-frames/` and `drawn-ages/`, and three cuts of them in `drawn-actions/` (`child-stretch`, `middle-stop`,
+`middle-start`). The alpha is binary with the blue noise of 23 November 2026; the colours are a palette of 255 an age.
+
+**Everything below is history**: the stills (`drawn-*.png`, `drawn-figure.json`), the table `drawn-loops.json` and the fonts it names
+left the widget on 26 December 2026. The drawings themselves are the sources of what is installed now, so how each was made still
+holds.
+
+## The stills (17 November 2026)
+
+The first paragraph below was the `provenance` field of `drawn-figure.json` until 17 November 2026.
 
 | Drawing (`drawn-figure.json` key) | File | Made by |
 | --- | --- | --- |
@@ -52,7 +68,7 @@ silhouette at about 60 pt) and Roger's notes:
   25–60 degrees) turned 4 degrees towards yellow with saturation x1.12; every other hue saturation x1.25. Measured on the coat:
   hue 39.3 -> 43.3 degrees, saturation 0.53 -> 0.60, value 0.92 -> 0.96 (the standing drawing's: 42.9, 0.60, 0.97).
 
-## What is installed now (23 November 2026)
+## What was installed on 23 November 2026
 
 The table `drawn-loops.json` (version 2) and its 313 fonts (14.45 MB; Internal and Beta carry them twice, in the widget and the
 app), baked from the committed frames (`tools/widget-bake/drawn-frames/`, `tools/widget-bake/drawn-sequences/`) by

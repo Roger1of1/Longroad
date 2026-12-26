@@ -65,16 +65,13 @@ let pureSceneRenderingTests = [
     "SceneCoastLayoutTests.swift", "SceneCoastWidgetTests.swift", "SceneCoastStoreTests.swift", "SceneStepStillTests.swift",
 ]
 
-/// WidgetCore's drawn-figure arithmetic (27 November 2026): the clips' table, which clip a drawing plays and when the still is
-/// drawn, the relay lanes, the drawn widgets' timelines and a cold start's first frame need only Foundation and SceneEngine, so
-/// they build here and their tests run (`DrawnFigureLoopsTests` reads the baked table in Widget/DrawnFigure/). The rest of
-/// WidgetCore (the store, SceneRendering's SwiftUI side, os) stays Mac-only, and so do its other tests.
-/// Since 28 November 2026 also the drawn packs (`DrawnFigureAges.swift`, `DrawnFigurePlays.swift`, VitalsCore's `FigureAgeLevel`)
-/// and their pure tests, and `DrawnFigurePrototypeTests` (the drawings by state and their bundled table); since 25 December 2026
-/// reading a state from a scene too (`DrawnFigurePrototype+Scene.swift` and its two scene tests), since the band a scene's figure
-/// is drawn at moved from SceneRendering to SceneEngine; and the entries, the placeholders, the copy and the planner with the
-/// timelines it makes (`SceneWidget…`, whose light and session line are in SceneRendering's pure files), with their tests. The same
-/// day also what the Live Activity says (`FocusActivityPresentation`, D-UI-28) and the Lock Screen's line, with theirs.
+/// WidgetCore's drawn-figure arithmetic (27 November 2026; since 26 December 2026 the widget in which he lives): the table of his
+/// clips, the layers of a minute, what a day holds, the entries of a timeline and a cold start's first frame need only Foundation,
+/// VitalsCore and SceneEngine, so they build here and their tests run (they read the baked table in Widget/DrawnFigure/). The rest of
+/// WidgetCore (the store, SceneRendering's SwiftUI side, os) stays Mac-only, and so do its other tests. Also here: the entries, the
+/// placeholders, the copy and the planner with the timelines it makes (`SceneWidget…`, whose light and session line are in
+/// SceneRendering's pure files), and since 25 December 2026 what the Live Activity says (`FocusActivityPresentation`, D-UI-28) and the
+/// Lock Screen's line, with their tests.
 let pureWidgetCore = [
     "DrawnFigureClips.swift", "DrawnFigureLife.swift", "DrawnFigureMinute.swift", "DrawnFigureMotion.swift", "DrawnFigurePack.swift",
     "DrawnFigureProgramme.swift", "DrawnFigureTesterPick.swift", "DrawnFigureTimeline.swift", "WidgetTouch.swift",

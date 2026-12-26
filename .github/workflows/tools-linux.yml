@@ -66,7 +66,6 @@ on:
       - "Widget/DrawnFigure/**"
       - "UITests/WidgetSimCheckTests.swift"
       - "Sources/WidgetCore/WidgetCopy.swift"
-      - "Sources/WidgetCore/DrawnFigureLoops.swift"
       # The numbers the coast's ink check copies (tools/coast/tests/test_ink.py)
       - "App/Home/Scene/SceneInk.swift"
       - "Sources/AppPresentation/Scene/SceneInkTable.swift"
