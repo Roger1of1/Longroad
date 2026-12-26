@@ -217,5 +217,5 @@ they say "a game" or "the weather", change the caption, not the shot.
 - That Longroad finds, prevents or treats anything.
 - That it knows how you slept, or how long you will live. It reads what the watch recorded.
 - That one night moves the hill, or that the person walks because you are walking.
-- "Hand-drawn" or "hand-painted" about the moving person. The [launch kit](launch-kit.md) has the honest sentence on who made it.
+- "Hand-drawn" or "hand-painted" about the moving person or the coast. The [launch kit](launch-kit.md) has the honest sentence on who made them.
 - A price, a date for the App Store, "the first", "the best", "accurate".

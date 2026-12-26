@@ -93,7 +93,7 @@ Print the code at least 2.5 cm wide and scan it once from the printed page. Ask 
 | Does it cost anything? | The test is free, with nothing to buy in it. The App Store version is planned as a paid app; no price is announced. | 测试版免费，里面没有任何要买的。以后上架的版本打算收费，价格还没公布。 |
 | Android? | No. It needs an iPhone with iOS 26 or later and an Apple Watch; other watches and rings don't work with it. | 没有。需要 iPhone（iOS 26 或更新）和 Apple Watch，别的手表和戒指用不了。 |
 | What does the hill mean? | Your recovery over the last 7 nights, from your heart while you sleep, against your own usual. Downhill is good, flat is normal, a climb is low. One bad night moves it only a little. | 最近 7 晚恢复得怎么样：看睡着时的心跳，和你自己平常比。下坡是好，平路是正常，上坡是偏低。一晚没睡好，影响不大。 |
-| Who made it? | One independent developer. An illustrator painted the character. Most of the poses and all the movement were made with AI tools, starting from those paintings, with the illustrator's agreement. | 一个独立开发者。人物是插画师画的；大部分姿势和所有动作，是在这些画的基础上用 AI 工具做的，插画师同意。 |
+| Who made it? | One independent developer. An illustrator painted the character. Most of the poses and all the movement were made with AI tools, starting from those paintings, with the illustrator's agreement. The coast behind was made with AI tools too. | 一个独立开发者。人物是插画师画的；大部分姿势和所有动作，是在这些画的基础上用 AI 工具做的，插画师同意。后面的海边也是用 AI 工具做的。 |
 
 **For you, before you stand in front of students.** With the new formula many young men will read older than they are: in our simulation about two in three men of 25 read at least a
 year older and one in five read 5 or more years older; of women of 25, about half and one in ten. (Made-up people and an assumed watch error, `tools/age-sim`; nobody real was
@@ -117,7 +117,7 @@ Say so, and write down what they would want to hear.
 | Cardio fitness is the biggest reason for an older number in 64 to 88 of 100 simulated cases, by age and sex | `tools/age-sim/simulate.py`, its formula and people, counted on 25 December 2026 |
 | Nothing to buy in the test build | `LONGROAD_FREE` in `App/BuildVariant.swift`; CLAUDE.md, "Pricing baseline" |
 | iPhone only, iOS 26 or later; English and Simplified Chinese | `project.yml`, `Shared/Localizable.xcstrings` |
-| Who painted, what was made with AI tools, and the illustrator's agreement (settled on 5 December 2026) | `Widget/DrawnFigure/PROVENANCE.md`; [progress.md](../progress.md), "Owner to-dos", item 3 |
+| Who painted, what was made with AI tools, and the illustrator's agreement (settled on 5 December 2026) | `Widget/DrawnFigure/PROVENANCE.md`; [progress.md](../progress.md), "Owner to-dos", item 3; the coast: [D-UI-27](../specs/ui-design-decisions.md) |
 | No sale or trade of a place in a test | App Review Guideline 2.2, read on 25 December 2026 |
 
 ## To confirm before use
