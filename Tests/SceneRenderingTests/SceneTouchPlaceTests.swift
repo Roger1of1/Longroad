@@ -66,6 +66,61 @@ struct SceneTouchPlaceTests {
         }
     }
 
+    /// Where a finger's touch covers him with a piece of the backdrop, on which he looks at us (`DrawnFigureLooks` in WidgetCore, whose box
+    /// this is worked out from in the widget).
+    @Test("The piece that covers him holds every pixel of his tiles, on whole pixels of the screen, bent with him to the slope, and is never wider than high; no more of the picture than it needs")
+    func covered() throws {
+        let clips = try #require(HomeScreenWidgets.clips)
+        let unit: Double = clips.pxPerUnit
+        for (canvas, size) in HomeScreenWidgets.sizes {
+            // A phone of three pixels a point, and one of two (none of today's; the widget's previews).
+            for screen in [3.0, 2.0] {
+                for slope in SlopeTier.allCases {
+                    let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope, composition: .living)
+                    for step in 0...10 {
+                        let u = Double(step) / 10
+                        let parameters: SceneParameters = HomeScreenWidgets.picture(slope: slope, position: u)
+                        for age in ["child", "middle", "old"] {
+                            for posture in ["Walk", "Stand", "Seat"] {
+                                let tiles = try [posture.lowercased(), "face" + posture].map { try #require(clips.clips["\(age).\($0)"], "\(age) \($0)") }
+                                func most(_ value: (HomeScreenWidgets.Clips.Clip) -> Int) -> Double { Double(tiles.map(value).max() ?? 0) / unit }
+                                let room = SceneTouchPlace.Room(
+                                    left: -most { $0.originPx[0] }, right: most { $0.widthPx - $0.originPx[0] }, over: most { $0.originPx[1] },
+                                    under: most { $0.heightPx - $0.originPx[1] }
+                                )
+                                let frame: CGRect = SceneTouchPlace.frame(
+                                    of: room, parameters: parameters, canvas: canvas, size: size, displayScale: screen
+                                )
+                                let what = "\(age) \(posture) on \(canvas) \(size.width) at \(screen), \(slope), u = \(u): \(frame)"
+                                for edge in [frame.minX, frame.minY, frame.maxX, frame.maxY] {
+                                    #expect(abs(edge * screen - (edge * screen).rounded()) < 1e-6, "\(what)")
+                                }
+                                #expect(frame.width <= frame.height + 1e-9, "\(what)")
+
+                                // Each tile as the picture lays it: its box's corner on the nearest whole pixel, then bent about his feet.
+                                let foot: CGPoint = layout.groundPoint(at: u)
+                                let pixel: CGFloat = layout.figureHeight / 1168 / CGFloat(unit)
+                                var all = CGRect.null
+                                for tile in tiles {
+                                    for (across, down) in [(0, 0), (tile.widthPx, 0), (0, tile.heightPx), (tile.widthPx, tile.heightPx)] {
+                                        let x: CGFloat = CGFloat(across - tile.originPx[0]) * pixel
+                                        let y: CGFloat = CGFloat(down - tile.originPx[1]) * pixel + x * layout.figureShear
+                                        all = all.union(CGRect(x: foot.x + x, y: foot.y + y, width: 0, height: 0))
+                                    }
+                                }
+                                let near: CGFloat = 0.5 / CGFloat(screen) - 1e-9
+                                #expect(frame.minX <= all.minX - near && frame.minY <= all.minY - near, "\(what) for \(all)")
+                                #expect(frame.maxX >= all.maxX + near && frame.maxY >= all.maxY + near, "\(what) for \(all)")
+                                let spare: CGFloat = 2.01 / CGFloat(screen)
+                                #expect(frame.width <= all.width + 2 * spare && frame.height <= max(all.height + 2 * spare, frame.width) + 1e-9, "\(what)")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// tools/widget-sim-check.sh touches the Internal build's touch test at these two places (UITests/WidgetSimCheckTests.swift, `him` and
     /// `beside`, shares of the small picture), where its made-up morning has an old man at the beginning of a low hill
     /// (Widget/DrawnFigure/TouchTestWidget.swift). Neither can be imported here, so their text is read.

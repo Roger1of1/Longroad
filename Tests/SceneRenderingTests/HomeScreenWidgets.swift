@@ -50,6 +50,10 @@ enum HomeScreenWidgets {
             }
             let from: String
             let tops: Tops
+            let widthPx: Int
+            let heightPx: Int
+            /// The point he stands on, from the tile's corner.
+            let originPx: [Int]
         }
         let pxPerUnit: Double
         let scale: Double

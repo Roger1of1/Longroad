@@ -19477,6 +19477,23 @@
         }
       }
     },
+    "settings.widgetClip.noLooks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No look at a tap"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点他时不看你"
+          }
+        }
+      }
+    },
     "settings.widgetClip.noScenes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19507,6 +19524,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点击不画那三笔"
+          }
+        }
+      }
+    },
+    "settings.widgetClip.noWalkingLook" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No look at a tap while he walks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "走路时点他不看你"
           }
         }
       }

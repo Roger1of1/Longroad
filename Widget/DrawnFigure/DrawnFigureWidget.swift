@@ -54,6 +54,8 @@ struct DrawnFigureEntry: TimelineEntry {
     let scene: SceneEntry
     /// The minute he plays over and over; nil: his clips cannot be read, and the painted scene stands in.
     let minute: DrawnFigureMinute?
+    /// Him looking at us, wherever in the minute a finger finds him in a stay (`DrawnFigureTouch`); nil: he does not in this one.
+    var looks: DrawnFigureLooks?
     /// He stands still in the picture due at this tenth of the minute: a cold start's first second, the placeholder, the gallery. nil: he
     /// moves.
     var holds: Int?
@@ -78,6 +80,7 @@ struct DrawnFigureEntryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.showsWidgetContainerBackground) private var showsContainerBackground
     @Environment(\.redactionReasons) private var redactionReasons
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         let environment: DrawnFigureMotion.Environment = .reading(
@@ -120,15 +123,25 @@ struct DrawnFigureEntryView: View {
 
     /// The scene in two layers, he in the accent's: a tinted or clear Home Screen paints each in an ink of its own.
     private func scene(_ picture: DrawnFigurePicture) -> some View {
+        ZStack(alignment: .topLeading) {
+            backdrop(picture)
+            figure(picture.motion)
+        }
+    }
+
+    /// Everything behind him, his pool of shadow too.
+    private func backdrop(_ picture: DrawnFigurePicture) -> some View {
         let parameters: SceneParameters = entry.scene.content.parameters
         let coast: SceneCoast? = entry.pick?.leavesOut(.coast) == true ? nil : DrawnFigureCoast.coast
-        return ZStack(alignment: .topLeading) {
-            SceneDrawnLightView(parameters: parameters, context: context(.backdrop), motion: picture.motion)
-                .environment(\.sceneFigureBody, WidgetStoreAccess.figureBody(level: picture.minute.age))
-                .environment(\.sceneCoast, coast)
-            SceneDrawnLightView(parameters: parameters, context: context(.figure), motion: picture.motion)
-                .widgetAccentable()
-        }
+        return SceneDrawnLightView(parameters: parameters, context: context(.backdrop), motion: picture.motion)
+            .environment(\.sceneFigureBody, WidgetStoreAccess.figureBody(level: picture.minute.age))
+            .environment(\.sceneCoast, coast)
+    }
+
+    /// He alone: as the minute has him, or looking at us.
+    private func figure(_ motion: SceneDrawnFigure.Motion) -> some View {
+        SceneDrawnLightView(parameters: entry.scene.content.parameters, context: context(.figure), motion: motion)
+            .widgetAccentable()
     }
 
     private func context(_ layers: SceneLayers) -> SceneRenderContext {
@@ -142,9 +155,28 @@ struct DrawnFigureEntryView: View {
         )
         if let place {
             DrawnFigureTouch(
-                place: place, daylight: daylight, isOneInk: isOneInk, hasStrokes: entry.pick?.leavesOut(.strokes) != true,
+                place: place, size: size, daylight: daylight, isOneInk: isOneInk, hasStrokes: entry.pick?.leavesOut(.strokes) != true,
                 intent: TouchHimIntent(DrawnFigureWidgetName(kind: kind, family: family))
+            ) {
+                look(picture, size: size)
+            }
+        }
+    }
+
+    /// Him looking at us over his place in the picture, in the same two inks.
+    @ViewBuilder
+    private func look(_ picture: DrawnFigurePicture, size: CGSize) -> some View {
+        if let looking = picture.looking, let room = picture.roomLookedFrom {
+            let frame: CGRect = SceneTouchPlace.frame(
+                of: room, parameters: entry.scene.content.parameters, canvas: canvas, size: size, displayScale: Double(displayScale)
             )
+            DrawnFigureLooksView(
+                covers: looking.looks.covers, frame: frame, size: size, reference: DrawnFigureMinute.reference(for: entry.date)
+            ) {
+                backdrop(picture)
+            } figure: {
+                figure(looking.motion)
+            }
         }
     }
 

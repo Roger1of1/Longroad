@@ -235,6 +235,7 @@ struct BuildVariantGuardTests {
             "Widget/Intents/TouchHimIntent.swift", "Widget/DrawnFigure/DrawnFigureWidget.swift",
             "Widget/DrawnFigure/DrawnFigureTimelineProvider.swift", "Widget/DrawnFigure/DrawnFigurePicture.swift",
             "Widget/DrawnFigure/DrawnFigureMinuteView.swift", "Widget/DrawnFigure/DrawnFigureTouch.swift",
+            "Widget/DrawnFigure/DrawnFigureLooksView.swift",
             "Widget/DrawnFigure/DrawnFigureCoast.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift",
             "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift", "Widget/DrawnFigure/TouchTestWidget.swift",
         ]
@@ -514,9 +515,9 @@ struct BuildVariantGuardTests {
         let files: [String] = try FileManager.default.contentsOfDirectory(atPath: folder)
             .filter { !$0.hasPrefix(".") && !$0.hasPrefix(Self.drawnFontPrefix) }.sorted()
         #expect(files == [
-            "DrawnFigureCoast.swift", "DrawnFigureDiagnostic.swift", "DrawnFigureMinuteView.swift", "DrawnFigurePicture.swift",
-            "DrawnFigureStopwatchLog.swift", "DrawnFigureTimelineProvider.swift", "DrawnFigureTouch.swift", "DrawnFigureWidget.swift",
-            "Info-Prototype.plist", "PROVENANCE.md", "TouchTestWidget.swift", "drawn-clips.json",
+            "DrawnFigureCoast.swift", "DrawnFigureDiagnostic.swift", "DrawnFigureLooksView.swift", "DrawnFigureMinuteView.swift",
+            "DrawnFigurePicture.swift", "DrawnFigureStopwatchLog.swift", "DrawnFigureTimelineProvider.swift", "DrawnFigureTouch.swift",
+            "DrawnFigureWidget.swift", "Info-Prototype.plist", "PROVENANCE.md", "TouchTestWidget.swift", "drawn-clips.json",
         ])
         // PROVENANCE.md is no resource in any configuration: the widget's source `excludes`, which no configuration overrides.
         let lines = try Self.projectLines()

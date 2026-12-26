@@ -8,7 +8,7 @@ import WidgetCore
 /// nowhere on the picture: VoiceOver speaks it after the picture's own words, and the simulator check finds the widget by its ▶ or ■
 /// (UITests/WidgetSimCheckTests.swift).
 ///
-/// "▶ child.walk · 120 texts · full color · Low Power on".
+/// "▶ child.walk · 120 texts · 34 more at a touch · full color · Low Power on".
 struct DrawnFigureDiagnostic {
     /// nil: he cannot be drawn, and the painted scene stands in.
     let picture: DrawnFigurePicture?
@@ -24,6 +24,9 @@ struct DrawnFigureDiagnostic {
             parts[0] += " " + minute.age.rawValue + "." + doing
             if picture.still == nil {
                 parts.append(LocalizedCopy(en: "\(minute.texts) texts", zhHans: "\(minute.texts) 个文字层").text(language))
+            }
+            if let more = picture.looking?.looks.texts {
+                parts.append(LocalizedCopy(en: "\(more) more at a touch", zhHans: "点他时再加 \(more) 个").text(language))
             }
         }
         parts.append(rendering.text(language))

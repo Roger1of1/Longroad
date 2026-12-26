@@ -65,6 +65,15 @@ struct DrawnFigurePicture {
     let still: DrawnFigureMotion.Still?
     /// Him as the scene lays him on the road.
     let motion: SceneDrawnFigure.Motion
+    /// Him looking at us, for the moment a finger touches him; nil where he never does in this minute, where he stands still, and where one
+    /// of its fonts is not registered.
+    let looking: Looking?
+
+    /// The same scene lays this one too, with a box of the same size round the same point: what does not move stays pixel on pixel.
+    struct Looking {
+        let looks: DrawnFigureLooks
+        let motion: SceneDrawnFigure.Motion
+    }
 
     init?(entry: DrawnFigureEntry, environment: DrawnFigureMotion.Environment) {
         guard let table = DrawnFigureTable.clips, let minute = entry.minute, let box = table.box(minute.age) else { return nil }
@@ -78,7 +87,15 @@ struct DrawnFigurePicture {
             still = missing == 0 ? nil : .fontsMissing(missing)
         }
 
+        /// Him as the scene lays him on the road, whatever he does in it.
+        func laid(_ content: @escaping @MainActor @Sendable (CGSize) -> AnyView) -> SceneDrawnFigure.Motion? {
+            SceneDrawnFigure.Motion(
+                pixelSize: CGSize(width: box.widthPx, height: box.heightPx), pixelsPerUnit: table.pxPerUnit,
+                originPixel: CGPoint(x: box.originPx[0], y: box.originPx[1]), content: content
+            )
+        }
         let content: @MainActor @Sendable (CGSize) -> AnyView
+        var looking: Looking?
         if let still {
             // The picture he goes on from in a moment, or the one he stands in wherever he may not move.
             let tenth: Int = DrawnFigureMinute.tenth(at: entry.date)
@@ -89,31 +106,49 @@ struct DrawnFigurePicture {
             content = { size in AnyView(DrawnFigureStillView(still: held, clip: clip, box: box, size: size)) }
         } else {
             let reference: Date = DrawnFigureMinute.reference(for: entry.date)
-            content = { size in AnyView(DrawnFigureMinuteView(minute: minute, box: box, reference: reference, size: size)) }
+            content = { size in
+                AnyView(DrawnFigureMinuteView(
+                    layers: minute.layers, clip: { minute.clip($0) }, box: box, reference: reference, size: size
+                ))
+            }
+            if let looks = entry.looks, DrawnFigureTable.missing(looks.sampledFonts) == 0 {
+                looking = laid { size in
+                    AnyView(DrawnFigureMinuteView(layers: looks.layers, clip: { looks.clip($0) }, box: box, reference: reference, size: size))
+                }.map { Looking(looks: looks, motion: $0) }
+            }
         }
-        guard let motion = SceneDrawnFigure.Motion(
-            pixelSize: CGSize(width: box.widthPx, height: box.heightPx), pixelsPerUnit: table.pxPerUnit,
-            originPixel: CGPoint(x: box.originPx[0], y: box.originPx[1]), content: content
-        ) else { return nil }
+        guard let motion = laid(content) else { return nil }
         self.minute = minute
         self.still = still
         self.motion = motion
+        self.looking = looking
     }
 
     /// Whether a touch on him is answered: he moves, or will in a moment. Where he stands still for good, it opens the app.
     var answersTouches: Bool { still == nil || still == .startingUp }
 
-    /// How high he comes over the point he stands on, column by column, in the highest of the postures he is in during the minute
-    /// (`SceneTouchPlace`): the strokes are drawn ahead, once for the whole entry, and may lie on him in none of them.
+    /// How high he comes over the point he stands on, column by column, in the highest of the postures he is in during the minute and in
+    /// those he looks at us in (`SceneTouchPlace`): the strokes are drawn ahead, once for the whole entry, and may lie on him in none of
+    /// them.
     var outline: [SceneTouchPlace.Column] {
         guard let table = DrawnFigureTable.clips else { return [] }
-        let tops: DrawnFigureClip.Tops = minute.tops
+        let tops: DrawnFigureClip.Tops = .highest([minute.tops] + (looking.map { [$0.looks.tops] } ?? []))
         let unit: Double = table.pxPerUnit
         return tops.heights.enumerated().map { index, height in
             let left: Int = tops.from + index * tops.column
             let right: Int = left + tops.column
             return SceneTouchPlace.Column(left: Double(left) / unit, right: Double(right) / unit, top: Double(height) / unit)
         }
+    }
+
+    /// The room he takes round the point he stands on wherever a piece of the backdrop covers him, as he is and as he looks at us.
+    var roomLookedFrom: SceneTouchPlace.Room? {
+        guard let table = DrawnFigureTable.clips, let box = looking?.looks.box else { return nil }
+        let unit: Double = table.pxPerUnit
+        return SceneTouchPlace.Room(
+            left: Double(-box.originPx[0]) / unit, right: Double(box.widthPx - box.originPx[0]) / unit,
+            over: Double(box.originPx[1]) / unit, under: Double(box.heightPx - box.originPx[1]) / unit
+        )
     }
 }
 #endif

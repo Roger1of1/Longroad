@@ -3,9 +3,10 @@ import Testing
 
 /// Source guard for the drawn widget's moving picture (docs/handoffs/living-widget.md). What moves are timer texts, two hundred at most, and a
 /// view that held them (a mask, an opacity, a blend, a control's label) made them flicker or drew a black box on Roger's phone. So nothing
-/// wraps the lanes, the place where a finger finds him is a view of its own beside the picture, and no word stands on it (26 December 2026,
-/// D-UI-31; until then this guard held the words of 25 December to the same rule). Reads the sources, so it runs on Linux too.
-@Suite("Source: nothing holds the moving widget's picture, a finger's place is a sibling of it, and no word stands on it")
+/// wraps the lanes, the place where a finger finds him is a view of its own beside the picture, empty until he is touched, and no word stands
+/// on it (26 December 2026, D-UI-31; until then this guard held the words of 25 December to the same rule). What the touch shows, him looking
+/// at us, is held to the lanes' rule too. Reads the sources, so it runs on Linux too.
+@Suite("Source: nothing holds the moving widget's picture, a finger's place is a sibling of it and empty before the touch, and no word stands on it")
 struct WidgetPictureGuardTests {
 
     /// The code of a file without its comments.
@@ -17,8 +18,8 @@ struct WidgetPictureGuardTests {
 
     /// What draws him or his picture, by type.
     private static let picture: [String] = [
-        "DrawnFigureMinuteView", "DrawnFigureStillView", "DrawnFigureLane", "DrawnFigureGlyph", "DrawnFigurePicture", "SceneDrawnLightView",
-        "SceneDrawnFigure", "SceneEntryView", "HomeSceneView", "SceneCanvasView",
+        "DrawnFigureMinuteView", "DrawnFigureStillView", "DrawnFigureLane", "DrawnFigureGlyph", "DrawnFigurePicture", "DrawnFigurePiece",
+        "SceneDrawnLightView", "SceneDrawnFigure", "SceneEntryView", "HomeSceneView", "SceneCanvasView",
     ]
     /// What changes how a view under it is drawn.
     private static let effects: [String] = [
@@ -36,14 +37,35 @@ struct WidgetPictureGuardTests {
         #expect(lanes.contains(".contentTransition(.identity)"))
     }
 
-    @Test("The touch's view names nothing that draws him and puts no effect on what it draws")
-    func theTouchHoldsNoPicture() throws {
+    @Test("The touch's view is empty until a finger touches it: the one view it is handed, him looking at us, stands in the other state alone; it names nothing that draws him and puts no effect on what it draws")
+    func theTouchIsEmptyBeforeOne() throws {
         let touch: String = try Self.code("Widget/DrawnFigure/DrawnFigureTouch.swift")
         for name in Self.picture { #expect(!touch.contains(name), "\(name)") }
         for effect in Self.effects { #expect(!touch.contains(effect), "\(effect)") }
-        // What it is handed are a place and an ink; a view handed in could be the picture.
-        let handed: String = WidgetPlaceholderGuardTests.text(of: touch, from: "struct DrawnFigureTouch: View {", to: "var body: some View {")
-        #expect(handed.contains("let place: SceneTouchPlace") && !handed.contains("ViewBuilder") && !handed.contains("AnyView"))
+        let handed: String = WidgetPlaceholderGuardTests.text(of: touch, from: "struct DrawnFigureTouch<Look: View>: View {", to: "var body: some View {")
+        #expect(handed.components(separatedBy: "ViewBuilder").count == 2 && handed.contains("@ViewBuilder let look: Look") && !handed.contains("AnyView"))
+        let face: String = WidgetPlaceholderGuardTests.text(of: touch, from: "private func face(_ isOn: Bool) -> some View {", to: "\n    }\n")
+        let lines: [String] = face.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let other: Int = try #require(lines.firstIndex(of: "if isOn {"))
+        #expect(Array(lines[..<other].suffix(2)) == ["ZStack(alignment: .topLeading) {", "Color.clear"], "before a touch nothing is drawn: \(lines[..<other])")
+        #expect(!lines.contains { $0.contains("else") }, "nor is anything drawn instead of it")
+        #expect(touch.components(separatedBy: "look\n").count == 2 && lines[other...].contains("look"), "drawn once, after a touch")
+        let strokes: Int = try #require(lines.firstIndex(of: "if hasStrokes {"))
+        #expect(lines[strokes - 1] == ".transition(.identity)", "it goes in one step: a fade is an opacity over live timers")
+    }
+
+    @Test("What a touch shows holds the lanes' rule: each piece of the backdrop has its two shutters and nothing else, no effect holds a timer, nothing animates, and he and what covers him are drawn by the picture's own views")
+    func theLookIsDrawnAsThePictureIs() throws {
+        let looks: String = try Self.code("Widget/DrawnFigure/DrawnFigureLooksView.swift")
+        for effect in Self.effects where effect != ".mask" { #expect(!looks.contains(effect), "\(effect)") }
+        let piece: String = WidgetPlaceholderGuardTests.text(of: looks, from: "private struct DrawnFigurePiece<Backdrop: View>: View {", to: "\n}\n")
+        #expect(piece.components(separatedBy: ".mask {").count == 3 && looks.components(separatedBy: ".mask").count == 3)
+        // (The box round them stops every animation: `drawnFigureBox`, held above.)
+        #expect(looks.components(separatedBy: ".drawnFigureBox(size)").count == 2)
+        let widget: String = try Self.code("Widget/DrawnFigure/DrawnFigureWidget.swift")
+        let look: String = WidgetPlaceholderGuardTests.text(of: widget, from: "private func look(_ picture: DrawnFigurePicture, size: CGSize)", to: "\n    }\n")
+        #expect(look.contains("                backdrop(picture)\n") && look.contains("                figure(looking.motion)\n"))
+        #expect(widget.components(separatedBy: "SceneDrawnLightView(").count == 3, "one way to draw what is behind him, one to draw him")
     }
 
     @Test("In the entry's view the touch comes after the picture in one stack, a sibling of it, and no effect wraps the two")
@@ -62,7 +84,7 @@ struct WidgetPictureGuardTests {
     @Test("No word stands on the drawn widget: the only texts in its files are his pictures and what VoiceOver says")
     func noWordIsDrawn() throws {
         let files = try RepositorySources.swiftFiles(in: ["Widget/DrawnFigure"])
-        #expect(files.count == 9)
+        #expect(files.count == 10)
         for file in files {
             let texts: [String] = try Self.code(file.path).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { $0.contains(/\b(Text|Label)\(/) }
@@ -90,7 +112,7 @@ struct WidgetPictureGuardTests {
         let widget: String = try Self.code("Widget/DrawnFigure/DrawnFigureWidget.swift")
         let behind: String = WidgetPlaceholderGuardTests.text(
             of: widget, from: "SceneDrawnLightView(parameters: parameters, context: context(.backdrop), motion: picture.motion)",
-            to: "SceneDrawnLightView(parameters: parameters, context: context(.figure), motion: picture.motion)"
+            to: "SceneDrawnLightView(parameters: entry.scene.content.parameters, context: context(.figure), motion: motion)"
         )
         #expect(behind.contains(".environment(\\.sceneCoast, coast)"))
         #expect(widget.components(separatedBy: "\\.sceneCoast").count == 2, "given in one place")
