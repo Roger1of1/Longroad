@@ -286,6 +286,38 @@ and low where it had none. What they stumbled over became six rules, and the wor
 - **The walk says what it adds**, 100 steps a minute, not a new total for the day: "That brings today to about 8,300 steps" was believed by neither reader.
 - Checked against the code before it was written: the pause for travel is one day for each time zone, seven at most; "over a day" is 36 hours; the person is drawn as usual while the night is on its way, so no line calls him an outline.
 
+### 4.8 The end of a focus session (lane `claude/coast-focus-end`, 25 December)
+
+The rule of 4.5 had not reached the end of a focus session: the sheet opened on "Heart rate +6 bpm, Over your usual" and "After walks ≤ 5 min, Back to usual", and the Lock Screen said "Sat 95 min, HR a bit high, fast drop after walks". Focus is not
+the main feature, so what changed is one sentence and one row the pages already have: no new screen, no new layout.
+
+**What it says.** One sentence, made in one place (`FocusCostCalculator.sentence`, FocusSession 3.3.0) and the same on the end sheet, on the Lock Screen and the Dynamic Island, and in the Shortcuts reply. Lengths are those of 4.5, with a no-break space
+inside, so that none breaks over two lines.
+
+| session | English | Chinese |
+| --- | --- | --- |
+| reading: the reading minutes, the walks not in them | "You focused for {1h 35m}" | "专注了 {1 小时 35 分}" |
+| exercise: from start to end | "You worked out for {45 min}" | "运动了 {45 分钟}" |
+| under one minute | none; the Shortcuts reply is "Focus ended" | none; "专注结束" |
+
+**The sheet.** The card opens with the sentence as its headline, then the question, the five faces and Skip (or OK), as before. Under the card stands the closed row "See the numbers". In it, first: "We compare your heart rate in this session with what's
+normal for you when you sit still." Then rows, a name and its value:
+
+| row | value | under the value |
+| --- | --- | --- |
+| "Focused" | "{1h 35m}" | "In {4} stretches", "In one stretch" |
+| "Heart rate" | "{+8} bpm" | "Higher than what's normal for you", "About what's normal for you" |
+| "Back to normal after a walk" | "{5} min or less", "{7 min}", "{12} min or more"; "No walk yet", "Walk not finished", "Too soon to tell" | none |
+| "Worked out" | "{48 min}" | "Ended on its own", "Ended by you", "Stopped at the time limit" |
+
+Without a heart rate the length is the only fact, and the sentence has said it: no row.
+
+- **Rows, not the three columns of before:** a column is 90 pt wide on the smallest phone, too narrow for "5 min or less" and "Higher than what's normal for you"; that is where the signs and the clipped words came from.
+- **In sight when the sheet opens**, by arithmetic with the app's own fonts: header 64 pt, card 240, gap 12 and row 50 make 366 pt, of 480 on a 375 × 667 pt phone and 629 on a 402 × 874 one.
+- **What went:** the clauses about the heart and the walks with the limits only they used, the sentence's length budget, `SessionFactsRow`, and the redaction on the Lock Screen and in the Dynamic Island. That held back what the sentence said about the
+  heart, and it says nothing about it now. The sheet stays private: the numbers are in it.
+- **What stayed:** the four measures of spec 10.5 are computed, stored and exported as they were (the row shows three; the heart rate's rise over the session was never on the sheet), and the activity's field is still named `costSentence`.
+
 ## 5. The widget (lane `claude/coast-widget`, after section 3)
 
 1. First the coast as a still picture behind him in both sizes, small art, within the extension's memory limit.
