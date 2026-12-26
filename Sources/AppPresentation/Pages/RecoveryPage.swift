@@ -29,20 +29,50 @@ public enum RecoveryPage {
 
     // MARK: Against what
 
-    /// The week beside the usual, in words, and only where the week bears the headline out. The road can be held for some days, or stand
-    /// very steep because the heart ran fast at night, whatever the week's average is (`SlopeReadout.Conclusion`): then the line says that,
-    /// or simply what is read.
-    private static func line(_ reading: SlopeReadout, percent: Int?) -> CatalogLine {
-        let nights: CatalogLine.Value = .count(InsightsConstants.Series.rolling7Days)
+    /// Where the week stands beside the usual, as far as it bears the headline out. The road can be held for some days, or stand very steep
+    /// because the heart ran fast at night, whatever the week's average is (`SlopeReadout.Conclusion`).
+    private enum Standing {
+        case above, about, below, farBelow
+        /// Very steep, and the week itself is not below: the sleeping heart rate.
+        case fastHeart
+        /// The week says something else than the road.
+        case held
+    }
+
+    private static func standing(_ reading: SlopeReadout, percent: Int?) -> Standing {
         let isAbove: Bool = isBeyond(.above, reading, percent)
         let isBelow: Bool = isBeyond(.below, reading, percent)
         switch reading.tier {
-        case .go where isAbove: return CatalogLine("detail.slope.line.good \(CatalogLine.number)", nights)
-        case .steady where !isAbove && !isBelow && reading.bandWord != nil: return CatalogLine("detail.slope.line.normal \(CatalogLine.number)", nights)
-        case .care where isBelow: return CatalogLine("detail.slope.line.low \(CatalogLine.number)", nights)
-        case .recover where reading.bandWord == .below: return CatalogLine("detail.slope.line.veryLow \(CatalogLine.number)", nights)
-        case .recover: return CatalogLine("detail.slope.line.heartRate")
-        case .go, .steady, .care: return CatalogLine("detail.slope.line.nights \(CatalogLine.number)", nights)
+        case .go where isAbove: return .above
+        case .steady where !isAbove && !isBelow && reading.bandWord != nil: return .about
+        case .care where isBelow: return .below
+        case .recover: return reading.bandWord == .below ? .farBelow : .fastHeart
+        case .go, .steady, .care: return .held
+        }
+    }
+
+    /// The week beside the usual in words; where it does not bear the headline out, what does, or simply what is read.
+    private static func line(_ reading: SlopeReadout, percent: Int?) -> CatalogLine {
+        let nights: CatalogLine.Value = .count(InsightsConstants.Series.rolling7Days)
+        return switch standing(reading, percent: percent) {
+        case .above: CatalogLine("detail.slope.line.good \(CatalogLine.number)", nights)
+        case .about: CatalogLine("detail.slope.line.normal \(CatalogLine.number)", nights)
+        case .below: CatalogLine("detail.slope.line.low \(CatalogLine.number)", nights)
+        case .farBelow: CatalogLine("detail.slope.line.veryLow \(CatalogLine.number)", nights)
+        case .fastHeart: CatalogLine("detail.slope.line.heartRate")
+        case .held: CatalogLine("detail.slope.line.nights \(CatalogLine.number)", nights)
+        }
+    }
+
+    /// The same on its card in Details, in a few words ("Less rested than usual"): the card's name says which nights. Nil where the week does
+    /// not bear the word out; the page has the room to say why.
+    public static func cardLine(_ reading: SlopeReadout, percent: Int?) -> CatalogLine? {
+        switch standing(reading, percent: percent) {
+        case .above: CatalogLine("home.notebook.recovery.line.good")
+        case .about: CatalogLine("home.notebook.recovery.line.normal")
+        case .below: CatalogLine("home.notebook.recovery.line.low")
+        case .farBelow: CatalogLine("home.notebook.recovery.line.veryLow")
+        case .fastHeart, .held: nil
         }
     }
 

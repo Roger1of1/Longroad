@@ -48,6 +48,7 @@
     {"grid": [32, 32], "group": "icon", "name": "run", "origin": "focus", "scale": 0.8, "seeds": [520, 521, 522, 523, 524, 525, 526, 529, 530, 531], "strokes": 10, "targets": ["app"]},
     {"grid": [32, 32], "group": "icon", "name": "settings", "origin": "home", "scale": 0.8, "seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9], "strokes": 9, "targets": ["app"]},
     {"grid": [32, 32], "group": "icon", "name": "slope", "origin": "home", "scale": 0.8, "seeds": [11, 12, 13], "strokes": 4, "targets": ["app"]},
+    {"grid": [32, 32], "group": "icon", "name": "steps", "origin": "notes", "scale": 0.8, "seeds": [151, 152, 153, 154], "strokes": 4, "targets": ["app"]},
     {"grid": [32, 32], "group": "icon", "name": "tag", "origin": "onboarding", "scale": 0.8, "seeds": [341], "strokes": 2, "targets": ["app"]},
     {"grid": [40, 24], "group": "mark", "name": "tier-downhill", "origin": "home", "scale": 1.0, "seeds": [130, 140], "strokes": 2, "targets": ["app"]},
     {"grid": [40, 24], "group": "mark", "name": "tier-flat", "origin": "home", "scale": 1.0, "seeds": [130, 131], "strokes": 2, "targets": ["app"]},

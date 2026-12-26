@@ -63,6 +63,12 @@ public enum StepsPage {
         }
     }
 
+    /// The same on its card in Details, short enough for one line: "About 4,900 by bedtime, goal 8,000".
+    public static func cardLine(_ today: RoadReadout, goal: Int?) -> CatalogLine? {
+        guard let heading = today.heading, let goal else { return line(today, goal: goal) }
+        return CatalogLine("home.notebook.steps.line \(CatalogLine.text) \(CatalogLine.text)", .count(heading), .count(goal))
+    }
+
     // MARK: The bar
 
     /// The page's one drawing: a plain bar towards the goal, filled as far as today has come, with a mark where the day is heading. Both are

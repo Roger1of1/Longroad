@@ -3,13 +3,12 @@ import Testing
 @testable import AppPresentation
 
 /// Where a projection's end value goes (U-8): beside the line's end while the line keeps half the width, else over the end; the
-/// label always inside the frame, never cut. Widths are the Mac's at the default text size and larger, rounded (the hub's road
-/// card is about 329 pt inside on a 393-pt phone; "~25,000" in Reddit Mono 19 is about 80 pt, "约 25,000" about 100 pt). Pure
-/// types only: also built and run on Linux.
+/// label always inside the frame, never cut. Widths are the Mac's at the default text size and larger, rounded (a drawing 329 pt wide;
+/// "~25,000" in Reddit Mono 19 is about 80 pt, "约 25,000" about 100 pt). Pure types only: also built and run on Linux.
 @Suite("ProjectionLabelFit: beside or over the line's end, always inside")
 struct ProjectionLabelFitTests {
 
-    /// The hub's gap and end allowance.
+    /// The paper between the line's end and its label, and the room of the end's ring.
     private static let gap: Double = 10
     private static let allowance: Double = 6
 
@@ -74,19 +73,6 @@ struct ProjectionLabelFitTests {
             width: .infinity, labelWidth: .nan, referenceWidth: -4, gap: Self.gap, endAllowance: Self.allowance
         )
         #expect(infinite.placement == .above && infinite.plotWidth == 0 && infinite.labelRoom == 0)
-    }
-
-    @Test("A value beside the end near the plot's top grows the frame by what reaches over it; one in the middle does not")
-    func overhang() {
-        // The hub's plot at the default size: 64 pt, the value 25 pt tall, the end 5% down a 42-pt line area (centre about 7).
-        let high = ProjectionLabelFit.overhang(valueHeight: 25, centreY: 7, plotHeight: 64)
-        #expect(high.top == 5.5 && high.bottom == 0)
-        let middle = ProjectionLabelFit.overhang(valueHeight: 25, centreY: 30, plotHeight: 64)
-        #expect(middle.top == 0 && middle.bottom == 0)
-        let low = ProjectionLabelFit.overhang(valueHeight: 25, centreY: 60, plotHeight: 64)
-        #expect(low.top == 0 && low.bottom == 8.5)
-        let nothing = ProjectionLabelFit.overhang(valueHeight: .nan, centreY: .infinity, plotHeight: 64)
-        #expect(nothing.top == 0 && nothing.bottom == 0)
     }
 
     @Test("The reference number has five digits")

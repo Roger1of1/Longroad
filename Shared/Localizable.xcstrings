@@ -6972,6 +6972,60 @@
         }
       }
     },
+    "home.energy.next.high %@" : {
+      "comment" : "Energy's card in Details, the line under the word: what comes next and when",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High from about %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 %@ 起：充足"
+          }
+        }
+      }
+    },
+    "home.energy.next.low %@" : {
+      "comment" : "Energy's card in Details, the line under the word: what comes next and when",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low from about %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 %@ 起：偏低"
+          }
+        }
+      }
+    },
+    "home.energy.next.medium %@" : {
+      "comment" : "Energy's card in Details, the line under the word: what comes next and when",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium from about %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "约 %@ 起：一般"
+          }
+        }
+      }
+    },
     "home.energy.noted %@" : {
       "comment" : "Energy entry stamp: when the person answered How do you feel.",
       "extractionState" : "manual",
@@ -7615,6 +7669,60 @@
         }
       }
     },
+    "home.notebook.bodyAge.needs.cardioFitness" : {
+      "comment" : "Body age's card in Details while there is no number: what to do about it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk fast outside a few times"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在户外快走几次"
+          }
+        }
+      }
+    },
+    "home.notebook.bodyAge.needs.nights" : {
+      "comment" : "Body age's card in Details while there is no number: what to do about it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wear your watch to sleep for a week"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "戴着手表睡一周"
+          }
+        }
+      }
+    },
+    "home.notebook.bodyAge.needs.profile" : {
+      "comment" : "Body age's card in Details while there is no number: what to do about it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add your birthday and sex in Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去健康 app 里填生日和性别"
+          }
+        }
+      }
+    },
     "home.notebook.card.a11y %@ %@ %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7645,6 +7753,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@。%2$@"
+          }
+        }
+      }
+    },
+    "home.notebook.card.bodyAge" : {
+      "comment" : "Details, the Today tab: the first line of a reading's card, its name and the time it covers",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body age, updated weekly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体年龄，每周更新"
+          }
+        }
+      }
+    },
+    "home.notebook.card.energy" : {
+      "comment" : "Details, the Today tab: the first line of a reading's card, its name and the time it covers",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energy, now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精力，现在"
+          }
+        }
+      }
+    },
+    "home.notebook.card.road" : {
+      "comment" : "Details, the Today tab: the first line of a reading's card, its name and the time it covers",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps, today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步数，今天"
+          }
+        }
+      }
+    },
+    "home.notebook.card.slope %lld" : {
+      "comment" : "Details, the Today tab: the first line of a reading's card, its name and the time it covers",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovery, last %lld nights"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复，最近 %lld 晚"
           }
         }
       }
@@ -7751,24 +7931,6 @@
         }
       }
     },
-    "home.notebook.night.about %@" : {
-      "comment" : "Details, the card Last night: the usual night's hours (\"7 h 36\").",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About your usual %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "和平常的 %@差不多"
-          }
-        }
-      }
-    },
     "home.notebook.night.asleep %@" : {
       "comment" : "Details, the card Last night: the time asleep (\"5 h 50\").",
       "extractionState" : "manual",
@@ -7787,38 +7949,164 @@
         }
       }
     },
-    "home.notebook.night.less %@" : {
-      "comment" : "Details, the card Last night: the usual night's hours (\"7 h 36\").",
+    "home.notebook.night.better" : {
+      "comment" : "The card “Last night” in Details, under the hours asleep: why the person looks like a kid",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Less than your usual %@"
+            "value" : "A bit better than usual"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比平常的 %@少"
+            "value" : "比平常好一点"
           }
         }
       }
     },
-    "home.notebook.night.more %@" : {
-      "comment" : "Details, the card Last night: the usual night's hours (\"7 h 36\").",
+    "home.notebook.night.hardNights" : {
+      "comment" : "The card “Last night” in Details, under the hours asleep: why the person looks old",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "More than your usual %@"
+            "value" : "A few hard nights"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比平常的 %@多"
+            "value" : "这几晚没歇好"
+          }
+        }
+      }
+    },
+    "home.notebook.night.lateToBed" : {
+      "comment" : "The card “Last night” in Details, under the hours asleep: why the person looks old",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You went to bed late"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡得晚"
+          }
+        }
+      }
+    },
+    "home.notebook.night.movedLess" : {
+      "comment" : "The card “Last night” in Details, under the hours asleep: why the person looks old",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You moved less yesterday"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨天动得少"
+          }
+        }
+      }
+    },
+    "home.notebook.night.movedMore" : {
+      "comment" : "The card “Last night” in Details, under the hours asleep: why the person looks like a kid",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You moved more yesterday"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨天动得多"
+          }
+        }
+      }
+    },
+    "home.notebook.night.restedPoorly" : {
+      "comment" : "The card “Last night” in Details, under the hours asleep: why the person looks old",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You rested poorly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没歇好"
+          }
+        }
+      }
+    },
+    "home.notebook.night.restedWell" : {
+      "comment" : "The card “Last night” in Details, under the hours asleep: why the person looks like a kid",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You rested well"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歇得好"
+          }
+        }
+      }
+    },
+    "home.notebook.night.unwell" : {
+      "comment" : "The card “Last night” in Details, under the hours asleep: why the person looks old",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You said you're not feeling well"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你说身体不适"
+          }
+        }
+      }
+    },
+    "home.notebook.night.worse" : {
+      "comment" : "The card “Last night” in Details, under the hours asleep: why the person looks old",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bit worse than usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常差一点"
           }
         }
       }
@@ -7857,20 +8145,74 @@
         }
       }
     },
-    "home.notebook.recovery.goodNight" : {
-      "comment" : "Details, the recovery card's second line: the person is a kid after a good night while recovery is low or very low.",
+    "home.notebook.recovery.line.good" : {
+      "comment" : "Recovery's card in Details, under Good: the last seven nights beside the usual",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last night was good. Your week is still low."
+            "value" : "Better rested than usual"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨晚歇得好，但这几晚还是偏低。"
+            "value" : "比平常休息得好"
+          }
+        }
+      }
+    },
+    "home.notebook.recovery.line.low" : {
+      "comment" : "Recovery's card in Details, under Low: the last seven nights beside the usual",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less rested than usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不如平常"
+          }
+        }
+      }
+    },
+    "home.notebook.recovery.line.normal" : {
+      "comment" : "Recovery's card in Details, under Normal: the last seven nights beside the usual",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rested about as usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和平常差不多"
+          }
+        }
+      }
+    },
+    "home.notebook.recovery.line.veryLow" : {
+      "comment" : "Recovery's card in Details, under Very low: the last seven nights beside the usual",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Much less rested than usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常差很多"
           }
         }
       }
@@ -7892,42 +8234,6 @@
         }
       }
     },
-    "home.notebook.recovery.roughNight.good" : {
-      "comment" : "Details, the recovery card's second line: the person looks old after a rough night while recovery is good.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last night was rough. Your week is still good."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "昨晚没歇好，但这几晚还是很好。"
-          }
-        }
-      }
-    },
-    "home.notebook.recovery.roughNight.normal" : {
-      "comment" : "Details, the recovery card's second line: the person looks old after a rough night while recovery is normal.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last night was rough. Your week is still normal."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "昨晚没歇好，但这几晚还算正常。"
-          }
-        }
-      }
-    },
     "home.notebook.recovery.steady" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7941,6 +8247,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正常"
+          }
+        }
+      }
+    },
+    "home.notebook.steps.line %@ %@" : {
+      "comment" : "The steps' card in Details, under today's count: where today is heading, and the goal",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %1$@ by bedtime, goal %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡前大约 %1$@ 步，目标 %2$@"
           }
         }
       }
@@ -8200,76 +8524,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你"
-          }
-        }
-      }
-    },
-    "home.notebook.when.months" : {
-      "comment" : "On the body-age card in Details, after its name: the time it covers.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Past months"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近几个月"
-          }
-        }
-      }
-    },
-    "home.notebook.when.nights %lld" : {
-      "comment" : "On the recovery card in Details, after its name: the nights it covers.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last %lld nights"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近 %lld 晚"
-          }
-        }
-      }
-    },
-    "home.notebook.when.now" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Now"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在"
-          }
-        }
-      }
-    },
-    "home.notebook.when.today" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "So far today"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "到现在"
           }
         }
       }

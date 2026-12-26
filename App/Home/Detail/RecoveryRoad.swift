@@ -153,7 +153,7 @@ struct RecoveryRoadMark: View {
             .frame(width: side, height: side, alignment: .topLeading)
             // Where he stands high the picture's own air ends under the window's top edge.
             .background(NotebookColor.washBand.color)
-            .clipShape(.rect(cornerRadius: 10))
+            .clipShape(.rect(cornerRadius: 12))
             .accessibilityHidden(true)
     }
 }

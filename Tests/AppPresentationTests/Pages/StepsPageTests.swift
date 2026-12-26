@@ -109,6 +109,17 @@ struct StepsPageTests {
         #expect(PageWords.isWholeInChinese(StepsPage.answer(road: road, day: state.day)))
     }
 
+    /// On the card the two sentences of the page would break over two lines (25 December 2026, on the sample at 402 pt).
+    @Test("Its card in Details: where today leads and the goal in one short line, or whichever of the two there is")
+    func card() {
+        func card(_ heading: Int?, goal: Int?, _ language: CatalogText.Language = .english) -> String? {
+            StepsPage.cardLine(RoadReadout(position: 0.4, steps: 1_720, heading: heading), goal: goal).map { CatalogText.shared.words($0, language) }
+        }
+        #expect(card(4_900, goal: 8_000) == "About 4,900 by bedtime, goal 8,000")
+        #expect(card(4_900, goal: 8_000, .chinese) == "睡前大约 4,900 步，目标 8,000")
+        #expect(card(4_900, goal: nil) == "About 4,900 by bedtime" && card(nil, goal: 8_000) == "Your goal is 8,000" && card(nil, goal: nil) == nil)
+    }
+
     @Test("Nothing has come in: from where it comes, and where to look if it should have")
     func waiting() {
         let answer = StepsPage.answer(road: .waiting, day: Self.day(advice: Self.walk, withWalk: 7_400))

@@ -145,5 +145,11 @@ struct OneNameTests {
             #expect(try Self.value("home.entry.\(entry).label", language) == Self.value("home.notebook.name.\(name)", language), "\(entry)")
         }
         #expect(try Self.value("scene.notebook.button", language) == Self.value("home.notebook.title", language))
+        // Details' cards say the time a reading covers after its name.
+        for (card, name) in [("energy", "energy"), ("slope %lld", "slope"), ("road", "road"), ("bodyAge", "bodyAge")] {
+            let words: String = try Self.value("home.notebook.card.\(card)", language)
+            let expected: String = try Self.value("home.notebook.name.\(name)", language)
+            #expect(words.hasPrefix("\(expected)\(language == .english ? "," : "，")"), "\(words)")
+        }
     }
 }

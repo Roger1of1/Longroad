@@ -15,6 +15,8 @@ enum NotebookMark: String, CaseIterable, Sendable {
     case weatherCloudy = "weather-cloudy"
     case weatherRain = "weather-rain"
     case todaysRoad = "todays-road"
+    /// Two shoe prints: the steps' card in Details (D-UI-28).
+    case steps
     /// The open book: where a walk leads back to (`RoadTimer`). Until 25 December 2026 it stood for focus itself; `timer` does now.
     case focus
     case checkIn = "check-in"
