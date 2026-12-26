@@ -24,7 +24,7 @@ struct RoadDetailPage: View {
             PageHead(answer: StepsPage.answer(road: readouts.road, day: day(goal: goal)))
             if let goal, case .reading(let today) = readouts.road, let bar = StepsPage.bar(today, goal: goal) {
                 PageCard {
-                    StepsWay(bar: bar, heading: today.heading, goal: goal)
+                    StepsWay(bar: bar, heading: today.byBedtime, goal: goal)
                 }
             }
             NumbersFold {

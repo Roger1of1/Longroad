@@ -38,7 +38,9 @@ extension HomeReadouts {
             bodyAge: readouts.bodyAge(
                 drawn: drawn, isReadingHistory: scene.isReadingHistory, needsProfile: scene.needsProfile
             ) ?? .waiting(.notRead),
-            road: RoadReadout.make(parameters: parameters, stepsNow: detail?.stepsNow, projection: detail?.stepsProjection),
+            road: RoadReadout.make(
+                parameters: parameters, stepsNow: detail?.stepsNow, projection: detail?.stepsProjection, cap: detail?.stepCap
+            ),
             stamp: drawn?.generatedAt,
             firstRun: firstRun,
             isLoaded: readouts.isLoaded,
