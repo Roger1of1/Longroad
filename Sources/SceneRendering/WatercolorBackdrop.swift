@@ -308,15 +308,19 @@ struct WatercolorBackdrop: View {
         if let elapsed {
             let phase: Double = SkyLife.rainPhase(elapsed: elapsed)
             let step: CGFloat = SkyLife.rainStep * rect.height
-            let falling = SkyMotion(dx: drift.dx, dy: CGFloat(phase) * step, opacity: drift.opacity * (1 - phase))
-            let following = SkyMotion(dx: drift.dx, dy: CGFloat(phase - 1) * step, opacity: drift.opacity * phase)
+            let falling = SkyMotion(dy: CGFloat(phase) * step, opacity: drift.opacity * (1 - phase))
+            let following = SkyMotion(dy: CGFloat(phase - 1) * step, opacity: drift.opacity * phase)
+            // The two are added in a frame of their own that holds them as far as they slide, a step up and a step down, and it is the
+            // frame that sways: one as large as the picture would be a second whole layer to lay together each frame.
+            let sheet = CGRect(origin: CGPoint(x: 0, y: step), size: rect.size)
             ZStack(alignment: .topLeading) {
-                art(.rain, in: rect, isMirrored: piece.isMirrored, night: fallen, multiply: tint, motion: falling)
-                art(.rain, in: rect, isMirrored: piece.isMirrored, night: fallen, multiply: tint, motion: following)
+                art(.rain, in: sheet, isMirrored: piece.isMirrored, night: fallen, multiply: tint, motion: falling)
+                art(.rain, in: sheet, isMirrored: piece.isMirrored, night: fallen, multiply: tint, motion: following)
                     .blendMode(.plusLighter)
             }
-            .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
+            .frame(width: rect.width, height: rect.height + 2 * step, alignment: .topLeading)
             .compositingGroup()
+            .position(x: rect.midX + CGFloat(drift.dx), y: rect.midY)
         } else {
             art(.rain, in: rect, isMirrored: piece.isMirrored, night: fallen, multiply: tint)
         }

@@ -212,9 +212,9 @@ whose shoe slips further than it does today (`MAX_SLIP`).
 
 ## For the Mac round and the phone
 
-The Mac's own tests cover what Linux cannot: `SceneCoastTests` decodes every picture and draws four coasts in SwiftUI, whose colours must
-be the probe's (within 12 of 255) at five to seven places each; `BuildVariantGuardTests` and `tools/check-release-harness.sh` hold that
-no `coast*` file is in Release.
+The Mac's own tests cover what Linux cannot: `SceneCoastTests` decodes every picture and draws five coasts in SwiftUI, whose colours must
+be the probe's (within 12 of 255) at two to nine places each, the sky's pieces among them; `BuildVariantGuardTests` and
+`tools/check-release-harness.sh` hold that no `coast*` file is in Release.
 
 Look at, on the Mac's screenshots:
 

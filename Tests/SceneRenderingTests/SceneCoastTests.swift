@@ -30,13 +30,15 @@ struct SceneCoastTests {
         var size: CGSize { composition == .fullScreen ? CGSize(width: 402, height: 874) : CGSize(width: 402, height: 196) }
     }
 
-    /// The bay's sky high and low, the sea, the path, the grass's edge, the grass low down, and the right foot.
+    /// The bay's sky high and low, the sea, the path, the grass's edge, the grass low down, and the right foot; then the sky's piece (since
+    /// 26 December 2026): the sun's pale middle and its deeper edge, the rain's cloud and its veil, the fair cloud's white head and gray foot.
+    /// The two clouds are held while the night falls, when each takes as much of the night's paint as the sky at its own height.
     nonisolated private static let cases: [Case] = [
         Case(
             name: "Home, the level road by day", composition: .fullScreen, slope: .steady, weather: .clear, minute: 630,
             colours: [
                 (30, 40, 0xDCDDD6), (30, 440, 0xD4D6CD), (60, 555.5, 0xCCD4C8), (120, 645.5, 0xEDCA90), (300, 715.5, 0x567B58),
-                (200, 854, 0x355A52), (394, 866, 0x30554D),
+                (200, 854, 0x355A52), (394, 866, 0x30554D), (84.4, 318, 0xFDEEC8), (73, 302, 0xF9CB84),
             ]
         ),
         Case(
@@ -50,8 +52,12 @@ struct SceneCoastTests {
             name: "Home in the rain while the night falls", composition: .fullScreen, slope: .steady, weather: .rain, minute: 1125,
             colours: [
                 (30, 40, 0x4E5672), (30, 440, 0xA5ABB4), (60, 555.5, 0xA0A7B4), (120, 645.5, 0x8A7D69), (300, 715.5, 0x39493D),
-                (200, 854, 0x253433), (394, 866, 0x223230),
+                (200, 854, 0x253433), (394, 866, 0x223230), (48, 321, 0x555F78), (76, 345, 0x9A9DAC),
             ]
+        ),
+        Case(
+            name: "Home under a fair cloud while the night falls", composition: .fullScreen, slope: .steady, weather: .cloudy, minute: 1125,
+            colours: [(52, 314, 0xDBCFCA), (74, 344, 0x8A8D9A)]
         ),
         Case(
             name: "the top of a page while the night falls", composition: .closeRoad, slope: .care, weather: .clear, minute: 1125,
@@ -88,19 +94,21 @@ struct SceneCoastTests {
     }
 
     /// The bay's sky high and low and its water, the dunes, the path, and the grass at the picture's foot; on the medium widget's hill the
-    /// sun's middle too, which stands clear of the path's grass.
+    /// sun too, which stands clear of the path's grass, and in the small one's rain the cloud. The sun is told from the bare sky by the deeper
+    /// edge round its pale middle, 57 of 255 apart from it, and the cloud by the night's light on it, 37 apart.
     nonisolated private static let widgets: [WidgetCase] = [
         WidgetCase(
             canvas: .systemMedium, slope: .care, position: 0.62, weather: .clear, minute: 720,
             colours: [
                 (40, 24, 0xF7E5C8), (60, 62, 0xFDE6C6), (60, 95, 0xDADACE), (40, 125, 0x92A47E), (60, 133, 0xDFC48A), (300, 150, 0x31564E),
-                (20, 164, 0x345B52), (262, 56, 0xE8BD67),
+                (20, 164, 0x345B52), (262, 56, 0xFDEEC8), (270, 47, 0xF9CD88),
             ]
         ),
         WidgetCase(
             canvas: .systemSmall, slope: .recover, position: 0.3, weather: .rain, minute: 1_380,
             colours: [
                 (20, 20, 0x495572), (110, 60, 0x3F475D), (12, 96, 0x2B3853), (80, 109.4, 0x2C3241), (20, 141, 0x635236), (150, 150, 0x16241F),
+                (142, 74, 0x5B667F),
             ]
         ),
         WidgetCase(
