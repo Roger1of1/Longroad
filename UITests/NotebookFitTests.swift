@@ -23,11 +23,13 @@ import XCTest
 ///   16 pt from its edges: the 8b45bab5 round found that shadow, and the page groupings it widened, on every page.
 /// - **Sizes:** at 320 pt the smallest (xSmall), the default, xLarge, xxLarge, xxxLarge, AX1, AX3 and AX5 (`zoomedSizes`); at the
 ///   simulator's own width the smallest, the default, xxxLarge and AX5 (`nativeSizes`).
-/// - **Pages:** the hub's Today and Last 7 days tabs on the old-timer's day (all four rows of the ledger, the heads on the
-///   card), the "You today" page, Energy, Steps, Recovery, Body age, and Body age while it is early.
+/// - **Pages:** the hub's Today and Last 7 days tabs on the old-timer's day (all four rows of the ledger), the "You today" page,
+///   Energy, Steps, Recovery, Body age, and Body age while it is early; each page as it opens and then with "See the numbers" open,
+///   where its charts, rows and ranges are (D-UI-28, 25 December 2026). They are the classic Home's sheets; the scene Home's, with their
+///   own margins, are checked at two sizes (`testTheSceneHomesSheetsFit`).
 /// - **Languages:** English on every page; Chinese too on the two pages Roger named (the hub's tabs and "You today"), whose
 ///   weekday stamps and day letters are wider in Chinese. Roger's full check (`--full-audit`, `DV_FULL_AUDIT=1`) adds Chinese
-///   on the other pages. About 108 launches in the main pass (72 at 320 pt, 36 at 402), about 170 in the full check; 36 on the
+///   on the other pages. About 118 launches in the main pass (82 at 320 pt, 36 at 402), about 190 in the full check; 46 on the
 ///   Pro Max.
 /// - **Pictures:** with `DV_FIT_SHOTS=1` (the Pro Max pass) each page's top at the default size and at AX5 is attached
 ///   (`fit_<page>_<language>_<size>_<width>pt`), so Roger sees the widest phone too.
@@ -75,6 +77,8 @@ final class NotebookFitTests: XCTestCase {
 
     /// The zoomed layout's width (`LaunchScenario.zoomedLayout`'s 320).
     private static let layoutWidth: CGFloat = 320
+    /// What the app is launched with besides: the scene Home's, in the test of its sheets.
+    private var arguments: [String] = []
     /// Whether the app now running is laid out 320 pt wide (set by `launch`); else the window is the layout.
     private var zoomed: Bool = true
     /// How far past the layout's edge an element may reach (frames are fractional; a card's drawn edge is not an element).
@@ -89,38 +93,21 @@ final class NotebookFitTests: XCTestCase {
 
     // MARK: - The pages
 
-    /// The hub's two tabs: Today (the cards, the heads on "You today"), then Last 7 days (the ledger: its columns, its rows'
-    /// names over the columns, or a list, by the width).
+    /// The hub's two tabs: Today (the cards), then Last 7 days (the ledger: its columns, its rows' names over the columns, or a list,
+    /// by the width).
     @MainActor
     func testNotebookTabsFit() {
         continueAfterFailure = true
         for width in Self.widths {
             for language in ["en", "zh-Hans"] {
                 for size in width.sizes {
-                    let name = "\(language), \(width.name), \(size.name)"
-                    let app = launch(.homeOldTimer, screen: "notebook", language: language, size: size.category, width: width)
-                    let today = AppLaunch.element(AccessibilityID.Notebook.card("figureAge"), in: app)
-                    if today.waitForExistence(timeout: AppLaunch.timeout) {
-                        picture(app, page: "notebook-today", language: language, size: size)
-                        check(app, sheet: AccessibilityID.Notebook.sheet, page: "Notebook, Today", name: name)
-                        let tab = AppLaunch.element(AccessibilityID.Notebook.tab("week"), in: app)
-                        tab.tap()
-                        if AppLaunch.element(AccessibilityID.Notebook.week, in: app).waitForExistence(timeout: AppLaunch.timeout) {
-                            picture(app, page: "notebook-week", language: language, size: size)
-                            check(app, sheet: AccessibilityID.Notebook.sheet, page: "Notebook, Last 7 days", name: name)
-                        } else {
-                            XCTFail("\(name): the Last 7 days tab did not open")
-                        }
-                    } else {
-                        XCTFail("\(name): the Notebook did not open on Today with the \"You today\" card")
-                    }
-                    app.terminate()
+                    checkTabs(language: language, size: size, width: width)
                 }
             }
         }
     }
 
-    /// "You today": the last seven days' heads in one row while their columns hold them, else four over three.
+    /// "You today": the last seven nights, a bar each with the head of its morning.
     @MainActor
     func testYouTodayPageFits() {
         continueAfterFailure = true
@@ -136,7 +123,7 @@ final class NotebookFitTests: XCTestCase {
         }
     }
 
-    /// Energy, Steps and Recovery (the tier cells two by two, or one a line when two do not fit).
+    /// Energy (the rest of the day over its skies, in rows at the accessibility sizes), Steps and Recovery.
     @MainActor
     func testMetricPagesFit() {
         continueAfterFailure = true
@@ -180,6 +167,34 @@ final class NotebookFitTests: XCTestCase {
         }
     }
 
+    /// The same sheets as the scene Home opens them (D-UI-30, 26 December 2026): Details under the day's sentence, and the pages, with one margin
+    /// on both sides and the row that names them. On the narrowest layout, at the default size and the largest; their pieces are the ones the
+    /// tests above take through every size.
+    @MainActor
+    func testTheSceneHomesSheetsFit() {
+        continueAfterFailure = true
+        arguments = LaunchScenario.sceneHomeArguments
+        let pages: [(screen: String, anchor: String, page: String)] = [
+            ("detailFigureAge", AccessibilityID.Detail.figureAgeWeek, "You today"),
+            ("detailWeather", AccessibilityID.Detail.page("weather"), "Energy"),
+            ("detailSlope", AccessibilityID.Detail.page("slope"), "Recovery"),
+            ("detailBodyAge", AccessibilityID.Detail.bodyAgeValue, "Body age"),
+        ]
+        for width in Self.widths.prefix(1) {
+            for language in otherPagesLanguages {
+                for size in [Self.standard, Self.largest] {
+                    checkTabs(language: language, size: size, width: width)
+                    for page in pages {
+                        checkPage(
+                            .homeOldTimer, screen: page.screen, anchor: page.anchor, page: "\(page.page), from the scene Home",
+                            language: language, size: size, width: width
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     /// English, and Chinese too in Roger's full check.
     private var otherPagesLanguages: [String] {
         Self.runsFullCheck ? ["en", "zh-Hans"] : ["en"]
@@ -192,12 +207,42 @@ final class NotebookFitTests: XCTestCase {
         _ scenario: LaunchScenario.Scenario, screen: String, language: String, size: String, width: Width
     ) -> XCUIApplication {
         var launched = LaunchScenario(scenario, language: language, contentSize: size, appearance: .light, screen: screen)
-        launched.extraArguments = width.zoomed ? LaunchScenario.zoomedLayout : []
+        launched.extraArguments = arguments + (width.zoomed ? LaunchScenario.zoomedLayout : [])
         zoomed = width.zoomed
         return AppLaunch.launch(launched)
     }
 
-    /// One detail page: launched straight onto it, then checked from its top to its foot.
+    /// The hub's two tabs, launched straight onto Today.
+    @MainActor
+    private func checkTabs(language: String, size: Size, width: Width) {
+        let name = "\(language), \(width.name), \(size.name)"
+        let app = launch(.homeOldTimer, screen: "notebook", language: language, size: size.category, width: width)
+        let today = AppLaunch.element(AccessibilityID.Notebook.card("figureAge"), in: app)
+        if today.waitForExistence(timeout: AppLaunch.timeout) {
+            picture(app, page: "notebook-today", language: language, size: size)
+            check(app, sheet: AccessibilityID.Notebook.sheet, page: "Notebook, Today", name: name)
+            let tab = AppLaunch.element(AccessibilityID.Notebook.tab("week"), in: app)
+            if !tab.isHittable {
+                // At the accessibility sizes the scene Home's tabs scroll with the page, which stands at its foot now: back up to them.
+                let window: CGRect = app.frame
+                let area = CGRect(x: window.minX, y: window.minY + window.height * 0.35, width: window.width, height: window.height * 0.6)
+                ScrollIntoView.reveal(tab, in: app, area: area)
+            }
+            tab.tap()
+            if AppLaunch.element(AccessibilityID.Notebook.week, in: app).waitForExistence(timeout: AppLaunch.timeout) {
+                picture(app, page: "notebook-week", language: language, size: size)
+                check(app, sheet: AccessibilityID.Notebook.sheet, page: "Notebook, Last 7 days", name: name)
+            } else {
+                XCTFail("\(name): the Last 7 days tab did not open")
+            }
+        } else {
+            XCTFail("\(name): the Notebook did not open on Today with last night's card")
+        }
+        app.terminate()
+    }
+
+    /// One detail page: launched straight onto it and checked from its top to its foot, where "See the numbers" stands; then that is opened
+    /// and what comes out of it is checked down to the new foot.
     @MainActor
     private func checkPage(
         _ scenario: LaunchScenario.Scenario, screen: String, anchor: String, page: String, language: String, size: Size,
@@ -210,6 +255,13 @@ final class NotebookFitTests: XCTestCase {
                 picture(app, page: pictureName, language: language, size: size)
             }
             check(app, sheet: AccessibilityID.Detail.sheet, page: page, name: name)
+            let numbers = AppLaunch.reveal(AccessibilityID.Detail.numbers, in: app)
+            if numbers.exists, numbers.isHittable {
+                numbers.tap()
+                check(app, sheet: AccessibilityID.Detail.sheet, page: "\(page), the numbers", name: name)
+            } else {
+                XCTFail("\(name): the \(page) page does not end with \"See the numbers\"")
+            }
         } else {
             XCTFail("\(name): the \(page) page did not open")
         }

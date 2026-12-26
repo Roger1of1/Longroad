@@ -20,10 +20,10 @@ sil() {  # sil <module> <srcdir> <label> <defines...>
     echo "== SIL $module $label"
     "$SW" "${flags[@]}" -module-name "$module" "$@" "$dir"/*.swift > "$LOG/sil-$module-$label.log" 2>&1
     local rc=$?
-    grep -E '^/.*(error|warning):' "$LOG/sil-$module-$label.log" | sort -u
+    grep -E "$DIAG.*(error|warning):" "$LOG/sil-$module-$label.log" | sort -u
     local errors warnings
-    errors=$(grep -cE '^(/|<unknown>).*error:' "$LOG/sil-$module-$label.log")
-    warnings=$(grep -cE '^(/|<unknown>).*warning:' "$LOG/sil-$module-$label.log")
+    errors=$(grep -cE "$DIAG.*error:" "$LOG/sil-$module-$label.log")
+    warnings=$(grep -cE "$DIAG.*warning:" "$LOG/sil-$module-$label.log")
     echo "   rc=$rc errors=$errors warnings=$warnings"
     # A warning fails the step too: the bar is zero warnings, and swiftc exits 0 with warnings.
     [ "$rc" = 0 ] && [ "$errors" = 0 ] && [ "$warnings" = 0 ]
@@ -53,9 +53,9 @@ if [ "$which" = all ] || [ "$which" = packages ]; then
         "$SW" -emit-sil -wmo -o /dev/null -parse-as-library -swift-version 6 -I "$M" -module-name "$pkg" \
             $(find "$WT/Sources/$pkg" -name '*.swift' | sort) "${extra[@]}" > "$LOG/sil-$pkg.log" 2>&1
         rc=$?
-        grep -E '^/.*(error|warning):' "$LOG/sil-$pkg.log" | sort -u
-        errors=$(grep -cE '^(/|<unknown>).*error:' "$LOG/sil-$pkg.log")
-        warnings=$(grep -cE '^(/|<unknown>).*warning:' "$LOG/sil-$pkg.log")
+        grep -E "$DIAG.*(error|warning):" "$LOG/sil-$pkg.log" | sort -u
+        errors=$(grep -cE "$DIAG.*error:" "$LOG/sil-$pkg.log")
+        warnings=$(grep -cE "$DIAG.*warning:" "$LOG/sil-$pkg.log")
         echo "   rc=$rc errors=$errors warnings=$warnings"
         [ "$rc" = 0 ] && [ "$errors" = 0 ] && [ "$warnings" = 0 ] || status=1
     done
@@ -81,9 +81,9 @@ if [ "$which" = tests ]; then
             -Xfrontend -import-module -Xfrontend AppleFoundation -Xfrontend -import-module -Xfrontend Security \
             $(find "$dir" -name '*.swift' | sort) "${extra[@]}" > "$LOG/sil-$name.log" 2>&1
         rc=$?
-        grep -E '^(/|<unknown>).*(error|warning):' "$LOG/sil-$name.log" | sort -u
-        errors=$(grep -cE '^(/|<unknown>).*error:' "$LOG/sil-$name.log")
-        warnings=$(grep -cE '^(/|<unknown>).*warning:' "$LOG/sil-$name.log")
+        grep -E "$DIAG.*(error|warning):" "$LOG/sil-$name.log" | sort -u
+        errors=$(grep -cE "$DIAG.*error:" "$LOG/sil-$name.log")
+        warnings=$(grep -cE "$DIAG.*warning:" "$LOG/sil-$name.log")
         echo "   rc=$rc errors=$errors warnings=$warnings"
         [ "$rc" = 0 ] && [ "$errors" = 0 ] && [ "$warnings" = 0 ] || status=1
     done

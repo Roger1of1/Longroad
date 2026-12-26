@@ -7,6 +7,9 @@ import VitalsCore
 /// 判定都在这里（有单测），视图只排版。打开时读今天最后一条打卡与进行中的那段不适；同一时刻只做一件事（做的时候再点不调端口）。
 /// 失败只在页面上说一句（`failure`），下一次操作开始时清掉。The exposure (what Home's picture showed when the sheet opened, LP6
 /// protocol section 3) is given at creation and stored with every check-in recorded from this sheet.
+///
+/// Two sheets stand on it since 26 December 2026 (D-UI-30): the full one with the energy and Save (`CheckInSheet`; the Energy page's link,
+/// the classic Home), and the scene Home's quick note, where one touch on a face keeps it (`keep(feel:)`).
 @Observable @MainActor
 public final class CheckInModel {
 
@@ -56,13 +59,38 @@ public final class CheckInModel {
         return true
     }
 
+    /// The face that is ringed in the quick note: the one just touched, else the last one of today.
+    public var ringed: Int? { feel ?? latestToday?.feel }
+
+    /// One touch on a face of the quick note (D-UI-30, 26 December 2026): the feeling alone is kept at once, without Save, and without an
+    /// energy, which that sheet does not ask for. A later touch, the same day too, is another check-in, as from the full sheet. True once
+    /// it is kept: the view then closes. Where it could not be kept the ring goes back to where it was, and the sheet says so (`failure`).
+    @discardableResult
+    public func keep(feel touched: Int) async -> Bool {
+        guard !isWorking else { return false }
+        feel = touched
+        energy = nil
+        let isKept: Bool = await record()
+        if !isKept { feel = nil }
+        return isKept
+    }
+
+    /// A touch on the row 「身体不适」: 没标 → 从今天起标；标着 → 好些了。
+    public func toggleUnwell() async {
+        if unwell == nil {
+            await markUnwell()
+        } else {
+            await markBetter()
+        }
+    }
+
     /// 从今天起标「身体不适」。已经有进行中的一段时不重复开。
     public func markUnwell() async {
         guard unwell == nil else { return }
         await changeTag { port in try await port.beginUnwell() }
     }
 
-    /// 「好些了」：进行中的那段结束在今天。
+    /// "I feel better": the mark ends on the day before (`CheckInPort.endUnwell(id:)`).
     public func markBetter() async {
         guard let id = unwell?.id else { return }
         await changeTag { port in try await port.endUnwell(id: id) }

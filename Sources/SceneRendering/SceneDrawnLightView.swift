@@ -8,6 +8,11 @@ import SwiftUI
 /// loop's 60 timer lanes together looked to be more than WidgetKit's renderer draws, so where the prototype plays a clip it draws
 /// this picture instead: the painted scene's layout and art, each piece plain, and nothing over the figure.
 ///
+/// - **The coast** (since 25 December 2026; D-UI-27): where the environment carries one (`sceneCoast`; the widget's is its own small
+///   set), the bay with its own sky, the dunes, the path and the grass stand behind him in place of the sky's wash and the hill
+///   (`SceneDrawnLightCoast`), at rest, with the scene Home's soft pool of shadow on the path (`WatercolorPathShadow`) and, where the
+///   road is not known, its dashes: also for a day not known at all, on which he waits in the pale light. One ink is drawn as before, and so
+///   is everything where there is no coast:
 /// - **The sky** (the watercolour's since 4 December 2026; Roger: "完全没有显示天气的效果"; until then a plain gradient in the
 ///   picture's sky colours and no piece): the sky's wash for the weather and the sky's piece (the sun or the moon, the cloud, the
 ///   rain) where the painted scene puts it (`WatercolorSky`: in the half of the sky the figure is not in), each one plain picture.
@@ -50,6 +55,8 @@ public struct SceneDrawnLightView: View {
     @Environment(\.copyLanguage) private var language
     /// The body the pool of shadow is the rig's still of (`SceneFigureBody`; nil, the reference): the widget names the clip's age.
     @Environment(\.sceneFigureBody) private var sceneFigureBody
+    /// The coast behind him; nil, the painted sky's wash and hill.
+    @Environment(\.sceneCoast) private var sceneCoast
 
     public init(parameters: SceneParameters, context: SceneRenderContext, motion: SceneDrawnFigure.Motion) {
         self.parameters = parameters
@@ -76,6 +83,10 @@ public struct SceneDrawnLightView: View {
                         daylight: context.daylight, dark: appearance.paper.relativeLuminance < 0.5,
                         shadow: Self.shadow(
                             parameters: parameters, layout: layout, palette: palette, daylight: context.daylight, body: figureBody
+                        ),
+                        coast: SceneDrawnLightCoast(
+                            sceneCoast, behind: parameters, layout: layout, daylight: context.daylight,
+                            monochrome: context.drawsMonochrome
                         )
                     )
                 }
@@ -109,15 +120,18 @@ public struct SceneDrawnLightView: View {
     /// The pool of shadow under the figure standing at `parameters.position`, as the painted scene lays one under a drawn figure
     /// (`WatercolorFigureLayer`): the rig's still pose of `body` (nil: the reference) on the layout's slope, lit by the picture's
     /// light (`WatercolorSceneView.ground`, the sky's piece on the side the layout puts it), at the body's scale; nil where the
-    /// painted scene lays none (no painted ground: one ink, a dashed ground; a sketched figure).
+    /// painted scene lays none (no painted ground: one ink, a dashed ground; a sketched figure). On the living widget he has one on every
+    /// road, a road not known too: he is the drawn person there, never a sketch.
     static func shadow(
         parameters: SceneParameters, layout: PlaceholderLayout, palette: PlaceholderPalette, daylight: SceneDaylight,
         body: FigureBody?
     ) -> SceneDrawnLightShadow? {
         let side: Double = Double(layout.weatherPlace(figureAt: parameters.position).side)
-        guard let light = WatercolorSceneView.ground(
+        let painted: FigureGroundShadow.Light? = WatercolorSceneView.ground(
             parameters: parameters, layout: layout, palette: palette, daylight: daylight, placeBlend: side
-        ) else { return nil }
+        )
+        guard let light = painted ?? livingLight(parameters: parameters, layout: layout, palette: palette, daylight: daylight, side: side)
+        else { return nil }
         let source: any FigurePoseSource = body.map { FigurePoseSources.source(for: $0) } ?? FigurePoseSources.current
         let slope: Double = layout.figureSlopeDegrees
         let pose: FigurePose = source.pose(for: FigurePoseRequest(parameters: parameters, slopeDegrees: slope, time: nil))
@@ -128,6 +142,15 @@ public struct SceneDrawnLightView: View {
             layout, at: parameters.position, bodyScale: FigureBodyFit.scale(of: body)
         )
         return SceneDrawnLightShadow(pool: pool, placement: placement)
+    }
+
+    /// The light the living widget's pool lies in where the painted scene lays none; nil in one ink and in every other composition.
+    private static func livingLight(
+        parameters: SceneParameters, layout: PlaceholderLayout, palette: PlaceholderPalette, daylight: SceneDaylight, side: Double
+    ) -> FigureGroundShadow.Light? {
+        guard layout.composition == .living, palette.skyTop != nil else { return nil }
+        let weather: Weather? = parameters.sketch.contains(.emptySky) ? nil : parameters.weather
+        return FigureGroundShadow.Light(side: side, glow: daylight.glow, night: daylight.night, weather: weather)
     }
 
     /// Where the loop is drawn (points): `motion`'s picture placed as the still is (its origin pixel on the figure's ground point
@@ -168,7 +191,7 @@ struct SceneDrawnLightShadow: Sendable, Equatable {
 
 /// The light picture's backdrop, back to front: the sky, the ground with the pool of shadow on it, and the sky's piece, each piece
 /// of art one plain picture (no blend, no group; the hill's wash masked to the ground, a still mask under the figure, never over
-/// it).
+/// it). On the coast the sky's piece stands behind the ground, and nothing is masked.
 struct SceneDrawnLightBackdrop: View {
     let layout: PlaceholderLayout
     let palette: PlaceholderPalette
@@ -181,23 +204,47 @@ struct SceneDrawnLightBackdrop: View {
     let dark: Bool
     /// The pool of shadow under the figure (`SceneDrawnLightView.shadow`), or nil: none.
     var shadow: SceneDrawnLightShadow? = nil
+    /// The coast in place of the sky's wash and the hill, or nil.
+    var coast: SceneDrawnLightCoast? = nil
 
     var body: some View {
         let size: CGSize = layout.size
         ZStack(alignment: .topLeading) {
-            sky
-            if layout.showsGround {
-                hill
-                if let shadow {
-                    pool(shadow)
+            if let coast {
+                onTheCoast(coast)
+            } else {
+                sky
+                if layout.showsGround {
+                    hill
+                    if let shadow {
+                        pool(shadow)
+                    }
+                    lines
                 }
-                lines
-            }
-            if let weather = visibleWeather {
-                pieces(weather)
+                if let weather = visibleWeather {
+                    pieces(weather)
+                }
             }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
+    }
+
+    /// The scene Home's order (`WatercolorCoast`), all of it behind him: the grass too, which stands before him there.
+    @ViewBuilder
+    private func onTheCoast(_ coast: SceneDrawnLightCoast) -> some View {
+        coast.bay
+        if let weather = visibleWeather {
+            pieces(weather)
+        }
+        coast.dunes
+        coast.path
+        if let dashes = coast.dashes {
+            ground(SceneColor(hex: dashes.ink), opacity: dashes.strength)
+        }
+        if let shadow {
+            WatercolorPathShadow(pool: shadow.pool.onPath, placement: shadow.placement, layout: layout)
+        }
+        coast.grass
     }
 
     /// One ink (the palette paints no sky colour at all).
@@ -287,13 +334,25 @@ struct SceneDrawnLightBackdrop: View {
         )
     }
 
-    /// The ground line in pencil (ink in one ink, dashed in a sketch) and the projection's dashes and end dot, as the painted
-    /// scene draws them (`WatercolorBackdrop`).
+    /// The ground line and the projection's dashes and end dot, as the painted scene draws them (`WatercolorBackdrop`).
     private var lines: some View {
-        let dashed: Bool = parameters.sketch.contains(.dashedGround)
+        ZStack(alignment: .topLeading) {
+            groundLine
+            if let projected = parameters.projectedPosition {
+                projection(to: projected)
+            }
+        }
+    }
+
+    /// The ground line in pencil (ink in one ink, dashed in a sketch).
+    private var groundLine: some View {
         let pencil: SceneColor = palette.paintsWash ? WatercolorArt.Daylight.pencil(daylight) : WatercolorArt.pencil(dark: dark)
-        let color: SceneColor = monochrome ? palette.line : pencil
-        let opacity: Double = palette.lineOpacity * (monochrome ? 1 : WatercolorArt.pencilOpacity)
+        return ground(monochrome ? palette.line : pencil, opacity: palette.lineOpacity * (monochrome ? 1 : WatercolorArt.pencilOpacity))
+    }
+
+    /// The line he walks on, dashed where the road is not known.
+    private func ground(_ color: SceneColor, opacity: Double) -> some View {
+        let dashed: Bool = parameters.sketch.contains(.dashedGround)
         let plainWidth: CGFloat = monochrome ? SceneTheme.strokeWidth : WatercolorArt.pencilWidth
         let width: CGFloat = dashed ? SceneTheme.sketchStrokeWidth : plainWidth
         let style = StrokeStyle(
@@ -301,13 +360,7 @@ struct SceneDrawnLightBackdrop: View {
         )
         var ground = Path()
         ground.addLines(layout.groundPolyline)
-        return ZStack(alignment: .topLeading) {
-            ground
-                .stroke(color.color.opacity(opacity), style: style)
-            if let projected = parameters.projectedPosition {
-                projection(to: projected)
-            }
-        }
+        return ground.stroke(color.color.opacity(opacity), style: style)
     }
 
     /// The projection's dashes from u to û, lifted off the line, and their end dot (`PlaceholderLayout.projectionSegment`).
@@ -330,9 +383,11 @@ struct SceneDrawnLightBackdrop: View {
 
     // MARK: - The sky's piece
 
-    /// The sky's pieces for `weather`, back to front, where the painted scene puts them (`WatercolorSky`).
+    /// The sky's pieces for `weather`, back to front (`WatercolorSky`), clear of the grass along the coast's path.
     private func pieces(_ weather: Weather) -> some View {
-        let pieces: [SkyPiece] = WatercolorSky.pieces(weather, in: layout, figureAt: parameters.position)
+        let pieces: [SkyPiece] = WatercolorSky.pieces(
+            weather, in: layout, at: layout.weatherPlaceOverGrass(figureAt: parameters.position)
+        )
         return ZStack(alignment: .topLeading) {
             ForEach(pieces.indices, id: \.self) { index in
                 piece(pieces[index])
@@ -354,19 +409,19 @@ struct SceneDrawnLightBackdrop: View {
             }
         case .moon:
             if daylight.moon > 0 {
-                art(.moon, in: piece.rect, night: false)
+                art(.moon, in: piece.rect, night: true)
                     .opacity(daylight.moon)
             }
-        case .cloud, .rain:
-            art(piece.art, in: piece.rect, night: night)
+        case .cloud, .rainCloud, .rain:
+            art(piece.art, in: piece.rect, isMirrored: piece.isMirrored, night: night)
         }
     }
 
-    /// One piece's art in `rect`: its picture (the night's where `night`; the sun and the moon have one each, as in the painted
-    /// scene), and in one ink an ink silhouette of the appearance's art.
+    /// One piece's art in `rect`, turned over left for right if `isMirrored`: its picture (the night's where `night`), and in one ink an
+    /// ink silhouette of the appearance's art, the moon's always the night's (`WatercolorBackdrop`).
     @ViewBuilder
-    private func art(_ art: SkyPiece.Art, in rect: CGRect, night: Bool) -> some View {
-        if let image = WatercolorArt.image(art.rawValue, dark: monochrome ? dark : night) {
+    private func art(_ art: SkyPiece.Art, in rect: CGRect, isMirrored: Bool = false, night: Bool) -> some View {
+        if let image = WatercolorArt.image(art.rawValue, dark: monochrome ? dark || art == .moon : night) {
             let picture = Image(decorative: image, scale: 1).resizable()
             Group {
                 if monochrome {
@@ -378,6 +433,7 @@ struct SceneDrawnLightBackdrop: View {
                 }
             }
             .frame(width: rect.width, height: rect.height)
+            .scaleEffect(x: isMirrored ? -1 : 1)
             .position(x: rect.midX, y: rect.midY)
         }
     }

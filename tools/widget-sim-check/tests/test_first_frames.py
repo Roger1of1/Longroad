@@ -161,7 +161,7 @@ class Steps(unittest.TestCase):
         text = "\n".join([
             "[widget-sim] step 01: home", "[widget-sim] SCREEN 402 874 3.0 1206 2622",
             "[widget-sim] TAPPED prototype 1764200000123", "[widget-sim] FIRST prototype 0 140",
-            "[widget-sim] FIRSTRECT prototype 28 78 170 170", "[widget-sim] FIRSTRECT motion-test unknown",
+            "[widget-sim] FIRSTRECT prototype 28 78 170 170", "[widget-sim] FIRSTRECT touch-test unknown",
             "noise FIRSTRECT other 1 2 3 4",
         ])
         scale, rects = ff.steps(text)
@@ -171,15 +171,15 @@ class Steps(unittest.TestCase):
     def test_the_screenshots_names(self):
         folder = Path(tempfile.mkdtemp(prefix="first-frames-names-"))
         self.addCleanup(shutil.rmtree, folder, True)
-        for name in ("widget_sim_first_motion-test_01_390ms.png", "widget_sim_first_motion-test_00_120ms.png",
-                     "widget_sim_first_motion-test_01_390ms.bmp", "widget_sim_first_prototype_00_95ms.png",
+        for name in ("widget_sim_first_touch-test_01_390ms.png", "widget_sim_first_touch-test_00_120ms.png",
+                     "widget_sim_first_touch-test_01_390ms.bmp", "widget_sim_first_prototype_00_95ms.png",
                      "widget_sim_05_gallery.png", "widget_sim_first_prototype_xx_1ms.png"):
             (folder / name).write_bytes(b"")
         films = ff.filmed(folder)
-        self.assertEqual(sorted(films), ["motion-test", "prototype"])
-        self.assertEqual([(n, ms, p.name) for n, ms, p in films["motion-test"]],
-                         [(0, 120, "widget_sim_first_motion-test_00_120ms.png"),
-                          (1, 390, "widget_sim_first_motion-test_01_390ms.bmp")])
+        self.assertEqual(sorted(films), ["prototype", "touch-test"])
+        self.assertEqual([(n, ms, p.name) for n, ms, p in films["touch-test"]],
+                         [(0, 120, "widget_sim_first_touch-test_00_120ms.png"),
+                          (1, 390, "widget_sim_first_touch-test_01_390ms.bmp")])
 
 
 class Tool(unittest.TestCase):

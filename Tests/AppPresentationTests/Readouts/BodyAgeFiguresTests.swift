@@ -226,7 +226,7 @@ struct BodyAgeFiguresTests {
         for (wait, key, english, chinese) in [
             (".profile", "home.bodyAge.wait.profile", "birthday and sex", "生日和性别"),
             (".nights", "home.bodyAge.wait.nights", "for a week", "一周"),
-            (".cardioFitness", "home.bodyAge.wait.cardioFitness", "brisk outdoor walks", "快走"),
+            (".cardioFitness", "home.bodyAge.wait.cardioFitness", "Walk fast, run or hike outside", "快走"),
             (".notRead", "home.entry.pending", "", ""),
         ] {
             #expect(source.contains("case \(wait): \"\(key)\""), "\(wait)")

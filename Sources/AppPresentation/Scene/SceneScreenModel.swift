@@ -26,7 +26,7 @@ import VitalsCore
 /// - **刷新**：屏幕出现时 `load()`，此后 `keepFresh()` 每 60 秒重读一次（观察者与后台刷新写的新快照不会通知这一屏），
 ///   `sceneRevision` 变了 `reloadIfSceneChanged()` 立即重读（现有行为，留在模型里）。
 ///
-/// 模型不出字：今天一行只给语义枚举，视图 `switch` 成目录键；后端句子（结束弹层的成本句）按注入的 `language` 渲染。
+/// 模型不出字：今天一行只给语义枚举，视图 `switch` 成目录键；后端句子（结束弹层的结束句）按注入的 `language` 渲染。
 /// 时钟与等待都可注入（`now`、`sleep`），测试不读真时钟。
 @Observable @MainActor
 public final class SceneScreenModel {
@@ -44,7 +44,7 @@ public final class SceneScreenModel {
     public private(set) var snapshot: SceneSnapshot?
     /// 当前会话（进行中，或刚结束、仍在收尾保留期内）。
     public private(set) var session: FocusSessionState?
-    /// 会话结束的成本句 + 自评弹层。
+    /// 会话结束的结束句 + 自评弹层。
     public var endSheet: SessionEndSummary?
     /// Another of Home's sheets is up (settings, check-in, a detail page, the paywall, the example); the view keeps this current.
     /// SwiftUI shows one sheet at a time and drops a second one, so a session-end summary that arrives meanwhile (a reload after
@@ -181,6 +181,14 @@ public final class SceneScreenModel {
     /// Home's verdict line (`HomeVerdictLine.make`); nil when Home draws none (locked, entitlement pending, nothing to say).
     public func verdictLine(under chrome: SceneChromeState) -> HomeVerdictLine? {
         HomeVerdictLine.make(chrome: chrome, backfillFill: backfillFill(under: chrome), firstPictureDay: firstPicture?.firstPictureDay)
+    }
+
+    /// The drawn picture's own sentence at `date` (its advice, or what the system waits for), whatever Home's chrome says at the moment:
+    /// Details begins with it (`DayLine`; D-UI-30, 26 December 2026). Nil without one, and until the entitlement is known.
+    public func daySentence(at date: Date, under chrome: SceneChromeState) -> String? {
+        guard chrome.admitsInteraction, let snapshot else { return nil }
+        let sentence: String = SceneTimelineBuilder.subtitle(at: date, snapshot: snapshot)
+        return sentence.isEmpty ? nil : sentence
     }
 
     /// 屏幕要画的快照（时刻表、计时细线、首页读数都从它来）：锁定与「未判定且预判锁定」时为 nil——绝不画上次的场景（R-P5-B6）。

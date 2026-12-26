@@ -156,3 +156,22 @@ private let tolerance: Double = 0.01
 private func length(_ value: Double) -> Double {
     value.isFinite ? max(0, value) : 0
 }
+
+/// A text set in lines of about equal length, as CSS's `text-wrap: balance` sets one (the headline and the blue box of the pages behind Home's
+/// picture, 25 December 2026): a sentence of two lines never leaves one word alone on the second.
+public enum BalancedTextFit {
+    /// The narrowest width (to a point) at which the text takes no more height than at the `offered` one. `height`: how tall it is at a width,
+    /// as the view measures it. A text of n lines balances at (n - 1) / n of the offered width or wider, so half of it is where the search
+    /// may start.
+    public static func width(in offered: Double, height: (Double) -> Double) -> Double {
+        guard offered.isFinite, offered > 1 else { return offered }
+        let most: Double = height(offered) + 0.5
+        var narrow: Double = offered / 2
+        var wide: Double = offered
+        while wide - narrow > 1 {
+            let middle: Double = (narrow + wide) / 2
+            if height(middle) <= most { wide = middle } else { narrow = middle }
+        }
+        return min(wide.rounded(.up), offered)
+    }
+}

@@ -33,6 +33,7 @@ public struct SceneView: View {
     @Environment(\.sceneEnergy) private var energy
     /// The body drawn (nil: the reference), whose pack says whether the walk stops (`walkStops`).
     @Environment(\.sceneFigureBody) private var sceneFigureBody
+    @Environment(\.scenePictureActions) private var pictureActions
 
     public init(parameters: SceneParameters, context: SceneRenderContext) {
         self.parameters = parameters
@@ -47,6 +48,7 @@ public struct SceneView: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(SceneVocabulary.accessibilityLabel(for: parameters, language: language, walkStops: walkStops)))
+        .pictureActions(pictureActions)
         // 分层叠画时只让含背景的那一层发声，免得旁白把同一张画读两遍。
         .accessibilityHidden(!context.layers.contains(.backdrop))
     }

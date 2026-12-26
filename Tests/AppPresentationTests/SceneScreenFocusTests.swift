@@ -315,7 +315,7 @@ struct SceneScreenFocusTests {
             await h.model.endFocus()
             let sheet = try #require(h.model.endSheet)
             #expect(sheet.asksForRating == enabled, "自评\(enabled ? "开" : "关")")
-            #expect(sheet.sentence == FocusCostCalculator.sentence(Self.cost, language: .en))
+            #expect(sheet.sentence == "You focused for 27\u{00A0}min")
         }
     }
 

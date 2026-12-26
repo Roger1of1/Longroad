@@ -9,17 +9,16 @@ import SwiftUI
 /// tools/drawn-home/pack.py), read from one folder, and what Home's picture draws from them: for a state and an age, the clip
 /// that plays (`SceneFrameReels`) at the clock's time, dissolving from the one before (`SceneFramePlayhead`); an idle state
 /// whose composition has a drawn move (`SceneFrameTable.idleCell(_:age:)`, 2 December 2026) rests on its rest clip and plays its
-/// moves from each glance on (`SceneIdleTimeline`).
+/// moves from each glance on (`SceneIdleTimeline`). What plays is the picture's own (`SceneFigurePlayer`); the frames are shared.
 ///
 /// Set as the environment's `sceneFigureFrames` (only the scene Home sets it: `SceneHomePicture`), it replaces the rig's figure
 /// in `WatercolorFigureLayer`, moving and still: no bone of the rig is drawn there any more. Nil, the default, draws the rig's
 /// figure exactly as before (the classic Home of the App Store build, the onboarding example, the widgets).
 ///
 /// Frames are decoded with ImageIO when first asked for (lossy WebP, alpha lossless) and kept, the oldest dropped once the kept
-/// ones pass `budget` bytes (a frame is 0.3 to 1.5 MB decoded): a short loop (the grown-up's walk, 15 frames, 16 MB) stays
-/// decoded whole after its first pass, so it costs no decoding while it plays; a long one (a run, the child's sequences) is
-/// decoded as it plays, the next frames ahead of the playhead off the main thread. The files are read mapped, so a clip costs
-/// nothing until it plays.
+/// ones pass `budget` bytes (a frame is 0.3 to 1.5 MB decoded): a walk or a run stays decoded whole after its first pass, so it
+/// costs no decoding while it plays; a longer clip (the child's sequences) is decoded as it plays, the next frames ahead of the
+/// playhead off the main thread. The files are read mapped, so a clip costs nothing until it plays.
 ///
 /// Each frame is stood on the ground as it is decoded (2 December 2026, `SceneFrameGround`): bent for the slope the figure stands
 /// on, dropped onto the line and its near-ground parts snapped onto it, as its clip's ground says; the kept frame is the stood one,
@@ -32,12 +31,12 @@ public final class SceneFigureFrames: @unchecked Sendable {
         public let mix: Double
     }
 
-    /// The most bytes of decoded frames kept (4 bytes a pixel).
-    static let budget: Int = 24 << 20
+    /// The most bytes of decoded frames kept (4 bytes a pixel): room for the longest loop he walks or runs, stood on the steepest
+    /// slope, beside the frames of a change. At 30 drawings a second (25 December 2026) the older man's walk is 45 frames, 43 MB
+    /// there, the child's run 60 frames, 52 MB; the grown-up's walk is 29 MB (24 MB were enough at 15 a second).
+    static let budget: Int = 64 << 20
     /// How many frames after the one drawn are decoded ahead.
     static let ahead: Int = 2
-    /// How soon before an idle move starts its first frames are decoded (seconds).
-    static let prefetch: TimeInterval = 0.5
 
     public let table: SceneFrameTable
     private let folder: URL
@@ -62,14 +61,13 @@ public final class SceneFigureFrames: @unchecked Sendable {
     }
 
     private struct State {
-        var playhead = SceneFramePlayhead()
-        var glances = SceneIdleGlances()
-        var changes = SceneFrameChanges()
         var files: [String: Data] = [:]
         var images: [Key: Decoded] = [:]
         var recency: [Key] = []
         var keptBytes: Int = 0
         var pending: Set<Key> = []
+        /// The frames of the shot asked for last.
+        var last: Set<Key> = []
     }
 
     private let state = Mutex(State())
@@ -105,17 +103,15 @@ public final class SceneFigureFrames: @unchecked Sendable {
     }
 
     /// The figure's pictures for `state` at `age`: at `time` (seconds since the reference date) the clip's frame at that moment,
-    /// dissolving from the clip before; with no time (a still: Reduce Motion, critical heat) or a `freezeAt` (the UI tests'
-    /// `-DVFigureAt`), the clip's frame at that time alone (0: its first). An idle state whose composition has a drawn move
-    /// (`SceneFrameTable.idleCell(_:age:)`, 2 December 2026) rests on its rest clip and plays its moves from each glance on
-    /// (`SceneIdleGlances`, `SceneIdleTimeline`); its still is the rest clip's. Each frame stands on ground rising to the right at
-    /// `slopeDegrees` (the figure's slope, `PlaceholderLayout.figureSlopeDegrees`; a downhill below 0). A change of posture plays
-    /// its drawn transition where there is one (`SceneFrameChanges`, Three Ages v4, 16 December 2026), cut in and out on level
-    /// ground and dissolved on a slope (there the transition and the pose it joins stand differently); none while `travels` (a
-    /// focus walk moves the figure along the road). Nil when no clip of the table plays the state or a frame cannot be decoded.
+    /// dissolving from the clip before, as `player` has it (`SceneFigurePlay`: an idle state's moves, a change of posture's
+    /// transitions, none while he `travels`); with no time (a still: Reduce Motion, critical heat) or a `freezeAt` (the UI tests'
+    /// `-DVFigureAt`), the clip's frame at that time alone (0: its first), of an idle state its rest clip's, and the road stands
+    /// where it is. Each frame stands on ground rising to the right at `slopeDegrees` (the figure's slope,
+    /// `PlaceholderLayout.figureSlopeDegrees`; a downhill below 0). Nil when no clip of the table plays the state or a frame cannot
+    /// be decoded.
     public func shot(
-        _ frameState: SceneFrameState, age: SceneFrameAge, time: TimeInterval?, freezeAt: Double? = nil, slopeDegrees: Double = 0,
-        travels: Bool = false
+        _ frameState: SceneFrameState, age: SceneFrameAge, player: SceneFigurePlayer, time: TimeInterval?, freezeAt: Double? = nil,
+        slopeDegrees: Double = 0, travels: Bool = false
     ) -> Shot? {
         let clips: [String: SceneFrameTable.Clip] = table.clips
         let has: (String) -> Bool = { clips[$0] != nil }
@@ -123,64 +119,58 @@ public final class SceneFigureFrames: @unchecked Sendable {
         guard let name = cell?.rest ?? SceneFrameReels.clip(frameState, age: age, has: has), let clip = clips[name] else {
             return nil
         }
-        let rest: SceneFramePlayhead.Reel = .loop(name, fps: clip.fps, count: clip.frames.count)
         let slope: Int = Self.slopeKey(slopeDegrees)
         let played: SceneFramePlayhead.Shot
-        let soon: SceneIdleTimeline.Play?
-        var changing: SceneFramePlayhead.Frame?
+        var coming: [SceneFramePlayhead.Frame] = []
         if let time, freezeAt == nil {
-            let shape: (String) -> (fps: Int, count: Int)? = { name in clips[name].map { (fps: $0.fps, count: $0.frames.count) } }
-            let advanced: (shot: SceneFramePlayhead.Shot, soon: SceneIdleTimeline.Play?, next: SceneFramePlayhead.Frame?) =
-                state.withLock { state in
-                    var reel: SceneFramePlayhead.Reel = rest
-                    var upcoming: SceneIdleTimeline.Play?
-                    let notBefore: TimeInterval = state.playhead.busyUntil ?? -Double.infinity
-                    let showing: SceneFrameChanges.Showing = state.changes.show(
-                        name, at: time, notBefore: notBefore, travels: travels, shape: shape
-                    )
-                    switch showing {
-                    case .settled:
-                        if let cell {
-                            let moving: (now: SceneIdleTimeline.Play?, next: SceneIdleTimeline.Play?) = state.glances.play(cell, at: time)
-                            if let now = moving.now { reel = .run(now) }
-                            if let next = moving.next, next.start - time <= Self.prefetch { upcoming = next }
-                        } else {
-                            state.glances.leave()
-                        }
-                    case .holding(let held):
-                        state.glances.leave()
-                        if let heldClip = clips[held] { reel = .loop(held, fps: heldClip.fps, count: heldClip.frames.count) }
-                    case .playing(let play):
-                        state.glances.leave()
-                        reel = .transition(play, cuts: slope == 0)
-                    }
-                    var next: SceneFramePlayhead.Frame?
-                    if showing != .settled, let coming = state.changes.upcoming(after: time), coming.start - time <= Self.prefetch,
-                       let first = coming.frames.first {
-                        next = SceneFramePlayhead.Frame(clip: coming.clip, index: first)
-                    }
-                    return (state.playhead.advance(reel, at: time), upcoming, next)
-                }
-            played = advanced.shot
-            soon = advanced.soon
-            changing = advanced.next
+            let moment: SceneFigurePlay.Moment? = player.play.withLock { play in
+                play.show(name, moves: cell, of: clips, at: time, level: slope == 0, travels: travels)
+            }
+            guard let moment else { return nil }
+            played = moment.shot
+            coming = moment.coming
         } else {
-            let at: TimeInterval = time == nil && freezeAt == nil ? 0 : (freezeAt ?? time ?? 0)
-            played = SceneFramePlayhead.Shot(current: rest.frame(at: at), previous: nil, mix: 1)
-            soon = nil
+            let rest: SceneFramePlayhead.Reel = .loop(name, fps: clip.fps, count: clip.frames.count)
+            played = SceneFramePlayhead.Shot(current: rest.frame(at: freezeAt ?? 0), previous: nil, mix: 1)
         }
+        let asked: [Key] = [played.current, played.previous].compactMap { $0 }.map { Key(clip: $0.clip, index: $0.index, slope: slope) }
+        state.withLock { $0.last = Set(asked) }
         guard let current = figure(played.current, slope: slope) else { return nil }
         let previous: SceneDrawnFigure? = played.previous.flatMap { figure($0, slope: slope) }
         if let playing = clips[played.current.clip] {
             decodeAhead(after: played.current, in: playing, slope: slope)
         }
-        if let changing, let upcoming = clips[changing.clip] {
-            decodeAhead(after: changing, in: upcoming, slope: slope, including: true)
-        }
-        if let soon, let first = soon.frames.first, let upcoming = clips[soon.clip] {
-            decodeAhead(after: SceneFramePlayhead.Frame(clip: soon.clip, index: first), in: upcoming, slope: slope, including: true)
+        for frame in coming {
+            if let upcoming = clips[frame.clip] { decodeAhead(after: frame, in: upcoming, slope: slope, including: true) }
         }
         return Shot(current: current, previous: previous, mix: previous == nil ? 1 : played.mix)
+    }
+
+    /// Lets go of every decoded frame but those of the shot asked for last: the app is in the background, or the system wants memory back
+    /// (26 December 2026). The others are decoded again as they come up.
+    public func keepOnlyLast() {
+        state.withLock { state in
+            let last: Set<Key> = state.last
+            state.images = state.images.filter { last.contains($0.key) }
+            state.recency.removeAll { !last.contains($0) }
+            state.keptBytes = state.images.values.reduce(0) { $0 + $1.bytes }
+        }
+    }
+
+    /// How many decoded frames are kept.
+    var kept: Int { state.withLock { $0.images.count } }
+
+    /// How far the road has gone back under the figure `player` plays, in figure units, as of the last `shot` with a time.
+    func road(under player: SceneFigurePlayer) -> Double {
+        player.play.withLock { $0.travelled } / table.pixelsPerUnit
+    }
+
+    /// The one drawing of the walk of `age` that stands for him in a small still (`SceneStepStill`), on level ground; nil without that walk.
+    /// It is a picture by itself: what the moving figure plays goes on as it was.
+    func stepStill(_ age: SceneFrameAge) -> SceneDrawnFigure? {
+        let name: String = SceneStepStill.clip(age)
+        guard let clip = table.clips[name], !clip.frames.isEmpty else { return nil }
+        return figure(SceneFramePlayhead.Frame(clip: name, index: SceneStepStill.frame(age, of: clip.frames.count)), slope: 0)
     }
 
     /// A slope as the frames' key: hundredths of a degree (0 for a slope that is not a finite number).
@@ -306,6 +296,11 @@ public final class SceneFigureFrames: @unchecked Sendable {
     }
 }
 
+/// The environment's player, nil by default: each picture keeps its own.
+struct SceneFigurePlayerKey: EnvironmentKey {
+    static let defaultValue: SceneFigurePlayer? = nil
+}
+
 /// The environment's drawn frames, nil by default: the rig's figure.
 struct SceneFigureFramesKey: EnvironmentKey {
     static let defaultValue: SceneFigureFrames? = nil
@@ -317,5 +312,12 @@ extension EnvironmentValues {
     public var sceneFigureFrames: SceneFigureFrames? {
         get { self[SceneFigureFramesKey.self] }
         set { self[SceneFigureFramesKey.self] = newValue }
+    }
+
+    /// Who plays the drawn frames (`SceneFigurePlayer`), for a host that rebuilds its picture in place and keeps the player across it;
+    /// nil, the picture's own. Never one player for two pictures.
+    public var sceneFigurePlayer: SceneFigurePlayer? {
+        get { self[SceneFigurePlayerKey.self] }
+        set { self[SceneFigurePlayerKey.self] = newValue }
     }
 }

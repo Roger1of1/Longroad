@@ -2,8 +2,8 @@ import Foundation
 import VitalsCore
 
 /// What the scene Home says while a focus session runs (D-UI-25, 25 December 2026; the plan's 3.10 j and 3.12 g): the session
-/// itself, in the headline's place, until about when; and quietly under it what comes next. A part that is touched still answers,
-/// and these words come back after it, as the day's sentence does on any other day.
+/// itself, in the headline's place, until about when; and quietly under it what comes next. A touch on the picture opens its pages as on
+/// any other day (D-UI-29).
 ///
 /// Pure: from the session's stretch as Home's session entry has it (`FocusPanelState`).
 public struct SceneSessionWords: Sendable, Equatable {

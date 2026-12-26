@@ -6,7 +6,7 @@ import Foundation
 /// walking to standing the stop, standing to walking the start, standing to seated the sit, seated to standing the rise; walking
 /// to seated the stop then the sit, seated to walking the rise then the start. Each transition's first frame is its start clip's
 /// picture (a rest, or the walk's frame 0) and its last its end clip's, pixel for pixel (tools/widget-bake/drawn-ages/ages.json's
-/// `transitions`), so the joins are cuts (`SceneFramePlayhead.Reel.cuts`). Everything plays in place, as Home's walk does: the
+/// `transitions`), so the joins are cuts (`SceneFramePlayhead.Reel.joins`). Everything plays in place, as Home's walk does: the
 /// picture does not scroll.
 ///
 /// Which posture is shown comes from the day's data and changes mostly while nobody looks. The rules:
@@ -55,7 +55,7 @@ public enum SceneFrameTransitions {
     static func isWalk(_ clip: String) -> Bool { clip.hasSuffix(".walk") }
 }
 
-/// The plays of the changes of posture one picture's figure goes through (`SceneFigureFrames` keeps one; the rules are
+/// The plays of the changes of posture one picture's figure goes through (`SceneFigurePlayer` keeps one; the rules are
 /// `SceneFrameTransitions`').
 public struct SceneFrameChanges: Sendable, Equatable {
     /// One transition as it plays: `frames` of `clip` at `fps` from `start` (seconds since the reference date).
@@ -64,6 +64,8 @@ public struct SceneFrameChanges: Sendable, Equatable {
         public let fps: Int
         public let frames: [Int]
         public let start: TimeInterval
+        /// The clip its last frame is the picture of, or gives way to: the next transition's, or the one the change leads to.
+        public let joins: String
 
         /// When its last frame ends.
         public var end: TimeInterval { start + Double(frames.count) / Double(fps) }
@@ -174,7 +176,8 @@ public struct SceneFrameChanges: Sendable, Equatable {
         var plays: [Play] = []
         var start: TimeInterval = begin
         for (index, clip) in path.enumerated() {
-            plays.append(Play(clip: clip, fps: shapes[index].fps, frames: frames[index], start: start))
+            let next: String = index + 1 < path.count ? path[index + 1] : to
+            plays.append(Play(clip: clip, fps: shapes[index].fps, frames: frames[index], start: start, joins: next))
             start += lengths[index]
         }
         return plays

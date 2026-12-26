@@ -24,18 +24,16 @@ This section, in English, comes after the October steps below and wins where the
   Before the upgrade, add a one-off Xcode Cloud workflow on the work branch: scheme `Longroad Widget Check`, a Test action, the
   environment variable `TEST_RUNNER_LONGROAD_WIDGET_SIM_CHECK=1` (without it `WidgetSimCheckTests` skips itself). It shows
   whether the Internal app and both drawn widgets build and register on iOS 27 and whether the UI test can still place them on
-  SpringBoard. It does not film or count the widget's pictures: `tools/widget-sim-check.sh` and `timed_check.py` do that on a Mac,
+  SpringBoard. It does not film or count the widget's pictures: `tools/widget-sim-check.sh` does that on a Mac,
   taking `simctl` screenshots while the widgets play after the UI test has placed them, and the repository has no Xcode Cloud
   script for it. So the full check waits for the Mac upgrade.
 - **After the upgrade, in this order:**
   1. the compile-only round, then the full round (section 2's command, with the T7 variables: CLAUDE.md, "Build and
      validation");
-  2. `tools/widget-sim-check.sh` and `tools/widget-sim-check/timed_check.py` on the iOS 27 simulator, compared with the
-     evidence of 19 November (`docs/ui-screenshots/widget-sim-7b4ff08d/`);
+  2. `tools/widget-sim-check.sh` on the iOS 27 simulator, compared with its last run on the iOS 26 one;
   3. a build made with Xcode 27 on Roger's phone, still on iOS 26, and on an iOS 27 phone when one is available: the
-     motion test and the drawn widget for flicker, blank or doubled frames, and a black tile (an Internal build: since 17
-     December 2026 the Beta has the drawn widget without its motion test; since 18 December the drawn widget is the one
-     named "Hillside Walker" in those builds' Home Screen gallery);
+     touch test and the drawn widget for flicker, blank or doubled frames, and a black tile (an Internal build: the Beta has
+     the drawn widget, "Hillside Walker" in its Home Screen gallery, without the touch test);
   4. the release harness on the archive (it reads every font the table names).
 - **What the upgrade compiles for the first time:** the two iOS 27 code paths of section 2 below, and the Swift 6.4 warnings
   (the four configurations must stay at 0).

@@ -281,6 +281,11 @@ struct NotebookColorTests {
             pairs.append(Pair(foreground: text, layers: ["pen-chosen"], minimum: 4.5, reason: "the chosen cell of the scene Home's foot card"))
         }
         pairs.append(Pair(foreground: "ink-2", layers: ["paper", "grid"], minimum: 4.5, reason: "secondary text where a grid line crosses the pad"))
+        // The tiles before the readings in Details (D-UI-30): their icons in ink, and in the third ink while a reading is not there.
+        for ground in ["tile-sky-top", "tile-sky-foot", "tile-sand-top", "tile-sand-foot", "tile-rose-top", "tile-rose-foot"] {
+            pairs.append(Pair(foreground: "ink", layers: [ground], minimum: 4.5, reason: "a reading's icon on its tile"))
+        }
+        pairs.append(Pair(foreground: "ink-3", layers: ["rule"], minimum: 3, reason: "the icon of a reading that is not there yet (non-text)"))
         return pairs
     }()
 

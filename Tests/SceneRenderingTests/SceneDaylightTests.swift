@@ -37,6 +37,15 @@ struct SceneDaylightTests {
         #expect(SceneDaylight.day.inkShare == 0)
     }
 
+    /// From 26 December 2026, and only then, Home has the pictures of the light to come decoded (`SceneCoast.pictures`). Until then it did all
+    /// through the twilights, an hour and more before they were needed and half an hour after.
+    @Test("The light changes soon in the last five minutes before the night falls or lifts, and at no other minute of the day")
+    func changesSoon() {
+        let soon: [Int] = (0..<1_440).filter { SceneDaylight(minuteOfDay: Double($0)).changesSoon }
+        #expect(soon == Array(295...300) + Array(1_075...1_080))
+        #expect([295, 1_075].allSatisfy { SceneDaylight(minuteOfDay: $0 + 5.1).changesSoon == false }, "then both show")
+    }
+
     @Test("The three times Roger's screenshots show: 09:00 day, 18:00 sunset (no night yet, full glow, the sun), 22:00 night")
     func screenshotTimes() {
         #expect(Self.light(9) == .day)
@@ -88,6 +97,38 @@ struct SceneDaylightTests {
         #expect(zip(stops, stops.dropFirst()).allSatisfy { $0.location <= $1.location && $0.opacity >= $1.opacity })
         #expect((stops.first?.opacity ?? 0) > 0.9, "the zenith is nearly night")
         #expect((stops.last?.opacity ?? 1) < 0.1, "the horizon keeps the day's warmth")
+    }
+
+    @Test("With a softer edge the night comes over the whole height at once, the top a little ahead; the day and the night are the same")
+    func nightFallsSoftly() {
+        #expect(SceneDaylight.day.nightStops(band: 1.5).allSatisfy { $0.opacity == 0 })
+        #expect(Self.light(22).nightStops(band: 1.5).allSatisfy { $0.opacity == 1 })
+        // Half of the night: from 0.83 at the top to 0.17 at the foot.
+        let stops = Self.light(18.75).nightStops(band: 1.5)
+        #expect(stops.first?.location == 0 && stops.last?.location == 1)
+        #expect(abs((stops.first?.opacity ?? 0) - 1.25 / 1.5) < 1e-9 && abs((stops.last?.opacity ?? 0) - 0.25 / 1.5) < 1e-9)
+    }
+
+    @Test("A cloud's share of the night is the sky's at its height: none while its sky is light, all of it once it is dark, the stops' in between")
+    func nightAtAHeight() {
+        for hour in stride(from: 16.0, through: 31, by: 0.25) {
+            let light = Self.light(hour)
+            for band in [SceneRenderingConstants.Daylight.nightBand, 1.5] {
+                let stops = light.nightStops(band: band)
+                for stop in stops { #expect(abs(light.night(at: stop.location, band: band) - stop.opacity) < 1e-9, "\(hour)") }
+                for (a, b) in zip(stops, stops.dropFirst()) {
+                    // The gradient draws a straight line from one stop to the next.
+                    let middle = light.night(at: (a.location + b.location) / 2, band: band)
+                    #expect(abs(middle - (a.opacity + b.opacity) / 2) < 1e-9, "\(hour), \(a.location) to \(b.location)")
+                }
+                #expect(light.night(at: 1.4, band: band) == light.night(at: 1, band: band), "flat under the horizon")
+            }
+        }
+        // Half of the night by the clock: high in the classic picture the sky is dark, at the height of the coast's piece it is light yet.
+        let dusk = Self.light(18.75)
+        #expect(dusk.night > 0.4 && dusk.night < 0.6)
+        #expect(dusk.night(at: 0.2, band: SceneRenderingConstants.Daylight.nightBand) > 0.9)
+        #expect(dusk.night(at: 0.75, band: SceneRenderingConstants.Daylight.nightBand) < 0.1)
     }
 
     @Test("The light at a date reads the calendar's local clock")

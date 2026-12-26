@@ -3,13 +3,13 @@ import SceneRendering
 import SwiftUI
 
 /// The clear layer over the scene Home's picture that hears its touches (D-UI-25, 25 December 2026). Where a touch lands is
-/// `SceneTouchMap`'s to say; what it does is the page's (`SceneTouch`). One layer, not a button on each part: the parts lie over one
+/// `SceneTouchMap`'s to say; what it does is the page's (`HomeScenePage`). One layer, not a button on each part: the parts lie over one
 /// another (his feet on the road, the road under the sky), and one place decides whose a point is.
 ///
 /// A touch counts as the finger lifts, where it first came down, and only if it has stayed there: once it has moved
 /// `NotebookMotion.Pull.startDistance` it is the Notebook's (`NotebookPull`, which hears the same finger) or nobody's.
 ///
-/// Hidden from VoiceOver, which has the key row's three buttons for the same answers and pages.
+/// Hidden from VoiceOver, which has the picture's own actions for the same pages (`ScenePictureActions`).
 struct SceneTouchLayer: View {
     let map: SceneTouchMap
     /// What the touch landed on; nil: the picture where no part is.

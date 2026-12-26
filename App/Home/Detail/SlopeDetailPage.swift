@@ -4,193 +4,157 @@ import SceneEngine
 import SwiftUI
 import VitalsCore
 
-/// The Recovery page (the slope; D-UI-8, A9; product v3, "A metric's page"; the words of D-UI-25, 25 December 2026). Top to bottom: the
-/// week's recovery in one word, how far the last nights stand from the person's usual, and one line that takes the worry out of it (what
-/// moves it, and that it is no medical reading); the hero card (the 7-night average, the usual range drawn as a band with the bracket,
-/// "your usual" and today's dot, then the four slopes, each with its one word, today's ringed); "What it means today"; the last 28 nights
-/// (a chart a finger can read); the usual range and the sleeping heart rate as rows; and "How it's figured" and the data source, folded.
-/// While there is no reading it says what it waits for (never yesterday's number as today's), and the chart still draws the latest nights.
+/// The Recovery page, behind the road (`docs/plans/2026-12-25-coast-and-pages.md`, section 4; D-UI-28 and D-UI-29, 25 December 2026). Top to
+/// bottom: the road with him on it, close up; what it means, how the last nights stand beside the person's own, and what to do today; one
+/// road that gets steeper, with him where today stands on it (`RecoveryRoadCard`); and the sentence that says what moves it. Everything
+/// measured is behind "See the numbers" (`RecoveryNumbers`).
+///
+/// While there is no reading it says what it waits for, never yesterday's word as today's; the road has no card then, because nothing
+/// stands on it, and the latest nights are still in the fold.
 struct SlopeDetailPage: View {
     let readouts: HomeReadouts
     let model: HomeReadoutsModel
     let drawn: SceneSnapshot?
+    let scene: SceneScreenModel
+    let top: PageTop
     let close: NotebookCloseAction
 
+    @Environment(\.calendar) private var calendar
+
     var body: some View {
-        DetailSheetFrame(
-            mark: .slope, label: Text(HomeLayout.Entry.slope.labelKey), stamp: stamp, close: close, identifier: AccessibilityID.Detail.sheet
-        ) {
-            content
-                .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Detail.page(HomeLayout.Entry.slope.rawValue)))
+        PageFrame(entry: .slope, daylight: top.light, close: close) {
+            PagePicture(subject: .road, scene: scene, top: top)
+        } content: {
+            PageHead(answer: answer)
+            if case .reading(let readout) = readouts.slope {
+                RecoveryRoadCard(tier: readout.tier, person: readouts.drawnPerson)
+            }
+            PageSentence(Text("detail.slope.is"))
+            NumbersFold {
+                RecoveryNumbers(slope: readouts.slope, percent: readouts.recoveryPercent, model: model, drawn: drawn)
+            }
         }
     }
 
-    @ViewBuilder
-    private var content: some View {
-        switch readouts.slope {
-        case .reading(let readout):
-            // Home's own fact about the hill ("12% below your usual over the last 7 nights"): one rule and one sentence for both.
-            SlopeReadingBody(
-                readout: readout, week: SceneAnswer.hill(readouts.slope, percent: readouts.recoveryPercent).fact, model: model, drawn: drawn
-            )
-        case .waiting(let wait):
-            SlopeWaitingBody(wait: wait, model: model)
-        }
-    }
-
-    /// The nights the word speaks of; "On hold" while last night is on its way, and nothing where no reading is.
-    private var stamp: Text? {
-        guard case .waiting(let wait) = readouts.slope else { return HomeLayout.Entry.slope.notebookTime }
-        return wait.kind == .waiting ? Text("detail.stamp.onHold") : nil
+    private var answer: PageAnswer {
+        RecoveryPage.answer(slope: readouts.slope, percent: readouts.recoveryPercent, call: readouts.call(calendar: calendar))
     }
 }
 
-/// 有读数时的正文。
+/// Behind "See the numbers" on the Recovery page: what recovery is and how it is worked out; the last nights' average, the usual range, how
+/// far apart they are and last night's heart rate; what those numbers made of the road, in one sentence; the nights that are compared; the
+/// nights themselves (a chart a finger can read, over 7, 28 or 90 nights); and the sources. Without a reading the numbers are left out, not
+/// explained.
 ///
-/// Drawn as a page of a field notebook (D-UI-14, mocks E and F): the pen ring on today's tier, a double pencil underline under
-/// the value, the usual range as a short number line with a brace, the 28-night chart in pencil over a wash with a margin note
-/// and an arrow to today's point, and under "How it's figured" a small drawing of the nights compared, a one-line conclusion in
-/// plain words generated from the readout (`SlopeReadout.Conclusion`), and the paragraph. Three margin notes at most.
-private struct SlopeReadingBody: View {
-    let readout: SlopeReadout
-    /// How far the last nights stand from the person's usual.
-    let week: CatalogLine?
+/// Drawn as a page of a field notebook (D-UI-14, mocks E and F): the usual range as a short number line with a brace, the nights in pencil
+/// over a wash with a margin note and an arrow to the newest point. Three margin notes at most.
+private struct RecoveryNumbers: View {
+    let slope: SlopeReadout.State
+    /// How far the last nights stand from the person's usual (`ReadinessSummary.percentOffUsual`).
+    let percent: Int?
     let model: HomeReadoutsModel
     let drawn: SceneSnapshot?
 
     @Environment(\.locale) private var locale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            DetailPageHeader(
-                state: Text(ReadoutText.recoveryWord(readout.tier)), line: week.map { line in Text(verbatim: line.words(locale)) },
-                note: Text("detail.slope.calm")
-            )
-            DetailHeroCard {
-                DetailFigure(value: hero, caption: caption, emphasis: .doubleUnderline)
-                    .settles(at: "detail.slope.hero", value: readout.milliseconds.map { value in Int(value.rounded()) } ?? 0)
-                if let figures = SlopeFigures(readout) {
-                    HeroDrawing {
-                        UsualRangeLine(figures: figures)
-                    }
-                }
-                TierScale(current: readout.slope)
-                    .padding(.top, 18)
-            }
-            .inkWritesOnce(at: "detail.slope.headline", data: MotionFingerprint.of(readout.slope))
-            DetailMeansCard(Text(Self.adviceKey(readout.tier)))
-            if SlopeChartSection.hasNights(model) {
-                DetailPiece(seed: SlopePieces.chart) {
-                    SlopeChartSection(model: model, note: readout.bandWord.map(ReadoutText.bandWord))
+        FoldMethod(Text("detail.slope.how \(ReadoutConstants.rollingNights) \(ReadoutConstants.usualWeeks)"))
+        switch slope {
+        case .reading(let readout):
+            reading(readout)
+            SlopeChartSection(model: model, note: readout.bandWord.map(ReadoutText.bandWord))
+        case .waiting(let wait):
+            if showsWhyItWaits(wait) {
+                FoldPart(Text("detail.slope.why")) {
+                    FoldText(Text("detail.slope.why.body"))
                 }
             }
-            DetailPiece(seed: SlopePieces.facts) {
-                DetailRows(rows: [DetailRowItem(usualRangeFact), DetailRowItem(sleepingHeartRateFact)])
-            }
-            DetailFoldedCard(sources: model.dataSources(for: .slope), showsDataByWhoop: model.showsDataByWhoop(for: .slope)) {
-                SlopeHowSection(readout: readout)
-            }
+            SlopeChartSection(model: model, note: nil)
         }
+        FoldSources(rows: model.dataSources(for: .slope), showsDataByWhoop: model.showsDataByWhoop(for: .slope))
     }
 
-    /// What recovery means for the day, by the tier (outside review A-11, 20 November 2026): Home's sentence is the day's whole answer
-    /// and stands on the page its advice comes from; this page says what this reading means.
-    private static func adviceKey(_ tier: StatusTier) -> LocalizedStringKey {
-        switch tier {
-        case .go: "detail.slope.action.go"
-        case .steady: "detail.slope.action.steady"
-        case .care: "detail.slope.action.care"
-        case .recover: "detail.slope.action.recover"
+    @ViewBuilder
+    private func reading(_ readout: SlopeReadout) -> some View {
+        let figures: SlopeFigures? = SlopeFigures(readout)
+        DetailRows(rows: rows(readout))
+        if let figures {
+            UsualRangeLine(figures: figures)
+                .padding(.top, 16)
         }
-    }
-
-    private var hero: HeroValue? {
-        readout.milliseconds.map { value in
-            HeroValue(settling: Int(value.rounded()), unit: Text("home.unit.ms"))
+        SlopeConclusionLine(readout: readout)
+            .padding(.top, 12)
+        if Self.isAboutTheHeart(readout.conclusion) {
+            // A number about the heart never stands without what moves it.
+            FoldText(Text("detail.heart.calm"))
+                .padding(.top, 6)
         }
+        NightsComparedDrawing(figures: figures)
+            .padding(.top, 20)
     }
 
-    /// 「Heart rate variability, 7-night average」（只有 SDNN 的表写 SDNN）。
-    private var caption: Text {
-        readout.isSDNN
-            ? Text("detail.slope.caption.sdnn \(ReadoutConstants.rollingNights)")
-            : Text("detail.slope.caption \(ReadoutConstants.rollingNights)")
+    // MARK: The rows
+
+    private func rows(_ readout: SlopeReadout) -> [DetailRowItem] {
+        var rows: [DetailRowItem] = [average(readout), usualRange(readout)]
+        if let percent {
+            let against: String = RecoveryPage.againstUsual(percent: percent).words(locale)
+            rows.append(DetailRowItem(label: Text("detail.slope.fact.against \(ReadoutConstants.usualWeeks)"), value: Text(verbatim: against)))
+        }
+        rows.append(sleepingHeartRate)
+        return rows
     }
 
-    private var usualRangeFact: DetailFact {
-        let range: ClosedRange<Int>? = readout.usualRange.map { Int($0.lowerBound.rounded())...Int($0.upperBound.rounded()) }
-        return DetailFact(
-            label: Text("detail.slope.fact.usual"),
-            value: range.map(ReadoutText.range),
-            unit: range == nil ? nil : Text("home.unit.ms"),
-            note: readout.bandWord.map { Text(ReadoutText.bandWord($0)) }
+    /// "Heart rate variability", the last nights' average (SDNN is said for a watch that records only that).
+    private func average(_ readout: SlopeReadout) -> DetailRowItem {
+        let value: Int? = readout.milliseconds.map { milliseconds in Int(milliseconds.rounded()) }
+        return DetailRowItem(
+            label: Text(readout.isSDNN ? "detail.slope.fact.hrv.sdnn" : "detail.slope.fact.hrv"),
+            value: value.map { number in Text(number, format: .number) }, isNumeric: true, unit: value == nil ? nil : Text("home.unit.ms"),
+            note: Text("detail.legend.average \(ReadoutConstants.rollingNights)")
         )
     }
 
-    private var sleepingHeartRateFact: DetailFact {
-        let rate: Double? = model.sleepingHeartRate(drawn: drawn)
-        return DetailFact(
-            label: Text("detail.slope.fact.sleepingHR"),
-            value: rate.map { Text(Int($0.rounded()), format: .number) },
-            unit: rate == nil ? nil : Text("detail.unit.bpm"),
-            note: Text(rate == nil ? notInYet : lastNight)
+    private func usualRange(_ readout: SlopeReadout) -> DetailRowItem {
+        let range: ClosedRange<Int>? = readout.usualRange.map { band in Int(band.lowerBound.rounded())...Int(band.upperBound.rounded()) }
+        return DetailRowItem(
+            label: Text("detail.slope.fact.usual"), value: range.map(ReadoutText.range), isNumeric: true,
+            unit: range == nil ? nil : Text("home.unit.ms"), note: readout.bandWord.map { word in Text(ReadoutText.bandWord(word)) }
         )
     }
 
-    private var notInYet: LocalizedStringKey { "detail.notInYet" }
-    private var lastNight: LocalizedStringKey { "detail.lastNight" }
-}
-
-/// 还没有读数时的正文：等什么、图、为什么要等（只戴 Apple Watch、等昨晚的数据时）、数据来源。The head says what it waits for and what this
-/// reading is, for whoever opens the page before the first one; no number, no drawing.
-private struct SlopeWaitingBody: View {
-    let wait: SlopeReadout.Wait
-    let model: HomeReadoutsModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            DetailPageHeader(
-                state: Text(ReadoutText.slopeWaitTitle(wait)), line: Text(lead),
-                note: Text("detail.gloss.slope \(ReadoutConstants.rollingNights)")
+    /// Beside the usual, as on You today; alone where the usual is not known yet.
+    private var sleepingHeartRate: DetailRowItem {
+        if let pair = model.heartAgainstUsual(drawn: drawn) {
+            return DetailRowItem(
+                label: Text("detail.slope.fact.sleepingHR"),
+                value: Text("detail.figureAge.usually \(Text(pair.value, format: .number)) \(Text(pair.usual, format: .number))"),
+                unit: Text("detail.unit.bpm"), note: Text("detail.lastNight")
             )
-            if SlopeChartSection.hasNights(model) || showsWhyItWaits {
-                DetailPiece(seed: SlopePieces.chart, startsWithSection: !SlopeChartSection.hasNights(model)) {
-                    SlopeChartSection(model: model, note: nil)
-                    if showsWhyItWaits {
-                        if SlopeChartSection.hasNights(model) {
-                            DetailPartRule()
-                        }
-                        DetailSection(Text("detail.slope.why")) {
-                            DetailParagraph(Text("detail.slope.why.body"))
-                        }
-                    }
-                }
-            }
-            DetailSourceCard(sources: model.dataSources(for: .slope), showsDataByWhoop: model.showsDataByWhoop(for: .slope))
+        }
+        let rate: Int? = model.sleepingHeartRate(drawn: drawn).map { beats in Int(beats.rounded()) }
+        return DetailRowItem(
+            label: Text("detail.slope.fact.sleepingHR"), value: rate.map { number in Text(number, format: .number) }, isNumeric: true,
+            unit: rate == nil ? nil : Text("detail.unit.bpm"), note: Text(rate == nil ? "detail.notInYet" : "detail.lastNight")
+        )
+    }
+
+    // MARK: When what is said
+
+    /// The conclusion says that the sleeping heart rate has been above the usual.
+    private static func isAboutTheHeart(_ conclusion: SlopeReadout.Conclusion?) -> Bool {
+        switch conclusion {
+        case .sleepingHeartRate, .offThisWeek: true
+        case .inside, .outside, .nearEdge, .lowConfidence, .possiblyOff, nil: false
         }
     }
 
     /// 「Why it waits」只讲只戴 Apple Watch 时那种等——醒来后手表才把昨晚的睡眠交给健康 app（样稿 night-and-home-states 的
-    /// `slopeWaitSheet`）。WHOOP 的夜（等打分）与其余不评估的原因不是这回事，只留各自的引导句（D-UI-10 第 9 条，照实写）。
-    private var showsWhyItWaits: Bool {
+    /// `slopeWaitSheet`）。WHOOP 的夜（等打分）与其余不评估的原因不是这回事，只留页头的话（D-UI-10 第 9 条，照实写）。
+    private func showsWhyItWaits(_ wait: SlopeReadout.Wait) -> Bool {
         guard case .lastNight = wait else { return false }
         return model.nightSource == .appleWatch
     }
-
-    /// What it waits for, or how long learning takes; on a day that gets no reading, why ("Too few nights this week").
-    private var lead: LocalizedStringKey {
-        switch wait {
-        case .lastNight: "detail.slope.wait.lead.lastNight"
-        case .firstData, .notAssessed(.bandNotEstablished): "detail.slope.wait.lead.learning"
-        case .notAssessed(let reason): ReadoutText.hazeReason(reason)
-        }
-    }
-}
-
-/// The slope page's cards (D-UI-15 v3): one seed per place.
-private enum SlopePieces {
-    static let facts: Int = 6
-    static let chart: Int = 8
 }
 
 /// 「Last 28 nights」一节：图与图例；序列还没读到时不画这一节。Since product v3 the caption has a range choice at its end (7, 28 or
@@ -225,7 +189,7 @@ private struct SlopeChartSection: View {
                 // The caption, and at its end the range choice; under a large text size the choice goes under the caption.
                 LabelStampLayout(alignment: .center, gap: 16, placement: .lineEnd) {
                     Text("detail.slope.chart.title \(range.nights)")
-                        .notebookText(.sectionCaption)
+                        .notebookText(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     SlopeRangeChoice(range: $range)
@@ -242,6 +206,7 @@ private struct SlopeChartSection: View {
                     ])
                 }
             }
+            .padding(.top, 14)
             .choiceFeedback(range)
             .task(id: range) {
                 if range.needsLongerSeries(loaded: HomeReadoutsModel.hrvChartNights) {
@@ -356,7 +321,7 @@ private struct SlopeFigures {
 /// The usual range as a short number line (mock E): a pencil axis with ticks, the range as a light wash under a brace, today's
 /// 7-night average as a pen dot, and the range's ends and the average printed under it. The margin note "Your usual" sits over
 /// the brace's tip, in the layout's flow. Marks are placed on the exact values, numbers printed rounded; the average's number is
-/// left out when it would run into an end's (the hero above prints it).
+/// left out when it would run into an end's (the row above prints it).
 private struct UsualRangeLine: View {
     let figures: SlopeFigures
 
@@ -492,33 +457,6 @@ private struct HandDrawnStrokes: Shape {
             path.addPath(HandDrawnStroke.path(through: wobbled))
         }
         return path
-    }
-}
-
-/// The content of "How it's figured" (mock E): what the reading is, a small drawing of the nights compared, the conclusion in plain words,
-/// then the paragraph.
-private struct SlopeHowSection: View {
-    let readout: SlopeReadout
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            DetailParagraph(Text("detail.gloss.slope \(ReadoutConstants.rollingNights)"))
-            NightsComparedDrawing(figures: SlopeFigures(readout))
-            SlopeConclusionLine(readout: readout)
-            if Self.isAboutTheHeart(readout.conclusion) {
-                // A number about the heart never stands without what moves it.
-                DetailParagraph(Text("detail.heart.calm"))
-            }
-            DetailParagraph(Text("detail.slope.how \(ReadoutConstants.rollingNights) \(ReadoutConstants.usualWeeks)"))
-        }
-    }
-
-    /// The conclusion says that the sleeping heart rate has been above the usual.
-    private static func isAboutTheHeart(_ conclusion: SlopeReadout.Conclusion?) -> Bool {
-        switch conclusion {
-        case .sleepingHeartRate, .offThisWeek: true
-        case .inside, .outside, .nearEdge, .lowConfidence, .possiblyOff, nil: false
-        }
     }
 }
 
@@ -670,7 +608,7 @@ private struct SlopeConclusionLine: View {
            let sentence = Self.sentence(conclusion, figures: SlopeFigures(readout), bandWord: readout.bandWord) {
             let marked: Bool = Self.isSteady(conclusion)
             sentence
-                .notebookText(.entrySentence)
+                .notebookText(.body)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, marked ? checkSize + 8 : 0)
                 .overlay(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
@@ -716,120 +654,6 @@ private struct SlopeConclusionLine: View {
         case .nearEdge(slope: .go): return Text("detail.slope.conclusion.edge.go \(value) \(range)")
         case .nearEdge(slope: .care): return Text("detail.slope.conclusion.edge.care \(value) \(range)")
         case .outside(.within, _), .nearEdge(slope: .recover), .sleepingHeartRate, .lowConfidence, .possiblyOff, .offThisWeek: return nil
-        }
-    }
-}
-
-/// 坡度四档（样稿 `.tiers`）：四个坡的小图，每个下面一个词（Good、Normal、Low、Very low），今天那一档铅笔圈上（读屏在那一格读
-/// 「Today」）。放不下时两行两列。
-///
-/// One set of four cells in `RowOrColumnLayout` (a row, or two columns of two) instead of a `ViewThatFits` that also held a
-/// `Grid` copy of the cells: the slope page's "Hit area is too small" finding without an element (Mac close-outs of 22 and 23
-/// October 2026, light and dark) is the only one on a page whose `ViewThatFits` holds hidden copies of elements that carry a
-/// value ("Today"). The weather page, which shares the sheet frame, hero figure, facts, sections and data sources but has no
-/// tier scale, confidence marks (removed from the slope page on 20 November 2026) or nights chart and legend, passed (`testHomeDetailWeather`). A candidate, not a verified fix.
-struct TierScale: View {
-    let current: SlopeTier
-
-    private static let tiers: [SlopeTier] = [.go, .steady, .care, .recover]
-
-    var body: some View {
-        RowOrColumnLayout(rowSpacing: 6, columnSpacing: 10, rowAlignment: .top, wrappedColumns: 2) {
-            ForEach(Self.tiers, id: \.self) { tier in
-                TierCell(tier: tier, isCurrent: tier == current)
-            }
-        }
-        .accessibilityElement(children: .contain)
-    }
-}
-
-/// 四档里的一格。
-///
-/// The current cell's value is "Today"; it carries no selected trait, as onboarding's `TourCell` (the cells cannot be tapped).
-/// The trait went in the 22 October round as a candidate for the page's "Hit area is too small" finding without an element; the
-/// finding stayed (23 October), and the weather page's audit narrowed it to the slope-only blocks (see `TierScale`).
-///
-/// The pen ring clears the cell's text (10 November 2026): the mock's ring, 3 / 2 pt beyond the cell, drew its ink through the lowest
-/// word's corners (`detail-slope_*` of the 9 November Mac round), so the cell takes the tall ring `ringOutset` beyond itself on every
-/// side. The outset grows with the text, as the cell does. One word a cell since 25 December 2026 (D-UI-25): the slope's own name stood
-/// over the word for it, "Uphill" over "A bit strained".
-private struct TierCell: View {
-    let tier: SlopeTier
-    let isCurrent: Bool
-
-    @ScaledMetric(relativeTo: .footnote) private var glyphWidth: CGFloat = 40
-    @ScaledMetric(relativeTo: .footnote) private var ringOutset: CGFloat = 8
-
-    var body: some View {
-        TierColumn {
-            MarkImage(.tier(tier))
-                .frame(width: glyphWidth, height: glyphWidth * 0.6)
-                .foregroundStyle(isCurrent ? NotebookColor.ink.color : NotebookColor.ink3.color)
-            Text(ReadoutText.recoveryWord(tier))
-                .notebookText(.sectionCaption, color: isCurrent ? NotebookColor.ink : NotebookColor.ink2)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-        }
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 6 - TierColumn.slack / 2)
-        .padding(.vertical, 6)
-        .frame(minWidth: 64)
-        .pencilCircled(isCurrent, tall: true, outset: CGSize(width: ringOutset, height: ringOutset))
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(isCurrent ? Text("home.today.label.today") : Text(verbatim: ""))
-    }
-}
-
-/// The column inside a tier cell: the glyph and its word, centred and 2 pt apart, as the `VStack(spacing: 2)` it replaces. It is `slack` wider than its widest piece, and the cell's side padding is `slack / 2`
-/// smaller, so the cell keeps its size and the words their places. Each word has a flexible frame and is placed at the column's
-/// whole width, so every word's own frame spans the column, centred on it. The audit's pseudo-language pass had flagged "Uphill
-/// Uphill" and "Steep Steep" (Mac close-out of 22 October 2026); with this column they passed (23 October). The audit lab
-/// found that a text's own flexible frame makes no difference to the check, so what counts here is probably that the column
-/// never offers a word less than it measured it at; the frames stay because the words pass with them.
-///
-/// The words' flexible frames would take any width they are offered, so the column measures each piece by its ideal width,
-/// at most the offer less `slack` (a longer word wraps), and never less than the piece can get (the glyph's fixed width); the
-/// heights it reports are measured at the width it reports, which is the width the pieces are placed at.
-private struct TierColumn: Layout {
-    /// Extra width the column keeps beside its widest piece.
-    static let slack: CGFloat = 4
-    /// Space between the pieces.
-    private static let spacing: CGFloat = 2
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width: CGFloat = columnWidth(proposal, subviews: subviews)
-        let offer = ProposedViewSize(width: width, height: nil)
-        var height: CGFloat = 0
-        for subview in subviews {
-            let size: CGSize = subview.sizeThatFits(offer)
-            height += size.height
-        }
-        height += Self.spacing * CGFloat(max(subviews.count - 1, 0))
-        return CGSize(width: width, height: height)
-    }
-
-    /// The widest piece plus `slack`: each piece counts with its ideal width, at most the offer less `slack`, at least its
-    /// narrowest width.
-    private func columnWidth(_ proposal: ProposedViewSize, subviews: Subviews) -> CGFloat {
-        let limit: CGFloat? = proposal.width.flatMap { width in width.isFinite ? max(width - Self.slack, 0) : nil }
-        var widest: CGFloat = 0
-        for subview in subviews {
-            let ideal: CGFloat = subview.sizeThatFits(.unspecified).width
-            let narrowest: CGFloat = subview.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width
-            let limited: CGFloat = limit.map { value in min(ideal, value) } ?? ideal
-            widest = max(widest, max(limited, narrowest))
-        }
-        return widest + Self.slack
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let offer = ProposedViewSize(width: bounds.width, height: nil)
-        var y: CGFloat = bounds.minY
-        for subview in subviews {
-            let size: CGSize = subview.sizeThatFits(offer)
-            subview.place(at: CGPoint(x: bounds.midX, y: y), anchor: .top, proposal: offer)
-            y += size.height + Self.spacing
         }
     }
 }

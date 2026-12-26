@@ -33,8 +33,8 @@ struct SceneSessionWordsTests {
     @Test("A focused stretch says until about when, to five minutes, and the walk after it")
     func focusing() {
         let words: SceneSessionWords? = Self.words(.reading, until: Self.at(10, 22), at: Self.at(9, 42), nextWalk: 10)
-        #expect(Self.said(words, .english) == ["Focus until about 10:20 AM", "Then walk 10 min"])
-        #expect(Self.said(words, .chinese) == ["专注到大约 10:20", "然后走 10 分钟"])
+        #expect(Self.said(words, .english) == ["Focus until about 10:20 AM", "Then walk 10\u{00A0}min"])
+        #expect(Self.said(words, .chinese) == ["专注到大约 10:20", "然后走 10\u{00A0}分钟"])
     }
 
     @Test("The last stretch, with no walk after it, promises none; its end is never a time that has passed")

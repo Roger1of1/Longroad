@@ -1,0 +1,407 @@
+{
+ "child": 196,
+ "encoder": {
+  "alphaQuality": 100,
+  "method": 4,
+  "pillow": "13.0.0",
+  "quality": 93,
+  "softQuality": 98,
+  "webp": "1.6.0"
+ },
+ "format": "longroad-coast",
+ "layers": {
+  "bank": {
+   "deep": 220,
+   "depth": 190,
+   "edge": 0,
+   "lean": 1,
+   "length": 1050,
+   "lights": {
+    "clear": {
+     "deep": [
+      "#32574f",
+      "#32574f",
+      "#335850",
+      "#31564e",
+      "#32574f",
+      "#31564e",
+      "#30554d",
+      "#31564e",
+      "#32574f",
+      "#32574f",
+      "#30554d",
+      "#32574f"
+     ],
+     "file": "coast-widget-bank-clear.webp",
+     "size": [
+      1149,
+      208
+     ]
+    },
+    "cloudy": {
+     "deep": [
+      "#344f50",
+      "#344f4f",
+      "#355050",
+      "#334e4e",
+      "#344f4f",
+      "#334e4e",
+      "#324d4e",
+      "#334e4e",
+      "#344f4f",
+      "#344f50",
+      "#324d4d",
+      "#344f4f"
+     ],
+     "file": "coast-widget-bank-cloudy.webp",
+     "size": [
+      1149,
+      208
+     ]
+    },
+    "night": {
+     "deep": [
+      "#162520",
+      "#16241f",
+      "#172520",
+      "#15241f",
+      "#162520",
+      "#15241f",
+      "#15241f",
+      "#15241f",
+      "#162520",
+      "#162520",
+      "#15241f",
+      "#162520"
+     ],
+     "file": "coast-widget-bank-night.webp",
+     "size": [
+      1149,
+      208
+     ]
+    },
+    "pale": {
+     "deep": [
+      "#bcc5be",
+      "#bcc5be",
+      "#bcc5bf",
+      "#bcc5be",
+      "#bcc5be",
+      "#bbc5be",
+      "#bbc4be",
+      "#bcc5be",
+      "#bcc5be",
+      "#bcc5be",
+      "#bbc4be",
+      "#bcc5be"
+     ],
+     "file": "coast-widget-bank-pale.webp",
+     "size": [
+      1149,
+      208
+     ]
+    },
+    "pale-night": {
+     "deep": [
+      "#172023",
+      "#162023",
+      "#172023",
+      "#162023",
+      "#172023",
+      "#161f23",
+      "#161f22",
+      "#162023",
+      "#172023",
+      "#172023",
+      "#161f22",
+      "#172023"
+     ],
+     "file": "coast-widget-bank-pale-night.webp",
+     "size": [
+      1149,
+      208
+     ]
+    },
+    "rain": {
+     "deep": [
+      "#31454a",
+      "#314449",
+      "#32454a",
+      "#304348",
+      "#314449",
+      "#304348",
+      "#304348",
+      "#304348",
+      "#314449",
+      "#31454a",
+      "#2f4247",
+      "#314449"
+     ],
+     "file": "coast-widget-bank-rain.webp",
+     "size": [
+      1149,
+      208
+     ]
+    }
+   },
+   "speed": 1.18
+  },
+  "bay": {
+   "depth": 402.5,
+   "horizon": 216.6,
+   "lantern": 119.6,
+   "length": 1357.7,
+   "lights": {
+    "clear": {
+     "file": "coast-widget-bay-clear.webp",
+     "size": [
+      1147,
+      340
+     ]
+    },
+    "clear-night": {
+     "file": "coast-widget-bay-clear-night.webp",
+     "size": [
+      1147,
+      340
+     ]
+    },
+    "cloudy": {
+     "file": "coast-widget-bay-cloudy.webp",
+     "size": [
+      1147,
+      340
+     ]
+    },
+    "cloudy-night": {
+     "file": "coast-widget-bay-cloudy-night.webp",
+     "size": [
+      1147,
+      340
+     ]
+    },
+    "pale": {
+     "file": "coast-widget-bay-pale.webp",
+     "size": [
+      1147,
+      340
+     ]
+    },
+    "pale-night": {
+     "file": "coast-widget-bay-pale-night.webp",
+     "size": [
+      1147,
+      340
+     ]
+    },
+    "rain": {
+     "file": "coast-widget-bay-rain.webp",
+     "size": [
+      1147,
+      340
+     ]
+    },
+    "rain-night": {
+     "file": "coast-widget-bay-rain-night.webp",
+     "size": [
+      1147,
+      340
+     ]
+    }
+   },
+   "overGround": 403.2,
+   "speed": 0.061,
+   "tower": 629.7,
+   "towerAt": 0.6
+  },
+  "dunes": {
+   "deep": 40,
+   "depth": 106,
+   "edge": -96,
+   "lean": 0.4,
+   "length": 967,
+   "lights": {
+    "clear": {
+     "deep": [
+      "#93a57e",
+      "#93a57e",
+      "#93a57e",
+      "#93a57e",
+      "#93a57e",
+      "#93a57e",
+      "#93a57e",
+      "#93a57e",
+      "#93a57e",
+      "#93a57e",
+      "#93a57e",
+      "#93a57e"
+     ],
+     "file": "coast-widget-dunes-clear.webp",
+     "size": [
+      1058,
+      116
+     ]
+    },
+    "cloudy": {
+     "deep": [
+      "#8a9a87",
+      "#8a9a87",
+      "#8a9a87",
+      "#8a9a87",
+      "#8a9a87",
+      "#8a9a87",
+      "#8a9a87",
+      "#8a9a87",
+      "#8a9a87",
+      "#8a9a87",
+      "#8a9a87",
+      "#8a9a87"
+     ],
+     "file": "coast-widget-dunes-cloudy.webp",
+     "size": [
+      1058,
+      116
+     ]
+    },
+    "night": {
+     "deep": [
+      "#414533",
+      "#414533",
+      "#414533",
+      "#414533",
+      "#414533",
+      "#414533",
+      "#414533",
+      "#414533",
+      "#414533",
+      "#414533",
+      "#414533",
+      "#414533"
+     ],
+     "file": "coast-widget-dunes-night.webp",
+     "size": [
+      1058,
+      116
+     ]
+    },
+    "pale": {
+     "deep": [
+      "#d9dccc",
+      "#d9dccc",
+      "#d9dccc",
+      "#d9dccc",
+      "#d9dccc",
+      "#d9dccc",
+      "#d9dccc",
+      "#d9dccc",
+      "#d9dccc",
+      "#d9dccc",
+      "#d9dccc",
+      "#d9dccc"
+     ],
+     "file": "coast-widget-dunes-pale.webp",
+     "size": [
+      1058,
+      116
+     ]
+    },
+    "pale-night": {
+     "deep": [
+      "#2c302c",
+      "#2c302c",
+      "#2c302c",
+      "#2c302c",
+      "#2c302c",
+      "#2c302c",
+      "#2c302c",
+      "#2c302c",
+      "#2c302c",
+      "#2c302c",
+      "#2c302c",
+      "#2c302c"
+     ],
+     "file": "coast-widget-dunes-pale-night.webp",
+     "size": [
+      1058,
+      116
+     ]
+    },
+    "rain": {
+     "deep": [
+      "#798784",
+      "#798784",
+      "#798784",
+      "#798784",
+      "#798784",
+      "#798784",
+      "#798784",
+      "#798784",
+      "#798784",
+      "#798784",
+      "#798784",
+      "#798784"
+     ],
+     "file": "coast-widget-dunes-rain.webp",
+     "size": [
+      1058,
+      116
+     ]
+    }
+   },
+   "speed": 0.29
+  },
+  "path": {
+   "depth": 110,
+   "edge": -61,
+   "lean": 1,
+   "length": 1050,
+   "lights": {
+    "clear": {
+     "file": "coast-widget-path-clear.webp",
+     "size": [
+      1149,
+      120
+     ]
+    },
+    "cloudy": {
+     "file": "coast-widget-path-cloudy.webp",
+     "size": [
+      1149,
+      120
+     ]
+    },
+    "night": {
+     "file": "coast-widget-path-night.webp",
+     "size": [
+      1149,
+      120
+     ]
+    },
+    "pale": {
+     "file": "coast-widget-path-pale.webp",
+     "size": [
+      1149,
+      120
+     ]
+    },
+    "pale-night": {
+     "file": "coast-widget-path-pale-night.webp",
+     "size": [
+      1149,
+      120
+     ]
+    },
+    "rain": {
+     "file": "coast-widget-path-rain.webp",
+     "size": [
+      1149,
+      120
+     ]
+    }
+   },
+   "speed": 1
+  }
+ },
+ "unit": 0.874,
+ "version": 1
+}

@@ -63,7 +63,7 @@ enum SceneHome {
 /// `tools/check-release-harness.sh` fails a Release build that contains the key.
 ///
 /// It took the place of `LongroadNotebookOpens`, the count of the Notebook's openings (21 November to 25 December 2026), which ended
-/// the line under the grabber ("Swipe up for the Notebook"). The line is gone, and a number an earlier build stored is never read.
+/// the line under the grabber while that said "Swipe up for the Notebook". A number an earlier build stored is never read.
 @MainActor
 enum TouchHintStore {
     static let key = "LongroadTouchHint"

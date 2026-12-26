@@ -55,16 +55,22 @@ on:
       - "tools/testflight-upload.sh"
       - "tools/drawn-moves/**"
       - "tools/drawn-home/**"
+      - "tools/coast/**"
       - "tools/screenshot-diff/**"
       - "tools/repo-check/**"
       - "App/DrawnHome/**"
+      - "App/Coast/**"
       - "tools/strings.py"
       - "Shared/*.xcstrings"
       - "App/*.xcstrings"
       - "Widget/DrawnFigure/**"
       - "UITests/WidgetSimCheckTests.swift"
       - "Sources/WidgetCore/WidgetCopy.swift"
-      - "Sources/WidgetCore/DrawnFigureLoops.swift"
+      # The numbers the coast's ink check copies (tools/coast/tests/test_ink.py)
+      - "App/Home/Scene/SceneInk.swift"
+      - "Sources/AppPresentation/Scene/SceneInkTable.swift"
+      - "Sources/SceneRendering/SceneCoastLayout.swift"
+      - "Sources/SceneRendering/SceneNotebookHandle.swift"
       - ".github/workflows/tools-linux.yml"
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]

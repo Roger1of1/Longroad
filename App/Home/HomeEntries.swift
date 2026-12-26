@@ -14,13 +14,22 @@ struct HomeReadouts {
     let energy: SpiritReadout.State
     /// Today's age (the daily age's phase 2): the age the picture draws and the morning record's reason.
     let figureAge: FigureAgeReadout.State
+    /// Who stands in the picture (`SceneParameters.figureAge`): the grown-up with body age off, when there is no `figureAge` to read; nil, the
+    /// child. The recovery page's road and Details draw the same person.
+    let drawnPerson: FigureAgeLevel?
     /// The last nights' recovery (per cent off the usual) and last night's sleep beside the usual, today's advice and what it was made
-    /// from: the facts behind the scene Home's words (`HomeFrame+Answers`, D-UI-25). Each nil where it is not known.
+    /// from: what the pages set their first words against (`RecoveryPage`, `YouPage`, `StepsPage`). Each nil where it is not known.
     let recoveryPercent: Int?
     /// Last night's time asleep (Details' card "Last night"), and the same beside the usual; the second needs both.
     let slept: DurationParts?
     let sleep: SleepAgainstUsual?
     let action: ActionLineFact?
+    /// What Home's sentence asks for now (`SceneParameters.advice`), and whether it is yesterday's walk that it keeps up. The pages' own
+    /// advice stands back where the day asks for something else (`call(calendar:)`).
+    let advice: DayAdvice?
+    let walkIsKeptUp: Bool
+    /// The person's own mark "not feeling well" as it stands now; the look follows it a night late. Nil: not read.
+    let unwellMark: UnwellMark?
     let typicalSteps: Double?
     let actualAge: Int?
     /// Body age: a number, an early number, or what it waits for (`.notRead` while it is turned off: then nothing draws it).
@@ -34,14 +43,18 @@ struct HomeReadouts {
     /// 不先说首跑或「昨晚还没进来」。
     let isLoaded: Bool
     let now: Date
+
+    /// What the day asks for, against what a page would say by itself: it wins on every page (`DayCall`).
+    func call(calendar: Calendar) -> DayCall {
+        DayCall.make(advice: advice, action: action, person: figureAge, slope: slope, mark: unwellMark, at: now, calendar: calendar)
+    }
 }
 
 /// 首页的读数条目（样稿 `ul.entries`）：固定顺序坡度、天气、今天的路、身体年龄（哪几条由 `HomeLayout` 定），每条自己画下面那条横线。
 /// Since D-UI-14 (26 October 2026, mock D) they live in Home's "Notes" section, one tap under the summary line,
 /// and all four are full notebook entries again (label and record time, sentence, value with its micro mark, chevron); tapping
-/// one opens its detail sheet as before. At most two pencil notes (English only, `ReadoutMeasure`'s `note`): "Your usual" by the
-/// slope's range and "Then medium energy" by the weather strip. 权益未判定的那几秒（R-P6-23）与首页读数还没读过一次时，一律按「还没有」画、
-/// 点了不开（`showsValues == false`）。
+/// one opens its detail sheet as before. One pencil note (English only, `ReadoutMeasure`'s `note`): "Then medium energy" by the weather
+/// strip. 权益未判定的那几秒（R-P6-23）与首页读数还没读过一次时，一律按「还没有」画、点了不开（`showsValues == false`）。
 ///
 /// D-UI-15 as revised (27 October 2026; Roger: the entries must not be joined, and the icons go on white): each entry is a paper
 /// piece of its own (`HomeLayout.Entry.pieceSeed`), wide enough to hold its margin icon, between the same edges as Home's other
@@ -161,8 +174,9 @@ private struct NotYetEntry: View {
 
 // MARK: - 坡度
 
-/// Recovery (the mock's slope entry): since when, the week's recovery in a word, the 7-night average (ms), and the usual range's band
-/// with the dot (pencil note "Your usual"). While it waits it says for what.
+/// Recovery (the mock's slope entry): since when, and the week's recovery in a word. The 7-night average with the usual range beside it stood
+/// under the word until 25 December 2026; nobody could read "46 ms" (D-UI-28), and it is behind "See the numbers" on the page. While it
+/// waits it says for what.
 private struct SlopeEntry: View {
     let state: SlopeReadout.State
     let since: Date?
@@ -172,15 +186,11 @@ private struct SlopeEntry: View {
     var body: some View {
         switch state {
         case .reading(let readout):
-            let domain: ClosedRange<Double>? = MicroMarkDomain.range(band: readout.usualRange, value: readout.milliseconds)
             ReadoutEntry(
                 mark: .slope, label: Text(HomeLayout.Entry.slope.labelKey), stamp: sinceText, title: Text(ReadoutText.recoveryWord(readout.tier)),
-                identifier: HomeLayout.Entry.slope.identifier,
-                pieceSeed: HomeLayout.Entry.slope.pieceSeed, action: action
+                identifier: HomeLayout.Entry.slope.identifier, pieceSeed: HomeLayout.Entry.slope.pieceSeed, action: action
             ) {
-                ReadoutMeasure(value: Self.value(readout), note: Self.usualNote(readout, domain: domain)) {
-                    rangeMark(readout, domain: domain)
-                }
+                EmptyView()
             }
         case .waiting(let wait):
             ReadoutEntry(
@@ -192,22 +202,6 @@ private struct SlopeEntry: View {
                 }
             }
         }
-    }
-
-    /// The usual range's band with the 7-night average on it (`domain`: the mark's scale, nil when there is nothing to draw).
-    @ViewBuilder
-    private func rangeMark(_ readout: SlopeReadout, domain: ClosedRange<Double>?) -> some View {
-        if let domain {
-            RangeMicroMark(domain: domain, band: readout.usualRange, value: readout.milliseconds)
-        } else {
-            PendingMicroMark()
-        }
-    }
-
-    /// The pencil note "Your usual" by the range mark, when the mark draws a usual range.
-    private static func usualNote(_ readout: SlopeReadout, domain: ClosedRange<Double>?) -> Text? {
-        guard domain != nil, readout.usualRange != nil else { return nil }
-        return Text("home.note.usual")
     }
 
     /// 「Since Mon, Oct 19」：这一档从哪天起。
@@ -223,14 +217,7 @@ private struct SlopeEntry: View {
 
     /// Why the slope is not assessed today, when that is the reason (the other waits say it in the sentence).
     private static func waitContext(_ wait: SlopeReadout.Wait) -> Text? {
-        guard wait.kind == .noReading, case .notAssessed(let reason) = wait else { return nil }
-        return Text(ReadoutText.hazeReason(reason))
-    }
-
-    /// 「46 ms」；还没有 7 夜均值：「—」。
-    static func value(_ readout: SlopeReadout) -> ReadoutValue {
-        guard let milliseconds = readout.milliseconds else { return ReadoutValue.pending }
-        return ReadoutValue(Text(Int(milliseconds.rounded()), format: .number), unit: Text("home.unit.ms"))
+        ReadoutText.slopeWaitReason(wait).map { reason in Text(reason) }
     }
 }
 
@@ -295,10 +282,10 @@ private struct WeatherEntry: View {
 
 // MARK: - Energy (LP4 Step C)
 
-/// Energy (LP4-D7, 10 November 2026): the band the figure's spirit draws now, in words, with where it comes from: "Noted 2:40 PM"
+/// Energy (LP4-D7, 10 November 2026): how much there is now, in words, with where that comes from: "Noted 2:40 PM"
 /// for an answer to "How do you feel?", "Estimated" for the body's prediction (the same forecast as the sky), and until about when.
-/// On a strain day the line says that the picture stays at medium at most. Neither an answer nor an estimate: "Not known yet",
-/// never "medium".
+/// On a strain day too it is the person's own word (`SpiritReadout.ownBand`), as on the page behind it. Neither an answer nor an
+/// estimate: "Not known yet", never "medium".
 /// The answer's value is not shown as a number; the measure is `privacySensitive` like the age line.
 private struct EnergyEntry: View {
     let state: SpiritReadout.State
@@ -312,7 +299,7 @@ private struct EnergyEntry: View {
         case .reading(let readout):
             ReadoutEntry(
                 mark: .checkIn, label: Text(HomeLayout.Entry.energy.labelKey), stamp: ReadoutText.energyStamp(readout.source),
-                title: Text(ReadoutText.energyBand(readout.band)), identifier: HomeLayout.Entry.energy.identifier,
+                title: Text(ReadoutText.energyBand(readout.ownBand)), identifier: HomeLayout.Entry.energy.identifier,
                 pieceSeed: HomeLayout.Entry.energy.pieceSeed, action: action
             ) {
                 ReadoutMeasure(value: ReadoutValue(segments: []), context: ReadoutText.energyContext(readout, at: now, calendar: calendar))

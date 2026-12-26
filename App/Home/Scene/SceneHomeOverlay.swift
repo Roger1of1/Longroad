@@ -5,31 +5,32 @@ import SceneEngine
 import SceneRendering
 import SwiftUI
 
-/// What is laid over the scene Home's picture at one moment (`HomeScenePage`): the header (the date, the Details button and the
-/// settings button), a notification's landing card, the words, the Notebook's grabber, and the layer that hears a touch on the
-/// picture. All of it in the ink of the time of day (`SceneInk`). Since 1 December 2026 no notes stand on the picture: Roger,
-/// "人上面有那个 energy you today recovery 那些东西，完全就是就是一个累赘，完全就是遮住的，一点用都没有。那一块要整个去掉，就整个 app
-/// 给它做的干净一点" (the Energy, You today, Recovery and Day so far notes over the figure were a burden and covered it; D-UI-23).
+/// What is laid over the scene Home's picture at one moment (`HomeScenePage`): the header (the date, and one mark that opens Details), a
+/// notification's landing card, words where there are any, on the ground at the foot the Notebook's grabber with its line and the quick
+/// note's mark, and the layer that hears a touch on the picture. All of it in the ink of the time of day (`SceneInk`).
 ///
-/// **The words answer** (D-UI-25, 25 December 2026; the plan's 3.4 and 3.10 b). Until something is touched they are the day's. A
-/// touch on the sky's piece, the hill, the person or their cell in the foot card puts that part's answer in their place, with the
-/// fact behind it in one pen line, and a touch on the words then opens the part's page. The day's own sentence is touched the same
-/// way. A day without a sentence of its own is told by the person in the picture, or by the sky or the hill where nothing is known of
-/// them (`SceneAnswer.speaker`). While a focus session runs its own words stand where the day's do (`SceneSessionWords`), and a part
-/// still answers over them. What is said, and by whom, is decided in `speech` alone.
+/// **The picture stands alone** (D-UI-30, 26 December 2026; `docs/plans/2026-12-26-picture-alone-and-living-widget.md`, 2). On an ordinary
+/// day Home says nothing: the day's sentence is what Details begins with (`HomeFrame.dayWords`). Words come only where Home asks for
+/// something or answers what was just done, and which those are is one pure function's to say (`SceneHomeWords`); a sample day and the
+/// first screen have words of their own (`SceneSampleChrome`). What stands over the picture is decided in `speech` alone. No notes stand on
+/// it since 1 December 2026 (Roger: they covered the figure and were a burden; D-UI-23). What explains the day is a touch away: the sky's
+/// piece, the road and the person open their pages (`parts`, D-UI-29), and until one of them has been touched a quiet line over the grabber
+/// says so (`SceneTouchHint`).
 ///
 /// Nothing is guessed (20 November 2026, outside review A-1): the text column at the top (the date, a landing card, the words and
-/// what stands under them) is measured here, the strip at the foot by the page (`footHeight`). The column stands on
+/// what stands under them) is measured here, a card at the foot by the page (`footHeight`). The column stands on
 /// the picture while it ends above the figure; where it would come down onto the figure (a large text size, a long answer on
 /// a small screen, a landing card) it scrolls in a view that ends above the figure (`SceneTextColumn`), so no word lies over it
 /// (26 November 2026, Roger on his phone). New words are laid out before they are measured, so the column on the picture is also
 /// cut off where the figure begins (`AboveTheFigure`): not even for one frame does a word lie on him.
 ///
-/// The Notebook's grabber (21 November 2026, `SceneNotebookHandle`) stands in the band between the ground line's low end (or the
-/// figure's lowest reach, where that is lower) and the foot's measured top; nothing where it does not fit. A drag up from anything
-/// here but the column's scroll view pulls the Notebook up (`NotebookPull`).
+/// At the foot the grabber and the quick note's mark stand on the grass in front of the road, their middles on one line, and the line that
+/// says what can be tapped over the grabber. A card stands there only while a focus session runs, or on a sample day that asks for
+/// something; then the marks give way to it, and what the grass still has room for over it is placed there (`SceneNotebookHandle`). A drag
+/// up from anything here but the column's scroll view pulls the Notebook up (`NotebookPull`).
 ///
-/// On a sample day (`sample`, D-UI-25) the stamp stands where the date does, and the sample's words where the day's do.
+/// On a sample day (`sample`, D-UI-25) the stamp stands where the date does. The first screen pulls nothing up: there the line stands
+/// alone.
 struct SceneHomeOverlay: View {
     let model: SceneScreenModel
     let frame: HomeFrame
@@ -38,16 +39,19 @@ struct SceneHomeOverlay: View {
     let insets: EdgeInsets
     /// The nights come from WHOOP: a workout's words name it beside the watch.
     let mentionsWhoop: Bool
+    /// The picture's parts that open their pages at a touch now (`HomeScenePage.parts(at:)`).
+    let parts: [ScenePart]
     let actions: HomeActions
     /// The cold launch's opening; nil where nothing plays (`HomeScenePage.openingForParts`).
     let opening: HomeOpening?
     let onDataRead: () -> Void
     /// The text column's measured height (the date to the last of the words; without the status bar's inset).
     @Binding var textBlockHeight: CGFloat?
-    /// The measured height of what stands at the foot (`HomeScenePage`).
+    /// The measured size of the line that says the picture can be touched.
+    @Binding var captionSize: CGSize?
+    /// The measured height of the card at the foot (`HomeScenePage`); nil until one has been measured. Read only while one stands there.
     let footHeight: CGFloat?
-    /// What was touched last and stands answered; what the page does with the next touch.
-    let touch: SceneTouch
+    /// What the page does with a touch, and what it knows of the line that tells of them.
     let touches: SceneTouches
     /// The Notebook pulled up by hand (`NotebookPull`, the page's): on everything here but the column's scroll view, which scrolls.
     let pull: NotebookPull
@@ -58,23 +62,26 @@ struct SceneHomeOverlay: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.notebookMotion) private var motion
 
-    /// Home offers Details here, and Settings: always on the person's own Home, on a sample day as it asks.
+    /// Home offers Details here: always on the person's own Home, on a sample day as it asks.
     private var opensDetails: Bool { sample?.showsDetails ?? true }
-    private var opensSettings: Bool { sample?.showsSettings ?? true }
 
-    /// The parts that answer a touch now: on a settled morning (`SceneHomeSketch.Plan.pictureOpensPages`), once Home's readings are read; on
-    /// a sample day where its readings stand in the foot card.
-    private func answering(_ plan: SceneHomeSketch.Plan) -> [ScenePart] {
-        plan.pictureOpensPages && sample?.choices == nil ? frame.answeringParts : []
-    }
+    /// A card stands at the foot: a running session's, or a sample day's buttons. On every other day the ground runs on to the screen's
+    /// lower edge, and the marks stand on it.
+    private var hasCard: Bool { sample.map { $0.foot != nil } ?? (sessionPanel != nil) }
 
-    /// The picture hears touches: where a part answers, and while a sample's days to try are up.
-    private func hearsTouches(_ plan: SceneHomeSketch.Plan) -> Bool {
-        !answering(plan).isEmpty || sample?.choices != nil
+    /// Where the picture's ground ends for a finger: at the card's top, else at the screen's lower edge.
+    private var groundEnd: CGFloat { size.height - (hasCard ? footHeight ?? 0 : 0) }
+
+    /// How far down the words may come where no figure is in their way: to the card, else to the home indicator.
+    private var wordsEnd: CGFloat { hasCard ? groundEnd : size.height - insets.bottom }
+
+    /// The picture hears touches: where a part opens its page, and while a sample's days to try are up.
+    private var hearsTouches: Bool {
+        !parts.isEmpty || sample?.choices != nil
     }
 
     /// The words on the page before the paint (`SceneHomeSketch.Plan.onPaper`): the notebook's own inks, in the appearance's
@@ -104,8 +111,7 @@ struct SceneHomeOverlay: View {
     }
 
     /// How strong the rule's track is in the words' ink over a painted picture: quiet beside its progress (the full ink), by day
-    /// and at night (the prototype's `?state=painted&words=fetching`, 24 November 2026); stronger under Increase Contrast, as the
-    /// Notebook handle's grabber is (`SceneNotebookHandleView.gripOpacity`).
+    /// and at night (the prototype's `?state=painted&words=fetching`, 24 November 2026); stronger under Increase Contrast.
     static func ruleTrackOpacity(increasedContrast: Bool) -> Double {
         increasedContrast ? 0.34 : 0.22
     }
@@ -131,17 +137,22 @@ struct SceneHomeOverlay: View {
         let sceneContext: SceneRenderContext = .appFullScreen(screenBottomInset: insets.bottom)
         let geometry = SceneGeometry(size: size, parameters: parameters, context: sceneContext, figureBody: figureBody)
         let ink = SceneInk(
-            daylight: SceneDaylight(at: date, calendar: .autoupdatingCurrent), contrast: contrast, reduceTransparency: reduceTransparency
+            daylight: SceneDaylight(at: date, calendar: .autoupdatingCurrent), contrast: contrast, reduceTransparency: reduceTransparency,
+            on: HomeCoast.lies(under: parameters)
         )
         let plan: SceneHomeSketch.Plan = SceneHomePicture.plan(model: model, at: date)
         let scrolls: Bool = columnPlacement(geometry) == .scrolls
-        let placedHandle: SceneNotebookHandle.Placed? = plan.showsHandle && opensDetails ? handlePlacement(geometry) : nil
-        let map = SceneTouchMap(geometry: geometry, grabber: placedHandle?.target ?? .zero, footTop: size.height - (footHeight ?? 0))
+        let caption: SceneTouchCaption? = caption(ink, plan)
+        let placed: SceneNotebookHandle.Placed? = marksPlacement(geometry, plan, hasCaption: caption != nil)
+        let map = SceneTouchMap(
+            geometry: geometry, grabber: placed?.grabber?.target ?? .zero, note: placed?.note ?? .zero, footTop: groundEnd,
+            hasPerson: parts.contains(.you)
+        )
         ZStack(alignment: .topLeading) {
             // What a drag up pulls the Notebook from (`NotebookPull`): the picture and the words on it.
             ZStack(alignment: .topLeading) {
-                if hearsTouches(plan) {
-                    SceneTouchLayer(map: map) { target in pictureTouched(target, plan) }
+                if hearsTouches {
+                    SceneTouchLayer(map: map, touched: pictureTouched)
                 }
                 if !scrolls {
                     column(ink, plan)
@@ -155,24 +166,22 @@ struct SceneHomeOverlay: View {
             if scrolls {
                 scrollingColumn(ink, plan, geometry, map)
             }
-            // The handle takes its own taps and pulls (`SceneNotebookHandleView`).
-            if let placedHandle {
-                handleView(placedHandle, ink, plan)
-            }
+            groundMarks(placed, caption: caption, ink, plan)
             #if DEBUG
             if DebugLaunchScreen.marksScene {
-                sceneMarks(geometry, map: map, handle: placedHandle)
+                sceneMarks(geometry, map: map, handle: placed?.grabber)
             }
             #endif
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .background(alignment: .topLeading) { captionMeasure(caption) }
         .coordinateSpace(.named(Self.picture))
         .onChange(of: frame.readouts.isLoaded, initial: true) { _, isLoaded in
             if isLoaded { onDataRead() }
         }
-        // On the person's own Home the hint has its one day (`SceneTouchHint.shown`): the first one it is drawn on.
-        .onChange(of: drawsHint(plan), initial: true) { _, draws in
-            if draws, sample == nil { touches.hintShown(today) }
+        // On the person's own Home the line has its one day (`SceneTouchHint.shown`): the first one it is drawn on.
+        .onChange(of: placed?.caption != nil, initial: true) { _, draws in
+            if draws, sample == nil { touches.captionShown(today) }
         }
     }
 
@@ -183,21 +192,35 @@ struct SceneHomeOverlay: View {
     private func columnPlacement(_ geometry: SceneGeometry) -> SceneTextColumn.Placement {
         guard let textBlockHeight else { return .onPicture }
         let column = SceneTextColumn(
-            geometry: geometry, textBottom: insets.top + Self.columnTop + textBlockHeight, stripTop: size.height - (footHeight ?? 0)
+            geometry: geometry, textBottom: insets.top + Self.columnTop + textBlockHeight, stripTop: wordsEnd
         )
         return column.placement
     }
 
     /// The date, a landing card and the words; its height is measured (`textBlockHeight`) wherever it stands.
+    ///
+    /// Each has its own ink and its own veil, but where the words are set large or come down low (`SceneInkTable.Zone.sentenceLow`) the date
+    /// right over them is one block with them, in their ink, on one veil: beside a second one of the other tone its last line stood at 2.2:1
+    /// at dusk. Set large it is in their ink over a landing card too, on its own veil, for it comes down several lines itself.
     private func column(_ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
-        let top: SceneInk.Words = inkWords(ink, .skyTop, plan)
+        let reach: CGFloat = Self.columnTop + (textBlockHeight ?? 0)
+        let isLarge: Bool = dynamicTypeSize > .large
+        let zone: SceneInkTable.Zone = SceneInkTable.sentence(on: ink.picture, reach: Double(reach), isLarge: isLarge)
+        let said: SceneInk.Words = inkWords(ink, zone, plan)
+        let dated: SceneInk.Words = isLarge ? said : inkWords(ink, .skyTop, plan)
+        let isOneBlock: Bool = zone == .sentenceLow && model.landing == nil
         return VStack(alignment: .leading, spacing: 8) {
-            header(top)
+            header(isOneBlock ? said.unveiled : dated)
             if let landing = model.landing {
                 landingCard(landing)
             }
-            words(top, plan)
+            if hasWords {
+                words(isOneBlock ? said.unveiled : said, plan)
+                    .transition(.opacity)
+            }
         }
+        .animation(motion == .still ? nil : NotebookMotion.Answer.words.animation, value: homeWords)
+        .sceneVeil(isOneBlock ? said : said.unveiled)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
         } action: { height in
@@ -210,12 +233,11 @@ struct SceneHomeOverlay: View {
     /// strip, over the figure, on a veil: at a large text size the words covered the figure (Roger, on his phone).
     ///
     /// It lies over the sky, and a scroll view lets no touch through, so what is under it hears the taps beside its words here
-    /// (`skyUnderTheWords`): until later on 25 December 2026 the sky could not be asked at these sizes, nor an answer put away.
+    /// (`skyUnderTheWords`): until later on 25 December 2026 the sky could not be asked at these sizes.
     private func scrollingColumn(
         _ ink: SceneInk, _ plan: SceneHomeSketch.Plan, _ geometry: SceneGeometry, _ map: SceneTouchMap
     ) -> some View {
-        let stripTop: CGFloat = size.height - (footHeight ?? 0)
-        let bottom: CGFloat = SceneTextColumn.scrollBottom(figureZones: geometry.figureZones, stripTop: stripTop)
+        let bottom: CGFloat = SceneTextColumn.scrollBottom(figureZones: geometry.figureZones, stripTop: wordsEnd)
         let height: CGFloat = max(bottom - insets.top, 0)
         return ScrollView {
             column(ink, plan)
@@ -223,7 +245,7 @@ struct SceneHomeOverlay: View {
                 .padding(.bottom, Self.scrollFoot)
                 .frame(width: size.width, alignment: .topLeading)
                 .frame(minHeight: height, alignment: .top)
-                .background { skyUnderTheWords(plan, map) }
+                .background { skyUnderTheWords(map) }
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(width: size.width, height: height)
@@ -234,39 +256,31 @@ struct SceneHomeOverlay: View {
     /// The scroll view's empty part, behind its words: a tap there is a tap on the picture at that place. A tap and not
     /// `SceneTouchLayer`'s finger, which would take the scrolling's.
     @ViewBuilder
-    private func skyUnderTheWords(_ plan: SceneHomeSketch.Plan, _ map: SceneTouchMap) -> some View {
-        if hearsTouches(plan) {
+    private func skyUnderTheWords(_ map: SceneTouchMap) -> some View {
+        if hearsTouches {
             Color.clear
                 .contentShape(.rect)
                 .onTapGesture(coordinateSpace: .named(Self.picture)) { point in
-                    pictureTouched(map.target(at: point), plan)
+                    pictureTouched(map.target(at: point))
                 }
                 .accessibilityHidden(true)
         }
     }
 
+    /// The date, and one mark: Details. Its middle stands over the quick note's (`SceneNotebookHandle.noteMargin`).
     private func header(_ ink: SceneInk.Words) -> some View {
         HStack(spacing: 0) {
             dateOrStamp(ink)
                 .padding(.leading, Self.columnLeading)
             Spacer(minLength: 8)
             if opensDetails {
-                Button(action: actions.openNotebook) { detailsLabel }
+                Button(action: actions.openNotebook) { homeMark(.page) }
                     .buttonStyle(SceneIconButtonStyle(ink: ink.primary))
                     .accessibilityLabel(Text("scene.notebook.button"))
                     .accessibilityIdentifier(AccessibilityID.Scene.notebookButton)
             }
-            if opensSettings {
-                Button(action: actions.openSettings) {
-                    MarkImage(.settings)
-                        .frame(width: iconSize, height: iconSize)
-                }
-                .buttonStyle(SceneIconButtonStyle(ink: ink.primary))
-                .accessibilityLabel(Text("common.settings"))
-                .accessibilityIdentifier(AccessibilityID.Scene.settingsButton)
-            }
         }
-        .padding(.trailing, 6)
+        .padding(.trailing, SceneNotebookHandle.noteMargin)
         .frame(minHeight: NotebookMetrics.minimumHitTarget)
         .sceneVeil(ink)
         // A container of its own, so that its place in VoiceOver's order is the header's as a whole (outside review A-16).
@@ -274,44 +288,21 @@ struct SceneHomeOverlay: View {
         .accessibilitySortPriority(40)
     }
 
-    /// The day the picture is of: today's date, or the sample's stamp, outlined so that it does not read as a date.
+    /// Home's two marks are drawn alike: the notebook's pen, as large as the text size asks and never larger than what a finger is given.
+    private func homeMark(_ mark: NotebookMark) -> some View {
+        let side: CGFloat = min(iconSize, NotebookMetrics.minimumHitTarget)
+        return MarkImage(mark)
+            .frame(width: side, height: side)
+    }
+
+    /// The day the picture is of: today's date, or the sample's stamp.
     @ViewBuilder
     private func dateOrStamp(_ ink: SceneInk.Words) -> some View {
         if let sample {
-            headerLabel(Text(sample.stamp), ink)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 4).strokeBorder(ink.secondary, lineWidth: NotebookMetrics.hairline)
-                }
+            SampleStamp(words: Text(sample.stamp), style: .headerLabel, ink: ink.secondary)
                 .accessibilityIdentifier(AccessibilityID.Sample.stamp)
         } else {
-            TimelineView(.everyMinute) { context in
-                headerLabel(Text(AppClock.shown(context.date), format: .dateTime.weekday(.wide).month(.wide).day()), ink)
-            }
-        }
-    }
-
-    private func headerLabel(_ text: Text, _ ink: SceneInk.Words) -> some View {
-        text
-            .notebookText(.headerLabel, ink: ink.secondary)
-            .textCase(.lowercase)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    /// The button that opens Details says its name: nobody guessed the page icon (D-UI-25). At the accessibility text sizes, where
-    /// the word would leave the date no room, the icon stands for it.
-    @ViewBuilder
-    private var detailsLabel: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            MarkImage(.page)
-                .frame(width: iconSize, height: iconSize)
-        } else {
-            Text("scene.notebook.button")
-                .notebookFont(NotebookFont.button)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 8)
+            SceneDateLabel(ink: ink.secondary)
         }
     }
 
@@ -330,13 +321,17 @@ struct SceneHomeOverlay: View {
         .transition(.opacity)
     }
 
+    /// Something is said over the picture, or stands where words do.
+    private var hasWords: Bool {
+        sample != nil || homeWords != nil
+    }
+
     /// What is said (`speech`), and what stands under it: a sample's quieter line, its rule while the history is read, and the link of a
-    /// sample or of a first focus session.
+    /// sample, of a first focus session or of the trial's last day.
     private func words(_ ink: SceneInk.Words, _ plan: SceneHomeSketch.Plan) -> some View {
-        let isSession: Bool = sessionWords(plan) != nil
-        return VStack(alignment: .leading, spacing: 8) {
-            if let speech = speech(plan) {
-                SceneSpeechView(speech: speech, ink: ink, penInk: penInk(ink, plan))
+        VStack(alignment: .leading, spacing: 8) {
+            if let speech {
+                SceneSpeechView(speech: speech, ink: ink)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier(AccessibilityID.Scene.chromeLine)
                     .accessibilitySortPriority(100)
@@ -364,10 +359,18 @@ struct SceneHomeOverlay: View {
                     .accessibilityIdentifier(link.identifier)
                     .accessibilitySortPriority(98)
             }
-            if isSession, frame.offersWalkReminder {
+            if homeWords == .session, frame.offersWalkReminder {
                 penLink(Text("focus.remindMe"), ink, plan, open: actions.remindOfWalks)
                     .accessibilityIdentifier(AccessibilityID.Focus.remindMe)
                     .accessibilitySortPriority(98)
+            }
+            // One small line, and not a headline: it is said on a day whose picture stands alone.
+            if homeWords == .trialEnding {
+                penLink(Text("scene.trialEndingSoon"), ink, plan, open: actions.openTrialPaywall)
+                    .accessibilityHint(Text("scene.trialEndingSoon.hint"))
+                    .accessibilityIdentifier(AccessibilityID.Scene.trialEndingSoon)
+                    .accessibilitySortPriority(98)
+                    .openingPart(.verdict, of: opening)
             }
         }
         .padding(.leading, Self.columnLeading)
@@ -378,46 +381,55 @@ struct SceneHomeOverlay: View {
 
     // MARK: - What is said
 
-    /// The words at the top at this moment, and whose they are: the one place that decides it. A sample day's own headline, else the
-    /// answer of the part that was touched, else a running focus session's, else the day's, or on a day without a sentence what one
-    /// of the parts says; nil: none (the entitlement is pending, or there is nothing to say and nothing that answers).
-    private func speech(_ plan: SceneHomeSketch.Plan) -> SceneSpeech? {
-        if let headline = sample?.headline { return Self.sampleSpeech(headline, spokenValue: spokenProgress) }
-        guard plan.showsWords else { return nil }
-        if let part = answeredPart(plan) { return answerSpeech(part, plan) }
-        if let words = sessionWords(plan) { return sessionSpeech(words) }
-        if let part = speaker(plan) { return speakerSpeech(part, plan) }
-        return daySpeech(plan)
+    /// What the person's own Home says now (`SceneHomeWords`); nil on an ordinary day, and on a sample day, which has words of its own.
+    private var homeWords: SceneHomeWords? {
+        guard sample == nil else { return nil }
+        return SceneHomeWords.resolve(chrome: model.chrome, isInSession: sessionPanel != nil)
     }
 
-    /// The part that was touched and answers; nil: none.
-    private func answeredPart(_ plan: SceneHomeSketch.Plan) -> ScenePart? {
-        touch.part.flatMap { answering(plan).contains($0) ? $0 : nil }
+    /// The largest words over the picture at this moment, and whose they are: the one place that decides it. A sample day's own headline, or
+    /// its day's sentence; on the person's own Home what a session, a notice or a setup says. Nil on every other day.
+    private var speech: SceneSpeech? {
+        if let sample {
+            return sample.headline.map { Self.sampleSpeech($0, spokenValue: spokenProgress) } ?? sampleDaySpeech
+        }
+        switch homeWords {
+        case .session?: return sessionSpeech
+        case .notice?: return systemSpeech
+        case .setup?:
+            var speech: SceneSpeech? = systemSpeech
+            speech?.touch = actions.openSetup
+            speech?.spokenHint = Text("scene.setup.hint")
+            speech?.identifier = AccessibilityID.Scene.setupPrompt
+            return speech
+        case .trialEnding?, nil: return nil
+        }
     }
 
-    /// The running session, where Home tells of it in the day's place.
+    /// The running session, where the person's own Home tells of it.
     private var sessionPanel: FocusPanelState? {
         sample == nil && frame.layout.showsSessionEntry ? frame.panel : nil
     }
 
-    /// The running session's words where they are what is said: not over an answer, nor over what Home has to say at once (a session
-    /// that could not be ended).
-    private func sessionWords(_ plan: SceneHomeSketch.Plan) -> SceneSessionWords? {
-        guard plan.showsWords, let panel = sessionPanel, answeredPart(plan) == nil else { return nil }
-        if case .notice? = frame.verdict?.state { return nil }
-        return SceneSessionWords.make(
+    /// The running session's words. They come and go as a day's sentence does.
+    private var sessionSpeech: SceneSpeech? {
+        guard let panel = sessionPanel else { return nil }
+        let words: SceneSessionWords? = SceneSessionWords.make(
             stage: HomeFrame.stage(of: panel), end: panel.progress.interval.upperBound, nextWalkMinutes: panel.nextWalkMinutes,
             returnsToFocus: panel.returnsToFocus, mentionsWhoop: mentionsWhoop, at: frame.readouts.now, calendar: .autoupdatingCurrent
         )
+        return words.map { words in
+            let next: String? = words.next?.words(locale)
+            return SceneSpeech(
+                voice: .day(place: wordsPlace), headline: words.headline.words(locale), quieter: next,
+                identifier: AccessibilityID.Focus.headline, spokenValue: next.map { Text(verbatim: $0) }
+            )
+        }
     }
 
-    /// A session's words are Home's own: they come and go as the day's sentence does.
-    private func sessionSpeech(_ words: SceneSessionWords) -> SceneSpeech {
-        let next: String? = words.next?.words(locale)
-        return SceneSpeech(
-            voice: .day(place: wordsPlace), headline: words.headline.words(locale), quieter: next,
-            identifier: AccessibilityID.Focus.headline, spokenValue: next.map { Text(verbatim: $0) }
-        )
+    /// What the system has to say: a notice, or what only the person can do.
+    private var systemSpeech: SceneSpeech? {
+        model.chrome.sentence(firstPictureDay: nil).map { SceneSpeech(voice: .day(place: wordsPlace), headline: $0) }
     }
 
     /// How far the history is read, in VoiceOver's three words and never a number, as on the classic Home.
@@ -428,100 +440,16 @@ struct SceneHomeOverlay: View {
     /// A sample's own headline; a button where it asks for something ("Add your birthday"), as Home's own setup prompt is.
     private static func sampleSpeech(_ headline: SceneSampleChrome.Headline, spokenValue: Text?) -> SceneSpeech {
         SceneSpeech(
-            voice: .answer(headline.text), headline: headline.text, touch: headline.open, identifier: headline.identifier ?? "",
+            voice: .sample(headline.text), headline: headline.text, touch: headline.open, identifier: headline.identifier ?? "",
             spokenValue: spokenValue, spokenHint: headline.open == nil ? nil : Text("scene.setup.hint")
         )
     }
 
-    /// The part's answer, with the fact behind it; a touch opens the part's page. Where its sentence was the headline already
-    /// (`speakerSpeech`) the words stay as they stand, and only the fact comes in under them.
-    private func answerSpeech(_ part: ScenePart, _ plan: SceneHomeSketch.Plan) -> SceneSpeech {
-        let answer: SceneAnswer = frame.answer(part, calendar: .autoupdatingCurrent)
-        let sentence: String = answer.sentence.words(locale)
-        let said: String? = answer.said?.words(locale)
-        let link: String = answer.link.words(locale)
-        let voice: SceneSpeech.Voice = speaker(plan) == part
-            ? .day(place: wordsPlace) : .answer([sentence, said ?? "", link].joined(separator: "\n"))
-        return SceneSpeech(
-            voice: voice, headline: sentence, quieter: said, below: .fact(link), touch: { touches.touched(.words, nil) },
-            open: { touches.open(.page(part.page)) }, identifier: AccessibilityID.Scene.answer, spokenValue: spokenFacts(of: answer),
-            isPrivate: true
-        )
-    }
-
-    /// What VoiceOver says after an answer's sentence: what the person said themselves, and the fact.
-    private func spokenFacts(of answer: SceneAnswer) -> Text {
-        let facts: [String] = [answer.said, answer.fact].compactMap { $0?.words(locale) }
-        return Text(verbatim: facts.joined(separator: ". "))
-    }
-
-    /// The part that speaks for a day without a sentence of its own; nil on every other day, while a session's words stand there, and
-    /// while nothing can answer.
-    private func speaker(_ plan: SceneHomeSketch.Plan) -> ScenePart? {
-        guard frame.verdict == nil, sessionPanel == nil else { return nil }
-        return SceneAnswer.speaker(among: answering(plan), person: frame.readouts.figureAge, sky: frame.readouts.weather)
-    }
-
-    /// Its sentence as the day's headline, with nothing under it but the hint on its day: a touch on the words is a touch on the
-    /// part, and the fact comes under them.
-    private func speakerSpeech(_ part: ScenePart, _ plan: SceneHomeSketch.Plan) -> SceneSpeech {
-        let answer: SceneAnswer = frame.answer(part, calendar: .autoupdatingCurrent)
-        return SceneSpeech(
-            voice: .day(place: wordsPlace), headline: answer.sentence.words(locale), below: hint(plan),
-            touch: { touches.touched(.part(part), nil) }, open: { touches.open(.page(part.page)) },
-            identifier: AccessibilityID.Scene.dayVerdict, spokenValue: spokenFacts(of: answer), isPrivate: true
-        )
-    }
-
-    /// The day's: its sentence of advice, or what the system has to say. The links the classic Home's line holds are here too.
-    ///
-    /// A settled day's own sentence carries `AccessibilityID.Scene.dayVerdict` (the container keeps `chromeLine` in every state); an
-    /// unsettled picture's sentence, which a first run without a ready night source can show, carries none.
-    private func daySpeech(_ plan: SceneHomeSketch.Plan) -> SceneSpeech? {
-        guard let verdict = frame.verdict, let sentence = verdict.state.sentence(firstPictureDay: verdict.firstPictureDay) else { return nil }
-        var speech = SceneSpeech(voice: .day(place: wordsPlace), headline: sentence)
-        switch verdict.state {
-        case .setup:
-            speech.touch = actions.openSetup
-            speech.spokenHint = Text("scene.setup.hint")
-            speech.identifier = AccessibilityID.Scene.setupPrompt
-        case .trialEndingSoon:
-            speech.touch = actions.openTrialPaywall
-            speech.spokenHint = Text("scene.trialEndingSoon.hint")
-            speech.identifier = AccessibilityID.Scene.trialEndingSoon
-        case .subtitle:
-            speech.isPrivate = true
-            speech.identifier = model.hasSettledSnapshot ? AccessibilityID.Scene.dayVerdict : ""
-            if !answering(plan).isEmpty, let advice = frame.dayAdvice {
-                let fact: String? = advice.fact?.words(locale)
-                speech.touch = { touches.touched(.words, advice) }
-                speech.open = { touches.open(advice.opening) }
-                speech.spokenValue = fact.map { Text(verbatim: $0) }
-                if touch.asked == .day { speech.below = fact.map { .fact($0) } }
-            }
-        case .firstRun:
-            // Said by the sample day that stands in this page's place until the first picture (`SampleStatus`), and not here while the
-            // one page gives way to the other.
-            return nil
-        case .notice, .pendingEntitlement, .locked, .empty:
-            break
+    /// The sample day in its own sentence, which the person's own Home keeps for Details.
+    private var sampleDaySpeech: SceneSpeech? {
+        frame.dayWords(locale, calendar: .autoupdatingCurrent).map { words in
+            SceneSpeech(voice: .day(place: wordsPlace), headline: words, identifier: AccessibilityID.Scene.dayVerdict, isPrivate: true)
         }
-        if speech.below == nil { speech.below = hint(plan) }
-        return speech
-    }
-
-    /// The line that says the picture can be touched, where it stands under the day's words: while nothing is answered, on the days
-    /// `SceneTouchHint` gives it. Never with VoiceOver on, which has the key row's buttons and not the picture.
-    private func hint(_ plan: SceneHomeSketch.Plan) -> SceneSpeech.Below? {
-        let parts: [ScenePart] = answering(plan)
-        guard !voiceOver, touch.asked == nil, !parts.isEmpty, touches.hint.stands(on: today, isSample: sample != nil) else { return nil }
-        return .hint(SceneTouchHint.line(personAnswers: parts.contains(.you)).words(locale))
-    }
-
-    /// The hint is among the words as they are drawn now: not under a session's, and not where there are no words.
-    private func drawsHint(_ plan: SceneHomeSketch.Plan) -> Bool {
-        guard case .hint? = speech(plan)?.below else { return false }
-        return true
     }
 
     private var today: LocalDay {
@@ -545,63 +473,146 @@ struct SceneHomeOverlay: View {
 
     // MARK: - Touches on the picture
 
-    /// A touch on the picture: the part it landed on answers, and a place without a part (or with one that does not answer here) puts
-    /// the answer away. While a sample's days to try are up, a touch on him draws the next one and nothing else answers.
-    private func pictureTouched(_ target: SceneTouchMap.Target?, _ plan: SceneHomeSketch.Plan) {
+    /// A touch on the picture opens the page of the part it landed on. The open sky, a part without a page here and the headline do
+    /// nothing; the grabber takes its own touches (`SceneNotebookHandleView`). While a sample's days to try are up, a touch on him draws the
+    /// next one and nothing opens.
+    private func pictureTouched(_ target: SceneTouchMap.Target?) {
         if let choices = sample?.choices {
             if target == .part(.you), let next = choices.next { choices.choose(next) }
             return
         }
-        switch target {
-        // The grabber takes its own touches (`SceneNotebookHandleView`).
-        case .grabber: return
-        case .part(let part) where answering(plan).contains(part): touches.touched(.part(part), nil)
-        case .part, nil: touches.touched(.nothing, nil)
+        guard case .part(let part)? = target, parts.contains(part) else { return }
+        touches.open(part)
+    }
+
+    // MARK: - The marks on the ground
+
+    /// Something can be pulled up here: the grabber stands.
+    private func hasGrabber(_ plan: SceneHomeSketch.Plan) -> Bool {
+        plan.showsMarks && opensDetails
+    }
+
+    /// The quick note is a touch away: wherever the person can check in, and no card stands at the foot.
+    private func hasNote(_ plan: SceneHomeSketch.Plan) -> Bool {
+        plan.showsMarks && frame.layout.showsCheckIn && !hasCard
+    }
+
+    /// The line that says the picture can be touched, where it is asked for: on the days `SceneTouchHint` gives it, and not while a focus
+    /// session's words and card are what Home is about. Whether it fits is `marksPlacement`'s.
+    private func caption(_ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> SceneTouchCaption? {
+        guard sessionPanel == nil else { return nil }
+        let line: CatalogLine? = touches.hint.caption(parts: parts, on: today, isSample: sample != nil, voiceOver: voiceOver)
+        return line.map { line in
+            SceneTouchCaption(words: line.words(locale), standsAlone: hasCard, ink: inkWords(ink, .ground, plan))
         }
     }
 
-    // MARK: - The Notebook's handle
-
-    /// Where the grabber stands: in the band from the ground line's low end (or the figure's lowest reach, where that is lower) to the
-    /// foot's measured top. Nil until the foot is measured. Never over the figure: where the strip comes up over the ground (the
-    /// largest text sizes) there is no band and no grabber; the header's button and the swipe remain.
-    private func handlePlacement(_ geometry: SceneGeometry) -> SceneNotebookHandle.Placed? {
-        guard let footHeight else { return nil }
-        let footTop: CGFloat = size.height - footHeight
-        let top: CGFloat = SceneNotebookHandle.bandTop(geometry: geometry)
-        return SceneNotebookHandle.place(bandTop: top, footTop: footTop, width: size.width)
+    /// Where the grabber, its line and the quick note's mark stand (`SceneNotebookHandle`): on the grass in front of the road, never on the
+    /// road or on him. Nil until a card that stands there, and a line that is asked for, are measured, so that nothing moves when they are.
+    /// Where the grass has no room for the line it is left out; the header's mark and the swipe remain in every state.
+    private func marksPlacement(
+        _ geometry: SceneGeometry, _ plan: SceneHomeSketch.Plan, hasCaption: Bool
+    ) -> SceneNotebookHandle.Placed? {
+        guard captionSize != nil || !hasCaption, footHeight != nil || !hasCard else { return nil }
+        let foot: SceneNotebookHandle.Foot = hasCard ? .card(top: groundEnd) : .open(bottomInset: insets.bottom)
+        return SceneNotebookHandle.place(
+            geometry: geometry, foot: foot, hasGrabber: hasGrabber(plan), hasNote: hasNote(plan), caption: hasCaption ? captionSize : nil
+        )
     }
 
-    /// The handle in the ground zone's ink; it arrives with the strip in the opening and opens the Notebook as the header's button does.
-    private func handleView(_ placed: SceneNotebookHandle.Placed, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
-        let groundWords: SceneInk.Words = inkWords(ink, .ground, plan)
-        let chalk: Bool = plan.onPaper ? colorScheme == .dark : SceneInkTable.usesChalk(.ground, night: ink.night)
-        return SceneNotebookHandleView(
-            placed: placed, words: groundWords, chalk: chalk, increasedContrast: ink.increasedContrast, pull: pull,
-            open: actions.openNotebook
-        )
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .openingPart(.sceneStrip, of: opening)
+    /// The marks in the ground zone's ink; they arrive with the foot in the opening. Where a card comes or goes they are others, and the two
+    /// cross over in place: nothing slides.
+    private func groundMarks(
+        _ placed: SceneNotebookHandle.Placed?, caption: SceneTouchCaption?, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan
+    ) -> some View {
+        ZStack(alignment: .topLeading) {
+            ZStack(alignment: .topLeading) {
+                if let caption, let line = placed?.caption {
+                    captionView(caption, at: line)
+                }
+                // The handle takes its own taps and pulls (`SceneNotebookHandleView`).
+                if let grabber = placed?.grabber {
+                    handleView(grabber, ink, plan)
+                }
+                if let note = placed?.note {
+                    noteView(at: note, ink, plan)
+                }
+            }
+            .id(hasCard)
+            .transition(.opacity)
+        }
+        .animation(motion == .still ? nil : NotebookMotion.Answer.words.animation, value: hasCard)
+    }
+
+    /// The line on the ground. A finger on its words means the ground they lie on.
+    private func captionView(_ caption: SceneTouchCaption, at line: CGRect) -> some View {
+        caption
+            .accessibilityIdentifier(AccessibilityID.Scene.touchCaption)
+            .position(x: line.midX, y: line.midY)
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .allowsHitTesting(false)
+            .openingPart(.sceneStrip, of: opening)
+    }
+
+    /// The quick note's mark: "How do you feel?" in one touch.
+    private func noteView(at note: CGRect, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
+        Button(action: actions.checkIn) { homeMark(.checkIn) }
+            .buttonStyle(SceneIconButtonStyle(ink: inkWords(ink, .ground, plan).primary))
+            .accessibilityLabel(Text("scene.link.checkIn"))
+            .accessibilityIdentifier(AccessibilityID.Scene.checkInLink)
+            .position(x: note.midX, y: note.midY)
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .accessibilitySortPriority(10)
+            .openingPart(.sceneStrip, of: opening)
+    }
+
+    /// The line drawn unseen for its size, wherever it will stand and whether it fits or not.
+    @ViewBuilder
+    private func captionMeasure(_ caption: SceneTouchCaption?) -> some View {
+        if let caption {
+            caption
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
+                } action: { newSize in
+                    if captionSize != newSize { captionSize = newSize }
+                }
+                .hidden()
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The handle opens the Notebook as the header's mark does.
+    private func handleView(
+        _ grabber: SceneNotebookHandle.Grabber, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan
+    ) -> some View {
+        SceneNotebookHandleView(placed: grabber, ink: inkWords(ink, .ground, plan).primary, pull: pull, open: actions.openNotebook)
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .openingPart(.sceneStrip, of: opening)
     }
 
     #if DEBUG
     /// DEBUG's marks for the UI tests (`DebugLaunchScreen.marksScene`): one invisible element per zone where the figure's frames
-    /// reach (`SceneGeometry.figureZones`), which the tests hold the words off; and one for each thing on the picture that takes a
-    /// touch, none of which has an element of its own a test could find: the sky's piece, the figure, a place on the hill beside him,
-    /// and the Notebook's grabber. Nothing to see and nothing to touch: a tap on a mark lands on what it marks.
-    private func sceneMarks(_ geometry: SceneGeometry, map: SceneTouchMap, handle: SceneNotebookHandle.Placed?) -> some View {
+    /// reach (`SceneGeometry.figureZones`), which the tests hold the words off; and one for each thing on the picture that does something
+    /// at a touch now, none of which has an element of its own a test could find: the sky's piece, the figure, a place on the hill beside
+    /// him, on the road, and the Notebook's grabber. Nothing to see and nothing to touch: a tap on a mark lands on what it marks.
+    private func sceneMarks(_ geometry: SceneGeometry, map: SceneTouchMap, handle: SceneNotebookHandle.Grabber?) -> some View {
         let zones: [CGRect] = geometry.figureZones
         let isLeft: Bool = geometry.figureGround.x < size.width / 2
-        let hill = CGRect(x: size.width * (isLeft ? 0.9 : 0.1) - 10, y: map.footTop - 30, width: 20, height: 20)
+        let hillX: CGFloat = size.width * (isLeft ? 0.9 : 0.1)
+        let hill = CGRect(x: hillX - 10, y: geometry.groundY(at: hillX) + 12, width: 20, height: 20)
         return ZStack(alignment: .topLeading) {
             ForEach(zones.indices, id: \.self) { index in
                 mark(on: zones[index], label: "figure reach \(index)", identifier: AccessibilityID.Scene.figureReach(index))
             }
-            if let sky = map.sky {
+            if let sky = map.sky, parts.contains(.sky) {
                 mark(on: sky, label: "sky", identifier: AccessibilityID.Scene.skyPiece)
             }
-            mark(on: geometry.figureRect, label: "figure", identifier: AccessibilityID.Scene.figure)
-            mark(on: hill, label: "hill", identifier: AccessibilityID.Scene.hill)
+            if parts.contains(.you) || sample?.choices != nil {
+                mark(on: geometry.figureRect, label: "figure", identifier: AccessibilityID.Scene.figure)
+            }
+            if parts.contains(.hill) {
+                mark(on: hill, label: "hill", identifier: AccessibilityID.Scene.hill)
+            }
             if let handle {
                 mark(on: handle.target, label: "notebook handle", identifier: AccessibilityID.Scene.handleMark)
             }
@@ -621,16 +632,14 @@ struct SceneHomeOverlay: View {
     #endif
 }
 
-/// What the scene Home's page does with a touch on what lies over its picture (`HomeScenePage`), and what it knows of the hint.
+/// What the scene Home's page does with a touch on its picture (`HomeScenePage`), and what it knows of the line that tells of them.
 struct SceneTouches {
     /// Whether the line that says the picture can be touched still stands.
     let hint: SceneTouchHint
-    /// A touch on a part, on the words, or on the picture where no part is; with it what stands behind the day's sentence.
-    let touched: (SceneTouch.Target, SceneDayAdvice?) -> Void
-    /// Opens a page at once: VoiceOver's double tap.
-    let open: (SceneTouch.Opening) -> Void
-    /// The hint stands on the person's own Home on this day.
-    let hintShown: (LocalDay) -> Void
+    /// Opens the page of the part that was touched.
+    let open: (ScenePart) -> Void
+    /// The line stands on the person's own Home on this day.
+    let captionShown: (LocalDay) -> Void
 }
 
 /// Cuts the column on the picture off where the figure begins (`limit`, in the view's own points; nil: no figure), and only where it
@@ -650,9 +659,9 @@ private struct AboveTheFigure: Shape {
 }
 
 extension View {
-    /// Words that change under a finger: when `content` changes, the new ones are there in a plain 0.12 s fade in place
-    /// (`NotebookMotion.Answer.words`), with no fold and no slide (`changesAsPaper` is for words that change by themselves). The same
-    /// fade under Reduce Motion; at once in the still mode.
+    /// Words that change under a finger, as the sample days' do in "How it works": when `content` changes, the new ones are there in a
+    /// plain 0.12 s fade in place (`NotebookMotion.Answer.words`), with no fold and no slide (`changesAsPaper` is for words that change by
+    /// themselves). The same fade under Reduce Motion; at once in the still mode.
     func answersAtOnce<Content: Equatable>(_ content: Content) -> some View {
         modifier(AnswerWords(content: content))
     }

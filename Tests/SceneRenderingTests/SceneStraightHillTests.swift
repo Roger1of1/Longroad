@@ -4,8 +4,8 @@ import Testing
 @testable import SceneRendering
 
 /// The ground as one straight line across the whole picture (25 December 2026, D-UI-26): the line itself in every family, on every
-/// slope and size, what stands on it and over it, and that he stands where he stood before it. Foundation only: this file also runs
-/// on Linux (`tools/linux-check/Package.swift.linux`).
+/// slope and size, what stands on it and over it, and that he stands where he stood before it. On the scene Home he has stood lower and
+/// taller since the day after (D-UI-30). Foundation only: this file also runs on Linux (`tools/linux-check/Package.swift.linux`).
 @Suite("One straight hill")
 struct SceneStraightHillTests {
 
@@ -57,7 +57,7 @@ struct SceneStraightHillTests {
             )
         }
 
-        /// How tall the child stood before the change (pt).
+        /// How tall the child stood before the change (pt); on the scene Home, how tall he has stood since 26 December 2026.
         var heightBefore: Double {
             switch self {
             case .small170, .medium364: 61.2
@@ -66,16 +66,17 @@ struct SceneStraightHillTests {
             case .rectangular160: 43.2
             case .home: 146.556
             case .example: 59.76
-            case .screen402: 196
-            case .screen375: 149.5789
-            case .screen390: 189.2723
-            case .screen440: 214.389
+            case .screen402: 220
+            case .screen375: 167.8947
+            case .screen390: 212.4485
+            case .screen440: 240.6407
             }
         }
     }
 
     /// Where the road ran and where he stood on it at u = 0 and u = 1 (pt) while the line lay level beside the road, as commit
-    /// 42d8f9a7 drew it (this table passed there). Without `feet`, he walked the whole road.
+    /// 42d8f9a7 drew it (this table passed there). The scene Home's four screens are as its composition of 26 December 2026 puts them, by
+    /// its copy in `tools/watercolor-art/scene_picture.py`. Without `feet`, he walked the whole road.
     struct Stand: Sendable {
         let picture: Picture
         let slope: SlopeTier
@@ -140,22 +141,22 @@ struct SceneStraightHillTests {
         Stand(.example, .steady, road: (44.32, 161.44), (299.2, 161.44)),
         Stand(.example, .care, road: (44.32, 161.44), (202.8217, 130.6304)),
         Stand(.example, .recover, road: (44.32, 161.44), (139.1422, 130.6304)),
-        Stand(.screen402, .go, road: (86, 631.326), (316, 655.5), feet: (108.12, 633.6509), (264.48, 650.085)),
-        Stand(.screen402, .steady, road: (86, 655.5), (316, 655.5), feet: (108.12, 655.5), (264.48, 655.5)),
-        Stand(.screen402, .care, road: (86, 655.5), (316, 610.7925), feet: (108.12, 651.2003), (264.48, 620.807)),
-        Stand(.screen402, .recover, road: (86, 655.5), (316, 580.7685), feet: (108.12, 648.3128), (264.48, 597.5083)),
-        Stand(.screen375, .go, road: (80.2239, 454.4497), (294.7761, 477), feet: (86.3021, 455.0885), (266.2611, 474.0029)),
-        Stand(.screen375, .steady, road: (80.2239, 477), (294.7761, 477), feet: (86.3021, 477), (266.2611, 477)),
-        Stand(.screen375, .care, road: (80.2239, 477), (294.7761, 435.2953), feet: (86.3021, 475.8185), (266.2611, 440.838)),
-        Stand(.screen375, .recover, road: (80.2239, 477), (267.0312, 416.3026), feet: (86.3021, 475.0251), (266.2611, 416.5529)),
-        Stand(.screen390, .go, road: (83.4328, 602.5476), (306.5672, 626), feet: (104.958, 604.81), (256.6512, 620.7536)),
-        Stand(.screen390, .steady, road: (83.4328, 626), (306.5672, 626), feet: (104.958, 626), (256.6512, 626)),
-        Stand(.screen390, .care, road: (83.4328, 626), (306.5672, 582.6271), feet: (104.958, 621.8159), (256.6512, 592.3298)),
-        Stand(.screen390, .recover, road: (83.4328, 626), (306.5672, 553.4993), feet: (104.958, 619.0061), (256.6512, 569.718)),
-        Stand(.screen440, .go, road: (94.1294, 690.5409), (345.8706, 717), feet: (116.7628, 692.9198), (291.0788, 711.2411)),
-        Stand(.screen440, .steady, road: (94.1294, 717), (345.8706, 717), feet: (116.7628, 717), (291.0788, 717)),
-        Stand(.screen440, .care, road: (94.1294, 717), (345.8706, 668.0664), feet: (116.7628, 712.6005), (291.0788, 678.7169)),
-        Stand(.screen440, .recover, road: (94.1294, 717), (345.8706, 635.2043), feet: (116.7628, 709.6459), (291.0788, 653.0072)),
+        Stand(.screen402, .go, road: (86, 644.436), (316, 668.61), feet: (119.4, 647.9465), (249.6, 661.6311)),
+        Stand(.screen402, .steady, road: (86, 668.61), (316, 668.61), feet: (119.4, 668.61), (249.6, 668.61)),
+        Stand(.screen402, .care, road: (86, 668.61), (316, 623.9025), feet: (119.4, 662.1177), (249.6, 636.8094)),
+        Stand(.screen402, .recover, road: (86, 668.61), (316, 593.8785), feet: (119.4, 657.7577), (249.6, 615.4531)),
+        Stand(.screen375, .go, road: (80.2239, 467.4497), (294.7761, 490), feet: (94.9105, 468.9933), (254.9053, 485.8094)),
+        Stand(.screen375, .steady, road: (80.2239, 490), (294.7761, 490), feet: (94.9105, 490), (254.9053, 490)),
+        Stand(.screen375, .care, road: (80.2239, 490), (294.7761, 448.2953), feet: (94.9105, 487.1452), (254.9053, 456.0454)),
+        Stand(.screen375, .recover, road: (80.2239, 490), (223.0495, 443.5932), feet: (94.9105, 485.228), (223.0495, 443.5932)),
+        Stand(.screen390, .go, road: (83.4328, 615.5476), (306.5672, 639), feet: (115.8508, 618.9549), (242.2819, 632.2433)),
+        Stand(.screen390, .steady, road: (83.4328, 639), (306.5672, 639), feet: (115.8508, 639), (242.2819, 639)),
+        Stand(.screen390, .care, road: (83.4328, 639), (306.5672, 595.6271), feet: (115.8508, 632.6986), (242.2819, 608.1229)),
+        Stand(.screen390, .recover, road: (83.4328, 639), (306.5672, 566.4993), feet: (115.8508, 628.4668), (242.2819, 587.3868)),
+        Stand(.screen440, .go, road: (94.1294, 704.8809), (345.8706, 731.34), feet: (129.1011, 708.5566), (274.8027, 723.8705)),
+        Stand(.screen440, .steady, road: (94.1294, 731.34), (345.8706, 731.34), feet: (129.1011, 731.34), (274.8027, 731.34)),
+        Stand(.screen440, .care, road: (94.1294, 731.34), (345.8706, 682.4064), feet: (129.1011, 724.5422), (274.8027, 696.2207)),
+        Stand(.screen440, .recover, road: (94.1294, 731.34), (345.8706, 649.5443), feet: (129.1011, 719.977), (274.8027, 672.6357)),
     ]
 
     @Test("He stands where he stood: the road's two ends, his place on it, his size and the bend of his ground are what they were, in every picture and on every slope; on the flat Lock Screen picture only his height on its flatter hill is new, 3 pt at the most")
@@ -207,7 +208,7 @@ struct SceneStraightHillTests {
             let rectangular: [(canvas: SceneCanvas, size: CGSize)] = [
                 (.accessoryRectangular, CGSize(width: 157, height: 72)), (.accessoryRectangular, CGSize(width: 170, height: 76)),
             ]
-            for (canvas, size) in SceneLineBandTests.sizes + rectangular {
+            for (canvas, size) in HomeScreenWidgets.sizes + rectangular {
                 let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
                 all.append(Laid(name: "\(canvas) \(Int(size.width)) \(slope)", slope: slope, layout: layout, middle: size.width / 2))
             }
@@ -283,7 +284,9 @@ struct SceneStraightHillTests {
                 #expect(side > 0 && place.center.x < own, "\(laid.name) side \(side): from \(own) to \(place.center.x)")
                 // Nearer the middle it still keeps clear of him: at the end of his road his furthest reach ahead ends before its paint.
                 let reach: CGFloat = CGFloat(SceneLayoutMetrics.FullScreen.reachAhead) * layout.figureHeight
-                let paint: CGFloat = WatercolorSky.sunWidth * WatercolorSky.lightReach * layout.weatherSize
+                // Of every sky's pieces, the one that reaches furthest toward him (a cloud is wider than the sun's light, D-UI-32).
+                let pieces: [SkyPiece] = Weather.allCases.flatMap { WatercolorSky.pieces($0, in: layout, at: place) }
+                let paint: CGFloat = place.center.x - pieces.map(\.paint.minX).min()!
                 let between: CGFloat = place.center.x - paint - (layout.groundPoint(at: 1).x + reach)
                 #expect(between > 2, "\(laid.name): \(between) pt between him and the sky's piece")
                 moved.append(laid.name)
@@ -296,27 +299,15 @@ struct SceneStraightHillTests {
         #expect(moved.contains("medium364 recover") && moved.contains("example recover") && moved.contains("rectangular172 recover"), "\(moved)")
     }
 
-    @Test("The line passes under the Home Screen widgets' words: it leaves the picture's edge under their band, and where the words end it is 2 pt under them, on the steepest hill of the lowest widget")
-    func theWords() throws {
-        for (canvas, size) in SceneLineBandTests.sizes {
-            let band = try #require(SceneLineBand(canvas: canvas, size: size))
-            for slope in SlopeTier.allCases {
-                let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
-                let highest: CGFloat = min(layout.groundY(at: 0), layout.groundY(at: size.width))
-                #expect(highest >= band.bottom, "\(canvas) \(size) \(slope): the line at \(highest), the words end at \(band.bottom)")
-                let words: CGFloat = min(layout.groundY(at: band.inset), layout.groundY(at: size.width - band.inset))
-                #expect(words >= band.bottom + 2, "\(canvas) \(size) \(slope): the line at \(words), the words end at \(band.bottom)")
-            }
-        }
-    }
-
     // MARK: - What lies under it
 
-    @Test("On the scene Home the line's lowest point, at the screen's edge on the steepest hill, clears the foot card with its row of cells: 34 pt on 375 x 667, 33 on 390 x 844 and on 402 x 874, 50 on 440 x 956")
+    /// 34, 33, 33 and 50 pt until 26 December 2026, when he and his road came down into the room of Home's card with the two buttons. The
+    /// road's own lower half then lies behind a focus session's card (`SceneNotebookHandle.roadDepth`).
+    @Test("On the scene Home the line's lowest point, at the screen's edge on the steepest hill, clears the foot card with a focus session's row in it: 21 pt on 375 x 667, 20 on 390 x 844, 19 on 402 x 874, 36 on 440 x 956")
     func theFootCard() {
-        // The row on top of the strip whose reach `footTop` counts (the plan's 3.3).
+        // The session's row on top of the strip whose reach `footTop` counts (Home's row of cells until D-UI-29).
         let row: CGFloat = 52
-        let expected: [(Picture, Double)] = [(.screen375, 34), (.screen390, 33), (.screen402, 33), (.screen440, 50)]
+        let expected: [(Picture, Double)] = [(.screen375, 21), (.screen390, 20), (.screen402, 19.4), (.screen440, 36)]
         for (picture, room) in expected {
             let inset: CGFloat = FullScreenLayoutTests.bottomInset(picture.size)
             let foot: Double = SceneLayoutMetrics.FullScreen.footTop(height: Double(picture.size.height), bottomInset: Double(inset))

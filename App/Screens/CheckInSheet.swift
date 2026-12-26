@@ -9,6 +9,9 @@ import VitalsCore
 /// 说明。一键感觉打卡（1–5，精力可选 1–5；裁定 R-P7-40）与「身体不适」的开始 / 好些了 / 删掉（裁定 R-P7-25）的判定都在 `CheckInModel`
 ///（有单测），这里只排版。
 ///
+/// Since 26 December 2026 (D-UI-30) this is the full check-in: the Energy page opens it, and the classic Home. The scene Home's own is the
+/// quick note, a face and nothing else (`QuickNoteSheet`).
+///
 /// Since 25 December 2026 (D-UI-25) the sheet is headed by the question of the button that opens it, said once, and the two scales have
 /// words of their own: from bad to great, and from very low to very high. Until then it was called "Check-in", and both scales used the
 /// words of a focus session. The change of words is a new version of both questions (`InsightsConstants.CheckIn`).
@@ -17,7 +20,7 @@ import VitalsCore
 ///   （`CheckInNotedBlock`）说今天早些时候记的是什么。
 /// - 感觉点一个就选中（再点不取消，样稿）；精力点一下打勾、再点擦掉。Save 在选了感觉之前不可用（按钮真的 `.disabled`），旁边一句小字：
 ///   没选时「Pick how you feel first」，选了说回答有什么用：「Your energy answers help the app learn you.」。
-/// - 「身体不适」：勾上 = 从今天起标；标着时再点 = 好些了（结束在今天）；「标错了，删掉」是下面一个小的钢笔链接（第 14 条）。
+/// - 「身体不适」：勾上 = 从今天起标；标着时再点 = 好些了（`CheckInPort.endUnwell(id:)`）；「标错了，删掉」是下面一个小的钢笔链接（第 14 条）。
 /// - `exposure`: what Home's picture showed when the sheet opened (LP6 protocol section 3), stored with the check-in.
 struct CheckInSheet: View {
     @State private var model: CheckInModel
@@ -159,50 +162,30 @@ struct CheckInSheet: View {
 
     // MARK: - 身体不适
 
-    /// 「I'm feeling unwell」：勾选框一行、标着时「标错了，删掉」的钢笔链接、失败一句、说明。
+    /// 「I'm feeling unwell」 with its link and what went wrong (`CheckInUnwell`), then the note on what the mark does.
     private var unwellSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            CheckInUnwellRow(tag: model.unwell, isWorking: model.isWorking) {
-                Task { await toggleUnwell() }
-            }
-            if model.unwell != nil {
-                Button {
-                    Task { await model.removeUnwellMark() }
-                } label: {
-                    Text("scene.checkIn.unwell.remove")
-                }
-                .buttonStyle(.notebookLink())
-                .disabled(model.isWorking)
-                .padding(.leading, -6)
-                .accessibilityIdentifier(AccessibilityID.CheckIn.unwellRemove)
-            }
-            if model.failure == .tagFailed {
-                Text("scene.checkIn.failure.tag")
-                    .notebookText(.fine, color: .ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 6)
-            }
+            CheckInUnwell(model: model, line: .full)
             Text("scene.checkIn.unwell.footer")
                 .notebookText(.fine)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
         }
     }
+}
 
-    /// 没标 → 从今天起标；标着 → 好些了（结束在今天）。
-    private func toggleUnwell() async {
-        if model.unwell == nil {
-            await model.markUnwell()
-        } else {
-            await model.markBetter()
-        }
-    }
+/// A check-in about to open over a page: where its answer goes, and what Home's picture shows at that moment
+/// (`SceneScreenModel.checkInExposure(at:)`, LP6 protocol section 3).
+struct CheckInOpening: Identifiable {
+    let id = UUID()
+    let port: any CheckInPort
+    let exposure: CheckInExposure?
 }
 
 #if DEBUG
-/// 预览用的打卡端口：今天早上记过一条「Good」，「身体不适」标着（从今天起）。
+/// 预览用的打卡端口：今天早上记过一条「Good」，「身体不适」标着（从今天起）。Also the quick note's (`QuickNoteSheet`).
 @MainActor
-private final class PreviewCheckInPort: CheckInPort {
+final class PreviewCheckInPort: CheckInPort {
     private let now = Date()
     private var tag: UserStateTag?
     private var latest: FeelCheckIn?
@@ -225,6 +208,10 @@ private final class PreviewCheckInPort: CheckInPort {
 
     func activeUnwellTag() async -> UserStateTag? {
         tag
+    }
+
+    func unwellMark() async -> UnwellMark {
+        tag == nil ? .off : .on
     }
 
     func beginUnwell() async throws {

@@ -94,10 +94,10 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "homeMore"), anchor: AccessibilityID.Scene.summary)
     }
 
-    /// The scene Home (product v3, `-DVHome scene`): the picture over the whole screen with the verdict on it, light and dark (the
-    /// appearance only colours the cards and the sheets; the words take the time of day's ink). No notes since 1 December 2026
-    /// (D-UI-23). The anchor is the day's verdict, there once a settled picture is in (`LaunchScenario.sceneSettledAnchor`; the
-    /// why line until 28 November 2026, then the Recovery note).
+    /// The scene Home (product v3, `-DVHome scene`): the picture over the whole screen with the date and its two marks, light and dark (the
+    /// appearance only colours the sheets; what stands on the picture takes the time of day's ink). No notes since 1 December 2026
+    /// (D-UI-23), and no sentence since 26 December (D-UI-30). The anchor is the quick note's mark, there once a settled picture is in
+    /// (`LaunchScenario.sceneSettledAnchor`).
     @MainActor
     func testHomeScene() throws {
         try audit(LaunchScenario(.homeCalibrated).sceneHome(), anchor: LaunchScenario.sceneSettledAnchor)
@@ -106,6 +106,22 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testHomeSceneDark() throws {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark).sceneHome(), anchor: LaunchScenario.sceneSettledAnchor)
+    }
+
+    /// The two sheets the scene Home opens (D-UI-30, 26 December 2026), light and dark: the quick note on its slip, and Details with the day's
+    /// sentence, Settings and the focus timer.
+    @MainActor
+    func testQuickNote() throws {
+        for appearance in [nil, .dark] as [LaunchScenario.Appearance?] {
+            try audit(LaunchScenario(.homeCalibrated, appearance: appearance, screen: "checkIn").sceneHome(), anchor: AccessibilityID.CheckIn.quickNote)
+        }
+    }
+
+    @MainActor
+    func testDetailsFromTheSceneHome() throws {
+        for appearance in [nil, .dark] as [LaunchScenario.Appearance?] {
+            try audit(LaunchScenario(.homeCalibrated, appearance: appearance, screen: "notebook").sceneHome(), anchor: AccessibilityID.Notebook.headline)
+        }
     }
 
     /// The scene Home in a focus session (D-UI-25, 25 December 2026): the session's words and "Remind me then" over the picture, what runs in
@@ -120,33 +136,43 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, screen: "segmentRating").sceneHome(), anchor: AccessibilityID.Focus.segmentRatingStrip)
     }
 
-    /// The scene Home while Recovery answers (D-UI-25, 25 December 2026): the answer and the pen line under it in the headline's
-    /// place, and the key row's chosen cell, blue with its word in pen. In the tests' still mode the answer stands until it is
-    /// touched away, so the audit has its time.
+    /// The scene Home as on a new phone (D-UI-29, 25 December 2026), on a steep rainy day: the line over the grabber that says what can be
+    /// touched. The anchor is the quick note's mark: at twice its length the line has no room and is left out.
     @MainActor
-    func testHomeSceneAnswer() throws {
-        try audit(
-            LaunchScenario(.homeSteepRain).sceneHome(), taps: [AccessibilityID.Scene.keyCell("hill")],
-            from: LaunchScenario.sceneSettledAnchor, anchor: AccessibilityID.Scene.answer
-        )
+    func testHomeSceneTouchLine() throws {
+        var home: LaunchScenario = LaunchScenario(.homeSteepRain).sceneHome()
+        home.extraArguments += LaunchScenario.touchHintArguments
+        try audit(home, anchor: LaunchScenario.sceneSettledAnchor)
     }
 
-    /// The sample day (D-UI-25, 25 December 2026) in its three modes: the first screen of a fresh install, light and dark (the card with the
-    /// choices follows the appearance, the picture does not), Home after "Look around first", and Home while the person's own day is on its
-    /// way, there with "No nights found yet" and its link.
+    /// The sample day (D-UI-25 and D-UI-29, 25 December 2026): the first screen of a fresh install with its line over the foot card, light
+    /// and dark (the card follows the appearance, the picture does not), Home after "Look around first", Home while the person's own day is
+    /// on its way, there with "No nights found yet" and its link, and "How it works" with its three days to try.
     @MainActor
     func testSampleFirstScreen() throws {
-        try audit(LaunchScenario(.fresh).sampleHome(), anchor: AccessibilityID.Sample.lookAround)
+        try audit(Self.firstScreen(LaunchScenario(.fresh)), anchor: AccessibilityID.Sample.lookAround)
     }
 
     @MainActor
     func testSampleFirstScreenDark() throws {
-        try audit(LaunchScenario(.fresh, appearance: .dark).sampleHome(), anchor: AccessibilityID.Sample.lookAround)
+        try audit(Self.firstScreen(LaunchScenario(.fresh, appearance: .dark)), anchor: AccessibilityID.Sample.lookAround)
+    }
+
+    /// As a new phone draws it, with the line.
+    private static func firstScreen(_ fresh: LaunchScenario) -> LaunchScenario {
+        var scenario: LaunchScenario = fresh.sampleHome()
+        scenario.extraArguments += LaunchScenario.touchHintArguments
+        return scenario
     }
 
     @MainActor
     func testSampleLookingAround() throws {
-        try audit(LaunchScenario(.homeLookingAround).sampleHome(), anchor: AccessibilityID.Scene.keyRow)
+        try audit(LaunchScenario(.homeLookingAround).sampleHome(), anchor: AccessibilityID.Sample.useMyData)
+    }
+
+    @MainActor
+    func testHowItWorks() throws {
+        try audit(LaunchScenario(.homeCalibrated, screen: "howItWorks").sampleHome(), anchor: AccessibilityID.Sample.close)
     }
 
     @MainActor
@@ -201,7 +227,8 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeFirstRun, screen: "example").publicBuild(), anchor: AccessibilityID.Example.marker)
     }
 
-    /// 一个详情页（坡度：四档的铅笔圈、大读数、事实行、28 夜的图、数据来源与「Data by WHOOP」），浅色与深色。
+    /// 一个详情页（Recovery, as it opens since D-UI-28: the road close up, the answer, the blue box, the road that gets steeper, "See the
+    /// numbers" closed），浅色与深色。
     @MainActor
     func testHomeDetail() throws {
         try audit(LaunchScenario(.homeCalibrated, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
@@ -212,15 +239,25 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "detailSlope"), anchor: AccessibilityID.Detail.page("slope"))
     }
 
-    /// The weather detail page, light. It bisects the slope page's "Hit area is too small" issue without an element (Mac close-out
-    /// of 22 October 2026, light and dark): weather shares the sheet frame (header, title, close button), the hero figure, the fact
-    /// cells, the detail sections, "How it's figured" and the data-source rows with the slope page, but has no tier scale, nights
-    /// chart or confidence marks. If weather reports the same issue, the culprit is a shared block (the data-source rows' links
-    /// only if the audit also checks below the fold: they are off screen in the slope page's evidence shot); if not, it is one of
-    /// the slope-only blocks.
+    /// The same page with "See the numbers" open, its chart in view: every number, range and chart of the pages is behind such a row (D-UI-28).
+    @MainActor
+    func testHomeDetailNumbers() throws {
+        try audit(
+            LaunchScenario(.homeCalibrated, screen: "detailSlope"), taps: [AccessibilityID.Detail.numbers],
+            from: AccessibilityID.Detail.page("slope"), anchor: AccessibilityID.Detail.slopeRangeGroup
+        )
+    }
+
+    /// The Energy page, light: the page whose picture has words on it, the rest of the day over its own skies (`EnergySky`).
     @MainActor
     func testHomeDetailWeather() throws {
         try audit(LaunchScenario(.homeCalibrated, screen: "detailWeather"), anchor: AccessibilityID.Detail.page("weather"))
+    }
+
+    /// "You today" on the old-timer's day: seven nights side by side, a button each, with the head of its morning on the bar.
+    @MainActor
+    func testHomeDetailFigureAge() throws {
+        try audit(LaunchScenario(.homeOldTimer, screen: "detailFigureAge"), anchor: AccessibilityID.Detail.figureAgeWeek)
     }
 
     @MainActor
@@ -235,13 +272,16 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// 结束弹层分两条（Mac 第四到七轮：中号弹层上文字截断那一项把整张弹层的字都报成「大字号可能截断」，布局里没有定高、定行，整页可滚）：
     /// 整页（DEBUG 的 `-DVEndSheetLarge YES`）查全部、含伪语言下的截断；生产的中号高度查截断以外的全部（对比度、点击区……）。
-    /// 都画样例会话（`-DVEndSheetSample`：成本句与三格 / 两格事实行，样稿 p5）——UI 测试没有心率桶，真开真结束的那一场只有一格，
-    /// 事实行的三栏与两栏要在这里过截断与对比度；真路径由 `FocusSessionTests` 管。
+    /// 都画样例会话（`-DVEndSheetSample`：那一句、五张脸与「See the numbers」）——UI 测试没有心率桶，真开真结束的那一场不到一分钟：没有那一句，也没有数字；
+    /// 真路径由 `FocusSessionTests` 管。This one opens "See the numbers" first (25 December 2026, D-UI-28): it fails when the row does not open or its
+    /// rows are not there, and audits them; the others audit the sheet as it opens, the row closed.
     @MainActor
     func testSessionEnd() throws {
         var large = LaunchScenario(.unlockedWithHistory, screen: "sessionEnd")
         large.extraArguments = ["-DVEndSheetLarge", "YES", "-DVEndSheetSample", "reading"]
-        try audit(large, anchor: AccessibilityID.Focus.endSheet)
+        try audit(
+            large, taps: [AccessibilityID.Detail.numbers], from: AccessibilityID.Focus.endSheet, anchor: AccessibilityID.Focus.endNumbers
+        )
     }
 
     @MainActor
@@ -259,7 +299,7 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(large, anchor: AccessibilityID.Focus.endSheet)
     }
 
-    /// 运动会话结束（两格事实：心率、这一场多长与怎么结束的），整页查全部。
+    /// 运动会话结束（“You worked out for 48 min”），整页查全部。
     @MainActor
     func testSessionEndExercise() throws {
         var large = LaunchScenario(.unlockedWithHistory, screen: "sessionEnd")
@@ -548,16 +588,18 @@ final class AccessibilityAuditTests: XCTestCase {
         let start: String
         let anchor: String
 
-        /// Walks it; false when `start`, something to tap or `anchor` never showed.
+        /// Walks it, scrolling to what is tapped and to what the taps brought; false when `start`, something to tap or `anchor` never
+        /// showed.
         @MainActor
         func walk(in app: XCUIApplication) -> Bool {
             guard AppLaunch.element(start, in: app).waitForExistence(timeout: AppLaunch.timeout) else { return false }
             for identifier in taps {
-                let element = AppLaunch.element(identifier, in: app)
-                guard element.waitForExistence(timeout: AppLaunch.timeout) else { return false }
-                element.tap()
+                guard AppLaunch.element(identifier, in: app).waitForExistence(timeout: AppLaunch.timeout) else { return false }
+                AppLaunch.reveal(identifier, in: app).tap()
             }
-            return AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout)
+            guard AppLaunch.element(anchor, in: app).waitForExistence(timeout: AppLaunch.timeout) else { return false }
+            if !taps.isEmpty { AppLaunch.reveal(anchor, in: app) }
+            return true
         }
     }
 

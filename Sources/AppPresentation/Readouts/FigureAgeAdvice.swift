@@ -1,31 +1,37 @@
 import Insights
 import VitalsCore
 
-/// What to do with how the person looks today, on the page You today (D-UI-25, 25 December 2026): first what could change it, then, in
-/// a quieter line, how long it lasts. Pure.
+/// What to do with how the person looks today: the blue box of the page You today (D-UI-25, 25 December 2026; the words of
+/// `docs/plans/2026-12-25-coast-and-pages.md`, 4.2). Every look has one. Pure.
 ///
-/// Each morning is judged afresh, so a day that looks old after a short night, a late one or a day with few steps is over by the next
-/// morning. A hard night is not: a confirmed one keeps every morning old for a week (`FigureAgeAdviceTests` holds the sentence to the
-/// rule), so that day says a week and never promises tomorrow. A mark the person set themselves lasts until they take it off.
-public struct FigureAgeAdvice: Sendable, Equatable {
-    public let sentence: CatalogLine
-    public let note: CatalogLine?
+/// An old day asks for the one thing that mends it and promises nothing: a confirmed hard night keeps every morning old for a week
+/// (`FigureAgeAdviceTests` holds that to the rule), and a mark the person set themselves lasts until they take it off.
+public enum FigureAgeAdvice {
 
-    init(_ key: String, note: String? = nil) {
-        sentence = CatalogLine(key)
-        self.note = note.map { CatalogLine($0) }
+    /// `call`: what the day asks for. A good night is for the harder things, unless the day is to be an easy one for another reason, or over.
+    /// Where Home says when to be in bed, that is what helps every look. `isEvening` (`DayCall.isEvening`): what an old look would do with the
+    /// day has to wait, and going to bed earlier is what is left; a mark that is on is taken back at any hour.
+    public static func make(_ today: FigureAgeReadout, call: DayCall, isEvening: Bool) -> CatalogLine {
+        if let bedtime = call.bedSentence { return bedtime }
+        switch (today.level, today.shownReason) {
+        case (.child, _): return call == .open ? CatalogLine("detail.advice.goodDay") : child(call)
+        case (.middle, .travel): return CatalogLine("detail.advice.settle")
+        case (.middle, _): return CatalogLine("detail.figureAge.action.middle")
+        case (.old, .unwell): return CatalogLine("detail.figureAge.action.unwell")
+        case (.old, .movement): return CatalogLine(isEvening ? "detail.figureAge.action.walk.tomorrow" : "detail.figureAge.action.walk")
+        case (.old, .nightHeart) where !isEvening: return CatalogLine("detail.figureAge.action.heart")
+        case (.old, .strain) where !isEvening: return CatalogLine("detail.figureAge.action.strain")
+        case (.old, _): return CatalogLine("detail.figureAge.action.old")
+        }
     }
 
-    /// Nil where there is nothing to do: an ordinary day, and a travel day, which is not compared.
-    public static func make(_ today: FigureAgeReadout) -> FigureAgeAdvice? {
-        let freshStart = "detail.figureAge.action.freshStart"
-        return switch (today.level, today.shownReason) {
-        case (.child, _): FigureAgeAdvice("detail.figureAge.action.child")
-        case (.middle, _): nil
-        case (.old, .movement): FigureAgeAdvice("detail.figureAge.action.walk", note: freshStart)
-        case (.old, .strain): FigureAgeAdvice("detail.figureAge.action.strain")
-        case (.old, .unwell): FigureAgeAdvice("detail.figureAge.action.unwell")
-        case (.old, _): FigureAgeAdvice("detail.figureAge.action.old", note: freshStart)
+    /// Under "You slept longer. You may feel like a kid today" a bare "Take it easy today" would read as a mistake, and "you rested poorly last
+    /// night" as the opposite: the box says that it knows.
+    private static func child(_ call: DayCall) -> CatalogLine {
+        switch call {
+        case .easy(.lowRecovery): CatalogLine("detail.figureAge.action.child.lowWeek")
+        case .easy(.hardNight): CatalogLine("detail.figureAge.action.child.easy")
+        default: call.sentence ?? CatalogLine("detail.advice.goodDay")
         }
     }
 }

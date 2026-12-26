@@ -6,7 +6,7 @@ one that hung kept the script waiting for ever).
 Each screenshot is `xcrun simctl io <udid> screenshot --type=bmp FOLDER/<prefix>-<nnn>.bmp`, stopped after --timeout seconds;
 the next starts --interval seconds after the last one started, or at once when it took longer. Three failures in a row end the
 run. FOLDER/times.json lists every screenshot tried: its file, the clock before and after (Unix seconds), whether it was
-written, and why not. analyze.py and timed_check.py read it. Standard library only (the Mac's python3).
+written, and why not. analyze.py reads it. Standard library only (the Mac's python3).
 
     film.py UDID FOLDER (--shots N | --seconds S) [--interval 0.25] [--timeout 20] [--prefix shot]
 

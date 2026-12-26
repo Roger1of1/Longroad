@@ -1,7 +1,6 @@
 import AppCore
 import AppPresentation
 import Insights
-import os
 import SceneEngine
 import SceneRendering
 import SwiftUI
@@ -18,7 +17,7 @@ import VitalsCore
 ///   section, and no buttons (`HomeLayout`); until Home's readouts are read once, the entries in Notes say "Not yet".
 ///   The purchase-free build (`environment.purchasesAvailable == false`) is unlocked from the start: Home never locks, never says the
 ///   trial ends soon, and never presents the paywall (`paywallPresented`).
-/// - **开始与结束**（A1，例外 E1）：页脚一颗按钮，`startFocus()` / `endFocus()`；画上没有手势。结束弹层（成本句 + 五张脸或 OK）
+/// - **开始与结束**（A1，例外 E1）：页脚一颗按钮，`startFocus()` / `endFocus()`；画上没有手势。结束弹层（结束句 + 五张脸或 OK）
 ///   收起时记进跳过自评的记忆。
 /// - **读数**：屏幕出现时与权益、场景修订号、画的快照一变就重读（`HomeReadoutsModel.load(drawnAt:)`）；详情页打开时读它的序列。
 ///   A refresh changes both the revision and the drawn snapshot: the readouts read once for the pair
@@ -40,8 +39,9 @@ struct SceneScreenContent: View {
     @State private var model: SceneScreenModel
     @State private var readouts: HomeReadoutsModel
     @State private var showsSettings = false
-    /// 「How do you feel?」（感觉打卡与身体不适）。
+    /// 「How do you feel?」（感觉打卡与身体不适）: the classic Home's sheet, and the scene Home's quick note (D-UI-30, 26 December 2026).
     @State private var showsCheckIn = false
+    @State private var showsQuickNote = false
     /// What the picture showed when the check-in opened (`openCheckIn()`), stored with the check-in (LP6 protocol section 3).
     @State private var checkInExposure: CheckInExposure?
     /// 打开设置时直达的子页（今天一行「需要本人处理」的链接）；页眉的设置按钮打开首页（nil）。
@@ -49,8 +49,6 @@ struct SceneScreenContent: View {
     @State private var detail: HomeDetailRoute?
     /// The Notebook hub is open over Home.
     @State private var showsNotebook = false
-    /// The part of the picture a link asked to have answered (`AppLink.answer`), until the scene Home has taken it.
-    @State private var askedPart: ScenePart?
     /// Home's Notes section (D-UI-14): closed on every entry to Home; open, and whether its rows have been told to arrive
     /// (`HomeNotesUnfold`).
     @State private var notesUnfold = HomeNotesUnfold()
@@ -80,7 +78,7 @@ struct SceneScreenContent: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.notebookMotion) private var motion
     @Environment(SampleDays.self) private var sampleDays
-    private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
+    @Environment(OpenedLinks.self) private var links
 
     init(environment: AppEnvironment) {
         self.environment = environment
@@ -92,8 +90,8 @@ struct SceneScreenContent: View {
         // does (`AppEnvironment.timeZone`), so "today" on Home is the picture's day after a flight.
         _readouts = State(initialValue: HomeReadoutsModel(
             insights: environment, scene: environment, experiment: environment, health: environment, settings: environment,
-            whoop: environment, entitlement: environment, language: AppLanguage.current, timeZone: { environment.timeZone },
-            now: environment.now
+            whoop: environment, entitlement: environment, checkIn: environment, language: AppLanguage.current,
+            timeZone: { environment.timeZone }, now: environment.now
         ))
     }
 
@@ -159,15 +157,18 @@ struct SceneScreenContent: View {
             // The Notes section closes again once the app has been in the background (D-UI-14). Back from the system settings, "Remind me
             // then" is done if notifications were allowed there.
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background { notesUnfold.close() }
+                if phase == .background {
+                    notesUnfold.close()
+                }
                 if phase == .active { Task { await model.returnedToApp() } }
             }
             // A locked Home has no Notes: after an unlock (restore, purchase) in the foreground the section starts closed too.
             .onChange(of: lockReason != nil) { _, locked in
                 if locked { notesUnfold.close() }
             }
-            .onOpenURL { url in
-                handle(url)
+            // Also the link that started the app: it came before this screen did (`OpenedLinks`).
+            .onChange(of: links.waiting, initial: true) {
+                if let link = links.take() { follow(link) }
             }
     }
 
@@ -183,25 +184,31 @@ struct SceneScreenContent: View {
                 SessionEndSheet(summary: summary, session: model.session, atFullHeight: $endSheetAtFullHeight) { rating in
                     Task { await model.rate(rating, sessionID: summary.sessionID) }
                 }
+                .environment(\.notebookMargins, sheetMargins)
             }
             .sheet(isPresented: $showsSettings, onDismiss: { otherSheetDismissed() }) {
                 SettingsScreen(route: settingsRoute)
             }
-            .sheet(isPresented: $showsCheckIn, onDismiss: { otherSheetDismissed() }) {
+            .sheet(isPresented: $showsCheckIn, onDismiss: { checkInDismissed() }) {
                 CheckInSheet(port: environment, exposure: checkInExposure)
+            }
+            .sheet(isPresented: $showsQuickNote, onDismiss: { checkInDismissed() }) {
+                QuickNoteSheet(port: environment, exposure: checkInExposure)
             }
             .sheet(isPresented: $showsNotebook, onDismiss: { otherSheetDismissed() }) {
                 NotebookHubSheet(
                     scene: model, readouts: readouts, now: environment.now, offersWidget: model.hasSettledSnapshot,
-                    homeFrame: { date in homeFrame(at: date) }
+                    homeFrame: { date in homeFrame(at: date) }, checkIn: pageCheckIn, home: SceneHome.isChosen ? homeInDetails : nil
                 ) {
                     showsNotebook = false
                 }
+                .environment(\.notebookMargins, sheetMargins)
             }
             .sheet(item: $detail, onDismiss: { otherSheetDismissed() }) { route in
-                HomeDetailSheet(page: route.page, scene: model, readouts: readouts, now: environment.now) {
+                HomeDetailSheet(page: route.page, scene: model, readouts: readouts, now: environment.now, checkIn: pageCheckIn) {
                     detail = nil
                 }
+                .environment(\.notebookMargins, sheetMargins)
             }
             // Its own models on sample data, its own sheets; it covers Home as a sheet does (`otherSheetPresented`).
             .fullScreenCover(isPresented: $showsExample, onDismiss: { otherSheetDismissed() }) {
@@ -215,7 +222,7 @@ struct SceneScreenContent: View {
     private func sampleSheets<Page: View>(over page: Page) -> some View {
         page
             .modifier(SampleSheets(
-                session: sampleDays.shown?.session, detail: $sampleDetail, showsDetails: $showsSampleDetails,
+                session: sampleDays.shown?.session, detail: $sampleDetail, showsDetails: $showsSampleDetails, home: homeInDetails,
                 onDismiss: { otherSheetDismissed() }
             ))
             .sheet(isPresented: $showsNeeds, onDismiss: { needsDismissed() }) {
@@ -226,6 +233,7 @@ struct SceneScreenContent: View {
                     },
                     close: NotebookCloseAction(identifier: AccessibilityID.Detail.close) { showsNeeds = false }
                 )
+                .environment(\.notebookMargins, sheetMargins)
             }
             .fullScreenCover(isPresented: $showsUseMyData, onDismiss: { otherSheetDismissed() }) {
                 UseMyDataScreen(environment: environment) { showsUseMyData = false }
@@ -263,8 +271,8 @@ struct SceneScreenContent: View {
                     .zIndex(0)
             case .own:
                 HomeScenePage(
-                    model: model, homeFrame: { date in homeFrame(at: date) }, homeLayout: { date in homeLayout(at: date) },
-                    mentionsWhoop: mentionsWhoop, noted: notedSegment, actions: actions, playsOpening: !hasShownSample, asked: $askedPart
+                    model: model, homeFrame: { date in homeFrame(at: date) }, mentionsWhoop: mentionsWhoop, noted: notedSegment,
+                    actions: actions, playsOpening: !hasShownSample
                 )
                 .transition(.opacity)
                 .zIndex(1)
@@ -276,6 +284,23 @@ struct SceneScreenContent: View {
                     .zIndex(1)
             }
         }
+    }
+
+    /// How the sheets that open over Home's picture keep their margins: even on both sides over the scene Home, the notebook's over the classic
+    /// one, and for Settings and the paywall over both.
+    private var sheetMargins: NotebookMargins { SceneHome.isChosen ? .even : .column }
+
+    /// What the scene Home hands to Details with the readings, a sample day's included: Settings and the focus timer are the person's own.
+    private var homeInDetails: HomeInDetails {
+        HomeInDetails(
+            layout: { date in homeLayout(at: date) }, startFocus: actions.startFocus,
+            settingsClosed: {
+                Task {
+                    await model.load()
+                    await readouts.load(drawnAt: drawnAt)
+                }
+            }
+        )
     }
 
     private func lockedPage(_ reason: LockReason) -> some View {
@@ -343,10 +368,7 @@ struct SceneScreenContent: View {
 
     private func stand(on page: SceneHomePageKind) {
         shownPage = page
-        guard page == .sample else { return }
-        hasShownSample = true
-        // A part a link asked for belongs to the person's own Home.
-        askedPart = nil
+        if page == .sample { hasShownSample = true }
     }
 
     private func pageAnimation(of change: SceneHomePageKind.Change) -> Animation? {
@@ -370,9 +392,7 @@ struct SceneScreenContent: View {
     // MARK: - The sample day
 
     private var samplePage: some View {
-        SampleHomeScreen(
-            place: .home, days: sampleDays, status: sampleStatus, homeLayout: homeLayout(at: environment.now()), actions: sampleActions
-        )
+        SampleHomeScreen(place: .home, days: sampleDays, status: sampleStatus, actions: sampleActions)
     }
 
     /// Where the person's own day is, said over the sample; nil while Health is put off, a sheet without an answer included
@@ -391,8 +411,8 @@ struct SceneScreenContent: View {
         shownPage == .sample && !environment.isHealthPutOff
     }
 
-    /// "Start focus" and "How do you feel?" are the person's own, on their own models: a check-in given over the sample is stored with what
-    /// their own Home would have shown, never with the sample's sky.
+    /// "How do you feel?" is the person's own, on their own models: a check-in given over the sample is stored with what their own Home would
+    /// have shown, never with the sample's sky.
     private var sampleActions: SampleHomeScreen.Actions {
         SampleHomeScreen.Actions(
             useMyData: { openSheet { showsUseMyData = true } },
@@ -403,10 +423,8 @@ struct SceneScreenContent: View {
                 case .paywall: actions.openTrialPaywall()
                 }
             },
-            openSettings: actions.openSettings,
             openDetail: { page in openSheet { sampleDetail = HomeDetailRoute(page: page) } },
             openDetails: { openSheet { showsSampleDetails = true } },
-            startFocus: actions.startFocus,
             checkIn: actions.checkIn
         )
     }
@@ -481,16 +499,28 @@ struct SceneScreenContent: View {
         }
     }
 
-    /// Opens the check-in with the picture Home draws at this moment as its exposure: the full-height sheet then covers it.
+    /// Opens Home's own check-in with the picture it draws at this moment as its exposure: from the scene Home the quick note, which leaves
+    /// that picture in sight; from the classic one the full sheet, which covers it.
     private func openCheckIn() {
         checkInExposure = model.checkInExposure(at: environment.now())
-        showsCheckIn = true
+        if SceneHome.isChosen {
+            showsQuickNote = true
+        } else {
+            showsCheckIn = true
+        }
+    }
+
+    /// The full check-in for the pages (`HomeDetailSheet.checkIn`), wherever Home's own foot has its button.
+    private var pageCheckIn: (() -> CheckInOpening)? {
+        guard homeLayout(at: environment.now()).showsCheckIn else { return nil }
+        return { CheckInOpening(port: environment, exposure: model.checkInExposure(at: environment.now())) }
     }
 
     /// A sheet other than the session-end sheet is up or on its way (the example's full-screen cover counts as one, and so do the sample
     /// day's sheets).
     private var otherSheetPresented: Bool {
-        paywallPresented.wrappedValue || showsSettings || showsCheckIn || showsNotebook || detail != nil || showsExample || samplePresents
+        paywallPresented.wrappedValue || showsSettings || showsCheckIn || showsQuickNote || showsNotebook || detail != nil || showsExample
+            || samplePresents
     }
 
     private var samplePresents: Bool {
@@ -512,10 +542,16 @@ struct SceneScreenContent: View {
         Task { await model.otherSheetDismissed() }
     }
 
+    /// The mark "not feeling well" may have been set in it, or taken back: the pages say so at once.
+    private func checkInDismissed() {
+        otherSheetDismissed()
+        Task { await readouts.loadUnwellMark() }
+    }
+
     /// What Home's sheets leave of its picture.
     private var sheetCover: HomeSheetCover {
         HomeSheetCover.resolve(
-            otherSheetPresented: otherSheetPresented, endSheetPresented: model.endSheet != nil,
+            otherSheetPresented: otherSheetPresented, quickNotePresented: showsQuickNote, endSheetPresented: model.endSheet != nil,
             endSheetAtFullHeight: endSheetAtFullHeight
         )
     }
@@ -597,28 +633,23 @@ struct SceneScreenContent: View {
 
     // MARK: - 链接
 
-    /// 组件的唯一深链（`longroad://scene`）落在这一屏：收起叠在上面的设置页与详情页（方法页在设置页的导航栈里，一起收起），回到首页。
-    /// The example closes too: the link means the person's own Home. The widget's answer opens the app on the same answer
-    /// (`longroad://scene?answer=recovery`, D-UI-25): the scene Home gives it as if that part had been touched; the classic Home, which
-    /// has no answers, is simply there, and so is a sample day, whose answers are not the person's.
-    /// WHOOP 回调由 `ASWebAuthenticationSession` 在会话内截获，不在这里处理（`AppLink`）；其余链接记日志忽略。
-    private func handle(_ url: URL) {
-        switch AppLink.parse(url) {
+    /// 组件的深链（`longroad://scene`，根视图收下的，`OpenedLinks`）落在这一屏：收起叠在上面的设置页与详情页（方法页在设置页的导航栈里，
+    /// 一起收起），回到首页。
+    /// The example closes too: the link means the person's own Home.
+    private func follow(_ link: AppLink) {
+        switch link {
         case .scene:
             showHome()
-        case .answer(let part):
-            showHome()
-            if SceneHome.isChosen, standingPage == .own { askedPart = part }
-        case .whoopCallback:
-            // 不记 URL：里面带授权码。
-            logger.notice("WHOOP 回调经 onOpenURL 到达（应由授权会话截获），忽略")
-        case .unknown:
-            logger.notice("未知链接，忽略：scheme=\(url.scheme ?? "", privacy: .public) host=\(url.host() ?? "", privacy: .public)")
+        case .whoopCallback, .unknown:
+            // Never kept (`OpenedLinks.opened(_:)`).
+            break
         }
     }
 
+    /// (The full check-in stays: an answer may be half given on it. The quick note holds none.)
     private func showHome() {
         showsSettings = false
+        showsQuickNote = false
         detail = nil
         showsNotebook = false
         showsExample = false

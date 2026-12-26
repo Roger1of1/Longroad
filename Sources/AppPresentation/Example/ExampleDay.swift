@@ -153,8 +153,8 @@ extension ExampleDay {
 
     public struct ActionStep: Sendable, Equatable {
         public let id: ActionID
-        /// What the engine would have found that asks for it: what a touch on the day's sentence answers comes from here
-        /// (`SceneDayAdvice`).
+        /// What the engine would have found that asks for it: why the pages keep the day easy, or ask for the walk, comes from here
+        /// (`DayCall`, `WalkReason`).
         public let source: TriggerSource
         public let parameters: ActionParameters
         public let variant: Int
@@ -376,7 +376,7 @@ extension ExampleDay {
         // MARK: The picture
 
         /// The picture's snapshot: tier, position, posture, weather and sketch flags from the script, the body level, the figure's age
-        /// with the reason of the same morning's record, and the subtitle chosen as the scene service chooses it.
+        /// with the reason of the same morning's record, and the subtitle chosen as the scene service chooses it, with what it asks for.
         func snapshot() -> SceneSnapshot {
             let tier: StatusTier? = script.lastNightPending ? nil : script.tiers.last
             let timeline: [WeatherTransition] = script.weather.map { step in
@@ -393,12 +393,13 @@ extension ExampleDay {
             )
             let reading: SpiritReading = energy.drawnReading(at: now)
             let figureAge: FigureAgeLevel? = script.figureAges.last ?? nil
+            let advised: DayAdvice? = settled && !script.lastNightPending ? line?.advice : nil
             let parameters = SceneParameters(
                 slopeTier: SlopeTier(tier: tier), position: script.position, projectedPosition: script.projectedPosition,
                 weather: current, body: .level, spirit: reading.spirit, posture: script.posture, keyframePhase: 0,
                 sketch: script.sketch, figureOpacity: 1, subtitle: subtitle(), ageLine: "", sceneVersion: SceneEngine.version,
                 spiritReading: reading, figureAge: figureAge,
-                figureAgeCause: figureAge == nil ? nil : figureAgeRecords().last?.reason.cause
+                figureAgeCause: figureAge == nil ? nil : figureAgeRecords().last?.reason.cause, advice: advised
             )
             return SceneSnapshot(
                 base: parameters, generatedAt: generatedAt, weatherTimeline: timeline, postureTimeline: [],
@@ -415,12 +416,17 @@ extension ExampleDay {
             }
         }
 
+        /// The day's line of advice, for its words and for what the pages do with it (`SceneParameters.advice`).
+        var line: ActionLine? {
+            script.action.flatMap { step in
+                ActionCopy.line(action: step.id, parameters: step.parameters, variant: step.variant, consolidatedAfter: nil)
+            }
+        }
+
         /// The subtitle line (`SubtitleComposer`): the waiting sentence before any settlement or while last night is pending
         /// (an Apple Watch night says it waits for last night's data), otherwise the action.
         func subtitle() -> String {
-            let action: String? = script.action.flatMap { step in
-                ActionCopy.render(step.id, parameters: step.parameters, variant: step.variant, language: language)
-            }
+            let action: String? = line.map { line in ActionCopy.text(line, language: language) }
             return SubtitleComposer.subtitle(
                 isProvisional: !settled || script.lastNightPending, needsReauth: false,
                 awaited: script.lastNightPending && script.nightSource == .appleWatch ? .health : .whoop, action: action, language: language

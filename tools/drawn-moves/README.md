@@ -39,9 +39,8 @@ mulberry32; `seed`, the FNV-1a hash of a composition's key). Its tests are in `t
 3. `python3 tools/drawn-home/pack.py moves` writes the table into the app's frames' table (no frame is encoded again);
    `python3 tools/drawn-home/pack.py check` and `python3 -I tools/drawn-home/tests/test_pack.py` check it.
 4. Commit `moves.json` and `App/DrawnHome/drawn-home.json` together. `SceneMovesTests.repositoryMoves` fails when the two differ.
-5. Bake the widget again (docs/handoffs/widget-animation.md, "Hold lanes: a period that rests and acts", gives the command) and
-   commit its fonts, `Widget/DrawnFigure/drawn-loops.json` and the two `Info-Prototype.plist` files with the table. The bake's
-   `test_the_installed_cycles` fails when an installed cycle differs from what today's table composes.
+5. The moving widget has a table of its own since 26 December 2026 (`tools/widget-bake/drawn-minutes/life.json`; how an action is
+   added there: docs/handoffs/living-widget.md, "The table of his life").
 
 The app plays it in every composition that names it (`SceneFrameTable.idleCell(_:age:)`, `SceneIdleTimeline`); nothing in Swift
 changes. A composition plays its moves once its rest and at least one move are drawn; with three or four drawn moves a cell

@@ -26,17 +26,6 @@ public enum WidgetCoreConstants {
     /// `sceneURLString` 的 URL；字面量固定，解析不会失败，失败时组件退回系统默认（打开 app）。
     public static var sceneURL: URL? { URL(string: sceneURLString) }
 
-    /// The query name of the link below.
-    public static let answerQueryName = "answer"
-
-    /// The app, opened while the widget's answer stands (25 December 2026, D-UI-25): the same screen, and what the line at rest was
-    /// about in the query, `longroad://scene?answer=recovery`, so that Home goes on from there (`AppLink`). nil, the plain link: the
-    /// line at rest, and the day's sentence, which is Home's headline with its number behind it.
-    public static func sceneURL(answering part: WidgetFacts.Part?) -> URL? {
-        guard let part else { return sceneURL }
-        return URL(string: sceneURLString + "?" + answerQueryName + "=" + part.rawValue)
-    }
-
     /// App Group `UserDefaults` 里组件用到的键。
     public enum Defaults {
         /// 点小人后年龄行显示到何时（`timeIntervalSince1970`，秒）。`ShowAgeLineIntent` 在 widget 进程写，timeline provider 读；主 app 不读。
@@ -47,9 +36,10 @@ public enum WidgetCoreConstants {
         /// The cycle whose picture the widget drew last and when it first drew it (`FreshPictureMark`, JSON). Written and read by the
         /// timeline provider in the widget process only; device-local (not in backups), cleared by Delete All Data with the App Group.
         public static let freshPictureKey = "widget.freshPicture"
-        /// The last touch that was answered (`WidgetTap`, JSON). Written by `PictureWordsIntent` and read by the drawn widget's
-        /// timeline provider, both in the widget process; device-local (not in backups), cleared by Delete All Data with the App Group.
-        public static let tapKey = "widget.tap"
+        /// The last touch on him in the Home Screen widget, by the widget's size (`WidgetTouch`, JSON). Written by `TouchHimIntent` and read by
+        /// that widget's timeline provider, both in the widget process; device-local (not in backups), cleared by Delete All Data with the
+        /// App Group. (Until 26 December 2026 the last touch that turned the words over, in another form: it reads as none.)
+        public static let touchKey = "widget.tap"
     }
 
     /// Smart Stack relevance of the timeline entries (`SceneWidgetRelevance`, WG-1, 1 November 2026). WidgetKit compares the

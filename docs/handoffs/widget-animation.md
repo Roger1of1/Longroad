@@ -1,4 +1,9 @@
-# The drawn-figure widget's animation: how it works now
+# The drawn-figure widget's animation, until 26 December 2026
+
+> **The widget this page describes is gone.** Since 26 December 2026 (D-UI-31) the Home Screen widget is a picture without a word in which
+> he lives: [living-widget.md](living-widget.md) says how it works, and is the way in. What still holds here is what the phone taught about
+> timer fonts (relay lanes, binary alpha, nothing that holds the lanes together, a timeline that never waits for the app) and the emergency
+> stop with its build condition `LONGROAD_STILL_WIDGET`. The files, clips, bakes, words and checks named below left with that widget.
 
 Handoff for whoever works on the moving figure in the Home Screen widget. State of the work branch
 `claude/sleepy-meitner-fcf9up` at `b528e6a1` (19 November 2026, Seattle; TestFlight 1980.2). It replaces the handoff of
@@ -89,13 +94,14 @@ Before the first unlock after a restart, the store's marker is now "not readable
 Three people who had never seen the app were shown the widget alone: "a sticker". So it says something now (D-UI-25; plan
 [2026-12-24-clear-first-minute.md](../plans/2026-12-24-clear-first-minute.md), sections 3.8 and 3.13).
 
-- **At rest one line** stands along the top: last night until eleven o'clock ("Slept 5 h 50, so you look old"), then the day's
+- **At rest one line** stands along the top: last night until eleven o'clock ("Slept 5h 50m, so you look old"), then the day's
   sentence in Home's words. Under it (medium: beside it) "Tap for more", until three touches were answered. While a focus session runs the
   line is the session's ("Focus until 10:22 AM"), and a touch leaves it.
-- **One touch, ten seconds.** On him or on the line: the line becomes the person's number beside their usual ("Slept 5 h 50, usually
-  7 h 36"), "Medium energy" stands by the sky's piece, "7-night recovery: low" in the hill. A touch anywhere else opens the app. While
-  the answer stands there is no control, and a touch anywhere opens the app on what the line at rest was about
-  (`longroad://scene?answer=recovery`).
+- **One touch, ten seconds.** On him or on the line: the line becomes the person's number beside their usual ("Slept 5h 50m, usually
+  7h 36m"; on an easy day the hill asks for, the Recovery page's headline, "Your body needs more rest": no per cent on the Home Screen, D-UI-28),
+  "Medium energy" stands by the sky's piece, "7-night recovery: low" in the hill. A touch anywhere else opens the app. While
+  the answer stands there is no control, and a touch anywhere opens the app on the page of what the line at rest was about
+  (`longroad://scene?answer=recovery`; until D-UI-29, later on 25 December 2026, on Home's own answer; gone with the widget's words on 26 December).
 - **What says it.** `WidgetFacts` (pure; the words in `WidgetFacts+Copy.swift`) reads the entry's picture and nothing else: the numbers
   travel with it (`SceneParameters.readout`), so the widget can never name a state it does not draw. `SceneWidgetTimeline.withWords` puts
   the words into the entries and adds **at most two** (the end of the morning, the end of an answer), each only where the words change.
@@ -364,6 +370,7 @@ corner on the pixel grid (`snapped`).
 | `Widget/DrawnFigure/Info-Prototype.plist`, `App/Info-Prototype.plist` | Widget and app Info.plists of Internal and Beta, with every font in `UIAppFonts` (the app bundles them too since 18 November, so whichever process draws the timer finds them). Written by the bake |
 | `Widget/DrawnFigure/drawn-figure.json`, `drawn-*.png`, `PROVENANCE.md` | The six stills and where each came from (four AI-made, the walking one the illustrator's own painting) |
 | `SceneRendering`'s `SceneDrawnFigure`, `SceneDrawnMotionView`, `SceneDrawnLightView` | Where the still or the moving tile sits in the picture; the one-ink figure; the light picture |
+| `Widget/Coast/`, `Widget/DrawnFigure/DrawnFigureCoast.swift`, `SceneRendering`'s `SceneDrawnLightCoast`, `SceneCoastLayout+Widget` | The coast behind him (25 December 2026): its small pictures (`tools/coast/bake.py`), who reads them, how they are drawn, where they and the lighthouse stand |
 | `tools/widget-bake/drawn_bake.py`, `lanes.py`, `bake.sh`, `tests/test_widget_bake.py` | The bake, its checks, the lane simulations, the tests |
 | `tools/widget-bake/drawn-frames/`, `drawn-sequences/` | The drawn frames the bake reads: `loops.json` and one folder per loop; `sequences.json`, `walkStopStretch/`, `tiredYawn/`. Their notes (`NOTES.md`, `NOTES-loops2.md`) say how each was made |
 | `tools/widget-bake/generation/` | The scripts that generated the frames on Replicate (Veo 3.1), committed for provenance; no token |
@@ -729,8 +736,19 @@ with the pool differs from the one without only in the pool's frame under the li
 Never fade it with an opacity, a mask or any group over the timers either (the flicker of 20 November 2026). A fade, if one is
 wanted again, has to be baked into the glyphs.
 
+## The coast behind him (25 December 2026)
+
+Since 25 December 2026 (D-UI-27) the light picture stands on the scene Home's coast: the bay with its own sky, the sky's piece in it, the
+dunes, the path with the scene's soft pool of shadow (`WatercolorPathShadow`) and the grass, in place of the sky's wash and the hill of the
+two sections above, which are still drawn in one ink, in a full sketch and where the art cannot be read. The rules of this widget hold: each
+piece is a plain picture under one transform, all of it behind the clip and at rest, and nothing is masked any more. On the medium widget's
+two climbing roads the sky's piece and its word stand nearer to the middle than in the painted scene, clear of the grass along the path. How
+it is drawn, decided and checked: [coast-widget.md](coast-widget.md).
+
 ## Known limits and open items (19 November 2026)
 
+- **The coast (25 December 2026) not yet seen on a phone.** If the moving widget turns black or shows a box after it, switch the motion off
+  in Settings and say which weather, road and hour it showed; [coast-widget.md](coast-widget.md) says how to take the coast out.
 - **The pool and the unveiled figure (7 December 2026) not yet seen on a phone** ("The pool of shadow, and no veil" above).
   The pool is one small `Canvas` under the figure. If the moving widget turns black after it, switch the motion off in the beta
   Settings and say which weather and slope it showed.

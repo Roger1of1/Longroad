@@ -36,7 +36,7 @@ public struct SceneRenderContext: Sendable, Equatable {
     /// painted (previews, the onboarding example).
     public var daylight: SceneDaylight
     /// How the app screen's picture is composed (product v3): `.framed`, the default, is Home's picture in its frame as it was;
-    /// `.fullScreen` fills the screen (`SceneComposition`). Ignored by every other family.
+    /// `.fullScreen` fills the screen, the close-ups head the pages behind it (`SceneComposition`). Ignored by every other family.
     public var composition: SceneComposition
     /// The screen's bottom safe-area inset (pt), for the full-screen composition only: the ground's low end keeps room over the
     /// foot, whose top follows from it and fixed metrics (`SceneLayoutMetrics.FullScreen.footTop`). Known before the first frame;
@@ -69,16 +69,18 @@ public struct SceneRenderContext: Sendable, Equatable {
         self.screenBottomInset = screenBottomInset
     }
 
-    /// 组件：不做肢体动画。`daylight`: the light at the entry's date (D-UI-17).
+    /// 组件：不做肢体动画。`daylight`: the light at the entry's date (D-UI-17). `composition`: `.living` for the widget in which he lives.
     public static func widget(
         _ canvas: SceneCanvas,
         focusTimer: SceneFocusTimer? = nil,
         monochrome: Bool = false,
         layers: SceneLayers = .all,
-        daylight: SceneDaylight = .day
+        daylight: SceneDaylight = .day,
+        composition: SceneComposition = .framed
     ) -> SceneRenderContext {
         SceneRenderContext(
-            canvas: canvas, animatesLimbs: false, focusTimer: focusTimer, monochrome: monochrome, layers: layers, daylight: daylight
+            canvas: canvas, animatesLimbs: false, focusTimer: focusTimer, monochrome: monochrome, layers: layers, daylight: daylight,
+            composition: composition
         )
     }
 
@@ -105,6 +107,19 @@ public struct SceneRenderContext: Sendable, Equatable {
         SceneRenderContext(
             canvas: .appScreen, animatesLimbs: true, focusTimer: focusTimer, focusEnd: focusEnd, daylight: daylight,
             composition: .fullScreen, screenBottomInset: screenBottomInset
+        )
+    }
+
+    /// A page's header (`SceneComposition.closeRoad` and its neighbours, D-UI-28): the app's picture close up, limbs moving.
+    /// `layoutInsets`: the stretch of the day the sky's piece stands in the middle of (`SceneComposition.closeSky`). `sketchesOnPage` and
+    /// `daylight` as in `appScreen`.
+    public static func closeUp(
+        _ composition: SceneComposition, layers: SceneLayers = .all, layoutInsets: SceneLayoutInsets = .zero, sketchesOnPage: Bool = false,
+        daylight: SceneDaylight = .day
+    ) -> SceneRenderContext {
+        SceneRenderContext(
+            canvas: .appScreen, animatesLimbs: true, layers: layers, layoutInsets: layoutInsets, sketchesOnPage: sketchesOnPage,
+            daylight: daylight, composition: composition
         )
     }
 

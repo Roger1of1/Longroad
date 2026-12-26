@@ -37,14 +37,13 @@ mkdir -p "$LOG"
 
 # Needles that no object code holds, each with what does and a tracked file that shows it (checked below, so an entry cannot
 # outlive its reason):
-#   content  a resource's text: the marker in the TEST-ONLY figure bodies' tables, a drawing's name in the drawn widget's
-#            table, the clips' font names in their table;
+#   content  a resource's text: the marker in the TEST-ONLY figure bodies' tables, the fonts' names in the table of the drawn
+#            widget's clips;
 #   name     a source file's name that is no type's: the DEBUG composition is `extension AppEnvironment`, so the Mac finds
 #            this needle only where a build carries debug information (the other DEBUG needles guard the same code).
 NOT_IN_CODE=(
     "LONGROAD-TEST-ONLY-FIGURE-BODY content App/Debug/FigureBodies/figure-body-test_elder.json"
-    "drawn-standing content Widget/DrawnFigure/drawn-figure.json"
-    "LRDrawn content Widget/DrawnFigure/drawn-loops.json"
+    "LRDrawn content Widget/DrawnFigure/drawn-clips.json"
     "UITestComposition name App/Debug/UITest/UITestComposition.swift"
 )
 
@@ -65,7 +64,7 @@ emit() {  # emit <module> <srcdir> <label> <flags...>
         -Xfrontend -import-module -Xfrontend AppleFoundation -Xfrontend -import-module -Xfrontend CoreGraphics \
         "$@" "$dir"/*.swift > "$LOG/needles-$module-$label.log" 2>&1
     local rc=$?
-    grep -E '^(/|<unknown>).*error:' "$LOG/needles-$module-$label.log" | sort -u
+    grep -E "$DIAG.*error:" "$LOG/needles-$module-$label.log" | sort -u
     echo "   rc=$rc"
     [ "$rc" = 0 ] && [ -s "$OBJ/$module-$label.o" ]
 }

@@ -14,14 +14,18 @@ words' regions are held against their ink: the contrast ratio (WCAG 2.x relative
 group is printed; the run fails when one is under `--min` (4.5, the body-text ratio). Where it fails the app lays a soft
 paper-coloured wash behind the words (`SceneInk.veil`), never a box; the numbers here are without it.
 
-The Notebook's handle (SceneRendering 3.27.0, 21 November 2026) has one line of words on the ground, "Swipe up for the
-Notebook", in the ground zone's first ink only (`FIRST_INK_ONLY`): the zone's second ink (chalk's) fell under 4.5:1 where it stood
-on 21 November 2026, after the ground's flip, as the night falls and lifts under a clear sky (4.24:1 at the least, night share
-0.65 to 0.82), so the app sets the caption in the first. The road's low end is at 0.75 of the height since 3.27.0 (0.707 before).
+The Notebook's handle has one line of words on the ground ("Tap the road, the sky or the person", since 26 December 2026 over the
+grabber and not under it, D-UI-30), in the ground zone's first ink only (`FIRST_INK_ONLY`): the zone's second ink (chalk's) fell
+under 4.5:1 where the line stood on 21 November 2026, after the ground's flip, as the night falls and lifts under a clear sky
+(4.24:1 at the least, night share 0.65 to 0.82), so the app sets the caption in the first.
 
 Until 1 December 2026 the scene Home also had four notes, Energy and You today in the sky's middle (a zone of its own) and
 Recovery and Day so far on the ground, with the handle's caption under them. Roger removed them (D-UI-23); their regions and
-the sky's middle went, and the caption is held where it stands now, higher, in the band the ground pair left.
+the sky's middle went.
+
+Since 25 December 2026 (D-UI-28) the top of the pages behind Home's picture is held too: the page's name, a sample day's stamp and the
+close button on the sky of each close-up (`HEADERS`), and at the foot of the Energy page's sky what each stretch of the day is, in a zone
+of its own ("sky foot") and in the first ink only.
 
 The ink is `SceneInk`'s, copied here. The night falls on the picture from the top down and the hill follows last, so each zone
 of words (the verdict's block at the top, the handle's caption on the ground) flips from the day's ink to chalk at its own share
@@ -64,11 +68,17 @@ VEIL_NIGHT = (0x1B, 0x1F, 0x30)
 # the 5th percentile for the best flip), smoothed to an envelope. `SceneInk.zones` copies them.
 ZONES = {
     "sky top": (0.30, [(0.0, 0.05), (0.1, 0.2), (0.15, 0.4), (0.25, 0.5), (0.3, 0.6), (0.4, 0.5), (0.5, 0.3), (0.6, 0.0)]),
-    "ground": (0.45, [(0.0, 0.1), (0.15, 0.2), (0.3, 0.3), (0.45, 0.4), (0.5, 0.4), (0.6, 0.28), (0.7, 0.15), (0.8, 0.03), (0.85, 0.0)]),
+    "sky foot": (0.67, [(0.45, 0.0), (0.5, 0.1), (0.55, 0.26), (0.6, 0.38), (0.67, 0.5), (0.7, 0.46), (0.75, 0.34), (0.79, 0.22), (0.83, 0.05),
+                        (0.86, 0.0)]),
+    "ground": (0.45, [(0.0, 0.1), (0.15, 0.2), (0.3, 0.3), (0.45, 0.4), (0.5, 0.4), (0.6, 0.31), (0.7, 0.23), (0.8, 0.14), (0.88, 0.05),
+                      (0.92, 0.0)]),
 }
-ZONE_OF = {"date": "sky top", "verdict": "sky top", "why": "sky top", "notebook handle": "ground"}
-# Regions whose words are set in their zone's first ink only (the Notebook handle's caption, `SceneNotebookHandleView`).
-FIRST_INK_ONLY = {"notebook handle"}
+ZONE_OF = {"date": "sky top", "verdict": "sky top", "why": "sky top", "notebook handle": "ground",
+           "page name": "sky top", "page stamp": "sky top", "page close": "sky top",
+           "stretch now": "sky foot", "stretch next": "sky foot", "stretch last": "sky foot"}
+# Regions whose words are set in their zone's first ink only (the Notebook handle's caption, `SceneNotebookHandleView`; the top of the
+# pages, `PageTopRow` and `EnergySky`).
+FIRST_INK_ONLY = {"notebook handle", "page name", "page stamp", "page close", "stretch now", "stretch next", "stretch last"}
 
 LIGHTS = {"noon": 12 * 60, "22:00": 22 * 60}
 LIGHTS.update({f"{m // 60}:{m % 60:02d}": m for m in range(16 * 60 + 30, 20 * 60 + 1, 3)})
@@ -77,9 +87,8 @@ WEATHERS = ("clear", "cloudy", "rain")
 
 # The words' regions in points (x0, y0, x1, y1), by what they are: the verdict's block over the sky (the date, the sentence, and
 # under it the why line until 28 November 2026, where the first run's links stand now), and the Notebook handle's caption on the
-# hill, centred in the band between the road's low end (or the figure's lowest reach) and the strip: on this screen its
-# line runs between 709 and 733 pt over every slope, place, body and posture (`SceneNotebookHandleTests`). Until 1 December 2026
-# the caption stood lower, 726 to 754 pt, under the ground notes (D-UI-23). The sky's piece and the figure are not in them.
+# hill: its top 25 pt over the grabber's own, which is at 795 pt on this screen (`SceneNotebookHandle`; the words are 185 pt wide and
+# 17 pt high in English). The sky's piece and the figure are not in them.
 REGIONS = {
     "sky": {
         "date": (22, 70, 260, 96),
@@ -87,8 +96,22 @@ REGIONS = {
         "why": (22, 196, 342, 252),
     },
     "ground": {
-        "notebook handle": (120, 708, 282, 734),
+        "notebook handle": (106, 768, 296, 790),
     },
+}
+
+
+# The top of the pages behind Home's picture (`SceneLayoutMetrics.CloseUp`, 402 x 196 pt): the words on each close-up's sky, by the
+# composition and the slopes it is drawn on (the road's own; the others stand on level ground).
+HEADER = (402, 196)
+_ROW = {"page name": (22, 22, 150, 46), "page stamp": (240, 22, 346, 46), "page close": (358, 22, 394, 46)}
+HEADERS = {
+    "closeRoad": (tuple(scene_picture.SLOPE_DEGREES), _ROW),
+    "closeChild": (("flat",), _ROW),
+    "closeSeated": (("flat",), _ROW),
+    "closeSky": (("flat",), _ROW | {
+        "stretch now": (10, 112, 124, 172), "stretch next": (144, 112, 258, 172), "stretch last": (278, 112, 392, 172),
+    }),
 }
 
 
@@ -145,6 +168,53 @@ def compose(weather: str, minute: float, slope: str):
     return light, np.asarray(sky.convert("RGB"), np.float32), np.asarray(hill.convert("RGB"), np.float32), top
 
 
+def header_sky(weather: str, minute: float, slope: str, composition: str):
+    """The sky of a page's top at 2 px a point, as an array."""
+    width, height = HEADER
+    layout = scene_picture.Layout(HEADER, "appScreen", scene_picture.SLOPE_DEGREES[slope], (0, 0, 0, 0), composition=composition)
+    light = sky_times.daylight(minute)
+    w, h = width * SCALE, height * SCALE
+    night = light["night"]
+    horizon = min(max((layout.ground_start[1] + layout.ground_end[1]) / 2 / height, 0.05), 1.0) * h
+    sky = filled(f"sky-{weather}", False, w, h)
+    if night > 0:
+        stops = sky_times.night_stops(night)
+        y = (np.arange(h, dtype=np.float32) + 0.5) / horizon
+        alpha = np.interp(np.clip(y, 0, 1), [p[0] for p in stops], [p[1] for p in stops])
+        dark = filled(f"sky-{weather}", True, w, h)
+        mask = Image.fromarray(np.round(np.repeat(alpha[:, None], w, axis=1) * 255).astype(np.uint8), "L")
+        sky = Image.composite(dark, sky, mask)
+    sky = sky_times.multiply(sky, sky_times.gradient(h, w, horizon, light["dawn"]), light["glow"] * sky_times.GLOW_SHARE[weather])
+    return light, np.asarray(sky.convert("RGB"), np.float32)
+
+
+def least(box: np.ndarray, ink_rgb) -> float:
+    """The contrast of the ink on the region's pixels at their 5th percentile."""
+    bg = luminance(box).ravel()
+    ink = luminance(np.array(ink_rgb, np.float32))
+    return float(np.percentile((np.maximum(bg, ink) + 0.05) / (np.minimum(bg, ink) + 0.05), 5))
+
+
+def check_headers(minimum: float, worst: dict[str, tuple[float, str]]) -> int:
+    """The words at the top of the pages, in every sky over the evening's and the morning's fall."""
+    failures = 0
+    for composition, (slopes, regions) in HEADERS.items():
+        for weather, slope in ((weather, slope) for weather in WEATHERS for slope in slopes):
+            for name, minute in LIGHTS.items():
+                light, sky = header_sky(weather, minute, slope, composition)
+                for region, (x0, y0, x1, y1) in regions.items():
+                    inks, veil_color, strength = ink_for(ZONE_OF[region], light["night"], SKY_DAY, SKY_NIGHT)
+                    box = sky[y0 * SCALE:y1 * SCALE, x0 * SCALE:x1 * SCALE]
+                    ratio = least(box * (1 - strength) + np.array(veil_color, np.float32) * strength, inks[0])
+                    key = f"{composition}: {region} (first ink)"
+                    if key not in worst or ratio < worst[key][0]:
+                        worst[key] = (ratio, f"{weather}, {name}, {slope}")
+                    if ratio < minimum:
+                        failures += 1
+                        print(f"FAIL {key}: {ratio:.2f}:1 on {weather} at {name}, slope {slope} (night {light['night']:.2f})")
+    return failures
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--min", type=float, default=4.5)
@@ -181,6 +251,7 @@ def main() -> int:
                         if p5 < args.min:
                             failures += 1
                             print(f"FAIL {key}: {p5:.2f}:1 on {weather} at {name}, slope {slope} (night {night:.2f})")
+    failures += check_headers(args.min, worst)
     for key, (ratio, where) in sorted(worst.items()):
         print(f"{ratio:5.2f}:1  {key}  (least: {where})")
     print(f"check_scene_ink: {'all' if not failures else 'not all'} regions hold {args.min}:1 at the 5th percentile "

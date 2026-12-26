@@ -422,7 +422,10 @@ public actor SceneService {
             }
             let stepsNow = SceneInputsBuilder.stepsNow(buckets: buckets)
             let rate = SceneInputsBuilder.stepRatePerMinute120(buckets: buckets, now: now)
-            let bedtime = habitualBedtimeToday(sleeps: basis.sleeps, now: now)
+            // The scene day's bedtime, as the picture has it (`loadContext`): between midnight and 04:00 the evening just gone, so that a
+            // late reader is not told how many steps they will have by the next evening (25 December 2026).
+            let bedtime: Date? = SceneInputsBuilder.habitualBedtimeSecondsOfDay(sleeps: basis.sleeps, now: now, calendar: calendar)
+                .map { SceneInputsBuilder.habitualBedtimeOfSceneDay(secondsOfDay: $0, now: now, calendar: calendar) }
             var projected: Double?
             if let stepsNow, let rate, let bedtime {
                 projected = SceneInputsBuilder.projectedSteps(
@@ -433,7 +436,9 @@ public actor SceneService {
             return SceneTodayDetail(
                 at: now, since: since, buckets: buckets, stepsNow: stepsNow, stepRatePerMinute120: rate, projectedSteps: projected,
                 stepCap: basis.ladder.stepCap, habitualBedtime: bedtime,
-                forecastEnd: SceneInputsBuilder.forecastEnd(wakeTime: wake, habitualBedtime: bedtime)
+                forecastEnd: SceneInputsBuilder.forecastEnd(
+                    wakeTime: wake, habitualBedtime: habitualBedtimeToday(sleeps: basis.sleeps, now: now)
+                )
             )
         } catch {
             logger.error("今天的步数细节读库失败：\(String(describing: error), privacy: .public)")

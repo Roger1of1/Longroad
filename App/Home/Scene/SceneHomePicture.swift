@@ -11,7 +11,8 @@ import SwiftUI
 /// No frame, no torn edge, no recess: the washes run to every edge, under the status bar and the home indicator.
 ///
 /// Since 1 December 2026 (D-UI-23) the figure is drawn from the drawn frames (`DrawnHome.frames`, `SceneFigureFrames`), moving
-/// and still, not from the rig; the classic Home and the widgets keep theirs.
+/// and still, not from the rig; the classic Home and the widgets keep theirs. Since 25 December 2026 (D-UI-27) he walks along the
+/// coast (`HomeCoast.coast`), and the road goes back under him by what his shoes cover.
 ///
 /// `scene.canvas` holds the picture's own description (the scene's `accessibilityLabel`), after the verdict in VoiceOver's order.
 struct SceneHomePicture: View {
@@ -25,6 +26,9 @@ struct SceneHomePicture: View {
     /// The moment the picture stands at, instead of the schedule's (a sample day, `HomeScenePage.fixedTime`; only the figure's own
     /// animation moves). Nil on the person's own Home.
     var fixedTime: Date? = nil
+    /// What the figure plays and how far the road has gone under him. Kept here, for the schedule below starts anew whenever the day's
+    /// snapshot changes, and the road goes on from where it is.
+    @State private var player = SceneFigurePlayer()
 
     /// The body drawn at `date` (`HomeFigure.body`, as the framed picture draws it). `isSample`: the figure of a sample day, which a
     /// beta build's figure preview does not touch (as the example's).
@@ -88,6 +92,9 @@ struct SceneHomePicture: View {
             // The figure drawn from the drawn frames, not the rig (D-UI-23, 1 December 2026): that body's drawings, or the
             // child's for a body that has none.
             .environment(\.sceneFigureFrames, DrawnHome.frames)
+            .environment(\.sceneFigurePlayer, player)
+            // The coast he walks along, in place of the painted sky and hill (D-UI-27, 25 December 2026).
+            .environment(\.sceneCoast, HomeCoast.coast)
         }
         .modifier(HomeFigure.Wiring())
         .id(model.sceneScheduleIdentity(drawn: drawn))

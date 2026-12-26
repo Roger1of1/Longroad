@@ -111,26 +111,22 @@ enum AccessibilityID {
         /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
         /// Notes section since D-UI-14 (open it first: `notesToggle`).
         static func entry(_ rawValue: String) -> String { "scene.entry." + rawValue }
-        /// The parts of the scene Home's picture that answer a touch (D-UI-25): the sky's piece, the figure, and the hill under the road's
-        /// line. One layer hears all three (`SceneTouchLayer`) and is hidden from VoiceOver, which has the key row for the same answers;
-        /// the UI tests find them by DEBUG's marks of their places (`-DVSceneMarks YES`).
+        /// The parts of the scene Home's picture that open their pages at a touch (D-UI-29): the sky's piece, the figure, and the hill under
+        /// the road's line. One layer hears all three (`SceneTouchLayer`) and is hidden from VoiceOver, which has the picture's actions for
+        /// the same pages; the UI tests find them by DEBUG's marks of their places (`-DVSceneMarks YES`).
         static let skyPiece = "scene.skyPiece"
         static let figure = "scene.figure"
         static let hill = "scene.hill"
-        /// The key row in the foot card (D-UI-25): Energy, Recovery, You today; one cell by its `ScenePart` raw value (`sky`, `hill`,
-        /// `you`).
-        static let keyRow = "scene.keyRow"
-        static func keyCell(_ part: String) -> String { "scene.keyCell." + part }
-        /// The words at the top while they answer a touched part: the answer with the fact behind it, one button that opens the part's
-        /// page.
-        static let answer = "scene.answer"
+        /// "Tap the road, the sky or the person", under the grabber until the picture has been touched once (`SceneTouchCaption`).
+        static let touchCaption = "scene.touchCaption"
         /// The scene Home's text column (the date, a landing card, the verdict) in a scroll view that ends above the figure, where on
         /// the picture it would come down onto it (a large text size; `SceneTextColumn`). Until 1 December 2026 it was the notes'
         /// list, `scene.notesList` (outside review A-1); the notes left the scene Home that day (D-UI-23).
         static let textScroll = "scene.textScroll"
         /// DEBUG's marks for the scene Home's UI tests (`-DVSceneMarks YES`; nothing to see or touch): where the figure's frames
-        /// reach, one element per zone, `scene.figureReach.0` the highest; the picture's three parts (above); and where the Notebook's
-        /// handle takes its touches (`handleMark`), which the handle itself, hidden from VoiceOver, cannot tell a test.
+        /// reach, one element per zone, `scene.figureReach.0` the highest; the picture's three parts (above), each once a touch on it opens
+        /// something; and where the Notebook's handle takes its touches (`handleMark`), which the handle itself, hidden from VoiceOver,
+        /// cannot tell a test.
         static func figureReach(_ index: Int) -> String { figureReachPrefix + String(index) }
         static let figureReachPrefix = "scene.figureReach."
         static let handleMark = "scene.handleMark"
@@ -161,11 +157,10 @@ enum AccessibilityID {
         static let detailsStamp = "sample.detailsStamp"
         /// The quieter line under the sample's headline.
         static let line = "sample.line"
-        /// One of the three choices, by its day: `rested`, `usual`, `wornOut`.
+        /// One of the three days to try in "How it works", by its name: `rested`, `usual`, `wornOut`.
         static func choice(_ day: String) -> String { "sample.choice." + day }
         static let useMyData = "sample.useMyData"
         static let lookAround = "sample.lookAround"
-        static let changeDay = "sample.changeDay"
         /// The sentence that says how far the person's own first picture is, and "What do I need?" under it.
         static let status = "sample.status"
         static let needs = "sample.needs"
@@ -179,6 +174,10 @@ enum AccessibilityID {
     enum Notebook {
         static let sheet = "notebook.sheet"
         static let close = "notebook.close"
+        /// Opened from the scene Home (D-UI-30): Settings beside the close button, the day in one sentence, and "Focus timer" at Today's end.
+        static let settings = "notebook.settingsButton"
+        static let headline = "notebook.headline"
+        static let focusTimer = "notebook.focusTimer"
         /// The two tabs; `tab("today")` is "notebook.tab.today".
         static func tab(_ raw: String) -> String { "notebook.tab.\(raw)" }
         /// A reading's card on the Today tab, by its entry's raw value.
@@ -196,15 +195,24 @@ enum AccessibilityID {
     enum Detail {
         static let sheet = "detail.sheet"
         static let close = "detail.close"
+        /// What a page says first (`PageHead`, D-UI-28): the answer, and the blue box with what to do today.
+        static let headline = "detail.headline"
+        static let advice = "detail.advice"
+        /// "How do you feel?" on the Energy page, while it has nothing but an answer to go by.
+        static let checkIn = "detail.checkIn"
+        /// "See the numbers", the closed row every page ends with (`NumbersFold`).
+        static let numbers = "detail.numbers"
         /// The body-age page's number (D-UI-25): there in the first frame; the sign that the page has loaded.
         static let bodyAgeValue = "detail.bodyAgeValue"
 
         /// 一页（`detail.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）。
         static func page(_ rawValue: String) -> String { "detail." + rawValue }
-        /// The "You today" page's week strip, and one of its days (`detail.figureAgeDay.<n>`, 0 the oldest, 6 today).
+        /// The seven nights of You today, and one of them (`detail.figureAgeDay.<n>`, 0 the oldest, 6 today).
         static let figureAgeWeek = "detail.figureAgeWeek"
         static func figureAgeDay(_ index: Int) -> String { "detail.figureAgeDay." + String(index) }
-        /// The line under the strip that says why the touched day looked as it did (D-UI-25).
+        /// The line under them: the picture's rule, or what the touched night was (D-UI-28).
+        static let figureAgeLine = "detail.figureAgeLine"
+        /// The line in Details' week that says why the touched day looked as it did (D-UI-25).
         static let figureAgeDayReason = "detail.figureAgeDayReason"
         /// The Recovery chart's range choice (7 / 28 / 90 nights): the group, and one choice (`detail.slopeRange.<nights>`).
         static let slopeRangeGroup = "detail.slopeRange"
@@ -214,6 +222,8 @@ enum AccessibilityID {
     /// 「我的感觉」（2026-10-08）。
     enum CheckIn {
         static let sheet = "checkIn.sheet"
+        /// The scene Home's quick note: a face keeps it (D-UI-30).
+        static let quickNote = "checkIn.quickNote"
         static let close = "checkIn.close"
         static let save = "checkIn.saveButton"
         /// 今天最后一条打卡的那一行（记下后再打开才有）。
@@ -228,6 +238,8 @@ enum AccessibilityID {
 
     enum Focus {
         static let endButton = "focus.endButton"
+        /// What "See the numbers" on the end sheet holds, once it is open (D-UI-28).
+        static let endNumbers = "focus.endNumbers"
         static let endSheet = "focus.endSheet"
         /// Focus taught at its first use (UI plan lane 3, U-10): the session entry's two lines until a walk has begun once.
         static let firstUse = "focus.firstUse"

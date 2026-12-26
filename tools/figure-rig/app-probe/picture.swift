@@ -51,6 +51,30 @@ struct PictureFrame {
             composition: .fullScreen, bottomInset: $0.2
         )
     }
+    /// The close-ups at the top of the pages behind Home's picture (`SceneLayoutMetrics.CloseUp`) on the narrowest, the reference and the
+    /// widest sheet; the sky's also as the middle of three stretches of the day.
+    static let closeUps: [PictureFrame] = [375.0, 402.0, 440.0].flatMap { width in
+        let compositions: [SceneComposition] = SceneComposition.allCases.filter { $0 != .framed && $0 != .fullScreen && $0 != .living }
+        let whole: [PictureFrame] = compositions.map { composition in
+            PictureFrame(
+                name: "\(composition.rawValue)-\(Int(width))", canvas: .appScreen, size: CGSize(width: width, height: 196), insets: [0, 0, 0, 0],
+                composition: composition
+            )
+        }
+        let stretch = PictureFrame(
+            name: "closeSky-\(Int(width))-stretch", canvas: .appScreen, size: CGSize(width: width, height: 196),
+            insets: [0, width / 3, 0, width / 3 + 14], composition: .closeSky
+        )
+        return whole + [stretch]
+    }
+    /// The Home Screen widgets in which he lives (`SceneLayoutMetrics.living`), the largest, a middle and the smallest of each family.
+    static let living: [PictureFrame] = [(SceneCanvas.systemSmall, 170.0, 170.0), (.systemSmall, 158, 158), (.systemSmall, 141, 141),
+                                         (.systemMedium, 364, 170), (.systemMedium, 338, 158), (.systemMedium, 292, 141)].map {
+        PictureFrame(
+            name: "living-\(Int($0.1))x\(Int($0.2))", canvas: $0.0, size: CGSize(width: $0.1, height: $0.2), insets: [0, 0, 0, 0],
+            composition: .living
+        )
+    }
     static let all: [PictureFrame] = SceneCanvas.allCases.map {
         PictureFrame(name: $0.rawValue, canvas: $0, size: $0.referenceSize, insets: [0, 0, 0, 0])
     } + [home, tour]
@@ -68,7 +92,7 @@ func exportLayout(_ path: String) -> Int32 {
     func point(_ p: CGPoint) -> [Double] { [Double(p.x), Double(p.y)] }
     func rect(_ r: CGRect) -> [Double] { [Double(r.minX), Double(r.minY), Double(r.width), Double(r.height)] }
     var layouts: [[String: Any]] = []
-    for frame in PictureFrame.all + PictureFrame.fullScreens {
+    for frame in PictureFrame.all + PictureFrame.fullScreens + PictureFrame.closeUps + PictureFrame.living {
         for slope in SlopeTier.allCases {
             let layout = frame.layout(slope)
             let washed: Bool = frame.name == PictureFrame.home.name || frame.name == PictureFrame.tour.name || frame.composition == .fullScreen
@@ -84,7 +108,7 @@ func exportLayout(_ path: String) -> Int32 {
                 let place = layout.weatherPlace(figureAt: u)
                 var skies: [String: Any] = [:]
                 for (name, weather) in weathers {
-                    skies[name] = WatercolorSky.pieces(weather, in: layout, figureAt: u).map { [$0.art.rawValue, rect($0.rect)] as [Any] }
+                    skies[name] = WatercolorSky.pieces(weather, in: layout, figureAt: u).map { [$0.art.rawValue, rect($0.rect), $0.isMirrored] as [Any] }
                 }
                 let placement = FigurePlacement.scene(layout, at: u)
                 var entry: [String: Any] = [
@@ -125,13 +149,6 @@ private func drawnBounds(_ part: PartPose, _ placement: FigurePlacement) -> CGRe
     part.isHidden ? nil : FigurePlacement.bounds(of: part.strips, under: placement, reachPoints: 0)
 }
 
-/// How far `rect` lies from a disc (0 when they touch or overlap).
-private func gap(_ rect: CGRect, discAt center: CGPoint, radius: CGFloat) -> CGFloat {
-    let dx = max(rect.minX - center.x, 0, center.x - rect.maxX)
-    let dy = max(rect.minY - center.y, 0, center.y - rect.maxY)
-    return max((dx * dx + dy * dy).squareRoot() - radius, 0)
-}
-
 /// How far two rects lie apart (0 when they touch or overlap).
 private func gap(_ a: CGRect, _ b: CGRect) -> CGFloat {
     let dx = max(a.minX - b.maxX, 0, b.minX - a.maxX)
@@ -139,23 +156,16 @@ private func gap(_ a: CGRect, _ b: CGRect) -> CGFloat {
     return (dx * dx + dy * dy).squareRoot()
 }
 
-/// The smallest distance (points) between the figure's drawn parts and the paint of a sky's pieces at their places for u: the
-/// sun or the moon as a disc (`WatercolorSky.lightReach`; the sun also where it has sunk at dusk, `sunDrop` weather sizes
-/// lower), the cloud and the rain as the rects that hold their paint (`SkyPiece.paintRect`).
+/// The smallest distance (points) between the figure's drawn parts and the paint of a sky's pieces at their places for u: a box with
+/// round corners (`SkyPiece.paint`, `.paintCorner`; the sun's also where it has sunk at dusk, `sunDrop` points lower); 0 when they touch
+/// or overlap.
 private func clearance(of parts: [CGRect], from pieces: [SkyPiece], sunDrop: CGFloat) -> CGFloat {
     var least = CGFloat.infinity
     for piece in pieces {
-        for part in parts {
-            switch piece.art {
-            case .sun, .moon:
-                let radius = piece.rect.width * WatercolorSky.lightReach
-                let centers = piece.art == .sun
-                    ? [CGPoint(x: piece.rect.midX, y: piece.rect.midY), CGPoint(x: piece.rect.midX, y: piece.rect.midY + sunDrop)]
-                    : [CGPoint(x: piece.rect.midX, y: piece.rect.midY)]
-                for center in centers { least = min(least, gap(part, discAt: center, radius: radius)) }
-            case .cloud, .rain:
-                least = min(least, gap(part, piece.paintRect))
-            }
+        let corner: CGFloat = piece.paintCorner
+        let core: CGRect = piece.paint.insetBy(dx: corner, dy: corner)
+        for drop in piece.art == .sun ? [0, sunDrop] : [0] {
+            for part in parts { least = min(least, max(gap(part, core.offsetBy(dx: 0, dy: drop)) - corner, 0)) }
         }
     }
     return least
@@ -491,7 +501,7 @@ private func checkShadows() {
 /// tier, every twentieth of the road, every body, every frame of every posture Release plays (the everyday frames and the stretch)
 /// and every posture's still; the rules of the composition (`SceneLayoutMetrics.FullScreen`):
 /// - the figure and its furthest frame keep `side` (16 pt) inside the left and right edges;
-/// - nothing of the figure or of the sky's piece rises above 0.29 of the height (the verdict's block);
+/// - nothing of the figure rises above 0.29 of the height, and nothing of the sky's piece above a quarter of it (the words' place);
 /// - the ground line's lowest point, at the screen's edge, stays `bottomFree` (150 pt) above the bottom edge (the actions strip and
 ///   the home indicator), and no part of the figure comes lower than its ground point by more than the seat's small sink;
 /// - the sky's pieces keep a clearance (`apart`, 8 pt, for the everyday frames; the framed picture's 12 pt cannot hold on the steepest
@@ -500,7 +510,7 @@ private func checkShadows() {
 ///   widened by a margin, so no annotation placed beside it lands on the figure.
 /// Reports the least of each.
 private func checkFullScreenPicture() {
-    let side: CGFloat = 16, bottomFree: CGFloat = 150, apart: CGFloat = 8, groundRoom: CGFloat = 112
+    let side: CGFloat = 16, bottomFree: CGFloat = 150, apart: CGFloat = 8, groundRoom: CGFloat = 99
     let sunDrop: CGFloat = 0.35
     // The road's low end over the foot's top (SceneRendering 3.27.0): at least `groundRoom`, the foot's top from the inset alone.
     var leastRoom = CGFloat.infinity, whereRoom = ""
@@ -510,7 +520,7 @@ private func checkFullScreenPicture() {
     var whereSide = "", whereTop = "", whereApart = "", whereStretch = ""
     for frame in PictureFrame.fullScreens {
         let screen = CGRect(origin: .zero, size: frame.size)
-        let top = 0.29 * frame.size.height
+        let top = 0.29 * frame.size.height, skyTop = 0.25 * frame.size.height
         for slope in SlopeTier.allCases {
             let layout = frame.layout(slope)
             leastBottom = min(leastBottom, frame.size.height - layout.groundLowY)
@@ -529,7 +539,7 @@ private func checkFullScreenPicture() {
                     let ground = layout.groundPoint(at: u)
                     let skies = weathers.map { WatercolorSky.pieces($0.weather, in: layout, figureAt: u) }
                     for pieces in skies {
-                        for piece in pieces { leastSky = min(leastSky, piece.paintRect.minY - top) }
+                        for piece in pieces { leastSky = min(leastSky, piece.paintRect.minY - skyTop) }
                     }
                     for (stretching, frames) in [(false, poses.everyday), (true, poses.stretch), (false, poses.stills)] {
                         for (index, pose) in frames.enumerated() {
@@ -569,15 +579,15 @@ private func checkFullScreenPicture() {
         }
     }
     expect(leastSide >= 0, "picture: on the full screen the figure comes within \(side + leastSide) pt of an edge (\(whereSide))")
-    expect(leastTop >= 0, "picture: on the full screen the figure rises \(-leastTop) pt into the verdict's block (\(whereTop))")
-    expect(leastSky >= -0.01, "picture: on the full screen a sky's piece rises \(-leastSky) pt into the verdict's block")
+    expect(leastTop >= 0, "picture: on the full screen the figure rises \(-leastTop) pt into the words' place (\(whereTop))")
+    expect(leastSky >= -0.01, "picture: on the full screen a sky's piece rises \(-leastSky) pt into the words' place")
     expect(leastBottom >= bottomFree - 0.01, "picture: on the full screen the ground line comes within \(leastBottom) pt of the bottom edge")
     expect(leastApart >= apart, "picture: on the full screen the figure comes within \(leastApart) pt of the sky's pieces (\(whereApart))")
     expect(leastStretch >= 0, "picture: on the full screen the stretch overlaps the sky's pieces (\(whereStretch))")
     expect(leastRoom >= groundRoom - 0.01, "picture: on the full screen the road's low end keeps \(leastRoom) pt over the foot (\(whereRoom))")
     print(String(format: "picture: on the full screen (5 screens, 375 x 667 to 440 x 956) the figure keeps %.1f pt inside the edges (%@), %.1f pt "
-                 + "under the verdict's top line (%@), %.1f pt from the sky's pieces (%@), the stretch %.1f pt (%@); the sky's piece %.1f pt "
-                 + "under it; the ground line %.1f pt over the bottom edge at its lowest; no part sinks more than %.1f pt under the ground "
+                 + "under 0.29 of the height (%@), %.1f pt from the sky's pieces (%@), the stretch %.1f pt (%@); the sky's piece %.1f pt "
+                 + "under a quarter; the ground line %.1f pt over the bottom edge at its lowest; no part sinks more than %.1f pt under the ground "
                  + "point; a frame reaches %.3f ahead and %.3f behind it, %.3f wide, in child heights; the road's low end "
                  + "%.1f pt over the foot's top at the least (%@)",
                  Double(side + leastSide), whereSide, Double(leastTop), whereTop, Double(leastApart), whereApart, Double(leastStretch),

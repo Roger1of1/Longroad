@@ -7,15 +7,14 @@ Usage (a Python with numpy and Pillow; run with -I):
         [--times 06:15,09:00,17:15,18:00,18:45,22:00]
 
 It mirrors the app's drawing from the app's own files, as render_figure_still.py does (whose helpers it uses): the day art and
-the night art crossfaded by the night's share, the twilight glow multiplied over the sky and the hill, the sun tinted by the
-glow and fading out at dusk, the moon fading in, the pencil turning chalky, the figure's light, then Home's frame (`WashFrame`)
+the night art crossfaded by the night's share, the twilight glow multiplied over the sky and the hill, the sun and the clouds tinted
+by the glow, the sun fading out at dusk, the moon fading in, the pencil turning chalky, the figure's light, then Home's frame (`WashFrame`)
 on the pad of each appearance. The light at each minute of the day is `SceneDaylight` (Sources/SceneRendering/SceneDaylight.swift
 with SceneRenderingConstants+Daylight.swift), and the colours are `WatercolorArt.Daylight`'s: the constants below are copies of
 both, so change them together. The figure stands in the PSD's drawn pose (`RestPoseProvider`). Drawn at @3x with the app's @3x
 masks and reduced to @1x for the sheet.
 
-Not drawn: the pad's grid, grain and margin rule, the text around the picture, the cloudy and rainy skies' weather art beyond
-the cloud (enough to judge the light). Deterministic.
+Not drawn: the pad's grid, grain and margin rule, the text around the picture. Deterministic.
 """
 from __future__ import annotations
 
@@ -32,6 +31,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import figure_parts  # noqa: E402
 import render_figure_still as still  # noqa: E402
+import scene_picture as sp  # noqa: E402
 
 K = still.K
 
@@ -64,8 +64,9 @@ GLOW_MIDDLE_AT = 0.55            # of the way from the top to the horizon
 HILL_GLOW = (244, 210, 170)
 HILL_GLOW_SHARE = 0.6
 GLOW_SHARE = dict(clear=1.0, cloudy=0.75, rain=0.45)   # an overcast or rainy dusk is muted
-SUN_GLOW = (255, 176, 128)       # sunsetSun
-SUNRISE_SUN = (255, 206, 160)
+SUN_GLOW = (255, 226, 190)       # sunsetSun
+SUNRISE_SUN = (255, 236, 210)
+GLOW_CLOUD = (252, 222, 206)
 FIGURE_NIGHT = (200, 206, 222)
 FIGURE_GLOW = (255, 234, 212)
 
@@ -86,12 +87,12 @@ def daylight(minute: float) -> dict:
     return dict(night=night, glow=glow, dawn=glow > 0 and minute < 720, sun=sun, moon=moon, ink=ink)
 
 
-def night_stops(night: float) -> list[tuple[float, float]]:
+def night_stops(night: float, band: float = NIGHT_BAND) -> list[tuple[float, float]]:
     """`SceneDaylight.nightStops`: the night painting's opacity from the top of the sky (0) to the horizon (1),
-    a ramp `NIGHT_BAND` wide whose lower end moves from the top to below the horizon as the night's share grows."""
-    reach = night * (1 + NIGHT_BAND)
-    alpha = lambda y: min(max((reach - y) / NIGHT_BAND, 0.0), 1.0)
-    points = sorted({0.0, 1.0, min(max(reach - NIGHT_BAND, 0.0), 1.0), min(max(reach, 0.0), 1.0)})
+    a ramp `band` wide whose lower end moves from the top to below the horizon as the night's share grows."""
+    reach = night * (1 + band)
+    alpha = lambda y: min(max((reach - y) / band, 0.0), 1.0)
+    points = sorted({0.0, 1.0, min(max(reach - band, 0.0), 1.0), min(max(reach, 0.0), 1.0)})
     return [(y, alpha(y)) for y in points]
 
 
@@ -131,20 +132,53 @@ def layout():
     return dict(layout=L, g0=L.ground_start, g1=L.ground_end, line=L.ground_polyline)
 
 
-def piece(name: str, light: dict, width_pt: float, center_pt, crossfades: bool = True) -> Image.Image:
-    """One piece of weather art at @3x on a transparent frame: the day's art with the night's over it at the night's share
-    (`crossfades`; the sun and the moon have one art each)."""
-    W, H = still.FRAME_PT[0] * K, still.FRAME_PT[1] * K
-    day, night = still.art(name, False), still.art(name, True)
-    w = round(width_pt * K)
-    h = round(w * day.height / day.width)
-    day, night = day.resize((w, h), Image.LANCZOS), night.resize((w, h), Image.LANCZOS)
-    art = day.copy()
-    if crossfades and light["night"] > 0:
-        art.alpha_composite(fade(night, light["night"]))
-    sheet = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    sheet.alpha_composite(art, (round(center_pt[0] * K - w / 2), round(center_pt[1] * K - h / 2)))
+def painted(name: str, box, mirrored: bool = False, night: float = 0.0) -> Image.Image:
+    """One of the sky's pieces `box` px large, turned over left for right if `mirrored`: the day's paint, or `night` of the way to the
+    night's, the two added as thin washes are (`WatercolorBackdrop.paint`)."""
+    def sheet(dark: bool) -> Image.Image:
+        image = still.art(name, dark).resize(box, Image.LANCZOS)
+        return image.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if mirrored else image
+
+    if not 0 < night < 1:
+        return sheet(night >= 1)
+    day, dark = (np.asarray(sheet(is_dark).convert("RGBa"), np.float32) for is_dark in (False, True))
+    both = np.clip(np.round(day * (1 - night) + dark * night), 0, 255).astype(np.uint8)
+    return Image.frombytes("RGBa", box, both.tobytes()).convert("RGBA")
+
+
+def piece(size, name: str, rect, mirrored: bool = False, night: float = 0.0) -> Image.Image:
+    """One of the sky's pieces drawn in `rect` (points) on a transparent sheet of `size` px."""
+    x, y, w, h = (v * K for v in rect)
+    sheet = Image.new("RGBA", size, (0, 0, 0, 0))
+    sheet.paste(painted(name, (max(1, round(w)), max(1, round(h))), mirrored, night), (round(x), round(y)))
     return sheet
+
+
+def night_fallen(night: float, ends: float, band: float = NIGHT_BAND):
+    """`SceneDaylight.night(at:band:)`: how much of the night has come down to a height (points) in a sky that ends at `ends`."""
+    return lambda y: min(max((night * (1 + band) - min(max(y / ends, 0.0), 1.0)) / band, 0.0), 1.0)
+
+
+def sky_layer(size, pieces, light: dict, weather: str, weather_size: float, fallen) -> Image.Image:
+    """`pieces` (`scene_picture.sky_pieces`) at rest in `light`, on a transparent sheet of `size` px, as `WatercolorBackdrop` draws them:
+    the sun warm in the glow, sinking as it fades; the moon in its place by night; the clouds and the rain in the light of the sky at their
+    height (`fallen`: how much of the night has come down to it)."""
+    sheet = Image.new("RGBA", size, (0, 0, 0, 0))
+    for name, (x, y, w, h), mirrored in pieces:
+        if name == "sun" and light["sun"] > 0:
+            low = (x, y + SUN_DROP * weather_size * (1 - light["sun"]), w, h)
+            sheet.alpha_composite(fade(tint(piece(size, name, low), sun_glow(light), light["glow"]), light["sun"]))
+        elif name == "moon" and light["moon"] > 0:
+            sheet.alpha_composite(fade(piece(size, name, (x, y, w, h), night=1), light["moon"]))
+        elif name not in ("sun", "moon"):
+            cloud = piece(size, name, (x, y, w, h), mirrored, fallen(y + h / 2))
+            sheet.alpha_composite(tint(cloud, GLOW_CLOUD, light["glow"] * GLOW_SHARE[weather]))
+    return sheet
+
+
+def sun_glow(light: dict):
+    """The colour the glow multiplies the sun by: the morning's is paler."""
+    return SUNRISE_SUN if light["dawn"] else SUN_GLOW
 
 
 def fade(image: Image.Image, opacity: float) -> Image.Image:
@@ -188,21 +222,8 @@ def picture(minute: float, weather: str, u: float = 0.62, u_projected: float = 0
     pic = sky.copy()
     pic.paste(hill, (0, 0), ground)
 
-    size = L["layout"].weather_size
-    center, side = L["layout"].weather_place(u)
-    if weather in ("clear", "cloudy"):
-        if light["sun"] > 0:
-            low = (center[0], center[1] + SUN_DROP * size * (1 - light["sun"]))
-            sun = tint(piece("sun", light, size * still.SUN_WIDTH, low, crossfades=False),
-                       SUNRISE_SUN if light["dawn"] else SUN_GLOW, light["glow"])
-            pic.alpha_composite(fade(sun, light["sun"]))
-        if light["moon"] > 0:
-            pic.alpha_composite(fade(piece("moon", light, size * still.SUN_WIDTH, center, crossfades=False), light["moon"]))
-    if weather == "cloudy":
-        pic.alpha_composite(piece("cloud", light, size * 1.5, (center[0] + side * 0.42 * size, center[1] + 0.18 * size)))
-    if weather == "rain":
-        pic.alpha_composite(piece("rain", light, size * 1.3, (center[0] - 0.05 * size, center[1] + 0.62 * size)))
-        pic.alpha_composite(piece("cloud", light, size * 1.8, center))
+    pieces = sp.sky_pieces(weather, L["layout"], u)
+    pic.alpha_composite(sky_layer((W, H), pieces, light, weather, L["layout"].weather_size, night_fallen(night, horizon / K)))
 
     lines = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw = ImageDraw.Draw(lines)

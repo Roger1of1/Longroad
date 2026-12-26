@@ -1,15 +1,15 @@
 """Hand-drawn note marks for the notebook layer (D-UI-14 item 3; plan 2026-10-26, step 5).
 
-The detail pages ("how it's figured") mark their values the way a person marks a field notebook: an underline or a double
-underline under a value, a brace over a range, square brackets around a run of nights, and a curved arrow from a margin
-note to the point it talks about. The shapes follow the approved mock-ups (`docs/specs/ui-mocks/home-clarity/src/marks.py`,
-frames E and F), redrawn as normalized marks on small grids so the app can size them, and drawn with the same pen model
-as every other mark (`pen.stroke`: pressure-profiled, with a small deterministic wobble).
+The detail pages ("how it's figured") mark their values the way a person marks a field notebook: an underline under a value,
+a brace over a range, square brackets around a run of nights, and a curved arrow from a margin note to the point it talks
+about. The shapes follow the approved mock-ups (`docs/specs/ui-mocks/home-clarity/src/marks.py`, frames E and F), redrawn as
+normalized marks on small grids so the app can size them, and drawn with the same pen model as every other mark
+(`pen.stroke`: pressure-profiled, with a small deterministic wobble).
 
 How the app uses them (`NotebookMark`, `MarkImage`):
 
-- `underline`, `underline-double` and `brace` are stretched along their length (`MarkImage(_, stretches: true)`) to the
-  width of what they mark; their height stays at the grid's, so the pen width does not change.
+- `underline` and `brace` are stretched along their length (`MarkImage(_, stretches: true)`) to the width of what they mark;
+  their height stays at the grid's, so the pen width does not change.
 - `bracket` is the left square bracket; the right one is the same mark mirrored.
 - `arrow-curved` starts at its top left, runs right and bends down to a head pointing down; it is drawn at its grid's
   aspect ratio (mirrored when the note sits on the other side).
@@ -25,14 +25,6 @@ from pen import APP, Mark, catmull, line, stroke
 def underline():
     """One pencil underline: a slight bow, heavier after pen-down, lifting at the end."""
     return [stroke(line((2.0, 4.4), (82.0, 3.6), 0.4, 20), w=1.7, wmin=0.4, seed=701, press=0.3, step=1.0, wobble=0.05)]
-
-
-def underline_double():
-    """Two pencil underlines, the second shorter and set in from the left (mock E's mark under the slope's value)."""
-    return [
-        stroke(line((2.0, 3.4), (80.0, 2.6), 0.4, 20), w=1.7, wmin=0.4, seed=702, press=0.3, step=1.0, wobble=0.05),
-        stroke(line((6.0, 8.6), (70.0, 8.2), 0.3, 16), w=1.4, wmin=0.35, seed=703, press=0.3, step=1.0, wobble=0.05),
-    ]
 
 
 def brace():
@@ -72,7 +64,6 @@ def arrow_curved():
 MARK = 1.0, 'mark'
 MARKS = [
     Mark('underline', underline, (84, 8), *MARK, APP, 'notes'),
-    Mark('underline-double', underline_double, (84, 12), *MARK, APP, 'notes'),
     Mark('brace', brace, (120, 14), *MARK, APP, 'notes'),
     Mark('bracket', bracket, (8, 26), *MARK, APP, 'notes'),
     Mark('arrow-curved', arrow_curved, (48, 55), *MARK, APP, 'notes'),

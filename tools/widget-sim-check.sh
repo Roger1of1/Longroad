@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# The simulator check of the drawn-figure widgets (the night of 18 November 2026; Roger, after TestFlight 1953.2: the drawn
-# prototype widget did not move on his phone). Unattended, on the Mac:
+# The simulator check of the drawn widget (the night of 18 November 2026; Roger, after TestFlight 1953.2: it did not move on his
+# phone). Unattended, on the Mac:
 #   1. generate the project and pick (or create) a simulator of its own, "Longroad Widget Check" (an iPhone 17 Pro, or the first
 #      iPhone, on the newest iOS runtime), erased so its Home Screen is the default one, booted, its status bar pinned (9:41,
 #      full battery) so the clock does not count as motion;
-#   2. build the Internal configuration (the only one that has both the drawn widget and its motion test: Beta has the
-#      drawn widget alone since 17 December 2026, `LONGROAD_MOTION_TEST` in project.yml) and run one
+#   2. build the Internal configuration (the only one that has both the drawn widget and its touch test: Beta has the drawn widget
+#      alone, `LONGROAD_MOTION_TEST` in project.yml) and run one
 #      UI test on it, `LongroadUITests/WidgetSimCheckTests` (the `Longroad Widget Check` scheme: Internal, with a test action):
-#      it drives SpringBoard to put "Longroad — motion test (MVP)" and the drawn widget, both small, on the Home Screen,
-#      logging every step with a screenshot, and reports where each widget landed. The drawn widget is "Hillside Walker" in
-#      the gallery since 18 December 2026 (Roger: "只留会动的"; until then "Longroad — drawn figure (prototype)"); this check's
-#      tag for it, its file names and its report still say `prototype`, as the widget's kind does;
-#   3. take 48 screenshots of the Home Screen one after another, at most one every 0.25 s (tools/widget-sim-check/film.py:
+#      it drives SpringBoard to put "Longroad — touch test (MVP)" (the drawn widget over a made-up morning, in which he walks) and
+#      the drawn widget itself, both small, on the Home Screen, logging every step with a screenshot, and reports where each
+#      landed. The drawn widget is "Hillside Walker" in the gallery; this check's tag for it, its file names and its report say
+#      `prototype`, as the widget's kind does. A simulator has had no night, so he sits by the road there and waits;
+#   3. take 48 screenshots of the Home Screen one after another, at most one every 1.3 s (tools/widget-sim-check/film.py:
 #      `xcrun simctl io <device> screenshot --type=bmp`, each stopped after 20 s, the clock read before and after each in
-#      shots/times.json; about 15 s, more than a whole 10 s sequence), and count, for each widget's rectangle, how many different
-#      pictures it showed (tools/widget-sim-check/analyze.py: a moving loop shows many, a still one), how often the figure
+#      shots/times.json; about 62 s, a whole minute of his life, which repeats), and count, for each widget's rectangle, how many
+#      different pictures it showed (tools/widget-sim-check/analyze.py: a moving one shows many, a still one), how often the figure
 #      changed what it does (its ink's width or height stepping beyond the walk's own swing: walking to standing, arms up; two
 #      or more is CHANGES ACTION) and the blank screenshots (no figure, or far less ink than usual: a dropped frame), and every
 #      region of the screen that changed, found without the UI test's rectangles;
@@ -34,21 +34,20 @@
 #      again); the peak, the steady footprint and the growth across the renders go into report.txt and memory.json, and a peak
 #      above the budget (58 MB on the simulator since its first reading of 24 November 2026, memory.py;
 #      WIDGET_SIM_MEMORY_BUDGET_MB) fails the check;
-#   6. (25 December 2026, D-UI-25) the touch, after the memory's judged readings, which are of the two widgets alone: a second UI
-#      test, `testTouchTheWords`, puts the words test beside them (the drawn widget over a made-up morning, Internal only: a
-#      simulator has had no night, so its Hillside Walker has nothing to say) and touches him, him again, the line and the far
-#      side: the words come, the app opens, the words come, the app opens. Its steps go into touches.log, its pictures into
-#      touches/. One more memory reading, with the three widgets there, is said and not judged.
+#   6. (26 December 2026, D-UI-31) the touch, after the memory's judged readings: a second UI test, `testTouchHim`, touches him in
+#      the touch test, touches him again, and touches beside him: he answers, he answers the second one, the app opens. Its steps
+#      go into touches.log, its pictures into touches/ (the pencil strokes over his head are in the first after a touch). One more
+#      memory reading after them is said and not judged.
 # Each step is logged and the simulator's screen kept after it; a step that fails stops the run with what it saw. The long
 # commands are stopped after a time limit, and on every exit the status bar's override is cleared and the screenshots are made
 # PNG (as BMP they take about 600 MB) (review B-25, 20 November 2026).
 #
 # The verdict (review B-24, 20 November 2026; until then the script exited 0 whatever it found): the check passes when both
-# drawn widgets were found, each MOVES and CHANGES ACTION, neither shows a blank screenshot (B-9), the extension's memory
+# widgets were found, the touch test MOVES (he walks in it at every hour of the day and the night), neither shows a blank screenshot (B-9), the extension's memory
 # peak is within its budget (23 November 2026; not measured, when no process was found, is said and does not fail), and each
 # filmed widget's first seconds settle on a picture with no grey box, no sky without its figure once the gallery has gone, and
-# never go back (26 November 2026; not filmed, by a UI test of before that day, is said and does not fail), and the four touches
-# did what they should (25 December 2026; not tried, with --skip-test, is said and does not fail). It is the last line
+# never go back (26 November 2026; not filmed, by a UI test of before that day, is said and does not fail), and the three touches
+# did what they should (not tried, with --skip-test, is said and does not fail). It is the last line
 # the check itself says; the report's two lines (the next paragraph) follow it on the terminal.
 #
 # The outcome goes to the work branch by itself (19 December 2026): on every way out, a stop before anything is started
@@ -62,7 +61,7 @@
 #                 hand); without rectangles, analyze.py reports the regions that change, and the verdict fails (no widget
 #                 judged): use it with --report-only
 #   --shots N     the number of screenshots (default 48)
-#   --interval S  the least seconds from one screenshot's start to the next (default 0.25; a screenshot itself takes about 0.3)
+#   --interval S  the least seconds from one screenshot's start to the next (default 1.3; a screenshot itself takes about 0.3)
 #   --report-only exit 0 whatever the verdict (a step that fails still exits 1)
 #   --keep-bmp    keep the screenshots as BMP too (to run analyze.py on them again by hand)
 # Environment: WIDGET_SIM_OUT (the run's folder; default "/Volumes/Longroad Build/close-out-logs/widget-sim-<date>-<time>-<commit>"
@@ -110,12 +109,14 @@ trap 'status=$?; trap - EXIT; report_outcome "${status}"; exit "${status}"' EXIT
 ERASE=1
 RUN_TEST=1
 SHOTS=48
-INTERVAL=0.25
+INTERVAL=1.3
 REPORT_ONLY=0
 KEEP_BMP=0
 # The drawn widgets the UI test places, by the tags it reports their rectangles under (UITests/WidgetSimCheckTests.swift's
 # `widgets`; tools/widget-sim-check/tests/test_names.py keeps the two lists, and the gallery names, in step).
-WIDGETS="motion-test prototype"
+WIDGETS="touch-test prototype"
+# The one of them that has no day on a simulator: he waits, and need not move.
+WAITING="prototype"
 USAGE="usage: tools/widget-sim-check.sh [--no-erase] [--skip-test] [--shots N] [--interval S] [--report-only] [--keep-bmp]"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -417,14 +418,14 @@ if [ "${RUN_TEST}" = 1 ]; then
     die "the build or the UI test failed (xcodebuild exit ${status}). First lines: ${failed:-none; see ${OUT}/xcodebuild.log}. Step screenshots: ${OUT}/ui-test"
   fi
   SCREEN_WIDTH_PT=$(awk '$2 == "SCREEN" { print $3; exit }' "${OUT}/ui-test-steps.log")
-  # A screen of another scale than the drawn frames' (review B-26: Widget/DrawnFigure/drawn-loops.json, 3x) shows them resampled,
-  # which no phone the frames are baked for does: refused.
+  # A screen of another scale than his pictures' (review B-26: Widget/DrawnFigure/drawn-clips.json, 3x) shows them resampled,
+  # which no phone they are baked for does: refused.
   SCREEN_SCALE=$(awk '$2 == "SCREEN" { print $5; exit }' "${OUT}/ui-test-steps.log")
-  BAKED_SCALE=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["sequences"]["walkStopStretch"]["scale"])' \
-    Widget/DrawnFigure/drawn-loops.json) || die "could not read the drawn frames' scale from Widget/DrawnFigure/drawn-loops.json"
+  BAKED_SCALE=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["scale"])' \
+    Widget/DrawnFigure/drawn-clips.json) || die "could not read his pictures' scale from Widget/DrawnFigure/drawn-clips.json"
   if [ -n "${SCREEN_SCALE}" ] && ! python3 -I -c 'import sys; sys.exit(abs(float(sys.argv[1]) - float(sys.argv[2])) > 0.02)' \
     "${SCREEN_SCALE}" "${BAKED_SCALE}"; then
-    die "the simulator's screen is ${SCREEN_SCALE}x; the drawn frames are baked for ${BAKED_SCALE}x (drawn-loops.json): use a ${BAKED_SCALE}x iPhone (WIDGET_SIM_DEVICE)"
+    die "the simulator's screen is ${SCREEN_SCALE}x; his pictures are baked for ${BAKED_SCALE}x (drawn-clips.json): use a ${BAKED_SCALE}x iPhone (WIDGET_SIM_DEVICE)"
   fi
   RECTS=$(awk '$2 == "RECT" && $4 != "unknown" { print $3, $4, $5, $6, $7 }' "${OUT}/ui-test-steps.log")
   if [ -z "${RECTS}" ]; then
@@ -466,20 +467,20 @@ fi
 
 # ---- 3c. The touch --------------------------------------------------------------------------------------------------------
 # Whatever comes of it, the film is judged first: a touch that fails is a line of the report and fails the check at the end.
-TOUCHES=4
+TOUCHES=3
 touch_line="TOUCHES NOT TRIED (--skip-test)"
 touch_memory=""
 touch_status=0
 if [ "${RUN_TEST}" = 1 ]; then
-  step "3c. the words test: a touch on him and one on the line answer, one while the words stand and one beside them open the app"
-  run_ui_test testTouchTheWords xcodebuild-touches.log touches.log widget-touches.xcresult touches || touch_status=$?
+  step "3c. the touch test: he answers a touch, and the next one, and a touch beside him opens the app"
+  run_ui_test testTouchHim xcodebuild-touches.log touches.log widget-touches.xcresult touches || touch_status=$?
   keep_screen after-touches
-  touch_memory=$(with_timeout 120 python3 -I tools/widget-sim-check/memory.py sample "${UDID}" "${OUT}/memory-words-test.jsonl" \
-    with-the-words-test 2>&1 || true)
-  say "  ${touch_memory:=memory with-the-words-test: not read}"
+  touch_memory=$(with_timeout 120 python3 -I tools/widget-sim-check/memory.py sample "${UDID}" "${OUT}/memory-touches.jsonl" \
+    after-the-touches 2>&1 || true)
+  say "  ${touch_memory:=memory after-the-touches: not read}"
   held=$(grep -c -E 'TOUCHED [a-z-]+ ok' "${OUT}/touches.log" || true)
   if [ "${touch_status}" = 0 ] && [ "${held}" = "${TOUCHES}" ]; then
-    touch_line="TOUCHES OK: $(grep -o -E 'the words after [0-9]+ ms' "${OUT}/touches.log" | paste -s -d ',' - | sed 's/,/, /g')"
+    touch_line="TOUCHES OK: $(grep -o -E 'he answers after [0-9]+ ms' "${OUT}/touches.log" | paste -s -d ',' - | sed 's/,/, /g')"
   else
     touch_failed=$(grep -E 'TOUCHED .* FAILED|FAILED ' "${OUT}/touches.log" | sed 's/^\[widget-sim\] //' | cut -c1-160 | head -3 | paste -s -d ';' - || true)
     touch_line="TOUCHES NOT OK: ${held} of ${TOUCHES} held (xcodebuild exit ${touch_status}): ${touch_failed:-see xcodebuild-touches.log}"
@@ -503,7 +504,7 @@ while read -r tag x y w h; do
   set -- "$@" --rect "${tag}" "${x}" "${y}" "${w}" "${h}"
 done <<<"${RECTS}"
 for tag in ${WIDGETS}; do
-  set -- "$@" --expect "${tag}"
+  if [ "${tag}" = "${WAITING}" ]; then set -- "$@" --present "${tag}"; else set -- "$@" --expect "${tag}"; fi
 done
 set +e
 python3 -I tools/widget-sim-check/analyze.py "${OUT}/shots" --screen-width-pt "${SCREEN_WIDTH_PT}" "$@" \
@@ -555,22 +556,22 @@ fi
 
 say "  ${touch_line}"
 echo "${touch_line}" >>"${OUT}/report.txt"
-[ -z "${touch_memory}" ] || echo "${touch_memory} (three widgets: not judged)" >>"${OUT}/report.txt"
+[ -z "${touch_memory}" ] || echo "${touch_memory} (after the touches: not judged)" >>"${OUT}/report.txt"
 if [ "${touch_status}" != 0 ]; then
   analyzed=3
-  echo "CHECK FAILED: a touch on the words test did not do what it should (${OUT}/touches.log, ${OUT}/touches/)" >>"${OUT}/report.txt"
+  echo "CHECK FAILED: a touch on the touch test did not do what it should (${OUT}/touches.log, ${OUT}/touches/)" >>"${OUT}/report.txt"
 fi
 
 # The screenshots as PNG, the BMPs removed: `cleanup`, on the way out.
 say "== done: ${OUT}/report.txt, the contact sheets ${OUT}/sheet-*.png, the screenshots ${OUT}/shots/, the UI test's steps ${OUT}/ui-test/"
-motion=$(grep -E '^widget motion-test' "${OUT}/report.txt" || echo "widget motion-test: not found by the UI test (see the regions)")
+touch_test=$(grep -E '^widget touch-test' "${OUT}/report.txt" || echo "widget touch-test: not found by the UI test (see the regions)")
 prototype=$(grep -E '^widget prototype' "${OUT}/report.txt" || echo "widget prototype: not found by the UI test (see the regions)")
 if grep -q -E '^CHECK FAILED' "${OUT}/report.txt"; then
   verdict=$(grep -E '^CHECK FAILED' "${OUT}/report.txt" | tail -1)
 else
   verdict=$(grep -E '^CHECK (PASSED|FAILED)' "${OUT}/report.txt" || echo "CHECK FAILED: report.txt has no verdict")
 fi
-say "VERDICT ${motion}"
+say "VERDICT ${touch_test}"
 say "VERDICT ${prototype}"
 say "VERDICT ${first_line}"
 say "VERDICT ${memory_line}"

@@ -81,7 +81,7 @@ re-exports QuartzCore, as the SDK's does, and `stubs/ui/SwiftUIMore4.swift` adds
 ## The release harness's needles, ahead of the Mac
 
 `tools/check-release-harness.sh` fails a shipping build whose bundle holds one of its needles, byte for byte: a DEBUG harness
-in any of them, what the test builds alone compile in found in the public build, the motion test found in Beta. It runs on
+in any of them, what the test builds alone compile in found in the public build, the touch test found in Beta. It runs on
 the Mac only, on the round's shipping builds and on the archive, where a finding stops `tools/testflight-upload.sh` with
 nothing uploaded. On 18 December 2026 two changes to the widgets' gallery had given Beta needles of its own and no Mac had
 built a shipping variant since, so the first to find a stray word would have been the archive, on Roger's evening.

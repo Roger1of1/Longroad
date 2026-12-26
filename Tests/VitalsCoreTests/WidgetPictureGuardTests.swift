@@ -1,0 +1,111 @@
+import Foundation
+import Testing
+
+/// Source guard for the drawn widget's moving picture (docs/handoffs/living-widget.md). What moves are timer texts, two hundred at most, and a
+/// view that held them (a mask, an opacity, a blend, a control's label) made them flicker or drew a black box on Roger's phone. So nothing
+/// wraps the lanes, the place where a finger finds him is a view of its own beside the picture, and no word stands on it (26 December 2026,
+/// D-UI-31; until then this guard held the words of 25 December to the same rule). Reads the sources, so it runs on Linux too.
+@Suite("Source: nothing holds the moving widget's picture, a finger's place is a sibling of it, and no word stands on it")
+struct WidgetPictureGuardTests {
+
+    /// The code of a file without its comments.
+    private static func code(_ path: String) throws -> String {
+        try String(contentsOf: RepositorySources.root.appendingPathComponent(path), encoding: .utf8)
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+    }
+
+    /// What draws him or his picture, by type.
+    private static let picture: [String] = [
+        "DrawnFigureMinuteView", "DrawnFigureStillView", "DrawnFigureLane", "DrawnFigureGlyph", "DrawnFigurePicture", "SceneDrawnLightView",
+        "SceneDrawnFigure", "SceneEntryView", "HomeSceneView", "SceneCanvasView",
+    ]
+    /// What changes how a view under it is drawn.
+    private static let effects: [String] = [
+        ".mask", ".opacity(", ".blendMode(", ".drawingGroup(", ".compositingGroup(", ".blur(", ".luminanceToAlpha(", ".clipShape(",
+        ".background(", ".shadow(", ".animation(", "withAnimation(",
+    ]
+
+    @Test("The lanes: each has its two shutters and nothing else, no effect holds them, and nothing of them animates")
+    func nothingHoldsTheLanes() throws {
+        let lanes: String = try Self.code("Widget/DrawnFigure/DrawnFigureMinuteView.swift")
+        for effect in Self.effects where effect != ".mask" { #expect(!lanes.contains(effect), "\(effect)") }
+        let lane: String = WidgetPlaceholderGuardTests.text(of: lanes, from: "private struct DrawnFigureLane: View {", to: "\n}\n")
+        #expect(lane.components(separatedBy: ".mask {").count == 3 && lanes.components(separatedBy: ".mask {").count == 3)
+        #expect(lanes.contains("transaction.animation = nil") && lanes.contains("transaction.disablesAnimations = true"))
+        #expect(lanes.contains(".contentTransition(.identity)"))
+    }
+
+    @Test("The touch's view names nothing that draws him and puts no effect on what it draws")
+    func theTouchHoldsNoPicture() throws {
+        let touch: String = try Self.code("Widget/DrawnFigure/DrawnFigureTouch.swift")
+        for name in Self.picture { #expect(!touch.contains(name), "\(name)") }
+        for effect in Self.effects { #expect(!touch.contains(effect), "\(effect)") }
+        // What it is handed are a place and an ink; a view handed in could be the picture.
+        let handed: String = WidgetPlaceholderGuardTests.text(of: touch, from: "struct DrawnFigureTouch: View {", to: "var body: some View {")
+        #expect(handed.contains("let place: SceneTouchPlace") && !handed.contains("ViewBuilder") && !handed.contains("AnyView"))
+    }
+
+    @Test("In the entry's view the touch comes after the picture in one stack, a sibling of it, and no effect wraps the two")
+    func theTouchIsASibling() throws {
+        let widget: String = try Self.code("Widget/DrawnFigure/DrawnFigureWidget.swift")
+        let view: String = WidgetPlaceholderGuardTests.text(of: widget, from: "struct DrawnFigureEntryView: View {", to: "\n}\n")
+        let stack: String = WidgetPlaceholderGuardTests.text(of: view, from: "        ZStack(alignment: .topLeading) {\n", to: "\n        }\n")
+        let pictureAt = try #require(stack.range(of: "                scene(picture)\n"))
+        let touchAt = try #require(stack.range(of: "                        touch(picture, size: proxy.size)\n"))
+        #expect(pictureAt.lowerBound < touchAt.lowerBound)
+        for effect in Self.effects { #expect(!view.contains(effect), "\(effect) on the entry's view") }
+        // One stack for the picture and the touch, one for the picture's own two layers.
+        #expect(view.components(separatedBy: "ZStack(").count == 3)
+    }
+
+    @Test("No word stands on the drawn widget: the only texts in its files are his pictures and what VoiceOver says")
+    func noWordIsDrawn() throws {
+        let files = try RepositorySources.swiftFiles(in: ["Widget/DrawnFigure"])
+        #expect(files.count == 9)
+        for file in files {
+            let texts: [String] = try Self.code(file.path).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { $0.contains(/\b(Text|Label)\(/) }
+            switch file.path {
+            case "Widget/DrawnFigure/DrawnFigureMinuteView.swift":
+                #expect(texts == ["self.text = Text(date, style: .timer)", "self.text = Text(verbatim: text)"])
+            case "Widget/DrawnFigure/DrawnFigureWidget.swift":
+                #expect(!texts.isEmpty && texts.allSatisfy { $0 == ".accessibilityLabel(Text(verbatim: label(tester)))" }, "\(texts)")
+            default:
+                #expect(texts.isEmpty, "\(file.path): \(texts)")
+            }
+        }
+    }
+
+    @Test("The coast is plain pictures behind him: no effect on any, and only the backdrop's view is given one")
+    func theCoastStandsBehindHim() throws {
+        // Since 25 December 2026 (D-UI-27, docs/handoffs/coast-widget.md). The grass too, which on Home stands before his feet.
+        let coast: String = try Self.code("Sources/SceneRendering/SceneDrawnLightCoast.swift")
+        for effect in Self.effects { #expect(!coast.contains(effect), "\(effect)") }
+        let light: String = try Self.code("Sources/SceneRendering/SceneDrawnLightView.swift")
+        let backdrop: String = WidgetPlaceholderGuardTests.text(of: light, from: "if context.layers.contains(.backdrop) {", to: "\n                }\n")
+        #expect(backdrop.contains("SceneDrawnLightBackdrop(") && backdrop.contains("coast: SceneDrawnLightCoast("))
+        #expect(light.components(separatedBy: "SceneDrawnLightCoast(").count == 2, "made in one place")
+        // The widget draws the picture as two views, his lanes in the second.
+        let widget: String = try Self.code("Widget/DrawnFigure/DrawnFigureWidget.swift")
+        let behind: String = WidgetPlaceholderGuardTests.text(
+            of: widget, from: "SceneDrawnLightView(parameters: parameters, context: context(.backdrop), motion: picture.motion)",
+            to: "SceneDrawnLightView(parameters: parameters, context: context(.figure), motion: picture.motion)"
+        )
+        #expect(behind.contains(".environment(\\.sceneCoast, coast)"))
+        #expect(widget.components(separatedBy: "\\.sceneCoast").count == 2, "given in one place")
+    }
+
+    @Test("A touch works through one intent in the widget's process, which opens nothing and names no one's day")
+    func oneIntent() throws {
+        let widget: String = try Self.code("Widget/DrawnFigure/DrawnFigureWidget.swift")
+        #expect(widget.components(separatedBy: "TouchHimIntent(").count == 2, "made in one place")
+        let touch: String = try Self.code("Widget/DrawnFigure/DrawnFigureTouch.swift")
+        #expect(touch.components(separatedBy: "Toggle(").count == 2, "one control")
+        for control in ["Button(", "Link(", "widgetURL("] { #expect(!touch.contains(control), "\(control)") }
+        let intent: String = try Self.code("Widget/Intents/TouchHimIntent.swift")
+        #expect(intent.contains("struct TouchHimIntent: AppIntent"))
+        #expect(!intent.contains("openAppWhenRun") && !intent.contains("OpenIntent") && !intent.contains("OpensIntent"))
+        #expect(!intent.contains("SceneSnapshot") && !intent.contains("WidgetStoreAccess"), "the intent opens no store")
+    }
+}

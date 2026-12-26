@@ -1,4 +1,5 @@
 import Foundation
+import SceneEngine
 
 /// The picture's composition, by size family: where the road runs on the ground line, how tall the figure stands, where the sky's
 /// piece is painted (`PlaceholderLayout` lays a scene out from these). Ruled values, the spec gives none; chosen from renders of every
@@ -13,17 +14,15 @@ import Foundation
 /// composition is tuned for the largest body, and all bundled bodies share one scale, `FigureBodyFit`), its feet on a ground line a fifth of the way up from the
 /// bottom (`baselineY` 0.82 of the scene's rect; it was 0.70), so the sky's wash has the room and the hill is a band, not a slab.
 /// The Home Screen widgets already drew the figure 36 % of their height tall and keep their proportions; the onboarding example
-/// is the medium widget's picture set in a frame.
+/// is the medium widget's picture set in a frame. The widget in which he lives has a composition of its own (`living`).
 ///
-/// The Home Screen widgets' sky (25 December 2026, D-UI-25): one line of words stands at the picture's top (`SceneLineBand`), so
-/// the sky's piece stands under it, smaller, and far enough from both edges to be whole on its own side and on the other, where
-/// it is painted once the figure has passed the middle (the small one's sun was at (0.84, 0.17), 0.20 large, its rays over the
-/// corner). His head stays under the words too: on the medium one the top margin is 0.19 (0.06 before, his hair 10 pt under the
-/// picture's top at the end of the steepest road), so its two steep roads are shorter, at their angles.
-/// `SceneLineBandTests` holds the piece and the head to that in every weather, on every slope and size.
-/// The small widget's is the smaller one, since he comes nearer to it there: it is 3 pt or more from every body in every picture the widget
-/// draws, the running grown-up at the middle of the steepest road among them, and the strip from 28 to 43 of the 170 pt over it is free
-/// for a second, smaller line (`SceneSkyClearanceTests`, which names the two slow checks to run after a change).
+/// The still Home Screen widgets' sky (25 December 2026, D-UI-25): the sky's piece stands low and small enough for a line of words along
+/// the picture's top (which only the moving widget of that day had), and far enough from both edges to be whole on its own side and on the
+/// other, where it is painted once the figure has passed the middle (the small one's sun was at (0.84, 0.17), 0.20 large, its rays over the
+/// corner). On the medium one the top margin is 0.19 (0.06 before, his hair 10 pt under the picture's top at the end of the steepest
+/// road), so its two steep roads are shorter, at their angles. The small widget's piece is the smaller one, since he comes nearer to it
+/// there: it is 3 pt or more from every body in every picture the widget draws (`SceneSkyClearanceTests`, which names the slow check to run
+/// after a change).
 enum SceneLayoutMetrics {
 
     /// One family's composition: x by the scene's width, y by its height, sizes by its shorter side.
@@ -52,8 +51,9 @@ enum SceneLayoutMetrics {
         var slopeScale: Double = 1
     }
 
-    static func metrics(for canvas: SceneCanvas) -> CanvasMetrics {
-        switch canvas {
+    static func metrics(for canvas: SceneCanvas, composition: SceneComposition = .framed) -> CanvasMetrics {
+        if composition == .living, let living = living(canvas) { return living }
+        return switch canvas {
         case .systemSmall:
             CanvasMetrics(
                 slopeStartX: 0.12, slopeEndX: 0.72, baselineY: 0.84, topMarginY: 0.08, figureSize: 0.30,
@@ -89,6 +89,61 @@ enum SceneLayoutMetrics {
         }
     }
 
+    /// The Home Screen widget in which he lives (`SceneComposition.living`, 26 December 2026); nil for the families that have none.
+    ///
+    /// **He is 0.6 of the picture's height tall**, the grown-up 102 pt of 170 (76 before): `figureSize` 0.401 draws one unit of the drawn
+    /// people at 0.07 pt, 0.21 pixels of their pictures, so that a step of the grown-up's walk is a whole number of pixels, 21, and the
+    /// ground that moves under him never lies between two. No word stands over him, so his hair may come within a tenth of the height of
+    /// the top; the road is lower and shorter for it, and the sky's piece stands high on the right. On the small picture that piece is the
+    /// smaller one: at 0.19 the picture's edge cut the clouds.
+    ///
+    /// **Whatever he does is whole and clear of the sky** (`SceneLivingLayoutTests`, on every clip in the widget's table): the road begins
+    /// where the child, seated, does not lose his back to the picture's edge (40 pt behind his foot), and on the small picture it ends
+    /// where the grown-up's run and the child's stretch still have 2 pt of air before the sun and the cloud. That leaves him 27 of the 170
+    /// pt to move along in a day; he would else pass under the sky's piece, which then changed sides over him.
+    private static func living(_ canvas: SceneCanvas) -> CanvasMetrics? {
+        switch canvas {
+        case .systemSmall:
+            CanvasMetrics(
+                slopeStartX: 0.247, slopeEndX: 0.405, baselineY: 0.86, topMarginY: 0.10, figureSize: 0.401,
+                weatherCenterX: 0.765, weatherCenterY: 0.23, weatherSize: 0.165, figureCenterX: 0.5, figureCenterY: 0.5
+            )
+        case .systemMedium:
+            CanvasMetrics(
+                slopeStartX: 0.115, slopeEndX: 0.78, baselineY: 0.86, topMarginY: 0.10, figureSize: 0.401,
+                weatherCenterX: 0.82, weatherCenterY: 0.26, weatherSize: 0.19, figureCenterX: 0.5, figureCenterY: 0.5
+            )
+        case .appScreen, .accessoryRectangular, .accessoryCircular:
+            nil
+        }
+    }
+
+    /// What the living widget's sky keeps clear of on a road that climbs or falls (`PlaceholderLayout.weatherPlace(side:)`): the grass
+    /// along the path.
+    enum LivingSky {
+        /// The room one piece's paint takes round the piece's place, in weather sizes: how far it reaches toward the picture's middle
+        /// (`inward`) and toward its edge (`outward`; the clouds and the rain are turned over in the left half), how far under the place it
+        /// ends (`foot`), and the radius its lower corners are round with. `air` is what it keeps over the grass (points).
+        struct Room: Sendable, Equatable {
+            let inward: CGFloat
+            let outward: CGFloat
+            let foot: CGFloat
+            let corner: CGFloat
+            let air: CGFloat
+        }
+
+        /// The sun and the moon in their light, a disc (the sun sinks 0.35 lower as it fades at dusk, behind the grass where it must).
+        static let light = Room(inward: 0.893, outward: 0.893, foot: 0.893, corner: 0.893, air: 3)
+        static let fairCloud = Room(inward: 0.86, outward: 1.28, foot: 0.73, corner: 0.33, air: 3)
+        static let rainCloud = Room(inward: 0.91, outward: 1.33, foot: 0.33, corner: 0, air: 3)
+        /// The rain may fall into the grass.
+        static let rain = Room(inward: 0.70, outward: 0.77, foot: 0.82, corner: 0, air: 0)
+        /// Every piece keeps the same place, whatever the weather is, so it is clear of the grass for all four.
+        static let rooms: [Room] = [light, fairCloud, rainCloud, rain]
+        /// How high the grass stands over the line he walks on, a share of the child's height (14.4 pt on a widget 170 pt high).
+        static let grass: CGFloat = 0.176
+    }
+
     /// The full-screen composition of the app screen (the scene Home, product v3, 13 November 2026; `SceneComposition.fullScreen`),
     /// on the 402 x 874 pt screen of the prototype (`docs/specs/ui-mocks/product-v3`) and as fractions of the screen for every
     /// other size, 375 x 667 up to 440 x 956 pt. The numbers are the prototype's, held in a rule so that no size breaks a clearance:
@@ -104,36 +159,41 @@ enum SceneLayoutMetrics {
     ///   the one common scale (`FigureBodyFit`);
     /// - the sky's piece is centred at `weatherX` of the width (mirrored once the figure has passed the middle) and `weatherY` of
     ///   the height, its sun `sunWidth` pt wide on the 402-pt screen (`WatercolorSky.sunWidth` weather sizes);
-    /// - nothing of the sky's piece or of the figure rises above `topClearY` of the height: the verdict's block is there.
+    /// - nothing of the figure rises above `topClearY` of the height, and nothing of the sky's piece above `skyTopY`: the words are there,
+    ///   in the states that have any.
     /// `tools/watercolor-art/scene_picture.py` copies them: change both together.
     enum FullScreen {
-        /// The road's low end, as a share of the height: 0.75 since 21 November 2026 (0.707 before; the lead's decision on Roger's
-        /// look at the gaps of 20-21 November: the figure keeps its size, the ground and the figure move down, the sky's piece stays,
-        /// so the words, the piece and the head stand at an even rhythm; `docs/reviews/2026-11-21-ui-plan-scene-home.md`).
-        static let groundY: Double = 0.75
+        /// The road's low end, as a share of the height: 0.765 since 26 December 2026 (D-UI-30), when the card with the two buttons left the
+        /// foot of Home and the person took the room (`childHeight`); 0.75 from 21 November (`docs/reviews/2026-11-21-ui-plan-scene-home.md`),
+        /// 0.707 before.
+        static let groundY: Double = 0.765
         static let roadStartX: Double = 86.0 / 402
         static let roadEndX: Double = 316.0 / 402
-        static let childHeight: Double = 196.0 / 874
-        static let childHeightOfWidth: Double = 196.0 / 402
+        /// The child's drawn height, 1.12 of the 196 pt it was until 26 December 2026; the coast is drawn to its scale (`SceneCoastLayout`).
+        /// `tools/watercolor-art/scene_picture.py` copies these numbers: change both together.
+        static let childHeight: Double = 220.0 / 874
+        static let childHeightOfWidth: Double = 220.0 / 402
         static let weatherX: Double = 0.79
-        static let weatherY: Double = 0.364
+        /// 0.32 since 26 December 2026 (0.364 before): he stands taller, and clears the piece on every phone by more than he did. Not higher:
+        /// on a 375 x 667 pt screen the sun's top is 3 pt under two lines of headline with a line under them.
+        static let weatherY: Double = 0.32
         static let sunWidth: Double = 92
         static let sunWidthOfWidth: Double = 92.0 / 402
         static let topClearY: Double = 0.29
+        static let skyTopY: Double = 0.25
         static let sideMargin: Double = 16
         static let bottomFree: Double = 150
-        /// The room the road's low end keeps over the foot's top (pt; the ground line's own low end, at the picture's edge, up to 31
-        /// pt less on the steepest hill since 25 December 2026, D-UI-26): sized on 21 November 2026 for the ground notes under the
-        /// line (about 50 pt) and the Notebook's handle with its air (62 pt: a 5 pt grabber, 7 pt, a 17 pt caption, 16 pt above
-        /// and below). It binds on a 375 x 667 pt screen (0.715 of the height) and on a 390 x 844 pt one (0.742), not on the
-        /// 402 x 874 pt reference. Kept when the notes left the scene Home (1 December 2026, D-UI-23), so the composition did not
-        /// move. Since 25 December 2026 (D-UI-25) the foot's card holds the key row too, 53 pt of this room, and the Notebook's
-        /// grabber stands in the rest (`SceneNotebookHandle.bandTop`; its caption is gone).
-        static let groundRoom: Double = 112
+        /// The room the road's low end keeps over the foot's top (pt; the ground line's own low end, at the picture's edge, up to 28 pt less
+        /// on the steepest hill): the road itself (46 pt, `SceneNotebookHandle.roadDepth`) and, on the grass under it, one line of words with
+        /// its air, over the card a sample day or the first screen has there (`footReach`); a focus session's row takes that grass while it
+        /// runs. On an ordinary day no card stands there since 26 December 2026 (D-UI-30), and the picture is the same: nothing in it moves
+        /// when a card comes. It binds on a 375 x 667 pt screen (0.735 of the height) and on a 390 x 844 pt one (0.757), not on the
+        /// 402 x 874 pt reference. 112 until that day, for the card's two buttons and what stood over them.
+        static let groundRoom: Double = 99
         /// The actions strip's nominal reach over the bottom safe-area inset at the default text size (pt): its 64 pt card and the
         /// 14 pt under it (the Mac screenshots of 63f4ba13: the card's top 106 pt over the bottom edge of a 402 x 874 pt screen,
-        /// 78 pt on a 375 x 667 pt one). A fixed metric of the foot, so the picture never waits for the strip's measure; the key
-        /// row over the buttons is not in it, because it stands in `groundRoom`.
+        /// 78 pt on a 375 x 667 pt one). A fixed metric of the foot, so the picture never waits for the strip's measure, and is the same with
+        /// a card and without; a row over the buttons is not in it, because it stands in `groundRoom`.
         static let footReach: Double = 78
         /// How far the foot sits into the bottom safe-area inset (pt): `HomeScenePage` pads the strip by the inset less 6.
         static let footInsetOverlap: Double = 6
@@ -151,8 +211,46 @@ enum SceneLayoutMetrics {
         static let headroom: Double = 1.49
         /// Where, as a fraction of the width, the figure passes for the sky's piece to change sides: not the middle (0.5), because the
         /// grown-up's stretch after a focus session reaches 0.61 of the child's height ahead and would touch the piece on the far side
-        /// from there (the app probe's check holds both places clear of it; 0.48 is where the steepest slope's two places both do, to 9 pt).
+        /// from there (the app probe's check holds both places clear of it).
         static let sideChangeX: Double = 0.48
+    }
+
+    /// The close-ups at the top of the pages behind Home's picture (D-UI-28, 25 December 2026): a picture `height` pt high across the
+    /// sheet, on every phone. Points of a sheet 402 pt wide; on another width the x scales with it and the heights stay. The numbers are
+    /// the sample's (`docs/specs/ui-mocks/coast/pages.js`, `VIEWS`), which Roger saw.
+    /// `tools/watercolor-art/scene_picture.py` copies them: change both together.
+    struct CloseUp: Sendable, Equatable {
+        static let height: Double = 196
+        static let width: Double = 402
+
+        /// The child's drawn height; every body is at the one common scale (`FigureBodyFit`).
+        let child: Double
+        /// Where he stands, and how low the ground is there: under the picture's foot where he is seen from the knees up.
+        let x: Double
+        let ground: Double
+        /// The middle of the sky's piece and its size (`WatercolorSky.sunWidth` sizes make the sun); nil: no piece in this picture.
+        var piece: (y: Double, size: Double)? { hasPiece ? (84, 38) : nil }
+        var hasPiece: Bool = false
+    }
+
+    /// The close-up `composition` is, on a road of `slope`; nil for the two pictures of Home.
+    static func closeUp(_ composition: SceneComposition, slope: SlopeTier) -> CloseUp? {
+        switch composition {
+        case .framed, .fullScreen, .living: nil
+        case .closeRoad:
+            // The steeper the road, the lower and the further left he stands on it: the climb ahead of him is what the page is about.
+            switch slope {
+            case .go: CloseUp(child: 104, x: 112, ground: 138)
+            case .steady: CloseUp(child: 104, x: 112, ground: 152)
+            case .care: CloseUp(child: 104, x: 112, ground: 168)
+            case .recover: CloseUp(child: 104, x: 92, ground: 176)
+            }
+        case .closeChild: CloseUp(child: 196, x: 196, ground: 226)
+        case .closeMiddle: CloseUp(child: 196, x: 196, ground: 262)
+        case .closeOld: CloseUp(child: 196, x: 196, ground: 252)
+        case .closeSeated: CloseUp(child: 170, x: 186, ground: 186)
+        case .closeSky: CloseUp(child: 112, x: 201, ground: 268, hasPiece: true)
+        }
     }
 
     /// The drawn figure's height (the PSD's, `FigurePartArt.figureHeight`) as a multiple of the figure box
@@ -166,6 +264,10 @@ enum SceneLayoutMetrics {
     /// was the figure box's, a sixth less than the drawn figure, and on a steep slope the head left a widget at the end of the
     /// road.
     static let figureHeadroom: Double = 1.29
+
+    /// How far above its ground point a raised arm reaches in the living widget, as a multiple of the child's drawn height: a quarter of
+    /// the grown-up's height over the grown-up's hair (1456 of the child's 1168 units, 1.25 times).
+    static let livingArm: Double = 1.56
 
     /// How near the ground line may come to the centre of the sky's piece, measured at right angles to the line: this many weather
     /// sizes, which is half the sun's sheet (`WatercolorSky.sunWidth`), and this many points more. Where a steep hill would come

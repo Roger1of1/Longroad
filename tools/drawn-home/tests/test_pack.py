@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -66,6 +67,34 @@ class PackClipTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pack.every(paths[:29], 2)
 
+    def test_a_loop_drawn_twice_is_packed_once(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        paths = []
+        for index, data in enumerate((b"a", b"b", b"c", b"a", b"b", b"c")):
+            path = folder / f"frame-{index:03}.png"
+            path.write_bytes(data)
+            paths.append(path)
+        self.assertEqual(pack.once(paths), paths[:3])
+        self.assertEqual(pack.once(paths[:3]), paths[:3])
+        self.assertEqual(pack.once(paths[:5]), paths[:5])  # not whole times over
+
+    def test_walks_and_runs_play_every_drawing_and_other_loops_every_second(self):
+        """Since the road moves back under him (25 December 2026) a walk and a run play at the drawings' own 30 a second."""
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        paths = []
+        for index in range(30):
+            path = folder / f"frame-{index:03}.png"
+            path.write_bytes(bytes([index]))
+            paths.append(path)
+        for name, rate in (("child.walk", 30), ("old.walk", 30), ("middle.run", 30), ("child.knees", 15)):
+            clip = pack.loop_clip(name, paths, 30, [3, 4], "drawn")
+            self.assertEqual((clip.fps, len(clip.paths), clip.origin), (rate, rate, (3.0, 4.0)), name)
+        table = pack.read_table(pack.OUT)["clips"]
+        rates = {name: entry["fps"] for name, entry in table.items() if name.endswith((".walk", ".run"))}
+        self.assertEqual(set(rates.values()), {30}, rates)
+
     def test_file_names(self):
         self.assertEqual(pack.file_name("middle.walk"), "drawn-home-middle-walk.frames")
         self.assertEqual(pack.file_name("child.walkStopStretch"), "drawn-home-child-walkStopStretch.frames")
@@ -112,6 +141,24 @@ class CheckTests(unittest.TestCase):
         del table["clips"]["test.walk"]["ground"]
         (self.folder / pack.TABLE).write_text(json.dumps(table))
         self.assertTrue(any("ground None" in p for p in pack.check_folder(self.folder, None)))
+
+    def test_finds_a_road_that_is_not_the_frames(self):
+        """Each clip that walks has its road, one number a frame, and it is what its frames measure; no other clip has one."""
+        clips = pack.read_table(pack.OUT)["clips"]
+        self.assertEqual(pack.check_road(pack.OUT, clips, "middle.walk"), [])
+        walk = clips["middle.walk"]
+        good = list(walk["road"])
+        walk["road"] = good[:4] + [good[4] + 1] + good[5:]
+        found = pack.check_road(pack.OUT, clips, "middle.walk")
+        self.assertEqual(len(found), 1)
+        self.assertIn("the road at frames [4]", found[0])
+        walk["road"] = good[:-1]
+        self.assertIn("29 numbers of road for 30 frames", pack.check_road(pack.OUT, clips, "middle.walk")[0])
+        del walk["road"]
+        self.assertIn("0 numbers of road", pack.check_road(pack.OUT, clips, "middle.walk")[0])
+        self.assertEqual(pack.check_road(pack.OUT, clips, "middle.stand"), [])
+        clips["middle.stand"]["road"] = [0.0]
+        self.assertIn("measures none", pack.check_road(pack.OUT, clips, "middle.stand")[0])
 
     def test_refuses_another_format(self):
         table = json.loads((self.folder / pack.TABLE).read_text())
@@ -407,6 +454,30 @@ class RepositoryTests(unittest.TestCase):
         table = pack.read_table(pack.OUT)
         self.assertEqual(sorted(table["clips"]), sorted(c.name for c in pack.clips_from_sources()))
         self.assertEqual(table["pixelsPerUnit"], pack.PIXELS_PER_UNIT)
+
+
+class HeadTests(unittest.TestCase):
+    """The square round his head that Details shows of the walk's one still (`SceneStepStill.head`), against the drawings themselves."""
+
+    def test_the_square_holds_the_head_and_is_filled_by_it(self):
+        swift = (pack.ROOT / "Sources" / "SceneRendering" / "SceneStepStill.swift").read_text()
+        table = pack.load_json(pack.ROOT / "App" / "DrawnHome" / pack.TABLE)["clips"]
+        shares = {"child": 0.2, "middle": 2 / 3, "old": 24 / 45}
+        for age, share in shares.items():
+            left, side = map(float, re.search(rf"case \.{age}: Head\(left: ([\d.]+), side: ([\d.]+)\)", swift).groups())
+            entry = table[f"{age}.walk"]
+            count = len(entry["frames"])
+            offset, length = entry["frames"][min(int(share * count + 0.5), count - 1)]
+            blob = (pack.ROOT / "App" / "DrawnHome" / entry["file"]).read_bytes()
+            ink = np.asarray(Image.open(io.BytesIO(blob[offset:offset + length])).convert("RGBA"))[..., 3] > 40
+            height, width = ink.shape
+            self.assertGreaterEqual(left, 0, age)
+            self.assertLessEqual((left + side) * height, width, age)
+            # His head, without the scarf: the upper three fifths of the square.
+            columns = np.where(ink[:int(0.6 * side * height)].any(axis=0))[0] / height
+            self.assertGreater(columns.min(), left, age)
+            self.assertLess(columns.max(), left + side, age)
+            self.assertGreater(columns.max() - columns.min(), 0.75 * side, age)
 
 
 if __name__ == "__main__":

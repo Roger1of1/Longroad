@@ -106,14 +106,13 @@ struct NotebookTextStyleTests {
 
     /// Bold Text: the modifiers that set a role read it for the environment's `legibilityWeight` (`NotebookFont.role(for:_:)`),
     /// and the face lookup takes the heavier face inside that scope. Source check: the app's Swift builds only on the Mac.
-    @Test("Bold Text: notebookText, notebookFont and notebookLine read their role for the legibility weight, and the face follows it")
+    @Test("Bold Text: notebookText and notebookFont read their role for the legibility weight, and the face follows it")
     func boldTextReachesTheFaces() throws {
         let style = try Self.source(Self.styleSource)
         let font = try Self.source(Self.fontSource)
-        // Every modifier of the file: NotebookTextModifier, NotebookFontModifier and, since 25 December 2026, NotebookLineModifier (the
-        // widget's words). A fourth has to read it too.
+        // Every modifier of the file: NotebookTextModifier and NotebookFontModifier. A third has to read it too.
         let modifiers: Int = style.components(separatedBy: ": ViewModifier {").count - 1
-        #expect(modifiers == 3)
+        #expect(modifiers == 2)
         #expect(style.components(separatedBy: "@Environment(\\.legibilityWeight)").count - 1 == modifiers, "each reads the legibility weight")
         #expect(style.components(separatedBy: "NotebookFont.role(for: legibilityWeight").count - 1 == modifiers,
                 "each reads its role through NotebookFont.role(for:_:)")

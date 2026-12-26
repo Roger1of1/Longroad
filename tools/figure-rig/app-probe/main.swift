@@ -3542,6 +3542,14 @@ case "check-picture":
 case "export-layout" where arguments.count >= 2:
     // Every family's layout, for tools/watercolor-art/check_scene_picture.py (picture.swift); `run.sh check` runs that script on it.
     exit(exportLayout(arguments[1]))
+case "export-coast" where arguments.count >= 3:
+    // The coast's layers and his drawings in a list of pictures, for tools/coast/probe.py (coast.swift).
+    exit(exportCoast(arguments[1], to: arguments[2]))
+case "export-widgets" where arguments.count >= 2:
+    // The living widget's picture, for tools/watercolor-art/render_living_widget.py (widgets.swift); `run.sh check` runs that on it.
+    exit(exportWidgets(arguments[1]))
+case "stand-frames" where arguments.count >= 2:
+    exit(standFrames(arguments[1]))
 case "release-poses":
     for line in releasePoses() { print(line) }
     // What the by-age cases drew, on stderr (the digests on stdout are the fixture's lines).
@@ -3550,6 +3558,6 @@ case "release-poses":
     }
     exit(0)
 default:
-    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run] | export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour] | export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [CELL] [FROM-TO ...] | export-cell OUT.json --posture P [--seconds S] [OPTIONS] | measure-alive | report-transitions | check-picture | check-reach | export-layout OUT.json | release-poses")
+    print("usage: run.sh check | measure | clips [--adaptive] | shimmer [OUT.json] [--rate HZ] | export OUT.json [frames] | export-walk OUT.json [--slope TIER] [--body ROW] [--rate HZ] [--seconds S] [--tolerance PX] | export-actions OUT.json CLIP|director|triggers SECONDS [FREEZE_AT] | export-focus-end OUT.json | export-clips OUT.json | export-walk-change OUT.json [cut] | export-seated OUT.json [--rate HZ] [--from S] [--to S] [--legacy-budget] | export-run OUT.json [--slope TIER] [--body ROW] [--seconds S] [--fps F] [--script walk-run-walk|run-stand-run] | export-alive OUT.json [FPS] [FROM-TO ...] [--script alive|sit|tour] | export-sit OUT.json [--slope TIER] [--fps F] [FROM-TO ...] | export-home OUT.json SCRIPT [--slope TIER] [--fps N] [--before] [--body ID] [--clip NAME] [--pick CLIP] [CELL] [FROM-TO ...] | export-cell OUT.json --posture P [--seconds S] [OPTIONS] | measure-alive | report-transitions | check-picture | check-reach | export-layout OUT.json | export-coast CASES.json OUT.json | export-widgets OUT.json | stand-frames LIST.json | release-poses")
     exit(2)
 }

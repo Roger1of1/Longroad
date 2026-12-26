@@ -2,21 +2,17 @@ import Foundation
 import SceneEngine
 import VitalsCore
 
-/// The words themselves (`WidgetFacts`), in the app's two languages. English is written to stand on the small widget's 150 pt at 14 pt,
-/// the longest scaled a little (`WidgetWordsWidthTests`). Home's own sentences are not here: they come with the picture.
+/// The words themselves (`WidgetFacts`), in the app's two languages, short as they were written for the widget's sky. Home's own sentences
+/// are not here: they come with the picture.
 extension WidgetFacts {
 
-    /// The control over him and over the line, for VoiceOver: a button whose value is all the picture says (`WidgetLine.spoken`).
-    public static let control = LocalizedCopy(en: "What the picture says", zhHans: "画里说了什么")
-    /// The small line under the one at rest until the widget has answered a few touches (`WidgetTap.teaches`).
-    public static let tapHint = LocalizedCopy(en: "Tap for more", zhHans: "点一下看更多")
-    /// What the widget is, in the add-widget gallery (section 3.8.4). With the build's still widget it does not move
+    /// What the widget is, in the add-widget gallery. With the build's still widget he does not move and does not answer
     /// (`DrawnFigureMotionSwitch.buildIsStill`), and its sentence does not say so.
     public static let galleryDescription = LocalizedCopy(
-        en: "Your recovery and energy in one moving picture. Tap for more.", zhHans: "恢复和精力，都在一幅会动的画里。点一下看更多。"
+        en: "Someone lives on your Home Screen. Tap to say hi.", zhHans: "你的主屏幕上住了个小人。点一下，打个招呼。"
     )
     public static let stillGalleryDescription = LocalizedCopy(
-        en: "Your recovery and energy in one picture. Tap for more.", zhHans: "恢复和精力，都在一幅画里。点一下看更多。"
+        en: "Your recovery and energy in one picture.", zhHans: "恢复和精力，都在一幅画里。"
     )
     /// Between the words read as one text.
     static let stop = LocalizedCopy(en: ". ", zhHans: "。")
@@ -26,7 +22,6 @@ extension WidgetFacts {
         static let asleep = "A"
         static let usual = "B"
         static let clock = "X"
-        static let percent = "P"
         static let typical = "T"
         static let goal = "G"
         static let nights = "N"
@@ -42,7 +37,6 @@ extension WidgetFacts {
         static let lowThisEvening = LocalizedCopy(en: "Low energy this evening", zhHans: "今晚精力偏低")
         /// No reading at all yet: the sentence Home has for a night still on its way, and Details' title for it.
         static let nightAwaited = LocalizedCopy(en: "Waiting on sleep data", zhHans: "等待昨晚的数据")
-        static let sampleWalk = LocalizedCopy(en: "Take a {M}-min walk", zhHans: "出门走 {M} 分钟")
 
         static func until(_ energy: Energy) -> LocalizedCopy {
             switch energy {
@@ -119,14 +113,17 @@ extension WidgetFacts {
         }
     }
 
-    /// What a touch turns the line into: the person's number beside their usual.
+    /// What a touch turns the line into: the person's number beside their usual; on an easy day the hill asks for, the headline of the
+    /// Recovery page, which the next touch opens. No share of the usual stands on the Home Screen: "12% below" says nothing to whoever has
+    /// not looked further, and whoever has finds it on the page (D-UI-28).
     enum Number {
         static let night = LocalizedCopy(en: "Slept {A}, usually {B}", zhHans: "睡了 {A}，平常 {B}")
-        static let recovery = LocalizedCopy(en: "Recovery {P}% below usual", zhHans: "恢复比平常低 {P}%")
+        static let lowRecovery = LocalizedCopy(en: "Your body needs more rest", zhHans: "身体需要多休息")
+        static let veryLowRecovery = LocalizedCopy(en: "Your body needs a real rest", zhHans: "身体需要好好休息")
         static let steps = LocalizedCopy(en: "{T} steps a day, goal {G}", zhHans: "平常每天 {T} 步，目标 {G}")
     }
 
-    /// The words by the sky's piece and in the hill: the words of Home's key row (`scene.key…`).
+    /// The words by the sky's piece and in the hill: the app's own names of the two readings.
     enum Picture {
         static let recoveryWaiting = LocalizedCopy(en: "{N}-night recovery: waiting", zhHans: "近 {N} 晚恢复：等数据")
         static let noRecovery = LocalizedCopy(en: "No recovery reading", zhHans: "没有恢复读数")
@@ -150,8 +147,8 @@ extension WidgetFacts {
     }
 
     enum Hours {
-        static let both = LocalizedCopy(en: "{H} h {M}", zhHans: "{H} 小时 {M}")
-        static let whole = LocalizedCopy(en: "{H} h", zhHans: "{H} 小时")
+        static let both = LocalizedCopy(en: "{H}h {M}m", zhHans: "{H} 小时 {M}")
+        static let whole = LocalizedCopy(en: "{H}h", zhHans: "{H} 小时")
         static let underAnHour = LocalizedCopy(en: "{M} min", zhHans: "{M} 分钟")
     }
 
@@ -164,7 +161,6 @@ extension WidgetFacts {
         CopyEntry("widget.rest.easyDay.veryLowRecovery", Rest.easyDayVeryLowRecovery),
         CopyEntry("widget.rest.low.thisEvening", Rest.lowThisEvening),
         CopyEntry("widget.rest.nightAwaited", Rest.nightAwaited),
-        CopyEntry("widget.rest.sample", Rest.sampleWalk),
         CopyEntry("widget.rest.high.until", Rest.until(.high)),
         CopyEntry("widget.rest.medium.until", Rest.until(.medium)),
         CopyEntry("widget.rest.low.until", Rest.until(.low)),
@@ -187,7 +183,8 @@ extension WidgetFacts {
         CopyEntry("widget.why.usual", Why.usualSelf),
         CopyEntry("widget.why.travelling", Why.travelling),
         CopyEntry("widget.number.night", Number.night),
-        CopyEntry("widget.number.recovery", Number.recovery),
+        CopyEntry("widget.number.recovery.low", Number.lowRecovery),
+        CopyEntry("widget.number.recovery.veryLow", Number.veryLowRecovery),
         CopyEntry("widget.number.steps", Number.steps),
         CopyEntry("widget.focus.until", Focus.until),
         CopyEntry("widget.focus.walkUntil", Focus.walkUntil),
@@ -210,10 +207,8 @@ extension WidgetFacts {
         CopyEntry("widget.recovery.none", Picture.noRecovery),
     ]
 
-    /// What stands beside the lines: the control's name, the hint, the parts of a time.
+    /// The parts of a time.
     static let otherCatalog: [CopyEntry] = [
-        CopyEntry("widget.control", control),
-        CopyEntry("widget.tapHint", tapHint),
         CopyEntry("widget.hours.both", Hours.both),
         CopyEntry("widget.hours.whole", Hours.whole),
         CopyEntry("widget.hours.underAnHour", Hours.underAnHour),

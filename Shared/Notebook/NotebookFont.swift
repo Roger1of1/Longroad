@@ -264,15 +264,15 @@ enum NotebookFont {
     static var onboardingTitle: Font { face(.textMedium, size: 28, relativeTo: .title) }
     /// 27：详情页与设置页的标题 `.s-title`、`.p-title`。
     static var pageTitle: Font { face(.textMedium, size: 27, relativeTo: .title) }
-    /// 34: a metric page's state in words, the hero card's first line ("Steady", "Plenty of energy"; product v3, the mock's `.state`).
-    static var pageState: Font { face(.textMedium, size: 34, relativeTo: .title) }
     /// 24：锁定卡的标题 `.lc-b h2`。
     static var cardHeadline: Font { face(.textMedium, size: 24, relativeTo: .title) }
+    /// 22: a reading's state on its card in Details ("Medium", "7h 30m asleep"; D-UI-28, the sample's `.part b`).
+    static var cardState: Font { face(.textMedium, size: 22, relativeTo: .title3) }
     /// 20：索引卡与方法页小节的标题 `.card h2`、`.msec h3`。
     static var sectionTitle: Font { face(.textMedium, size: 20, relativeTo: .title3) }
     /// 19：Live Activity 的那一句 `.la-say`。
     static var liveActivityLine: Font { face(.textMedium, size: 19, relativeTo: .title3) }
-    /// 16.5：Live Activity 收尾的成本句 `.la-say.cost`（比进行中的那一句小一号，两行放得下）。
+    /// 16.5：Live Activity 收尾的结束句 `.la-say.cost`（比进行中的那一句小一号）。
     static var liveActivityCost: Font { face(.textMedium, size: 16.5, relativeTo: .callout) }
 
     // MARK: - Home (D-UI-14, mock A2): upright Alegreya Sans with lining figures
@@ -316,6 +316,8 @@ enum NotebookFont {
     static var epigraph: Font { face(.textItalic, size: 20, relativeTo: .title3) }
     /// 18 斜体：条款与同意的那一句 `.agree p`。
     static var agreement: Font { face(.textItalic, size: 18, relativeTo: .title3) }
+    /// 18 Medium: what to do today, in the blue box on the pages behind Home's picture.
+    static var pageAdvice: Font { face(.textMedium, size: 18, relativeTo: .body) }
     /// 17.5 中等：读数条目的那一句、字段行 `.ttl`、`.drow b`、`.fv`。
     static var entrySentence: Font { face(.textMedium, size: 17.5, relativeTo: .body) }
     /// 17 中等：主按钮 `.primary`（「Start focus」）、`.di .x .xs`。
@@ -326,12 +328,6 @@ enum NotebookFont {
     /// bold system caption it had). The app's primary button face at the size of that caption, following the same text style;
     /// Alegreya's smaller x-height makes 14 read as the caption's 12 did. A face the widget already bundles.
     static var widgetButton: Font { face(.textMedium, size: 14, relativeTo: .caption) }
-    /// Medium, lining figures: the words over the Home Screen widget's picture (25 December 2026, D-UI-25), the line in its sky ("Slept
-    /// 7 h 30, as usual", `SceneLineBand.textSize`: 14 on the small widget, 16 on the medium one) and the two a touch writes by the sky's
-    /// piece and in the hill (`SceneLineBand.wordSize`: 12.5 and 14).
-    static func widgetLine(size: CGFloat) -> LiningRole { LiningRole(.textMedium, size: size, relativeTo: .footnote) }
-    /// Regular: the small line with it, "Tap for more" (`SceneLineBand.hintSize`: 12).
-    static func widgetHint(size: CGFloat) -> LiningRole { LiningRole(.text, size: size, relativeTo: .footnote) }
     /// 16.5：导语与选项 `.lead`、`.k`、`.opt`、`.p-lead`、`.how li`。
     static var lead: Font { face(.text, size: 16.5, relativeTo: .callout) }
     /// 15 中等：药丸、来源行、开关与清单里的强调 `.pill`、`.src b`、`.toggle`、`.checks b`、`.flag b`。
@@ -348,8 +344,6 @@ enum NotebookFont {
     static var legend: Font { face(.text, size: 13, relativeTo: .footnote) }
     /// 12.5：坡度档的说明、循环注 `.tier span`、`.loopnote`、`.end-foot small`。
     static var caption: Font { face(.text, size: 12.5, relativeTo: .caption) }
-    /// 11.25, 0.9 of `caption` (`SceneKeyRowFit.tightLabelScale`): a label of the scene Home's key row that would otherwise lose a word.
-    static var captionTight: Font { face(.text, size: 11.25, relativeTo: .caption) }
 
     // MARK: - 小型大写标签（Alegreya Sans SC Medium）
     //
@@ -367,7 +361,7 @@ enum NotebookFont {
     static var marginLabel: Font { face(.smallCaps, size: 12.5, relativeTo: .caption2) }
     /// 12.5: the Live Activity's label (lock screen and Dynamic Island, `.la-top`, `.xc`), the mock's entry-label size. It did not
     /// take the 23 October step up: the lock-screen view and the expanded island are capped at 160 pt by the system and already
-    /// sit close to that cap with the two-line cost sentence and the rating faces.
+    /// sit close to that cap with a sentence of two lines and the rating faces.
     static var liveActivityLabel: Font { face(.smallCaps, size: 12.5, relativeTo: .caption) }
 
     // MARK: - 读数（Reddit Mono）：数据是印上去的、精确的；计时不出数字（A2），所以没有计时的角色。

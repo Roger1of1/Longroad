@@ -314,6 +314,7 @@ extension View {
         _Modified<Self>()
     }
     public func accessibilityAction(named nameKey: LocalizedStringKey, _ handler: @escaping () -> Void) -> some View { _Modified<Self>() }
+    public func accessibilityActions<Content: View>(@ViewBuilder _ content: () -> Content) -> some View { _Modified<Self>() }
     public func accessibilityRepresentation<V: View>(@ViewBuilder representation: () -> V) -> some View { _Modified<Self>() }
     public func accessibilitySortPriority(_ sortPriority: Double) -> some View { _Modified<Self>() }
     public func accessibilityHeading(_ level: AccessibilityHeadingLevel) -> some View { _Modified<Self>() }

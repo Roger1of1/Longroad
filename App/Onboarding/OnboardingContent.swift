@@ -19,7 +19,7 @@ import SwiftUI
 /// entitled) → the first weeks.
 ///
 /// Where the first run begins on the sample day (`OnboardingModel.startsOnSample`, D-UI-25, 25 December 2026) the first page is no page
-/// of the notebook but the scene Home itself on a sample (`SampleHomeScreen`), and "Use my data" turns to the one page before Apple's
+/// of the notebook but the scene Home itself on a sample (`FirstScreen`), and "Use my data" turns to the one page before Apple's
 /// sheet (`UseMyDataPage`). The picture stays whole until that page covers it.
 struct OnboardingContent: View {
     @State private var model: OnboardingModel
@@ -30,6 +30,7 @@ struct OnboardingContent: View {
     @AccessibilityFocusState private var titleFocused: Bool
     @Environment(AppEnvironment.self) private var environment
     @Environment(SampleDays.self) private var sampleDays
+    @Environment(OpenedLinks.self) private var links
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let logger = Logger(subsystem: "com.longroad.app", category: "onboarding")
 
@@ -67,9 +68,10 @@ struct OnboardingContent: View {
         .onChange(of: model.paywall.phase) { _, _ in
             model.trialPhaseChanged()
         }
-        .onOpenURL { url in
-            // 引导没走完时没有场景屏可回：组件深链也只是把 app 带到前台，留在引导这一步。WHOOP 回调由授权会话截获，不在这里处理。
-            logger.notice("引导进行中收到链接（\(String(describing: AppLink.parse(url)), privacy: .public)），留在引导")
+        .onChange(of: links.waiting, initial: true) {
+            // 引导没走完时没有场景屏可回：组件深链也只是把 app 带到前台，留在引导这一步；取走它，免得引导走完以后才开出一页。
+            guard let link = links.take() else { return }
+            logger.notice("引导进行中收到链接（\(String(describing: link), privacy: .public)），留在引导")
         }
     }
 
@@ -79,11 +81,8 @@ struct OnboardingContent: View {
     private var page: some View {
         switch model.step {
         case .tour where model.startsOnSample:
-            SampleHomeScreen(
-                place: .firstLaunch, days: sampleDays,
-                actions: SampleHomeScreen.Actions(
-                    useMyData: { Task { await model.performPrimary() } }, lookAround: { Task { await model.lookAround() } }
-                )
+            FirstScreen(
+                days: sampleDays, useMyData: { Task { await model.performPrimary() } }, lookAround: { Task { await model.lookAround() } }
             )
         case .health where model.startsOnSample:
             UseMyDataPage(context: context) { await model.performPrimary() }
@@ -162,6 +161,28 @@ struct OnboardingContent: View {
 
     private static func leaving(fades: Bool) -> AnyTransition {
         .modifier(active: LeavingPage(isLeaving: true, fades: fades), identity: LeavingPage(isLeaving: false, fades: fades))
+    }
+}
+
+/// The first screen of a fresh install: the scene Home on the sample day. A touch on its road, sky or person opens that reading's page
+/// over it, as on Home, and closing the page leads back here (D-UI-29, 25 December 2026).
+private struct FirstScreen: View {
+    let days: SampleDays
+    let useMyData: () -> Void
+    let lookAround: () -> Void
+
+    @State private var detail: HomeDetailRoute?
+
+    var body: some View {
+        SampleHomeScreen(place: .firstLaunch, days: days, actions: actions)
+            .modifier(HomePictureCover(hidesPicture: detail != nil))
+            .modifier(SampleSheets(session: days.shown?.session, detail: $detail, showsDetails: .constant(false), onDismiss: {}))
+    }
+
+    private var actions: SampleHomeScreen.Actions {
+        SampleHomeScreen.Actions(
+            useMyData: useMyData, lookAround: lookAround, openDetail: { page in detail = HomeDetailRoute(page: page) }
+        )
     }
 }
 

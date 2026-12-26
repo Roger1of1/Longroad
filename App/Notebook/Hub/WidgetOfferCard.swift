@@ -11,8 +11,6 @@ struct WidgetOfferCard: View {
     @State private var isOpen = false
     @Environment(\.notebookMotion) private var motion
     @ScaledMetric(relativeTo: .body) private var markSize: CGFloat = NotebookMetrics.marginIcon
-    /// The column the steps' numbers stand in: the mark's, so that the steps' words start under the headline's.
-    private static let gap: CGFloat = 10
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -27,7 +25,7 @@ struct WidgetOfferCard: View {
                     .transition(.opacity)
             }
         }
-        .padding(.leading, NotebookMetrics.pieceTextInset)
+        .padding(.leading, NotebookHubMark.cardInsets.leading)
         .padding(.trailing, 6)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -40,9 +38,11 @@ struct WidgetOfferCard: View {
         Button {
             withAnimation(motion.movement(.easeOut(duration: 0.2))) { isOpen.toggle() }
         } label: {
-            HStack(alignment: .center, spacing: Self.gap) {
+            // Its mark in the middle under the cards' tiles, and its words under theirs, the steps' too.
+            HStack(alignment: .center, spacing: NotebookHubMark.gap) {
                 MarkImage(.phone)
                     .frame(width: markSize, height: markSize)
+                    .frame(minWidth: NotebookHubMark.side)
                     .foregroundStyle(NotebookColor.ink.color)
                 Text("home.notebook.widget.title")
                     .notebookText(.entrySentence, color: .pen)
@@ -59,10 +59,10 @@ struct WidgetOfferCard: View {
     private var steps: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(Self.stepKeys.enumerated()), id: \.offset) { index, key in
-                HStack(alignment: .firstTextBaseline, spacing: Self.gap) {
+                HStack(alignment: .firstTextBaseline, spacing: NotebookHubMark.gap) {
                     Text(index + 1, format: .number)
                         .notebookText(.stamp)
-                        .frame(width: markSize)
+                        .frame(minWidth: NotebookHubMark.side)
                     Text(key)
                         .notebookText(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -75,9 +75,16 @@ struct WidgetOfferCard: View {
         .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Notebook.widgetSteps))
     }
 
-    private static let stepKeys: [LocalizedStringKey] = [
-        "home.notebook.widget.step.hold", "home.notebook.widget.step.add", "home.notebook.widget.step.pick",
-    ]
+    /// The last is for the builds in which he lives there (D-UI-31): no word on the widget itself says that he answers a touch.
+    private static var stepKeys: [LocalizedStringKey] {
+        var keys: [LocalizedStringKey] = [
+            "home.notebook.widget.step.hold", "home.notebook.widget.step.add", "home.notebook.widget.step.pick",
+        ]
+        #if LONGROAD_FREE && !LONGROAD_STILL_WIDGET
+        keys.append("home.notebook.widget.step.tap")
+        #endif
+        return keys
+    }
 }
 
 /// Whether the card stands (`WidgetOfferCard`): not after its close mark, and not while one of Longroad's widgets is on a screen.

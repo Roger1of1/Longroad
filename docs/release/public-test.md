@@ -21,8 +21,9 @@ If the link ever has to go: invite people one by one by e-mail, or leave the lin
 ## Before the upload
 
 - [x] The owner said yes, and this page's first lines were changed to say so.
-- [ ] All lanes of D-UI-25 are merged, and the build is the commit the Mac round checked.
-- [ ] The texts below were read beside that build. The words they quote from the screens come from the plan and may still change.
+- [ ] D-UI-25 to D-UI-32 are merged, and the build is the commit the Mac round checked.
+- [ ] The texts below were read beside that build. The words they quote from the screens were looked up in the app's own texts on 26 December 2026 and may still
+      change.
 - [ ] It is the Beta, made for people outside the team: `tools/testflight-upload.sh --external` (the default scheme is Longroad Beta). By hand in the Organizer: leave
       "TestFlight Internal Only" unticked. **A build uploaded as internal only can never go to an outside group** (Apple), and every upload on record since 1446.2 was one.
 - [ ] Its number is above the last row of [builds.md](builds.md) (2258.2 when this was written), and it gets a row of its own.
@@ -37,18 +38,20 @@ If the link ever has to go: invite people one by one by e-mail, or leave the lin
 
 ### Beta App Description
 
-TestFlight > Test Information. Apple requires it for outside testers. A length limit is not verified; the English text has 1,267 characters.
+TestFlight > Test Information. Apple requires it for outside testers. A length limit is not verified; the English text has 1,358 characters.
 
 > Longroad draws one picture of how your body is doing today, from what your Apple Watch records while you sleep.
 >
 > The hill is your recovery over the last 7 nights. The sky is your energy now. The person is you after last night. Tap any of them and it tells you why.
+>
+> There is a widget, too: the person lives on your Home Screen, and answers when you tap.
 >
 > WHAT YOU NEED
 > - An iPhone with iOS 26 or later
 > - An Apple Watch that you wear to sleep
 >
 > HOW IT STARTS
-> You first see a sample day. Tap Rested, Usual or Worn out, and the picture changes. Then let Longroad read your data in Apple Health. If your watch recorded last night, your own picture comes the same day. If not, it comes after your first night with the watch. Longroad learns your usual in about four weeks.
+> You first see a sample day. Tap the road, the sky or the person to see what it means. Then let Longroad read your data in Apple Health. If your watch recorded last night, your own picture comes the same day. If not, it comes after your first night with the watch. Longroad learns your usual in about four weeks.
 >
 > THIS TEST
 > It is free, with nothing to buy. Things may change or break. A test build works for up to 90 days; TestFlight brings the next one.
@@ -64,9 +67,11 @@ Chinese (optional; choose Simplified Chinese as a second language there):
 >
 > 山坡是最近 7 晚的恢复，天空是现在的精力，小人是昨晚之后的你。点一下，它会说原因。
 >
+> 还有一个小组件：小人住在你的主屏幕上。点点他，他会回应你。
+>
 > 需要：iOS 26 或更新的 iPhone，睡觉时戴的 Apple Watch。
 >
-> 第一屏是示例，点一点，画面会变。允许 Longroad 读取「健康」里的数据后，昨晚有记录，当天就有你自己的画；没有的话，戴着表睡一晚就有。大约四周后，它就知道你平常什么样。
+> 第一屏是示例，点一点路、天空或小人，就知道它在说什么。允许 Longroad 读取「健康」里的数据后，昨晚有记录，当天就有你自己的画；没有的话，戴着表睡一晚就有。大约四周后，它就知道你平常什么样。
 >
 > 测试版免费，没有要买的东西，可能会改，也可能出错。没有账号，也没有服务器，读到的健康数据只留在你的 iPhone 上。Apple 的 TestFlight 会给开发者看你的 iPhone 型号和 iOS 版本、安装日期、打开次数、崩溃报告和你发的反馈；截图里有你的读数，发之前看一眼。
 >
@@ -83,31 +88,33 @@ Chinese (optional; choose Simplified Chinese as a second language there):
 
 ### What to Test
 
-Asked for with each build. A length limit is not verified (an old forum post says 4,000 characters); this has 1,016.
+Asked for with each build. A length limit is not verified (an old forum post says 4,000 characters); this has 1,283.
 
 > Please open the app before you read on. Then tell me in one sentence: what does the picture say?
 >
-> 1. The first minute. Tap Rested, Usual and Worn out, then "Use my data". Was there a step you didn't understand?
-> 2. Your own picture. Tap the road, the sky and the person. Is there an answer you don't believe?
-> 3. Details, then Body age. Is it clear where the number comes from?
-> 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: the line shows your number beside your usual, and two words name the sun and the hill. Tap again: the app opens. Does anything flicker, jump or go blank?
+> 1. The first minute. Tap the road, the sky and the person, then "Use my data". Was there a step you didn't understand?
+> 2. Your own picture. Tap the same three again. Is there a page you don't understand, or don't believe?
+> 3. Details (the small page at the upper right, or swipe up), then Body age. Is it clear where the number comes from?
+> 4. The widget. Touch and hold the Home Screen, tap Edit, then Add Widget, and search for Longroad. Choose Hillside Walker. Tap the person: three pencil strokes come at once, and a moment later the person does something. How many seconds does it take? Tap a few times in a row, and look again in the evening and at night. Does anything flicker, jump or go blank?
 > 5. After a few days, look at Settings > Battery. Is Longroad near the top?
 >
 > Something wrong or confusing? Take a screenshot and send it with a sentence through TestFlight. It shows your readings, so look at it first.
 >
-> The walk is part of the picture, by day also while you sit. With Reduce Motion on, the person stands still. Both are as intended.
+> The widget has no words, and a tap beside the person opens the app. The person walks by day also while you sit, sits down at 8 PM and sleeps at night; a kid stays up. With Reduce Motion on the person stands still, and a tap opens the app. All of that is as intended.
 
 Chinese (optional):
 
 > 先打开 app，再往下看。用一句话告诉我：这幅画在说什么？
 >
-> 1. 第一分钟：点「歇够了」「和平常一样」「累着了」，再点「用我的数据」。哪一步没看懂？
-> 2. 你自己的画：点路、天空和小人。哪个回答你不信？
-> 3. 「详细数据」里的身体年龄：看得出这个数怎么来的吗？
-> 4. 小组件：长按主屏幕 → 编辑 → 添加小组件 → 搜 Longroad → 选「山坡小人」。点一下小人，那行字会回答；再点一下，打开 app。有没有闪、跳、空白？
+> 1. 第一分钟：点路、天空和小人，再点「用我的数据」。哪一步没看懂？
+> 2. 你自己的画：再点这三样。哪一页看不懂，或者你不信？
+> 3. 「详细数据」（点右上角那张小纸，或往上划）里的身体年龄：看得出这个数怎么来的吗？
+> 4. 小组件：长按主屏幕 → 编辑 → 添加小组件 → 搜 Longroad → 选「山坡小人」。点点小人：头上马上出现三道铅笔线，过一会儿他会动一下。要等几秒？连着多点几下，晚上和夜里也看看他。有没有闪、跳、空白？
 > 5. 用几天后，看看电池里 Longroad 排第几。
 >
 > 哪里不对，截个屏，写一句话，用 TestFlight 发给我。截图里有你的读数，发之前看一眼。
+>
+> 这些是正常的：小组件上没有字；点他旁边会打开 app；白天你坐着，他也在走；晚上八点他坐下，夜里睡觉（画成小孩时不睡）。
 
 ### Beta App Review information
 
@@ -118,8 +125,8 @@ Chinese (optional):
 > Longroad is a general wellness app for iPhone. It turns the sleep and overnight readings of an Apple Watch worn to sleep into one picture of how the user is doing today. This is a free test version of an app planned for the App Store. It has no purchases, no account, no sign-in and no server. Everything is calculated and stored on the iPhone. Access to Apple Health is read-only.
 >
 > TO REVIEW IT WITHOUT AN APPLE WATCH OR HEALTH DATA
-> 1. The app opens on a sample day, marked "Sample day". Tap Rested, Usual or Worn out: the picture changes.
-> 2. Tap "Look around first". It asks for no permission. Tap the road, the sky or the person, and a sentence says what it means. "Details" at the top opens every page with sample readings.
+> 1. The app opens on a sample day, marked "Sample day". Tap the road, the sky or the person: a page says what it means.
+> 2. Tap "Look around first". It asks for no permission. The page icon at the upper right opens Details, with sample readings and a page behind each. The settings icon there leads to Settings > "How it works" with three sample days: tap Rested, Usual or Worn out, and the picture changes.
 > 3. "Use my data" asks for Apple Health. With no nights recorded by an Apple Watch, the app stays on the sample and says what it needs.
 >
 > WHAT THE PICTURE SHOWS
@@ -130,10 +137,10 @@ Chinese (optional):
 > - Methods (Settings > About) gives the data, the formulas, the sources and how far off the estimates may be.
 >
 > OTHER FEATURES
-> - Focus session (the button under the picture, "Focus 40 min"; the minutes follow the day): work or reading with walk breaks, also as a Live Activity. The first stretch lasts as long as the button says. After it a built-in personal experiment varies the breaks (5 or 10 minutes) and the later stretches (25 or 50 minutes); Settings turns it off.
-> - "How do you feel?": a short answer kept on the device.
-> - Widgets: a moving picture for the Home Screen ("Hillside Walker", small and medium) and still ones for the Lock Screen. On the Home Screen widget the first tap on the person or on the line writes, for ten seconds, the person's own number beside their usual (for example "Slept 5 h 50, usually 7 h 36") and two words that name the sun and the hill. The next tap opens the app, as a tap beside the person always does.
-> - How that widget moves: SwiftUI timer text, with fonts in the app that hold the drawn frames. Public API only. It stands still with Reduce Motion and on the Always-On display, and a switch in Settings stops it.
+> - Focus session ("Focus timer", the last row of Details): work or reading with walk breaks, also as a Live Activity. The first stretch has the day's own length, 25 to 50 minutes. After it a built-in personal experiment varies the breaks (5 or 10 minutes) and the later stretches (25 or 50 minutes); Settings turns it off.
+> - "How do you feel?" (the pencil at the foot of Home): one touch on a face keeps the answer on the device.
+> - Widgets: a moving picture for the Home Screen ("Hillside Walker", small and medium) and still ones for the Lock Screen. The Home Screen widget is the picture without words; VoiceOver says the day in words. The person walks by day and sits by the road in the evening and at night. A tap on the person is answered there: three pencil strokes at once, then a small action, such as a stop to look around or a stretch. A tap beside the person opens the app.
+> - How that widget moves: SwiftUI timer text, with fonts in the app that hold the drawn frames; the tap is a Toggle with an App Intent. Public API only. It stands still with Reduce Motion and on the Always-On display, and "Moving widget" in Settings stops it; a tap then opens the app.
 > - Notifications, all local: rare strain alerts, a weekly summary on Sunday evening, a nudge to walk during focus.
 > - Settings > Your data: encrypted backup export and import, a diagnostics report the user sees in full before sharing it, Delete all data.
 >
@@ -198,9 +205,10 @@ For each later build: upload with `--external`, add it to the group, write a new
 
 1. **The moving widget.** It plays drawn frames by using timer text in a way Apple did not plan. The API is public, but guideline 2.5.1 asks for APIs to be used "for their intended purposes"
    and 2.4.2 for little power use, and an Apple engineer is reported to have called the method an unsupported hack that can drain the battery
-   ([research](../research/2026-11-02-widget-animation-limits.md)). The notes describe it openly, as guideline 2.3.1 asks. **If it is refused,** the second video loses its first shots, and
-   testers get no moving widget. A build without it takes four small steps and no new code: `LONGROAD_STILL_WIDGET`
-   ([widget-animation.md](../handoffs/widget-animation.md), "A build whose widget does not move"). It shows him standing still, with the same words and the same touch.
+   ([research](../research/2026-11-02-widget-animation-limits.md)). The notes describe it openly, as guideline 2.3.1 asks. **If it is refused,** the first video loses the shots
+   with the widget (Video 2 then goes first), the widget's lines come out of the texts above, and testers get no moving widget. A build
+   without it takes four small steps and no new code: `LONGROAD_STILL_WIDGET` ([widget-animation.md](../handoffs/widget-animation.md), "A build whose widget does not move"). It
+   shows him standing still in the same picture, and a tap opens the app.
 2. **Health claims** (guideline 1.4.1: "Apps must clearly disclose data and methodology"). Body age is one whole number on its page; the formula, the sources and how far off it may be are in
    Methods. Check that Methods says so in this build before it goes in.
 3. **Hidden features** (2.5.19). The Beta has no test-only screens after D-UI-25: the other rows marked "(beta)" are only in the Internal build. Check it in Settings. The code for the

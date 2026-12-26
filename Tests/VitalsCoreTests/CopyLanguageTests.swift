@@ -51,13 +51,11 @@ struct CopyLanguageTests {
         }
     }
 
-    @Test("长度预算（裁定 R-P5-A1）：中文 12 / 20 / 20，英文 22 / 36 / 40；成本句只数字母与数字")
+    @Test("长度预算（裁定 R-P5-A1）：中文 12 / 20，英文 22 / 36")
     func budgets() {
         #expect(CopyBudget.subtitleSmall.limit(.zhHans) == 12 && CopyBudget.subtitleSmall.limit(.en) == 22)
         #expect(CopyBudget.subtitleMedium.limit(.zhHans) == 20 && CopyBudget.subtitleMedium.limit(.en) == 36)
-        #expect(CopyBudget.costSentence.limit(.zhHans) == 20 && CopyBudget.costSentence.limit(.en) == 40)
         #expect(CopyBudget.subtitleSmall.length(of: "今天走 45 分钟，够了") == 12)
-        #expect(CopyBudget.costSentence.length(of: "坐了 95 分钟，心率略高，起身后落得快") == 16)
         #expect(CopyBudget.subtitleSmall.fits("Get to bed by 10:30 PM", .en) && !CopyBudget.subtitleSmall.fits("Get to bed by 10:30 PM", .zhHans))
     }
 }

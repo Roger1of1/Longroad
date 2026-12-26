@@ -22,10 +22,10 @@ public struct SceneWidgetEntry: Sendable, Equatable {
     public let session: WidgetFacts.Session?
     /// 非 nil = 画的是占位线稿。
     public let placeholder: SceneWidgetPlaceholder?
-    /// The words in the Home Screen widget's sky and what a touch on him does (`SceneWidgetTimeline.withWords`, 25 December 2026);
-    /// nil: this widget says nothing there (the Lock Screen, the public Release build's widget, placeholders), and its caption, its
-    /// focus button and its age line are what they were.
-    public let line: WidgetLine?
+    /// What VoiceOver says over the Home Screen widget whose picture stands alone (`SceneWidgetTimeline.spoken(at:)`, D-UI-31, 26 December 2026):
+    /// no word, no button and no age line stand on that one, whatever it draws. nil: this widget has its own (the Lock Screen, the public
+    /// Release build's), and its caption, its focus button and its age line are what they were.
+    public let spoken: String?
 
     public init(
         date: Date,
@@ -35,7 +35,7 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         focusTimer: SceneFocusTimer?,
         session: WidgetFacts.Session? = nil,
         placeholder: SceneWidgetPlaceholder?,
-        line: WidgetLine? = nil
+        spoken: String? = nil
     ) {
         self.date = date
         self.parameters = parameters
@@ -44,7 +44,7 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         self.focusTimer = focusTimer
         self.session = session
         self.placeholder = placeholder
-        self.line = line
+        self.spoken = spoken
     }
 
     /// 权益锁定（阶段 5 B 线 R-P5-B6；阶段 6 Task 11）：画的是占位线稿（绝不显示上次的场景）+ 锁定句，由占位原因 `.locked` 表达。
@@ -97,38 +97,32 @@ public struct SceneWidgetEntry: Sendable, Equatable {
         )
     }
 
-    /// The sample above as the drawn widget draws a day (25 December 2026, D-UI-25: he walks by day, and nothing marks where he should
-    /// be by bedtime), without a word: what WidgetKit shows on the Home Screen until the first timeline is there, where a sentence
-    /// would be read as the person's own.
+    /// The sample above as the widget in which he lives draws a day (25 December 2026, D-UI-25: he walks by day, and nothing marks where he
+    /// should be by bedtime): what the gallery shows, and WidgetKit on the Home Screen until the first timeline is there.
     public static func gallerySamplePicture(at date: Date) -> SceneWidgetEntry {
         gallery(at: date).pictured
     }
 
-    /// The same picture with the line it stands for in its sky, for the add-widget gallery (plan 3.8.4).
-    public static func gallerySample(at date: Date, language: CopyLanguage) -> SceneWidgetEntry {
-        gallerySamplePicture(at: date).saying(WidgetLine(words: WidgetFacts.Words(line: WidgetFacts.sample(language))))
-    }
-
-    /// 是否画专注按钮：真场景总画；占位只在快照过期时画（`SceneWidgetPlaceholder.allowsFocusButton`），锁定不画。A widget with words in its sky
-    /// (`line`) has none: there a touch answers or opens the app, nothing else (25 December 2026, D-UI-25).
+    /// 是否画专注按钮：真场景总画；占位只在快照过期时画（`SceneWidgetPlaceholder.allowsFocusButton`），锁定不画。The widget whose picture stands
+    /// alone (`spoken`) has none: there he answers a touch on him, and one beside him opens the app.
     public var showsFocusButton: Bool {
-        line == nil && (placeholder?.allowsFocusButton ?? true)
+        spoken == nil && (placeholder?.allowsFocusButton ?? true)
     }
 
-    /// 点小人能否出年龄行：真场景且有文案（「校准中」也算文案，规格 10.2）。占位（含锁定）一律不叠点击区。Not on a widget with words in its
-    /// sky, whose own control stands over him.
+    /// 点小人能否出年龄行：真场景且有文案（「校准中」也算文案，规格 10.2）。占位（含锁定）一律不叠点击区。Not on the widget whose picture
+    /// stands alone, whose own control stands over him.
     public var allowsAgeLineTap: Bool {
-        line == nil && placeholder == nil && !parameters.ageLine.isEmpty
+        spoken == nil && placeholder == nil && !parameters.ageLine.isEmpty
     }
 
     /// 字幕位置的一行（规格 10.6「字幕行」）：年龄行 > 占位句（锁定时是锁定句）> the focus session's line > 字幕；都没有为 nil。
     /// 字幕按家族与语言截断到 `maxSubtitleCharacters`（`SceneConstants.Scene.Subtitle.maxSmall(_:)` / `maxMedium(_:)`），
-    /// 年龄行与占位句不截（它们短且必须完整）。年龄行与字幕是 app 进程渲染好的字；占位句按 `language` 渲染（阶段 5 copy-en）。None on a widget
-    /// with words in its sky (`line`): they are its one line.
+    /// 年龄行与占位句不截（它们短且必须完整）。年龄行与字幕是 app 进程渲染好的字；占位句按 `language` 渲染（阶段 5 copy-en）。None on the widget
+    /// whose picture stands alone (`spoken`).
     public func caption(
         maxSubtitleCharacters: Int, calendar: Calendar = .autoupdatingCurrent, language: CopyLanguage
     ) -> SceneWidgetCaption? {
-        guard line == nil else { return nil }
+        guard spoken == nil else { return nil }
         if showsAgeLine, placeholder == nil {
             return .ageLine(parameters.ageLine)
         }

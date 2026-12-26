@@ -1,26 +1,26 @@
 import FocusSession
 import Foundation
 
-/// 专注结束弹层的事实行与时刻戳（Field Notebook 样稿 focus-and-feeling p5 的 `dl.facts` 与「10:02 – 11:47 AM」；D-UI-10 第 23 条：
-/// 事实行是读数，可以出数字）。纯函数，只读结束了的会话状态（`end` 与成本 `cost` 都在）；成本句不在这里重算，弹层的标题仍是
-/// `SessionEndSummary.sentence`。文件只 import 纯包（例外 E10 的做法），云端另搭探测包编译、跑它的测试。
+/// What stands behind "See the numbers" on the sheet a focus session ends with, and the time beside its label ("10:02 – 11:47 AM"). Pure: it reads
+/// only the ended session's state (`end` and `cost` are both there). The sheet's sentence is not made here (`SessionEndSummary.sentence`); since 25
+/// December 2026 (D-UI-28) it says how long the session was and these numbers stand in the closed row, where until then they opened the sheet. 文件只
+/// import 纯包（例外 E10 的做法），云端另搭探测包编译、跑它的测试。
 ///
-/// - **读书**：坐了多久（`FocusCost.seatedMinutes`）+ 读了几段（结束前开始了的读段，`FocusSessionMachine.completedSegments`）；
-///   心率与走动后回落只在心率覆盖够时给——与成本句同一条（覆盖 < 60% 只说坐了多久，规格 10.5）。
+/// - **读书**：专注了多久（`FocusCost.seatedMinutes`）+ 几段（结束前开始了的读段，`FocusSessionMachine.completedSegments`）；
+///   心率与走动后回落只在心率覆盖够时给（覆盖 < 60% 不说，规格 10.5）。
 /// - **运动**：心率（同上）+ 这一场多长（起止的整分钟）与怎么结束的（自动收尾 / 到兜底时限 / 本人结束）。
-/// - **心率**：高多少取四舍五入的整数（可为负）；说法按引擎的单边分档（`FocusConstants.Cost.elevationSameMax`，与成本句
-///   「心率跟平时一样」同一个界）：高于界算高，界以内（负数也是）算差不多——没有「偏低」一档，不另定阈值，标题与这一格不会打架。
-/// - **走动后回落**：落在「快」档以内（≤ `FocusConstants.Cost.recoveryFastMax`）写「≤ 5」——心率桶 5 分钟一个，更细的分钟数量不出来
-///  （样稿也这么写）；「一般」档（≤ `FocusConstants.Cost.recoveryNormalMax`）写四舍五入的分钟数、说回到平时；「慢」档（> 它，引擎同一档）
-///   写「≥ 向下取整的分钟数」、说落得慢——成本计算没观察到回落时取观察窗终点作下界、只在超过这一档的下限时才计（成本计算的注释），
-///   所以这一档的数可能是下界（或含下界的均值，只会偏小），「≥」与「落得慢」两种情况都成立，不说回到平时。（多段取均值时，含一段下界的
-///   均值也可能落回一般档：`FocusCost` 不带哪段是下界，成本句同样说「一般」，这里不另判。）还没有走动段「No walk yet」，
+/// - **心率**：高多少取四舍五入的整数（可为负）；说法按引擎的单边分档（`FocusConstants.Cost.elevationSameMax`）：高于界算高，界以内（负数也是）
+///   算差不多——没有「偏低」一档，不另定阈值。
+/// - **走动后回落**：落在「快」档以内（≤ `FocusConstants.Cost.recoveryFastMax`）写「5 分钟以内」——心率桶 5 分钟一个，更细的分钟数量不出来；
+///   「一般」档（≤ `FocusConstants.Cost.recoveryNormalMax`）写四舍五入的分钟数；「慢」档（> 它，引擎同一档）写「向下取整的分钟数以上」——成本计算
+///   没观察到回落时取观察窗终点作下界、只在超过这一档的下限时才计（成本计算的注释），所以这一档的数可能是下界（或含下界的均值，只会偏小）。
+///  （多段取均值时，含一段下界的均值也可能落回一般档：`FocusCost` 不带哪段是下界，这里不另判。）还没有走动段「No walk yet」，
 ///   走动段都没走完「Walk not finished」，走完了但还没观察到回落「Too soon to tell」——三种都与成本计算的「不计」规则一致（截断的走动段不算回落）。
 public struct SessionEndFacts: Sendable, Equatable {
 
-    /// 事实行的一格。
+    /// 一行。
     public enum Item: Sendable, Equatable {
-        /// 坐了多久（分钟）与读了几段。
+        /// 专注了多久（分钟）与几段。
         case seated(minutes: Int, stretches: Int)
         /// 会话内心率比 HR_base 高多少（bpm，四舍五入，可为负）与按引擎分档的说法。
         case heartRate(deltaBPM: Int, relation: HeartRateRelation)
@@ -30,7 +30,7 @@ public struct SessionEndFacts: Sendable, Equatable {
         case session(minutes: Int, ending: SessionEnding)
     }
 
-    /// 心率与平常比（分档同成本句：≤ `elevationSameMax`（含负数）算差不多，高于它算高；没有「偏低」）。
+    /// 心率与平常比（≤ `elevationSameMax`（含负数）算差不多，高于它算高；没有「偏低」）。
     public enum HeartRateRelation: Sendable, Equatable {
         case above
         case about
@@ -38,10 +38,10 @@ public struct SessionEndFacts: Sendable, Equatable {
 
     /// 走动后回落的五种说法。
     public enum AfterWalks: Sendable, Equatable {
-        /// 回到平常用了多久（分钟）；`isAtMost` 为真时是「≤ minutes」（快档的上限，见类型注释）。只给快档与一般档（都是实测）。
+        /// 回到平常用了多久（分钟）；`isAtMost` 为真时是「minutes 以内」（快档的上限，见类型注释）。只给快档与一般档（都是实测）。
         case recovered(minutes: Int, isAtMost: Bool)
-        /// 落得慢（> `FocusConstants.Cost.recoveryNormalMax`）：数可能是下界（没观察到回落时成本计算取观察窗终点），写「≥ minutes」
-        ///（向下取整，下界也不会写大）、不说回到平时。
+        /// 落得慢（> `FocusConstants.Cost.recoveryNormalMax`）：数可能是下界（没观察到回落时成本计算取观察窗终点），写「minutes 以上」
+        ///（向下取整，下界也不会写大）。
         case slow(atLeastMinutes: Int)
         /// 还没有走动段（第一段还没读完就结束了）。
         case noWalkYet
@@ -65,7 +65,7 @@ public struct SessionEndFacts: Sendable, Equatable {
     /// 起止（弹层页眉的时刻戳）；`end` 不早于 `start`。
     public let start: Date
     public let end: Date
-    /// 从左到右的格；读书 1–3 格、运动 1–2 格。
+    /// 从上到下的行；读书 1–3 行、运动 1–2 行。
     public let items: [Item]
 
     public init(kind: FocusKind, start: Date, end: Date, items: [Item]) {
@@ -75,7 +75,19 @@ public struct SessionEndFacts: Sendable, Equatable {
         self.items = items
     }
 
-    /// 结束了且成本已算出的会话 → 事实行；没结束或没有成本为 nil。
+    /// There is more to show than the length, which the sheet's sentence has said: without a heart rate there is no "See the numbers", and none for a
+    /// session of under a minute, which has no sentence either.
+    public var hasNumbers: Bool {
+        guard end.timeIntervalSince(start) >= 60 else { return false }
+        return items.contains { item in
+            switch item {
+            case .heartRate, .afterWalks: true
+            case .seated, .session: false
+            }
+        }
+    }
+
+    /// 结束了且成本已算出的会话 → 这些数字；没结束或没有成本为 nil。
     public static func make(state: FocusSessionState) -> SessionEndFacts? {
         guard let stateEnd = state.end, let cost = state.cost else { return nil }
         let end = max(state.start, stateEnd)

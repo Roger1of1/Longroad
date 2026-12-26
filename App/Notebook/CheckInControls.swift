@@ -88,10 +88,49 @@ struct CheckInEnergyScale: View {
     }
 }
 
+/// 「身体不适」 on either of the two sheets (`CheckInSheet`, `QuickNoteSheet`): the row with its box, while it is marked the pen link
+/// 「标错了，删掉」, and a line when it could not be changed.
+struct CheckInUnwell: View {
+    let model: CheckInModel
+    let line: CheckInUnwellRow.Line
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CheckInUnwellRow(line: line, tag: model.unwell, isWorking: model.isWorking) {
+                Task { await model.toggleUnwell() }
+            }
+            if model.unwell != nil {
+                Button {
+                    Task { await model.removeUnwellMark() }
+                } label: {
+                    Text("scene.checkIn.unwell.remove")
+                }
+                .buttonStyle(.notebookLink())
+                .disabled(model.isWorking)
+                .padding(.leading, -6)
+                .accessibilityIdentifier(AccessibilityID.CheckIn.unwellRemove)
+            }
+            if model.failure == .tagFailed {
+                Text("scene.checkIn.failure.tag")
+                    .notebookText(.fine, color: .ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
+            }
+        }
+    }
+}
+
 /// 「身体不适」那一行：「I'm feeling unwell」，右边一个小方框。没标时点了从今天起标上（标识 `checkIn.unwellBegin`）；标着时打勾、下面一行
-/// Reddit Mono 说「On since <日> · ends by itself <日>」，再点是「好些了」，把这一段结束在今天（标识 `checkIn.unwellBetter`）。The empty box says that
-/// the mark is off (D-UI-22). 「标错了，删掉」是下面单独的钢笔链接（`CheckInSheet`）。
+/// Reddit Mono 说「On since <日> · ends by itself <日>」，再点是「好些了」，这一段就结束（标识 `checkIn.unwellBetter`）。The empty box says that
+/// the mark is off (D-UI-22). 「标错了，删掉」是下面单独的钢笔链接（`CheckInUnwell`）。
 struct CheckInUnwellRow: View {
+    /// What it says: the full sheet's own words, or the quick note's line, which is quieter than the faces over it.
+    enum Line {
+        case full
+        case quick
+    }
+
+    let line: Line
     let tag: UserStateTag?
     let isWorking: Bool
     let onToggle: () -> Void
@@ -106,9 +145,7 @@ struct CheckInUnwellRow: View {
         Button(action: onToggle) {
             HStack(alignment: .center, spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("scene.checkIn.unwell.begin")
-                        .notebookFont(NotebookFont.emphasis)
-                        .foregroundStyle(NotebookColor.ink.color)
+                    words
                         .fixedSize(horizontal: false, vertical: true)
                     if let tag {
                         onSince(tag)
@@ -119,12 +156,25 @@ struct CheckInUnwellRow: View {
                 Spacer(minLength: 0)
                 CheckInTickBox(isTicked: tag != nil, size: boxSize)
             }
-            .frame(minHeight: NotebookMetrics.minimumHitTarget)
+            .frame(minHeight: line == .quick ? 52 : NotebookMetrics.minimumHitTarget)
         }
         .buttonStyle(NotebookRowButtonStyle())
         .disabled(isWorking)
         .accessibilityAddTraits(tag != nil ? .isSelected : [])
         .accessibilityIdentifier(tag != nil ? AccessibilityID.CheckIn.unwellBetter : AccessibilityID.CheckIn.unwellBegin)
+    }
+
+    @ViewBuilder
+    private var words: some View {
+        switch line {
+        case .full:
+            Text("scene.checkIn.unwell.begin")
+                .notebookFont(NotebookFont.emphasis)
+                .foregroundStyle(NotebookColor.ink.color)
+        case .quick:
+            Text("scene.checkIn.unwell.today")
+                .notebookText(.lead, color: .ink2)
+        }
     }
 
     private func onSince(_ tag: UserStateTag) -> Text {

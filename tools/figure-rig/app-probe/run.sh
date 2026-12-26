@@ -74,6 +74,14 @@
 #                                                               # FigureReach table (which `check` holds too), printed as Swift
 #   tools/figure-rig/app-probe/run.sh export-layout OUT.json    # every family's layout (PlaceholderLayout, the weather place,
 #                                                               # the sky's pieces), for tools/watercolor-art/check_scene_picture.py
+#   tools/figure-rig/app-probe/run.sh export-coast CASES.json OUT.json
+#                                                               # the coast on the scene Home and in the pages' headers: where its
+#                                                               # layers stand and which of his drawings show, tick by tick, for
+#                                                               # tools/coast/probe.py, which writes the cases (coast.swift)
+#   tools/figure-rig/app-probe/run.sh export-widgets OUT.json   # the living widget's picture: the coast and its lighthouse, the pool
+#                                                               # of shadow, for tools/watercolor-art/render_living_widget.py
+#                                                               # (widgets.swift)
+#   tools/figure-rig/app-probe/run.sh stand-frames LIST.json    # drawn frames stood on their slope, for the same
 #
 # A slope TIER is named by `SlopeTier`'s raw value: flat is Go's (a downhill, -6 degrees since SceneEngine 3.14.0, 2 December 2026,
 # D-UI-24; level before), gentle Steady's (flat ground, 0 degrees; 5 before), uphill Care's (11) and steep Recover's (18). The
@@ -92,7 +100,8 @@ done
 for file in FigurePartArt FigurePartArt+Mesh FigurePlacement FigurePoseSource RigPoseSource RigPoseSource+Mesh FigureAge+Level FigureActionClips \
     SceneAnimationHold FigureHold SceneFocusTimer SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation \
     FigureSignposts SceneCanvas SceneComposition SceneLayers SceneRenderContext SceneGeometry FigureReach FigureReach+Measured SceneLayoutInsets SceneLayoutMetrics PlaceholderLayout FigurePlacement+Scene FigureBodyFit FigureGroundShadow SceneDaylight \
-    SceneRenderingConstants+Daylight WatercolorSky; do
+    SceneRenderingConstants+Daylight WatercolorSky SceneFrameGround SceneFrameReels SceneMoves SceneIdleTimeline SceneFrameTransitions \
+    SceneFigurePlayer SceneCoastTable SceneCoastLayout SceneCoastLayout+Widget SceneFigureRoom; do
     ln -sf "$ROOT/Sources/SceneRendering/$file.swift" "$WORK/Sources/Probe/$file.swift"
 done
 # The clips the app bundles (FigureActionClips reads them through Bundle.module, as SceneRendering does).
@@ -102,6 +111,10 @@ done
 ln -sf "$ROOT/tools/figure-rig/app-probe/main.swift" "$WORK/Sources/Probe/main.swift"
 # The picture's composition, light and life (picture 2, 10 November 2026), in a file of its own.
 ln -sf "$ROOT/tools/figure-rig/app-probe/picture.swift" "$WORK/Sources/Probe/picture.swift"
+# The coast he walks along (D-UI-27).
+ln -sf "$ROOT/tools/figure-rig/app-probe/coast.swift" "$WORK/Sources/Probe/coast.swift"
+# The living widget's picture: the coast behind him.
+ln -sf "$ROOT/tools/figure-rig/app-probe/widgets.swift" "$WORK/Sources/Probe/widgets.swift"
 cat > "$WORK/Package.swift" <<'MANIFEST'
 // swift-tools-version: 6.2
 import PackageDescription
@@ -136,6 +149,13 @@ if [ "${1:-}" = check ]; then
     # layout, weather place and sky pieces, value for value (standard library only).
     "$WORK/.build/release/Probe" export-layout "$WORK/layout.json" > /dev/null
     python3 -I "$ROOT/tools/watercolor-art/check_scene_picture.py" --layout "$WORK/layout.json"
+    # The same for the living widget's picture: the sky's piece, the coast's layers and its lighthouse.
+    if python3 -I -c "import numpy, PIL.Image" 2> /dev/null; then
+        "$WORK/.build/release/Probe" export-widgets "$WORK/widgets.json" > /dev/null
+        python3 -I "$ROOT/tools/watercolor-art/render_living_widget.py" layout "$WORK/widgets.json"
+    else
+        echo "app-probe: the widgets' picture not compared: this python3 has no numpy or no Pillow"
+    fi
     # The joined parts over two cycles of the app's walk, drawn as WatercolorFigure draws them (figure_parts.draw_pose): no
     # hole through the paint where a part folds, no outline laid down twice (tools/watercolor-art/check_figure_seams.py).
     if python3 -I -c "import PIL.Image" 2> /dev/null; then

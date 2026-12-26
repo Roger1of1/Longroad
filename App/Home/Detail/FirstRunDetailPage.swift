@@ -155,9 +155,11 @@ struct FirstRunNeedsPage: View {
     /// This card's own, among the sheets' (`NotebookCard`).
     private static let cardSeed: Int = 9
 
+    @Environment(\.notebookMargins) private var margins
+
     var body: some View {
         DetailSheetFrame(
-            mark: .watch, label: Text("detail.firstRun.needs"), labelIsHeading: true, close: close, identifier: AccessibilityID.Detail.sheet
+            label: Text("detail.firstRun.needs"), labelIsHeading: true, close: close, identifier: AccessibilityID.Detail.sheet
         ) {
             NotebookCard(seed: Self.cardSeed, placement: .sheetSpan, top: 4, bottom: 4, endsWithRuledRow: true) {
                 RuledRow(mark: .moon, title: Text("detail.firstRun.needs.watch"), showsChevron: false)
@@ -171,6 +173,8 @@ struct FirstRunNeedsPage: View {
                 }
                 .buttonStyle(.notebookPrimary)
                 .accessibilityIdentifier(AccessibilityID.Sample.checkHealth)
+                // Its outline starts where the card does.
+                .padding(.leading, -margins.pieceOutset.leading)
                 .padding(.top, 18)
             }
         }

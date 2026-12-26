@@ -23,11 +23,6 @@ public struct MotionCurve: Sendable, Equatable {
         MotionCurve(x1: 0.22, y1: 0.61, x2: 0.36, y2: 1, duration: duration)
     }
 
-    /// A strong ease-out (0.16, 1, 0.3, 1): most of the way in the first third, then a long settle, as an instrument's needle.
-    public static func strongEaseOut(_ duration: TimeInterval) -> MotionCurve {
-        MotionCurve(x1: 0.16, y1: 1, x2: 0.3, y2: 1, duration: duration)
-    }
-
     /// An even pace (marks made one after another).
     public static func linear(_ duration: TimeInterval) -> MotionCurve {
         MotionCurve(x1: 0, y1: 0, x2: 1, y2: 1, duration: duration)

@@ -90,7 +90,8 @@
   frame 0. A frame that is a rest is encoded lossless, so the cut decodes the same picture.
 - **Ground and lean.** A sit and a rise are dropped onto the line like held poses. A stop and a start lean like the walk at
   their walking end and are plumb where he stands, eased between.
-- **In place, no scrolling road** (the coordinating session's answer of 16 December): Home's walk plays in place over a still
+- **Withdrawn on 25 December 2026 (D-UI-27): the road now moves back under his steps.** As built on 16 December: **in place, no
+  scrolling road** (the coordinating session's answer of that day): Home's walk plays in place over a still
   picture, and so do the transitions. The feet slide in stop and start as they do in the walk, easing to none. Each
   transition's `build.json` keeps its road per frame where one was delivered, for a scrolling scene later.
 
@@ -186,12 +187,13 @@ midday. The simulator check is still owed; it cannot set an age or a posture, so
   travels.
 - **Slopes:** the joins dissolve briefly, and the walks, stops and starts lean into the slope.
 - **The widget:** standing or seated, the figure blinks every few seconds; walking and running use the v4 loops.
-- **Memory:** in Xcode's gauge with the scene Home open, the frames stay within the 24 MB they are kept to. A transition
+- **Memory:** in Xcode's gauge with the scene Home open, the frames stay within the 64 MB they are kept to (24 MB until 25 December 2026). A transition
   decodes up to 81 frames as it plays.
 
 ## Choices made without Roger (each to confirm or change)
 
-1. **No scrolling road** on Home: the stops and starts play in place, like the walk.
+1. **No scrolling road** on Home: the stops and starts play in place, like the walk. *Not confirmed: on 25 December 2026
+   Roger asked for the moving coast, which the videos he approved on 15 December had shown (D-UI-27).*
 2. **Slopes dissolve at the joins** instead of cutting.
 3. **The last posture is kept in memory only**, not stored across launches.
 4. **The grown-up's run** has no transition.

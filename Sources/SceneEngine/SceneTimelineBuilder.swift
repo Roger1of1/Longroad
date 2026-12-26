@@ -207,8 +207,8 @@ public enum SceneTimelineBuilder {
 
 extension SceneParameters {
 
-    /// These parameters in another posture and nothing else changed (`walkingByDay(focusActive:)`).
-    func replacing(posture: Posture) -> SceneParameters {
+    /// These parameters in another posture and nothing else changed (`walkingByDay(focusActive:)`; what he does in the Home Screen widget).
+    public func replacing(posture: Posture) -> SceneParameters {
         replacing(
             weather: weather, posture: posture, position: position, projectedPosition: projectedPosition, subtitle: subtitle,
             advice: advice, spirit: spirit, spiritReading: spiritReading, recovering: recovering

@@ -20,7 +20,7 @@ struct WidgetFactsTests {
         NightHours(asleepHours: Double(asleep) / 60, usualHours: Double(usual) / 60)
     }
 
-    /// The person's numbers. As in the plan's examples: 5 h 50 asleep against a usual 7 h 36.
+    /// The person's numbers. As in the plan's examples: 5h 50m asleep against a usual 7h 36m.
     static func readout(
         night: NightHours? = night(350), percent: Int? = nil, steps: (typical: Double, goal: Double)? = nil, again: Bool = false
     ) -> DayReadout? {
@@ -76,50 +76,48 @@ struct WidgetFactsTests {
 
     @Test("In the morning the line is last night: why he looks so with the hours, or how the night was, and a touch puts the hours beside the usual ones")
     func theMorning() {
-        let pair = "Slept 5 h 50, usually 7 h 36"
+        let pair = "Slept 5h 50m, usually 7h 36m"
         let short = Self.readout()
         let long = Self.readout(night: Self.night(500))
         Self.check([
             Row(name: "old, slept less", picture: Self.picture(advice: Self.walk, age: .old, cause: .sleepLength, readout: short),
-                en: "Slept 5 h 50, so you look old", zh: "睡了 5 小时 50，显老", number: pair, about: .person),
+                en: "Slept 5h 50m, so you look old", zh: "睡了 5 小时 50，显老", number: pair, about: .person),
             Row(name: "child, slept longer", picture: Self.picture(advice: Self.walk, age: .child, cause: .sleepLength, readout: long),
-                en: "Slept 8 h 20, so you’re a kid", zh: "睡了 8 小时 20，像小孩", number: "Slept 8 h 20, usually 7 h 36", about: .person),
+                en: "Slept 8h 20m, so you’re a kid", zh: "睡了 8 小时 20，像小孩", number: "Slept 8h 20m, usually 7h 36m", about: .person),
             // Funny once: the second morning of the same age for the same hours has the numbers, and a touch leaves them.
             Row(name: "old again", picture: Self.picture(age: .old, cause: .sleepLength, readout: Self.readout(again: true)),
                 en: pair, zh: "睡了 5 小时 50，平常 7 小时 36", about: .person),
             Row(name: "child again", picture: Self.picture(age: .child, cause: .sleepLength, readout: Self.readout(night: Self.night(500), again: true)),
-                en: "Slept 8 h 20, usually 7 h 36", zh: "睡了 8 小时 20，平常 7 小时 36", about: .person),
+                en: "Slept 8h 20m, usually 7h 36m", zh: "睡了 8 小时 20，平常 7 小时 36", about: .person),
             Row(name: "usual self, a usual night", picture: Self.picture(advice: Self.walk, age: .middle, cause: .usual, readout: Self.readout(night: Self.night(450))),
-                en: "Slept 7 h 30, as usual", zh: "睡了 7 小时 30，和平常一样", number: "Slept 7 h 30, usually 7 h 36", about: .person),
+                en: "Slept 7h 30m, as usual", zh: "睡了 7 小时 30，和平常一样", number: "Slept 7h 30m, usually 7h 36m", about: .person),
             Row(name: "usual self, half an hour less", picture: Self.picture(age: .middle, cause: .usual, readout: Self.readout(night: Self.night(426))),
-                en: "Slept 7 h 06, as usual", zh: "睡了 7 小时 06，和平常一样", number: "Slept 7 h 06, usually 7 h 36", about: .person),
+                en: "Slept 7h 6m, as usual", zh: "睡了 7 小时 06，和平常一样", number: "Slept 7h 6m, usually 7h 36m", about: .person),
             Row(name: "usual self, more than that", picture: Self.picture(age: .middle, cause: .usual, readout: Self.readout(night: Self.night(425))),
-                en: "Slept 7 h 05, usually 7 h 36", zh: "睡了 7 小时 05，平常 7 小时 36", about: .person),
+                en: "Slept 7h 5m, usually 7h 36m", zh: "睡了 7 小时 05，平常 7 小时 36", about: .person),
             Row(name: "body age turned off", picture: Self.picture(advice: Self.walk, age: .middle, readout: Self.readout(night: Self.night(480))),
-                en: "Slept 8 h, as usual", zh: "睡了 8 小时，和平常一样", number: "Slept 8 h, usually 7 h 36", about: .person),
+                en: "Slept 8h, as usual", zh: "睡了 8 小时，和平常一样", number: "Slept 8h, usually 7h 36m", about: .person),
         ], morning: true)
     }
 
-    /// tools/widget-sim-check.sh touches the Internal build's words test (`Widget/DrawnFigure/WordsTestWidget.swift`) and looks for two
-    /// sentences on the simulator's Home Screen. Neither the widget nor the UI test can be imported here, so their text is read: the made-up
-    /// morning is this one, and the sentences are what it says.
-    @Test("The simulator check looks for what the words test's made-up morning says")
-    func theWordsTestsMorning() throws {
+    /// tools/widget-sim-check.sh finds the Internal build's touch test (`Widget/DrawnFigure/TouchTestWidget.swift`) by what VoiceOver says over
+    /// it. Neither the widget nor the UI test can be imported here, so their text is read: the made-up morning is this one, and the words are
+    /// what it says.
+    @Test("The simulator check looks for what the touch test's made-up morning says; the line comes once, then the whole picture by its names")
+    func theTouchTestsMorning() throws {
         let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let widget = try String(contentsOf: root.appendingPathComponent("Widget/DrawnFigure/WordsTestWidget.swift"), encoding: .utf8)
+        let widget = try String(contentsOf: root.appendingPathComponent("Widget/DrawnFigure/TouchTestWidget.swift"), encoding: .utf8)
         #expect(widget.contains("figureAge: .old, figureAgeCause: .sleepLength"))
+        #expect(widget.contains("choice: .walking(.old)"), "the check has to find him walking at any hour")
         #expect(widget.contains("readout: DayReadout(night: NightHours(asleepHours: 5 + 50.0 / 60, usualHours: 7.6))"))
         let morning = Self.said(Self.picture(age: .old, cause: .sleepLength, readout: Self.readout()), morning: true)
         let answer: WidgetFacts.Words = try #require(morning.answer)
-        let answered: String = answer.line
         let check = try String(contentsOf: root.appendingPathComponent("UITests/WidgetSimCheckTests.swift"), encoding: .utf8)
-        #expect(check.contains("static let lineAtRest = \"\(morning.rest.line)\""))
-        #expect(check.contains("static let lineAnswered = \"\(answered)\""))
-        // At rest the control's value has the answer too, so the check may not take the answer's sentence alone for a touch that worked.
-        let atRest: String = WidgetLine(words: morning.rest, answer: answer).spoken(.en)
-        #expect(atRest.contains(morning.rest.line) && atRest.contains(answered))
-        #expect(!WidgetLine(words: answer).spoken(.en).contains(morning.rest.line))
-        #expect(check.contains("says.contains(lineAnswered) && !says.contains(lineAtRest)"))
+        #expect(check.contains("static let touchTestLabel = \"\(morning.rest.line)\""))
+        #expect(morning.spoken(.en) == morning.rest.line + ". " + answer.spoken(.en))
+        let once = WidgetFacts.Saying(rest: morning.rest, about: nil, answer: WidgetFacts.Words(line: morning.rest.line, energy: "High energy"))
+        #expect(once.spoken(.en) == morning.rest.line + ". High energy")
+        #expect(WidgetFacts.Saying(rest: morning.rest, about: nil, answer: nil).spoken(.zhHans) == morning.rest.line)
     }
 
     @Test("Another reason is said without hours, and a touch does not claim the hours explain it; the same without the two numbers")
@@ -159,8 +157,8 @@ struct WidgetFactsTests {
         let less = "Slept less, so you look old"
         let more = "Slept more, so you’re a kid"
         let nights: [(level: FigureAgeLevel, asleep: Int, line: String, hours: String?)] = [
-            (.old, 434, less, nil), (.old, 426, less, nil), (.old, 425, "Slept 7 h 05, so you look old", "Slept 7 h 05, usually 7 h 36"),
-            (.child, 486, more, nil), (.child, 487, "Slept 8 h 07, so you’re a kid", "Slept 8 h 07, usually 7 h 36"),
+            (.old, 434, less, nil), (.old, 426, less, nil), (.old, 425, "Slept 7h 5m, so you look old", "Slept 7h 5m, usually 7h 36m"),
+            (.child, 486, more, nil), (.child, 487, "Slept 8h 7m, so you’re a kid", "Slept 8h 7m, usually 7h 36m"),
         ]
         for (level, asleep, line, hours) in nights {
             for again in [false, true] {
@@ -175,12 +173,12 @@ struct WidgetFactsTests {
         let day = Self.picture(says: "In bed by 11 PM", advice: Self.bed, age: .old, cause: .sleepLength, readout: Self.readout(night: Self.night(434)))
         #expect(Self.said(day).answer?.line == "In bed by 11 PM")
         let late = Self.picture(says: "In bed by 11 PM", advice: Self.bed, age: .old, cause: .lateBedtime, readout: Self.readout(night: Self.night(434)))
-        #expect(Self.said(late).answer?.line == "Slept 7 h 14, usually 7 h 36")
+        #expect(Self.said(late).answer?.line == "Slept 7h 14m, usually 7h 36m")
     }
 
     @Test("A morning with nothing to say about the night has the day's line: no known reason, unwell, travelling, no numbers, a word about the system")
     func theQuietMorning() {
-        let pair = "Slept 5 h 50, usually 7 h 36"
+        let pair = "Slept 5h 50m, usually 7h 36m"
         let quiet: [(FigureAgeLevel, FigureAgeCause?)] = [
             (.old, nil), (.old, .unwell), (.old, .usual), (.child, nil), (.child, .strain), (.middle, .travel),
         ]
@@ -213,12 +211,12 @@ struct WidgetFactsTests {
         let night = Self.readout(night: Self.night(450), percent: -12)
         let usual = Self.said(Self.picture(slope: .care, advice: .easyDay, age: .middle, cause: .usual, readout: night), morning: true)
         #expect(usual.rest.line == "Low recovery: take it easy" && usual.about == .recovery)
-        #expect(usual.answer?.line == "Recovery 12% below usual")
+        #expect(usual.answer?.line == "Your body needs more rest")
         let old = Self.said(Self.picture(slope: .care, advice: .easyDay, age: .old, cause: .sleepLength, readout: Self.readout(percent: -12)), morning: true)
-        #expect(old.rest.line == "Slept 5 h 50, so you look old" && old.about == .person)
+        #expect(old.rest.line == "Slept 5h 50m, so you look old" && old.about == .person)
         // A good hill does not ask for it: the morning is last night.
         let good = Self.said(Self.picture(slope: .go, advice: .easyDay, age: .middle, cause: .usual, readout: night), morning: true)
-        #expect(good.rest.line == "Slept 7 h 30, as usual")
+        #expect(good.rest.line == "Slept 7h 30m, as usual")
     }
 
     @Test("The morning ends at 11:00, or two hours after a settlement that came after 9:00")
@@ -236,7 +234,7 @@ struct WidgetFactsTests {
 
     @Test("After the morning the line is Home's own sentence, and a touch puts the person's number in its place")
     func theDay() {
-        let pair = "Slept 5 h 50, usually 7 h 36"
+        let pair = "Slept 5h 50m, usually 7h 36m"
         let steps = Self.readout(steps: (5_834, 8_000))
         let walks = "Take a 25-min walk"
         Self.check([
@@ -254,13 +252,13 @@ struct WidgetFactsTests {
                 en: "Reconnect WHOOP", zh: "Reconnect WHOOP", number: pair),
             // An easy day: the hill is why, where it is low, and its number is the recovery's.
             Row(name: "easy day, low", picture: Self.picture(slope: .care, weather: .rain, advice: .easyDay, readout: Self.readout(percent: -12)),
-                en: "Low recovery: take it easy", zh: "恢复偏低，今天轻松点", number: "Recovery 12% below usual", about: .recovery),
+                en: "Low recovery: take it easy", zh: "恢复偏低，今天轻松点", number: "Your body needs more rest", about: .recovery),
             Row(name: "easy day, very low", picture: Self.picture(slope: .recover, advice: .easyDay, readout: Self.readout(percent: -23)),
-                en: "Very low recovery: easy day", zh: "恢复很低，今天轻松点", number: "Recovery 23% below usual", about: .recovery),
+                en: "Very low recovery: easy day", zh: "恢复很低，今天轻松点", number: "Your body needs a real rest", about: .recovery),
             Row(name: "easy day, low, near the usual", picture: Self.picture(slope: .care, advice: .easyDay, readout: Self.readout()),
-                en: "Low recovery: take it easy", zh: "恢复偏低，今天轻松点", about: .recovery),
+                en: "Low recovery: take it easy", zh: "恢复偏低，今天轻松点", number: "Your body needs more rest", about: .recovery),
             Row(name: "easy day, low, above the usual", picture: Self.picture(slope: .care, advice: .easyDay, readout: Self.readout(percent: 8)),
-                en: "Low recovery: take it easy", zh: "恢复偏低，今天轻松点", about: .recovery),
+                en: "Low recovery: take it easy", zh: "恢复偏低，今天轻松点", number: "Your body needs more rest", about: .recovery),
             Row(name: "easy day, normal", picture: Self.picture(says: "Easy day today", advice: .easyDay, readout: Self.readout()),
                 en: "Easy day today", zh: "Easy day today", number: pair),
             Row(name: "easy day, a dashed road", picture: Self.picture(slope: .care, says: "Easy day today", advice: .easyDay, sketch: [.dashedGround]),
@@ -270,7 +268,7 @@ struct WidgetFactsTests {
 
     @Test("Where Home has no sentence the line says the energy and how long it lasts; without a sky who he is, else the hill")
     func withoutASentence() {
-        let pair = "Slept 5 h 50, usually 7 h 36"
+        let pair = "Slept 5h 50m, usually 7h 36m"
         Self.check([
             Row(name: "low, ends today", picture: Self.picture(weather: .rain, readout: Self.readout()), until: Fixture.at(hour: 17.2),
                 en: "Low energy until 5:15 PM", zh: "精力偏低，到 17:15", number: pair, about: .energy),
@@ -298,7 +296,7 @@ struct WidgetFactsTests {
         #expect(hill.answer == WidgetFacts.Words(line: pair, recovery: "7-night recovery: low"))
         let bare = Self.said(Self.picture(slope: .care, weather: nil))
         #expect(bare.rest.line == "7-night recovery: low" && bare.answer == nil, "nothing more to say, so nothing to touch")
-        // No reading at all: the night is still on its way, as Home's cells and Details say. Until later on 25 December 2026 the line was
+        // No reading at all: the night is still on its way, as Details says. Until later on 25 December 2026 the line was
         // "No recovery reading", as if none would come.
         let nothing = Self.said(Self.picture(weather: nil, sketch: [.dashedGround, .emptySky]))
         #expect(nothing.rest.line == "Waiting on sleep data" && nothing.answer == nil, "the line is never empty")
@@ -376,10 +374,10 @@ struct WidgetFactsTests {
         let picture = Self.picture(slope: .care, weather: .cloudy, advice: Self.walk, age: .old, cause: .sleepLength, readout: Self.readout())
         let english = Self.said(picture, morning: true)
         #expect(english.answer == WidgetFacts.Words(
-            line: "Slept 5 h 50, usually 7 h 36", energy: "Medium energy", recovery: "7-night recovery: low"
+            line: "Slept 5h 50m, usually 7h 36m", energy: "Medium energy", recovery: "7-night recovery: low"
         ))
-        #expect(english.answer?.spoken(.en) == "Slept 5 h 50, usually 7 h 36. Medium energy. 7-night recovery: low")
-        #expect(english.rest.spoken(.en) == "Slept 5 h 50, so you look old")
+        #expect(english.answer?.spoken(.en) == "Slept 5h 50m, usually 7h 36m. Medium energy. 7-night recovery: low")
+        #expect(english.rest.spoken(.en) == "Slept 5h 50m, so you look old")
         let chinese = Self.said(picture, morning: true, .zhHans)
         #expect(chinese.answer?.spoken(.zhHans) == "睡了 5 小时 50，平常 7 小时 36。精力一般。近 7 晚恢复：偏低")
     }
@@ -395,7 +393,7 @@ struct WidgetFactsTests {
             let dashed = Self.said(Self.picture(slope: slope, sketch: [.dashedGround]))
             #expect(dashed.answer?.recovery == "No recovery reading", "\(slope): the angle is no reading")
         }
-        // A dashed road under an empty sky waits for last night, as Home's cell says; under a sky there is no reading today.
+        // A dashed road under an empty sky waits for last night, as Details says; under a sky there is no reading today.
         let awaited = Self.picture(weather: nil, says: "In bed by 11 PM", advice: Self.bed, sketch: [.dashedGround, .emptySky])
         #expect(Self.said(awaited).answer?.recovery == "7-night recovery: waiting")
         #expect(Self.said(awaited, .zhHans).answer?.recovery == "近 7 晚恢复：等数据")
@@ -450,10 +448,10 @@ struct WidgetFactsTests {
 
     // MARK: - Numbers
 
-    @Test("Hours are said without the last unit, minutes with two digits; steps have a comma at the thousands")
+    @Test("Hours read \"5h 50m\", in Chinese without the last unit and minutes with two digits; steps have a comma at the thousands")
     func numbers() {
         let hours: [(Int, String, String)] = [
-            (350, "5 h 50", "5 小时 50"), (480, "8 h", "8 小时"), (425, "7 h 05", "7 小时 05"), (45, "45 min", "45 分钟"), (60, "1 h", "1 小时"),
+            (350, "5h 50m", "5 小时 50"), (480, "8h", "8 小时"), (425, "7h 5m", "7 小时 05"), (45, "45 min", "45 分钟"), (60, "1h", "1 小时"),
             (0, "0 min", "0 分钟"),
         ]
         for (minutes, en, zh) in hours {
@@ -483,24 +481,17 @@ struct WidgetFactsTests {
         }
     }
 
-    @Test("The gallery's line is the one of an ordinary good day")
+    @Test("The gallery's sample is a walk by day, no one's, and nothing is said over it")
     func theGallery() {
-        #expect(WidgetFacts.sample(.en) == "Take a 25-min walk")
-        #expect(WidgetFacts.sample(.zhHans) == "出门走 25 分钟")
-        let entry = SceneWidgetEntry.gallerySample(at: Fixture.at(hour: 10), language: .en)
-        #expect(entry.line == WidgetLine(words: WidgetFacts.Words(line: "Take a 25-min walk")), "no control and no hint in the gallery")
-        #expect(entry.parameters.projectedPosition == nil && entry.parameters.posture == .walking)
-        // What WidgetKit shows on the Home Screen before the first timeline: the same picture, and no sentence that would be read as
-        // the person's own.
-        let placeholder = SceneWidgetEntry.gallerySamplePicture(at: Fixture.at(hour: 10))
-        #expect(placeholder.line == nil && placeholder.parameters == entry.parameters)
+        let entry = SceneWidgetEntry.gallerySamplePicture(at: Fixture.at(hour: 10))
+        #expect(entry.spoken == nil && entry.parameters.projectedPosition == nil && entry.parameters.posture == .walking)
     }
 
-    @Test("The gallery says what the widget is, and says that it moves only where it does")
+    @Test("The gallery says that someone lives there and answers a touch, and only where he does")
     func theGallerysSentence() {
-        for (copy, moves) in [(WidgetFacts.galleryDescription, true), (WidgetFacts.stillGalleryDescription, false)] {
-            #expect(copy.en.contains("moving") == moves && copy.zhHans.contains("会动") == moves)
-            #expect(copy.en.hasSuffix(WidgetFacts.tapHint.en + ".") && copy.zhHans.hasSuffix(WidgetFacts.tapHint.zhHans + "。"))
+        for (copy, lives) in [(WidgetFacts.galleryDescription, true), (WidgetFacts.stillGalleryDescription, false)] {
+            #expect(copy.en.contains("Someone lives") == lives && copy.zhHans.contains("住了个小人") == lives)
+            #expect(copy.en.contains("Tap to say hi") == lives && copy.zhHans.contains("打个招呼") == lives)
         }
     }
 }

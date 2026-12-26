@@ -25,16 +25,22 @@ extension HomeReadouts {
             weather: readouts.weather(drawn: drawn, at: date) ?? .waiting,
             energy: readouts.energy(drawn: drawn, at: date) ?? .waiting,
             figureAge: readouts.figureAge(drawn: drawn) ?? .waiting,
+            drawnPerson: parameters.flatMap { $0.sketch.contains(.figureSketch) ? nil : $0.figureAge },
             recoveryPercent: readouts.recoveryPercent(drawn: drawn),
             slept: readouts.sleptHours(drawn: drawn).flatMap(DurationParts.make(hours:)),
             sleep: readouts.sleepAgainstUsual(drawn: drawn),
             action: readouts.action(drawn: drawn),
+            advice: parameters?.advice,
+            walkIsKeptUp: SceneDayAdvice.keepsUpTheWalk(parameters?.subtitle ?? ""),
+            unwellMark: readouts.unwellMark,
             typicalSteps: readouts.typicalSteps,
             actualAge: readouts.actualAge,
             bodyAge: readouts.bodyAge(
                 drawn: drawn, isReadingHistory: scene.isReadingHistory, needsProfile: scene.needsProfile
             ) ?? .waiting(.notRead),
-            road: RoadReadout.make(parameters: parameters, stepsNow: detail?.stepsNow, projection: detail?.stepsProjection),
+            road: RoadReadout.make(
+                parameters: parameters, stepsNow: detail?.stepsNow, projection: detail?.stepsProjection, cap: detail?.stepCap
+            ),
             stamp: drawn?.generatedAt,
             firstRun: firstRun,
             isLoaded: readouts.isLoaded,

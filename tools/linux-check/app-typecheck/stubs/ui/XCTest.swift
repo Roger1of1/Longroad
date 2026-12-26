@@ -72,7 +72,7 @@ public protocol XCUIElementSnapshot: XCUIElementAttributes {
     public var exists: Bool { false }
     public var isHittable: Bool { false }
     public var isEnabled: Bool { false }
-    /// `XCUIElementAttributes.isSelected` in the SDK (the scene Home's key row, 25 December 2026).
+    /// `XCUIElementAttributes.isSelected` in the SDK (the sample days to try in "How it works", 25 December 2026).
     public var isSelected: Bool { false }
     public var frame: CGRect { .zero }
     public var identifier: String { "" }
@@ -118,6 +118,7 @@ public struct XCUIAccessibilityAuditType: OptionSet, Sendable {
 @MainActor open class XCUIApplication: XCUIElement {
     /// The SDK's (UITests/WidgetSimCheckTests: whether a touch on a widget brings the app to the front).
     public enum State: UInt { case unknown = 0, notRunning, runningBackgroundSuspended, runningBackground, runningForeground }
+    public var state: XCUIApplication.State { .unknown }
     public func wait(for state: XCUIApplication.State, timeout: TimeInterval) -> Bool { false }
     public override init() {}
     public init(bundleIdentifier: String) {}

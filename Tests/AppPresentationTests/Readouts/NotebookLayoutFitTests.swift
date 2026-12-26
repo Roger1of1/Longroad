@@ -187,3 +187,49 @@ struct DayStripFitTests {
         #expect(DayStripFit.headSide(preferred: 34, column: 8, ringRoom: 12) == 0)
     }
 }
+
+@Suite("A text in even lines")
+struct BalancedTextFitTests {
+
+    /// Words of ten points a character with five between them, broken as a text breaks them: as many on a line as fit, 20 pt a line.
+    private static func height(_ sentence: String) -> (Double) -> Double {
+        let words: [Double] = sentence.split(separator: " ").map { Double($0.count) * 10 }
+        return { width in
+            var lines = 1, line = 0.0
+            for word in words {
+                let longer: Double = line == 0 ? word : line + 5 + word
+                if longer > width, line > 0 {
+                    lines += 1
+                    line = word
+                } else {
+                    line = longer
+                }
+            }
+            return Double(lines) * 20
+        }
+    }
+
+    @Test("Two lines come out about as long as each other, and never more than before")
+    func even() {
+        // 465 pt long: "Take it easy today. Leave" and "hard exercise" at 300; "Take it easy today." and the rest at the balanced width.
+        let height = Self.height("Take it easy today. Leave hard exercise")
+        let width: Double = BalancedTextFit.width(in: 300, height: height)
+        #expect(height(300) == 40 && height(width) == 40)
+        #expect(width < 230 && width >= 175)
+        #expect(height(width - 2) == 60)
+    }
+
+    @Test("Three lines too")
+    func threeLines() {
+        let height = Self.height("aaaaaaaaaa aaaaaaaaaa aaaaaaaaaa aaaaaaaaaa aaaaaaaaaa")
+        #expect(height(250) == 60)
+        let width: Double = BalancedTextFit.width(in: 250, height: height)
+        #expect((205...207).contains(width) && height(width) == 60)
+    }
+
+    @Test("A width that says nothing comes back as it is")
+    func degenerate() {
+        #expect(BalancedTextFit.width(in: 0) { _ in 20 } == 0)
+        #expect(BalancedTextFit.width(in: .infinity) { _ in 20 } == .infinity)
+    }
+}

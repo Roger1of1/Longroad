@@ -21,9 +21,11 @@ struct AppRootView: View {
     @State private var environment: AppEnvironment?
     /// 组合根建不起来的原因（诊断信息，原样显示在启动失败页上）。
     @State private var startupFailure: String?
-    /// The scene Home's sample days, one set for the first run and Home after it: the picture and its walk go on from the one to the other
+    /// The scene Home's sample day, one for the first run and Home after it: the picture and its walk go on from the one to the other
     /// (`SampleDays`). Empty until one of them asks.
-    @State private var sampleDays = SampleDays(taken: DebugLaunchScreen.sampleDay)
+    @State private var sampleDays = SampleDays()
+    /// The link the app was opened with, until Home or the first run takes it: neither is there yet when a link starts the app.
+    @State private var links = OpenedLinks()
     private let logger = Logger(subsystem: "com.longroad.app", category: "app")
 
     var body: some View {
@@ -38,6 +40,7 @@ struct AppRootView: View {
             #endif
             .environment(environment)
             .environment(sampleDays)
+            .environment(links)
             .environment(\.copyLanguage, AppLanguage.current)
             // 只换语言、保留本人在系统里设的格式偏好（24 小时制等；阶段 6 收口跟进）。
             .environment(\.locale, AppLanguage.current.displayLocale(preservingPreferencesOf: .current))
@@ -51,6 +54,9 @@ struct AppRootView: View {
             } message: {
                 Text("root.erasureIncomplete.message")
             }
+            .onOpenURL { url in
+                opened(url)
+            }
             .task {
                 await start()
             }
@@ -59,10 +65,6 @@ struct AppRootView: View {
                 guard phase == .active, let environment else { return }
                 Task { await environment.appBecameActive() }
             }
-            // Everything was deleted: the first run begins again, and with it the sample.
-            .onChange(of: environment?.onboardingCompleted) { before, now in
-                if before == true, now == false { sampleDays.startOver() }
-            }
     }
 
     private var erasureIncomplete: Binding<Bool> {
@@ -70,6 +72,20 @@ struct AppRootView: View {
             environment?.erasureIncomplete ?? false
         } set: { presented in
             if !presented { environment?.acknowledgeErasureIncomplete() }
+        }
+    }
+
+    /// The one place that hears the app's links (`OpenedLinks`): the widget's, for whichever screen stands or comes first. WHOOP's callback is
+    /// taken by `ASWebAuthenticationSession` inside its session (`AppLink`).
+    private func opened(_ url: URL) {
+        switch links.opened(url) {
+        case .scene:
+            break
+        case .whoopCallback:
+            // 不记 URL：里面带授权码。
+            logger.notice("WHOOP 回调经 onOpenURL 到达（应由授权会话截获），忽略")
+        case .unknown:
+            logger.notice("未知链接，忽略：scheme=\(url.scheme ?? "", privacy: .public) host=\(url.host() ?? "", privacy: .public)")
         }
     }
 
@@ -162,6 +178,10 @@ struct AppRootView: View {
 
     private func start() async {
         guard environment == nil, startupFailure == nil else { return }
+        #if DEBUG
+        // `-DVLink`: the link that starts the app, there before the composition root is.
+        if let link = DebugLaunchScreen.link { opened(link) }
+        #endif
         do {
             let built = try await AppEnvironment.shared()
             #if DEBUG
@@ -172,6 +192,8 @@ struct AppRootView: View {
             if SceneHome.isChosen, !built.onboardingCompleted || !built.admitsHealth {
                 await sampleDays.loadFirst()
             }
+            // The coast behind Home's first picture, decoded beside what is left to do.
+            if SceneHome.isChosen { await HomeCoast.decodeAhead(built, sample: sampleDays.shown?.session) }
             environment = built
             await built.refreshWhoopState()
             await built.appBecameActive()

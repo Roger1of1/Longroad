@@ -29,10 +29,10 @@ check() {  # check <module> <srcdir> <label> <flags...>
     # shellcheck disable=SC2086 # $TIMING is two flag pairs (env.sh)
     "$SW" -typecheck -continue-building-after-errors -j 3 -swift-version 6 -module-name "$module" -I "$M" $TIMING -Xfrontend -import-module -Xfrontend AppleFoundation -Xfrontend -import-module -Xfrontend CoreGraphics "$@" "$dir"/*.swift > "$LOG/$module-$label.log" 2>&1
     local rc=$?
-    grep -E '^/.*(error|warning):' "$LOG/$module-$label.log" | sort -u
+    grep -E "$DIAG.*(error|warning):" "$LOG/$module-$label.log" | sort -u
     local errors warnings
-    errors=$(grep -cE '^(/|<unknown>).*error:' "$LOG/$module-$label.log")
-    warnings=$(grep -cE '^(/|<unknown>).*warning:' "$LOG/$module-$label.log")
+    errors=$(grep -cE "$DIAG.*error:" "$LOG/$module-$label.log")
+    warnings=$(grep -cE "$DIAG.*warning:" "$LOG/$module-$label.log")
     echo "   rc=$rc errors=$errors warnings=$warnings"
     # A warning fails the step too: the bar is zero warnings, and swiftc exits 0 with warnings.
     [ "$rc" = 0 ] && [ "$errors" = 0 ] && [ "$warnings" = 0 ]

@@ -43,8 +43,11 @@ public struct SceneGeometry: Sendable, Equatable {
     /// The centre of the sky's piece, where it is now: on the side of the picture the figure is not on.
     public let skyCenter: CGPoint
     /// The rect that holds the sky's piece in all its parts (the sun or the moon, the cloud, the rain; the sun's lower place at dusk
-    /// included); `.zero` for an empty sky (a picture without weather).
+    /// included); `.zero` for an empty sky (a picture without weather, a close-up without its piece).
     public let skyRect: CGRect
+    /// `skyRect`, or, while the sky is blank (no energy reading yet), where a cloud would be: what a finger that means the sky aims at.
+    /// `.zero` in a picture that never has a piece.
+    public let skyPlace: CGRect
     /// True when the sky's piece is in the right half of the picture (the figure stands in the left half), false when it has
     /// moved to the left.
     public let skyIsTrailing: Bool
@@ -81,11 +84,13 @@ public struct SceneGeometry: Sendable, Equatable {
         self.figureReach = figureReach ?? FigureReach.of(bodyID: nil, posture: parameters.posture, slope: parameters.slopeTier)
         self.skyCenter = place.center
         self.skyIsTrailing = place.side > 0
-        if let weather = parameters.sketch.contains(.emptySky) ? nil : parameters.weather {
-            self.skyRect = Self.skyReach(WatercolorSky.pieces(weather, in: layout, at: place), weatherSize: layout.weatherSize)
+        let weather: Weather? = parameters.sketch.contains(.emptySky) ? nil : parameters.weather
+        if layout.showsSkyPiece {
+            self.skyPlace = Self.skyReach(WatercolorSky.pieces(weather ?? .cloudy, in: layout, at: place), weatherSize: layout.weatherSize)
         } else {
-            self.skyRect = .zero
+            self.skyPlace = .zero
         }
+        self.skyRect = weather == nil ? .zero : skyPlace
     }
 
     /// The rect that holds the paint of the sky's `pieces`. The sun sinks as it fades at dusk (`WatercolorArt.Daylight.sunDrop`, 0.35

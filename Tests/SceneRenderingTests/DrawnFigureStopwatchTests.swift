@@ -198,6 +198,35 @@ struct DrawnFigureStopwatchTests {
         #expect(!alone.isStart && alone.steps.map(\.sinceStart) == [0, 20])
     }
 
+    @Test("a touch on him is a sequence of its own, from the finger to the first picture that answers it, with the launch it caused, and never a start; the next touch begins the next one")
+    func touches() throws {
+        let add: [Event] = [
+            .placeholder(widget: prototype, size: "small", build: "2171", started: at(0), at: at(2)),
+            .timeline(widget: prototype, size: "small", entries: 5, startsStill: true, build: "2171", started: at(3), at: at(40)),
+        ]
+        // Half a second and three seconds after the last event, so within the gap that parts a renewal from what was before it.
+        let first: [Event] = [
+            .touch(widget: prototype, size: "small", build: "2171", at: at(500)),
+            .timeline(widget: prototype, size: "small", entries: 3, startsStill: false, build: "2171", started: at(520), at: at(560)),
+            .rendered(widget: prototype, size: "small", picture: .moving, startsStill: false, build: "2171", entry: at(560), at: at(640)),
+        ]
+        let second: [Event] = [
+            .touch(widget: prototype, size: "small", build: "2171", at: at(3_640)),
+            .timeline(widget: prototype, size: "small", entries: 3, startsStill: false, build: "2171", started: at(3_650), at: at(3_700)),
+        ]
+        let touches = Stopwatch.sequences(of: prototype, in: add + first + second).filter(\.isTouch)
+        #expect(touches.map { $0.steps.map(\.sinceStart) } == [[0, 60, 140], [0, 60]])
+        #expect(touches.allSatisfy { !$0.isStart })
+        #expect(Stopwatch.latestTouch(of: prototype, in: add + first + second) == touches.last)
+        #expect(Stopwatch.latestStart(of: prototype, in: add + first + second)?.steps.first?.event.kind == .placeholder)
+        #expect(Stopwatch.latestTouch(of: prototype, in: add) == nil && Stopwatch.latestTouch(of: motionTest, in: first) == nil)
+        // The system had ended the extension: the touch started it.
+        let cold = try #require(Stopwatch.latestTouch(of: prototype, in: [.launch(build: "2171", at: at(300))] + first))
+        #expect(cold.steps.map(\.event.kind) == [.launch, .touch, .timeline, .rendered] && !cold.isStart)
+        let data = try #require(Stopwatch.Record(events: first).encoded())
+        #expect(Stopwatch.Record.decoded(data).events == first)
+    }
+
     @Test("an event recorded a moment out of order (two threads) is read in time order; two at the same time keep the record's order")
     func timeOrder() throws {
         let events: [Event] = [

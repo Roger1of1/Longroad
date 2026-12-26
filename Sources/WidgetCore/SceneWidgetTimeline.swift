@@ -17,15 +17,25 @@ public struct SceneWidgetTimeline: Sendable, Equatable {
     /// WG-1 (1 November 2026): the window in which today's picture is new (`FreshPictureMark`); nil = none. Only the entries'
     /// Smart Stack relevance reads it (`relevances`), never the drawing.
     public let freshPicture: DateInterval?
-    /// 25 December 2026 (D-UI-25): until when the Home Screen widget's line says last night before it says the day's sentence
-    /// (`WidgetFacts.morningEnds`); nil: not on this day, or no longer. Only `withWords` reads it.
+    /// 25 December 2026 (D-UI-25): until when what VoiceOver says over the Home Screen widget is last night before it is the day's sentence
+    /// (`WidgetFacts.morningEnds`); nil: not on this day, or no longer. Only `spoken(at:)` reads it.
     public let morningEnds: Date?
+    /// 26 December 2026 (D-UI-31), for him in the Home Screen widget, who sleeps at night (`DrawnFigureLife`): the person's usual bedtime on this
+    /// day, as far as the snapshot knows it (`SceneWidgetPlanner.bedtime(of:calendar:)`), and when the settlement was that made the day's picture.
+    /// nil: not known.
+    public let bedtime: Date?
+    public let settledAt: Date?
 
-    public init(entries: [SceneWidgetEntry], policy: ReloadPolicy, freshPicture: DateInterval? = nil, morningEnds: Date? = nil) {
+    public init(
+        entries: [SceneWidgetEntry], policy: ReloadPolicy, freshPicture: DateInterval? = nil, morningEnds: Date? = nil, bedtime: Date? = nil,
+        settledAt: Date? = nil
+    ) {
         self.entries = entries
         self.policy = policy
         self.freshPicture = freshPicture
         self.morningEnds = morningEnds
+        self.bedtime = bedtime
+        self.settledAt = settledAt
     }
 
     /// One Smart Stack relevance per entry, in order (`SceneWidgetRelevance.relevances(for:freshPicture:)`).
@@ -35,7 +45,9 @@ public struct SceneWidgetTimeline: Sendable, Equatable {
 
     /// The same timeline with `freshPicture` as its window.
     public func withFreshPicture(_ freshPicture: DateInterval?) -> SceneWidgetTimeline {
-        SceneWidgetTimeline(entries: entries, policy: policy, freshPicture: freshPicture, morningEnds: morningEnds)
+        SceneWidgetTimeline(
+            entries: entries, policy: policy, freshPicture: freshPicture, morningEnds: morningEnds, bedtime: bedtime, settledAt: settledAt
+        )
     }
 
     /// 单条占位的时间线。

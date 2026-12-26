@@ -1,0 +1,460 @@
+import Foundation
+import SceneEngine
+import SceneRendering
+import Testing
+import VitalsCore
+@testable import WidgetCore
+
+/// The timeline of the widget he lives in (26 December 2026, D-UI-31; docs/handoffs/living-widget.md, "The day"): what the day has him do, his
+/// night, the picture that waits, the touch, and what VoiceOver says over it all.
+@Suite("The living widget: its day on the Home Screen")
+struct DrawnFigureLifeTests {
+
+    private static let clips: DrawnFigureClips = DrawnFigureProgrammeTests.table
+
+    private func picture(
+        _ posture: Posture = .walking, age: FigureAgeLevel = .middle, spirit: SpiritBand = .steady, recovering: Bool = false, focusActive: Bool = false,
+        weather: Weather = .clear, at date: Date = Fixture.at(hour: 10)
+    ) -> SceneWidgetEntry {
+        let parameters = SceneParameters(
+            slopeTier: .steady, position: 0.4, projectedPosition: nil, weather: weather, body: .level, spirit: spirit.spirit, posture: posture,
+            keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: "Take a 25-min walk", ageLine: "", sceneVersion: SceneEngine.version,
+            figureAge: age, recovering: recovering
+        )
+        return SceneWidgetEntry(
+            date: date, parameters: parameters, showsAgeLine: false, focusActive: focusActive, focusTimer: nil, placeholder: nil
+        ).pictured
+    }
+
+    private func life(
+        _ entries: [SceneWidgetEntry], now: Date, bedtime: Date? = nil, settledAt: Date? = nil, record: DrawnFigureRecord? = nil,
+        touch: WidgetTouch? = nil, choice: DrawnFigureLife.Choice = DrawnFigureLife.Choice()
+    ) throws -> DrawnFigureLife {
+        let timeline = SceneWidgetTimeline(entries: entries, policy: .atEnd, bedtime: bedtime, settledAt: settledAt)
+        return try #require(DrawnFigureLife(
+            timeline, clips: Self.clips, calendar: Fixture.calendar, language: .en, now: now, build: "1", record: record, touch: touch, choice: choice
+        ) { $0.parameters.figureAge })
+    }
+
+    private func posture(_ life: DrawnFigureLife, at date: Date) -> DrawnFigurePosture? {
+        life.entries.last { $0.date <= date }?.minute.posture(at: DrawnFigureMinute.tenths(at: date))
+    }
+
+    /// A day as the app draws it ahead: the half hours of the dusk, rain from ten past six on, and the picture that waits from four on.
+    private func aWholeDay(_ age: FigureAgeLevel, from now: Date) -> [SceneWidgetEntry] {
+        let hours: [Double] = [17, 17.5, 18, 18 + 1.0 / 6, 18.5, 19, 19.5, 20]
+        let dusk: [SceneWidgetEntry] = hours.map { hour in
+            picture(age: age, weather: hour > 18 ? .rain : .clear, at: Fixture.at(hour: hour))
+        }
+        let first: SceneWidgetEntry = picture(age: age, at: now)
+        return [first] + dusk.filter { $0.date > now } + [.placeholder(.stale, at: Fixture.at(day: 1, hour: 4))]
+    }
+
+    private func shown(_ life: DrawnFigureLife, at date: Date) throws -> DrawnFigureLife.Entry {
+        try #require(life.entries.last { $0.date <= date })
+    }
+
+    private func light(at date: Date) -> SceneDaylight { SceneDaylight(at: date, calendar: Fixture.calendar) }
+
+    @Test("nobody asks again until the next morning: the dusk and its rain come, he sits down, sleeps, waits for the day and gets up, each at its hour and by himself where that is drawn")
+    func nobodyAsks() throws {
+        for age in FigureAgeLevel.allCases {
+            for hour in [14.08, 14.7, 16.33, 17.67] {
+                let now: Date = Fixture.at(hour: hour)
+                let life = try life(aWholeDay(age, from: now), now: now)
+                let what = "\(age), made at \(hour)"
+                let hasNight: Bool = Self.clips.held(age, .sleep) != nil
+                #expect(try shown(life, at: Fixture.at(hour: 19)).scene.parameters.weather == .rain, "\(what)")
+                #expect(posture(life, at: Fixture.at(hour: 19)) == .walk, "\(what)")
+                #expect(posture(life, at: Fixture.at(hour: 21.5)) == .seat, "\(what)")
+                #expect(posture(life, at: Fixture.at(hour: 23.5)) == (hasNight ? .sleep : .seat), "\(what)")
+                #expect(try shown(life, at: Fixture.at(hour: 28.1)).scene.placeholder == .stale, "\(what)")
+                #expect(posture(life, at: Fixture.at(hour: 29)) == (hasNight ? .sleep : .seat), "\(what)")
+                #expect(posture(life, at: Fixture.at(hour: 30.1)) == .seat, "\(what)")
+                for look in [20.1, 21.5, 23.5, 26, 28.5, 31.6, 33] {
+                    let date: Date = Fixture.at(hour: look)
+                    #expect(try light(at: shown(life, at: date).date.addingTimeInterval(1)) == light(at: date), "\(what), looked at at \(look)")
+                }
+                // The night falls between six and half past seven, and the picture is painted as the night from seven on.
+                for look in stride(from: 17.05, to: 20, by: 0.1) where Fixture.at(hour: look) > life.reload {
+                    let paintsNight: Bool = try light(at: shown(life, at: Fixture.at(hour: look)).date).paintsNight
+                    #expect(paintsNight == (look > 19), "\(what), looked at at \(look)")
+                }
+                let later: [DrawnFigureLife.Entry] = life.entries.filter { $0.date >= life.reload }
+                #expect(!later.isEmpty && life.entries.count <= DrawnFigureLife.entriesAtMost + 1, "\(what)")
+                guard hasNight else { continue }
+                for (one, next) in zip(life.entries, life.entries.dropFirst()) {
+                    let tenth: Int = DrawnFigureMinute.tenths(at: next.date)
+                    #expect(one.minute.posture(at: tenth) == next.minute.posture(at: tenth), "\(what): a jump at \(next.date)")
+                }
+            }
+        }
+    }
+
+    @Test("a course that ends while he sits by the road for a while: if nobody asks he still gets up and walks on")
+    func heGoesOn() throws {
+        var found = 0
+        for minutes in stride(from: 0, to: 360, by: 5) {
+            let now: Date = Fixture.at(hour: 9 + Double(minutes) / 60)
+            let life = try life(aWholeDay(.old, from: now), now: now)
+            guard let last = life.entries.last(where: { $0.date < life.reload }), posture(life, at: last.date) == .seat else { continue }
+            found += 1
+            #expect(posture(life, at: life.reload.addingTimeInterval(120)) == .walk, "made at \(now)")
+        }
+        #expect(found > 0)
+    }
+
+    @Test("more changes than a timeline bears: what he does is kept, then the light, and what is left out comes with the next one")
+    func thinned() {
+        func news(_ hour: Double, _ posture: DrawnFigurePosture, _ weather: Weather = .rain, waits: Bool = false) -> DrawnFigureNews {
+            let date: Date = Fixture.at(hour: hour)
+            let mood = DrawnFigureMood(age: .middle, posture: posture)
+            let entry: SceneWidgetEntry = waits ? .placeholder(.stale, at: date) : picture(weather: weather, at: date)
+            return DrawnFigureNews(at: DrawnFigureMinute.tenths(at: date), mood: mood, picture: entry, light: light(at: date))
+        }
+        let first: DrawnFigureNews = news(14, .walk, .clear)
+        let dusk: [DrawnFigureNews] = [
+            news(17, .walk, .clear), news(17.5, .walk, .clear), news(18, .walk, .clear), news(18.25, .walk), news(18.5, .walk), news(19, .walk), news(19.5, .walk)
+        ]
+        let night: [DrawnFigureNews] = [news(20, .seat), news(23, .sleep), news(28, .sleep, waits: true), news(30, .seat, waits: true)]
+        let all: [DrawnFigureNews] = dusk + night + [news(31.5, .seat, waits: true)]
+        func hours(_ atMost: Int) -> [Double] {
+            DrawnFigureNews.kept(all, after: first, atMost: atMost).map { Double($0.at - DrawnFigureMinute.tenths(at: Fixture.day0)) / 36_000 }
+        }
+        #expect(hours(12) == [17, 17.5, 18, 18.25, 18.5, 19, 19.5, 20, 23, 28, 30, 31.5])
+        #expect(hours(8) == [17.5, 18.5, 19, 20, 23, 28, 30, 31.5], "at seven the night is painted")
+        #expect(hours(4) == [20, 23, 28, 30] && hours(0) == [])
+        #expect(DrawnFigureNews.kept([news(14.5, .walk, .clear), news(15, .walk, .clear)], after: first, atMost: 8) == [], "nothing is new")
+        #expect(DrawnFigureNews.kept([news(14.5, .walk), news(15, .walk)], after: first, atMost: 8).count == 1, "the rain once")
+    }
+
+    @Test("the next timeline goes on from what is on the screen, whenever the system comes for it: the record holds every entry")
+    func theRecord() throws {
+        for age in FigureAgeLevel.allCases {
+            let now: Date = Fixture.at(hour: 15.05)
+            let one = try life(aWholeDay(age, from: now), now: now)
+            let moving: [DrawnFigureLife.Entry] = one.entries.filter { $0.holds == nil }
+            #expect(one.record.shown.dropFirst().map(\.at) == moving.dropFirst().map { DrawnFigureMinute.tenths(at: $0.date) })
+            #expect(one.record.ends == DrawnFigureMinute.tenths(at: one.reload))
+            for look in [17.71, 20.4, 23.31, 28.52, 30.6, 33.03] {
+                let date: Date = Fixture.at(hour: look)
+                let day: [SceneWidgetEntry] = look < 28 ? aWholeDay(age, from: date) : [.placeholder(.stale, at: date)]
+                let next = try #require(try life(day, now: date, record: one.record).entries.first)
+                let tenth: Int = DrawnFigureMinute.tenths(at: date)
+                let before = try shown(one, at: date).minute.due(at: tenth)
+                let after = next.minute.due(at: tenth)
+                #expect(next.holds == nil && before.pack == after.pack && before.picture == after.picture, "\(age), asked again at \(look)")
+            }
+        }
+        // A record from before its last field is read as one that does not say how far the day was laid.
+        let kept = try life(aWholeDay(.middle, from: Fixture.at(hour: 12)), now: Fixture.at(hour: 12)).record
+        var fields = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(kept)) as? [String: Any])
+        #expect(fields.removeValue(forKey: "ends") != nil)
+        let old = try JSONDecoder().decode(DrawnFigureRecord.self, from: JSONSerialization.data(withJSONObject: fields))
+        #expect(old.ends == nil && old.shown == kept.shown && old.build == kept.build)
+    }
+
+    @Test("an answer begins when it can be seen: for the time the phone needs to draw it nothing differs from what is on the screen; and its timeline is a short one")
+    func seenFromItsBeginning() throws {
+        let margin: Int = Self.clips.touch.margin
+        #expect(margin >= 10, "a phone does not draw a timeline in less than a second")
+        for age in FigureAgeLevel.allCases {
+            for hour in [10.02, 12.37, 21.13, 24.6] {
+                let now: Date = Fixture.at(hour: hour)
+                let day: [SceneWidgetEntry] = aWholeDay(age, from: now)
+                let before = try life(day, now: now)
+                for (index, late) in [0.3, 0.8, 1.6, 3].enumerated() {
+                    let touched: Date = now.addingTimeInterval(41.3 + 17.7 * Double(index))
+                    let asked: Date = touched.addingTimeInterval(late)
+                    let life = try life(day, now: asked, record: before.record, touch: WidgetTouch(at: touched, row: 1))
+                    let what = "\(age) at \(hour), asked \(late) s after the touch"
+                    #expect(life.answers == 1, "\(what)")
+                    let first: DrawnFigureMinute = try #require(life.entries.first).minute
+                    let start: Int = DrawnFigureMinute.tenths(at: asked)
+                    func differs(_ tenth: Int) throws -> Bool {
+                        let was = try shown(before, at: DrawnFigureMinute.date(tenths: tenth)).minute.due(at: tenth)
+                        let now = first.due(at: tenth)
+                        return was.pack != now.pack || was.picture != now.picture
+                    }
+                    #expect(try !(start..<start + margin).contains(where: differs), "\(what): begins before it can be seen")
+                    #expect(try (start + margin..<start + 150).contains(where: differs), "\(what): no answer")
+                    let moving: [DrawnFigureRecord.Shown] = life.record.shown.filter { $0.at < life.record.ends ?? 0 }
+                    #expect(moving.count <= DrawnFigureLife.partsAtMostTouched, "\(what)")
+                    // (Seated or asleep there is next to nothing to draw but the answer.)
+                    guard hour < 20 else { continue }
+                    let texts: Int = life.entries.reduce(0) { $0 + $1.minute.texts }
+                    #expect(texts < before.entries.reduce(0) { $0 + $1.minute.texts }, "\(what): drawn sooner than an ordinary one")
+                }
+            }
+        }
+    }
+
+    @Test("touched shortly before the evening or the night: the short timeline ends about there, and he still sits down and falls asleep by himself")
+    func touchedBeforeAChange() throws {
+        for age in [FigureAgeLevel.middle, .old] {
+            for (hour, change) in [(19.55, 20.0), (19.7, 20), (19.9, 20), (22.4, 23), (22.6, 23), (22.9, 23)] {
+                let now: Date = Fixture.at(hour: hour)
+                let day: [SceneWidgetEntry] = aWholeDay(age, from: now)
+                let before = try life(day, now: now)
+                let touched: Date = now.addingTimeInterval(50)
+                for row in 1...3 {
+                    let touch = WidgetTouch(at: touched, row: row)
+                    let life = try life(day, now: touched.addingTimeInterval(0.4), record: before.record, touch: touch)
+                    let what = "\(age), touch \(row) at \(hour)"
+                    let over: Date = Fixture.at(hour: change).addingTimeInterval(120)
+                    #expect(life.answers == row && posture(life, at: over) == (change < 23 ? .seat : .sleep), "\(what)")
+                    for (one, next) in zip(life.entries, life.entries.dropFirst()) where next.date < over {
+                        let tenth: Int = DrawnFigureMinute.tenths(at: next.date)
+                        #expect(one.minute.posture(at: tenth) == next.minute.posture(at: tenth), "\(what): a jump at \(next.date)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("what a finger shows over him is over him in every posture of the entry: it is drawn once for all of it")
+    func overHim() throws {
+        let all: [DrawnFigureClip.Tops] = Self.clips.clips.values.map(\.tops)
+        let column: Int = try #require(all.first).column
+        #expect(all.allSatisfy { $0.column == column && $0.from % column == 0 }, "one grid")
+        typealias Tops = DrawnFigureClip.Tops
+        #expect(Tops.highest([Tops(from: 0, column: 6, heights: [3, 5]), Tops(from: 6, column: 6, heights: [9, 1, 2])])
+            == Tops(from: 0, column: 6, heights: [3, 9, 1, 2]))
+        #expect(Tops.highest([]) == .none)
+        for age in [FigureAgeLevel.middle, .old] {
+            let now: Date = Fixture.at(hour: 19.9)
+            let evening = try life(aWholeDay(age, from: now), now: now)
+            let changes: [DrawnFigureMinute] = evening.entries.map(\.minute).filter { Set($0.stretches.map(\.posture)).count > 1 }
+            #expect(!changes.isEmpty, "at eight he sits down")
+            for minute in evening.entries.map(\.minute) {
+                for posture in Set(minute.stretches.map(\.posture)) {
+                    let his = try #require(Self.clips.held(age, posture)?.tops)
+                    let first: Int = (his.from - minute.tops.from) / column
+                    let isOver: Bool = his.heights.enumerated().allSatisfy { minute.tops.heights[first + $0.offset] >= $0.element }
+                    #expect(isOver, "\(age): \(posture)")
+                }
+            }
+        }
+    }
+
+    @Test("the touch test's old man walks at every hour, never the same picture for long, and answers at each")
+    func theTouchTest() throws {
+        for hour in 0..<24 {
+            let now: Date = Fixture.at(hour: Double(hour) + 0.4)
+            let day: [SceneWidgetEntry] = [picture(age: .old, at: now)]
+            let walks = DrawnFigureLife.Choice.walking(.old)
+            let one = try life(day, now: now, choice: walks)
+            #expect(one.entries.allSatisfy { $0.minute.posture(at: DrawnFigureMinute.tenths(at: $0.date)) == .walk }, "\(hour)")
+            let start: Int = DrawnFigureMinute.tenths(at: now) + 200
+            let film: Set<Int> = Set(try (0..<48).map { shot in
+                let tenth: Int = start + 13 * shot
+                return try shown(one, at: DrawnFigureMinute.date(tenths: tenth)).minute.due(at: tenth).picture
+            })
+            #expect(film.count >= 10, "\(hour): \(film.count) pictures in 48 screenshots")
+            let touched: Date = now.addingTimeInterval(80)
+            let touch = WidgetTouch(at: touched, row: 1)
+            #expect(try life(day, now: touched.addingTimeInterval(0.4), record: one.record, touch: touch, choice: walks).answers == 1, "\(hour)")
+        }
+    }
+
+    @Test("a day's timeline: its entries are bounded, asked again within two hours, each new day of UTC with an entry of its own, and he waits for tomorrow if nobody asks")
+    func aDay() throws {
+        for hour in stride(from: 0.0, to: 24, by: 0.7) {
+            let now: Date = Fixture.at(day: 1, hour: hour)
+            let ends: Date = SceneWidgetPlanner.horizon(after: now, calendar: Fixture.calendar)
+            let life = try life([picture(at: Fixture.at(hour: 5)), .placeholder(.stale, at: ends)], now: now)
+            // Beside them the second in which a cold start stands still: no timer runs in it.
+            let moving: Int = life.entries.count { $0.holds == nil }
+            #expect(moving <= DrawnFigureLife.entriesAtMost && life.entries.count <= moving + 1, "\(hour)")
+            #expect(life.entries.first?.date == DrawnFigureMinute.date(tenths: DrawnFigureMinute.tenths(at: now)))
+            #expect(life.reload > now && life.reload <= now.addingTimeInterval(DrawnFigureTimeline.renewal))
+            #expect(zip(life.entries, life.entries.dropFirst()).allSatisfy { $0.date < $1.date })
+            #expect(life.entries.contains { $0.scene.placeholder == .stale && abs($0.date.timeIntervalSince(ends)) <= 60 }, "\(hour)")
+            for (one, next) in zip(life.entries, life.entries.dropFirst()) {
+                let counts: TimeInterval = next.date.timeIntervalSince(DrawnFigureMinute.reference(for: one.date))
+                #expect(counts <= 86_400 + 3_600, "\(hour): a timer counts \(counts) s")
+            }
+        }
+    }
+
+    @Test("what the day has him do: walking, in the evening he sits, from bedtime on he sleeps, and with the new picture he is up")
+    func hisDay() throws {
+        let ends: Date = Fixture.at(day: 1, hour: 4)
+        let day: [SceneWidgetEntry] = [picture(at: Fixture.at(hour: 6)), .placeholder(.stale, at: ends)]
+        func at(_ hour: Double, bedtime: Date? = nil, settledAt: Date? = nil) throws -> DrawnFigurePosture? {
+            let date: Date = Fixture.at(hour: hour)
+            return try posture(life(day, now: date, bedtime: bedtime, settledAt: settledAt), at: date)
+        }
+        let hours: [DrawnFigurePosture?] = try [at(12), at(19.9), at(20.5), at(23.5), at(27)]
+        #expect(hours == [.walk, .walk, .seat, .sleep, .sleep])
+        #expect(try at(28.5) == .sleep, "the picture that waits is his night's until six")
+        #expect(try at(30.5) == .seat, "then he waits by the road")
+        // The usual bedtime where it is known, the evening's of every day.
+        let late: Date = Fixture.at(hour: 24.75)
+        let nights: [DrawnFigurePosture?] = try [at(23.5, bedtime: late), at(24.9, bedtime: late)]
+        #expect(nights == [.seat, .sleep])
+        #expect(try at(22.2, bedtime: Fixture.at(hour: 22)) == .sleep)
+        let morning: [SceneWidgetEntry] = [picture(at: Fixture.at(day: 1, hour: 5.2))]
+        let up = try life(morning, now: Fixture.at(day: 1, hour: 5.4), bedtime: Fixture.at(day: 1, hour: 23), settledAt: Fixture.at(day: 1, hour: 5.1))
+        #expect(posture(up, at: Fixture.at(day: 1, hour: 5.4)) == .seat)
+        let still = try life(morning, now: Fixture.at(day: 1, hour: 5.4), bedtime: Fixture.at(day: 1, hour: 23), settledAt: Fixture.at(hour: 7))
+        #expect(posture(still, at: Fixture.at(day: 1, hour: 5.4)) == .sleep, "a picture made in the night is not the morning's")
+    }
+
+    @Test("what the picture says he does: his breath after a workout, a run in one, a tired day on his feet; where a posture is not drawn for his age, the next true one")
+    func moods() {
+        func mood(_ entry: SceneWidgetEntry, _ age: FigureAgeLevel, evening: Bool = false, asleep: Bool = false) -> DrawnFigureMood {
+            DrawnFigureMood(entry, age: age, isEvening: evening, isAsleep: asleep, clips: Self.clips)
+        }
+        #expect(mood(picture(.standing), .middle) == DrawnFigureMood(age: .middle, posture: .walk))
+        #expect(mood(picture(.standing, spirit: .low), .middle) == DrawnFigureMood(age: .middle, posture: .stand, isTired: true))
+        #expect(mood(picture(.resting), .old) == DrawnFigureMood(age: .old, posture: .seat))
+        #expect(mood(picture(.standing, recovering: true), .child).posture == .knees)
+        #expect(mood(picture(.standing, recovering: true), .middle).posture == .stand)
+        #expect(mood(picture(.running), .child).posture == .run && mood(picture(.running), .old).posture == .walk)
+        #expect(mood(picture(.reading, focusActive: true), .middle, asleep: true).posture == .seat, "a session is awake")
+        #expect(mood(picture(.walking, focusActive: true), .middle, evening: true).posture == .walk)
+        #expect(mood(.placeholder(.noScene, at: Fixture.at(hour: 9)), .middle) == DrawnFigureMood(age: .middle, posture: .seat))
+    }
+
+    @Test("a touch: the timeline goes on where the screen is, he answers, and the record keeps it: asked again for another reason he does not answer twice")
+    func aTouch() throws {
+        let day: [SceneWidgetEntry] = [picture(at: Fixture.at(hour: 6))]
+        let now: Date = Fixture.at(hour: 12.01)
+        let before = try life(day, now: now)
+        let touched: Date = now.addingTimeInterval(200)
+        let asked: Date = touched.addingTimeInterval(0.4)
+        let touch = WidgetTouch(at: touched, row: 1)
+        let answered = try life(day, now: asked, record: before.record, touch: touch)
+        let first = try #require(answered.entries.first)
+        #expect(!first.minute.isRound || first.minute != before.entries.last { $0.date <= asked }?.minute, "he answers")
+        let tenth: Int = DrawnFigureMinute.tenths(at: asked)
+        let shown: DrawnFigureMinute = try #require(before.entries.last { $0.date <= asked }).minute
+        #expect(first.minute.due(at: tenth).pack == shown.due(at: tenth).pack && first.minute.due(at: tenth).picture == shown.due(at: tenth).picture)
+        // Two seconds later the app writes: the same minute goes on.
+        let again = try life(day, now: asked.addingTimeInterval(2), record: answered.record, touch: touch)
+        #expect(again.entries.first?.minute == first.minute)
+        // An old touch, and one from a clock that was set back, are not answered.
+        for other in [touched.addingTimeInterval(-600), touched.addingTimeInterval(60)] {
+            #expect(try life(day, now: asked, record: before.record, touch: WidgetTouch(at: other, row: 1)).entries.first?.minute == shown)
+        }
+        #expect(before.answers == nil && answered.answers == 1 && again.answers == nil, "what the stopwatch measures")
+        // Another build's record is not this one's.
+        let old = DrawnFigureRecord(build: "0", at: 0, parts: [], answered: nil)
+        #expect(try life(day, now: asked, record: old).entries.first?.minute == shown)
+        let stored = try JSONDecoder().decode(DrawnFigureRecord.self, from: JSONEncoder().encode(answered.record))
+        #expect(stored == answered.record)
+    }
+
+    @Test("touches in a row: within a minute of the last one they count on, after a minute of peace they begin again; each widget its own")
+    func theRow() throws {
+        let start: Date = Fixture.at(hour: 9)
+        func after(_ seconds: TimeInterval) -> Date { start.addingTimeInterval(seconds) }
+        let one = WidgetTouch.after(nil, at: start, peace: 60)
+        let two = WidgetTouch.after(one, at: after(59), peace: 60)
+        #expect(one.row == 1 && two == WidgetTouch(at: after(59), row: 2))
+        #expect(WidgetTouch.after(two, at: after(119), peace: 60).row == 1 && WidgetTouch.after(two, at: start, peace: 60).row == 1)
+        let name = "DrawnFigureLifeTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        WidgetTouch.touch(widget: "small", at: start, peace: 60, in: defaults)
+        WidgetTouch.touch(widget: "small", at: after(3), peace: 60, in: defaults)
+        WidgetTouch.touch(widget: "medium", at: after(4), peace: 60, in: defaults)
+        #expect(WidgetTouch.stored(widget: "small", in: defaults) == WidgetTouch(at: after(3), row: 2))
+        #expect(WidgetTouch.stored(widget: "medium", in: defaults)?.row == 1 && WidgetTouch.stored(widget: "large", in: defaults) == nil)
+        defaults.set(Data("{\"at\":1,\"size\":\"small\",\"answers\":3}".utf8), forKey: WidgetCoreConstants.Defaults.touchKey)
+        #expect(WidgetTouch.stored(widget: "small", in: defaults) == nil, "what the widget with words kept")
+    }
+
+    @Test("VoiceOver: the day's sentence and the whole picture by its names; over a picture that waits, what it waits for; no word, button or caption of its own")
+    func theLabel() throws {
+        let now: Date = Fixture.at(hour: 12)
+        let entry = try #require(try life([picture(at: now)], now: now).entries.first).scene
+        #expect(entry.spoken?.hasPrefix("Take a 25-min walk") == true && entry.spoken?.contains("High energy") == true, "\(entry.spoken ?? "")")
+        #expect(!entry.showsFocusButton && !entry.allowsAgeLineTap && entry.caption(maxSubtitleCharacters: 80, language: .en) == nil)
+        let waiting = try #require(try life([.placeholder(.noScene, at: now)], now: now).entries.first).scene
+        #expect(waiting.spoken == WidgetCopy.openApp.en && waiting.caption(maxSubtitleCharacters: 80, language: .en) == nil)
+    }
+
+    @Test("a cold start: he stands for a second in the picture he then goes on from; a widget that moved within the day goes on at once")
+    func aColdStart() throws {
+        let now: Date = Fixture.at(hour: 12).addingTimeInterval(0.37)
+        let day: [SceneWidgetEntry] = [picture(at: Fixture.at(hour: 6))]
+        let cold = try life(day, now: now)
+        let still = try #require(cold.entries.first)
+        let moving = try #require(cold.entries.dropFirst().first)
+        #expect(moving.date.timeIntervalSince(now) >= 0.9 && moving.date.timeIntervalSince(now) <= 1.1 && moving.holds == nil)
+        #expect(still.holds == DrawnFigureMinute.tenth(at: moving.date) && still.minute == moving.minute)
+        #expect(cold.entries.dropFirst().allSatisfy { $0.holds == nil })
+        let warm = try life(day, now: now.addingTimeInterval(600), record: cold.record)
+        #expect(warm.entries.allSatisfy { $0.holds == nil }, "nothing stands still where he already moves")
+        let other = DrawnFigureRecord(build: "0", at: cold.record.at, parts: [], answered: nil)
+        #expect(try life(day, now: now, record: other).entries.first?.holds != nil, "a new build begins as a new widget does")
+    }
+
+    @Test("a tester's pick: written and read back; a posture, a scene, a layer left out; what the table has not is his day as it is")
+    func aTestersPick() throws {
+        for posture in DrawnFigurePosture.allCases {
+            let pick = DrawnFigureTesterPick.held(.middle, posture)
+            #expect(DrawnFigureTesterPick(rawValue: pick.rawValue) == pick)
+        }
+        #expect(Self.clips.scenes.allSatisfy { DrawnFigurePosture(rawValue: $0.name) == nil && $0.name != "off" }, "no scene is named as a posture")
+        for scene in Self.clips.scenes {
+            for age in scene.ages where Self.clips.plays(scene.steps, age) {
+                let pick = DrawnFigureTesterPick.scene(age, scene.name)
+                #expect(DrawnFigureTesterPick(rawValue: pick.rawValue) == pick)
+                let choice: DrawnFigureLife.Choice = pick.choice(in: Self.clips)
+                #expect(choice.scene == scene.name && choice.mood == DrawnFigureMood(age: age, posture: scene.on))
+            }
+        }
+        for layer in DrawnFigureTesterPick.Layer.allCases {
+            let pick = DrawnFigureTesterPick.without(layer)
+            #expect(DrawnFigureTesterPick(rawValue: pick.rawValue) == pick && pick.leavesOut(layer))
+            let choice: DrawnFigureLife.Choice = pick.choice(in: Self.clips)
+            #expect(choice.mood == nil && choice.hasScenes == (layer != .scenes) && choice.hasBlinks == (layer != .blinks))
+        }
+        for unknown in ["", "middle", "middle.", "giant.walk", "off.sky", ".walk"] {
+            #expect(DrawnFigureTesterPick(rawValue: unknown) == nil, "\(unknown)")
+        }
+        let gone: DrawnFigureTesterPick = try #require(DrawnFigureTesterPick(rawValue: "middle.dance"))
+        #expect(gone.choice(in: Self.clips).mood == nil && !gone.leavesOut(.scenes))
+    }
+
+    @Test("what a tester picks: always one posture, one scene every few minutes, no blinks")
+    func aTestersChoice() throws {
+        let now: Date = Fixture.at(hour: 12)
+        let day: [SceneWidgetEntry] = [picture(at: now)]
+        let old = DrawnFigureMood(age: .old, posture: .seat)
+        let seated = try life(day, now: now, choice: DrawnFigureLife.Choice(mood: old, hasBlinks: false))
+        #expect(seated.entries.allSatisfy { $0.minute.age == .old && $0.minute.texts == 1 })
+        let scene = DrawnFigureLife.Choice(mood: DrawnFigureMood(age: .middle, posture: .walk), scene: "look")
+        #expect(try life(day, now: now, choice: scene).entries.contains { $0.minute.stretches.contains { $0.act?.rawValue == "stop" } })
+    }
+
+    @Test("the usual bedtime, read from when the picture begins to rest; not from a rest after a workout or a very low morning; else the hour the day's advice asks for")
+    func bedtimes() {
+        func bedtime(
+            _ posture: Posture = .walking, tier: SlopeTier = .steady, recovering: Bool = false, advice: DayAdvice? = nil, rests: Double? = nil, at hour: Double = 15
+        ) -> Date? {
+            let base = SceneParameters(
+                slopeTier: tier, position: 0.4, projectedPosition: nil, weather: .clear, body: .level, spirit: SpiritBand.steady.spirit, posture: posture,
+                keyframePhase: 0, sketch: [], figureOpacity: 1, subtitle: advice == nil ? "" : "In bed by 11 PM", ageLine: "",
+                sceneVersion: SceneEngine.version, recovering: recovering, advice: advice
+            )
+            let interval: PostureInterval? = rests.map {
+                PostureInterval(start: Fixture.at(hour: $0), end: Fixture.at(hour: 28), posture: .resting, positionDelta: 0)
+            }
+            let snapshot = SceneSnapshot(
+                base: base, generatedAt: Fixture.at(hour: hour), weatherTimeline: [], postureTimeline: [], eveningEntryAt: nil, ageLineUntil: nil,
+                eveningSubtitle: nil, basePostureTimeline: interval.map { [$0] }
+            )
+            return SceneWidgetPlanner.bedtime(of: snapshot, calendar: Fixture.calendar)
+        }
+        #expect(bedtime(rests: 22.25) == Fixture.at(hour: 22.75) && bedtime(rests: 24.5) == Fixture.at(hour: 25))
+        #expect(bedtime(.resting, at: 22.9) == Fixture.at(hour: 23.4), "made later than half an hour before it")
+        #expect(bedtime() == nil && bedtime(.resting, recovering: true, at: 21) == nil && bedtime(.resting, tier: .recover, at: 21) == nil)
+        #expect(bedtime(rests: 14) == nil, "no one's night begins in the afternoon")
+        #expect(bedtime(advice: .bedtime(minuteOfDay: 22 * 60 + 30)) == Fixture.at(hour: 22.5))
+        #expect(bedtime(advice: .bedtime(minuteOfDay: 30), at: 24.2) == Fixture.at(hour: 24.5) && bedtime(advice: .bedtime(minuteOfDay: 30)) == Fixture.at(hour: 24.5))
+    }
+}

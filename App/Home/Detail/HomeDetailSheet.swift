@@ -12,7 +12,8 @@ struct HomeDetailRoute: Identifiable, Equatable {
     var id: String { page.rawValue }
 }
 
-/// 首页读数的详情页（D-UI-8；计划第 4 节「一个弹层，四页按条目换」）：系统弹层里一张新的纸（`DetailSheetFrame`），关闭键
+/// 首页读数的详情页（D-UI-8；计划第 4 节「一个弹层，四页按条目换」；since 25 December 2026 each page answers first, `PageBlocks.swift`,
+/// under Home's picture close up, D-UI-28）：系统弹层里一张新的纸（`PageFrame`, or `DetailSheetFrame` where a page has no picture），关闭键
 /// `detail.close`，整个弹层 `detail.sheet`，每页的正文 `detail.<page>`。读数与首页同源（`HomeReadouts.make`，每分钟按时刻重取），
 /// 打开时读一次这一页的序列（`HomeReadoutsModel.loadDetail`），页开着时「Last night」指的那份报告换了（新的一夜落下、重结算）再读一次
 ///（`DetailLoadKey`）。
@@ -29,8 +30,12 @@ struct HomeDetailSheet: View {
     let now: @Sendable () -> Date
     /// The moment the page stands at instead of the clock's (the example: one moment of a day, as its Home); nil on Home.
     var fixedTime: Date? = nil
+    /// Home's check-in, for the page that asks "How do you feel?" (Energy on a morning without a forecast); nil where Home has no such
+    /// button, and in the example and on a sample day, whose person has nobody to answer for them.
+    var checkIn: (() -> CheckInOpening)? = nil
     let onClose: () -> Void
 
+    @State private var openedCheckIn: CheckInOpening?
     @Environment(\.calendar) private var calendar
 
     var body: some View {
@@ -38,10 +43,21 @@ struct HomeDetailSheet: View {
             let chrome: SceneChromeState = scene.chrome
             content(readoutValues(at: AppClock.shown(context.date), under: chrome), under: chrome)
         }
+        .environment(\.notebookLiningFigures, true)
         .presentationDetents([.large])
         .task(id: detailLoadKey) {
             await readouts.loadDetail(page)
         }
+        // From here and not from the page: it stays while the page under it goes over to a night that has just come in. The mark "not feeling
+        // well" may have been set in it, or taken back: the page says so as it closes.
+        .sheet(item: $openedCheckIn, onDismiss: { Task { await readouts.loadUnwellMark() } }) { opened in
+            CheckInSheet(port: opened.port, exposure: opened.exposure)
+        }
+    }
+
+    private var openCheckIn: (() -> Void)? {
+        guard let checkIn else { return nil }
+        return { openedCheckIn = checkIn() }
     }
 
     /// 读序列的键：这一页，加上「Last night」此刻指的那份报告（`todayReport` 读的是被观察的报告与画面，报告落下时这里重算）。
@@ -80,30 +96,24 @@ struct HomeDetailSheet: View {
             }
         } else {
             let drawn: SceneSnapshot? = scene.drawnSnapshot(under: chrome)
+            // The picture over the page stands at the moment its readings do.
+            let top = PageTop(scene: scene, date: values.now, isSample: fixedTime != nil)
             switch page {
             case .slope:
-                SlopeDetailPage(readouts: values, model: readouts, drawn: drawn, close: close)
+                SlopeDetailPage(readouts: values, model: readouts, drawn: drawn, scene: scene, top: top, close: close)
             case .weather, .energy:
-                // One page for the forecast and the state now; each entry keeps its own label, identifier and data sources.
-                EnergyDetailPage(entry: page, readouts: values, model: readouts, drawn: drawn, close: close)
+                // One page for the forecast and the state now; each entry keeps its own identifier and data sources.
+                EnergyDetailPage(
+                    entry: page, readouts: values, model: readouts, drawn: drawn, top: top, openCheckIn: openCheckIn, close: close
+                )
             case .bodyAge:
                 BodyAgeDetailPage(readouts: values, model: readouts, close: close)
             case .road:
-                RoadDetailPage(readouts: values, model: readouts, verdict: verdictSentence(under: chrome), close: close)
+                RoadDetailPage(readouts: values, model: readouts, scene: scene, top: top, close: close)
             case .figureAge:
-                FigureAgeDetailPage(
-                    page: readouts.figureAgePage(drawn: drawn), readouts: values, model: readouts, drawn: drawn, family: scene.figureFamily,
-                    close: close
-                )
+                FigureAgeDetailPage(readouts: values, model: readouts, drawn: drawn, scene: scene, top: top, close: close)
             }
         }
-    }
-
-    /// Home's sentence for the day (the Steps page shows it where it advises a walk); nil when Home draws none or says something other
-    /// than the day's subtitle (a notice, the first-run status).
-    private func verdictSentence(under chrome: SceneChromeState) -> String? {
-        guard let line = scene.verdictLine(under: chrome), case .subtitle(let text) = line.state, !text.isEmpty else { return nil }
-        return text
     }
 }
 

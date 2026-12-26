@@ -42,11 +42,13 @@ public enum DrawnFigureStopwatch {
         case timeline
         /// An entry's view was made: WidgetKit runs it in the extension when it archives the entry, once per entry recorded.
         case rendered
+        /// A finger touched him (26 December 2026): the touch's intent ran. The timeline that answers it and its first drawn entry follow.
+        case touch
     }
 
     /// What a drawn entry showed.
     public enum Picture: String, Codable, Sendable, CaseIterable {
-        /// The clip's first frame, one glyph and no timers (WidgetCore's `DrawnFigureStartFrame`).
+        /// The picture he then goes on from, a plain text and no timers (WidgetCore's `DrawnFigureMinute.still(at:)`).
         case firstFrame
         /// A still: the drawing's still where the first frame could not be drawn, or the still the environment asks for (the
         /// kill switch, Reduce Motion, Always-On).
@@ -135,6 +137,10 @@ public enum DrawnFigureStopwatch {
 
         /// The entry dated `entry` drawn at `date`, showing `picture` (of the pack `clip` where it was picked in the beta
         /// Settings).
+        public static func touch(widget: String, size: String, build: String, at date: Date) -> Event {
+            Event(kind: .touch, widget: widget, size: size, build: build, at: date)
+        }
+
         public static func rendered(
             widget: String, size: String, picture: Picture, startsStill: Bool, build: String, entry: Date, at date: Date,
             clip: String? = nil
@@ -234,20 +240,25 @@ public enum DrawnFigureStopwatch {
             steps.last { $0.event.widget == widget }?.event.build ?? steps.last?.event.build ?? ""
         }
 
-        /// Whether it is a start, not a renewal: it begins with the extension's launch (a restart, a new build, the system
+        /// Whether it is the answer to a touch on him: it begins with the touch, or with the launch the touch caused.
+        public var isTouch: Bool {
+            steps.first { $0.event.kind != .launch }?.event.kind == .touch
+        }
+
+        /// Whether it is a start, not a renewal and not a touch: it begins with the extension's launch (a restart, a new build, the system
         /// starting the extension again) or with a placeholder (just added), or it holds a timeline that starts with the still
         /// (just added, a new build, or nothing moving for a day).
         public var isStart: Bool {
-            guard let first = steps.first?.event else { return false }
+            guard let first = steps.first?.event, !isTouch else { return false }
             if first.kind == .launch || first.kind == .placeholder { return true }
             return steps.contains { $0.event.kind == .timeline && $0.event.startsStill == true }
         }
     }
 
     /// Every sequence of `widget`'s events in `events`, oldest first. The widget's events and every launch, in time order (the
-    /// record's order where two share a time), are cut where a launch comes or where a request comes more than `gap` after the
-    /// event before it; a sequence with no event of the widget's (a launch for another widget) is left out. Each step's time is
-    /// from the sequence's first event.
+    /// record's order where two share a time), are cut where a launch or a touch comes (a touch that started the extension stays with that
+    /// launch) or where a request comes more than `gap` after the event before it; a sequence with no event of the widget's (a launch for
+    /// another widget) is left out. Each step's time is from the sequence's first event.
     public static func sequences(of widget: String, in events: [Event], gap: TimeInterval = sequenceGap) -> [Sequence] {
         let ordered: [Event] = events.enumerated()
             .filter { $0.element.kind == .launch || $0.element.widget == widget }
@@ -258,7 +269,9 @@ public enum DrawnFigureStopwatch {
         for event in ordered {
             let isRequest: Bool = event.kind == .placeholder || event.kind == .snapshot || event.kind == .timeline
             let afterGap: Bool = last.map { event.at - $0 > gap } ?? true
-            if groups.isEmpty || event.kind == .launch || (isRequest && afterGap) {
+            let onlyLaunched: Bool = groups.last?.allSatisfy { $0.kind == .launch } ?? false
+            let isNewTouch: Bool = event.kind == .touch && !onlyLaunched
+            if groups.isEmpty || event.kind == .launch || isNewTouch || (isRequest && afterGap) {
                 groups.append([event])
             } else {
                 groups[groups.count - 1].append(event)
@@ -276,6 +289,11 @@ public enum DrawnFigureStopwatch {
     public static func latestStart(of widget: String, in events: [Event], gap: TimeInterval = sequenceGap) -> Sequence? {
         let all: [Sequence] = sequences(of: widget, in: events, gap: gap)
         return all.last(where: \.isStart) ?? all.last
+    }
+
+    /// `widget`'s latest touch (`Sequence.isTouch`): from the finger to the first picture that answers it; nil when none is kept.
+    public static func latestTouch(of widget: String, in events: [Event], gap: TimeInterval = sequenceGap) -> Sequence? {
+        sequences(of: widget, in: events, gap: gap).last(where: \.isTouch)
     }
 
     /// The widget kinds the record names, in the order they first appear.

@@ -59,6 +59,19 @@ public struct SceneDaylight: Sendable, Equatable, Hashable {
         self.init(minuteOfDay: Double(parts.hour ?? 12) * 60 + Double(parts.minute ?? 0) + seconds / 60)
     }
 
+    /// How long before the night begins to fall, or to lift, the pictures of the light to come are got ready (minutes).
+    static let notice: Double = 5
+
+    /// Whether the night begins to fall or to lift within `notice`. Told by the shares, as everything here is: the evening's glow is all but
+    /// full, or the moon has begun to set and the dawn has not come.
+    var changesSoon: Bool {
+        typealias Hours = SceneRenderingConstants.Daylight
+        if night == 0 {
+            return !isDawn && glow >= Self.ramp(Hours.nightBegins.lowerBound - Self.notice, Hours.duskGlowRises)
+        }
+        return night == 1 && glow == 0 && moon <= 1 - Self.ramp(Hours.nightEnds.lowerBound - Self.notice, Hours.moonSets)
+    }
+
     /// The share of the night's colours in the lines (`SceneRenderingConstants.Daylight.inkShare`): 0 by day, 1 by night, eased
     /// across the middle of the twilight.
     public var inkShare: Double {
@@ -73,11 +86,21 @@ public struct SceneDaylight: Sendable, Equatable, Hashable {
     /// the horizon; flat from the last stop down): a ramp `nightBand` wide whose lower end moves from the top to the horizon and
     /// past it as `night` grows, so the zenith darkens first. At `night` 0 every stop is 0, at 1 every stop is 1.
     public var nightStops: [(location: Double, opacity: Double)] {
-        let band: Double = SceneRenderingConstants.Daylight.nightBand
+        nightStops(band: SceneRenderingConstants.Daylight.nightBand)
+    }
+
+    /// `nightStops` with a softer or a harder edge: a ramp `band` wide.
+    func nightStops(band: Double) -> [(location: Double, opacity: Double)] {
         let reach: Double = night * (1 + band)
-        let opacity: (Double) -> Double = { min(max((reach - $0) / band, 0), 1) }
         let corners: Set<Double> = [0, 1, min(max(reach - band, 0), 1), min(max(reach, 0), 1)]
-        return corners.sorted().map { (location: $0, opacity: opacity($0)) }
+        return corners.sorted().map { (location: $0, opacity: night(at: $0, band: band)) }
+    }
+
+    /// How much of the night's painting shows at `location` (0 the picture's top, 1 the horizon and everything under it), with an edge
+    /// `band` wide: a cloud is lit by it as the sky it stands in is.
+    func night(at location: Double, band: Double) -> Double {
+        let reach: Double = night * (1 + band)
+        return min(max((reach - min(max(location, 0), 1)) / band, 0), 1)
     }
 
     /// The moments in `(start, end)` (both excluded) at which a widget should draw again for the light: the local half hours

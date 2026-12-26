@@ -1,8 +1,8 @@
 import Foundation
 
-/// 一段时长拆成时、分（首页天气「4 h 10 m」、今天的路「slept 7 h 20 min」、详情页的事实行）。纯函数：四舍五入到整分钟再拆，
+/// 一段时长拆成时、分（首页天气「4 h 10 m」、各页句子里的「7h 20m」：`CatalogLine.duration`）。纯函数：四舍五入到整分钟再拆，
 /// 所以 7.333… 小时是 7 时 20 分、59 分 40 秒是 1 时 0 分。负数与非有限为 nil（调用方写「—」）。
-public struct DurationParts: Sendable, Equatable {
+public struct DurationParts: Sendable, Hashable {
     public let hours: Int
     public let minutes: Int
 

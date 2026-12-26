@@ -3,7 +3,7 @@ import WidgetCore
 
 /// 锁屏上的专注 Live Activity：笔记本的一条（D-UI-9；样稿 focus-and-feeling p9 `.la`）。纸与 15 pt 方格（底色由
 /// `activityBackgroundTint` 给）、页边栏里此刻姿势的小人与双页边线；正文列从上到下：小型大写的标签与下一次天色转变一行，
-/// 此刻该做什么的一句（收尾是成本句），再下面是一条系统进度条（走动段另有分段自评的脸）或收尾的五张评分的脸。
+/// 此刻该做什么的一句（收尾是结束句），再下面是一条系统进度条（走动段另有分段自评的脸）或收尾的五张评分的脸。
 ///
 /// 收尾不出「10:02 – 11:47 AM」那样的时间戳：内容状态里没有会话的起止（`current` 收尾时是 nil），不为它改内容契约。
 ///
@@ -49,16 +49,16 @@ private struct FocusActivityText: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                     .padding(.top, 6)
-                    // 成本句未到、等自评时这一句就是评分的脸那一组的组名（`RatingButtonsView`）：读屏只在组上读一次。
+                    // 结束句未到、等自评时这一句就是评分的脸那一组的组名（`RatingButtonsView`）：读屏只在组上读一次。
                     .accessibilityHidden(presentation.sayRepeatsRatingQuestion)
-                    .privacySensitive(presentation.sayIsHealthData)
+                    // Not `privacySensitive`: no sentence here is health data any more (`FocusActivityPresentation.say`).
             }
             FocusActivityDetail(presentation: presentation, sessionID: sessionID)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// 进行中 19（`.la-say`）；收尾的成本句小一号（`.la-say.cost`），两行放得下。
+    /// 进行中 19（`.la-say`）；收尾的结束句小一号（`.la-say.cost`）。
     private var sayFont: Font {
         presentation.ending == nil ? NotebookFont.liveActivityLine : NotebookFont.liveActivityCost
     }

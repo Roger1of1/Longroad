@@ -12,17 +12,22 @@ struct WatercolorPictureLife {
     /// (`WatercolorSceneView.ground`).
     var ground: FigureGroundShadow.Light? = nil
 
-    /// The pool under `pose` while the figure stands at `position` (`body`: another body than the reference, for its scale);
-    /// nothing where the picture has none.
+    /// The pool under `pose` while the figure stands at `position` (`body`: another body than the reference, for its scale), under the
+    /// ground line, or `onPath`, round his shoes on the coast's; nothing where the picture has none.
     @MainActor @ViewBuilder
-    func shadow(under pose: FigurePose, at position: Double, layout: PlaceholderLayout, body: FigureBody?) -> some View {
+    func shadow(
+        under pose: FigurePose, at position: Double, layout: PlaceholderLayout, body: FigureBody?, onPath: Bool = false
+    ) -> some View {
         if let ground {
             let pool: FigureGroundShadow = FigureGroundShadow
                 .pool(under: pose, slopeDegrees: layout.figureSlopeDegrees, bodyHeight: FigureGroundShadow.bodyHeight(of: body))
                 .lit(by: ground)
-            WatercolorGroundShadow(
-                pool: pool, placement: FigurePlacement.scene(layout, at: position, bodyScale: FigureBodyFit.scale(of: body)), layout: layout
-            )
+            let placement: FigurePlacement = FigurePlacement.scene(layout, at: position, bodyScale: FigureBodyFit.scale(of: body))
+            if onPath {
+                WatercolorPathShadow(pool: pool.onPath, placement: placement, layout: layout)
+            } else {
+                WatercolorGroundShadow(pool: pool, placement: placement, layout: layout)
+            }
         }
     }
 }

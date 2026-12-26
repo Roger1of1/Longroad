@@ -16,11 +16,14 @@ still.
 | Ink | writes | What the pen drew appears as written, **once**, then stays. |
 | Paper | settles | Cards and sheets arrive a short way, on a critically damped spring. Nothing overshoots. |
 
-Two smaller rules complete it: **stamps press** (a pen-outlined button gives under the finger) and **measured numbers settle** (a
-card's hero readout comes to rest like an instrument). One orchestrated moment exists: **the opening** on a cold launch.
+One smaller rule completes it: **stamps press** (a pen-outlined button gives under the finger). One orchestrated moment exists: **the
+opening** on a cold launch. Until 25 December 2026 there was a second rule, "measured numbers settle": a card's hero readout came to rest
+from 92 % of its value like an instrument. The pages answer in words now (D-UI-28), no card has a hero number but body age's, which never
+settled ("Left still" below), and the rule went with the numbers it was for.
 
-Not in the language, on purpose: bounce, glow, shimmer, count-up from zero, parallax, anything that loops, any transition between
-screens of our own (the system's push and sheet stay). No single animation runs longer than 1 s (`NotebookMotion.longestAnimation`);
+Not in the language, on purpose: bounce, glow, shimmer, count-up from zero, parallax of the page (cards or text that slide against
+each other), anything that loops, any transition between screens of our own (the system's push and sheet stay). The picture is
+paint and is no page: since 25 December 2026 its coast moves back under the person's steps, each layer at its own speed (D-UI-27). No single animation runs longer than 1 s (`NotebookMotion.longestAnimation`);
 a sequence of them may.
 
 ## Tokens, each with its reason
@@ -38,7 +41,7 @@ a sequence of them may.
 | `mark` | ease-out, 0.3 s | One pen mark of a wrist's length: an underline, a check, a brace. |
 | `ring` | ease-out, 0.45 s | Swept once round from where the pen sets down; longer than a straight mark. |
 | `wash` | ease-out, 0.3 s | Hatching and washes are laid, not drawn: they fade in. |
-| `headlineGap` | 0.45 s (= `Number.settle`) | A headline's pen marks (ring, underline) wait for the number they mark to have settled. (The confidence tally and its `tallyMark` / `tallyLongest` beat were removed with the tally on 20 November 2026, D-UI-10 item 5 amended.) |
+| `headlineGap` | 0.45 s | The pen marks something printed (the ring around today, the line under a number) once it has been read. (The confidence tally and its `tallyMark` / `tallyLongest` beat were removed with the tally on 20 November 2026, D-UI-10 item 5 amended.) |
 | `inViewShare`, `inViewPoints` | 40 % or 64 pt | A card's ink starts once this much of it is in view. |
 
 The order on a chart is the order a hand works: wash, line, then its dots and the dotted projection, then the margin note
@@ -49,18 +52,6 @@ fingerprint). The same data is never written twice in a run: not on scrolling ba
 SwiftUI rebuilds the view. New data (a new night, a new day) writes anew. A chart is fingerprinted by what identifies it (its last
 night or week, the day), never by a value that moves every minute.
 
-### Measured numbers settle (`NotebookMotion.Number`)
-
-| Token | Value | Reason |
-|---|---|---|
-| `startShare` | 92 % | Enough travel to read as a needle coming to rest; not a count-up from zero. |
-| `settle` | strong ease-out, 0.45 s | Most of the way at once, then a slow last step. |
-| `change`, `changeTravel` | 0.2 s, 4 pt | A value that changes in place cross-fades, sliding 4 pt the way it moved. |
-
-Only a card's hero readout settles (steps, milliseconds, a countdown's minutes), once per run, the first time it is read. Small
-numbers never animate. A duration settles within its hour (4 h 55 m from 4 h 31 m): the hours stand still and the digits never widen
-(`SettlingAmount`). The settling number is drawn over the number at rest, which keeps its place in the layout and in VoiceOver.
-
 ### Paper settles (`NotebookMotion.Paper`)
 
 | Token | Value | Reason |
@@ -69,8 +60,8 @@ numbers never animate. A duration settles within its hour (4 h 55 m from 4 h 31 
 | `travel` | 6 pt | Enough to see it laid down, too little to read as a slide. |
 | `rowGap`, `staggeredRows` | 35 ms apart, the 8th row and later together | A long list still unfolds within a second. |
 | `fold` | ease-out, 0.2 s | Folding is quicker than unfolding and has no order: the paper is taken away. |
-| `sheetRise`, `sheetLead` | 8 pt, 0.3 s | A sheet's content rises as the sheet arrives; ink and numbers on it wait for it. |
-| `rowReadable` | 0.12 s | A row's number starts to settle once the row can be read. |
+| `sheetRise`, `sheetLead` | 8 pt, 0.3 s | A sheet's content rises as the sheet arrives; ink on it waits for it. |
+| `rowReadable` | 0.12 s | What is written on a row starts once the row can be read. |
 | `changeTravel` | 4 pt | The verdict's new words slide this little while the old ones fade (`fold`). |
 | `landingTravel` | 14 pt | A landing card comes down from above (the mock's 14). |
 | `flickDistance`, `flickThrow`, `flickSlope` | 96 pt, 0.6 of the width, 1.5 | A landing card is flicked away by a mostly sideways drag; the page still scrolls. |
@@ -95,21 +86,19 @@ a list, and on the picture nothing moved before the finger lifted 70 pt higher.
 With Reduce Motion the paper still follows the finger (the person moves it), but it fades where it stands instead of settling
 back, and it does not run on to the sheet's place: the sheet rises over it. In the still mode it goes at once.
 
-### The scene Home answers a touch (`NotebookMotion.Answer`, 25 December 2026)
+### A touch on the scene Home (25 December 2026)
 
-A touch on a part of the picture, on its cell in the key row or on the day's sentence is answered at the top (D-UI-25,
-[the plan](../plans/2026-12-24-clear-first-minute.md), sections 3.3 and 3.4). **The words come first**: they change in the same update as the light tick, and the
-picture's own response follows.
+A touch on the road, the sky's piece or the person opens the page that explains it (D-UI-29, [the plan](../plans/2026-12-25-coast-and-pages.md), section 8). What moves is
+the system's own sheet, which rises over the picture at once. Nothing on Home moves under the finger, and there is no tick: the page that comes is the answer. The line
+under the grabber that says the picture can be touched goes after the first touch, unseen, once the page covers it (`HomePictureCover.delay`, 0.6 s). The widget's link opens the
+page of what its line was about by the same clock, 0.6 s after Home is free, so that a sheet the link has closed is down first.
+
+For a part of that day the first touch was answered in the headline's place, for 8 s, and the picture showed which part had been touched (D-UI-25). One token of it is left, for
+the one place where words still change under a finger: "How it works" in Settings, when a day is taken.
 
 | Token | Value | Reason |
 |---|---|---|
-| `words` | ease-out, 0.12 s, a plain cross-fade | Under a finger the paper's fold (0.2 s and a slide) reads as slow. The day's sentence still changes as paper when it changes by itself. |
-| `hold` | 8 s | Then the day's sentence comes back. No limit under VoiceOver, under Switch Control and at the accessibility text sizes (`SceneTouch.hold`): whoever listens or reads very large needs a time of their own. The time does not run under a sheet, and leaving the app ends it. |
-
-The picture's response is SceneRendering's (`SceneHighlight`, 0.18 s ease-out, no overshoot) and stands as long as the answer: the sky's piece grows to 1.06, up
-and away from the figure; the road's line is drawn 1.7 times as wide at full strength, behind his feet; the figure keeps to his own life, and only his cell
-answers. With Reduce Motion the picture's response is there at once and the words keep their short fade. In the still mode everything changes at once and an answer
-has no time limit.
+| `Answer.words` | ease-out, 0.12 s, a plain cross-fade | Under a finger the paper's fold (0.2 s and a slide) reads as slow. The day's sentence changes as paper, because it changes by itself. |
 
 ### Stamps press (`NotebookMotion.Stamp`)
 
@@ -141,46 +130,40 @@ Motion, nothing in the still mode. The classic Home's framed picture changes wit
 
 ## Where each primitive is used, screen by screen
 
-| Screen | Ink | Numbers | Paper | Feedback |
-|---|---|---|---|---|
-| Slope detail | Headline: the pencil ring on today's tier, the double underline (both after the number). 28-night chart: usual-range wash, night dots, then the 7-night line, its end dot and value, then the margin note and its arrow. | Hero (ms) settles. | Sheet rises (`sheetPaper`). | - |
-| Weather detail | Headline underline. Strip: colour blocks and their words laid, the Now stroke drawn, then the next-change pen stroke and its time. | Hero countdown (hours stand, minutes settle once, then run down by themselves: its value is not a change in place). | Sheet. | - |
-| Today's road | Headline underline. Steps chart: wash, the day's line, its end dot, the dashed projection, its end ring and values, the margin note and arrow. | Hero (steps) settles. | Sheet. | - |
-| Body age | Headline underline. 12-week chart: the weekly line with its end dot and value, and a dashed line for the real age (the hatched band of its range went on 25 December 2026, D-UI-25). | The age stays still (see below). | Sheet. | - |
-| Energy | None: the page has no chart, number or pen mark. | - | Sheet. | - |
-| Today's age | The ring around today in the week strip is swept once. | - | Sheet. | - |
-| Check-in sheet | - | - | Sheet rises. | Tick on choosing a feeling or an energy box; success when saved. |
-| Session end sheet | - | - | Sheet rises. | Tick on choosing a figure (this also keeps the note). |
-| Delete all, passphrase, diagnostics, region, paywall | - | - | Sheet rises (all are `DetailSheetFrame`s). | - |
-| Settings pages, Methods | - | - | The page's content is laid down the first time it is opened in a run (`IndexPage`). | - |
-| Onboarding pages | - | - | Each page's content is laid down the first time it is shown (`OnboardingPage`). | - |
-| Onboarding's last page (the first day, UI plan lane 3) | - | - | When the first day's outlook changes the form (checking to a history, reading to read), the title block and the road change as paper (`changesAsPaper`, as Home's verdict); the reading rule's fill follows the backfill unanimated. | - |
-| Landing cards | - | - | Come down 14 pt once per notification; flicked away sideways until answered. | - |
-| Home | - | - | The opening (cold launch only); the Notes rows unfold 35 ms apart and fold in 0.2 s; the verdict's words change as paper; on the scene Home an answer takes their place in a 0.12 s fade. | On the scene Home a selection tick when a part answers a touch. |
-| Every pen-outlined button, tappable row | - | - | - | Stamp press (all button styles). |
+| Screen | Ink | Paper | Feedback |
+|---|---|---|---|
+| Recovery, Energy, You today, Steps | None before "See the numbers". Behind it, the 28-night and the day's chart write as they always have: the wash, the line, its end dot and value (on Steps the dashed projection, its end ring and values), then the margin note and its arrow. | The page rises (`sheetPaper`); "See the numbers" unfolds in place on the paper's fold (`Paper.fold`), and a night's sentence takes the other's place the same way. | A selection tick on choosing a night (You today) or a point of a chart. |
+| Body age | The underline under the number. Behind "See the numbers" the 12-week chart: the weekly line with its end dot and value, and a dashed line for the real age (the hatched band of its range went on 25 December 2026, D-UI-25). | The same. | A selection tick on a point of the chart. |
+| Check-in sheet | - | Sheet rises. | Tick on choosing a feeling or an energy box; success when saved. |
+| Session end sheet | - | Sheet rises. | Tick on choosing a figure (this also keeps the note). |
+| Delete all, passphrase, diagnostics, region, paywall | - | Sheet rises (all are `DetailSheetFrame`s). | - |
+| Settings pages, Methods | - | The page's content is laid down the first time it is opened in a run (`IndexPage`). | - |
+| Onboarding pages | - | Each page's content is laid down the first time it is shown (`OnboardingPage`). | - |
+| Onboarding's last page (the first day, UI plan lane 3) | - | When the first day's outlook changes the form (checking to a history, reading to read), the title block and the road change as paper (`changesAsPaper`, as Home's verdict); the reading rule's fill follows the backfill unanimated. | - |
+| Landing cards | - | Come down 14 pt once per notification; flicked away sideways until answered. | - |
+| Home | - | The opening (cold launch only); the Notes rows unfold 35 ms apart and fold in 0.2 s; the verdict's words change as paper. | - |
+| Every pen-outlined button, tappable row | - | - | Stamp press (all button styles). |
 
-**Left still, and why.** The age on body age's page (and today's age) is an identity, not a measurement coming to rest: a figure that
-climbs from 35 to 38 reads as a claim. The Energy page has nothing the pen draws. The "usual range" number line and the nights-compared
-drawing on the slope page are small figures inside a card whose chart already writes; a second writing on the same screen would
-compete. The segment rating strip on Home's session entry has no haptic: it is replaced by its "Noted" row in the same update as the
-tap, so the view that would carry the feedback is gone. The paywall and settings rows get paper only: nothing there is a drawing or a
-measurement.
+**Left still, and why.** The age on body age's page is an identity, not a measurement coming to rest: a figure that climbs from 35 to 38
+reads as a claim. The road on Recovery, the seven nights on You today and the bar on Steps are pictures of an answer the page gives in
+words over them: they are there with it. The Energy page has nothing the pen draws. The segment rating strip on Home's session entry has
+no haptic: it is replaced by its "Noted" row in the same update as the tap, so the view that would carry the feedback is gone. The
+paywall and settings rows get paper only: nothing there is a drawing or a measurement.
 
 ## Reduce Motion and the still mode
 
 `NotebookMotionMode` has three values, read from the environment (`EnvironmentValues.notebookMotion`):
 
 - **full**: the language as written.
-- **reduced** (Reduce Motion): every movement is replaced by a plain 0.15 s fade or by nothing. Ink is there complete, numbers show
-  their value, an unfold is a fade, a press is the plain highlight the styles always had (nothing scaled or shaded), the landing card is not
-  flicked (the Close button remains), the opening is not played.
+- **reduced** (Reduce Motion): every movement is replaced by a plain 0.15 s fade or by nothing. Ink is there complete, an unfold is a
+  fade, a press is the plain highlight the styles always had (nothing scaled or shaded), the landing card is not flicked (the Close
+  button remains), the opening is not played.
 - **still** (the UI tests' mode, `-DVMotion off`, read inside `#if DEBUG` by `DebugLaunchScreen.pinsMotion`, passed on every
   launch by `LaunchScenario.motionPin`, listed in `tools/check-release-harness.sh`'s needles so a Release build cannot carry it):
   nothing the motion language adds animates, and every view is in its end state **from its first frame**, drawn by the same views
-  as before there was motion. Every primitive tests the mode before it installs anything: `inkWritesOnce`, `settles`, `arrivesOnce`,
+  as before there was motion. Every primitive tests the mode before it installs anything: `inkWritesOnce`, `arrivesOnce`,
   `changesAsPaper`, `paperRow`, `sheetPaper` and `flickedAway` return their content untouched unless the mode is full; `inkStroke`,
-  `inkSetDown`, `inkRevealed` and `SettlingNumber` read an environment whose default is "at rest" and draw the plain stroke, the
-  plain view or the plain text.
+  `inkSetDown` and `inkRevealed` read an environment whose default is "at rest" and draw the plain stroke or the plain view.
 
 ## What the Mac round must check
 
@@ -188,12 +171,11 @@ measurement.
    previous round's (the detail pages, the sheets, Settings, Methods, onboarding, the paywall, Home with Notes open and closed, the
    landing card). Any diff is a bug in a primitive's still path, not an expected change.
 2. Zero-warning App and Widget builds; the full macOS test suite; the Linux-checked `AppPresentationTests` for `NotebookMotion`,
-   `MotionLedger`, `SettlingAmount`, `HomeNotesUnfold` (the opening's length stays under its 1.3 s budget).
+   `MotionLedger`, `HomeNotesUnfold` (the opening's length stays under its 1.3 s budget).
 3. By hand, in full motion, on a device (the first round on which any of this runs; the Linux stubs only type-check it):
-   - a detail page opened for the first time in a run: the ring and underline appear after the number has settled; the chart's
-     line is drawn left to right in about 0.7 s, then dots, projection and the margin note; open it again: nothing moves;
+   - a page opened for the first time in a run, "See the numbers" opened: the chart's line is drawn left to right in about 0.7 s,
+     then dots, projection and the margin note; open it again: nothing moves;
    - scroll a detail page so its chart is below the fold: it waits, and writes when it comes into view;
-   - the settling number never widens, and VoiceOver reads the number at rest;
    - the check-in and session-end sheets rise 8 pt; ticks and the success haptic are felt; Save's success is felt once;
    - Settings pages and onboarding pages lay down once; the landing card comes down and flicks away, and a mostly vertical drag still
      scrolls Home;

@@ -49,14 +49,13 @@ struct WidgetOneNameTests {
         }
     }
 
-    /// The picture does not carry whether the person's usual is still being learned: on such a day Home's cell says "Learning" and the
-    /// widget only that there is no reading.
-    @Test("A dashed road: awaited or without a reading, in the words of Home's cell, its answer and Details' title")
+    /// The picture does not carry whether the person's usual is still being learned: on such a day Details says so and the widget only that
+    /// there is no reading. "Waiting" beside the hill is the widget's own word since Home's row of cells went (D-UI-29); Details' title says
+    /// what is waited for.
+    @Test("A dashed road: awaited or without a reading, in the words of Details' title and of the hill's sentence")
     func dashedRoad() throws {
         for language in CopyLanguage.allCases {
             #expect(WidgetFacts.Rest.nightAwaited.text(language) == (try AppCatalogue.value("home.slope.wait.lastNight", language)))
-            let waiting: String = try AppCatalogue.value("scene.key.waiting", language).lowercased()
-            #expect(WidgetFacts.Picture.recoveryWaiting.text(language).hasSuffix((language == .en ? ": " : "：") + waiting))
             let none: String = WidgetFacts.Picture.noRecovery.text(language)
             #expect(try AppCatalogue.value("scene.answer.hill.none", language).contains(none), "\(none)")
         }
@@ -67,6 +66,16 @@ struct WidgetOneNameTests {
         for (copy, name) in [(WidgetFacts.Rest.easyDayLowRecovery, "low"), (WidgetFacts.Rest.easyDayVeryLowRecovery, "veryLow")] {
             #expect(copy.en.hasPrefix(try AppCatalogue.value("scene.summary.recovery.\(name)", .en)), "\(name)")
             #expect(copy.zhHans.hasPrefix(try AppCatalogue.value("scene.summary.recovery.\(name)", .zhHans)), "\(name)")
+        }
+    }
+
+    /// Until 25 December 2026 the widget said how many per cent below the usual (D-UI-28).
+    @Test("A touch on an easy day after a hard week brings the headline of the page \"Recovery\"")
+    func lowRecovery() throws {
+        for (copy, name) in [(WidgetFacts.Number.lowRecovery, "low"), (WidgetFacts.Number.veryLowRecovery, "veryLow")] {
+            for language in CopyLanguage.allCases {
+                #expect(copy.text(language) == (try AppCatalogue.value("detail.slope.answer.\(name)", language)), "\(name)")
+            }
         }
     }
 
@@ -105,14 +114,4 @@ struct WidgetOneNameTests {
     }
 
     /// The gallery's sample says one of Home's own sentences for a walk. The widget does not link `ActionEngine`, so its source is read.
-    @Test("The gallery's walk is one of Home's sentences, word for word")
-    func sampleWalk() throws {
-        let root = (0..<3).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
-        let file = root.appendingPathComponent("Sources/ActionEngine/ActionConstants+Copy.swift")
-        let source = try String(contentsOf: file, encoding: .utf8)
-        let sample: LocalizedCopy = WidgetFacts.Rest.sampleWalk
-        let english: String = sample.en.replacingOccurrences(of: "{M}", with: "{N}")
-        let chinese: String = sample.zhHans.replacingOccurrences(of: "{M}", with: "{N}")
-        #expect(source.contains("LocalizedCopy(en: \"\(english)\", zhHans: \"\(chinese)\")"), "\(english) / \(chinese)")
-    }
 }

@@ -68,8 +68,8 @@ class Analyze(unittest.TestCase):
         return analyze.analyze(self.shots, WIDTH_PT, rects, 12, self.scratch / out_name)
 
     def test_a_loop_moves_and_a_still_is_still(self):
-        report = self.run_analysis([("motion-test", list(MOVING_PT)), ("prototype", list(STILL_PT))], "out")
-        moving, still = report["widgets"]["motion-test"], report["widgets"]["prototype"]
+        report = self.run_analysis([("touch-test", list(MOVING_PT)), ("prototype", list(STILL_PT))], "out")
+        moving, still = report["widgets"]["touch-test"], report["widgets"]["prototype"]
         self.assertEqual(report["scale"], SCALE)
         self.assertEqual(moving["distinct"], 5)
         self.assertEqual(moving["changes"], 11)
@@ -79,7 +79,7 @@ class Analyze(unittest.TestCase):
         self.assertEqual(still["changes"], 0)
         self.assertEqual(still["verdict"], "still")
         text = (self.scratch / "out" / "report.txt").read_text()
-        self.assertIn("widget motion-test at (6, 30) 20 x 20 pt: 5 distinct picture(s), 11 change(s): MOVES", text)
+        self.assertIn("widget touch-test at (6, 30) 20 x 20 pt: 5 distinct picture(s), 11 change(s): MOVES", text)
         self.assertIn("widget prototype at (34, 30) 20 x 20 pt: 1 distinct picture(s), 0 change(s): STILL", text)
         self.assertEqual(json.loads((self.scratch / "out" / "report.json").read_text())["widgets"]["prototype"]["distinct"], 1)
 
@@ -128,8 +128,8 @@ class Analyze(unittest.TestCase):
             analyze.read_bmp(self.scratch / "not.bmp")
 
     def test_the_sheet_is_a_png_of_every_picture_at_a_pixel_a_point(self):
-        self.run_analysis([("motion-test", list(MOVING_PT))], "sheet")
-        data = (self.scratch / "sheet" / "sheet-motion-test.png").read_bytes()
+        self.run_analysis([("touch-test", list(MOVING_PT))], "sheet")
+        data = (self.scratch / "sheet" / "sheet-touch-test.png").read_bytes()
         self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
         width, height = struct.unpack(">II", data[16:24])
         # 12 pictures of 20 x 20 points, ten to a row, 4 px apart: 10 x 20 + 11 x 4 wide, 2 x 20 + 3 x 4 high.
@@ -238,13 +238,13 @@ class Blanks(unittest.TestCase):
             (shots / "times.json").write_text(json.dumps({"shots": entries}))
         return folder
 
-    def analyse(self, folder, expected=("motion-test",)):
-        return analyze.analyze(folder / "shots", WIDTH_PT, [("motion-test", list(WIDGET_PT))], 12, folder / "out", 0.25,
+    def analyse(self, folder, expected=("touch-test",)):
+        return analyze.analyze(folder / "shots", WIDTH_PT, [("touch-test", list(WIDGET_PT))], 12, folder / "out", 0.25,
                                list(expected))
 
     def test_the_sequence_without_a_gap_passes(self):
         report = self.analyse(self.write(SEQUENCE, "whole"))
-        widget = report["widgets"]["motion-test"]
+        widget = report["widgets"]["touch-test"]
         self.assertEqual(widget["verdict"], "moves")
         self.assertEqual(widget["actions"]["verdict"], "changes action")
         self.assertEqual(widget["actions"]["blank"]["count"], 0, widget["actions"]["blank"])
@@ -257,24 +257,24 @@ class Blanks(unittest.TestCase):
         film = list(SEQUENCE)
         film[15] = (0, 0, 0)                                  # standing, then nothing for one screenshot, then standing
         report = self.analyse(self.write(film, "gap"))
-        widget = report["widgets"]["motion-test"]
+        widget = report["widgets"]["touch-test"]
         self.assertEqual(widget["verdict"], "moves", "the count of pictures alone still says it moves")
         self.assertEqual(widget["actions"]["blank"]["shots"], [15])
         self.assertFalse(report["check"]["passed"])
-        self.assertIn("motion-test: 1 blank screenshot(s), at [15]", report["check"]["problems"])
+        self.assertIn("touch-test: 1 blank screenshot(s), at [15]", report["check"]["problems"])
         self.assertIn("CHECK FAILED", analyze.summary(report).splitlines()[-1])
 
     def test_a_frame_with_far_less_ink_than_the_median_is_blank(self):
         film = list(SEQUENCE)
         film[30] = (2, 3, 0)                                  # a scrap of the figure: a frame half drawn
         report = self.analyse(self.write(film, "scrap"))
-        blank = report["widgets"]["motion-test"]["actions"]["blank"]
+        blank = report["widgets"]["touch-test"]["actions"]["blank"]
         self.assertEqual(blank["shots"], [30], blank)
         self.assertLess(blank["inkAreaPt2"][30], blank["thresholdPt2"])
         self.assertFalse(report["check"]["passed"])
 
     def test_a_widget_the_ui_test_did_not_find_fails(self):
-        report = self.analyse(self.write(SEQUENCE, "missing"), expected=("motion-test", "prototype"))
+        report = self.analyse(self.write(SEQUENCE, "missing"), expected=("touch-test", "prototype"))
         self.assertEqual(report["check"]["problems"], ["prototype: not found by the UI test"])
 
     def test_no_rectangle_at_all_fails(self):
@@ -282,10 +282,25 @@ class Blanks(unittest.TestCase):
         report = analyze.analyze(folder / "shots", WIDTH_PT, [], 12, folder / "out", 0.25)
         self.assertFalse(report["check"]["passed"])
 
-    def test_a_widget_that_never_changes_action_fails(self):
-        walk = [(12 if i % 2 else 7, 20, 0) for i in range(24)]
+    def test_a_walk_alone_passes_and_its_one_action_is_said(self):
+        # Until 26 December 2026 it failed: the motion test had a bare ground behind him, the widget that is filmed now has a coast.
+        walk = [((7, 12, 9)[i % 3], 20, 0) for i in range(24)]
         report = self.analyse(self.write(walk, "walk"))
-        self.assertIn("one action", " ".join(report["check"]["problems"]))
+        self.assertTrue(report["check"]["passed"], report["check"])
+        self.assertIn("0 change(s) of action: ONE ACTION", analyze.summary(report))
+
+    def test_a_widget_that_waits_need_not_move_and_must_be_there(self):
+        still = self.write([(7, 20, 0)] * 12, "still")
+        self.assertEqual(self.analyse(still)["check"]["problems"], ["touch-test: still (1 distinct picture(s))"])
+        rects = [("touch-test", list(WIDGET_PT))]
+        for present, problems in ((["touch-test"], []), (["prototype"], ["prototype: not found by the UI test"])):
+            report = analyze.analyze(still / "shots", WIDTH_PT, rects, 12, still / "out", 0.25, [], present)
+            self.assertEqual(report["check"]["problems"][1:], problems)
+        film = [(7, 20, 0)] * 12
+        film[4] = (0, 0, 0)
+        gap = self.write(film, "still-gap")
+        report = analyze.analyze(gap / "shots", WIDTH_PT, rects, 12, gap / "out", 0.25, [], ["touch-test"])
+        self.assertIn("touch-test: 1 blank screenshot(s), at [4]", report["check"]["problems"])
 
     def test_times_json_gives_the_screenshots_own_times(self):
         times = [round(0.3 * i + (0.05 if i % 3 == 0 else 0), 3) for i in range(len(SEQUENCE))]
@@ -293,7 +308,7 @@ class Blanks(unittest.TestCase):
         self.assertEqual(report["timesS"][1], round(times[1] - times[0], 4))
         self.assertEqual(report["intervalS"], 0.3)
         self.assertEqual(report["spanS"], round(times[-1] - times[0], 2))
-        for at in report["widgets"]["motion-test"]["actions"]["changesAtS"]:
+        for at in report["widgets"]["touch-test"]["actions"]["changesAtS"]:
             self.assertIn(round(at, 2), [round(t - times[0], 2) for t in times])
 
     def test_a_screenshot_without_a_time_is_an_error(self):
@@ -306,8 +321,8 @@ class Blanks(unittest.TestCase):
         film[15] = (0, 0, 0)
         folder = self.write(film, "exit")
         command = [sys.executable, "-I", "-B", str(HERE.parent / "analyze.py"), str(folder / "shots"),
-                   "--screen-width-pt", str(WIDTH_PT), "--rect", "motion-test", *map(str, WIDGET_PT),
-                   "--expect", "motion-test", "--interval", "0.25", "--status-bar-pt", "12", "--out", str(folder / "out")]
+                   "--screen-width-pt", str(WIDTH_PT), "--rect", "touch-test", *map(str, WIDGET_PT),
+                   "--expect", "touch-test", "--interval", "0.25", "--status-bar-pt", "12", "--out", str(folder / "out")]
         failed = subprocess.run(command, capture_output=True, text=True)
         self.assertEqual(failed.returncode, 3, failed.stderr)
         self.assertTrue(failed.stdout.strip().splitlines()[-1].startswith("CHECK FAILED"), failed.stdout)

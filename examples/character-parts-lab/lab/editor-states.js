@@ -336,7 +336,7 @@ function createStatesMode(E, opts) {
     const ox = w / 2, yAt = x => L.y0 - (x - ox) * L.tan;
     const cover = im => { if (!im.complete || !im.naturalWidth) return; const k = Math.max(w / im.naturalWidth, hh / im.naturalHeight); c.drawImage(im, (w - im.naturalWidth * k) / 2, (hh - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); };
     cover(img.sky);
-    const sw = 0.2 * w; if (img.sun.complete && img.sun.naturalWidth) c.drawImage(img.sun, 0.84 * w - sw / 2, 0.2 * hh - sw / 2, sw, sw);
+    const sw = 0.2 * w * 2.8 / 1.9; if (img.sun.complete && img.sun.naturalWidth) c.drawImage(img.sun, 0.84 * w - sw / 2, 0.2 * hh - sw / 2, sw, sw);
     c.save(); c.beginPath(); c.moveTo(-2, yAt(-2)); c.lineTo(w + 2, yAt(w + 2)); c.lineTo(w + 2, hh + 2); c.lineTo(-2, hh + 2); c.closePath(); c.clip(); cover(img.hill); c.restore();
     const seat = scene.player.seat;
     if (seat) drawStone(c, L, { ...seat, x: seat.x - scene.camX }, ox);

@@ -10,7 +10,7 @@ import VitalsCore
 /// 专注会话服务（规格 10.5）：执行 Task 9 状态机 `FocusSessionMachine.reduce` 产出的 effects——落库、Live Activity、本地通知、
 /// reload、成本四量。状态机是真相，服务只做副作用；事件（`focusSession` / `selfRating`）是真相，记录列是副本。
 ///
-/// Live Activity 的 ActivityKit 约束（Task 9 传下）：`end` 之后不能再 `update`，而成本句要等心率桶——所以收尾时先 `update`
+/// Live Activity 的 ActivityKit 约束（Task 9 传下）：`end` 之后不能再 `update`，而结束句要等心率桶——所以收尾时先 `update`
 /// 已结束、无句的内容，`computeCost` 拉桶（失败也回喂空桶）后 `reduce(.costComputed)`，再用带句的内容真 `end`，
 /// `retention` = 到 `dismissLiveActivity(after:)` 的剩余时长（结束 + 15 分钟）。自评在那之后只改记录与事件，Live Activity 不再动。
 /// Live Activity 内容携带未来 3 h 的天气转换（`upcomingWeather`），取自最新场景快照的天气时刻表。
@@ -40,7 +40,7 @@ public actor FocusSessionService {
     private let notifications: any NotificationScheduling
     private let now: @Sendable () -> Date
     private let idGenerator: @Sendable () -> UUID
-    /// 走动通知与 Live Activity 成本句的语言（阶段 5 copy-en）。
+    /// 走动通知与 Live Activity 结束句的语言（阶段 5 copy-en）。
     private let language: CopyLanguage
     /// 今晨状态档 → 节奏（`start(kind:rhythm:)` 没给 `rhythm`、也没有 `planner` 时用；`focusMinutes()` too）。默认规格表；组合根传设置页覆盖后的表
     ///（`ExperimentWiring.rhythmForTier(defaults:)`）。
@@ -71,7 +71,7 @@ public actor FocusSessionService {
     /// 排队等前一个操作结束的会话操作，先来先办。
     private var operationWaiters: [CheckedContinuation<Void, Never>] = []
 
-    /// `language`：走动通知与 Live Activity 成本句的语言（阶段 5 copy-en；没有缺省值，漏传是编译错误）。
+    /// `language`：走动通知与 Live Activity 结束句的语言（阶段 5 copy-en；没有缺省值，漏传是编译错误）。
     public init(
         store: VitalsStore, scene: SceneService, health: HealthKitSource,
         activity: any LiveActivityPresenting, notifications: any NotificationScheduling,
@@ -415,7 +415,7 @@ public actor FocusSessionService {
                 }
             }
         }
-        // 成本放到最后：状态机要求先呈现「已结束、无句」，再回喂成本句（Task 9 传下）。
+        // 成本放到最后：状态机要求先呈现「已结束、无句」，再回喂结束句（Task 9 传下）。
         if let until = costUntil {
             try await computeCost(until: until, at: at, upcoming: upcoming)
         }
@@ -463,7 +463,7 @@ public actor FocusSessionService {
         )
     }
 
-    /// 拉 `[start, until)` 的心率桶（只查心率一列，栅格锚在会话开始）算成本四量；拉桶失败回喂空桶（覆盖 0，只说坐了多久）；
+    /// 拉 `[start, until)` 的心率桶（只查心率一列，栅格锚在会话开始）算成本四量；拉桶失败回喂空桶（覆盖 0，弹层只有结束句、没有数字）；
     /// HR_base 不可得同样按空桶。
     /// 回喂 `.costComputed` 后用带句的内容真 `end` Live Activity。
     private func computeCost(until: Date, at: Date, upcoming: [UpcomingWeather]) async throws {
@@ -478,7 +478,7 @@ public actor FocusSessionService {
                 logger.error("成本四量拉桶失败，按空桶回喂：\(String(describing: error), privacy: .public)")
             }
         } else {
-            logger.notice("HR_base 不可得，成本四量只说坐了多久")
+            logger.notice("HR_base 不可得，成本四量没有心率")
         }
         let cost = FocusCostCalculator.cost(session: state, buckets: buckets, baseline: baseline, until: until)
         let transition = FocusSessionMachine.reduce(
@@ -495,7 +495,7 @@ public actor FocusSessionService {
         }
     }
 
-    /// 成本句到达后才真 `end`（Task 9 传下：ActivityKit `end` 后不能 update）。
+    /// 结束句到达后才真 `end`（Task 9 传下：ActivityKit `end` 后不能 update）。
     private func endActivity(with content: LiveActivityContent, at: Date) async {
         guard let state = current, !activityEnded else { return }
         let retention = max(0, (pendingDismissal ?? at.addingTimeInterval(FocusConstants.endStateRetention)).timeIntervalSince(at))

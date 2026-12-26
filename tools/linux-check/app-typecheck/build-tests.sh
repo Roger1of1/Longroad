@@ -33,10 +33,10 @@ status=0
 # One check: rc, errors and warnings; the bar is zero for each (swiftc exits 0 with warnings).
 report() {  # report <name> <rc> (STARTED: the check's start, in $SECONDS)
     local name=$1 rc=$2 log="$LOG/tests-$1.log" errors warnings
-    errors=$(grep -cE '^(/|<unknown>).*error:' "$log")
-    warnings=$(grep -cE '^(/|<unknown>).*warning:' "$log")
+    errors=$(grep -cE "$DIAG.*error:" "$log")
+    warnings=$(grep -cE "$DIAG.*warning:" "$log")
     echo "-- $name: rc=$rc errors=$errors warnings=$warnings ($((SECONDS - STARTED)) s)"
-    grep -E '^(/|<unknown>).*(error|warning):' "$log" | sort -u | awk 'NR <= 40'
+    grep -E "$DIAG.*(error|warning):" "$log" | sort -u | awk 'NR <= 40'
     if [ "$rc" != 0 ] || [ "$errors" != 0 ] || [ "$warnings" != 0 ]; then status=1; fi
 }
 emit() {  # emit <module> <swiftc arguments...>: API only, for testing

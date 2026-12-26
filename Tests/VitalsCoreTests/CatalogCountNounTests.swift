@@ -12,8 +12,9 @@ struct CatalogCountNounTests {
     static let catalog = "Shared/Localizable.xcstrings"
 
     /// A count placeholder, a space, then a plural noun ("7-night" and "%lld min" are not plural nouns). The placeholder is `%lld`,
-    /// or `%@` for a count formatted at the call site ("%@ steps", "6,240 steps"; outside review A-23, 20 November 2026).
-    static let pattern = #"%(?:\d+\$)?(?:lld|@) (?:nights|weeks|days|hours|minutes|stretches|years|times|answers|walks|sessions|steps)\b"#
+    /// or `%@` for a count formatted at the call site ("%@ steps", "6,240 steps"; outside review A-23, 20 November 2026). The space of
+    /// a length of time is a no-break space (`CatalogLine.duration`, 25 December 2026).
+    static let pattern = #"%(?:\d+\$)?(?:lld|@)[ \u00A0](?:nights|weeks|days|hours|minutes|stretches|years|times|answers|walks|sessions|steps)\b"#
 
     /// Keys whose count is never 1, and why.
     static let neverOne: [String: String] = [
@@ -21,8 +22,10 @@ struct CatalogCountNounTests {
         "detail.bodyAge.chart.title %lld": "ReadoutConstants.bodyAgeChartWeeks (12)",
         "detail.bodyAge.older %lld %lld": "ReadoutText.bodyAgeLine says the .one key (\"%lld year older\") for one",
         "detail.bodyAge.younger %lld %lld": "ReadoutText.bodyAgeLine says the .one key (\"%lld year younger\") for one",
-        "detail.energy.how %lld %@": "SceneConstants.Scene.CurrentEnergy.validity in hours (3)",
-        "detail.gloss.slope %lld": "ReadoutConstants.rollingNights (7)",
+        "detail.energy.how %lld": "SceneConstants.Scene.CurrentEnergy.validity in hours (3)",
+        "detail.figureAge.line.steps %@ %@": "YouPage says it in words alone for one",
+        "detail.road.answer %@": "StepsPage says detail.road.answer.one (\"One step so far\", \"到现在一步\") for one",
+        "detail.road.do.walk.adds %lld %@": "the steps of a walk of 15 to 45 minutes (ActionConstants), a hundred a minute",
         "detail.road.how %lld": "ReadoutConstants.shortSleepHours (6)",
         "detail.road.walk.closer %lld %@ %@": "a walk of 15 to 45 minutes (ActionConstants); the steps are a day's, to the hundred",
         "detail.road.walk.closes %lld %@ %@": "a walk of 15 to 45 minutes (ActionConstants); the steps are a day's, to the hundred",
@@ -35,12 +38,13 @@ struct CatalogCountNounTests {
         "detail.slope.drawing.a11y %lld %lld": "ReadoutConstants.rollingNights (7) and usualWeeks (4)",
         "detail.slope.drawing.weeks %lld": "ReadoutConstants.usualWeeks (4)",
         "detail.slope.how %lld %lld": "ReadoutConstants.rollingNights (7) and usualWeeks (4)",
-        "focus.endSheet.stretches %lld": "SessionFactsRow says focus.endSheet.oneStretch (\"One stretch\", \"一段\") for one",
+        "detail.slope.line.nights %lld": "InsightsConstants.Series.rolling7Days (7)",
+        "focus.endSheet.stretches %lld": "SessionNumbers says focus.endSheet.oneStretch (\"In one stretch\", \"一段\") for one",
         "home.bodyAge.older %lld": "ReadoutText.bodyAgeTitle says the .one key (\"%lld year older\") for one",
         "home.bodyAge.younger %lld": "ReadoutText.bodyAgeTitle says the .one key (\"%lld year younger\") for one",
+        "home.notebook.card.slope %lld": "ReadoutConstants.rollingNights (7)",
         "home.notebook.tab.week %lld": "NotebookWeek.dayCount (7)",
         "home.notebook.week.empty %lld": "NotebookWeek.dayCount (7)",
-        "home.notebook.when.nights %lld": "ReadoutConstants.rollingNights (7)",
         "methods.experiment.options %lld %lld": "the experiment's two option lengths, in minutes, both above 1",
         "methods.experiment.rule %lld %lld": "ExperimentConstants.Analysis.minimumClaimDays (56)",
         "methods.forecastScorecard.note %lld %@": "SceneConstants.Forecast.Calibration.intervalWeeks (4)",
@@ -49,11 +53,6 @@ struct CatalogCountNounTests {
         "onboarding.finale.month.stamp %lld": "EngineParameters.SWC.establishmentWindowCycles (28)",
         "paywall.terms.after %lld": "the trial's length in days (14)",
         "paywall.terms.length %lld": "the trial's length in days (14)",
-        "scene.answer.fact.heart %lld": "InsightsConstants.Series.rolling7Days (7)",
-        "scene.answer.fact.week.above %lld %lld": "InsightsConstants.Series.rolling7Days (7) nights; the first number is a percent",
-        "scene.answer.fact.week.below %lld %lld": "InsightsConstants.Series.rolling7Days (7) nights; the first number is a percent",
-        "scene.answer.fact.week.usual %lld": "InsightsConstants.Series.rolling7Days (7)",
-        "scene.answer.fact.steps %@": "a typical day's steps with a walk of at least 15 minutes in them, to the hundred (SceneDayAdvice)",
     ]
 
     /// Key → English value, for values without plural forms (those with plural forms pass as they are).

@@ -83,7 +83,7 @@
 | 中性观察句 | 第一版不出现 | 预留 | — | — |
 | 系统状态句 | 「需要重新连接 WHOOP」「等待 WHOOP 打分」「等待昨晚的数据」「今晚戴着表睡」 | 今天的判断还没出来，或 WHOOP 需要重连 | 随快照 | — |
 | 「起身走走」通知与分段自评 | 本地通知，带五个自评动作 | 提醒起身，顺手给上一段读书打分 | 会话开始时预约 | 没有通知权限就不出 |
-| 成本句 | 专注结束时的一句话 | 这段专注花了身体多少 | 收尾时算一次 | 只说坐了多久，或「这一段结束了」 |
+| 结束句 (the cost sentence, 成本句, until 25 December 2026, D-UI-28) | 专注结束时的一句话 | 这一场有多长 | 收尾时算一次 | 不到一分钟就没有 |
 | 1–5 自评 | 五张脸（结束、分段自评、打卡、Live Activity 同一套，A3） | 你觉得这一段过得怎么样 | 每场一次 | 不点就不记 |
 | 专注按钮与入口 | 组件上唯一的按钮；app 首页页脚的「Focus 40 min」(the day's own minutes; 「Start focus」 while a workout is recognised) /「End focus」（A1; D-UI-25 item 7） | 开始或结束专注 | 即时 | 按「没有会话」画 |
 | app 屏叠层行 | 首页画下方「今天」一行的优先级 | 先放你要处理的事，再放今天的建议 | 即时 | 空 |
@@ -110,7 +110,7 @@ nearest painted age (the younger of two as near). The widgets draw the same body
 onboarding example keeps the reference.
 
 **In words** (since 25 December 2026, D-UI-25): "Like a kid today", "Your usual self today", "Looking old today", never an age; "a child's day" and its
-two neighbours are gone. Home's cell "Last night" and the card of that name in Details give what the night was; the page You today has the reason, last
+two neighbours are gone. The card "Last night" in Details gives what the night was; the page You today, which opens at a touch on the person, has the reason, last
 night's hours, bedtime and sleeping heart rate and the day before's steps beside the usual, the last seven days as heads, each with its day and its
 reason, and one method sentence. VoiceOver adds "like a kid" (像个小孩) after the spirit.
 
@@ -1821,7 +1821,7 @@ their angle, where 18° from edge to edge would cross most of its height.
   - 页边栏：此刻姿势的小人 44×56，墨色，只有姿势（生成器出的记号 `figure-pose-read / walk / run / stand`：坐在石头上读书、走、戴头巾跑、站着等评分；画师的人设出来后只换资产）。没有坡、体型与精神头。
   - 第一行左边：小型大写的标签——专注中、起身走走、在运动、专注结束。英文为 Focusing、Walk break、Exercising、Focus ended（读段到 2026-12-25 为止叫「在读书」/ Reading，D-UI-25）。
   - 第一行右边：下一次天色转变，笔记本的天气记号（晴、多云、雨，墨色，不是多色符号）+ 次一档墨的词 + Reddit Mono 的钟点，如「15:30 转雨」。英文为「Rain at 3:30 PM」「Clearing at」「Clouds at」，词在钟点前。
-  - 标签下那一句，此刻该做什么，无数字：专注到这一页写满、站起来走一走、你停下它就自己结束（与 app 首页会话条目的那一句同字，`WidgetCopyTests` 对着目录钉住）。收尾时是成本句（小一号，最多两行）；成本句未到而在等自评时是那一问「这一场过得怎么样？」（读屏藏掉这一句，只在评分的脸那一组上读一次）；都没有就只有标签。
+  - 标签下那一句，此刻该做什么，无数字：专注到这一页写满、站起来走一走、你停下它就自己结束（与 app 首页会话条目的那一句同字，`WidgetCopyTests` 对着目录钉住）。收尾时是结束句（小一号，最多两行）；没有结束句而在等自评时是那一问「这一场过得怎么样？」（读屏藏掉这一句，只在评分的脸那一组上读一次）；都没有就只有标签。
   - 最下面：一条系统进度条，读段、走动段一律正计时、随时间填满（`countsDown: false`，不出数字，A2）；运动会话没有。读书会话的走动段在进度条下另放五张分段自评的脸（`RateSegmentIntent`）；收尾等自评时换成五张评分的脸（`RateFocusIntent`）。两组都是 `RatingFigureStrip` 的紧凑排法（脸 34×44、格高 56，词只给读屏），一次性控件，收尾后不出「已记下」（D-UI-10 第 16 条）。
   - 字号封顶 xLarge：锁屏那一条的高度由系统封顶 160 pt，超出从底下截掉，而底下是评分的脸。
 - **灵动岛展开态**：与锁屏同样四部分——左上姿势小人（40×51）、中间标签与那一句、右上竖排的天色、底下进度条或评分的脸（`.island` 排法，脸 30×39、格高 44）。岛永远是黑底，墨按深色外观取（粉笔色）。底下放评分的脸时不写标签那一行。字号同样封顶 xLarge。
@@ -1829,7 +1829,7 @@ their angle, where 18° from edge to edge would cross most of its height.
 - **最小态**：姿势小人。
 - 点任何地方都进 app 屏。会话结束后不显示天气。
 
-**代表什么**：专注进行到哪一段；接下来 3 小时内精神「天气」会不会变、几点变；收尾时这段花了身体多少，并让你给自己打分。这是唯一带时刻的天气表达。钟点不算度量数字。
+**代表什么**：专注进行到哪一段；接下来 3 小时内精神「天气」会不会变、几点变；收尾时这一场有多长，并让你给自己打分。这是唯一带时刻的天气表达。钟点不算度量数字。
 
 **白话算法**：专注一开始，就把「这一段」和「下一段」交给系统，到点系统自己换画面。顺带写上接下来三小时内天气什么时候会变，显示最近的那一个。
 
@@ -1837,7 +1837,7 @@ their angle, where 18° from edge to edge would cross most of its height.
 - **内容状态**：current 段、next 段、staleDate = current 段终点、posture、isEnded、costSentence、awaitingRating、upcomingWeather。
 - **isStale**：视图在 isStale 时自己改画 next 段的姿态和进度（读段过期 → 走动，走动过期 → 下一个读段），不需要 app 醒来。它只往后看一段，再往后要等 app 更新内容。
 - 运动会话是单段，到 4 h，没有计时。
-- **收尾**：posture = standing，awaitingRating = 尚未自评。先 update 一次不带句子的内容；成本句算出后，带上句子执行 end；结束 + 15 分钟后撤下。
+- **收尾**：posture = standing，awaitingRating = 尚未自评。先 update 一次不带句子的内容；结束句算出后，带上句子执行 end；结束 + 15 分钟后撤下。
 - **upcomingWeather**：
   - FocusSessionService.upcomingWeather(at:) 读最新场景快照。读不到或 emptySky 时为空；否则取 weatherTimeline 里 now < at ≤ now + 3 h 的转换（forecastWindow 固定，不校准）。
   - 这份列表随 LiveActivityContent 下发，时机有：会话开始、结束、checkTimeout（前台、后台、每次场景刷新之后各跑一次）、运动会话自动收尾。内容相同就不更新。
@@ -1848,7 +1848,7 @@ their angle, where 18° from edge to edge would cross most of its height.
 
 **更新节奏**：开始时呈现。每次场景刷新顺带的兜底检查会刷新一次内容（按 == 去重）。收尾一次。
 
-**缺数据**：快照读不到或天空空白 → 不显示天气；3 小时内没有转换 → 不显示；成本句还没算出 → 标签「专注结束」，等自评时下面是那一问，不等就只有标签。
+**缺数据**：快照读不到或天空空白 → 不显示天气；3 小时内没有转换 → 不显示；结束句还没算出，或不到一分钟 → 标签「专注结束」，等自评时下面是那一问，不等就只有标签。
 
 **代码位置**：`Widget/LiveActivity/FocusLiveActivity.swift:20`、`:31`；`Widget/LiveActivity/FocusActivityLockScreenView.swift:12`、`:38`；`Widget/LiveActivity/FocusActivityDetail.swift:10`；`Widget/LiveActivity/FocusIslandRegions.swift:32`；`Widget/LiveActivity/FocusPoseMark.swift:9`；`Widget/LiveActivity/FocusCompactTrailing.swift:8`；`Widget/LiveActivity/UpcomingWeatherLabel.swift:11`；`Shared/Notebook/RatingFigureStrip.swift:21`；`Sources/WidgetCore/FocusActivityPresentation.swift:49`、`:91`、`:116`、`:133`；`Sources/WidgetCore/FocusActivityWeather.swift:17`、`:26`；`Sources/WidgetCore/WidgetCopy.swift:40`；`Sources/FocusSession/LiveActivityContentBuilder.swift:9`；`Sources/FocusSession/UpcomingWeather.swift:6`；`Sources/FocusSession/FocusConstants.swift:35`；`Sources/AppCore/FocusSessionService.swift:204`、`:397`、`:457`；`Sources/SceneEngine/SceneConstants+Forecast.swift:115`
 
@@ -2193,38 +2193,40 @@ their angle, where 18° from edge to edge would cross most of its height.
 
 **规格与代码不一致**：（已结清：app 内走动段的自评在首页的会话条目里，五个评分小人，`App/Focus/WalkBreakRating.swift`；Live Activity 走动段的分段自评按钮见 R-P6-11。）
 
-#### 专注结束的成本句
+#### 专注结束的那一句
 
-**画面上**：一次性出现的一句话，不留在场景上。
-- app 内：结束弹层，title3 粗体，privacySensitive；句子为空时显示「这一段结束了」。
-- Live Activity：收尾时标签「专注结束」下面那一句；还没算出时，等自评就问「这一场过得怎么样？」，不等就只有标签。
-- 示例：「坐了 95 分钟，心率略高，起身后落得快」。
+Since 25 December 2026 (D-UI-28, `docs/plans/2026-12-25-coast-and-pages.md` section 4.8; FocusSession 3.3.0) it says only how long the session was. Until then it was the cost sentence (成本句), "Sat 95 min, HR a bit high, fast drop after walks".
 
-**代表什么**：这段专注花了身体多少：坐了多久、心率比平时高多少或是否一路往上、起身后心率回落得快不快。不给专注打分。
+**画面上**：一次性出现的一句话，不留在场景上；三处同一句。
+- app 内：结束弹层卡片的第一行（`.cardHeadline`）；不到一分钟没有这一句，卡片从那一问开始。心率的数字在卡片下面收着的「See the numbers」里。
+- Live Activity：收尾时标签「专注结束」下面那一句（里面没有心率，锁屏不遮）；没有时，等自评就问「这一场过得怎么样？」，不等就只有标签。
+- 快捷指令的回话：只有这一句；没有时是「专注结束」。
+- 示例：「专注了 1 小时 35 分」/ "You focused for 1h 35m"，「运动了 45 分钟」/ "You worked out for 45 min"。
 
-**白话算法**：最多三段：坐了多久；心率比你平时高多少（如果一路在涨，就改说「一路往上」）；每次起身走动后，心率多快回到平常。手表数据太少时，只说坐了多久。
+**代表什么**：这一场有多长。不给专注打分。
+
+**白话算法**：读书说读了多久，走动不算在里面；运动说从开始到结束多久。
 
 **精确算法**：
+- 结束句：读书取 ①，运动取起止之差，都四舍五入到整分钟；不满 60 分钟写分钟，满了写小时与分钟。
+- 四个量照旧算、照旧存（`FocusCost`，随记录与导出）；「See the numbers」读 ①、②、④。
 - 会话窗 = [start, min(结束, 兜底))。取起点落在窗内的 5 分钟心率桶，只查心率一列，栅格从会话开始起算。HR_base 和活动识别用的是同一个。
-- ① 坐了多久 = 已发生读段的时长之和，四舍五入到分钟 →「坐了 N 分钟」。为 0 时不说。
-- ② 高多少 = 有心率桶的均值 − HR_base：≤ 5 →「心率跟平时一样」；(5, 15] →「心率略高」；> 15 →「心率高不少」。
-- ③ 一路往上 = 有心率桶对时间的最小二乘斜率（要 ≥ 3 桶）> +2 bpm / 10 分钟 →「心率一路往上」。成立时替代 ②。
+- ① 专注了多久 = 已发生读段的时长之和，四舍五入到分钟。
+- ② 高多少 = 有心率桶的均值 − HR_base：≤ 5 →「和平常差不多」；> 5 →「比平常高」。
+- ③ 一路往上 = 有心率桶对时间的最小二乘斜率（要 ≥ 3 桶），每 10 分钟多少 bpm。只存，不说。
 - ④ 回落：
   - 对每个在截止前完整走完的走动段，在段终点到下一个走动段起点（或截止）之间，找第一个均值 ≤ base + 5 的桶，取它的起点 − 段终点（5 分钟粒度）。
   - 没回落、但已观察 > 10 分钟 → 用最后一个有心率桶的终点作为下界（判为慢）。
-  - 多段取均值：≤ 5 →「起身后落得快」；(5, 10] →「起身后一般」；> 10 →「起身后落得慢」。
-- 心率覆盖（有心率桶 / 会话桶）< 60% → 只说 ①。
-- 拼接顺序：①，② 或 ③，④。超过上限时从尾段丢；上限是中文 20 字、英文 40 个字母和数字，标点和空格不算。
+  - 多段取均值：≤ 5 →「5 分钟以内」；(5, 10] → 几分钟；> 10 →「几分钟以上」。
+- 心率覆盖（有心率桶 / 会话桶）< 60% → 不说心率，也就没有「See the numbers」。
 - 运动会话没有 ① 和 ④。
 - 时钟检查要收尾而设备锁定 → 推迟到解锁。本人结束、HealthKit 锻炼交付收尾不推迟；这时如果 HR_base 需要现算而撞上锁屏，按不可得处理。
 
 **更新节奏**：收尾时算一次，之后不再重算。
 
-**缺数据**：HR_base 不可得或拉桶失败 → 空桶 → 只说坐了多久。什么都说不出（例如覆盖不足的运动会话）→ 空串 → 弹层显示「这一段结束了」，Live Activity 只有标签「专注结束」（等自评时下面是那一问）。
+**缺数据**：HR_base 不可得或拉桶失败 → 空桶 → 那一句照说，没有「See the numbers」。不到一分钟 → 空串 → 弹层从那一问开始，Live Activity 只有标签「专注结束」（等自评时下面是那一问）。
 
-**代码位置**：`Sources/FocusSession/FocusCostCalculator.swift:12`、`:42`、`:59`、`:85`；`Sources/FocusSession/FocusConstants.swift:56`；`Sources/AppCore/FocusSessionService.swift:200`、`:405`；`App/Screens/SessionEndSheet.swift:14`；`Sources/WidgetCore/FocusActivityPresentation.swift:116`
-
-**规格与代码不一致**：规格把「是否一路往上」列为和「高多少」并列的量（不成立时不说）。代码在它成立时，用它替换「高多少」那一段。
+**代码位置**：`Sources/FocusSession/FocusCostCalculator.swift`；`Sources/FocusSession/FocusConstants.swift`；`Sources/AppCore/Focus/SessionEndSummary.swift`；`Sources/AppPresentation/Focus/SessionEndFacts.swift`；`App/Focus/SessionEndSheet.swift`、`SessionNumbers.swift`；`Sources/WidgetCore/FocusActivityPresentation.swift`
 
 #### 1–5 自评
 
@@ -2237,7 +2239,7 @@ their angle, where 18° from edge to edge would cross most of its height.
 **白话算法**：专注结束时点一张脸表示感觉，点一次就记下。
 
 **精确算法**：
-- 取值 1…5。默认开，设置里可以关；关了以后弹层只有成本句和「好」。
+- 取值 1…5。默认开，设置里可以关；关了以后弹层只有结束句和「好」。
 - 以第一次点击为准，状态机忽略第二次。
 - Live Activity 收尾保留 15 分钟。app 在保留期内，对没评也没跳过的会话补弹一次；跳过会记进 App Group。
 - The Live Activity's five faces name their session (`RateFocusIntent.sessionID`): a tap is written only if that session is still the current one, so an old card cannot rate a newer session. A button without a session (from an older build) is dropped. Starting a session ends every other Longroad Live Activity at once.
@@ -2246,7 +2248,7 @@ their angle, where 18° from edge to edge would cross most of its height.
 
 **更新节奏**：每场会话结束时一次。
 
-**缺数据**：不点 → 不记，不影响成本句的四个量。
+**缺数据**：不点 → 不记，不影响会话的四个量。
 
 **代码位置**：`App/Focus/SessionEndSheet.swift`；`App/Focus/WalkBreakRating.swift`；`App/Screens/CheckInSheet.swift`；`Sources/SceneRendering/SceneVocabulary.swift:121`；`Widget/LiveActivity/RatingButtonsView.swift:10`；`Shared/Notebook/RatingFigureStrip.swift:21`；`Sources/FocusSession/SelfRating.swift:1`；`Sources/AppCore/SessionEndSummary.swift:36`；`Sources/AppCore/ForecastLabelRecorder.swift:30`；`Sources/AppCore/FocusSessionService.swift:170`
 
@@ -2260,7 +2262,7 @@ their angle, where 18° from edge to edge would cross most of its height.
   - systemMedium 是图标 +「开始专注」或「结束专注」。
   - 锁屏家族、占位（快照过期的占位除外）、锁定时没有按钮。
 - **app 屏**（Field Notebook，A1）：首页页脚一颗「Focus 40 min」(the minutes of the stretch it starts, with a timer for its mark; 「Start focus」 while a workout is recognised; D-UI-25 item 7)，按下即开始（没有取消窗），类型与组件的按钮同一条规则；会话中同一颗按钮原地变
-  「End focus」，结束后弹出成本句和自评。画上没有手势，也没有读屏的自定义动作（按钮本身就是读屏的入口）。
+  「End focus」，结束后弹出结束句和自评。画上没有手势，也没有读屏的自定义动作（按钮本身就是读屏的入口）。
 - **快捷指令**：Start Reading Focus、Start Exercise Focus、End Focus 三条。
 
 **代表什么**：开始或结束一段专注。

@@ -2,13 +2,15 @@
 the Swift so the review renders are the app's picture.
 
 It mirrors, value for value:
-- `SceneLayoutMetrics` (`METRICS`, `FULL_SCREEN`, `FIGURE_HEIGHT`, `FIGURE_HEADROOM`, the projection's lift, the focus track's
-  lengths);
+- `SceneLayoutMetrics` (`METRICS`, `LIVING`, `FULL_SCREEN`, `CLOSE_UP`, `FIGURE_HEIGHT`, `FIGURE_HEADROOM`, the projection's lift, the
+  focus track's lengths);
 - `PlaceholderLayout` (`Layout`): the road at its tier's angle inside the scene's rect (flatter in the flat Lock Screen family),
   shortened at that angle where the drawn figure would not fit under the top margin; the ground line, one straight line through
   the road from the canvas's left edge to its right edge (`ground_y`, 25 December 2026, D-UI-26); the ground point at u; the
   weather place, clear of the line and mirrored once the figure has passed the middle (`weather_place`); and, for the scene Home
-  (product v3, 13 November 2026), the picture over the whole screen (`composition="fullScreen"`, `SceneLayoutMetrics.FullScreen`);
+  (product v3, 13 November 2026), the picture over the whole screen (`composition="fullScreen"`, `SceneLayoutMetrics.FullScreen`),
+  the close-ups at the top of the pages behind it (`composition="closeRoad"` and its neighbours, `SceneLayoutMetrics.closeUp`), and
+  the Home Screen widget in which he lives (`composition="living"`, 26 December 2026);
 - `WatercolorSky` (`sky_pieces`): which pieces a weather's sky is painted with and where each sheet is drawn;
 - `FigureGroundShadow` (`shadow_cover`, `shadow_pool`, `shadow_lit`): the pool of ground pigment under the figure, from the
   pose's contact with the ground and the light.
@@ -37,13 +39,36 @@ METRICS = {
     "appScreen": dict(slopeStartX=0.267, slopeEndX=0.733, baselineY=0.82, topMarginY=0.12, figureSize=0.345,
                       weatherCenterX=0.84, weatherCenterY=0.12, weatherSize=0.185, figureCenterX=0.5, figureCenterY=0.5),
 }
+# SceneLayoutMetrics.living(_:): the small and the medium widget in which he lives (`composition="living"`, 26 December 2026).
+LIVING = {
+    "systemSmall": dict(slopeStartX=0.247, slopeEndX=0.405, baselineY=0.86, topMarginY=0.10, figureSize=0.401,
+                        weatherCenterX=0.765, weatherCenterY=0.23, weatherSize=0.165, figureCenterX=0.5, figureCenterY=0.5),
+    "systemMedium": dict(slopeStartX=0.115, slopeEndX=0.78, baselineY=0.86, topMarginY=0.10, figureSize=0.401,
+                         weatherCenterX=0.82, weatherCenterY=0.26, weatherSize=0.19, figureCenterX=0.5, figureCenterY=0.5),
+}
+# `LivingSky`: the room each piece of the sky keeps from the grass along the path (the light, the fair cloud, the rain cloud, the rain): how
+# far its paint reaches toward the picture's middle, toward its edge and under the piece's place, how round its lower corners are (all in
+# weather sizes), and its air over the grass (pt); and how high the grass stands over the line (x the child's height).
+LIVING_ROOMS = ((0.893, 0.893, 0.893, 0.893, 3), (0.86, 1.28, 0.73, 0.33, 3), (0.91, 1.33, 0.33, 0, 3), (0.70, 0.77, 0.82, 0, 0))
+LIVING_GRASS = 0.176
+LIVING_ARM = 1.56              # `livingArm`: how far over his ground point a raised arm reaches (x the child's height)
 # SceneLayoutMetrics.FullScreen: the scene Home's picture over the whole screen (fractions of the screen's width and height). Since
-# SceneRendering 3.27.0 (21 November 2026) the road's low end is at 0.75 (0.707 before) and keeps `groundRoom` pt over the foot's
-# top, which follows from the screen's bottom safe-area inset and fixed metrics (`foot_top`).
-FULL_SCREEN = dict(groundY=0.75, roadStartX=86.0 / 402, roadEndX=316.0 / 402, childHeight=196.0 / 874, childHeightOfWidth=196.0 / 402,
-                   weatherX=0.79, weatherY=0.364, sunWidthOfWidth=92.0 / 402, topClearY=0.29, sideMargin=16.0, bottomFree=150.0,
-                   groundRoom=112.0, footReach=78.0, footInsetOverlap=6.0,
+# SceneRendering 3.27.0 (21 November 2026) the road's low end keeps `groundRoom` pt over the foot's top, which follows from the screen's
+# bottom safe-area inset and fixed metrics (`foot_top`). On 26 December 2026 (D-UI-30) the child grew from 196 to 220 pt on an 874-pt
+# screen, the road's low end went from 0.75 to 0.765 and the sky's piece from 0.364 to 0.32.
+FULL_SCREEN = dict(groundY=0.765, roadStartX=86.0 / 402, roadEndX=316.0 / 402, childHeight=220.0 / 874, childHeightOfWidth=220.0 / 402,
+                   weatherX=0.79, weatherY=0.32, sunWidthOfWidth=92.0 / 402, topClearY=0.29, skyTopY=0.25, sideMargin=16.0,
+                   bottomFree=150.0, groundRoom=99.0, footReach=78.0, footInsetOverlap=6.0,
                    reachAhead=0.62, reachBehind=0.47, headroom=1.49, sideChangeX=0.48)
+
+# SceneLayoutMetrics.CloseUp (D-UI-28, 25 December 2026): the top of a page, 196 pt high across a sheet 402 pt wide (x scales with the
+# width, the heights stay): the child's height, where he stands and how low the ground is there, by composition; the road's by slope, in
+# degrees. The sky's piece, its middle's height and its size, stands in the sky's own close-up only.
+CLOSE_UP_HEIGHT, CLOSE_UP_WIDTH = 196.0, 402.0
+CLOSE_UP = dict(closeRoad={-6.0: (104, 112, 138), 0.0: (104, 112, 152), 11.0: (104, 112, 168), 18.0: (104, 92, 176)},
+                closeChild=(196, 196, 226), closeMiddle=(196, 196, 262), closeOld=(196, 196, 252), closeSeated=(170, 186, 186),
+                closeSky=(112, 201, 268))
+CLOSE_UP_PIECE = dict(closeSky=(84.0, 38.0))
 
 
 def foot_top(height: float, bottom_inset: float) -> float:
@@ -58,10 +83,6 @@ TRACK_OFFSET = 0.16            # SceneLayoutMetrics.trackOffsetFraction (x the f
 WEATHER_GROUND_CLEARANCE = 0.95  # SceneLayoutMetrics.weatherGroundClearance (x the weather size): the sky's piece over the ground line
 WEATHER_GROUND_GAP = 4.0       # SceneLayoutMetrics.weatherGroundGap (pt)
 HILL_TOP_ROOM = 24.0           # PlaceholderLayout.hillTop: the full-screen hill's wash begins this far over the line's high end (pt)
-# SceneLineBand: the band of sky the Home Screen widgets' one line of words stands in, by family: its top and bottom as shares of
-# the picture's height, the room at the left and right edge and the words' size in points.
-LINE_BAND = dict(systemSmall=dict(top=10 / 170, bottom=28 / 170, inset=10.0, textSize=14.0),
-                 systemMedium=dict(top=10 / 170, bottom=30 / 170, inset=10.0, textSize=16.0))
 
 # The app screen until 10 November 2026: a figure 26 % of Home's frame tall on a ground line at 0.70, the top's room measured
 # from the figure box, the weather place fixed. Only for before-and-after renders.
@@ -91,17 +112,19 @@ TOUR_FRAME = (386, 204)
 SCENE_INSETS = (22, 16, 16, 16)
 
 
-# WatercolorSky: the pieces' widths and places, as multiples of the layout's weather size, and each art's sheet (px).
-SUN_WIDTH = 1.9
-CLOUDY_CLOUD_WIDTH = 1.5
-CLOUDY_CLOUD_OFFSET = (0.42, 0.18)
-RAIN_CLOUD_WIDTH = 1.8
-RAIN_WIDTH = 1.3
-RAIN_OFFSET = (-0.05, 0.62)
-LIGHT_REACH = 0.47             # how far the sun's or the moon's paint reaches from its sheet's middle, x the sheet's width
-SHEET = dict(sun=(360, 360), moon=(360, 360), cloud=(420, 260), rain=(360, 220))
-# SkyPiece.Art.paint: the part of each sheet that holds all its paint (x, y, width, height, as shares of the sheet).
-PAINT = dict(sun=(0, 0, 1, 1), moon=(0, 0, 1, 1), cloud=(0.10, 0.10, 0.83, 0.84), rain=(0.10, 0.10, 0.74, 0.63))
+# WatercolorSky: the pieces' widths and places, as multiples of the layout's weather size (an offset's first number is on the
+# piece's own side of the picture), and each art's sheet (px).
+SUN_WIDTH = 1.9                # the sun as the picture counts it: its disc and the light one sees round it
+LIGHT_REACH = 0.47             # how far that light, or the moon's, reaches from its middle, x SUN_WIDTH
+LIGHT_SHEET = 2.8              # the sheet of both, on which the light runs out
+CLOUDY_CLOUD_WIDTH, CLOUDY_CLOUD_OFFSET = 2.66, (0.21, 0.22)
+RAIN_CLOUD_WIDTH, RAIN_CLOUD_OFFSET = 2.76, (0.162, -0.202)
+RAIN_WIDTH, RAIN_OFFSET = 2.1, (0, 0.57)
+SHEET = dict(sun=(404, 404), moon=(404, 404), cloud=(383, 181), raincloud=(397, 196), rain=(302, 147))
+# SkyPiece.Art.paint: the part of each sheet that holds the paint one sees (x, y, width, height, as shares of the sheet).
+_LIT = SUN_WIDTH / LIGHT_SHEET
+PAINT = dict(sun=((1 - _LIT) / 2, (1 - _LIT) / 2, _LIT, _LIT), moon=((1 - _LIT) / 2, (1 - _LIT) / 2, _LIT, _LIT),
+             cloud=(0.10, 0.16, 0.80, 0.745), raincloud=(0.118, 0.105, 0.802, 0.785), rain=(0.17, 0.10, 0.695, 0.64))
 
 
 def road_span(nominal: float, available_rise: float, tangent: float) -> float:
@@ -127,11 +150,16 @@ class Layout:
         if canvas == "appScreen" and composition == "fullScreen":
             self._full_screen(size, slope_degrees, bottom_inset)
             return
+        if canvas == "appScreen" and composition in CLOSE_UP:
+            self._close_up(composition, size, slope_degrees, insets)
+            return
         top, leading, bottom, trailing = insets
         whole = (max(size[0], 0), max(size[1], 0))
         x0, y0 = leading, top
         width, height = max(whole[0] - leading - trailing, 0), max(whole[1] - top - bottom, 0)
-        m = PICTURE_1 if picture == 1 and canvas == "appScreen" else PICTURE_2A if picture == 3 and canvas == "appScreen" else METRICS[canvas]
+        lives = composition == "living" and canvas in LIVING
+        m = (LIVING[canvas] if lives else PICTURE_1 if picture == 1 and canvas == "appScreen"
+             else PICTURE_2A if picture == 3 and canvas == "appScreen" else METRICS[canvas])
         short = min(width, height)
         drawn_degrees = slope_degrees * m.get("slopeScale", 1.0)
         radians = math.radians(drawn_degrees)
@@ -142,14 +170,15 @@ class Layout:
         baseline = height * m["baselineY"]
         nominal = max(end_x - start_x, 0)
         room = figure if picture == 1 else drawn * (1.08 if picture == 3 else FIGURE_HEADROOM)
-        rise = max(baseline - height * m["topMarginY"] - room, 0)
+        # In the living widget an arm raised over his head stays in the picture too, at the end of the steepest road as well.
+        rise = max(baseline - max(height * m["topMarginY"] + room, drawn * LIVING_ARM if lives else 0), 0)
         # The road is as long as the tier's own angle allows, also where the family draws it flatter.
         span = road_span(nominal, rise, math.tan(math.radians(slope_degrees)))
         start_rise, end_rise = end_rises(span, math.tan(radians))
 
         self.size = whole
         self.canvas = canvas
-        self.composition = "framed"
+        self.composition = "living" if lives else "framed"
         self.picture = picture
         self.rect = (x0, y0, width, height)
         self.slope_degrees = drawn_degrees
@@ -184,7 +213,7 @@ class Layout:
         tangent = math.tan(radians)
         span = road_span(nominal, rise, tangent)
         start_rise, end_rise = end_rises(span, tangent)
-        reach_up = (f["weatherY"] - f["topClearY"]) * height
+        reach_up = (f["weatherY"] - f["skyTopY"]) * height
         sun = min(f["sunWidthOfWidth"] * width, 2 * reach_up)
 
         self.size = (width, height)
@@ -209,6 +238,41 @@ class Layout:
         self.figure_from = share(walk_from)
         self.figure_to = max(share(walk_to), self.figure_from)
 
+    def _close_up(self, composition: str, size, slope_degrees: float, insets) -> None:
+        """`PlaceholderLayout(closeUp:composition:size:slope:insets:)`: a page's header. `insets` in points, as everywhere here."""
+        numbers = CLOSE_UP[composition]
+        child, x, ground = numbers[slope_degrees] if isinstance(numbers, dict) else numbers
+        piece = CLOSE_UP_PIECE.get(composition)
+        width, height = max(size[0], 0), max(size[1], 0)
+        drawn = 0.0 if piece else slope_degrees
+        radians = math.radians(drawn)
+        foot = (x * width / CLOSE_UP_WIDTH, float(ground))
+        rise = width / 2 * math.tan(radians)
+        middle = insets[1] + max(width - insets[1] - insets[3], 0) / 2
+
+        self.size = (width, height)
+        self.canvas = "appScreen"
+        self.composition = composition
+        self.picture = 2
+        self.rect = (0, 0, width, height)
+        self.slope_degrees = drawn
+        self.slope_radians = radians
+        self.ground_start = (foot[0] - width / 2, foot[1] + rise)
+        self.ground_end = (foot[0] + width / 2, foot[1] - rise)
+        self.figure_size = child / FIGURE_HEIGHT
+        self.figure_height = float(child)
+        self.scene_mid_x = middle
+        self.side_change_x = float("inf")
+        self.weather_center = (middle, piece[0] if piece else 0.0)
+        self.weather_size = piece[1] if piece else 0.0
+        self.figure_center = (width / 2, height / 2)
+        self.figure_from = self.figure_to = 0.5
+
+    @property
+    def shows_sky_piece(self) -> bool:
+        """`showsSkyPiece`: the close-ups of the road and of him have none."""
+        return self.weather_size > 0
+
     @property
     def shows_ground(self) -> bool:
         return self.canvas != "accessoryCircular"
@@ -229,17 +293,31 @@ class Layout:
     def weather_place_on(self, side: int):
         """`weatherPlace(side:)`: the weather place on `side`, moved along the sky where the ground line would come too near."""
         own = 2 * self.scene_mid_x - self.weather_center[0] if side < 0 else self.weather_center[0]
-        return (self._clear_of_the_ground(own), self.weather_center[1]), side
+        return (self._clear_of_the_ground(own, side), self.weather_center[1]), side
 
-    def _clear_of_the_ground(self, x: float) -> float:
-        """`clearOfTheGround(_:)`: x, or where the line comes nearer to a piece centred there than its clearance (at right angles
+    def _clear_of_the_ground(self, x: float, side: int) -> float:
+        """`clearOfTheGround(_:side:)`: x, or where the line comes nearer to a piece centred there than its clearance (at right angles
         to the line), the x toward the line's low side where it is just that far away."""
         gradient = self.figure_shear
         if gradient == 0 or self.picture != 2:
             return x
+        if self.composition == "living":
+            return self._clear_of_the_grass(x, side, gradient)
         under = (WEATHER_GROUND_CLEARANCE * self.weather_size + WEATHER_GROUND_GAP) / math.cos(self.slope_radians)
         limit = self.ground_start[0] + (self.weather_center[1] + under - self.ground_start[1]) / gradient
         return min(x, limit) if gradient < 0 else max(x, limit)
+
+    def _clear_of_the_grass(self, x: float, side: int, gradient: float) -> float:
+        """`clearOfTheGrass(_:side:gradient:)`: the same in the living widget, where grass stands along the path and the clouds are wide:
+        the x at which the last of the sky's rooms on this side just clears the grass."""
+        climbs, place = gradient < 0, x
+        for inward, outward, foot, corner, air in LIVING_ROOMS:
+            along = ((outward if climbs == (side > 0) else inward) - corner) * self.weather_size
+            down = self.weather_center[1] + (foot - corner) * self.weather_size
+            under = (corner * self.weather_size + air) / math.cos(self.slope_radians)
+            limit = self.ground_start[0] + (down + under + LIVING_GRASS * self.figure_height - self.ground_start[1]) / gradient
+            place = min(place, limit - along) if climbs else max(place, limit + along)
+        return place
 
     @property
     def figure_shear(self) -> float:
@@ -272,10 +350,11 @@ class Layout:
 
     @property
     def hill_top(self) -> float:
-        """`hillTop`: where the hill's wash begins: 0, or in the full-screen composition a little over the line's highest point."""
-        if self.composition != "fullScreen":
+        """`hillTop`: where the hill's wash begins: 0, or in the full-screen composition and the close-ups a little over the line's highest
+        point, never under the picture's foot."""
+        if self.composition in ("framed", "living"):
             return 0.0
-        return max(min(y for _, y in self.ground_polyline) - HILL_TOP_ROOM, 0.0)
+        return min(max(min(y for _, y in self.ground_polyline) - HILL_TOP_ROOM, 0.0), self.size[1])
 
     @property
     def slope_direction(self):
@@ -302,25 +381,45 @@ def home_layout(slope: str | float = "gentle", picture: int = 2) -> Layout:
     return Layout(HOME_FRAME, "appScreen", degrees, SCENE_INSETS, picture)
 
 
-def sky_piece(art: str, width: float, center):
-    """`SkyPiece(_:width:center:)`: the art's name and the rect (x, y, width, height) its sheet is drawn in."""
+def sky_piece(art: str, width: float, center, mirrored: bool = False):
+    """`SkyPiece(_:width:center:isMirrored:)`: the art's name, the rect (x, y, width, height) its sheet is drawn in, and whether the
+    sheet is turned over there, left for right."""
     height = width * SHEET[art][1] / SHEET[art][0]
-    return art, (center[0] - width / 2, center[1] - height / 2, width, height)
+    return art, (center[0] - width / 2, center[1] - height / 2, width, height), mirrored
 
 
 def sky_pieces(weather: str, layout: Layout, u: float):
     """`WatercolorSky.pieces(_:in:figureAt:)`: the pieces of `weather`'s sky (clear, cloudy, rain) while the figure stands at
     u, back to front; a clear or cloudy sky lists the sun and the moon at the same place."""
-    size = layout.weather_size
-    center, side = layout.weather_place(u)
-    light = [sky_piece("sun", size * SUN_WIDTH, center), sky_piece("moon", size * SUN_WIDTH, center)]
+    return pieces_at(weather, layout.weather_size, *layout.weather_place(u))
+
+
+def pieces_at(weather: str, size: float, center, side: float):
+    """`WatercolorSky.pieces(_:size:at:)`: the pieces about a weather place of `size`; the clouds and the rain stand out toward
+    the picture's own edge and are turned over in its left half (`side` -1)."""
+    def piece(art, width, offset):
+        return sky_piece(art, size * width, (center[0] + side * offset[0] * size, center[1] + offset[1] * size), side < 0)
+
+    light = [sky_piece(art, size * LIGHT_SHEET, center) for art in ("sun", "moon")]
     if weather == "clear":
         return light
     if weather == "cloudy":
-        beside = (center[0] + side * CLOUDY_CLOUD_OFFSET[0] * size, center[1] + CLOUDY_CLOUD_OFFSET[1] * size)
-        return light + [sky_piece("cloud", size * CLOUDY_CLOUD_WIDTH, beside)]
-    under = (center[0] + RAIN_OFFSET[0] * size, center[1] + RAIN_OFFSET[1] * size)
-    return [sky_piece("rain", size * RAIN_WIDTH, under), sky_piece("cloud", size * RAIN_CLOUD_WIDTH, center)]
+        return light + [piece("cloud", CLOUDY_CLOUD_WIDTH, CLOUDY_CLOUD_OFFSET)]
+    return [piece("rain", RAIN_WIDTH, RAIN_OFFSET), piece("raincloud", RAIN_CLOUD_WIDTH, RAIN_CLOUD_OFFSET)]
+
+
+def sky_paint(art: str, rect, mirrored: bool = False):
+    """`SkyPiece.paint` and `.paintCorner`: the box of a piece's paint (left, top, right, bottom) and how round its corners are (a
+    radius): the light's is a disc, the fair cloud's a bank with round ends, the rain and its cloud may fill theirs."""
+    x, y, width, height = rect
+    if art in ("sun", "moon"):
+        reach = width * PAINT[art][2] * LIGHT_REACH
+        middle = (x + width / 2, y + height / 2)
+        return (middle[0] - reach, middle[1] - reach, middle[0] + reach, middle[1] + reach), reach
+    left, top, across, down = PAINT[art]
+    left = 1 - left - across if mirrored else left
+    box = (x + left * width, y + top * height, x + (left + across) * width, y + (top + down) * height)
+    return box, (box[3] - box[1]) * 0.35 if art == "cloud" else 0.0
 
 
 # FigureGroundShadow.Rule: the pool under the figure, lengths as shares of the body's height.
@@ -462,11 +561,10 @@ def shadow_opacity(pool: dict) -> float:
 
 
 # SkyLife.swift: the living sky (11 November 2026), every value a function of the seconds since the sky began; 0 is the sky as painted.
-RAY_BREATH, RAY_BREATH_PERIOD, RAY_TURN_DEGREES, RAY_TURN_PERIOD = 0.06, 6.0, 2.0, 20.0
-SUN_DISC_CUT = 0.245
+LIGHT_PERIOD, LIGHT_DEPTH = 16.0, 0.32
 CLOUD_SWAY, CLOUDY_SWAY_PERIOD, RAIN_SWAY_PERIOD = 6.0, 40.0, 52.0
 RAIN_PERIOD, RAIN_STEP = 1.2, 0.2
-STARS = [(0.17, 0.42, 0.055, 3.1), (0.30, 0.76, 0.045, 4.3), (0.10, 0.66, 0.040, 5.2)]   # x, y, radius, period
+STARS = [(0.243, 0.372, 0.035, 3.1), (0.393, 0.258, 0.029, 4.3), (0.735, 0.350, 0.025, 5.2)]   # x, y, radius, period
 STAR_DIMMEST = 0.55
 
 
@@ -474,9 +572,9 @@ def _clean(elapsed: float) -> float:
     return max(elapsed, 0.0) if math.isfinite(elapsed) else 0.0
 
 
-def life_rays(elapsed: float):
-    t = _clean(elapsed)
-    return 1 + RAY_BREATH * math.sin(2 * math.pi * t / RAY_BREATH_PERIOD), RAY_TURN_DEGREES * math.sin(2 * math.pi * t / RAY_TURN_PERIOD)
+def life_light(elapsed: float) -> float:
+    """`SkyLife.light`: how strong the second coat of the sun's light is, under the sun."""
+    return LIGHT_DEPTH * (1 - math.cos(2 * math.pi * _clean(elapsed) / LIGHT_PERIOD)) / 2
 
 
 def life_cloud(elapsed: float, period: float) -> float:

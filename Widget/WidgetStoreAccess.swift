@@ -78,7 +78,7 @@ enum WidgetStoreAccess {
     /// The age the widget's figure is drawn at for `parameters` at `date`: the day's age from the snapshot
     /// (`SceneParameters.figureAge`), nil for a sketched figure (the reference), and in the Internal build the preview
     /// chosen in the app's Settings for today where there is one (`figureBody(for:at:)` above). The drawn-figure widget reads it
-    /// to choose its age clip (28 November 2026, WidgetCore's `DrawnFigureAges`), so its clip and the rig's body agree.
+    /// too (`DrawnFigureLife`), so that the drawn person and the rig's body, whose shadow lies under him, agree.
     static func figureAge(
         for parameters: SceneParameters, at date: Date,
         defaults: UserDefaults? = UserDefaults(suiteName: VitalsSchema.appGroupIdentifier)

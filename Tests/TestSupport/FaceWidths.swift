@@ -1,8 +1,9 @@
 import Foundation
 
 /// How wide words are in one of the app's own faces, read from the font file itself (the advance of each glyph, `cmap` and `hmtx`),
-/// so that a test of a tight row measures what the phone draws, on any platform (D-UI-25, 25 December 2026: the scene Home's key
-/// row). Kerning is left out: Alegreya Sans mostly pulls letters together, so the sum errs on the wide side by about a point.
+/// so that a test of a line with little room measures what the phone draws, on any platform (D-UI-29, 25 December 2026: the line
+/// under the scene Home's grabber). Kerning is left out: Alegreya Sans mostly pulls letters together, so the sum errs on the wide side
+/// by about a point.
 ///
 /// A character the face does not have is taken as one em wide, as the system's Chinese face draws every character.
 public struct FaceWidths {

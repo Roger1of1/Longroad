@@ -56,6 +56,12 @@ public enum SceneSamples {
         )
     }
 
+    /// A sky by itself: one stretch of the day at the top of the Energy page (D-UI-28), which draws the backdrop of a picture without a road
+    /// (`SceneComposition.closeSky`) and nothing else of the parameters.
+    public static func sky(_ weather: Weather) -> SceneParameters {
+        parameters(projectedPosition: nil, weather: weather, posture: .standing)
+    }
+
     /// 规格 10.6「线稿态」表的四种情形；标题只供预览标注。Since SceneEngine 3.10.0 (9 November 2026) the
     /// figure is sketched only on a day with none of today's data, and calibration draws it in color with the body held level.
     public static let sketchCases: [(title: String, parameters: SceneParameters)] = [

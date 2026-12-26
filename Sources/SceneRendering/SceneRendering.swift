@@ -575,7 +575,8 @@ import SwiftUI
 /// 1.7 times as wide in its own colour, behind him, both over 0.18 s and at once under Reduce Motion (`SceneHighlight`). Which part a
 /// touch meets is pure (`SceneTouchMap`: him, the grabber, the hill, the sky, each at least 44 pt). The scene's own pieces also stand
 /// as small marks beside a word (`SceneSkyMark`, `SceneRoadMark`). Without a highlight nothing is drawn differently: only the scene
-/// Home asks for one, and Release is as in 3.38.0 (`release-poses` unchanged).
+/// Home asks for one, and Release is as in 3.38.0 (`release-poses` unchanged). The highlight and the marks went later the same day
+/// with Home's answers and its three cells (D-UI-29); only those had asked for them, so no other picture changed. The touch map stays.
 /// 3.40.0 (25 December 2026, D-UI-25): the Home Screen widgets' pictures leave a band along their top for one line of words
 /// (`SceneLineBand`: 10 to 28 of 170 pt on the small one, 10 to 30 on the medium one). The sky's piece moves under it and is drawn smaller and whole on either side: centre (0.82, 0.375) and size 0.135 on the
 /// small one ((0.84, 0.17) and 0.20 before, its rays over the corner; at (0.79, 0.37) and 0.165, this change's first numbers, the
@@ -596,6 +597,61 @@ import SwiftUI
 /// Screen widget draws the four slopes at 0.55 of their angle (`SceneLayoutMetrics.slopeScale`), its sky's piece kept clear the same
 /// way. He does not move: the road, his size, his lean and his ground point are as before to the pixel, but for that flat widget,
 /// where his ground is up to 3.1 pt lower. The sky's own light stands where it stood. Every build draws it.
+/// 3.42.0 (25 December 2026, D-UI-27 to D-UI-29; plan `docs/plans/2026-12-25-coast-and-pages.md`): the coast, the close-ups, and Home as
+/// clear as it was.
+/// The coast (section 3): where the environment names one (`sceneCoast`, beside `sceneFigureFrames`), the drawn figure walks along it: a bay
+/// with its own sky and a lighthouse, dunes, a path and grass before his feet (`SceneCoast`, `SceneCoastLayout`, `WatercolorCoast`) stand
+/// where the sky's wash, the hill and the pencil line stood, on the same ground line. The road goes back under him by exactly what his
+/// planted shoe covers in the drawings on screen (`SceneFramePlayhead.travelled`, `SceneFigurePlayer`), and the rest slower the farther off
+/// it is; he stops and it stops. His shadow lies flat on the path, round his shoes (`WatercolorPathShadow`). By day, evening and night the
+/// coast is lit as the painted picture is; a sky or a road not known is pale. Each picture has its own player, and in each the lighthouse
+/// begins ahead of him (`SceneCoastLayout.towerAhead`). A picture of the backdrop alone draws the coast at rest. At the top of a page the
+/// bay stands low enough to show the whole lighthouse, the night dims the whole low picture at once, and the evening's gold lies on a strip
+/// of the sea (`SceneCoastLayout.Twilight`). `SceneCoastRoad` is the Recovery page's one road in the same paint. Only the scene Home of the
+/// Debug, Internal and Beta builds and its pages name a coast; every other picture, and Release, is as in 3.41.0 (`release-poses` unchanged).
+/// After its first reading (26 December 2026): a drawn change of posture cuts only into the clip it ends on; what the day asks for meanwhile
+/// dissolves in at its end, and two changes within one dissolve no longer take a drawing away at once (`SceneFramePlayhead`). A focus
+/// session's line is ink by day and chalk once the night has made the ground dark enough (`SceneCoastLight.track`). Over the coast the
+/// date's veil is deeper just after it turns, and words set large or low stand on a stronger one, the date with them (AppPresentation's
+/// `SceneInkTable`).
+/// The close-ups (4.3): the picture 196 pt high, for the top of the pages behind Home's picture (`SceneComposition.closeRoad`, `closeChild`,
+/// `closeMiddle`, `closeOld`, `closeSeated`, `closeSky`; `SceneLayoutMetrics.CloseUp`, `SceneRenderContext.closeUp`). He stands at one place
+/// at every hour, and the sky's piece stands in the sky's own close-up only (`PlaceholderLayout.showsSkyPiece`). Every build has them.
+/// Two small stills for the pages and Details: a drawing of his walk (`SceneFigureStill`) and a sky's own pieces (`SceneSkyStill`).
+/// Home (section 8): `SceneNotebookHandle` places one line under the grabber again, and a host can give the picture's element actions
+/// (`ScenePictureActions`); neither changes what the picture draws.
+/// 3.43.0 (25 December 2026, D-UI-27; the same plan, section 5): the coast behind him in the moving Home Screen widget too. The light picture
+/// (`SceneDrawnLightView`) draws it where its environment names one: the bay with its own sky, the sky's piece, the dunes, the path with
+/// the soft pool of shadow (`WatercolorPathShadow`) and the grass, each a plain picture under one transform, all of them behind his clip and
+/// at rest (`SceneDrawnLightCoast`, `SceneCoastLayout+Widget`). The art is a small set of its own (`tools/coast/bake.py`, `Widget/Coast/`): the
+/// bay with Home's whole sky over it, and grass that begins under his soles, because nothing may lie over the clip. The lighthouse stands
+/// clear of him, of the sky's piece and of every word, at a few places a road (`SceneCoastLighthouse`); the word in the ground begins 0.06
+/// of his height under the line (3 pt before) and is chalk by day too on the coast (`SceneLinePlaces`, `SceneLineInk`). The path's grass
+/// stands higher than the old hill's edge, so on the medium widget's two climbing roads the light picture's sky piece stands nearer to the
+/// middle (`weatherPlaceOverGrass`), and the words end before the grass. One ink and a full sketch are drawn as before but for that. Only the
+/// Internal and Beta builds' widget names a coast or draws the light picture; every other picture, and Release, is as in 3.42.0
+/// (`release-poses` unchanged).
+/// 3.44.0 (26 December 2026, D-UI-30; docs/plans/2026-12-26-picture-alone-and-living-widget.md, section 2): Home is the picture alone, and the
+/// picture takes the room. On the full screen (`SceneLayoutMetrics.FullScreen`) the child stands 220 of 874 pt high (196 before) and the
+/// others by their own measure, the coast to their scale; the road's low end lies at 0.765 of the height (0.75) and at least 99 pt over the
+/// strip's place (112); the sky's piece hangs at 0.32 (0.364), no part of it above a quarter (`skyTopY`), and the lighthouse begins 0.28 of the
+/// width ahead of him (0.25). `SceneNotebookHandle` places what stands on the grass at the foot: the grabber and the quick note's mark on one
+/// line, the line of words over the grabber, and over a card one of the two; `SceneTouchMap` knows the note's place, and a ground that runs
+/// to the screen's lower edge. Framed pictures, the pages' tops, widgets and Release are as in 3.43.0 (`release-poses` unchanged).
+/// 3.45.0 (26 December 2026, D-UI-32; plan `docs/plans/2026-12-26-picture-alone-and-living-widget.md`, section 3): the sun, the moon, the
+/// clouds and the rain repainted in the coast's own paint (`tools/watercolor-art/build_sky_pieces.py`): no outline and no rays, a pale sun in
+/// a warm light that runs out into the sky, a wide low cloud before its lower third, a darker cloud of its own over a veil of rain, a crescent
+/// in the same light. The clouds stand out toward the picture's edge and are turned over in its left half; the sun's light breathes where its
+/// rays turned (`SkyLife.light`); the clouds and the rain take the evening's glow (`WatercolorArt.Daylight.cloud`) and pass to the night's
+/// paint as the sky at their height does (`SceneDaylight.night(at:band:)`). The weather place, the sun's counted size and every clearance to
+/// him and the ground are as before. Every picture with a sky's piece draws them, Release's too (its poses are as in 3.44.0, `release-poses`
+/// unchanged).
+/// 3.46.0 (26 December 2026, D-UI-31; the same plan, section 4): the Home Screen widget in which he lives (`SceneComposition.living`, the Internal and
+/// Beta builds' small and medium one) is a picture without a word: the lines' and words' rooms are gone, and `SceneTouchPlace` says where a
+/// finger finds him and where three pencil strokes answer it (`SceneTouchStrokes`). Its roads begin where the seated child is whole, and the
+/// small one's ends (0.247 to 0.405 of the width, 0.10 to 0.66 before) where every clip in the widget's table keeps 2 pt from the sky's
+/// piece. A day not known yet has the pale coast and its dashes, he the drawn person on it with his pool of shadow. Every other picture, and
+/// Release, is as in 3.45.0 (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.41.0"
+    public static let version = "3.46.0"
 }

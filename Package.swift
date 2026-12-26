@@ -109,7 +109,7 @@ let package = Package(
         ),
         // 只读 SceneParameters 画图的 SwiftUI 包；快照测试在 macOS `ImageRenderer` 里跑。
         // The watercolor art (D-UI-13): `Resources/watercolor-*.png`, read through `Bundle.module` by `WatercolorArt`, written by
-        // tools/watercolor-art/build_scene_art.py.
+        // tools/watercolor-art/build_scene_art.py and build_sky_pieces.py (the sun, the moon, the clouds and the rain, D-UI-32).
         // The figure's skeleton (D-UI-13 and the parts lab): pure values on Foundation only, no SwiftUI, CoreGraphics or clock, so it
         // builds and tests on Linux. It turns time and walk parameters into `FigurePose`, which SceneRendering draws. Its resources
         // are the parts lab's action clips (`FigureActionPlayer`), copied by tools/figure-rig/sync_clips.py.
@@ -149,7 +149,7 @@ let package = Package(
         .testTarget(
             name: "WidgetCoreTests",
             // AppCore 只进测试 target：核对组件读「隐藏年龄行」与主 app 写偏好是同一份 JSON（widget target 本身不链接 AppCore）。
-            // Insights likewise: the widget's words name as many nights as Home's key row (`AppContractTests`).
+            // Insights likewise: the widget's words name as many nights as the Recovery page (`AppContractTests`).
             dependencies: ["WidgetCore", "Storage", "SceneEngine", "FocusSession", "SceneRendering", "VitalsCore", "AppCore", "Insights"]
         ),
         // 阶段 6 灰盒 UI（裁定 R-P6-1）：视图模型与呈现判定，经 `Ports/` 里的十二个端口协议读写组合根（`AppEnvironment` 在 app target

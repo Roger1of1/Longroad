@@ -8,8 +8,9 @@ import ImageIO
 /// The figure is the illustrator's own: her PSD cut at the joints into 20 parts (the parts lab on `claude/character-parts-lab`),
 /// placed each frame by a pose source (`FigurePoseSource`) and drawn by `WatercolorFigure`. Its images
 /// (`Resources/figure-part-<part>.png`) and their table (`FigurePartArt`) are written by
-/// `tools/watercolor-art/build_figure_parts.py`. The sky, hill, sun, moon, cloud and rain are painted procedurally in the same
-/// manner (watercolor fill, a thin dark pencil contour) until she paints them, by `tools/watercolor-art/build_scene_art.py`
+/// `tools/watercolor-art/build_figure_parts.py`. The sky and the hill are painted procedurally until she paints them, by
+/// `tools/watercolor-art/build_scene_art.py`, and the sun, the moon, the clouds and the rain by
+/// `tools/watercolor-art/build_sky_pieces.py`: wet paint without a line, as the coast behind them (D-UI-32, 26 December 2026)
 /// (`Resources/watercolor-*.png`). The app, the widget and `swift test` read the same files through `Bundle.module`.
 enum WatercolorArt {
 
@@ -32,16 +33,16 @@ enum WatercolorArt {
         static func hillTint(dark: Bool) -> SceneColor {
             SceneColor(hex: dark ? 0x5C4B34 : 0xD3B384)
         }
+
+        /// The pool on the coast's path (`WatercolorPathShadow`): its brown, and how dark it is from its middle to its ends (a share of
+        /// its half length) at full strength. The sample's, which the owner chose the coast from (`docs/specs/ui-mocks/coast/scene.js`).
+        static let path = SceneColor(hex: 0x482E1C)
+        static let pathStops: [(location: CGFloat, opacity: Double)] = [(0, 0.42), (0.55, 0.26), (1, 0)]
     }
 
     /// The pencil that outlines the hill (points): the warm near-black of the figure's contours; chalky on the dark page.
     static func pencil(dark: Bool) -> SceneColor {
         dark ? SceneColor(hex: 0xE2D6C4) : SceneColor(hex: 0x3A2C26)
-    }
-    /// The hill under the road of a mark (`SceneRoadMark`): the hill wash's sand, a little clearer than its mean
-    /// (`Shadow.hillTint`), because it lies on a card's paper in a patch the size of a finger's nail.
-    static func markHill(dark: Bool) -> SceneColor {
-        dark ? SceneColor(hex: 0x5C4B34) : SceneColor(hex: 0xDCB878)
     }
     static let pencilWidth: CGFloat = 1.6
     static let pencilOpacity: Double = 0.9
@@ -94,9 +95,12 @@ enum WatercolorArt {
         allResourceNames.allSatisfy { url(for: $0) != nil }
     }
 
-    /// Every piece of scene art the renderer draws (light files; the dark ones are optional). The moon shows only at night
-    /// (D-UI-17), so it has one file; so does the figure's ground shadow, which is multiplied over either hill.
-    static let sceneArtNames: [String] = ["sky-clear", "sky-cloudy", "sky-rain", "hill", "sun", "cloud", "rain", "moon", "shadow"]
+    /// Every piece of scene art the renderer draws (light files; the dark ones are optional). The sun shows only by day (D-UI-17), so
+    /// it has one file; so does the figure's ground shadow, which is multiplied over either hill. The moon's dark file is the night
+    /// sky's; its light one stands on a light card only (`SceneSkyStill`).
+    static let sceneArtNames: [String] = [
+        "sky-clear", "sky-cloudy", "sky-rain", "hill", "sun", "moon", "cloud", "raincloud", "rain", "shadow",
+    ]
 
     /// Every resource the renderer needs: the scene's light art and the figure's parts.
     static let allResourceNames: [String] = sceneArtNames.map { "watercolor-" + $0 }
