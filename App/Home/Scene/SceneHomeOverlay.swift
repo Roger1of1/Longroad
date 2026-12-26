@@ -135,7 +135,10 @@ struct SceneHomeOverlay: View {
         let scrolls: Bool = columnPlacement(geometry) == .scrolls
         let caption: SceneTouchCaption? = caption(ink, plan)
         let placed: SceneNotebookHandle.Placed? = handlePlacement(geometry, plan, hasCaption: caption != nil)
-        let map = SceneTouchMap(geometry: geometry, grabber: placed?.grabber?.target ?? .zero, footTop: size.height - (footHeight ?? 0))
+        let map = SceneTouchMap(
+            geometry: geometry, grabber: placed?.grabber?.target ?? .zero, footTop: size.height - (footHeight ?? 0),
+            hasPerson: parts.contains(.you)
+        )
         ZStack(alignment: .topLeading) {
             // What a drag up pulls the Notebook from (`NotebookPull`): the picture and the words on it.
             ZStack(alignment: .topLeading) {
@@ -494,7 +497,7 @@ struct SceneHomeOverlay: View {
 
     // MARK: - Touches on the picture
 
-    /// A touch on the picture opens the page of the part it landed on. The empty sky, a part without a page here and the headline do
+    /// A touch on the picture opens the page of the part it landed on. The open sky, a part without a page here and the headline do
     /// nothing; the grabber takes its own touches (`SceneNotebookHandleView`). While a sample's days to try are up, a touch on him draws the
     /// next one and nothing opens.
     private func pictureTouched(_ target: SceneTouchMap.Target?) {
