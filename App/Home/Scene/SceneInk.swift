@@ -8,19 +8,28 @@ import SwiftUI
 /// words turns when, and the soft veil that holds the contrast while it does, are `SceneInkTable`'s, checked against the washes
 /// themselves by `tools/watercolor-art/check_scene_ink.py` (4.5:1 at the 5th percentile in every sky, evening and morning).
 ///
+/// On the coast (D-UI-27, 25 December 2026; `HomeCoast.lies(under:)`) the zones turn at their own hours, and the words on the grass are
+/// chalk by day too, on a veil of the grass's own depth: `tools/coast/ink.py` holds them on the baked pictures.
+///
 /// The person's own settings come first (20 November 2026, outside review A-5): under Increase Contrast every word takes one deeper
 /// ink (or one brighter chalk) and the veil is never weaker than `increasedContrastVeil`; under Reduce Transparency the veil is a
 /// solid, unblurred wash.
 struct SceneInk: Equatable {
     /// The night's share of the moment the picture is lit at (`SceneDaylight.night`).
     let night: Double
+    /// What the words lie on.
+    let picture: SceneInkTable.Picture
     /// Increase Contrast is on.
     let increasedContrast: Bool
     /// Reduce Transparency is on.
     let solidVeil: Bool
 
-    init(daylight: SceneDaylight, contrast: ColorSchemeContrast = .standard, reduceTransparency: Bool = false) {
+    init(
+        daylight: SceneDaylight, contrast: ColorSchemeContrast = .standard, reduceTransparency: Bool = false,
+        on picture: SceneInkTable.Picture = .painted
+    ) {
         night = daylight.night
+        self.picture = picture
         increasedContrast = contrast == .increased
         solidVeil = reduceTransparency
     }
@@ -40,13 +49,20 @@ struct SceneInk: Equatable {
     static let increasedContrastVeil: Double = 0.45
 
     func words(in zone: SceneInkTable.Zone) -> Words {
-        let chalk: Bool = SceneInkTable.usesChalk(zone, night: night)
+        let chalk: Bool = isChalk(in: zone)
         let hexes: (primary: UInt32, secondary: UInt32) = Self.hexes(onGround: zone == .ground, chalk: chalk, increased: increasedContrast)
-        let strength: Double = SceneInkTable.veilStrength(zone, night: night)
+        let quieter: UInt32 = SceneInkTable.usesMainInkOnly(on: picture, night: night) ? hexes.primary : hexes.secondary
+        let veil: UInt32 = SceneInkTable.isGrass(zone, on: picture) ? 0x16332C : chalk ? 0x1B1F30 : 0xF2EBDA
+        let strength: Double = SceneInkTable.veilStrength(zone, on: picture, night: night)
         return Words(
-            primary: Self.color(hexes.primary), secondary: Self.color(hexes.secondary), veil: Self.color(chalk ? 0x1B1F30 : 0xF2EBDA),
+            primary: Self.color(hexes.primary), secondary: Self.color(quieter), veil: Self.color(veil),
             veilStrength: increasedContrast ? max(strength, Self.increasedContrastVeil) : strength, solid: solidVeil
         )
+    }
+
+    /// The zone's words are in chalk now.
+    func isChalk(in zone: SceneInkTable.Zone) -> Bool {
+        SceneInkTable.usesChalk(zone, on: picture, night: night)
     }
 
     /// The pair of inks: the sky's and the ground's (warmer), the day's ink and the night's chalk; under Increase Contrast one ink

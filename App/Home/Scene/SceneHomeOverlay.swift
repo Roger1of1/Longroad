@@ -128,7 +128,8 @@ struct SceneHomeOverlay: View {
         let sceneContext: SceneRenderContext = .appFullScreen(screenBottomInset: insets.bottom)
         let geometry = SceneGeometry(size: size, parameters: parameters, context: sceneContext, figureBody: figureBody)
         let ink = SceneInk(
-            daylight: SceneDaylight(at: date, calendar: .autoupdatingCurrent), contrast: contrast, reduceTransparency: reduceTransparency
+            daylight: SceneDaylight(at: date, calendar: .autoupdatingCurrent), contrast: contrast, reduceTransparency: reduceTransparency,
+            on: HomeCoast.lies(under: parameters)
         )
         let plan: SceneHomeSketch.Plan = SceneHomePicture.plan(model: model, at: date)
         let scrolls: Bool = columnPlacement(geometry) == .scrolls
@@ -192,13 +193,12 @@ struct SceneHomeOverlay: View {
 
     /// The date, a landing card and the words; its height is measured (`textBlockHeight`) wherever it stands.
     private func column(_ ink: SceneInk, _ plan: SceneHomeSketch.Plan) -> some View {
-        let top: SceneInk.Words = inkWords(ink, .skyTop, plan)
-        return VStack(alignment: .leading, spacing: 8) {
-            header(top)
+        VStack(alignment: .leading, spacing: 8) {
+            header(inkWords(ink, .skyTop, plan))
             if let landing = model.landing {
                 landingCard(landing)
             }
-            words(top, plan)
+            words(inkWords(ink, .sentence, plan), plan)
         }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
@@ -566,7 +566,7 @@ struct SceneHomeOverlay: View {
         _ grabber: SceneNotebookHandle.Grabber, _ ink: SceneInk, _ plan: SceneHomeSketch.Plan
     ) -> some View {
         let groundWords: SceneInk.Words = inkWords(ink, .ground, plan)
-        let chalk: Bool = plan.onPaper ? colorScheme == .dark : SceneInkTable.usesChalk(.ground, night: ink.night)
+        let chalk: Bool = plan.onPaper ? colorScheme == .dark : ink.isChalk(in: .ground)
         return SceneNotebookHandleView(
             placed: grabber, words: groundWords, chalk: chalk, increasedContrast: ink.increasedContrast, pull: pull,
             open: actions.openNotebook
