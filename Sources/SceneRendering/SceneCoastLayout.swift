@@ -52,19 +52,27 @@ struct SceneCoastLayout: Sendable, Equatable {
     /// Where the sea meets the sky, as a share of the picture's height: the night falls to it, and the evening glows brightest there.
     let horizon: Double
 
-    /// The coast in `layout`, for a figure standing at `position`. `tower`: where across the picture the lighthouse stands before the
-    /// road has moved, a share of the width; nil, Home's place.
-    init(table: SceneCoastTable, layout: PlaceholderLayout, position: Double, tower: Double? = nil) {
+    /// The least the lighthouse begins ahead of him, a share of the width. On the last part of his road he would stand before it at
+    /// `BayPlace.towerAt`, and none of his drawings reaches this far (`SceneCoastLayoutTests`).
+    static let towerAhead: Double = 0.25
+
+    /// The coast in `layout`, for a figure standing at `position`. `began`: where he stood when the picture appeared
+    /// (`SceneFigurePlayer.began`; nil, `position`): the lighthouse begins ahead of that place, so the bay stays where it is when the
+    /// day's steps move him on. `tower`: where across the picture the lighthouse stands before the road has moved, a share of the width;
+    /// nil, Home's place.
+    init(table: SceneCoastTable, layout: PlaceholderLayout, position: Double, began: Double? = nil, tower: Double? = nil) {
         let unit: CGFloat = layout.figureHeight * CGFloat(table.unit / table.child)
         let width: CGFloat = layout.size.width
         let stand: CGPoint = layout.groundPoint(at: position)
 
         let place: SceneCoastTable.BayPlace = table.bayPlace
+        let ahead: CGFloat = layout.groundPoint(at: began ?? position).x + width * CGFloat(Self.towerAhead)
+        let lighthouse: CGFloat = tower.map { width * CGFloat($0) } ?? max(width * CGFloat(place.towerAt), ahead)
         let hangs: Bool = layout.composition == .fullScreen
         let bayLength: CGFloat = CGFloat(table.bay.length) * unit
         bay = Row(
             length: bayLength, depth: CGFloat(table.bay.depth) * unit, copies: Self.copies(width, length: bayLength, period: 2 * bayLength),
-            mirrors: true, deep: 0, start: width * CGFloat(tower ?? place.towerAt) - CGFloat(place.tower) * unit,
+            mirrors: true, deep: 0, start: lighthouse - CGFloat(place.tower) * unit,
             speed: CGFloat(table.bay.speed), top: hangs ? 0 : min(stand.y - CGFloat(place.overGround) * unit, 0), fall: 0,
             isInSight: true
         )

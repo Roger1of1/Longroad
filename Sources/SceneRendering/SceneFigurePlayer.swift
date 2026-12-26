@@ -12,6 +12,11 @@ public final class SceneFigurePlayer: Sendable {
     let play = Mutex(SceneFigurePlay())
 
     public init() {}
+
+    /// Where along the road he stood when the picture first asked: `position` then, and that place ever after.
+    func began(at position: Double) -> Double {
+        play.withLock { $0.began(at: position) }
+    }
 }
 
 /// A `SceneFigurePlayer`'s state: pure and deterministic, the same requests at the same times play the same drawings.
@@ -29,9 +34,17 @@ struct SceneFigurePlay: Sendable, Equatable {
     private var playhead = SceneFramePlayhead()
     private var glances = SceneIdleGlances()
     private var changes = SceneFrameChanges()
+    private var start: Double?
 
     /// How far the road has gone back under him since the picture began, in the clips' pixels.
     var travelled: Double { playhead.travelled }
+
+    /// `SceneFigurePlayer.began(at:)`.
+    mutating func began(at position: Double) -> Double {
+        let place: Double = start ?? position
+        start = place
+        return place
+    }
 
     /// The day's state plays `clip` of `clips` at `time`: an idle state with drawn moves (`cell`) rests on it and plays its moves from
     /// each glance on, a change of posture plays its drawn transition where there is one (`SceneFrameChanges`), cut in and out on

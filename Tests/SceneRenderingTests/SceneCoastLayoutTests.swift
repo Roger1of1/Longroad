@@ -55,6 +55,51 @@ struct SceneCoastLayoutTests {
         #expect(abs(elsewhere.bay.corner(gone: 0).x + CGFloat(table.bayPlace.tower) * 0.874 - 0.64 * 402) < 0.01)
     }
 
+    @Test("the lighthouse begins ahead of him and clear of every drawing of him, wherever he stands along the road, on every phone and road; when the day's steps move him on the bay stays; a header puts it where it says")
+    func lighthouse() throws {
+        let table: SceneCoastTable = try #require(Self.table)
+        let drawn: URL = Self.folder.deletingLastPathComponent().appendingPathComponent("DrawnHome/drawn-home.json")
+        let frames: SceneFrameTable = try SceneFrameTable.read(Data(contentsOf: drawn))
+        // How far his drawings reach ahead of the point he stands on (the skeleton's units, 1168 to the child's height), and half of the
+        // lighthouse's foot (the art's).
+        let reaches: [Double] = frames.clips.values.map { (Double($0.width) - $0.originX) / frames.pixelsPerUnit }
+        let reach: Double = try #require(reaches.max())
+        let half: CGFloat = 18
+        for size in FullScreenLayoutTests.screens {
+            for slope in SlopeTier.allCases {
+                let layout: PlaceholderLayout = Self.layout(size, slope)
+                let unit: CGFloat = layout.figureHeight / 196 * 0.874
+                for step in 0...20 {
+                    let position: Double = Double(step) / 20
+                    let coast = SceneCoastLayout(table: table, layout: layout, position: position)
+                    let tower: CGFloat = coast.bay.corner(gone: 0).x + CGFloat(table.bayPlace.tower) * unit
+                    let ahead: CGFloat = layout.groundPoint(at: position).x + CGFloat(reach) * layout.figureHeight / 1168
+                    #expect(tower - half * unit > ahead, "\(size) \(slope) at \(position): the lighthouse at \(tower), he reaches to \(ahead)")
+                    #expect(tower >= 0.84 * size.width - 0.01 && tower < size.width, "\(size) \(slope) at \(position)")
+                }
+                var play = SceneFigurePlay()
+                let bays: [SceneCoastLayout.Row] = [0.8, 0.83, 0.97, 0.1].map { position in
+                    SceneCoastLayout(table: table, layout: layout, position: position, began: play.began(at: position)).bay
+                }
+                #expect(bays.allSatisfy { $0 == bays[0] } && bays[0] == SceneCoastLayout(table: table, layout: layout, position: 0.8).bay)
+                let header = SceneCoastLayout(table: table, layout: layout, position: 1, tower: 0.64)
+                #expect(abs(header.bay.corner(gone: 0).x + CGFloat(table.bayPlace.tower) * unit - 0.64 * size.width) < 0.01)
+            }
+        }
+    }
+
+    @Test("a layer that lies under the picture's foot is out of sight: a page's header may show the sky alone")
+    func sight() throws {
+        let whole: Data = try Data(contentsOf: Self.folder.appendingPathComponent("coast.json"))
+        let text: String = try #require(String(data: whole, encoding: .utf8))
+        let layout: PlaceholderLayout = Self.layout(CGSize(width: 402, height: 874), .steady)
+        let home = SceneCoastLayout(table: try #require(Self.table), layout: layout, position: 0.5)
+        #expect(Self.rows(home).allSatisfy { $0.row.isInSight })
+        let sunk: SceneCoastTable = try SceneCoastTable.read(Data(text.replacingOccurrences(of: "\"edge\": -168", with: "\"edge\": 900").utf8))
+        let under = SceneCoastLayout(table: sunk, layout: layout, position: 0.5)
+        #expect(!under.dunes.isInSight && under.path.isInSight && under.bank.isInSight && under.bay.isInSight)
+    }
+
     @Test("the path and the grass lie along the ground line on every road; the dunes take 0.4 of its slope about the point he stands on; the bay stays level")
     func lean() throws {
         let table: SceneCoastTable = try #require(Self.table)

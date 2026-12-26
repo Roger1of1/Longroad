@@ -35,6 +35,10 @@ struct SceneDaylightTests {
             #expect(Self.light(hour) == night, "\(hour)")
         }
         #expect(SceneDaylight.day.inkShare == 0)
+        // In between, and only then, both lights' pictures are about to be needed (`SceneCoast.pictures`): from the moon's setting before
+        // the dawn on.
+        #expect([12, 16.5, 22, 0, 4.5].allSatisfy { !Self.light($0).isTwilight })
+        #expect([5.5, 6.25, 17.5, 18, 18.75, 19.25].allSatisfy { Self.light($0).isTwilight })
     }
 
     @Test("The three times Roger's screenshots show: 09:00 day, 18:00 sunset (no night yet, full glow, the sun), 22:00 night")

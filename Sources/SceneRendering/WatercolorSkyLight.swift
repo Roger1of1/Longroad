@@ -22,21 +22,27 @@ struct WatercolorNightFall: View {
     }
 }
 
-/// The twilight's glow over the sky, multiplied at `strength`: the zenith's, the middle's and the horizon's colour, flat below.
+/// The twilight's glow over the sky, multiplied at `strength`: the zenith's, the middle's and the horizon's colour, flat below. Over a
+/// `sea` the water gives the sky back: from the horizon's colour to the middle's, that share of the way from the horizon to the picture's
+/// foot, and to the zenith's at the foot.
 struct WatercolorSkyGlow: View {
     let daylight: SceneDaylight
     let strength: Double
     let horizon: Double
+    var sea: Double? = nil
 
     var body: some View {
         let colors: [SceneColor] = WatercolorArt.Daylight.glow(daylight)
         let middle: Double = WatercolorArt.Daylight.glowMiddleAt * horizon
-        let stops: [Gradient.Stop] = [
+        var stops: [Gradient.Stop] = [
             Gradient.Stop(color: colors[0].color, location: 0),
             Gradient.Stop(color: colors[1].color, location: middle),
             Gradient.Stop(color: colors[2].color, location: horizon),
-            Gradient.Stop(color: colors[2].color, location: 1),
         ]
+        if let sea {
+            stops.append(Gradient.Stop(color: colors[1].color, location: horizon + sea * (1 - horizon)))
+        }
+        stops.append(Gradient.Stop(color: colors[sea == nil ? 2 : 0].color, location: 1))
         return LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
             .blendMode(.multiply)
             .opacity(strength)
