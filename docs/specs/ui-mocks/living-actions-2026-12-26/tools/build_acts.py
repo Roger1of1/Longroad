@@ -51,6 +51,16 @@ def seated(age, t=None, h=None, clip=None, shut=None, nod=0, dy=0, lift=0, rot=N
     L = np.array(people.C[age]['wrap']['T'] if age == 'child' else TOP_T[age], float)
     yt = np.interp(la.GX, L[:, 0], L[:, 1]); below = cv2.GaussianBlur(np.clip(la.GY - yt + .5, 0, 1).astype(np.float32), (0, 0), .4)[..., None]; r = T * below; return q * (1 - below) * (1 - r[..., 3:]) + r
 bare_head = people.bare_head
+def cloth(p):
+    """Soft masks of the yellow, the red and the brown in a picture."""
+    q = H.rgb(p); r, g, b = q[..., 0], q[..., 1], q[..., 2]; a = p[..., 3] > .9; t = int(np.nonzero((p[..., 3] > .5).sum(1) > 14)[0][0]); a = a & (la.GY > t + 112); yel = a & (r > .62) & (g > .45) & (r - b > .3) & (g - b > .2); red = a & (r > .45) & (g < .45) & (r - g > .25) & (b > g - .08) & (r - b > .2); return dict(yellow=yel, red=red)
+def recolour(p, A, B, w):
+    """The cloth of p from the clip's shade (as in picture A) towards the rest's (as in picture B): one table a channel for the yellow and one for the red, as strongly as w."""
+    if w <= 0: return p
+    q = H.rgb(p); o = q.copy(); ma, mb, mp = cloth(A), cloth(B), cloth(p)
+    for k in ma:
+        a, b = H.rgb(A)[ma[k]], H.rgb(B)[mb[k]]; g = np.clip(b.std(0) / np.maximum(a.std(0), .01), .7, 1.4); t = np.clip((q - a.mean(0)) * g + b.mean(0), 0, 1); m = cv2.GaussianBlur(mp[k].astype(np.float32), (0, 0), .8)[..., None] * w; o = o * (1 - m) + t * m
+    return np.dstack([o * p[..., 3:], p[..., 3:]]).astype(np.float32)
 def feet(p):
     """The middle of what stands on the ground (the shoes; a cane's thin tip does not count)."""
     b = int(round(la.bottom(p))); col = (p[b - 16:b + 1, :, 3] > .5).sum(0) > 0; x = np.nonzero(col)[0]; runs = [r for r in np.split(x, np.nonzero(np.diff(x) > 3)[0] + 1) if len(r) > 16]; return (runs[0][0] + runs[-1][-1]) / 2 if runs else None
@@ -83,6 +93,10 @@ def other_head(A, clip, p, t, info, k, plain=None, age=None, at=(0, 0), shut=Non
     x0, y0, x1, y1 = A['neck'](ref); u0, v0, u1, v1 = A['neck'](hd); hd = la.shift(hd, x1 - u1, y0 - v0); dx, dy, e = H.align(hd, ref, (x0, y0, x1, y1)); hd = la.shift(hd, dx, dy); info.append((k, 'neck', round(e, 3)))
     if plain is not None: hd[:, x1 + 32:] = 0; arm = p * ~((np.abs(p - plain).max(2) < .02))[..., None]; o = H.join(hd, plain, A['cut'](x0, y0, x1, y1)); return o + arm * (1 - o[..., 3:])
     return H.join(hd, p, A['cut'](x0, y0, x1, y1))
+_C = {}
+def phase_clip(age, n):
+    if n not in _C: _C[n] = phase.load_clip(age, f'{MAT}/{n}/matte')
+    return _C[n]
 def build(name):
     age = name.split('-')[0]; A = ACTS[name]; clip = phase.load_clip(age, f'{MAT}/{A["clip"]}/matte'); fr, foot, info = [], [], []; wt = look.walk_travel(age); ends = A['ends']; last_ref = None
     uncut = {}
@@ -97,7 +111,8 @@ def build(name):
             if 'h' in s: p = other_head(A, clip, p, s['h'], info, k, turn_head(age, s['f']), age, s.get('at', (0, 0)), s.get('shut'))
             if 'h' in s and s.get('nod'): x0, y0, x1, y1 = A['neck'](p); p = bend.turn(p, ((x0 + x1) / 2, y0), (0, -1), s['nod'], (0, 18))
         else:
-            p = la.sample(clip, s['b'])
+            p = la.sample(clip if 'c' not in s else phase_clip(age, s['c']), s['b'])
+            if s.get('tone'): p = recolour(p, la.sample(clip, A['tone'][0]), la.sample(phase_clip(age, A['tone'][1]), A['tone'][2]), s['tone'])
             if 'h' in s: p = other_head(A, clip, p, s['h'], info, k)
             if s.get('nod'): x0, y0, x1, y1 = A['neck'](p); p = bend.turn(p, ((x0 + x1) / 2, y0), (0, -1), s['nod'], (0, 18))
             if A.get('notie'):                               # the model gave him a shirt and a tie under the coat; nobody drew them: the coat's own shade there
@@ -107,19 +122,24 @@ def build(name):
             if s.get('hand'):                                # while a hand moves fast the clip leaves lilac and grey in it: the same drawing in skin and brown line
                 q = H.rgb(p); skin = (q[..., 0] > .85) & (q[..., 1] > .74) & (q[..., 2] > .58) & (la.GY > G - 520) & (p[..., 3] > .5); n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(skin.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))); near = cv2.dilate(np.isin(lab, [j for j in range(1, n) if st[j, 4] > 60]).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0
                 cold = near & (p[..., 3] > .02) & (q[..., 2] > q[..., 0] * .74); m = cv2.GaussianBlur(cold.astype(np.float32), (0, 0), .7)[..., None]; l = np.clip((q.mean(2) - .3) / .5, 0, 1)[..., None]; c = np.array([.50, .28, .18]) * (1 - l) + np.array([.99, .92, .80]) * l; p = np.dstack([p[..., :3] * (1 - m) + c * p[..., 3:] * m, p[..., 3]]).astype(np.float32)
+            if s.get('lean'): hx = A.get('hip', (365, G - 330)); p = bend.turn(p, hx, (0, -1), s['lean'], (0, 150))
             if A.get('fringe') and k in A['fringe']: p = clean_sleeve(p)
             g = la.bottom(p); up = s.get('up', 0); shift_x = s.get('dx', 0)
             if s.get('fix'):                                 # the planted shoes stay on one spot
                 fx = feet(p); last_ref = last_ref if last_ref is not None and s['fix'] != 'new' else (A.get('spot') or fx); shift_x += last_ref - fx
             if A.get('plant'): p, d = plant.plant(p, la.premul(la.key(age, 'S'))); info.append((k, *d))
-            else: p = la.shift(p, shift_x, G + A.get('sole', .5) - up - g); p = stand_down(p) if A.get('cane') and not A.get('plant') else p
+            else:
+                if 'pan' in A:                               # the two rests stand on other places of the clip: the picture moves slowly to them, whole pixels, and the ground with it (footTravelPxPerFrame), so nothing slides
+                    n_ = len(A['frames']) - 1; e_ = lambda j: (lambda u: A['pan'][0] + (A['pan'][1] - A['pan'][0]) * u * u * (3 - 2 * u))(j / n_); shift_x += round(e_(k)); A['sole'] = A['soles'][0] + (A['soles'][1] - A['soles'][0]) * k / n_
+                p = la.shift(p, shift_x, G + A.get('sole', .5) - up - g); p = stand_down(p) if A.get('cane') and not A.get('plant') else p
         p = shrug(p, s.get('shrug', 0)); uncut[k] = people.LAST if 'f' in s and 'h' not in s else None; fr.append(p); foot.append(s['px'] if 'px' in s else s.get('road', 0) * wt[k % len(wt)])
     N = len(fr) - 1
+    if 'pan' in A: d_ = [round(e_(j)) for j in range(N + 1)]; foot = [d_[j] - d_[j + 1] for j in range(N)] + [0]
     for a, b, n in A.get('join', []):                        # a cut between two times of the clip, or clip and rest: the small way between the two pictures is given out over n pictures
         f = la.flow(la.premul(fr[a]) if fr[a].dtype == np.uint8 else fr[a], la.premul(fr[b]) if fr[b].dtype == np.uint8 else fr[b], 4.0, 31)
         for j in range(n): w = 1 - (j + 1) / (n + 1); i = a - j; fr[i] = la.warp(fr[i], f, w * w * (3 - 2 * w))
     fr = [f if f.dtype == np.uint8 else la.straight(f) for f in fr]; fr[0], fr[-1] = la.key(age, ends[0]), la.key(age, ends[1])
-    fr = people.finish(fr, age, ends, uncut=uncut)
+    fr = people.finish(fr, age, ends, uncut=uncut, settle=A.get('settle', True))
     if ends[0] == 'W': print(name, 'planted shoe goes back', [look.travel(la.premul(fr[i]), la.premul(fr[i + 1])) for i in range(9)], 'walk', wt[:4])
     st = [round(la.resid(la.premul(fr[i]), la.premul(fr[i + 1])), 1) for i in range(N)]
     top = G - min(int(np.nonzero((f[..., 3] > 128).any(1))[0][0]) for f in fr); stand = G - int(np.nonzero((la.key(age, 'T' if ends == 'TT' else 'S')[..., 3] > 128).any(1))[0][0])

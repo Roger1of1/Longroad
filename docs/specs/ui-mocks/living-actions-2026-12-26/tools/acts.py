@@ -7,6 +7,8 @@ def child_neck(p):                                     # the scarf's wrap in a c
     import numpy as np, head_and_arm as H
     m = H.wrap(p, 560); ys, xs = np.nonzero(m); y0, y1 = int(np.percentile(ys, 1)), int(np.percentile(ys, 99)); band = m[y0:y0 + 48]; xs = np.nonzero(band.sum(0) > 14)[0]; return int(xs.max() - 82), y0 + 22, int(xs.max()), y0 + 56
 CHILD = dict(neck=child_neck, cut=lambda x0, y0, x1, y1: (x0, y0 + 2, x1, y0 + 6))
+LEAN = lambda ts, ds: [dict(b=t, lean=d) for t, d in zip(ts, ds)]      # the whole upper body bent about the hips, by us: the clip holds such a moment quite still
+FAR = (.4, 1.2, 2.2, 3.1, 3.8, 4.2, 4.2, 3.8, 3.2, 2.5, 1.8, 1.1, .5)
 ACTS = {
  # a hop in the middle of his step, a crouch as he lands, up again, a giggle behind the hand, a smile, he looks ahead
  'child-startle': dict(CHILD, clip='child-startle-1', ends='WS', frames=['key', dict(b=2.2, up=14, road=.5), dict(b=5.5, up=34, road=.35), dict(b=8.5, up=30, road=.2), dict(b=11.5, up=12, road=.1)]
@@ -38,4 +40,13 @@ ACTS = {
  'child-seat-laugh': dict(CHILD, clip='child-startle-1', ends='TT', rot=3, lift=-8, frames=['key'] + T(4, 11, 14.8) + LAUGH((66, 64.5, 65.5, 66, 64.5, 65.5, 66, 65, 66)) + [dict(laugh=h) for h in (68.2, 70, 74, 82)] + [dict(laugh=85.5, rot=9, lift=-4), dict(laugh=88, rot=16.5, lift=0)] + T(68.4, 70.5, 73, 77) + ['key']),
  'middle-seat-laugh': dict(CHILD, clip='middle-startle-1', ends='TT', lift=-7, frames=['key'] + T(72, 69.6, 68.6) + LAUGH((62, 63, 64, 65, 66, 67, 66, 65, 64, 66, 67, 68)) + [dict(laugh=h) for h in (70.3, 72, 75)] + T(68.6, 70, 72.5, 76) + ['key']),
  'old-seat-laugh': dict(CHILD, clip='old-startle-1', ends='TT', lift=-7, frames=['key'] + T(70, 66, 62.5) + [dict(s, shut=68 if i > 1 else None) for i, s in enumerate(LAUGH((50, 49, 48, 49, 50, 49, 48, 49, 50, 48, 49, 50)))] + [dict(laugh=h) for h in (68, 69, 70)] + [dict(seat=36)] * 2 + T(62.5, 65, 68, 71) + ['key']),
+ # --- stage 3: what he does by himself ---
+ # a hand behind him, the seat first, softly, then the legs forward; and up again over his hands, squat and knees
+ 'child-sit': dict(CHILD, clip='child-sit-1', ends='ST', pan=(0, -46), soles=(-.06, -.81), frames=['key'] + B(5, 8, 10.5, 13, 15.5, 18, 20.5, 23, 25.5, 28, 30.5, 33, 35.5, 38, 41, 44, 47, 50, 52.5, 55, 57.5, 60, 63, 67, 71, 75, 78, 81, 85, 89, 93) + ['key']),
+ 'child-rise': dict(CHILD, clip='child-rise-1', ends='TS', pan=(-46, 0), soles=(-.81, -.06), tone=(45, 'child-sit-1', 10), frames=['key'] + B(4, 7, 10, 12.5, 15, 18, 20.5, 23, 25, 27) + [dict(b=b, tone=t) for b, t in ((29, .1), (31, .2), (33, .3), (35, .4), (37.5, .55), (40, .7), (42.5, .85), (45, 1), (47, 1), (49, 1))] + [dict(b=b, c='child-sit-1') for b in (6.5, 4.5, 2.5)] + ['key']),
+ # the flat hand over the brow, a little forward, from near to far, and down again
+ 'child-look-far': dict(CHILD, clip='child-look-far-1', ends='SS', plant=1, hip=(365, 520), frames=['key'] + B(2.5, 5, 7.5, 10, 12.5, 15, 17.5) + LEAN(range(20, 57, 3), FAR) + B(59.5, 62, 64.5, 67, 69.5, 72, 74.5) + ['key']),
+ 'middle-look-far': dict(CHILD, clip='middle-look-far-1', ends='SS', plant=1, hip=(365, 440), frames=['key'] + B(3, 5.5, 8, 10.5, 13, 15.5, 18) + LEAN(range(21, 58, 3), FAR) + B(60, 62, 64, 66, 68, 70.5, 73) + ['key']),
+ # his free hand at the brow, beside the glasses, the cane planted; he leans a little on it as he looks
+ 'old-look-far': dict(CHILD, clip='old-look-far-1', ends='SS', plant=1, hip=(350, 420), frames=['key'] + B(3, 5.5, 8, 10.3, 12.6, 15, 17.5) + LEAN(range(20, 57, 3), [d * .8 for d in FAR]) + B(58.3, 60.6, 63, 65.4, 67.8, 70.2, 73) + ['key']),
 }

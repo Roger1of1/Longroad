@@ -15,5 +15,5 @@ def plant(p, S, sole=46, knee=230):
     c0 = bare(p) if has else p; dx, dy, e = H.align(c0, s0, box)
     w = np.clip((la.GY - (G - knee)) / (knee - sole), 0, 1); w = w * w * (3 - 2 * w); c0 = cv2.remap(c0, (la.GX - dx * w).astype(np.float32), (la.GY - dy * w).astype(np.float32), cv2.INTER_CUBIC, borderValue=0).clip(0, 1); c0[..., :3] = np.minimum(c0[..., :3], c0[..., 3:])
     f = np.clip((la.GY - (G - sole)) / 5, 0, 1)[..., None]; o = c0 * (1 - f) + s0 * f
-    if has: c = S * wood[..., None]; o = c + o * (1 - c[..., 3:])
+    if has: c = S * cv2.dilate(wood, np.ones((5, 9), np.uint8))[..., None]; o = c + o * (1 - c[..., 3:])
     return o, (round(dx, 1), round(dy, 1), round(e, 3))

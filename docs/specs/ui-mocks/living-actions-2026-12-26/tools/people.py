@@ -27,10 +27,14 @@ EDGE = {('child', 'S'): C['child']['wrap']['S'], ('child', 'T'): C['child']['wra
         ('old', 'S'): [(322, 228), (325, 208), (328, 203.5), (332, 202), (338, 202.6), (350, 205.8), (370, 209.6), (389, 213), (399, 214.6), (403, 219), (406, 226)],
         ('middle', 'T'): [(270, 410), (272, 403), (277, 398.5), (279, 388), (283, 384), (290, 382.6), (296, 384.2), (308, 388.7), (330, 398.2), (344, 405.2), (352, 409.2), (358, 415), (361, 422)],
         ('old', 'T'): [(240, 472), (243, 464), (247, 458), (247.5, 448), (250, 443), (255, 440.3), (262, 441.8), (280, 447), (300, 453.5), (320, 460.9), (329, 465), (333, 472)]}
-def finish(frames, age, ends, w_first=6, uncut=None):
+def finish(frames, age, ends, w_first=6, uncut=None, settle=True):
     """Every pack that begins or ends on a rest: the rest's hair in all its pictures (from W: growing over the last ones), the head at the joins, the rest of the small way."""
     frames = [f.copy() for f in frames]; n = len(frames) - 1; b = ends[1]; w = [0.] + [1.] * (n - 1) + [0.]
     if ends[0] == 'W': w = [min(1., max(0., (i - w_first) / 8)) for i in range(n)] + [0.]
+    if ends[0] != 'W' and ends[0] != b:                      # from one rest to another: each half has its own rest's hair, and its own head at the join
+        a = ends[0]; r = np.clip((np.arange(n + 1) / n - .3) / .4, 0, 1); r = r * r * (3 - 2 * r); r[0], r[-1] = 0, 0; q = 1 - np.clip((np.arange(n + 1) / n - .3) / .4, 0, 1); q[0] = 0
+        frames, h0 = la.hair_like(frames, age, a, 1, q.tolist()); frames, h = la.hair_like(frames, age, b, n - 1, r.tolist()); la.soft_ends(frames, first=a == 'S', last=b == 'S'); print('  hair', h0, h); return frames
+    if not settle: frames, h = la.hair_like(frames, age, b, n - 1, w); la.soft_ends(frames); print('  hair', h); return frames
     frames, h = la.hair_like(frames, age, b, n - 1, w); frames, m = la.settle_heads(frames, age, b, EDGE[age, b], first=ends[0] != 'W', uncut=uncut); la.soft_ends(frames, first=ends[0] != 'W'); print('  hair', h, 'head at the joins (x, y, size)', m); return frames
 at = lambda t, k: float(np.interp(k, sorted(t), [t[x] for x in sorted(t)]))
 class Person:
