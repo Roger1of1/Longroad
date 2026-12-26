@@ -75,6 +75,15 @@ public final class CheckInModel {
         return isKept
     }
 
+    /// A touch on the row 「身体不适」: 没标 → 从今天起标；标着 → 好些了。
+    public func toggleUnwell() async {
+        if unwell == nil {
+            await markUnwell()
+        } else {
+            await markBetter()
+        }
+    }
+
     /// 从今天起标「身体不适」。已经有进行中的一段时不重复开。
     public func markUnwell() async {
         guard unwell == nil else { return }

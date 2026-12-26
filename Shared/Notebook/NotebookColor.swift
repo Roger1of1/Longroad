@@ -55,6 +55,16 @@ enum NotebookColor: String, CaseIterable, Sendable {
     // What is chosen, on a card (D-UI-25): opaque and clearly blue, where a pen wash comes out gray.
     case penChosen = "pen-chosen"
 
+    // The grounds of the tiles before the readings in Details (D-UI-30, `NotebookHubTile`), each from its top to its foot.
+    case tileSkyTop = "tile-sky-top"
+    case tileSkyFoot = "tile-sky-foot"
+    case tileNightTop = "tile-night-top"
+    case tileNightFoot = "tile-night-foot"
+    case tileSandTop = "tile-sand-top"
+    case tileSandFoot = "tile-sand-foot"
+    case tileRoseTop = "tile-rose-top"
+    case tileRoseFoot = "tile-rose-foot"
+
     // Buttons: the rust ink of "Delete everything" (A5) and the printed outline of controls.
     case rust
     case edge

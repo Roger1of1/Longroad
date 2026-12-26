@@ -17,8 +17,8 @@ import VitalsCore
 ///   they have said something else than the sky shows, the person's own answer, while it counts, and when they gave it.
 /// - **Recovery, last 7 nights**: "Low", and "Less rested than usual"; the road he stands on today.
 /// - **Last night**: the hours asleep, and those beside the usual, or why he looks as he does; his head.
-/// - **Steps, today**: the count, and about how many by bedtime beside the goal.
-/// - **Body age, updated weekly**: the number, and how it stands to the real age; without a number, what it takes.
+/// - **Steps, today**: the count, and about how many by bedtime beside the goal; on sand.
+/// - **Body age, updated weekly**: the number, and how it stands to the real age; without a number, what it takes; a heart on a pale rose.
 struct NotebookHubToday: View {
     let entries: [HomeLayout.Entry]
     let showsValues: Bool
@@ -36,8 +36,12 @@ struct NotebookHubToday: View {
         case sky(Weather)
         case road(StatusTier)
         case head(FigureAgeLevel)
-        case icon(NotebookMark)
+        case icon(NotebookMark, on: NotebookHubGround)
     }
+
+    /// An icon on its tile, and what the sky's piece keeps clear of the tile's edges.
+    private static let iconSide: CGFloat = 29
+    private static let skyInset: CGFloat = 5
 
     /// One card: its mark, its three lines, and its state as VoiceOver says it where the eye has the noun from the card's name.
     private struct Card {
@@ -69,13 +73,32 @@ struct NotebookHubToday: View {
     private func mark(_ card: Card) -> some View {
         switch card.mark {
         case .sky(let weather):
-            SceneSkyStill(weather, isNight: SceneDaylight(at: readouts.now, calendar: calendar).paintsNight)
+            let isNight: Bool = SceneDaylight(at: readouts.now, calendar: calendar).paintsNight
+            NotebookHubTile(isNight ? .nightSky : .daySky) {
+                SceneSkyStill(weather, isNight: isNight)
+                    .padding(Self.skyInset)
+            }
         case .road(let tier):
             RecoveryRoadMark(tier: tier, person: readouts.drawnPerson)
         case .head(let level):
+            NotebookHubTile(.daySky) { head(level) }
+        case .icon(let icon, let ground):
+            NotebookHubTile(ground) {
+                MarkImage(icon)
+                    .frame(width: Self.iconSide, height: Self.iconSide)
+                    .foregroundStyle(ground == .missing ? NotebookColor.ink3.color : NotebookColor.ink.color)
+            }
+        }
+    }
+
+    /// His head out of his own drawing, as large as the tile; in the public build, which has no drawings, the figure's own head.
+    @ViewBuilder
+    private func head(_ level: FigureAgeLevel) -> some View {
+        if let portrait = SceneFigurePortrait(level.frameAge, frames: DrawnHome.frames) {
+            portrait
+        } else {
             SceneFigureHead(figureBody: DrawnFigure.headBody(level: level, family: family))
-        case .icon(let icon):
-            NotebookHubIcon(mark: icon, isPending: card.face.isPending)
+                .padding(Self.skyInset)
         }
     }
 
@@ -103,7 +126,8 @@ struct NotebookHubToday: View {
     /// A reading that is not there yet: its icon, and what is missing or what fills it in.
     private func pending(_ entry: HomeLayout.Entry, state: Text, line: Text? = nil) -> Card {
         let icon: NotebookMark = entry == .road ? .steps : entry.mark
-        return Card(mark: .icon(icon), face: NotebookHubCardFace(name: entry.cardName, state: state, line: line, isPending: true))
+        let face = NotebookHubCardFace(name: entry.cardName, state: state, line: line, isPending: true)
+        return Card(mark: .icon(icon, on: .missing), face: face)
     }
 
     private func words(_ line: CatalogLine?) -> Text? {
@@ -126,7 +150,7 @@ struct NotebookHubToday: View {
         switch readouts.energy {
         case .reading(let reading):
             let state: Text = Text(ReadoutText.energyLevel(EnergyWord(reading.ownBand)))
-            return Card(mark: .icon(.checkIn), face: NotebookHubCardFace(name: name, state: state, line: words(line)))
+            return Card(mark: .icon(.checkIn, on: .daySky), face: NotebookHubCardFace(name: name, state: state, line: words(line)))
         case .unknown(let lastAnswerAt):
             return pending(.energy, state: Text("home.energy.unknown"), line: ReadoutText.energyUnknownContext(lastAnswerAt: lastAnswerAt))
         case .waiting:
@@ -151,7 +175,7 @@ struct NotebookHubToday: View {
         let line: Text? = words(YouPage.cardLine(
             person: readouts.figureAge, mark: readouts.unwellMark, slept: readouts.slept, sleep: readouts.sleep
         ))
-        let mark: Mark = person.map { level in Mark.head(level) } ?? .icon(.person)
+        let mark: Mark = person.map { level in Mark.head(level) } ?? .icon(.person, on: .daySky)
         let name: Text = HomeLayout.Entry.figureAge.cardName
         if let slept = readouts.slept {
             let state: Text = Text("home.notebook.night.asleep \(slept.words(locale))")
@@ -170,7 +194,7 @@ struct NotebookHubToday: View {
         let line: Text? = words(StepsPage.cardLine(today, goal: StepsPage.goal(ageYears: readouts.actualAge)))
         let state: Text = Text(today.steps, format: .number)
         return Card(
-            mark: .icon(.steps), face: NotebookHubCardFace(name: HomeLayout.Entry.road.cardName, state: state, line: line),
+            mark: .icon(.steps, on: .sand), face: NotebookHubCardFace(name: HomeLayout.Entry.road.cardName, state: state, line: line),
             spokenState: ReadoutText.steps(today.steps)
         )
     }
@@ -193,7 +217,7 @@ struct NotebookHubToday: View {
         // "37, Early" while it is one.
         let spoken: Text? = early.map { word in Text("home.notebook.join \(state) \(word)") }
         return Card(
-            mark: .icon(.heart), face: NotebookHubCardFace(name: name, state: state, qualifier: early, line: line), spokenState: spoken
+            mark: .icon(.heart, on: .rose), face: NotebookHubCardFace(name: name, state: state, qualifier: early, line: line), spokenState: spoken
         )
     }
 }

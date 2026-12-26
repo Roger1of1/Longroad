@@ -6787,6 +6787,24 @@
         }
       }
     },
+    "focus.timer" : {
+      "comment" : "The quiet last row of Details' Today on the scene Home (D-UI-30, 26 December 2026): a touch starts a focus session with the day's own minutes, which VoiceOver says after it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus timer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "专注计时"
+          }
+        }
+      }
+    },
     "focus.until %@" : {
       "comment" : "The scene Home's headline while a focus session runs: until about when, to five minutes.",
       "extractionState" : "manual",
@@ -14334,6 +14352,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删掉（标错了）"
+          }
+        }
+      }
+    },
+    "scene.checkIn.unwell.today" : {
+      "comment" : "The quiet last line of the scene Home's quick note (D-UI-30, 26 December 2026), under the five faces, with a box to tick: sets the unwell mark from today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not feeling well today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天身体不适"
           }
         }
       }

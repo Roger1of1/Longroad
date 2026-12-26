@@ -63,11 +63,11 @@ final class FocusSessionTests: XCTestCase {
 
     // MARK: - The scene Home (D-UI-25, 25 December 2026; `docs/plans/2026-12-24-clear-first-minute.md`, 3.10 j and 3.12 g)
 
-    /// A session there has no card over the picture. Its words stand where the day's do, with "Remind me then" under them on a first
-    /// session, both clear of the person, and what runs stands over the button in the foot card. The reminder is asked for once (a stub
-    /// answers for the system). The road still opens its page, and the session's words are there behind it; the line that says what can be
-    /// touched waits until the session is over. After the session the day's sentence is back, the row has gone, and the button has not
-    /// moved. On the standard phone and in the smallest one's layout.
+    /// A session there has no card over the picture. Its words stand under the date, with "Remind me then" under them on a first session,
+    /// both clear of the person, and what runs stands over "End focus" in the card at the foot, the only time one stands there (D-UI-30). The
+    /// reminder is asked for once (a stub answers for the system). The road still opens its page, and the session's words are there behind
+    /// it; the line that says what can be touched waits until the session is over. After the session Home is the picture alone again, and a
+    /// second one starts from Details. On the standard phone and in the smallest one's layout.
     @MainActor
     func testAFirstSessionOnTheSceneHome() {
         continueAfterFailure = false
@@ -76,12 +76,12 @@ final class FocusSessionTests: XCTestCase {
             let words = AppLaunch.element(AccessibilityID.Focus.headline, in: app)
             XCTAssertTrue(words.waitForExistence(timeout: AppLaunch.timeout), "\(name): the session's words")
             XCTAssertFalse((words.value as? String ?? "").isEmpty, "\(name): and what comes next")
-            let day = AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app)
-            XCTAssertFalse(day.exists, "\(name): in the place of the day's sentence")
+            let note = AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app)
+            XCTAssertFalse(note.exists, "\(name): the card stands where the quick note's mark does")
             let reminder = AppLaunch.element(AccessibilityID.Focus.remindMe, in: app)
             XCTAssertTrue(reminder.isHittable, "\(name): a first session offers a reminder of its walk")
             let row = AppLaunch.element(AccessibilityID.Focus.panel, in: app)
-            XCTAssertTrue(row.exists, "\(name): what runs, in the foot card")
+            XCTAssertTrue(row.exists, "\(name): what runs, in the card at the foot")
             let line = AppLaunch.element(AccessibilityID.Scene.touchCaption, in: app)
             XCTAssertFalse(line.exists, "\(name): nothing asks for a touch during a session")
             AppLaunch.expectWords(
@@ -100,15 +100,15 @@ final class FocusSessionTests: XCTestCase {
             XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "\(name): the session's end")
             AppLaunch.element(AccessibilityID.Focus.ratingFace(4), in: app).tap()
             XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet), "\(name): one tap rates it")
-            XCTAssertTrue(day.waitForExistence(timeout: AppLaunch.timeout), "\(name): the day's sentence is back")
+            XCTAssertTrue(note.waitForExistence(timeout: AppLaunch.timeout), "\(name): the quick note's mark is back")
             XCTAssertTrue(line.waitForExistence(timeout: AppLaunch.timeout), "\(name): and the line that says what can be touched")
-            XCTAssertFalse(row.exists, "\(name): the foot card holds its two buttons")
-            AppLaunch.settle()
-            let start = AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app)
-            XCTAssertEqual(start.frame.minY, button.minY, accuracy: 1, "\(name): the button has not moved")
+            for identifier in [AccessibilityID.Scene.bottomLinks, AccessibilityID.Scene.chromeLine] {
+                XCTAssertTrue(AppLaunch.waitForDisappearance(of: AppLaunch.element(identifier, in: app)), "\(name): the picture alone, no \(identifier)")
+            }
 
-            start.tap()
-            XCTAssertTrue(words.waitForExistence(timeout: AppLaunch.timeout), "\(name): a second session speaks in the day's place")
+            AppLaunch.element(AccessibilityID.Scene.notebookButton, in: app).tap()
+            AppLaunch.reveal(AccessibilityID.Notebook.focusTimer, in: app).tap()
+            XCTAssertTrue(words.waitForExistence(timeout: AppLaunch.timeout), "\(name): a second session")
             XCTAssertFalse(reminder.exists, "\(name): and does not ask again")
             Self.tapTheRoad(in: app)
             let page = AppLaunch.element(AccessibilityID.Detail.page("slope"), in: app)

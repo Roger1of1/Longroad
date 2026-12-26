@@ -192,6 +192,8 @@ struct SampleSheets: ViewModifier {
     let session: ExampleSession?
     @Binding var detail: HomeDetailRoute?
     @Binding var showsDetails: Bool
+    /// The person's own Settings and focus timer, in the sample's Details; nil where the sample has no Details (the first screen).
+    var home: HomeInDetails? = nil
     let onDismiss: () -> Void
 
     @Environment(\.calendar) private var calendar
@@ -203,11 +205,12 @@ struct SampleSheets: ViewModifier {
                     let instant: Date = session.home.now
                     NotebookHubSheet(
                         scene: session.scene, readouts: session.readouts, now: { instant },
-                        homeFrame: { _ in session.frame(calendar: calendar) }, fixedTime: instant
+                        homeFrame: { _ in session.frame(calendar: calendar) }, fixedTime: instant, home: home
                     ) {
                         showsDetails = false
                     }
                     .marksSample(.sampleDay)
+                    .environment(\.notebookMargins, .even)
                 }
             }
             .sheet(item: $detail, onDismiss: onDismiss) { route in
@@ -219,6 +222,7 @@ struct SampleSheets: ViewModifier {
                         detail = nil
                     }
                     .marksSample(.sampleDay)
+                    .environment(\.notebookMargins, .even)
                 }
             }
     }

@@ -295,29 +295,15 @@ struct SceneHomeOverlay: View {
             .frame(width: side, height: side)
     }
 
-    /// The day the picture is of: today's date, or the sample's stamp, outlined so that it does not read as a date.
+    /// The day the picture is of: today's date, or the sample's stamp.
     @ViewBuilder
     private func dateOrStamp(_ ink: SceneInk.Words) -> some View {
         if let sample {
-            headerLabel(Text(sample.stamp), ink)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 4).strokeBorder(ink.secondary, lineWidth: NotebookMetrics.hairline)
-                }
+            SampleStamp(words: Text(sample.stamp), style: .headerLabel, ink: ink.secondary)
                 .accessibilityIdentifier(AccessibilityID.Sample.stamp)
         } else {
-            TimelineView(.everyMinute) { context in
-                headerLabel(Text(AppClock.shown(context.date), format: .dateTime.weekday(.wide).month(.wide).day()), ink)
-            }
+            SceneDateLabel(ink: ink.secondary)
         }
-    }
-
-    private func headerLabel(_ text: Text, _ ink: SceneInk.Words) -> some View {
-        text
-            .notebookText(.headerLabel, ink: ink.secondary)
-            .textCase(.lowercase)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func landingCard(_ landing: NotificationLanding) -> some View {

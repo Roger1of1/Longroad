@@ -27,10 +27,10 @@ enum SampleMark: Sendable {
 
 extension View {
     /// Marks a sheet over sample data: its stamps say whose data it is, and what is written on it for the first time is still new on the
-    /// person's own page of the same name.
-    func marksSample(_ mark: SampleMark) -> some View {
+    /// person's own page of the same name. Nil: the person's own again, on a sheet over one of those (Settings over the sample's Details).
+    func marksSample(_ mark: SampleMark?) -> some View {
         environment(\.sampleMark, mark)
-            .environment(\.notebookMotionPlace, mark.place)
+            .environment(\.notebookMotionPlace, mark?.place ?? "")
     }
 }
 

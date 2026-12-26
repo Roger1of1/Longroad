@@ -43,10 +43,23 @@ struct PageHead: View {
     private static let lineReach: CGFloat = 3
 }
 
-/// The answer as a headline, and the page's heading for VoiceOver. A sentence of two clauses keeps each on a line of its own, unless both fit
-/// on one ("You slept less. / You may feel old today"); a clause that needs two lines wraps into even ones.
+/// The answer as a headline, and the page's heading for VoiceOver; Details begins with the day's sentence in the same type. A sentence of two
+/// clauses keeps each on a line of its own, unless both fit on one ("You slept less. / You may feel old today"); a clause that needs two lines
+/// wraps into even ones.
 struct PageHeadline: View {
-    let answer: CatalogLine
+    /// The sentence in the app's language.
+    private let words: (Locale) -> String
+    private let identifier: String
+
+    init(answer: CatalogLine) {
+        words = { locale in answer.words(locale) }
+        identifier = AccessibilityID.Detail.headline
+    }
+
+    init(sentence: String, identifier: String) {
+        words = { _ in sentence }
+        self.identifier = identifier
+    }
 
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -54,7 +67,7 @@ struct PageHeadline: View {
     @ScaledMetric(relativeTo: .title) private var wordSpace: CGFloat = 6.5
 
     var body: some View {
-        let sentence: String = answer.words(locale)
+        let sentence: String = words(locale)
         let clauses: [String] = HeadlineBreak.clauses(sentence)
         RowOrColumnLayout(
             rowSpacing: NotebookFont.isChinese(locale) ? 0 : wordSpace, columnSpacing: 0, rowAlignment: .firstTextBaseline
@@ -70,7 +83,7 @@ struct PageHeadline: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: sentence))
         .accessibilityAddTraits([.isHeader, .isStaticText])
-        .accessibilityIdentifier(AccessibilityID.Detail.headline)
+        .accessibilityIdentifier(identifier)
     }
 }
 

@@ -18,12 +18,15 @@ enum NotebookHubTab: String, CaseIterable, Identifiable {
     }
 }
 
-/// The Notebook hub (product v3, "the place where a person's data lives"): a sheet over Home with every reading in one anatomy
-/// (Today) and a ledger of the last seven days (Last 7 days). Additive: Home's Notes and the detail pages stay as they are, and a card opens
-/// its reading's detail page as a sheet over the hub (the hub owns that route).
+/// Details (the Notebook hub of product v3, "the place where a person's data lives"): a sheet over Home with every reading in one anatomy
+/// (Today) and a ledger of the last seven days (Last 7 days). A card opens its reading's page as a sheet over it (it owns that route).
 ///
-/// - The paper is the detail sheets' (`NotebookPaper(.sheet)`, laid once as the sheet's background), the title and the date in
-///   small caps sit right of the margin rule, and the two tabs are text buttons with a pen-blue underline under the chosen one.
+/// - **From the scene Home** (`home`; D-UI-30, 26 December 2026) it holds what that picture does not say: the day at its head with Settings
+///   beside the close button (Settings rises over it, and goes back to it), the day in one sentence as its title, and "Focus timer" at the end
+///   of Today. Its margins are the ones the caller sets (`notebookMargins`).
+/// - **From the classic Home** the head is its name with the date in small caps, right of the margin rule.
+/// - The paper is the detail sheets' (`NotebookPaper(.sheet)`, laid once as the sheet's background), and the two tabs are text buttons with a
+///   pen-blue underline under the chosen one.
 /// - The readouts are Home's own (`homeFrame`, each minute), so a card never disagrees with Home's Notes. The week's ledger and its heads
 ///   are read when its tab is first shown (`HomeReadoutsModel.loadWeek()`, `loadFigureWeek()`; outside review A-33), and again once the hub
 ///   is open past midnight, on a clock that ticks each minute (A-18: the day was read only when the sheet's body was, so a hub open over
@@ -42,13 +45,20 @@ struct NotebookHubSheet: View {
     var fixedTime: Date? = nil
     /// Home's check-in for those pages (`HomeDetailSheet.checkIn`).
     var checkIn: (() -> CheckInOpening)? = nil
+    /// What the scene Home hands over with the readings; nil from the classic Home.
+    var home: HomeInDetails? = nil
     let onClose: () -> Void
 
     @State private var showsWidgetOffer = false
-    @Environment(\.scenePhase) private var scenePhase
     @State private var tab: NotebookHubTab = NotebookHubSheet.startingTab
     @State private var detail: HomeDetailRoute?
+    @State private var showsSettings = false
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.sampleMark) private var sampleMark
+    @Environment(\.notebookMargins) private var margins
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The tab the hub opens on: Today; DEBUG's `-DVScreen notebookWeek` opens the week.
     private static var startingTab: NotebookHubTab {
@@ -61,8 +71,12 @@ struct NotebookHubSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            tabs
+            if home != nil {
+                DetailsTopRow(openSettings: { showsSettings = true }, close: close)
+            } else {
+                header
+            }
+            if !headScrolls { head }
             TimelineView(.everyMinute) { context in
                 scrolling(at: max(AppClock.shown(context.date), now()))
             }
@@ -73,7 +87,7 @@ struct NotebookHubSheet: View {
         #endif
         // The paper is laid once, as the detail sheets' is (a second layer would double the grid).
         .presentationBackground {
-            NotebookPaper(.sheet, pattern: .grid(offset: 0), showsMarginRule: true)
+            NotebookPaper(.sheet, margins: margins)
                 #if DEBUG
                 .modifier(DebugSheetLayoutWidth(isPaper: true))
                 #endif
@@ -88,6 +102,13 @@ struct NotebookHubSheet: View {
             HomeDetailSheet(page: route.page, scene: scene, readouts: readouts, now: now, fixedTime: fixedTime, checkIn: checkIn) {
                 detail = nil
             }
+        }
+        .sheet(isPresented: $showsSettings, onDismiss: home?.settingsClosed) {
+            // Settings are the person's own and keep the notebook's margin, whatever day this is and however these pages are laid.
+            SettingsScreen(closesTo: Text("home.notebook.title"))
+                .marksSample(nil)
+                .environment(\.notebookMargins, .column)
+                .environment(\.notebookLiningFigures, false)
         }
         // Asked again on the way back from the Home Screen: with the widget placed, the card has done its work.
         .task(id: scenePhase) {
@@ -117,7 +138,34 @@ struct NotebookHubSheet: View {
 
     // MARK: Header and tabs
 
-    /// The title with the date, and the close button (the detail sheets' top row: a pencil grabber over it).
+    private var close: NotebookCloseAction {
+        NotebookCloseAction(identifier: AccessibilityID.Notebook.close, action: onClose)
+    }
+
+    /// At the accessibility text sizes the day's sentence and the tabs scroll with the page: kept in their place they would leave it no room.
+    private var headScrolls: Bool { home != nil && dynamicTypeSize.isAccessibilitySize }
+
+    /// What stands under the top row: from the scene Home the day in one sentence, and the tabs.
+    private var head: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if home != nil {
+                TimelineView(.everyMinute) { context in
+                    if let words = homeFrame(max(AppClock.shown(context.date), now())).dayWords(locale, calendar: calendar) {
+                        PageHeadline(sentence: words, identifier: AccessibilityID.Notebook.headline)
+                            .privacySensitive()
+                            .padding(.leading, margins.textLeading)
+                            .padding(.trailing, margins.textTrailing)
+                            .padding(.top, -4)
+                            .padding(.bottom, 4)
+                    }
+                }
+            }
+            tabs
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// From the classic Home: the title with the date, and the close button.
     private var header: some View {
         HStack(alignment: .center, spacing: 0) {
             LabelStampLayout(alignment: .firstTextBaseline, gap: 12) {
@@ -136,17 +184,11 @@ struct NotebookHubSheet: View {
             }
             .padding(.leading, NotebookMetrics.textLeading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            NotebookCloseButton(close: NotebookCloseAction(identifier: AccessibilityID.Notebook.close, action: onClose))
+            NotebookCloseButton(close: close)
                 .padding(.trailing, 8)
         }
         .padding(.top, 28)
-        .overlay(alignment: .top) {
-            MarkImage(.grabber)
-                .frame(width: 40, height: 6)
-                .foregroundStyle(NotebookColor.ink3.color.opacity(0.75))
-                .padding(.top, 8)
-                .accessibilityHidden(true)
-        }
+        .modifier(NotebookSheetGrabber())
     }
 
     /// What stands beside the title: today's date, or that this is a sample day.
@@ -165,7 +207,7 @@ struct NotebookHubSheet: View {
                 tabButton(each)
             }
         }
-        .padding(.leading, NotebookMetrics.textLeading - Self.tabReach)
+        .padding(.leading, margins.textLeading - Self.tabReach)
         .padding(.trailing, NotebookMetrics.trailingGutter - Self.tabReach)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -207,12 +249,15 @@ struct NotebookHubSheet: View {
     private func scrolling(at date: Date) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                content(at: date)
-                    .padding(.trailing, NotebookMetrics.pieceInset)
-                    .padding(.bottom, 72)
-                    // The paper rises as the sheet arrives, and what is written on it waits for it (`Paper.sheetRise`, `Paper.sheetLead`).
-                    .sheetPaper()
-                    .id(Self.scrollTop)
+                VStack(alignment: .leading, spacing: 0) {
+                    if headScrolls { head }
+                    content(at: date)
+                        .padding(.trailing, margins.pieceTrailing)
+                }
+                .padding(.bottom, 72)
+                // The paper rises as the sheet arrives, and what is written on it waits for it (`Paper.sheetRise`, `Paper.sheetLead`).
+                .sheetPaper()
+                .id(Self.scrollTop)
             }
             .scrollIndicators(.hidden)
             // A tab starts at its top: "Last 7 days" never opens half-way down because "Today" was (the paper does not rise again).
@@ -222,7 +267,7 @@ struct NotebookHubSheet: View {
         }
     }
 
-    /// Today's cards stand right of the margin rule, as the cards on the pages do; the week's ledger needs the sheet's width.
+    /// Today's cards stand where the cards on the pages do; the week's ledger needs the sheet's width.
     @ViewBuilder
     private func content(at date: Date) -> some View {
         switch tab {
@@ -235,11 +280,26 @@ struct NotebookHubSheet: View {
                         showsWidgetOffer = false
                     }
                 }
+                focusTimer(at: date)
             }
-            .padding(.leading, NotebookMetrics.detailPieceLeading)
+            .padding(.leading, margins.pieceLeading)
         case .week:
             weekLedger
-                .padding(.leading, NotebookMetrics.pieceInset)
+                .padding(.leading, margins.pieceTrailing)
+        }
+    }
+
+    /// The start of a session, where Home says that one can begin.
+    @ViewBuilder
+    private func focusTimer(at date: Date) -> some View {
+        if let home {
+            let layout: HomeLayout.Layout = home.layout(date)
+            if layout.primary == .startFocus {
+                FocusTimerRow(minutes: layout.focusMinutes) {
+                    onClose()
+                    home.startFocus()
+                }
+            }
         }
     }
 

@@ -312,15 +312,15 @@ enum ScreenshotTour {
         ),
     ]
 
-    /// The scene Home (product v3, 13 November 2026; `-DVHome scene`): the picture over the whole screen with the verdict on its sky,
-    /// on the calm sample day, on a steep rainy one, on an old-timer's day, on a Go morning's downhill (since 2 December 2026, also
+    /// The scene Home (product v3, 13 November 2026; `-DVHome scene`): the picture over the whole screen, without a word on an ordinary day
+    /// since 26 December 2026 (D-UI-30), on the calm sample day, on a steep rainy one, on an old-timer's day, on a Go morning's downhill (since 2 December 2026, also
     /// on the smallest phone), on a Care morning's uphill with the grown-up walking (since 5 December 2026, held mid-stride),
     /// with the figure seated on each of those three slopes (since 5 December 2026, English only), and at 22:00 (the night's
     /// chalk ink and the moon), the first, the old-timer's, the downhill's and the night's in English light and dark. Since
     /// 1 December 2026 no notes stand on the picture
-    /// (Roger: they covered the figure; D-UI-23). The anchor is the day's verdict (`LaunchScenario.sceneSettledAnchor`), there only
-    /// once a settled picture is in; it was the why line until 28 November 2026 (Roger, the UI text audit's L1) and the Recovery
-    /// note until 1 December 2026. The other tour stops keep the classic Home.
+    /// (Roger: they covered the figure; D-UI-23). The anchor is the quick note's mark (`LaunchScenario.sceneSettledAnchor`), there only
+    /// once a settled picture is in. The two sheets that belong to this Home follow: the quick note, and Details with what left the picture.
+    /// The other tour stops keep the classic Home.
     private static let sceneHomeStops: [Stop] = [
         Stop(
             name: "home-scene", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,
@@ -334,8 +334,30 @@ enum ScreenshotTour {
             name: "home-scene-oldTimer", scenario: .homeOldTimer, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
         ),
+        // The quick note on its slip, and Details as this Home opens it (D-UI-30): the date, Settings, the day's sentence over the tabs, the
+        // focus timer at the end of Today; on the smallest phone with a sentence of two lines, and at the largest text size.
+        Stop(
+            name: "home-scene-quickNote", scenario: .homeCalibrated, screen: "checkIn", anchor: AccessibilityID.CheckIn.quickNote,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "home-scene-quickNote-largestText", scenario: .homeCalibrated, screen: "checkIn", anchor: AccessibilityID.CheckIn.quickNote,
+            size: .ax5, arguments: LaunchScenario.sceneHomeArguments, englishOnly: true
+        ),
+        Stop(
+            name: "home-scene-details", scenario: .homeCalibrated, screen: "notebook", anchor: AccessibilityID.Notebook.headline,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "home-scene-details-small", scenario: .homeOldTimer, screen: "notebook", anchor: AccessibilityID.Notebook.headline,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
+        ),
+        Stop(
+            name: "home-scene-details-largestText", scenario: .homeCalibrated, screen: "notebook", anchor: AccessibilityID.Notebook.headline,
+            size: .ax5, arguments: LaunchScenario.sceneHomeArguments, englishOnly: true
+        ),
         // Go's downhill (2 December 2026, D-UI-24): the figure near the road's high left end, on the standard phone and on the
-        // smallest one, where the verdict comes nearest it.
+        // smallest one, where the date comes nearest it.
         Stop(
             name: "home-scene-goDownhill", scenario: .homeGoDownhill, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
@@ -369,14 +391,8 @@ enum ScreenshotTour {
             name: "home-scene-steepRainSeat", scenario: .homeSteepRainSeat, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments, englishOnly: true
         ),
-        // A day that asks for nothing (25 December 2026, D-UI-25), as somebody new has it: the person tells of it, with the line that
-        // says what can be tapped.
-        Stop(
-            name: "home-scene-noAdvice", scenario: .homeNoAdvice, anchor: LaunchScenario.sceneSettledAnchor,
-            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.touchHintArguments
-        ),
-        // A focus session (25 December 2026, D-UI-25): its words and "Remind me then" where the day's sentence stands, what runs over the
-        // foot card's button, light and dark and on the smallest phone; and the sample walk, whose question is in the foot card.
+        // A focus session (25 December 2026, D-UI-25): its words and "Remind me then" under the date, what runs over the foot card's
+        // button, light and dark and on the smallest phone; and the sample walk, whose question is in the foot card.
         Stop(
             name: "home-scene-focus", scenario: .homeCalibrated, screen: "firstFocus", anchor: AccessibilityID.Focus.remindMe,
             arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
@@ -407,8 +423,8 @@ enum ScreenshotTour {
             name: "home-scene-largestText", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor, size: .ax5,
             arguments: LaunchScenario.sceneHomeArguments
         ),
-        // Home as on a new phone (25 December 2026, D-UI-29): under the grabber the line that says what can be touched, by day, at night in
-        // the ground's chalk, and on the smallest phone on the steepest road, where its words come nearest the line and the foot card.
+        // Home as on a new phone (25 December 2026, D-UI-29): over the grabber the line that says what can be touched, by day, at night in
+        // the ground's chalk, and on the smallest phone on the steepest road, where it comes nearest the road's line.
         Stop(
             name: "home-scene-hint", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.touchHintArguments, englishOnly: true

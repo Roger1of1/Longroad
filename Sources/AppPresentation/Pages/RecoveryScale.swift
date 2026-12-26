@@ -51,11 +51,11 @@ public enum RecoveryScale {
         return from.y + (to.y - from.y) * (x - from.x) / (to.x - from.x)
     }
 
-    /// The Recovery card's mark in Details: a square window on the same picture, smaller, around where he stands.
+    /// The Recovery card's tile in Details: a square window on the same picture, as large as on the page, around where he stands.
     public enum Mark {
-        public static let side: Double = 46
-        public static let scale: Double = 0.84
+        public static let side: Double = 56
+        public static let scale: Double = 1
         /// Where in the window he stands.
-        public static let stand: (x: Double, y: Double) = (23, 34)
+        public static let stand: (x: Double, y: Double) = (28, 41)
     }
 }

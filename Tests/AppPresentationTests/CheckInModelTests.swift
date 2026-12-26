@@ -151,4 +151,15 @@ struct CheckInModelTests {
         await model.removeUnwellMark()
         #expect(port.calls == before)
     }
+
+    @Test("A touch on the row of either sheet sets the unwell mark, and the next one says that they feel better")
+    func unwellRow() async {
+        let port = FakeCheckInPort()
+        let model = CheckInModel(port: port, exposure: nil)
+        await model.load()
+        await model.toggleUnwell()
+        #expect(port.calls == ["begin"] && model.unwell?.id == "state.1")
+        await model.toggleUnwell()
+        #expect(port.calls == ["begin", "end state.1"] && model.unwell == nil)
+    }
 }

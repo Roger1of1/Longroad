@@ -15,16 +15,18 @@ struct NotebookCloseAction {
     }
 }
 
-/// 弹层与索引卡共用的关闭键：44 pt 的图标按钮、22 pt 的 `close` 记号。
+/// 弹层与索引卡共用的关闭键：44 pt 的图标按钮、22 pt 的 `close` 记号 (20 pt on the sheets with even margins, `NotebookMargins.closeMark`)。
 struct NotebookCloseButton: View {
     let close: NotebookCloseAction
 
-    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.smallIcon
+    @Environment(\.notebookMargins) private var margins
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
 
     var body: some View {
+        let side: CGFloat = margins.closeMark * textScale
         Button(action: close.action) {
             MarkImage(.close)
-                .frame(width: iconSize, height: iconSize)
+                .frame(width: side, height: side)
         }
         .buttonStyle(.notebookIcon)
         .accessibilityLabel(close.spokenLabel ?? Text("common.close"))
@@ -181,13 +183,7 @@ private struct DetailSheetHeader: View {
         }
         .frame(minHeight: 56, alignment: .bottom)
         .padding(.bottom, 6)
-        .overlay(alignment: .top) {
-            MarkImage(.grabber)
-                .frame(width: 40, height: 6)
-                .foregroundStyle(NotebookColor.ink3.color.opacity(0.75))
-                .padding(.top, 8)
-                .accessibilityHidden(true)
-        }
+        .modifier(NotebookSheetGrabber())
     }
 
     /// 页边图标；没有图标时照样空出 60 pt 的页边栏（见 `MarginRow`）。
@@ -239,6 +235,19 @@ private struct DetailSheetHeader: View {
         } else {
             Color.clear
                 .frame(width: 54, height: NotebookMetrics.minimumHitTarget)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// The pencil grabber at the middle of a sheet's top edge.
+struct NotebookSheetGrabber: ViewModifier {
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .top) {
+            MarkImage(.grabber)
+                .frame(width: 40, height: 6)
+                .foregroundStyle(NotebookColor.ink3.color.opacity(0.75))
+                .padding(.top, 8)
                 .accessibilityHidden(true)
         }
     }

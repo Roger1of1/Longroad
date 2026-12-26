@@ -21,4 +21,19 @@ public enum SceneStepStill {
         guard count > 1 else { return 0 }
         return min(Int((share(age) * Double(count)).rounded()), count - 1)
     }
+
+    /// Where his head lies in that drawing: a square from the drawing's top edge that holds the head and the scarf under it. In shares of the
+    /// drawing's height, `left` from its left edge (`SceneFigurePortrait`; `tools/drawn-home/tests/test_pack.py` holds them to the packed art).
+    struct Head: Equatable {
+        let left: Double
+        let side: Double
+    }
+
+    static func head(_ age: SceneFrameAge) -> Head {
+        switch age {
+        case .child: Head(left: 0.23, side: 0.24)
+        case .middle: Head(left: 0.135, side: 0.195)
+        case .old: Head(left: 0.116, side: 0.2)
+        }
+    }
 }

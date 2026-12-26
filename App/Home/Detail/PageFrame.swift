@@ -153,7 +153,7 @@ private struct PageTopRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .modifier(PageTopVeil(words: words))
                 if let sampleMark {
-                    stamp(sampleMark, ink: ink)
+                    SampleStamp(words: Text(sampleMark.key), style: .sectionCaption, ink: ink)
                         .modifier(PageTopVeil(words: words))
                 }
             }
@@ -171,19 +171,6 @@ private struct PageTopRow: View {
         .padding(.trailing, 8)
         .padding(.top, 12)
         .frame(minHeight: 12 + NotebookMetrics.minimumHitTarget)
-    }
-
-    /// "Sample day", outlined as it is on the sample day's own Home, so that it does not read as a part of the name.
-    private func stamp(_ mark: SampleMark, ink: Color) -> some View {
-        Text(mark.key)
-            .notebookText(.sectionCaption, ink: ink)
-            .textCase(.lowercase)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .overlay {
-                RoundedRectangle(cornerRadius: 4).strokeBorder(ink, lineWidth: NotebookMetrics.hairline)
-            }
     }
 }
 

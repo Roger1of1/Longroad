@@ -28,10 +28,11 @@ What stands on Home now, in every state (the table of [coast-home.md](coast-home
 
 ## State
 
-- Done: Home (the header with one mark, no words on an ordinary day, the marks on the ground, the session's card), and the picture's room.
-- Next: Details' header with the date and Settings, the day's sentence as its title and the row "Focus timer"; the quick note's sheet (until
-  then the mark opens the full check-in); the UI tests; the pictures; the pages' last polish.
-- Open: between this commit and the next one the scene Home has no way to Settings: it moves to Details' header.
+- Done: Home (the header with one mark, no words on an ordinary day, the marks on the ground, the session's card); the picture's room; Details
+  (the date, Settings and the close mark in its header, the day's sentence as its title, the five tiles, "Focus timer"); the quick note's slip;
+  the UI tests, the audits and the screenshot tour that touch what moved.
+- Next: the pages' last polish (one margin, one header, the scale's far shore); the pictures of every state.
+- Open: nothing that stands in the way of a build.
 
 ## Decisions
 
@@ -52,16 +53,34 @@ Chosen here, where the plan does not say:
 6. **The marks' ink** is the ground's, with no veil. The quick note's mark and the header's are whole; the grabber has 0.8 of it (it had 0.34 to 0.6, and stood at 2:1
    on the grass by day). `tools/coast/ink.py` holds both to 3:1 at every hour, and the grabber on a pale road to 2.5:1.
 7. **A finger on the open grass** opens Recovery down to the screen's lower edge, where no card stands: it is the road's ground.
+8. **Details' title** is the pages' own headline, 27 pt (`PageHeadline`), so that the sentence looks like the ones behind the tiles. The header has the
+   date, Settings and the close mark; VoiceOver hears "Details" before the date. At the accessibility text sizes the sentence and the tabs scroll with the
+   page, and the date is short there ("Sun, Jan 17"), on Home too; VoiceOver always hears the whole day.
+9. **Settings is a sheet over Details.** Its head says "Details" where it says "Home" elsewhere, and closing it leads back there; what was changed is read
+   again. Over a sample's Details, Settings are the person's own and wear no stamp.
+10. **"Focus timer"** is the last thing of Today, after the widget's offer. It shows no minutes (VoiceOver says them), and is absent while a session runs and
+    where none can start. From the sample's Details, while the own day is on its way, it starts the person's own session.
+11. **The five tiles** are one family in every build (`NotebookHubTile`): his head is cut from the drawing he has on Home at his age, the road is the coast's, the
+    moon and the stars stand on a night sky (on the day's pale one they were lost, 1.4:1). A missing reading is a plain tile with its icon in the third ink.
+    The classic Home's Details keeps its name, its margin rule and its grid.
+12. **The quick note** draws no close button and no grabber: a touch above it, a pull, VoiceOver's "Close" and its two-finger Z close it. The faces are a fifth larger
+    than on the full sheet and the ring goes round the face alone (round the word too, it ran through "Not great"). A touch shows its ring for 0.3 s, then the slip
+    goes. "Not feeling well today" keeps it open, with its "Feeling better" and "Added by mistake, delete". The picture stays in sight above it and he walks on.
+    What the check-in learns from (LP6) is taken when the slip opens, as with the full sheet.
+13. **What else opens the check-in:** a landing card's "How do you feel?" opens the slip on the scene Home; the Energy page's link opens the full sheet with the energy
+    question and Save, as before; the classic Home opens the full sheet everywhere. No Shortcut opens either (there is none in `Shared/Intents`).
 
 ## Checks
 
 | check | result |
 | --- | --- |
-| `tools/linux-check/run.sh --filter 'SceneRenderingTests|AppPresentationTests|Guard'` | 678 tests in 113 suites passed (Linux) |
+| `tools/linux-check/run.sh --filter 'SceneRenderingTests|AppPresentationTests|NotebookColorTests|Guard'` | 686 tests in 114 suites passed (Linux) |
 | type-check of the app in Debug, Release, Internal and Beta | 0 errors, 0 warnings |
+| type-check of the widget in Debug and Release, and of the UI tests | the widget 0 errors, 0 warnings; the UI tests only what the stub SDK always lacks (`NSPredicate(format:)`, `NSNumber`, `executionTimeAllowance`) |
 | `tools/figure-rig/app-probe/run.sh check-picture` | passed: on the full screen he keeps 18.7 pt inside the edges, 30.4 pt from the sky's piece, his stretch 7.9 pt |
 | `tools/coast/ink.py` | every word holds 4.5:1; the grabber 3.5:1, the quick note's mark 4.5:1 on the grass, 2.65:1 and 3.3:1 on a pale road |
-| `tools/coast/tests/test_ink.py` | passed |
+| `tools/coast/tests/test_ink.py`, `tools/drawn-home/tests/test_pack.py` | 14 and 32 passed |
+| `tools/notebook-icons/build.py --check` | passed |
 | `tools/watercolor-art/check_scene_ink.py` | failed once with the line over the grabber (4.09:1 at nightfall on the painted hill, which stands on Home only where the coast's pictures are missing); its ground's veil is stronger now, 4.67:1 |
 
 ## For the Mac round and the phone
@@ -70,4 +89,8 @@ Chosen here, where the plan does not say:
 
 ## For the papers
 
-Nothing yet.
+- `docs/handoffs/drawn-home.md` and `docs/architecture.md` still name `bandTop`; the composition's numbers are in `SceneLayoutMetrics.FullScreen` alone.
+- `SceneRendering.version` is 3.44.0 on this branch.
+- Changed in other lanes' folders, numbers and checks only, no picture: `tools/watercolor-art/scene_picture.py`, `check_scene_picture.py` (the composition's
+  numbers, the sky's piece at 0.32) and `check_scene_ink.py` (where the line stands, the painted ground's veil), `tools/coast/*` (the same numbers) and
+  `tools/drawn-home/tests/test_pack.py` (his head's place on the packed drawings).

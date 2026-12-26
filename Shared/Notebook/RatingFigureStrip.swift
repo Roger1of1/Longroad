@@ -20,6 +20,7 @@ import VitalsCore
 /// - 三种排法：`.labeled`（app：脸 38×49 下面一个词，格高至少 92，随动态字体放大；无障碍字号下改竖排，一行一张脸 + 词，不缩字、
 ///   不截断）；`.compact`（Live Activity 锁屏与主场景页脚：只有脸 34×44，格高 56，尺寸不随字号变——锁屏卡的高度由系统封顶）；`.island`
 ///   （灵动岛展开态：同 `.compact` 小一号，脸 30×39、格高 44——岛的高度也由系统封顶 160 pt，底区还在标签与那一句下面）。
+///   `.labeledLarge` is `.labeled` with its faces a fifth larger, for the scene Home's quick note, where they are all there is.
 ///
 /// 本文件同时编进 widget：只 import 两个 target 都链接的 FocusSession、SceneRendering 与 SwiftUI。
 struct RatingFigureStrip<Cell: View>: View {
@@ -52,7 +53,7 @@ struct RatingFigureStrip<Cell: View>: View {
     }
 
     var body: some View {
-        if style == .labeled {
+        if style.isLabeled {
             // The app's strip: one set of faces in a row, or one per line at accessibility sizes, through an `AnyLayout`
             // (see `RatingFigure.labeled`). The Live Activity's styles keep the plain row.
             let stacked: Bool = dynamicTypeSize.isAccessibilitySize
@@ -108,10 +109,14 @@ enum RatingQuestion: Sendable {
 enum RatingFigureStripStyle: Sendable, Equatable {
     /// app：脸下面带词。
     case labeled
+    /// The same with larger faces (`QuickNoteSheet`).
+    case labeledLarge
     /// Live Activity 锁屏与主场景页脚：只有脸，词只给读屏。
     case compact
     /// 灵动岛展开态：同 `.compact`，脸与格高小一号。
     case island
+
+    var isLabeled: Bool { self == .labeled || self == .labeledLarge }
 }
 
 /// 一张脸（按钮的样子，不是按钮）：脸、选中时的高铅笔圈、`.labeled` 下面的词。
@@ -138,7 +143,7 @@ struct RatingFigure: View {
         switch style {
         case .compact, .island:
             compact
-        case .labeled:
+        case .labeled, .labeledLarge:
             labeled
         }
     }
@@ -167,27 +172,36 @@ struct RatingFigure: View {
     /// - Default sizes (样稿 `.rb`)：上 6、脸 38×49、隔 3、词居中；圈 56×86，顶在脸上方 7；格高至少 92（随字号放大）。
     /// - 无障碍字号（`stacked`）：一行一张脸 + 词，左右 12、上下 8、隔 12、靠左，行高至少 44。字照常放大，
     ///   脸最多放到 1.5 倍（再大一行就装不下几个了）；铅笔圈 52×61 只圈脸、不出这一行（竖排时上下紧挨着别的脸）。
+    /// - `.labeledLarge`, side by side: 脸 46×59、上下 8、隔 5. Its ring is round the face alone, so that it never runs through a word as wide as
+    ///   "Not great", and the faces grow less with the text, so that a ring keeps clear of the next face; one under another the two styles
+    ///   are the same.
     private var labeled: some View {
-        let figureScale: CGFloat = stacked ? min(scale, 1.5) : scale
+        let isLarge: Bool = style == .labeledLarge && !stacked
+        let figureScale: CGFloat = isLarge ? 1.2 * min(scale, 1.15) : stacked ? min(scale, 1.5) : scale
+        let above: CGFloat = isLarge ? 8 : 6
+        let between: CGFloat = isLarge ? 5 : 3
+        let below: CGFloat = isLarge ? 8 : 4
+        let ringsWord: Bool = !stacked && !isLarge
+        let ringSize: CGSize = ringsWord ? CGSize(width: 56, height: 86) : isLarge ? CGSize(width: 49, height: 54) : CGSize(width: 52, height: 61)
         let layout: AnyLayout = stacked
             ? AnyLayout(HStackLayout(alignment: .center, spacing: 12))
-            : AnyLayout(VStackLayout(alignment: .center, spacing: 3 * scale))
+            : AnyLayout(VStackLayout(alignment: .center, spacing: between * scale))
         return layout {
             figure
                 .frame(width: 38 * figureScale, height: 49 * figureScale)
-                .overlay(alignment: stacked ? .center : .top) {
+                .overlay(alignment: ringsWord ? .top : .center) {
                     if isSelected {
                         ring
-                            .frame(width: (stacked ? 52 : 56) * figureScale, height: (stacked ? 61 : 86) * figureScale)
-                            .offset(y: stacked ? 0 : -7 * scale)
+                            .frame(width: ringSize.width * figureScale, height: ringSize.height * figureScale)
+                            .offset(y: ringsWord ? -7 * scale : 0)
                     }
                 }
             printedWord
                 .multilineTextAlignment(stacked ? .leading : .center)
         }
         .padding(.horizontal, stacked ? 12 : 0)
-        .padding(.top, stacked ? 8 : 6 * scale)
-        .padding(.bottom, stacked ? 8 : 4 * scale)
+        .padding(.top, stacked ? 8 : above * scale)
+        .padding(.bottom, stacked ? 8 : below * scale)
         .frame(
             maxWidth: .infinity,
             minHeight: stacked ? NotebookMetrics.minimumHitTarget : 92 * scale,
@@ -208,7 +222,7 @@ struct RatingFigure: View {
     /// 词：可折行、不缩字。选中时钢笔蓝。
     private var printedWord: some View {
         Text(verbatim: word)
-            .notebookFont(NotebookFont.legend)
+            .notebookFont(style == .labeledLarge ? NotebookFont.context : NotebookFont.legend)
             .foregroundStyle(isSelected ? NotebookColor.pen.color : NotebookColor.ink2.color)
             .fixedSize(horizontal: false, vertical: true)
     }

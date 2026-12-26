@@ -52,6 +52,48 @@ final class CheckInTests: XCTestCase {
         XCTAssertFalse(better.exists)
     }
 
+    /// The scene Home's quick note (D-UI-30, 26 December 2026): one touch on a face keeps it and closes the slip, which is as high as what is
+    /// written on it and leaves the person in sight. Opened again it rings that face; another touch is another note. "Not feeling well today"
+    /// sets the mark and takes it back, and keeps the slip open.
+    @MainActor
+    func testTheQuickNoteIsOneTouch() {
+        continueAfterFailure = false
+        var home: LaunchScenario = LaunchScenario(.homeCalibrated).sceneHome()
+        home.extraArguments += LaunchScenario.sceneMarksArguments
+        let app = AppLaunch.launch(home)
+        let mark = AppLaunch.element(AccessibilityID.Scene.checkInLink, in: app)
+        XCTAssertTrue(mark.waitForExistence(timeout: AppLaunch.timeout), "the quick note's mark")
+        mark.tap()
+        let note = AppLaunch.element(AccessibilityID.CheckIn.quickNote, in: app)
+        XCTAssertTrue(note.waitForExistence(timeout: AppLaunch.timeout), "the slip")
+        let good = AppLaunch.element(AccessibilityID.CheckIn.feel + ".4", in: app)
+        XCTAssertTrue(good.waitForExistence(timeout: AppLaunch.timeout) && good.isHittable, "its faces")
+        AppLaunch.settle()
+        let head: CGRect = AppLaunch.element(AccessibilityID.Scene.figureReach(0), in: app).frame
+        XCTAssertLessThan(head.maxY, note.frame.minY, "his head at \(head) over the slip at \(note.frame)")
+        for identifier in [AccessibilityID.CheckIn.save, AccessibilityID.CheckIn.energy + ".3"] {
+            XCTAssertFalse(AppLaunch.element(identifier, in: app).exists, "no \(identifier) on it")
+        }
+        XCTAssertFalse(good.isSelected, "nothing was said today")
+        good.tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: note), "one touch keeps it and closes the slip")
+
+        mark.tap()
+        XCTAssertTrue(note.waitForExistence(timeout: AppLaunch.timeout), "opened again")
+        let isRinged = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: good)
+        XCTAssertEqual(XCTWaiter().wait(for: [isRinged], timeout: AppLaunch.timeout), .completed, "the face of before is ringed")
+        AppLaunch.element(AccessibilityID.CheckIn.unwellBegin, in: app).tap()
+        let better = AppLaunch.element(AccessibilityID.CheckIn.unwellBetter, in: app)
+        XCTAssertTrue(better.waitForExistence(timeout: AppLaunch.timeout), "not feeling well today")
+        AppLaunch.settle()
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.CheckIn.unwellRemove, in: app).isHittable, "with the way to take it back, in sight")
+        XCTAssertTrue(wait(for: better, enabled: true))
+        better.tap()
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.CheckIn.unwellBegin, in: app).waitForExistence(timeout: AppLaunch.timeout), "feeling better")
+        AppLaunch.element(AccessibilityID.CheckIn.feel + ".2", in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: note), "another note")
+    }
+
     /// The Energy page on a morning whose night has not come in (D-UI-28, 25 December 2026) has nothing to go by but the person's own answer:
     /// "How do you feel?" stands on it and opens the same sheet over the page. A page with a forecast asks for nothing.
     @MainActor
