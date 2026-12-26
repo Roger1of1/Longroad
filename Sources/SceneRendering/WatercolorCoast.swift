@@ -22,7 +22,7 @@ struct WatercolorCoast {
     let daylight: SceneDaylight
     /// The twilight glow's strength in this sky.
     let glow: Double
-    /// The sun or the moon, the cloud, the rain, in the bay's sky; nil, a sky without one.
+    /// The sun or the moon, the cloud, the rain, in the bay's sky (`under`).
     private(set) var piece: WatercolorBackdrop? = nil
     /// Where the road is not known, the pencil of its dashes; nil where it is.
     let dashes: SceneColor?
@@ -31,11 +31,11 @@ struct WatercolorCoast {
     /// A focus session's track.
     let track: PlaceholderTimerTrack?
 
-    /// The same coast under the sky's piece of `backdrop`; nil, under none.
-    func under(_ backdrop: WatercolorBackdrop?) -> WatercolorCoast {
+    /// The same coast under the sky's piece of `backdrop`.
+    func under(_ backdrop: WatercolorBackdrop) -> WatercolorCoast {
         var coast: WatercolorCoast = self
         coast.piece = backdrop
-        coast.piece?.parts = .piece
+        coast.piece?.drawsPieceAlone = true
         return coast
     }
 

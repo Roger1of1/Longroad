@@ -21,7 +21,8 @@ public final class SceneCoast: @unchecked Sendable {
         static func == (one: Picture, other: Picture) -> Bool { one.file == other.file }
     }
 
-    /// One layer's pictures in a light: the day's and the night's, each nil where it does not show.
+    /// One layer's pictures in a light: the day's and the night's, each nil where it does not show; both, where the layer lies out of the
+    /// picture.
     struct Shown: Equatable {
         let day: Picture?
         let night: Picture?
@@ -80,17 +81,23 @@ public final class SceneCoast: @unchecked Sendable {
         self.folder = folder
     }
 
-    /// The four layers' pictures in `light`, decoded now where they are not kept; nil when one cannot be. `changes`: the light is about
-    /// to change between day and night, so the pictures it does not show yet are decoded too, off the main thread.
-    func pictures(in light: SceneCoastLight, changes: Bool) -> Pictures? {
-        let layers: [(strip: SceneCoastTable.Strip, names: SceneCoastLight.Names)] = [
-            (table.bay, light.bay), (table.dunes, light.strips), (table.path, light.strips), (table.bank, light.strips),
+    /// The pictures in `light` of the layers that `place` puts in sight, decoded now where they are not kept; nil when one cannot be.
+    /// `changes`: the light is about to change between day and night, so the pictures it does not show yet are decoded too, off the main
+    /// thread.
+    func pictures(in light: SceneCoastLight, of place: SceneCoastLayout, changes: Bool) -> Pictures? {
+        let layers: [(row: SceneCoastLayout.Row, strip: SceneCoastTable.Strip, names: SceneCoastLight.Names)] = [
+            (place.bay, table.bay, light.bay), (place.dunes, table.dunes, light.strips), (place.path, table.path, light.strips),
+            (place.bank, table.bank, light.strips),
         ]
-        let days: [SceneCoastTable.Picture?] = layers.map { light.showsDay ? $0.strip.lights[$0.names.day] : nil }
-        let nights: [SceneCoastTable.Picture?] = layers.map { light.showsNight ? $0.strip.lights[$0.names.night] : nil }
+        let days: [SceneCoastTable.Picture?] = layers.map { layer in
+            layer.row.isInSight && light.showsDay ? layer.strip.lights[layer.names.day] : nil
+        }
+        let nights: [SceneCoastTable.Picture?] = layers.map { layer in
+            layer.row.isInSight && light.showsNight ? layer.strip.lights[layer.names.night] : nil
+        }
         guard let images = images((days + nights).compactMap { $0?.file }) else { return nil }
         if changes {
-            let both: [String] = layers.flatMap { layer in
+            let both: [String] = layers.filter(\.row.isInSight).flatMap { layer in
                 [layer.names.day, layer.names.night].compactMap { layer.strip.lights[$0]?.file }
             }
             decoding.async { [self] in _ = self.images(both) }
@@ -158,14 +165,10 @@ struct SceneCoastTowerKey: EnvironmentKey {
     static let defaultValue: Double? = nil
 }
 
-/// Whether the picture shows the sky's piece, true by default.
-struct SceneShowsWeatherPieceKey: EnvironmentKey {
-    static let defaultValue: Bool = true
-}
-
 extension EnvironmentValues {
-    /// The coast to draw under and before the drawn figure (`SceneCoast`; the scene Home and the pages' headers set it, together with
-    /// `sceneFigureFrames`, without which it is not drawn); nil, the painted sky and hill.
+    /// The coast to draw behind and before the drawn figure (`SceneCoast`; the scene Home and the pages' headers set it, together with
+    /// `sceneFigureFrames`: only that figure walks along it). A picture of the backdrop alone (`SceneLayers.backdrop`) draws it at rest.
+    /// Nil, the painted sky and hill.
     public var sceneCoast: SceneCoast? {
         get { self[SceneCoastKey.self] }
         set { self[SceneCoastKey.self] = newValue }
@@ -176,13 +179,5 @@ extension EnvironmentValues {
     public var sceneCoastTower: Double? {
         get { self[SceneCoastTowerKey.self] }
         set { self[SceneCoastTowerKey.self] = newValue }
-    }
-
-    /// Whether the picture shows the sky's piece (the sun or the moon, the cloud, the rain), over the coast and over the painted hill
-    /// alike. A page's header that is not about the energy leaves it out: readers took it for a second message. The light stays the
-    /// weather's.
-    public var sceneShowsWeatherPiece: Bool {
-        get { self[SceneShowsWeatherPieceKey.self] }
-        set { self[SceneShowsWeatherPieceKey.self] = newValue }
     }
 }

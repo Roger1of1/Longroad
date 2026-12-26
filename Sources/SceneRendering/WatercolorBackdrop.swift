@@ -35,25 +35,16 @@ struct WatercolorBackdrop: View {
     /// rest phase. Kept by `WatercolorSceneView`, so the sky's life goes on through a change of sides.
     var skyStart: Date? = nil
 
-    /// Which of its parts it draws: all of them, or the sky's piece alone, over the coast's bay (`WatercolorCoast`).
-    var parts: Parts = .all
-
-    struct Parts: OptionSet {
-        let rawValue: Int
-        /// The washes, the line and what is marked on it.
-        static let ground = Parts(rawValue: 1)
-        /// The sun or the moon, the cloud, the rain.
-        static let piece = Parts(rawValue: 2)
-        static let all: Parts = [.ground, .piece]
-    }
+    /// The sky's piece alone, over the coast's bay (`WatercolorCoast`): no wash, no hill, no line.
+    var drawsPieceAlone: Bool = false
 
     /// The part whose answer stands on the scene Home (`SceneHighlight`); nil everywhere else, and the picture is as ever.
     @Environment(\.sceneHighlight) private var highlight
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if parts.contains(.ground) { sky }
-            if layout.showsGround, parts.contains(.ground) {
+            if !drawsPieceAlone { sky }
+            if layout.showsGround, !drawsPieceAlone {
                 hill
                 Canvas { context, _ in
                     Self.drawLines(in: &context, parameters: parameters, layout: layout, palette: palette, pencil: pencil)
@@ -63,7 +54,7 @@ struct WatercolorBackdrop: View {
                         .transition(.opacity)
                 }
             }
-            if let weather = visibleWeather, parts.contains(.piece) {
+            if let weather = visibleWeather {
                 weatherArt(weather)
             }
         }
@@ -495,7 +486,7 @@ struct WatercolorBackdrop: View {
     }
 
     /// The ground line and the projection's dashes and end dot.
-    static func drawLines(
+    private static func drawLines(
         in context: inout GraphicsContext,
         parameters: SceneParameters,
         layout: PlaceholderLayout,

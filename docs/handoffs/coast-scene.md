@@ -35,11 +35,12 @@ rest moves with it, slower the farther off it is. Release, the classic Home, the
 A page's header is a `SceneView` in one of the close-up compositions; these environment values make it stand on the coast:
 
 - `.environment(\.sceneFigureFrames, DrawnHome.frames)` and `.environment(\.sceneCoast, HomeCoast.coast)`: both are nil in Release,
-  which paints today's hill and the illustrator's figure. The coast is drawn only with the frames.
+  which paints today's hill and the illustrator's figure. With a figure in the picture the coast is drawn only where the frames are; a
+  picture of the backdrop alone (`SceneLayers.backdrop`, the sky's header) needs the coast only and draws it at rest.
 - `.environment(\.sceneCoastTower, 0.64)`: where across the header the lighthouse stands before he has walked, a share of the width
   (0.64 the hill, 0.87 you, 0.9 the sky); nil, Home's 0.84.
-- `.environment(\.sceneShowsWeatherPiece, false)`: no sun, cloud or rain, over the coast and over the painted hill alike; the light stays
-  the weather's. True by default; only Energy's header keeps it.
+- No sun, cloud or rain on the headers but Energy's: that is your layout's (`PlaceholderLayout.showsSkyPiece`), and the coast follows it,
+  as it draws the piece through `WatercolorBackdrop` (`drawsPieceAlone`). There is no switch for it in the environment.
 - Nothing to do for the walk: every `SceneView` has a player of its own (`SceneFigurePlayer`), so a header does not disturb the Home
   waiting under it, and its road begins where the lighthouse stands. `\.sceneFigurePlayer` is only for a host that rebuilds its picture
   in place and wants the road to go on (`SceneHomePicture`).

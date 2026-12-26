@@ -74,6 +74,11 @@
 #                                                               # FigureReach table (which `check` holds too), printed as Swift
 #   tools/figure-rig/app-probe/run.sh export-layout OUT.json    # every family's layout (PlaceholderLayout, the weather place,
 #                                                               # the sky's pieces), for tools/watercolor-art/check_scene_picture.py
+#   tools/figure-rig/app-probe/run.sh export-coast CASES.json OUT.json
+#                                                               # the coast on the scene Home and in the pages' headers: where its
+#                                                               # layers stand and which of his drawings show, tick by tick, for
+#                                                               # tools/coast/probe.py, which writes the cases (coast.swift)
+#   tools/figure-rig/app-probe/run.sh stand-frames LIST.json    # drawn frames stood on their slope, for the same
 #
 # A slope TIER is named by `SlopeTier`'s raw value: flat is Go's (a downhill, -6 degrees since SceneEngine 3.14.0, 2 December 2026,
 # D-UI-24; level before), gentle Steady's (flat ground, 0 degrees; 5 before), uphill Care's (11) and steep Recover's (18). The
@@ -92,7 +97,8 @@ done
 for file in FigurePartArt FigurePartArt+Mesh FigurePlacement FigurePoseSource RigPoseSource RigPoseSource+Mesh FigureAge+Level FigureActionClips \
     SceneAnimationHold FigureHold SceneFocusTimer SceneFocusTimer+Travel SceneEnergy SceneRenderingConstants SceneRenderingConstants+Animation \
     FigureSignposts SceneCanvas SceneComposition SceneLayers SceneRenderContext SceneGeometry FigureReach FigureReach+Measured SceneLayoutInsets SceneLayoutMetrics PlaceholderLayout FigurePlacement+Scene FigureBodyFit FigureGroundShadow SceneDaylight \
-    SceneRenderingConstants+Daylight WatercolorSky; do
+    SceneRenderingConstants+Daylight WatercolorSky SceneFrameGround SceneFrameReels SceneMoves SceneIdleTimeline SceneFrameTransitions \
+    SceneFigurePlayer SceneCoastTable SceneCoastLayout; do
     ln -sf "$ROOT/Sources/SceneRendering/$file.swift" "$WORK/Sources/Probe/$file.swift"
 done
 # The clips the app bundles (FigureActionClips reads them through Bundle.module, as SceneRendering does).
@@ -102,6 +108,8 @@ done
 ln -sf "$ROOT/tools/figure-rig/app-probe/main.swift" "$WORK/Sources/Probe/main.swift"
 # The picture's composition, light and life (picture 2, 10 November 2026), in a file of its own.
 ln -sf "$ROOT/tools/figure-rig/app-probe/picture.swift" "$WORK/Sources/Probe/picture.swift"
+# The coast he walks along (D-UI-27).
+ln -sf "$ROOT/tools/figure-rig/app-probe/coast.swift" "$WORK/Sources/Probe/coast.swift"
 cat > "$WORK/Package.swift" <<'MANIFEST'
 // swift-tools-version: 6.2
 import PackageDescription

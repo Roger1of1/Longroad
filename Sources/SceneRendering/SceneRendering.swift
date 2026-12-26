@@ -601,9 +601,9 @@ import SwiftUI
 /// and grass before his feet (`SceneCoast`, `SceneCoastLayout`, `WatercolorCoast`) stand where the sky's wash, the hill and the pencil
 /// line stood, on the same ground line. The road goes back under him by exactly what his planted shoe covers in the drawings on screen
 /// (`SceneFramePlayhead.travelled`, `SceneFigurePlayer`), and the rest slower the farther off it is; he stops and it stops. By day,
-/// evening and night the coast is lit as the painted picture is; a sky or a road not known is pale. Each picture has its own player,
-/// and a host may leave out the sky's piece (`sceneShowsWeatherPiece`). Only the Internal and Beta builds' scene Home names a coast;
-/// every other picture, and Release, is as in 3.41.0 (`release-poses` unchanged).
+/// evening and night the coast is lit as the painted picture is; a sky or a road not known is pale. Each picture has its own player.
+/// A picture of the backdrop alone draws the coast at rest. Only the Internal and Beta builds' scene Home names a coast; every other
+/// picture, and Release, is as in 3.41.0 (`release-poses` unchanged).
 public enum SceneRendering {
     public static let version = "3.42.0"
 }

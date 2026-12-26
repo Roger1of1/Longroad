@@ -27,6 +27,8 @@ struct SceneCoastLayout: Sendable, Equatable {
         /// The height of its top edge at the picture's left side, and how far that falls for each point across (climbing: below 0).
         let top: CGFloat
         let fall: CGFloat
+        /// Whether any of it lies in the picture: in a close-up the ground can lie under the picture's foot.
+        let isInSight: Bool
 
         /// How far it moves until it looks the same again.
         var period: CGFloat { mirrors ? 2 * length : length }
@@ -63,7 +65,8 @@ struct SceneCoastLayout: Sendable, Equatable {
         bay = Row(
             length: bayLength, depth: CGFloat(table.bay.depth) * unit, copies: Self.copies(width, length: bayLength, period: 2 * bayLength),
             mirrors: true, deep: 0, start: width * CGFloat(tower ?? place.towerAt) - CGFloat(place.tower) * unit,
-            speed: CGFloat(table.bay.speed), top: hangs ? 0 : min(stand.y - CGFloat(place.overGround) * unit, 0), fall: 0
+            speed: CGFloat(table.bay.speed), top: hangs ? 0 : min(stand.y - CGFloat(place.overGround) * unit, 0), fall: 0,
+            isInSight: true
         )
         let sea: CGFloat = bay.top + CGFloat(place.horizon) * unit
         horizon = layout.size.height > 0 ? min(max(Double(sea / layout.size.height), 0.05), 1) : 1
@@ -72,10 +75,11 @@ struct SceneCoastLayout: Sendable, Equatable {
         let row: (SceneCoastTable.Strip) -> Row = { strip in
             let length: CGFloat = CGFloat(strip.length) * unit
             let fall: CGFloat = slope * CGFloat(strip.lean)
+            let top: CGFloat = stand.y + CGFloat(strip.edge) * unit - fall * stand.x
             return Row(
                 length: length, depth: CGFloat(strip.depth) * unit, copies: Self.copies(width, length: length, period: length),
-                mirrors: false, deep: CGFloat(strip.deep) * unit, start: 0, speed: CGFloat(strip.speed),
-                top: stand.y + CGFloat(strip.edge) * unit - fall * stand.x, fall: fall
+                mirrors: false, deep: CGFloat(strip.deep) * unit, start: 0, speed: CGFloat(strip.speed), top: top, fall: fall,
+                isInSight: min(top, top + fall * width) < layout.size.height
             )
         }
         dunes = row(table.dunes)
