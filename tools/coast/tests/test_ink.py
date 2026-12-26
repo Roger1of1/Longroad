@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Tests for tools/coast/ink.py: its zones, inks, veils and places are the app's (`SceneInkTable`, `SceneInk`, `SceneHomeOverlay`,
 `SceneCoastLayout`, `SceneNotebookHandle`, read from their files), and it finds what it should: the line on the grass holds 4.5:1 at the
-worst place there is and would not without its veil, nor words over the sea without a turn of their own; the date's worst minute is where
-its neighbour's veil lies over it; a focus session's line is seen in the ink it has and not in the other.
+worst place there is and would not without its veil, nor words over the sea on the sentence's; the date's worst minute is where its
+neighbour's veil lies over it; a focus session's line is seen in the ink it has and not in the other.
 
     python3 -I tools/coast/tests/test_ink.py
 """
@@ -117,16 +117,16 @@ class MeasureTests(unittest.TestCase):
         self.assertGreaterEqual(line.least(noon, pixels, inks[0], tone, strength), 4.5)
         self.assertLess(line.least(noon, pixels, inks[0], tone, 0), 3)
 
-    def test_words_over_the_sea_need_a_turn_of_their_own(self):
-        # Ten past half past five in the morning, on the line over the figure's head.
+    def test_words_over_the_sea_need_a_veil_of_their_own(self):
+        # At 5:33 in the morning, on the line over the figure's head.
         size, (top, bottom) = (402, 874), ink.SCREENS[(402, 874)]
         layout = ink.home_layouts(size, bottom)["gentle"]
         lowest = [one for one in ink.the_column(layout, "clear", top, ink.LOWEST[size]) if one.zone == "sentence low"][0]
         dawn = ink.sky_times.daylight(333)
         pixels = lowest.lit(dawn)
-        with_turn, with_the_sentences = (lowest.least(dawn, pixels, inks[0], tone, strength)
+        with_its_own, with_the_sentences = (lowest.least(dawn, pixels, inks[0], tone, strength)
                                          for inks, tone, strength in (ink.ink_for(zone, dawn["night"]) for zone in ("sentence low", "sentence")))
-        self.assertGreaterEqual(with_turn, 4.5)
+        self.assertGreaterEqual(with_its_own, 4.5)
         self.assertLess(with_the_sentences, 2.5)
 
     def test_a_date_set_large_needs_the_low_words_ink(self):
