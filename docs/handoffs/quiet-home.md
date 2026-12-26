@@ -122,10 +122,9 @@ On Linux, on the tree with the lead's branch merged in:
 
 ## For the papers
 
-- `docs/handoffs/drawn-home.md` and `docs/architecture.md` still name `bandTop`; the composition's numbers are in `SceneLayoutMetrics.FullScreen` alone.
-- `docs/handoffs/coast-scene.md` says that the scale lies on plain air: it lies on the bay now, and `air` in `coast.json`'s `scale` is the colour of the
-  picture's top row.
-- `SceneRendering.version` is 3.44.0 on this branch.
+- `docs/handoffs/drawn-home.md` and `docs/handoffs/coast-scene.md` follow this Home since the join. The composition's numbers are in
+  `SceneLayoutMetrics.FullScreen` alone.
+- `SceneRendering.version` was 3.44.0 on this branch; the join with the new sky made it 3.45.0.
 - Changed in other lanes' folders, numbers and checks only, no picture: `tools/watercolor-art/scene_picture.py`, `check_scene_picture.py` (the composition's
   numbers, the sky's piece at 0.32) and `check_scene_ink.py` (where the line stands, the painted ground's veil), `tools/coast/*` (the same numbers) and
   `tools/drawn-home/tests/test_pack.py` (his head's place on the packed drawings).

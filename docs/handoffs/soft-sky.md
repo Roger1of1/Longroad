@@ -14,15 +14,12 @@ drawn: Home, the Energy page's header, Details' cards, the widget and the classi
 - Done: the painter; three directions on the real pictures (the lead chose the first: a pale sun with a warm wet light, a white cloud with a blue shadow, a
   crescent with its soft light); the chosen set painted, placed and drawn everywhere, by day, at dusk and at night, light and dark; its life; the tests and the
   checks that held the old art; the Energy page's nudge; `claude/coast-and-pages` as of c0120640 merged in (the composition of the living widget).
-  SceneRendering 3.44.0 (the lead sets the number again at the join).
+  SceneRendering 3.45.0 since the join.
+- Joined on `claude/coast-and-pages` with the new Home (D-UI-30: the child 220 pt high, the road's low end at 0.765 of the height, the sky's piece at 0.32) on
+  26 December 2026, and seen on it in every sky, by day and at night ([the sheet](../reviews/media/2026-12-26-picture-alone/screens.jpg)). The four Home cases of
+  `SceneCoastTests` have their places and colours from `tools/coast/probe.py` on the joined tree; only a Mac runs them.
 - Next: nothing of this lane's.
-- Open: the Mac round and the phone (below). `SceneLayoutMetrics.LivingSky.fairCloud` keeps its corner at 0.47 on this branch; the cloud as painted has 0.33,
-  which the living widget's lane sets.
-- Open at the join: `claude/coast-and-pages` has gone on (455a5ba3, the new Home, D-UI-30: the child 220 pt high, the road's low end at 0.765 of the height, the
-  sky's piece at 0.32), and this sky has not been seen on that Home. The four Home cases of `SceneCoastTests` still hold the places of the old one, the coast's
-  as well as the sky's. Only the Mac runs them, and there they will fail until their places and colours are taken anew from `tools/coast/probe.py` on the joined
-  tree. `git merge-tree` finds two conflicts: `SceneRendering.swift` (keep both paragraphs) and `check_scene_picture.py` (this lane's loop over `sky_paint`,
-  with the new Home's limit of 0.25).
+- Open: the Mac round and the phone (below). `SceneLayoutMetrics.LivingSky.fairCloud` has the painted cloud's own corner, 0.33, with the living widget's lane.
 
 ## How it is drawn
 

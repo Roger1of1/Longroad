@@ -248,9 +248,9 @@ his shoes change places (3.3). The older man's cane is set down a little early: 
     with the road, and its far end on the line lies lower than the row's foot: the seated child's hand behind him 4 pt under
     it on Care's 11° and 12 pt on Recover's 18°. On Recover's also, by less: the grown-up's sit and rise (1.8 pt), his seat
     (0.3 pt), the child's walk (0.4 pt) and the first step of his stretch clip (1.8 pt). The older man's nowhere. Not
-    changed: it shows only where the figure sits at the road's low end, where the handle's band begins at the zones' foot
-    (`SceneNotebookHandle.bandTop`), and the handle stands in the middle of that band with 12 pt of air or more over its
-    grabber.
+    changed: it shows only where the figure sits at the road's low end, and since 26 December 2026 (D-UI-30) nothing stands
+    near his feet there: the grabber and the quick note's mark stand on one line 28 pt over the home indicator
+    (`SceneNotebookHandle`).
   - A frame a dissolve is still fading out of is not held either (the child sitting down out of a stretch, the grown-up
     out of a run).
 - The child's November drawings are flat-washed; his run and the older bodies are textured.

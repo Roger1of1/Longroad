@@ -72,7 +72,7 @@ A page's header is a `SceneView` in one of the close-up compositions; these envi
 - **A small still picture**: `tools/coast/bake.py` has none for a widget, but its parts make one. `lights_of(layer)` gives every light
   of a layer as an array; `bent(strip, layer, deep)` lays a strip along the Recovery picture's bending road (`scale_ground` and the
   `SCALE_...` numbers: a child of 22 pt, three pixels to a point) and runs its lowest colours on under it; `scale()` lays the path and the
-  grass on plain air so. For a widget give `bent` the widget's own straight road (`PlaceholderLayout.groundPolyline`) and size, lay the
+  grass on Home's own bay so (on plain air until 26 December 2026; the bay stands under them at 0.8 of its strength now). For a widget give `bent` the widget's own straight road (`PlaceholderLayout.groundPolyline`) and size, lay the
   bay's part behind it at the same scale, and the dunes with 0.4 of the road's lean about the point he stands on (`SceneCoastLayout.init`).
   A new picture wants its line in `everything()`, so that `check` and `test_bake.py` hold it, and a name that starts with `coast`, which
   keeps it out of Release.
