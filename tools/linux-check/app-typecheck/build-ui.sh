@@ -17,7 +17,7 @@ emit() {
     "$SW" -parse-as-library -swift-version "${MODE:-6}" -I "$M" -emit-module -module-name "$name" $TIMING \
         ${SKIP:+-Xfrontend -experimental-skip-all-function-bodies} -emit-module-path "$M/$name.swiftmodule" "$@" > "$LOG/$name.log" 2>&1
     local rc=$?
-    grep -E '^/.*(error|warning):' "$LOG/$name.log" | sort -u | head -60 || true
+    grep -E "$DIAG.*(error|warning):" "$LOG/$name.log" | sort -u | head -60 || true
     return $rc
 }
 src() { find "$WT/Sources/$1" -name '*.swift' | sort; }
@@ -56,10 +56,10 @@ rc_debug=$?
 for pass in full debug; do
     log="$LOG/SceneRendering-$pass.log"
     rc_var=rc_$pass
-    errors=$(grep -cE '^(/|<unknown>).*error:' "$log")
-    warnings=$(grep -cE '^(/|<unknown>).*warning:' "$log")
+    errors=$(grep -cE "$DIAG.*error:" "$log")
+    warnings=$(grep -cE "$DIAG.*warning:" "$log")
     echo "-- SceneRendering full bodies ($pass): rc=${!rc_var} errors=$errors warnings=$warnings"
-    grep -E '^(/|<unknown>).*(error|warning):' "$log" | sort -u | awk 'NR <= 40'
+    grep -E "$DIAG.*(error|warning):" "$log" | sort -u | awk 'NR <= 40'
     if [ "${!rc_var}" != 0 ] || [ "$errors" != 0 ] || [ "$warnings" != 0 ]; then status=1; fi
 done
 # SceneRenderingTests (Mac-only; 3 November 2026, with the figure's Metal path and its pixel tests): type-checked against the
@@ -68,10 +68,10 @@ find "$WT/Tests/SceneRenderingTests" -name '*.swift' | sort > "$G/scene-tests.li
 "$SW" -typecheck -parse-as-library -swift-version 6 -D DEBUG -I "$M" $TIMING -module-name SceneRenderingTests $(cat "$G/scene-tests.list") \
     > "$LOG/SceneRenderingTests.log" 2>&1
 rc_tests=$?
-errors=$(grep -cE '^(/|<unknown>).*error:' "$LOG/SceneRenderingTests.log")
-warnings=$(grep -cE '^(/|<unknown>).*warning:' "$LOG/SceneRenderingTests.log")
+errors=$(grep -cE "$DIAG.*error:" "$LOG/SceneRenderingTests.log")
+warnings=$(grep -cE "$DIAG.*warning:" "$LOG/SceneRenderingTests.log")
 echo "-- SceneRenderingTests: rc=$rc_tests errors=$errors warnings=$warnings"
-grep -E '^(/|<unknown>).*(error|warning):' "$LOG/SceneRenderingTests.log" | sort -u | awk 'NR <= 40'
+grep -E "$DIAG.*(error|warning):" "$LOG/SceneRenderingTests.log" | sort -u | awk 'NR <= 40'
 if [ "$rc_tests" != 0 ] || [ "$errors" != 0 ] || [ "$warnings" != 0 ]; then status=1; fi
 emit WidgetCore -enable-testing $(src WidgetCore) || status=1
 exit $status

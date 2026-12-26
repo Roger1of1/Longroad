@@ -30,7 +30,7 @@ struct UIStringCatalogTests {
     /// 英文句首大写（D-UI-10 第 18 条）的例外：跟在数后面的单位（显式清单，加单位键要同时加进 `tools/strings.py` 的 `LOWERCASE_START_KEYS`）
     /// 与以小写字母开头的专有名词。以占位符开头的值（句首是数或日期）另判。
     static let lowercaseStartKeys = [
-        "detail.unit.bpm", "focus.endSheet.unit.bpm", "focus.endSheet.unit.minutes", "home.unit.hours", "home.unit.minutes", "home.unit.ms",
+        "detail.unit.bpm", "focus.endSheet.unit.bpm", "home.unit.hours", "home.unit.minutes", "home.unit.ms",
         "home.unit.years", "paywall.price.once", "paywall.terms.daysUnit", "settings.rhythm.minUnit",
     ]
     static let lowercaseStartWords = ["iPhone"]

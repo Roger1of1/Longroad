@@ -13,8 +13,8 @@ struct HomeLayoutTests {
     func openIdle() {
         let all = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: false, hidesAgeLine: false)
         #expect(all == HomeLayout.Layout(
-            entries: [.slope, .weather, .energy, .figureAge, .road, .bodyAge], showsValues: true, showsSessionEntry: false,
-            primary: .startFocus, showsCheckIn: true, showsSummary: true, showsNotes: true, parts: [.sky, .hill, .you]
+            entries: [.slope, .weather, .energy, .figureAge, .road, .bodyAge], cards: [.slope, .weather, .energy, .figureAge, .road, .bodyAge],
+            showsValues: true, showsSessionEntry: false, primary: .startFocus, showsCheckIn: true, showsSummary: true, showsNotes: true, parts: [.sky, .hill, .you]
         ))
         #expect(HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: false, hidesAgeLine: true).entries
             == [.slope, .weather, .energy, .figureAge, .road])
@@ -55,16 +55,31 @@ struct HomeLayoutTests {
         }
     }
 
+    @Test("Details keeps every card during a session (25 December 2026): only Home's own Notes get fewer")
+    func cardsInASession() {
+        for optOut in [false, true] {
+            for hides in [false, true] {
+                let idle = HomeLayout.layout(access: .open, stage: .idle, bodyAgeOptOut: optOut, hidesAgeLine: hides)
+                #expect(idle.cards == idle.entries)
+                for stage in HomeLayout.SessionStage.allCases {
+                    let layout = HomeLayout.layout(access: .open, stage: stage, bodyAgeOptOut: optOut, hidesAgeLine: hides)
+                    #expect(layout.cards == idle.cards, "\(stage), body age off \(optOut), hidden \(hides)")
+                }
+            }
+        }
+    }
+
     @Test("锁定（第 11 条）：没有条目与操作行；进行中的会话照常有会话条目与 End focus（R-P6-9）")
     func lockedShowsOnlyTheSession() {
         #expect(HomeLayout.layout(access: .locked, stage: .idle, bodyAgeOptOut: false, hidesAgeLine: false)
             == HomeLayout.Layout(
-                entries: [], showsValues: false, showsSessionEntry: false, primary: nil, showsCheckIn: false, showsSummary: false, showsNotes: false
+                entries: [], cards: [], showsValues: false, showsSessionEntry: false, primary: nil, showsCheckIn: false, showsSummary: false,
+                showsNotes: false
             ))
         #expect(HomeLayout.layout(access: .locked, stage: .reading, bodyAgeOptOut: false, hidesAgeLine: false)
             == HomeLayout.Layout(
-                entries: [], showsValues: false, showsSessionEntry: true, primary: .endFocus, showsCheckIn: false, showsSummary: false,
-                showsNotes: false
+                entries: [], cards: [], showsValues: false, showsSessionEntry: true, primary: .endFocus, showsCheckIn: false,
+                showsSummary: false, showsNotes: false
             ))
     }
 
@@ -72,8 +87,8 @@ struct HomeLayoutTests {
     func pendingEntitlement() {
         let layout = HomeLayout.layout(access: .pendingEntitlement, stage: .reading, bodyAgeOptOut: false, hidesAgeLine: true)
         #expect(layout == HomeLayout.Layout(
-            entries: [.slope, .weather, .energy, .figureAge, .road], showsValues: false, showsSessionEntry: false, primary: nil,
-            showsCheckIn: false, showsSummary: false, showsNotes: false
+            entries: [.slope, .weather, .energy, .figureAge, .road], cards: [.slope, .weather, .energy, .figureAge, .road], showsValues: false,
+            showsSessionEntry: false, primary: nil, showsCheckIn: false, showsSummary: false, showsNotes: false
         ))
     }
 

@@ -79,53 +79,40 @@ public enum FocusCostCalculator {
 
     // MARK: - 句子
 
-    /// 拼接顺序 坐了 N 分钟 → 心率 X → 起身后 Y；斜率成立时「一路往上」替代 X；覆盖 < 60% 只说坐了多久；无走动回落则省；
-    /// 字数（字母与数字）超过该语言的上限（中文 20、英文 40）按尾段丢弃。没什么可说时返回空串（如覆盖不足的运动会话）。
-    /// 英文句首大写（「坐了多久」缺席时句子从心率或回落开始）。语言由调用方给（阶段 5 copy-en）。
-    public static func sentence(_ cost: FocusCost, language: CopyLanguage) -> String {
-        typealias W = FocusConstants.Cost.Wording
-        var clauses: [String] = []
-        if cost.seatedMinutes > 0 {
-            clauses.append(W.seated.text(language, ["minutes": String(cost.seatedMinutes)]))
+    /// The one sentence a session ends with, on the end sheet, on the Lock Screen's card and in the Shortcuts reply (25 December 2026, D-UI-28):
+    /// "You focused for 1h 35m" for the reading minutes (`FocusCost.seatedMinutes`; the walks are not in it), "You worked out for 45 min" for
+    /// a workout, from start to end. Empty for a session that has not ended, and for one of under a minute.
+    ///
+    /// Nothing here comes from the heart rate: those numbers are behind the end sheet's closed row (`SessionEndFacts`), so a locked phone may
+    /// show the sentence.
+    public static func sentence(session: FocusSessionState, cost: FocusCost, language: CopyLanguage) -> String {
+        guard let end = session.end, end.timeIntervalSince(session.start) >= 60 else { return "" }
+        let minutes: Int
+        let copy: LocalizedCopy
+        switch session.kind {
+        case .reading:
+            minutes = cost.seatedMinutes
+            copy = FocusConstants.EndSentence.focused
+        case .exercise:
+            minutes = Int((end.timeIntervalSince(session.start) / 60).rounded())
+            copy = FocusConstants.EndSentence.workedOut
         }
-        if cost.hasSufficientHRCoverage {
-            if let slope = cost.slopePer10Min, slope > FocusConstants.Cost.slopeThresholdPer10Min {
-                clauses.append(W.rising.text(language))
-            } else if let elevation = cost.elevationBPM {
-                clauses.append(elevationWording(elevation).text(language))
-            }
-            if let recovery = cost.recoveryMinutes {
-                clauses.append(recoveryWording(recovery).text(language))
-            }
-        }
-        let separator = W.separator.text(language)
-        while clauses.count > 1,
-              characterCount(clauses.joined(separator: separator)) > FocusConstants.Cost.maxSentenceLength(language) {
-            clauses.removeLast()
-        }
-        let sentence = clauses.joined(separator: separator)
-        guard language == .en, let first = sentence.first else { return sentence }
-        return first.uppercased() + sentence.dropFirst()
+        guard minutes >= 1 else { return "" }
+        return copy.text(language, ["length": length(minutes: minutes, language: language)])
     }
 
-    /// 高多少分档：≤ 5 跟平时一样；(5, 15] 略高；> 15 高不少。
-    static func elevationWording(_ elevation: Double) -> LocalizedCopy {
-        typealias W = FocusConstants.Cost.Wording
-        if elevation <= FocusConstants.Cost.elevationSameMax { return W.elevationSame }
-        if elevation <= FocusConstants.Cost.elevationSlightMax { return W.elevationSlight }
-        return W.elevationMuch
-    }
-
-    /// 回落分档：≤ 5 落得快；(5, 10] 一般；> 10 落得慢。
-    static func recoveryWording(_ minutes: Double) -> LocalizedCopy {
-        typealias W = FocusConstants.Cost.Wording
-        if minutes <= FocusConstants.Cost.recoveryFastMax { return W.recoveryFast }
-        if minutes <= FocusConstants.Cost.recoveryNormalMax { return W.recoveryNormal }
-        return W.recoverySlow
-    }
-
-    /// 「字」的口径：字母与数字；标点与空格不算（`CopyBudget.costSentence` 同一数法）。
-    static func characterCount(_ sentence: String) -> Int {
-        CopyBudget.costSentence.length(of: sentence)
+    /// A length of time as the pages and the widget write it: "45 min", from an hour on "1h 35m", "2h".
+    public static func length(minutes: Int, language: CopyLanguage) -> String {
+        let hours = minutes / 60
+        let rest = minutes % 60
+        let copy: LocalizedCopy
+        if hours == 0 {
+            copy = FocusConstants.EndSentence.minutes
+        } else if rest == 0 {
+            copy = FocusConstants.EndSentence.hours
+        } else {
+            copy = FocusConstants.EndSentence.hoursAndMinutes
+        }
+        return copy.text(language, ["hours": String(hours), "minutes": String(rest)])
     }
 }

@@ -25,6 +25,7 @@ extension HomeReadouts {
             weather: readouts.weather(drawn: drawn, at: date) ?? .waiting,
             energy: readouts.energy(drawn: drawn, at: date) ?? .waiting,
             figureAge: readouts.figureAge(drawn: drawn) ?? .waiting,
+            drawnPerson: parameters.flatMap { $0.sketch.contains(.figureSketch) ? nil : $0.figureAge },
             recoveryPercent: readouts.recoveryPercent(drawn: drawn),
             slept: readouts.sleptHours(drawn: drawn).flatMap(DurationParts.make(hours:)),
             sleep: readouts.sleepAgainstUsual(drawn: drawn),

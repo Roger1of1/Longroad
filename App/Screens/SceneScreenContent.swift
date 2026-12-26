@@ -1,7 +1,6 @@
 import AppCore
 import AppPresentation
 import Insights
-import os
 import SceneEngine
 import SceneRendering
 import SwiftUI
@@ -18,7 +17,7 @@ import VitalsCore
 ///   section, and no buttons (`HomeLayout`); until Home's readouts are read once, the entries in Notes say "Not yet".
 ///   The purchase-free build (`environment.purchasesAvailable == false`) is unlocked from the start: Home never locks, never says the
 ///   trial ends soon, and never presents the paywall (`paywallPresented`).
-/// - **开始与结束**（A1，例外 E1）：页脚一颗按钮，`startFocus()` / `endFocus()`；画上没有手势。结束弹层（成本句 + 五张脸或 OK）
+/// - **开始与结束**（A1，例外 E1）：页脚一颗按钮，`startFocus()` / `endFocus()`；画上没有手势。结束弹层（结束句 + 五张脸或 OK）
 ///   收起时记进跳过自评的记忆。
 /// - **读数**：屏幕出现时与权益、场景修订号、画的快照一变就重读（`HomeReadoutsModel.load(drawnAt:)`）；详情页打开时读它的序列。
 ///   A refresh changes both the revision and the drawn snapshot: the readouts read once for the pair
@@ -80,7 +79,7 @@ struct SceneScreenContent: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.notebookMotion) private var motion
     @Environment(SampleDays.self) private var sampleDays
-    private let logger = Logger(subsystem: "com.longroad.app", category: "scene-screen")
+    @Environment(OpenedLinks.self) private var links
 
     init(environment: AppEnvironment) {
         self.environment = environment
@@ -161,16 +160,21 @@ struct SceneScreenContent: View {
             }
             // The Notes section closes again once the app has been in the background (D-UI-14). Back from the system settings, "Remind me
             // then" is done if notifications were allowed there.
+            // A link whose page could not open yet (a sheet lay over Home) is not kept for another visit.
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background { notesUnfold.close() }
+                if phase == .background {
+                    notesUnfold.close()
+                    askedPart = nil
+                }
                 if phase == .active { Task { await model.returnedToApp() } }
             }
             // A locked Home has no Notes: after an unlock (restore, purchase) in the foreground the section starts closed too.
             .onChange(of: lockReason != nil) { _, locked in
                 if locked { notesUnfold.close() }
             }
-            .onOpenURL { url in
-                handle(url)
+            // Also the link that started the app: it came before this screen did (`OpenedLinks`).
+            .onChange(of: links.waiting, initial: true) {
+                if let link = links.take() { follow(link) }
             }
     }
 
@@ -612,23 +616,21 @@ struct SceneScreenContent: View {
 
     // MARK: - 链接
 
-    /// 组件的唯一深链（`longroad://scene`）落在这一屏：收起叠在上面的设置页与详情页（方法页在设置页的导航栈里，一起收起），回到首页。
+    /// 组件的深链（`longroad://scene`，根视图收下的，`OpenedLinks`）落在这一屏：收起叠在上面的设置页与详情页（方法页在设置页的导航栈里，
+    /// 一起收起），回到首页。
     /// The example closes too: the link means the person's own Home. While the widget says a line of its own, its link names what the line
     /// is about (`longroad://scene?answer=recovery`, D-UI-25), and over the scene Home the page that explains it opens (D-UI-29); the
     /// classic Home is simply there, and so is a sample day, whose pages are not the person's.
-    /// WHOOP 回调由 `ASWebAuthenticationSession` 在会话内截获，不在这里处理（`AppLink`）；其余链接记日志忽略。
-    private func handle(_ url: URL) {
-        switch AppLink.parse(url) {
+    private func follow(_ link: AppLink) {
+        switch link {
         case .scene:
             showHome()
         case .answer(let part):
             showHome()
             if SceneHome.isChosen, standingPage == .own { askedPart = part }
-        case .whoopCallback:
-            // 不记 URL：里面带授权码。
-            logger.notice("WHOOP 回调经 onOpenURL 到达（应由授权会话截获），忽略")
-        case .unknown:
-            logger.notice("未知链接，忽略：scheme=\(url.scheme ?? "", privacy: .public) host=\(url.host() ?? "", privacy: .public)")
+        case .whoopCallback, .unknown:
+            // Never kept (`OpenedLinks.opened(_:)`).
+            break
         }
     }
 
@@ -674,7 +676,6 @@ struct SceneScreenContent: View {
     /// `-DVScreen` 直达（`DebugLaunchScreen`）：设置页、「How do you feel?」与详情页直接弹出；专注中 / 结束弹层经会话的公开入口真开
     ///（并结束）一场。`example` / `exampleRain` open the example over Home (its day: `ExampleHomeScreen`).
     private func runDebugLaunch() async {
-        if let link = DebugLaunchScreen.link { handle(link) }
         switch DebugLaunchScreen.current {
         case let screen? where screen.opensSettings:
             openSheet { showsSettings = true }

@@ -143,7 +143,7 @@ struct ReducerTests {
         expected.cost = cost
         #expect(transition.effects == [.presentLiveActivity(content(expected, at: 95.1))])
         if case .presentLiveActivity(let content) = transition.effects[0] {
-            #expect(content.costSentence == "坐了 90 分钟，心率略高，起身后落得快")
+            #expect(content.costSentence == "专注了 1\u{00A0}小时\u{00A0}30\u{00A0}分")
             #expect(content.awaitingRating)
         }
     }

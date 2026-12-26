@@ -24,6 +24,8 @@ struct AppRootView: View {
     /// The scene Home's sample day, one for the first run and Home after it: the picture and its walk go on from the one to the other
     /// (`SampleDays`). Empty until one of them asks.
     @State private var sampleDays = SampleDays()
+    /// The link the app was opened with, until Home or the first run takes it: neither is there yet when a link starts the app.
+    @State private var links = OpenedLinks()
     private let logger = Logger(subsystem: "com.longroad.app", category: "app")
 
     var body: some View {
@@ -38,6 +40,7 @@ struct AppRootView: View {
             #endif
             .environment(environment)
             .environment(sampleDays)
+            .environment(links)
             .environment(\.copyLanguage, AppLanguage.current)
             // 只换语言、保留本人在系统里设的格式偏好（24 小时制等；阶段 6 收口跟进）。
             .environment(\.locale, AppLanguage.current.displayLocale(preservingPreferencesOf: .current))
@@ -50,6 +53,9 @@ struct AppRootView: View {
                 Button("common.ok") { environment?.acknowledgeErasureIncomplete() }
             } message: {
                 Text("root.erasureIncomplete.message")
+            }
+            .onOpenURL { url in
+                opened(url)
             }
             .task {
                 await start()
@@ -66,6 +72,20 @@ struct AppRootView: View {
             environment?.erasureIncomplete ?? false
         } set: { presented in
             if !presented { environment?.acknowledgeErasureIncomplete() }
+        }
+    }
+
+    /// The one place that hears the app's links (`OpenedLinks`): the widget's, for whichever screen stands or comes first. WHOOP's callback is
+    /// taken by `ASWebAuthenticationSession` inside its session (`AppLink`).
+    private func opened(_ url: URL) {
+        switch links.opened(url) {
+        case .scene, .answer:
+            break
+        case .whoopCallback:
+            // 不记 URL：里面带授权码。
+            logger.notice("WHOOP 回调经 onOpenURL 到达（应由授权会话截获），忽略")
+        case .unknown:
+            logger.notice("未知链接，忽略：scheme=\(url.scheme ?? "", privacy: .public) host=\(url.host() ?? "", privacy: .public)")
         }
     }
 
@@ -158,6 +178,10 @@ struct AppRootView: View {
 
     private func start() async {
         guard environment == nil, startupFailure == nil else { return }
+        #if DEBUG
+        // `-DVLink`: the link that starts the app, there before the composition root is.
+        if let link = DebugLaunchScreen.link { opened(link) }
+        #endif
         do {
             let built = try await AppEnvironment.shared()
             #if DEBUG

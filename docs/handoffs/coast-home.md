@@ -59,12 +59,14 @@ Chosen here, where the plan does not say:
    the ground zone's first (`inkWords(ink, .ground, plan)`, the one place the scene lane's change reaches it by): the second falls under 4.5:1 at nightfall.
 3. **When it goes:** 0.6 s after the first touch, once the page covers it, so that nothing moves under the finger. It is not there under VoiceOver (which has the actions), in a
    focus session, and in "How it works". The own Home's one day counts from the first day the line is really drawn.
-4. **A touch has no tick.** The page that rises is the answer. The empty sky, the headline and a part without a page (the person, with body age off) do nothing.
+4. **A touch has no tick.** The page that rises is the answer. The open sky and the headline do nothing. On a morning without an energy reading nothing is painted in the sky, and the place its piece would have
+   still answers (`SceneGeometry.skyPlace`): that page asks "How do you feel?". With body age off the person has no page, and the road he stands on takes the touch (`SceneTouchMap`'s `hasPerson`).
 5. **The words of the line are part of the road:** a finger on them opens Recovery, not Details. The grabber's own target ends where they begin.
 6. **"Use my data" alone, and "Close" alone, take the card's whole width.**
 7. **The widget's link** (`longroad://scene?answer=person|recovery|energy`; the link names a part of the picture and nothing finer, so the line about a walk, the day's own sentence,
    opens plain Home) opens the part's page 0.6 s after Home is free: its readings read, no other sheet up. A person who opens something else first is not interrupted; a part without a page leaves Home as it is; a sample day drops
-   the link. `-DVLink` (DEBUG only) hands a link over at launch, so that a UI test can follow it; `tools/check-release-harness.sh` looks for it.
+   the link. The root hears it (`AppRootView`) and keeps what it means until Home or the first run stands (`OpenedLinks`), because neither is there yet when the link starts the app; it is forgotten when the
+   app leaves the screen. `-DVLink` (DEBUG only) hands a link to the root before the composition root is built, so that a UI test can follow it; `tools/check-release-harness.sh` looks for it.
 8. **VoiceOver's actions** sit on the picture's one element, handed to `SceneView` through the environment (`ScenePictureActions`; two lines in `SceneView.swift`, which is the scene lane's file): an
    action on a view beside that element would not reach it. Nil everywhere but on the scene Home.
 9. **`-DVSampleDay`** is gone: the first screen has one day, and the tour takes the others in "How it works".

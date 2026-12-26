@@ -43,7 +43,7 @@ struct CatalogCountNounTests {
         "detail.slope.line.nights %lld": "InsightsConstants.Series.rolling7Days (7)",
         "detail.slope.line.normal %lld": "InsightsConstants.Series.rolling7Days (7)",
         "detail.slope.line.veryLow %lld": "InsightsConstants.Series.rolling7Days (7)",
-        "focus.endSheet.stretches %lld": "SessionFactsRow says focus.endSheet.oneStretch (\"One stretch\", \"一段\") for one",
+        "focus.endSheet.stretches %lld": "SessionNumbers says focus.endSheet.oneStretch (\"In one stretch\", \"一段\") for one",
         "home.bodyAge.older %lld": "ReadoutText.bodyAgeTitle says the .one key (\"%lld year older\") for one",
         "home.bodyAge.younger %lld": "ReadoutText.bodyAgeTitle says the .one key (\"%lld year younger\") for one",
         "home.notebook.card.slope %lld": "ReadoutConstants.rollingNights (7)",

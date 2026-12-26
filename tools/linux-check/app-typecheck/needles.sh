@@ -65,7 +65,7 @@ emit() {  # emit <module> <srcdir> <label> <flags...>
         -Xfrontend -import-module -Xfrontend AppleFoundation -Xfrontend -import-module -Xfrontend CoreGraphics \
         "$@" "$dir"/*.swift > "$LOG/needles-$module-$label.log" 2>&1
     local rc=$?
-    grep -E '^(/|<unknown>).*error:' "$LOG/needles-$module-$label.log" | sort -u
+    grep -E "$DIAG.*error:" "$LOG/needles-$module-$label.log" | sort -u
     echo "   rc=$rc"
     [ "$rc" = 0 ] && [ -s "$OBJ/$module-$label.o" ]
 }

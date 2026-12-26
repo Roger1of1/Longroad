@@ -65,11 +65,11 @@ public struct FocusIntentExecution<Focus: FocusSessionControlling>: Sendable {
         }
     }
 
-    /// 快捷指令「结束专注」：结束当前会话，回成本句。
+    /// 快捷指令「结束专注」：结束当前会话，回结束句。
     public func end() async throws -> FocusIntentReply {
         await prepare()
         guard let ended = try await focus.end(reason: .user, route: .budgeted) else { return .noSession }
-        return .ended(cost: ended.cost)
+        return .ended(session: ended.state, cost: ended.cost)
     }
 
     /// 一次点击自评（1…5）for the session on the button (`sessionID`). The service compares the session inside its queue, so a

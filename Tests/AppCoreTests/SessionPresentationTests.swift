@@ -38,13 +38,13 @@ struct SessionPresentationTests {
         #expect(SessionProgress.current(of: ended, at: Self.start.addingTimeInterval(901)) == nil)
     }
 
-    @Test("结束弹层：成本句来自 FocusCostCalculator；自评开关与已评过决定是否请求自评")
+    @Test("结束弹层：结束句来自 FocusCostCalculator；自评开关与已评过决定是否请求自评")
     func endSummary() throws {
         let reading = try Self.started(.reading)
         let ended = try #require(FocusSessionMachine.reduce(reading, event: .userEnd(at: Self.start.addingTimeInterval(5_700)), language: .zhHans).state)
         let cost = FocusCost(elevationBPM: 8, slopePer10Min: 0.5, recoveryMinutes: 4, seatedMinutes: 95, hrCoverage: 0.9)
         let summary = SessionEndSummary.make(state: ended, cost: cost, selfRatingEnabled: true, language: .zhHans)
-        #expect(summary.sentence == FocusCostCalculator.sentence(cost, language: .zhHans))
+        #expect(summary.sentence == "专注了 1\u{00A0}小时\u{00A0}35\u{00A0}分")
         #expect(summary.asksForRating)
         #expect(summary.id == ended.id)
         #expect(!SessionEndSummary.make(state: ended, cost: cost, selfRatingEnabled: false, language: .zhHans).asksForRating)

@@ -169,7 +169,7 @@ struct SceneTouchMapTests {
         }
     }
 
-    @Test("The sky's piece answers, and the empty sky beside it does not")
+    @Test("The sky's piece answers, and the open sky beside it does not")
     func sky() {
         for each in Self.everyCase() {
             let piece: CGRect = each.geometry.skyRect
@@ -178,9 +178,41 @@ struct SceneTouchMapTests {
             let side: CGFloat = each.geometry.skyIsTrailing ? 12 : each.size.width - 12
             #expect(each.map.target(at: CGPoint(x: side, y: piece.minY - 30)) == nil, "\(each.name)")
         }
-        let blank = Self.make(Self.screens[2], .steady, u: 0.5, body: Self.bodies[0], weather: nil)
-        #expect(blank.map.sky == nil)
-        #expect(blank.map.target(at: blank.geometry.skyCenter) == nil)
+    }
+
+    @Test("On a morning without an energy reading the place of the sky's piece still answers, clear of him, and nothing else of the sky")
+    func blankSky() {
+        for screen in Self.screens {
+            for slope in SlopeTier.allCases {
+                for body in Self.bodies {
+                    for step in 0...10 {
+                        let each = Self.make(screen, slope, u: Double(step) / 10, body: body, weather: nil)
+                        #expect(each.geometry.skyRect == .zero, "\(each.name): nothing is painted there")
+                        let place: CGRect = each.geometry.skyPlace
+                        #expect(place == Self.make(screen, slope, u: Double(step) / 10, body: body, weather: .cloudy).geometry.skyRect, "\(each.name)")
+                        for point in [
+                            CGPoint(x: place.midX, y: place.midY), CGPoint(x: place.minX + 1, y: place.minY + 1),
+                            CGPoint(x: place.maxX - 1, y: place.midY),
+                        ] {
+                            #expect(each.map.target(at: point) == .part(.sky), "\(each.name) at \(point)")
+                        }
+                        let side: CGFloat = each.geometry.skyIsTrailing ? 12 : each.size.width - 12
+                        #expect(each.map.target(at: CGPoint(x: side, y: place.minY - 30)) == nil, "\(each.name)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("With body age off he has no page, and the road under him answers instead of nothing")
+    func withoutHisPage() {
+        for each in Self.everyCase() {
+            let map = SceneTouchMap(geometry: each.geometry, grabber: each.map.grabber, footTop: each.footTop, hasPerson: false)
+            #expect(map.person.isEmpty)
+            let feet: CGPoint = each.geometry.figureGround
+            #expect(map.target(at: CGPoint(x: feet.x, y: feet.y - 4)) == .part(.hill) || map.grabber.contains(CGPoint(x: feet.x, y: feet.y - 4)), "\(each.name)")
+            #expect(map.target(at: each.geometry.figureHead) != .part(.you), "\(each.name)")
+        }
     }
 
     @Test("Under the card's top nothing answers; the card has its own buttons there")

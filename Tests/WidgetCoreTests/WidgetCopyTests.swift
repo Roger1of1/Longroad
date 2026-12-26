@@ -112,7 +112,7 @@ struct WidgetCopyTests {
         #expect(SceneWidgetPlaceholder.needsAppUpdate.message(language: .en) == "Open Longroad to update")
     }
 
-    @Test("Live Activity 的标签与那一句按语言：进行中按姿态，收尾是 app 渲染好的成本句（未到时问一句「How did this session feel?」）")
+    @Test("Live Activity 的标签与那一句按语言：进行中按姿态，收尾是 app 渲染好的结束句（未到时问一句「How did this session feel?」）")
     func activityLabelAndSay() {
         func ended(_ sentence: String?) -> LiveActivityContent {
             LiveActivityContent(
@@ -124,7 +124,8 @@ struct WidgetCopyTests {
         #expect(pending.label(language: .en) == "Focus ended" && pending.label(language: .zhHans) == "专注结束")
         #expect(pending.say(language: .en) == "How did this session feel?")
         #expect(pending.say(language: .zhHans) == "这一场过得怎么样？")
-        #expect(FocusActivityPresentation(content: ended("Sat 30 min"), isStale: false, now: Fixture.at(hour: 10)).say(language: .en) == "Sat 30 min")
+        let sentence = "You focused for 30\u{00A0}min"
+        #expect(FocusActivityPresentation(content: ended(sentence), isStale: false, now: Fixture.at(hour: 10)).say(language: .en) == sentence)
         let reading = LiveActivityContent(
             current: Segment(kind: .reading, start: Fixture.at(hour: 10), end: Fixture.at(hour: 10.5)), next: nil,
             staleDate: Fixture.at(hour: 10.5), posture: FocusConstants.Posture.reading, isEnded: false, costSentence: nil,
