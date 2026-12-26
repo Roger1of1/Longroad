@@ -49,12 +49,16 @@ struct SceneInkTableTests {
         #expect(!SceneInkTable.isGrass(.sentence, on: home))
     }
 
-    /// Down at the figure's head the evening stays light the longest: with the sentence's own turn, chalk stood there at 2:1 for a quarter of
-    /// an hour (until 26 December 2026). A landing card over the words or a larger text size takes them there.
-    @Test("Words that are set large or come down low over the coast turn later, all of them at once; the painted picture has one turn for all")
+    /// Down at the figure's head the evening stays light the longest: on the sentence's own veil, chalk stood there at 2:1 at the worst (until
+    /// 26 December 2026). A landing card over the words or a larger text size takes them there.
+    @Test("Words that are set large or come down low over the coast turn when the sentence does, on a stronger veil; the painted picture has one for all")
     func low() {
         let home = SceneInkTable.Picture.coast(knowsRoad: true)
-        #expect(SceneInkTable.flip(.sentence, on: home) < SceneInkTable.flip(.sentenceLow, on: home))
+        #expect(SceneInkTable.flip(.sentence, on: home) == SceneInkTable.flip(.sentenceLow, on: home))
+        for step in 5...17 {
+            let night = Double(step) / 20
+            #expect(SceneInkTable.veilStrength(.sentenceLow, on: home, night: night) > SceneInkTable.veilStrength(.sentence, on: home, night: night))
+        }
         for picture in [home, .coast(knowsRoad: false)] {
             #expect(SceneInkTable.sentence(on: picture, reach: SceneInkTable.sentenceReach, isLarge: false) == .sentence)
             #expect(SceneInkTable.sentence(on: picture, reach: SceneInkTable.sentenceReach + 1, isLarge: false) == .sentenceLow)
@@ -87,15 +91,14 @@ struct SceneInkTableTests {
 
     /// By day and by night the picture is the baked art as it is, so little or nothing lies over it: the words on the grass are the one
     /// exception, whose veil is the grass's own colour.
-    /// Words set large or low need a little more than the others at dusk: they are in one ink from the dark top of the sky to the light over the
-    /// sea.
-    @Test("Over the coast too, never more than two thirds of the picture away (71% behind words set large or low), and next to nothing by day or by night but on the grass")
+    /// Words set large or low need more than the others at dusk: they are in one ink from the dark top of the sky to the light over the sea.
+    @Test("Over the coast too, never more than two thirds of the picture away (78% behind words set large or low), and next to nothing by day or by night but on the grass")
     func veilOverTheCoast() {
         for picture in Self.pictures.dropFirst() {
             for zone in SceneInkTable.Zone.allCases {
                 let flip: Double = SceneInkTable.flip(zone, on: picture)
                 let shares: [Double] = (0...100).map { SceneInkTable.veilStrength(zone, on: picture, night: Double($0) / 100) }
-                let most: Double = zone == .sentenceLow ? 0.71 : 0.67
+                let most: Double = zone == .sentenceLow ? 0.78 : 0.67
                 #expect(shares.allSatisfy { $0 >= 0 && $0 <= most }, "\(picture) \(zone)")
                 #expect(shares.max() == SceneInkTable.veilStrength(zone, on: picture, night: flip), "\(picture) \(zone): strongest at the flip")
                 #expect(shares[100] <= 0.1, "\(picture) \(zone)")

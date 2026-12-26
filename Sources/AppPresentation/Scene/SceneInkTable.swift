@@ -31,7 +31,8 @@ public enum SceneInkTable {
         /// coast, where it falls less far (25 December 2026, D-UI-27).
         case sentence
         /// The same words over the coast where they are set larger than at the usual text size or come down lower (`sentence(on:)`): as
-        /// far as the figure's head, where the evening stays light the longest. The date is in it too when nothing stands between them.
+        /// far as the figure's head, where the evening stays light the longest. They turn when the sentence does, on a stronger veil. The
+        /// date is in it too when nothing stands between them.
         case sentenceLow
         /// The foot of the sky at the top of the Energy page, where each stretch of the day says how much energy there is (25 December 2026,
         /// D-UI-28).
@@ -73,8 +74,9 @@ public enum SceneInkTable {
                 (0.7, 0.0),
             ])
         case (.coast, .sentenceLow):
-            Turn(flip: 0.69, veil: [
-                (0.13, 0.0), (0.21, 0.29), (0.26, 0.43), (0.35, 0.63), (0.4, 0.7), (0.69, 0.71), (0.74, 0.5), (0.86, 0.19), (0.93, 0.0),
+            Turn(flip: 0.46, veil: [
+                (0.13, 0.0), (0.21, 0.29), (0.26, 0.43), (0.35, 0.63), (0.4, 0.7), (0.46, 0.78), (0.56, 0.78), (0.6, 0.74), (0.65, 0.67),
+                (0.7, 0.58), (0.74, 0.47), (0.88, 0.0),
             ])
         case (.coast(knowsRoad: true), .ground):
             Turn(flip: 0, veil: [(0.0, 0.57), (0.1, 0.42), (0.2, 0.34), (0.3, 0.25), (0.4, 0.14), (0.5, 0.0)])
