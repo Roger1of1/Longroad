@@ -53,6 +53,14 @@ public enum EnergyPage {
         PageAnswer(headline: CatalogLine("detail.energy.answer.unknown"), line: line, advice: CatalogLine("detail.energy.do.answer"))
     }
 
+    /// The box asks for the person's own answer, there being nothing else to go by: then "How do you feel?" itself stands under it.
+    public static func asksForAnswer(sky: WeatherReadout.State, spirit: SpiritReadout.State) -> Bool {
+        switch (sky, spirit) {
+        case (.forecast, _), (_, .reading): false
+        case (.waiting, .unknown), (.waiting, .waiting): true
+        }
+    }
+
     // MARK: What to do with it
 
     /// What the energy turns to, and when.

@@ -23,11 +23,13 @@ Done:
 - Details' cards (`App/Notebook/Hub/NotebookHubCard`, `NotebookHubToday`): the name with the time it covers, the state in words, one plain line, and the piece of the picture before them. What a card says is decided where the page's answer is
   (`cardLine` in `Sources/AppPresentation/Pages/`).
 
+- "How do you feel?" on the Energy page: with neither a forecast nor an answer its box asks for the answer, and Home's own button stands under it and opens Home's own sheet over the page (`EnergyPage.asksForAnswer`, `HomeDetailSheet.checkIn`).
+  Until then nothing on the page opened the question; the first two readers looked for it there. Never on a sample day or in the example, whose days have a forecast.
+
 Next, in this order:
 
-1. "How do you feel?" from the Energy page: today its box asks for the answer and nothing on the page opens the question. It gets Home's own button under the box, which opens Home's own sheet over the page.
-2. The UI tests, the identifiers, the screenshot tour.
-3. Lengths of time in English ("5h 50m"), in a commit of its own.
+1. The UI tests, the identifiers, the screenshot tour.
+2. Lengths of time in English ("5h 50m"), in a commit of its own.
 
 Left the lane on 25 December, 19:16: the key and the answers on Home itself (lane `claude/coast-home`; the plan's section 8). The touch opens the page, and the page's headline is the answer.
 

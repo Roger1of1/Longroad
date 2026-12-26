@@ -199,6 +199,14 @@ struct CheckInSheet: View {
     }
 }
 
+/// A check-in about to open over a page: where its answer goes, and what Home's picture shows at that moment
+/// (`SceneScreenModel.checkInExposure(at:)`, LP6 protocol section 3).
+struct CheckInOpening: Identifiable {
+    let id = UUID()
+    let port: any CheckInPort
+    let exposure: CheckInExposure?
+}
+
 #if DEBUG
 /// 预览用的打卡端口：今天早上记过一条「Good」，「身体不适」标着（从今天起）。
 @MainActor

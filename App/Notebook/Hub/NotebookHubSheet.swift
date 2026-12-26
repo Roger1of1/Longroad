@@ -40,6 +40,8 @@ struct NotebookHubSheet: View {
     let homeFrame: (Date) -> HomeFrame
     /// The moment the pages opened from here stand at instead of the clock's (a sample day: `HomeDetailSheet.fixedTime`); nil on Home.
     var fixedTime: Date? = nil
+    /// Home's check-in for those pages (`HomeDetailSheet.checkIn`).
+    var checkIn: (() -> CheckInOpening)? = nil
     let onClose: () -> Void
 
     @State private var showsWidgetOffer = false
@@ -83,7 +85,7 @@ struct NotebookHubSheet: View {
         .presentationDragIndicator(.hidden)
         .modifier(NotebookContainerIdentifier(identifier: AccessibilityID.Notebook.sheet))
         .sheet(item: $detail) { route in
-            HomeDetailSheet(page: route.page, scene: scene, readouts: readouts, now: now, fixedTime: fixedTime) {
+            HomeDetailSheet(page: route.page, scene: scene, readouts: readouts, now: now, fixedTime: fixedTime, checkIn: checkIn) {
                 detail = nil
             }
         }

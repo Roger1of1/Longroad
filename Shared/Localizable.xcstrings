@@ -1351,13 +1351,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap “How do you feel?” on Home, and it shows here."
+            "value" : "Tap “How do you feel?”, and it shows here."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在首页点“感觉怎样？”说一声，这里就有了。"
+            "value" : "点“感觉怎样？”说一声，这里就有了。"
           }
         }
       }
