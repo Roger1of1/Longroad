@@ -113,7 +113,7 @@ public struct DrawnFigureMinute: Sendable, Equatable {
 
     /// The steps of a minute that begins at the tenth `begins` with him in `posture`: `stay` takes one length here (the lower bound). A step that
     /// names the look of the posture he is in (`DrawnFigureClips.look`) turns his head to us from one tenth to the next, as the toggle he was
-    /// touched on has shown it already (`DrawnFigureLooks`).
+    /// touched on has shown it already (`DrawnFigureLooks`); one that names the posture whose look he is in turns it away again.
     public init(
         clips table: DrawnFigureClips, age: FigureAgeLevel, posture: DrawnFigurePosture, begins: Int, steps: [DrawnFigureStep]
     ) throws {
@@ -151,6 +151,10 @@ public struct DrawnFigureMinute: Sendable, Equatable {
                 let act: DrawnFigureClip = try clip(action)
                 if act.kind != .act, let look = table.look(age, now), look == act.from {
                     now = look
+                    continue
+                }
+                if act.kind != .act, table.look(age, act.from) == now {
+                    now = act.from
                     continue
                 }
                 guard act.kind == .act, act.from == now else { throw Fault.doesNotFit(pack, at: tenth) }
@@ -217,12 +221,6 @@ public struct DrawnFigureMinute: Sendable, Equatable {
             }
         }
         return steps
-    }
-
-    /// The posture he comes to the tenth `tenth` in, by the clip that ends there or out of a stay.
-    func posture(before tenth: Int) -> DrawnFigurePosture? {
-        guard let stretch = stretch(at: tenth - 1) else { return nil }
-        return stretch.act.flatMap { clips[DrawnFigurePack(age, $0)]?.to } ?? stretch.posture
     }
 
     /// How high he comes over the ground in any posture he is in during this minute, column by column the highest. A finger may find him in each of

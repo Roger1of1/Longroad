@@ -89,7 +89,8 @@ struct DrawnFigureLanesSeen {
 
     /// Everything wrong with what `minute` can show, a line each: a tenth at which nothing need be seen, or at which something can be seen
     /// that is neither the picture due nor the one before it. `late`: every timer may be a tenth late, each on its own. (Where a clip ends and
-    /// he looks at us from there on, the clip's last picture stands a tenth longer, his head not turned yet.)
+    /// he looks at us from there on, the clip's last picture stands a tenth longer, his head not turned yet; where he looks at us and begins a
+    /// clip out of his own posture, he looks at us a tenth longer.)
     func faults(_ minute: DrawnFigureMinute, late: Bool = true) -> [String] {
         let strips: [Strip] = minute.layers.map { Strip($0, self) }
         var faults: [String] = []
@@ -100,17 +101,17 @@ struct DrawnFigureLanesSeen {
             let due: Picture = seen(minute, tenth)
             let before: Picture = seen(minute, tenth - 1)
             let held: Picture? = under(minute, tenth)
-            let turned: Picture? = turnedFrom(minute, tenth)
+            let turned: [Picture] = [turnedFrom(minute, tenth), turnedAway(minute, tenth)].compactMap { $0 }
             let moments: [Int] = late ? [tenth, (tenth + 599) % 600] : [tenth]
             var sure = 0
             for strip in strips {
                 guard strip.masks.allSatisfy({ mask in moments.contains { mask[$0] } }) else { continue }
                 let shows: [Picture?] = moments.map { strip.picture[$0] }
-                for case let picture? in shows where picture != due && !(late && picture == before) && picture != held && picture != turned {
+                for case let picture? in shows where picture != due && !(late && picture == before) && picture != held && !turned.contains(picture) {
                     faults.append("\(tenth): \(picture) can be seen, \(due) is due")
                 }
                 let must: Bool = strip.masks.allSatisfy { mask in moments.allSatisfy { mask[$0] } }
-                if must, shows.allSatisfy({ $0 != nil && ($0 == due || (late && $0 == before) || $0 == turned) }) { sure += 1 }
+                if must, shows.allSatisfy({ shown in shown.map { $0 == due || (late && $0 == before) || turned.contains($0) } ?? false }) { sure += 1 }
             }
             if sure == 0 { faults.append("\(tenth): nothing need be seen, \(due) is due") }
         }
@@ -174,6 +175,17 @@ struct DrawnFigureLanesSeen {
                   let act = minute.stretch(at: now - 1)?.act, let clip = table.clip(minute.age, act), clip.to != stay.posture
             else { continue }
             return Picture(pack: DrawnFigurePack(minute.age, clip.to.action), number: 0)
+        }
+        return nil
+    }
+
+    /// The picture in which he looks at us until he begins a clip out of his own posture, for the clip's first tenth and the one after it.
+    private func turnedAway(_ minute: DrawnFigureMinute, _ tenth: Int) -> Picture? {
+        for now in [tenth, tenth - 1] {
+            guard let clip = minute.stretch(at: now), clip.act != nil, DrawnFigureMinute.inMinute(now - clip.begins) == 0,
+                  let stay = minute.stretch(at: now - 1), stay.act == nil, table.look(minute.age, clip.posture) == stay.posture
+            else { continue }
+            return Picture(pack: DrawnFigurePack(minute.age, stay.posture.action), number: 0)
         }
         return nil
     }

@@ -143,7 +143,7 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
 - **Three pencil strokes** stand about 5 pt over his hair, in the ink of the sky's light (dark by day, pale at night). WidgetKit draws them once for the whole entry, so they lie over the highest of the postures he is in during it, looking at us too
   (`DrawnFigureMinute.tops`): never on him, and a little high while he sits in a minute in which he also stands. In the middle of a clip, asleep, running, out of breath and in the still first second of a new widget they are all there is at once.
 - **Then he answers.** `TouchHimIntent` stores the touch with its count (`WidgetTouch`, by the widget's kind and size). The timeline asked for after it goes on with the very picture the finger brought, by the same clock, so nobody sees the change
-  (`DrawnFigureProgramme.meeting`): he looks at you until the first join at least 0.6 s after the touch (`life.json`, `touch.soonest`) and 1.5 s after the timeline was made (`touch.margin`), walking the end of a round, at rest any tenth, and answers from
+  (`DrawnFigureProgramme.meetings`): he looks at you until the first join at least 0.6 s after the touch (`life.json`, `touch.soonest`) and 1.5 s after the timeline was made (`touch.margin`), walking the end of a round, at rest any tenth, and answers from
   there. The margin is for the phone, which has to draw the timeline before anyone sees it. After four seconds he goes back by himself to what the day has him do.
 
   | touch in a row | he walks | he stands | he sits |
@@ -156,9 +156,9 @@ Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the 
 
 - **Stopped out of the walk he sets off again twelve or thirteen seconds after his answer as a rule** (36 at most), in the day's next part, and blinks until then: with the set-off in the same minute it would be about 345 texts. Where
   he had stopped already when you touched him, the set-off is in the answer's own minute.
-- **What he would have begun meanwhile he does not begin:** he is looking at you. The state the finger brought was drawn before the finger came and does begin it; where the new timeline is on the screen later than that, he jumps from the clip's first pictures
-  back into his look. How often, if the timeline is seen half a second, one, two seconds after it is made: walking 2 to 3, 4 to 6 and 2 to 3 touches of a hundred, at rest at most 1, 1 to 2 and none. Touched again while he still looks, he looks on, and what
-  that touch asks for follows.
+- **What he is about to begin he begins, if it is before the new timeline is sure to be seen** (`DrawnFigureProgramme.meetings`: `touch.margin` and a tenth): the state the finger brought was drawn before the finger came and goes on to it. He looks at you, stops
+  or sits down as he was going to, and answers at the join after that; about one touch in twenty, and the only price is that this answer comes later. What he would have begun after that he does not begin: he is looking at you. Touched again just
+  before he answers, he gives the first answer and then the one that touch asks for. Only where the answer after such a clip is more than the phone draws he looks on and does not begin it, and then a late timeline makes him jump, as every one did at first.
 - **The timeline that answers is a short one**, so that it is drawn sooner: four parts in place of eight, and after them the same quiet day, in which he goes to another posture by himself only in the first two hours.
 - **Touches in a row** (each within a minute of the last) take the next row of the table; the last row there is holds for all that follow. After a minute of peace the first one comes again.
 - **A finger is always answered.** Where what he is doing and his answer together are more than a phone draws (he was just setting off, and is to stop, show that he has had enough, and set off again), the answer ends where he gave it and the day takes
@@ -218,7 +218,7 @@ VoiceOver's line of the build says how many texts that state has ("34 more at a 
 What the Swift tests of the engine hold, on the installed table: every tenth of every minute laid, with each timer on time or up to 100 ms late, each on its own; a hundred minutes put together at random; every age and state through days of the
 year with the clocks' changes, every part within 300 texts and 60 MB and every change of part unseen; six touches in a row at every age, none answered before the phone can have drawn it; a day on which nobody asks again; a scene for which the
 system comes too late. And of the look (`DrawnFigureLooksTests`): a finger at every tenth of a minute, at every age and in every posture, the timeline made 0.3 to 4 s later (one tenth in 31 in the quick suite, every one with `DV_SLOW_TESTS=1`): what the finger brought
-and what the new timeline shows is the same picture at every tenth until he answers, but for the clip he does not begin; before and after it every change is a join of the table; wherever the piece covers him he is seen on it, and nowhere else. The review's simulation of weeks on a Home Screen (not in the repository) says the same of about 9,000 timelines; its numbers are in the review. **Not proved:** the same at 1 ms steps on the baked fonts (`lanes.py` does it for the older plans; the bake
+and what the new timeline shows is the same picture at every tenth until he answers, or until a clip that would begin only after the new timeline is seen; before and after it every change is a join of the table; wherever the piece covers him he is seen on it, and nowhere else. The review's simulation of weeks on a Home Screen (not in the repository) says the same of about 9,000 timelines; its numbers are in the review. **Not proved:** the same at 1 ms steps on the baked fonts (`lanes.py` does it for the older plans; the bake
 reads every font back and compares its sixty values with the table).
 
 **The look at a finger**, checked on the morning of 26 December on Linux (`claude/instant-answer`; its drawings: [living-actions.md](living-actions.md), "Checks"):
@@ -228,7 +228,7 @@ reads every font back and compares its sixty values with the table).
 | `tools/linux-check/run.sh`, the whole of it | 4,015 tests in 589 suites passed; the Python tools' tests too, but for `test_this_checkout_is_clean`, which misses 186 pictures this clone does not have |
 | a finger at every tenth of a minute, every age and posture, eight delays (`DV_SLOW_TESTS=1`, `inOneBreathAtEveryTenth`) | 94,256 touches, 83,800 of them while he looks when the timeline is made: at every tenth until he answers the picture the finger brought, but for the clip he does not begin (1,728, 3,168 and 4,032 touches, if the timeline is seen 0.5, 1 and 1.5 s after it is made). All of the 83,800 get the answer the table has for them; where he comes out of a clip and only then looks at us, 3,404 of 4,032, and the others the answer before it |
 | `app-typecheck`, all of it: App and Widget in four builds, the Mac-only tests, the packages' bodies, the release harness's words | 0 errors, 0 warnings |
-| the review's simulation of a Home Screen on this code | 6,132 minutes in both states without a fault. Over 156 days on which a timeline is seen the moment it is made, no jump at any of 4,161 touches; over thirty on which it is seen 0.5 to 1.5 s after it, 44 of 825 (5 of a hundred), each the clip he does not begin. Nobody touching him, no jump but where he grows older; the app's own changes and a late entry jump less often than before |
+| the review's simulation of a Home Screen on this code | 6,268 minutes in both states without a fault. Over 156 days on which a timeline is seen the moment it is made, no jump at any of 4,167 touches; over thirty on which it is seen 0.5 to 1.5 s after it, 1 of 827: a third touch before the second one's timeline had been seen (44 of 825 before he finished the clips he is about to begin). Nobody touching him, no jump but where he grows older; the app's own changes and a late entry jump less often than before |
 
 ## For the Mac round and the phone
 
@@ -243,8 +243,8 @@ reads every font back and compares its sixty values with the table).
 - **The phone, the look at a finger** (what only a phone can say): (1) **does the drawn other state count its timers?** Touch him as he walks: he looks at you and his legs go on. If they stand still, or he vanishes, pick "No look at a tap while he walks"
   and touch again; if that is right, `DrawnFigureLife.Choice.looks` is `.still` for everybody, one word; (2) how soon the look is there, the first time after the widget was drawn too; (3) whether the change to the new timeline shows: it should not; (4) a
   quick second touch before the new timeline probably brings the first state back, he looks away and with the timeline looks again (the suspicion (a) below); (5) the edge of the piece: none may be seen, by day, at dusk and at night, on a tinted and
-  on a clear Home Screen too, where the simulator and our pictures say nothing; (6) whether a timeline is later on the screen than before. A finger that finds him just before he stops, sits down or gets up jumps: the known case above. If it is
-  seen often, let him finish a clip that is about to begin (`DrawnFigureProgramme.meeting`).
+  on a clear Home Screen too, where the simulator and our pictures say nothing; (6) whether a timeline is later on the screen than before. If it is later
+  than a second and a half, he can jump where a clip begins or his answer does: then `touch.margin` is too short.
 - **The Mac, the look at a finger:** the archive's size with the backdrop drawn again in every piece (at most 45 pieces in a timeline, 5 in an entry): only the system says what they cost.
 - **The phone, two suspicions:** (a) a quick second touch before the new timeline is there may turn the toggle's drawn state off again: the strokes then vanish, though the touch counts (`DrawnFigureTouch.swift`); (b) two widgets of one kind and one size
   that ask at the same moment after a touch share one record, so one of them may jump at its next timeline (134 of 900 simulated cases).

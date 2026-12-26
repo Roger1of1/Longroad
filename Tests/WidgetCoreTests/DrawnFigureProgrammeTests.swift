@@ -167,15 +167,16 @@ struct DrawnFigureProgrammeTests {
                 var touched: Int = start
                 for row in 1...6 {
                     let now: Int = touched + 1 + dice.next(6)
-                    guard let answer = programme.answer(row: row, touched: touched, now: now, shown: shown, mood: mood) else {
+                    guard let (answer, met) = programme.answered(row: row, touched: touched, now: now, shown: shown, mood: mood) else {
                         let doing: [String] = shown.minute.stretches.map { "\($0.begins)+\($0.frames) \($0.posture) \($0.act?.rawValue ?? "-")" }
                         Issue.record("\(mood), touch \(row) at \(touched % 600): no answer over \(doing)")
                         break
                     }
                     let what = "\(mood), touch \(row) of \(touch) at \(touched)"
                     #expect(answer.at == now && answer.minute.isWithinBudget, "\(what)")
-                    // Until the answer begins he goes on with what the toggle shows since the touch; but he begins no clip while he looks at us.
-                    let join: Int = try #require(programme.meeting(in: shown, touched: touched, now: now), "\(what)").at
+                    // Until the answer begins he goes on with what the toggle shows since the touch; but he begins no clip while he looks at us,
+                    // unless this timeline may come too late for that.
+                    let join: Int = met.at
                     #expect(join >= max(touched + rule.soonest, now + rule.margin), "\(what)")
                     let apart: Int? = (now..<join).first { tenth in
                         Self.seen.picture(DrawnFigureLooks.due(at: tenth, in: shown.minute, clips: Self.table)) != Self.seen.picture(answer.minute.due(at: tenth))

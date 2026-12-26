@@ -118,6 +118,13 @@ public struct DrawnFigureLooks: Sendable, Equatable {
         return found.filter { $0.isShown || $0.frames >= least }
     }
 
+    /// What this state shows during `minute`, in no order: what he does there, with him looking at us in every one of the stays.
+    static func stretches(of minute: DrawnFigureMinute, clips: DrawnFigureClips) -> [DrawnFigureMinute.Stretch] {
+        let stays: [Stay] = stays(of: minute, clips: clips)
+        return stays.map { DrawnFigureMinute.Stretch(begins: $0.begins, frames: $0.frames, posture: $0.posture) }
+            + minute.stretches.filter { stretch in !stays.contains { $0.holds(stretch.begins) } }
+    }
+
     /// What this state shows during the tenth `tenth` of `minute`: him looking at us, or what the minute has him do.
     static func due(at tenth: Int, in minute: DrawnFigureMinute, clips: DrawnFigureClips) -> (pack: DrawnFigurePack, picture: Int) {
         guard let stay = stays(of: minute, clips: clips).first(where: { $0.holds(tenth) }) else { return minute.due(at: tenth) }

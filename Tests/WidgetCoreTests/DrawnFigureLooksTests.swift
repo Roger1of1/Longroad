@@ -81,8 +81,9 @@ struct DrawnFigureLooksTests {
     private func answers(every: Int, delays: [Int], quarters: Int) throws {
         var touches = 0
         var looked = 0
-        /// How often the toggle's other state goes on to a clip that the new timeline does not begin, if it comes so many tenths after it is made.
-        var parted: [Int: Int] = [5: 0, 10: 0, 15: 0]
+        /// While he looks when the timeline is made: how often he goes on to a clip, because the timeline may be on the screen only after that, and
+        /// how often he does not, because the phone would not draw an answer after it.
+        var begun: (goesOn: Int, stays: Int) = (0, 0)
         var least: [String: Int] = [:]
         /// Where he comes out of a clip and only then looks: how often he says what the row has for him, and how often the phone would not draw it.
         var late: (own: Int, other: Int) = (0, 0)
@@ -100,13 +101,13 @@ struct DrawnFigureLooksTests {
                             let now: Int = touched + delay
                             let row: Int = 1 + (touched + number) % 4
                             let what = "\(age) \(posture), touch \(row) at \(touched % 600), the timeline \(delay) tenths later"
-                            let met = try #require(programme.meeting(in: part, touched: touched, now: now), "\(what)")
-                            let answer = try #require(programme.answer(row: row, touched: touched, now: now, shown: part, mood: mood), "\(what)")
+                            let best = try #require(programme.meetings(in: part, touched: touched, now: now).first, "\(what)")
+                            let (answer, met) = try #require(programme.answered(row: row, touched: touched, now: now, shown: part, mood: mood), "\(what)")
                             #expect(answer.at == now && answer.minute.isWithinBudget, "\(what)")
                             touches += 1
 
                             // From its coming to the answer: at every tenth the picture the toggle's other state shows, unless that goes on to a clip
-                            // that he does not begin, because he is looking at us.
+                            // that he does not begin, because he is looking at us: never one of the time a new timeline may take to be seen.
                             #expect(met.at >= max(touched + Self.table.touch.soonest, now + Self.table.touch.margin), "\(what)")
                             let first: Int? = (now..<met.at).first { tenth in
                                 Self.seen.picture(DrawnFigureLooks.due(at: tenth, in: part.minute, clips: Self.table)) != Self.seen.picture(answer.minute.due(at: tenth))
@@ -114,19 +115,24 @@ struct DrawnFigureLooksTests {
                             let look: DrawnFigureLooks.Stay? = looks.first { $0.holds(now) }
                             if look != nil { looked += 1 }
                             if let first {
-                                let begun: Int = first - 1
                                 #expect(part.minute.stretch(at: first)?.act != nil && !looks.contains { $0.holds(first) }, "\(what): apart at \(first - now)")
                                 #expect(Self.table.isLook(answer.minute.posture(at: first)), "\(what): apart at \(first - now)")
-                                for late in parted.keys where begun <= now + late { parted[late, default: 0] += 1 }
+                                #expect(first - 1 > now + Self.table.touch.margin || met != best, "\(what): apart at \(first - now)")
                             }
+                            if look != nil, met != best { begun.stays += 1 }
+                            if look != nil, met.steps.contains(where: { if case .act = $0 { true } else { false } }) { begun.goesOn += 1 }
 
-                            // Then the answer: every change of posture is a clip of the table, but for the head that turns to us where the other state has it.
+                            // Then the answer: every change of posture is a clip of the table, but for the head that turns to us, or away to the clip he
+                            // begins, where the other state has it.
                             #expect(answer.minute.posture(at: met.at) == met.posture, "\(what)")
                             var was: DrawnFigurePosture?
                             for stretch in answer.minute.stretches {
                                 if let was, was != stretch.posture {
                                     let at: Int = now + DrawnFigureMinute.inMinute(stretch.begins - now)
-                                    #expect(at <= met.at && Self.table.look(age, was) == stretch.posture && looks.contains { $0.begins == stretch.begins }, "\(what)")
+                                    let turnsToUs: Bool = Self.table.look(age, was) == stretch.posture && looks.contains { $0.begins == stretch.begins }
+                                    let turnsAway: Bool = Self.table.look(age, stretch.posture) == was && stretch.act != nil
+                                        && looks.contains { DrawnFigureMinute.inMinute($0.begins + $0.frames - stretch.begins) == 0 }
+                                    #expect(at <= met.at && (turnsToUs || turnsAway), "\(what)")
                                 }
                                 was = stretch.act.flatMap { Self.table.clip(age, $0)?.to } ?? stretch.posture
                             }
@@ -144,8 +150,8 @@ struct DrawnFigureLooksTests {
                 }
             }
         }
-        print("\(touches) touches, \(looked) while he looks when the timeline is made; the two part if it comes 0.5, 1, 1.5 s after it is made: "
-            + "\([5, 10, 15].map { parted[$0] ?? 0 })")
+        print("\(touches) touches, \(looked) while he looks when the timeline is made; just before a clip: \(begun.goesOn) finish it first, "
+            + "\(begun.stays) do not begin it")
         print("out of a clip and then looking at us he says what the row has \(late.own) times, \(late.other) times what the phone still draws")
         for (key, count) in least.sorted(by: { $0.key < $1.key }) { print("  \(key): \(count)") }
     }
