@@ -32,6 +32,7 @@
 #   - the drawn widget clear of the sky (tools/widget-bake/tests/test_drawn_clear_of_sky.py, 25 December 2026: every drawn frame's
 #     own ink against the sun, the moon, the cloud and the rain, on every slope and size, and the soles against the coast's grass); with
 #     the packer's, skipped likewise;
+#   - the table of the living widget's life (tools/widget-bake/tests/test_life.py, 26 December 2026): it fits together with the packs there are;
 #   - the widget bake's (tools/widget-bake/tests/test_widget_bake.py), which need numpy, Pillow and fontTools: skipped with a
 #     line saying so when this python3 lacks one, and a failure instead when LONGROAD_REQUIRE_IMAGING=1 (the CI workflow).
 # Run by tools/linux-check/run.sh, tools/mac-close-out.sh and .github/workflows/tools-linux.yml; PYTHON picks the interpreter
@@ -73,6 +74,7 @@ suite "the Mac steps' own report (tools/mac-report/tests)" mac-report \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/mac-report/tests" -p 'test_*.py'
 suite "the drawn figure's moves table (tools/drawn-moves/tests)" drawn-moves \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/drawn-moves/tests" -p 'test_*.py'
+suite "the table of the living widget's life (tools/widget-bake/tests)" widget-life "${PYTHON}" -I -B "${ROOT}/tools/widget-bake/tests/test_life.py"
 suite "the round's screenshots kept when unchanged (tools/screenshot-diff/tests)" screenshot-diff \
   "${PYTHON}" -I -B -m unittest discover -s "${ROOT}/tools/screenshot-diff/tests" -p 'test_*.py'
 suite "the repository's hygiene (tools/repo-check/tests)" repo-check \

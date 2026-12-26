@@ -18,10 +18,23 @@ The public build's painted widget and the Lock Screen keep what they have.
 
 ## State
 
-- Done: the layout of the moving widget's picture (`SceneComposition.living`: `PlaceholderLayout(size:canvas:slope:composition: .living)`), with its tests. Nothing draws it
-  yet: the widget still shows the picture of 25 December.
-- Next: the table of what he does (`tools/widget-bake/drawn-minutes/life.json`), the minute's layers (`DrawnFigureMinute`) and their tests; then step 1.
+- Done: the layout of the moving widget's picture (`SceneComposition.living`: `PlaceholderLayout(size:canvas:slope:composition: .living)`), with its tests; the table of his life with its
+  reader and tests. Nothing draws them yet: the widget still shows the picture of 25 December.
+- Next: the bake of the clips into fonts (and the bytes a drawing takes), the minute's layers (`DrawnFigureMinute`) and their tests; then step 1.
 - Open: everything a phone has to show (below).
+
+## The table of his life
+
+`tools/widget-bake/drawn-minutes/life.json` is the one place that says what he does: every clip with the postures it goes from and to, its length, the road under it and its drawn frames; the
+scenes (age, day, hours, weight, cooldown, steps); the answers to the first to fourth touch; the hours of his day. The bake, the widget, the films and the sample page are made from it. Its
+`note` explains each field, and `python3 tools/widget-bake/life.py` prints what is drawn, what is missing and what does not fit.
+
+**A new action** is a folder `tools/widget-bake/drawn-actions/<age>-<name>/` (pictures of ten a second at 0.48 px a unit, `build.json` with `from`, `to`, `frames`,
+`footTravelPxPerFrame`) and one row in `clips` that `needs` it. The scenes and answers that name it are in the table already; until the folder is there they are left out, and the build is
+whole without them. A pack that walks on (W to W) lasts a whole number of the walk's cycles and has the walk's own road.
+
+`drawn-actions/middle-stop`, `middle-start` and `child-stretch` are copies of the packs of `claude/living-actions`: cuts of drawings the app has played since December. **The new drawings
+(the waves and what follows) are not on this branch**: Roger sees their videos first.
 
 ## Decisions
 
@@ -32,11 +45,15 @@ The public build's painted widget and the Lock Screen keep what they have.
 - **The sky's piece keeps clear of the grass with the real room of the new sky's pieces** (the light's disc, the fair cloud with its round ends, the rain cloud, the rain;
   `SceneLayoutMetrics.LivingSky.rooms`, the numbers of the sky lane). Only the steepest road of the wide widget moves it, to the middle of the picture (0.53 of its width).
 
+- **The child's lids are painted, not generated** (`tools/widget-bake/child_lids.py`, `drawn-minutes/child-*-lids`): the child had no shut eye on either rest picture, so they could neither
+  blink nor sleep. Only the eye changes. It is a small new drawing: Roger should see it with the others.
+
 ## Checks
 
 | check | result |
 | --- | --- |
 | `run.sh --filter SceneRenderingTests` (Linux) with the layout | 227 tests in 29 suites passed |
+| `tools/widget-bake/tests/test_life.py` | 20 tests passed |
 
 ## For the Mac round and the phone
 
