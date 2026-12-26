@@ -3,7 +3,8 @@
 of the Internal and Beta builds play, laid where the widget lays it, stays `CLEAR` pt off the sun, the moon, the cloud and the rain,
 on every slope and size and at every place on the road.
 
-And the outline of him the words after a touch keep clear of (`SceneFigureRoom.Outline`, 3.13) against the same frames.
+And the outline of him the words after a touch keep clear of (`SceneFigureRoom.Outline`, 3.13) against the same frames, and his soles
+against the coast's grass, which stands behind him on the widget and so begins under them.
 
 The app probe holds the rig's stills to the same 3 pt (tools/figure-rig/app-probe/picture.swift, `checkPicture`); it does not play
 the drawn frames, and the child's stretch and the grown-up's run reach further than any still. Nothing here is a copied number: the
@@ -158,6 +159,14 @@ class DrawnClearOfSky(unittest.TestCase):
             least, where = self.nearest("systemSmall", (170, 170))
         self.assertEqual(least, 0, where)
         self.assertIn("walkStopStretch", where)
+
+    def test_his_soles_stay_over_the_coasts_grass(self):
+        # Both follow the road, so one number holds on every slope: half a pixel of a 2x screen beside it, on the smallest widget.
+        table = json.loads((ROOT / "Widget" / "Coast" / "coast-widget.json").read_text(encoding="utf-8"))
+        grass = table["layers"]["bank"]["edge"] * table["unit"] / table["child"]
+        smallest = min(picture.Layout(size, canvas, 0).figure_height for canvas, size in SIZES)
+        for name, boxes in self.outlines.items():
+            self.assertLess(boxes[:, 3].max() / FIGURE_UNITS + 0.25 / smallest, grass, name)
 
     def test_the_words_know_his_outline(self):
         # Rounded up to a hundredth of his height; the stretch is left out, because the widget's child never plays it (the Swift says why).

@@ -26,10 +26,11 @@
 #     only;
 #   - the drawn Home's packer (tools/drawn-home/tests, 1 December 2026), which needs numpy and a Pillow that writes WebP,
 #     skipped likewise;
-#   - the coast's bake (tools/coast/tests, 25 December 2026: its lights' arithmetic, its strips' joins, App/Coast/ against the
-#     sources); with the packer's, skipped likewise;
+#   - the coast's bake (tools/coast/tests, 25 December 2026: its lights' arithmetic, its strips' joins, App/Coast/ and Widget/Coast/
+#     against the sources); with the packer's, skipped likewise;
 #   - the drawn widget clear of the sky (tools/widget-bake/tests/test_drawn_clear_of_sky.py, 25 December 2026: every drawn frame's
-#     own ink against the sun, the moon, the cloud and the rain, on every slope and size); with the packer's, skipped likewise;
+#     own ink against the sun, the moon, the cloud and the rain, on every slope and size, and the soles against the coast's grass); with
+#     the packer's, skipped likewise;
 #   - the widget bake's (tools/widget-bake/tests/test_widget_bake.py), which need numpy, Pillow and fontTools: skipped with a
 #     line saying so when this python3 lacks one, and a failure instead when LONGROAD_REQUIRE_IMAGING=1 (the CI workflow).
 # Run by tools/linux-check/run.sh, tools/mac-close-out.sh and .github/workflows/tools-linux.yml; PYTHON picks the interpreter
