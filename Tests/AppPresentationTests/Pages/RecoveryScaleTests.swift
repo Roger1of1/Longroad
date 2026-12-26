@@ -7,14 +7,25 @@ import VitalsCore
 @Suite("Recovery's one road")
 struct RecoveryScaleTests {
 
-    @Test("Each level stands where the coast's baked picture has it (coast.json, scale), over the middle of its word")
-    func stands() {
-        let baked: [(tier: StatusTier, x: Double, y: Double)] = [
-            (.go, 37.25, 69.05), (.steady, 111.75, 76), (.care, 186.25, 66.94), (.recover, 260.75, 37.87),
-        ]
-        for (tier, x, y) in baked {
+    /// The page's own road (`RecoveryRoadPicture`) is the baked picture in the builds that have the coast: he must stand on its path.
+    @Test("Each level stands where the coast's baked picture has it, over the middle of its word")
+    func stands() throws {
+        struct Table: Decodable {
+            struct Scale: Decodable {
+                let size: [Double]
+                let stand: [String: [Double]]
+            }
+            let scale: Scale
+        }
+        let root: URL = (0..<4).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent() }
+        let data = try Data(contentsOf: root.appendingPathComponent("App/Coast/coast.json"))
+        let baked: Table.Scale = try JSONDecoder().decode(Table.self, from: data).scale
+        #expect(baked.size == [RecoveryScale.width, RecoveryScale.height])
+        #expect(baked.stand.count == RecoveryScale.tiers.count)
+        for tier in RecoveryScale.tiers {
+            let place: [Double] = try #require(baked.stand["\(tier)"])
             let stand = RecoveryScale.stand(tier)
-            #expect(abs(stand.x - x) < 1e-9 && abs(stand.y - y) < 0.01, "\(tier)")
+            #expect(abs(stand.x - place[0]) < 1e-9 && abs(stand.y - place[1]) < 0.01, "\(tier)")
         }
     }
 

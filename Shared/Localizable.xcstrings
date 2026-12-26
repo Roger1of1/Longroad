@@ -13434,7 +13434,7 @@
       }
     },
     "scene.answer.hill.learning" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the hill: what is drawn and what it means in one sentence.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13884,7 +13884,7 @@
       }
     },
     "scene.answer.you.old.unwell" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13902,7 +13902,7 @@
       }
     },
     "scene.answer.you.travelling" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
