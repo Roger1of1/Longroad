@@ -46,7 +46,9 @@ struct SceneDaylightRenderingTests {
         #expect(moonlit.relativeLuminance > 0.5, "a gentle cool light, not a silhouette")
     }
 
-    @Test("The twilight glow is muted under cloud and rain; the sunset sun is orange")
+    /// Until 26 December 2026 the sun was yellow paint and its sunset light an orange over it. Its disc is bare paper now (D-UI-32), which the
+    /// evening warms: laid over the sky's own glow it is still the lightest thing there.
+    @Test("The twilight glow is muted under cloud and rain; the sunset sun is warm and lighter than the glow round it")
     func glowByWeather() {
         let clear: Double = WatercolorArt.Daylight.glowAmount(Self.sunset, under: .clear)
         let cloudy: Double = WatercolorArt.Daylight.glowAmount(Self.sunset, under: .cloudy)
@@ -54,9 +56,22 @@ struct SceneDaylightRenderingTests {
         #expect(clear == 1 && cloudy < clear && rain < cloudy && rain > 0)
         #expect(WatercolorArt.Daylight.glowAmount(.day, under: .clear) == 0)
         let sun = WatercolorArt.Daylight.sun(Self.sunset)
-        #expect(sun.red == 1 && sun.green < 0.8 && sun.blue < sun.green)
+        #expect(sun.red == 1 && sun.green < 0.9 && sun.blue < 0.8)
+        for glow in WatercolorArt.Daylight.duskGlow { #expect(sun.relativeLuminance > glow.relativeLuminance) }
         #expect(WatercolorArt.Daylight.glow(SceneDaylight(minuteOfDay: 6 * 60 + 15)) == WatercolorArt.Daylight.dawnGlow)
         #expect(WatercolorArt.Daylight.glow(Self.sunset) == WatercolorArt.Daylight.duskGlow)
+    }
+
+    @Test("The clouds and the rain are as painted by day and by night, and warm in the evening, more under a fair cloud than in the rain")
+    func cloudsInTheGlow() {
+        for weather in [Weather.cloudy, .rain] {
+            #expect(WatercolorArt.Daylight.cloud(.day, under: weather) == .white)
+            #expect(WatercolorArt.Daylight.cloud(Self.night, under: weather) == .white)
+        }
+        let fair: SceneColor = WatercolorArt.Daylight.cloud(Self.sunset, under: .cloudy)
+        let rain: SceneColor = WatercolorArt.Daylight.cloud(Self.sunset, under: .rain)
+        #expect(fair.red > fair.green && fair.green > fair.blue)
+        #expect(rain.blue > fair.blue && rain.blue < 1)
     }
 
     @Test("The figure's light is none in a sketch and in monochrome, whatever the hour")
@@ -80,10 +95,16 @@ struct SceneDaylightRenderingTests {
         #expect(SceneRenderContext.widget(.systemMedium, daylight: Self.night).daylight == Self.night)
     }
 
-    @Test("The moon is in the package's art, with no night file of its own")
-    func moonArt() {
+    /// Until 26 December 2026 the moon had one file for both (D-UI-32: the coast's paint is pale on the night and would vanish on a card).
+    @Test("The moon is in the package's art twice: pale paint for the night's sky, and paper left bare in a dab of blue for a light card")
+    @MainActor
+    func moonArt() throws {
         #expect(WatercolorArt.sceneArtNames.contains("moon"))
         #expect(WatercolorArt.isAvailable)
+        let card = try #require(WatercolorArt.image("moon"))
+        let night = try #require(WatercolorArt.image("moon", dark: true))
+        #expect(card !== night, "the night's is a file of its own")
+        #expect(WatercolorArt.image("sun", dark: true) === WatercolorArt.image("sun"), "the sun has one: it never shines at night")
     }
 
     @Test("The night's pencil reads on the night sky's colours, the day's on the day's")

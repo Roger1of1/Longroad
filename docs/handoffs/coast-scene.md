@@ -50,7 +50,7 @@ A page's header is a `SceneView` in one of the close-up compositions; these envi
 - `.environment(\.sceneCoastTower, 0.64)`: where across the header the lighthouse stands before he has walked, a share of the width
   (0.64 the hill, 0.87 you, 0.9 the sky); nil, Home's 0.84.
 - No sun, cloud or rain on the headers but Energy's: that is your layout's (`PlaceholderLayout.showsSkyPiece`), and the coast follows it,
-  as it draws the piece through `WatercolorBackdrop` (`drawsPieceAlone`). There is no switch for it in the environment.
+  as it draws the piece through `WatercolorBackdrop` (`bay`). There is no switch for it in the environment.
 - Nothing to do for the walk: every `SceneView` has a player of its own (`SceneFigurePlayer`), so a header does not disturb the Home
   waiting under it, and its road begins where the lighthouse stands. `\.sceneFigurePlayer` is only for a host that rebuilds its picture
   in place and wants the road to go on (`SceneHomePicture`).
@@ -212,9 +212,9 @@ whose shoe slips further than it does today (`MAX_SLIP`).
 
 ## For the Mac round and the phone
 
-The Mac's own tests cover what Linux cannot: `SceneCoastTests` decodes every picture and draws four coasts in SwiftUI, whose colours must
-be the probe's (within 12 of 255) at five to seven places each; `BuildVariantGuardTests` and `tools/check-release-harness.sh` hold that
-no `coast*` file is in Release.
+The Mac's own tests cover what Linux cannot: `SceneCoastTests` decodes every picture and draws five coasts in SwiftUI, whose colours must
+be the probe's (within 12 of 255) at two to nine places each, the sky's pieces among them; `BuildVariantGuardTests` and
+`tools/check-release-harness.sh` hold that no `coast*` file is in Release.
 
 Look at, on the Mac's screenshots:
 

@@ -396,19 +396,19 @@ struct SceneDrawnLightBackdrop: View {
             }
         case .moon:
             if daylight.moon > 0 {
-                art(.moon, in: piece.rect, night: false)
+                art(.moon, in: piece.rect, night: true)
                     .opacity(daylight.moon)
             }
-        case .cloud, .rain:
-            art(piece.art, in: piece.rect, night: night)
+        case .cloud, .rainCloud, .rain:
+            art(piece.art, in: piece.rect, isMirrored: piece.isMirrored, night: night)
         }
     }
 
-    /// One piece's art in `rect`: its picture (the night's where `night`; the sun and the moon have one each, as in the painted
-    /// scene), and in one ink an ink silhouette of the appearance's art.
+    /// One piece's art in `rect`, turned over left for right if `isMirrored`: its picture (the night's where `night`), and in one ink an
+    /// ink silhouette of the appearance's art, the moon's always the night's (`WatercolorBackdrop`).
     @ViewBuilder
-    private func art(_ art: SkyPiece.Art, in rect: CGRect, night: Bool) -> some View {
-        if let image = WatercolorArt.image(art.rawValue, dark: monochrome ? dark : night) {
+    private func art(_ art: SkyPiece.Art, in rect: CGRect, isMirrored: Bool = false, night: Bool) -> some View {
+        if let image = WatercolorArt.image(art.rawValue, dark: monochrome ? dark || art == .moon : night) {
             let picture = Image(decorative: image, scale: 1).resizable()
             Group {
                 if monochrome {
@@ -420,6 +420,7 @@ struct SceneDrawnLightBackdrop: View {
                 }
             }
             .frame(width: rect.width, height: rect.height)
+            .scaleEffect(x: isMirrored ? -1 : 1)
             .position(x: rect.midX, y: rect.midY)
         }
     }

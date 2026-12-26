@@ -96,7 +96,7 @@ function createActionScene(pic, ART, WALKS, BACK, opts) {
     const cover = im => { if (!im.complete || !im.naturalWidth) return; const k = Math.max(w / im.naturalWidth, h / im.naturalHeight); c.drawImage(im, (w - im.naturalWidth * k) / 2, (h - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); };
     if (wash) {
       cover(img.sky);
-      const sw = 0.2 * w;
+      const sw = 0.2 * w * 2.8 / 1.9;   // the sheet is wider than the sun one sees: its light runs out on it (WatercolorSky.lightSheet, .sunWidth)
       if (img.sun.complete && img.sun.naturalWidth) c.drawImage(img.sun, 0.84 * w - sw / 2, 0.2 * h - sw / 2, sw, sw);
     } else { c.fillStyle = '#F8F4EA'; c.fillRect(0, 0, w, h); }
     c.save(); c.beginPath(); c.moveTo(-2, yAt(-2)); c.lineTo(w + 2, yAt(w + 2)); c.lineTo(w + 2, h + 2); c.lineTo(-2, h + 2); c.closePath(); c.clip();

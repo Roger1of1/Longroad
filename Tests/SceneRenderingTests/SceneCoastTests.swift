@@ -30,28 +30,34 @@ struct SceneCoastTests {
         var size: CGSize { composition == .fullScreen ? CGSize(width: 402, height: 874) : CGSize(width: 402, height: 196) }
     }
 
-    /// The bay's sky high and low, the sea, the path, the grass's edge, the grass low down, and the right foot.
+    /// The bay's sky high and low, the sea, the path, the grass's edge, the grass low down, and the right foot; then the sky's piece (since
+    /// 26 December 2026): the sun's pale middle and its deeper edge, the rain's cloud and its veil, the fair cloud's white head and gray foot.
+    /// The two clouds are held while the night falls, when each takes as much of the night's paint as the sky at its own height.
     nonisolated private static let cases: [Case] = [
         Case(
             name: "Home, the level road by day", composition: .fullScreen, slope: .steady, weather: .clear, minute: 630,
             colours: [
-                (30, 40, 0xDCDDD6), (30, 440, 0xD4D6CD), (60, 555.5, 0xCCD4C8), (120, 645.5, 0xEDCA90), (300, 715.5, 0x567B58),
-                (200, 854, 0x355A52), (394, 866, 0x30554D),
+                (30, 40, 0xD5DBD2), (22, 430, 0xFCE6C7), (58, 563.5, 0xCCD4C9), (110, 659.5, 0xEDCD92), (304, 735.5, 0x577A58),
+                (200, 854, 0x32584F), (394, 866, 0x2B5149), (92.4, 282, 0xFDEEC7), (71, 266, 0xFACD86),
             ]
         ),
         Case(
             name: "Home, the steepest road by day", composition: .fullScreen, slope: .recover, weather: .clear, minute: 630,
             colours: [
-                (30, 40, 0xDCDDD6), (30, 440, 0xD4D6CD), (60, 563.9, 0xCED5C8), (120, 634.4, 0xEDCB91), (300, 645.9, 0x577B58),
-                (200, 854, 0x2F554C), (394, 866, 0x32574F),
+                (30, 40, 0xD5DBD2), (22, 430, 0xFCE6C7), (60, 565.9, 0xCCD5C9), (112, 650.4, 0xEDCC91), (304, 663.9, 0x577A58),
+                (200, 854, 0x2F554D), (394, 866, 0x33584F),
             ]
         ),
         Case(
             name: "Home in the rain while the night falls", composition: .fullScreen, slope: .steady, weather: .rain, minute: 1125,
             colours: [
-                (30, 40, 0x4E5672), (30, 440, 0xA5ABB4), (60, 555.5, 0xA0A7B4), (120, 645.5, 0x8A7D69), (300, 715.5, 0x39493D),
-                (200, 854, 0x253433), (394, 866, 0x223230),
+                (30, 40, 0x4C5571), (34, 394, 0xACACB4), (64, 567.5, 0xA2A9B2), (110, 659.5, 0x8C7E6A), (304, 735.5, 0x39483C),
+                (200, 854, 0x233331), (394, 866, 0x1F302D), (48, 277, 0x565F77), (72, 303, 0x868C9F),
             ]
+        ),
+        Case(
+            name: "Home under a fair cloud while the night falls", composition: .fullScreen, slope: .steady, weather: .cloudy, minute: 1125,
+            colours: [(58, 278, 0xBCB4B5), (96, 305, 0x7B7D8A)]
         ),
         Case(
             name: "the top of a page while the night falls", composition: .closeRoad, slope: .care, weather: .clear, minute: 1125,
@@ -74,7 +80,7 @@ struct SceneCoastTests {
         try Pixels(view, size: one.size).hold(one.colours)
     }
 
-    /// The moving Home Screen widget's picture, and the colours of tools/watercolor-art/render_widget_words.py in it.
+    /// The picture of the Home Screen widget in which he lives, and the colours of tools/watercolor-art/render_living_widget.py in it.
     struct WidgetCase: Sendable, CustomTestStringConvertible {
         let canvas: SceneCanvas
         let slope: SlopeTier
@@ -87,29 +93,34 @@ struct SceneCoastTests {
         var testDescription: String { "\(canvas), \(slope), \(weather), at \(Int(minute) / 60)" }
     }
 
-    /// The bay's sky high and low and its water, the dunes, the path, and the grass at the picture's foot; on the medium widget's hill the
-    /// sun's middle too, which stands clear of the path's grass.
+    /// The bay's sky, the sea at the horizon and near, the dunes, the path and the grass, none nearer to him than his pool of shadow. Then the
+    /// sky's piece: the sun's pale middle and its deeper edge (49 and 59 of 255 apart from the picture without it), the rain's cloud and its
+    /// veil at night (33 and 40), and the sun on the left, across from him.
     nonisolated private static let widgets: [WidgetCase] = [
         WidgetCase(
             canvas: .systemMedium, slope: .care, position: 0.62, weather: .clear, minute: 720,
             colours: [
-                (40, 24, 0xF7E5C8), (60, 62, 0xFDE6C6), (60, 95, 0xDADACE), (40, 125, 0x92A47E), (60, 133, 0xDFC48A), (300, 150, 0x31564E),
-                (20, 164, 0x345B52), (262, 56, 0xE8BD67),
+                (36, 18, 0xFDE3C1), (246, 24, 0xFDE5C6), (96, 57, 0xD8D8CE), (30, 100, 0xC8D2C7), (47, 127, 0x8FA37D), (163, 125, 0xF4D5A3),
+                (249, 108, 0xF2D3A2), (145, 159, 0x476D55), (330, 145, 0x31574F), (304, 46, 0xFDEEC7), (288, 36, 0xFAD190),
             ]
         ),
         WidgetCase(
             canvas: .systemSmall, slope: .recover, position: 0.3, weather: .rain, minute: 1_380,
             colours: [
-                (20, 20, 0x495572), (110, 60, 0x3F475D), (12, 96, 0x2B3853), (80, 109.4, 0x2C3241), (20, 141, 0x635236), (150, 150, 0x16241F),
+                (24, 18, 0x3D4559), (60, 33, 0x3B435A), (24, 57, 0x2B3855), (24, 87, 0x2B3240), (5, 131, 0x52503E), (143, 113, 0x69583F),
+                (145, 150, 0x202D23), (140, 23, 0x5A637D), (122, 51, 0x5A6680),
             ]
         ),
         WidgetCase(
             canvas: .systemMedium, slope: .steady, position: 0.62, weather: .clear, minute: 720, sketch: .dashedGround,
-            colours: [(40, 24, 0xF6E5CA), (120, 100, 0xDEDBD0), (220, 127.2, 0xE1E2D5), (300, 137, 0xE9E3CC), (200, 164, 0xBCC7BF)]
+            colours: [
+                (246, 24, 0xFDE5C6), (126, 105, 0xCCD4C8), (356, 128, 0xE5E5D6), (36, 156, 0xF3E5D0), (246, 164, 0xCED5C4),
+                (64, 47, 0xFDF0CB), (76, 36, 0xF9CD87),
+            ]
         ),
     ]
 
-    @Test("the moving widget's picture stands on its own small coast, each layer where the tool that measures its words has it", arguments: widgets)
+    @Test("the living widget's picture stands on its own small coast, each layer where the tool that measures it has it", arguments: widgets)
     func widget(_ one: WidgetCase) throws {
         let coast: SceneCoast = try #require(
             SceneCoast.load(table: Self.root.appendingPathComponent("Widget/Coast/coast-widget.json"), keepsOneLight: true)
@@ -122,7 +133,9 @@ struct SceneCoastTests {
         let parameters: SceneParameters = SceneSamples.parameters(
             slope: one.slope, position: one.position, weather: one.weather, sketch: one.sketch
         )
-        let context = SceneRenderContext.widget(one.canvas, layers: .backdrop, daylight: SceneDaylight(minuteOfDay: one.minute))
+        let context = SceneRenderContext(
+            canvas: one.canvas, animatesLimbs: false, layers: .backdrop, daylight: SceneDaylight(minuteOfDay: one.minute), composition: .living
+        )
         let view = SceneDrawnLightView(parameters: parameters, context: context, motion: motion)
             .frame(width: size.width, height: size.height)
             .environment(\.sceneCoast, coast)

@@ -116,17 +116,19 @@ TOUR_FRAME = (386, 204)
 SCENE_INSETS = (22, 16, 16, 16)
 
 
-# WatercolorSky: the pieces' widths and places, as multiples of the layout's weather size, and each art's sheet (px).
-SUN_WIDTH = 1.9
-CLOUDY_CLOUD_WIDTH = 1.5
-CLOUDY_CLOUD_OFFSET = (0.42, 0.18)
-RAIN_CLOUD_WIDTH = 1.8
-RAIN_WIDTH = 1.3
-RAIN_OFFSET = (-0.05, 0.62)
-LIGHT_REACH = 0.47             # how far the sun's or the moon's paint reaches from its sheet's middle, x the sheet's width
-SHEET = dict(sun=(360, 360), moon=(360, 360), cloud=(420, 260), rain=(360, 220))
-# SkyPiece.Art.paint: the part of each sheet that holds all its paint (x, y, width, height, as shares of the sheet).
-PAINT = dict(sun=(0, 0, 1, 1), moon=(0, 0, 1, 1), cloud=(0.10, 0.10, 0.83, 0.84), rain=(0.10, 0.10, 0.74, 0.63))
+# WatercolorSky: the pieces' widths and places, as multiples of the layout's weather size (an offset's first number is on the
+# piece's own side of the picture), and each art's sheet (px).
+SUN_WIDTH = 1.9                # the sun as the picture counts it: its disc and the light one sees round it
+LIGHT_REACH = 0.47             # how far that light, or the moon's, reaches from its middle, x SUN_WIDTH
+LIGHT_SHEET = 2.8              # the sheet of both, on which the light runs out
+CLOUDY_CLOUD_WIDTH, CLOUDY_CLOUD_OFFSET = 2.66, (0.21, 0.22)
+RAIN_CLOUD_WIDTH, RAIN_CLOUD_OFFSET = 2.76, (0.162, -0.202)
+RAIN_WIDTH, RAIN_OFFSET = 2.1, (0, 0.57)
+SHEET = dict(sun=(404, 404), moon=(404, 404), cloud=(383, 181), raincloud=(397, 196), rain=(302, 147))
+# SkyPiece.Art.paint: the part of each sheet that holds the paint one sees (x, y, width, height, as shares of the sheet).
+_LIT = SUN_WIDTH / LIGHT_SHEET
+PAINT = dict(sun=((1 - _LIT) / 2, (1 - _LIT) / 2, _LIT, _LIT), moon=((1 - _LIT) / 2, (1 - _LIT) / 2, _LIT, _LIT),
+             cloud=(0.10, 0.16, 0.80, 0.745), raincloud=(0.118, 0.105, 0.802, 0.785), rain=(0.17, 0.10, 0.695, 0.64))
 
 
 def road_span(nominal: float, available_rise: float, tangent: float) -> float:
@@ -383,25 +385,45 @@ def home_layout(slope: str | float = "gentle", picture: int = 2) -> Layout:
     return Layout(HOME_FRAME, "appScreen", degrees, SCENE_INSETS, picture)
 
 
-def sky_piece(art: str, width: float, center):
-    """`SkyPiece(_:width:center:)`: the art's name and the rect (x, y, width, height) its sheet is drawn in."""
+def sky_piece(art: str, width: float, center, mirrored: bool = False):
+    """`SkyPiece(_:width:center:isMirrored:)`: the art's name, the rect (x, y, width, height) its sheet is drawn in, and whether the
+    sheet is turned over there, left for right."""
     height = width * SHEET[art][1] / SHEET[art][0]
-    return art, (center[0] - width / 2, center[1] - height / 2, width, height)
+    return art, (center[0] - width / 2, center[1] - height / 2, width, height), mirrored
 
 
 def sky_pieces(weather: str, layout: Layout, u: float):
     """`WatercolorSky.pieces(_:in:figureAt:)`: the pieces of `weather`'s sky (clear, cloudy, rain) while the figure stands at
     u, back to front; a clear or cloudy sky lists the sun and the moon at the same place."""
-    size = layout.weather_size
-    center, side = layout.weather_place(u)
-    light = [sky_piece("sun", size * SUN_WIDTH, center), sky_piece("moon", size * SUN_WIDTH, center)]
+    return pieces_at(weather, layout.weather_size, *layout.weather_place(u))
+
+
+def pieces_at(weather: str, size: float, center, side: float):
+    """`WatercolorSky.pieces(_:size:at:)`: the pieces about a weather place of `size`; the clouds and the rain stand out toward
+    the picture's own edge and are turned over in its left half (`side` -1)."""
+    def piece(art, width, offset):
+        return sky_piece(art, size * width, (center[0] + side * offset[0] * size, center[1] + offset[1] * size), side < 0)
+
+    light = [sky_piece(art, size * LIGHT_SHEET, center) for art in ("sun", "moon")]
     if weather == "clear":
         return light
     if weather == "cloudy":
-        beside = (center[0] + side * CLOUDY_CLOUD_OFFSET[0] * size, center[1] + CLOUDY_CLOUD_OFFSET[1] * size)
-        return light + [sky_piece("cloud", size * CLOUDY_CLOUD_WIDTH, beside)]
-    under = (center[0] + RAIN_OFFSET[0] * size, center[1] + RAIN_OFFSET[1] * size)
-    return [sky_piece("rain", size * RAIN_WIDTH, under), sky_piece("cloud", size * RAIN_CLOUD_WIDTH, center)]
+        return light + [piece("cloud", CLOUDY_CLOUD_WIDTH, CLOUDY_CLOUD_OFFSET)]
+    return [piece("rain", RAIN_WIDTH, RAIN_OFFSET), piece("raincloud", RAIN_CLOUD_WIDTH, RAIN_CLOUD_OFFSET)]
+
+
+def sky_paint(art: str, rect, mirrored: bool = False):
+    """`SkyPiece.paint` and `.paintCorner`: the box of a piece's paint (left, top, right, bottom) and how round its corners are (a
+    radius): the light's is a disc, the fair cloud's a bank with round ends, the rain and its cloud may fill theirs."""
+    x, y, width, height = rect
+    if art in ("sun", "moon"):
+        reach = width * PAINT[art][2] * LIGHT_REACH
+        middle = (x + width / 2, y + height / 2)
+        return (middle[0] - reach, middle[1] - reach, middle[0] + reach, middle[1] + reach), reach
+    left, top, across, down = PAINT[art]
+    left = 1 - left - across if mirrored else left
+    box = (x + left * width, y + top * height, x + (left + across) * width, y + (top + down) * height)
+    return box, (box[3] - box[1]) * 0.35 if art == "cloud" else 0.0
 
 
 # FigureGroundShadow.Rule: the pool under the figure, lengths as shares of the body's height.
@@ -543,11 +565,10 @@ def shadow_opacity(pool: dict) -> float:
 
 
 # SkyLife.swift: the living sky (11 November 2026), every value a function of the seconds since the sky began; 0 is the sky as painted.
-RAY_BREATH, RAY_BREATH_PERIOD, RAY_TURN_DEGREES, RAY_TURN_PERIOD = 0.06, 6.0, 2.0, 20.0
-SUN_DISC_CUT = 0.245
+LIGHT_PERIOD, LIGHT_DEPTH = 16.0, 0.32
 CLOUD_SWAY, CLOUDY_SWAY_PERIOD, RAIN_SWAY_PERIOD = 6.0, 40.0, 52.0
 RAIN_PERIOD, RAIN_STEP = 1.2, 0.2
-STARS = [(0.17, 0.42, 0.055, 3.1), (0.30, 0.76, 0.045, 4.3), (0.10, 0.66, 0.040, 5.2)]   # x, y, radius, period
+STARS = [(0.243, 0.372, 0.035, 3.1), (0.393, 0.258, 0.029, 4.3), (0.735, 0.350, 0.025, 5.2)]   # x, y, radius, period
 STAR_DIMMEST = 0.55
 
 
@@ -555,9 +576,9 @@ def _clean(elapsed: float) -> float:
     return max(elapsed, 0.0) if math.isfinite(elapsed) else 0.0
 
 
-def life_rays(elapsed: float):
-    t = _clean(elapsed)
-    return 1 + RAY_BREATH * math.sin(2 * math.pi * t / RAY_BREATH_PERIOD), RAY_TURN_DEGREES * math.sin(2 * math.pi * t / RAY_TURN_PERIOD)
+def life_light(elapsed: float) -> float:
+    """`SkyLife.light`: how strong the second coat of the sun's light is, under the sun."""
+    return LIGHT_DEPTH * (1 - math.cos(2 * math.pi * _clean(elapsed) / LIGHT_PERIOD)) / 2
 
 
 def life_cloud(elapsed: float, period: float) -> float:

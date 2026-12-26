@@ -284,7 +284,9 @@ struct SceneStraightHillTests {
                 #expect(side > 0 && place.center.x < own, "\(laid.name) side \(side): from \(own) to \(place.center.x)")
                 // Nearer the middle it still keeps clear of him: at the end of his road his furthest reach ahead ends before its paint.
                 let reach: CGFloat = CGFloat(SceneLayoutMetrics.FullScreen.reachAhead) * layout.figureHeight
-                let paint: CGFloat = WatercolorSky.sunWidth * WatercolorSky.lightReach * layout.weatherSize
+                // Of every sky's pieces, the one that reaches furthest toward him (a cloud is wider than the sun's light, D-UI-32).
+                let pieces: [SkyPiece] = Weather.allCases.flatMap { WatercolorSky.pieces($0, in: layout, at: place) }
+                let paint: CGFloat = place.center.x - pieces.map(\.paint.minX).min()!
                 let between: CGFloat = place.center.x - paint - (layout.groundPoint(at: 1).x + reach)
                 #expect(between > 2, "\(laid.name): \(between) pt between him and the sky's piece")
                 moved.append(laid.name)

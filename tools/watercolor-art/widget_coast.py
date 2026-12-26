@@ -87,14 +87,9 @@ class Him:
 def sky_boxes(weather: str | None, layout: sp.Layout, u: float, sunk: bool = False) -> list:
     """`SkyPiece.paint`: the box of each piece's paint; `sunk`: the sun's down to where it sinks at dusk."""
     boxes = []
-    for name, (x, y, w, h), *turned in sp.sky_pieces(weather, layout, u) if weather else ():
-        left, top, wide, high = sp.PAINT[name]
-        if name in ("sun", "moon"):
-            reach, drop = sp.LIGHT_REACH * wide * w, SUN_DROP * layout.weather_size if sunk and name == "sun" else 0
-            boxes.append((x + w / 2 - reach, y + h / 2 - reach, x + w / 2 + reach, y + h / 2 + reach + drop))
-        else:
-            left = 1 - left - wide if any(turned) else left
-            boxes.append((x + left * w, y + top * h, x + (left + wide) * w, y + (top + high) * h))
+    for name, rect, mirrored in sp.sky_pieces(weather, layout, u) if weather else ():
+        (left, top, right, bottom), _ = sp.sky_paint(name, rect, mirrored)
+        boxes.append((left, top, right, bottom + (SUN_DROP * layout.weather_size if sunk and name == "sun" else 0)))
     return boxes
 
 

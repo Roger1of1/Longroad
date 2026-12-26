@@ -74,8 +74,8 @@ struct EnergySky: View {
         let count = Double(stretches.count)
         let start: Double = Double(index) / count
         let weather: Weather = stretches[index].weather
-        // The cloud with its sun is wider at its right: a little to the left it stands in the middle.
-        let nudge: Double = weather == .cloudy ? 0.035 : 0
+        // The clouds stand out to the right of their light: a little to the left the piece hangs in the middle of its words.
+        let nudge: Double = weather == .clear ? 0 : 0.035
         let insets = SceneLayoutInsets(top: 0, leading: start, bottom: 0, trailing: 1 - start - 1 / count + nudge)
         let context: SceneRenderContext = .closeUp(.closeSky, layers: .backdrop, layoutInsets: insets, daylight: daylight)
         return SceneView(parameters: SceneSamples.sky(weather), context: context)

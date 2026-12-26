@@ -137,7 +137,7 @@ private func coastPicture(
         // A close-up without its piece has a weather size of 0: a page's header shows the sky's piece on Energy only.
         if layout.weatherSize > 0 {
             picture["pieces"] = WatercolorSky.pieces(weather, in: layout, figureAt: position).map {
-                [$0.art.rawValue, [Double($0.rect.minX), Double($0.rect.minY), Double($0.rect.width), Double($0.rect.height)]] as [Any]
+                [$0.art.rawValue, [Double($0.rect.minX), Double($0.rect.minY), Double($0.rect.width), Double($0.rect.height)], $0.isMirrored] as [Any]
             }
         }
     }

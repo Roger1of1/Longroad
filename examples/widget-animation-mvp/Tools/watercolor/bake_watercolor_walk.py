@@ -88,15 +88,11 @@ def widget_backdrop(k: float, slope: float, u: float, u_projected: float, dark: 
 
     size = short * SMALL["weatherSize"]
     cx, cy = side * SMALL["weatherCenterX"], side * SMALL["weatherCenterY"]
-    pieces = [("sun", still.SUN_WIDTH, 0.0, 0.0)]
-    if weather == "cloudy":                       # WatercolorArt.Weather.cloudyCloudWidth, cloudyCloudOffset
-        pieces.append(("cloud", 1.5, 0.42, 0.18))
-    for name, width, dx, dy in pieces:
-        art = still.art(name, dark)
-        w = size * width
-        art = art.resize((round(w * k), round(w * k * art.height / art.width)), Image.LANCZOS)
-        px, py = cx + dx * size, cy + dy * size
-        pic.alpha_composite(art, (round(px * k - art.width / 2), round(py * k - art.height / 2)))
+    for name, (x, y, w, h), _ in still.scene_picture.pieces_at(weather, size, (cx, cy), 1):
+        if name != "moon":
+            sheet = Image.new("RGBA", pic.size, (0, 0, 0, 0))
+            sheet.paste(still.art(name, dark).resize((round(w * k), round(h * k)), Image.LANCZOS), (round(x * k), round(y * k)))
+            pic.alpha_composite(sheet)
 
     lines = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw = ImageDraw.Draw(lines)

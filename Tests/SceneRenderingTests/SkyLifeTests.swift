@@ -2,39 +2,34 @@ import Foundation
 import Testing
 @testable import SceneRendering
 
-/// The living sky's motion (picture 2, 11 November 2026). Foundation only: this file also runs on Linux.
+/// The living sky's motion (picture 2, 11 November 2026; since 26 December 2026, D-UI-32, the sun has no rays to turn: its light breathes).
+/// Foundation only: this file also runs on Linux.
 @Suite("The living sky")
 struct SkyLifeTests {
 
     private static let frame = 1.0 / 30
 
-    @Test("At rest (elapsed 0) the sky is as painted: rays unscaled and unturned, clouds where they are painted, rain unmoved, stars full")
+    @Test("At rest (elapsed 0) the sky is as painted: one coat of the sun's light, clouds where they are painted, rain unmoved, stars full")
     func rest() {
-        let rays = SkyLife.rays(elapsed: 0)
-        #expect(rays.scale == 1 && rays.degrees == 0)
+        #expect(SkyLife.light(elapsed: 0) == 0)
         #expect(SkyLife.cloud(elapsed: 0, period: SkyLife.cloudySwayPeriod) == 0)
         #expect(SkyLife.cloud(elapsed: 0, period: SkyLife.rainSwayPeriod) == 0)
         #expect(SkyLife.rainPhase(elapsed: 0) == 0)
         for index in SkyLife.stars.indices { #expect(SkyLife.starOpacity(index, elapsed: 0) == 1) }
         // Anything that is not a time is the rest.
-        #expect(SkyLife.rays(elapsed: .nan).scale == 1 && SkyLife.rays(elapsed: -5).degrees == 0)
+        #expect(SkyLife.light(elapsed: .nan) == 0 && SkyLife.light(elapsed: -5) == 0)
         #expect(SkyLife.rainPhase(elapsed: .infinity) == 0)
     }
 
-    @Test("The rays breathe plus and minus 6 % over 6 s and turn plus and minus 2 degrees over 20 s, smoothly")
-    func rays() {
-        var scales: [Double] = [], turns: [Double] = []
-        for step in 0...(20 * 30) {
-            let r = SkyLife.rays(elapsed: Double(step) * Self.frame)
-            scales.append(r.scale)
-            turns.append(r.degrees)
-        }
-        #expect(isApproximatelyEqual(scales.max()!, 1.06, tolerance: 1e-3) && isApproximatelyEqual(scales.min()!, 0.94, tolerance: 1e-3))
-        #expect(isApproximatelyEqual(turns.max()!, 2, tolerance: 1e-3) && isApproximatelyEqual(turns.min()!, -2, tolerance: 1e-3))
-        for (a, b) in zip(scales, scales.dropFirst()) { #expect(abs(b - a) < 0.003, "no step above 0.3 % of the rays' length a frame") }
-        for (a, b) in zip(turns, turns.dropFirst()) { #expect(abs(b - a) < 0.025, "no step above 0.025 degrees a frame") }
-        #expect(isApproximatelyEqual(SkyLife.rays(elapsed: 6).scale, 1, tolerance: 1e-9), "one breath is 6 s")
-        #expect(isApproximatelyEqual(SkyLife.rays(elapsed: 20).degrees, 0, tolerance: 1e-9), "one turn is 20 s")
+    @Test("The sun's light grows fuller and thins again over 16 s: a second coat under it, a third as strong at most, never a pulse")
+    func light() {
+        var coats: [Double] = []
+        for step in 0...(32 * 30) { coats.append(SkyLife.light(elapsed: Double(step) * Self.frame)) }
+        #expect(coats.allSatisfy { $0 >= 0 && $0 <= SkyLife.lightDepth + 1e-9 })
+        #expect(isApproximatelyEqual(coats.max()!, SkyLife.lightDepth, tolerance: 1e-9) && SkyLife.lightDepth <= 1.0 / 3)
+        for (a, b) in zip(coats, coats.dropFirst()) { #expect(abs(b - a) < 0.0025, "no step above a quarter of a percent a frame") }
+        #expect(isApproximatelyEqual(SkyLife.light(elapsed: 8), SkyLife.lightDepth, tolerance: 1e-9), "fullest half a breath in")
+        #expect(isApproximatelyEqual(SkyLife.light(elapsed: 16), 0, tolerance: 1e-9), "one breath is 16 s")
     }
 
     @Test("A cloud sways about its own place, 6 pt either way over its period, eased: never further, never a step")
@@ -88,5 +83,24 @@ struct SkyLifeTests {
         }
         #expect(Set(SkyLife.stars.map(\.period)).count == 3, "the stars do not twinkle together")
         #expect(SkyLife.starOpacity(7, elapsed: 3) == 1)
+    }
+
+    @Test("Every star stands over the cloud of a cloudy night and inside the moon's light, on either side of the sky")
+    func starsOverTheCloud() {
+        for side: CGFloat in [-1, 1] {
+            let place = WeatherPlace(center: .zero, side: side)
+            let layout = PlaceholderLayout(size: CGSize(width: 402, height: 874), canvas: .appScreen, slope: .steady, composition: .fullScreen)
+            let pieces: [SkyPiece] = WatercolorSky.pieces(.cloudy, in: layout, at: place)
+            guard let moon = pieces.first(where: { $0.art == .moon }), let cloud = pieces.first(where: { $0.art == .cloud }) else {
+                Issue.record("a cloudy night has a moon and a cloud")
+                return
+            }
+            for star in SkyLife.stars {
+                let radius: CGFloat = CGFloat(star.radius) * moon.rect.width
+                let center = CGPoint(x: moon.rect.minX + CGFloat(star.x) * moon.rect.width, y: moon.rect.minY + CGFloat(star.y) * moon.rect.height)
+                #expect(center.y + radius <= cloud.paintRect.minY, "\(star) sits on the cloud's head")
+                #expect(moon.paintRect.contains(CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)))
+            }
+        }
     }
 }

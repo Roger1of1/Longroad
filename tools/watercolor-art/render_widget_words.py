@@ -161,7 +161,7 @@ class Layout(sp.Layout):
 
     @property
     def sun_reach(self) -> float:
-        """`sunReach`: how far the sun's longest ray reaches from its middle (points)."""
+        """`sunReach`: how far the sun's light is seen from its middle (points)."""
         return sp.SUN_WIDTH * sp.LIGHT_REACH * self.weather_size
 
     def ground_stays_under(self, y: float) -> float:
@@ -222,7 +222,7 @@ class Places:
         choices = [((inner, level, inner + width_pt, level + high), "right" if at_right else "left"),
                    ((middle, lowest + 1, middle + width_pt, lowest + 1 + high), "middle")]
         if at_right:
-            outer = place[0] + layout.sun_reach + BESIDE
+            outer = paint[2] + BESIDE
             end = min(level + high, layout.grass_top(outer, outer + width_pt) - GAP)
             begin = max(end - high, line_top + ROW_OF_ITS_OWN * (line_bottom - line_top))
             choices.append(((outer, begin, outer + width_pt, max(end, begin)), "left"))
@@ -287,13 +287,13 @@ class Widget:
         ImageDraw.Draw(pencil).line(line, fill=still.PENCIL[self.night] + (round(255 * still.PENCIL_OPACITY),),
                                     width=round(still.PENCIL_WIDTH * K), joint="curve")
         picture.alpha_composite(pencil)
-        for name, rect, *turned in sp.sky_pieces(self.weather, self.layout, self.u):
+        for name, rect, mirrored in sp.sky_pieces(self.weather, self.layout, self.u):
             if name == ("sun" if self.night else "moon"):
                 continue
             x, y, w, h = (v * K for v in rect)
             piece = rp.art(name, name == "moon" or self.night and name != "sun").resize((max(1, round(w)), max(1, round(h))), Image.LANCZOS)
             sheet = Image.new("RGBA", self.size, (0, 0, 0, 0))
-            sheet.paste(piece.transpose(Image.FLIP_LEFT_RIGHT) if any(turned) else piece, (round(x), round(y)))
+            sheet.paste(piece.transpose(Image.FLIP_LEFT_RIGHT) if mirrored else piece, (round(x), round(y)))
             picture.alpha_composite(sheet)
         return picture
 

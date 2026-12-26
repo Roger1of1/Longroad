@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The sky as a small still on a card (D-UI-28, 25 December 2026: Energy's in Details): the picture's own sun, by night its moon, the light
 /// with its cloud, or the rain under its cloud, fitted into the view and centred (`WatercolorSky.still`). A light card takes the day's paint and
-/// a dark one the night's. Decorative: the card says what it means.
+/// a dark one the night's (on a light one the moon is the paper left bare in a dab of blue: pale paint would not be seen there). Decorative:
+/// the card says what it means.
 public struct SceneSkyStill: View {
     private let weather: Weather
     private let isNight: Bool

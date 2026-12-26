@@ -35,7 +35,7 @@ struct WatercolorCoast {
     func under(_ backdrop: WatercolorBackdrop) -> WatercolorCoast {
         var coast: WatercolorCoast = self
         coast.piece = backdrop
-        coast.piece?.drawsPieceAlone = true
+        coast.piece?.bay = place.twilight
         return coast
     }
 

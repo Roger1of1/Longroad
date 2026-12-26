@@ -109,6 +109,28 @@ struct SceneDaylightTests {
         #expect(abs((stops.first?.opacity ?? 0) - 1.25 / 1.5) < 1e-9 && abs((stops.last?.opacity ?? 0) - 0.25 / 1.5) < 1e-9)
     }
 
+    @Test("A cloud's share of the night is the sky's at its height: none while its sky is light, all of it once it is dark, the stops' in between")
+    func nightAtAHeight() {
+        for hour in stride(from: 16.0, through: 31, by: 0.25) {
+            let light = Self.light(hour)
+            for band in [SceneRenderingConstants.Daylight.nightBand, 1.5] {
+                let stops = light.nightStops(band: band)
+                for stop in stops { #expect(abs(light.night(at: stop.location, band: band) - stop.opacity) < 1e-9, "\(hour)") }
+                for (a, b) in zip(stops, stops.dropFirst()) {
+                    // The gradient draws a straight line from one stop to the next.
+                    let middle = light.night(at: (a.location + b.location) / 2, band: band)
+                    #expect(abs(middle - (a.opacity + b.opacity) / 2) < 1e-9, "\(hour), \(a.location) to \(b.location)")
+                }
+                #expect(light.night(at: 1.4, band: band) == light.night(at: 1, band: band), "flat under the horizon")
+            }
+        }
+        // Half of the night by the clock: high in the classic picture the sky is dark, at the height of the coast's piece it is light yet.
+        let dusk = Self.light(18.75)
+        #expect(dusk.night > 0.4 && dusk.night < 0.6)
+        #expect(dusk.night(at: 0.2, band: SceneRenderingConstants.Daylight.nightBand) > 0.9)
+        #expect(dusk.night(at: 0.75, band: SceneRenderingConstants.Daylight.nightBand) < 0.1)
+    }
+
     @Test("The light at a date reads the calendar's local clock")
     func localClock() {
         #expect(SceneDaylight(at: Self.at(hour: 9), calendar: Self.calendar) == .day)

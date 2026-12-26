@@ -4,28 +4,34 @@ import SceneEngine
 /// One painted piece of the sky and where it is drawn.
 struct SkyPiece: Sendable, Equatable {
 
-    /// The piece's art (`watercolor-<name>.png`, written by tools/watercolor-art/build_scene_art.py until the illustrator
-    /// paints it).
+    /// The piece's art (`watercolor-<name>.png`, painted by tools/watercolor-art/build_sky_pieces.py, D-UI-32). The rain has a cloud of
+    /// its own: a step darker than its sky, where the fair one is white over the sun.
     enum Art: String, Sendable, CaseIterable {
-        case sun, moon, cloud, rain
+        case sun, moon, cloud
+        case rainCloud = "raincloud"
+        case rain
 
         /// The art's sheet (px): only its proportions are used here, and `SceneRenderingTests` checks them against the files.
         var sheet: (width: CGFloat, height: CGFloat) {
             switch self {
-            case .sun, .moon: (360, 360)
-            case .cloud: (420, 260)
-            case .rain: (360, 220)
+            case .sun, .moon: (404, 404)
+            case .cloud: (383, 181)
+            case .rainCloud: (397, 196)
+            case .rain: (302, 147)
             }
         }
 
-        /// The part of the sheet that holds all of the art's paint, as shares of its width and height (x, y, width, height): the
-        /// cloud and the rain leave a margin round theirs, on the left and the top a tenth of the sheet. The sun's and the moon's
-        /// paint is a disc about the sheet's middle (`WatercolorSky.lightReach`), so theirs is the whole sheet.
+        /// The part of the sheet that holds the paint one sees, as shares of its width and height (x, y, width, height), as the file is
+        /// painted: every wash runs out into the sky, and what is thinner than a sixth is not counted. The sun's and the moon's is
+        /// `WatercolorSky.sunWidth` of their sheet about its middle. `check_scene_picture.py` holds it against the files.
         var paint: (x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) {
             switch self {
-            case .sun, .moon: (0, 0, 1, 1)
-            case .cloud: (0.10, 0.10, 0.83, 0.84)
-            case .rain: (0.10, 0.10, 0.74, 0.63)
+            case .sun, .moon:
+                let share: CGFloat = WatercolorSky.sunWidth / WatercolorSky.lightSheet
+                return ((1 - share) / 2, (1 - share) / 2, share, share)
+            case .cloud: return (0.10, 0.16, 0.80, 0.745)
+            case .rainCloud: return (0.118, 0.105, 0.802, 0.785)
+            case .rain: return (0.17, 0.10, 0.695, 0.64)
             }
         }
     }
@@ -33,20 +39,24 @@ struct SkyPiece: Sendable, Equatable {
     let art: Art
     /// Where the art's sheet is drawn (points).
     let rect: CGRect
+    /// The sheet is drawn turned over, left for right.
+    let isMirrored: Bool
 
-    /// Where the art's paint lies (points): `Art.paint` of the sheet's rect.
+    /// Where the paint one sees lies (points): `Art.paint` of the sheet's rect.
     var paintRect: CGRect {
         let paint = art.paint
+        let left: CGFloat = isMirrored ? 1 - paint.x - paint.width : paint.x
         return CGRect(
-            x: rect.minX + paint.x * rect.width, y: rect.minY + paint.y * rect.height,
+            x: rect.minX + left * rect.width, y: rect.minY + paint.y * rect.height,
             width: paint.width * rect.width, height: paint.height * rect.height
         )
     }
 
     /// The art `width` points wide, its height by the sheet's proportions, centred at `center`.
-    init(_ art: Art, width: CGFloat, center: CGPoint) {
+    init(_ art: Art, width: CGFloat, center: CGPoint, isMirrored: Bool = false) {
         let height: CGFloat = width * art.sheet.height / max(art.sheet.width, 1)
         self.art = art
+        self.isMirrored = isMirrored
         rect = CGRect(x: center.x - width / 2, y: center.y - height / 2, width: width, height: height)
     }
 }
@@ -56,18 +66,24 @@ struct SkyPiece: Sendable, Equatable {
 /// the same rects are drawn by `WatercolorBackdrop` and checked against the figure off the Mac
 /// (`tools/figure-rig/app-probe/run.sh check`); `tools/watercolor-art/scene_picture.py` copies them.
 enum WatercolorSky {
+    /// The sun as the picture counts it: its disc and the light one sees round it.
     static let sunWidth: CGFloat = 1.9
-    /// The cloud of a cloudy sky comes in from the picture's edge and covers half the sun (spec 10.1): beside the weather place,
-    /// on the edge's side.
-    static let cloudyCloudWidth: CGFloat = 1.5
-    static let cloudyCloudOffset: (dx: CGFloat, dy: CGFloat) = (0.42, 0.18)
-    /// The rain falls from under its cloud; its strokes slant to the left as painted, on either side of the picture.
-    static let rainCloudWidth: CGFloat = 1.8
-    static let rainWidth: CGFloat = 1.3
-    static let rainOffset: (dx: CGFloat, dy: CGFloat) = (-0.05, 0.62)
-    /// How far the paint of the sun or the moon reaches from the middle of its sheet, as a share of the sheet's width: the
-    /// longest ray ends at 0.46 (tools/watercolor-art/build_scene_art.py), the moon's stars lie inside that.
+    /// How far that light reaches from the sun's or the moon's middle, as a share of `sunWidth`; the moon's stars lie inside it.
     static let lightReach: CGFloat = 0.47
+    /// The sheet the sun and the moon are painted on: past `sunWidth` their light runs out into the sky, thinner than a tenth, behind
+    /// whatever stands there.
+    static let lightSheet: CGFloat = 2.8
+    /// The cloud of a cloudy sky stands before the sun's lower third, never less than a quarter of the disc and never more than half, also
+    /// while it sways (`tools/watercolor-art/tests/test_sky_pieces.py` measures it on the paint). It stands out toward the picture's edge
+    /// (`dx` is on the place's own side): the figure is on the other side, and toward him no piece reaches further than the sun's light.
+    static let cloudyCloudWidth: CGFloat = 2.66
+    static let cloudyCloudOffset: (dx: CGFloat, dy: CGFloat) = (0.21, 0.22)
+    /// The rain falls from under its cloud, slanting a little toward the figure on its way down. The cloud's foot keeps the room the living
+    /// widget gives it over the grass (`SceneLayoutMetrics.LivingSky.rainCloud`).
+    static let rainCloudWidth: CGFloat = 2.76
+    static let rainCloudOffset: (dx: CGFloat, dy: CGFloat) = (0.162, -0.202)
+    static let rainWidth: CGFloat = 2.1
+    static let rainOffset: (dx: CGFloat, dy: CGFloat) = (0, 0.57)
 
     /// The pieces of `weather`'s sky while the figure stands at u, back to front. A clear or cloudy sky lists the sun and the
     /// moon at the same place: the renderer shows each by the time of day's share (`SceneDaylight`), never both.
@@ -97,23 +113,21 @@ enum WatercolorSky {
     }
 
     private static func pieces(_ weather: Weather, size: CGFloat, at place: WeatherPlace) -> [SkyPiece] {
-        let light: [SkyPiece] = [
-            SkyPiece(.sun, width: size * sunWidth, center: place.center),
-            SkyPiece(.moon, width: size * sunWidth, center: place.center),
-        ]
+        // The clouds and the rain are painted for the right half of the sky and turned over in the left one; the light never is.
+        func piece(_ art: SkyPiece.Art, width: CGFloat, by offset: (dx: CGFloat, dy: CGFloat)) -> SkyPiece {
+            let center = CGPoint(x: place.center.x + place.side * offset.dx * size, y: place.center.y + offset.dy * size)
+            return SkyPiece(art, width: size * width, center: center, isMirrored: place.side < 0)
+        }
+        let light: [SkyPiece] = [SkyPiece.Art.sun, .moon].map { SkyPiece($0, width: size * lightSheet, center: place.center) }
         switch weather {
         case .clear:
             return light
         case .cloudy:
-            let beside = CGPoint(
-                x: place.center.x + place.side * cloudyCloudOffset.dx * size, y: place.center.y + cloudyCloudOffset.dy * size
-            )
-            return light + [SkyPiece(.cloud, width: size * cloudyCloudWidth, center: beside)]
+            return light + [piece(.cloud, width: cloudyCloudWidth, by: cloudyCloudOffset)]
         case .rain:
-            let under = CGPoint(x: place.center.x + rainOffset.dx * size, y: place.center.y + rainOffset.dy * size)
             return [
-                SkyPiece(.rain, width: size * rainWidth, center: under),
-                SkyPiece(.cloud, width: size * rainCloudWidth, center: place.center),
+                piece(.rain, width: rainWidth, by: rainOffset),
+                piece(.rainCloud, width: rainCloudWidth, by: rainCloudOffset),
             ]
         }
     }

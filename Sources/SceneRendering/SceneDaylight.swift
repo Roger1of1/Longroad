@@ -92,9 +92,15 @@ public struct SceneDaylight: Sendable, Equatable, Hashable {
     /// `nightStops` with a softer or a harder edge: a ramp `band` wide.
     func nightStops(band: Double) -> [(location: Double, opacity: Double)] {
         let reach: Double = night * (1 + band)
-        let opacity: (Double) -> Double = { min(max((reach - $0) / band, 0), 1) }
         let corners: Set<Double> = [0, 1, min(max(reach - band, 0), 1), min(max(reach, 0), 1)]
-        return corners.sorted().map { (location: $0, opacity: opacity($0)) }
+        return corners.sorted().map { (location: $0, opacity: night(at: $0, band: band)) }
+    }
+
+    /// How much of the night's painting shows at `location` (0 the picture's top, 1 the horizon and everything under it), with an edge
+    /// `band` wide: a cloud is lit by it as the sky it stands in is.
+    func night(at location: Double, band: Double) -> Double {
+        let reach: Double = night * (1 + band)
+        return min(max((reach - min(max(location, 0), 1)) / band, 0), 1)
     }
 
     /// The moments in `(start, end)` (both excluded) at which a widget should draw again for the light: the local half hours
