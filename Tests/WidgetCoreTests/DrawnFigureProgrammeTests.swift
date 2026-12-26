@@ -153,9 +153,10 @@ struct DrawnFigureProgrammeTests {
         }
     }
 
-    @Test("a touch: he answers at the first join at least 0.6 s after it, in one breath with what is on the screen, and goes back to his day; six in a row, slow and quick, are each answered")
+    @Test("a touch: he answers at the first join far enough after it and after the timeline is made (`touch.soonest`, `touch.margin`), in one breath with what is on the screen, and goes back to his day; six in a row, slow and quick, are each answered")
     func answers() {
         var dice = SplitMix(seed: 31)
+        let rule: DrawnFigureTouchRule = Self.table.touch
         for mood in Self.moods where !Self.table.answers.filter({ $0.on == mood.posture && $0.ages.contains(mood.age) }).isEmpty {
             let programme = Self.programme()
             for touch in 0..<12 {
@@ -174,7 +175,7 @@ struct DrawnFigureProgrammeTests {
                     let what = "\(mood), touch \(row) of \(touch) at \(touched)"
                     #expect(answer.at == now && answer.minute.isWithinBudget, "\(what)")
                     // Until the answer begins he goes on with what he did.
-                    let join: Int = DrawnFigureProgramme.join(in: shown.minute, clips: Self.table, atLeast: max(touched + 6, now))?.at ?? 0
+                    let join: Int = DrawnFigureProgramme.join(in: shown.minute, clips: Self.table, atLeast: max(touched + rule.soonest, now + rule.margin))?.at ?? 0
                     for tenth in now..<join {
                         #expect(answer.minute.due(at: tenth).pack == shown.minute.due(at: tenth).pack, "\(what)")
                         #expect(answer.minute.due(at: tenth).picture == shown.minute.due(at: tenth).picture, "\(what)")
@@ -207,6 +208,52 @@ struct DrawnFigureProgrammeTests {
             }
             if Self.table.held(age, .sleep) != nil { #expect(Self.table.answers.contains { $0.on == .sleep && $0.ages.contains(age) }, "\(age)") }
         }
+    }
+
+    @Test("a scene that comes once is played though the system comes too late for its quarter of an hour, once, in one breath with what is on the screen; not where the last timeline has laid it, and not where nobody knows")
+    func lateForAScene() throws {
+        /// How often he sits down in what begins before `end`.
+        func sits(_ parts: [Part], before end: Int) -> Int {
+            parts.filter { $0.at < end }.reduce(0) { sum, part in sum + part.minute.stretches.count { $0.act?.rawValue == "sit" } }
+        }
+        var played = 0
+        for age in [FigureAgeLevel.middle, .old] {
+            let programme = Self.programme()
+            let mood = DrawnFigureMood(age: age, posture: .walk)
+            // Two days, from eight to eight.
+            let quarters: [Int] = [0, 1].flatMap { day in (32..<80).map { Self.midnight / 9_000 + 96 * day + $0 } }
+            for quarter in quarters {
+                guard programme.choice(quarter: quarter, mood: mood).own != nil else { continue }
+                let begins: Int = quarter * 9_000 - 10
+                let over: Int = begins + 9_000
+                let earlier = programme.course(from: begins - 4_000, until: begins, moments: [Moment(at: 0, mood: mood)], atMost: 8)
+                let shown = try #require(earlier.parts.last)
+                #expect(earlier.ends == begins)
+                for late in [1, 9, 11, 14, 20, 90, 605, 1_830] {
+                    let now: Int = begins + late
+                    let what = "\(age), quarter \(quarter), \(late) tenths late"
+                    func next(_ shown: Part, laid: Int?, at now: Int) -> DrawnFigureProgramme.Course {
+                        programme.course(from: now, until: now + 9_000, moments: [Moment(at: now, mood: mood)], shown: shown, laid: laid, atMost: 8)
+                    }
+                    let course = next(shown, laid: earlier.ends, at: now)
+                    #expect(sits(course.parts, before: over) == 1, "\(what)")
+                    let first = try #require(course.parts.first)
+                    let isAlike: Bool = (now...now + 100).allSatisfy { first.minute.due(at: $0) == shown.minute.due(at: $0) }
+                    #expect(first.at == now && isAlike, "\(what): another picture than on the screen")
+                    #expect(faults(course.parts, what) == [])
+                    played += 1
+                    // The app writes while he sits, and when he walks again: he sat, and does not sit down once more.
+                    for (index, part) in course.parts.enumerated() where part.at > now && part.at < over && part.minute.isRound {
+                        let later: Int = part.at + 40
+                        let again = next(part, laid: course.ends, at: later)
+                        #expect(sits(again.parts, before: over) == 0, "\(what), asked again in part \(index)")
+                    }
+                    #expect(sits(next(shown, laid: over, at: now).parts, before: over) == 0, "\(what): the last timeline has laid it")
+                    #expect(sits(next(shown, laid: nil, at: now).parts, before: over) == 0, "\(what): an older build's record")
+                }
+            }
+        }
+        #expect(played > 50, "\(played)")
     }
 
     @Test("a rest blinks at the same tenths in every minute, so the parts of a day agree: every two to five seconds, on four sets of lanes at most")

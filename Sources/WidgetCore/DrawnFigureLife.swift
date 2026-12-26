@@ -1,5 +1,6 @@
 import Foundation
 import SceneEngine
+import SceneRendering
 import VitalsCore
 
 /// The Home Screen widget's timeline with him alive in it (26 December 2026, D-UI-31;
@@ -7,8 +8,9 @@ import VitalsCore
 /// with the minutes he plays while it stands (`DrawnFigureProgramme`), his answer to a touch among them.
 ///
 /// **It never waits for the app.** It ends within `DrawnFigureTimeline.renewal`, asks for the next one then, and goes on by itself where the
-/// system is late: its last minute can follow itself, the picture that waits for a new day comes on time, and an entry stands at
-/// every start of a UTC day after it (`DrawnFigureTimeline.anchorDates`).
+/// system is late: its last minute can follow itself, and for a day on the light, the app's pictures and the hours of his day come on
+/// time, each with a minute without a scene (`DrawnFigureNews`): he sits in the evening, sleeps at night, waits for a new day and is up in
+/// the morning, whoever asks. An entry stands at every start of a UTC day after it (`DrawnFigureTimeline.anchorDates`).
 ///
 /// **It goes on where the last one was.** The widget keeps what it gave the system (`DrawnFigureRecord`), so a timeline asked for in the middle of
 /// a scene, or because a finger touched him, begins with the very minute that is on the screen.
@@ -47,12 +49,23 @@ public struct DrawnFigureLife: Sendable, Equatable {
             self.hasScenes = hasScenes
             self.hasBlinks = hasBlinks
         }
+
+        /// Out walking at every hour of the day and the night: the gallery's picture, and the Internal build's touch test, which has to do the same
+        /// whenever a Mac films it.
+        public static func walking(_ age: FigureAgeLevel) -> Choice { Choice(mood: DrawnFigureMood(age: age, posture: .walk)) }
     }
 
-    /// The most entries that move: his parts of the day, one picture that waits for the next, and the starts of the UTC days, one before that
-    /// picture and two after it.
-    public static let entriesAtMost = 12
-    static let partsAtMost: Int = entriesAtMost - 1 - 1 - DrawnFigureTimeline.anchorDays
+    /// The most parts of his day with their scenes; in a timeline that a finger asked for, fewer: the phone has to draw it before anyone sees him
+    /// answer.
+    static let partsAtMost = 8
+    static let partsAtMostTouched = 4
+    /// After them, for a system that is late: the most changes of the day that come with a minute of their own, and the most times that he goes
+    /// from one posture to another by himself between them, which takes an entry more. (Where a finger waits for the timeline, only as long as it
+    /// lasts at most: `DrawnFigureTimeline.renewal`.)
+    static let laterAtMost = 8
+    static let waysAtMost = 4
+    /// The most entries that move: all of these, and the starts of the UTC days, one before the last of them and two after it.
+    public static let entriesAtMost: Int = partsAtMost + laterAtMost + waysAtMost + 1 + DrawnFigureTimeline.anchorDays
     /// A touch older than this (seconds) is not answered any more: he would wave at nobody.
     static let forgotten: TimeInterval = 30
 
@@ -104,8 +117,10 @@ public struct DrawnFigureLife: Sendable, Equatable {
 
         var shown: DrawnFigureProgramme.Part? = record.flatMap { $0.build == build ? $0.part(at: start, clips: clips) : nil }
         var answers: Int?
+        var isTouched = false
         let isNew: Bool = touch.map { $0.at <= now && now < $0.at.addingTimeInterval(Self.forgotten) } ?? false
         if let touch, isNew, record?.answered != DrawnFigureMinute.tenths(at: touch.at), let here = moments.first?.mood {
+            isTouched = true
             let before: DrawnFigureProgramme.Part? = shown
                 ?? programme.course(from: start, until: start + 1, moments: moments, atMost: 1).parts.first
             let answer: DrawnFigureProgramme.Part? = before.flatMap { part in
@@ -115,9 +130,32 @@ public struct DrawnFigureLife: Sendable, Equatable {
             shown = answer ?? before
         }
         let course: DrawnFigureProgramme.Course = programme.course(
-            from: start, until: DrawnFigureMinute.tenths(at: end), moments: moments, shown: shown, atMost: Self.partsAtMost
+            from: start, until: DrawnFigureMinute.tenths(at: end), moments: moments, shown: shown,
+            laid: record.flatMap { $0.build == build ? $0.ends : nil }, atMost: isTouched ? Self.partsAtMostTouched : Self.partsAtMost
         )
-        guard !course.parts.isEmpty else { return nil }
+        guard let last = course.parts.last else { return nil }
+
+        // A part begins a second before the moment it is for.
+        let lead: Int = DrawnFigureProgramme.lead
+        /// What there is to see from the tenth `at` on.
+        func news(_ at: Int) -> DrawnFigureNews {
+            let moment: Date = DrawnFigureMinute.date(tenths: at + lead)
+            let light = SceneDaylight(at: moment, calendar: calendar)
+            return DrawnFigureNews(at: at, mood: mood(at: moment), picture: picture(at: moment), light: light)
+        }
+        let here: DrawnFigurePosture = last.minute.posture(at: DrawnFigureProgramme.turn)
+        // (A course may end in the middle of a scene that comes once, while he sits by the road or strolls about: he still goes back when it is over.)
+        let back: [Int] = here == mood(at: DrawnFigureMinute.date(tenths: last.at + lead)).posture ? [] : [course.ends]
+        let turns: [Int] = Self.turns(of: timeline, day: day, after: last.at, calendar: calendar)
+        let new: [DrawnFigureNews] = DrawnFigureNews.kept(turns.map(news), after: news(last.at), atMost: Self.laterAtMost - back.count)
+        let over: Date = DrawnFigureMinute.date(tenths: new.last?.at ?? last.at)
+        let anchors: [Int] = DrawnFigureTimeline.anchorDates(after: last.date, last: over).map { DrawnFigureMinute.tenths(at: $0) }
+        let later: [DrawnFigureProgramme.Moment] = Set(back + new.map(\.at) + anchors).sorted().map { at in
+            DrawnFigureProgramme.Moment(at: at, mood: mood(at: DrawnFigureMinute.date(tenths: at + lead)))
+        }
+        let parts: [DrawnFigureProgramme.Part] = course.parts + programme.goesOn(
+            from: here, at: later, ways: Self.waysAtMost, until: isTouched ? DrawnFigureMinute.tenths(at: end) : .max
+        )
 
         /// The picture that stands at `moment` from `date` on, with him in the posture the minute has him in there.
         func entry(_ minute: DrawnFigureMinute, at date: Date, for moment: Date) -> Entry {
@@ -125,22 +163,7 @@ public struct DrawnFigureLife: Sendable, Equatable {
             let words: String = timeline.spoken(at: moment, calendar: calendar, language: language)
             return Entry(scene: picture(at: moment).with(posture: posture.onHome, at: date, spoken: words), minute: minute)
         }
-        // A part begins a second before the moment it is for.
-        let lead: TimeInterval = Double(DrawnFigureProgramme.lead) / 10
-        var entries: [Entry] = course.parts.map { entry($0.minute, at: $0.date, for: $0.date.addingTimeInterval(lead)) }
-        let part: Date = entries.last?.date ?? now
-        // The app's picture ends some day: he then waits for the new one, whether the system has asked again or not.
-        if let waiting = timeline.entries.first(where: { $0.placeholder != nil && $0.date > part }) {
-            let at: Int = DrawnFigureMinute.tenths(at: waiting.date)
-            let moment = DrawnFigureProgramme.Moment(at: at, mood: mood(at: waiting.date))
-            if let part = programme.course(from: at, until: at + 1, moments: [moment], atMost: 1).parts.first, part.minute.isRound {
-                entries.append(entry(part.minute, at: waiting.date, for: waiting.date))
-            }
-        }
-        for anchor in DrawnFigureTimeline.anchorDates(after: part, last: entries.last?.date ?? part) {
-            guard let index = entries.lastIndex(where: { $0.date < anchor }), !entries.contains(where: { $0.date == anchor }) else { continue }
-            entries.insert(entry(entries[index].minute, at: anchor, for: anchor), at: index + 1)
-        }
+        var entries: [Entry] = parts.map { entry($0.minute, at: $0.date, for: DrawnFigureMinute.date(tenths: $0.at + lead)) }
         // Nothing of it moved lately (just installed, just added): the picture he goes on from stands for a second.
         if DrawnFigureTimeline.startsStill(last: record.map { ($0.build, $0.date) }, build: build, now: now), let first = entries.first {
             let moving: Date? = DrawnFigureTimeline.movingFrom(first: first.date, next: entries.dropFirst().first?.date, now: now)
@@ -157,8 +180,23 @@ public struct DrawnFigureLife: Sendable, Equatable {
             timeline.policy, ends: DrawnFigureMinute.date(tenths: course.ends), placeholder: picture(at: now).placeholder != nil, now: now
         )
         self.record = DrawnFigureRecord(
-            build: build, at: start, parts: course.parts, answered: touch.map { DrawnFigureMinute.tenths(at: $0.at) }
+            build: build, at: start, parts: parts, ends: course.ends, answered: touch.map { DrawnFigureMinute.tenths(at: $0.at) }
         )
+    }
+
+    /// The turns of the minute in the day after the tenth `last` at which something may be new: the app's pictures, the hours of his day, and the end
+    /// of the dawn in the morning after those pictures.
+    private static func turns(of timeline: SceneWidgetTimeline, day: DrawnFigureDayClock, after last: Int, calendar: Calendar) -> [Int] {
+        let from: Date = DrawnFigureMinute.date(tenths: last)
+        let until: Date = from.addingTimeInterval(DrawnFigureTimeline.day)
+        let pictures: [Date] = timeline.entries.map(\.date)
+        let lights: [Date] = SceneDaylight.moments(after: pictures.last ?? from, before: until, calendar: calendar)
+        let dawn: Date? = lights.first { SceneDaylight(at: $0, calendar: calendar) == .day }
+        let dates: [Date] = pictures + day.changes(from: from, until: until) + [dawn].compactMap { $0 }
+        let turns: [Int] = dates.map { date in
+            DrawnFigureProgramme.nextTurn(DrawnFigureMinute.tenths(at: date) - DrawnFigureProgramme.lead)
+        }
+        return Set(turns).filter { $0 > last }.sorted()
     }
 
     /// A tester's scene comes every three minutes.
@@ -295,11 +333,72 @@ extension DrawnFigureClips {
     }
 }
 
+// MARK: - A system that is late
+
+/// What there is to see from the tenth `at` on, after the parts of a timeline that have scenes: what he does, the light, the picture round him.
+/// The system may come for the next timeline hours after it was asked to, and until then the evening, the night and the morning are in the
+/// one it has: those of them that are new to the eye, and no more than it can bear.
+struct DrawnFigureNews: Sendable, Equatable {
+    /// What is new, the least first: something of the picture, how light it is, whether it is painted as by day or as at night, he.
+    enum Kind: Int, Sendable { case picture, light, night, himself }
+
+    let at: Int
+    let mood: DrawnFigureMood
+    let picture: SceneWidgetEntry
+    let light: SceneDaylight
+
+    /// What is new beside `before`: he (or that he waits for the day), the night, the light, or something of the picture; nil: nothing that is
+    /// drawn.
+    func kind(after before: DrawnFigureNews) -> Kind? {
+        let waits: Bool = picture.placeholder != nil
+        let waited: Bool = before.picture.placeholder != nil
+        if mood.posture != before.mood.posture || mood.age != before.mood.age || waits != waited { return .himself }
+        if light.paintsNight != before.light.paintsNight { return .night }
+        if light != before.light { return .light }
+        // What he does in the app's own picture is not what he does here.
+        let other: SceneParameters = before.picture.parameters
+        return picture.parameters.replacing(posture: other.posture) == other ? nil : .picture
+    }
+
+    /// Those of `news`, in their order, that are new beside the one before them, at most `atMost`. Where there are more the least goes first; of two
+    /// alike the one that is missed for the shorter time, until the next one brings what it had.
+    static func kept(_ news: [DrawnFigureNews], after first: DrawnFigureNews, atMost: Int) -> [DrawnFigureNews] {
+        var kept: [DrawnFigureNews] = news
+        /// By the moment of the one that follows: since when the ones left out before it are missed.
+        var missed: [Int: Int] = [:]
+        while true {
+            var left: [DrawnFigureNews] = []
+            var kinds: [Int] = []
+            for one in kept {
+                guard let kind = one.kind(after: left.last ?? first) else { continue }
+                left.append(one)
+                kinds.append(kind.rawValue)
+            }
+            kept = left
+            guard kept.count > max(atMost, 0) else { return kept }
+            var least: (index: Int, kind: Int, time: Int)?
+            for (index, one) in kept.enumerated() {
+                let since: Int = missed[one.at] ?? one.at
+                let time: Int = index + 1 < kept.count ? kept[index + 1].at - since : .max
+                if let found = least, (found.kind, found.time) <= (kinds[index], time) { continue }
+                least = (index, kinds[index], time)
+            }
+            guard let least else { return kept }
+            if least.index + 1 < kept.count {
+                let gone: Int = kept[least.index].at
+                missed[kept[least.index + 1].at] = missed[gone] ?? gone
+            }
+            kept.remove(at: least.index)
+        }
+    }
+}
+
 // MARK: - What the widget gave the system
 
-/// The parts of his day a widget of one kind and size gave the system last, and the last touch he answered: kept in the App Group's Caches
-/// (`DrawnFigureRecords`, in the widget), so that the next timeline goes on from what is on the screen. Nothing of the person's day but which
-/// clip plays when and how old he looks; Delete All Data removes it.
+/// The parts of his day a widget of one kind and size gave the system last, every entry of them, how far that timeline laid his day, and the
+/// last touch he answered: kept in the App Group's Caches (`DrawnFigureRecords`, in the widget), so that the next timeline goes on from what is
+/// on the screen, whenever the system comes for it. Nothing of the person's day but which clip plays when, the night's among them, and how
+/// old he looks; Delete All Data removes it.
 public struct DrawnFigureRecord: Codable, Sendable, Equatable {
     struct Shown: Codable, Sendable, Equatable {
         let at: Int
@@ -314,11 +413,14 @@ public struct DrawnFigureRecord: Codable, Sendable, Equatable {
     /// When the timeline was made (tenths of a second since 1970).
     public let at: Int
     let shown: [Shown]
+    /// Until when that timeline laid his day with its scenes (`DrawnFigureProgramme.Course.ends`); nil in a record from before 26 December 2026.
+    let ends: Int?
     let answered: Int?
 
-    init(build: String, at: Int, parts: [DrawnFigureProgramme.Part], answered: Int?) {
+    init(build: String, at: Int, parts: [DrawnFigureProgramme.Part], ends: Int? = nil, answered: Int?) {
         self.build = build
         self.at = at
+        self.ends = ends
         self.answered = answered
         self.shown = parts.map { part in
             Shown(

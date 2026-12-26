@@ -44,6 +44,8 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
     let kind: String
     /// Where the day comes from: the app's snapshot. The Internal build's touch test gives a made-up one (`TouchTestDay`).
     var day: @Sendable () async -> SceneWidgetTimeline = { await WidgetStoreAccess.loader().timeline() }
+    /// What he does where no tester has picked anything: his day as it is. The touch test's old man is always out walking.
+    var choice = DrawnFigureLife.Choice()
 
     func placeholder(in context: Context) -> DrawnFigureEntry {
         let started = Date()
@@ -62,9 +64,10 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
             return
         }
         let day = self.day
+        let choice: DrawnFigureLife.Choice = self.choice
         Task {
             let timeline: SceneWidgetTimeline = await day()
-            let shown: [DrawnFigureEntry] = Self.answer(widget, day: timeline, now: Date()).entries
+            let shown: [DrawnFigureEntry] = Self.answer(widget, day: timeline, choice: choice, now: Date()).entries
             var entry: DrawnFigureEntry = shown.first ?? Self.sample(at: Date())
             entry.holds = DrawnFigureMinute.tenth(at: entry.date)
             DrawnFigureRequestLog.snapshot(widget, preview: false, started: started)
@@ -76,9 +79,10 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
         let started = Date()
         let widget = DrawnFigureWidgetName(kind: kind, family: context.family)
         let day = self.day
+        let choice: DrawnFigureLife.Choice = self.choice
         Task {
             let timeline: SceneWidgetTimeline = await day()
-            let answer: Answer = Self.answer(widget, day: timeline, now: Date())
+            let answer: Answer = Self.answer(widget, day: timeline, choice: choice, now: Date())
             if let record = answer.record { DrawnFigureRecords.keep(record, of: widget) }
             DrawnFigureRequestLog.timeline(widget, entries: answer.entries, started: started)
             completion(Timeline(entries: answer.entries, policy: .after(answer.reload)))
@@ -103,7 +107,9 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
         let record: DrawnFigureRecord?
     }
 
-    private static func answer(_ widget: DrawnFigureWidgetName, day: SceneWidgetTimeline, now: Date) -> Answer {
+    private static func answer(
+        _ widget: DrawnFigureWidgetName, day: SceneWidgetTimeline, choice: DrawnFigureLife.Choice, now: Date
+    ) -> Answer {
         let calendar: Calendar = .autoupdatingCurrent
         let alone: SceneWidgetTimeline = day.alone(calendar: calendar)
         let picked: DrawnFigureTesterPick? = Self.picked
@@ -113,7 +119,7 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
         let life: DrawnFigureLife? = DrawnFigureTable.clips.flatMap { clips in
             DrawnFigureLife(
                 alone, clips: clips, calendar: calendar, language: WidgetLanguage.current, now: now, build: DrawnFigureWidgetName.build,
-                record: DrawnFigureRecords.last(of: widget), touch: touch, choice: picked?.choice(in: clips) ?? DrawnFigureLife.Choice()
+                record: DrawnFigureRecords.last(of: widget), touch: touch, choice: picked?.choice(in: clips) ?? choice
             ) { picture in
                 WidgetStoreAccess.figureAge(for: picture.parameters, at: picture.date)
             }
@@ -135,11 +141,10 @@ struct DrawnFigureTimelineProvider: TimelineProvider {
     /// The gallery's made-up picture with the child out walking in it, standing still: built from the bundle alone, at once.
     private static func sample(at date: Date) -> DrawnFigureEntry {
         let picture: SceneWidgetEntry = .gallerySamplePicture(at: date)
-        let walking = DrawnFigureLife.Choice(mood: DrawnFigureMood(age: .child, posture: .walk))
         let life: DrawnFigureLife? = DrawnFigureTable.clips.flatMap { clips in
             DrawnFigureLife(
                 SceneWidgetTimeline(entries: [picture], policy: .never), clips: clips, calendar: .autoupdatingCurrent,
-                language: WidgetLanguage.current, now: date, build: DrawnFigureWidgetName.build, choice: walking
+                language: WidgetLanguage.current, now: date, build: DrawnFigureWidgetName.build, choice: .walking(.child)
             ) { _ in .child }
         }
         guard let first = life?.entries.first else {
