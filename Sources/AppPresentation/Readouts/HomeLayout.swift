@@ -54,6 +54,9 @@ public enum HomeLayout {
     public struct Layout: Sendable, Equatable {
         /// The entries in the "Notes" section (drawn only while `showsNotes` and the section is open).
         public let entries: [Entry]
+        /// What Details has a card for (the Notebook's "Today"): the entries of a day without a session, whatever stage one is in. The
+        /// picture opens every page during a session too, and Details is where somebody goes to look things up.
+        public let cards: [Entry]
         /// 条目出数（否则一律按「还没有」画，不出数、不出时刻）。
         public let showsValues: Bool
         public let showsSessionEntry: Bool
@@ -72,10 +75,11 @@ public enum HomeLayout {
         public let parts: [ScenePart]
 
         public init(
-            entries: [Entry], showsValues: Bool, showsSessionEntry: Bool, primary: Primary?, focusMinutes: Int? = nil, showsCheckIn: Bool,
-            showsSummary: Bool, showsNotes: Bool, parts: [ScenePart] = []
+            entries: [Entry], cards: [Entry], showsValues: Bool, showsSessionEntry: Bool, primary: Primary?, focusMinutes: Int? = nil,
+            showsCheckIn: Bool, showsSummary: Bool, showsNotes: Bool, parts: [ScenePart] = []
         ) {
             self.entries = entries
+            self.cards = cards
             self.showsValues = showsValues
             self.showsSessionEntry = showsSessionEntry
             self.primary = primary
@@ -129,21 +133,22 @@ public enum HomeLayout {
         access: Access, stage: SessionStage, bodyAgeOptOut: Bool, hidesAgeLine: Bool, focusMinutes: Int? = nil
     ) -> Layout {
         let inSession = stage != .idle
+        let cards: [Entry] = entries(stage: .idle, bodyAgeOptOut: bodyAgeOptOut, hidesAgeLine: hidesAgeLine)
         switch access {
         case .locked:
             return Layout(
-                entries: [], showsValues: false, showsSessionEntry: inSession, primary: inSession ? .endFocus : nil, showsCheckIn: false,
-                showsSummary: false, showsNotes: false
+                entries: [], cards: [], showsValues: false, showsSessionEntry: inSession, primary: inSession ? .endFocus : nil,
+                showsCheckIn: false, showsSummary: false, showsNotes: false
             )
         case .pendingEntitlement:
             return Layout(
-                entries: entries(stage: .idle, bodyAgeOptOut: bodyAgeOptOut, hidesAgeLine: hidesAgeLine),
-                showsValues: false, showsSessionEntry: false, primary: nil, showsCheckIn: false, showsSummary: false, showsNotes: false
+                entries: cards, cards: cards, showsValues: false, showsSessionEntry: false, primary: nil, showsCheckIn: false,
+                showsSummary: false, showsNotes: false
             )
         case .open:
             let entries = entries(stage: stage, bodyAgeOptOut: bodyAgeOptOut, hidesAgeLine: hidesAgeLine)
             return Layout(
-                entries: entries, showsValues: true, showsSessionEntry: inSession, primary: inSession ? .endFocus : .startFocus,
+                entries: entries, cards: cards, showsValues: true, showsSessionEntry: inSession, primary: inSession ? .endFocus : .startFocus,
                 focusMinutes: focusMinutes, showsCheckIn: true, showsSummary: true, showsNotes: !entries.isEmpty,
                 parts: ScenePart.allCases.filter { $0 != .you || !bodyAgeOptOut }
             )
