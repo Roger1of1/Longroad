@@ -81,16 +81,23 @@ final class HomeTests: XCTestCase {
     /// Waits until the element's words hold a figure (its label, as VoiceOver reads it).
     @MainActor
     private static func saysANumber(_ element: XCUIElement) -> Bool {
+        waits(for: element) { words in words.rangeOfCharacter(from: .decimalDigits) != nil }
+    }
+
+    /// Waits until the element's words are the ones asked for.
+    @MainActor
+    private static func waits(for element: XCUIElement, toSay isRight: (String) -> Bool) -> Bool {
         let deadline = Date(timeIntervalSinceNow: AppLaunch.timeout)
         while Date() < deadline {
-            if element.exists, element.label.rangeOfCharacter(from: .decimalDigits) != nil { return true }
+            if element.exists, isRight(element.label) { return true }
             AppLaunch.settle(0.25)
         }
         return false
     }
 
-    /// A day on which the person looks old (the figure's daily age, phase 2): Notes lists "You today", which opens its page with the week
-    /// strip of seven days, today last, each of which says why (D-UI-25).
+    /// A day on which the person looks old (the figure's daily age, phase 2): Notes lists "You today", which opens its page with the last
+    /// seven nights, today's last. A touched night says itself in the line under the bars, in the place of the picture's rule, and a second
+    /// touch brings the rule back (D-UI-28).
     @MainActor
     func testTodaysAgeOpensItsPage() {
         continueAfterFailure = false
@@ -102,14 +109,17 @@ final class HomeTests: XCTestCase {
         Self.tapUpperHalf(of: row)
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.page("figureAge"), in: app).waitForExistence(timeout: AppLaunch.timeout))
         let week = AppLaunch.reveal(AccessibilityID.Detail.figureAgeWeek, in: app)
-        XCTAssertTrue(week.exists, "the week strip")
+        XCTAssertTrue(week.exists, "the seven nights")
         for index in 0..<7 {
             XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.figureAgeDay(index), in: app).exists, "day \(index)")
         }
-        AppLaunch.element(AccessibilityID.Detail.figureAgeDay(6), in: app).tap()
-        XCTAssertTrue(
-            AppLaunch.element(AccessibilityID.Detail.figureAgeDayReason, in: app).waitForExistence(timeout: AppLaunch.timeout), "a tap on a day says why"
-        )
+        let line = AppLaunch.reveal(AccessibilityID.Detail.figureAgeLine, in: app)
+        let rule: String = line.label
+        let today = AppLaunch.element(AccessibilityID.Detail.figureAgeDay(6), in: app)
+        today.tap()
+        XCTAssertTrue(Self.waits(for: line) { words in words != rule }, "a touched night says itself")
+        today.tap()
+        XCTAssertTrue(Self.waits(for: line) { words in words == rule }, "a second touch brings the rule back")
         AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
     }
 

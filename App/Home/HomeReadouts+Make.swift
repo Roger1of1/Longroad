@@ -29,6 +29,8 @@ extension HomeReadouts {
             slept: readouts.sleptHours(drawn: drawn).flatMap(DurationParts.make(hours:)),
             sleep: readouts.sleepAgainstUsual(drawn: drawn),
             action: readouts.action(drawn: drawn),
+            advice: parameters?.advice,
+            walkIsKeptUp: SceneDayAdvice.keepsUpTheWalk(parameters?.subtitle ?? ""),
             typicalSteps: readouts.typicalSteps,
             actualAge: readouts.actualAge,
             bodyAge: readouts.bodyAge(

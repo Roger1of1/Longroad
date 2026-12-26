@@ -886,19 +886,37 @@
       }
     },
     "detail.bodyAge.how" : {
-      "comment" : "How body age is figured.",
+      "comment" : "The first words behind “See the numbers” on the Body age page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compared with typical people your age and sex, from slow-moving signals. It moves over months, not days, so it updates once a week, on Mondays."
+            "value" : "Compared with typical people your age and sex, from signals that move slowly. It updates once a week, on Mondays."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从变化慢的信号出发，和同龄同性别的一般人相比。它按月变、不按天变，所以每周一更新一次。"
+            "value" : "从变化慢的信号出发，和同龄同性别的一般人相比。每周一更新一次。"
+          }
+        }
+      }
+    },
+    "detail.bodyAge.is" : {
+      "comment" : "The Body age page's one sentence on what moves the number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Being fit, a calm heart at night and regular sleep make it younger. It moves over months, not days."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "体能好、睡着时心跳平静、作息规律，都会让它变小。它几个月才动一点，不会一天一变。"
           }
         }
       }
@@ -1478,6 +1496,24 @@
         }
       }
     },
+    "detail.energy.from %@" : {
+      "comment" : "Over a stretch of the day in the Energy page's sky: the time it begins.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 起"
+          }
+        }
+      }
+    },
     "detail.energy.how %lld %@" : {
       "comment" : "Energy page: how the figure's energy is figured.",
       "extractionState" : "manual",
@@ -1637,24 +1673,6 @@
         }
       }
     },
-    "detail.energy.lead.reported" : {
-      "comment" : "Energy page lead: the energy is the person's answer.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From your answer. You walk with this energy in the picture until it runs out."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "来自你的回答。到时效结束前，小人都按这份精力走。"
-          }
-        }
-      }
-    },
     "detail.energy.lead.unknown" : {
       "comment" : "Energy page lead: nothing to follow.",
       "extractionState" : "manual",
@@ -1690,70 +1708,19 @@
         }
       }
     },
-    "detail.energy.means.clear.rest" : {
+    "detail.energy.row.awake" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use it for what matters."
+            "value" : "Awake since"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用在要紧的事上。"
-          }
-        }
-      }
-    },
-    "detail.energy.means.clear.until %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Do the demanding work before about %@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "费脑的事放在 %@ 左右之前。"
-          }
-        }
-      }
-    },
-    "detail.energy.means.cloudy" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lighter work suits you now."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现在适合做轻一点的事。"
-          }
-        }
-      }
-    },
-    "detail.energy.means.rain" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep to easy tasks, or rest."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先做简单的事，或者休息。"
+            "value" : "几点醒的"
           }
         }
       }
@@ -1776,20 +1743,19 @@
         }
       }
     },
-    "detail.energy.stamp" : {
-      "comment" : "The Energy page's time: the forecast is an estimate.",
+    "detail.energy.row.slept" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Now, estimated"
+            "value" : "Slept"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "现在，估计的"
+            "value" : "睡了多久"
           }
         }
       }
@@ -2309,19 +2275,37 @@
       }
     },
     "detail.figureAge.how" : {
-      "comment" : "Today's age page: the method sentence.",
+      "comment" : "The words behind “See the numbers” on You today: how the look is worked out.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last night's sleep, your heart while you slept and yesterday's steps, each against your own usual, never your birthday or other people. Set once each morning and kept all day. This is about last night. Body age moves over months."
+            "value" : "Your heart while you slept counts most, then how long you slept, then yesterday's steps. Each is compared with your own usual, never with your birthday or other people. It's set each morning and kept all day. Body age is something else: it moves over months."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "昨晚的睡眠、睡着时的心跳和昨天的步数，都只和你自己的平常比，不看生日，也不和别人比。每天早上定一次，当天不变。这说的是昨晚；身体年龄要几个月才会变。"
+            "value" : "最看重你睡着时的心跳，然后是睡了多久，再是昨天的步数。每一样都只和你自己的平常比，不看生日，也不和别人比。每天早上定一次，当天不变。身体年龄是另一回事，要几个月才会变。"
+          }
+        }
+      }
+    },
+    "detail.figureAge.is" : {
+      "comment" : "The rule of the picture, under the seven nights until a day is touched.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sleep more than usual and you're a kid. Sleep less and you're old."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比平常睡得多是小孩，睡得少是老人。"
           }
         }
       }
@@ -2445,6 +2429,130 @@
         }
       }
     },
+    "detail.figureAge.line.waiting" : {
+      "comment" : "You today, the line under \"Last night isn't in yet\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How you look follows last night."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你今天的样子跟着昨晚走。"
+          }
+        }
+      }
+    },
+    "detail.figureAge.night.hours %@ %@" : {
+      "comment" : "A touched night on whose morning the person was not drawn.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ asleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：睡了 %2$@"
+          }
+        }
+      }
+    },
+    "detail.figureAge.night.less %@ %@" : {
+      "comment" : "A touched night: \"Thursday\" or \"Last night\", then a length of time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ asleep, less than usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：睡了 %2$@，比平常少"
+          }
+        }
+      }
+    },
+    "detail.figureAge.night.more %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ asleep, more than usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：睡了 %2$@，比平常多"
+          }
+        }
+      }
+    },
+    "detail.figureAge.night.reason %@ %@" : {
+      "comment" : "A touched night whose length does not explain the look: the reason (\"Thursday: you rested poorly\"), then the length of time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. %2$@ asleep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@。睡了 %2$@"
+          }
+        }
+      }
+    },
+    "detail.figureAge.night.usual %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ asleep, about as usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：睡了 %2$@，和平常差不多"
+          }
+        }
+      }
+    },
+    "detail.figureAge.nights" : {
+      "comment" : "The name of the card on You today: seven nights as bars, that day's person on each.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How long you slept"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡了多久"
+          }
+        }
+      }
+    },
     "detail.figureAge.part.heart" : {
       "comment" : "Today's age page: the night's heart part.",
       "extractionState" : "manual",
@@ -2499,38 +2607,20 @@
         }
       }
     },
-    "detail.figureAge.parts" : {
-      "comment" : "Today's age page: heading of the three parts.",
+    "detail.figureAge.usual" : {
+      "comment" : "Beside a short dashed line, the one across the bars.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Against your usual"
+            "value" : "Your usual"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "和你的平常比"
-          }
-        }
-      }
-    },
-    "detail.figureAge.slept %@ %@" : {
-      "comment" : "The page You today: last night's hours and the usual (\"5 h 50\", \"7 h 36\").",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You slept %1$@. Your usual is %2$@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "昨晚睡了 %1$@，平常是 %2$@。"
+            "value" : "平常"
           }
         }
       }
@@ -2891,40 +2981,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从第一天起，你走多少步，小人就在路上走多远。睡满一周，身体年龄也会出来。"
-          }
-        }
-      }
-    },
-    "detail.gloss.figureAge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A better night than usual draws a kid. A rougher one draws an old person."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "比平常歇得好，就画成小孩；歇得差，就画成老人。"
-          }
-        }
-      }
-    },
-    "detail.gloss.slope %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How well you've recovered over the last %lld nights, from your heart while you sleep."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近 %lld 晚恢复得怎么样，看你睡着时的心跳。"
           }
         }
       }
@@ -3318,6 +3374,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "到现在一步"
+          }
+        }
+      }
+    },
+    "detail.road.bar.bedtime" : {
+      "comment" : "Under the Steps page's bar, below about how many steps the day is heading for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By bedtime"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡前"
+          }
+        }
+      }
+    },
+    "detail.road.bar.goal" : {
+      "comment" : "Under the Steps page's bar, below the steps for a day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标"
           }
         }
       }
@@ -3879,37 +3971,20 @@
         }
       }
     },
-    "detail.section.how" : {
-      "comment" : "Section heading on a detail page.",
+    "detail.section.numbers" : {
+      "comment" : "The row every page behind Home ends with, closed when the page opens: how the reading is worked out, then every number, range and chart.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How it's figured"
+            "value" : "See the numbers"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "怎么算的"
-          }
-        }
-      }
-    },
-    "detail.section.means" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What it means today"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "对今天意味着什么"
+            "value" : "看具体数字"
           }
         }
       }
@@ -3996,6 +4071,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "平常的一天，按计划来就好。"
+          }
+        }
+      }
+    },
+    "detail.slope.against.above %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% above"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高 %lld%%"
+          }
+        }
+      }
+    },
+    "detail.slope.against.below %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% below"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低 %lld%%"
+          }
+        }
+      }
+    },
+    "detail.slope.against.usual" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the same"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "差不多"
           }
         }
       }
@@ -4170,60 +4296,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在你的平常范围内"
-          }
-        }
-      }
-    },
-    "detail.slope.calm" : {
-      "comment" : "The Recovery page, under the week's word: what moves it, for whoever reads \"Very low\" and worries.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It moves with short nights, stress and hard training. It isn't a health check."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "睡少了、压力大、练狠了都会让它变。这不是体检结果。"
-          }
-        }
-      }
-    },
-    "detail.slope.caption %lld" : {
-      "comment" : "Caption under the big HRV value.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heart rate variability, %lld-night average"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "心率变异性，%lld 晚均值"
-          }
-        }
-      }
-    },
-    "detail.slope.caption.sdnn %lld" : {
-      "comment" : "Caption under the big HRV value when the watch only records SDNN.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Heart rate variability (SDNN), %lld-night average"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "心率变异性（SDNN），%lld 晚均值"
           }
         }
       }
@@ -4659,6 +4731,58 @@
         }
       }
     },
+    "detail.slope.fact.against" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Against your usual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和平常比"
+          }
+        }
+      }
+    },
+    "detail.slope.fact.hrv" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate variability"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心率变异性"
+          }
+        }
+      }
+    },
+    "detail.slope.fact.hrv.sdnn" : {
+      "comment" : "The same row for a watch that records SDNN only.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heart rate variability (SDNN)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "心率变异性（SDNN）"
+          }
+        }
+      }
+    },
     "detail.slope.fact.sleepingHR" : {
       "comment" : "Fact label on the Slope page.",
       "extractionState" : "manual",
@@ -4696,19 +4820,37 @@
       }
     },
     "detail.slope.how %lld %lld" : {
-      "comment" : "How the slope is figured.",
+      "comment" : "The first words behind “See the numbers” on the Recovery page: 7 nights, 4 weeks.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We compare your last %1$lld nights of HRV with your own past %2$lld weeks. Recovery only changes after a clear, lasting shift, so it won't flip day to day."
+            "value" : "Recovery is how well your body rests while you sleep. Through the night your watch measures the small changes in time between heartbeats (heart rate variability). A relaxed heart changes more. We compare your last %1$lld nights with your own past %2$lld weeks. The road only changes after a clear, lasting shift, so it won't flip day to day. It isn't a health check."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把你最近 %1$lld 晚的心率变异性和你自己过去 %2$lld 周比。只有明显而持续的变化才会改，不会一天一变。"
+            "value" : "恢复说的是你睡着时身体休息得好不好。整晚，手表都在量两次心跳之间的细小变化（心率变异性）。心脏越放松，变化越大。我们拿你最近 %1$lld 晚和你自己过去 %2$lld 周比。只有明显而持续的变化才会改变这条路，不会一天一变。这不是体检结果。"
+          }
+        }
+      }
+    },
+    "detail.slope.is" : {
+      "comment" : "The Recovery page's one sentence on what the reading is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The steeper the road, the more rest your body needs. Short nights, stress and hard exercise make it steeper."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路越陡，身体越需要休息。睡得少、压力大、高强度运动，都会让路变陡。"
           }
         }
       }
@@ -4847,6 +4989,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的平常范围"
+          }
+        }
+      }
+    },
+    "detail.slope.scale" : {
+      "comment" : "The name of the Recovery page's card: one road that gets steeper, with today's person on it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How rested your body is"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体休息得怎么样"
+          }
+        }
+      }
+    },
+    "detail.slope.scale.a11y %@ %@ %@" : {
+      "comment" : "The road for VoiceOver: today's word, then the words at its two ends.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ today. The road gets steeper from %2$@ to %3$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天：%1$@。路从“%2$@”到“%3$@”越来越陡。"
           }
         }
       }
@@ -5120,24 +5298,6 @@
         }
       }
     },
-    "detail.stamp.onHold" : {
-      "comment" : "Detail page stamp while the readout waits for data.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On hold"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂停中"
-          }
-        }
-      }
-    },
     "detail.unit.bpm" : {
       "comment" : "Unit after a heart rate.",
       "extractionState" : "manual",
@@ -5319,19 +5479,19 @@
       }
     },
     "detail.weather.how" : {
-      "comment" : "How the weather is figured.",
+      "comment" : "The first words behind “See the numbers” on the Energy page: how the forecast is made.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Built from how long you've been awake, last night's sleep, your body clock's afternoon dip, recent exercise and sleep debt. It learns from your answers to “And your energy?”."
+            "value" : "A forecast from how long you've been awake, last night's sleep, your body clock's afternoon dip, recent exercise and the sleep you've missed lately. It learns from your answers to “And your energy?”."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按你醒了多久、昨晚的睡眠、生物钟的午后低谷、最近的运动与睡眠欠账来算，并从你对“精力呢？”的回答里学。"
+            "value" : "按你醒了多久、昨晚的睡眠、生物钟的午后低谷、最近的运动和最近少睡的觉来预测，并从你对“精力呢？”的回答里学。"
           }
         }
       }
@@ -5422,24 +5582,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "之后精力偏低"
-          }
-        }
-      }
-    },
-    "detail.weather.wait.lead" : {
-      "comment" : "Lead on the Weather page while waiting.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The forecast comes with last night's sleep. Until then the sky stays empty."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预报要等昨晚的睡眠进来才有，在那之前天空是空的。"
           }
         }
       }
@@ -13623,19 +13765,19 @@
       }
     },
     "scene.answer.you.waiting" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "You today, its headline while last night is awaited: he has no look yet. The same words as Recovery's.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You're drawn each morning, once last night is in"
+            "value" : "Last night isn't in yet"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每天早上，昨晚的数据到了才画"
+            "value" : "昨晚的数据还没到"
           }
         }
       }

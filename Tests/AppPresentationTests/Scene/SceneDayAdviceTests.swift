@@ -66,6 +66,24 @@ struct SceneDayAdviceTests {
         }
     }
 
+    @Test("Only the sentences that keep yesterday's walk up are read as that, in either language", arguments: CopyLanguage.allCases)
+    func keepsUpTheWalk(language: CopyLanguage) throws {
+        let walks = try #require(ActionConstants.Copy.consolidation[.walk])
+        #expect(!walks.isEmpty)
+        for sentence in walks {
+            #expect(SceneDayAdvice.keepsUpTheWalk(sentence.text(language)), "\(sentence.text(language))")
+        }
+        for (action, sentences) in ActionConstants.Copy.consolidation where action != .walk {
+            for sentence in sentences {
+                #expect(!SceneDayAdvice.keepsUpTheWalk(sentence.text(language)), "\(sentence.text(language))")
+            }
+        }
+        let walk: String = try Self.sentence(Self.action(.walk, parameter: 25), language)
+        for sentence in [walk, "", "Last night isn't in yet"] {
+            #expect(!SceneDayAdvice.keepsUpTheWalk(sentence), "\(sentence)")
+        }
+    }
+
     @Test("A page Home does not offer today is not opened: body age off takes You today with it")
     func missingPage() throws {
         let fact: ActionLineFact = Self.action(.bedtime, parameter: 1_350)

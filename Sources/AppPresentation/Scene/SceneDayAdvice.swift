@@ -41,6 +41,11 @@ public struct SceneDayAdvice: Sendable, Equatable {
         return SceneDayAdvice(fact: page == nil ? nil : fact, page: page)
     }
 
+    /// Home's `sentence` keeps yesterday's walk up ("Good walk. Same today"). The day's report names no action then, so only the words say it.
+    public static func keepsUpTheWalk(_ sentence: String) -> Bool {
+        advised(sentence, nil).map { $0.action == .walk && $0.isKeptUp } ?? false
+    }
+
     /// The page an action's advice comes from: Steps for a walk, Recovery for an easy day, You today for the evening's two.
     private static func page(of action: ActionID) -> HomeLayout.Entry? {
         switch action {

@@ -351,15 +351,21 @@ struct HomeReadoutsModelTests {
         #expect(readout.isSDNN && readout.usualRange != nil, "报告没补齐带：退回序列的带")
         #expect(h.model.sleepingHeartRate(drawn: drawn) == 54)
 
-        // Steps and Energy read no series: last night's hours, which their pages used to print, are on the page You today.
+        // Steps reads no series. Energy says since when the person has been awake (D-UI-28), and reads the bedtime for it.
         let slopeRequests: Int = h.insights.seriesRequests.count
         await h.model.loadDetail(.road)
-        await h.model.loadDetail(.weather)
         #expect(h.insights.seriesRequests.count == slopeRequests)
         #expect(h.scene.calls.filter { $0 == "todayDetail" }.count == 2)
+        for page in [HomeLayout.Entry.weather, .energy] {
+            let before: Int = h.insights.seriesRequests.count
+            await h.model.loadDetail(page)
+            let requested = h.insights.seriesRequests.dropFirst(before)
+            #expect(requested.map(\.metric) == [.bedtime], "\(page)")
+            #expect(requested.map(\.days) == [TodayReport.lookup(today: ReadoutFixtures.today)], "\(page)")
+        }
     }
 
-    @Test("You today reads last night's bedtime, and the heart's and the steps' weeks behind last night; each number stands beside its usual or not at all")
+    @Test("You today reads last night's bedtime, and the nights', the heart's and the steps' weeks behind last night; each number stands beside its usual or not at all")
     func youTodayAgainstTheUsual() async throws {
         let h = try Harness()
         let report = ReadoutFixtures.report()
@@ -374,10 +380,10 @@ struct HomeReadoutsModelTests {
         let home: Int = h.insights.seriesRequests.count
         await h.model.loadDetail(.figureAge)
         let requested = h.insights.seriesRequests.dropFirst(home)
-        #expect(requested.map(\.metric) == [.bedtime, .sleepingHeartRate, .steps])
+        #expect(requested.map(\.metric) == [.bedtime, .sleepDuration, .sleepingHeartRate, .steps])
         #expect(requested.map(\.days) == [
             TodayReport.lookup(today: ReadoutFixtures.today), NotebookWeek.sleepRange(today: ReadoutFixtures.today),
-            NotebookWeek.stepsRange(today: ReadoutFixtures.today),
+            NotebookWeek.sleepRange(today: ReadoutFixtures.today), NotebookWeek.stepsRange(today: ReadoutFixtures.today),
         ])
         #expect(h.model.heartAgainstUsual(drawn: drawn) == AgainstUsual(value: 58, usual: 54))
         // The typical day is the walk's (`TypicalSteps`), not the series' own four-week mean, so that every page says one usual day.
@@ -388,6 +394,34 @@ struct HomeReadoutsModelTests {
         #expect(h.model.heartAgainstUsual(drawn: drawn) == nil, "half of the pair says nothing")
         h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now)
         #expect(h.model.stepsAgainstUsual(drawn: drawn) == nil)
+    }
+
+    @Test("You today's late night and its seven bars: from the bedtime, the usual bedtime and the nights' hours, once the page has read them")
+    func youTodaysBars() async throws {
+        let h = try Harness()
+        let report = ReadoutFixtures.report()
+        h.insights.reports = [report]
+        // The usual bedtime, 11:30 PM tonight.
+        h.scene.detail = SceneTodayDetail(
+            at: ReadoutFixtures.now, since: ReadoutFixtures.now, buckets: [], stepsNow: 520, stepRatePerMinute120: nil, projectedSteps: nil,
+            stepCap: 10_000, habitualBedtime: ReadoutFixtures.now.addingTimeInterval(ReadoutFixtures.hours(13.5)), forecastEnd: ReadoutFixtures.now
+        )
+        // 1:40 AM, in minutes of the clock, and 5 hours 30 where 7 hours 36 are usual.
+        h.insights.seriesByMetric[.bedtime] = Self.lastNight(.bedtime, day: report.day, value: 100, usual: nil)
+        await h.model.load()
+        let drawn = ReadoutFixtures.snapshot()
+        #expect(h.model.bedtimeAgainstUsual(drawn: drawn) == nil, "read when the page opens")
+
+        h.insights.seriesByMetric[.sleepDuration] = Self.lastNight(.sleepDuration, day: report.day, value: 5.5, usual: 7.6)
+        await h.model.loadDetail(.figureAge)
+        let late = try #require(h.model.bedtimeAgainstUsual(drawn: drawn))
+        #expect(late.bedtime == h.model.sleepWindow(drawn: drawn)?.lowerBound && late.usual == h.model.todayDetail?.habitualBedtime)
+        let bars = try #require(h.model.nightBars(drawn: drawn))
+        #expect(bars.nights.map(\.day) == h.model.figureAgePage(drawn: drawn)?.week)
+        #expect(bars.nights.last?.height == NightBars.height(hours: 5.5) && bars.usual == DurationParts(hours: 7, minutes: 36))
+
+        h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now)
+        #expect(h.model.bedtimeAgainstUsual(drawn: drawn) == nil && h.model.nightBars(drawn: drawn) == nil)
     }
 
     /// A series with one day's value and its own usual.

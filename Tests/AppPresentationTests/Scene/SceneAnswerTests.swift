@@ -181,10 +181,7 @@ struct SceneAnswerTests {
             "old, no single reason", you(.old, .usual, slept: 6), "A bit worse than usual. You may feel old today",
             "比平常差一点，今天可能觉得有点老"
         ),
-        Case(
-            "no level yet", SceneAnswer.you(.waiting, sleep: nil), "You're drawn each morning, once last night is in",
-            "每天早上，昨晚的数据到了才画"
-        ),
+        Case("no level yet", SceneAnswer.you(.waiting, sleep: nil), "Last night isn't in yet", "昨晚的数据还没到"),
     ]
 
     static let every: [Case] = skies + hills + people

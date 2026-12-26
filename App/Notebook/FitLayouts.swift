@@ -82,3 +82,30 @@ private struct DayStripArrangement {
     var frames: [CGRect] = []
     var size: CGSize = .zero
 }
+
+/// One text in the narrowest width at which it takes no more lines than in the width it is offered (`BalancedTextFit`), so that no last
+/// line holds a word alone: the headline, the line and the blue box of the pages behind Home's picture (`PageHead`). Leading, and as wide as
+/// its lines are. `isOn` false: the whole width, as any text (the accessibility sizes, whose lines hold a word or two anyway).
+struct BalancedLayout: Layout {
+    var isOn: Bool = true
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let text = subviews.first else { return .zero }
+        return text.sizeThatFits(offer(proposal.width, to: text))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let text = subviews.first else { return }
+        text.place(at: CGPoint(x: bounds.minX, y: bounds.minY), anchor: .topLeading, proposal: offer(proposal.width ?? bounds.width, to: text))
+    }
+
+    /// Without a width to fit, the text's own.
+    private func offer(_ width: CGFloat?, to text: LayoutSubview) -> ProposedViewSize {
+        guard let width, width.isFinite else { return .unspecified }
+        guard isOn else { return ProposedViewSize(width: width, height: nil) }
+        let balanced: Double = BalancedTextFit.width(in: Double(width)) { (tried: Double) -> Double in
+            Double(text.sizeThatFits(ProposedViewSize(width: CGFloat(tried), height: nil)).height)
+        }
+        return ProposedViewSize(width: CGFloat(balanced), height: nil)
+    }
+}

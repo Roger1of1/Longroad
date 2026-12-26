@@ -83,12 +83,19 @@ struct YouPageTests {
         #expect(words(nil) == PageWords("You're your usual self today", nil, kid))
     }
 
-    @Test("No look yet: he is drawn once last night is in")
+    /// Recovery says it with the same headline: it is the same night both wait for.
+    @Test("No look yet: last night is awaited, and he follows it")
     func waiting() {
         let answer = YouPage.answer(person: .waiting, sleep: nil, bedtime: nil, call: .open)
         #expect(PageWords(answer, .english) == PageWords(
-            "You're drawn each morning, once last night is in", nil, "Nothing to do. It fills in by itself once last night's sleep is here."
+            "Last night isn't in yet", "How you look follows last night.",
+            "Nothing to do. It fills in by itself once last night's sleep is here."
         ))
+        #expect(PageWords.isWholeInChinese(answer))
+        for language in CatalogText.Language.allCases {
+            let recovery: PageAnswer = RecoveryPage.answer(slope: .waiting(.lastNight), percent: nil, call: .open)
+            #expect(CatalogText.shared.words(answer.headline, language) == CatalogText.shared.words(recovery.headline, language))
+        }
     }
 
     /// The record weighs a night against 56 days; the usual beside it is the last weeks' mean. On the rare morning they disagree the hours

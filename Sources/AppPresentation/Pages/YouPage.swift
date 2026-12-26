@@ -14,7 +14,7 @@ public enum YouPage {
     ) -> PageAnswer {
         let headline: CatalogLine = SceneAnswer.you(person, sleep: sleep).sentence
         guard case .reading(let today) = person else {
-            return PageAnswer(headline: headline, advice: CatalogLine("detail.advice.comes"))
+            return PageAnswer(headline: headline, line: CatalogLine("detail.figureAge.line.waiting"), advice: CatalogLine("detail.advice.comes"))
         }
         return PageAnswer(headline: headline, line: line(today, sleep: sleep, bedtime: bedtime), advice: FigureAgeAdvice.make(today, call: call))
     }

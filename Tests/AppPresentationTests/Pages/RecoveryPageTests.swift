@@ -53,6 +53,18 @@ struct RecoveryPageTests {
         #expect(road.lowercased().hasSuffix(page.lowercased()), "\(road) / \(page)")
     }
 
+    /// Behind "See the numbers". Within the difference that every sentence takes for none, the row says so and gives no number.
+    @Test("The week beside the usual, in per cent", arguments: [
+        (-21, "21% below", "低 21%"), (-5, "5% below", "低 5%"), (-4, "About the same", "差不多"), (0, "About the same", "差不多"),
+        (4, "About the same", "差不多"), (5, "5% above", "高 5%"), (9, "9% above", "高 9%"),
+    ])
+    func perCent(percent: Int, english: String, chinese: String) {
+        #expect(ReadinessSummary.leastPercentOffUsual == 5)
+        let line: CatalogLine = RecoveryPage.againstUsual(percent: percent)
+        #expect(CatalogText.shared.words(line, .english) == english)
+        #expect(CatalogText.shared.words(line, .chinese) == chinese)
+    }
+
     @Test("Good and normal keep their advice only on a day Home leaves open", arguments: [StatusTier.go, .steady])
     func homeWins(tier: StatusTier) throws {
         let expected: [(DayCall, String)] = [

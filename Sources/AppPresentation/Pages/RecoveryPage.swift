@@ -55,6 +55,14 @@ public enum RecoveryPage {
         return side == .above ? percent >= least : percent <= -least
     }
 
+    /// The same in per cent, behind "See the numbers": "12% below"; "About the same" within the difference every sentence takes for none.
+    public static func againstUsual(percent: Int) -> CatalogLine {
+        guard abs(percent) >= ReadinessSummary.leastPercentOffUsual else { return CatalogLine("detail.slope.against.usual") }
+        let key: String = percent < 0
+            ? "detail.slope.against.below \(CatalogLine.number)" : "detail.slope.against.above \(CatalogLine.number)"
+        return CatalogLine(key, .count(abs(percent)))
+    }
+
     // MARK: What to do
 
     /// Low and very low have advice of their own, and it is an easy day whatever else the day asks for; only the person's own mark says it
