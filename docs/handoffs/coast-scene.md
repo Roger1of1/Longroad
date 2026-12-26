@@ -166,6 +166,9 @@ whose shoe slips further than it does today (`MAX_SLIP`).
 - **The stops and starts stay at 15 drawings a second**; the road moves with them, drawing by drawing. At 30 they exist on
   `claude/v4-motion` only (`docs/specs/ui-mocks/v4-motion-2026-12-15/round2/`): 238 more frames, about 7 MB more in the app and 38 MB
   more of sources in the repository. Whether he looks jerky as he sets off or stops is for the phone to say.
+- **No picture gives way in one frame** (26 December). A drawn change of posture cuts only into the clip it ends on. Where the day asked
+  for something else while he sat down or stopped (two changes within seconds), he went from sitting to running in one frame: 267 times in
+  900 random days (75 hours at 30 pictures a second), now never.
 - **The older man sets off at 32 pt a second and walks on at 79**: his start is drawn at less than half his walk's pace, and the road
   goes by the shoe. Before, on a road that stood still, it did not show. Look at it on the phone; the cure would be to play his start
   faster, a change of the figure's own motion.
