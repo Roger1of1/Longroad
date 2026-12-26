@@ -3,9 +3,10 @@ import Foundation
 import SceneEngine
 
 // The Home Screen widgets' picture off the Mac (25 December 2026): SceneRendering's layout, the rooms of the words (`SceneLinePlaces`)
-// and the coast behind him with its lighthouse (`SceneCoastLayout+Widget`) are pure, so the probe links them and writes their numbers.
-// tools/watercolor-art/render_widget_words.py holds its copies of them against these (`layout`, in `run.sh check`) and lays the pool of
-// shadow under him by them.
+// and, in the widget in which he lives (`SceneComposition.living`), the coast behind him with its lighthouse (`SceneCoastLayout+Widget`)
+// are pure, so the probe links them and writes their numbers. In `run.sh check` tools/watercolor-art/render_widget_words.py holds its
+// copies of the rooms against them and render_living_widget.py its copies of the coast (`layout`); it lays the pool of shadow under him by
+// them too.
 //
 //   run.sh export-widgets OUT.json    every size, slope, sky and twentieth of the road, he on his feet and in a run
 
@@ -50,7 +51,7 @@ func exportWidgets(_ path: String) -> Int32 {
         for (canvas, width, height) in widgetSizes {
             let size = CGSize(width: width, height: height)
             for slope in SlopeTier.allCases {
-                let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
+                let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope, composition: .living)
                 for step in 0...20 {
                     for (name, weather) in widgetSkies {
                         for runs in [false, true] {

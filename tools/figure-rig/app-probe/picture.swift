@@ -54,7 +54,8 @@ struct PictureFrame {
     /// The close-ups at the top of the pages behind Home's picture (`SceneLayoutMetrics.CloseUp`) on the narrowest, the reference and the
     /// widest sheet; the sky's also as the middle of three stretches of the day.
     static let closeUps: [PictureFrame] = [375.0, 402.0, 440.0].flatMap { width in
-        let whole: [PictureFrame] = SceneComposition.allCases.filter { $0 != .framed && $0 != .fullScreen }.map { composition in
+        let compositions: [SceneComposition] = SceneComposition.allCases.filter { $0 != .framed && $0 != .fullScreen && $0 != .living }
+        let whole: [PictureFrame] = compositions.map { composition in
             PictureFrame(
                 name: "\(composition.rawValue)-\(Int(width))", canvas: .appScreen, size: CGSize(width: width, height: 196), insets: [0, 0, 0, 0],
                 composition: composition
@@ -65,6 +66,14 @@ struct PictureFrame {
             insets: [0, width / 3, 0, width / 3 + 14], composition: .closeSky
         )
         return whole + [stretch]
+    }
+    /// The Home Screen widgets in which he lives (`SceneLayoutMetrics.living`), the largest, a middle and the smallest of each family.
+    static let living: [PictureFrame] = [(SceneCanvas.systemSmall, 170.0, 170.0), (.systemSmall, 158, 158), (.systemSmall, 141, 141),
+                                         (.systemMedium, 364, 170), (.systemMedium, 338, 158), (.systemMedium, 292, 141)].map {
+        PictureFrame(
+            name: "living-\(Int($0.1))x\(Int($0.2))", canvas: $0.0, size: CGSize(width: $0.1, height: $0.2), insets: [0, 0, 0, 0],
+            composition: .living
+        )
     }
     static let all: [PictureFrame] = SceneCanvas.allCases.map {
         PictureFrame(name: $0.rawValue, canvas: $0, size: $0.referenceSize, insets: [0, 0, 0, 0])
@@ -83,7 +92,7 @@ func exportLayout(_ path: String) -> Int32 {
     func point(_ p: CGPoint) -> [Double] { [Double(p.x), Double(p.y)] }
     func rect(_ r: CGRect) -> [Double] { [Double(r.minX), Double(r.minY), Double(r.width), Double(r.height)] }
     var layouts: [[String: Any]] = []
-    for frame in PictureFrame.all + PictureFrame.fullScreens + PictureFrame.closeUps {
+    for frame in PictureFrame.all + PictureFrame.fullScreens + PictureFrame.closeUps + PictureFrame.living {
         for slope in SlopeTier.allCases {
             let layout = frame.layout(slope)
             let washed: Bool = frame.name == PictureFrame.home.name || frame.name == PictureFrame.tour.name || frame.composition == .fullScreen

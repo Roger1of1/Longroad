@@ -2,14 +2,15 @@
 the Swift so the review renders are the app's picture.
 
 It mirrors, value for value:
-- `SceneLayoutMetrics` (`METRICS`, `FULL_SCREEN`, `CLOSE_UP`, `FIGURE_HEIGHT`, `FIGURE_HEADROOM`, the projection's lift, the focus
-  track's lengths);
+- `SceneLayoutMetrics` (`METRICS`, `LIVING`, `FULL_SCREEN`, `CLOSE_UP`, `FIGURE_HEIGHT`, `FIGURE_HEADROOM`, the projection's lift, the
+  focus track's lengths);
 - `PlaceholderLayout` (`Layout`): the road at its tier's angle inside the scene's rect (flatter in the flat Lock Screen family),
   shortened at that angle where the drawn figure would not fit under the top margin; the ground line, one straight line through
   the road from the canvas's left edge to its right edge (`ground_y`, 25 December 2026, D-UI-26); the ground point at u; the
   weather place, clear of the line and mirrored once the figure has passed the middle (`weather_place`); and, for the scene Home
   (product v3, 13 November 2026), the picture over the whole screen (`composition="fullScreen"`, `SceneLayoutMetrics.FullScreen`),
-  and the close-ups at the top of the pages behind it (`composition="closeRoad"` and its neighbours, `SceneLayoutMetrics.closeUp`);
+  the close-ups at the top of the pages behind it (`composition="closeRoad"` and its neighbours, `SceneLayoutMetrics.closeUp`), and
+  the Home Screen widget in which he lives (`composition="living"`, 26 December 2026);
 - `WatercolorSky` (`sky_pieces`): which pieces a weather's sky is painted with and where each sheet is drawn;
 - `FigureGroundShadow` (`shadow_cover`, `shadow_pool`, `shadow_lit`): the pool of ground pigment under the figure, from the
   pose's contact with the ground and the light.
@@ -38,6 +39,19 @@ METRICS = {
     "appScreen": dict(slopeStartX=0.267, slopeEndX=0.733, baselineY=0.82, topMarginY=0.12, figureSize=0.345,
                       weatherCenterX=0.84, weatherCenterY=0.12, weatherSize=0.185, figureCenterX=0.5, figureCenterY=0.5),
 }
+# SceneLayoutMetrics.living(_:): the small and the medium widget in which he lives (`composition="living"`, 26 December 2026).
+LIVING = {
+    "systemSmall": dict(slopeStartX=0.10, slopeEndX=0.66, baselineY=0.86, topMarginY=0.10, figureSize=0.401,
+                        weatherCenterX=0.765, weatherCenterY=0.23, weatherSize=0.165, figureCenterX=0.5, figureCenterY=0.5),
+    "systemMedium": dict(slopeStartX=0.08, slopeEndX=0.78, baselineY=0.86, topMarginY=0.10, figureSize=0.401,
+                         weatherCenterX=0.82, weatherCenterY=0.26, weatherSize=0.19, figureCenterX=0.5, figureCenterY=0.5),
+}
+# `LivingSky`: the room each piece of the sky keeps from the grass along the path (the light, the fair cloud, the rain cloud, the rain): how
+# far its paint reaches toward the picture's middle, toward its edge and under the piece's place, how round its lower corners are (all in
+# weather sizes), and its air over the grass (pt); and how high the grass stands over the line (x the child's height).
+LIVING_ROOMS = ((0.893, 0.893, 0.893, 0.893, 3), (0.86, 1.28, 0.73, 0.47, 3), (0.91, 1.33, 0.33, 0, 3), (0.70, 0.77, 0.82, 0, 0))
+LIVING_GRASS = 0.176
+LIVING_ARM = 1.56              # `livingArm`: how far over his ground point a raised arm reaches (x the child's height)
 # SceneLayoutMetrics.FullScreen: the scene Home's picture over the whole screen (fractions of the screen's width and height). Since
 # SceneRendering 3.27.0 (21 November 2026) the road's low end keeps `groundRoom` pt over the foot's top, which follows from the screen's
 # bottom safe-area inset and fixed metrics (`foot_top`). On 26 December 2026 (D-UI-30) the child grew from 196 to 220 pt on an 874-pt
@@ -145,7 +159,9 @@ class Layout:
         whole = (max(size[0], 0), max(size[1], 0))
         x0, y0 = leading, top
         width, height = max(whole[0] - leading - trailing, 0), max(whole[1] - top - bottom, 0)
-        m = PICTURE_1 if picture == 1 and canvas == "appScreen" else PICTURE_2A if picture == 3 and canvas == "appScreen" else METRICS[canvas]
+        lives = composition == "living" and canvas in LIVING
+        m = (LIVING[canvas] if lives else PICTURE_1 if picture == 1 and canvas == "appScreen"
+             else PICTURE_2A if picture == 3 and canvas == "appScreen" else METRICS[canvas])
         short = min(width, height)
         drawn_degrees = slope_degrees * m.get("slopeScale", 1.0)
         radians = math.radians(drawn_degrees)
@@ -156,14 +172,15 @@ class Layout:
         baseline = height * m["baselineY"]
         nominal = max(end_x - start_x, 0)
         room = figure if picture == 1 else drawn * (1.08 if picture == 3 else FIGURE_HEADROOM)
-        rise = max(baseline - height * m["topMarginY"] - room, 0)
+        # In the living widget an arm raised over his head stays in the picture too, at the end of the steepest road as well.
+        rise = max(baseline - max(height * m["topMarginY"] + room, drawn * LIVING_ARM if lives else 0), 0)
         # The road is as long as the tier's own angle allows, also where the family draws it flatter.
         span = road_span(nominal, rise, math.tan(math.radians(slope_degrees)))
         start_rise, end_rise = end_rises(span, math.tan(radians))
 
         self.size = whole
         self.canvas = canvas
-        self.composition = "framed"
+        self.composition = "living" if lives else "framed"
         self.picture = picture
         self.rect = (x0, y0, width, height)
         self.slope_degrees = drawn_degrees
@@ -278,17 +295,31 @@ class Layout:
     def weather_place_on(self, side: int):
         """`weatherPlace(side:)`: the weather place on `side`, moved along the sky where the ground line would come too near."""
         own = 2 * self.scene_mid_x - self.weather_center[0] if side < 0 else self.weather_center[0]
-        return (self._clear_of_the_ground(own), self.weather_center[1]), side
+        return (self._clear_of_the_ground(own, side), self.weather_center[1]), side
 
-    def _clear_of_the_ground(self, x: float) -> float:
-        """`clearOfTheGround(_:)`: x, or where the line comes nearer to a piece centred there than its clearance (at right angles
+    def _clear_of_the_ground(self, x: float, side: int) -> float:
+        """`clearOfTheGround(_:side:)`: x, or where the line comes nearer to a piece centred there than its clearance (at right angles
         to the line), the x toward the line's low side where it is just that far away."""
         gradient = self.figure_shear
         if gradient == 0 or self.picture != 2:
             return x
+        if self.composition == "living":
+            return self._clear_of_the_grass(x, side, gradient)
         under = (WEATHER_GROUND_CLEARANCE * self.weather_size + WEATHER_GROUND_GAP) / math.cos(self.slope_radians)
         limit = self.ground_start[0] + (self.weather_center[1] + under - self.ground_start[1]) / gradient
         return min(x, limit) if gradient < 0 else max(x, limit)
+
+    def _clear_of_the_grass(self, x: float, side: int, gradient: float) -> float:
+        """`clearOfTheGrass(_:side:gradient:)`: the same in the living widget, where grass stands along the path and the clouds are wide:
+        the x at which the last of the sky's rooms on this side just clears the grass."""
+        climbs, place = gradient < 0, x
+        for inward, outward, foot, corner, air in LIVING_ROOMS:
+            along = ((outward if climbs == (side > 0) else inward) - corner) * self.weather_size
+            down = self.weather_center[1] + (foot - corner) * self.weather_size
+            under = (corner * self.weather_size + air) / math.cos(self.slope_radians)
+            limit = self.ground_start[0] + (down + under + LIVING_GRASS * self.figure_height - self.ground_start[1]) / gradient
+            place = min(place, limit - along) if climbs else max(place, limit + along)
+        return place
 
     @property
     def figure_shear(self) -> float:
@@ -323,7 +354,7 @@ class Layout:
     def hill_top(self) -> float:
         """`hillTop`: where the hill's wash begins: 0, or in the full-screen composition and the close-ups a little over the line's highest
         point, never under the picture's foot."""
-        if self.composition == "framed":
+        if self.composition in ("framed", "living"):
             return 0.0
         return min(max(min(y for _, y in self.ground_polyline) - HILL_TOP_ROOM, 0.0), self.size[1])
 

@@ -80,7 +80,8 @@
 #                                                               # tools/coast/probe.py, which writes the cases (coast.swift)
 #   tools/figure-rig/app-probe/run.sh export-widgets OUT.json   # the Home Screen widgets' picture: the rooms of the words, the coast
 #                                                               # and its lighthouse, the pool of shadow, for
-#                                                               # tools/watercolor-art/render_widget_words.py (widgets.swift)
+#                                                               # tools/watercolor-art/render_widget_words.py and
+#                                                               # render_living_widget.py (widgets.swift)
 #   tools/figure-rig/app-probe/run.sh stand-frames LIST.json    # drawn frames stood on their slope, for the same
 #
 # A slope TIER is named by `SlopeTier`'s raw value: flat is Go's (a downhill, -6 degrees since SceneEngine 3.14.0, 2 December 2026,
@@ -153,6 +154,7 @@ if [ "${1:-}" = check ]; then
     if python3 -I -c "import numpy, PIL.Image" 2> /dev/null; then
         "$WORK/.build/release/Probe" export-widgets "$WORK/widgets.json" > /dev/null
         python3 -I "$ROOT/tools/watercolor-art/render_widget_words.py" layout "$WORK/widgets.json"
+        python3 -I "$ROOT/tools/watercolor-art/render_living_widget.py" layout "$WORK/widgets.json"
     else
         echo "app-probe: the widgets' picture not compared: this python3 has no numpy or no Pillow"
     fi

@@ -1,14 +1,14 @@
 import SceneEngine
 import SwiftUI
 
-/// The coast behind the figure of the moving Home Screen widget, drawn (D-UI-27, 25 December 2026; docs/handoffs/coast-widget.md): the
-/// scene Home's bay with its own sky, the dunes, the path and the grass, in place of the light picture's wash and hill
+/// The coast behind the figure of the Home Screen widget in which he lives, drawn (D-UI-27, 25 December 2026; docs/handoffs/coast-widget.md):
+/// the scene Home's bay with its own sky, the dunes, the path and the grass, in place of the light picture's wash and hill
 /// (`SceneDrawnLightBackdrop`), in the widget's own small pictures (`SceneCoast`, where they stand: `SceneCoastLayout+Widget`).
 ///
 /// - **Plain.** Every piece is a picture under one transform and nothing else: no blend, mask, opacity or group, and none of it over his
 ///   clip, whose timer texts bear none of these (docs/handoffs/widget-animation.md).
-/// - **At rest.** He walks and the coast stands still. So the grass is behind him here, not before him: none of it begins higher than
-///   his soles come (`SceneCoastWidgetTests`).
+/// - **At rest.** He walks and the coast stands still. So the grass is behind him here, not before him: where his soles come there is none
+///   (`SceneCoastWidgetTests`, tools/widget-bake/tests/test_drawn_clear_of_sky.py).
 /// - **One light:** the day's until the middle of dusk, then the night's, as the light picture's art turns
 ///   (`SceneDaylight.paintsNight`). What is not known is pale, as on Home.
 @MainActor
@@ -19,13 +19,14 @@ struct SceneDrawnLightCoast {
     private let pictures: SceneCoast.Pictures
     private let size: CGSize
 
-    /// `coast` in the light picture of `parameters`; nil without one, for a picture that paints nothing (a full sketch, one ink) and
-    /// when its art cannot be read: the wash and the hill are painted then.
+    /// `coast` in the light picture of `parameters`; nil without one, in any other composition than the one its pictures are cut for
+    /// (`SceneComposition.living`), for a picture that paints nothing (a full sketch, one ink) and when its art cannot be read: the wash and
+    /// the hill are painted then.
     init?(
         _ coast: SceneCoast?, behind parameters: SceneParameters, layout: PlaceholderLayout, palette: PlaceholderPalette,
         daylight: SceneDaylight, monochrome: Bool
     ) {
-        guard let coast, layout.showsGround, palette.paintsWash, !monochrome else { return nil }
+        guard let coast, layout.composition == .living, palette.paintsWash, !monochrome else { return nil }
         let place = SceneCoastLayout(table: coast.table, behind: parameters, in: layout)
         let light = SceneCoastLight(
             weather: parameters.sketch.contains(.emptySky) ? nil : parameters.weather,

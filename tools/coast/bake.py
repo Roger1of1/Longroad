@@ -23,9 +23,9 @@ against the road's and its share of the road's lean, all in units (`unit` points
 tall); each strip's lowest colours (`deep`), which run on down where the ground falls away under it; and every file's name and size.
 Every name starts with `coast`: project.yml leaves `coast*` out of Release, and tools/check-release-harness.sh refuses it there.
 
-A second, small set goes to `Widget/Coast/` (`widget()`): the same four layers in the same lights, only as much of each as a widget
-shows of it, three pixels to a point there, with a table of the same shape and no `scale`. A widget is a small process, so the set is
-held to two limits: its files, and what one light's pictures and the sky's pieces take in memory once decoded.
+A second, small set goes to `Widget/Coast/` (`widget()`): the same four layers in the same lights at Home's places, only as much of
+each as a widget shows of it, three pixels to a point there, with a table of the same shape and no `scale`. A widget is a small process,
+so the set is held to two limits: its files, and what one light's pictures and the sky's pieces take in memory once decoded.
 
     python3 tools/coast/bake.py bake       # writes App/Coast/ and Widget/Coast/
     python3 tools/coast/bake.py check      # reads both back against the sources
@@ -50,6 +50,9 @@ import numpy as np
 from PIL import Image, ImageDraw, features
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "watercolor-art"))
+import scene_picture as sp  # noqa: E402  (which pieces a sky has, copied from the Swift)
+
 SOURCES = Path(__file__).resolve().parent / "source"
 WASHES = ROOT / "Sources" / "SceneRendering" / "Resources"
 OUT = ROOT / "App" / "Coast"
@@ -129,40 +132,38 @@ SCALE_AIR = {"day": ("#e6edf3", "#f6f2e6"), "night": ("#2b3042", "#3b3a3e")}
 SCALE_BAY = (330, 353, 420)
 SCALE_SHORE = 0.8
 
-# The moving Home Screen widget's own set (docs/handoffs/coast-widget.md). On the largest widget, 170 points high, the child stands
-# `WIDGET_CHILD` points tall; its pictures have three pixels to a point there, and a smaller widget draws them smaller.
+# The moving Home Screen widget's own set (docs/handoffs/coast-widget.md), for the picture without a word in which he lives
+# (`SceneComposition.living`, 26 December 2026). On the largest widget, 170 points high, the child stands `WIDGET_CHILD` points tall;
+# its pictures have three pixels to a point there, and a smaller widget draws them smaller.
 WIDGET_OUT = ROOT / "Widget" / "Coast"
 WIDGET_TABLE = "coast-widget.json"
-WIDGET_CHILD = 0.36 * 170
+WIDGET_CHILD = sp.LIVING["systemMedium"]["figureSize"] * sp.FIGURE_HEIGHT * 170
 WIDGET_FINE = 3
 WIDGET_PIXELS = WIDGET_FINE * WIDGET_CHILD / CHILD * UNIT  # to a unit
-# Its layers in units: what a widget shows of each. `edge` is its top edge from the walking line, as above, and `cut` how much of the
-# source's top is left out for it.
-# - The bay hangs from the picture's top. Home's whole sky is drawn together over the lighthouse's cap (`BAY_LEVEL`), so that the blue
-#   of its top and the warm air over the hills both show; from there down it is as painted, to where the dunes cover it at every place
-#   on every road. It is as wide as leaves one lighthouse in sight.
-# - The dunes and the grass run on down in their own colour (`deep`); over the last `fade` units their picture goes over to it.
+# Every layer lies where Home has it (`LAYERS`, `BAY_OVER_GROUND`); kept is what the widgets show of it, on every size and slope and
+# wherever on his road he is, and little more (tests/test_bake.py works that out).
+#
+# The bay: a part of its source, pixel for pixel (left, top, right, bottom). A widget draws it 1.3 times as large as it was painted, so
+# finer pictures would only weigh more. To the left and the right of the lighthouse it reaches as far as the widest widget does with the
+# lighthouse at any of its places (`SceneCoastLighthouse`), and that is where it stands if nothing is in its way.
+WIDGET_BAY = (990, 282, 2137, 622)
+WIDGET_TOWER_AT = 0.6
+# The strips, in units: how much is left out at the top (`cut`, where nothing is painted), how deep the picture is from there, how far
+# its lowest colour runs on under it (`deep`), into which it goes over in its last `fade` units. The path and the grass stand still and
+# are cut off where the widest widget ends; the dunes are shorter than it, and begin again.
 WIDGET_LAYERS = {
-    "bay": {"length": 1224, "depth": 498, "speed": 0.061, "overGround": 0, "horizon": 381, "lantern": 284, "tower": 843,
-            "towerAt": 0.92},
-    "dunes": {"length": 967, "depth": 106, "edge": -96, "speed": 0.29, "lean": 0.4, "deep": 120, "cut": 72, "fade": 30},
-    "path": {"length": 1380, "depth": 88, "edge": -61, "speed": 1, "lean": 1, "cut": 0},
-    "bank": {"length": 1547, "depth": 190, "edge": 4, "speed": 1.18, "lean": 1, "deep": 320, "cut": 22, "fade": 60},
+    "dunes": {"length": 967, "cut": 72, "depth": 106, "fade": 30, "deep": 40},
+    "path": {"length": 1050, "cut": 0, "depth": 110},
+    "bank": {"length": 1050, "cut": 18, "depth": 190, "fade": 60, "deep": 220},
 }
-# A row of the bay's source a little over the lighthouse's cap: over it the sky is drawn together, under it nothing is.
-BAY_LEVEL = 372
-# The grass stands behind him there, and a word right under its edge (`widget_grass`).
-GRASS = {"blades": 5, "flat": 0.85, "rim": (1, 4), "sooner": 75}
 # Where the two near dunes still stand apart at the lower edge of the source (units along the strip), and how they fall toward each other
 # there: a widget shows what lies under that edge, so the tool goes on with them until they meet.
 DUNES_APART, DUNES_FALL = (828.5, 937), (0.21, 0.15)
-# On the medium widget's hills the dunes rise behind the word by the sky's piece. A cloudy day's are lighter there by this than Home's:
-# its tint leaves them just too dark for the ink (4.5:1, tools/watercolor-art/render_widget_words.py check).
-DUNES_LIFT = {"cloudy": 1.07}
 # Its limits: the folder's bytes, and what one light's pictures take decoded (four bytes a pixel) with the pieces of that light's sky.
+# Decoded it was 4 MB until 26 December 2026; since then he and the coast stand 1.34 times as large, and the sea and the whole width of
+# the path are in sight.
 WIDGET_MOST_BYTES = 1_200_000
-WIDGET_MOST_DECODED = 4_000_000
-SKY_PIECES = {"clear": ("sun",), "cloudy": ("sun", "cloud"), "rain": ("rain", "cloud")}
+WIDGET_MOST_DECODED = 4_600_000
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -254,9 +255,9 @@ def painted(layer: str) -> np.ndarray:
     return np.asarray(Image.open(SOURCES / LAYERS[layer]["source"]).convert("RGBA"), dtype=float) / 255
 
 
-def lights_of(layer: str, art: np.ndarray | None = None) -> dict[str, np.ndarray]:
-    """Every light of one layer, of `art` (None: as painted): name -> height x width x 3 (the bay) or 4 (a strip) in 0...1."""
-    art = painted(layer) if art is None else art
+def lights_of(layer: str) -> dict[str, np.ndarray]:
+    """Every light of one layer: name -> height x width x 3 (the bay) or 4 (a strip) in 0...1."""
+    art = painted(layer)
     rgb, alpha = art[..., :3], art[..., 3:]
     strip = layer != "bay"
     made = {light: day(rgb, light, strip) for light in LIGHTS}
@@ -352,24 +353,6 @@ def scale(light: str, strips: dict[str, tuple[Image.Image, list[str]]]) -> Image
 # ---------------------------------------------------------------------------------------------------------------------------
 # The widget's set
 
-def ring_mean(values: np.ndarray, reach: int) -> np.ndarray:
-    """Each value along a closed ring as the soft mean of the `reach` neighbours on either side."""
-    window = np.hanning(2 * reach + 1)
-    window /= window.sum()
-    return np.convolve(np.concatenate([values[-reach:], values, values[:reach]]), window, "valid")
-
-
-def rows_between(art: np.ndarray, edges: np.ndarray) -> np.ndarray:
-    """New rows of `art`: the n-th is the mean of what lies between `edges[n]` and `edges[n + 1]` (its rows, any fraction of one; a line
-    of numbers for all columns, or one a column), so a part drawn together stays smooth."""
-    height, width = art.shape[:2]
-    edges = np.clip(np.broadcast_to(edges if edges.ndim == 2 else edges[:, None], (len(edges), width)), 0, height)
-    total = np.concatenate([np.zeros((1, *art.shape[1:])), np.cumsum(art, axis=0)])
-    whole, columns = np.minimum(edges.astype(int), height - 1), np.arange(width)[None]
-    upto = total[whole, columns] + art[whole, columns] * (edges - whole)[..., None]
-    return np.diff(upto, axis=0) / np.maximum(np.diff(edges, axis=0), 1e-9)[..., None]
-
-
 def resized(art: np.ndarray, box: tuple[float, float, float, float], size: tuple[int, int]) -> np.ndarray:
     """The part `box` (left, top, right, bottom) of `art` at `size` (width, height), every channel for itself."""
     channels = [Image.fromarray(art[..., k].astype(np.float32), "F").resize(size, Image.LANCZOS, box=box) for k in range(art.shape[-1])]
@@ -385,69 +368,24 @@ def premultiplied(art: np.ndarray) -> np.ndarray:
     return np.concatenate([art[..., :3] * art[..., 3:], art[..., 3:]], -1)
 
 
-def widget_bay(art: np.ndarray) -> np.ndarray:
-    """One light of the bay as the widget has it: its columns round the lighthouse, and its sky drawn together, most at the top and not
-    at all from `BAY_LEVEL` down."""
-    layer = WIDGET_LAYERS["bay"]
-    row, column = (LAYERS["bay"][side] / art.shape[axis] for axis, side in enumerate(("depth", "length")))  # units
-    lighthouse = TOWER / column
-    width, height = (round(layer[side] * WIDGET_PIXELS) for side in ("length", "depth"))
-    left = lighthouse - layer["tower"] / column
-    across = resized(art, (left, 0, left + layer["length"] / column, art.shape[0]), (width, art.shape[0]))
-    edges = np.linspace(0, layer["depth"], height + 1)
-    taken = HORIZON * row - layer["horizon"]
-    level = layer["horizon"] - (HORIZON - BAY_LEVEL) * row
-    return rows_between(across, (edges + taken * (1 - (1 - np.minimum(edges / level, 1)) ** 2)) / row)
-
-
-def widget_grass(art: np.ndarray) -> np.ndarray:
-    """The grass as painted, made ready for the widget, where it stands behind his shoes and a word stands right under its edge:
-
-    - its edge (its soft mean, so that no blade breaks) lies `blades` units under the strip's top where it is highest, and elsewhere
-      deeper by only what `flat` leaves of the painting's own rise and fall;
-    - no blade begins over the strip's top, which lies under his soles: the blades are drawn together into the room over the edge;
-    - under a rim as light as painted (`rim`, units under the edge: where it ends, where the dark is reached) comes the green the
-      painting has only `sooner` units further down, so that the word has a dark ground."""
-    fine = art.shape[0] / LAYERS["bank"]["depth"]
-    line, top = -LAYERS["bank"]["edge"] * fine, WIDGET_LAYERS["bank"]["cut"] * fine
-    whole = np.argmax(art[..., 3] >= 0.999, axis=0)
-    edge = ring_mean(whole.astype(float), round(30 * fine))
-    moved = top + GRASS["blades"] * fine + (edge - edge.min()) * (1 - GRASS["flat"])
-    rows = np.arange(art.shape[0] + 1, dtype=float)[:, None]
-    over = line + (rows - top) * (edge - line) / (moved - top)
-    made = rows_between(premultiplied(art), np.where(rows < moved, np.maximum(over, 0), rows + edge - moved))
-    made[: round(top)] = 0
-    made = straight(made)
-
-    # The painting's mean colour at each row under the edge, and from which row each now takes its own.
-    under = np.minimum(whole + np.arange(art.shape[0] - whole.max())[:, None], art.shape[0] - 1)
-    greens = smooth_rows(art[under, np.arange(art.shape[1])[None], :3].mean(axis=1), 3)
-    depths = np.arange(len(greens), dtype=float)
-    ends, dark = (depth * fine for depth in GRASS["rim"])
-    deeper = np.interp(depths, [0, ends, dark, 2 * GRASS["sooner"] * fine], [0, ends, GRASS["sooner"] * fine, 2 * GRASS["sooner"] * fine])
-    share = np.stack([np.interp(np.maximum(deeper, depths), depths, greens[:, c]) for c in range(3)], -1) / greens
-    new_edge = ring_mean(np.argmax(made[..., 3] >= 0.999, axis=0).astype(float), round(3 * fine))
-    depth = np.clip(np.arange(art.shape[0])[:, None] - new_edge[None], 0, len(greens) - 1).astype(int)
-    made[..., :3] *= share[depth]
-    return made
-
-
-def widget_strip(name: str, art: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def widget_strip(name: str, art: np.ndarray, pixels: float = WIDGET_PIXELS, width: int | None = None) -> tuple[np.ndarray, np.ndarray]:
     """One light of a strip as the widget has it, and the colours that run on under it, `DEEP_PATCHES` from its left end to its right
-    (none under the path)."""
+    (none under the path). `pixels`: to a unit. `width`: the whole strip in so many pixels, so that it joins itself, for the ground that
+    moves (tools/widget-bake/ground_bake.py), which has a length of its own; None: the first `length` units, for the one that stands still."""
     layer = WIDGET_LAYERS[name]
     fine = art.shape[0] / LAYERS[name]["depth"]
-    fade = round(layer.get("fade", 0) * WIDGET_PIXELS)
-    size = tuple(round(layer[side] * WIDGET_PIXELS) for side in ("length", "depth"))
+    long = art.shape[1] if width else round(art.shape[1] * layer["length"] / LAYERS[name]["length"])
+    fade = round(layer.get("fade", 0) * pixels)
+    size = (width or round(layer["length"] * pixels), round(layer["depth"] * pixels))
     beside = np.concatenate([premultiplied(art)] * 3, axis=1)
     end = min(layer["cut"] + layer["depth"], LAYERS[name]["depth"])
-    rows = round((end - layer["cut"]) * WIDGET_PIXELS)
-    box = (art.shape[1], layer["cut"] * fine, 2 * art.shape[1], end * fine)
+    rows = round((end - layer["cut"]) * pixels)
+    box = (art.shape[1], layer["cut"] * fine, art.shape[1] + long, end * fine)
     made = straight(resized(beside, box, (size[0], rows)))
     if not fade:
         return made, np.zeros((0, 3))
     low = art[-round(60 * fine):-round(30 * fine)] if name == "bank" else art[-8:-3]
-    parts = np.linspace(0, art.shape[1], DEEP_PATCHES + 1).round().astype(int)
+    parts = np.linspace(0, long, DEEP_PATCHES + 1).round().astype(int)
     deep = np.stack([low[:, a:b, :3].mean(axis=(0, 1)) for a, b in zip(parts, parts[1:])])
     if name == "dunes":
         deep = np.broadcast_to(deep[1:9].mean(axis=0), deep.shape)  # one green, the near dunes'
@@ -487,36 +425,57 @@ def along(deep: np.ndarray, width: int) -> np.ndarray:
     return np.stack([np.interp((np.arange(width) + 0.5) / width, places, colours[:, c]) for c in range(3)], -1)
 
 
+def widget_bay_place() -> dict:
+    """The bay's measures in the widget's table: Home's, less what is left out of the source at its left and its top."""
+    left, top, right, bottom = WIDGET_BAY
+    unit = LAYERS["bay"]["depth"] / 724  # units to a pixel of the source, across as down
+    over = {"horizon": HORIZON_UNDER_TOP, "lantern": LANTERN_UNDER_TOP, "overGround": BAY_OVER_GROUND}
+    return {"length": round((right - left) * unit, 1), "depth": round((bottom - top) * unit, 1), "speed": LAYERS["bay"]["speed"],
+            "tower": round(TOWER - left * unit, 1), "towerAt": WIDGET_TOWER_AT,
+            **{name: round(units - top * unit, 1) for name, units in over.items()}}
+
+
 def widget() -> tuple[dict, dict[str, Image.Image]]:
     """The widget's table and pictures, as `everything()` gives Home's."""
     table: dict = {"format": FORMAT, "version": VERSION, "unit": UNIT, "child": CHILD, "layers": {}}
     pictures: dict[str, Image.Image] = {}
-    for name, layer in WIDGET_LAYERS.items():
-        entry = {key: value for key, value in layer.items() if key not in ("cut", "fade")} | {"lights": {}}
-        art = widget_grass(painted(name)) if name == "bank" else None
-        for light, pixels in lights_of(name, art).items():
-            if name == "dunes":
-                pixels[..., :3] *= DUNES_LIFT.get(light, 1)
-            made, deep = (widget_bay(pixels), []) if name == "bay" else widget_strip(name, pixels)
+    left, top, right, bottom = WIDGET_BAY
+    for name in LAYERS:
+        if name == "bay":
+            entry = widget_bay_place()
+        else:
+            layer = WIDGET_LAYERS[name]
+            entry = {key: layer[key] for key in ("length", "depth", "deep") if key in layer}
+            entry |= {"edge": LAYERS[name]["edge"] + layer["cut"], "speed": LAYERS[name]["speed"], "lean": LAYERS[name]["lean"]}
+        entry["lights"] = {}
+        for light, pixels in lights_of(name).items():
+            made, deep = (pixels[top:bottom, left:right], []) if name == "bay" else widget_strip(name, pixels)
             file = f"coast-widget-{name}-{light}.webp"
             pictures[file] = picture(made)
             entry["lights"][light] = {"file": file, "size": list(pictures[file].size)}
-            if "deep" in layer:
+            if "deep" in entry:
                 entry["lights"][light]["deep"] = [hexed(colour) for colour in deep]
         table["layers"][name] = entry
     return table, pictures
 
 
+def sky_files(weather: str, night: bool) -> list[Path]:
+    """The pictures of the sky's pieces in one light (`WatercolorSky.pieces`, as tools/watercolor-art/scene_picture.py has them)."""
+    layout = sp.Layout(sp.REFERENCE_SIZE["systemMedium"], "systemMedium", 0, composition="living")
+    names = [name for name, *_ in sp.sky_pieces(weather, layout, 0) if name != ("sun" if night else "moon")]
+    dark = {name: WASHES / f"watercolor-{name}-dark.png" for name in names}
+    return [dark[name] if night and dark[name].exists() else WASHES / f"watercolor-{name}.png" for name in names]
+
+
 def decoded(table: dict) -> dict[str, int]:
     """What each light of the day and of the night takes in memory: its pictures and its sky's pieces, four bytes a pixel."""
     taken = {}
-    for weather, pieces in SKY_PIECES.items():
+    for weather in LIGHTS:
         for night in (False, True):
             lights = {"bay": f"{weather}-night" if night else weather}
             sizes = [entry["lights"][lights.get(name, "night" if night else weather)]["size"] for name, entry in table["layers"].items()]
-            for piece in pieces:
-                file = "moon" if night and piece == "sun" else piece + ("-dark" if night else "")
-                with Image.open(WASHES / f"watercolor-{file}.png") as sheet:
+            for file in sky_files(weather, night):
+                with Image.open(file) as sheet:
                     sizes.append(sheet.size)
             taken[lights["bay"]] = sum(width * height * 4 for width, height in sizes)
     return taken
