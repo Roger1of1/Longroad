@@ -268,17 +268,17 @@ struct PlaceholderLayout: Sendable, Equatable {
     /// (`WeatherPlaceDissolve`) is a dissolve of the pieces drawn at each, never a slide.
     func weatherPlace(side: CGFloat) -> WeatherPlace {
         let own: CGFloat = side < 0 ? 2 * sceneMidX - weatherCenter.x : weatherCenter.x
-        return WeatherPlace(center: CGPoint(x: clearOfTheGround(own), y: weatherCenter.y), side: side < 0 ? -1 : 1)
+        return WeatherPlace(center: CGPoint(x: clearOfTheGround(own, side: side), y: weatherCenter.y), side: side < 0 ? -1 : 1)
     }
 
     /// `x` for the centre of the sky's piece, or, where the ground line would come nearer to a piece centred there than
     /// `SceneLayoutMetrics.weatherGroundClearance` weather sizes and `weatherGroundGap` points (measured at right angles to the
     /// line), the x toward the line's low side where it is just that far away. Only the steepest hills of the flat pictures reach
     /// that high (the medium widget, the onboarding example, the flat Lock Screen picture).
-    private func clearOfTheGround(_ x: CGFloat) -> CGFloat {
+    private func clearOfTheGround(_ x: CGFloat, side: CGFloat) -> CGFloat {
         let gradient: CGFloat = figureShear
         guard gradient != 0 else { return x }
-        if composition == .living { return clearOfTheGrass(x, gradient: gradient) }
+        if composition == .living { return clearOfTheGrass(x, side: side, gradient: gradient) }
         let clearance: CGFloat = SceneLayoutMetrics.weatherGroundClearance * weatherSize + SceneLayoutMetrics.weatherGroundGap
         // The line passes `clearance` from the centre where it is this far under it, straight down.
         let under: CGFloat = clearance / CGFloat(cos(slopeRadians))
@@ -287,18 +287,20 @@ struct PlaceholderLayout: Sendable, Equatable {
     }
 
     /// The same in the living widget, where grass stands along the path and the clouds are wide: `x`, or the x toward the line's low side
-    /// at which the light's disc, and the corner of each box round a cloud or the rain, just clear the grass (`SceneLayoutMetrics.LivingSky`).
-    private func clearOfTheGrass(_ x: CGFloat, gradient: CGFloat) -> CGFloat {
-        typealias Sky = SceneLayoutMetrics.LivingSky
-        let grass: CGFloat = Sky.grass * figureHeight
-        /// Where the line passes `under` points and the grass's height below the piece's place.
-        let passes: (CGFloat) -> CGFloat = { under in groundStart.x + (weatherCenter.y + under + grass - groundStart.y) / gradient }
-        let light: CGFloat = passes((Sky.light * weatherSize + Sky.air) / CGFloat(cos(slopeRadians)))
-        var place: CGFloat = gradient < 0 ? min(x, light) : max(x, light)
-        for box in Sky.boxes {
-            let corner: CGFloat = passes(box.foot * weatherSize + box.air)
-            let half: CGFloat = box.half * weatherSize
-            place = gradient < 0 ? min(place, corner - half) : max(place, corner + half)
+    /// at which the last of the sky's rooms on this side just clears the grass (`SceneLayoutMetrics.LivingSky`). Of each room the lower
+    /// corner on the line's high side comes nearest: its round is a circle, and the line keeps the circle's radius and the air from it.
+    private func clearOfTheGrass(_ x: CGFloat, side: CGFloat, gradient: CGFloat) -> CGFloat {
+        let grass: CGFloat = SceneLayoutMetrics.LivingSky.grass * figureHeight
+        let climbs: Bool = gradient < 0
+        var place: CGFloat = x
+        for room in SceneLayoutMetrics.LivingSky.rooms {
+            let reach: CGFloat = climbs == (side > 0) ? room.outward : room.inward
+            let along: CGFloat = (reach - room.corner) * weatherSize
+            let down: CGFloat = weatherCenter.y + (room.foot - room.corner) * weatherSize
+            let under: CGFloat = (room.corner * weatherSize + room.air) / CGFloat(cos(slopeRadians))
+            /// Where the grass passes just under the circle's middle.
+            let limit: CGFloat = groundStart.x + (down + under + grass - groundStart.y) / gradient
+            place = climbs ? min(place, limit - along) : max(place, limit + along)
         }
         return place
     }

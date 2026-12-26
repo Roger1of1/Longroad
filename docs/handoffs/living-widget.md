@@ -29,8 +29,8 @@ The public build's painted widget and the Lock Screen keep what they have.
 
 - **The road ends where an arm raised a quarter of his height over his hair still fits** (`SceneLayoutMetrics.livingArm`), so on the steepest road it is 34 per cent of the small picture's
   width instead of 39. The other three slopes keep the length their numbers give them.
-- **The sky's piece keeps clear of the grass with its real boxes** (the wide clouds, the rain, the light's disc; `SceneLayoutMetrics.LivingSky`). Only the steepest road of the wide widget
-  moves it, to the middle of the picture (0.51 of its width).
+- **The sky's piece keeps clear of the grass with the real room of the new sky's pieces** (the light's disc, the fair cloud with its round ends, the rain cloud, the rain;
+  `SceneLayoutMetrics.LivingSky.rooms`, the numbers of the sky lane). Only the steepest road of the wide widget moves it, to the middle of the picture (0.53 of its width).
 
 ## Checks
 
