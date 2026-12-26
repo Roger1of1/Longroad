@@ -2,9 +2,11 @@ import Foundation
 import Testing
 @testable import AppPresentation
 
-/// What the scene Home's sample day shows in each place and mode (`SampleHomePlan`, D-UI-25;
-/// `docs/plans/2026-12-24-clear-first-minute.md`, 3.1, 3.2, 3.9, 3.10 f and 3.12 b to e). Runs on Linux too.
-@Suite("The sample day's page: choosing, looking, waiting")
+/// What the scene Home's sample day shows in each place and mode (`SampleHomePlan`, D-UI-25 and D-UI-29;
+/// `docs/plans/2026-12-24-clear-first-minute.md`, 3.1, 3.2 and 3.9, and `docs/plans/2026-12-25-coast-and-pages.md`, 8.2). Until later on
+/// 25 December 2026 the first screen and Home offered the three days too, with "Try another day", and this suite pinned how they came and
+/// went. Runs on Linux too.
+@Suite("The sample day's page: opening, looking, waiting, trying")
 struct SampleHomePlanTests {
 
     static let statuses: [SampleStatus] = [
@@ -12,90 +14,55 @@ struct SampleHomePlanTests {
         .notice(.startFailed), .trialEndingSoon,
     ]
 
-    static func plan(_ place: SampleHomePlan.Place, _ choice: SampleChoice = SampleChoice(), status: SampleStatus? = nil) -> SampleHomePlan {
-        SampleHomePlan.make(place: place, choice: choice, status: status)
+    @Test("One day is drawn, Rested: a day it is good to open on")
+    func oneDay() {
+        #expect(SampleHomePlan.firstDay == .rested && SampleDay.allCases == [.rested, .usual, .wornOut])
     }
 
-    static func taken(_ day: SampleDay, whileWaiting: Bool = false) -> SampleChoice {
-        var choice = SampleChoice()
-        choice.take(day, whileWaiting: whileWaiting)
-        return choice
-    }
-
-    @Test("The first screen: Rested is drawn and marked, over it what the app is; two buttons, and nothing in the header")
+    @Test("The first screen: what the app is, two buttons, nothing in the header, and no day to choose")
     func opening() {
-        #expect(SampleChoice().day == .rested && SampleDay.allCases == [.rested, .usual, .wornOut])
-        let plan = Self.plan(.firstLaunch)
-        #expect(plan == SampleHomePlan(
-            headline: .opening, row: .choices(marked: .rested, prompt: .tapOne), buttons: .start(quiet: .lookAround), showsDetails: false,
-            showsSettings: false
+        #expect(SampleHomePlan.make(place: .firstLaunch) == SampleHomePlan(
+            headline: .opening, marked: nil, buttons: .start, showsDetails: false, showsSettings: false
         ))
     }
 
-    @Test("A touch on a choice draws that day and says what its hill, its sky and its person mean, on Rested too")
-    func choosing() {
-        for day in SampleDay.allCases {
-            let plan = Self.plan(.firstLaunch, Self.taken(day))
-            #expect(plan.headline == .meaning(day) && plan.row == .choices(marked: day, prompt: .tapOne), "\(day)")
-            #expect(plan.buttons == .start(quiet: .lookAround) && !plan.showsDetails && !plan.showsSettings, "\(day)")
-        }
-    }
-
-    @Test("Look around: Home with the same day, its own sentence, its readings, Details and Settings; no status, for nothing is on its way")
+    @Test("Look around: Home with the day's own sentence, Details and Settings, and \"Use my data\" alone; no status, for nothing is on its way")
     func looking() {
-        var choice = Self.taken(.wornOut)
-        choice.lookAround()
-        #expect(choice.day == .wornOut, "the picture stays")
-        let plan = Self.plan(.home, choice)
-        #expect(plan == SampleHomePlan(
-            headline: .sentence, row: .readings, buttons: .start(quiet: .tryAnotherDay), showsDetails: true, showsSettings: true
+        #expect(SampleHomePlan.make(place: .home) == SampleHomePlan(
+            headline: .sentence, marked: nil, buttons: .useMyData, showsDetails: true, showsSettings: true
         ))
-        #expect(Self.plan(.home) == plan, "so does a day nobody touched, at the next launch")
     }
 
-    @Test("Try another day: the choices come back with the drawn day's words; look around again puts them away")
-    func anotherDay() {
-        var choice = SampleChoice()
-        choice.tryAnotherDay()
-        let back = Self.plan(.home, choice)
-        #expect(back == SampleHomePlan(
-            headline: .meaning(.rested), row: .choices(marked: .rested, prompt: .tapOne), buttons: .start(quiet: .lookAround),
-            showsDetails: false, showsSettings: true
-        ))
-        choice.take(.usual)
-        #expect(Self.plan(.home, choice).headline == .meaning(.usual))
-        choice.lookAround()
-        #expect(Self.plan(.home, choice).headline == .sentence && choice.day == .usual)
-    }
-
-    @Test("Waiting: the status is the headline and stays, the three days are samples to pass the time with, none marked until one is taken")
+    @Test("Waiting: where their own day is stands as the headline, over Home's own two buttons")
     func waiting() {
         for status in Self.statuses {
-            var choice = Self.taken(.wornOut)
-            choice.tryAnotherDay()
-            let before = Self.plan(.home, choice, status: status)
-            #expect(before == SampleHomePlan(
-                headline: .status(status), row: .choices(marked: nil, prompt: .whileYouWait), buttons: .home, showsDetails: true,
-                showsSettings: true
-            ), "\(status): what was taken before does not mark a choice, and no reading is shown")
-            #expect(before.isWaiting)
-            choice.take(.usual, whileWaiting: true)
-            let after = Self.plan(.home, choice, status: status)
-            #expect(after.headline == .status(status) && after.row == .choices(marked: .usual, prompt: .whileYouWait), "\(status)")
+            #expect(SampleHomePlan.make(place: .home, status: status) == SampleHomePlan(
+                headline: .status(status), marked: nil, buttons: .home, showsDetails: true, showsSettings: true
+            ), "\(status)")
         }
-        for place in SampleHomePlan.Place.allCases { #expect(!Self.plan(place).isWaiting, "\(place)") }
     }
 
-    @Test("How it works, from Settings: the first screen again, with Close alone")
+    @Test("How it works, from Settings: three days to try over Close alone, the drawn one marked; each one taken says what it means")
     func fromSettings() {
-        #expect(Self.plan(.settings) == SampleHomePlan(
-            headline: .opening, row: .choices(marked: .rested, prompt: .tapOne), buttons: .close, showsDetails: false, showsSettings: false
+        #expect(SampleHomePlan.make(place: .settings) == SampleHomePlan(
+            headline: .opening, marked: .rested, buttons: .close, showsDetails: false, showsSettings: false
         ))
-        let taken = Self.plan(.settings, Self.taken(.wornOut))
-        #expect(taken.headline == .meaning(.wornOut) && taken.buttons == .close)
-        // The person's own status is Home's alone: the lesson is the same whenever it is opened.
-        #expect(Self.plan(.settings, status: .today) == Self.plan(.settings))
-        #expect(Self.plan(.firstLaunch, status: .today) == Self.plan(.firstLaunch))
+        for day in SampleDay.allCases {
+            #expect(SampleHomePlan.make(place: .settings, taken: day) == SampleHomePlan(
+                headline: .meaning(day), marked: day, buttons: .close, showsDetails: false, showsSettings: false
+            ), "\(day)")
+        }
+    }
+
+    @Test("The days are offered in How it works alone, and only Home speaks of the person's own day")
+    func apart() {
+        for place in SampleHomePlan.Place.allCases {
+            #expect(SampleHomePlan.make(place: place).offersDays == (place == .settings), "\(place)")
+            if place != .home {
+                #expect(SampleHomePlan.make(place: place, status: .today) == SampleHomePlan.make(place: place), "\(place)")
+                #expect(!SampleHomePlan.make(place: place).showsDetails, "nothing leads away from it: \(place)")
+            }
+        }
     }
 
     @Test("The days' words, from the catalogue in both languages")
@@ -116,8 +83,7 @@ struct SampleHomePlanTests {
             #expect(keys.compactMap { catalogue.value($0, .english) } == english[day], "\(day)")
             #expect(keys.compactMap { catalogue.value($0, .chinese) } == chinese[day], "\(day)")
         }
-        #expect(catalogue.value(SampleHomePlan.Prompt.tapOne.key, .english) == "Tap one. The picture changes.")
-        #expect(catalogue.value(SampleHomePlan.Prompt.whileYouWait.key, .english) == "Samples to look at while you wait")
-        #expect(catalogue.value(SampleHomePlan.Prompt.whileYouWait.key, .chinese) == "等的时候，看看几个示例")
+        #expect(catalogue.value("scene.sample.prompt", .english) == "Tap one. The picture changes.")
+        #expect(catalogue.value("scene.sample.prompt", .chinese) == "点一个，画面会跟着变")
     }
 }

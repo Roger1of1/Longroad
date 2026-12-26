@@ -63,15 +63,15 @@ final class FocusSessionTests: XCTestCase {
     // MARK: - The scene Home (D-UI-25, 25 December 2026; `docs/plans/2026-12-24-clear-first-minute.md`, 3.10 j and 3.12 g)
 
     /// A session there has no card over the picture. Its words stand where the day's do, with "Remind me then" under them on a first
-    /// session, both clear of the person, and what runs takes the key row's place in the foot card. The reminder is asked for once (a stub
-    /// answers for the system). A part of the picture still answers, and the session's words come back after it. After the session the
-    /// day's sentence and the key row are back, and the button has not moved. An answer that stands when a session starts or ends is put
-    /// away: in the tests' still mode it has no limit, as under VoiceOver. On the standard phone and in the smallest one's layout.
+    /// session, both clear of the person, and what runs stands over the button in the foot card. The reminder is asked for once (a stub
+    /// answers for the system). The road still opens its page, and the session's words are there behind it; the line that says what can be
+    /// touched waits until the session is over. After the session the day's sentence is back, the row has gone, and the button has not
+    /// moved. On the standard phone and in the smallest one's layout.
     @MainActor
     func testAFirstSessionOnTheSceneHome() {
         continueAfterFailure = false
         for (name, layout) in [("standard", [String]()), ("375x667", LaunchScenario.smallestPhoneLayout)] {
-            let app = Self.launchOnTheSceneHome(screen: "firstFocus", arguments: layout)
+            let app = Self.launchOnTheSceneHome(screen: "firstFocus", arguments: layout + LaunchScenario.touchHintArguments)
             let words = AppLaunch.element(AccessibilityID.Focus.headline, in: app)
             XCTAssertTrue(words.waitForExistence(timeout: AppLaunch.timeout), "\(name): the session's words")
             XCTAssertFalse((words.value as? String ?? "").isEmpty, "\(name): and what comes next")
@@ -81,8 +81,8 @@ final class FocusSessionTests: XCTestCase {
             XCTAssertTrue(reminder.isHittable, "\(name): a first session offers a reminder of its walk")
             let row = AppLaunch.element(AccessibilityID.Focus.panel, in: app)
             XCTAssertTrue(row.exists, "\(name): what runs, in the foot card")
-            let hill = AppLaunch.element(AccessibilityID.Scene.keyCell("hill"), in: app)
-            XCTAssertFalse(hill.exists, "\(name): in the key row's place")
+            let line = AppLaunch.element(AccessibilityID.Scene.touchCaption, in: app)
+            XCTAssertFalse(line.exists, "\(name): nothing asks for a touch during a session")
             AppLaunch.expectWords(
                 [AccessibilityID.Focus.headline, AccessibilityID.Focus.remindMe], offTheFigure: AppLaunch.figureZones(in: app, name), name, in: app
             )
@@ -94,33 +94,27 @@ final class FocusSessionTests: XCTestCase {
             XCTAssertTrue(AppLaunch.waitForDisappearance(of: reminder), "\(name): asked once, the offer has gone")
             XCTAssertTrue(words.exists, "\(name): and the session's words stay")
 
-            let answer = AppLaunch.element(AccessibilityID.Scene.answer, in: app)
-            Self.tapTheRoad(in: app)
-            XCTAssertTrue(answer.waitForExistence(timeout: AppLaunch.timeout), "\(name): the road answers during a session")
-            XCTAssertFalse(words.exists, "\(name): one sentence at a time")
-            // The sky under its piece, where nothing answers.
-            let sky: CGRect = AppLaunch.element(AccessibilityID.Scene.skyPiece, in: app).frame
-            Self.tap(sky.midX, sky.maxY + 40, in: app)
-            XCTAssertTrue(words.waitForExistence(timeout: AppLaunch.timeout), "\(name): the session's words come back")
-
-            Self.tapTheRoad(in: app)
-            XCTAssertTrue(answer.waitForExistence(timeout: AppLaunch.timeout), "\(name): the road answers again")
             end.tap()
             let sheet = AppLaunch.element(AccessibilityID.Focus.endSheet, in: app)
             XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "\(name): the session's end")
             AppLaunch.element(AccessibilityID.Focus.ratingFace(4), in: app).tap()
             XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet), "\(name): one tap rates it")
-            XCTAssertTrue(day.waitForExistence(timeout: AppLaunch.timeout), "\(name): the day's sentence is back, not the answer")
-            XCTAssertTrue(hill.waitForExistence(timeout: AppLaunch.timeout), "\(name): and the key row")
+            XCTAssertTrue(day.waitForExistence(timeout: AppLaunch.timeout), "\(name): the day's sentence is back")
+            XCTAssertTrue(line.waitForExistence(timeout: AppLaunch.timeout), "\(name): and the line that says what can be touched")
+            XCTAssertFalse(row.exists, "\(name): the foot card holds its two buttons")
             AppLaunch.settle()
             let start = AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app)
             XCTAssertEqual(start.frame.minY, button.minY, accuracy: 1, "\(name): the button has not moved")
 
-            Self.tapTheRoad(in: app)
-            XCTAssertTrue(answer.waitForExistence(timeout: AppLaunch.timeout), "\(name): the road answers before a session")
             start.tap()
-            XCTAssertTrue(words.waitForExistence(timeout: AppLaunch.timeout), "\(name): a second session speaks in the answer's place")
+            XCTAssertTrue(words.waitForExistence(timeout: AppLaunch.timeout), "\(name): a second session speaks in the day's place")
             XCTAssertFalse(reminder.exists, "\(name): and does not ask again")
+            Self.tapTheRoad(in: app)
+            let page = AppLaunch.element(AccessibilityID.Detail.page("slope"), in: app)
+            XCTAssertTrue(page.waitForExistence(timeout: AppLaunch.timeout), "\(name): the road opens its page during a session")
+            AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
+            XCTAssertTrue(AppLaunch.waitForDisappearance(of: page))
+            XCTAssertTrue(words.waitForExistence(timeout: AppLaunch.timeout), "\(name): the session's words behind it")
             app.terminate()
         }
     }
@@ -157,16 +151,12 @@ final class FocusSessionTests: XCTestCase {
         return AppLaunch.launch(home)
     }
 
-    /// The middle of the road's mark beside him.
+    /// Taps the middle of the road's mark beside him: the picture has no element of its own there.
     @MainActor
     private static func tapTheRoad(in app: XCUIApplication) {
-        let road: CGRect = AppLaunch.element(AccessibilityID.Scene.hill, in: app).frame
-        tap(road.midX, road.midY, in: app)
-    }
-
-    /// Taps a place on the screen, where the picture has no element of its own.
-    @MainActor
-    private static func tap(_ x: CGFloat, _ y: CGFloat, in app: XCUIApplication) {
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
+        let mark = AppLaunch.element(AccessibilityID.Scene.hill, in: app)
+        XCTAssertTrue(mark.waitForExistence(timeout: AppLaunch.timeout), "the road can be touched")
+        let place = CGVector(dx: mark.frame.midX, dy: mark.frame.midY)
+        app.coordinate(withNormalizedOffset: .zero).withOffset(place).tap()
     }
 }

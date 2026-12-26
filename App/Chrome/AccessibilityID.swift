@@ -111,26 +111,22 @@ enum AccessibilityID {
         /// 首页的读数条目（`scene.entry.slope`、`.weather`、`.bodyAge`、`.road`；后缀是 `HomeLayout.Entry` 的 rawValue）, in the
         /// Notes section since D-UI-14 (open it first: `notesToggle`).
         static func entry(_ rawValue: String) -> String { "scene.entry." + rawValue }
-        /// The parts of the scene Home's picture that answer a touch (D-UI-25): the sky's piece, the figure, and the hill under the road's
-        /// line. One layer hears all three (`SceneTouchLayer`) and is hidden from VoiceOver, which has the key row for the same answers;
-        /// the UI tests find them by DEBUG's marks of their places (`-DVSceneMarks YES`).
+        /// The parts of the scene Home's picture that open their pages at a touch (D-UI-29): the sky's piece, the figure, and the hill under
+        /// the road's line. One layer hears all three (`SceneTouchLayer`) and is hidden from VoiceOver, which has the picture's actions for
+        /// the same pages; the UI tests find them by DEBUG's marks of their places (`-DVSceneMarks YES`).
         static let skyPiece = "scene.skyPiece"
         static let figure = "scene.figure"
         static let hill = "scene.hill"
-        /// The key row in the foot card (D-UI-25): Energy, Recovery, You today; one cell by its `ScenePart` raw value (`sky`, `hill`,
-        /// `you`).
-        static let keyRow = "scene.keyRow"
-        static func keyCell(_ part: String) -> String { "scene.keyCell." + part }
-        /// The words at the top while they answer a touched part: the answer with the fact behind it, one button that opens the part's
-        /// page.
-        static let answer = "scene.answer"
+        /// "Tap the road, the sky or the person", under the grabber until the picture has been touched once (`SceneTouchCaption`).
+        static let touchCaption = "scene.touchCaption"
         /// The scene Home's text column (the date, a landing card, the verdict) in a scroll view that ends above the figure, where on
         /// the picture it would come down onto it (a large text size; `SceneTextColumn`). Until 1 December 2026 it was the notes'
         /// list, `scene.notesList` (outside review A-1); the notes left the scene Home that day (D-UI-23).
         static let textScroll = "scene.textScroll"
         /// DEBUG's marks for the scene Home's UI tests (`-DVSceneMarks YES`; nothing to see or touch): where the figure's frames
-        /// reach, one element per zone, `scene.figureReach.0` the highest; the picture's three parts (above); and where the Notebook's
-        /// handle takes its touches (`handleMark`), which the handle itself, hidden from VoiceOver, cannot tell a test.
+        /// reach, one element per zone, `scene.figureReach.0` the highest; the picture's three parts (above), each once a touch on it opens
+        /// something; and where the Notebook's handle takes its touches (`handleMark`), which the handle itself, hidden from VoiceOver,
+        /// cannot tell a test.
         static func figureReach(_ index: Int) -> String { figureReachPrefix + String(index) }
         static let figureReachPrefix = "scene.figureReach."
         static let handleMark = "scene.handleMark"
@@ -161,11 +157,10 @@ enum AccessibilityID {
         static let detailsStamp = "sample.detailsStamp"
         /// The quieter line under the sample's headline.
         static let line = "sample.line"
-        /// One of the three choices, by its day: `rested`, `usual`, `wornOut`.
+        /// One of the three days to try in "How it works", by its name: `rested`, `usual`, `wornOut`.
         static func choice(_ day: String) -> String { "sample.choice." + day }
         static let useMyData = "sample.useMyData"
         static let lookAround = "sample.lookAround"
-        static let changeDay = "sample.changeDay"
         /// The sentence that says how far the person's own first picture is, and "What do I need?" under it.
         static let status = "sample.status"
         static let needs = "sample.needs"

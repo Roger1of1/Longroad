@@ -361,8 +361,8 @@ enum ScreenshotTour {
             name: "home-scene-noAdvice", scenario: .homeNoAdvice, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.touchHintArguments
         ),
-        // A focus session (25 December 2026, D-UI-25): its words and "Remind me then" where the day's sentence stands, what runs in the
-        // key row's place, light and dark and on the smallest phone; and the sample walk, whose question is in the foot card.
+        // A focus session (25 December 2026, D-UI-25): its words and "Remind me then" where the day's sentence stands, what runs over the
+        // foot card's button, light and dark and on the smallest phone; and the sample walk, whose question is in the foot card.
         Stop(
             name: "home-scene-focus", scenario: .homeCalibrated, screen: "firstFocus", anchor: AccessibilityID.Focus.remindMe,
             arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
@@ -393,29 +393,20 @@ enum ScreenshotTour {
             name: "home-scene-largestText", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor, size: .ax5,
             arguments: LaunchScenario.sceneHomeArguments
         ),
-        // An answer standing (25 December 2026, D-UI-25): the first touch on a cell of the key row, held by the tour's still mode.
-        // Recovery on the steep rainy day, light and dark: the words, the pen line under them, the road's stronger line and the
-        // cell in blue. The person's answer on the smallest phone, where its sentence breaks after the first clause and the words
-        // come nearest his head; Energy's at the largest text size, where the cells are marks alone and the words scroll. And Home
-        // as on a new phone, with the line that says it can be touched.
-        Stop(
-            name: "home-scene-answerRecovery", scenario: .homeSteepRain, taps: [AccessibilityID.Scene.keyCell("hill")],
-            tapRoot: LaunchScenario.sceneSettledAnchor, anchor: AccessibilityID.Scene.answer,
-            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
-        ),
-        Stop(
-            name: "home-scene-answerYou-small", scenario: .homeOldTimer, taps: [AccessibilityID.Scene.keyCell("you")],
-            tapRoot: LaunchScenario.sceneSettledAnchor, anchor: AccessibilityID.Scene.answer,
-            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
-        ),
-        Stop(
-            name: "home-scene-answerEnergy-largestText", scenario: .homeCalibrated, taps: [AccessibilityID.Scene.keyCell("sky")],
-            tapRoot: LaunchScenario.sceneSettledAnchor, anchor: AccessibilityID.Scene.answer, size: .ax5,
-            arguments: LaunchScenario.sceneHomeArguments, englishOnly: true
-        ),
+        // Home as on a new phone (25 December 2026, D-UI-29): under the grabber the line that says what can be touched, by day, at night in
+        // the ground's chalk, and on the smallest phone on the steepest road, where its words come nearest the line and the foot card.
         Stop(
             name: "home-scene-hint", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,
             arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.touchHintArguments, englishOnly: true
+        ),
+        Stop(
+            name: "home-scene-hintNight", scenario: .homeCalibrated, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.touchHintArguments + ["-DVClock", "2026-10-15T22:00:00"],
+            englishOnly: true
+        ),
+        Stop(
+            name: "home-scene-hint-small", scenario: .homeSteepRain, anchor: LaunchScenario.sceneSettledAnchor,
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.touchHintArguments + LaunchScenario.smallestPhoneLayout
         ),
         Stop(
             // The first run in a build with WHOOP: the sample day with the history's thin rule under the sentence (until 25 December 2026
@@ -440,48 +431,36 @@ enum ScreenshotTour {
         ),
     ]
 
-    /// The sample day (D-UI-25, 25 December 2026) as the build new people get draws it (`LaunchScenario.sampleHomeArguments`): the first
-    /// screen of a fresh install as it opens and with the other two days touched, on the smallest phone and at the largest text size
-    /// (the choices one under the other); the page before Apple's sheet; Home after "Look around first"; Home while the person's own day is
-    /// on its way, with the longest sentence and with the link under it; what that link opens; Details over the sample; and "How it works" from
-    /// Settings. The words over the picture and the marks of the choices are what to look at; the picture is the day's own at 10:30.
+    /// The sample day (D-UI-25 and D-UI-29, 25 December 2026) as the build new people get draws it (`LaunchScenario.sampleHomeArguments`):
+    /// the first screen of a fresh install with the line that says what can be touched, on the smallest phone and at the largest text size;
+    /// the page before Apple's sheet; Home after "Look around first"; Home while the person's own day is on its way, with the longest
+    /// sentence and with the link under it; what that link opens; Details over the sample; and "How it works" from Settings, as it opens and
+    /// with two of its three days taken. The words over the picture are what to look at; the picture is the day's own at 10:30.
     private static let sampleStops: [Stop] = [
         Stop(
-            name: "sample-first", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround, arguments: LaunchScenario.sampleHomeArguments,
-            alsoDark: true
+            name: "sample-first", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround,
+            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.touchHintArguments, alsoDark: true
         ),
         Stop(
             name: "sample-first-small", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround,
-            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.smallestPhoneLayout, englishOnly: true
+            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.touchHintArguments + LaunchScenario.smallestPhoneLayout
         ),
         Stop(
             name: "sample-first-largestText", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround, size: .ax5,
-            arguments: LaunchScenario.sampleHomeArguments, englishOnly: true
-        ),
-        Stop(
-            name: "sample-usual", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround,
-            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.sampleDayArguments("usual"), englishOnly: true
-        ),
-        Stop(
-            name: "sample-wornOut", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround,
-            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.sampleDayArguments("wornOut")
-        ),
-        Stop(
-            name: "sample-wornOut-small", scenario: .fresh, anchor: AccessibilityID.Sample.lookAround,
-            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.sampleDayArguments("wornOut") + LaunchScenario.smallestPhoneLayout,
-            englishOnly: true
+            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.touchHintArguments, englishOnly: true
         ),
         Stop(
             name: "sample-useMyData", scenario: .fresh, screen: "onboarding", step: "health", anchor: AccessibilityID.Onboarding.healthContinue,
             arguments: LaunchScenario.sampleHomeArguments, alsoDark: true
         ),
         Stop(
-            name: "sample-looking", scenario: .homeLookingAround, anchor: AccessibilityID.Scene.keyRow,
+            name: "sample-looking", scenario: .homeLookingAround, anchor: AccessibilityID.Sample.useMyData,
             arguments: LaunchScenario.sampleHomeArguments, alsoDark: true
         ),
         Stop(
-            name: "sample-looking-small", scenario: .homeLookingAround, anchor: AccessibilityID.Scene.keyRow,
-            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.smallestPhoneLayout, englishOnly: true
+            name: "sample-looking-small", scenario: .homeLookingAround, anchor: AccessibilityID.Sample.useMyData,
+            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.touchHintArguments + LaunchScenario.smallestPhoneLayout,
+            englishOnly: true
         ),
         Stop(
             name: "sample-waiting", scenario: .homeFirstRun, anchor: AccessibilityID.Sample.status,
@@ -502,12 +481,27 @@ enum ScreenshotTour {
         ),
         Stop(
             name: "sample-details", scenario: .homeLookingAround, taps: [AccessibilityID.Scene.notebookButton],
-            tapRoot: AccessibilityID.Scene.keyRow, anchor: AccessibilityID.Sample.detailsStamp,
+            tapRoot: AccessibilityID.Sample.useMyData, anchor: AccessibilityID.Sample.detailsStamp,
             arguments: LaunchScenario.sampleHomeArguments, englishOnly: true
         ),
         Stop(
             name: "sample-howItWorks", scenario: .homeCalibrated, screen: "howItWorks", anchor: AccessibilityID.Sample.close,
             arguments: LaunchScenario.sampleHomeArguments
+        ),
+        Stop(
+            name: "sample-howItWorks-usual", scenario: .homeCalibrated, screen: "howItWorks", taps: [AccessibilityID.Sample.choice("usual")],
+            tapRoot: AccessibilityID.Sample.close, anchor: AccessibilityID.Sample.close, arguments: LaunchScenario.sampleHomeArguments,
+            englishOnly: true
+        ),
+        Stop(
+            name: "sample-howItWorks-wornOut", scenario: .homeCalibrated, screen: "howItWorks",
+            taps: [AccessibilityID.Sample.choice("wornOut")], tapRoot: AccessibilityID.Sample.close, anchor: AccessibilityID.Sample.close,
+            arguments: LaunchScenario.sampleHomeArguments
+        ),
+        Stop(
+            name: "sample-howItWorks-wornOut-small", scenario: .homeCalibrated, screen: "howItWorks",
+            taps: [AccessibilityID.Sample.choice("wornOut")], tapRoot: AccessibilityID.Sample.close, anchor: AccessibilityID.Sample.close,
+            arguments: LaunchScenario.sampleHomeArguments + LaunchScenario.smallestPhoneLayout, englishOnly: true
         ),
     ]
 

@@ -157,7 +157,6 @@ struct StoredNameGuardTests {
     static let notStored: [String: String] = [
         "settings.rhythm.stepperKey": "an accessibility identifier for the UI tests",
         "scene.figureReach.": "an accessibility identifier for the UI tests",
-        "scene.keyRow": "an accessibility identifier for the UI tests",
         "lab.": "an accessibility identifier for the UI tests",
         "Longroad-": "the start of a backup file's name on the share sheet; no reader goes by a file's name",
         "export.disclaimer": "a copy key in a wellness export's notes; the export's own schema covers the file",

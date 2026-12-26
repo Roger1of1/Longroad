@@ -30,7 +30,7 @@ public enum WidgetCoreConstants {
     public static let answerQueryName = "answer"
 
     /// The app, opened while the widget's answer stands (25 December 2026, D-UI-25): the same screen, and what the line at rest was
-    /// about in the query, `longroad://scene?answer=recovery`, so that Home goes on from there (`AppLink`). nil, the plain link: the
+    /// about in the query, `longroad://scene?answer=recovery`, so that its page opens there (`AppLink`). nil, the plain link: the
     /// line at rest, and the day's sentence, which is Home's headline with its number behind it.
     public static func sceneURL(answering part: WidgetFacts.Part?) -> URL? {
         guard let part else { return sceneURL }

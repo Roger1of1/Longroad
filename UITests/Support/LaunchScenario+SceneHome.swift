@@ -9,7 +9,7 @@ extension LaunchScenario {
     static let sceneHomeArguments = ["-DVHome", "scene"]
 
     /// DEBUG's marks for the scene Home's tests (`DebugLaunchScreen.marksScene`): where the figure's frames reach, where the three
-    /// parts of the picture answer a touch, and where the Notebook's handle takes its own, as invisible elements
+    /// parts of the picture open their pages at a touch, and where the Notebook's handle takes its own, as invisible elements
     /// (`AccessibilityID.Scene.figureReach`; `.skyPiece`, `.hill`, `.figure`; `.handleMark`). Not for the audits or the screenshots:
     /// the marks are not for VoiceOver.
     static let sceneMarksArguments = ["-DVSceneMarks", "YES"]
@@ -18,12 +18,15 @@ extension LaunchScenario {
     /// 25 December 2026). Without it a test's Home starts with that line learned.
     static let touchHintArguments = ["-DVTouchHint", "YES"]
 
+    /// Hands `link` to Home once it is read, as the system hands over a widget's (`DebugLaunchScreen.link`).
+    static func linkArguments(_ link: String) -> [String] { ["-DVLink", link] }
+
     /// What the scene Home's tests and stops wait for: the day's verdict (`AccessibilityID.Scene.dayVerdict`), there only once a
     /// settled picture is in (every sample day the tests use has one), never on the first run. Until 28 November 2026 they waited
     /// for the why line under the verdict (`Scene.summary`), which Roger removed (the UI text audit's L1), then until 1 December
-    /// 2026 for the Recovery note, there once the readouts were read; the notes left the scene Home that day (D-UI-23). Since
-    /// 25 December 2026 (D-UI-25) the key row's cells are there once the readouts are read (`AccessibilityID.Scene.keyCell`): a test
-    /// that touches a part waits for them (`HomeAnswersTests`).
+    /// 2026 for the Recovery note, there once the readouts were read; the notes left the scene Home that day (D-UI-23). What a part of the
+    /// picture opens is there once the readouts are read: a test that touches one waits for its mark (`sceneMarksArguments`;
+    /// `HomeTouchTests`).
     static let sceneSettledAnchor = AccessibilityID.Scene.dayVerdict
 
     /// This scenario with the scene Home.

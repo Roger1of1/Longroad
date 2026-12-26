@@ -9,32 +9,66 @@ Lane `claude/coast-home`, cut from `claude/coast-and-pages` at `b00c31c3` on 25 
 
 The owner, 25 December 2026, 19:16 in Seattle: "主页那个 rested usual workout 这几个按键不需要，就是主页要保持清晰，像原来的一样，只是说你点进那些解释要易读一点". The
 scene Home (the Internal, Beta and Debug builds) is again the date, the day's sentence, the picture, the grabber and two buttons, as it
-was at `e3243a37`; one touch on the road, the sky or the person opens the page that explains it.
+was at `e3243a37`; one touch on the road, the sky or the person opens the page that explains it. The public build's classic Home, the example, the widgets and the Lock Screen
+are as they were.
 
-1. Home itself: the foot card without the row of cells, nothing under the headline, a touch opens the page, one quiet caption under the
-   grabber until the picture has been touched once.
-2. The sample day: one day, no choices on the first screen and on Home; its pages open from the first screen too.
-3. What nothing uses any more goes, with its strings and tests.
-4. The widget's link opens the part's page.
-5. VoiceOver's three actions on the picture; the UI tests of the new behaviour.
-6. The papers that told of cells, of a second touch or of three choices.
+What stands on Home, in every state:
+
+| state | at the top | under the grabber | foot card | a touch on the picture |
+| --- | --- | --- | --- | --- |
+| first screen of a fresh install | stamp; "One picture of how your body is doing" and its line | no grabber; the line "Tap the road, the sky or the person" alone, 16.5 pt | "Use my data", "Look around first" | opens that page of the sample, stamped; closed, back here |
+| Home before Health was asked for | stamp, Details, Settings; the sample day's own sentence | the line, 14 pt, until the first touch | "Use my data" alone, the card's whole width | the sample's pages |
+| Home while the own day is on its way | stamp, Details, Settings; the status sentence with its rule or link | the same | Home's two buttons | the sample's pages |
+| the own Home | date, Details, Settings; the day's sentence (on a day without one, the person's) | the line, 14 pt, until the first touch, one day at most | Home's two buttons | opens that page |
+| a focus session | the session's words, "Then walk 10 min", "Remind me then" | no line | the session's row over the buttons | opens that page |
+| "How it works", from Settings | stamp; "One picture …", then what the taken day means | nothing | Rested, Usual, Worn out over "Close" | on the person: the next day; no page |
 
 ## State
 
-- Done: nothing yet; this note.
-- Next: 1, Home itself.
-- Open: nothing yet.
+- Done: Home; the sample day; the key row and the answers gone with their words and tests; the widget's link; VoiceOver's actions; the UI tests.
+- Next: the papers that tell of cells, of a second touch or of three choices; then `SceneHighlight`, last.
+- Open: nothing that needs the owner.
 
 ## Decisions
 
-Anything chosen here that the plan does not say.
+Chosen here, where the plan does not say:
+
+1. **The line's place.** `SceneNotebookHandle` centres the grabber and the line in the band between the road's low end and the foot card, with 15 pt of air over and under them. The ground
+   line runs from edge to edge, so on a hill it comes down to one end of a long line of words: the line stands only where all of it lies on the grass beside the road (`roadDepth`, 0.21 of the
+   child's height under the ground line, which is the coast's path with the rough edge of its grass). Else it is left out: from about the first accessibility text size on, on steep
+   roads. It never lies over the person or the foot card, on any phone, hill and text size (`SceneNotebookHandleTests`).
+2. **Its size** is the lead's (16.5 pt) where it stands alone on the first screen and 14 pt under the grabber: two of three first-time readers nearly missed the small one there. Its ink is
+   the ground zone's first (`inkWords(ink, .ground, plan)`, the one place the scene lane's change reaches it by): the second falls under 4.5:1 at nightfall.
+3. **When it goes:** 0.6 s after the first touch, once the page covers it, so that nothing moves under the finger. It is not there under VoiceOver (which has the actions), in a
+   focus session, and in "How it works". The own Home's one day counts from the first day the line is really drawn.
+4. **A touch has no tick.** The page that rises is the answer. The empty sky, the headline and a part without a page (the person, with body age off) do nothing.
+5. **The words of the line are part of the road:** a finger on them opens Recovery, not Details. The grabber's own target ends where they begin.
+6. **"Use my data" alone, and "Close" alone, take the card's whole width.**
+7. **The widget's link** (`longroad://scene?answer=person|recovery|energy`; the link names a part of the picture and nothing finer, so the line about a walk, the day's own sentence,
+   opens plain Home) opens the part's page 0.6 s after Home is free: its readings read, no other sheet up. A person who opens something else first is not interrupted; a part without a page leaves Home as it is; a sample day drops
+   the link. `-DVLink` (DEBUG only) hands a link over at launch, so that a UI test can follow it; `tools/check-release-harness.sh` looks for it.
+8. **VoiceOver's actions** sit on the picture's one element, handed to `SceneView` through the environment (`ScenePictureActions`; two lines in `SceneView.swift`, which is the scene lane's file): an
+   action on a view beside that element would not reach it. Nil everywhere but on the scene Home.
+9. **`-DVSampleDay`** is gone: the first screen has one day, and the tour takes the others in "How it works".
 
 ## Checks
 
 | check | result |
 | --- | --- |
-| none yet | |
+| `strings.py check` | passed |
+| unit tests: 184 in 36 suites (the handle, the touch map and touch, the hint, the sample's plan and days, one name, the layout, the sketch, the text column, the straight hill, the words, stored names, Dynamic Type, every guard) | passed (Linux) |
+| type-check of the app in Debug, Release, Internal and Beta, and of the widget in all four | 0 errors, 0 warnings |
+| type-check of the UI tests | only the nine known errors of the Linux stubs (`NSPredicate(format:)`, `NSNumber`, `executionTimeAllowance`) |
+| `stub-guard.py` | 0 findings |
+
+The UI tests have never run: there is no simulator on Linux.
 
 ## For the Mac round and the phone
 
-Nothing yet.
+- UI tests that are new or rewritten: `HomeTouchTests` (was `HomeAnswersTests`), `SampleDayTests`, `HomeTests.testSceneWordsNeverCoverTheFigure`,
+  `FocusSessionTests.testAFirstSessionOnTheSceneHome`, `AccessibilityAuditTests.testHomeSceneTouchLine`, `testSampleFirstScreen`, `testSampleFirstScreenDark`, `testSampleLookingAround`, `testHowItWorks`.
+- The tour's pictures: `home-scene-hint`, `home-scene-hintNight`, `home-scene-hint-small` (is the line whole, on the grass, off the road and the person?), `sample-first`, `sample-first-small`,
+  `sample-looking`, `sample-looking-small`, `sample-howItWorks` with its two other days; and any `home-scene-*` beside its picture at `e3243a37`, which it should be again.
+- On the phone, `docs/field-validation.md` item 84. What only a finger can tell: whether the page that rises on a single touch feels at once; whether a pull up that begins on the road still opens
+  Details; whether VoiceOver offers the picture's three actions and comes back to the picture when a page closes.
+- The widget's second tap: the page should come up by itself half a second after Home, also when the app was not running.

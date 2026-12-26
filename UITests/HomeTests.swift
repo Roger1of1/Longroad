@@ -191,7 +191,7 @@ final class HomeTests: XCTestCase {
     /// The scene Home (product v3, `-DVHome scene`): the picture, the day's verdict on it and nothing under the verdict; the header's
     /// Notebook and Settings buttons; the actions strip at the foot. Since 1 December 2026 no notes stand on the picture (Roger: they
     /// covered the figure; D-UI-23): the readings are the Notebook's Today cards, and the header's button is the way to them. What a
-    /// touch on the picture and on the key row does (D-UI-25, 25 December 2026) is `HomeAnswersTests`'.
+    /// touch on the picture opens (D-UI-29, 25 December 2026) is `HomeTouchTests`'.
     @MainActor
     func testSceneHomeHasTheVerdictAndTheNotebook() {
         continueAfterFailure = false
@@ -225,7 +225,7 @@ final class HomeTests: XCTestCase {
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Sample.stamp, in: app).exists, "whose day this is")
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).exists, "the picture")
         XCTAssertFalse(AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app).exists, "no day's verdict before the first picture")
-        XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.keyRow, in: app).exists, "no reading that could be taken for one's own")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Sample.choice("rested"), in: app).exists, "one day, and nothing to choose")
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.exampleLink, in: app).exists, "the picture is the example")
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.startFocusButton, in: app).isHittable, "the actions strip is at the foot")
         AppLaunch.element(AccessibilityID.Scene.notebookButton, in: app).tap()
@@ -245,11 +245,11 @@ final class HomeTests: XCTestCase {
     /// for rounding; with the column in its scroll view, the scroll view ends above the figure. The column is measured on its
     /// first frame and moves into the scroll view on the next, so each case lets the page settle before it measures.
     ///
-    /// Then the same with each part's answer standing (D-UI-25, 25 December 2026): an answer takes the verdict's place with a line
-    /// under it, and is often the longer of the two.
+    /// With the line that says the picture can be touched (`-DVTouchHint YES`; D-UI-29, 25 December 2026), which stands under his feet:
+    /// it keeps off him too, and over the foot card.
     @MainActor
     func testSceneWordsNeverCoverTheFigure() {
-        let marks: [String] = LaunchScenario.sceneMarksArguments
+        let marks: [String] = LaunchScenario.sceneMarksArguments + LaunchScenario.touchHintArguments
         var small: LaunchScenario = LaunchScenario(.homeSteepRain).sceneHome()
         small.extraArguments += LaunchScenario.smallestPhoneLayout + marks
         let largestSize: String = LaunchScenario.ContentSize.accessibility5
@@ -277,15 +277,14 @@ final class HomeTests: XCTestCase {
             let app = AppLaunch.launch(one.scenario)
             XCTAssertTrue(AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app).waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the day's verdict")
             let zones: [CGRect] = AppLaunch.figureZones(in: app, one.name)
-            AppLaunch.expectWords(offTheFigure: zones, one.name, in: app)
-            for part in ["sky", "hill", "you"] {
-                let cell = AppLaunch.element(AccessibilityID.Scene.keyCell(part), in: app)
-                XCTAssertTrue(cell.waitForExistence(timeout: AppLaunch.timeout), "\(one.name): the key row's cell \(part)")
-                cell.tap()
-                let answer = AppLaunch.element(AccessibilityID.Scene.answer, in: app)
-                XCTAssertTrue(answer.waitForExistence(timeout: AppLaunch.timeout), "\(one.name): \(part) answers")
-                AppLaunch.settle()
-                AppLaunch.expectWords(offTheFigure: zones, "\(one.name), \(part) answering", in: app)
+            AppLaunch.expectWords([AccessibilityID.Scene.chromeLine, AccessibilityID.Scene.touchCaption], offTheFigure: zones, one.name, in: app)
+            // At the default text size the line has the room on every screen (`SceneNotebookHandleTests`); at the largest it is left out.
+            let line = AppLaunch.element(AccessibilityID.Scene.touchCaption, in: app)
+            let isLargest: Bool = one.scenario.contentSize == largestSize
+            XCTAssertEqual(line.exists, !isLargest, "\(one.name): the line that says what can be touched")
+            if line.exists {
+                let foot: CGRect = AppLaunch.element(AccessibilityID.Scene.bottomLinks, in: app).frame
+                XCTAssertLessThan(line.frame.maxY, foot.minY, "\(one.name): the line at \(line.frame) over the foot card")
             }
             app.terminate()
         }

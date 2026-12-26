@@ -5,7 +5,8 @@ import Testing
 
 /// What a touch on the scene Home's picture lands on (`SceneTouchMap`, 25 December 2026, D-UI-25): the order of the targets and
 /// their size, on the four slopes, on every phone from 320 x 568 (Display Zoom) to 440 x 956 pt, for the three bodies, along the
-/// whole road, walking and seated, over a foot card with its key row; and the picture's answer staying clear of the figure.
+/// whole road, walking and seated, over a foot card with its two buttons and one with a focus session's row over them; and the
+/// picture's answer staying clear of the figure.
 @Suite("Scene touch map")
 struct SceneTouchMapTests {
 
@@ -16,13 +17,15 @@ struct SceneTouchMapTests {
     ]
     /// The child, the grown-up and the older man (`FigureBodyFit.measured`), and their name in `FigureReach`.
     static let bodies: [(ratio: Double, id: String?)] = [(1, nil), (1.189, "middle"), (0.992, "old")]
-    /// What the key row adds to the foot's card: its 52 pt and the rule under it.
-    static let keyRow: CGFloat = 53
+    /// What a focus session's row adds to the foot's card: its 52 pt and the rule under it.
+    static let sessionRow: CGFloat = 53
 
     struct Case {
         let name: String
         let size: CGSize
         let footTop: CGFloat
+        /// The line under the grabber, where it stands.
+        let caption: CGRect?
         let geometry: SceneGeometry
         let map: SceneTouchMap
     }
@@ -37,7 +40,7 @@ struct SceneTouchMapTests {
 
     private static func make(
         _ screen: (size: CGSize, inset: CGFloat), _ slope: SlopeTier, u: Double, body: (ratio: Double, id: String?),
-        posture: Posture = .walking, weather: Weather? = .clear, row: CGFloat = keyRow
+        posture: Posture = .walking, weather: Weather? = .clear, row: CGFloat = 0
     ) -> Case {
         let geometry = SceneGeometry(
             size: screen.size, parameters: parameters(slope, u: u, posture, weather),
@@ -46,24 +49,28 @@ struct SceneTouchMapTests {
         )
         let nominal: Double = SceneLayoutMetrics.FullScreen.footTop(height: Double(screen.size.height), bottomInset: Double(screen.inset))
         let footTop = CGFloat(nominal) - row
+        // The line under the grabber stands until the picture has been touched once, but never while a session runs.
         let placed = SceneNotebookHandle.place(
-            bandTop: SceneNotebookHandle.bandTop(geometry: geometry), footTop: footTop, width: screen.size.width
+            geometry: geometry, footTop: footTop, caption: row == 0 ? SceneNotebookHandleTests.caption : nil
         )
         return Case(
-            name: "\(screen.size) \(slope) u = \(u) body \(body.id ?? "child") \(posture)", size: screen.size, footTop: footTop,
-            geometry: geometry, map: SceneTouchMap(geometry: geometry, grabber: placed?.target ?? .zero, footTop: footTop)
+            name: "\(screen.size) \(slope) u = \(u) body \(body.id ?? "child") \(posture) row \(row)", size: screen.size,
+            footTop: footTop, caption: placed?.caption, geometry: geometry,
+            map: SceneTouchMap(geometry: geometry, grabber: placed?.grabber?.target ?? .zero, footTop: footTop)
         )
     }
 
-    /// Every screen, slope, body, place on the road (tenths) and posture group.
-    private static func everyCase(row: CGFloat = keyRow) -> [Case] {
+    /// Every screen, slope, body, place on the road (tenths) and posture group, without a session and with one.
+    private static func everyCase() -> [Case] {
         var cases: [Case] = []
-        for screen in screens {
-            for slope in SlopeTier.allCases {
-                for body in bodies {
-                    for step in 0...10 {
-                        for posture in [Posture.walking, .resting] {
-                            cases.append(make(screen, slope, u: Double(step) / 10, body: body, posture: posture, row: row))
+        for row in [0, sessionRow] {
+            for screen in screens {
+                for slope in SlopeTier.allCases {
+                    for body in bodies {
+                        for step in 0...10 {
+                            for posture in [Posture.walking, .resting] {
+                                cases.append(make(screen, slope, u: Double(step) / 10, body: body, posture: posture, row: row))
+                            }
                         }
                     }
                 }
@@ -99,6 +106,21 @@ struct SceneTouchMapTests {
                 }
             }
             #expect(each.map.target(at: CGPoint(x: grabber.minX - 1, y: grabber.maxY - 1)) == .part(.hill), "\(each.name)")
+        }
+    }
+
+    @Test("A finger on the line under the grabber means the road it lies on, on every one of its words, and never the Notebook")
+    func theWordsAreTheRoads() throws {
+        for each in Self.everyCase() where each.footTop > 0 {
+            guard let line = each.caption else {
+                #expect(each.name.hasSuffix("row \(Self.sessionRow)"), "\(each.name): no line")
+                continue
+            }
+            for x in stride(from: line.minX, through: line.maxX, by: 6) {
+                for y in [line.minY, line.midY, line.maxY] {
+                    #expect(each.map.target(at: CGPoint(x: x, y: y)) == .part(.hill), "\(each.name) at \(x), \(y)")
+                }
+            }
         }
     }
 

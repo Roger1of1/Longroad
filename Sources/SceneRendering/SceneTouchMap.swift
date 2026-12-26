@@ -9,10 +9,10 @@ import SceneEngine
 /// In this order, so that a place two targets share belongs to the first:
 /// - **the person**: the standing figure's rect and every place his frames reach in his posture (`SceneGeometry.figureZones`),
 ///   so that a hand, a cane or a foot under the line is his and not the hill's;
-/// - **the grabber**: its own target (`SceneNotebookHandle.Placed.target`), which the host's button draws over the layer;
-/// - **the hill**: from half a target above the ground line (`overTheLine`) down to the foot's card, across the whole picture. The
-///   line is the road, and a finger aimed at a line lands on both sides of it. Where the card stands high (a large text size), the
-///   hill still answers for a target's height above the card;
+/// - **the grabber**: its own target (`SceneNotebookHandle.Grabber.target`), which the host's button draws over the layer;
+/// - **the hill**: from half a target above the ground line (`overTheLine`) down to the foot's card, across the whole picture and the
+///   words under the grabber. The line is the road, and a finger aimed at a line lands on both sides of it. Where the card stands high
+///   (a large text size), the hill still answers for a target's height above the card;
 /// - **the sky**: the piece's rect; none for a sky without a piece.
 ///
 /// Each is at least `least` points wide and high.

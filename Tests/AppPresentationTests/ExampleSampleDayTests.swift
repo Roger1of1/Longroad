@@ -257,8 +257,8 @@ struct ExampleSampleDayTests {
         ],
     ]
 
-    @Test("What a touch says on each sample day, word for word, from the same readings its pages have: no part of the three waits or has nothing to say")
-    func touchAnswers() async throws {
+    @Test("What the sky, the hill and the person say on each sample day, word for word, from the same readings its pages have: no part of the three waits or has nothing to say")
+    func whatEachPartSays() async throws {
         let calendar = try ExampleHomeTests.calendar()
         for story in Self.stories {
             let (home, drawn, readouts) = try await Self.load(story)
@@ -272,7 +272,7 @@ struct ExampleSampleDayTests {
             let energy = try #require(readouts.energy(drawn: drawn, at: home.now))
             let slope = try #require(readouts.slope(drawn: drawn, firstRun: false, hrv: nil))
             let age = try #require(readouts.figureAge(drawn: drawn))
-            // As Home puts them together (`HomeFrame.answer`, `HomeFrame.dayAdvice`, `HomeReadouts.make`).
+            // As Home puts them together (`HomeFrame.answer`, `HomeReadouts.make`).
             let answers: [SceneAnswer] = [
                 SceneAnswer.sky(sky, spirit: energy, at: home.now, calendar: calendar),
                 SceneAnswer.hill(slope, percent: readouts.recoveryPercent(drawn: drawn)),

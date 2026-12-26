@@ -6,13 +6,13 @@ import SwiftUI
 import VitalsCore
 
 /// The foot card's row while a focus session runs (D-UI-25, 25 December 2026; the plan's 3.10 j): what runs and since when, in two
-/// lines as in a cell of the key row, and beside them the shape that fills (`SessionProgressShape`). It stands in the key row's place
-/// at the key row's height, so nothing moves when a session starts or ends, and nothing stands over the picture. How long the
-/// stretch lasts and what comes after it is the headline's to say (`SceneSessionWords`).
+/// lines, and beside them the shape that fills (`SessionProgressShape`). The buttons under it stay where they are when a session starts or
+/// ends, and nothing stands over the picture. How long the stretch lasts and what comes after it is the headline's to say
+/// (`SceneSessionWords`).
 ///
 /// - **On a walk** the row first asks how the stretch before it felt: the question over the five faces, 30 pt more, until one is
 ///   tapped or the walk ends. What was tapped then stands in the second line for the rest of the walk.
-/// - **At the accessibility text sizes** the shape stands alone, as the key row's pieces do; the headline has the words.
+/// - **At the accessibility text sizes** the shape stands alone; the headline has the words.
 struct SceneSessionRow: View {
     let panel: FocusPanelState
     /// Home's moment (`HomeReadouts.now`).
@@ -31,6 +31,8 @@ struct SceneSessionRow: View {
     private static let inset: CGFloat = 6
     /// Between the words and the shape.
     private static let gap: CGFloat = 12
+    /// How far the words may shrink before they would be cut off.
+    private static let smallestWords: CGFloat = 0.7
 
     var body: some View {
         row
@@ -64,7 +66,7 @@ struct SceneSessionRow: View {
         .padding(.horizontal, Self.inset)
     }
 
-    /// "Focusing" and "Since 9:40 AM", in the type of the key row's cells.
+    /// "Focusing" and "Since 9:40 AM".
     private var words: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(verbatim: panel.progress.title(language))
@@ -75,7 +77,7 @@ struct SceneSessionRow: View {
                 .foregroundStyle(NotebookColor.ink.color)
         }
         .lineLimit(1)
-        .minimumScaleFactor(SceneKeyRowFit.smallestScale)
+        .minimumScaleFactor(Self.smallestWords)
         .accessibilityElement(children: .combine)
     }
 
