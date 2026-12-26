@@ -55,7 +55,7 @@ struct NightBarsCard: View {
     }
 }
 
-/// "- - Your usual", at the end of the card's name.
+/// "- - Normal for you", at the end of the card's name.
 private struct UsualNightKey: View {
     var body: some View {
         HStack(alignment: .center, spacing: 6) {
