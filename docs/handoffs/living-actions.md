@@ -1,9 +1,14 @@
+READY FOR LEAD: stage 1, spent $1.60
+
 # Living actions: hand-over note (lane `claude/living-actions`)
 
 ## State
 
-- **Done:** stage 0. Keys, tools and the free pieces (`middle-stop`, `middle-stand-blink`, `middle-start`, `child-stretch`). Spent $0.00.
-- **Next:** stage 1, the wave on the way, child first (at most $2.00).
-- **Open:** nothing.
+- **Done:** stage 0 (keys, tools, free pieces `middle-stop`, `middle-stand-blink`, `middle-start`, `child-stretch`) and stage 1 (`child-wave-walk`, `middle-wave-walk`, `old-wave-walk`, W to W, 3.0 s each). Four clips, one of them refused. $1.60 of the stage's 2.00 dollars.
+- **Look first:** `docs/specs/ui-mocks/living-actions-2026-12-26/look/*-wave-walk-true.mp4`, then `-large.mp4` and the sheets.
+- **For the lead to judge:** the child and the grown-up laugh with an open mouth that stays open (asked: a closed smile; it does not read as talking). If it is refused, the heads need one more take each, 0.40 dollars each.
+- **For the engine:** first and last frame of a pack are the neighbour's first picture; play frames 0 to N − 2. `footTravelPxPerFrame` in each `build.json`.
+- **Next:** stage 2 (rows 2 to 5 of the plan's table) only when the lead sends the go.
+- **Open:** not tried through the bake (binary alpha, palette), not seen on a phone.
 
-The record, the ledger and the method: `docs/specs/ui-mocks/living-actions-2026-12-26/README.md`.
+The record, the ledger, the method and what is weak: `docs/specs/ui-mocks/living-actions-2026-12-26/README.md`.
