@@ -25,10 +25,23 @@ What stands on Home, in every state:
 
 ## State
 
-- Done: all six steps of the brief except the last removal below. Home; the sample day; the key row, the answers and their words and tests gone; the widget's link; VoiceOver's
-  actions; the UI tests; the papers.
-- Next: `SceneHighlight` and the picture's marks (`SceneSkyMark`, `SceneRoadMark`), which nothing uses any more, in commits of their own after the lead branch is merged.
+- Done: all six steps of the brief. Home; the sample day; the key row, the answers and their words and tests gone; the widget's link; VoiceOver's actions; the UI tests; the papers. Then, once
+  nothing used them any more, the picture's marks (`SceneSkyMark`, `SceneRoadMark`) and, last and in a commit of its own, `SceneHighlight`.
+- Next: nothing in this lane. The join is the lead's; what it has to watch is under "For the join".
 - Open: nothing that needs the owner.
+
+## For the join
+
+- **The catalogue.** Two keys were changed on two lanes: `scene.answer.hint` and `scene.answer.hint.noPerson`. This lane's are the plan's (8.1: 点一点路、天空或小人; the pages lane has 点一下…), and
+  `SceneTouchTests` holds them. `tools/strings.py merge` keeps the side it is merged into and names both keys on stderr.
+- **`WatercolorBackdrop.swift`.** The scene lane put `Parts` where the highlight's environment value stood; both edits are wanted (keep `Parts`, no `highlight`).
+- **SceneRendering's version** is still 3.41.0 here. `ScenePictureActions` (new, public), `SceneNotebookHandle`'s line under the grabber, and the end of `sceneHighlight` and the marks belong in the entry
+  of the version that joins the lanes; 3.39.0's entry says already that the last two went.
+- **Comments in the pages lane's files** that still tell of the key row or of the answer in the headline's place: `SceneAnswer.swift` (its first lines), `SceneLayoutMetrics.swift` ("the foot's card holds the key
+  row too, 53 pt of this room": a session's row does now, while it runs), `tools/watercolor-art/check_scene_picture.py`, and the comments of the `scene.answer.…` keys in the catalogue.
+- **`SceneDayAdvice.opening` and the `SceneTouch.Opening` it gives** have no user any more but the pages lane's test. `SceneDayAdvice.make` is the Steps page's.
+- **`SampleDayTests.expectPages`** finds a page by `Detail.sheet`, `Detail.close` and `Detail.page(…)`, and the stamp by its words in a text inside the sheet: a page's new header has to keep them.
+- **The shot list and the public test's texts** quote the pages lane's sentences, and Body age's as they were before it.
 
 ## Decisions
 

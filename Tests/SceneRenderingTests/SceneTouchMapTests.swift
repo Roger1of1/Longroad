@@ -6,7 +6,7 @@ import Testing
 /// What a touch on the scene Home's picture lands on (`SceneTouchMap`, 25 December 2026, D-UI-25): the order of the targets and
 /// their size, on the four slopes, on every phone from 320 x 568 (Display Zoom) to 440 x 956 pt, for the three bodies, along the
 /// whole road, walking and seated, over a foot card with its two buttons and one with a focus session's row over them; and the
-/// picture's answer staying clear of the figure.
+/// sky's piece standing clear of the figure.
 @Suite("Scene touch map")
 struct SceneTouchMapTests {
 
@@ -201,8 +201,9 @@ struct SceneTouchMapTests {
         }
     }
 
-    @Test("The sky's piece stays clear of him also while it answers (it stands a little larger)")
-    func theAnswerStaysClear() {
+    /// Until later on 25 December 2026 it stood a little larger while its answer did, and was held clear of him at that size.
+    @Test("The sky's piece stands whole on the screen and clear of him, so that a touch on the one never means the other")
+    func theSkysPieceIsClearOfHim() {
         for screen in Self.screens {
             for slope in SlopeTier.allCases {
                 for body in Self.bodies {
@@ -211,16 +212,10 @@ struct SceneTouchMapTests {
                             for posture in [Posture.walking, .resting] {
                                 let each = Self.make(screen, slope, u: Double(step) / 10, body: body, posture: posture, weather: weather)
                                 let rect: CGRect = each.geometry.skyRect
-                                let anchor: CGPoint = SceneHighlight.skyAnchor(rect, side: each.geometry.skyIsTrailing ? 1 : -1)
-                                let scale: CGFloat = SceneHighlight.skyScale
-                                let grown = CGRect(
-                                    x: anchor.x + (rect.minX - anchor.x) * scale, y: anchor.y + (rect.minY - anchor.y) * scale,
-                                    width: rect.width * scale, height: rect.height * scale
-                                )
                                 for zone in each.geometry.figureZones {
-                                    #expect(!grown.intersects(zone), "\(each.name) \(weather): \(grown) over \(zone)")
+                                    #expect(!rect.intersects(zone), "\(each.name) \(weather): \(rect) over \(zone)")
                                 }
-                                #expect(grown.minX >= 0 && grown.maxX <= screen.size.width, "\(each.name) \(weather): \(grown)")
+                                #expect(rect.minX >= 0 && rect.maxX <= screen.size.width, "\(each.name) \(weather): \(rect)")
                             }
                         }
                     }

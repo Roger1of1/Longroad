@@ -44,7 +44,7 @@ let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
 let pureSceneRendering = [
     "SceneDaylight.swift", "SceneRenderingConstants.swift", "SceneRenderingConstants+Daylight.swift",
     "SceneCanvas.swift", "SceneComposition.swift", "SceneGeometry.swift", "FigureReach.swift", "FigureReach+Measured.swift",
-    "SceneTextColumn.swift", "SceneTouchMap.swift", "SceneHighlight.swift",
+    "SceneTextColumn.swift", "SceneTouchMap.swift",
     "SceneRenderContext.swift", "SceneFocusTimer.swift", "SceneFocusTimer+Travel.swift", "SceneLayers.swift",
     "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift",
     "PlaceholderLayout.swift", "SceneLineBand.swift", "SceneLineInk.swift", "SceneLinePlaces.swift", "WatercolorSky.swift",

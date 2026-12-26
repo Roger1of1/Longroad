@@ -575,7 +575,8 @@ import SwiftUI
 /// 1.7 times as wide in its own colour, behind him, both over 0.18 s and at once under Reduce Motion (`SceneHighlight`). Which part a
 /// touch meets is pure (`SceneTouchMap`: him, the grabber, the hill, the sky, each at least 44 pt). The scene's own pieces also stand
 /// as small marks beside a word (`SceneSkyMark`, `SceneRoadMark`). Without a highlight nothing is drawn differently: only the scene
-/// Home asks for one, and Release is as in 3.38.0 (`release-poses` unchanged).
+/// Home asks for one, and Release is as in 3.38.0 (`release-poses` unchanged). The highlight and the marks went later the same day
+/// with Home's answers and its three cells (D-UI-29); only those had asked for them, so no other picture changed. The touch map stays.
 /// 3.40.0 (25 December 2026, D-UI-25): the Home Screen widgets' pictures leave a band along their top for one line of words
 /// (`SceneLineBand`: 10 to 28 of 170 pt on the small one, 10 to 30 on the medium one). The sky's piece moves under it and is drawn smaller and whole on either side: centre (0.82, 0.375) and size 0.135 on the
 /// small one ((0.84, 0.17) and 0.20 before, its rays over the corner; at (0.79, 0.37) and 0.165, this change's first numbers, the
