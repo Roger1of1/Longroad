@@ -15,18 +15,18 @@ struct OpenedLinksTests {
     func waitsAndIsFollowedOnce() throws {
         let links = OpenedLinks()
         #expect(links.take() == nil)
-        #expect(links.opened(try url("longroad://scene?answer=recovery")) == .answer(.hill))
-        #expect(links.waiting == .answer(.hill))
-        #expect(links.take() == .answer(.hill))
+        #expect(links.opened(try url("longroad://scene")) == .scene)
+        #expect(links.waiting == .scene)
+        #expect(links.take() == .scene)
         #expect(links.waiting == nil && links.take() == nil)
     }
 
-    @Test("The newer link takes the older one's place, and the same one can come again")
-    func theNewerOne() throws {
+    @Test("Two links are one waiting link, and the same one can come again")
+    func theSameAgain() throws {
         let links = OpenedLinks()
-        links.opened(try url("longroad://scene?answer=energy"))
         links.opened(try url("longroad://scene"))
-        #expect(links.take() == .scene)
+        links.opened(try url("longroad://scene"))
+        #expect(links.take() == .scene && links.take() == nil)
         links.opened(try url("longroad://scene"))
         #expect(links.take() == .scene)
     }
@@ -34,9 +34,9 @@ struct OpenedLinksTests {
     @Test("WHOOP's callback and a link nobody knows are told to the root and not kept; a waiting link stays")
     func nothingElseIsKept() throws {
         let links = OpenedLinks()
-        links.opened(try url("longroad://scene?answer=person"))
+        links.opened(try url("longroad://scene"))
         #expect(links.opened(try url("longroad://whoop/callback?code=abc&state=xyz")) == .whoopCallback)
         #expect(links.opened(try url("https://example.com/scene")) == .unknown)
-        #expect(links.take() == .answer(.you))
+        #expect(links.take() == .scene)
     }
 }

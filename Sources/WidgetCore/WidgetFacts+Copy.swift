@@ -8,7 +8,9 @@ extension WidgetFacts {
 
     /// What the widget is, in the add-widget gallery. With the build's still widget he does not move and does not answer
     /// (`DrawnFigureMotionSwitch.buildIsStill`), and its sentence does not say so.
-    public static let galleryDescription = LocalizedCopy(en: "He lives on your Home Screen. Tap him.", zhHans: "他住在你的主屏幕上。点点他。")
+    public static let galleryDescription = LocalizedCopy(
+        en: "Someone lives on your Home Screen. Tap to say hi.", zhHans: "你的主屏幕上住了个小人。点一下，打个招呼。"
+    )
     public static let stillGalleryDescription = LocalizedCopy(
         en: "Your recovery and energy in one picture.", zhHans: "恢复和精力，都在一幅画里。"
     )

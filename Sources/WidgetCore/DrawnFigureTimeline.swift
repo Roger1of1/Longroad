@@ -10,8 +10,10 @@ import Foundation
 /// ask. A timeline the widget has not drawn moving lately starts with one still second (`warmUp`). Pure arithmetic; `DrawnFigureLife` applies
 /// it. The public Release build's widget keeps its own policy (`SceneWidgetPlanner`).
 public enum DrawnFigureTimeline {
-    /// The longest a timeline lasts before the next one is asked for (plan 4.3): twelve a day and those of the touches, well inside
-    /// WidgetKit's budget of about 40 to 70. Three hours until 26 December 2026, when an entry did not change every quarter of an hour.
+    /// The longest a timeline lasts before the next one is asked for (plan 4.3). Most end sooner, when the parts of his day in them are over:
+    /// without a touch about 21 a day for the grown-up and the older man and 15 for the child (simulated, 26 December 2026), and those of
+    /// the touches and of the app come on top, in WidgetKit's budget of about 40 to 70. Where that is spent the system is late, and his day
+    /// goes on without it (`DrawnFigureNews`). Three hours until 26 December 2026, when an entry did not change every quarter of an hour.
     public static let renewal: TimeInterval = 2 * 3_600
     /// How soon a placeholder (no snapshot yet, the store not readable yet, the snapshot expired) asks again: the app may have written a
     /// snapshot meanwhile without the reload reaching this widget (the reload budget, a restart before the first unlock).
@@ -32,8 +34,7 @@ public enum DrawnFigureTimeline {
     }
 
     /// The start of each UTC day (where the timers' reference turns over, `DrawnFigureMinute.reference(for:)`) after `first` and no later than
-    /// `anchorDays` days after `last`: where a timeline adds a copy of the entry that stands there, so that no timer counts past a day and a
-    /// minute.
+    /// `anchorDays` days after `last`: where a timeline adds an entry with what he does then, so that no timer counts past a day and a minute.
     public static func anchorDates(after first: Date, last: Date) -> [Date] {
         func number(_ date: Date) -> Int { Int((date.timeIntervalSince1970 / day).rounded(.down)) }
         guard first <= last else { return [] }

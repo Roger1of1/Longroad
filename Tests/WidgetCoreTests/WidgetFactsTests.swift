@@ -108,6 +108,7 @@ struct WidgetFactsTests {
         let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let widget = try String(contentsOf: root.appendingPathComponent("Widget/DrawnFigure/TouchTestWidget.swift"), encoding: .utf8)
         #expect(widget.contains("figureAge: .old, figureAgeCause: .sleepLength"))
+        #expect(widget.contains("choice: .walking(.old)"), "the check has to find him walking at any hour")
         #expect(widget.contains("readout: DayReadout(night: NightHours(asleepHours: 5 + 50.0 / 60, usualHours: 7.6))"))
         let morning = Self.said(Self.picture(age: .old, cause: .sleepLength, readout: Self.readout()), morning: true)
         let answer: WidgetFacts.Words = try #require(morning.answer)
@@ -486,11 +487,11 @@ struct WidgetFactsTests {
         #expect(entry.spoken == nil && entry.parameters.projectedPosition == nil && entry.parameters.posture == .walking)
     }
 
-    @Test("The gallery says that he lives there and answers a touch, and only where he does")
+    @Test("The gallery says that someone lives there and answers a touch, and only where he does")
     func theGallerysSentence() {
         for (copy, lives) in [(WidgetFacts.galleryDescription, true), (WidgetFacts.stillGalleryDescription, false)] {
-            #expect(copy.en.contains("He lives") == lives && copy.zhHans.contains("他住") == lives)
-            #expect(copy.en.contains("Tap him") == lives && copy.zhHans.contains("点点他") == lives)
+            #expect(copy.en.contains("Someone lives") == lives && copy.zhHans.contains("住了个小人") == lives)
+            #expect(copy.en.contains("Tap to say hi") == lives && copy.zhHans.contains("打个招呼") == lives)
         }
     }
 }

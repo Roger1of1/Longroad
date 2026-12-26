@@ -105,18 +105,12 @@ final class HomeTouchTests: XCTestCase {
         }
     }
 
-    /// The widget's link names what the widget's line was about, and its page opens over Home (`longroad://scene?answer=…`); the plain link
-    /// opens Home and nothing more. The link reaches the app as the system would hand it over (`-DVLink`, `DebugLaunchScreen.link`).
+    /// The widget's link opens Home and nothing over it. It reaches the app as the system would hand it over (`-DVLink`, `DebugLaunchScreen.link`).
     @MainActor
-    func testTheWidgetsLinkOpensThePageOfItsLine() {
+    func testTheWidgetsLinkOpensHome() {
         continueAfterFailure = false
-        for (name, part) in [("person", Part.you), ("recovery", .hill), ("energy", .sky)] {
-            let app = Self.open(.homeCalibrated, arguments: LaunchScenario.linkArguments("longroad://scene?answer=" + name))
-            Self.expectPage(of: part, in: app)
-            app.terminate()
-        }
-        let plain = Self.open(.homeCalibrated, arguments: LaunchScenario.linkArguments("longroad://scene"))
-        Self.expectNoPage(in: plain, "a line that is about nothing on the picture")
+        let app = Self.open(.homeCalibrated, arguments: LaunchScenario.linkArguments("longroad://scene"))
+        Self.expectNoPage(in: app, "the widget's link")
     }
 
     // MARK: - Reaching and checking

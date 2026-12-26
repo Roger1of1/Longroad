@@ -103,10 +103,11 @@ struct DrawnFigurePicture {
     /// Whether a touch on him is answered: he moves, or will in a moment. Where he stands still for good, it opens the app.
     var answersTouches: Bool { still == nil || still == .startingUp }
 
-    /// How high he stands over the point he stands on, column by column, in the posture he is in for the most part of the minute
-    /// (`SceneTouchPlace`).
+    /// How high he comes over the point he stands on, column by column, in the highest of the postures he is in during the minute
+    /// (`SceneTouchPlace`): the strokes are drawn ahead, once for the whole entry, and may lie on him in none of them.
     var outline: [SceneTouchPlace.Column] {
-        guard let table = DrawnFigureTable.clips, let posture = minute.mostly, let tops = minute.clip(posture.action)?.tops else { return [] }
+        guard let table = DrawnFigureTable.clips else { return [] }
+        let tops: DrawnFigureClip.Tops = minute.tops
         let unit: Double = table.pxPerUnit
         return tops.heights.enumerated().map { index, height in
             let left: Int = tops.from + index * tops.column

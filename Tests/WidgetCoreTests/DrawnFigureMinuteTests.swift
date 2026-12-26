@@ -189,7 +189,9 @@ struct DrawnFigureMinuteTests {
         }
         #expect(made.sampledFonts.count == 6, "of each of the five clips one, and a shutter: \(made.sampledFonts)")
         #expect(made.doing(at: DrawnFigureMinute.date(tenths: made.begins)) == DrawnFigureAction(rawValue: "stop"))
-        #expect(made.mostly == .walk, "a touch finds him walking though he stands for some seconds")
+        let walks = try #require(Self.table.held(made.age, .walk)?.tops)
+        let stands = try #require(Self.table.held(made.age, .stand)?.tops)
+        #expect(made.tops == .highest([stands, walks]), "a touch finds him walking, or standing for some seconds")
         #expect(DrawnFigureMinute.text(at: 7) == "0:07" && DrawnFigureMinute.text(at: 42) == "0:42")
     }
 

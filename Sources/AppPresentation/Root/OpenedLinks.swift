@@ -20,7 +20,7 @@ public final class OpenedLinks {
     public func opened(_ url: URL) -> AppLink {
         let link: AppLink = AppLink.parse(url)
         switch link {
-        case .scene, .answer: waiting = link
+        case .scene: waiting = link
         case .whoopCallback, .unknown: break
         }
         return link

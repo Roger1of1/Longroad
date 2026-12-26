@@ -79,7 +79,7 @@ struct AppRootView: View {
     /// taken by `ASWebAuthenticationSession` inside its session (`AppLink`).
     private func opened(_ url: URL) {
         switch links.opened(url) {
-        case .scene, .answer:
+        case .scene:
             break
         case .whoopCallback:
             // 不记 URL：里面带授权码。

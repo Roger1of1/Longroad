@@ -2,8 +2,8 @@
 
 Forward this page to testers (plan: [plans/2026-11-03-testflight-pilot.md](../plans/2026-11-03-testflight-pilot.md)). English first, 中文在后面.
 
-Written on 3 November 2026 and rewritten on 25 December 2026 (UTC; the evening of 24 December in Seattle) for the Beta build with the clear first minute
-(D-UI-25). Send it with that build or a later one, never with 2258.2 or an earlier one: those still show the old names. The builds are listed in
+Written on 3 November 2026, rewritten on 25 December (UTC; the evening of 24 December in Seattle) and changed on 26 December 2026 for the Beta build whose Home
+and widget show the picture alone (D-UI-30, D-UI-31). Send it with that build or a later one, never with an earlier one: those show other words and buttons. The builds are listed in
 [builds.md](builds.md). Update "What to look at in this build" with each build that changes what testers see.
 
 ## English
@@ -27,8 +27,9 @@ picture means?
 
 **Every day (very little)**
 - Wear the watch to sleep as often as you can. Otherwise live as usual.
-- Look at the picture in the morning. Tap the road, the sky or the person when you want to know why.
-- When you feel like it, answer "How do you feel?". It helps the app learn your energy.
+- Look at the picture in the morning. In Longroad, tap the road, the sky or the person when you want to know why.
+- When you feel like it, tap the pencil under the picture and touch one of the five faces. The page Energy asks for your energy too, and that helps the app
+  learn it.
 - Something wrong, confusing or ugly: take a screenshot and send it with a sentence through TestFlight.
 
 **What the picture says**
@@ -36,27 +37,33 @@ picture means?
 - **The sky is your energy now,** an estimate from your sleep and the time of day. It is not the weather outside.
 - **The person is you after last night.** A better night than your usual draws a kid, a rougher one an old person.
 - They cover different times, so they can disagree. A short night and high energy this morning can both be true.
-- For about the first four weeks the hill may be a dashed line, and Recovery says "Learning": Longroad is still learning your usual. Nights your watch recorded in the last 90 days count.
+- For about the first four weeks the hill may be a dashed line, and the page Recovery says "Still learning what's normal for you". Nights your watch
+  recorded in the last 90 days count.
 
 **What to look at in this build**
-- **Tap it.** The road, the sky and the person each open a page. Do you understand it at first glance? Is there one you don't believe?
-- **Details** (the word at the top, or swipe up): every reading with a page behind it. Can you find what you look for?
+- **Home is only the picture.** The road, the sky (its sun, cloud or rain) and the person each open a page. Do you understand it at first glance? Is there one
+  you don't believe?
+- **Details** (the small page at the upper right, or swipe up): the day in one sentence, every reading with a page behind it, the focus timer and the way to
+  Settings. Can you find what you look for?
 - **Body age:** one number, updated weekly, from our own formula. It needs a week of nights and a cardio fitness reading. If the page asks for one, take a few
   brisk outdoor walks with the watch.
-- **The moving widget.** To add it:
+- **The moving widget.** The person lives on your Home Screen. To add it:
   1. Touch and hold an empty spot of the Home Screen until the icons jiggle. Tap Edit, then Add Widget.
   2. Search for Longroad and choose Hillside Walker, small or medium.
-  3. Tap the person on the widget: the line shows your number beside your usual, and two words name the sun and the hill. Tap again, and the app opens.
+  3. Tap the person. Three pencil strokes should come at once, and a moment later the person does something. How many seconds does it take?
+  4. Tap a few times in a row, and look again in the evening and at night. A tap beside the person opens the app.
   - A Longroad widget from an old test build may be blank now. Remove it and add this one.
 
 **Please watch for**
-- The person on the widget: any flicker, a blank moment, the person drawn twice, a sudden jump to another pose, a black box.
-- Words that are cut off, or that say something else than the app does.
+- The person on the widget: any flicker, a blank moment, the person drawn twice, a sudden jump to another pose, a black box, a tap without an answer.
+- Words that are cut off, or two places that say different things about the same day.
 - After a few days, look at Settings > Battery. Is Longroad near the top?
 
 **Expected, not a fault**
-- The person stands still with Reduce Motion on (Settings > Accessibility > Motion) and on the Always-On display.
-- The person walks by day while you sit. The walk is part of the picture; it doesn't say that you are walking.
+- The widget has no words. They are in the app, behind a touch.
+- With Reduce Motion on (Settings > Accessibility > Motion) the person stands still, and a tap opens the app. On the Always-On display the person stands still too.
+- On the widget the person walks by day while you sit, sits down at 8 PM and sleeps at night; a kid stays up. That is part of the picture; it doesn't say what
+  you are doing.
 - Longroad asks for notifications only in a focus session, when you want a reminder to get up. If you want its rare alerts too, allow them in Longroad's Settings, under
   Notifications.
 
@@ -97,8 +104,8 @@ The test lasts about 4 to 6 weeks. A test build works for up to 90 days; TestFli
 
 **每天（很少）**
 - 尽量戴着手表睡觉，其他照常。
-- 早上看一眼；想知道为什么，就点一下路、天空或小人。
-- 想起来就答一下「感觉怎样？」。
+- 早上看一眼；想知道为什么，就在 app 里点一下路、天空或小人。
+- 想起来就点一下画下面的铅笔，选一张脸（「感觉怎样？」）。
 - 哪里不对、看不懂、不好看：截个屏，写一句话，用 TestFlight 发给我。
 
 **画里说什么**
@@ -109,14 +116,14 @@ The test lasts about 4 to 6 weeks. A test build works for up to 90 days; TestFli
 - 头四周左右，山坡可能是虚线：还在了解你平常什么样。
 
 **这一版重点看**
-- 点路、天空和小人：打开的那一页，一眼看得懂吗？有没有你不信的？
-- 「详细数据」里，找不找得到你想看的？
+- 首页只有一幅画。点路、天空（太阳、云或雨）和小人：打开的那一页，一眼看得懂吗？有没有你不信的？
+- 「详细数据」（点右上角那张小纸，或往上划）里，找不找得到你想看的？
 - 身体年龄：要戴着表睡一周，还要有心肺适能读数；没有的话，戴着表在户外快走几次。
-- 会动的小组件：长按主屏幕空白处 → 编辑 → 添加小组件 → 搜 Longroad → 选「山坡小人」。点一下小人，那行字会回答；再点一下，打开 app。
+- 会动的小组件：长按主屏幕空白处 → 编辑 → 添加小组件 → 搜 Longroad → 选「山坡小人」。点点小人：头上马上出现三道铅笔线，过一会儿他会动一下。要等几秒？连着多点几下，晚上和夜里也看看他。点他旁边，打开 app。
 
-**请留意：** 小人有没有闪、空白、叠影、突然跳动、变成黑块；字有没有被截断；用几天后看看电池里 Longroad 排第几。
+**请留意：** 小人有没有闪、空白、叠影、突然跳动、变成黑块，或者点了没反应；字有没有被截断；用几天后看看电池里 Longroad 排第几。
 
-**不是问题：** 打开「减弱动态效果」或息屏常亮时，小人不动；你坐着，小人白天也在走，那只是画。
+**不是问题：** 小组件上没有字；打开「减弱动态效果」或息屏常亮时，小人不动；你坐着，小人白天也在走，晚上八点坐下，夜里睡觉（画成小孩时不睡），那只是画。
 
 **每周三个问题**
 1. 收到过提醒吗？合理吗？

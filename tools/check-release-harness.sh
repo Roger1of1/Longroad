@@ -43,7 +43,7 @@
 #                             (`DebugLaunchScreen.marksScene`, `-DVSceneMarks YES`; `DVFigureReach` until 1 December 2026; the
 #                             UI tests only): a shipping build that read it would give VoiceOver empty elements over the picture
 #      DVTouchHint            the scene Home's hint as on a new phone (`DebugLaunchScreen.showsTouchHint`, `-DVTouchHint YES`)
-#      DVLink                 a link handed to Home at launch (`DebugLaunchScreen.link`, `-DVLink "longroad://scene?answer=recovery"`; the UI
+#      DVLink                 a link handed to Home at launch (`DebugLaunchScreen.link`, `-DVLink "longroad://scene"`; the UI
 #                             tests only): a shipping build that read it would open a page nobody asked for at every launch
 #      DVRequestMark          the count of what the system was asked for (`DebugLaunchScreen.marksRequests`, `-DVRequestMark YES`; the UI
 #                             tests only): a shipping build that read it would put an element over the app that says nothing to anyone

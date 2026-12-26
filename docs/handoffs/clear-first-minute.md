@@ -136,7 +136,7 @@ One pass: [field-validation.md](../field-validation.md), item 84. What each lane
 "How do you feel?" in lane F's. A simulator does not show these:
 
 - the touch on the moving widget: whether the words come with the finger, whether he flickers or turns black under them, and whether the second touch opens the app;
-- a widget's link opening Home on an answer (`longroad://scene?answer=recovery`, from Notes or Safari);
+- the widget's link opening Home, the app shut or already there (`longroad://scene`, from Notes or Safari);
 - the card at the foot of Details that says how to put the picture on the Home Screen: it asks the system whether a widget is there, and goes when one is placed;
 - "Remind me then" in the middle of a first focus session, which brings the system's own question once;
 - answers that stay while VoiceOver or Switch Control is on; and VoiceOver on the widget, which reads the line with its answer;

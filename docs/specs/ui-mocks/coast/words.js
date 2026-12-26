@@ -2,11 +2,11 @@
 const W = {
   date: 'sunday, january 3', sample: 'sample day', details: 'Details', settings: 'Settings', close: 'Close', back: 'Back',
   first: ['One picture of how your body is doing', 'Drawn from your Apple Watch every morning.'], prompt: 'Tap one. The picture changes.',
-  use: 'Use my data', look: 'Look around first', focus: m => `Focus ${m} min`, feel: 'How do you feel?', tip: 'Tap the road, the sky or the person',
+  timer: 'Focus timer', use: 'Use my data', look: 'Look around first', focus: m => `Focus ${m} min`, feel: 'How do you feel?', tip: 'Tap the road, the sky or the person',
   drawing: 'Drawing your own day now', now: '10:30 AM',
   focusing: { say: t => `Focus until about ${t}`, sub: m => `Then walk ${m} min`, remind: 'Remind me then', name: 'Focusing', since: t => `Since ${t}`, end: 'End focus' },
   feeling: { marks: ['drag', 'tired', 'okay', 'good', 'full'], words: ['Bad', 'Not great', 'Okay', 'Good', 'Great'], energy: 'And your energy?', optional: 'Optional', levels: ['Very low', 'Low', 'Medium', 'High', 'Very high'], save: 'Save', first: 'Pick how you feel first', tune: 'Your energy answers help the app learn you.',
-    unwell: 'I’m feeling unwell', note: 'These nights don’t count toward what’s normal for you, and body alerts pause. It turns off by itself after two weeks.', said: (l, t) => `You said ${l} at ${t}` },
+    unwell: 'Not feeling well today', note: 'These nights don’t count toward what’s normal for you, and body alerts pause. It turns off by itself after two weeks.', said: (l, t) => `You said ${l} at ${t}` },
   set: { how: 'How it works', you: 'Your details', health: 'Apple Health', age: 'Show body age', bell: 'Notifications' },
   days: {
     rested: { cell: 'Rested', say: 'Good recovery, easy hill. High energy, clear sky', sub: 'The person is you, feeling like a kid' },
@@ -17,17 +17,12 @@ const W = {
   level: { high: 'High', mid: 'Medium', low: 'Low' }, tier: { good: 'Good', normal: 'Normal', low: 'Low', vlow: 'Very low' }, lean: { good: 'Downhill', normal: 'Flat', low: 'Uphill', vlow: 'Steep' },
   you: { sleptMore: 'You slept longer. You may feel like a kid today', usual: 'You slept as usual. You’re your usual self', sleptLess: 'You slept less. You may feel old today' },
   health: { title: 'Now see your own', lead: 'Longroad reads your sleep, heart and steps from Apple Health. Everything stays on this iPhone.', row: 'Everything it reads', reads: 'Sleep, heart rate, heart rate variability, steps, workouts, cardio fitness and walking speed; your birth date and sex.', fine: 'For general wellness only. Not a medical device. Talk with your doctor about medical decisions.', go: 'Continue' },
-  age: { name: 'Body age', stamp: 'Updated Mon, Dec 28', lead: 'By our formula, your body age is', unit: 'yrs', line: '3 years younger than your real age, 40', is: 'Being fit, a calm heart at night and regular sleep make it younger. It moves over months, not days.',
+  age: { name: 'Body age', stamp: 'Updated Dec 28', lead: 'By our formula, your body age is', unit: 'yrs', line: '3 years younger than your real age, 40', is: 'Being fit, a calm heart at night and regular sleep make it younger. It moves over months, not days.',
     weeks: 'Last 12 weeks', real: 'Real age', what: 'What makes it younger or older', rows: [['Cardio fitness', 'Makes it younger'], ['Heart rate asleep', 'Makes it younger'], ['Sleep regularity', 'Makes it older']], from: 'Oct 12', to: 'Dec 28',
     how: 'Compared with typical people your age and sex, from signals that move slowly. It updates once a week, on Mondays.' },
   hub: { now: 'now', week: 'last 7 nights', weekly: 'updated weekly', steps: 'Steps', day: 'today', today: 'Today', wk: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], energy: { high: 'High energy', mid: 'Medium energy', low: 'Low energy' },
     usual: '7h 36m', asleep: { sleptMore: 'More than usual', usual: 'About as usual', sleptLess: 'Less than usual' }, against: { good: 'Better rested than usual', normal: 'Rested about as usual', low: 'Less rested than usual', vlow: 'Much less rested than usual' }, pace: n => `About ${n} by bedtime, goal 8,000`, next: (l, t) => `${l} from about ${t}` },
   numbers: 'See the numbers',
-  tap: 'Tap for more', rest: { sleptMore: t => `Slept ${t}. Feeling young?`, usual: t => `Slept ${t}, as usual`, sleptLess: t => `Slept ${t}. Feeling old?` },
-  // what a touch writes on the picture: the number beside the usual for what the line was about, energy above the sky's piece,
-  // recovery in the hill
-  touched: { night: (t, u) => `Slept ${t}, usually ${u}`, sky: { high: 'High energy', mid: 'Medium energy', low: 'Low energy' }, hill: { good: '7-night recovery: good', normal: '7-night recovery: normal', low: '7-night recovery: low', vlow: '7-night recovery: very low' },
-    walk: '5,800 steps a day, goal 8,000', recovery: 'Your body needs more rest' },
   apps: ['Camera', 'Photos', 'Maps', 'Weather', 'Notes', 'Music', 'Calendar', 'Clock'],
 };
 // The days: sky, tier, cause; when the energy changes; hours asleep; steps now, by bedtime and yesterday; the day's sentence and
@@ -50,11 +45,11 @@ const PM = {
 // The page beside the phone, for Roger.
 const FOUR = [['rested', '下坡'], ['less', '平路'], ['tired', '上坡'], ['worn', '陡坡']];
 const TABS = [
-  { id: 'home', name: '主页', head: '和原来一样干净', before: 'old-home', points: ['一句话，一幅画，两个按键。Rested / Usual / Worn out 拿掉了，下面那排小格子也拿掉了。', '点一下路、天空或小人，直接打开说明页。', '卡片上面那行小字只教一次：点过就没了，最多出现一天。', '背景是你那版海边。他走一步，路往后退一步。'], days: FOUR, was: '以前：背景是一块平涂，人在原地踏步。（这张是 12 月 24 日以前的样子。）' },
+  { id: 'home', name: '主页', head: '只剩一幅画', before: 'old-home', points: ['顶上那句话、Focus 按键、Details 这个词，都拿掉了。', '右上的图标，或者从底下的小横条往上滑：看详细信息。Focus 收在那一页的最后一行。', '右下的铅笔：弹出五张脸，点一张就记好，自己关上。', '点路、天空或小人，直接打开说明页。那行小字只教一次。', '人走一步，路往后退一步。'], days: FOUR, was: '以前：背景是一块平涂，人在原地踏步。（这张是 12 月 24 日以前的样子。）' },
   { id: 'page', name: '点进去', head: '先说人话，数据放最后' },
   { id: 'first', name: '第一次打开', head: '没有教程，也没有选择题', before: 'old-first', points: ['第一屏：一句话说清这是什么，一幅示例画。', '点画里的东西就能看说明，看完关掉还在这里。', '点 Use my data：只有一页说明，然后才弹苹果的授权。', '自己的画还没好的时候，标题会写「正在画你自己的一天」。'], was: '以前：先翻几页教程，再看到一张空白格子纸。' },
   { id: 'age', name: '身体年龄', head: '点开就是一个数字', before: 'old-age', points: ['不用再点「显示」。没有区间，没有「与同龄人持平」。', '图和表都收进 See the numbers。', '新公式把差距拉开，同一个人前后对比：'], table: [['36 岁，常跑步', '34', '31'], ['36 岁，体能不错', '36', '33'], ['36 岁，普通人', '38', '36'], ['36 岁，很少动', '40', '40']], was: '以前：先看到「身体年龄遮住了」。' },
-  { id: 'widget', name: '主屏幕小组件', head: '点一下，整幅画自己讲清楚', before: '', points: ['早上直接写昨晚睡了多久，也说清他为什么老、为什么小。', '11 点以后换成今天的建议。上面可以切到下午看。', '点一下：上面那行变成「你的」和「你平常的」，太阳旁边、坡上各写出一个词。', '字还在的时候再点一下，打开 app 里对应的说明页。', '白天他一直在走，累了、该歇了才坐下。'], days: FOUR, hours: ['早上 10:30', '下午 3:10'], was: '以前：没有字，走几分钟就停下不动，点了只会打开 app。（这张是按以前的排法重画的。）', warn: '样品里，小组件的海边也会动。真手机上系统限制很多，能不能也这样动，要装到你手机上试过才知道。点击也一样。' },
+  { id: 'widget', name: '小组件', head: '养在桌面上的一个人', before: '', points: ['没有字，没有按键，只有画和人。', '点他：头上马上冒出三道笔画，然后他回应你。连着点，每次不一样。', '不点他，他也自己过日子：走一段，停下来看看远处，伸个懒腰，挠挠头。累的日子会打哈欠，坐下打个瞌睡。', '点画的别处：打开 app。'], days: FOUR, was: '以前：没有字，走几分钟就停下不动，点了只会打开 app。（这张是按以前的排法重画的。）', warn: '样品里的动作，就是准备放进 app 的动作。手机小组件里的路，现在还不会往后退；流不流畅，要装到你手机上才知道。' },
 ];
 // The pages behind the taps, one at a time, each on the day that shows it best.
 const PARTS = {

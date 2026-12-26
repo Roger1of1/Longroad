@@ -193,6 +193,10 @@ class Faults(unittest.TestCase):
             table["answers"] = [row for row in table["answers"] if row["on"] != "seat"]
         self.assertIn("old: no answer to a touch on seat", self.faults(silent))
 
+    def test_an_answer_that_begins_before_it_can_be_seen(self):
+        self.assertIn("touch: margin 0", self.faults(lambda t: t["touch"].update(margin=0)))
+        self.assertIn("touch: margin None", self.faults(lambda t: t["touch"].pop("margin")))
+
     def test_a_picture_that_no_folder_holds(self):
         def lost(table):
             table["clips"]["old.stop"]["take"][5] = 999

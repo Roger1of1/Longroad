@@ -10,7 +10,7 @@
  "holds": [{"font": "LRDrawnLifeHold30-Regular", "file": "LRDrawnLifeHold30-Regular.ttf"}, {"font": "LRDrawnLifeHold15Twice-Regular", "file": "LRDrawnLifeHold15Twice-Regular.ttf"}],
  "rests": {"stand": {"blink": "blink", "every": [22, 52]}, "seat": {"blink": "seatBlink", "every": [22, 52]}},
  "day": {"evening": 20, "night": 23, "morning": 6},
- "touch": {"soonest": 6, "wait": 40, "peace": 600},
+ "touch": {"soonest": 6, "margin": 15, "wait": 40, "peace": 600},
  "scenes": [
   {"name": "look", "on": "walk", "ages": ["child", "middle", "old"], "days": ["fine", "tired"], "hours": [0, 24], "weight": 3, "cooldown": 0, "steps": ["stop", [30, 60], "start"]},
   {"name": "longLook", "on": "walk", "ages": ["child", "middle", "old"], "days": ["fine", "tired"], "hours": [0, 24], "weight": 1, "cooldown": 45, "steps": ["stop", [80, 120], "start"]},

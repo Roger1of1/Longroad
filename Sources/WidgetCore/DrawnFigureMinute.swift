@@ -188,13 +188,12 @@ public struct DrawnFigureMinute: Sendable, Equatable {
         stretch(at: Self.tenth(at: date)).map { $0.act ?? $0.posture.action }
     }
 
-    /// The posture he is in for the longest part of the minute: where a finger finds him.
-    public var mostly: DrawnFigurePosture? {
-        var frames: [DrawnFigurePosture: Int] = [:]
-        for stretch in stretches where stretch.act == nil {
-            frames[stretch.posture, default: 0] += stretch.frames
-        }
-        return frames.max { ($0.value, $1.key.rawValue) < ($1.value, $0.key.rawValue) }?.key ?? stretches.first?.posture
+    /// How high he comes over the ground in any posture he is in during this minute, column by column the highest. A finger may find him in each of
+    /// them, and what it shows over him is laid once for the whole entry (`SceneTouchPlace`): so it lies on him in none.
+    public var tops: DrawnFigureClip.Tops {
+        let postures: Set<DrawnFigurePosture> = Set(stretches.map(\.posture))
+        let all: [DrawnFigureClip.Tops] = postures.compactMap { clips[DrawnFigurePack(age, $0.action)]?.tops }
+        return .highest(all)
     }
 
     /// The plain text whose last glyph is the picture a font draws at `value`, as a timer's text would be at that second.
