@@ -8,7 +8,7 @@ import VitalsCore
 /// (`FigureAgeAdviceTests` holds that to the rule), and a mark the person set themselves lasts until they take it off.
 public enum FigureAgeAdvice {
 
-    /// `call`: what Home asks of the day. A good night is for the harder things, unless the day is to be an easy one for another reason.
+    /// `call`: what the day asks for. A good night is for the harder things, unless the day is to be an easy one for another reason, or over.
     public static func make(_ today: FigureAgeReadout, call: DayCall = .open) -> CatalogLine {
         switch (today.level, today.shownReason) {
         case (.child, _): call == .open ? CatalogLine("detail.advice.goodDay") : child(call)

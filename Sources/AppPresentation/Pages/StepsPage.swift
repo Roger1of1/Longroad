@@ -39,9 +39,10 @@ public enum StepsPage {
             return PageAnswer(
                 headline: CatalogLine("detail.road.answer.none"), line: CatalogLine("detail.road.wait.line"),
                 advice: CatalogLine("detail.road.do.access")
-            )
+            ).yielding(to: day.call)
         }
         return PageAnswer(headline: headline(today.steps), line: line(today, goal: day.goal), advice: advice(today, day: day))
+            .yielding(to: day.call)
     }
 
     private static func headline(_ steps: Int) -> CatalogLine {
@@ -97,19 +98,18 @@ public enum StepsPage {
     // MARK: What to do
 
     /// Home's walk where it asks for one, with what it adds, or that it reaches the goal: a total ("today comes to about 7,400") beside
-    /// "About 4,900 by bedtime" was a sum the first people who read it did not believe (25 December 2026). An easy day asks for no steps, and
-    /// the person's own mark that they are unwell comes before everything. Otherwise what is left to do for the goal: nothing, more of the
+    /// "About 4,900 by bedtime" was a sum the first people who read it did not believe (25 December 2026). An easy day asks for no steps, but
+    /// for the one after a short or a late night, when walking does no harm. Otherwise what is left to do for the goal: nothing, more of the
     /// same, or a walk; late in the evening the day is simply over.
     private static func advice(_ today: RoadReadout, day: Day) -> CatalogLine {
-        if day.call == .easy(.unwell) { return CatalogLine("detail.advice.unwell") }
         if case .walk(let minutes) = day.advice {
             if let goal = day.goal, let total = day.withWalk, total >= goal, today.steps < goal {
                 return CatalogLine("detail.road.do.walk.goal \(CatalogLine.number)", .count(minutes))
             }
             return CatalogLine("detail.road.do.walk.adds \(CatalogLine.number) \(CatalogLine.text)", .count(minutes), .count(steps(walking: minutes)))
         }
-        if case .easy = day.call { return CatalogLine("detail.road.do.easy") }
-        if let bedtime = day.call.sentence { return bedtime }
+        if case .easy(let reason) = day.call, reason != .offDay { return CatalogLine("detail.road.do.easy") }
+        if let bedtime = day.call.bedSentence { return bedtime }
         guard let goal = day.goal else { return CatalogLine(day.isEvening ? "detail.road.do.over" : "detail.road.do.any") }
         if today.steps >= goal { return CatalogLine("detail.road.do.reached") }
         if day.walkIsKeptUp { return CatalogLine("detail.road.do.keepUp") }

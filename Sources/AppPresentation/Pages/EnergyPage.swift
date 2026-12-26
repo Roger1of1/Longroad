@@ -6,21 +6,21 @@ import VitalsCore
 public enum EnergyPage {
 
     /// `sky`: the forecast as the picture has it, its exact moments; every time said here is `WeatherReadout.asSaid`'s. `spirit`: where the
-    /// person's own answer is kept, the only reading there is on a morning without a forecast. `call`: what Home asks of the day.
+    /// person's own answer is kept, the only reading there is on a morning without a forecast. `call`: what the day asks for.
     ///
     /// With a forecast nothing stands under the headline: when the energy turns is in the header (`stretches`) and in the box, and a third
     /// time was one too many for the first people who read the page (25 December 2026).
     public static func answer(
         sky: WeatherReadout.State, spirit: SpiritReadout.State, call: DayCall, at now: Date, calendar: Calendar
     ) -> PageAnswer {
-        guard case .forecast(let forecast) = sky else { return withoutForecast(spirit, call: call) }
+        guard case .forecast(let forecast) = sky else { return withoutForecast(spirit, call: call).yielding(to: call) }
         let said: WeatherReadout = forecast.asSaid(at: now, calendar: calendar)
         let energy = EnergyWord(said.current)
         let next: Next? = switch said.title {
         case .restOfDay: nil
         case .until(_, let end): said.next.first.map { Next(energy: EnergyWord($0.weather), at: end) }
         }
-        return PageAnswer(headline: headline(energy), advice: advice(energy, next: next, call: call))
+        return PageAnswer(headline: headline(energy), advice: advice(energy, next: next, call: call)).yielding(to: call)
     }
 
     public static func headline(_ energy: EnergyWord) -> CatalogLine {
@@ -53,7 +53,7 @@ public enum EnergyPage {
         PageAnswer(headline: CatalogLine("detail.energy.answer.unknown"), line: line, advice: CatalogLine("detail.energy.do.answer"))
     }
 
-    /// The box asks for the person's own answer, there being nothing else to go by: then "How do you feel?" itself stands under it.
+    /// There is nothing to go by but the person's own answer, and the line asks for it: then "How do you feel?" itself stands under the box.
     public static func asksForAnswer(sky: WeatherReadout.State, spirit: SpiritReadout.State) -> Bool {
         switch (sky, spirit) {
         case (.forecast, _), (_, .reading): false
@@ -72,11 +72,8 @@ public enum EnergyPage {
     /// The day's hardest thing goes where the energy is: before it falls, or after it rises. Low energy keeps its own advice, unless it
     /// turns high later. On an easy day the hardest thing is none of today's business: only what matters is placed.
     private static func advice(_ energy: EnergyWord, next: Next?, call: DayCall) -> CatalogLine {
-        switch call {
-        case .easy(.unwell), .bed, .bedEarlier: return call.sentence ?? easy(energy, next: next)
-        case .easy: return easy(energy, next: next)
-        case .open: break
-        }
+        if let bedtime = call.bedSentence { return bedtime }
+        if case .easy = call { return easy(energy, next: next) }
         switch (energy, next?.energy) {
         case (.high, nil), (.high, .high): return CatalogLine("detail.energy.do.high")
         case (.high, _): return timed("detail.energy.do.high.until \(CatalogLine.text)", next)

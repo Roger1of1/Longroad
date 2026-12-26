@@ -89,6 +89,10 @@ struct StepsPageTests {
             words: PageWords("4,700 steps so far", "About 4,900 by bedtime. Your goal is 8,000", "Go to bed 40\u{00A0}min earlier tonight.")
         ),
         State(
+            name: "that hour has gone by", steps: 4_700, heading: nil, day: day(call: .bedNow(after: SceneAnswerTests.at(22, 45)), evening: true),
+            words: PageWords("4,700 steps so far", "Your goal is 8,000", "It's past 10:45 PM. Go to bed now.")
+        ),
+        State(
             name: "no birthday, so no goal", steps: 1_720, heading: 4_900, day: day(goal: nil),
             words: PageWords("1,720 steps so far", "About 4,900 by bedtime", "Every walk counts today.")
         ),
@@ -107,6 +111,19 @@ struct StepsPageTests {
         #expect(Self.words(state.steps, heading: state.heading, state.day) == state.words)
         let road: RoadReadout.State = .reading(RoadReadout(position: 0.4, steps: state.steps, heading: state.heading))
         #expect(PageWords.isWholeInChinese(StepsPage.answer(road: road, day: state.day)))
+    }
+
+    /// A short night asks for an easy day, and walking is one; in the evening the page has its own word for the hour.
+    @Test("After a short night, and in an evening nothing is asked for, the page stays as it is", arguments: states)
+    func walkingIsFine(_ state: State) {
+        guard state.day.call == .open else { return }
+        for call in [DayCall.easy(.offDay), .evening] {
+            let day = StepsPage.Day(
+                goal: state.day.goal, advice: state.day.advice, withWalk: state.day.withWalk, walkIsKeptUp: state.day.walkIsKeptUp, call: call,
+                isEvening: state.day.isEvening
+            )
+            #expect(Self.words(state.steps, heading: state.heading, day) == state.words)
+        }
     }
 
     /// On the card the two sentences of the page would break over two lines (25 December 2026, on the sample at 402 pt).
@@ -128,6 +145,8 @@ struct StepsPageTests {
             "Walked already? Open the Health app and let Longroad read your steps."
         ))
         #expect(PageWords.isWholeInChinese(answer))
+        let unwell = StepsPage.answer(road: .waiting, day: Self.day(call: .easy(.unwell)))
+        #expect(PageWords(unwell, .english).advice == "You said you're not feeling well. Rest today." && unwell.line == answer.line)
     }
 
     @Test("The bar runs to the goal, or past it where the day leads further, and marks where the day is heading")

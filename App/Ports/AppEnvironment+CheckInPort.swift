@@ -31,20 +31,29 @@ extension AppEnvironment: CheckInPort {
     }
 
     func activeUnwellTag() async -> UserStateTag? {
-        let calendar = self.calendar
-        let today = calendar.startOfDay(for: now())
-        let tags = await userStateTags.tags()
-        return tags.last { tag in
-            tag.kind == .feelingUnwell && tag.lastDay == nil && tag.covers(today, today: today, calendar: calendar)
-        }
+        UnwellMark.current(await userStateTags.tags(), at: now(), calendar: calendar)
+    }
+
+    /// The service reads the person's own marks only; the engine adds an imported journal's by itself (`UserStateTagSources`).
+    func unwellMark() async -> UnwellMark {
+        UnwellMark.make(await userStateTags.tags(), at: now(), calendar: calendar)
     }
 
     func beginUnwell() async throws {
         _ = try await userStateTags.begin(kind: .feelingUnwell, on: now())
     }
 
+    /// The mark ends on the day before: a night is counted by the day it begins on (`UserStateTag.covers`), so a mark that ended today would
+    /// still hold tonight, and tomorrow's look would say "not feeling well" to somebody who said yesterday that they feel better. Set and
+    /// taken back on the same day it has held no night, and is removed.
     func endUnwell(id: String) async throws {
-        _ = try await userStateTags.end(id: id, on: now())
+        let marks: [UserStateTag] = await userStateTags.tags()
+        guard let mark = marks.first(where: { tag in tag.id == id }) else { throw UserStateTagError.notFound }
+        if let lastDay = UnwellMark.lastDay(of: mark, betterOn: now(), calendar: calendar) {
+            _ = try await userStateTags.end(id: id, on: lastDay)
+        } else {
+            try await userStateTags.remove(id: id)
+        }
     }
 
     func removeUnwell(id: String) async throws {

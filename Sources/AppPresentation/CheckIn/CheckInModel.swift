@@ -62,7 +62,7 @@ public final class CheckInModel {
         await changeTag { port in try await port.beginUnwell() }
     }
 
-    /// 「好些了」：进行中的那段结束在今天。
+    /// "I feel better": the mark ends on the day before (`CheckInPort.endUnwell(id:)`).
     public func markBetter() async {
         guard let id = unwell?.id else { return }
         await changeTag { port in try await port.endUnwell(id: id) }

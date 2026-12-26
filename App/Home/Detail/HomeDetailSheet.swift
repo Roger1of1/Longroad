@@ -48,8 +48,9 @@ struct HomeDetailSheet: View {
         .task(id: detailLoadKey) {
             await readouts.loadDetail(page)
         }
-        // From here and not from the page: it stays while the page under it goes over to a night that has just come in.
-        .sheet(item: $openedCheckIn) { opened in
+        // From here and not from the page: it stays while the page under it goes over to a night that has just come in. The mark "not feeling
+        // well" may have been set in it, or taken back: the page says so as it closes.
+        .sheet(item: $openedCheckIn, onDismiss: { Task { await readouts.loadUnwellMark() } }) { opened in
             CheckInSheet(port: opened.port, exposure: opened.exposure)
         }
     }

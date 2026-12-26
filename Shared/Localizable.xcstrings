@@ -608,6 +608,24 @@
         }
       }
     },
+    "detail.advice.bedNow %@" : {
+      "comment" : "The blue box in the evening once the bedtime Home gives has gone by. The placeholder is that clock time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's past %@. Go to bed now."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过了 %@ 了，现在就去睡吧。"
+          }
+        }
+      }
+    },
     "detail.advice.comes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -621,6 +639,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "昨晚戴着手表睡的，等一会儿就好；没戴的话，今晚戴上。"
+          }
+        }
+      }
+    },
+    "detail.advice.evening" : {
+      "comment" : "The blue box in the evening under a good or a normal reading, when Home asks for nothing else.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to bed on time tonight to keep it that way."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今晚按时睡，继续保持。"
           }
         }
       }
@@ -708,6 +744,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "戴着手表睡觉，每多一晚都有用。"
+          }
+        }
+      }
+    },
+    "detail.advice.offDay" : {
+      "comment" : "The blue box of the pages Recovery and Energy on a day the person looks old for a short or a late night, or has just said they feel better.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "But today may not be your best day, so take it easy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不过今天状态可能没那么好，轻松点。"
           }
         }
       }
@@ -1929,6 +1983,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天出去走走。"
+          }
+        }
+      }
+    },
+    "detail.figureAge.answer.better" : {
+      "comment" : "The headline of You today once the person has taken back \"not feeling well\" and last night still counts as unwell.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You feel better. You may still feel old today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好些了，今天可能还觉得有点老"
           }
         }
       }
@@ -7945,6 +8017,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "比平常好一点"
+          }
+        }
+      }
+    },
+    "home.notebook.night.feelsBetter" : {
+      "comment" : "The line on the card \"Last night\" in Details on that same day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You said you feel better"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你说好些了"
           }
         }
       }

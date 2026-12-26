@@ -23,6 +23,7 @@ struct HomeReadoutsModelTests {
         let health = FakeHealthAccessPort()
         let settings = FakeSettingsPort()
         let whoop = FakeWhoopConnectionPort(state: .connected)
+        let checkIn = FakeCheckInPort()
         let entitlement: FakeEntitlementPort
         let model: HomeReadoutsModel
 
@@ -36,7 +37,7 @@ struct HomeReadoutsModelTests {
             calendar.timeZone = timeZone ?? utc
             model = HomeReadoutsModel(
                 insights: insights, scene: scene, experiment: experiment, health: health, settings: settings, whoop: whoop,
-                entitlement: entitlement, language: .en, calendar: calendar, now: { now }
+                entitlement: entitlement, checkIn: checkIn, language: .en, calendar: calendar, now: { now }
             )
         }
 
@@ -45,7 +46,7 @@ struct HomeReadoutsModelTests {
             entitlement = FakeEntitlementPort(entitlement: .unlocked)
             model = HomeReadoutsModel(
                 insights: insights, scene: scene, experiment: experiment, health: health, settings: settings, whoop: whoop,
-                entitlement: entitlement, language: .en, timeZone: { zone.value }, now: { now }
+                entitlement: entitlement, checkIn: checkIn, language: .en, timeZone: { zone.value }, now: { now }
             )
         }
     }
@@ -223,6 +224,34 @@ struct HomeReadoutsModelTests {
         pending.entitlement.cached = .unlocked
         await pending.model.load()
         #expect(pending.insights.calls == ["reports", "latestAgeWeekly", "figureAgeRecords"], "未判定、缓存放行：同画面一样出")
+    }
+
+    /// The look follows the person's own mark "not feeling well" a night late, so the pages ask for the mark (`UnwellMark`).
+    @Test("The person's own mark is read with the rest, again by itself when the check-in closes, and a lock hides it; with nobody to ask there is none")
+    func unwellMark() async throws {
+        let h = try Harness()
+        h.checkIn.mark = .on
+        #expect(h.model.unwellMark == nil, "not read yet")
+        await h.model.load()
+        #expect(h.model.unwellMark == .on)
+
+        h.checkIn.mark = .over
+        let reads: Int = h.insights.calls.count
+        await h.model.loadUnwellMark()
+        #expect(h.model.unwellMark == .over && h.insights.calls.count == reads, "nothing else is read again")
+
+        h.entitlement.entitlement = .revoked(at: ReadoutFixtures.now)
+        #expect(h.model.unwellMark == nil)
+        await h.model.loadUnwellMark()
+        h.entitlement.entitlement = .unlocked
+        #expect(h.model.unwellMark == .over, "nothing was read under the lock")
+
+        let example = HomeReadoutsModel(
+            insights: h.insights, scene: h.scene, experiment: h.experiment, health: h.health, settings: h.settings, whoop: h.whoop,
+            entitlement: h.entitlement, checkIn: nil, language: .en, now: { ReadoutFixtures.now }
+        )
+        await example.load()
+        #expect(example.isLoaded && example.unwellMark == nil)
     }
 
     @Test("关闭身体年龄：不读周更、身体年龄页不读序列、什么都不给（端口的序列不按偏好过滤，这里挡）")

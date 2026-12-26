@@ -18,4 +18,10 @@ public struct PageAnswer: Sendable, Equatable {
         self.line = line
         self.advice = advice
     }
+
+    /// Under the person's own mark that they are unwell every page says the same, also the one whose box would tell how to fill in what is
+    /// missing. (You today says something else: how to take the mark back.)
+    func yielding(to call: DayCall) -> PageAnswer {
+        call == .easy(.unwell) ? PageAnswer(headline: headline, line: line, advice: call.sentence) : self
+    }
 }

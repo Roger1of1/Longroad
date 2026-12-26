@@ -79,13 +79,16 @@ struct EnergyPageTests {
         let answer = Self.answer(day.now, day.later)
         #expect(PageWords(answer, .english) == day.words)
         #expect(PageWords.isWholeInChinese(answer))
-        for reason in [DayCall.Reason.hardNight, .hardDays, .hardNights, .lowRecovery] {
+        for reason in DayCall.Reason.allCases where reason != .unwell {
             let easy = Self.answer(day.now, day.later, call: .easy(reason))
             #expect(easy.advice.map { CatalogText.shared.words($0, .english) } == day.easy)
             #expect(PageWords.isWholeInChinese(easy))
         }
         #expect(Self.answer(day.now, day.later, call: .easy(.unwell)).advice == CatalogLine("detail.advice.unwell"))
-        #expect(Self.answer(day.now, day.later, call: .bedEarlier(minutes: 40)).advice == DayCall.bedEarlier(minutes: 40).sentence)
+        for bedtime in [DayCall.bedEarlier(minutes: 40), .bed(by: Self.at(22, 45)), .bedNow(after: Self.at(22, 45))] {
+            #expect(Self.answer(day.now, day.later, call: bedtime).advice == bedtime.sentence)
+        }
+        #expect(Self.answer(day.now, day.later, call: .evening) == answer, "the hour alone changes nothing: the forecast knows what is left")
     }
 
     /// Nothing stands under the headline (25 December 2026: "Until about 11:30 AM" stood three times on the page), so the header and the box
@@ -148,6 +151,17 @@ struct EnergyPageTests {
             "We can't tell your energy yet", "We need last night's sleep, or your own answer.",
             "Tap “How do you feel?”, and it shows here."
         ))
+    }
+
+    /// Their own mark that they are unwell comes before the box that asks; the button stays, since the line still asks, and there the mark is
+    /// taken back.
+    @Test("Nothing known on a day they said they are unwell: rest, and the button all the same")
+    func unknownAndUnwell() {
+        for spirit in [SpiritReadout.State.waiting, .unknown(lastAnswerAt: Self.at(6))] {
+            let answer = Self.answer(nil, spirit: spirit, call: .easy(.unwell))
+            #expect(answer.advice.map { CatalogText.shared.words($0, .english) } == "You said you're not feeling well. Rest today.")
+            #expect(answer.line == Self.answer(nil, spirit: spirit).line && EnergyPage.asksForAnswer(sky: Self.forecast(nil), spirit: spirit))
+        }
     }
 
     /// The first two readers looked for "How do you feel?" on the page (25 December 2026). The button stands under the box that asks for it,

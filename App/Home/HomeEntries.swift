@@ -25,6 +25,8 @@ struct HomeReadouts {
     /// advice stands back where the day asks for something else (`call(calendar:)`).
     let advice: DayAdvice?
     let walkIsKeptUp: Bool
+    /// The person's own mark "not feeling well" as it stands now; the look follows it a night late. Nil: not read.
+    let unwellMark: UnwellMark?
     let typicalSteps: Double?
     let actualAge: Int?
     /// Body age: a number, an early number, or what it waits for (`.notRead` while it is turned off: then nothing draws it).
@@ -39,9 +41,9 @@ struct HomeReadouts {
     let isLoaded: Bool
     let now: Date
 
-    /// What the day asks for, against what a page would say by itself: Home's advice wins on every page (`DayCall`).
+    /// What the day asks for, against what a page would say by itself: it wins on every page (`DayCall`).
     func call(calendar: Calendar) -> DayCall {
-        DayCall.make(advice: advice, action: action, person: figureAge, slope: slope, at: now, calendar: calendar)
+        DayCall.make(advice: advice, action: action, person: figureAge, slope: slope, mark: unwellMark, at: now, calendar: calendar)
     }
 }
 

@@ -13,9 +13,11 @@ struct YouPageTests {
 
     /// The page of a person who looked like `level` for `reason`, after 5h 50m of sleep and 4,210 steps the day before, or 8 h 20 and 11,340,
     /// in bed at 1:40 AM.
-    private static func answer(_ level: FigureAgeLevel, _ reason: DailyFigureAge.Reason, short: Bool, call: DayCall = .open) -> PageAnswer {
+    private static func answer(
+        _ level: FigureAgeLevel, _ reason: DailyFigureAge.Reason, mark: UnwellMark? = .off, short: Bool, call: DayCall = .open
+    ) -> PageAnswer {
         YouPage.answer(
-            person: .reading(FigureAgeReadout(level: level, reason: reason)),
+            person: .reading(FigureAgeReadout(level: level, reason: reason)), mark: mark,
             sleep: SleepAgainstUsual.make(sleptHours: short ? 5 + 50.0 / 60 : 8 + 20.0 / 60, usualHours: 7.6),
             bedtime: BedtimeAgainstUsual.make(bedtime: at(1, 40), usual: at(23, 30), calendar: SceneAnswerTests.calendar),
             steps: AgainstUsual(value: short ? 4_210 : 11_340, usual: 7_900), call: call
@@ -101,7 +103,7 @@ struct YouPageTests {
     func card(_ day: Day) throws {
         let sleep: SleepAgainstUsual? = SleepAgainstUsual.make(sleptHours: 7.5, usualHours: 7.6)
         let person: FigureAgeReadout.State = .reading(FigureAgeReadout(level: day.level, reason: day.reason))
-        let line: CatalogLine = try #require(YouPage.cardLine(person: person, sleep: sleep))
+        let line: CatalogLine = try #require(YouPage.cardLine(person: person, mark: .off, sleep: sleep))
         let headline: CatalogLine = Self.answer(day.level, day.reason, short: day.level == .old).headline
         #expect(CatalogText.shared.words(line, .english) == day.card)
         guard day.reason != .sleepLength else { return }
@@ -114,7 +116,7 @@ struct YouPageTests {
     @Test("The card on an ordinary day, and before the morning's record: the hours beside the usual, as far as both are known")
     func cardOfHours() {
         func words(_ person: FigureAgeReadout.State, _ slept: Double?) -> String? {
-            YouPage.cardLine(person: person, sleep: SleepAgainstUsual.make(sleptHours: slept, usualHours: 7.6))
+            YouPage.cardLine(person: person, mark: nil, sleep: SleepAgainstUsual.make(sleptHours: slept, usualHours: 7.6))
                 .map { CatalogText.shared.words($0, .english) }
         }
         let ordinary: FigureAgeReadout.State = .reading(FigureAgeReadout(level: .middle, reason: .usual))
@@ -129,7 +131,7 @@ struct YouPageTests {
         let person: FigureAgeReadout.State = .reading(FigureAgeReadout(level: .middle, reason: .usual))
         func words(_ slept: Double?) -> PageWords {
             let sleep: SleepAgainstUsual? = SleepAgainstUsual.make(sleptHours: slept, usualHours: 7.6)
-            return PageWords(YouPage.answer(person: person, sleep: sleep, bedtime: nil, steps: nil, call: .open), .english)
+            return PageWords(YouPage.answer(person: person, mark: nil, sleep: sleep, bedtime: nil, steps: nil, call: .open), .english)
         }
         let kid = "Sleep a little longer tonight, and tomorrow you may feel like a kid."
         #expect(words(7.5) == PageWords("You slept as usual. You're your usual self", "7h\u{00A0}30m asleep, usually 7h\u{00A0}36m", kid))
@@ -140,7 +142,7 @@ struct YouPageTests {
     /// Recovery says it with the same headline: it is the same night both wait for.
     @Test("No look yet: last night is awaited, and he follows it")
     func waiting() {
-        let answer = YouPage.answer(person: .waiting, sleep: nil, bedtime: nil, steps: nil, call: .open)
+        let answer = YouPage.answer(person: .waiting, mark: .off, sleep: nil, bedtime: nil, steps: nil, call: .open)
         #expect(PageWords(answer, .english) == PageWords(
             "Waiting for last night's sleep", "The person shows how you slept, once it's here.",
             "If you wore your watch to bed, just wait. If not, wear it tonight."
@@ -158,13 +160,13 @@ struct YouPageTests {
     func numbersThatDisagree() {
         #expect(Self.answer(.old, .sleepLength, short: false).line == nil && Self.answer(.child, .sleepLength, short: true).line == nil)
         let person: FigureAgeReadout.State = .reading(FigureAgeReadout(level: .old, reason: .lateBedtime))
-        #expect(YouPage.answer(person: person, sleep: nil, bedtime: nil, steps: nil, call: .open).line == nil)
+        #expect(YouPage.answer(person: person, mark: .off, sleep: nil, bedtime: nil, steps: nil, call: .open).line == nil)
         let moved: [(FigureAgeLevel, String)] = [(.old, "You walked less than usual yesterday"), (.child, "You walked more than usual yesterday")]
         for (level, words) in moved {
             let person: FigureAgeReadout.State = .reading(FigureAgeReadout(level: level, reason: .movement))
             let opposite = AgainstUsual(value: level == .old ? 9_000 : 5_000, usual: 7_900)
             for steps in [nil, opposite, AgainstUsual(value: 7_900, usual: 7_900), level == .old ? AgainstUsual(value: 1, usual: 7_900) : nil] {
-                let answer = YouPage.answer(person: person, sleep: nil, bedtime: nil, steps: steps, call: .open)
+                let answer = YouPage.answer(person: person, mark: .off, sleep: nil, bedtime: nil, steps: steps, call: .open)
                 #expect(PageWords(answer, .english).line == words)
             }
         }
@@ -176,6 +178,45 @@ struct YouPageTests {
             == "But you had two hard days in a row, so take it easy today.")
         #expect(PageWords(Self.answer(.child, .sleepLength, short: false, call: .easy(.lowRecovery)), .english).advice
             == "One good night after a hard week. Take it easy today.")
+    }
+
+    // MARK: The person's own mark
+
+    private static func card(_ person: FigureAgeReadout.State, _ mark: UnwellMark?) -> String? {
+        YouPage.cardLine(person: person, mark: mark, sleep: SleepAgainstUsual.make(sleptHours: 8.4, usualHours: 7.6))
+            .map { CatalogText.shared.words($0, .english) }
+    }
+
+    /// The day it is set the look still comes from a night before it, and may be any: until the night of 25 December 2026 the page said "A good
+    /// day for a hard workout" to somebody who had just said that they were not feeling well.
+    @Test("With the mark on the page says so whatever the look is, or before there is one, and how to take it back")
+    func markOn() {
+        let unwell = PageWords(
+            "You said you're not feeling well. Rest today", nil, "When you feel better, say so in “How do you feel?”."
+        )
+        for day in Self.days {
+            let answer = Self.answer(day.level, day.reason, mark: .on, short: day.level == .old, call: .easy(.unwell))
+            #expect(PageWords(answer, .english) == unwell, "\(day)")
+            #expect(PageWords.isWholeInChinese(answer))
+            #expect(Self.card(.reading(FigureAgeReadout(level: day.level, reason: day.reason)), .on) == "You said you're not feeling well")
+        }
+        let early = YouPage.answer(person: .waiting, mark: .on, sleep: nil, bedtime: nil, steps: nil, call: .easy(.unwell))
+        #expect(PageWords(early, .english) == unwell && Self.card(.waiting, .on) == "You said you're not feeling well")
+    }
+
+    /// Last night belonged to the mark and he still looks it; the page must not tell the person what they have just taken back.
+    @Test("On the day they say they feel better: that, what they may still feel, and an easy day")
+    func markOver() {
+        let person: FigureAgeReadout.State = .reading(FigureAgeReadout(level: .old, reason: .unwell))
+        let answer = Self.answer(.old, .unwell, mark: .over, short: true, call: .easy(.offDay))
+        #expect(PageWords(answer, .english)
+            == PageWords("You feel better. You may still feel old today", nil, "Take it easy today, and go to bed earlier tonight."))
+        #expect(PageWords(answer, .chinese) == PageWords("你好些了，今天可能还觉得有点老", nil, "今天轻松点，今晚早点睡。"))
+        #expect(Self.card(person, .over) == "You said you feel better")
+        // Any other look is about last night again, and so are its words.
+        #expect(Self.answer(.child, .sleepLength, mark: .over, short: false) == Self.answer(.child, .sleepLength, short: false))
+        #expect(Self.card(.reading(FigureAgeReadout(level: .old, reason: .nightHeart)), .over) == "You rested poorly")
+        #expect(Self.card(.waiting, .over) == "More than usual")
     }
 
     @Test("The two clocks of a late night, across midnight, and none where the night was not late")

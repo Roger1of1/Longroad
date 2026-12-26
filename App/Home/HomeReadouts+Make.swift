@@ -31,6 +31,7 @@ extension HomeReadouts {
             action: readouts.action(drawn: drawn),
             advice: parameters?.advice,
             walkIsKeptUp: SceneDayAdvice.keepsUpTheWalk(parameters?.subtitle ?? ""),
+            unwellMark: readouts.unwellMark,
             typicalSteps: readouts.typicalSteps,
             actualAge: readouts.actualAge,
             bodyAge: readouts.bodyAge(

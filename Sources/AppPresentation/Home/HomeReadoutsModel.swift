@@ -11,7 +11,8 @@ import VitalsCore
 /// 首页四条读数与四个详情页的模型（例外 E6；D-UI-8 读数区、D-UI-10 第 3–10 条）。现有模型都不读数据产品，这一个读：
 /// `InsightsPort`（今天的报告、身体年龄周更、详情页的序列）、`ScenePort`（今天的步数细节）、`ExperimentStatusPort`（预报记分卡）、
 /// `HealthAccessPort`（生日 → 实际年龄）、`SettingsPort`（关闭身体年龄、首页隐藏年龄行）、`WhoopConnectionPort`（夜间来源 → 数据来源行）、
-/// `EntitlementPort`（锁定时不出数）。判定都在 `Readouts/` 的纯函数里（有单测），这里只取数、挡门、拼输入。
+/// `EntitlementPort`（锁定时不出数）、`CheckInPort` (the person's own mark "not feeling well"). 判定都在 `Readouts/` 的纯函数里（有单测），
+/// 这里只取数、挡门、拼输入。
 ///
 /// - **挡门**（R-P5-B6 扩到读数）：锁定、或权益未判定且预判锁定时一律不读不出——`load()` 清空、各读数为 nil。锁上时读数立即消失
 ///   （`admitsReadouts` 每次现算，与画面的 `drawsLastScene` 同一判据，`SceneChrome.admitsLastData`）；解锁或判定放行后要再 `load()`
@@ -57,6 +58,7 @@ public final class HomeReadoutsModel {
     private var longHRVSeriesTried = false
     /// The figure's daily-age records (phase 2): Home's "You today" line and its page's week strip.
     private var figureAgeRecords: [FigureAgeShadow] = []
+    private var loadedUnwellMark: UnwellMark?
     /// The person's usual night and typical day (`loadUsuals()`); nil until read.
     private var usuals: HomeUsuals?
     /// What `usuals` was read for: the day, and how many reports its history had (it grows while the first import runs).
@@ -78,6 +80,8 @@ public final class HomeReadoutsModel {
     @ObservationIgnored private let settingsPort: any SettingsPort
     @ObservationIgnored private let whoopPort: any WhoopConnectionPort
     @ObservationIgnored private let entitlementPort: any EntitlementPort
+    /// Nil: nobody to ask (the example and the sample days, whose person has set no mark).
+    @ObservationIgnored private let checkInPort: (any CheckInPort)?
     @ObservationIgnored private let language: CopyLanguage
     /// The zone "today", age and the sleep window are worked out in, read at each use (`calendar`).
     @ObservationIgnored private let timeZoneSource: @MainActor () -> TimeZone
@@ -110,6 +114,7 @@ public final class HomeReadoutsModel {
         settings: any SettingsPort,
         whoop: any WhoopConnectionPort,
         entitlement: any EntitlementPort,
+        checkIn: (any CheckInPort)?,
         language: CopyLanguage,
         timeZone: @escaping @MainActor () -> TimeZone,
         now: @escaping @Sendable () -> Date = { Date() }
@@ -121,6 +126,7 @@ public final class HomeReadoutsModel {
         settingsPort = settings
         whoopPort = whoop
         entitlementPort = entitlement
+        checkInPort = checkIn
         self.language = language
         timeZoneSource = timeZone
         clock = now
@@ -135,6 +141,7 @@ public final class HomeReadoutsModel {
         settings: any SettingsPort,
         whoop: any WhoopConnectionPort,
         entitlement: any EntitlementPort,
+        checkIn: (any CheckInPort)?,
         language: CopyLanguage,
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date = { Date() }
@@ -142,7 +149,7 @@ public final class HomeReadoutsModel {
         let zone: TimeZone = calendar.timeZone
         self.init(
             insights: insights, scene: scene, experiment: experiment, health: health, settings: settings, whoop: whoop,
-            entitlement: entitlement, language: language, timeZone: { zone }, now: now
+            entitlement: entitlement, checkIn: checkIn, language: language, timeZone: { zone }, now: now
         )
     }
 
@@ -249,6 +256,12 @@ public final class HomeReadoutsModel {
     public func energy(drawn: SceneSnapshot?, at date: Date) -> SpiritReadout.State? {
         guard admitsReadouts else { return nil }
         return SpiritReadout.make(snapshot: drawn, at: date)
+    }
+
+    /// The person's own mark "not feeling well" as it stands: the look follows it a night late (`UnwellMark`). Nil until it has been read,
+    /// and while readouts are not admitted: then the pages go by the look alone.
+    public var unwellMark: UnwellMark? {
+        admitsReadouts ? loadedUnwellMark : nil
     }
 
     /// Today's age (the daily age's phase 2): the level the drawn snapshot draws and the record's reason; nil while readouts are not
@@ -438,8 +451,16 @@ public final class HomeReadoutsModel {
         scorecard = await experimentPort.forecastScorecard()
         detail = await scenePort.todayDetail()
         figureAgeRecords = bodyAgeOptOut ? [] : await insightsPort.figureAgeRecords(backfilling: false)
+        loadedUnwellMark = await checkInPort?.unwellMark()
         isLoaded = true
         await loadUsuals()
+    }
+
+    /// Reads the person's own mark again, alone: the check-in, where it is set and taken back, has just closed. The engine's run over the
+    /// change brings a new scene, and with it a whole load, some seconds later.
+    public func loadUnwellMark() async {
+        guard admitsReadouts else { return }
+        loadedUnwellMark = await checkInPort?.unwellMark()
     }
 
     /// Reads the usual night and the typical day (`HomeUsuals`), after what Home draws first (`isLoaded`): once a day, from the first
@@ -593,6 +614,7 @@ public final class HomeReadoutsModel {
         isReadingLongHRVSeries = false
         longHRVSeriesTried = false
         figureAgeRecords = []
+        loadedUnwellMark = nil
         usuals = nil
         usualsKey = nil
         isLoaded = false
