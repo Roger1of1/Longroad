@@ -329,8 +329,9 @@ enum DebugLaunchScreen: String {
         #endif
     }
 
-    /// `-DVLink "longroad://scene?answer=recovery"` (DEBUG only, 25 December 2026): the link reaches Home once Home is read, as if the
-    /// system had just handed it over (`SceneScreenContent.handle(_:)`), so that a UI test can follow the widget's link without the widget.
+    /// `-DVLink "longroad://scene?answer=recovery"` (DEBUG only, 25 December 2026): the link that starts the app, handed to the root before the
+    /// composition root is built, as the system would (`AppRootView.start()`), so that a UI test can follow the widget's link without the
+    /// widget.
     ///
     ///     xcrun simctl launch booted com.longroad.app -DVUITest homeCalibrated -DVHome scene -DVLink "longroad://scene?answer=recovery"
     static var link: URL? {
