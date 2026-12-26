@@ -685,32 +685,49 @@ extension DrawnFigureProgramme {
         let rows: [DrawnFigureAnswer] = clips.answers.filter { answer in
             answer.on == posture && answer.ages.contains(mood.age) && clips.plays(answer.steps, mood.age)
         }
-        // The row's own answer, or the last one before it; of two in the table's order the first.
-        let touch: Int? = rows.map(\.touch).filter { $0 <= row }.max() ?? rows.map(\.touch).min()
-        guard let touch, let answer = rows.first(where: { $0.touch == touch }) else { return nil }
-
-        var steps: [DrawnFigureStep] = Self.steps(of: minute, from: begins, to: join.at)
-        guard let said = settledFromHere(answer.steps, from: posture, at: join.at, age: mood.age) else { return nil }
-        steps += said
-        var over: Int = join.at + frames(said, mood.age)
-        var end: DrawnFigurePosture = posture
-        for case .act(let action) in said { end = clips.clip(mood.age, action)?.to ?? end }
-        let alone: [DrawnFigureStep] = steps
-        let spoken: Int = over
-        if end != mood.posture, let way = way(from: end, to: mood.posture, age: mood.age) {
-            let wait: DrawnFigureStep = .stay(rule.wait...rule.wait)
-            guard let back = settled([wait] + way, from: end, at: over, age: mood.age, pick: \.lowerBound) else { return nil }
-            steps += back
-            over += frames(back, mood.age)
-        }
-        for (steps, over) in [(steps, over), (alone, spoken)] {
-            let left: Int = begins + DrawnFigureMinute.frames - over
-            guard left >= Self.stays else { continue }
-            if let minute = laid(steps + [.stay(left...left)], from: here.posture, at: begins, age: mood.age) {
-                return Part(at: now, minute: minute)
+        // The row's own answer, or the last one before it; of two in the table's order the first. Where one is more than the phone draws after
+        // what he is doing, the one before it again: a finger is always answered.
+        let earlier: [Int] = Set(rows.map(\.touch)).filter { $0 <= row }.sorted(by: >)
+        let touches: [Int] = earlier.isEmpty ? rows.map(\.touch).min().map { [$0] } ?? [] : earlier
+        let before: [DrawnFigureStep] = Self.steps(of: minute, from: begins, to: join.at)
+        for touch in touches {
+            guard let answer = rows.first(where: { $0.touch == touch }),
+                  let said = settledFromHere(answer.steps, from: posture, at: join.at, age: mood.age)
+            else { continue }
+            for steps in endings(of: said, from: posture, at: join.at, mood: mood) {
+                let left: Int = begins + DrawnFigureMinute.frames - join.at - frames(steps, mood.age)
+                guard left >= Self.stays else { continue }
+                if let minute = laid(before + steps + [.stay(left...left)], from: here.posture, at: begins, age: mood.age) {
+                    return Part(at: now, minute: minute)
+                }
             }
         }
         return nil
+    }
+
+    /// What he may do from the join on, the best first: his answer `said`, a wait, and the way back to what the day has him do; his answer alone; and
+    /// his answer without its own last clip, by which he sets off or sits down again. The shorter ones are for where the first is more than the
+    /// phone draws, as when he was just setting off: he stays where he answered, and the day takes him on from there.
+    private func endings(
+        of said: [DrawnFigureStep], from posture: DrawnFigurePosture, at join: Int, mood: DrawnFigureMood
+    ) -> [[DrawnFigureStep]] {
+        var end: DrawnFigurePosture = posture
+        for case .act(let action) in said { end = clips.clip(mood.age, action)?.to ?? end }
+        var found: [[DrawnFigureStep]] = [said, staying(said, age: mood.age)]
+        if end != mood.posture, let way = way(from: end, to: mood.posture, age: mood.age) {
+            let wait: DrawnFigureStep = .stay(clips.touch.wait...clips.touch.wait)
+            let over: Int = join + frames(said, mood.age)
+            if let back = settled([wait] + way, from: end, at: over, age: mood.age, pick: \.lowerBound) { found.insert(said + back, at: 0) }
+        }
+        return found
+    }
+
+    /// `steps` without the clip at their end by which he goes on to another posture, and without the wait before it, if there is a clip before that.
+    private func staying(_ steps: [DrawnFigureStep], age: FigureAgeLevel) -> [DrawnFigureStep] {
+        guard case .act(let last)? = steps.last, let clip = clips.clip(age, last), clip.from != clip.to else { return steps }
+        var kept: [DrawnFigureStep] = Array(steps.dropLast())
+        while case .stay? = kept.last { kept.removeLast() }
+        return kept.isEmpty ? steps : kept
     }
 
     /// The first moment from `tenth` on at which another clip may begin, and the posture he is in there.

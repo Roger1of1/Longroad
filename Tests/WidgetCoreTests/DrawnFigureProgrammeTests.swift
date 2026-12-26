@@ -153,7 +153,7 @@ struct DrawnFigureProgrammeTests {
         }
     }
 
-    @Test("a touch: he answers at the first join at least 0.6 s after it, in one breath with what is on the screen, and goes back to his day; four in a row grow")
+    @Test("a touch: he answers at the first join at least 0.6 s after it, in one breath with what is on the screen, and goes back to his day; six in a row, slow and quick, are each answered")
     func answers() {
         var dice = SplitMix(seed: 31)
         for mood in Self.moods where !Self.table.answers.filter({ $0.on == mood.posture && $0.ages.contains(mood.age) }).isEmpty {
@@ -164,7 +164,7 @@ struct DrawnFigureProgrammeTests {
                 var shown: Part = programme.course(from: start, until: start + 1, moments: moments, atMost: 1).parts[0]
                 var said: [String] = []
                 var touched: Int = start
-                for row in 1...4 {
+                for row in 1...6 {
                     let now: Int = touched + 1 + dice.next(6)
                     guard let answer = programme.answer(row: row, touched: touched, now: now, shown: shown, mood: mood) else {
                         let doing: [String] = shown.minute.stretches.map { "\($0.begins)+\($0.frames) \($0.posture) \($0.act?.rawValue ?? "-")" }
@@ -191,9 +191,10 @@ struct DrawnFigureProgrammeTests {
                     #expect(faults(after.parts, what) == [])
                     if touch == 0 { #expect(Self.seen.faults(answer.minute) == [], "\(what)") }
                     shown = answer
-                    touched = now + 20 + dice.next(90)
+                    // Again at once, or some seconds later.
+                    touched = now + (touch % 3 == 2 ? 3 + dice.next(12) : 20 + dice.next(90))
                 }
-                #expect(said.count == 4 || mood.posture == .run || mood.posture == .knees, "\(mood): \(said)")
+                #expect(said.count == 6 || mood.posture == .run || mood.posture == .knees, "\(mood): \(said)")
             }
         }
     }

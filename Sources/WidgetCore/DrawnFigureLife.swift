@@ -297,8 +297,9 @@ extension DrawnFigureClips {
 
 // MARK: - What the widget gave the system
 
-/// The parts of his day a widget of one kind and size gave the system last, and the last touch he answered: kept in the widget extension's own
-/// Caches, so that the next timeline goes on from what is on the screen. Nothing of the person's day but which clip plays when.
+/// The parts of his day a widget of one kind and size gave the system last, and the last touch he answered: kept in the App Group's Caches
+/// (`DrawnFigureRecords`, in the widget), so that the next timeline goes on from what is on the screen. Nothing of the person's day but which
+/// clip plays when and how old he looks; Delete All Data removes it.
 public struct DrawnFigureRecord: Codable, Sendable, Equatable {
     struct Shown: Codable, Sendable, Equatable {
         let at: Int
