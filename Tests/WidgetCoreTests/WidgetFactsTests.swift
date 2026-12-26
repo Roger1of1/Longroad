@@ -20,7 +20,7 @@ struct WidgetFactsTests {
         NightHours(asleepHours: Double(asleep) / 60, usualHours: Double(usual) / 60)
     }
 
-    /// The person's numbers. As in the plan's examples: 5 h 50 asleep against a usual 7 h 36.
+    /// The person's numbers. As in the plan's examples: 5h 50m asleep against a usual 7h 36m.
     static func readout(
         night: NightHours? = night(350), percent: Int? = nil, steps: (typical: Double, goal: Double)? = nil, again: Bool = false
     ) -> DayReadout? {
@@ -76,27 +76,27 @@ struct WidgetFactsTests {
 
     @Test("In the morning the line is last night: why he looks so with the hours, or how the night was, and a touch puts the hours beside the usual ones")
     func theMorning() {
-        let pair = "Slept 5 h 50, usually 7 h 36"
+        let pair = "Slept 5h 50m, usually 7h 36m"
         let short = Self.readout()
         let long = Self.readout(night: Self.night(500))
         Self.check([
             Row(name: "old, slept less", picture: Self.picture(advice: Self.walk, age: .old, cause: .sleepLength, readout: short),
-                en: "Slept 5 h 50, so you look old", zh: "睡了 5 小时 50，显老", number: pair, about: .person),
+                en: "Slept 5h 50m, so you look old", zh: "睡了 5 小时 50，显老", number: pair, about: .person),
             Row(name: "child, slept longer", picture: Self.picture(advice: Self.walk, age: .child, cause: .sleepLength, readout: long),
-                en: "Slept 8 h 20, so you’re a kid", zh: "睡了 8 小时 20，像小孩", number: "Slept 8 h 20, usually 7 h 36", about: .person),
+                en: "Slept 8h 20m, so you’re a kid", zh: "睡了 8 小时 20，像小孩", number: "Slept 8h 20m, usually 7h 36m", about: .person),
             // Funny once: the second morning of the same age for the same hours has the numbers, and a touch leaves them.
             Row(name: "old again", picture: Self.picture(age: .old, cause: .sleepLength, readout: Self.readout(again: true)),
                 en: pair, zh: "睡了 5 小时 50，平常 7 小时 36", about: .person),
             Row(name: "child again", picture: Self.picture(age: .child, cause: .sleepLength, readout: Self.readout(night: Self.night(500), again: true)),
-                en: "Slept 8 h 20, usually 7 h 36", zh: "睡了 8 小时 20，平常 7 小时 36", about: .person),
+                en: "Slept 8h 20m, usually 7h 36m", zh: "睡了 8 小时 20，平常 7 小时 36", about: .person),
             Row(name: "usual self, a usual night", picture: Self.picture(advice: Self.walk, age: .middle, cause: .usual, readout: Self.readout(night: Self.night(450))),
-                en: "Slept 7 h 30, as usual", zh: "睡了 7 小时 30，和平常一样", number: "Slept 7 h 30, usually 7 h 36", about: .person),
+                en: "Slept 7h 30m, as usual", zh: "睡了 7 小时 30，和平常一样", number: "Slept 7h 30m, usually 7h 36m", about: .person),
             Row(name: "usual self, half an hour less", picture: Self.picture(age: .middle, cause: .usual, readout: Self.readout(night: Self.night(426))),
-                en: "Slept 7 h 06, as usual", zh: "睡了 7 小时 06，和平常一样", number: "Slept 7 h 06, usually 7 h 36", about: .person),
+                en: "Slept 7h 6m, as usual", zh: "睡了 7 小时 06，和平常一样", number: "Slept 7h 6m, usually 7h 36m", about: .person),
             Row(name: "usual self, more than that", picture: Self.picture(age: .middle, cause: .usual, readout: Self.readout(night: Self.night(425))),
-                en: "Slept 7 h 05, usually 7 h 36", zh: "睡了 7 小时 05，平常 7 小时 36", about: .person),
+                en: "Slept 7h 5m, usually 7h 36m", zh: "睡了 7 小时 05，平常 7 小时 36", about: .person),
             Row(name: "body age turned off", picture: Self.picture(advice: Self.walk, age: .middle, readout: Self.readout(night: Self.night(480))),
-                en: "Slept 8 h, as usual", zh: "睡了 8 小时，和平常一样", number: "Slept 8 h, usually 7 h 36", about: .person),
+                en: "Slept 8h, as usual", zh: "睡了 8 小时，和平常一样", number: "Slept 8h, usually 7h 36m", about: .person),
         ], morning: true)
     }
 
@@ -159,8 +159,8 @@ struct WidgetFactsTests {
         let less = "Slept less, so you look old"
         let more = "Slept more, so you’re a kid"
         let nights: [(level: FigureAgeLevel, asleep: Int, line: String, hours: String?)] = [
-            (.old, 434, less, nil), (.old, 426, less, nil), (.old, 425, "Slept 7 h 05, so you look old", "Slept 7 h 05, usually 7 h 36"),
-            (.child, 486, more, nil), (.child, 487, "Slept 8 h 07, so you’re a kid", "Slept 8 h 07, usually 7 h 36"),
+            (.old, 434, less, nil), (.old, 426, less, nil), (.old, 425, "Slept 7h 5m, so you look old", "Slept 7h 5m, usually 7h 36m"),
+            (.child, 486, more, nil), (.child, 487, "Slept 8h 7m, so you’re a kid", "Slept 8h 7m, usually 7h 36m"),
         ]
         for (level, asleep, line, hours) in nights {
             for again in [false, true] {
@@ -175,12 +175,12 @@ struct WidgetFactsTests {
         let day = Self.picture(says: "In bed by 11 PM", advice: Self.bed, age: .old, cause: .sleepLength, readout: Self.readout(night: Self.night(434)))
         #expect(Self.said(day).answer?.line == "In bed by 11 PM")
         let late = Self.picture(says: "In bed by 11 PM", advice: Self.bed, age: .old, cause: .lateBedtime, readout: Self.readout(night: Self.night(434)))
-        #expect(Self.said(late).answer?.line == "Slept 7 h 14, usually 7 h 36")
+        #expect(Self.said(late).answer?.line == "Slept 7h 14m, usually 7h 36m")
     }
 
     @Test("A morning with nothing to say about the night has the day's line: no known reason, unwell, travelling, no numbers, a word about the system")
     func theQuietMorning() {
-        let pair = "Slept 5 h 50, usually 7 h 36"
+        let pair = "Slept 5h 50m, usually 7h 36m"
         let quiet: [(FigureAgeLevel, FigureAgeCause?)] = [
             (.old, nil), (.old, .unwell), (.old, .usual), (.child, nil), (.child, .strain), (.middle, .travel),
         ]
@@ -213,12 +213,12 @@ struct WidgetFactsTests {
         let night = Self.readout(night: Self.night(450), percent: -12)
         let usual = Self.said(Self.picture(slope: .care, advice: .easyDay, age: .middle, cause: .usual, readout: night), morning: true)
         #expect(usual.rest.line == "Low recovery: take it easy" && usual.about == .recovery)
-        #expect(usual.answer?.line == "Recovery 12% below usual")
+        #expect(usual.answer?.line == "Your body needs more rest")
         let old = Self.said(Self.picture(slope: .care, advice: .easyDay, age: .old, cause: .sleepLength, readout: Self.readout(percent: -12)), morning: true)
-        #expect(old.rest.line == "Slept 5 h 50, so you look old" && old.about == .person)
+        #expect(old.rest.line == "Slept 5h 50m, so you look old" && old.about == .person)
         // A good hill does not ask for it: the morning is last night.
         let good = Self.said(Self.picture(slope: .go, advice: .easyDay, age: .middle, cause: .usual, readout: night), morning: true)
-        #expect(good.rest.line == "Slept 7 h 30, as usual")
+        #expect(good.rest.line == "Slept 7h 30m, as usual")
     }
 
     @Test("The morning ends at 11:00, or two hours after a settlement that came after 9:00")
@@ -236,7 +236,7 @@ struct WidgetFactsTests {
 
     @Test("After the morning the line is Home's own sentence, and a touch puts the person's number in its place")
     func theDay() {
-        let pair = "Slept 5 h 50, usually 7 h 36"
+        let pair = "Slept 5h 50m, usually 7h 36m"
         let steps = Self.readout(steps: (5_834, 8_000))
         let walks = "Take a 25-min walk"
         Self.check([
@@ -254,13 +254,13 @@ struct WidgetFactsTests {
                 en: "Reconnect WHOOP", zh: "Reconnect WHOOP", number: pair),
             // An easy day: the hill is why, where it is low, and its number is the recovery's.
             Row(name: "easy day, low", picture: Self.picture(slope: .care, weather: .rain, advice: .easyDay, readout: Self.readout(percent: -12)),
-                en: "Low recovery: take it easy", zh: "恢复偏低，今天轻松点", number: "Recovery 12% below usual", about: .recovery),
+                en: "Low recovery: take it easy", zh: "恢复偏低，今天轻松点", number: "Your body needs more rest", about: .recovery),
             Row(name: "easy day, very low", picture: Self.picture(slope: .recover, advice: .easyDay, readout: Self.readout(percent: -23)),
-                en: "Very low recovery: easy day", zh: "恢复很低，今天轻松点", number: "Recovery 23% below usual", about: .recovery),
+                en: "Very low recovery: easy day", zh: "恢复很低，今天轻松点", number: "Your body needs a real rest", about: .recovery),
             Row(name: "easy day, low, near the usual", picture: Self.picture(slope: .care, advice: .easyDay, readout: Self.readout()),
-                en: "Low recovery: take it easy", zh: "恢复偏低，今天轻松点", about: .recovery),
+                en: "Low recovery: take it easy", zh: "恢复偏低，今天轻松点", number: "Your body needs more rest", about: .recovery),
             Row(name: "easy day, low, above the usual", picture: Self.picture(slope: .care, advice: .easyDay, readout: Self.readout(percent: 8)),
-                en: "Low recovery: take it easy", zh: "恢复偏低，今天轻松点", about: .recovery),
+                en: "Low recovery: take it easy", zh: "恢复偏低，今天轻松点", number: "Your body needs more rest", about: .recovery),
             Row(name: "easy day, normal", picture: Self.picture(says: "Easy day today", advice: .easyDay, readout: Self.readout()),
                 en: "Easy day today", zh: "Easy day today", number: pair),
             Row(name: "easy day, a dashed road", picture: Self.picture(slope: .care, says: "Easy day today", advice: .easyDay, sketch: [.dashedGround]),
@@ -270,7 +270,7 @@ struct WidgetFactsTests {
 
     @Test("Where Home has no sentence the line says the energy and how long it lasts; without a sky who he is, else the hill")
     func withoutASentence() {
-        let pair = "Slept 5 h 50, usually 7 h 36"
+        let pair = "Slept 5h 50m, usually 7h 36m"
         Self.check([
             Row(name: "low, ends today", picture: Self.picture(weather: .rain, readout: Self.readout()), until: Fixture.at(hour: 17.2),
                 en: "Low energy until 5:15 PM", zh: "精力偏低，到 17:15", number: pair, about: .energy),
@@ -376,10 +376,10 @@ struct WidgetFactsTests {
         let picture = Self.picture(slope: .care, weather: .cloudy, advice: Self.walk, age: .old, cause: .sleepLength, readout: Self.readout())
         let english = Self.said(picture, morning: true)
         #expect(english.answer == WidgetFacts.Words(
-            line: "Slept 5 h 50, usually 7 h 36", energy: "Medium energy", recovery: "7-night recovery: low"
+            line: "Slept 5h 50m, usually 7h 36m", energy: "Medium energy", recovery: "7-night recovery: low"
         ))
-        #expect(english.answer?.spoken(.en) == "Slept 5 h 50, usually 7 h 36. Medium energy. 7-night recovery: low")
-        #expect(english.rest.spoken(.en) == "Slept 5 h 50, so you look old")
+        #expect(english.answer?.spoken(.en) == "Slept 5h 50m, usually 7h 36m. Medium energy. 7-night recovery: low")
+        #expect(english.rest.spoken(.en) == "Slept 5h 50m, so you look old")
         let chinese = Self.said(picture, morning: true, .zhHans)
         #expect(chinese.answer?.spoken(.zhHans) == "睡了 5 小时 50，平常 7 小时 36。精力一般。近 7 晚恢复：偏低")
     }
@@ -450,10 +450,10 @@ struct WidgetFactsTests {
 
     // MARK: - Numbers
 
-    @Test("Hours are said without the last unit, minutes with two digits; steps have a comma at the thousands")
+    @Test("Hours read \"5h 50m\", in Chinese without the last unit and minutes with two digits; steps have a comma at the thousands")
     func numbers() {
         let hours: [(Int, String, String)] = [
-            (350, "5 h 50", "5 小时 50"), (480, "8 h", "8 小时"), (425, "7 h 05", "7 小时 05"), (45, "45 min", "45 分钟"), (60, "1 h", "1 小时"),
+            (350, "5h 50m", "5 小时 50"), (480, "8h", "8 小时"), (425, "7h 5m", "7 小时 05"), (45, "45 min", "45 分钟"), (60, "1h", "1 小时"),
             (0, "0 min", "0 分钟"),
         ]
         for (minutes, en, zh) in hours {

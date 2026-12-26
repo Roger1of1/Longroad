@@ -78,14 +78,15 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     classic Home, and with it the public build, is unchanged;
   - the page that explains the method opens in the same words (the hill is your recovery, the sky your energy, the person you), and
     says when a strained morning draws you old;
-  - the moving widget (Internal and Beta) says something and answers. Along its top stands one line: until 11:00 last night's hours
-    ("Slept 5 h 50, so you look old"), then the day's sentence, the same as on Home. A touch on the person or on the line puts the
-    person's number beside their usual there ("Slept 5 h 50, usually 7 h 36"), and names the sky ("Medium energy") and the hill
-    ("7-night recovery: low") for ten seconds; the next touch opens the app on what the line was about. He walks through the day and rests
-    at night, near bedtime and on a morning of very low recovery, where he used to walk a moment and then sit; he rests until 04:00 now,
-    not until midnight. "Tap for more" goes after three answered touches. Every still of him is a frame of his clip in the same picture.
-    The tester's line, the stopwatch and the previews are in the Internal build alone. `LONGROAD_STILL_WIDGET`, set nowhere, builds a
-    widget that does not move;
+  - the moving widget (Internal and Beta) says something and answers. Along its top stands one line: until 11:00 last night's
+    hours ("Slept 5h 50m, so you look old"), then the day's sentence, the same as on Home. A touch on the person or on the line
+    puts the person's number beside their usual there ("Slept 5h 50m, usually 7h 36m"; on an easy day after a hard week "Your
+    body needs more rest", never a per cent), and names the sky ("Medium energy") and the hill ("7-night recovery: low") for ten
+    seconds; the next touch opens the app on what the line was about. He walks through the day and rests at night, near bedtime
+    and on a morning of very low recovery, where he used to walk a moment and then sit; he rests until 04:00 now, not until
+    midnight. "Tap for more" goes after three answered touches. Every still of him is a frame of his clip in the same picture.
+    The tester's line, the stopwatch and the previews are in the Internal build alone. `LONGROAD_STILL_WIDGET`, set nowhere,
+    builds a widget that does not move;
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
     the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md));
   - what four independent reviews found on 25 December, mended (the plan's 3.14). A night is "last night" for twenty hours after it ended; after

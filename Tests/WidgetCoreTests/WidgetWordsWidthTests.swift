@@ -17,14 +17,14 @@ struct WidgetWordsWidthTests {
         func widest(_ values: [String]) -> String {
             values.max { face.width(of: $0, size: 14) < face.width(of: $1, size: 14) } ?? ""
         }
-        // A quarter hour of the day for the energy's end, any minute for a focus stretch's; three to twelve hours of sleep; a share of the
-        // recovery with two digits; hundreds of steps under the larger goal.
+        // A quarter hour of the day for the energy's end, any minute for a focus stretch's; three to twelve hours of sleep; hundreds
+        // of steps under the larger goal.
         let quarter: String = widest((0..<96).map { ClockText.text(minuteOfDay: $0 * 15, language: language) })
         let minute: String = widest((0..<1_440).map { ClockText.text(minuteOfDay: $0, language: language) })
         let asleep: String = widest((180...720).map { WidgetFacts.hours($0, language) })
         let usual: String = widest((300...599).map { WidgetFacts.hours($0, language) })
         let numbers: [String: String] = [
-            WidgetFacts.Name.clock: quarter, WidgetFacts.Name.asleep: asleep, WidgetFacts.Name.usual: usual, WidgetFacts.Name.percent: "88",
+            WidgetFacts.Name.clock: quarter, WidgetFacts.Name.asleep: asleep, WidgetFacts.Name.usual: usual,
             WidgetFacts.Name.typical: widest((1...79).map { WidgetFacts.grouped($0 * 100) }), WidgetFacts.Name.goal: "8,000",
             WidgetFacts.Name.minutes: widest((3...9).map { String($0 * 5) }),
         ]
@@ -32,7 +32,7 @@ struct WidgetWordsWidthTests {
         func text(_ entry: CopyEntry) -> String {
             entry.copy.text(language, entry.key.hasPrefix("widget.focus.") ? session : numbers)
         }
-        let after: Set<String> = ["widget.number.night", "widget.number.recovery", "widget.number.steps"]
+        let after: Set<String> = ["widget.number.night", "widget.number.recovery.low", "widget.number.recovery.veryLow", "widget.number.steps"]
         // The pair of hours stands at rest too, on the second morning of one age.
         let rest: [CopyEntry] = WidgetFacts.lineCatalog.filter { !after.contains($0.key) || $0.key == "widget.number.night" }
         return (rest.map(text), WidgetFacts.lineCatalog.filter { after.contains($0.key) }.map(text))
@@ -111,8 +111,9 @@ struct WidgetWordsWidthTests {
 
     // MARK: - After a touch
 
-    /// `SceneLinePlaces` keeps rooms as wide as the longest word in either language, so the places need not know the words.
-    @Test("The rooms by the sky's piece, in the hill and beside a word in the line's band are as wide as the longest text that stands there")
+    /// `SceneLinePlaces` keeps rooms as wide as the longest word in either language, so the places need not know the words. The line that
+    /// shares its band with a word has a little less than its longest text asks for, so that the word stays by the sky's piece.
+    @Test("The rooms by the sky's piece and in the hill are as wide as their longest text; beside a word in its band a line keeps 0.94 of its size")
     func theLongestWords() throws {
         let face = try FontWidths(named: "AlegreyaSans-Medium")
         for language in CopyLanguage.allCases {
@@ -125,13 +126,15 @@ struct WidgetWordsWidthTests {
                 #expect(face.width(of: text, size: 1) <= Double(SceneLineBand.longestRecoveryWord), "\(text)")
             }
         }
+        let answerRoom = Double(SceneLineBand.answerRoom)
         for line in Self.lines(.en, face).numbers {
-            #expect(face.width(of: line, size: 1) <= Double(SceneLineBand.longestAnswer), "\(line)")
+            #expect(face.width(of: line, size: 1) * 0.94 <= answerRoom, "\(line)")
         }
+        #expect(face.width(of: "Slept 5h 50m, usually 7h 36m", size: 1) <= answerRoom)
         // None of the three is wider than its longest text needs.
         #expect(face.width(of: "Medium energy", size: 1) > Double(SceneLineBand.longestEnergyWord) - 0.2)
         #expect(face.width(of: "7-night recovery: very low", size: 1) > Double(SceneLineBand.longestRecoveryWord) - 0.3)
-        #expect(face.width(of: "5,800 steps a day, goal 8,000", size: 1) > Double(SceneLineBand.longestAnswer) - 0.3)
+        #expect(face.width(of: "5,800 steps a day, goal 8,000", size: 1) > answerRoom - 0.3)
     }
 
     /// Every picture's own rooms: what a person reads after a touch, on every widget, slope and sky, at every place on the road, walking

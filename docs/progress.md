@@ -520,8 +520,10 @@ how, and win over what the plan said before.
   "How it works" in Settings keeps the three days.
 - **The pages:** picture, one sentence, one line, what to do today, at most one picture-like card. Every ms, bpm, per cent, range and chart is behind one closed row, "See the numbers".
 - **The sample page** Roger can tap shows both since 19:38, with pictures of before and after. Six AI-played first-time readers in two rounds; what they stumbled over is changed (the plan's 4.5). One question for Roger: "You may feel old today" or "tired".
-- **Being built** in a third lane, `claude/coast-home`, beside `claude/coast-scene` and `claude/coast-pages`. **No Beta should be uploaded from `5d9c5b53`:** it shows the Home he has taken back. A Mac round on it does no harm. A new head follows when the three
-  lanes are joined.
+- **The Home lane is done and in here** since about 20:30 (`claude/coast-home` at `cc54891d`, fast-forwarded; its note: [handoffs/coast-home.md](handoffs/coast-home.md)). `claude/coast-scene` and `claude/coast-pages` are still being
+  built. **No Beta should be uploaded from `5d9c5b53`:** it shows the Home he has taken back. A Mac round on it does no harm. A new head follows when the three lanes are joined.
+- **The moving widget** speaks the pages' words after a touch: on an easy day after a hard week "Your body needs more rest" (very low: "Your body needs a real rest") in place of "Recovery 12% below usual", whatever the number; no
+  per cent is left on the Home Screen. Its lengths of time read "5h 50m", "7h 5m", "7h", as the pages' will.
 
 ## The coast that moves with his steps, and pages that answer first: Roger's yes (25 December 2026, 18:09 to about 19:20, Seattle; branch `claude/coast-and-pages`)
 

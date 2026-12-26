@@ -15,8 +15,9 @@ answers in the headline. A third lane, `claude/coast-home`, does the second (the
 
 **Left for the lead at the join:**
 
-- The widget's line after a touch on a day of low recovery: "Your body needs more rest" (the page's headline) in place of "Recovery 12% below usual"; no per cent on the Home Screen.
-- Lengths of time in English "5h 50m" everywhere (`scene.answer.duration…`), with the widget's and the Watch's fitted widths; the pages lane does it last.
+- Done, 20:35: the widget's line after a touch on a day of low recovery is the page's headline ("Your body needs more rest"), without a per cent; its lengths of time read "5h 50m". The words live in `WidgetFacts+Copy.swift`, not in
+  the catalogue: a test holds the two equal after the join (`WidgetOneNameTests`).
+- Lengths of time in English "5h 50m" everywhere else (`scene.answer.duration…`), with the Watch's fitted widths; the pages lane does it last.
 - The papers that quote the old words: the launch papers, the methods page, `docs/release/`.
 - **No Beta from `5d9c5b53`:** it shows the Home that Roger has taken back.
 
