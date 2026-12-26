@@ -170,6 +170,7 @@ let package = Package(
                 "Scene/SceneNotice.swift", "Scene/SceneInkTable.swift", "Scene/CatalogLine.swift", "Scene/HeadlineBreak.swift",
                 "Scene/SceneAnswer.swift", "Scene/SceneDayAdvice.swift",
                 "Scene/SceneSessionWords.swift", "Scene/SceneTouch.swift", "Scene/SceneTouchHint.swift", "Paywall/LockReason.swift",
+                "Root/OpenedLinks.swift",
             ]
         ),
         .testTarget(
@@ -179,7 +180,7 @@ let package = Package(
                 "VitalsCore", "TestSupport",
             ],
             exclude: ["Readouts/FigureAgeReadoutTests.swift", "Readouts/NotebookWeekTests.swift"],
-            sources: ["Motion", "Readouts", "Pages", "Onboarding", "Scene", "NextWalkTests.swift", "SessionEndFactsTests.swift"]
+            sources: ["Motion", "Readouts", "Pages", "Onboarding", "Scene", "NextWalkTests.swift", "OpenedLinksTests.swift", "SessionEndFactsTests.swift"]
         ),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),
@@ -200,7 +201,7 @@ let package = Package(
         .target(
             name: "AppCore", dependencies: ["ActionEngine", "Insights", "SceneEngine", "VitalsCore"],
             sources: [
-                "Constants/AppCoreConstants.swift", "Insights/TypicalSteps.swift", "Insights/UsualDay.swift",
+                "AppLink.swift", "Constants/AppCoreConstants.swift", "Insights/TypicalSteps.swift", "Insights/UsualDay.swift",
                 "Notifications/NotificationChoice.swift", "Notifications/NotificationConsent.swift",
                 "Notifications/NotificationPermission.swift", "Scene/LastNight.swift", "Scene/SubtitleComposer.swift",
                 "Settings/HealthChoice.swift", "Settings/HealthConsent.swift", "Settings/MethodsContent.swift",
