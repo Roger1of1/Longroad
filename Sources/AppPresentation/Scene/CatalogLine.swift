@@ -14,10 +14,8 @@ public struct CatalogLine: Sendable, Hashable {
         case time(Date)
         /// A count, with the person's own grouping of digits ("8,100").
         case count(Int)
-        /// The minutes after an hour, always two digits ("5 h 05").
-        case minutes(Int)
-        /// Another line of the catalogue.
-        case line(CatalogLine)
+        /// A length of time ("5h 50m"; "5 hours, 50 minutes" for VoiceOver).
+        case length(DurationParts)
     }
 
     /// The key as the catalogue has it, its specifiers included.

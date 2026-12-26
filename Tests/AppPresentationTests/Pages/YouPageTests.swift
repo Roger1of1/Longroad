@@ -11,7 +11,7 @@ struct YouPageTests {
 
     private static func at(_ hour: Int, _ minute: Int = 0) -> Date { SceneAnswerTests.at(hour, minute) }
 
-    /// The page of a person who looked like `level` for `reason`, after 5 h 50 of sleep and 4,210 steps the day before, or 8 h 20 and 11,340,
+    /// The page of a person who looked like `level` for `reason`, after 5h 50m of sleep and 4,210 steps the day before, or 8 h 20 and 11,340,
     /// in bed at 1:40 AM.
     private static func answer(_ level: FigureAgeLevel, _ reason: DailyFigureAge.Reason, short: Bool, call: DayCall = .open) -> PageAnswer {
         YouPage.answer(
@@ -43,7 +43,7 @@ struct YouPageTests {
     private static let good = "A good day for a hard workout or a big task."
 
     static let days: [Day] = [
-        Day(.old, .sleepLength, "You slept less. You may feel old today", "5 h 50 asleep, usually 7 h 36", earlier, card: "Less than usual"),
+        Day(.old, .sleepLength, "You slept less. You may feel old today", "5h\u{00A0}50m asleep, usually 7h\u{00A0}36m", earlier, card: "Less than usual"),
         Day(
             .old, .nightHeart, "You rested poorly. You may feel old today",
             "Your heart rested less than usual last night. Stress or a late meal can do that.", "Take it easy today. Eat early and wind down tonight.",
@@ -69,7 +69,7 @@ struct YouPageTests {
             .old, .unwell, "You said you're not feeling well. Rest today", nil, "When you feel better, say so in “How do you feel?”.",
             card: "You said you're not feeling well"
         ),
-        Day(.child, .sleepLength, "You slept longer. You may feel like a kid today", "8 h 20 asleep, usually 7 h 36", good, card: "More than usual"),
+        Day(.child, .sleepLength, "You slept longer. You may feel like a kid today", "8h\u{00A0}20m asleep, usually 7h\u{00A0}36m", good, card: "More than usual"),
         Day(
             .child, .nightHeart, "You rested well. You may feel like a kid today", "Your heart was calmer than usual while you slept", good,
             card: "You rested well"
@@ -132,8 +132,8 @@ struct YouPageTests {
             return PageWords(YouPage.answer(person: person, sleep: sleep, bedtime: nil, steps: nil, call: .open), .english)
         }
         let kid = "Sleep a little longer tonight, and tomorrow you may feel like a kid."
-        #expect(words(7.5) == PageWords("You slept as usual. You're your usual self", "7 h 30 asleep, usually 7 h 36", kid))
-        #expect(words(6.9) == PageWords("You're your usual self today", "6 h 54 asleep, usually 7 h 36", kid))
+        #expect(words(7.5) == PageWords("You slept as usual. You're your usual self", "7h\u{00A0}30m asleep, usually 7h\u{00A0}36m", kid))
+        #expect(words(6.9) == PageWords("You're your usual self today", "6h\u{00A0}54m asleep, usually 7h\u{00A0}36m", kid))
         #expect(words(nil) == PageWords("You're your usual self today", nil, kid))
     }
 

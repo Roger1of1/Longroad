@@ -101,10 +101,11 @@ private struct YouNumbers: View {
         let window: Text? = model.sleepWindow(drawn: drawn).map { window in
             Text("detail.span \(ReadoutText.time(window.lowerBound)) \(ReadoutText.time(window.upperBound))")
         }
-        let hours: Text? = sleep.map { sleep in
-            Text("detail.figureAge.usually \(ReadoutText.hours(sleep.slept, locale)) \(ReadoutText.hours(sleep.usual, locale))")
-        }
-        return DetailRowItem(label: Text("detail.figureAge.part.sleep"), value: hours ?? Text(Self.comparison(part)), note: window)
+        let name: Text = Text("detail.figureAge.part.sleep")
+        guard let sleep else { return DetailRowItem(label: name, value: Text(Self.comparison(part)), note: window) }
+        return DetailRowItem(
+            label: name, value: ReadoutText.usually(sleep, locale), spokenValue: ReadoutText.usually(sleep, locale, spoken: true), note: window
+        )
     }
 
     private func stepsRow(_ part: FigureAgePage.Part) -> DetailRowItem {

@@ -26,6 +26,7 @@ struct PageHead: View {
                     Text(verbatim: line.words(locale))
                         .notebookText(.lead)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel(Text(verbatim: line.spoken(locale)))
                 }
                 // The longest of the lines is a point wider than the column at the default size and reads best on one line.
                 .padding(.trailing, -Self.lineReach)

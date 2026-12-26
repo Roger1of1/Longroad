@@ -29,10 +29,11 @@ struct NightBarsCard: View {
         } content: {
             NightBarsStrip(bars: bars, family: family, chosen: chosen, onChoose: choose)
             BalancedLayout(isOn: !dynamicTypeSize.isAccessibilitySize) {
-                line
+                line(spoken: false)
                     .notebookText(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
+                    .accessibilityLabel(line(spoken: true))
                     .accessibilityIdentifier(AccessibilityID.Detail.figureAgeLine)
             }
             .frame(minHeight: lineRoom, alignment: .topLeading)
@@ -42,9 +43,9 @@ struct NightBarsCard: View {
     }
 
     /// The touched day's, else the rule.
-    private var line: Text {
+    private func line(spoken: Bool) -> Text {
         guard let night = bars.nights.first(where: { $0.day.day == chosen }) else { return Text("detail.figureAge.is") }
-        return ReadoutText.night(night, calendar: calendar, locale: locale)
+        return ReadoutText.night(night, calendar: calendar, locale: locale, spoken: spoken)
     }
 
     private func choose(_ night: NightBars.Night) {
@@ -152,7 +153,7 @@ private struct NightBarsStrip: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(ReadoutText.night(night, calendar: calendar, locale: locale))
+        .accessibilityLabel(ReadoutText.night(night, calendar: calendar, locale: locale, spoken: true))
         .accessibilityValue(ReadoutText.dayLook(night.day) ?? Text(verbatim: ""))
         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
     }

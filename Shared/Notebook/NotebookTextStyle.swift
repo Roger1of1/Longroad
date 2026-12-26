@@ -266,7 +266,7 @@ private struct NotebookLiningFiguresKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// Every Alegreya role under it is set in lining figures, as Home's words and every Chinese text are: on the pages behind Home's
-    /// picture and in Details, where hours, clock times and steps stand in sentences ("5 h 50 asleep, usually 7 h 36"), the face's own
+    /// picture and in Details, where hours, clock times and steps stand in sentences ("5h 50m asleep, usually 7h 36m"), the face's own
     /// old-style figures read as shrunken.
     var notebookLiningFigures: Bool {
         get { self[NotebookLiningFiguresKey.self] }
