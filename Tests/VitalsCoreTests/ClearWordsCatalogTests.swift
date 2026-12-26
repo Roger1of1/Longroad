@@ -127,7 +127,7 @@ struct ClearWordsCatalogTests {
         }
 
         let plain: [(key: String, value: String)] = [
-            ("scene.answer.sky.until.high %@", "Clear sky: high energy until about %@"), ("scene.answer.sky.rest.low", "下雨：今天接下来精力都偏低"),
+            ("scene.answer.sky.until.high %@", "Clear sky: high energy until about %@"), ("scene.answer.sky.rest.low", "下雨：接下来精力都偏低"),
             ("detail.slope.how %lld %lld", "Recovery only changes after a clear, lasting shift."),
             ("home.energy.heldBack", "Medium at most today, while you recover"), ("scene.key.hill.normal", "Normal"),
             ("home.figureAge.look.old", "Looking old"), ("home.figureAge.look.old", "有点显老"), ("home.figureAge.look.child", "像个小孩"),

@@ -115,6 +115,14 @@ struct SceneDayAdviceTests {
         #expect(Self.advice(sentence, fact, road: Self.today(520, heading: nil), typical: nil).fact == nil, "520 so far is no day's number")
     }
 
+    /// The Steps page says it with the walk ("Take a 25-min walk. That brings today to about 8,300 steps.").
+    @Test("The sum by itself, from the same rule")
+    func stepsWithTheWalk() {
+        #expect(SceneDayAdvice.stepsWithWalk(minutes: 25, road: Self.today(2_610, heading: 5_800), typicalSteps: nil) == 8_300)
+        #expect(SceneDayAdvice.stepsWithWalk(minutes: 25, road: .waiting, typicalSteps: nil) == nil)
+        #expect(SceneDayAdvice.stepsWithWalk(minutes: .nan, road: Self.today(2_610, heading: 5_800), typicalSteps: nil) == nil)
+    }
+
     @Test("The first months' walk is as long for everyone; its sum is today's all the same")
     func coldStartWalk() throws {
         let fact: ActionLineFact = Self.action(.walk, parameter: Double(ActionConstants.Parameters.walkColdStartMinutes))

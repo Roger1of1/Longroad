@@ -1,4 +1,5 @@
 import Foundation
+import VitalsCore
 
 /// Last night's sleep beside the person's usual night: the two numbers behind "You slept less" (D-UI-25, the plan's 3.10 b).
 /// Both or neither: half of the pair answers nothing ("less than what?").
@@ -9,6 +10,11 @@ public struct SleepAgainstUsual: Sendable, Equatable {
     /// How many minutes longer than usual last night was, as the two are written; negative: shorter.
     public var difference: Int {
         (slept.hours - usual.hours) * 60 + slept.minutes - usual.minutes
+    }
+
+    /// The night is as long as usual, in the words of every sentence about it (`NightHours.mostMinutesAsUsual`).
+    public var isAsUsual: Bool {
+        abs(difference) <= NightHours.mostMinutesAsUsual
     }
 
     /// `sleptHours`: last night's time asleep (`HomeReadoutsModel.sleptHours(drawn:)`); `usualHours`: the sleep series' own usual

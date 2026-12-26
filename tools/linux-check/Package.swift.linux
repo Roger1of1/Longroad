@@ -148,14 +148,14 @@ let package = Package(
         // Since 25 December 2026 all of `Readouts/` (until then six files by name): what Home and the pages say, pure functions of
         // the engines' types. Its tests run here too, but for the two that need the model's harness or AppCore.
         // Home's answers (the same day, D-UI-25): what a touch on the picture says, with their tests; the words are read from
-        // `Shared/Localizable.xcstrings`.
+        // `Shared/Localizable.xcstrings`. And `Pages/`, what the pages behind a second touch say first (26 December 2026).
         // The first launch (the same day, D-UI-25): the sample day's page (`SampleHomePlan`), what it says about the person's own day
         // (`SampleStatus`), and when it stands on Home (`SceneHomePageKind`).
         .target(
             name: "AppPresentation",
             dependencies: ["AppCore", "Ingestion", "FocusSession", "Insights", "SceneEngine", "AgeEngine", "ActionEngine", "VitalsCore"],
             sources: [
-                "Motion", "Readouts", "Scene/BackfillFill+Progress.swift",
+                "Motion", "Readouts", "Pages", "Scene/BackfillFill+Progress.swift",
                 "Onboarding/OnboardingPipelineHold.swift", "Onboarding/FirstPictureOutlook.swift",
                 "Onboarding/FirstPictureOutlook+Ingestion.swift", "Onboarding/TourExampleSize.swift", "Focus/FocusFirstUse.swift",
                 "Focus/NextWalk.swift",
@@ -173,7 +173,7 @@ let package = Package(
                 "VitalsCore", "TestSupport",
             ],
             exclude: ["Readouts/FigureAgeReadoutTests.swift", "Readouts/NotebookWeekTests.swift"],
-            sources: ["Motion", "Readouts", "Onboarding", "Scene", "NextWalkTests.swift"]
+            sources: ["Motion", "Readouts", "Pages", "Onboarding", "Scene", "NextWalkTests.swift"]
         ),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),
