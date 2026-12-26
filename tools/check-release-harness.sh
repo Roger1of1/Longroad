@@ -148,6 +148,11 @@
 #    clips' "file", drawn-home-*.frames); without them the scene Home would quietly draw the rig (the app logs a line starting
 #    [drawn-home]). Release: no drawn-home* file anywhere in the app.
 #
+# 5. The coast he walks along on the scene Home (25 December 2026; `App/Coast/`, tools/coast/bake.py): its table, coast.json, and the
+#    pictures it names (coast-*.webp), checked as the drawn Home's frames are. Without them the scene Home would quietly draw the
+#    painted hill (the app logs a line starting [coast]). Release: no coast* file anywhere in the app: the coast goes where the
+#    drawn person goes (D-UI-27), and its art's image tool and terms are not recorded (tools/coast/source/PROVENANCE.md).
+#
 # Usage: tools/check-release-harness.sh [--no-build] [CONFIGURATION ...]
 #        tools/check-release-harness.sh --app <path/to/Longroad.app> CONFIGURATION
 #   CONFIGURATION       Release, Internal or Beta, any of them (default: all three)
@@ -182,6 +187,9 @@ DRAWN_LOOPS_FONTS='LRDrawn*'
 # The drawn Home's frames (see 4. above): their table and the names of all their files.
 DRAWN_HOME_TABLE=drawn-home.json
 DRAWN_HOME_FILES='drawn-home*'
+# The coast's pictures (see 5. above), named likewise.
+COAST_TABLE=coast.json
+COAST_FILES='coast*'
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.
 REQUIRED_REASON_NAMES=(
@@ -465,27 +473,28 @@ referenced_categories() {
     END { if (line != "") print line }' | sed 's/$/)/'
 }
 
-# The drawn Home's frames (see 4. above): Release carries no drawn-home* file; Internal and Beta carry the table at the app's root
-# and every file it names.
-check_drawn_home() {
-  local config=$1 app=$2 found file files name count before status
+# A folder of pictures the scene Home draws from (see 4. and 5. above): $3 its table, $4 the pattern its files' names follow, $5 and
+# $6 what one of its files and all of them are called, $7 what Home would do without them. Release carries none of its files;
+# Internal and Beta carry the table at the app's root and every file it names.
+check_home_pictures() {
+  local config=$1 app=$2 table=$3 pattern=$4 one=$5 all=$6 without=$7 found file files name count before status
   if [ "${config}" = Release ]; then
-    found=$(find "${app}" -name "${DRAWN_HOME_FILES}" -print 2>/dev/null || true)
+    found=$(find "${app}" -name "${pattern}" -print 2>/dev/null || true)
     if [ -n "${found}" ]; then
       while IFS= read -r file; do
-        fail "${config}: the drawn Home's file ${file#"$(dirname "${app}")"/}"
+        fail "${config}: ${one} ${file#"$(dirname "${app}")"/}"
       done <<<"${found}"
     fi
     return 0
   fi
-  if [ ! -f "${app}/${DRAWN_HOME_TABLE}" ]; then
-    fail "${config}: Longroad.app has no ${DRAWN_HOME_TABLE} (the drawn Home's frames: the scene Home would draw the rig)"
+  if [ ! -f "${app}/${table}" ]; then
+    fail "${config}: Longroad.app has no ${table} (${all}: ${without})"
     return 0
   fi
   status=0
-  files=$(drawn_figure_files "${app}/${DRAWN_HOME_TABLE}") || status=$?
+  files=$(drawn_figure_files "${app}/${table}") || status=$?
   if [ "${status}" != 0 ]; then
-    fail "${config}: Longroad.app/${DRAWN_HOME_TABLE} names no file"
+    fail "${config}: Longroad.app/${table} names no file"
     return 0
   fi
   count=0
@@ -493,12 +502,22 @@ check_drawn_home() {
   while IFS= read -r name; do
     count=$((count + 1))
     if [ ! -f "${app}/${name}" ]; then
-      fail "${config}: Longroad.app has no ${name} (named in its ${DRAWN_HOME_TABLE})"
+      fail "${config}: Longroad.app has no ${name} (named in its ${table})"
     fi
   done <<<"${files}"
   if [ "${FINDINGS}" = "${before}" ]; then
-    echo "   ${config}: Longroad.app carries ${DRAWN_HOME_TABLE} and the ${count} frame file(s) it names"
+    echo "   ${config}: Longroad.app carries ${table} and the ${count} file(s) it names"
   fi
+}
+
+check_drawn_home() {
+  check_home_pictures "$1" "$2" "${DRAWN_HOME_TABLE}" "${DRAWN_HOME_FILES}" "the drawn Home's file" "the drawn Home's frames" \
+    "the scene Home would draw the rig"
+}
+
+check_coast() {
+  check_home_pictures "$1" "$2" "${COAST_TABLE}" "${COAST_FILES}" "the coast's file" "the coast's pictures" \
+    "the scene Home would draw the painted hill"
 }
 
 check_manifests() {
@@ -578,6 +597,7 @@ for config in ${CONFIGS}; do
   check_manifests "${config}" "${app}"
   check_drawn_figure "${config}" "${app}"
   check_drawn_home "${config}" "${app}"
+  check_coast "${config}" "${app}"
   if [ "${FINDINGS}" = "${before}" ]; then
     # The needles searched in this configuration (check_needles).
     searched=${#NEEDLES[@]}
@@ -586,9 +606,9 @@ for config in ${CONFIGS}; do
     fi
     if [ "${config}" = Release ]; then
       searched=$((searched + ${#RELEASE_ONLY_NEEDLES[@]}))
-      echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; no drawn-figure file; no drawn Home file)"
+      echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; no drawn-figure file; no drawn Home file; no coast file)"
     else
-      echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; the drawn figure's tables, drawings and registered loop fonts in the widget and the app; the drawn Home's frames in the app)"
+      echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; the drawn figure's tables, drawings and registered loop fonts in the widget and the app; the drawn Home's frames and the coast's pictures in the app)"
     fi
   fi
   CHECKED="${CHECKED}${CHECKED:+, }${config}"

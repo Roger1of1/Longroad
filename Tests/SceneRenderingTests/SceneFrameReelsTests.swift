@@ -61,17 +61,18 @@ struct SceneFrameReelsTests {
             }
         }
         // What 1 December 2026's drawings give (the plan page's table): the older man walks when he runs, the grown-up's tired
-        // and recovering days are his fine ones, the child stops to stretch on his walks and yawns when tired.
+        // and recovering days are his fine ones, the child yawns when tired. Walking he walks since 25 December 2026 (before, the
+        // walk with a stop to stretch): on the coast the road moves back under him, and he goes on.
         #expect(SceneFrameReels.clip(.running, age: .old, has: has) == "old.walk")
         #expect(SceneFrameReels.clip(.standingTired, age: .middle, has: has) == "middle.stand")
         #expect(SceneFrameReels.clip(.recovering, age: .old, has: has) == "old.stand")
-        #expect(SceneFrameReels.clip(.walking, age: .child, has: has) == "child.walkStopStretch")
+        #expect(SceneFrameReels.clip(.walking, age: .child, has: has) == "child.walk")
         #expect(SceneFrameReels.clip(.standingTired, age: .child, has: has) == "child.tiredYawn")
         #expect(SceneFrameReels.clip(.seatedTired, age: .child, has: has) == "child.seatYawn")
         #expect(SceneFrameReels.clip(.recovering, age: .child, has: has) == "child.knees")
     }
 
-    @Test("the repository's table: 28 clips at 10 or 15 fps, each frame of its clip's size, the grown-up's walk 15 frames; the grown-up's and the older man's stand and seat one still picture each, with a blink; their eight transitions")
+    @Test("the repository's table: 28 clips, the walks and runs at 30 fps and the others at 10 or 15, each frame of its clip's size, the grown-up's walk 30 frames; the grown-up's and the older man's stand and seat one still picture each, with a blink; their eight transitions")
     func repositoryTable() throws {
         let table = try #require(Self.table)
         #expect(table.clips.count == 28)
@@ -92,10 +93,38 @@ struct SceneFrameReelsTests {
             #expect(blink.originX == still.originX && blink.originY == still.originY && blink.ground == still.ground, "\(rest)Blink")
         }
         #expect(table.pixelsPerUnit == 0.48)
-        #expect(table.clips.values.allSatisfy { [10, 15].contains($0.fps) && !$0.frames.isEmpty })
+        for (name, clip) in table.clips {
+            // Every drawing of a walk and a run since the road moves with them (25 December 2026); before, every second one.
+            let full: Bool = name.hasSuffix(".walk") || name.hasSuffix(".run")
+            #expect((full ? [30] : [10, 15]).contains(clip.fps) && !clip.frames.isEmpty, "\(name)")
+        }
         let walk = try #require(table.clips["middle.walk"])
-        #expect(walk.fps == 15 && walk.frames.count == 15 && walk.file == "drawn-home-middle-walk.frames")
+        #expect(walk.frames.count == 30 && walk.file == "drawn-home-middle-walk.frames")
         #expect(walk.originY <= Double(walk.height) && walk.originY > 0)
+    }
+
+    @Test("the repository's table: the ground each clip covers, frame by frame: every walk, run, stop and start and the child's walk-stop-stretch, and no other; a walk about its age's pace, a stop ending and a start beginning at rest")
+    func repositoryRoads() throws {
+        let table = try #require(Self.table)
+        let covering: Set<String> = Set(table.clips.filter { !$0.value.road.isEmpty }.keys)
+        #expect(covering == [
+            "child.walk", "child.run", "child.walkStopStretch", "middle.walk", "middle.run", "middle.stop", "middle.start",
+            "old.walk", "old.stop", "old.start",
+        ])
+        // Points a second on a 402 x 874 Home (0.3486 to a pixel): the child about 184, the grown-up 167, the older man 79.
+        let paces: [String: ClosedRange<Double>] = ["child.walk": 170...200, "middle.walk": 155...180, "old.walk": 70...90]
+        for (name, range) in paces {
+            let clip = try #require(table.clips[name])
+            let seconds: Double = Double(clip.frames.count) / Double(clip.fps)
+            #expect(range.contains(clip.road.reduce(0, +) * 0.3486 / seconds), "\(name)")
+            #expect(clip.road.allSatisfy { $0 > 0 }, "\(name) stands")
+        }
+        for age in ["middle", "old"] {
+            let stop: [Double] = try #require(table.clips["\(age).stop"]).road
+            let start: [Double] = try #require(table.clips["\(age).start"]).road
+            #expect(stop.last == 0 && stop[0] > 5, "\(age)")
+            #expect(start.first == 0 && start[start.count - 2] > 5, "\(age)")
+        }
     }
 
     @Test("a loop's frame follows the clock: frame 0 at every whole loop, the next at each 1/fps, never outside the loop")
@@ -133,7 +162,7 @@ struct SceneFrameReelsTests {
         #expect(shot.previous == nil && shot.current.clip == "walk")
     }
 
-    @Test("the table refuses another format, a rate that does not divide 30, a gap between frames, an empty clip or a file in a folder")
+    @Test("the table refuses another format, a rate that does not divide 30, a gap between frames, an empty clip, a file in a folder, or a road that is not one number a frame, none below 0")
     func tableRefusals() throws {
         func table(_ clip: String, format: String = SceneFrameTable.format) -> Data {
             Data(#"{"format":"\#(format)","version":1,"pixelsPerUnit":0.48,"clips":{"a.walk":\#(clip)}}"#.utf8)
@@ -141,6 +170,9 @@ struct SceneFrameReelsTests {
         let good = #"{"file":"drawn-home-a-walk.frames","fps":15,"size":[10,20],"originPx":[5,19.5],"frames":[[0,4],[4,6]]}"#
         let read = try SceneFrameTable.read(table(good))
         #expect(read.clips["a.walk"]?.frames == [0..<4, 4..<10])
+        #expect(read.clips["a.walk"]?.road == [])
+        let walks: String = good.replacingOccurrences(of: "[[0,4],[4,6]]", with: #"[[0,4],[4,6]],"road":[12.5,0]"#)
+        #expect(try SceneFrameTable.read(table(walks)).clips["a.walk"]?.road == [12.5, 0])
         #expect(throws: SceneFrameTable.ReadError.self) { try SceneFrameTable.read(table(good, format: "longroad-drawn-loops")) }
         let refused: [String] = [
             #"{"file":"f.frames","fps":12,"size":[10,20],"originPx":[5,19],"frames":[[0,4]]}"#,
@@ -148,6 +180,8 @@ struct SceneFrameReelsTests {
             #"{"file":"f.frames","fps":15,"size":[10,20],"originPx":[5,19],"frames":[]}"#,
             #"{"file":"a/f.frames","fps":15,"size":[10,20],"originPx":[5,19],"frames":[[0,4]]}"#,
             #"{"file":"f.frames","fps":15,"size":[0,20],"originPx":[5,19],"frames":[[0,4]]}"#,
+            #"{"file":"f.frames","fps":15,"size":[10,20],"originPx":[5,19],"frames":[[0,4]],"road":[3,3]}"#,
+            #"{"file":"f.frames","fps":15,"size":[10,20],"originPx":[5,19],"frames":[[0,4]],"road":[-1]}"#,
         ]
         for clip in refused {
             #expect(throws: SceneFrameTable.ReadError.self, "\(clip)") { try SceneFrameTable.read(table(clip)) }

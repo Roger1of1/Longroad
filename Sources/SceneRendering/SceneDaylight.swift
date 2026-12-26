@@ -59,6 +59,9 @@ public struct SceneDaylight: Sendable, Equatable, Hashable {
         self.init(minuteOfDay: Double(parts.hour ?? 12) * 60 + Double(parts.minute ?? 0) + seconds / 60)
     }
 
+    /// Whether the light is on its way between day and night, the moon's setting before the dawn included.
+    var isTwilight: Bool { self != .day && self != SceneDaylight(minuteOfDay: 0) }
+
     /// The share of the night's colours in the lines (`SceneRenderingConstants.Daylight.inkShare`): 0 by day, 1 by night, eased
     /// across the middle of the twilight.
     public var inkShare: Double {

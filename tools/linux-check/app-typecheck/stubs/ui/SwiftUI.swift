@@ -181,7 +181,7 @@ public struct SafeAreaRegions: OptionSet, Sendable {
 
 public enum TextAlignment: Sendable { case leading, center, trailing }
 
-public enum BlendMode: Sendable { case normal, multiply, screen, destinationOut }
+public enum BlendMode: Sendable { case normal, multiply, screen, destinationOut, plusLighter }
 
 public enum ColorScheme: Sendable, Equatable { case light, dark }
 
@@ -317,6 +317,13 @@ public struct Color: View, ShapeStyle, Hashable {
 
 public struct LinearGradient: View, ShapeStyle {
     nonisolated public init(colors: [Color], startPoint: UnitPoint, endPoint: UnitPoint) {}
+    public var body: Never { fatalError() }
+}
+
+public struct EllipticalGradient: View, ShapeStyle {
+    nonisolated public init(
+        stops: [Gradient.Stop], center: UnitPoint = .center, startRadiusFraction: CGFloat = 0, endRadiusFraction: CGFloat = 0.5
+    ) {}
     public var body: Never { fatalError() }
 }
 

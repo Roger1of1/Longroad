@@ -35,10 +35,13 @@ struct WatercolorBackdrop: View {
     /// rest phase. Kept by `WatercolorSceneView`, so the sky's life goes on through a change of sides.
     var skyStart: Date? = nil
 
+    /// The sky's piece alone, over the coast's bay (`WatercolorCoast`): no wash, no hill, no line.
+    var drawsPieceAlone: Bool = false
+
     var body: some View {
         ZStack(alignment: .topLeading) {
-            sky
-            if layout.showsGround {
+            if !drawsPieceAlone { sky }
+            if layout.showsGround, !drawsPieceAlone {
                 hill
                 Canvas { context, _ in
                     Self.drawLines(in: &context, parameters: parameters, layout: layout, palette: palette, pencil: pencil)
@@ -90,10 +93,10 @@ struct WatercolorBackdrop: View {
                 wash(day)
                 if daylight.night > 0, let night = WatercolorArt.image("sky-" + Self.name(weather), dark: true) {
                     wash(night)
-                        .mask { nightFall }
+                        .mask { WatercolorNightFall(daylight: daylight, horizon: horizon) }
                 }
                 if glow > 0 {
-                    skyGlow
+                    WatercolorSkyGlow(daylight: daylight, strength: glow, horizon: horizon)
                 }
             } else if fillsBlankSky {
                 Rectangle()
@@ -114,36 +117,6 @@ struct WatercolorBackdrop: View {
             .scaledToFill()
             .frame(width: layout.size.width, height: layout.size.height)
             .clipped()
-    }
-
-    /// The night painting's mask: opaque from the top down to where the night has reached (`SceneDaylight.nightStops`, placed
-    /// between the top and the horizon), flat below the horizon.
-    private var nightFall: some View {
-        let stops: [(location: Double, opacity: Double)] = daylight.nightStops
-        var gradient: [Gradient.Stop] = stops.map {
-            Gradient.Stop(color: .black.opacity($0.opacity), location: $0.location * horizon)
-        }
-        if horizon < 1, let last = stops.last {
-            gradient.append(Gradient.Stop(color: .black.opacity(last.opacity), location: 1))
-        }
-        return LinearGradient(stops: gradient, startPoint: .top, endPoint: .bottom)
-    }
-
-    /// The twilight's glow over the sky, multiplied: the zenith's, the middle's and the horizon's colour, flat below.
-    private var skyGlow: some View {
-        let colors: [SceneColor] = WatercolorArt.Daylight.glow(daylight)
-        let middle: Double = WatercolorArt.Daylight.glowMiddleAt * horizon
-        let stops: [Gradient.Stop] = [
-            Gradient.Stop(color: colors[0].color, location: 0),
-            Gradient.Stop(color: colors[1].color, location: middle),
-            Gradient.Stop(color: colors[2].color, location: horizon),
-            Gradient.Stop(color: colors[2].color, location: 1),
-        ]
-        return LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
-            .frame(width: layout.size.width, height: layout.size.height)
-            .blendMode(.multiply)
-            .opacity(glow)
-            .allowsHitTesting(false)
     }
 
     // MARK: - Hill

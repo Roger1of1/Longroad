@@ -18,6 +18,9 @@ import SwiftUI
 ///   light's colour (`WatercolorArt.Daylight.figure`: white by day, so the day's figure is exactly the painting).
 /// - Under the figure, on a painted ground, lies a pool of the hill's own pigment (picture 2: `FigureGroundShadow`,
 ///   `WatercolorGroundShadow`), from each frame's pose and the light (`WatercolorPictureLife`).
+/// - Where the environment names a coast (`sceneCoast`, with the drawn figure's frames; D-UI-27, 25 December 2026: the scene Home and
+///   the pages' headers), it takes the place of the sky's wash and the hill (`WatercolorCoast`) in every picture that paints anything;
+///   the figure's layer draws it, for the road goes back by what his shoe covers.
 /// - When the art cannot be read (`WatercolorArt.isAvailable`), `SceneRendererRegistry` draws the placeholder instead.
 struct WatercolorRenderer: SceneRenderer {
     var kind: SceneRendererKind { .watercolor }
@@ -43,6 +46,15 @@ struct WatercolorSceneView: View {
     var poseSource: any FigurePoseSource = FigurePoseSources.current
     /// When this picture appeared: the living sky's clock starts there (`SkyLife`), at its rest phase.
     @State private var skyStart = Date()
+    /// What this picture's drawn figure plays and how far its road has gone, unless the host keeps it (`sceneFigurePlayer`).
+    @State private var ownPlayer = SceneFigurePlayer()
+
+    @Environment(\.sceneFigurePlayer) private var givenPlayer
+    @Environment(\.sceneFigureFrames) private var figureFrames
+    @Environment(\.sceneCoast) private var sceneCoast
+    @Environment(\.sceneCoastTower) private var coastTower
+
+    private var player: SceneFigurePlayer { givenPlayer ?? ownPlayer }
 
     var body: some View {
         GeometryReader { proxy in
@@ -54,6 +66,7 @@ struct WatercolorSceneView: View {
                 theme, parameters: parameters, monochrome: context.drawsMonochrome, daylight: context.daylight
             )
             let palette = PlaceholderPalette(theme: picture, parameters: parameters, monochrome: context.drawsMonochrome)
+            let still: WatercolorCoast? = drawnCoast(layout: layout, palette: palette)
             // The sky's piece keeps to the half the figure is not in; when the figure crosses the middle it dissolves to the other
             // half (`WeatherPlaceDissolve`), and the figure's pool of shadow turns with it.
             WeatherPlaceClock(
@@ -66,12 +79,18 @@ struct WatercolorSceneView: View {
                             parameters: parameters, layout: layout, palette: palette, daylight: context.daylight, placeBlend: placeBlend
                         )
                     )
-                    if context.layers.contains(.backdrop) {
-                        WatercolorBackdrop(
-                            parameters: parameters, layout: layout, palette: palette, theme: theme, daylight: context.daylight,
-                            fillsBlankSky: !(context.sketchesOnPage && !palette.paintsWash), placeBlend: placeBlend,
-                            skyStart: context.animatesLimbs ? skyStart : nil
-                        )
+                    let backdrop = WatercolorBackdrop(
+                        parameters: parameters, layout: layout, palette: palette, theme: theme, daylight: context.daylight,
+                        fillsBlankSky: !(context.sketchesOnPage && !palette.paintsWash), placeBlend: placeBlend,
+                        skyStart: context.animatesLimbs ? skyStart : nil
+                    )
+                    let coast: WatercolorCoast? = still?.under(backdrop)
+                    if let coast, !context.layers.contains(.figure) {
+                        coast.behind(gone: 0)
+                        coast.before(gone: 0)
+                    }
+                    if context.layers.contains(.backdrop), coast == nil {
+                        backdrop
                         if layout.showsGround, let timer = context.focusTimer {
                             PlaceholderTimerTrack(timer: timer, anchor: parameters.position, layout: layout, color: palette.track)
                         }
@@ -94,6 +113,8 @@ struct WatercolorSceneView: View {
                             theme: picture,
                             silhouette: context.drawsMonochrome ? palette.figure : nil,
                             poseSource: poseSource,
+                            player: player,
+                            coast: coast,
                             // The figure drawn alone (a widget's second view, a test's figure layer) leaves the pool to the backdrop.
                             life: context.layers.contains(.backdrop) ? life : WatercolorPictureLife(light: life.light)
                         )
@@ -103,6 +124,37 @@ struct WatercolorSceneView: View {
             }
             .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
         }
+    }
+
+    /// The coast in this picture, or nil where the sky and the hill are painted as ever: without a coast, for a figure that is not the
+    /// drawn frames' (only his drawings know the ground they cover), in one ink, for a full sketch (pencil on the page), for the figure
+    /// alone, and when its art cannot be read.
+    private func drawnCoast(layout: PlaceholderLayout, palette: PlaceholderPalette) -> WatercolorCoast? {
+        guard let sceneCoast, layout.showsGround, palette.paintsWash, !context.drawsMonochrome, context.layers.contains(.backdrop),
+              figureFrames != nil || !context.layers.contains(.figure)
+        else { return nil }
+        let daylight: SceneDaylight = context.daylight
+        let weather: Weather? = parameters.sketch.contains(.emptySky) ? nil : parameters.weather
+        let knowsRoad: Bool = !parameters.sketch.contains(.dashedGround)
+        let light = SceneCoastLight(weather: weather, knowsRoad: knowsRoad, night: daylight.night)
+        let place = SceneCoastLayout(
+            table: sceneCoast.table, layout: layout, position: parameters.position, began: player.began(at: parameters.position),
+            tower: coastTower
+        )
+        guard let pictures = sceneCoast.pictures(in: light, of: place, changes: daylight.isTwilight) else { return nil }
+        let chalk: SceneColor = WatercolorArt.pencil(dark: true)
+        return WatercolorCoast(
+            place: place,
+            pictures: pictures,
+            size: layout.size,
+            daylight: daylight,
+            glow: WatercolorArt.Daylight.glowAmount(daylight, under: weather),
+            dashes: knowsRoad ? nil : WatercolorArt.Daylight.pencil(daylight),
+            line: layout.groundY(at: 0),
+            track: context.focusTimer.map {
+                PlaceholderTimerTrack(timer: $0, anchor: parameters.position, layout: layout, color: chalk)
+            }
+        )
     }
 
     /// The light the figure's ground shadow is seen in, or nil where there is no pool: only on a painted ground (not a dashed

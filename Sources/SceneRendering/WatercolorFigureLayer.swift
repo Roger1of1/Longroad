@@ -29,6 +29,11 @@ struct WatercolorFigureLayer: View {
     let theme: SceneTheme
     let silhouette: SceneColor?
     let poseSource: any FigurePoseSource
+    /// What the drawn frames' figure plays (`SceneFigurePlayer`): this picture's own.
+    let player: SceneFigurePlayer
+    /// The coast he walks along, drawn behind and before the drawn frames' figure in the same tick (`WatercolorCoast`); nil, the hill
+    /// is painted under this layer.
+    var coast: WatercolorCoast? = nil
     /// Picture 2: the figure's light and the ground its shadow falls on (`WatercolorPictureLife`). The default draws the figure
     /// alone, unlit.
     var life = WatercolorPictureLife()
@@ -150,7 +155,8 @@ struct WatercolorFigureLayer: View {
     /// its ground point on the figure's ground point at u, lit by the picture's light, inked and faded by `SceneDrawnFigureView`,
     /// the frame's box the figure's anchor.
     /// When the table holds no clip for the state, or a frame cannot be decoded, the rig draws the figure.
-    @ViewBuilder
+    /// The coast stands behind and before him, its road as far back as his shoes have covered (`SceneFigureFrames.road`). A focus walk's
+    /// own way along the ground line (`Travel`, 0.16 pt a second) is not taken off the road's: it is a thousandth of his pace.
     private func framesFigure(_ frames: SceneFigureFrames, at position: Double, time: TimeInterval?, pool: FigurePose) -> some View {
         let frameState = SceneFrameState(
             posture: parameters.posture, band: parameters.figureEnergyBand, recovering: parameters.recovering
@@ -161,23 +167,26 @@ struct WatercolorFigureLayer: View {
             FigureHold.travels(showsGround: layout.showsGround, travel: travel, at: Date(timeIntervalSinceReferenceDate: $0))
         } ?? false
         let shotted: SceneFigureFrames.Shot? = frames.shot(
-            frameState, age: age, time: time, freezeAt: figurePreview?.postureFreezeAt, slopeDegrees: layout.figureSlopeDegrees,
-            travels: travels
+            frameState, age: age, player: player, time: time, freezeAt: figurePreview?.postureFreezeAt,
+            slopeDegrees: layout.figureSlopeDegrees, travels: travels
         )
-        if let shot = shotted {
-            let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
-            let style = WatercolorFigureStyle(parameters: parameters)
-            ZStack(alignment: .topLeading) {
-                life.shadow(under: pool, at: position, layout: layout, body: figureBody?.body)
+        let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
+        let style = WatercolorFigureStyle(parameters: parameters)
+        let gone: CGFloat = CGFloat(frames.road(under: player) * placement.pointsPerUnit)
+        return ZStack(alignment: .topLeading) {
+            coast?.behind(gone: gone)
+            if let shot = shotted {
+                life.shadow(under: pool, at: position, layout: layout, body: figureBody?.body, onPath: coast != nil)
                 if let previous = shot.previous {
                     framesPicture(previous, placement: placement, style: style, isAnchor: false)
                         .opacity(1 - shot.mix)
                 }
                 framesPicture(shot.current, placement: placement, style: style, isAnchor: true)
                     .opacity(shot.mix)
+            } else {
+                figure(at: position, time: time)
             }
-        } else {
-            figure(at: position, time: time)
+            coast?.before(gone: gone)
         }
     }
 

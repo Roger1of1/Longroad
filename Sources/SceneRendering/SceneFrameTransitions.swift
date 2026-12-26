@@ -55,7 +55,7 @@ public enum SceneFrameTransitions {
     static func isWalk(_ clip: String) -> Bool { clip.hasSuffix(".walk") }
 }
 
-/// The plays of the changes of posture one picture's figure goes through (`SceneFigureFrames` keeps one; the rules are
+/// The plays of the changes of posture one picture's figure goes through (`SceneFigurePlayer` keeps one; the rules are
 /// `SceneFrameTransitions`').
 public struct SceneFrameChanges: Sendable, Equatable {
     /// One transition as it plays: `frames` of `clip` at `fps` from `start` (seconds since the reference date).
