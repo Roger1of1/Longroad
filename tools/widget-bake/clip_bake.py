@@ -15,10 +15,12 @@ a lane needs two values for each window, and several lanes read one font, each i
 minute apart, on the same lanes; 6 for a blink, so that four in a minute can run on the lanes of one. A loop's twenty lanes need all sixty
 values (`loop_fonts`). The shutters are shared by every clip.
 
+    python -I tools/widget-bake/clip_bake.py renew                           # after a new drawing: all of it, baked and in the widget
+    python -I tools/widget-bake/clip_bake.py life                            # after a change of the scenes, answers or hours alone
     python -I tools/widget-bake/clip_bake.py bake --out RUN                  # everything that is drawn, checked (exit 1 on a fault)
     python -I tools/widget-bake/clip_bake.py bake --out RUN --only child.stretch,middle.stop      # some clips, to look at or to measure
     python -I tools/widget-bake/clip_bake.py pictures --out DIR              # the drawn frames 0 to N of every clip, for a sample page
-    python -I tools/widget-bake/clip_bake.py install RUN                     # a whole run's fonts and table into the widget
+    python -I tools/widget-bake/clip_bake.py install RUN                     # a whole run's fonts and table into the widget, and both Info.plists
     python -I tools/widget-bake/clip_bake.py installed RUN                   # the installed fonts are this run's, byte for byte
 
 Needs numpy, Pillow and fontTools at the versions of bake.sh.
@@ -31,8 +33,10 @@ import io
 import json
 import math
 import os
+import re
 import shutil
 import sys
+import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -466,21 +470,20 @@ def chosen(table: life.Life, only: str | None, without: str | None) -> life.Life
 def write_table(baked: dict[str, dict], masks: dict, table: life.Life) -> dict:
     """What the widget reads: the clips, the shutters, and of the life what these clips can play."""
     playable = life.Life(table.table, {name: table.clips[name] for name in baked})
-    rows = []
-    for row in table.table["scenes"]:
-        ages = [age for age in row["ages"] if playable.plays(age, row["steps"])]
-        if ages:
-            rows.append({key: value for key, value in {**row, "ages": ages}.items() if key != "what"})
-    answers = []
-    for row in table.table["answers"]:
-        ages = [age for age in row["ages"] if playable.plays(age, row["steps"])]
-        if ages:
-            answers.append({key: value for key, value in {**row, "ages": ages}.items() if key != "what"})
+
+    def played(rows: list[dict]) -> list[dict]:
+        found = []
+        for row in rows:
+            ages = [age for age in row["ages"] if playable.plays(age, row["steps"])]
+            if ages:
+                found.append({key: value for key, value in {**row, "ages": ages}.items() if key != "what"})
+        return found
+
     return {
         "format": FORMAT, "version": VERSION, "fps": FPS,
         "note": "Written by tools/widget-bake/clip_bake.py from tools/widget-bake/drawn-minutes/life.json: change that and bake again.",
         "pxPerUnit": PX_PER_UNIT, "scale": SCALE, **masks, "rests": table.table["rests"], "day": table.table["day"],
-        "touch": table.table["touch"], "scenes": rows, "answers": answers, "clips": baked,
+        "touch": table.table["touch"], "scenes": played(table.table["scenes"]), "answers": played(table.table["answers"]), "clips": baked,
     }
 
 
@@ -585,7 +588,44 @@ def cmd_install(args) -> int:
     for name in files + [TABLE]:
         os.replace(staging / name, widget / name)
     staging.rmdir()
-    print(f"clip-bake install: {len(files)} fonts, {report['bytes']:,} bytes, and {TABLE} -> {widget}")
+    registered = write_plists(widget, Path(args.app))
+    print(f"clip-bake install: {len(files)} fonts, {report['bytes']:,} bytes, and {TABLE} -> {widget}; "
+          f"{len(registered)} fonts registered in the two {db.PLIST}s")
+    return 0
+
+
+def write_plists(widget: Path, app: Path) -> list[str]:
+    """The Internal and Beta builds' Info.plists of the widget and of the app: the ones of the repository with every font of the widget's folder
+    registered (`UIAppFonts`), so that a timer finds its pictures."""
+    files = sorted((path.name for path in widget.glob("LRDrawn*.ttf")),
+                   key=lambda name: [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", name)])
+    (widget / db.PLIST).write_bytes(db.prototype_plist(db.WIDGET.parent / "Info.plist", files))
+    (app / db.PLIST).write_bytes(db.prototype_plist(db.APP / "Info.plist", files))
+    return files
+
+
+def cmd_renew(args) -> int:
+    """Every clip whose drawings are there, baked and put into the widget: the one step after a new drawing."""
+    with tempfile.TemporaryDirectory() as scratch:
+        args.run = args.run or scratch
+        args.out, args.only, args.without, args.true_colour = args.run, None, None, False
+        return cmd_bake(args) or cmd_install(args)
+
+
+def cmd_life(args) -> int:
+    """The scenes, the answers, the blinks and the hours of the installed table written anew from the table of his life. The clips stay: a
+    clip that is another one now, or a new one, needs `renew`."""
+    table, path = life.read(Path(args.table)), Path(args.widget) / TABLE
+    installed = json.loads(path.read_text(encoding="utf-8"))
+    changed = [name for name, entry in installed["clips"].items() if name not in table.clips or (entry["from"], entry["to"], entry["frames"]) != (
+        table.clips[name].start, table.clips[name].end, table.clips[name].frames)]
+    if changed:
+        print(f"clip-bake life: {', '.join(changed)}: not the clips of the table any more; renew", file=sys.stderr)
+        return 1
+    masks = {key: installed[key] for key in ("trains", "twice", "holds")}
+    path.write_text(dump(write_table(installed["clips"], masks, table)), encoding="utf-8")
+    new = sorted(set(table.clips) - set(installed["clips"]))
+    print(f"clip-bake life: {path} written anew" + (f"; drawn but not in it: {', '.join(new)}" if new else ""))
     return 0
 
 
@@ -612,13 +652,22 @@ def main() -> int:
     p = commands.add_parser("pictures", help="the drawn frames 0 to N of every clip")
     p.add_argument("--out", required=True)
     p.add_argument("--table", default=str(life.LIFE))
-    for command, text in (("install", "a run's fonts and table into the widget"), ("installed", "the installed ones are this run's")):
+    for command, text in (("install", "a run's fonts and table into the widget, and both Info.plists"),
+                          ("installed", "the installed ones are this run's"), ("renew", "everything that is drawn, baked and installed"),
+                          ("life", "the installed table's scenes, answers and hours written anew")):
         p = commands.add_parser(command, help=text)
-        p.add_argument("run")
+        if command in ("install", "installed"):
+            p.add_argument("run")
+        if command == "renew":
+            p.add_argument("--run", help="keep the run in this folder")
+        if command in ("renew", "life"):
+            p.add_argument("--table", default=str(life.LIFE))
         p.add_argument("--widget", default=str(WIDGET))
+        p.add_argument("--app", default=str(db.APP))
     args = parser.parse_args()
     try:
-        return {"bake": cmd_bake, "pictures": cmd_pictures, "install": cmd_install, "installed": cmd_installed}[args.command](args)
+        return {"bake": cmd_bake, "pictures": cmd_pictures, "install": cmd_install, "installed": cmd_installed, "renew": cmd_renew,
+                "life": cmd_life}[args.command](args)
     except life.Fault as fault:
         print("\n".join(fault.faults), file=sys.stderr)
         return 1

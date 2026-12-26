@@ -339,7 +339,15 @@ public enum DrawnFigureStep: Sendable, Equatable {
     case stay(ClosedRange<Int>)
 }
 
-extension DrawnFigureStep: Decodable {
+extension DrawnFigureStep: Codable {
+    public func encode(to encoder: any Encoder) throws {
+        var step = encoder.singleValueContainer()
+        switch self {
+        case .act(let action): try step.encode(action.rawValue)
+        case .stay(let tenths): try step.encode([tenths.lowerBound, tenths.upperBound])
+        }
+    }
+
     /// A clip's name, a number, or [least, most].
     public init(from decoder: any Decoder) throws {
         let step = try decoder.singleValueContainer()
@@ -374,11 +382,13 @@ public struct DrawnFigureScene: Sendable, Equatable, Decodable {
     /// How often it comes beside the others, and how many minutes before it may come again.
     public let weight: Int
     public let cooldown: Int
+    /// It comes once, at the beginning of a quarter of an hour, not every minute of it.
+    public let once: Bool
     public let steps: [DrawnFigureStep]
 
     public init(
         name: String, on: DrawnFigurePosture, ages: [FigureAgeLevel], days: [Day] = [.fine, .tired], hours: [Int] = [0, 24],
-        weight: Int = 1, cooldown: Int = 0, steps: [DrawnFigureStep]
+        weight: Int = 1, cooldown: Int = 0, once: Bool = false, steps: [DrawnFigureStep]
     ) {
         self.name = name
         self.on = on
@@ -387,7 +397,21 @@ public struct DrawnFigureScene: Sendable, Equatable, Decodable {
         self.hours = hours
         self.weight = weight
         self.cooldown = cooldown
+        self.once = once
         self.steps = steps
+    }
+
+    private enum CodingKeys: String, CodingKey { case name, on, ages, days, hours, weight, cooldown, once, steps }
+
+    public init(from decoder: any Decoder) throws {
+        let table = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            name: try table.decode(String.self, forKey: .name), on: try table.decode(DrawnFigurePosture.self, forKey: .on),
+            ages: try table.decode([FigureAgeLevel].self, forKey: .ages), days: try table.decode([Day].self, forKey: .days),
+            hours: try table.decode([Int].self, forKey: .hours), weight: try table.decode(Int.self, forKey: .weight),
+            cooldown: try table.decode(Int.self, forKey: .cooldown), once: try table.decodeIfPresent(Bool.self, forKey: .once) ?? false,
+            steps: try table.decode([DrawnFigureStep].self, forKey: .steps)
+        )
     }
 }
 

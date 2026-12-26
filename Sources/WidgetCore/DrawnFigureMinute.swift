@@ -186,6 +186,9 @@ public struct DrawnFigureMinute: Sendable, Equatable {
     /// The clip a layer's tile is of.
     public func clip(_ layer: Layer) -> DrawnFigureClip? { clips[layer.pack] }
 
+    /// The clip `action` as this minute plays it.
+    public func clip(_ action: DrawnFigureAction) -> DrawnFigureClip? { clips[DrawnFigurePack(age, action)] }
+
     // MARK: The clock
 
     /// A tenth of the minute, 0 ..< 600.
@@ -198,6 +201,14 @@ public struct DrawnFigureMinute: Sendable, Equatable {
 
     /// The tenth of the clock's minute at `date`.
     public static func tenth(at date: Date) -> Int { inMinute(tenths(at: date)) }
+
+    /// The date the timers of an entry made at `date` count from: the start of its UTC day less a minute, so that every timer's date is past
+    /// (none counts down), all lanes are in step, and every entry and timeline of one day draws the very same timers (Roger, TestFlight 1970.2:
+    /// "有时候打开widget会闪烁": WidgetKit may animate a timer that is given a new date).
+    public static func reference(for date: Date) -> Date {
+        let day: Double = (date.timeIntervalSince1970 / 86_400).rounded(.down) * 86_400
+        return Date(timeIntervalSince1970: day - 60)
+    }
 
     // MARK: What is due
 
