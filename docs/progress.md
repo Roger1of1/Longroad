@@ -80,11 +80,14 @@
     round of that night, 23:09 to 23:35, results `cb9597f3`). **Owed:** the one Beta that carries both, and Roger's
     look at it (Next steps, item 3). **Open, for Roger:** whether the finished widget keeps its line of diagnosis
     over a still picture (Owner to-dos, item 18).
-- **Waiting for a Mac round, then for Roger's yes to the merge:** `claude/clear-first-minute` (24 and 25 December 2026; D-UI-25, D-UI-26; Roger: people open the app and
-  do not understand it), cut from the work branch at `e3243a37`. The first launch on a sample day, Home and the moving widget that answer a touch, one
-  name per reading, one straight hill, body age as one number with a new formula, a focus button that names its minutes. Roger's yes on 25 December to the formula, the button and a
-  public TestFlight link for at most 200 people ([release/public-test.md](release/public-test.md)). The way in: [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md);
-  its entry is that of 24 December below.
+- **Waiting for a Mac round, then for Roger's yes to the merge:** `claude/clear-first-minute` (24 to 26 December 2026; D-UI-25 to D-UI-32; Roger: people open the app and
+  do not understand it), cut from the work branch at `e3243a37`. Home is only the picture: the person walks along a coast that moves with his steps, and a touch on the road, the sky or the
+  person opens a page in plain words, with every number behind "See the numbers". The widget is a picture without a word in which somebody lives and answers every touch. The first launch is a sample day; one name per
+  reading, one straight hill, body age as one number with a new formula, a focus timer that names its minutes. Roger's yes on 25 December to the formula, the timer, the coast, the pages and a public
+  TestFlight link for at most 200 people ([release/public-test.md](release/public-test.md)); Home, the sky and the widget as he asked for them on 26 December. Checked on Linux: the whole suite (4,008 tests); every target type-checked, strings, art and coast checks clean. The way in:
+  [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md); its entries are the four of 24 to 26 December below. **No Beta from `5d9c5b53` or before:** those show a Home and a widget he has taken back.
+- **Waiting for Roger's yes to the drawings:** `claude/living-actions-in`, the same branch with forty-three new actions in the widget (he waves, bows, starts, laughs, looks far, dozes off). The film was sent to him on
+  26 December, about 04:50. His yes is one merge.
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -102,7 +105,7 @@
 - **`main`** is at `515231d2` (Roger1of1/Longroad#6, merged at 23:10 on 13 November 2026). Nothing since is in `main`. Draft
   pull request Roger1of1/Longroad#7 (`main` ← the work branch) is open for the outside team's line comments (D-15). A merge
   needs a green Mac round on the branch's final head and Roger's explicit approval.
-- **Versions** (of the work branch; `claude/clear-first-minute` is at AgeEngine 3.8.0, SceneEngine 3.15.0, SceneRendering 3.41.0 and Experiment 1.3.0, the entry of 24 December): ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
+- **Versions** (of the work branch; `claude/clear-first-minute` is at AgeEngine 3.8.0, SceneEngine 3.15.0, SceneRendering 3.46.0, FocusSession 3.3.0 and Experiment 1.3.0, the entries of 24 to 26 December): ModelEngine 2.19.0, AgeEngine 3.7.0, SceneEngine 3.14.0 (the four kinds of slope, 2 December 2026), Insights
   1.4.0, SceneRendering 3.38.0 (the scene Home's words kept off the drawn figure at its drawn height, 17 December 2026;
   3.37.0 the drawn figure's transitions of posture, Three Ages v4, 16 December; 3.36.0 the drawn
   widget's shadow and its figure without the pale box, 3.35.0 the drawn figure's lean into the slope, 3.34.0 the drawn
@@ -511,7 +514,7 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
-## Home is only the picture, and somebody lives in the widget (26 December 2026, from 00:01, Seattle; branch `claude/coast-and-pages`)
+## Home is only the picture, and somebody lives in the widget (26 December 2026, 00:01 to about 08:29, Seattle; branch `claude/coast-and-pages`)
 
 Roger, 26 December: nobody will use the focus button on Home, the sentence at its top is one thing too many, and the mark of Details needs
 no word; "How do you feel" becomes a small icon that takes a note in one touch; the sun and the clouds stand out from the picture; the widget
@@ -525,10 +528,24 @@ picture), D-UI-31 (the widget is a picture with somebody alive in it) and D-UI-3
   (`tools/watercolor-art/build_sky_pieces.py`), in every build.
 - **Both joined here** as `72d63c90` (SceneRendering 3.45.0): 896 tests in 145 suites pass on Linux, the types of the app and the widget hold in four builds, every
   word on the coast keeps 4.5:1 and no picture of the coast shows its edge. [Eight screens on one sheet](reviews/media/2026-12-26-picture-alone/screens.jpg).
-- **The widget** (`claude/living-widget`) is under way; new drawings of him (`claude/living-actions`, bought inside the 40 US dollars Roger allowed, 11.60 spent) wait for
-  his yes after a video. Nothing of this has run on a Mac or on a phone.
+- **The widget** (`claude/living-widget`, [handoffs/living-widget.md](handoffs/living-widget.md); SceneRendering 3.46.0): no word in any state and a larger person, who lives there. A clip of any length up to a minute now costs the same 60 texts,
+  so his day is laid from one table (`tools/widget-bake/drawn-minutes/life.json`): he walks, stops and looks, stretches, sits from 20:00, sleeps until the morning, with something new about every quarter of an hour. A touch gets three pencil
+  strokes at once and an answer at the next join of his walk, touches in a row get other ones. The timeline never waits for the app and goes on with the picture on the screen. 154 fonts, 10.51 MB (415 and 20.13 before). The widget with words of 25 December, its
+  link into a page and the motion test are gone.
+- **New drawings** (`claude/living-actions`; 43 packs, 11.60 of the 40 US dollars Roger allowed): shown to him as a film at about 04:50, with the question whether they may go into the app. Built in and checked on a branch of their own,
+  `claude/living-actions-in`: 200 fonts, 27.32 MB, under a cap raised to 30 on purpose. They stay out until he says yes. On top of them `claude/instant-answer` (under way) has him turn his head to whoever touches him in that very picture,
+  by the toggle's drawn second state, before the new timeline is there; until now only the pencil strokes come at once.
+- **The path that moves back behind the widget's person** is proved and not built in ([handoffs/coast-widget.md](handoffs/coast-widget.md)): it costs as much again as he does, and a phone has to show first what the living widget costs. Asked of Roger, with the advice to
+  put it in once that is known.
+- **An independent review of the living widget** ([reviews/2026-12-26-living-widget.md](reviews/2026-12-26-living-widget.md)): weeks of a Home Screen, some 9,000 timelines, run through its real sources by a reader who had built none of it. No way for it to
+  go black, empty or frozen; seven faults, all mended on `claude/widget-mends`. The worst: most answers to a touch began before the phone could have drawn them, and where the system came late the evening never came. An ordinary timeline of the grown-up has 22
+  entries now (12 before) and one that answers a touch is a third lighter than before. The coast's pictures stay decoded in one light only (`SceneCoast.load(keepsOneLight:)`), so more entries do not mean more pictures at once; the Mac's memory line says whether that holds.
+- **Words.** The widget's English in the gallery and on Details' card no longer calls the person "him". Settings speaks of the focus timer's "Focus" stretch where it spoke of reading. The launch papers and the shot list are rewritten around the widget: the first video begins with a finger on him.
+- **Checked on Linux:** the whole suite, 4,008 tests: 4,007 passed in one run, and the one that did not is a time measurement of the rig's player that lost to four heavy jobs beside it and passed three times by itself; every target type-checked against the stub SDKs, the app's and the widget's among them; strings, the coast's, the sky's and the widget's art, ink on every light, the bake's own tests. The links that `repo_check.py` calls missing lead into folders this
+  checkout leaves out.
+- **Nothing of this has run on a Mac or on a phone.** Next: the Mac round on `claude/clear-first-minute`, then a Beta for Roger's phone.
 
-## Home as clear as it was, and pages in plain words first (25 December 2026, 19:16 to about 19:50, Seattle; branch `claude/coast-and-pages`)
+## Home as clear as it was, and pages in plain words first (25 December 2026, 19:16 to about 23:55, Seattle; branch `claude/coast-and-pages`)
 
 **Roger, 19:16:** the three buttons Rested, Usual and Worn out are not needed; Home has to stay as clear as it was; what opens after a tap has to be easy to read, in plain words, with the scientific numbers only for whoever looks further ("然后复杂的信息除非用户想看，不然的话大多数时候是放在最后优先级的"). Decisions D-UI-28 (amended) and D-UI-29 in [ui-design-decisions.md](specs/ui-design-decisions.md); the plan's sections 4.5 and 8 say
 how, and win over what the plan said before.
@@ -537,10 +554,11 @@ how, and win over what the plan said before.
   "How it works" in Settings keeps the three days.
 - **The pages:** picture, one sentence, one line, what to do today, at most one picture-like card. Every ms, bpm, per cent, range and chart is behind one closed row, "See the numbers".
 - **The sample page** Roger can tap shows both since 19:38, with pictures of before and after. Six AI-played first-time readers in two rounds; what they stumbled over is changed (the plan's 4.5). One question for Roger: "You may feel old today" or "tired".
-- **The Home lane is done and in here** since about 20:30 (`claude/coast-home` at `cc54891d`, fast-forwarded; its note: [handoffs/coast-home.md](handoffs/coast-home.md)). **The moving coast is in here** since about 20:57 (`claude/coast-scene` at
-  `9d5ae311`; [handoffs/coast-scene.md](handoffs/coast-scene.md); 222 tests of the picture pass on Linux). **What the pages say and their
-  close-ups of the picture are in here** too (`claude/coast-pages` at `6cb2522b`; 395 tests of the picture, the widget and the words pass on the joined tree). Still being built: the ink of the words on the coast's grass, the
-  widget's coast (`claude/coast-widget`). **No Beta should be uploaded from `5d9c5b53`:** it shows the Home he has taken back. A Mac round on it does no harm. A new head follows when the three lanes are joined.
+- **Built by four lanes and joined on the night of the 25th.** Each has its note: [coast-home.md](handoffs/coast-home.md) (Home as it was, one touch opens a page), [coast-scene.md](handoffs/coast-scene.md) (the coast on Home and at the
+  head of the pages, moved by the step), [coast-pages.md](handoffs/coast-pages.md) (the pages, the cards in Details), [coast-widget.md](handoffs/coast-widget.md) (the coast behind the moving widget's person). Two readers who had built none of it found 23 faults in the
+  joined tree, all mended: [reviews/2026-12-26-coast-and-pages.md](reviews/2026-12-26-coast-and-pages.md). The worst: Home said "You may feel old today" while the pages asked for a hard workout.
+- **The end of a focus session** (`claude/coast-focus-end`, FocusSession 3.3.0): "You focused for 1h 35m" on the sheet, the Lock Screen and in the Shortcuts reply, in place of "Focused 1h 35m, HR a bit high, fast drop after walks"; the measured numbers are behind
+  "See the numbers" on the sheet, and stored as before.
 - **The pages are in here** since about 21:20 (`claude/coast-pages` at `bf9198ce`), with the coast at their top and the words of a third reading: two new AI-played readers, one of them with English as a second language, read every page in every
   state. What they stumbled over is changed (the plan's 4.6): "what's normal for you" for "your usual", a sentence of its own for each cause of a missing reading, a reason beside an easy day after good news, the walk's added steps for a
   new total. 167 tests of the pages, the words and the catalogue pass on Linux.
@@ -563,8 +581,7 @@ the lead session of 16 December answered "in place, no scrolling road" for him. 
   corrected.
 - The specification, [plans/2026-12-25-coast-and-pages.md](plans/2026-12-25-coast-and-pages.md), with the sample's pictures and code in [specs/ui-mocks/coast/](specs/ui-mocks/coast/README.md).
 
-**Under way.** Two lanes build it: `claude/coast-scene` and `claude/coast-pages`. They join on `claude/coast-and-pages`, are checked there on Linux, and go into `claude/clear-first-minute` for the Mac round. The Home Screen
-widget's coast comes after them; whether the system plays it evenly can only be seen on the phone.
+**Built** the same evening: the entry above. The Home Screen widget has the coast as a still picture.
 
 ## A clear first minute: why new users do not understand the app, and the plan (24 December 2026, 22:30 to about 23:59, Seattle; branch `claude/clear-first-minute`)
 

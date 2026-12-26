@@ -48,5 +48,4 @@ Playing the scenes that come once is what costs the two timelines a day more: su
 
 - **The review's simulation**, copied and pointed at this branch (it is not in the repository): about 9,000 timelines of a calm phone, a touched one, a late system, a slow screen and nine time zones. No touch without an answer that had one before. The jumps left are the ones that were there, a change of age, running and the child's sitting down (not drawn), and one that is chosen: in the timeline of an answer he comes to a posture more than two hours later by a change of picture. Only a system that late shows it (a handful in the late and the odd time zones' runs).
 - **Swift tests** for each mend in `DrawnFigureLifeTests`, `DrawnFigureProgrammeTests` and `WidgetFactsTests`, on the installed table; `test_life.py` refuses a table without a margin. No font and no picture changed.
-- One other test fails with these mends and without them: `ClearWordsCatalogTests`, because a step on the Notebook's widget card says "Touch and hold".
-- **Not checked here:** the Widget target against the stub SDKs, the Mac, a phone.
+- The Widget target against the stub SDKs: checked by the lead on the joined tree ([clear-first-minute.md](../handoffs/clear-first-minute.md), "State"). **Not checked:** the Mac, a phone.
