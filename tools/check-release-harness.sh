@@ -152,6 +152,8 @@
 #    pictures it names (coast-*.webp), checked as the drawn Home's frames are. Without them the scene Home would quietly draw the
 #    painted hill (the app logs a line starting [coast]). Release: no coast* file anywhere in the app: the coast goes where the
 #    drawn person goes (D-UI-27), and its art's image tool and terms are not recorded (tools/coast/source/PROVENANCE.md).
+#    The drawn widget has a small set of its own (`Widget/Coast/`: coast-widget.json, coast-widget-*.webp), which Internal's and
+#    Beta's widget extension carries in the same way; without it the widget would quietly draw the painted hill.
 #
 # Usage: tools/check-release-harness.sh [--no-build] [CONFIGURATION ...]
 #        tools/check-release-harness.sh --app <path/to/Longroad.app> CONFIGURATION
@@ -190,6 +192,7 @@ DRAWN_HOME_FILES='drawn-home*'
 # The coast's pictures (see 5. above), named likewise.
 COAST_TABLE=coast.json
 COAST_FILES='coast*'
+COAST_WIDGET_TABLE=coast-widget.json
 # Required-reason API names Apple lists, searched as substrings of the executable (case-sensitive), each with its category
 # (the suffix of NSPrivacyAccessedAPICategory…). Objective-C selectors and constants appear by name; Swift symbols carry the name.
 REQUIRED_REASON_NAMES=(
@@ -473,9 +476,10 @@ referenced_categories() {
     END { if (line != "") print line }' | sed 's/$/)/'
 }
 
-# A folder of pictures the scene Home draws from (see 4. and 5. above): $3 its table, $4 the pattern its files' names follow, $5 and
-# $6 what one of its files and all of them are called, $7 what Home would do without them. Release carries none of its files;
-# Internal and Beta carry the table at the app's root and every file it names.
+# A folder of pictures the scene Home or the drawn widget draws from (see 4. and 5. above): $2 the bundle that carries it (the app or
+# the widget extension), $3 its table, $4 the pattern its files' names follow, $5 and $6 what one of its files and all of them are
+# called, $7 what would be drawn without them. Release carries none of its files; Internal and Beta carry the table at the bundle's
+# root and every file it names.
 check_home_pictures() {
   local config=$1 app=$2 table=$3 pattern=$4 one=$5 all=$6 without=$7 found file files name count before status
   if [ "${config}" = Release ]; then
@@ -488,13 +492,13 @@ check_home_pictures() {
     return 0
   fi
   if [ ! -f "${app}/${table}" ]; then
-    fail "${config}: Longroad.app has no ${table} (${all}: ${without})"
+    fail "${config}: $(basename "${app}") has no ${table} (${all}: ${without})"
     return 0
   fi
   status=0
   files=$(drawn_figure_files "${app}/${table}") || status=$?
   if [ "${status}" != 0 ]; then
-    fail "${config}: Longroad.app/${table} names no file"
+    fail "${config}: $(basename "${app}")/${table} names no file"
     return 0
   fi
   count=0
@@ -502,11 +506,11 @@ check_home_pictures() {
   while IFS= read -r name; do
     count=$((count + 1))
     if [ ! -f "${app}/${name}" ]; then
-      fail "${config}: Longroad.app has no ${name} (named in its ${table})"
+      fail "${config}: $(basename "${app}") has no ${name} (named in its ${table})"
     fi
   done <<<"${files}"
   if [ "${FINDINGS}" = "${before}" ]; then
-    echo "   ${config}: Longroad.app carries ${table} and the ${count} file(s) it names"
+    echo "   ${config}: $(basename "${app}") carries ${table} and the ${count} file(s) it names"
   fi
 }
 
@@ -518,6 +522,11 @@ check_drawn_home() {
 check_coast() {
   check_home_pictures "$1" "$2" "${COAST_TABLE}" "${COAST_FILES}" "the coast's file" "the coast's pictures" \
     "the scene Home would draw the painted hill"
+  # The search in Release goes through the whole app, the widget extension with it.
+  if [ "$1" != Release ]; then
+    check_home_pictures "$1" "$2/${DRAWN_FIGURE_WIDGET}" "${COAST_WIDGET_TABLE}" "${COAST_FILES}" "the widget's coast file" \
+      "the widget's coast" "the widget would draw the painted hill"
+  fi
 }
 
 check_manifests() {
@@ -608,7 +617,7 @@ for config in ${CONFIGS}; do
       searched=$((searched + ${#RELEASE_ONLY_NEEDLES[@]}))
       echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; no drawn-figure file; no drawn Home file; no coast file)"
     else
-      echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; the drawn figure's tables, drawings and registered loop fonts in the widget and the app; the drawn Home's frames and the coast's pictures in the app)"
+      echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; the drawn figure's tables, drawings and registered loop fonts in the widget and the app; the drawn Home's frames in the app; the coast's pictures in the app and the widget)"
     fi
   fi
   CHECKED="${CHECKED}${CHECKED:+, }${config}"

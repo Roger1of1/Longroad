@@ -8,7 +8,8 @@ import SceneEngine
 /// at every place on the road and on every size of widget.
 ///
 /// Every room is free: no word meets him, the paint of the sky's piece, the ground line, another word or the picture's edge. The rooms
-/// are as wide as the longest word needs (`WidgetWordsWidthTests` holds the words against them).
+/// are as wide as the longest word needs (`WidgetWordsWidthTests` holds the words against them). The coast's lighthouse keeps clear of
+/// them in its turn (`SceneCoastLighthouse`).
 ///
 /// Foundation only, so it is checked off the Mac (`SceneLinePlacesTests`).
 public struct SceneLinePlaces: Sendable, Equatable {
@@ -100,6 +101,13 @@ public struct SceneLinePlaces: Sendable, Equatable {
         recovery = Self.inTheHill(band: band, layout: layout)
     }
 
+    /// Every room a word stands in, at rest or after a touch.
+    var rooms: [CGRect] {
+        let second: CGRect? = hint == .under
+            ? CGRect(x: words.minX, y: words.maxY, width: SceneLineBand.hintWidth, height: hintHeight) : nil
+        return [words, recovery.room] + [second, energy?.room].compactMap { $0 }
+    }
+
     /// What a touch on the words is: the strip of sky from the picture's top to the last of its lines, from edge to edge. `showsHint`:
     /// the small second line is drawn.
     public func strip(showsHint: Bool) -> CGRect {
@@ -123,8 +131,11 @@ public struct SceneLinePlaces: Sendable, Equatable {
 
 extension SceneLinePlaces {
 
-    /// Between a word's room and the ground line (pt).
+    /// Between a word's room and the ground line under it (pt).
     static let gap: CGFloat = 3
+    /// How far under the ground line the room of the word in the hill begins, a share of his height: a word there keeps clear of the
+    /// path and of the grass's light edge (3.7 pt on a widget 170 pt high; 3 on every size until the coast, 25 December 2026).
+    static let underTheLine: CGFloat = 0.06
     /// Between a word and the sky's piece at its side (pt): at 3 it looks stuck to the cloud.
     static let besideThePiece: CGFloat = 5
 
@@ -206,7 +217,7 @@ extension SceneLinePlaces {
         let left: CGFloat = isRight ? size.width - band.hillInset - width : band.hillInset
         let ground: CGFloat = max(layout.groundY(at: left), layout.groundY(at: left + width))
         let bottom: CGFloat = size.height - band.hillBottom
-        let top: CGFloat = min(ground + gap, bottom)
+        let top: CGFloat = min(ground + underTheLine * layout.figureHeight, bottom)
         return Word(room: CGRect(x: left, y: top, width: width, height: bottom - top), edge: isRight ? .right : .left)
     }
 }

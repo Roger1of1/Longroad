@@ -227,7 +227,8 @@ struct BuildVariantGuardTests {
     /// night its motion test, `Widget/DrawnFigure/MotionTestWidget.swift`; since 20 November 2026 their words and diagnostic line,
     /// `Widget/DrawnFigure/DrawnFigureDiagnostic.swift` (until then in WidgetCore). Since 18 December 2026 `Widget/SceneWidget.swift`
     /// reads it too, for the sizes the painted scene's widget offers (`hillsideWalkerSizesByBuild`). Since 25 December 2026 (D-UI-25)
-    /// the drawn widget's picture, its words, the intent of a touch on it, its stopwatch and its words test are files of their own.
+    /// the drawn widget's picture, its words, the intent of a touch on it, its stopwatch, its words test and the coast behind him are
+    /// files of their own.
     @Test("Sources: package code never reads LONGROAD_FREE (the App passes a Bool); the App reads it only in BuildVariant, DrawnFigure and HomeStyle, the widget only in WidgetStoreAccess, the scene widget's sizes and the drawn-figure widget")
     func freeFlagReadInOnePlacePerTarget() throws {
         let packages = try RepositorySources.swiftFiles(in: ["Sources"]).filter { $0.source.contains(Self.freeFlag) }.map(\.path)
@@ -240,7 +241,7 @@ struct BuildVariantGuardTests {
             "Widget/DrawnFigure/MotionTestWidget.swift", "Widget/DrawnFigure/DrawnFigureDiagnostic.swift", "Widget/SceneWidget.swift",
             "Widget/DrawnFigure/DrawnFigurePicture.swift", "Widget/DrawnFigure/DrawnFigureWords.swift",
             "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift", "Widget/Intents/PictureWordsIntent.swift",
-            "Widget/DrawnFigure/WordsTestWidget.swift",
+            "Widget/DrawnFigure/WordsTestWidget.swift", "Widget/DrawnFigure/DrawnFigureCoast.swift",
         ]
         #expect(Set(targets) == expected, "\(targets)")
     }
@@ -531,8 +532,9 @@ struct BuildVariantGuardTests {
         #expect(
             files.filter { $0.hasSuffix(".swift") }
                 == [
-                    "DrawnFigureDiagnostic.swift", "DrawnFigureLoopView.swift", "DrawnFigurePicture.swift", "DrawnFigureStopwatchLog.swift",
-                    "DrawnFigureWidget.swift", "DrawnFigureWords.swift", "MotionTestWidget.swift", "WordsTestWidget.swift",
+                    "DrawnFigureCoast.swift", "DrawnFigureDiagnostic.swift", "DrawnFigureLoopView.swift", "DrawnFigurePicture.swift",
+                    "DrawnFigureStopwatchLog.swift", "DrawnFigureWidget.swift", "DrawnFigureWords.swift", "MotionTestWidget.swift",
+                    "WordsTestWidget.swift",
                 ]
         )
         let expected: [String] = [
@@ -547,7 +549,8 @@ struct BuildVariantGuardTests {
         let excluded: [String] = block.filter { $0.contains("EXCLUDED_SOURCE_FILE_NAMES:") }.map { $0.trimmingCharacters(in: .whitespaces) }
         let base = try #require(excluded.first, "the widget target excludes nothing")
         let baseNames: [String] = base.drop { $0 != "\"" }.dropFirst().prefix { $0 != "\"" }.split(separator: " ").map(String.init)
-        let stillNames: [String] = baseNames.filter { $0 != "drawn-loops.json" && $0 != Self.drawnLoopFontPattern }
+        // The coast behind him is `widgetCoastIsBetaOnly`'s.
+        let stillNames: [String] = baseNames.filter { !["drawn-loops.json", Self.drawnLoopFontPattern, Self.coastPattern].contains($0) }
         #expect(stillNames.sorted() == drawings, "the widget's base settings leave out \(baseNames.sorted()), the folder has \(drawings)")
         // PROVENANCE.md is no resource in any configuration: the widget's source `excludes`, which no configuration overrides.
         let sourceExcludes: [String] = block.map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("- \"") }
@@ -624,7 +627,8 @@ struct BuildVariantGuardTests {
     /// The drawn Home's files (`drawn-home.json` and `drawn-home-<clip>.frames`, tools/drawn-home/pack.py): Release leaves them
     /// out by this pattern.
     static let drawnHomePattern = "drawn-home*"
-    /// The coast's files (`coast.json` and `coast-*.webp`, tools/coast/bake.py): Release leaves them out by this pattern.
+    /// The coast's files (`coast.json` and `coast-*.webp`, and the widget's `coast-widget*`, tools/coast/bake.py): Release leaves them out
+    /// by this pattern.
     static let coastPattern = "coast*"
 
     /// The drawn Home's frames (1 December 2026, D-UI-23) and the coast's pictures (25 December 2026): each folder holds its table
@@ -669,6 +673,49 @@ struct BuildVariantGuardTests {
         #expect(scriptLines.contains("\(pictures.harness)_TABLE=\(pictures.table)"), "the release harness does not know the table")
         #expect(scriptLines.contains("\(pictures.harness)_FILES='\(pattern)'"), "the release harness does not know the files")
         #expect(scriptLines.contains("  \(pictures.check) \"${config}\" \"${app}\""), "the release harness does not check them")
+    }
+
+    /// The coast behind him in the drawn widget (25 December 2026, D-UI-27): `Widget/Coast/` holds its own small table and exactly the
+    /// files it names; project.yml takes them in as resources from that folder alone and leaves them out of every configuration but
+    /// Internal and Beta, as the drawn figure's own files are; the release harness refuses them in Release (its search there goes
+    /// through the whole app) and requires them in Internal's and Beta's widget extension.
+    @Test("The drawn widget's coast: exactly the files its table names, bundled by Internal's and Beta's widget alone, and the release harness checks both")
+    func widgetCoastIsBetaOnly() throws {
+        let root = RepositorySources.root
+        let folder = root.appendingPathComponent("Widget/Coast")
+        let name = "coast-widget"
+        let table = try String(contentsOf: folder.appendingPathComponent("\(name).json"), encoding: .utf8)
+        let named: Set<String> = Set(table.matches(of: try Regex(#""file":\s*"([^"]+)""#)).compactMap { $0.output[1].substring.map(String.init) })
+        #expect(!named.isEmpty, "the table names no file")
+        let present: Set<String> = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path))
+        #expect(present == named.union(["\(name).json"]), "the folder holds \(present.sorted()), the table names \(named.sorted())")
+        #expect(present.allSatisfy { $0.hasPrefix(name) }, "a file Release would not leave out: \(present.sorted())")
+
+        let lines = try Self.projectLines()
+        let target = try #require(lines.firstIndex(of: "  LongroadWidget:"))
+        let widget: [String] = lines[(target + 1)...].prefix { $0.isEmpty || $0.hasPrefix("    ") }
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        #expect(widget.contains("- \"Coast/**\""), "the pictures would also come in through `path: Widget`")
+        let source = try #require(widget.firstIndex(of: "- path: Widget/Coast"), "the widget does not bundle them")
+        #expect(widget[source + 1] == "buildPhase: resources", "they are not resources")
+        let excluded: [[Substring]] = widget.filter { $0.hasPrefix("EXCLUDED_SOURCE_FILE_NAMES:") }.map { $0.split { " \"".contains($0) } }
+        #expect(excluded.first?.contains(Substring(Self.coastPattern)) == true, "Release and Debug do not leave them out: \(excluded)")
+        #expect(excluded.dropFirst().allSatisfy { $0.count == 1 } && excluded.count == 3, "Internal or Beta leaves something out: \(excluded)")
+        // The pattern reaches the widget's code too: a Swift file named so would not be compiled in Release.
+        let code: [String] = try RepositorySources.swiftFiles(in: ["Widget", "Shared"]).map { ($0.path as NSString).lastPathComponent }
+        #expect(code.filter { $0.lowercased().hasPrefix("coast") }.isEmpty)
+
+        let script = try String(contentsOf: root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8)
+        #expect(script.contains("\nCOAST_WIDGET_TABLE=\(name).json\n"), "the release harness does not know the widget's table")
+        #expect(
+            script.contains("check_home_pictures \"$1\" \"$2/${DRAWN_FIGURE_WIDGET}\" \"${COAST_WIDGET_TABLE}\" \"${COAST_FILES}\""),
+            "the release harness does not look for them in the widget extension"
+        )
+        #expect(script.contains("found=$(find \"${app}\" -name \"${pattern}\""), "the search in Release no longer goes through the whole app")
+        // The one reader, in the builds that have the drawn widget.
+        let readers = try RepositorySources.swiftFiles(in: ["App", "Widget", "Shared", "Sources"]).filter { $0.source.contains("\"\(name)\"") }
+        #expect(readers.map(\.path) == ["Widget/DrawnFigure/DrawnFigureCoast.swift"])
+        #expect(readers.allSatisfy { $0.source.hasPrefix("#if LONGROAD_FREE\n") })
     }
 
     /// A folder of pictures only the scene Home draws from: its name in `App/`, its table, how all its files' names begin, and how

@@ -66,11 +66,13 @@ struct RecoveryRoadCard: View {
 }
 
 /// The road itself, drawn to the width it is given: the whole of it on the page, a window around the person in Details
-/// (`RecoveryRoadMark`). Today's person is one drawing of his walk; the public build has no drawn frames, and a dot in the page's pen stands
-/// for him.
+/// (`RecoveryRoadMark`). It is the coast's own path and grass where the build has the coast (D-UI-27, `SceneCoastRoad`), light or dark as the
+/// page is. Today's person is one drawing of his walk. The public build has neither: a plain road, and a dot in the page's pen for him.
 struct RecoveryRoadPicture: View {
     let tier: StatusTier
     let person: FigureAgeLevel?
+
+    @Environment(\.colorScheme) private var colorScheme
 
     /// The dot's width where no person is drawn.
     private static let dot: CGFloat = 9
@@ -80,10 +82,24 @@ struct RecoveryRoadPicture: View {
             let scale: CGFloat = proxy.size.width / CGFloat(RecoveryScale.width)
             let stand: (x: Double, y: Double) = RecoveryScale.stand(tier)
             ZStack(alignment: .topLeading) {
-                RecoveryRoadPaint()
+                road
                 standing(scale: scale)
                     .position(x: CGFloat(stand.x) * scale, y: CGFloat(stand.y) * scale)
             }
+        }
+    }
+
+    /// The coast's road; nil in the public build.
+    static func coast(_ colorScheme: ColorScheme) -> SceneCoastRoad? {
+        SceneCoastRoad(HomeCoast.coast, isDark: colorScheme == .dark)
+    }
+
+    @ViewBuilder
+    private var road: some View {
+        if let coast = Self.coast(colorScheme) {
+            coast
+        } else {
+            RecoveryRoadPaint()
         }
     }
 
@@ -103,7 +119,7 @@ struct RecoveryRoadPicture: View {
     }
 }
 
-/// The paint under him: air, and the ground with its line in ink, along `RecoveryScale.ground`.
+/// The public build's road: air, and the ground with its line in ink, along `RecoveryScale.ground`.
 private struct RecoveryRoadPaint: View {
     var body: some View {
         ZStack {
@@ -141,6 +157,8 @@ struct RecoveryRoadMark: View {
     let tier: StatusTier
     let person: FigureAgeLevel?
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         let scale = CGFloat(RecoveryScale.Mark.scale)
         let side = CGFloat(RecoveryScale.Mark.side)
@@ -152,7 +170,7 @@ struct RecoveryRoadMark: View {
             .offset(x: x, y: y)
             .frame(width: side, height: side, alignment: .topLeading)
             // Where he stands high the picture's own air ends under the window's top edge.
-            .background(NotebookColor.washBand.color)
+            .background(RecoveryRoadPicture.coast(colorScheme)?.air ?? NotebookColor.washBand.color)
             .clipShape(.rect(cornerRadius: 12))
             .accessibilityHidden(true)
     }

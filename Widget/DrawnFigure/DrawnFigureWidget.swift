@@ -79,6 +79,9 @@ import WidgetKit
 /// there, whatever his posture on Home (`SceneWidgetEntry.pictured`), and every still is a frame of his clip in the same light picture
 /// (`DrawnFigurePicture`), so the painted scene is drawn only where no clip can be. The tester's line, the stopwatch and the two
 /// previews are the Internal build's alone.
+///
+/// He walks along the scene Home's coast since the same day (D-UI-27, `docs/handoffs/coast-widget.md`): the bay, the dunes, the path and the
+/// grass stand still behind him in the light picture, moving or not (`DrawnFigureCoast`).
 struct DrawnFigureWidget: Widget {
     static let kind = "com.longroad.app.widget.drawn-prototype"
 
@@ -373,7 +376,10 @@ struct DrawnFigureEntryView: View {
             }
             #endif
             if let line = scene.content.line {
-                DrawnFigureWords(line: line, parameters: parameters, date: scene.date, control: control)
+                DrawnFigureWords(
+                    line: line, parameters: parameters, date: scene.date,
+                    isOnCoast: picture.motion != nil && DrawnFigureCoast.coast != nil, control: control
+                )
             }
         }
     }
@@ -392,6 +398,7 @@ struct DrawnFigureEntryView: View {
 /// diagnostic line since 2 December 2026 (`tester`). The entry and its parameters are the scene widget's, so the drawing and its clip
 /// follow the app's snapshot as before. Since 25 December 2026 (D-UI-25) every still of the widget is drawn in it too, one frame of the
 /// clip in the clip's place (`DrawnFigurePicture`), and the day's words stand over it, in a view of their own (`DrawnFigureWords`).
+/// Since the same day the coast stands behind him in place of the wash and the hill (`DrawnFigureCoast`).
 struct DrawnFigureLightScene: View {
     let entry: SceneEntry
     let motion: SceneDrawnFigure.Motion
@@ -430,6 +437,7 @@ struct DrawnFigureLightScene: View {
         ZStack(alignment: .topLeading) {
             SceneDrawnLightView(parameters: parameters, context: backdrop, motion: motion)
                 .environment(\.sceneFigureBody, figureBody)
+                .environment(\.sceneCoast, DrawnFigureCoast.coast)
             SceneDrawnLightView(parameters: parameters, context: figure, motion: motion)
                 .widgetAccentable()
             if let caption {

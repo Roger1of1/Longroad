@@ -365,6 +365,7 @@ corner on the pixel grid (`snapped`).
 | `Widget/DrawnFigure/Info-Prototype.plist`, `App/Info-Prototype.plist` | Widget and app Info.plists of Internal and Beta, with every font in `UIAppFonts` (the app bundles them too since 18 November, so whichever process draws the timer finds them). Written by the bake |
 | `Widget/DrawnFigure/drawn-figure.json`, `drawn-*.png`, `PROVENANCE.md` | The six stills and where each came from (four AI-made, the walking one the illustrator's own painting) |
 | `SceneRendering`'s `SceneDrawnFigure`, `SceneDrawnMotionView`, `SceneDrawnLightView` | Where the still or the moving tile sits in the picture; the one-ink figure; the light picture |
+| `Widget/Coast/`, `Widget/DrawnFigure/DrawnFigureCoast.swift`, `SceneRendering`'s `SceneDrawnLightCoast`, `SceneCoastLayout+Widget` | The coast behind him (25 December 2026): its small pictures (`tools/coast/bake.py`), who reads them, how they are drawn, where they and the lighthouse stand |
 | `tools/widget-bake/drawn_bake.py`, `lanes.py`, `bake.sh`, `tests/test_widget_bake.py` | The bake, its checks, the lane simulations, the tests |
 | `tools/widget-bake/drawn-frames/`, `drawn-sequences/` | The drawn frames the bake reads: `loops.json` and one folder per loop; `sequences.json`, `walkStopStretch/`, `tiredYawn/`. Their notes (`NOTES.md`, `NOTES-loops2.md`) say how each was made |
 | `tools/widget-bake/generation/` | The scripts that generated the frames on Replicate (Veo 3.1), committed for provenance; no token |
@@ -730,8 +731,18 @@ with the pool differs from the one without only in the pool's frame under the li
 Never fade it with an opacity, a mask or any group over the timers either (the flicker of 20 November 2026). A fade, if one is
 wanted again, has to be baked into the glyphs.
 
+## The coast behind him (25 December 2026)
+
+Since 25 December 2026 (D-UI-27) the light picture stands on the scene Home's coast: the bay with its own sky, the sky's piece in it, the
+dunes, the path with the scene's soft pool of shadow (`WatercolorPathShadow`) and the grass, in place of the sky's wash and the hill of the
+two sections above, which are still drawn in one ink, in a full sketch and where the art cannot be read. The rules of this widget hold: each
+piece is a plain picture under one transform, all of it behind the clip and at rest, and nothing is masked any more. How it is drawn,
+decided and checked: [coast-widget.md](coast-widget.md).
+
 ## Known limits and open items (19 November 2026)
 
+- **The coast (25 December 2026) not yet seen on a phone.** If the moving widget turns black or shows a box after it, switch the motion off
+  in Settings and say which weather, road and hour it showed; [coast-widget.md](coast-widget.md) says how to take the coast out.
 - **The pool and the unveiled figure (7 December 2026) not yet seen on a phone** ("The pool of shadow, and no veil" above).
   The pool is one small `Canvas` under the figure. If the moving widget turns black after it, switch the motion off in the beta
   Settings and say which weather and slope it showed.
