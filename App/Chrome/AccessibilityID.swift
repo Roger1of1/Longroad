@@ -230,6 +230,8 @@ enum AccessibilityID {
 
     enum Focus {
         static let endButton = "focus.endButton"
+        /// What "See the numbers" on the end sheet holds, once it is open (D-UI-28).
+        static let endNumbers = "focus.endNumbers"
         static let endSheet = "focus.endSheet"
         /// Focus taught at its first use (UI plan lane 3, U-10): the session entry's two lines until a walk has begun once.
         static let firstUse = "focus.firstUse"

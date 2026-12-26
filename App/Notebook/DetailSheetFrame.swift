@@ -309,8 +309,8 @@ private struct DetailSheetFramePreview: View {
     private var sheet: some View {
         if showsFooter {
             DetailSheetFrame(mark: .timer, label: Text(verbatim: "Focus ended"), stamp: Text(verbatim: "10:02 – 11:47 AM"),
-                             title: Text(verbatim: "Sat 95 min, HR a bit high, fast drop after walks")) {
-                Text(verbatim: "What this session cost your body. It isn’t a score.")
+                             title: Text(verbatim: "You focused for 1h\u{00A0}35m")) {
+                Text(verbatim: "How did this session feel?")
                     .notebookText(.lead)
             } footer: {
                 DetailSheetFooter {

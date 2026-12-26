@@ -241,13 +241,16 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// 结束弹层分两条（Mac 第四到七轮：中号弹层上文字截断那一项把整张弹层的字都报成「大字号可能截断」，布局里没有定高、定行，整页可滚）：
     /// 整页（DEBUG 的 `-DVEndSheetLarge YES`）查全部、含伪语言下的截断；生产的中号高度查截断以外的全部（对比度、点击区……）。
-    /// 都画样例会话（`-DVEndSheetSample`：成本句与三格 / 两格事实行，样稿 p5）——UI 测试没有心率桶，真开真结束的那一场只有一格，
-    /// 事实行的三栏与两栏要在这里过截断与对比度；真路径由 `FocusSessionTests` 管。
+    /// 都画样例会话（`-DVEndSheetSample`：那一句、五张脸与「See the numbers」）——UI 测试没有心率桶，真开真结束的那一场不到一分钟：没有那一句，也没有数字；
+    /// 真路径由 `FocusSessionTests` 管。This one opens "See the numbers" first (25 December 2026, D-UI-28): it fails when the row does not open or its
+    /// rows are not there, and audits them; the others audit the sheet as it opens, the row closed.
     @MainActor
     func testSessionEnd() throws {
         var large = LaunchScenario(.unlockedWithHistory, screen: "sessionEnd")
         large.extraArguments = ["-DVEndSheetLarge", "YES", "-DVEndSheetSample", "reading"]
-        try audit(large, anchor: AccessibilityID.Focus.endSheet)
+        try audit(
+            large, taps: [AccessibilityID.Detail.numbers], from: AccessibilityID.Focus.endSheet, anchor: AccessibilityID.Focus.endNumbers
+        )
     }
 
     @MainActor
@@ -265,7 +268,7 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(large, anchor: AccessibilityID.Focus.endSheet)
     }
 
-    /// 运动会话结束（两格事实：心率、这一场多长与怎么结束的），整页查全部。
+    /// 运动会话结束（“You worked out for 48 min”），整页查全部。
     @MainActor
     func testSessionEndExercise() throws {
         var large = LaunchScenario(.unlockedWithHistory, screen: "sessionEnd")

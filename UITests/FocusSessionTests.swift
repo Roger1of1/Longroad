@@ -2,7 +2,7 @@ import XCTest
 
 /// 专注的关键流程（阶段 6 Task 10，第 8 节；Field Notebook A1、例外 E1）：已解锁（`unlocked`）时首页页脚的「Start focus」→ 按下即开始
 ///（没有 1.5 秒的取消窗，D-UI-10 第 2 条；桩里识别不是运动，开的是读书）、会话条目出现、同一颗按钮原地变「End focus」→ 结束弹层
-///（事实行 + 五张自评的脸；no cost sentence since 28 November 2026, L14）→ 点第四张脸 → 弹层收起、会话条目不在、按钮变回「Start focus」。
+///（五张自评的脸；a session ended at once has no sentence and no numbers, D-UI-28）→ 点第四张脸 → 弹层收起、会话条目不在、按钮变回「Start focus」。
 /// 画上没有手势了（单击 / 双击画面开专注删了）。
 /// 只按 `AccessibilityID` 定位（第 8 节），双语都能跑。
 final class FocusSessionTests: XCTestCase {
@@ -36,9 +36,10 @@ final class FocusSessionTests: XCTestCase {
         end.tap()
 
         let sheet = AppLaunch.element(AccessibilityID.Focus.endSheet, in: app)
-        XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "结束弹层（事实 + 自评）")
+        XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "结束弹层（自评）")
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Focus.skipButton, in: app).exists, "自评开着（缺省）：有 Skip，没有 OK")
         XCTAssertFalse(AppLaunch.element(AccessibilityID.Focus.okButton, in: app).exists)
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Detail.numbers, in: app).exists, "no numbers for a session ended at once")
 
         let fourth = AppLaunch.element(AccessibilityID.Focus.ratingFace(4), in: app)
         XCTAssertTrue(fourth.waitForExistence(timeout: AppLaunch.timeout))
