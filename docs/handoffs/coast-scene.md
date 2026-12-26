@@ -27,7 +27,10 @@ rest moves with it, slower the farther off it is. Release, the classic Home, the
 - Done: 3, first half. The road's distance (`SceneFramePlayhead.travelled`; each picture's own `SceneFigurePlayer`), the pure table
   and layout (`SceneCoastTable`, `SceneCoastLayout`, `SceneCoastLight`), the pictures (`SceneCoast`), the views (`WatercolorCoast`) with
   day, evening, night, and the pale road and sky; the scene Home draws it (`HomeCoast`, `SceneHomePicture`). SceneRendering 3.42.0.
-- Next: the probe and its pictures, the ink on the grass, the Recovery page's scale as a view.
+- Done: 4, the probe's pictures. `tools/coast/probe.py look --out DIR [SHEET ...]` draws what the app draws, at the places the app's own
+  Swift gives (`tools/figure-rig/app-probe/run.sh export-coast`): the sheets `slopes`, `lights`, `phones`, `unknown`, `poses`, `feet` (close
+  round his shoes) and `headers` (the pages' heads).
+- Next: the ink on the grass, the Recovery page's scale as a view, the probe's check of joins and corners.
 - Open: nothing yet.
 
 ### For the lane of the pages

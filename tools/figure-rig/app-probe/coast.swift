@@ -52,7 +52,7 @@ private func numbers(_ frame: SceneFramePlayhead.Frame) -> [Any] { [frame.clip, 
 
 private let coastWeathers: [String: Weather] = ["clear": .clear, "cloudy": .cloudy, "rain": .rain]
 
-/// The pool of ground shadow under the rig's still of `body`, as `WatercolorGroundShadow` lays it (points).
+/// The pool under the rig's still of `body`, as `WatercolorPathShadow` lays it on the path (points).
 private func pool(
     posture: Posture, slope: SlopeTier, layout: PlaceholderLayout, position: Double, body: FigureBody?, weather: Weather?,
     daylight: SceneDaylight
@@ -67,13 +67,13 @@ private func pool(
         side: Double(layout.weatherPlace(figureAt: position).side), glow: daylight.glow, night: daylight.night, weather: weather
     )
     let lit: FigureGroundShadow = FigureGroundShadow
-        .pool(under: pose, slopeDegrees: layout.figureSlopeDegrees, bodyHeight: height).lit(by: light)
+        .pool(under: pose, slopeDegrees: layout.figureSlopeDegrees, bodyHeight: height).lit(by: light).onPath
     let placed = FigurePlacement.scene(layout, at: position, bodyScale: FigureBodyFit.scale(of: body))
     let along: Double = lit.center * placed.pointsPerUnit
     let middle = CGPoint(x: Double(placed.origin.x) + along, y: Double(placed.origin.y) - along * tan(layout.slopeRadians))
     return [
         "middle": pair(middle), "length": lit.length * placed.pointsPerUnit, "depth": lit.depth * placed.pointsPerUnit,
-        "opacity": lit.opacity,
+        "strength": lit.strength,
     ]
 }
 
