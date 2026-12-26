@@ -18,6 +18,8 @@ The public build's painted widget and the Lock Screen keep what they have.
 
 ## State
 
+`claude/coast-and-pages` as of `014ba966` is merged in, the new Home and the sky in the coast's paint with it ([soft-sky.md](soft-sky.md)); `SceneRendering` is 3.46.0 here.
+
 Everything of 1 to 4 is in the code, type-checked in the four builds and tested where Linux can (below). **Nothing of it has been on a Mac or on a phone.** The fonts and the table of his clips are installed: 35 clips, 579 pictures, 154
 fonts, 10.51 MB (the widget of 25 December had 415 fonts, 20.13 MB).
 
@@ -147,11 +149,11 @@ times (beta)" shows each start and the latest touch in milliseconds. The gallery
 
 ## Checks
 
-26 December 2026, on Linux:
+26 December 2026, on Linux; the tests, the types and the picture's checks again after that merge:
 
 | check | result |
 | --- | --- |
-| `tools/linux-check/run.sh --filter 'Guard\|DrawnFigure\|Widget...\|SceneTouch\|SceneLiving\|SceneCoast\|...'`, on a clean copy of the branch | 254 tests in 41 suites passed |
+| `tools/linux-check/run.sh --filter 'SceneRenderingTests\|Guard\|DrawnFigure\|Widget...\|...'`, on a clean copy of the branch | 417 tests in 60 suites passed |
 | `app-typecheck`: App and Widget in Debug, Release, Internal and Beta | 0 errors, 0 warnings |
 | `app-typecheck/build-tests.sh`: the Mac-only test targets and package bodies | 0 errors, 0 warnings |
 | `app-typecheck/typecheck.sh uitests` | the known gaps of the stubs and nothing else |
@@ -159,8 +161,9 @@ times (beta)" shows each start and the latest touch in milliseconds. The gallery
 | `tools/widget-bake/bake.sh --life` run again | the same 154 fonts, table and Info.plists, byte for byte |
 | `tools/widget-bake/tests`: `test_life`, `test_clip_bake`, `test_ground_bake`, `test_widget_bake` (the bake's environment) | 20, 19, 13 and 28 tests OK (6 of the last skipped: they need the rig's poses) |
 | `tools/linux-check/python-tests.sh` | all pass but `test_this_checkout_is_clean`, which misses 186 pictures this clone does not have |
-| `render_living_widget.py check` (`tools/watercolor-art`) | the lighthouse whole, the sea along at least half of the width, 6.2 pt of sky over the grass, the dashes 3.82 : 1 |
+| `render_living_widget.py check` (`tools/watercolor-art`) | the lighthouse whole, the sea along at least half of the width, 1.5 pt of sky over the grass (the clouds, on the steepest road), the dashes 3.82 : 1 |
 | `render_living_widget.py layout` against the app's own numbers (`tools/figure-rig/app-probe`) | 7,056 pictures alike |
+| the colours `SceneCoastTests` holds the widget to on the Mac, against the same tool | 27 places in three pictures, each within 2 of 255 (the test allows 12) |
 | `python3 tools/strings.py check` | clean |
 
 What the Swift tests of the engine hold, on the installed table: every tenth of every minute laid, with each timer on time or up to 100 ms late, each on its own; a hundred minutes put together at random; every age and state through days of the
@@ -194,5 +197,5 @@ reads every font back and compares its sixty values with the table).
 - `docs/specs/ui-design-decisions.md`: D-UI-31 as built (this page, "Decisions"); the widget's words of D-UI-25 and D-UI-28 are gone.
 - `docs/field-validation.md`: rows about the widget's words, "Tap for more" and the motion test; the phone's list above.
 - `docs/release/pilot-tester-guide.md` ("What the picture says"), `docs/release/launch-shot-list.md` (the shot with "Tap for more"), `docs/release/public-test.md`: the widget has no words now; touch him, and he answers.
-- `CHANGELOG.md` and `docs/progress.md`: `SceneRendering` 3.45.0; the fonts 20.13 MB to 10.51.
+- `CHANGELOG.md` and `docs/progress.md`: `SceneRendering` 3.46.0; the fonts 20.13 MB to 10.51.
 - The app still reads `longroad://scene?answer=...` (`Sources/AppCore/AppLink.swift`, `App/Screens/SceneScreenContent.swift`), which only the widget's words sent. Nothing sends it now; it can go.

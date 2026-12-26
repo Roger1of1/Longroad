@@ -73,7 +73,7 @@ struct SceneLivingLayoutTests {
                     let widest: CGFloat = max(Sky.fairCloud.outward, Sky.rainCloud.outward) * z
                     let edge: CGFloat = side > 0 ? size.width - place.center.x : place.center.x
                     #expect(edge >= widest, "\(canvas) \(size) \(slope) side \(side): \(edge) pt to the edge, the cloud \(widest)")
-                    #expect(place.center.y >= Sky.light.foot * z, "\(canvas) \(size) \(slope): the rays from the top")
+                    #expect(place.center.y >= Sky.light.foot * z, "\(canvas) \(size) \(slope): the light from the top")
                     for room in Sky.rooms {
                         let air: CGFloat = Self.air(under: room, at: place, in: layout)
                         #expect(air >= min(room.air, room.air * CGFloat(cos(layout.slopeRadians))) - 1e-6, "\(canvas) \(size) \(slope) side \(side) \(room): \(air) pt")
