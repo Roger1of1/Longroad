@@ -69,6 +69,16 @@ struct WidgetOneNameTests {
         }
     }
 
+    /// Until 25 December 2026 the widget said how many per cent below the usual (D-UI-28).
+    @Test("A touch on an easy day after a hard week brings the headline of the page \"Recovery\"")
+    func lowRecovery() throws {
+        for (copy, name) in [(WidgetFacts.Number.lowRecovery, "low"), (WidgetFacts.Number.veryLowRecovery, "veryLow")] {
+            for language in CopyLanguage.allCases {
+                #expect(copy.text(language) == (try AppCatalogue.value("detail.slope.answer.\(name)", language)), "\(name)")
+            }
+        }
+    }
+
     @Test("The still widget's sentence in the gallery: the hill as the tour names it, the person as the sample day does, the sky as energy")
     func gallery() throws {
         for language in CopyLanguage.allCases {

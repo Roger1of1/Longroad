@@ -157,7 +157,7 @@ Each finding was checked against the code first.
 ### On the Mac
 
 1. The close-out as always. Linux compiles this lane's code against stand-in SDKs, and it runs neither `SceneServiceTests`, `SceneTodayDetailTests`,
-   `SceneWidgetTimelineTests` nor the app's own tests: a first failure is most likely there. Two of them are new, `theSceneDaysBedtime` and
+   `SceneWidgetLoaderTests` nor the app's own tests: a first failure is most likely there. Two of them are new, `theSceneDaysBedtime` and
    `restsThroughTheNight`.
 2. `tools/widget-sim-check.sh`, after the build that should go to the phone. New is step 3c, the touches, and its line `VERDICT TOUCHES …`.
    - **All four hold:** look at the pictures `touches/widget_sim_touch_him_00…03`. If the words are there in the first or second of them,

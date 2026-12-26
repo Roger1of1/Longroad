@@ -5,19 +5,19 @@ const NOW = '10:30 AM';
 const GO = {
   hill: { say: { good: 'Your body is well rested', normal: 'Your body is rested as usual', low: 'Your body needs more rest', vlow: 'Your body needs a real rest' },
     line: { good: 'Better rested than usual over the last 7 nights', normal: 'Rested about as usual over the last 7 nights', low: 'Less rested than usual over the last 7 nights', vlow: 'Much less rested than usual over the last 7 nights' },
-    todo: { good: 'A good day for something demanding.', normal: 'A normal day. Do what you planned.', low: 'Take it easy today. Leave hard exercise for another day.', vlow: 'Rest today, and keep tomorrow light.' },
+    todo: { good: 'A good day for a hard workout or a big task.', normal: 'A normal day. Do what you planned.', low: 'Take it easy today. Leave hard exercise for another day.', vlow: 'Rest today, and take it easy tomorrow.' },
     title: 'How rested your body is', is: 'The steeper the road, the more rest your body needs. Short nights, stress and hard exercise make it steeper.',
-    how: 'Recovery is how well your body rests while you sleep. Through the night your watch measures the small changes in time between heartbeats (heart rate variability). A relaxed heart changes more. We compare your last 7 nights with your own past 4 weeks. The road only changes after a clear, lasting shift. It isn’t a health check.',
-    rows: ['Heart rate variability, last 7 nights', 'Your usual', 'Against your usual'], nights: 'Night by night', last: 'Last night', usual: 'Your usual' },
-  sky: { is: (t, w) => `This is a forecast. You slept ${t} and have been awake since ${w}.`, woke: '6:40 AM', at: t => `From ${t}`,
-    todo: { high: t => `Do the hardest thing before ${t}.`, rises: t => `Do the hardest thing after ${t}.`, drops: t => `Do what matters before ${t}, then keep it light.`, low: t => `Keep to easy tasks until about ${t}, or rest.` },
-    how: 'A forecast from how long you’ve been awake, last night’s sleep, your body clock’s afternoon dip, recent exercise and the sleep you’ve missed lately. It learns from your answers to “And your energy?”.', rows: ['Slept', 'Awake since'] },
+    how: 'Recovery is how well your body rests while you sleep. Through the night your watch measures the small changes in time between heartbeats (heart rate variability). A relaxed heart changes more. We compare your last 7 nights with your own past 4 weeks. The road only changes after a clear, lasting shift, so it won’t flip day to day. It isn’t a health check.',
+    rows: ['Heart rate variability, last 7 nights', 'Your usual range', 'Against your 4-week average'], nights: 'Night by night', last: 'Last night', usual: 'Your usual' },
+  sky: { is: (t, w) => `This is our best guess for your energy. You slept ${t} and have been awake since ${w}.`, woke: '6:40 AM', at: t => `From ${t}`,
+    todo: { high: t => `Do the hardest thing before ${t}.`, rises: t => `Do the hardest thing after ${t}.`, drops: t => `Do what matters before ${t}, then take it easy.`, easy: t => `Your body still needs rest today. If something matters, do it before ${t}.`, low: t => `Keep to easy tasks until about ${t}, or rest.` },
+    how: 'We work it out from how long you’ve been awake, last night’s sleep, your body clock’s afternoon dip, recent exercise and the sleep you’ve missed lately. It learns from your answers.', rows: ['Slept', 'Awake since'] },
   you: { line: (t, u) => `${t} asleep, usually ${u}`, usually: x => `usually ${x}`, usual: 'Your usual', nights: 'How long you slept',
-    is: 'Sleep more than usual and you’re a kid. Sleep less and you’re old.', day: { child: 'more than usual', old: 'less than usual', middle: 'about as usual' }, names: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Last night'],
-    todo: { sleptMore: 'A good day for the harder things.', usual: 'Sleep a little longer tonight, and tomorrow you could be the kid.', sleptLess: 'Go to bed earlier tonight.' },
-    how: 'Your heart while you slept counts most, then how long you slept, then yesterday’s steps. Each is compared with your own usual, never with your birthday or other people. It’s set each morning and kept all day.',
+    is: 'The person is you: a kid after a good night, old after a bad one.', day: { child: 'more than usual', old: 'less than usual', middle: 'about as usual' }, names: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Last night'],
+    todo: { sleptMore: 'A good day for a hard workout or a big task.', usual: 'Sleep a little longer tonight, and tomorrow you may feel like a kid.', sleptLess: 'Go to bed earlier tonight.' },
+    how: 'Your heart while you slept counts most, then how long you slept, then yesterday’s steps. Each is compared with what’s normal for you, never with your birthday or other people. It’s set each morning and kept all day. Body age is something else: it moves over months.',
     beat: { child: '52 bpm', middle: '54 bpm', old: '58 bpm' }, rows: ['Heart rate asleep', 'Slept', 'Steps yesterday'] },
-  steps: { say: n => `${n} steps so far`, line: n => `On pace for about ${n}. Your goal is 8,000`, now: 'Now', bed: 'By bedtime', goal: 'Goal', how: 'The dashed line is where today’s pace leads by bedtime.' },
+  steps: { say: n => `${n} steps so far`, easy: 'Your body needs rest today. A short walk is plenty.', line: n => `About ${n} by bedtime. Your goal is 8,000`, now: 'Now', bed: 'By bedtime', goal: 'Goal', how: 'The dashed line shows where you’d be by bedtime at today’s pace. In the picture, you move along the road as you walk.' },
 };
 const HRV = { good: ['58 ms', '9% above'], normal: ['53 ms', 'About the same'], low: ['47 ms', '12% below'], vlow: ['42 ms', '21% below'] };
 const NIGHTS = { good: [3, 6, 8, 10, 11, 12, 13], normal: [2, -3, 4, -1, 1, -4, 1], low: [-4, -7, -10, -13, -15, -17, -18], vlow: [-12, -15, -20, -22, -24, -26, -28] };
@@ -27,25 +27,25 @@ const spans = d => { const s = d.drops ? ['mid', 'low'] : LATER[d.level], t = ['
 // ---------- the pictures
 const VW = 402, VH = 196;
 function near(deg, child, x, y, o = {}) {    // the same painter, closer: a child `child` points tall, standing at (x, y)
-  const u = child / 196 * .874, l = road({ w: o.w || VW, h: o.h || VH, deg, child, base: y, x0: x, x1: x, top: 0, sky: o.sky || [-200, 0], size: o.size || 30, turn: 1e4, k: child / 196 * UNIT, u, bay: y - 737 * u, tower: o.tower ?? .87 });
+  const u = child / 196 * .874, l = road({ w: o.w || VW, h: o.h || VH, deg, child, base: y, x0: x, x1: x, top: 0, sky: o.sky || [-200, 0], size: o.size || 30, turn: 1e4, k: child / 196 * UNIT, u, bay: y - 737 * u + (o.lower || 0), tower: o.tower ?? .87 });
   l.stand = [x, y]; l.coast = true; l.seed = o.seed || 0; return l;
 }
 const FACE = { child: 226, middle: 262, old: 252 };
 const VIEWS = {
   hill: d => near(d.deg, 104, d.deg > 12 ? 92 : 112, { '-6': 138, 0: 152, 11: 168, 18: 176 }[d.deg], { sky: [322, 40], size: 21, tower: .64 }),
-  you: d => d.blink ? near(d.deg, 170, 186, 186) : near(d.deg, 196, 196, FACE[WHO[d.cause]]),
+  you: d => d.blink ? near(d.deg, 170, 186, 186, { lower: 46 }) : near(d.deg, 196, 196, FACE[WHO[d.cause]], { lower: { child: 40, middle: 8, old: 16 }[WHO[d.cause]] }),
   sky: d => near(0, 112, -400, 268, { tower: .9 }),
   steps: d => VIEWS.hill(d),
 };
 let V = null;
 function mountView(what) {
   const c = $('#view'); V = null; if (!c || !VIEWS[what]) return;
-  const x = c.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); V = { what, d: D(), l: VIEWS[what](D()), x }; paintView(true);
+  const x = c.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); V = { what, d: D(), l: VIEWS[what](D()), x }; V.from = what === 'sky' ? 0 : trip(V.l, V.d, now); paintView(true);   // the walk begins where the lighthouse stands
 }
 function paintView(first) {
   if (!V) return; const { what, d, l, x } = V;
   if (what === 'sky') paintDay(x, l, d, first);
-  else { const w = trip(l, d, now); paintCoast(x, l, d, w); paintFigure(x, l, d, now); paintGrass(x, l, d, w); }
+  else { const w = trip(l, d, now) - V.from; paintCoast(x, l, d, w); paintFigure(x, l, d, now); paintGrass(x, l, d, w); }
   const g = x.createLinearGradient(0, l.h - 30, 0, l.h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');   // it runs out into the paper
   x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, l.h - 30, l.w, 30); x.globalCompositeOperation = 'source-over';
 }
@@ -102,7 +102,7 @@ const todo = x => `<p class="do">${x}</p>`, is = x => `<p class="is">${x}</p>`;
 const fold = (x, parts = '') => `<div class="card fold"><button class="r how" data-fold aria-expanded="false">${W.numbers}${ic('chevron')}</button><p>${x}</p>${parts && `<div class="parts">${parts}</div>`}</div>`;
 const scale = d => `<div class="scale"><canvas data-road width="894" height="312" role="img" aria-label="${W.tier[d.tier]}"></canvas>${SLOPES.map(k => `<b class="${k === d.tier ? 'on' : ''}">${W.tier[k]}</b>`).join('')}</div>`;
 const row = (name, value, usual) => `<div class="vs"><span>${name}</span><b>${value}${usual ? `<small>${GO.you.usually(usual)}</small>` : ''}</b></div>`;
-const hours = x => { const [a, b] = x.split('h '); return +a + (parseInt(b) || 0) / 60; }, count = x => +x.replace(',', '');
+const hours = x => { const [a, b] = x.split('h '); return +a + (parseInt(b) || 0) / 60; }, count = x => +x.replace(',', ''), whole = x => x.replace(' ', '\u00a0');   // a length of time never breaks over two lines
 
 const PAGES = {
   hill(d) {
@@ -112,9 +112,9 @@ const PAGES = {
     return view(W.names.hill) + say(g.say[d.tier], g.line[d.tier]) + `<div class="in">${todo(g.todo[d.tier])}<div class="card"><div class="r">${g.title}</div>${scale(d)}</div>${is(g.is)}${fold(g.how, row(g.rows[0], HRV[d.tier][0]) + row(g.rows[1], '50 to 56 ms') + row(g.rows[2], HRV[d.tier][1]) + chart)}</div>`;
   },
   sky(d) {
-    const g = GO.sky, s = spans(d), next = s[1], key = d.level === 'high' ? 'high' : d.level === 'low' ? 'low' : next[0] === 'high' ? 'rises' : 'drops';
+    const g = GO.sky, s = spans(d), next = s[1], key = d.level === 'high' ? 'high' : d.level === 'low' ? 'low' : next[0] === 'high' ? 'rises' : d.tier === 'low' || d.tier === 'vlow' ? 'easy' : 'drops';
     const over = `<div class="day n${s.length}">${s.map(([k, t]) => `<span><small>${t}</small><b>${W.hub.energy[k]}</b></span>`).join('')}</div>`;
-    return view(W.names.sky, over) + say(`${W.hub.energy[d.level]} now`) + `<div class="in">${todo(g.todo[key](d.until))}${is(g.is(d.slept, g.woke))}${fold(g.how, row(g.rows[0], d.slept, W.hub.usual) + row(g.rows[1], g.woke))}</div>`;
+    return view(W.names.sky, over) + say(`${W.hub.energy[d.level]} now`) + `<div class="in">${todo(g.todo[key](d.until))}${is(g.is(whole(d.slept), whole(g.woke)))}${fold(g.how, row(g.rows[0], d.slept, W.hub.usual) + row(g.rows[1], g.woke))}</div>`;
   },
   you(d) {
     const g = GO.you, who = ['middle', 'middle', 'child', 'old', 'middle', 'middle', WHO[d.cause]], slept = ['7h 40m', '7h 20m', '8h 45m', '5h 40m', '7h 35m', '7h 10m', d.slept], c = S.chosen, h = W.hub, u = hours(h.usual), px = v => (v - 4) * 12.5;
@@ -126,6 +126,6 @@ const PAGES = {
     const bar = `<div class="way"><i style="width:${at(b)}%"></i><u style="width:${at(a)}%"></u></div><div class="ends3"><span style="left:0">0</span><span style="left:${at(b)}%">${d.steps[1]}<small>${g.bed}</small></span><span style="left:100%">8,000<small>${g.goal}</small></span></div>`;
     const curve = `<svg viewBox="0 0 318 150" width="100%" role="img" aria-label="${W.hub.steps}"><path d="M0 ${y(8000)}H318" stroke="#4d5566" stroke-width="1.3" stroke-dasharray="4 4"/><text x="0" y="${y(8000) + 15}" font-size="13" fill="#4d5566">${g.goal} 8,000</text><path d="M0 128H318" stroke="#d9cfb6"/>
       <path d="M0 128C30 126 34 ${y(a * .55)} 62 ${y(a * .62)}S88 ${y(a)} 104 ${y(a)}V128Z" fill="#dfe6f3"/><path d="M0 128C30 126 34 ${y(a * .55)} 62 ${y(a * .62)}S88 ${y(a)} 104 ${y(a)}" fill="none" stroke="#34498a" stroke-width="2.6" stroke-linecap="round"/><path d="M104 ${y(a)}L306 ${y(b)}" stroke="#34498a" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/><circle cx="104" cy="${y(a)}" r="5" fill="#34498a"/><text x="312" y="${y(b) - 9}" text-anchor="end" font-size="15" fill="#34498a">${d.steps[1]}</text><text x="104" y="146" text-anchor="middle" font-size="12.5" fill="#4d5566">${g.now}</text><text x="318" y="146" text-anchor="end" font-size="12.5" fill="#4d5566">${g.bed}</text></svg>`;
-    return view(W.hub.steps) + say(g.say(d.steps[0]), g.line(d.steps[1])) + `<div class="in">${walk ? todo(`${d.day}. ${d.more}.`) : ''}<div class="card">${bar}</div>${fold(g.how, curve)}</div>`;
+    return view(W.hub.steps) + say(g.say(d.steps[0]), g.line(d.steps[1])) + `<div class="in">${todo(walk ? `${d.day} and you’ll reach your goal.` : g.easy)}<div class="card">${bar}</div>${fold(g.how, curve)}</div>`;
   },
 };
