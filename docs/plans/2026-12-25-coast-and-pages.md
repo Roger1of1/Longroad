@@ -362,6 +362,8 @@ The scene Home of `e3243a37` (`docs/ui-screenshots/home-scene-goDownhill_en_ligh
 | a touch on the headline | nothing | the fact, then a page | **nothing** (setup and trial prompts as ever) |
 | first screen of a fresh install | a tour of six pages | the sample day with three choices | **the sample day, one day, without choices** |
 
+On a morning without an energy reading nothing is painted in the sky, and a touch on the place its piece would have opens Energy all the same. With body age off the person has no page, and the road he stands on answers.
+
 What stays from the clarity pass and after it, because Roger asked for it or said yes to it: one straight road (D-UI-26), the coast (D-UI-27), "Focus 40 min" with its timer, the word "Details" where the page icon was, the sample day in place of blank paper, a
 focus session's words and row, a headline on every day.
 

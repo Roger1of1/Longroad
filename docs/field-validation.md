@@ -1251,6 +1251,8 @@ Home on an ordinary day:
 - Under the grabber "Tap the road, the sky or the person", for one day at most and until the picture has been touched once, and never again: □ yes　□ no ___
 - One tap on the road opens Recovery, on the sun or the clouds Energy, on the person "You today"; a tap on the empty sky or on the big sentence does nothing:
   □ yes　□ opens the wrong one: ___　□ slow　□ no ___
+- On a morning without last night's sleep, a tap where the sun or the cloud would stand opens Energy, with "How do you feel?" on it: □ yes　□ not seen　□ no ___
+- While "Focus 40 min" runs, Details has every card, as before it: □ yes　□ no ___
 - A day that asks for nothing (most days of somebody's first six weeks; later some days, and an evening after 8 PM without a bedtime): the big sentence is the headline of
   "You today": □ yes　□ no words at all　□ no ___
 - A dashed road says why in Details and on the page: waiting until last night's sleep has come in, learning in the first weeks, and on a day that gets no reading what is
