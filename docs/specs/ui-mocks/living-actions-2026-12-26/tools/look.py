@@ -3,7 +3,7 @@
     look.py OUT_PREFIX PACK_DIR [PACK_DIR ...]         (packs of one age, in the order they play; ends must fit)
 OUT_PREFIX-true.mp4   the widget's true size (the grown-up 102 pt tall at 3 px a point; the others at the same scale), 10 fps
 OUT_PREFIX-large.mp4  the same three times as large
-OUT_PREFIX-sheet.jpg  every frame of the actions; OUT_PREFIX-head.jpg  a crop that follows the head, twice the pack's size
+OUT_PREFIX-sheet.jpg  every frame of the actions
 OUT_PREFIX-gates.json the numbers. Under him runs a thin ground with marks that go back as fast as the walk's planted foot (the action's own
 footTravelPxPerFrame where it has one): a shoe that slides leaves its mark. One key frame a video."""
 import json, os, subprocess, sys
@@ -105,11 +105,7 @@ def main(pre, packs):
     for k, s in acts:
         t = over(s[0]).crop(box); t = t.resize((int(t.width * Z), int(t.height * Z)), Image.LANCZOS); ImageDraw.Draw(t).text((3, 3), f'{s[3]}' if s[3] else s[2], fill=(90, 90, 90)); tiles.append(t)
     sheet(pre + '-sheet.jpg', tiles, 15 if Z < .5 else 8 if tiles[0].width > 200 else 10)
-    hd = [head(s[0]) for s in seq]; tiles = []; last = next(h for h in hd if h)
-    for k, s in acts:
-        h = hd[k] or last; last = h; cx, cy = (h['x0'] + h['x1']) // 2 + 10, h['top'] + 85
-        t = over(s[0]).crop((cx - 105, cy - 95, cx + 105, cy + 95)).resize((420, 380), Image.LANCZOS); ImageDraw.Draw(t).text((4, 4), f'{s[3]}', fill=(90, 90, 90)); tiles.append(t)
-    if '--large' in sys.argv: sheet(pre + '-head.jpg', tiles, 6)
+    hd = [head(s[0]) if P[0][1]['from'] != 'T' else None for s in seq]                       # the head's box is measured from the ground up: only on his feet
     step = [la.resid(seq[k][0], seq[k + 1][0]) for k in range(len(seq) - 1)]
     tv = [travel(seq[k][0], seq[k + 1][0]) for k in range(len(seq) - 1)]
     drift = [None if v is None else round(float(v - seq[k][1]), 2) for k, v in enumerate(tv)]

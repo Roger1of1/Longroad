@@ -22,10 +22,11 @@ GLANCE = dict(child=dict(n=20, head={0: 0, 1: 5, 2: 10, 3: 13, 4: 15.6, 5: 18, 6
  middle=dict(n=20, head={0: 0, 1: 14, 2: 17, 3: 20, 4: 23, 5: 26, 6: 29, 13: 60, 14: 63, 15: 65.6, 16: 68, 17: 70.4, 18: 74, 20: 90}, nod={8: 1.5, 9: 3.5, 10: 4, 11: 2.5, 12: .8}),
  old=dict(n=30, head={0: 0, 1: 1.5, 2: 3.5, 3: 5.2, 4: 7, 5: 8, 6: 36, 20: 36, 21: 62, 22: 64, 23: 66, 24: 68, 25: 70, 26: 73, 30: 80}, nod={10: 1, 11: 2.5, 12: 3.5, 13: 3.5, 14: 2, 15: .8}))
 SEAT = dict(child=(5, 24), middle=(6, 21), old=(6, 24))          # the pictures in which a seated arm is in the air: before and after it lies on the knee
+STAND_ARM = {2: (8.8, 45), 3: (8.8, 15), 4: (10.2, 0), 5: (13.6, 0), 6: (17.2, 0), 24: (69.4, 0), 25: (73.4, 0), 26: (75.8, 6), 27: (75.8, 38)}      # the child's far arm on its way up and down, standing: (time, lowered by degrees)
 def head_t(d, k): return d[k] if k in d else at(d, k)
 def build(name):
     age, kind = name.split('-', 1); d = (WALK if kind.startswith('wave') or kind.startswith('seat-wave') else GLANCE)[age]; P = people.Person(age, f"{MAT}/{people.C[age]['clip']}/matte")
-    N, cyc = d['n'], la.AGES[age]['cycle']; walk = kind in ('wave-walk', 'glance'); end = 'W' if walk else 'T' if 'seat' in kind else 'S'; key = la.key(age, end); info = []; frames = []
+    N, cyc = d['n'], la.AGES[age]['cycle']; walk = kind in ('wave-walk', 'glance'); end = 'W' if walk else 'T' if 'seat' in kind else 'S'; key = la.key(age, end); info = []; frames = []; uncut = {}
     if not walk: base = la.premul(key); v, ox, oy, turn = P.place(base); print(name, 'neck', ox, oy, 'turn', turn, 'fit', round(v, 4))
     seat = end == 'T'; bare = people.seat_without_far_arm(age) if seat else None; first, last = SEAT[age] if seat else (0, N)
     for k in range(N + 1):
@@ -35,9 +36,11 @@ def build(name):
         elif seat:
             if not first <= k <= last: a = None
             f, i = P.put(base, bare if first <= k <= last else base, head_t(d['head'], k), a, off=(ox, oy), turn=turn, tint=(.95, 1.06, 2.2) if age == 'child' else None, cut=people.C[age].get('wrap', {}).get(end), **kw)
-        else: f, i = P.put(base, base, head_t(d['head'], k), a, off=(ox, oy), turn=turn, cut=people.C[age].get('wrap', {}).get(end), **kw)
-        frames.append(la.straight(f)); info.append((k, i['fit'], i['arm']))
-    if not walk: la.soft_ends(frames)
+        else:
+            if age == 'child' and k in STAND_ARM: a, kw['swing'] = STAND_ARM[k]
+            f, i = P.put(base, base, head_t(d['head'], k), a, off=(ox, oy), turn=turn, cut=people.C[age].get('wrap', {}).get(end), **kw)
+        uncut[k] = people.LAST; frames.append(la.straight(f)); info.append((k, i['fit'], i['arm']))
+    if not walk: frames = people.finish(frames, age, end * 2, uncut=uncut)
     print(name, max(i[1] for i in info), [i[0] for i in info if i[2]]); wt = look.walk_travel(age) if walk else [0]
     la.save_pack(f'{OUT}/{name}', frames, dict(action=name, age=age, **{'from': end, 'to': end}, **(dict(cycles=N // cyc) if walk else {}), source=f"clips/{people.C[age]['clip']}.mp4 (head{' and far arm' if d.get('arm') else ''}); everything else: " + ('the walk loop, every third drawn frame' if walk else 'the rest, as it is'),
         headTimes=[round(head_t(d['head'], k), 1) for k in range(N + 1)], forearmDeg=d.get('wave', {}), nodDeg=d['nod'], footTravelPxPerFrame=[wt[k % len(wt)] for k in range(N)]))

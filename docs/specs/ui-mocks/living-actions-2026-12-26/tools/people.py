@@ -15,6 +15,23 @@ C = dict(
    out={24: [(426, 366), (441, 366), (441, 386), (426, 386)], 27: [(426.6, 366), (442, 366), (442, 386), (426.6, 386)], 0: [(428, 366), (442, 366), (442, 386), (429.5, 396), (431.3, 415), (434.3, 445), (445, 445), (445, 380), (428, 380)]}),
  old=dict(clip='old-wave-walk-2', box=(318, 215, 402, 275), cut=(322, 220, 398, 238), arm=(60, 482, 400, 280), side=(-30, -8), joint=(458, 312), wrist=(470, 236), axis=(.1, -1), neck=(362, 225), front={}, back={}, line={},
    out={k: [(431.5, 451), (428, 461), (423.8, 470), (421, 478), (426, 483), (430, 488), (433.5, 495), (436, 511), (462, 511), (462, 446)] for k in (30, 33)}))
+LAST = None                                                  # the head put() laid on last, before it was cut at the scarf
+def bare_head(p):
+    """The head alone (no scarf, no hand beside it), the middle of its hair and its top."""
+    q = H.rgb(p); a = p[..., 3] > .5; t = int(np.nonzero(a[:, 250:480].sum(1) > 12)[0][0]); xs = np.nonzero(a[t + 25:t + 45, 250:480].sum(0) > 10)[0] + 250; runs = np.split(xs, np.nonzero(np.diff(xs) > 6)[0] + 1); r = max(runs, key=len); cx = (r[0] + r[-1]) / 2
+    red = (p[..., 3] > .2) & (q[..., 0] > .35) & (q[..., 1] < .45) & (q[..., 2] < .47) & (q[..., 0] - q[..., 1] > .2) & (q[..., 2] > q[..., 1] - .05) & (la.GY > t + 98); n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(red.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)))
+    big = [j for j in range(1, n) if st[j, 4] > 250 and st[j, 1] + st[j, 3] > t + 140]; o = p * ~(cv2.dilate(np.isin(lab, big).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)[..., None]; o[:, :max(0, int(cx) - 72)] = 0; o[:, int(cx) + 72:] = 0; o[t + 135:] = 0
+    n, lab, st, _ = cv2.connectedComponentsWithStats((o[..., 3] > .02).astype(np.uint8)); return o * (lab == 1 + int(np.argmax(st[1:, 4])))[..., None], cx, t
+EDGE = {('child', 'S'): C['child']['wrap']['S'], ('child', 'T'): C['child']['wrap']['T'],      # the upper edge of the scarf in every rest
+        ('middle', 'S'): [(337, 198), (341, 186), (344, 176), (346, 171.5), (350, 169.6), (356, 169.8), (363, 172), (380, 178.7), (398, 185.2), (409, 189.7), (413, 195), (415, 203)],
+        ('old', 'S'): [(322, 228), (325, 208), (328, 203.5), (332, 202), (338, 202.6), (350, 205.8), (370, 209.6), (389, 213), (399, 214.6), (403, 219), (406, 226)],
+        ('middle', 'T'): [(270, 410), (272, 403), (277, 398.5), (279, 388), (283, 384), (290, 382.6), (296, 384.2), (308, 388.7), (330, 398.2), (344, 405.2), (352, 409.2), (358, 415), (361, 422)],
+        ('old', 'T'): [(240, 472), (243, 464), (247, 458), (247.5, 448), (250, 443), (255, 440.3), (262, 441.8), (280, 447), (300, 453.5), (320, 460.9), (329, 465), (333, 472)]}
+def finish(frames, age, ends, w_first=6, uncut=None):
+    """Every pack that begins or ends on a rest: the rest's hair in all its pictures (from W: growing over the last ones), the head at the joins, the rest of the small way."""
+    frames = [f.copy() for f in frames]; n = len(frames) - 1; b = ends[1]; w = [0.] + [1.] * (n - 1) + [0.]
+    if ends[0] == 'W': w = [min(1., max(0., (i - w_first) / 8)) for i in range(n)] + [0.]
+    frames, h = la.hair_like(frames, age, b, n - 1, w); frames, m = la.settle_heads(frames, age, b, EDGE[age, b], first=ends[0] != 'W', uncut=uncut); la.soft_ends(frames, first=ends[0] != 'W'); print('  hair', h, 'head at the joins (x, y, size)', m); return frames
 at = lambda t, k: float(np.interp(k, sorted(t), [t[x] for x in sorted(t)]))
 class Person:
     def __init__(self, age, matte): self.age, self.c = age, C[age]; self.clip = phase.load_clip(age, matte)
@@ -35,7 +52,7 @@ class Person:
             t = g(H.spin(w, deg, self.c['neck']))[y0:y1, x0:x1]; r = cv2.matchTemplate(g(base)[60:620, 150:640], t, cv2.TM_SQDIFF_NORMED); v, _, (mx, my), _ = cv2.minMaxLoc(r)
             if best is None or v < best[0]: best = (v, mx + 150 - x0, my + 60 - y0, float(deg))
         return best
-    def put(self, base, body, head, arm=None, deg=0, before=0, nod=0, off=(0, 0), turn=0, cutarm=None, tint=None, cut=None):
+    def put(self, base, body, head, arm=None, deg=0, before=0, nod=0, off=(0, 0), turn=0, cutarm=None, tint=None, cut=None, swing=0):
         """body (base without what must go) with the clip's head at time `head` and its arm at time `arm`; deg: the forearm's wave, before: the frame before's."""
         c = self.c; o = np.array(off, float); box = tuple(int(v) for v in np.array(c['box']) + np.tile(o, 2)); n0 = np.array(c['neck'], float); info = {}
         def lay(t): q = la.sample(self.clip, t); q = H.spin(q, turn, n0); q = la.shift(q, *o); x, y, e = H.align(q, base, box); return la.shift(q, x, y), np.array([x, y]) + o, e
@@ -52,6 +69,7 @@ class Person:
                 X_, Y_ = own(sa); ac = cv2.remap(ac, (la.GX + c['root'] * np.clip((505 - X_) / 62, 0, 1)).astype(np.float32), la.GY, cv2.INTER_LINEAR, borderValue=0)
             xa, ya, xb, yb = c['cut']; (xa, ya), (xb, yb) = rot((xa, ya)) + o, rot((xb, yb)) + o; trunk = body * (la.GY > ya + (yb - ya) * (la.GX - xa) / (xb - xa) - 2)[..., None]      # his head there is not in the way of the arm
             a = H.far_arm(ac, trunk, *zone)
+            if a is not None and swing: a = H.spin(a, swing, rot((432, 352)) + sa) * 1.0      # the whole arm lower, about the shoulder
             if a is not None and tint is not None: q = H.rgb(a); m = np.clip((.62 - q[..., 2:]) / .15, 0, 1) * np.clip((q[..., :1] - .55) / .2, 0, 1); a = np.dstack([a[..., :3] * (1 + (np.array(tint) - 1) * m), a[..., 3]]); a[..., :3] = np.minimum(a[..., :3], a[..., 3:])
             if a is not None and cutarm: a = H.cut_out(a, cutarm)
             if a is not None and (deg or before):
@@ -64,6 +82,7 @@ class Person:
             hc[:, zone[2] + 45:] = 0
         n, lab, st, _ = cv2.connectedComponentsWithStats((hc[..., 3] > .02).astype(np.uint8)); hc = hc * (lab == 1 + int(np.argmax(st[1:, 4])))[..., None]      # nothing but the head
         if nod: hc = bend.turn(hc, n0 + s, (0, -1), nod, (-4, 14))
+        global LAST; LAST = la.shift(bare_head(hc)[0], 0, 3 if cut and c.get('pale') else 0)
         if cut and c.get('pale'):                            # a rest's own scarf stays whole: its wrap over the clip's, his face before both
             red = lambda p: (lambda q: (p[..., 3] > .3) & (q[..., 0] > .42) & (q[..., 1] < .47) & (q[..., 2] < .48) & (q[..., 0] - q[..., 1] > .24) & (q[..., 2] > q[..., 1] - .03))(H.rgb(p))
             hc = la.shift(hc, 0, 3); X_, Y_ = own(s + np.array([0, 3])); reds = red(hc) & (Y_ > 284) & (Y_ < 350) & (X_ > 330) & (X_ < 450); n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(reds.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)))

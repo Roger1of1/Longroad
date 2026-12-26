@@ -184,11 +184,11 @@
  "pxPerUnit": 0.48,
  "canvas": [
   348,
-  616
+  617
  ],
  "originPx": [
   148,
-  606
+  607
  ],
  "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
 }

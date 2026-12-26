@@ -81,10 +81,61 @@ def bottom(p):
     prof = p[..., 3].max(1); y = np.nonzero(prof >= 0.5)[0][-1]; n = prof[y + 1] if y + 1 < H else 0.0
     return y + 0.5 + (prof[y] - 0.5) / max(prof[y] - n, 1e-6)
 
+def one_drawing(f):
+    """One connected drawing: whatever is loose at alpha 40 (and the faint dust round it) goes."""
+    n, lab, st, _ = cv2.connectedComponentsWithStats((f[..., 3] >= 40).astype(np.uint8), connectivity=8)
+    if n < 2: return f
+    k = 1 + int(np.argmax(st[1:, 4])); keep = cv2.dilate((lab == k).astype(np.uint8), np.ones((5, 5), np.uint8)); keep[(lab > 0) & (lab != k)] = 0; o = f.copy(); o[keep == 0] = 0; return o
+def loose(f):
+    """How many pixels at alpha 40 or more hang loose, in parts of 3 px or more."""
+    n, lab, st, _ = cv2.connectedComponentsWithStats((f[..., 3] >= 40).astype(np.uint8), connectivity=8); a = sorted(st[1:, 4])[:-1]; return int(sum(x for x in a if x >= 3))
+def hair(f, age):
+    """The hair's pixels in a picture (bytes), the largest patch of its colour in the head's part."""
+    a = f[..., 3] > 200; c = f[..., :3].astype(np.float32) / 255; r, g, b = c[..., 0], c[..., 1], c[..., 2]; t = int(np.nonzero(a[:, 230:500].sum(1) > 14)[0][0])
+    m = a & ((r < .86) & (r - b > .1) & (g < .64) if age != 'old' else (abs(r - b) < .16) & (r > .42) & (r < .95) & (g > .40)); m[t + 125:] = False; n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)))
+    j = 1 + int(np.argmax(st[1:, 4])); return lab == j, st[j]
+def tint_like(u, h, vis):
+    """The hidden part of a head (u, uncut) with the shift of colour its visible part was given (h)."""
+    m = vis[..., 0] & (u[..., 3] > .9) & (h[..., 3] > .9) & (u[..., :3].mean(2) < .6); d = (h[..., :3][m] - u[..., :3][m]).mean(0) if m.sum() > 50 else 0; dark = np.clip((.8 - u[..., :1]) / .2, 0, 1) * u[..., 3:]; o = u.copy(); o[..., :3] = np.clip(u[..., :3] + d * dark, 0, 1); return o
+def head_fit(h, Kp, above, yt):
+    """Size and place at which the head h (its middle and top kept as the centre) lies best on the rest's own head: the whole head above the scarf is compared, not one colour in it."""
+    ys, xs = np.nonzero(h[..., 3] > .5); cx, ty = float(np.median(xs)), float(ys.min()); ink = lambda p: np.dstack([p[..., :3] + (1 - p[..., 3:]) * np.array([.2, .4, .9]), 2 * p[..., 3]]).astype(np.float32)
+    k = Kp * above[..., None]; b = np.nonzero((k[..., 3] > .5) & (abs(GX - cx) < 90)); top = int(b[0].min()); low = int(yt[:, int(cx) - 40:int(cx) + 40].min()); best = None
+    x0, x1, y0, y1 = int(cx) - 85, int(cx) + 85, top - 6, low - 4; target = ink(k)[y0:y1, x0:x1]
+    for z in np.arange(.94, 1.101, .01):
+        dy0 = top - ty; R = 22; M = np.float32([[z, 0, cx - z * cx + R - x0], [0, z, ty - z * ty + dy0 + R - y0]])
+        t = cv2.warpAffine(h, M, (x1 - x0 + 2 * R, y1 - y0 + 2 * R), flags=cv2.INTER_LINEAR, borderValue=0)
+        v, _, (mx, my), _ = cv2.minMaxLoc(cv2.matchTemplate(ink(t), target, cv2.TM_SQDIFF)); q = (v, R - mx, dy0 + R - my, float(z))
+        if best is None or q[0] < best[0]: best = q
+    return cx, ty, best[1], best[2], best[3]
+def settle_heads(frames, age, base, line, first=True, last=True, uncut=None):
+    """At a join with a rest (base 'S' or 'T') the clip's head takes the place, the size and the hair of the rest's own head and moves to its own over three pictures.
+    line: the upper edge of the scarf in that rest; what is under it is not touched. uncut: the heads as they were before the scarf cut them, by picture."""
+    Kp = premul(key(age, base)); L = np.array(line, float); yt = np.interp(GX, L[:, 0], L[:, 1]); above = np.clip(yt - GY - .5, 0, 1).astype(np.float32); N = len(frames) - 1; note = {}
+    for on, idx in ((first, list(range(N + 1))), (last, list(range(N, -1, -1)))):
+        if not on: continue
+        fit = None
+        for j, w in ((1, 1.), (2, .66), (3, .33)):
+            p = premul(frames[idx[j]]); m, s = hair(frames[idx[j]], age); mid = s[0] + s[2] / 2; q = p * above[..., None]; q[:, :max(0, int(mid) - 95)] = 0; q[:, int(mid) + 95:] = 0
+            n, lab, st, _ = cv2.connectedComponentsWithStats((q[..., 3] > .02).astype(np.uint8)); h = q * (lab == np.bincount(lab[m]).argmax())[..., None]; rest = p - h; un = (uncut or {}).get(idx[j])
+            if un is not None: h = np.where(h[..., 3:] > .5, h, tint_like(un, h, h[..., 3:] > .5))
+            if fit is None: fit = head_fit(h, Kp, above, yt); note[idx[0]] = tuple(round(float(v), 2) for v in fit[2:])
+            cx, ty, dx, dy, sc = fit; z = 1 + (sc - 1) * w; M = np.float32([[z, 0, cx - z * cx + dx * w], [0, z, ty - z * ty + dy * w]]); h = np.clip(cv2.warpAffine(h, M, (W, H), flags=cv2.INTER_CUBIC, borderValue=0), 0, 1); h[..., :3] = np.minimum(h[..., :3], h[..., 3:]); h = h * above[..., None]
+            near = (h[..., 3] > .5) & (GY > yt - 34) & (GY < yt - 6); xs = np.nonzero(near.sum(0) > 6)[0]; o = rest + h * (1 - rest[..., 3:])
+            if len(xs): low = Kp * above[..., None] * ((GY > yt - 26) & (GX > xs[0] + 3) & (GX < xs[-1] - 3))[..., None]; o = o + low * (1 - o[..., 3:])      # his own neck in the scarf, only under the head
+            frames[idx[j]] = straight(o)
+    return frames, note
+def hair_like(frames, age, base, ref, weights):
+    """One table a channel, from the hair of the picture ref (mean and spread) to the rest's hair, on the hair of every picture, as strongly as weights says."""
+    K = key(age, base); a = K[..., :3][hair(K, age)[0]].astype(np.float32); b = frames[ref][..., :3][hair(frames[ref], age)[0]].astype(np.float32); g = np.clip(a.std(0) / np.maximum(b.std(0), 1), .75, 1.3)
+    for i, w in enumerate(weights):
+        if not w: continue
+        m = cv2.GaussianBlur(cv2.dilate(hair(frames[i], age)[0].astype(np.uint8), np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), .8)[..., None] * w; c = frames[i][..., :3].astype(np.float32); t = (c - b.mean(0)) * g + a.mean(0); frames[i][..., :3] = np.clip(c + (t - c) * m + .5, 0, 255).astype(np.uint8)
+    return frames, (b.mean(0).round().tolist(), a.mean(0).round().tolist())
 def save_pack(out, frames, info):
     """frames: uint8 straight RGBA on the stage. frame-NNN.webp: lossy colour quality 95 with lossless alpha; the first and the
     last picture lossless, so that they are the neighbour's own bytes. One canvas for all; nothing under transparent pixels."""
-    al = np.max([f[..., 3] for f in frames], 0) > 0; ys, xs = np.nonzero(al)
+    frames = [f if k in (0, len(frames) - 1) else one_drawing(f) for k, f in enumerate(frames)]; al = np.max([f[..., 3] for f in frames], 0) > 0; ys, xs = np.nonzero(al)
     x0, y0, x1, y1 = max(0, xs.min() - 6), max(0, ys.min() - 6), min(W, xs.max() + 7), min(H, ys.max() + 7)
     assert xs.min() > 0 and ys.min() > 0 and xs.max() < W - 1, 'cut off at the stage'
     os.makedirs(out, exist_ok=True)
