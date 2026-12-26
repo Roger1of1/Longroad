@@ -273,7 +273,7 @@ and low where it had none. What they stumbled over became six rules, and the wor
 | | nothing for a day and a half | "No sleep data for over a day" | the same | the same |
 | Energy | falls later | "{Medium} energy now" | none | "Do what matters before {5:00 PM}, then take it easy." |
 | | an easy day | as the hour | none | "Your body still needs rest today. If something matters, do it now." |
-| | nothing to go by | "We can't tell your energy yet" | "We need last night's sleep, or your own answer." | "Tap “How do you feel?” on Home, and it shows here." |
+| | nothing to go by | "We can't tell your energy yet" | "We need last night's sleep, or your own answer." | "Tap “How do you feel?”, and it shows here." (the button is on the page, under the box) |
 | You today | a night the heart did not rest | "You rested poorly. You may feel old today" | "Your heart rested less than usual last night. Stress or a late meal can do that." | "Take it easy today. Eat early and wind down tonight." |
 | | yesterday's steps | "You moved less yesterday. You may feel old today" | "{4,210} steps yesterday, usually {7,900}" | "Take an easy walk today." |
 | | unwell | "You said you're not feeling well. Rest today" | none | "When you feel better, say so in “How do you feel?”." |
