@@ -24,10 +24,10 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     // MARK: 标题（Alegreya Sans Medium）
     /// 详情页、设置页、弹层的标题 `.s-title`、`.p-title`（27）。
     case pageTitle
-    /// A metric page's state in words, the hero card's first line (34 Medium; product v3).
-    case pageState
     /// 锁定卡的标题 `.lc-b h2`（24）。
     case cardHeadline
+    /// A reading's state on its card in Details (22 Medium, line 27; D-UI-28).
+    case cardState
     /// 索引卡与方法页小节的标题 `.card h2`、`.msec h3`（20）。
     case sectionTitle
 
@@ -100,8 +100,8 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     var font: Font {
         switch self {
         case .pageTitle: NotebookFont.pageTitle
-        case .pageState: NotebookFont.pageState
         case .cardHeadline: NotebookFont.cardHeadline
+        case .cardState: NotebookFont.cardState
         case .sectionTitle: NotebookFont.sectionTitle
         case .sectionCaption, .penCaption: NotebookFont.entryLabel
         case .marginLabel, .factLabel: NotebookFont.marginLabel
@@ -144,7 +144,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     /// "labels one size larger and darker"); ink-3 stays for drawn marks (pending icons, chevrons, dashed baselines).
     var color: NotebookColor {
         switch self {
-        case .pageTitle, .pageState, .cardHeadline, .sectionTitle, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue,
+        case .pageTitle, .cardHeadline, .cardState, .sectionTitle, .entrySentence, .body, .value, .heroValue, .factValue, .settingValue,
              .homeVerdict:
             .ink
         case .sectionCaption, .liveActivityCaption, .marginLabel, .factLabel, .headerLabel, .lead, .secondary, .fine, .unit,
@@ -158,8 +158,8 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     /// 与 `NotebookFont` 里这个角色同一个文字样式：字距与行距按它缩放。
     var relativeTo: Font.TextStyle {
         switch self {
-        case .pageTitle, .pageState, .cardHeadline, .homeVerdict: .title
-        case .sectionTitle, .value, .factValue: .title3
+        case .pageTitle, .cardHeadline, .homeVerdict: .title
+        case .cardState, .sectionTitle, .value, .factValue: .title3
         case .sectionCaption, .penCaption, .liveActivityCaption: .caption
         case .marginLabel, .factLabel, .unit, .stamp: .caption2
         case .headerLabel, .body: .subheadline
@@ -175,7 +175,6 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     var tracking: CGFloat {
         switch self {
         case .pageTitle: -0.135
-        case .pageState: -0.17
         case .cardHeadline: -0.12
         case .sectionTitle: -0.06
         case .sectionCaption: 1.08
@@ -188,7 +187,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .heroValue: -1.62
         case .factValue: -0.38
         case .settingValue: -0.17
-        case .entrySentence, .lead, .body, .secondary, .fine, .link, .unit, .heroUnit, .stamp, .chartNote,
+        case .cardState, .entrySentence, .lead, .body, .secondary, .fine, .link, .unit, .heroUnit, .stamp, .chartNote,
              .homeVerdict, .homeSummary, .homeDate, .homeLabel, .homeToggle, .pageAdvice:
             0
         }
@@ -197,6 +196,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     /// 行与行之间多出的距离（点，默认字号下）：CSS 行高减去字体本身的 1.2 em；只给会折行的句子与段落。
     var lineSpacing: CGFloat {
         switch self {
+        case .cardState: 0.6
         case .entrySentence: 1.0
         case .homeSummary: 1.6
         case .pageAdvice: 2.4

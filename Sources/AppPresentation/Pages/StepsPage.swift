@@ -11,7 +11,8 @@ public enum StepsPage {
         public let goal: Int?
         /// What Home's sentence asks for now (`SceneParameters.advice`).
         public let advice: DayAdvice?
-        /// Where today comes to with the walk Home asks for (`SceneDayAdvice.stepsWithWalk`); nil where it is not known.
+        /// Where today comes to with the walk Home asks for (`SceneDayAdvice.stepsWithWalk`); nil where it is not known. The page says only
+        /// whether that reaches the goal.
         public let withWalk: Int?
         /// Home says that yesterday's walk is worth keeping up ("Good walk. Same today").
         public let walkIsKeptUp: Bool
@@ -62,6 +63,12 @@ public enum StepsPage {
         }
     }
 
+    /// The same on its card in Details, short enough for one line: "About 4,900 by bedtime, goal 8,000".
+    public static func cardLine(_ today: RoadReadout, goal: Int?) -> CatalogLine? {
+        guard let heading = today.heading, let goal else { return line(today, goal: goal) }
+        return CatalogLine("home.notebook.steps.line \(CatalogLine.text) \(CatalogLine.text)", .count(heading), .count(goal))
+    }
+
     // MARK: The bar
 
     /// The page's one drawing: a plain bar towards the goal, filled as far as today has come, with a mark where the day is heading. Both are
@@ -89,14 +96,17 @@ public enum StepsPage {
 
     // MARK: What to do
 
-    /// Home's walk where it asks for one, with where it brings the day. An easy day asks for no steps, and the person's own mark that they
-    /// are unwell comes before everything. Otherwise what is left to do for the goal: nothing, more of the same, or a walk; late in the
-    /// evening the day is simply over.
+    /// Home's walk where it asks for one, with what it adds, or that it reaches the goal: a total ("today comes to about 7,400") beside
+    /// "About 4,900 by bedtime" was a sum the first people who read it did not believe (25 December 2026). An easy day asks for no steps, and
+    /// the person's own mark that they are unwell comes before everything. Otherwise what is left to do for the goal: nothing, more of the
+    /// same, or a walk; late in the evening the day is simply over.
     private static func advice(_ today: RoadReadout, day: Day) -> CatalogLine {
         if day.call == .easy(.unwell) { return CatalogLine("detail.advice.unwell") }
         if case .walk(let minutes) = day.advice {
-            guard let total = day.withWalk else { return CatalogLine("detail.road.do.walk \(CatalogLine.number)", .count(minutes)) }
-            return CatalogLine("detail.road.do.walk.total \(CatalogLine.number) \(CatalogLine.text)", .count(minutes), .count(total))
+            if let goal = day.goal, let total = day.withWalk, total >= goal, today.steps < goal {
+                return CatalogLine("detail.road.do.walk.goal \(CatalogLine.number)", .count(minutes))
+            }
+            return CatalogLine("detail.road.do.walk.adds \(CatalogLine.number) \(CatalogLine.text)", .count(minutes), .count(steps(walking: minutes)))
         }
         if case .easy = day.call { return CatalogLine("detail.road.do.easy") }
         if let bedtime = day.call.sentence { return bedtime }
@@ -105,5 +115,10 @@ public enum StepsPage {
         if day.walkIsKeptUp { return CatalogLine("detail.road.do.keepUp") }
         if let heading = today.heading, heading >= goal { return CatalogLine("detail.road.do.onPace") }
         return CatalogLine(day.isEvening ? "detail.road.do.over" : "detail.road.do.closer")
+    }
+
+    /// The steps in a walk of `minutes`, by the pace its length was worked out with (`ActionConstants.Parameters.walkStepsPerMinute`).
+    public static func steps(walking minutes: Int) -> Int {
+        Int((Double(minutes) * ActionConstants.Parameters.walkStepsPerMinute).rounded())
     }
 }

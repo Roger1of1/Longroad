@@ -149,6 +149,7 @@
   "bay": {
    "depth": 498,
    "horizon": 381,
+   "lantern": 284,
    "length": 1224,
    "lights": {
     "clear": {

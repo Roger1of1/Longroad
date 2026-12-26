@@ -7,21 +7,25 @@ import VitalsCore
 /// like a kid, like himself, or old, and why.
 public enum YouPage {
 
-    /// `sleep`: last night's hours beside the usual night's; `bedtime`: the two clocks of a late night. The headline is the person's own
-    /// answer in the picture (`SceneAnswer.you`), so the two can never differ.
+    /// `sleep`: last night's hours beside the usual night's; `bedtime`: the two clocks of a late night; `steps`: yesterday's beside a usual
+    /// day's. The headline is the person's own answer in the picture (`SceneAnswer.you`), so the two can never differ.
     public static func answer(
-        person: FigureAgeReadout.State, sleep: SleepAgainstUsual?, bedtime: BedtimeAgainstUsual?, call: DayCall
+        person: FigureAgeReadout.State, sleep: SleepAgainstUsual?, bedtime: BedtimeAgainstUsual?, steps: AgainstUsual?, call: DayCall
     ) -> PageAnswer {
         let headline: CatalogLine = SceneAnswer.you(person, sleep: sleep).sentence
         guard case .reading(let today) = person else {
             return PageAnswer(headline: headline, line: CatalogLine("detail.figureAge.line.waiting"), advice: CatalogLine("detail.advice.comes"))
         }
-        return PageAnswer(headline: headline, line: line(today, sleep: sleep, bedtime: bedtime), advice: FigureAgeAdvice.make(today, call: call))
+        return PageAnswer(
+            headline: headline, line: line(today, sleep: sleep, bedtime: bedtime, steps: steps), advice: FigureAgeAdvice.make(today, call: call)
+        )
     }
 
-    /// What the headline comes from, beside the usual. Hours asleep and the clock are numbers everybody reads; the heart and the steps are
-    /// said in words, and their numbers are behind "See the numbers".
-    private static func line(_ today: FigureAgeReadout, sleep: SleepAgainstUsual?, bedtime: BedtimeAgainstUsual?) -> CatalogLine? {
+    /// What the headline comes from, beside the usual. Hours asleep, the clock and steps are numbers everybody reads; the heart is said in
+    /// words, with what often moves it, and its number is behind "See the numbers".
+    private static func line(
+        _ today: FigureAgeReadout, sleep: SleepAgainstUsual?, bedtime: BedtimeAgainstUsual?, steps: AgainstUsual?
+    ) -> CatalogLine? {
         let isOld: Bool = today.level == .old
         switch today.shownReason {
         case .sleepLength:
@@ -31,7 +35,13 @@ public enum YouPage {
         case .nightHeart:
             return CatalogLine(isOld ? "detail.figureAge.line.heart.less" : "detail.figureAge.line.heart.calmer")
         case .movement:
-            return CatalogLine(isOld ? "detail.figureAge.line.steps.fewer" : "detail.figureAge.line.steps.more")
+            // The record weighs yesterday against eight weeks, the usual day beside it is its own: where the two disagree the words stand alone.
+            guard let steps, steps.value != 1, isOld ? steps.value < steps.usual : steps.value > steps.usual else {
+                return CatalogLine(isOld ? "detail.figureAge.line.steps.fewer" : "detail.figureAge.line.steps.more")
+            }
+            return CatalogLine(
+                "detail.figureAge.line.steps \(CatalogLine.text) \(CatalogLine.text)", .count(steps.value), .count(steps.usual)
+            )
         case .lateBedtime:
             return bedtime.map { bedtime in
                 CatalogLine("detail.figureAge.line.bedtime \(CatalogLine.text) \(CatalogLine.text)", .time(bedtime.bedtime), .time(bedtime.usual))
@@ -41,6 +51,36 @@ public enum YouPage {
         case .unwell, .travel:
             return nil
         }
+    }
+
+    // MARK: Its card in Details
+
+    /// What stands under last night's hours on their card, in a few words: the hours beside the usual on a day that is about them and on an
+    /// ordinary one, else what the headline begins with ("You went to bed late"). The card says neither "old" nor "kid": his head shows it.
+    /// Nil: nothing to say (no usual to compare with, before the morning's record).
+    public static func cardLine(person: FigureAgeReadout.State, sleep: SleepAgainstUsual?) -> CatalogLine? {
+        guard case .reading(let today) = person else { return sleep.map(besideTheUsual) }
+        let isOld: Bool = today.level == .old
+        switch today.shownReason {
+        case .sleepLength: return CatalogLine(isOld ? "detail.figureAge.compare.less" : "detail.figureAge.compare.more")
+        case .nightHeart: return CatalogLine(isOld ? "home.notebook.night.restedPoorly" : "home.notebook.night.restedWell")
+        case .movement: return CatalogLine(isOld ? "home.notebook.night.movedLess" : "home.notebook.night.movedMore")
+        case .lateBedtime: return CatalogLine("home.notebook.night.lateToBed")
+        case .strain: return CatalogLine("home.notebook.night.hardNights")
+        case .unwell: return CatalogLine("home.notebook.night.unwell")
+        case .travel: return CatalogLine("detail.slope.answer.travel")
+        case .usual:
+            switch today.level {
+            case .child: return CatalogLine("home.notebook.night.better")
+            case .middle: return sleep.map(besideTheUsual) ?? CatalogLine("detail.figureAge.compare.about")
+            case .old: return CatalogLine("home.notebook.night.worse")
+            }
+        }
+    }
+
+    private static func besideTheUsual(_ sleep: SleepAgainstUsual) -> CatalogLine {
+        if sleep.isAsUsual { return CatalogLine("detail.figureAge.compare.about") }
+        return CatalogLine(sleep.difference < 0 ? "detail.figureAge.compare.less" : "detail.figureAge.compare.more")
     }
 }
 

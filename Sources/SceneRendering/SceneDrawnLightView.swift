@@ -225,8 +225,8 @@ struct SceneDrawnLightBackdrop: View {
         }
         coast.dunes
         coast.path
-        if parameters.sketch.contains(.dashedGround) {
-            groundLine
+        if let dashes = coast.dashes {
+            ground(SceneColor(hex: dashes.ink), opacity: dashes.strength)
         }
         if let shadow {
             WatercolorPathShadow(pool: shadow.pool.onPath, placement: shadow.placement, layout: layout)
@@ -333,10 +333,13 @@ struct SceneDrawnLightBackdrop: View {
 
     /// The ground line in pencil (ink in one ink, dashed in a sketch).
     private var groundLine: some View {
-        let dashed: Bool = parameters.sketch.contains(.dashedGround)
         let pencil: SceneColor = palette.paintsWash ? WatercolorArt.Daylight.pencil(daylight) : WatercolorArt.pencil(dark: dark)
-        let color: SceneColor = monochrome ? palette.line : pencil
-        let opacity: Double = palette.lineOpacity * (monochrome ? 1 : WatercolorArt.pencilOpacity)
+        return ground(monochrome ? palette.line : pencil, opacity: palette.lineOpacity * (monochrome ? 1 : WatercolorArt.pencilOpacity))
+    }
+
+    /// The line he walks on, dashed where the road is not known.
+    private func ground(_ color: SceneColor, opacity: Double) -> some View {
+        let dashed: Bool = parameters.sketch.contains(.dashedGround)
         let plainWidth: CGFloat = monochrome ? SceneTheme.strokeWidth : WatercolorArt.pencilWidth
         let width: CGFloat = dashed ? SceneTheme.sketchStrokeWidth : plainWidth
         let style = StrokeStyle(

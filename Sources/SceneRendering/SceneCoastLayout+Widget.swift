@@ -100,7 +100,7 @@ enum SceneCoastLighthouse {
     static func box(at share: Double, on coast: SceneCoastLayout, in layout: PlaceholderLayout, table: SceneCoastTable) -> CGRect {
         let unit: CGFloat = layout.figureHeight * CGFloat(table.unit / table.child)
         let column: CGFloat = layout.size.width * CGFloat(share)
-        let sea: CGFloat = layout.size.height * CGFloat(coast.horizon)
+        let sea: CGFloat = layout.size.height * CGFloat(coast.twilight.horizon)
         return CGRect(
             x: column + paint.minX * unit, y: sea + paint.minY * unit, width: paint.width * unit, height: paint.height * unit
         )

@@ -76,7 +76,11 @@ public struct SceneDaylight: Sendable, Equatable, Hashable {
     /// the horizon; flat from the last stop down): a ramp `nightBand` wide whose lower end moves from the top to the horizon and
     /// past it as `night` grows, so the zenith darkens first. At `night` 0 every stop is 0, at 1 every stop is 1.
     public var nightStops: [(location: Double, opacity: Double)] {
-        let band: Double = SceneRenderingConstants.Daylight.nightBand
+        nightStops(band: SceneRenderingConstants.Daylight.nightBand)
+    }
+
+    /// `nightStops` with a softer or a harder edge: a ramp `band` wide.
+    func nightStops(band: Double) -> [(location: Double, opacity: Double)] {
         let reach: Double = night * (1 + band)
         let opacity: (Double) -> Double = { min(max((reach - $0) / band, 0), 1) }
         let corners: Set<Double> = [0, 1, min(max(reach - band, 0), 1), min(max(reach, 0), 1)]

@@ -16,11 +16,12 @@ drawn under every sky, after a touch; with `--run` he runs; with `--touch` the p
 `show` writes the two pictures to show a person, `day.jpg` and `evening.jpg`: two moments of a day each, on both sizes, at rest and
 after a touch, with the corners a Home Screen gives them.
 `every` writes a sheet for each state of the picture: both sizes, the four slopes under the three weathers by day and by night, and
-with the sky or the road not known, at rest and after a touch.
+with the sky or the road not known, at rest and after a touch; and both sizes at noon, on both sides of dusk and at night (`hours`).
 `check` holds the ink of the words against everything the light picture draws under them, on every size of widget, slope and light, at
 every fortieth of the road: the contrast ratio (WCAG 2.x relative luminance) at the 5th percentile of the pixels, as
-check_scene_ink.py does for the scene Home. It fails when one is under `--min`; and when the ground hides more than half of the coast's
-lighthouse where it stands, or leaves a second one in sight.
+check_scene_ink.py does for the scene Home. It fails when one is under `--min`; when the dashes of a road not known hold less than 3:1
+against the path beside them; and when the ground hides more than half of the coast's lighthouse where it stands, or leaves a second one
+in sight.
 `layout` holds what is copied here of the Swift, the rooms of the words, the coast's layers and its lighthouse, against the Swift's own
 numbers (`tools/figure-rig/app-probe/run.sh export-widgets WIDGETS.json`; `run.sh check` runs it).
 
@@ -52,6 +53,7 @@ sys.path.insert(0, str(HERE))
 import figure_parts  # noqa: E402
 import render_figure_still as still  # noqa: E402
 import render_picture as rp  # noqa: E402
+import render_sky_times as times  # noqa: E402
 import scene_picture as sp  # noqa: E402
 import widget_coast as coast  # noqa: E402
 
@@ -85,8 +87,10 @@ LEAST_TOUCH, UNDER_FEET = 64.0, 8.0
 LIGHT_REACH, SUN_WIDTH, SUN_DROP = 0.47, 1.9, 0.35
 SHEET = dict(cloud=(0.10, 0.10, 0.83, 0.84), rain=(0.10, 0.10, 0.74, 0.63))
 HINT = "Tap for more"
-# SceneTheme: the dashes of a road not known (its pattern, its width), at `dashedGroundOpacity` of the pencil's.
-DASHES, DASH_WIDTH, DASH_OPACITY = (6, 4), 1.5, 0.6
+# SceneTheme: the dashes of a road not known (its pattern, its width); SceneCoastLight.dashes: their ink by day and by night, how
+# strong its stroke is, and the least contrast of that line with the path beside it.
+DASHES, DASH_WIDTH = (6, 4), 1.5
+DASH_INK, DASH_STRENGTH, LEAST_LINE = {False: (0x2B, 0x26, 0x20), True: (0xF2, 0xEA, 0xD8)}, 0.6, 3.0
 # WatercolorArt.Shadow: the pool of shadow on the coast's path, its colour and how dark it is from its middle to its ends.
 POOL, POOL_STOPS = (0x48, 0x2E, 0x1C), ((0, 0.42), (0.55, 0.26), (1, 0))
 
@@ -309,6 +313,12 @@ class Widget:
         self.band = sp.LINE_BAND[family]
         self.places = Places(self.layout, family, self.weather, u, runs)
         self.tower = lighthouse(self.layout, slope, self.weather, u, self.places)
+        self.shares: dict | None = None  # of the sun and of the moon at an hour of the day (`at`); None: one of them, whole
+
+    def at(self, minute: float) -> None:
+        """The light at `minute` of the day (`SceneDaylight`): the night's art from the middle of dusk, the sun sinking as it fades."""
+        self.shares = times.daylight(minute)
+        self.night = self.shares["night"] >= 0.5
 
     def ink(self, in_the_ground: bool = False):
         """`SceneLineInk`, on the coast."""
@@ -333,23 +343,25 @@ class Widget:
 
     def draw_piece(self, picture: Image.Image, corner) -> None:
         for name, rect in sp.sky_pieces(self.weather, self.layout, self.u) if self.weather else ():
-            if name == ("sun" if self.night else "moon"):
+            share = (self.shares or dict(sun=not self.night, moon=self.night)).get(name, 1)
+            if not share:
                 continue
-            x, y, w, h = (v * K for v in (rect[0] - corner[0], rect[1] - corner[1], rect[2], rect[3]))
+            drop = SUN_DROP * self.layout.weather_size * (1 - share) if name == "sun" else 0
+            x, y, w, h = (v * K for v in (rect[0] - corner[0], rect[1] + drop - corner[1], rect[2], rect[3]))
             if x > picture.width or y > picture.height or x + w < 0 or y + h < 0:
                 continue
             piece = sky_piece(name, self.night and name in ("cloud", "rain"), (max(1, round(w)), max(1, round(h))))
             sheet = Image.new("RGBA", picture.size, (0, 0, 0, 0))
-            sheet.paste(piece, (round(x), round(y)))
+            sheet.paste(times.fade(piece, share), (round(x), round(y)))
             picture.alpha_composite(sheet)
 
     def draw_dashes(self, picture: Image.Image, corner) -> None:
-        """The pencil's dashes along the ground line, with round ends."""
+        """The dashes along the ground line, with round ends."""
         (ax, ay), (bx, by) = self.layout.ground_polyline
         length = math.hypot(bx - ax, by - ay)
         across, down = (bx - ax) / length, (by - ay) / length
         sheet = Image.new("RGBA", picture.size, (0, 0, 0, 0))
-        pen, colour = ImageDraw.Draw(sheet), still.PENCIL[self.night] + (round(255 * still.PENCIL_OPACITY * DASH_OPACITY),)
+        pen, colour = ImageDraw.Draw(sheet), DASH_INK[self.night] + (round(255 * DASH_STRENGTH),)
         half = DASH_WIDTH / 2
         for start in np.arange(0, length, sum(DASHES)):
             ends = [((ax + across * along - corner[0]) * K, (ay + down * along - corner[1]) * K) for along in (start, start + DASHES[0])]
@@ -523,21 +535,25 @@ def every(args: argparse.Namespace) -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     pools = swift_pools(args.export)
 
-    def picture(family: str, slope: str, kind: str, night: bool, answered: bool, sky: bool = True, road: bool = True) -> Image.Image:
+    def picture(family: str, slope: str, kind: str, night: bool, answered: bool, sky: bool = True, road: bool = True,
+                minute: float | None = None) -> Image.Image:
         widget = Widget(family, slope, WHERE[kind], kind, AGE[slope], knows_sky=sky, knows_road=road)
         widget.night = night
+        if minute is not None:
+            widget.at(minute)
         drawn = widget.backdrop(pools=pools)
         widget.draw_figure(drawn)
         if answered:
             recovery = f"7-night recovery: {RECOVERY[slope]}" if road else "7-night recovery: waiting"
             widget.answer(drawn, OLD if AGE[slope] == "old" else USUAL, ENERGY[kind], recovery)
         else:
-            widget.rest(drawn, "In bed by 10:45 PM" if night else "Take a 25-min walk", True)
+            widget.rest(drawn, "In bed by 10:45 PM" if widget.night else "Take a 25-min walk", True)
         return drawn.resize([side * args.scale // K for side in drawn.size], Image.LANCZOS).convert("RGB")
 
     def save(name: str, rows: list[list[Image.Image]]) -> None:
         gap = 8 * args.scale
-        page = Image.new("RGB", (sum(p.width + gap for p in rows[0]) + gap, sum(row[0].height + gap for row in rows) + gap), WALLPAPER)
+        wide = max(sum(drawn.width + gap for drawn in row) for row in rows) + gap
+        page = Image.new("RGB", (wide, sum(row[0].height + gap for row in rows) + gap), WALLPAPER)
         for down, row in enumerate(rows):
             for across, drawn in enumerate(row):
                 page.paste(drawn, (gap + across * (drawn.width + gap), gap + down * (drawn.height + gap)))
@@ -557,6 +573,19 @@ def every(args: argparse.Namespace) -> None:
         save(f"{name}-not-known", [[picture(family, slope, "sun", night, answered, sky, road) for night in (False, True)
                                     for answered in ((False, True) if family == small else (True,))]
                                    for sky, road, slope in ((False, True, "steady"), (False, True, "care"), (True, False, "steady"))])
+    # Noon, half past six (the last step of the day's art), seven (the first of the night's), eleven.
+    hours = (720, 1110, 1140, 1380)
+    save("hours", [[picture(medium, "steady", "sun", False, answered, minute=minute) for minute in hours] for answered in (False, True)]
+         + [[picture(small, "steady", "sun", False, answered, minute=minute) for minute in hours for answered in (False, True)]])
+
+
+def beside_the_dashes(night: bool) -> float:
+    """The contrast of a road's dashes with the pale path under them, at the 5th percentile of its pixels."""
+    path, strip = coast.art("path", "pale-night" if night else "pale")[0], coast.table()["layers"]["path"]
+    first, last = (round((-strip["edge"] + units) / strip["depth"] * path.height) for units in (-3, 3))
+    beside = np.asarray(path.convert("RGBA").convert("RGB"), float)[first:last]
+    dashes = beside + (np.array(DASH_INK[night]) - beside) * DASH_STRENGTH
+    return float(np.percentile(contrast(dashes, beside), 5))
 
 
 def check(args: argparse.Namespace) -> int:
@@ -615,9 +644,10 @@ def check(args: argparse.Namespace) -> int:
     worst = min(ratio for ratio, _ in least.values())
     # A full sketch: pencil and words on the page, nothing painted.
     worst = min([worst] + [float(contrast(INK[dark], np.array(PAPER[dark]))) for dark in (False, True)])
-    failed = worst < args.min or seen[0] < 0.4 or second[0] > 0.01
-    print(f"least {worst:.2f}:1, {'ok' if worst >= args.min else 'under'} {args.min}:1; the lighthouse {seen[0]:.0%} in sight at the least "
-          f"({seen[1]}), a second one {second[0]:.0%}")
+    line = min(beside_the_dashes(night) for night in (False, True))
+    failed = worst < args.min or line < LEAST_LINE or seen[0] < 0.4 or second[0] > 0.01
+    print(f"least {worst:.2f}:1, {'ok' if worst >= args.min else 'under'} {args.min}:1; the dashes {line:.2f}:1 on their path; the lighthouse "
+          f"{seen[0]:.0%} in sight at the least ({seen[1]}), a second one {second[0]:.0%}")
     return 1 if failed else 0
 
 

@@ -28,6 +28,8 @@ struct EnergyPageTests {
         let later: [(Date, Weather)]
         let words: PageWords
         let easy: String
+        /// The line on its card in Details.
+        let card: String
 
         var testDescription: String { "\(now), \(later.map { "\($0.1)" })" }
     }
@@ -36,39 +38,39 @@ struct EnergyPageTests {
         Day(
             now: .clear, later: [(at(16, 55), .cloudy), (at(20, 30), .rain)],
             words: PageWords("High energy now", nil, "Do the hardest thing before 5:00 PM."),
-            easy: "Take it easy today. If something matters, do it before 5:00 PM."
+            easy: "Your body still needs rest today. If something matters, do it before 5:00 PM.", card: "Medium from about 5:00 PM"
         ),
         Day(
             now: .cloudy, later: [(at(11, 30), .clear), (at(20, 30), .rain)],
             words: PageWords("Medium energy now", nil, "Do the hardest thing after 11:30 AM."),
-            easy: "Take it easy today. If something matters, do it after 11:30 AM."
+            easy: "Your body still needs rest today. If something matters, do it after 11:30 AM.", card: "High from about 11:30 AM"
         ),
         Day(
             now: .cloudy, later: [(at(17, 15), .rain)],
-            words: PageWords("Medium energy now", nil, "Do what matters before 5:15 PM, then keep it light."),
-            easy: "Take it easy today. If something matters, do it before 5:15 PM."
+            words: PageWords("Medium energy now", nil, "Do what matters before 5:15 PM, then take it easy."),
+            easy: "Your body still needs rest today. If something matters, do it before 5:15 PM.", card: "Low from about 5:15 PM"
         ),
         Day(
             now: .rain, later: [(at(12, 15), .cloudy)],
             words: PageWords("Low energy now", nil, "Keep to easy tasks until about 12:15 PM, or rest."),
-            easy: "Keep to easy tasks until about 12:15 PM, or rest."
+            easy: "Keep to easy tasks until about 12:15 PM, or rest.", card: "Medium from about 12:15 PM"
         ),
         Day(
             now: .rain, later: [(at(12), .clear), (at(18), .cloudy)],
             words: PageWords("Low energy now", nil, "Do the hardest thing after 12:00 PM."),
-            easy: "Take it easy today. If something matters, do it after 12:00 PM."
+            easy: "Your body still needs rest today. If something matters, do it after 12:00 PM.", card: "High from about 12:00 PM"
         ),
         Day(
             now: .clear, later: [], words: PageWords("High energy now", nil, "Do the hardest thing now."),
-            easy: "Take it easy today. If something matters, do it now."
+            easy: "Your body still needs rest today. If something matters, do it now.", card: "For the rest of the day"
         ),
         Day(
-            now: .cloudy, later: [], words: PageWords("Medium energy now", nil, "Do what matters first, then keep it light."),
-            easy: "Take it easy today. If something matters, do it now."
+            now: .cloudy, later: [], words: PageWords("Medium energy now", nil, "Do what matters first, then take it easy."),
+            easy: "Your body still needs rest today. If something matters, do it now.", card: "For the rest of the day"
         ),
         Day(
             now: .rain, later: [], words: PageWords("Low energy now", nil, "Keep to easy tasks, or rest."),
-            easy: "Keep to easy tasks, or rest."
+            easy: "Keep to easy tasks, or rest.", card: "For the rest of the day"
         ),
     ]
 
@@ -100,6 +102,27 @@ struct EnergyPageTests {
         #expect(day.easy.contains(clock) && (day.words.advice ?? "").contains(clock))
     }
 
+    private static func card(_ sky: WeatherReadout.State, _ spirit: SpiritReadout.State = .waiting) -> CatalogLine? {
+        EnergyPage.cardLine(sky: sky, spirit: spirit, at: at(10), calendar: SceneAnswerTests.calendar)
+    }
+
+    @Test("Its card in Details: what comes next, and when", arguments: days)
+    func card(_ day: Day) throws {
+        let line: CatalogLine = try #require(Self.card(Self.forecast(day.now, day.later), Self.said(1, .drained)), "the forecast goes before an answer")
+        #expect(CatalogText.shared.words(line, .english) == day.card)
+        #expect(!CatalogText.shared.words(line, .chinese).contains("%"))
+    }
+
+    @Test("The card names the next level with the word that will then stand on it", arguments: CatalogText.Language.allCases)
+    func cardWords(language: CatalogText.Language) throws {
+        let levels: [(Weather, String)] = [(.clear, "clear"), (.cloudy, "cloudy"), (.rain, "rain")]
+        for (weather, key) in levels {
+            let line: CatalogLine = try #require(Self.card(Self.forecast(weather == .clear ? .rain : .clear, [(Self.at(17), weather)])))
+            let level: String = CatalogText.shared.words(CatalogLine("detail.weather.word.\(key)"), language)
+            #expect(CatalogText.shared.words(line, language).contains(level), "\(key)")
+        }
+    }
+
     // MARK: Without a forecast
 
     private static func said(_ value: Int, _ band: SpiritBand) -> SpiritReadout.State {
@@ -111,55 +134,57 @@ struct EnergyPageTests {
         #expect(PageWords(Self.answer(nil, spirit: Self.said(5, .high)), .english)
             == PageWords("High energy now", "From your answer at 9:05 AM", "Do the hardest thing now."))
         #expect(PageWords(Self.answer(nil, spirit: Self.said(3, .steady)), .english)
-            == PageWords("Medium energy now", "From your answer at 9:05 AM", "Do what matters first, then keep it light."))
+            == PageWords("Medium energy now", "From your answer at 9:05 AM", "Do what matters first, then take it easy."))
         #expect(PageWords(Self.answer(nil, spirit: Self.said(1, .drained)), .english)
             == PageWords("Low energy now", "From your answer at 9:05 AM", "Keep to easy tasks, or rest."))
         #expect(PageWords.isWholeInChinese(Self.answer(nil, spirit: Self.said(5, .high))))
+        #expect(Self.card(Self.forecast(nil), Self.said(5, .high)).map { CatalogText.shared.words($0, .english) } == "From your answer at 9:05 AM")
+        #expect(Self.card(.waiting) == nil && Self.card(.waiting, .unknown(lastAnswerAt: Self.at(6))) == nil)
     }
 
     @Test("Nothing known: what is missing, and the one thing that fills it in", arguments: [SpiritReadout.State.waiting, .unknown(lastAnswerAt: nil)])
     func unknown(_ spirit: SpiritReadout.State) {
         #expect(PageWords(Self.answer(nil, spirit: spirit), .english) == PageWords(
-            "Your energy isn't known yet", "It needs last night's sleep, or your answer to “How do you feel?”.",
-            "Answer “How do you feel?” to fill this in."
+            "We can't tell your energy yet", "We need last night's sleep, or your own answer.",
+            "Tap “How do you feel?” on Home, and it shows here."
         ))
     }
 
-    @Test("An answer that has run out says so")
+    @Test("An answer from too long ago says so")
     func expired() {
         let answer = Self.answer(nil, spirit: .unknown(lastAnswerAt: Self.at(6)))
-        #expect(answer.line.map { CatalogText.shared.words($0, .english) } == "Your answer from 6:00 AM has run out, and last night's sleep isn't in yet.")
+        #expect(answer.line.map { CatalogText.shared.words($0, .english) } == "Your answer from 6:00 AM is too old, and last night's sleep isn't here yet.")
         #expect(PageWords.isWholeInChinese(answer))
     }
 
     // MARK: What it is
 
-    @Test("That it is a forecast, and what it rests on as far as that is known")
+    @Test("That it is a guess, and what it rests on as far as that is known")
     func whatItIs() {
         let slept = DurationParts(hours: 7, minutes: 30)
         let sky: WeatherReadout.State = Self.forecast(.cloudy)
         func words(_ slept: DurationParts?, _ woke: Date?, _ language: CatalogText.Language = .english) -> String? {
             EnergyPage.whatItIs(sky: sky, spirit: .waiting, slept: slept, awakeSince: woke).map { CatalogText.shared.words($0, language) }
         }
-        #expect(words(slept, Self.at(6, 40)) == "This is a forecast. You slept 7 h 30 and have been awake since 6:40 AM.")
-        #expect(words(slept, nil) == "This is a forecast. You slept 7 h 30.")
-        #expect(words(nil, Self.at(6, 40)) == "This is a forecast. You've been awake since 6:40 AM.")
-        #expect(words(nil, nil) == "This is a forecast.")
-        #expect(words(slept, nil, .chinese) == "这是预测：你睡了 7 小时 30 分。" && words(nil, nil, .chinese) == "这是预测。")
-        #expect(words(slept, Self.at(6, 40), .chinese)?.hasPrefix("这是预测：你睡了 7 小时 30 分，") == true)
+        #expect(words(slept, Self.at(6, 40)) == "This is our best guess for your energy. You slept 7 h 30 and have been awake since 6:40 AM.")
+        #expect(words(slept, nil) == "This is our best guess for your energy. You slept 7 h 30.")
+        #expect(words(nil, Self.at(6, 40)) == "This is our best guess for your energy. You've been awake since 6:40 AM.")
+        #expect(words(nil, nil) == "This is our best guess for your energy.")
+        #expect(words(slept, nil, .chinese) == "这是对你精力的估计：你睡了 7 小时 30 分。" && words(nil, nil, .chinese) == "这是对你精力的估计。")
+        #expect(words(slept, Self.at(6, 40), .chinese)?.hasPrefix("这是对你精力的估计：你睡了 7 小时 30 分，") == true)
     }
 
-    @Test("Without a forecast nothing is called one: with an answer, what last night's sleep adds; else the line has said it")
+    @Test("Without a forecast nothing is called a guess: with an answer, what last night's sleep adds; else the line has said it")
     func noForecast() {
         func words(_ spirit: SpiritReadout.State) -> String? {
             EnergyPage.whatItIs(sky: Self.forecast(nil), spirit: spirit, slept: DurationParts(hours: 7, minutes: 30), awakeSince: Self.at(6, 40))
                 .map { CatalogText.shared.words($0, .english) }
         }
-        #expect(words(Self.said(3, .steady)) == "Once last night's sleep is in, the rest of the day shows here too.")
+        #expect(words(Self.said(3, .steady)) == "When last night's sleep arrives, the rest of the day shows here too.")
         #expect(words(.waiting) == nil && words(.unknown(lastAnswerAt: Self.at(6))) == nil)
     }
 
-    // MARK: The header and the sleep it comes from
+    // MARK: The header
 
     @Test("The header: now and the next two changes, each from the time the sentences give")
     func stretches() {
@@ -169,13 +194,5 @@ struct EnergyPageTests {
         #expect(stretches.map(\.from) == [nil, Self.at(11, 30), Self.at(20, 30)])
         #expect(EnergyPage.stretches(Self.forecast(.clear), at: Self.at(10), calendar: SceneAnswerTests.calendar).map(\.from) == [nil])
         #expect(EnergyPage.stretches(.waiting, at: Self.at(10), calendar: SceneAnswerTests.calendar).isEmpty)
-    }
-
-    @Test("The bar of last night's sleep ends a little past the longer of the two nights")
-    func meter() throws {
-        let short = try #require(SleepAgainstUsual.make(sleptHours: 5 + 50.0 / 60, usualHours: 7.6))
-        #expect(abs(short.meter.usual - 1 / 1.12) < 1e-9 && abs(short.meter.slept - 350.0 / 456 / 1.12) < 1e-9)
-        let long = try #require(SleepAgainstUsual.make(sleptHours: 9, usualHours: 7.6))
-        #expect(abs(long.meter.slept - 1 / 1.12) < 1e-9 && long.meter.usual < long.meter.slept)
     }
 }

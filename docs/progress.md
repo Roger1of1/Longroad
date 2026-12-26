@@ -523,7 +523,10 @@ how, and win over what the plan said before.
 - **The Home lane is done and in here** since about 20:30 (`claude/coast-home` at `cc54891d`, fast-forwarded; its note: [handoffs/coast-home.md](handoffs/coast-home.md)). **The moving coast is in here** since about 20:57 (`claude/coast-scene` at
   `9d5ae311`; [handoffs/coast-scene.md](handoffs/coast-scene.md); 222 tests of the picture pass on Linux). **What the pages say and their
   close-ups of the picture are in here** too (`claude/coast-pages` at `6cb2522b`; 395 tests of the picture, the widget and the words pass on the joined tree). Still being built: the ink of the words on the coast's grass, the
-  pages' views, the widget's coast (`claude/coast-widget`). **No Beta should be uploaded from `5d9c5b53`:** it shows the Home he has taken back. A Mac round on it does no harm. A new head follows when the three lanes are joined.
+  widget's coast (`claude/coast-widget`). **No Beta should be uploaded from `5d9c5b53`:** it shows the Home he has taken back. A Mac round on it does no harm. A new head follows when the three lanes are joined.
+- **The pages are in here** since about 21:20 (`claude/coast-pages` at `bf9198ce`), with the coast at their top and the words of a third reading: two new AI-played readers, one of them with English as a second language, read every page in every
+  state. What they stumbled over is changed (the plan's 4.6): "what's normal for you" for "your usual", a sentence of its own for each cause of a missing reading, a reason beside an easy day after good news, the walk's added steps for a
+  new total. 167 tests of the pages, the words and the catalogue pass on Linux.
 - **The moving widget** speaks the pages' words after a touch: on an easy day after a hard week "Your body needs more rest" (very low: "Your body needs a real rest") in place of "Recovery 12% below usual", whatever the number; no
   per cent is left on the Home Screen. Its lengths of time read "5h 50m", "7h 5m", "7h", as the pages' will.
 

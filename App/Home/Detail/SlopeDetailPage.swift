@@ -105,7 +105,7 @@ private struct RecoveryNumbers: View {
         var rows: [DetailRowItem] = [average(readout), usualRange(readout)]
         if let percent {
             let against: String = RecoveryPage.againstUsual(percent: percent).words(locale)
-            rows.append(DetailRowItem(label: Text("detail.slope.fact.against"), value: Text(verbatim: against)))
+            rows.append(DetailRowItem(label: Text("detail.slope.fact.against \(ReadoutConstants.usualWeeks)"), value: Text(verbatim: against)))
         }
         rows.append(sleepingHeartRate)
         return rows
@@ -129,7 +129,15 @@ private struct RecoveryNumbers: View {
         )
     }
 
+    /// Beside the usual, as on You today; alone where the usual is not known yet.
     private var sleepingHeartRate: DetailRowItem {
+        if let pair = model.heartAgainstUsual(drawn: drawn) {
+            return DetailRowItem(
+                label: Text("detail.slope.fact.sleepingHR"),
+                value: Text("detail.figureAge.usually \(Text(pair.value, format: .number)) \(Text(pair.usual, format: .number))"),
+                unit: Text("detail.unit.bpm"), note: Text("detail.lastNight")
+            )
+        }
         let rate: Int? = model.sleepingHeartRate(drawn: drawn).map { beats in Int(beats.rounded()) }
         return DetailRowItem(
             label: Text("detail.slope.fact.sleepingHR"), value: rate.map { number in Text(number, format: .number) }, isNumeric: true,

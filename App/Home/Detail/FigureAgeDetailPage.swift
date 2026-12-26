@@ -43,7 +43,7 @@ struct FigureAgeDetailPage: View {
     private var answer: PageAnswer {
         YouPage.answer(
             person: readouts.figureAge, sleep: readouts.sleep, bedtime: model.bedtimeAgainstUsual(drawn: drawn),
-            call: readouts.call(calendar: calendar)
+            steps: model.stepsAgainstUsual(drawn: drawn), call: readouts.call(calendar: calendar)
         )
     }
 

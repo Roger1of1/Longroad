@@ -12,14 +12,15 @@ import SwiftUI
 ///   before it has moved `NotebookMotion.Pull.startDistance` taps; one that moves further pulls (upwards) or does nothing.
 /// - A visual affordance, not a second control: hidden from VoiceOver (the header's Notebook button is the one way in), still a
 ///   44 pt target for touch, with a faint wash under a press as the header's buttons have.
-/// - The ink is the ground zone's (`SceneInk.words(in: .ground)`): the day's ink by day and at dusk, chalk at night; the grabber at
-///   0.34 of it (0.46 in chalk), and plainer under Increase Contrast (0.6).
+/// - The ink is the ground zone's (`SceneInk.words(in: .ground)`): on the painted hill the day's ink by day and at dusk and chalk at
+///   night, on the coast's dark grass chalk at every hour (26 December 2026); the grabber at 0.34 of it (0.46 in chalk), and plainer
+///   under Increase Contrast (0.6).
 /// - It arrives with the strip in the opening (`HomeScenePage`) and does nothing else: no nudge, nothing that loops
 ///   (docs/specs/notebook-motion.md).
 struct SceneNotebookHandleView: View {
     let placed: SceneNotebookHandle.Grabber
     let words: SceneInk.Words
-    /// The ground's words are in chalk (night).
+    /// The ground's words are in chalk.
     let chalk: Bool
     let increasedContrast: Bool
     let pull: NotebookPull
@@ -95,8 +96,8 @@ struct SceneNotebookHandleView: View {
 /// - Under the grabber it is as quiet as the line there always was (14 pt). On the first screen it stands alone and is the one thing to do
 ///   besides the two buttons: two of three first-time readers nearly missed it at that size, so there it has a lead's (16.5 pt).
 /// - One line that follows the text size. In the ground zone's first ink: its second falls under 4.5:1 there once the ground has turned to
-///   chalk at nightfall (`tools/watercolor-art/check_scene_ink.py`). On the zone's veil, which follows Increase Contrast and Reduce
-///   Transparency as the headline's does.
+///   chalk at nightfall (`tools/watercolor-art/check_scene_ink.py`; `tools/coast/ink.py` for the coast's grass). On the zone's veil, which
+///   follows Increase Contrast and Reduce Transparency as the headline's does.
 struct SceneTouchCaption: View {
     /// In the app's language.
     let words: String

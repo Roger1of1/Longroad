@@ -1,9 +1,8 @@
 import AppPresentation
 import SwiftUI
 
-// A motion that happens once (docs/specs/notebook-motion.md): ink is written once and then stays, a number settles the first
-// time it is read, a card arrives once. The three share one small state machine, `MotionOnceHost`, which asks the app's motion
-// memory before it draws anything and starts when its view is in view.
+// A motion that happens once (docs/specs/notebook-motion.md): ink is written once and then stays, a card arrives once. Both share one
+// small state machine, `MotionOnceHost`, which asks the app's motion memory before it draws anything and starts when its view is in view.
 
 /// Where a once-only motion stands.
 enum MotionOncePhase: Sendable, Equatable {
@@ -19,7 +18,7 @@ enum MotionOncePhase: Sendable, Equatable {
 enum MotionOnceRule: Sendable, Equatable {
     /// The first time, and again whenever the place shows other content: ink re-writes only when its data changes.
     case newContent
-    /// Only the first time the place shows anything: a number settles once, the opening plays once.
+    /// Only the first time the place shows anything: the opening plays once.
     case firstOnly
     /// Only when the place showed something else before: words that replace others.
     case changeOnly

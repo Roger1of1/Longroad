@@ -11,9 +11,10 @@ public enum FigureAgeAdvice {
     /// `call`: what Home asks of the day. A good night is for the harder things, unless the day is to be an easy one for another reason.
     public static func make(_ today: FigureAgeReadout, call: DayCall = .open) -> CatalogLine {
         switch (today.level, today.shownReason) {
-        case (.child, _): call == .open ? CatalogLine("detail.figureAge.action.child") : child(call)
+        case (.child, _): call == .open ? CatalogLine("detail.advice.goodDay") : child(call)
         case (.middle, .travel): CatalogLine("detail.advice.settle")
         case (.middle, _): CatalogLine("detail.figureAge.action.middle")
+        case (.old, .nightHeart): CatalogLine("detail.figureAge.action.heart")
         case (.old, .movement): CatalogLine("detail.figureAge.action.walk")
         case (.old, .strain): CatalogLine("detail.figureAge.action.strain")
         case (.old, .unwell): CatalogLine("detail.figureAge.action.unwell")
@@ -21,13 +22,13 @@ public enum FigureAgeAdvice {
         }
     }
 
-    /// Under "You slept longer. You may feel like a kid today" a bare "Take it easy today" would read as a mistake, and "Last night was a hard
-    /// one" as the opposite: the box says that it knows.
+    /// Under "You slept longer. You may feel like a kid today" a bare "Take it easy today" would read as a mistake, and "you rested poorly last
+    /// night" as the opposite: the box says that it knows.
     private static func child(_ call: DayCall) -> CatalogLine {
         switch call {
         case .easy(.lowRecovery): CatalogLine("detail.figureAge.action.child.lowWeek")
         case .easy(.hardNight): CatalogLine("detail.figureAge.action.child.easy")
-        default: call.sentence ?? CatalogLine("detail.figureAge.action.child")
+        default: call.sentence ?? CatalogLine("detail.advice.goodDay")
         }
     }
 }

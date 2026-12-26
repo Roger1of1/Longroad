@@ -86,12 +86,12 @@ def daylight(minute: float) -> dict:
     return dict(night=night, glow=glow, dawn=glow > 0 and minute < 720, sun=sun, moon=moon, ink=ink)
 
 
-def night_stops(night: float) -> list[tuple[float, float]]:
+def night_stops(night: float, band: float = NIGHT_BAND) -> list[tuple[float, float]]:
     """`SceneDaylight.nightStops`: the night painting's opacity from the top of the sky (0) to the horizon (1),
-    a ramp `NIGHT_BAND` wide whose lower end moves from the top to below the horizon as the night's share grows."""
-    reach = night * (1 + NIGHT_BAND)
-    alpha = lambda y: min(max((reach - y) / NIGHT_BAND, 0.0), 1.0)
-    points = sorted({0.0, 1.0, min(max(reach - NIGHT_BAND, 0.0), 1.0), min(max(reach, 0.0), 1.0)})
+    a ramp `band` wide whose lower end moves from the top to below the horizon as the night's share grows."""
+    reach = night * (1 + band)
+    alpha = lambda y: min(max((reach - y) / band, 0.0), 1.0)
+    points = sorted({0.0, 1.0, min(max(reach - band, 0.0), 1.0), min(max(reach, 0.0), 1.0)})
     return [(y, alpha(y)) for y in points]
 
 

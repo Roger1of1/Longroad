@@ -13,6 +13,8 @@ import SwiftUI
 ///   (`SceneDaylight.paintsNight`). What is not known is pale, as on Home.
 @MainActor
 struct SceneDrawnLightCoast {
+    /// The dashes of a road not known, in the ink that shows on its pale path (3:1, as on Home); nil along one that is.
+    let dashes: SceneCoastLight.Line?
     private let place: SceneCoastLayout
     private let pictures: SceneCoast.Pictures
     private let size: CGSize
@@ -30,6 +32,7 @@ struct SceneDrawnLightCoast {
             knowsRoad: !parameters.sketch.contains(.dashedGround), night: daylight.paintsNight ? 1 : 0
         )
         guard let pictures = coast.pictures(in: light, of: place, changes: false) else { return nil }
+        dashes = light.dashes
         self.place = place
         self.pictures = pictures
         self.size = layout.size
@@ -38,7 +41,7 @@ struct SceneDrawnLightCoast {
     /// The bay with its own sky. The sky's piece stands in it, before the dunes.
     var bay: some View { layer(place.bay, pictures.bay) }
     var dunes: some View { layer(place.dunes, pictures.dunes) }
-    /// Under his feet; his pool of shadow lies on it.
+    /// Under his feet; the dashes and his pool of shadow lie on it.
     var path: some View { layer(place.path, pictures.path) }
     var grass: some View { layer(place.bank, pictures.bank) }
 

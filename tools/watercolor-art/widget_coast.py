@@ -25,8 +25,9 @@ import scene_picture as sp
 
 ROOT = Path(__file__).resolve().parents[2]
 COAST = ROOT / "Widget" / "Coast"
-# `SceneDrawnLightCoast.overlap`: how far one copy reaches into the next, and the ground under a strip into it (points).
-OVERLAP = 0.5
+# `SceneCoastLayout.Row.overlap`: how far one copy reaches into the next, and the ground under a strip into it; `.overLantern`: the
+# least sky over the lighthouse where the bay does not hang from the picture's top (points; the widget's does).
+OVERLAP, OVER_LANTERN = 0.5, 8.0
 LAYERS = ("bay", "dunes", "path", "bank")
 # `SceneCoastLighthouse`: its paint from its own column and the sea's horizon (units: left, top, right, bottom), what it keeps from the
 # sky's piece and a word (points), its place where it has none, and by family and road its places, each a share of the width and how far
@@ -79,8 +80,9 @@ def rows(layout: sp.Layout, u: float, tower: float) -> dict[str, Row]:
     points, layers = unit(layout), table()["layers"]
     foot = layout.ground_point(u)
     bay = layers["bay"]
+    hung = max(foot[1] - bay["overGround"] * points, OVER_LANTERN - bay["lantern"] * points)
     laid = {"bay": Row(x=layout.size[0] * tower - bay["tower"] * points, length=bay["length"] * points, depth=bay["depth"] * points,
-                       deep=0, top=min(foot[1] - bay["overGround"] * points, 0), fall=0, mirrors=True)}
+                       deep=0, top=min(hung, 0), fall=0, mirrors=True)}
     for name in LAYERS[1:]:
         strip = layers[name]
         fall = layout.figure_shear * strip["lean"]

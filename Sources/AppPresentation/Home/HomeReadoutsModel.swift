@@ -207,7 +207,8 @@ public final class HomeReadoutsModel {
         TodayReport.ofLastNight(todayReport(drawn: drawn), until: drawn?.lastNightUntil, at: clock())
     }
 
-    /// The day's advice as its settlement gave it, for what stands behind Home's sentence (`SceneDayAdvice`, `WalkReason`).
+    /// The day's advice as its settlement gave it: why the pages keep the day easy, and why the walk is as long as it is (`DayCall`,
+    /// `WalkReason`).
     public func action(drawn: SceneSnapshot?) -> ActionLineFact? {
         lastNightReport(drawn: drawn)?.action
     }
@@ -226,8 +227,8 @@ public final class HomeReadoutsModel {
     }
 
     /// How far the last nights' recovery stands from the person's usual, in whole per cent (`ReadinessSummary.percentOffUsual`), from
-    /// the report the slope is read from: the fact under Home's answer to a touch on the hill (D-UI-25). nil without the week's mean,
-    /// or while its report has no usual range yet.
+    /// the report the slope is read from: whether the week bears the Recovery page's headline out, and its row behind "See the numbers"
+    /// (`RecoveryPage`). nil without the week's mean, or while its report has no usual range yet.
     public func recoveryPercent(drawn: SceneSnapshot?) -> Int? {
         todayReport(drawn: drawn)?.readiness?.percentOffUsual()
     }
@@ -348,8 +349,9 @@ public final class HomeReadoutsModel {
         return loadedSeries[.sleepingHeartRate]?.points.last { $0.day == report.day }?.value
     }
 
-    /// Last night's sleeping heart rate beside the person's usual one, in whole beats a minute (the page You today, read when it opens):
-    /// the night the drawn picture came from, and the series' own usual, as for sleep (`NotebookWeek.usual(_:)`). nil unless both are known.
+    /// Last night's sleeping heart rate beside the person's usual one, in whole beats a minute (the pages You today and Recovery, read when
+    /// they open): the night the drawn picture came from, and the series' own usual, as for sleep (`NotebookWeek.usual(_:)`). nil unless both
+    /// are known.
     public func heartAgainstUsual(drawn: SceneSnapshot?) -> AgainstUsual? {
         AgainstUsual.make(value: sleepingHeartRate(drawn: drawn), usual: NotebookWeek.usual(series(.sleepingHeartRate)), roundedTo: 1)
     }
@@ -481,12 +483,12 @@ public final class HomeReadoutsModel {
         switch page {
         case .slope:
             // 28 夜止于「Last night」那一夜：平常是昨天，正午之后才睡的夜班是今天（`TodayReport.lastNightAnchor`，按此刻读到的报告算）。
-            // 睡眠心率按 `TodayReport.lookup` 取：`todayReport` 挑得出的锚点日都在里面。页开着时才落下的那份：序列是打开时读的、不含那一夜，
+            // The sleeping heart rate goes back the weeks its usual is taken from. 页开着时才落下的那份：序列是打开时读的、不含那一夜，
             // 详情弹层按那份报告再调一次这里（`HomeDetailSheet` 的 `DetailLoadKey`），窗与睡眠心率才跟上。
             let lastNight = TodayReport.lastNightAnchor(reports, today: today)
             let nights = lastNight.adding(days: -(Self.hrvChartNights - 1))...lastNight
             loadedSeries[.hrv] = await insightsPort.series(.hrv, days: nights)
-            loadedSeries[.sleepingHeartRate] = await insightsPort.series(.sleepingHeartRate, days: TodayReport.lookup(today: today))
+            loadedSeries[.sleepingHeartRate] = await insightsPort.series(.sleepingHeartRate, days: heartNights(today: today))
             if longHRVSeries != nil {
                 longHRVSeries = await readLongHRVSeries()
             }
@@ -511,11 +513,19 @@ public final class HomeReadoutsModel {
             // the day before's steps, the last three far enough back for their usual.
             loadedSeries[.bedtime] = await insightsPort.series(.bedtime, days: TodayReport.lookup(today: today))
             loadedSeries[.sleepDuration] = await insightsPort.series(.sleepDuration, days: NotebookWeek.sleepRange(today: today))
-            loadedSeries[.sleepingHeartRate] = await insightsPort.series(.sleepingHeartRate, days: NotebookWeek.sleepRange(today: today))
+            loadedSeries[.sleepingHeartRate] = await insightsPort.series(.sleepingHeartRate, days: heartNights(today: today))
             loadedSeries[.steps] = await insightsPort.series(.steps, days: NotebookWeek.stepsRange(today: today))
             // The week strip's first need: the missing records of the last seven settled cycles are written once, then read.
             figureAgeRecords = await insightsPort.figureAgeRecords(backfilling: true)
         }
+    }
+
+    /// The nights a sleeping heart rate is read over, last night's and the weeks its usual comes from: the same for both pages that say the
+    /// two side by side, so that they say one usual. They end with last night's own evening, which is today for someone who fell asleep past
+    /// noon; for everybody else they are the sleep's (`NotebookWeek.sleepRange(today:)`).
+    private func heartNights(today: LocalDay) -> ClosedRange<LocalDay> {
+        let lastNight = TodayReport.lastNightAnchor(reports, today: today)
+        return lastNight.adding(days: -NotebookWeek.usualLookbackDays)...lastNight
     }
 
     /// The Notebook hub's "Last 7 days" ledger (`loadWeek()`): nil until read, and whenever readouts are not admitted, as every other
@@ -524,9 +534,9 @@ public final class HomeReadoutsModel {
         admitsReadouts ? week : nil
     }
 
-    /// The figure's last seven days for the Notebook hub's "You, today" card: the missing records of the last seven settled cycles
-    /// are recorded first, as the "You today" page does (`loadDetail(.figureAge)`). Read when the hub opens; nothing while readouts
-    /// are not admitted or body age is off, and nothing is written back from a read whose task was cancelled or that came back locked.
+    /// The person's last seven days for the heads of the hub's "Last 7 days": the missing records of the last seven settled cycles are
+    /// recorded first, as the "You today" page does (`loadDetail(.figureAge)`). Read with the ledger; nothing while readouts are not
+    /// admitted or body age is off, and nothing is written back from a read whose task was cancelled or that came back locked.
     public func loadFigureWeek() async {
         guard admitsReadouts else {
             clear()

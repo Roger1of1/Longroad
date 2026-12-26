@@ -113,11 +113,13 @@ public final class SceneCoast: @unchecked Sendable {
         return Pictures(bay: shown[0], dunes: shown[1], path: shown[2], bank: shown[3])
     }
 
-    /// The Recovery page's one road, by day or by night; nil when the table has none or it cannot be decoded.
-    func scale(night: Bool) -> CGImage? {
+    /// The Recovery page's one road and the colour at its top, for a light page or a dark one (`SceneCoastRoad`); nil when the table has
+    /// none (the widget's) or it cannot be decoded.
+    func road(isDark: Bool) -> (picture: CGImage, air: UInt32)? {
         guard let scale = table.scale else { return nil }
-        let file: String = (night ? scale.night : scale.day).picture.file
-        return images([file])?[file]?.image
+        let light: SceneCoastTable.Scale.Light = isDark ? scale.night : scale.day
+        guard let image = images([light.picture.file])?[light.picture.file]?.image else { return nil }
+        return (image, light.air)
     }
 
     private static func picture(_ given: SceneCoastTable.Picture?, in images: [String: Decoded]) -> Picture? {

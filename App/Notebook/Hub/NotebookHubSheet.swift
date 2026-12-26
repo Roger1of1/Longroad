@@ -24,11 +24,10 @@ enum NotebookHubTab: String, CaseIterable, Identifiable {
 ///
 /// - The paper is the detail sheets' (`NotebookPaper(.sheet)`, laid once as the sheet's background), the title and the date in
 ///   small caps sit right of the margin rule, and the two tabs are text buttons with a pen-blue underline under the chosen one.
-/// - The readouts are Home's own (`homeFrame`, each minute), so a card never disagrees with Home's Notes; the rest of the day's
-///   weather is read for the sky's bar (Home's strip is eight hours). The figure's last seven days are read when the hub opens
-///   (`HomeReadoutsModel.loadFigureWeek()`, for Today's card), the week's ledger when its tab is first shown
-///   (`HomeReadoutsModel.loadWeek()`, outside review A-33); both again once the hub is open past midnight, on a clock that ticks
-///   each minute (A-18: the day was read only when the sheet's body was, so a hub open over midnight kept yesterday).
+/// - The readouts are Home's own (`homeFrame`, each minute), so a card never disagrees with Home's Notes. The week's ledger and its heads
+///   are read when its tab is first shown (`HomeReadoutsModel.loadWeek()`, `loadFigureWeek()`; outside review A-33), and again once the hub
+///   is open past midnight, on a clock that ticks each minute (A-18: the day was read only when the sheet's body was, so a hub open over
+///   midnight kept yesterday).
 /// - Each tab has its own scroll position: switching starts the other at its top (A-37).
 struct NotebookHubSheet: View {
     let scene: SceneScreenModel
@@ -77,6 +76,8 @@ struct NotebookHubSheet: View {
                 .modifier(DebugSheetLayoutWidth(isPaper: true))
                 #endif
         }
+        // Hours, clock times and counts stand among the words, as on the pages.
+        .environment(\.notebookLiningFigures, true)
         .presentationCornerRadius(NotebookMetrics.sheetCornerRadius)
         .presentationDetents([.large])
         .presentationDragIndicator(.hidden)
@@ -91,16 +92,14 @@ struct NotebookHubSheet: View {
             guard offersWidget, scenePhase == .active else { return }
             showsWidgetOffer = await WidgetOffer.stands()
         }
-        // The loads' keys are read on a clock that ticks each minute, so that a new day reads again while the hub stays open.
+        // The load's key is read on a clock that ticks each minute, so that a new day reads again while the hub stays open.
         .background {
             TimelineView(.everyMinute) { _ in
-                let day: Int = readouts.today.dayNumber
                 Color.clear
-                    .task(id: day) {
+                    .task(id: WeekLoadKey(day: readouts.today.dayNumber, shown: tab == .week)) {
+                        guard tab == .week else { return }
                         await readouts.loadFigureWeek()
-                    }
-                    .task(id: WeekLoadKey(day: day, shown: tab == .week)) {
-                        if tab == .week { await readouts.loadWeek() }
+                        await readouts.loadWeek()
                     }
                     .accessibilityHidden(true)
             }
@@ -207,7 +206,7 @@ struct NotebookHubSheet: View {
         ScrollViewReader { proxy in
             ScrollView {
                 content(at: date)
-                    .padding(.horizontal, NotebookMetrics.pieceInset)
+                    .padding(.trailing, NotebookMetrics.pieceInset)
                     .padding(.bottom, 72)
                     // The paper rises as the sheet arrives, and what is written on it waits for it (`Paper.sheetRise`, `Paper.sheetLead`).
                     .sheetPaper()
@@ -221,6 +220,7 @@ struct NotebookHubSheet: View {
         }
     }
 
+    /// Today's cards stand right of the margin rule, as the cards on the pages do; the week's ledger needs the sheet's width.
     @ViewBuilder
     private func content(at date: Date) -> some View {
         switch tab {
@@ -234,21 +234,17 @@ struct NotebookHubSheet: View {
                     }
                 }
             }
+            .padding(.leading, NotebookMetrics.detailPieceLeading)
         case .week:
             weekLedger
+                .padding(.leading, NotebookMetrics.pieceInset)
         }
     }
 
     private func today(at date: Date) -> some View {
         let frame: HomeFrame = homeFrame(date)
-        let chrome: SceneChromeState = scene.chrome
-        let drawn: SceneSnapshot? = scene.drawnSnapshot(under: chrome)
-        // The sky's bar runs to the end of the day's forecast, not the eight hours Home's strip does.
-        let rest: WeatherReadout.State = readouts.weather(drawn: drawn, at: frame.readouts.now, stripHours: .infinity) ?? frame.readouts.weather
-        let figureWeek: [FigureAgePage.Day] = readouts.figureAgePage(drawn: drawn)?.week ?? []
         return NotebookHubToday(
-            entries: frame.layout.entries, showsValues: frame.layout.showsValues, readouts: frame.readouts, sky: rest,
-            detail: readouts.todayDetail, figureWeek: figureWeek, family: scene.figureFamily,
+            entries: frame.layout.entries, showsValues: frame.layout.showsValues, readouts: frame.readouts, family: scene.figureFamily,
             onOpen: { entry in detail = HomeDetailRoute(page: entry) }
         )
     }

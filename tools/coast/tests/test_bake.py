@@ -190,6 +190,7 @@ class WidgetTests(unittest.TestCase):
             r"static let paint = CGRect\(x: (\S+), y: (\S+), width: (\S+), height: (\S+)\)", swift).groups())
         for here, there in zip(found, (x, y, x + width, y + height)):
             self.assertAlmostEqual(here, there, delta=1.3, msg=f"{found}: a pixel is {1 / bake.WIDGET_PIXELS:.2f} units")
+        self.assertAlmostEqual(rows.min() / bake.WIDGET_PIXELS, table["lantern"], delta=1.3)
         # The picture ends over the water, and a second one, the mirrored copy's, is further off than the largest widget is wide.
         self.assertGreater(bay["depth"], bay["horizon"] + 100)
         self.assertGreater(2 * min(bay["tower"], bay["length"] - bay["tower"]), 364 / (bake.WIDGET_CHILD / bake.CHILD * bake.UNIT) / 2)

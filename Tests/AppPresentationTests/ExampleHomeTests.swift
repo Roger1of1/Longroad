@@ -1,3 +1,4 @@
+import ActionEngine
 import AppCore
 import FocusSession
 import Foundation
@@ -172,24 +173,23 @@ struct ExampleHomeTests {
         #expect(rain.series[.sleepDuration] == nil && rain.series[.steps] == nil)
     }
 
-    @Test("The report of every day carries the advice its sentence gives, so that the pages say the same and what stands behind it")
-    func sentenceHasItsPage() async throws {
+    @Test("Every day's picture carries what its sentence asks for, and its report why, so that the pages ask for the same (`DayCall`, `StepsPage`)")
+    func pagesKnowTheDaysAdvice() async throws {
         let domain = try Domain()
         defer { domain.remove() }
         for day in ExampleHome.Day.allCases {
             let (scene, readouts) = try await Self.loadEverything(try Self.strictHome(day, domain: domain))
             let step = try #require(day.script.action)
             #expect(step.source.action == step.id, "\(day): a reason the engine has for it")
-            guard case .subtitle(let sentence) = scene.chrome,
-                  let slope = readouts.slope(drawn: scene.drawnSnapshot, firstRun: false, hrv: nil) else {
+            guard case .subtitle(let sentence) = scene.chrome, let drawn = scene.drawnSnapshot else {
                 Issue.record("\(day): the words are the day's sentence, not \(scene.chrome)")
                 continue
             }
-            let advice = SceneDayAdvice.make(
-                sentence: sentence, action: readouts.todayReport(drawn: scene.drawnSnapshot)?.action, slope: slope, road: .waiting,
-                typicalSteps: nil, pages: HomeLayout.Entry.allCases
-            )
-            #expect(advice.page == (step.id == .walk ? .road : .slope), "\(day)")
+            #expect(sentence == ActionCopy.render(step.id, parameters: step.parameters, variant: step.variant, language: .en), "\(day)")
+            let walk: DayAdvice? = step.parameters.walkMinutes.map { minutes in DayAdvice.walk(minutes: minutes) }
+            #expect(drawn.base.advice == (step.id == .walk ? walk : .easyDay), "\(day)")
+            let action = try #require(readouts.action(drawn: drawn), "\(day)")
+            #expect(action.actionKey == step.id.rawValue && action.sourceKey == step.source.rawValue, "\(day)")
         }
     }
 

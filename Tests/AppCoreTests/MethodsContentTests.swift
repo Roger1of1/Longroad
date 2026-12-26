@@ -359,7 +359,7 @@ struct MethodsContentTests {
         // What the hill compares, what a short night moves, how long an answer holds.
         let nights = EngineParameters.SWC.rollingWindowCycles
         let shortNight = Int(AgeParameters.Microlife.Sleep.shortThreshold / 3_600)
-        #expect(english.contains("your last \(nights) nights with your own usual") && chinese.contains("最近 \(nights) 晚和你自己的平常比"))
+        #expect(english.contains("your last \(nights) nights with what's normal for you") && chinese.contains("最近 \(nights) 晚和你自己的平常比"))
         #expect(english.contains("a night under \(shortNight) hours") && chinese.contains("睡不到 \(shortNight) 小时"))
         #expect(SceneConstants.Scene.CurrentEnergy.validity == 3 * 3_600)
         #expect(english.contains("for up to three hours") && chinese.contains("最多管三小时"))

@@ -341,7 +341,8 @@ public struct SceneFramePlayhead: Sendable, Equatable {
 /// The packer's table of frames (`drawn-home.json`, tools/drawn-home/pack.py, format `longroad-drawn-home` version 1): for each
 /// clip the file holding its frames one after another, the rate it plays at, the size every frame shares (pixels), the origin
 /// pixel (figure space's origin, the ground point under the standing hip), each frame's byte range in the file and, since 25
-/// December 2026, the ground each frame of a walk covers; and, since 3 December 2026, the moves table (`SceneMoves`, tools/drawn-moves/moves.json) the idle states compose their moves from.
+/// December 2026, the ground each frame of a walk covers; and, since 3 December 2026, the moves table (`SceneMoves`,
+/// tools/drawn-moves/moves.json) the idle states compose their moves from.
 public struct SceneFrameTable: Sendable, Equatable {
     public struct Clip: Sendable, Equatable {
         public let file: String

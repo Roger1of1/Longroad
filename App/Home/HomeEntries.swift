@@ -15,7 +15,7 @@ struct HomeReadouts {
     /// Today's age (the daily age's phase 2): the age the picture draws and the morning record's reason.
     let figureAge: FigureAgeReadout.State
     /// The last nights' recovery (per cent off the usual) and last night's sleep beside the usual, today's advice and what it was made
-    /// from: the facts behind the scene Home's words (`HomeFrame+Answers`, D-UI-25). Each nil where it is not known.
+    /// from: what the pages set their first words against (`RecoveryPage`, `YouPage`, `StepsPage`). Each nil where it is not known.
     let recoveryPercent: Int?
     /// Last night's time asleep (Details' card "Last night"), and the same beside the usual; the second needs both.
     let slept: DurationParts?
@@ -232,8 +232,7 @@ private struct SlopeEntry: View {
 
     /// Why the slope is not assessed today, when that is the reason (the other waits say it in the sentence).
     private static func waitContext(_ wait: SlopeReadout.Wait) -> Text? {
-        guard wait.kind == .noReading, case .notAssessed(let reason) = wait else { return nil }
-        return Text(ReadoutText.hazeReason(reason))
+        ReadoutText.slopeWaitReason(wait).map { reason in Text(reason) }
     }
 
     /// 「46 ms」；还没有 7 夜均值：「—」。

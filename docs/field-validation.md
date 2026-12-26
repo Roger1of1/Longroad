@@ -1253,11 +1253,11 @@ Home on an ordinary day:
   □ yes　□ opens the wrong one: ___　□ slow　□ no ___
 - A day that asks for nothing (most days of somebody's first six weeks; later some days, and an evening after 8 PM without a bedtime): the big sentence is the headline of
   "You today": □ yes　□ no words at all　□ no ___
-- A dashed road says why, in the same words in Details and on the page: waiting until last night's sleep has come in, learning in the first weeks, no reading on a day
-  that gets none (a trip, a night without a score). The widget says "Waiting on sleep data" or "No recovery reading", the Lock Screen's one line "Hill not set yet":
+- A dashed road says why in Details and on the page: waiting until last night's sleep has come in, learning in the first weeks, and on a day that gets no reading what is
+  missing (a trip, too few nights in the week, a night the watch hardly caught). The widget says "Waiting on sleep data" or "No recovery reading", the Lock Screen's one line "Hill not set yet":
   □ yes　□ not seen: ___　□ no ___
-- On a day that says "Take a 25-min walk", the Steps page says the same with the steps it brings today to: the number it gives for bedtime plus 100 steps for each
-  minute, so in the evening it is never fewer than there are already: □ yes　□ not seen　□ no ___
+- On a day that says "Take a 25-min walk", the Steps page says the same with the steps it adds, 100 for each minute ("That adds about 2,500 steps."), or that it
+  reaches the goal: □ yes　□ not seen　□ no ___
 - On a day drawn old for hard nights, "You today" says that a hard night can show for up to a week, and not that tomorrow starts fresh: □ yes　□ not seen　□ no ___
 - "How do you feel?" answered before last night's sleep has come in: Energy says the word of the answer in Details and on its page, and there when it was given:
   □ yes　□ not seen　□ no ___
@@ -1268,6 +1268,28 @@ Home on an ordinary day:
   it comes back to the picture: □ yes　□ no ___
 - The hill is one straight line from the left edge to the right edge of the picture: □ yes　□ no
 - "Details" opens the sheet; the words there, on the pages, on Home and on the widget are the same for the same reading: □ yes　□ differ: ___
+
+The coast on Home and at the head of the pages (D-UI-27; Internal and Beta):
+- Behind the person lie a sea with a lighthouse, dunes and a path in the grass, the same art on Home and at the head of Recovery, Energy, "You today" and Steps:
+  □ yes　□ no ___
+- The ground goes back under the person as they walk: a planted foot keeps its place on the path. The kid: □ yes　□ slides; the grown-up: □ yes　□ slides; the old
+  person: □ yes　□ slides ___
+- They set off, stop or sit down, and the ground starts and stops with them (15 drawings a second there, 30 in the walk): □ yes　□ jerks when ___
+- The nearer, the faster: the path with the step, the dunes slower, the sea hardly at all, and its horizon level on every road: □ yes　□ no ___
+- Home left open for five minutes: no gap, no seam and no jump where a layer begins again: □ yes　□ no ___
+- The words at the top and the line under the grabber are read at once by day, half an hour after sunset and at night: □ yes　□ no, at ___
+- Opening the app, and the first tap on the sun after it: the picture is there at once: □ yes　□ after ___ s
+- A day without a recovery reading: the road pale, level and dashed; without an energy reading: the sea and its sky pale: □ yes　□ not seen　□ no ___
+- Reduce Motion: the person and the ground both stand still: □ yes　□ no ___
+- Home left open for ten minutes: the phone is no warmer than with another app: □ yes　□ no ___
+
+The pages behind a touch (D-UI-28):
+- Each opens with the part that was touched, close up, one sentence, at most one short line and a blue box with what to do today. No ms, no bpm, no per cent and no range
+  before "See the numbers": □ yes　□ also ___
+- "See the numbers" is closed every time a page opens; behind it the numbers, the ranges and the charts are all there: □ yes　□ no ___
+- The blue box never asks for more than Home does on the same day: □ yes　□ no ___
+- Somebody who has never seen the page says in their own words what the sentence means and what they would do today: □ yes　□ stumbled over ___
+- Over the sky of the Energy page every stretch of the day has its words whole and beside its own part of the sky: □ yes　□ cut off or on each other: ___
 
 Body age:
 - One number, open at once, with the years younger or older than the real age beside it, on the card in Details and on its page; on the page one quiet line says that it
