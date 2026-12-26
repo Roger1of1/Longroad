@@ -147,7 +147,7 @@ def build(name):
             if s.get('fix'):                                 # the planted shoes stay on one spot
                 fx = feet(p); last_ref = last_ref if last_ref is not None and s['fix'] != 'new' else (A.get('spot') or fx); shift_x += last_ref - fx
             if A.get('still'): p, d = plant.sit_still(p, la.premul(la.key(age, 'T')), *A['still']); info.append((k, *d))
-            elif A.get('plant'): p, d = plant.plant(p, la.premul(la.key(age, 'S')), crook=A.get('crook', G - 325)); info.append((k, *d)); p = plant.hold(p, plant.far_hand(phase_clip(age, A['grip'][0]), *A['grip'][1:]), *s['grip']) if 'grip' in s else p
+            elif A.get('plant'): p, d = plant.plant(p, la.premul(la.key(age, 'S')), crook=A['crook'] if 'grip' in s else G - 292, own='grip' not in s); info.append((k, *d)); p = plant.hold(p, plant.far_hand(phase_clip(age, A['grip'][0]), *A['grip'][1:]), *s['grip']) if 'grip' in s else p
             else:
                 if 'pan' in A:                               # the two rests stand on other places of the clip: the picture moves slowly to them, whole pixels, and the ground with it (footTravelPxPerFrame), so nothing slides
                     n_ = len(A['frames']) - 1; e_ = lambda j: (lambda u: A['pan'][0] + (A['pan'][1] - A['pan'][0]) * u * u * (3 - 2 * u))(j / n_); shift_x += round(e_(k)); A['sole'] = A['soles'][0] + (A['soles'][1] - A['soles'][0]) * k / n_

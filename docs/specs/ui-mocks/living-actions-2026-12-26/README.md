@@ -83,7 +83,7 @@ All ends are exact, no loose part, no paint under clear pixels.
 | `middle-look-far` | S → S | 2.8 | +0.4..+0.4 | 1.00 | 0.0 | 0.40, 0.24 |
 | `middle-nod-off` | T → T | 2.9 | +0.1..+0.1 | 0.70 | 0.0 | 0.28, 0.26 |
 | `middle-scratch-head` | S → S | 3.0 | +0.4..+0.4 | 1.00 | 0.0 | 0.27, 0.29 |
-| `middle-seat-laugh` | T → T | 2.3 | +0.1..+0.1 | 0.70 | 0.0 | 0.38, 0.85 |
+| `middle-seat-laugh` | T → T | 2.3 | +0.1..+0.1 | 0.70 | 0.0 | 0.36, 0.88 |
 | `middle-seat-wave` | T → T | 3.0 | +0.1..+0.1 | 0.70 | 0.0 | 0.68, 0.77 |
 | `middle-stand-blink` | S → S | 1.0 | +0.4..+0.4 | 1.00 | 0.5 | 1.46, 1.73 |
 | `middle-start` | S → W | 3.1 | -6.6..+2.9 | 1.00 | 0.0 | 0.38, 1.02 |
@@ -97,19 +97,19 @@ All ends are exact, no loose part, no paint under clear pixels.
 | `old-back-stretch` | S → S | 2.8 | +0.3..+0.3 | 1.00 | 0.0 | 0.23, 0.26 |
 | `old-enough` | S → S | 3.1 | +0.3..+0.3 | 1.00 | 0.0 | 0.26, 0.36 |
 | `old-glance` | W → W | 3.0 | -3.3..+0.2 | 1.01 | 0.0 | 0.93, 0.87 |
-| `old-look-far` | S → S | 2.8 | +0.3..+0.3 | 1.00 | 0.0 | 0.45, 0.43 |
+| `old-look-far` | S → S | 2.8 | +0.3..+0.3 | 1.00 | 0.0 | 0.43, 0.42 |
 | `old-nod-off` | T → T | 2.5 | +1.0..+1.0 | 0.65 | 0.0 | 0.85, 0.47 |
-| `old-seat-laugh` | T → T | 2.5 | +1.0..+1.0 | 0.66 | 0.1 | 0.44, 0.70 |
+| `old-seat-laugh` | T → T | 2.5 | +1.0..+1.0 | 0.66 | 0.1 | 0.46, 0.72 |
 | `old-seat-wave` | T → T | 3.0 | +1.0..+1.0 | 0.65 | 0.0 | 0.74, 0.75 |
 | `old-startle` | The cane holds him, then he chuckles with shut eyes; the picture in which nobody held the cane is out | Between 9 and 10 the face changes in one step |
-| `old-stroke-chin` | S → S | 3.1 | -0.0..+0.3 | 1.00 | 0.0 | 0.41, 0.77 |
+| `old-stroke-chin` | S → S | 3.1 | +0.3..+0.3 | 1.00 | 0.0 | 0.72, 0.74 |
 | `old-trick` | S → S | 3.0 | +0.3..+0.3 | 1.00 | 0.0 | 0.51, 0.33 |
 | `old-wave-stand` | S → S | 3.0 | +0.3..+0.3 | 1.00 | 0.0 | 0.32, 0.30 |
 | `old-wave-walk` | W → W | 3.0 | -3.3..+0.2 | 1.01 | 0.0 | 0.93, 0.87 |
-| `old-yawn` | S → S | 2.9 | +0.3..+0.3 | 1.01 | 0.0 | 0.54, 0.61 |
+| `old-yawn` | S → S | 2.9 | +0.3..+0.3 | 1.01 | 0.0 | 0.52, 0.61 |
 
 - **Over the limit of 1.3 at an end:** `middle-wave-stand` (1.63), `child-nod-off` (2.03) and the free piece `middle-stand-blink` (1.46, 1.73). In all of them hardly anything moves beside the join, so the ratio is large while the step is small.
-- For the older man standing or walking, the check also asks for the whole cane in every picture.
+- For the older man standing or walking, the check also asks for the cane in every row from under the hand to the ground, in every drawing: whole in all ten packs. Where his near hand stays on the cane, hand, crook and cane are the rest's own drawing.
 - Legs of the `wave-walk` packs as in the walk (`check_walk.py`); the child's trousers differ by 0 to 6 px a frame.
 - **Heads at the joins with S and T** (`tools/joins.py`, picture 0 against 1 and the last two, stages 2 and 3): top within 1 px, back and front edge within 2 px, the hair's mean colour within 8 of 255 a channel; but `child-rise`, whose head goes 5 px in the first step because he sets off with it.
 

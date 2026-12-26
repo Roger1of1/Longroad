@@ -12,5 +12,8 @@ for d in sys.argv[1:]:
     for s in st: run = run + 1 if s < .6 else 0; best = max(best, run)
     r0 = st[0] / max(st[1:4]); r1 = st[-1] / max(st[-4:-1]); blue = max(int(f[f[..., 3] == 0].max(initial=0)) for f in fr)
     bad = {i: la.loose(f) for i, f in enumerate(fr) if la.loose(f)}
-    cane = '' if age != 'old' or b['from'] + b['to'] not in ('SS', 'WW', 'WS') else '  cane whole' if all(((f[G - 260:G - 20, 380:640, 3] > 128) & (plant.H.rgb(p)[G - 260:G - 20, 380:640, 0] - plant.H.rgb(p)[G - 260:G - 20, 380:640, 2] > .15)).sum() > 1100 for f, p in zip(fr, pm)) else '  CANE MISSING'
+    cane = ''
+    if age == 'old' and 'T' not in b['from'] + b['to']:       # wood (or the dark tip) in every row from under the hand to the ground, in every drawing
+        def rows(p): u = plant.H.rgb(p); a = p[..., 3] > .5; w = a & (u[..., 0] - u[..., 2] > .15) & (u[..., 0] > .42) & (u[..., 0] - u[..., 1] < .34); w[:, :370] = False; return w[G - 250:G - (46 if b['from'] == 'W' else 34)].any(1).mean(), (1. if b['from'] == 'W' else a[G - 24:G - 3, 370:].any(1).mean())      # (in the walk he lifts it himself, as the walk's own drawings do)
+        bad_ = [i for i, p in enumerate(pm) if min(rows(p)) < .97]; cane = f'  CANE BROKEN IN {bad_}' if bad_ else '  cane whole'
     print(f"{os.path.basename(d.rstrip('/')):20s} {b['from']}-{b['to']} ends {'exact' if e0 and e1 else 'NOT EXACT'}  {b['seconds']:.1f} s  lowest ink {min(low):+.1f}..{max(low):+.1f}  height {top / stand:.2f}  still {best / 10:.1f} s  end steps {r0:.2f} {r1:.2f}  paint under clear {blue}  loose {bad or 'none'}{cane}")
