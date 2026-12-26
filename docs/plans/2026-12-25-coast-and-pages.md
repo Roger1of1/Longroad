@@ -98,9 +98,14 @@ colour runs on down, so that no gap opens where the road falls away. At rest and
 
 ### 3.4 Small pictures of it
 
-- The foot card's road mark (`SceneKeyRow`): grass with a sand band at the day's lean, in place of the brown wedge.
-- Four road tiles for the Recovery page (section 4.3), 72 x 54 pt: the path and the grass at each lean against light air. Baked stills.
-- When the road answers a touch, the path brightens (the sample's `mark`), in place of the thicker pencil line.
+**One road that steepens**, for the Recovery page's card (section 4.5), 298 x 104 pt, baked by day and by night. Four first-time readers out of six saw four pictures that look alike in the tiles planned first; nobody misses a road that gets
+steeper with the person standing on it.
+
+- Light air (#E6EDF3 at the top to #F6F2E6 at the bottom), the path strip and the bank strip at the scale where the child is 22 pt tall (Home: 196), laid flat, then bent column by column to this ground line, in pt from the top: (0, 62) (74, 76)
+  (149, 76) (223, 58) (298, 18), straight between, smoothed with a 21 pt moving mean. Where the bank's strip ends above the lower edge, its own lowest colour goes on.
+- Today's person stands on it, a still, at x = 37.25 (Good), 111.75 (Normal), 186.25 (Low) or 260.75 (Very low): grown-up 33 pt tall, child 27, older man 31. Without a drawn figure (public build) a 9 pt dot in the page's ink blue.
+- The same picture through a 46 x 46 pt window at 0.84 of its size, the standing point at (23, 34), is the Recovery card's mark in Details, in place of the wedge.
+- A page's header shows the weather piece only on Energy: on the other pages readers took it for a second message.
 
 ### 3.5 Where the parts live
 
@@ -147,7 +152,7 @@ English is the source. `{…}` is data. Home's answer to the first touch and the
 | Very low | Your body needs a real rest | Rest today, and keep tomorrow light. |
 
 - Line: "Recovery {12}% below your usual, last 7 nights" (above; "about your usual, last 7 nights").
-- Card 1: four road tiles, "Good / Downhill", "Normal / Flat", "Low / Uphill", "Very low / Steep", today's ringed.
+- Card 1 (superseded by the one road of 3.4): four road tiles, "Good / Downhill", "Normal / Flat", "Low / Uphill", "Very low / Steep", today's ringed.
 - Card 2: "Recovery, night by night": 7 points against the band "Your usual", the last one "Last night" (each point is the 7-night average, as today's chart; no value printed at the
   points). Under it: "Recovery is how rested your heart is while you sleep. Short nights, stress and hard exercise pull it down. It isn't a health check." The choice of 28 and
   90 nights goes into the fold with the full chart.
@@ -192,7 +197,7 @@ Body age keeps its page (one number, by our formula) and gets the order of 4.1 w
 ### 4.3 What it is built with
 
 - The header is `SceneView` itself in a close-up composition (new cases of `SceneComposition`, `SceneLayoutMetrics`), so the same clock, frames, light and coast draw it. This lane adds the
-  compositions; it works on today's painted hill at once and shows the coast when lane 3 lands. The tiles come from lane 3; until then the four line marks stand in their place.
+  compositions; it works on today's painted hill at once and shows the coast when lane 3 lands. The Recovery card's road (3.4) comes from lane 3; until then a plain stand-in of its size holds the place.
 - The Energy header is made of the sky art there is (washes and pieces); with the coast, the bay under it.
 - One set of blocks in `DetailBlocks.swift` for header, sentence, line, blue box, card and fold; the pages then hold only their words and data. Old blocks no page uses any more go.
 - Dynamic Type to the largest size, VoiceOver order (name, headline, line, box, cards), 44 pt targets, dark appearance.
@@ -220,13 +225,25 @@ record that is on the page today. Nothing is lost.
 
 | page | line under the headline | card | the sentence that says what it is |
 | --- | --- | --- | --- |
-| Recovery | "Better than your usual over the last 7 nights" / "About your usual …" / "Below your usual …" / "Well below your usual …" | the four road tiles | "Recovery is how rested your heart is while you sleep. Short nights, stress and hard exercise pull it down." |
-| Energy | "Until about {11:30 AM}" | none (the header is the picture of the rest of the day) | "It comes from how long you slept and how long you've been up." |
-| You today | "{5 h 50} asleep, usually {7 h 36}"; for the heart or the steps the reason in words, no bpm | seven days, that day's person on each bar, no hours printed in the bars; a touch on a bar says that day in the line under it | "A long night makes you a kid. A short one makes you old." |
+| Recovery | "Better rested than usual over the last 7 nights" / "Rested about as usual …" / "Less rested than usual …" / "Much less rested than usual …" | "How rested your body is": the one road of 3.4, the four words under it in equal columns, today's in ink blue | "The steeper the road, the more rest your body needs. Short nights, stress and hard exercise make it steeper." |
+| Energy | none (the header says until when: "Medium energy" now, "From 11:30 AM" "High energy") | none (the header is the picture of the rest of the day) | "This is a forecast. You slept {7h 30m} and have been awake since {6:40 AM}." With one of the two known, only that part |
+| You today | "{5h 50m} asleep, usually {7h 36m}"; for the heart or the steps the reason in words, no bpm | seven days, that day's person on each bar (grown-up 55 pt, child 42, older man 52), 12.5 pt an hour counted from 4 hours up, the bars' lower ends fading; no hours printed in them; a touch on a bar says that day in the line under it | "Sleep more than usual and you're a kid. Sleep less and you're old." |
 | Steps | "On pace for about {4,900}. Your goal is {8,000}" | one plain bar towards the goal, with a mark where the day is heading | none |
 | Body age | "{3} years younger than your real age, {36}" | none | one plain sentence on what moves it |
 
-**Details:** each card is the name, the state in words, one plain line at most, and its piece of the picture. No ms, no per cent, no strip of the day's weather, no chart on a card.
+**The blue box**, where the words changed: Energy that rises later "Do the hardest thing after {11:30 AM}."; You today after a short night "Go to bed earlier tonight."
+
+**Details:** each card is the name, the state in words, one plain line at most, and its piece of the picture. No ms, no per cent, no strip of the day's weather, no chart on a card. Energy's line says what comes next ("Low from about 5:00 PM"),
+Recovery's is "Less rested than usual" and its neighbours, the steps' "On pace for about 4,900, goal 8,000".
+
+**Lengths of time** in English are "5h 50m", "7h" and "45 min", as American phones write them; the plan's older sections still show "5 h 50".
+
+**The fold's first sentence** on Recovery: "Recovery is how well your body rests while you sleep."
+
+**Read before it was built.** Two rounds with three AI-played first-time readers each, on pictures of the sample (25 December, evening). What the first round stumbled over is changed above: "below your usual" without a subject, "how rested your
+heart is", "a long night", the tiles, tiny people, "5 h 50". Second round, clarity from 1 to 5: Recovery 4, 4, 4; Energy 4, 4, 4; You today 4, 3, 3; Details 3, 3, 3. Every reader could say what to do on each page, and none would open "See the
+numbers", which is what the fold is for. The one road, the weather piece's absence and Details' three lines came after that round and have not been read by anybody yet. **Open, for Roger:** all six felt a little insulted by "You may feel old today";
+the headline stays in one catalogue key until he decides (recommended: "You may feel tired today", the drawing unchanged). Real people read it on 5 and 6 January.
 
 A page opened from a sample day shows its stamp ("Sample day") in the header beside the name, wherever it is opened from.
 

@@ -11,6 +11,15 @@ own notes: `coast-scene.md`, `coast-pages.md` (each on its lane until joined).
 **19:16, two corrections from him** (D-UI-28, D-UI-29): the pages open in plain words, with every scientific number behind one closed row; and Home stays as clear as it was, without the three choices, the row of cells and the
 answers in the headline. A third lane, `claude/coast-home`, does the second (the plan's section 8).
 
+**The words are final since about 19:40** (the plan's 4.5, read twice by first-time readers); the four road tiles became one road that steepens (3.4).
+
+**Left for the lead at the join:**
+
+- The widget's line after a touch on a day of low recovery: "Your body needs more rest" (the page's headline) in place of "Recovery 12% below usual"; no per cent on the Home Screen.
+- Lengths of time in English "5h 50m" everywhere (`scene.answer.duration…`), with the widget's and the Watch's fitted widths; the pages lane does it last.
+- The papers that quote the old words: the launch papers, the methods page, `docs/release/`.
+- **No Beta from `5d9c5b53`:** it shows the Home that Roger has taken back.
+
 ## What other agents' branches hold that the app does not (checked on GitHub, 25 December 2026, about 18:46 Seattle)
 
 Roger, 25 December: "不要把我以前其他 agent 更新的全都忽略了". Every branch on the remote was listed, the `codex/` one included, and read against the work branch.
