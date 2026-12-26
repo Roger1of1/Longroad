@@ -42,7 +42,11 @@ struct SceneLinePlacesTests {
 
         /// Every piece of the sky's paint, the sun where it stands by day.
         var sky: [CGRect] {
-            weather.map { WatercolorSky.pieces($0, in: layout, figureAt: u).map(\.paint) } ?? []
+            weather.map { WatercolorSky.pieces($0, in: layout, at: layout.weatherPlaceOverGrass(figureAt: u)).map(\.paint) } ?? []
+        }
+        /// The height up to which the grass along the path reaches under `room`: 0.21 of his height over the ground line.
+        func grass(under room: CGRect) -> CGFloat {
+            min(layout.groundY(at: room.minX), layout.groundY(at: room.maxX)) - 0.21 * layout.figureHeight
         }
         var him: [CGRect] { SceneLinePlacesTests.ink(isRunning ? .runner : .walker, on: layout, at: u) }
         var description: String {
@@ -87,7 +91,7 @@ struct SceneLinePlacesTests {
 
     // MARK: - The rooms are free
 
-    @Test("The word by the sky's piece meets neither him, the piece, the ground, the line nor the edge", arguments: [SceneCanvas.systemSmall, .systemMedium])
+    @Test("The word by the sky's piece meets neither him, the piece, the grass along the path, the line nor the edge", arguments: [SceneCanvas.systemSmall, .systemMedium])
     func theSkysWord(canvas: SceneCanvas) throws {
         for seen in try Self.every(canvas) {
             guard let word = seen.places.energy else {
@@ -108,10 +112,11 @@ struct SceneLinePlacesTests {
             for paint in seen.sky {
                 #expect(!paint.insetBy(dx: -between, dy: -between).intersects(room), "\(seen): \(room) and the sky's piece \(paint)")
             }
-            let ground: CGFloat = min(seen.layout.groundY(at: room.minX), seen.layout.groundY(at: room.maxX))
-            #expect(room.maxY + 2 <= ground, "\(seen): \(room), the ground at \(ground)")
-            // A room may begin 1 pt inside the band: a line's ink is a little lower than its box.
-            #expect(room.minY >= seen.band.bottom - 1 || room.minX >= seen.places.answer.maxX + 8 - 1e-9, "\(seen): \(room) and the line")
+            // 3 pt over the coast's grass, whatever the text size: at the largest the word fills its room (2 pt over the bare ground line
+            // until the grass was there, 25 December 2026).
+            let grass: CGFloat = seen.grass(under: room)
+            #expect(room.maxY + 3 <= grass + 1e-9, "\(seen): \(room), the grass up to \(grass)")
+            #expect(room.minY >= seen.places.words.maxY || room.minX >= seen.places.answer.maxX + 8 - 1e-9, "\(seen): \(room) and the line")
         }
     }
 
@@ -134,11 +139,16 @@ struct SceneLinePlacesTests {
         }
     }
 
-    @Test("The line keeps its whole width over his hair, and after a touch ends before the word that shares its band", arguments: [SceneCanvas.systemSmall, .systemMedium])
+    @Test("The line keeps its whole width over his hair, ends 3 pt over the steepest hill's grass, and after a touch before a word that reaches up beside it", arguments: [SceneCanvas.systemSmall, .systemMedium])
     func theLine(canvas: SceneCanvas) throws {
         for seen in try Self.every(canvas) {
             let line: CGRect = seen.places.words
-            #expect(line.minX == 10 && line.maxX == seen.size.width - 10 && line.height == seen.band.height, "\(seen): \(line)")
+            // From edge to edge on every road until the coast's grass (25 December 2026), which stood in "Tap for more" on the steepest.
+            let over: CGFloat = seen.grass(under: line) - seen.band.bottom
+            let isWhole: Bool = line.maxX == seen.size.width - 10 && over >= 3
+            let endsAtTheGrass: Bool = canvas == .systemMedium && seen.slope == .recover && abs(over - 3) < 1e-9
+            #expect(isWhole || endsAtTheGrass, "\(seen): \(line), \(over) pt over the grass")
+            #expect(line.minX == 10 && line.height == seen.band.height, "\(seen): \(line)")
             #expect(!seen.him.contains { $0.minY < line.maxY - 1e-9 }, "\(seen): \(line) and his hair")
             // Only a runner's hair comes up into the band, high on a steep road; the line then stands a few points higher.
             let rise: CGFloat = seen.band.top - line.minY
@@ -146,7 +156,7 @@ struct SceneLinePlacesTests {
             #expect(rise == 0 || (mayRise && rise > 0 && line.minY >= 3 && seen.u > 0.75), "\(seen): \(rise) pt higher")
             let answer: CGRect = seen.places.answer
             #expect(answer.minX == line.minX && answer.minY == line.minY && answer.height == line.height, "\(seen): \(answer)")
-            if let word = seen.places.energy, word.room.minY == line.minY {
+            if let word = seen.places.energy, word.room.minY < line.maxY {
                 #expect(abs(word.room.minX - 8 - answer.maxX) < 1e-9, "\(seen): \(answer) and \(word.room)")
             } else {
                 #expect(answer == line, "\(seen): \(answer)")
@@ -196,8 +206,62 @@ struct SceneLinePlacesTests {
             let paint: CGRect = seen.sky.reduce(CGRect.null) { $0.union($1) }
             let across: CGFloat = max(word.room.minX - paint.maxX, paint.minX - word.room.maxX, 0)
             let down: CGFloat = max(word.room.minY - paint.maxY, paint.minY - word.room.maxY, 0)
-            // 14 pt under or over it at the most, but for the rain and a runner at the end of a steep road (17).
-            #expect(across <= 17 && down <= (seen.isRunning ? 17 : 14), "\(seen): \(across) and \(down) pt from the piece")
+            // 14 pt under or over it at the most, but for the rain and a runner at the end of a steep road (18). At the end of the line on
+            // the smaller widgets' steepest road, where the piece makes room for the grass, 20 pt beside it (17 before the grass).
+            #expect(across <= 20 && down <= (seen.isRunning ? 18 : 14), "\(seen): \(across) and \(down) pt from the piece")
+        }
+    }
+
+    @Test("On the medium widget's two hills the sky's piece makes room for the grass along the path: 3 pt, or on the steepest as near to him as he lets it; on every other road it stands where the painted scene has it")
+    func thePieceOverTheGrass() throws {
+        for (canvas, size) in SceneLineBandTests.sizes {
+            let band = try #require(SceneLineBand(canvas: canvas, size: size))
+            for slope in SlopeTier.allCases {
+                let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
+                for u in [0.0, 1] {
+                    let seen = "\(canvas) \(size) \(slope) u = \(u)"
+                    let painted: WeatherPlace = layout.weatherPlace(figureAt: u)
+                    let place: WeatherPlace = layout.weatherPlaceOverGrass(figureAt: u)
+                    guard canvas == .systemMedium, slope == .care || slope == .recover, painted.side > 0 else {
+                        #expect(place == painted, "\(seen)")
+                        continue
+                    }
+                    let rays: CGFloat = 0.893 * layout.weatherSize
+                    #expect(place.side == 1 && place.center.x < painted.center.x - 10, "\(seen): \(place), painted \(painted)")
+                    // As far under the words' band as from any word (`theSkysWord`).
+                    #expect(place.center.y - rays >= band.bottom + 0.9 * size.height / 170, "\(seen): \(place) and the line")
+                    let grass: CGFloat = layout.groundY(at: place.center.x) - 0.21 * layout.figureHeight
+                    let over: CGFloat = (grass - place.center.y) * CGFloat(cos(layout.slopeRadians)) - rays
+                    let end: CGPoint = layout.groundPoint(at: 1)
+                    let beside: CGFloat = place.center.x - rays - end.x - 0.407 * layout.figureHeight
+                    // On the steepest road the grass gets what he leaves. By its constant, which nine tenths of it do not reach, 1.1 pt are
+                    // missing; over the grass as it is painted 3 pt are left (`render_widget_words.py check`).
+                    let least: CGFloat = slope == .recover ? -1.1 : 3 - 1e-9
+                    #expect(beside >= 3 - 1e-9 && over >= least, "\(seen): \(over) over, \(beside) beside")
+                }
+            }
+        }
+    }
+
+    @Test("Where the painted scene stands in for his clip, the words keep clear of the sky's piece as that scene has it")
+    func overThePaintedScene() throws {
+        for (canvas, size) in SceneLineBandTests.sizes {
+            for slope in SlopeTier.allCases {
+                let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
+                for step in 0...20 {
+                    let u = Double(step) / 20
+                    for weather in Weather.allCases {
+                        let parameters = Self.picture(slope: slope, position: u, weather: weather)
+                        let places = try #require(SceneLinePlaces(parameters: parameters, canvas: canvas, size: size, isPainted: true))
+                        let word: CGRect = try #require(places.energy).room
+                        for piece in WatercolorSky.pieces(weather, in: layout, figureAt: u) {
+                            let paint: CGRect = piece.paint.insetBy(dx: -0.7, dy: -0.7)
+                            let isClear: Bool = !paint.intersects(word) && !paint.intersects(places.answer)
+                            #expect(isClear, "\(canvas) \(size) \(slope) u = \(u): \(piece.art) at \(paint), a word in \(word)")
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -209,9 +273,8 @@ struct SceneLinePlacesTests {
             guard word.room.minY < sunk else { continue }
             // Closer than that only at the left, where the line begins and no other place is free.
             #expect(seen.layout.weatherPlace(figureAt: seen.u).side < 0, "\(seen): \(word.room), the sun sinks to \(sunk)")
-            let lower: CGFloat = sunk + 1 + word.room.height + 3
-            let ground: CGFloat = min(seen.layout.groundY(at: word.room.minX), seen.layout.groundY(at: word.room.maxX))
-            #expect(lower > ground, "\(seen): there is room under it")
+            let lower: CGFloat = sunk + 1 + 18 + 3
+            #expect(lower > seen.grass(under: word.room), "\(seen): there is room under it")
         }
     }
 }

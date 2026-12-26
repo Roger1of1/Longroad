@@ -35,6 +35,8 @@ struct DrawnFigureWords: View {
     let date: Date
     /// The picture has the coast behind him (`DrawnFigureCoast`), whose grass is dark by day too.
     let isOnCoast: Bool
+    /// The painted scene stands in for his clip, with the sky's piece in its own place.
+    let isPainted: Bool
 
     /// Which control answers a touch on him: the widget's (`chosen`), but on the Internal build's words test, whose medium size has the
     /// other one, so that one build tries both.
@@ -59,7 +61,7 @@ struct DrawnFigureWords: View {
             let canvas: SceneCanvas = family == .systemMedium ? .systemMedium : .systemSmall
             GeometryReader { proxy in
                 if let band = SceneLineBand(canvas: canvas, size: proxy.size),
-                   let places = SceneLinePlaces(parameters: parameters, canvas: canvas, size: proxy.size) {
+                   let places = SceneLinePlaces(parameters: parameters, canvas: canvas, size: proxy.size, isPainted: isPainted) {
                     ZStack(alignment: .topLeading) {
                         if let answer = line.answer {
                             atRest(answer: answer, band: band, places: places)

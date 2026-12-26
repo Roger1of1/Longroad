@@ -4,6 +4,7 @@ docs/handoffs/coast-widget.md): what render_widget_words.py lays its words on.
 It mirrors, value for value:
 - `SceneCoastLayout` for a widget's picture at rest (`rows`): where the bay, the dunes, the path and the grass lie;
 - `SceneCoastLighthouse` (`lighthouse`): where the lighthouse stands;
+- `PlaceholderLayout.weatherPlaceOverGrass(figureAt:)` (`Layout`): where the sky's piece stands on a hill, clear of the path's grass;
 - `SceneDrawnLightCoast` (`draw`): the copies of each picture that are in sight, and the colours that run on under a strip;
 - `SceneCoastLight` with the widget's one step between day and night (`lights`).
 
@@ -37,7 +38,11 @@ PLACES = dict(
     systemSmall=dict(go=((0.92, 1), (0.65, 1)), steady=((0.92, 1), (0.65, 1)), care=((0.92, 1), (0.65, 1)),
                      recover=((0.92, 0.85), (0.65, 1), (0.42, 1))),
     systemMedium=dict(go=((0.96, 1), (0.975, 1)), steady=((0.96, 1), (0.975, 1)), care=((0.58, 0.8), (0.35, 1)),
-                      recover=((0.42, 0.9), (0.2, 1))))
+                      recover=((0.38, 0.9), (0.2, 1))))
+# `SceneLinePlaces.grass`, `SceneFigureRoom.widestReach`: how high the grass along the path stands over the line he walks on, and how far
+# ahead of his foot his widest clip reaches (shares of his height). `SceneLinePlaces.gap`: the sky left between either of them and a word or
+# the sky's piece; and how much higher the piece stands where the grass moves it (points).
+GRASS, REACH, GAP, LIFT = 0.21, 0.407, 3.0, 0.1
 
 
 @lru_cache(1)
@@ -48,6 +53,27 @@ def table() -> dict:
 def unit(layout: sp.Layout) -> float:
     """A unit of the coast in points."""
     return layout.figure_height * (table()["unit"] / table()["child"])
+
+
+class Layout(sp.Layout):
+    """The moving widget's composition: the painted one's, but that the sky's piece keeps clear of the grass on a hill."""
+
+    def weather_place(self, u: float):
+        """`weatherPlaceOverGrass(figureAt:)`."""
+        (x, y), side = super().weather_place(u)
+        room = sp.SUN_WIDTH * sp.LIGHT_REACH * self.weather_size + GAP
+        by_grass = self.ground_stays_under(y + room / math.cos(self.slope_radians) + GRASS * self.figure_height)
+        by_him = self.ground_point(1)[0] + REACH * self.figure_height + room
+        nearer = max(by_grass, by_him)
+        return ((nearer, y - LIFT) if nearer < x else (x, y)), side
+
+    def ground_stays_under(self, y: float) -> float:
+        """`groundStaysUnder(_:)`: how far to the right the ground line stays at the height `y` or lower."""
+        return self.ground_start[0] + (y - self.ground_start[1]) / self.figure_shear if self.figure_shear < 0 else math.inf
+
+    def grass_top(self, left: float, right: float) -> float:
+        """`grassTop(from:to:)`: the height up to which the grass along the path reaches between `left` and `right`."""
+        return min(self.ground_y(left), self.ground_y(right)) - GRASS * self.figure_height
 
 
 @dataclass(frozen=True)
@@ -160,10 +186,17 @@ def _under(size: tuple[int, int], row: Row, left: float, deep: np.ndarray, k: fl
 
 
 @lru_cache(None)
-def _covers(layer: str) -> tuple[np.ndarray, int]:
-    """How far under a strip's top each of its columns covers what is behind it, a share of the strip's depth."""
+def _begins(layer: str, least: int) -> np.ndarray:
+    """How far under a strip's top each of its columns is `least` of 255 opaque, a share of the strip's depth."""
     alpha = np.asarray(art(layer, "clear")[0])[..., 3]
-    return np.argmax(alpha >= 128, axis=0) / alpha.shape[0], alpha.shape[1]
+    return np.argmax(alpha >= least, axis=0) / alpha.shape[0]
+
+
+def _top(row: Row, layer: str, least: int, x: np.ndarray) -> np.ndarray:
+    """The height at which a strip at rest is `least` of 255 opaque at each `x` (points)."""
+    begins = _begins(layer, least)
+    column = np.floor((x - row.x) % row.length / row.length * len(begins)).astype(int) % len(begins)
+    return row.top_edge(x) + begins[column] * row.depth
 
 
 def towers(layout: sp.Layout, row: Row) -> list[tuple[float, bool]]:
@@ -183,9 +216,14 @@ def in_sight(layout: sp.Layout, u: float, x: float) -> float:
 def covered_from(layout: sp.Layout, u: float, x: np.ndarray) -> np.ndarray:
     """The height from which the dunes or the path hide the bay at each `x` (points)."""
     laid = rows(layout, u, 0.5)
-    heights = []
-    for name in ("dunes", "path"):
-        row, (covers, wide) = laid[name], _covers(name)
-        column = np.floor((x - row.x) % row.length / row.length * wide).astype(int) % wide
-        heights.append(row.top_edge(x) + covers[column] * row.depth)
-    return np.minimum(*heights)
+    return np.minimum(*(_top(laid[name], name, 128, x) for name in ("dunes", "path")))
+
+
+def over_the_grass(layout: sp.Layout, x: np.ndarray, y: np.ndarray) -> float:
+    """How much sky is left between the points `x`, `y` and the grass along the path, a quarter of whose colour is seen; 0 where one
+    lies on it."""
+    across = np.arange(max(x.min() - 20, 0), min(x.max() + 20, layout.size[0]), 0.25)
+    grass = _top(rows(layout, 0, 0.5)["path"], "path", 64, across)
+    if (np.interp(x, across, grass) <= y).any():
+        return 0.0
+    return float(np.hypot(x[:, None] - across, np.maximum(grass - y[:, None], 0)).min())

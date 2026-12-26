@@ -370,9 +370,11 @@ struct SceneDrawnLightBackdrop: View {
 
     // MARK: - The sky's piece
 
-    /// The sky's pieces for `weather`, back to front, where the painted scene puts them (`WatercolorSky`).
+    /// The sky's pieces for `weather`, back to front (`WatercolorSky`), clear of the grass along the coast's path.
     private func pieces(_ weather: Weather) -> some View {
-        let pieces: [SkyPiece] = WatercolorSky.pieces(weather, in: layout, figureAt: parameters.position)
+        let pieces: [SkyPiece] = WatercolorSky.pieces(
+            weather, in: layout, at: layout.weatherPlaceOverGrass(figureAt: parameters.position)
+        )
         return ZStack(alignment: .topLeading) {
             ForEach(pieces.indices, id: \.self) { index in
                 piece(pieces[index])

@@ -38,8 +38,13 @@ to front: the bay with its own sky, the sky's piece, the dunes, the path, the da
 - **Three touches to the art, in the widget's set only.** The near dunes run on under the source's lower edge until they meet (a widget shows what lies there). A cloudy day's dunes are 7% lighter, or the word by the sky's piece
   would hold 4.2:1 on the medium widget's hills. The grass's edge is flatter and its light rim thinner than Home's.
 - **The lighthouse stands at one of two or three places a road** (`SceneCoastLighthouse`): the first at which it touches neither him, nor the sky's piece (the sinking sun's whole way), nor a word's room. Few places, so that it stays
-  where it is while the day's steps move him on. At the worst (348 x 157, the steepest road, at nine tenths of it) the dunes leave 54% of it in sight, and there is never a second one. Held at forty places on the road on
+  where it is while the day's steps move him on. At the worst (158 x 158, the steepest road, at 0.85 of it) the dunes leave 59% of it in sight, and there is never a second one. Held at forty places on the road on
   every size and slope (`SceneCoastWidgetTests`).
+- **On the medium widget's two climbing roads the sky's piece makes room for the grass** (the lead's word on the first pictures). The grass along the path stands higher than the old hill's edge, 12.9 pt of a widget 170 pt high, and the
+  cloud's foot stood in it. The piece now keeps at least 3 pt of sky over the grass (`weatherPlaceOverGrass`): on 364 x 170 it stands 18 pt nearer to the middle on the steepest road and 29 pt on the other. On the steepest it can go no
+  nearer: it is 3 pt from him in his widest pose at the road's end. The words keep the same 3 pt at every text size. "Medium energy" goes with the piece: on the two largest sizes beside it, in a row of its own under the line's end; on the
+  others at the line's end, as before. The line's own room ends before the grass on the steepest road, so that "Tap for more", which stood in it too, is 13 to 35 pt nearer to the middle there. The small widget and the two other roads had
+  the room and keep their places. The painted scene (Release, the Lock Screen, and this widget where no clip is found) has no such grass, and its sky's piece stands where it stood.
 - **The word in the ground is chalk by day too**: the grass is dark green. Its room begins 0.06 of his height under the line (3.7 pt on a widget 170 pt high; 3 on every size before), which keeps the word its size and gives it 4.66:1 at the least.
 - **The lighthouse and the layers are placed in Swift that builds on Linux**, and the Python that draws and measures the picture copies it. `render_widget_words.py layout` holds the copy against the Swift's own numbers.
 
@@ -50,8 +55,11 @@ to front: the bay with its own sky, the sky's piece, the dunes, the path, the da
 | `tools/coast/bake.py check` | clean, as their sources: Home's 28 pictures, 3.30 MB; the widget's 26, 0.47 MB of 1.2, at most 3.98 MB decoded for one light |
 | `tools/coast/tests/test_bake.py` | 26 tests, OK |
 | `tools/widget-bake/tests/test_drawn_clear_of_sky.py` | 5 tests, OK |
-| `tools/watercolor-art/render_widget_words.py check` (14 sizes, 4 slopes, 41 places, 14 lights, walking and running) | least 4.66:1 (the word in the ground, a clear day, the level road, 169 x 169); by the sky's piece 4.78:1; the line 5.45:1 |
-| `render_widget_words.py layout` | matches the Swift: 7,056 pictures, 296,352 values |
+| `tools/watercolor-art/render_widget_words.py check` (14 sizes, 4 slopes, 41 places, 14 lights, walking and running) | least 4.66:1 (the word in the ground, a clear day, the level road, 169 x 169); by the sky's piece 5.18:1; the line 5.45:1; on the steepest road at least 3.0 pt of sky between the grass and the sky's piece (321 x 148), 3.4 pt to the word by it and 3.8 pt to the line, both at the largest text size |
+| `render_widget_words.py layout` | matches the Swift: 7,056 pictures, 317,520 values |
+| `tools/linux-check/run.sh --filter "SceneCoast\|SceneLine\|SceneSky\|SceneRenderingPackage\|SceneDrawn\|WidgetWords\|Guard\|UIStringCatalog"` | 135 tests in 29 suites, passed |
+| `tools/linux-check/app-typecheck`: `build-ui.sh`, then the widget in debug, release, internal and beta | SceneRendering, its tests and the widget: 0 errors, 0 warnings. The other packages and the app: the same on the merge with the lead (`e81546a1`), before the sky's piece was moved |
+| `tools/strings.py check`, `tools/repo-check` | clean; the links repo-check misses lead into folders this lane's sparse checkout leaves out |
 
 ## For the Mac round and the phone
 

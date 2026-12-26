@@ -61,6 +61,7 @@ func exportWidgets(_ path: String) -> Int32 {
                                   let energy = places.energy
                             else { continue }
                             let coast = SceneCoastLayout(table: table, behind: parameters, in: layout)
+                            let piece: WeatherPlace = layout.weatherPlaceOverGrass(figureAt: parameters.position)
                             var rows: [String: [Double]] = [:]
                             rows["bay"] = numbers(coast.bay)
                             rows["dunes"] = numbers(coast.dunes)
@@ -71,6 +72,7 @@ func exportWidgets(_ path: String) -> Int32 {
                                 "u": Double(step) / 20, "sky": name, "runs": runs, "line": sides(places.words),
                                 "answer": sides(places.answer), "hintUnder": places.hint == .under, "energy": word(energy),
                                 "recovery": word(places.recovery), "rows": rows,
+                                "piece": [Double(piece.center.x), Double(piece.center.y), Double(piece.side)],
                                 "lighthouse": SceneCoastLighthouse.place(in: layout, of: parameters, table: table),
                             ])
                         }
