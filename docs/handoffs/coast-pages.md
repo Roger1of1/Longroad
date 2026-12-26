@@ -29,6 +29,9 @@ Done:
 - The UI tests on the new pages: `NotebookFitTests` checks every page as it opens and again with "See the numbers" open, `HomeTests.testTheNumbersWaitUntilAskedFor` holds the row closed, `CheckInTests` the question on the Energy page,
   two audits are new (`testHomeDetailNumbers`, `testHomeDetailFigureAge`), and the tour has `detail-slope-numbers`, `detail-slope-steepRain` and `detail-weather-asks`. The road card's fit test went with its chart.
 
+- The classic Home's Recovery entry, which the public build shows, says its word alone ("Normal"). Until now it also printed the 7-night average ("46 ms") on a range mark with the note "Your usual"; all of that is behind "See the
+  numbers" on the page. `RangeMicroMark` and `MicroMarkDomain` went with it. Details' week says "The dashed lines show what's normal for you." in place of "your usual".
+
 Next: lengths of time in English ("5h 50m"), in a commit of its own.
 
 Left the lane on 25 December, 19:16: the key and the answers on Home itself (lane `claude/coast-home`; the plan's section 8). The touch opens the page, and the page's headline is the answer.

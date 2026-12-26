@@ -71,9 +71,11 @@ final class LayoutDefectTests: XCTestCase {
     /// one text size above the default; `home-moreZoomed` shots), with the longest values (`homeLongValues`). There "Slept 6 h 43
     /// min" stood beside the chevron as a column of letters and the pencil notes ran past their cards. Each card keeps its text:
     /// - **Inside the card:** no ink in the strip of pad between a card's trailing edge and the layout's (`ScreenPixels.inkWidth`):
-    ///   before the fix "Your usual" reached 8 pt and "Then cloudy" 16 pt past their cards here (English; Chinese has no notes).
-    /// - **No letter column:** today's road is less than `oneMoreLine` taller than the slope's card, so "Slept 10 h 43 min" sits on
-    ///   one line (under the value); squeezed beside the mark into a few points it would stack five lines or more.
+    ///   before the fix "Your usual" reached 8 pt and "Then cloudy" 16 pt past their cards here (English; Chinese has no notes, and
+    ///   since 25 December 2026 the slope's card has none either).
+    /// - **No letter column:** today's road is less than `oneMeasure` taller than the slope's card, which is a caption and a word
+    ///   (D-UI-28), so the road's context sits on one line (under the mark); squeezed beside it into a few points it would stack
+    ///   five lines or more.
     @MainActor
     func testHomeNotesStayOnTheirCards() {
         continueAfterFailure = true
@@ -117,8 +119,8 @@ final class LayoutDefectTests: XCTestCase {
             }
             if let slope = heights["slope"], let road = heights["road"] {
                 XCTAssertLessThan(
-                    road, slope + Self.oneMoreLine,
-                    "\(language): today's road is \(road) pt tall, the slope's card \(slope): \"Slept\" wraps beside the mark"
+                    road, slope + Self.oneMeasure,
+                    "\(language): today's road is \(road) pt tall, the slope's card \(slope): its context wraps beside the mark"
                 )
             }
             app.terminate()
@@ -129,9 +131,9 @@ final class LayoutDefectTests: XCTestCase {
     /// this far past that line.
     private static let cardInset: CGFloat = 16
     private static let edgeAllowance: CGFloat = 3
-    /// How much taller than the slope's card today's road may be at the pinned size: about one line of its context and the
-    /// slope's eyebrow wrapping or not (each about 20 pt), well short of the five lines or more of a squeezed context.
-    private static let oneMoreLine: CGFloat = 40
+    /// How much taller than the slope's card today's road may be at the pinned size: its mark with the context under it (about 40 pt; the
+    /// slope's card has neither) and one line of text more, well short of the five lines or more of a squeezed context.
+    private static let oneMeasure: CGFloat = 65
 
     /// Home in a focus session (`focus`, `segmentRating` shots): the session entry, with its timer shape, is on screen above the
     /// actions strip without the person scrolling.

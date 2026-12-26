@@ -44,6 +44,8 @@ final class HomeTests: XCTestCase {
         for entry in ["slope", "weather", "road", "bodyAge"] {  // Home's order since 23 October 2026 (body age last)
             let row = Self.revealEntry(entry, in: app)
             XCTAssertTrue(row.exists && row.isHittable, "首页有这一条：\(entry)")
+            // Recovery is a word here; its milliseconds wait behind "See the numbers" on the page (D-UI-28).
+            XCTAssertNil(row.label.range(of: "[0-9] ?ms", options: .regularExpression), "no milliseconds on Home: \(row.label)")
             Self.tapUpperHalf(of: row)
             let sheet = AppLaunch.element(AccessibilityID.Detail.sheet, in: app)
             XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "点开详情：\(entry)")
