@@ -194,6 +194,8 @@ enum AccessibilityID {
         /// What a page says first (`PageHead`, D-UI-28): the answer, and the blue box with what to do today.
         static let headline = "detail.headline"
         static let advice = "detail.advice"
+        /// "How do you feel?" on the Energy page, while it has nothing but an answer to go by.
+        static let checkIn = "detail.checkIn"
         /// "See the numbers", the closed row every page ends with (`NumbersFold`).
         static let numbers = "detail.numbers"
         /// The body-age page's number (D-UI-25): there in the first frame; the sign that the page has loaded.

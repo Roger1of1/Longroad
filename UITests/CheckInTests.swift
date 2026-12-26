@@ -52,6 +52,31 @@ final class CheckInTests: XCTestCase {
         XCTAssertFalse(better.exists)
     }
 
+    /// The Energy page on a morning whose night has not come in (D-UI-28, 25 December 2026) has nothing to go by but the person's own answer:
+    /// "How do you feel?" stands on it and opens the same sheet over the page. A page with a forecast asks for nothing.
+    @MainActor
+    func testTheEnergyPageAsksWhenItHasNothingToGoBy() {
+        continueAfterFailure = false
+        let app = AppLaunch.launch(LaunchScenario(.homeAppleWatchOnly, screen: "detailWeather"))
+        let page = AppLaunch.element(AccessibilityID.Detail.page("weather"), in: app)
+        XCTAssertTrue(page.waitForExistence(timeout: AppLaunch.timeout), "the Energy page")
+        let ask = AppLaunch.reveal(AccessibilityID.Detail.checkIn, in: app)
+        XCTAssertTrue(ask.exists && ask.isHittable, "the button on the page")
+        ask.tap()
+        let sheet = AppLaunch.element(AccessibilityID.CheckIn.sheet, in: app)
+        XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "the check-in over the page")
+        AppLaunch.element(AccessibilityID.CheckIn.feel + ".4", in: app).tap()
+        XCTAssertTrue(wait(for: AppLaunch.reveal(AccessibilityID.CheckIn.save, in: app), enabled: true), "it takes an answer")
+        AppLaunch.element(AccessibilityID.CheckIn.save, in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet), "kept, and closed")
+        XCTAssertTrue(page.exists, "the page again")
+        app.terminate()
+
+        let known = AppLaunch.launch(LaunchScenario(.homeCalibrated, screen: "detailWeather"))
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Detail.advice, in: known).waitForExistence(timeout: AppLaunch.timeout), "what to do")
+        XCTAssertFalse(AppLaunch.element(AccessibilityID.Detail.checkIn, in: known).exists, "nothing to ask where there is a forecast")
+    }
+
     /// 元素变成可点 / 不可点（等到超时为止）。
     @MainActor
     private func wait(for element: XCUIElement, enabled: Bool) -> Bool {

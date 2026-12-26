@@ -1351,13 +1351,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap “How do you feel?” on Home, and it shows here."
+            "value" : "Tap “How do you feel?”, and it shows here."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在首页点“感觉怎样？”说一声，这里就有了。"
+            "value" : "点“感觉怎样？”说一声，这里就有了。"
           }
         }
       }
@@ -7651,24 +7651,6 @@
         }
       }
     },
-    "home.note.usual" : {
-      "comment" : "Pencil note beside the Slope entry's range mark in Home's Notes. Shown in English only (no handwriting face in Chinese).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your usual"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的平常"
-          }
-        }
-      }
-    },
     "home.notebook.bodyAge.needs.cardioFitness" : {
       "comment" : "Body age's card in Details while there is no number: what to do about it",
       "extractionState" : "manual",
@@ -8415,13 +8397,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dashed lines are your usual."
+            "value" : "The dashed lines show what's normal for you."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "虚线是你的平常水平。"
+            "value" : "虚线是你平常的水平。"
           }
         }
       }
@@ -8449,13 +8431,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ to %2$@, against your own usual"
+            "value" : "%1$@ to %2$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 至 %2$@ · 和你自己的平常比"
+            "value" : "%1$@ 至 %2$@"
           }
         }
       }

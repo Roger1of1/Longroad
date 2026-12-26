@@ -146,8 +146,22 @@ struct EnergyPageTests {
     func unknown(_ spirit: SpiritReadout.State) {
         #expect(PageWords(Self.answer(nil, spirit: spirit), .english) == PageWords(
             "We can't tell your energy yet", "We need last night's sleep, or your own answer.",
-            "Tap “How do you feel?” on Home, and it shows here."
+            "Tap “How do you feel?”, and it shows here."
         ))
+    }
+
+    /// The first two readers looked for "How do you feel?" on the page (25 December 2026). The button stands under the box that asks for it,
+    /// and under no other.
+    @Test("The page offers the check-in where its box asks for an answer, and nowhere else")
+    func checkIn() {
+        let ask = CatalogLine("detail.energy.do.answer")
+        for sky in [nil, Weather.clear, .cloudy, .rain] {
+            for spirit in [SpiritReadout.State.waiting, .unknown(lastAnswerAt: nil), .unknown(lastAnswerAt: Self.at(6)), Self.said(3, .steady)] {
+                let asks: Bool = EnergyPage.asksForAnswer(sky: Self.forecast(sky), spirit: spirit)
+                #expect(asks == (Self.answer(sky, spirit: spirit).advice == ask), "\(String(describing: sky)), \(spirit)")
+            }
+        }
+        #expect(EnergyPage.asksForAnswer(sky: .waiting, spirit: .waiting) && !EnergyPage.asksForAnswer(sky: .waiting, spirit: Self.said(1, .drained)))
     }
 
     @Test("An answer from too long ago says so")

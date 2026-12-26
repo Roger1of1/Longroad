@@ -189,7 +189,7 @@ private struct EyebrowStamp: View {
 }
 
 /// 量值行（样稿 `.ms`：数值 82 | 微缩图 56 × 12 | 上下文，列间 12）。缺省字号下三列对齐；无障碍字号下数值与微缩图一行、上下文另起一行。
-/// 数值从不截断，上下文可折行。An optional pencil note (`note`: Home's "Your usual" and "Then cloudy") follows the micro mark.
+/// 数值从不截断，上下文可折行。An optional pencil note (`note`: Home's "Then medium energy") follows the micro mark.
 ///
 /// What goes where is `ReadoutMeasureLayout`'s (9 November 2026). Roger's iPhone 17 Pro squeezed "Slept 6 h 43 min" into a column
 /// of letters beside the chevron and drew the pencil notes past their cards: the `HStack` gave the context whatever width the

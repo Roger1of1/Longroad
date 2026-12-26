@@ -13,7 +13,8 @@ import SwiftUI
 /// words is to the quarter hour (`WeatherReadout.asSaid`); the strip in the fold keeps the exact moments.
 ///
 /// Without a forecast (no sleep record this morning) there is no sky to draw: the page keeps the notebook's plain header, says what the
-/// person answered, while that counts, or what would fill it in, and what the forecast waits for.
+/// person answered, while that counts, and what the forecast waits for. With no answer either it asks for one, and Home's "How do you feel?"
+/// stands under the box: the first two readers looked for it there (25 December 2026).
 struct EnergyDetailPage: View {
     /// Which Home entry opened the page: `.weather` or `.energy`.
     let entry: HomeLayout.Entry
@@ -22,6 +23,8 @@ struct EnergyDetailPage: View {
     /// 画面那张快照（`SceneScreenModel.drawnSnapshot`）：「Rest of today」的色条另按它取到预报的右端（首页的色条只看 8 小时）。
     let drawn: SceneSnapshot?
     let top: PageTop
+    /// Opens the check-in over the page; nil where nobody is there to answer.
+    let openCheckIn: (() -> Void)?
     let close: NotebookCloseAction
 
     @Environment(\.calendar) private var calendar
@@ -71,6 +74,20 @@ struct EnergyDetailPage: View {
         PageHead(answer: EnergyPage.answer(
             sky: sky, spirit: readouts.energy, call: readouts.call(calendar: calendar), at: readouts.now, calendar: calendar
         ))
+        if let openCheckIn, EnergyPage.asksForAnswer(sky: sky, spirit: readouts.energy) {
+            Button(action: openCheckIn) {
+                Label {
+                    Text("scene.link.checkIn")
+                } icon: {
+                    MarkImage(.checkIn)
+                }
+            }
+            .buttonStyle(.notebookPrimary)
+            .accessibilityIdentifier(AccessibilityID.Detail.checkIn)
+            // Its outline starts where the box does.
+            .padding(.leading, -NotebookMetrics.detailPieceOutset.leading)
+            .padding(.bottom, 20)
+        }
         if dynamicTypeSize.isAccessibilitySize {
             // The sky's own words do not fit its columns at these sizes: they are rows here (`EnergySky`).
             EnergyStretchRows(stretches: EnergyPage.stretches(sky, at: readouts.now, calendar: calendar))
