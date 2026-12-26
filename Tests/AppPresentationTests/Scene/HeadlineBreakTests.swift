@@ -6,8 +6,8 @@ struct HeadlineBreakTests {
 
     @Test("After its first clause, in both languages", arguments: [
         ("You slept less. You may feel old today", "You slept less.\nYou may feel old today"),
-        ("You're traveling, so today isn't compared", "You're traveling,\nso today isn't compared"),
-        ("You're not feeling well. Rest today", "You're not feeling well.\nRest today"),
+        ("You changed time zones. You look as usual for now", "You changed time zones.\nYou look as usual for now"),
+        ("You said you're not feeling well. Rest today", "You said you're not feeling well.\nRest today"),
         ("昨晚睡得少，今天可能觉得有点老", "昨晚睡得少，\n今天可能觉得有点老"),
         ("散步不错。今天照旧", "散步不错。\n今天照旧"),
     ])

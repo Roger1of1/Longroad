@@ -14,18 +14,20 @@ as a sentence; one short line; what to do with it, in a blue box; at most one ca
 Done:
 
 - The words and every decision behind them, pure and tested: `Sources/AppPresentation/Pages/` (`RecoveryPage`, `EnergyPage`, `YouPage`, `NightBars`, `StepsPage`, `DayCall`), with the final words of the second reading test (25 December, 19:37).
-
 - The header pictures' compositions, pure and tested (SceneRendering 3.42.0): `SceneComposition.closeRoad`, `closeChild`, `closeMiddle`, `closeOld`, `closeSeated` and `closeSky`, their numbers in `SceneLayoutMetrics.CloseUp`,
-  mirrored in `tools/watercolor-art/scene_picture.py`. No page shows them yet.
+  mirrored in `tools/watercolor-art/scene_picture.py`.
+- The five pages on them, in every state (`App/Home/Detail/`): `PageFrame` (the sheet, the picture, the name and the close button on it), `PagePicture` and `EnergySky` (the pictures), `PageBlocks` (answer, line, blue box, card, sentence, "See the
+  numbers"), `RecoveryRoad` (the one road that gets steeper, a plain drawing until the coast's stands there), `NightBarsCard` (the seven nights with the day's person on each), `StepsWay` (the bar towards the goal).
+
+- What Home said for a touch and no longer says (D-UI-29) is out: `SceneAnswer` keeps the one sentence a day without advice begins with, `SceneDayAdvice` the two sums the Steps page needs.
+- Details' cards (`App/Notebook/Hub/NotebookHubCard`, `NotebookHubToday`): the name with the time it covers, the state in words, one plain line, and the piece of the picture before them. What a card says is decided where the page's answer is
+  (`cardLine` in `Sources/AppPresentation/Pages/`).
 
 Next, in this order:
 
-1. The blocks and the fold (`DetailAnatomy.swift`, the page's frame with its picture).
-2. Recovery, Energy, You today, Steps, Body age on them, in every state.
-3. The nights' bars with the day's person on each.
-4. The Details cards.
-5. The UI tests, the identifiers, the screenshot tour.
-6. Lengths of time in English ("5h 50m"), in a commit of its own.
+1. "How do you feel?" from the Energy page: today its box asks for the answer and nothing on the page opens the question. It gets Home's own button under the box, which opens Home's own sheet over the page.
+2. The UI tests, the identifiers, the screenshot tour.
+3. Lengths of time in English ("5h 50m"), in a commit of its own.
 
 Left the lane on 25 December, 19:16: the key and the answers on Home itself (lane `claude/coast-home`; the plan's section 8). The touch opens the page, and the page's headline is the answer.
 
@@ -40,7 +42,10 @@ Anything chosen here that the plan does not say.
 - **Home's advice wins.** `DayCall` decides once for all pages where the day stands against what a page would say by itself, so that no box asks for the hardest thing on a day Home keeps easy.
 - **The line says no more than the week bears out** (`RecoveryPage`): the road can be held for some days, or stand very steep because the heart ran fast at night; the line then says that, not "less rested".
 - **You today asks for the walk in the same few words as for the earlier night** ("Take an easy walk today."): the reading test took the promise of tomorrow off the second only.
-- **Energy on a morning with only the person's own answer** says what is missing in its sentence ("Once last night's sleep is in, the rest of the day shows here too."), because nothing on that page is a forecast then.
+- **Energy on a morning with only the person's own answer** says what is missing in its sentence ("When last night's sleep arrives, the rest of the day shows here too."), because nothing on that page is a forecast then.
+- **The words of the third reading** (the lead, 25 December, about 21:30; the plan's 4.6 has the six rules and the table) are in the catalogue and in `Pages/`: each cause of a missing reading has a headline of its own
+  (`RecoveryPage.missing`), an easy day beside a good answer says why (`DayCall`), yesterday's steps stand beside the usual ones (`YouPage`, `stepsAgainstUsual`), the walk says what it adds (`StepsPage`), and the heart rate that is
+  usual at night is one number on Recovery and You today (`HomeReadoutsModel.heartNights`).
 
 ## Checks
 

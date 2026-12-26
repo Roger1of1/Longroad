@@ -15,6 +15,8 @@ enum NotebookMark: String, CaseIterable, Sendable {
     case weatherCloudy = "weather-cloudy"
     case weatherRain = "weather-rain"
     case todaysRoad = "todays-road"
+    /// Two shoe prints: the steps' card in Details (D-UI-28).
+    case steps
     /// The open book: where a walk leads back to (`RoadTimer`). Until 25 December 2026 it stood for focus itself; `timer` does now.
     case focus
     case checkIn = "check-in"
@@ -88,7 +90,6 @@ enum NotebookMark: String, CaseIterable, Sendable {
     // are drawn stretched along their length (`MarkImage(_, stretches: true)`); the bracket is the left one (mirror it for the right);
     // the arrow runs right from its top left and bends down to its tip at the bottom right.
     case underline
-    case underlineDouble = "underline-double"
     case brace
     case bracket
     case arrowCurved = "arrow-curved"

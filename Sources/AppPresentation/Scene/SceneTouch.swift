@@ -8,13 +8,6 @@ import SceneEngine
 /// For a part of that day the first touch was answered in the headline's place and the second opened the page (D-UI-25).
 public enum SceneTouch {
 
-    /// What the day's sentence leads to (`SceneDayAdvice.opening`).
-    public enum Opening: Sendable, Equatable {
-        case page(HomeLayout.Entry)
-        /// Every reading at once, for a sentence with no page of its own behind it.
-        case details
-    }
-
     /// Whether a finger that went `farthest` points from where it came down still touched what it came down on: up to the distance
     /// from which the Notebook's pull has it (`NotebookMotion.Pull.startDistance`).
     public static func stayed(farthest: Double) -> Bool {

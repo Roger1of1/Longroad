@@ -48,12 +48,12 @@ python3 tools/notebook-icons/build.py --preview <scratch>/marks.html   # 96 与 
 | 文件 | 内容 |
 |---|---|
 | `pen.py` | 笔压模型：样稿五份 `strokes.py` 共同核心第 10–135 行逐字搬来，加 store 的 `poly()`、`stadium()`；全局 `SCALE[0]` 换成 `drawing(scale)` 上下文（同一运算顺序）；`Mark` 登记类型 |
-| `marks_home.py` | 首页 11 个图标 + `grabber`、`tier-*`、`ring`（样稿 home） |
+| `marks_home.py` | 首页 11 个图标 + `grabber`、`tier-*`、`ring`（样稿 home）；`steps` (two shoe prints, the steps' card in Details since 25 December 2026, D-UI-28; no mock-up, so its origin is `notes`) |
 | `marks_figures.py` | 主角骨架与姿势：`figure-pose-*`（4）、`walk`、`run`、`ring-tall`（样稿 focus）；`figure-rate-*`（5）: the five answers of "How do you feel?", plain ink faces since 25 December 2026 (the mock-up's five hikers read as another person) |
 | `marks_session.py` | `bell`、`end` (a filled stop square since 25 December 2026; the mock-up's outline read as a tick box)、`timer` (the focus button's stopwatch since 25 December 2026, D-UI-25; no mock-up, so its origin is `notes`; the open book `focus` is left to the road that leads back to reading)、`check`（seed 331）、`pending` |
 | `marks_setup.py` | 引导与设置：`back`、`heart`、`moon`、`person`、`watch`、`band`、`phone`、`globe`、`calendar`、`pulse`、`tag`、`pause`、`card` |
 | `marks_settings.py` | 付费墙、锁定、设置：`lock`、`link`、`archive`、`export`、`import`、`trash`、`page`、`minus`、`plus` |
-| `marks_notes.py` | Hand-drawn note marks of the notebook layer (D-UI-14, Home clarity mock-ups E/F, origin `notes`): `underline`, `underline-double`, `brace`, `bracket`, `arrow-curved`. That mock-up keeps no paths JSON, so `--verify-mocks` skips origin `notes` |
+| `marks_notes.py` | Hand-drawn note marks of the notebook layer (D-UI-14, Home clarity mock-ups E/F, origin `notes`): `underline`, `brace`, `bracket`, `arrow-curved`. That mock-up keeps no paths JSON, so `--verify-mocks` skips origin `notes` |
 | `tokens.json` | 颜色令牌表（手写，唯一来源）：每个令牌的浅、深值（可选「增强对比度」的 `lightHigh` / `darkHigh`）、样稿出处、用途；推出来的深色值在 `why` 里写明 |
 | `colors.py` | 令牌表 → colorset（Xcode 的写法） |
 | `cardedge.py` | The cards' edge tables (D-UI-15 v3): checks the yellow-pad mock's `assets/card-edge-profiles.json` (12 seeded profiles, written once by its `src/cardedge.py` with numpy) against the mock's edge rules and writes them as `App/Notebook/CardEdgeProfiles.swift`; `--check` compares that file byte for byte. To change the edge, change the mock's generator, run it, then `build.py` |

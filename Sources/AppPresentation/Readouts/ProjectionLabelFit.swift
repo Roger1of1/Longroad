@@ -1,9 +1,9 @@
 import Foundation
 
 /// Where the value at the end of a dashed projection goes ("~9,100" / "约 9,100": the steps today's pace leads to by bedtime), on
-/// the Notebook hub's road card (`NotebookHubRoadLine`) and the Steps page's chart (`StepsChart`). The rule is pure; the
-/// views measure the label and draw (U-8, Roger on 20 November 2026: "约 9,100" ran past the hub's card in Chinese, because the
-/// room beside the line was a guess, 70 pt scaled with the text, and the label did not know how much of the card was left).
+/// the Steps page's chart (`StepsChart`). The rule is pure; the view measures the label and draws (U-8, Roger on 20 November 2026:
+/// "约 9,100" ran past the card Details had this line on until 25 December, because the room beside the line was a guess, 70 pt
+/// scaled with the text, and the label did not know how much of the card was left).
 ///
 /// - **Beside the end** when the line keeps at least `minimumPlotShare` of the width: the plot takes what the label and the gap
 ///   leave, so the label always ends inside the drawing's frame, whatever its language and text size.
@@ -60,15 +60,6 @@ public enum ProjectionLabelFit {
             return Fit(placement: .beside, plotWidth: besidePlot, labelRoom: room)
         }
         return Fit(placement: .above, plotWidth: max(0, frame - finite(endAllowance)), labelRoom: room)
-    }
-
-    /// How far a value beside the line's end reaches past the plot: over its top and under its bottom, for a value
-    /// `valueHeight` tall centred `centreY` from the plot's top in a plot `plotHeight` tall. The drawing's frame grows by as much,
-    /// so the value stays inside it (the end is near the plot's top whenever the projection is the day's highest number).
-    public static func overhang(valueHeight: Double, centreY: Double, plotHeight: Double) -> (top: Double, bottom: Double) {
-        let half: Double = finite(valueHeight) / 2
-        let centre: Double = centreY.isFinite ? centreY : 0
-        return (max(0, half - centre), max(0, centre + half - finite(plotHeight)))
     }
 
     /// A measured length as a length: not finite or negative reads 0.

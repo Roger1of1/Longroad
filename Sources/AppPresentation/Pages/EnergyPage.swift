@@ -130,19 +130,26 @@ public enum EnergyPage {
         public var energy: EnergyWord { EnergyWord(weather) }
     }
 
+    /// What stands under the word on its card in Details: what comes next ("Low from about 5:00 PM"), or that the rest of the day stays as it
+    /// is; without a forecast, when the person said so. Nil where neither is known.
+    public static func cardLine(sky: WeatherReadout.State, spirit: SpiritReadout.State, at now: Date, calendar: Calendar) -> CatalogLine? {
+        let day: [Stretch] = stretches(sky, at: now, calendar: calendar)
+        guard !day.isEmpty else {
+            guard case .reading(let reading) = spirit, case .reported(_, let observedAt?) = reading.source else { return nil }
+            return CatalogLine("detail.energy.line.said \(CatalogLine.text)", .time(observedAt))
+        }
+        guard day.count > 1, let from = day[1].from else { return CatalogLine("home.energy.restOfDay") }
+        return switch day[1].energy {
+        case .high: CatalogLine("home.energy.next.high \(CatalogLine.text)", .time(from))
+        case .medium: CatalogLine("home.energy.next.medium \(CatalogLine.text)", .time(from))
+        case .low: CatalogLine("home.energy.next.low \(CatalogLine.text)", .time(from))
+        }
+    }
+
     /// Now and the next two changes; empty without a forecast.
     public static func stretches(_ sky: WeatherReadout.State, at now: Date, calendar: Calendar) -> [Stretch] {
         guard case .forecast(let forecast) = sky else { return [] }
         let said: WeatherReadout = forecast.asSaid(at: now, calendar: calendar)
         return [Stretch(weather: said.current, from: nil)] + said.next.map { Stretch(weather: $0.weather, from: $0.start) }
-    }
-}
-
-extension SleepAgainstUsual {
-    /// Last night and the usual night as shares of one bar ("What it comes from"), whose end stands a little past the longer of the two.
-    public var meter: (slept: Double, usual: Double) {
-        let minutes = (slept: Double(slept.hours * 60 + slept.minutes), usual: Double(usual.hours * 60 + usual.minutes))
-        let end: Double = max(minutes.slept, minutes.usual, 1) * 1.12
-        return (minutes.slept / end, minutes.usual / end)
     }
 }

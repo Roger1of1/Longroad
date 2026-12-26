@@ -68,12 +68,13 @@ public enum DayCall: Sendable, Hashable {
         }
     }
 
-    /// The box in place of the page's own advice; nil: the page's own stands.
+    /// The box in place of the page's own advice; nil: the page's own stands. A sentence for an easy day opens with "But" and its reason:
+    /// it stands under a good or a normal answer, where a bare "Take it easy today" read as a mistake (25 December 2026).
     public var sentence: CatalogLine? {
         switch self {
         case .open: nil
         case .easy(.unwell): CatalogLine("detail.advice.unwell")
-        case .easy(.hardNights): CatalogLine("home.figureAge.reason.old.strain")
+        case .easy(.hardNights): CatalogLine("detail.advice.hardNights")
         case .easy(.hardNight): CatalogLine("detail.advice.hardNight")
         case .easy(.hardDays): CatalogLine("detail.advice.hardDays")
         case .easy(.lowRecovery): CatalogLine("detail.slope.action.care")

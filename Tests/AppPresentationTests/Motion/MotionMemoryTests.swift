@@ -2,81 +2,10 @@ import Foundation
 import Testing
 @testable import AppPresentation
 
-/// The pure parts behind the notebook's primitives (docs/specs/notebook-motion.md): the number on its way to rest, the memory
-/// of what was already written, when a card counts as in view, and the Notes section's two beats. Foundation only, so
-/// tools/linux-check runs them on Linux.
-@Suite("Notebook motion: the settling number, the written-once memory, in view, the Notes unfold")
+/// The pure parts behind the notebook's primitives (docs/specs/notebook-motion.md): the memory of what was already written, when a
+/// card counts as in view, and the Notes section's two beats. Foundation only, so tools/linux-check runs them on Linux.
+@Suite("Notebook motion: the written-once memory, in view, the Notes unfold")
 struct MotionMemoryTests {
-
-    // MARK: - The settling number
-
-    @Test("A number settles from 92 % of its value to exactly its value, never outside the two and never backwards")
-    func numberSettles() {
-        #expect(SettlingAmount.shown(6_240, progress: 0) == 5_741)
-        #expect(SettlingAmount.shown(6_240, progress: 1) == 6_240)
-        #expect(SettlingAmount.shown(46, progress: 0) == 42)
-        #expect(SettlingAmount.shown(46, progress: 0.5) == 44)
-        for value in [46, 250, 6_240, 12_345, 100_000] {
-            var last: Int = SettlingAmount.shown(value, progress: 0)
-            for step in 0...100 {
-                let shown: Int = SettlingAmount.shown(value, progress: Double(step) / 100)
-                #expect(shown >= last && shown <= value, "\(value) at \(step)")
-                last = shown
-            }
-            #expect(last == value)
-        }
-    }
-
-    @Test("Progress outside 0…1, and no number at all: past the end is the value, before the start is the start")
-    func numberProgressBounds() {
-        #expect(SettlingAmount.shown(6_240, progress: 1.4) == 6_240)
-        #expect(SettlingAmount.shown(6_240, progress: .nan) == 6_240, "an undefined progress shows the value")
-        #expect(SettlingAmount.shown(6_240, progress: .infinity) == 6_240)
-        #expect(SettlingAmount.shown(6_240, progress: -3) == 5_741)
-        #expect(SettlingAmount.shown(0, progress: 0.3) == 0)
-    }
-
-    @Test("Small values start on their value and so stay still; a negative value settles towards it from the nearer side")
-    func numberSmallAndNegative() {
-        #expect(SettlingAmount.shown(5, progress: 0) == 5 && !SettlingAmount.travels(5))
-        #expect(SettlingAmount.shown(6, progress: 0) == 6 && !SettlingAmount.travels(6))
-        #expect(SettlingAmount.travels(7) && SettlingAmount.shown(7, progress: 0) == 6)
-        #expect(SettlingAmount.travels(46) && SettlingAmount.travels(6_240) && !SettlingAmount.travels(0))
-        #expect(SettlingAmount.shown(-300, progress: 0) == -276)
-        #expect(SettlingAmount.shown(-300, progress: 1) == -300)
-        #expect(SettlingAmount.shown(-300, progress: 0.5) == -288)
-        #expect(SettlingAmount.shown(100, progress: 0, startShare: 0.5) == 50)
-    }
-
-    @Test("A duration settles within its hour and keeps its shape: 4 h 55 m from 4 h 31 m, 4 h 10 m from 4 h 0 m, 45 m from 41 m")
-    func durationSettles() {
-        #expect(SettlingAmount.duration(minutes: 295, progress: 0) == DurationParts(hours: 4, minutes: 31))
-        #expect(SettlingAmount.duration(minutes: 295, progress: 1) == DurationParts(hours: 4, minutes: 55))
-        #expect(SettlingAmount.duration(minutes: 250, progress: 0) == DurationParts(hours: 4, minutes: 0), "92 % is 3 h 50 m: held at the hour")
-        #expect(SettlingAmount.duration(minutes: 250, progress: 1) == DurationParts(hours: 4, minutes: 10))
-        #expect(SettlingAmount.duration(minutes: 62, progress: 0) == DurationParts(hours: 1, minutes: 0))
-        #expect(SettlingAmount.duration(minutes: 62, progress: 1) == DurationParts(hours: 1, minutes: 2))
-        #expect(SettlingAmount.duration(minutes: 45, progress: 0) == DurationParts(hours: 0, minutes: 41))
-        #expect(SettlingAmount.duration(minutes: 45, progress: 1) == DurationParts(hours: 0, minutes: 45))
-        #expect(SettlingAmount.duration(minutes: 1, progress: 0) == DurationParts(hours: 0, minutes: 1))
-        #expect(SettlingAmount.duration(minutes: -5, progress: 0.5) == DurationParts(hours: 0, minutes: 0))
-        // The hours stand still, and the minutes never pass the ones they end on (no more digits than at rest).
-        for total in [45, 62, 250, 295, 719] {
-            let rest: DurationParts = SettlingAmount.duration(minutes: total, progress: 1)
-            #expect(rest == DurationParts(hours: total / 60, minutes: total % 60))
-            for step in 0...50 {
-                let parts: DurationParts = SettlingAmount.duration(minutes: total, progress: Double(step) / 50)
-                #expect(parts.hours == rest.hours && (0...rest.minutes).contains(parts.minutes), "\(total) at \(step)")
-            }
-        }
-    }
-
-    @Test("On a refresh the readout slides in the direction of the change")
-    func changeDirection() {
-        #expect(SettlingAmount.direction(from: 6_240, to: 6_300) == 1)
-        #expect(SettlingAmount.direction(from: 46, to: 44) == -1)
-        #expect(SettlingAmount.direction(from: 46, to: 46) == 0)
-    }
 
     // MARK: - Written once
 

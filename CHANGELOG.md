@@ -44,9 +44,22 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - "How do you feel?" is answered by five plain faces instead of five small hikers, which testers took for other people, with a word under every
     face and every box ("Bad" to "Great", "Very low" to "Very high"); "Feeling unwell" and "Off" are gone, because the row says both;
   - one name per reading on every surface, held by tests (`OneNameTests`, `WidgetOneNameTests`, `ClearWordsCatalogTests`): Recovery is the hill, Energy the
-    sky, "You today" the person, then Steps and Body age. The Notebook is Details, its cards stand by the time they cover, and every page opens
-    with its state and the person's number beside their usual. Retired in the app's English: Notebook, Go, Steady, Care and Recover, "today's age",
-    "on par", "calibrating", the figure as the person's name, the slope as the hill's;
+    sky, "You today" the person, then Steps and Body age. The Notebook is Details, its cards stand by the time they cover. Retired in the app's
+    English: Notebook, Go, Steady, Care and Recover, "today's age", "on par", "calibrating", the figure as the person's name, the slope as the
+    hill's, "your usual" as a thing of its own ("what's normal for you");
+  - the pages behind a tap answer first (D-UI-28; Roger, 25 December: "点进去不要出来一些莫名其妙的数据"): the part that was touched, close up and
+    alive, one sentence ("Your body needs more rest"), one short line ("Less rested than usual over the last 7 nights"), and in a blue box what to do
+    today ("Take it easy today. Leave hard exercise for another day."). Under that at most one card that is a picture: Recovery has one road that gets
+    steeper, with today's person on it; You today has the last seven nights, each with that day's person on it; Energy has the rest of the day as skies
+    side by side; Steps has a bar towards the goal. Milliseconds, beats, per cents, ranges, charts and the method are all still there, behind one closed
+    row at the foot of the page, "See the numbers". Each cause of a missing reading says its own sentence and what helps ("Your watch caught too little
+    of last night", "Wear your watch to sleep tonight."). The words were read by first-time readers in three rounds
+    ([the plan](docs/plans/2026-12-25-coast-and-pages.md), 4.5 and 4.6);
+  - on the scene Home and at the top of those pages he walks along a coast (D-UI-27; Roger, 25 December: "海边和新页面放进 app"; Internal and Beta): a bay
+    with a lighthouse far off, dunes, a sandy path, grass before his feet, by day, in the evening and at night, in sun, cloud and rain. The path moves
+    back under him by what his planted shoe covers, drawing by drawing, and what lies farther off moves slower, so that he no longer walks on the spot.
+    The walks and runs are drawn at 30 a second for it (15 before). The bay is an AI-made picture, as D-UI-27 allows. Release and the classic Home
+    keep the painted hill;
   - Details' week says why: a tap on a day's head shows that day's reason. At its foot, while no Longroad widget is on a screen, a card shows the
     three steps that put one there;
   - a focus session on the scene Home has no card over the picture: the headline says until about when and what comes then ("Focus until about 10:20 AM",
@@ -91,7 +104,7 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - what four independent reviews found on 25 December, mended (the plan's 3.14). A night is "last night" for twenty hours after it ended; after
     that Home, Details and the widget give no age, reason, hours or advice from it, where a night without the watch used to bring back
     the one before as last night's. On a day without advice Home speaks all the same: the person's sentence, else the sky's, else the
-    hill's. "That brings today to about 8,300 steps" adds the walk to where today is heading, not to an ordinary day. A missing
+    hill's. The walk on the Steps page says what it adds ("That adds about 2,500 steps."), 100 steps a minute, or that it reaches the goal. A missing
     recovery reading is "Waiting", "Learning" or "No reading", by its cause. The widget: before the first settled night it asks for the watch and
     names WHOOP only to somebody who wears one; during a focus session its line is the session's ("Focus until 10:22 AM"); hours stand
     beside a young or an old day only where they differ from the usual by more than half an hour; VoiceOver hears the line and its answer
@@ -143,6 +156,10 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     - SceneRendering 3.38.0 → 3.41.0 (`5f760d31`; 3.39.0 and 3.40.0 are the lines above): the ground's line, wash and shadow in every picture with a ground; the sky's piece nearer the middle on Recover's
       hill on the medium widget and the tour's example. No pose, place or size of the figure moves, but for the flat Lock Screen
       widget, where his ground is up to 3.1 pt lower. No stored byte and no replay number moves.
+    - SceneRendering 3.41.0 → 3.42.0 (`9d5ae311` the coast, `6cb2522b` the close-ups, `cc54891d` Home; joined in `31a95b78`): on the scene Home and
+      on the pages behind it the coast stands where the sky's wash, the hill and the pencil line stood, on the same ground line; the pictures
+      at the top of the pages are new, 196 pt high; the drawn walks and runs show 30 drawings a second. Release's poses are the same bit for
+      bit. No stored byte and no replay number moves.
 - One Hillside Walker on the test builds' Home Screen, the one that moves (18 December 2026; Roger, asked which of the two
   widgets left is the finished one: "只留会动的"). Internal and Beta only; Release is as it was (the painted scene's Hillside
   Walker in all five sizes, no drawn widget):

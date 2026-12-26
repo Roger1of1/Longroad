@@ -612,6 +612,7 @@ import SwiftUI
 /// The close-ups (4.3): the picture 196 pt high, for the top of the pages behind Home's picture (`SceneComposition.closeRoad`, `closeChild`,
 /// `closeMiddle`, `closeOld`, `closeSeated`, `closeSky`; `SceneLayoutMetrics.CloseUp`, `SceneRenderContext.closeUp`). He stands at one place
 /// at every hour, and the sky's piece stands in the sky's own close-up only (`PlaceholderLayout.showsSkyPiece`). Every build has them.
+/// Two small stills for the pages and Details: a drawing of his walk (`SceneFigureStill`) and a sky's own pieces (`SceneSkyStill`).
 /// Home (section 8): `SceneNotebookHandle` places one line under the grabber again, and a host can give the picture's element actions
 /// (`ScenePictureActions`); neither changes what the picture draws.
 public enum SceneRendering {

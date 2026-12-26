@@ -18,7 +18,7 @@ enum ReadoutText {
     // MARK: - The plain words (D-UI-19, decision 6), one set (outside review A-15, 20 November 2026)
 
     /// Recovery's state in plain words, by the slope's tier ("Good", "Normal", "Low", "Very low"): the one set the cards, the
-    /// week's ledger, the Recovery page and its four small slopes, the tour and Settings say. Changed here, it changes everywhere.
+    /// week's ledger, the Recovery page's road, the tour and Settings say. Changed here, it changes everywhere.
     static func recoveryWord(_ slope: SlopeTier) -> LocalizedStringKey {
         switch slope {
         case .go: "home.notebook.recovery.go"
@@ -43,8 +43,7 @@ enum ReadoutText {
     }
 
     /// A reading's plain name on its card in Details ("Energy", "Steps", "Last night", "Recovery", "Body age"). The person's card is
-    /// called by the time it speaks of; the page behind it is "You today" (`HomeLayout.Entry.labelKey`), and so is the action that opens
-    /// it from Home's picture (`ScenePart.pageName`).
+    /// called by the time it speaks of; the page behind it has a name of its own (`pageName`).
     static func plainName(_ entry: HomeLayout.Entry) -> LocalizedStringKey {
         switch entry {
         case .energy, .weather: "home.notebook.name.energy"
@@ -53,6 +52,12 @@ enum ReadoutText {
         case .figureAge: "home.notebook.name.figureAge"
         case .bodyAge: "home.notebook.name.bodyAge"
         }
+    }
+
+    /// The name at the top of a page: the card's, but "You today" for the person, as the action that opens the page from Home's picture
+    /// says it (`ScenePart.pageName`).
+    static func pageName(_ entry: HomeLayout.Entry) -> LocalizedStringKey {
+        entry == .figureAge ? entry.labelKey : plainName(entry)
     }
 
     // MARK: - 坡度
@@ -76,36 +81,20 @@ enum ReadoutText {
         }
     }
 
-    /// 坡度不评估的原因（短语；完整的句子在 Insights 的 `ReportCopy`，读数区用短的）。Of a day that gets no reading; the first weeks have
-    /// their own title and line.
-    static func hazeReason(_ reason: HazeReason) -> LocalizedStringKey {
-        switch reason {
-        case .unscorable: "home.slope.reason.unscorable"
-        case .travelNotAssessed: "home.slope.reason.travel"
-        case .weekWindowThin: "home.slope.reason.thinWeek"
-        case .stale: "home.slope.reason.stale"
-        case .awaitingScore, .noSleepRecord, .bandNotEstablished, .watchWearLow, .appleDataUnavailable, .bodyAgeCalibrating:
-            "home.slope.reason.other"
-        }
+    /// Why there is no reading today, in a few words, under that title (`RecoveryPage.why`; the full sentences are `ReportCopy`'s). Nil while
+    /// one is on its way and in the first weeks: those titles say it all.
+    static func slopeWaitReason(_ wait: SlopeReadout.Wait) -> LocalizedStringKey? {
+        guard wait.kind == .noReading, case .notAssessed(let reason) = wait else { return nil }
+        return LocalizedStringKey(RecoveryPage.why(reason).key)
     }
 
-    /// Where the week's average stands against the person's usual range ("Inside your usual"): Details' second line, the Recovery
-    /// page's row and the pencil note in its chart.
+    /// Where the week's average stands against the person's usual range ("Inside your usual"): the Recovery page's row and the pencil note
+    /// in its chart.
     static func bandWord(_ word: SlopeReadout.BandWord) -> LocalizedStringKey {
         switch word {
         case .below: "detail.slope.band.below"
         case .within: "detail.slope.band.within"
         case .above: "detail.slope.band.above"
-        }
-    }
-
-    /// The recovery card's second line in Details (`RecoveryCardNote`).
-    static func recoveryNote(_ note: RecoveryCardNote) -> LocalizedStringKey {
-        switch note {
-        case .band(let word): bandWord(word)
-        case .roughNight(weekIsGood: true): "home.notebook.recovery.roughNight.good"
-        case .roughNight(weekIsGood: false): "home.notebook.recovery.roughNight.normal"
-        case .goodNight: "home.notebook.recovery.goodNight"
         }
     }
 
@@ -153,13 +142,7 @@ enum ReadoutText {
     }
 
     /// The energy a sky stands for, in one word ("High"), on the strips.
-    static func weatherWord(_ weather: Weather) -> LocalizedStringKey {
-        switch weather {
-        case .clear: "detail.weather.word.clear"
-        case .cloudy: "detail.weather.word.cloudy"
-        case .rain: "detail.weather.word.rain"
-        }
-    }
+    static func weatherWord(_ weather: Weather) -> LocalizedStringKey { energyLevel(EnergyWord(weather)) }
 
     /// "Then medium energy": what comes next.
     static func weatherThen(_ weather: Weather) -> LocalizedStringKey {
@@ -186,43 +169,32 @@ enum ReadoutText {
 
     // MARK: - Energy (LP4 Step C)
 
-    /// The energy a sky stands for ("High energy").
-    static func energyTitle(_ weather: Weather) -> LocalizedStringKey {
-        switch weather {
-        case .clear: "home.energy.band.high"
-        case .cloudy: "home.energy.band.medium"
-        case .rain: "home.energy.band.low"
-        }
-    }
-
-    /// Until about when the sky's energy holds: "Until about 2:45 PM", or "For the rest of the day".
-    static func energyUntil(_ title: WeatherReadout.Title) -> Text {
-        switch title {
-        case .until(_, let date): Text("home.energy.until \(date, format: .dateTime.hour().minute())")
-        case .restOfDay: Text("home.energy.restOfDay")
-        }
-    }
-
-    /// The person's energy in words ("High energy"). The picture draws four bands; the two lowest share a word, as everywhere.
-    static func energyBand(_ band: SpiritBand) -> LocalizedStringKey {
-        switch band {
+    /// How much energy there is ("High energy"), whatever says so: the sky or the person's own answer. Three words; the picture's two lowest
+    /// bands share one, as everywhere (`EnergyWord`).
+    static func energyWord(_ energy: EnergyWord) -> LocalizedStringKey {
+        switch energy {
         case .high: "home.energy.band.high"
-        case .steady: "home.energy.band.medium"
-        case .low, .drained: "home.energy.band.low"
+        case .medium: "home.energy.band.medium"
+        case .low: "home.energy.band.low"
         }
     }
+
+    /// The same in one word ("High"), where the name beside it says that it is energy.
+    static func energyLevel(_ energy: EnergyWord) -> LocalizedStringKey {
+        switch energy {
+        case .high: "detail.weather.word.clear"
+        case .medium: "detail.weather.word.cloudy"
+        case .low: "detail.weather.word.rain"
+        }
+    }
+
+    /// The energy a sky stands for ("High energy").
+    static func energyTitle(_ weather: Weather) -> LocalizedStringKey { energyWord(EnergyWord(weather)) }
+
+    /// The person's energy in words ("High energy").
+    static func energyBand(_ band: SpiritBand) -> LocalizedStringKey { energyWord(EnergyWord(band)) }
 
     // MARK: - Last night
-
-    /// The line under last night's hours in Details (`NightCardLine`): "Less than your usual 7 h 36", or the record's reason.
-    static func nightLine(_ line: NightCardLine, locale: Locale) -> Text {
-        switch line {
-        case .less(let usual): Text("home.notebook.night.less \(hours(usual, locale))")
-        case .more(let usual): Text("home.notebook.night.more \(hours(usual, locale))")
-        case .about(let usual): Text("home.notebook.night.about \(hours(usual, locale))")
-        case .reason(let person): Text(figureAgeReason(person))
-        }
-    }
 
     /// A length of time inside a sentence: "5 h 50", "8 h" (`CatalogLine.duration`, as Home's facts write it).
     static func hours(_ parts: DurationParts, _ locale: Locale) -> String {
@@ -268,15 +240,29 @@ enum ReadoutText {
         }
     }
 
-    /// One day of the strip on the page You today, named by the weekday the person woke on: "Tuesday: you slept less".
-    static func dayReason(_ day: FigureAgePage.Day, calendar: Calendar) -> Text {
-        let name: Text = if day.isToday {
-            Text("home.today.label.today")
-        } else if let date = day.wakeDay.startDate(in: calendar) {
-            Text(date, format: .dateTime.weekday(.wide))
-        } else {
-            Text(verbatim: "–")
+    /// What is said of one of the seven nights on the page You today when its bar is touched (`NightBars.Telling`): "Thursday: 5h 40m asleep,
+    /// less than usual". The last one is "Last night".
+    static func night(_ night: NightBars.Night, calendar: Calendar, locale: Locale) -> Text {
+        let name: Text = night.day.isToday ? Text("detail.lastNight") : weekday(night.day, calendar: calendar)
+        switch night.telling {
+        case .less(let slept): return Text("detail.figureAge.night.less \(name) \(hours(slept, locale))")
+        case .more(let slept): return Text("detail.figureAge.night.more \(name) \(hours(slept, locale))")
+        case .asUsual(let slept): return Text("detail.figureAge.night.usual \(name) \(hours(slept, locale))")
+        case .hours(let slept): return Text("detail.figureAge.night.hours \(name) \(hours(slept, locale))")
+        case .reason(let slept?):
+            return Text("detail.figureAge.night.reason \(dayReason(night.day, calendar: calendar)) \(hours(slept, locale))")
+        case .reason(nil), .nothing: return dayReason(night.day, calendar: calendar)
         }
+    }
+
+    /// The weekday the person woke on ("Tuesday").
+    private static func weekday(_ day: FigureAgePage.Day, calendar: Calendar) -> Text {
+        day.wakeDay.startDate(in: calendar).map { date in Text(date, format: .dateTime.weekday(.wide)) } ?? Text(verbatim: "–")
+    }
+
+    /// Why one of the last seven days looked as it did, named by the weekday the person woke on: "Tuesday: you slept less".
+    static func dayReason(_ day: FigureAgePage.Day, calendar: Calendar) -> Text {
+        let name: Text = day.isToday ? Text("home.today.label.today") : weekday(day, calendar: calendar)
         guard let recorded = day.recorded else { return Text("detail.figureAge.day.none \(name)") }
         switch (recorded.level, recorded.shownReason) {
         case (.child, .sleepLength): return Text("detail.figureAge.day.sleptMore \(name)")
@@ -407,6 +393,16 @@ enum ReadoutText {
         case .nights: "home.bodyAge.wait.nights"
         case .cardioFitness: "home.bodyAge.wait.cardioFitness"
         case .notRead: "home.entry.pending"
+        }
+    }
+
+    /// The same on its card in Details, in a few words: what to do about it.
+    static func bodyAgeNeeds(_ wait: BodyAgeFigures.Wait) -> LocalizedStringKey? {
+        switch wait {
+        case .profile: "home.notebook.bodyAge.needs.profile"
+        case .nights: "home.notebook.bodyAge.needs.nights"
+        case .cardioFitness: "home.notebook.bodyAge.needs.cardioFitness"
+        case .notRead: nil
         }
     }
 
