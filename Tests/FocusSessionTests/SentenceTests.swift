@@ -3,99 +3,101 @@ import Testing
 import VitalsCore
 @testable import FocusSession
 
-@Suite("成本句（规格 10.5：中文 ≤ 20 字、英文 ≤ 40，阶段 5 copy-en）")
+/// "You focused for 1h 35m": the end sheet, the Lock Screen's card and the Shortcuts reply say it (plan of 25 December 2026, section 4.8; D-UI-28).
+/// Before it they said what the session had cost ("Sat 95 min, HR a bit high, fast drop after walks"), which nobody could read.
+@Suite("The sentence a focus session ends with (spec 10.5)")
 struct SentenceTests {
-    func cost(seated: Int, elevation: Double?, slope: Double? = nil, recovery: Double?, coverage: Double = 1) -> FocusCost {
+
+    /// A session that ended after `minutes`.
+    static func ended(_ kind: FocusKind, after minutes: Double) -> FocusSessionState {
+        var state = kind == .reading ? FocusFixture.reading() : FocusFixture.exercise()
+        FocusSessionMachine.end(&state, at: FocusFixture.at(minutes), reason: .user)
+        return state
+    }
+
+    static func cost(seated: Int, elevation: Double? = nil, slope: Double? = nil, recovery: Double? = nil, coverage: Double = 0) -> FocusCost {
         FocusCost(elevationBPM: elevation, slopePer10Min: slope, recoveryMinutes: recovery, seatedMinutes: seated, hrCoverage: coverage)
     }
 
-    func sentence(_ cost: FocusCost, _ language: CopyLanguage = .zhHans) -> String {
-        FocusCostCalculator.sentence(cost, language: language)
+    static func reading(seated: Int, _ language: CopyLanguage) -> String {
+        FocusCostCalculator.sentence(session: ended(.reading, after: 120), cost: cost(seated: seated), language: language)
     }
 
-    @Test("句子示例「坐了 95 分钟，心率略高，起身后落得快」/ \"Sat 95 min, HR a bit high, fast drop after walks\"")
-    func literalExample() {
-        #expect(sentence(cost(seated: 95, elevation: 10, slope: 1, recovery: 3)) == "坐了 95 分钟，心率略高，起身后落得快")
-        #expect(sentence(cost(seated: 95, elevation: 10, slope: 1, recovery: 3), .en) == "Sat 95 min, HR a bit high, fast drop after walks")
+    static func exercise(after minutes: Double, _ language: CopyLanguage) -> String {
+        FocusCostCalculator.sentence(session: ended(.exercise, after: minutes), cost: cost(seated: 0), language: language)
     }
 
-    @Test("两种语言：最长组合仍三段齐全，全部分档组合都不超各自上限、说同样多的分句")
-    func longestCombinationFits() {
-        let longest = sentence(cost(seated: 180, elevation: 3, recovery: 12))
-        #expect(longest == "坐了 180 分钟，心率跟平时一样，起身后落得慢")
-        #expect(FocusCostCalculator.characterCount(longest) == 20)
-        let rising = sentence(cost(seated: 180, elevation: 20, slope: 5, recovery: 12))
-        #expect(rising == "坐了 180 分钟，心率一路往上，起身后落得慢")
-        #expect(FocusCostCalculator.characterCount(rising) <= FocusConstants.Cost.maxSentenceLength(.zhHans))
-        #expect(sentence(cost(seated: 180, elevation: 20, slope: 5, recovery: 8), .en) == "Sat 180 min, HR kept rising, usual drop after walks")
-        #expect(FocusCostCalculator.characterCount(sentence(cost(seated: 180, elevation: 20, slope: 5, recovery: 8), .en)) == 40)
-        #expect(FocusConstants.Cost.maxSentenceLength(.zhHans) == 20 && FocusConstants.Cost.maxSentenceLength(.en) == 40)
-        // 所有分档组合穷举：两种语言都不超上限，分句数相同（没有哪种语言因为长而丢尾段）。
-        for seated in [1, 99, 180] {
-            for elevation in [0.0, 10, 20] {
-                for slope in [nil, 5.0] {
+    @Test("Reading: the reading minutes, not the 105 minutes the session lasted with its walks; a workout: from start to end")
+    func bothKinds() {
+        let session = Self.ended(.reading, after: 105)
+        let cost = Self.cost(seated: 95)
+        #expect(FocusCostCalculator.sentence(session: session, cost: cost, language: .en) == "You focused for 1h\u{00A0}35m")
+        #expect(FocusCostCalculator.sentence(session: session, cost: cost, language: .zhHans) == "专注了 1\u{00A0}小时\u{00A0}35\u{00A0}分")
+        #expect(Self.exercise(after: 45, .en) == "You worked out for 45\u{00A0}min")
+        #expect(Self.exercise(after: 45, .zhHans) == "运动了 45\u{00A0}分钟")
+    }
+
+    @Test("Lengths: minutes alone under an hour, whole hours alone, else both; only no-break spaces inside one")
+    func lengths() {
+        let table: [(minutes: Int, english: String, chinese: String)] = [
+            (1, "1 min", "1 分钟"),
+            (59, "59 min", "59 分钟"),
+            (60, "1h", "1 小时"),
+            (61, "1h 1m", "1 小时 1 分"),
+            (95, "1h 35m", "1 小时 35 分"),
+            (120, "2h", "2 小时"),
+            (240, "4h", "4 小时"),
+        ]
+        for row in table {
+            let english = FocusCostCalculator.length(minutes: row.minutes, language: .en)
+            let chinese = FocusCostCalculator.length(minutes: row.minutes, language: .zhHans)
+            #expect(english == row.english.replacingOccurrences(of: " ", with: "\u{00A0}"))
+            #expect(chinese == row.chinese.replacingOccurrences(of: " ", with: "\u{00A0}"))
+        }
+    }
+
+    @Test("A workout is rounded to whole minutes")
+    func workoutIsRounded() {
+        #expect(Self.exercise(after: 44.4, .en) == "You worked out for 44\u{00A0}min")
+        #expect(Self.exercise(after: 59.6, .en) == "You worked out for 1h")
+    }
+
+    @Test("No sentence for a session of under a minute, and none before it has ended")
+    func nothingToSay() {
+        for language in CopyLanguage.allCases {
+            #expect(Self.reading(seated: 0, language).isEmpty)
+            #expect(!Self.reading(seated: 1, language).isEmpty)
+            for kind in FocusKind.allCases {
+                // 54 seconds, which round to a minute, and one minute.
+                let short = Self.ended(kind, after: 0.9), minute = Self.ended(kind, after: 1)
+                #expect(FocusCostCalculator.sentence(session: short, cost: Self.cost(seated: 1), language: language).isEmpty)
+                #expect(!FocusCostCalculator.sentence(session: minute, cost: Self.cost(seated: 1), language: language).isEmpty)
+            }
+            for running in [FocusFixture.reading(), FocusFixture.exercise()] {
+                #expect(FocusCostCalculator.sentence(session: running, cost: Self.cost(seated: 20), language: language).isEmpty)
+            }
+        }
+    }
+
+    @Test("Nothing about the heart or the walks: whatever the measures say, the sentence is the same")
+    func heartRateIsNotInIt() {
+        for kind in FocusKind.allCases {
+            let session = Self.ended(kind, after: 105)
+            for language in CopyLanguage.allCases {
+                let plain = FocusCostCalculator.sentence(session: session, cost: Self.cost(seated: 95), language: language)
+                for elevation in [0.0, 10, 20] {
                     for recovery in [nil, 3.0, 8, 12] {
-                        let value = cost(seated: seated, elevation: elevation, slope: slope, recovery: recovery)
-                        let chinese = sentence(value)
-                        let english = sentence(value, .en)
-                        #expect(FocusCostCalculator.characterCount(chinese) <= FocusConstants.Cost.maxSentenceLength(.zhHans))
-                        #expect(FocusCostCalculator.characterCount(english) <= FocusConstants.Cost.maxSentenceLength(.en), "\(english)")
-                        #expect(chinese.hasPrefix("坐了 \(seated) 分钟") && english.hasPrefix("Sat \(seated) min"))
-                        #expect(recovery == nil || chinese.contains("起身后"))
-                        #expect(recovery == nil || english.hasSuffix("after walks"))
-                        #expect(chinese.components(separatedBy: "，").count == english.components(separatedBy: ", ").count, "\(english)")
-                        #expect(!english.contains("!"))
+                        let measured = Self.cost(seated: 95, elevation: elevation, slope: 5, recovery: recovery, coverage: 1)
+                        #expect(FocusCostCalculator.sentence(session: session, cost: measured, language: language) == plain)
                     }
                 }
             }
         }
     }
 
-    @Test("超长按尾段丢弃")
-    func overlongDropsTail() {
-        let chinese = sentence(cost(seated: 10_000, elevation: 3, recovery: 12))
-        #expect(chinese == "坐了 10000 分钟，心率跟平时一样")
-        #expect(FocusCostCalculator.characterCount(chinese) <= 20)
-        let english = sentence(cost(seated: 10_000_000_000, elevation: 20, slope: 5, recovery: 8), .en)
-        #expect(english == "Sat 10000000000 min, HR kept rising")
-    }
-
-    @Test("斜率成立时「一路往上」替代高多少；恰好 2 不算")
-    func risingReplacesElevation() {
-        #expect(sentence(cost(seated: 60, elevation: 20, slope: 2.5, recovery: nil)) == "坐了 60 分钟，心率一路往上")
-        #expect(sentence(cost(seated: 60, elevation: 20, slope: 2, recovery: nil)) == "坐了 60 分钟，心率高不少")
-        #expect(sentence(cost(seated: 60, elevation: 20, slope: 2, recovery: nil), .en) == "Sat 60 min, HR quite high")
-    }
-
-    @Test("覆盖不足只说坐了多久；无坐无心率给空串；英文从回落开始时句首大写")
-    func coverageAndEmpty() {
-        #expect(sentence(cost(seated: 95, elevation: 10, recovery: 3, coverage: 0.5)) == "坐了 95 分钟")
-        #expect(sentence(cost(seated: 95, elevation: 10, recovery: 3, coverage: 0.5), .en) == "Sat 95 min")
-        #expect(sentence(cost(seated: 0, elevation: nil, recovery: nil, coverage: 0)) == "")
-        #expect(sentence(cost(seated: 0, elevation: nil, recovery: nil, coverage: 0), .en) == "")
-        #expect(sentence(cost(seated: 0, elevation: nil, recovery: 3), .en) == "Fast drop after walks")
-        #expect(sentence(cost(seated: 0, elevation: 3, recovery: nil), .en) == "HR as usual")
-    }
-
-    @Test("回落三档边界 5/10")
-    func recoveryTiers() {
-        #expect(FocusCostCalculator.recoveryWording(5).zhHans == "起身后落得快")
-        #expect(FocusCostCalculator.recoveryWording(5.5).zhHans == "起身后一般")
-        #expect(FocusCostCalculator.recoveryWording(10).zhHans == "起身后一般")
-        #expect(FocusCostCalculator.recoveryWording(10.5).zhHans == "起身后落得慢")
-        #expect(FocusCostCalculator.recoveryWording(10.5).en == "slow drop after walks")
-    }
-
-    @Test("字数只数字母与数字")
-    func characterCountIgnoresPunctuation() {
-        #expect(FocusCostCalculator.characterCount("坐了 95 分钟，心率略高，起身后落得快") == 16)
-        #expect(FocusCostCalculator.characterCount("Sat 95 min, HR a bit high, fast drop after walks") == 36)
-        #expect(FocusCostCalculator.characterCount("") == 0)
-    }
-
-    @Test("措辞目录：两种语言齐全、占位符配对、无禁用词；数字只来自 {minutes}")
+    @Test("措辞目录：两种语言齐全、占位符配对、无禁用词；数字只来自占位符")
     func wordingCatalog() {
-        let catalog = FocusConstants.Cost.Wording.catalog
+        let catalog = FocusConstants.EndSentence.catalog
         #expect(CopyRules.translationIssues(catalog).isEmpty, "\(CopyRules.translationIssues(catalog))")
         for entry in catalog {
             for language in CopyLanguage.allCases {

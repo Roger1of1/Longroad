@@ -169,7 +169,7 @@ struct FocusSessionServiceTests {
         #expect(FocusConstants.notificationCap == 8)
     }
 
-    @Test("会话结束：先更新无句的收尾内容，成本句到达后才 end（15 分钟保留）、取消通知、reload(.sessionEnd)、focusSession 事件、记录列填成本")
+    @Test("会话结束：先更新无句的收尾内容，结束句到达后才 end（15 分钟保留）、取消通知、reload(.sessionEnd)、focusSession 事件、记录列填成本")
     func endComputesCostThenEndsActivity() async throws {
         let harness = try await Harness()
         _ = try await harness.service.start(kind: .reading)
@@ -202,15 +202,15 @@ struct FocusSessionServiceTests {
         #expect(isApproximatelyEqual(elevation, expectedElevation, tolerance: 1e-9))
         #expect(result.cost.recoveryMinutes == 0)
         #expect(result.cost.hrCoverage == 1)
-        let sentence = FocusCostCalculator.sentence(result.cost, language: .zhHans)
-        #expect(sentence == "坐了 45 分钟，心率略高，起身后落得快")
+        let sentence = FocusCostCalculator.sentence(session: result.state, cost: result.cost, language: .zhHans)
+        #expect(sentence == "专注了 45\u{00A0}分钟")
 
         // Live Activity 顺序：start → update(已结束、无句) → end(带句、保留 15 min)。end 只有一次、且在带句之后。
         let calls = await harness.presenter.calls
         #expect(calls.count == 3)
         if case .update(_, let content) = calls[1] {
             #expect(content.isEnded)
-            #expect(content.costSentence == nil, "成本句要等心率桶")
+            #expect(content.costSentence == nil, "结束句要等心率桶")
             #expect(content.awaitingRating)
         } else {
             Issue.record("第二步应是 update 收尾内容")
@@ -284,7 +284,7 @@ struct FocusSessionServiceTests {
         #expect(result.cost.seatedMinutes == 30)
         let ends = await harness.presenter.endCalls
         #expect(ends.count == 1)
-        #expect(ends.first?.content.costSentence == "坐了 30 分钟")
+        #expect(ends.first?.content.costSentence == "专注了 30\u{00A0}分钟")
     }
 
     @Test("自评写事件与记录列：selfRating 事件是真相，列是副本；首击为准；Live Activity 不再更新")
@@ -791,8 +791,8 @@ struct FocusSessionServiceTests {
         #expect(await presenter.calls.first == .end(result.state.id, ends[0].content, ends[0].retention))
         #expect(ends[0].content.isEnded && ends[0].content.awaitingRating)
         #expect(ends[0].content.current == nil && ends[0].content.staleDate == nil)
-        let sentence = try #require(loaded.cost.map { FocusCostCalculator.sentence($0, language: .zhHans) })
-        #expect(ends[0].content.costSentence == (sentence.isEmpty ? nil : sentence))
+        // 50 minutes at 40 / 5: two stretches of reading, 40 and 5 minutes.
+        #expect(ends[0].content.costSentence == "专注了 45\u{00A0}分钟")
         #expect(isApproximatelyEqual(ends[0].retention, 10 * 60, tolerance: 1e-6))
 
         // A rating after the relaunch changes the record, not the card (ActivityKit cannot update an ended card).

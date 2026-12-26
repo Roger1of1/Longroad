@@ -94,6 +94,6 @@ struct AppCopyLanguageTests {
             end: start.addingTimeInterval(5_700), endReason: .user, selfRating: nil, experimentArm: nil, cost: cost
         )
         #expect(SessionEndSummary.make(state: ended, cost: cost, selfRatingEnabled: true, language: .en).sentence
-            == "Sat 95 min, HR a bit high, fast drop after walks")
+            == "You focused for 1h\u{00A0}35m")
     }
 }

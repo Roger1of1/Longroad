@@ -49,7 +49,7 @@ public enum WidgetCopy {
     public static let walkSay = LocalizedCopy(en: "Stand up and walk", zhHans: "站起来走一走")
     public static let exerciseSay = LocalizedCopy(en: "Ends on its own when you stop", zhHans: "你停下它就自己结束")
 
-    /// 五张评分的脸那一组的问题（A3）：读屏读它；收尾时成本句还没到、又在等自评，标签下那一句也是它。
+    /// 五张评分的脸那一组的问题（A3）：读屏读它；收尾时结束句还没到、又在等自评，标签下那一句也是它。
     /// 与 app 的结束弹层（`focus.endSheet.question`）、走动段的分段自评（`focus.segmentRating.prompt`）同一句。
     public static let rateSession = LocalizedCopy(en: "How did this session feel?", zhHans: "这一场过得怎么样？")
     public static let rateSegment = LocalizedCopy(en: "How did that stretch feel?", zhHans: "刚才这段感觉怎么样？")

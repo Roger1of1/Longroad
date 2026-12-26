@@ -25,7 +25,7 @@ public struct FocusCost: Sendable, Equatable, Codable, Hashable {
         self.hrCoverage = hrCoverage
     }
 
-    /// 心率覆盖是否够说心率（规格 10.5：覆盖 < 60% 只说坐了多久）。
+    /// 心率覆盖是否够说心率（规格 10.5：覆盖 < 60% 不说）。
     public var hasSufficientHRCoverage: Bool {
         hrCoverage >= FocusConstants.Cost.minimumHRCoverage
     }

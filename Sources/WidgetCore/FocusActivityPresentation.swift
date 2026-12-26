@@ -15,7 +15,7 @@ import VitalsCore
 /// - **进度只用形状**：读段、走动段的区间（`SceneFocusTimer`，与组件计时细线同一口径）交给系统 `ProgressView(timerInterval:)`；
 ///   Live Activity 与灵动岛一律正计时、随时间填满（样稿「Every timer fills as time passes」，A2），不看 `countsDown`。
 ///   运动会话不给进度（规格 10.5「位置不连续动」）。
-/// - **收尾**：成本句到达后显示（ActivityKit `end` 之后内容不再变，句子就留在那里直到撤下）；`awaitingRating` 时放五个自评按钮——
+/// - **收尾**：结束句到达后显示（ActivityKit `end` 之后内容不再变，句子就留在那里直到撤下）；`awaitingRating` 时放五个自评按钮——
 ///   一次性控件：`end` 之后不能再 `update`（Task 12 裁定），点过之后按钮仍在，状态机以首击为准、后续忽略。
 /// - **走动段的分段自评**（阶段 6 裁定 R-P6-11，Task 10）：画的是读书会话的走动段时，`segmentRatingTarget` = 刚结束读段的终点
 ///  （= 走动段的起点：段表读走交替、首尾相接），视图放五个 `RateSegmentIntent` 按钮，app 进程经 `SegmentRatingTarget` 解析读段序号。
@@ -40,7 +40,7 @@ public struct FocusActivityPresentation: Sendable, Equatable {
 
     /// 收尾内容。
     public struct Ending: Sendable, Equatable {
-        /// 成本句；成本还没算出（心率桶未到）为 nil。
+        /// 结束句；成本还没算出（心率桶未到）为 nil。
         public let sentence: String?
         public let awaitingRating: Bool
 
@@ -75,7 +75,7 @@ public struct FocusActivityPresentation: Sendable, Equatable {
             return
         }
         if isStale, content.next == nil, let last = content.current, now >= last.end {
-            // The session's timeout (type doc): the end state, with no rating to ask for and no cost sentence yet.
+            // The session's timeout (type doc): the end state, with no rating to ask for and no sentence yet.
             posture = .standing
             timer = nil
             ending = Ending(sentence: nil, awaitingRating: false)
@@ -142,9 +142,13 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         }
     }
 
-    /// 标签下面那一句。进行中是此刻该做什么（无数字）；收尾是 app 进程按同一语言渲染好的成本句（规格 10.6 的例外之一），
+    /// 标签下面那一句。进行中是此刻该做什么（无数字）；收尾是 app 进程按同一语言渲染好的结束句（规格 10.6 的例外之一），
     /// 成本还没算出时：等自评就问「这一场过得怎么样」，否则没有这一句（nil）。没有当前段的进行中按内容里的姿态，站着、歇着没有这一句（nil）。
     /// 收尾后不显示「已记下」：ActivityKit `end` 之后内容不再变（D-UI-10 第 16 条）。
+    ///
+    /// None of it is health data, so the views do not mark it `privacySensitive` and a locked phone shows it. The end's sentence was, while it
+    /// said how high the heart rate had been (redacted since 29 October 2026); since 25 December 2026 it says how long the session was and
+    /// nothing else (`FocusCostCalculator.sentence`, D-UI-28).
     public func say(language: CopyLanguage) -> String? {
         if let ending {
             if let sentence = ending.sentence {
@@ -160,14 +164,8 @@ public struct FocusActivityPresentation: Sendable, Equatable {
         }
     }
 
-    /// `say` is the session's cost sentence, which is read from the person's heart rate: the views mark it `privacySensitive`, as
-    /// the app's session-end sheet is, so a locked phone shows it redacted (Roger, 29 October 2026).
-    public var sayIsHealthData: Bool {
-        ending?.sentence != nil
-    }
-
-    /// 那一句就是评分的脸那一组的组名（收尾、成本句未到、等自评：`say` 给的是 `WidgetCopy.rateSession`）。读屏在评分组上念一次就够，
-    /// 视图把这一句从读屏里藏掉（字照样画着）；成本句、进行中的那一句照常读。
+    /// 那一句就是评分的脸那一组的组名（收尾、结束句未到、等自评：`say` 给的是 `WidgetCopy.rateSession`）。读屏在评分组上念一次就够，
+    /// 视图把这一句从读屏里藏掉（字照样画着）；结束句、进行中的那一句照常读。
     public var sayRepeatsRatingQuestion: Bool {
         guard let ending else { return false }
         return ending.sentence == nil && ending.awaitingRating
