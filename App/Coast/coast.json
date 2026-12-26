@@ -400,70 +400,46 @@
    "speed": 1
   }
  },
- "tiles": {
-  "care": {
+ "scale": {
+  "lights": {
    "day": {
-    "file": "coast-tile-care.webp",
+    "air": "#e6edf3",
+    "file": "coast-scale.webp",
     "size": [
-     216,
-     162
+     894,
+     312
     ]
    },
    "night": {
-    "file": "coast-tile-care-night.webp",
+    "air": "#2b3042",
+    "file": "coast-scale-night.webp",
     "size": [
-     216,
-     162
+     894,
+     312
     ]
    }
   },
-  "go": {
-   "day": {
-    "file": "coast-tile-go.webp",
-    "size": [
-     216,
-     162
-    ]
-   },
-   "night": {
-    "file": "coast-tile-go-night.webp",
-    "size": [
-     216,
-     162
-    ]
-   }
-  },
-  "recover": {
-   "day": {
-    "file": "coast-tile-recover.webp",
-    "size": [
-     216,
-     162
-    ]
-   },
-   "night": {
-    "file": "coast-tile-recover-night.webp",
-    "size": [
-     216,
-     162
-    ]
-   }
-  },
-  "steady": {
-   "day": {
-    "file": "coast-tile-steady.webp",
-    "size": [
-     216,
-     162
-    ]
-   },
-   "night": {
-    "file": "coast-tile-steady-night.webp",
-    "size": [
-     216,
-     162
-    ]
-   }
+  "size": [
+   298,
+   104
+  ],
+  "stand": {
+   "care": [
+    186.25,
+    66.94
+   ],
+   "go": [
+    37.25,
+    69.05
+   ],
+   "recover": [
+    260.75,
+    37.87
+   ],
+   "steady": [
+    111.75,
+    76.0
+   ]
   }
  },
  "unit": 0.874,

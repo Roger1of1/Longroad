@@ -115,6 +115,46 @@ class JoinTests(unittest.TestCase):
         self.assertTrue(all(PICTURES[f"coast-bay-{light}.webp"].mode == "RGB" for light in LIGHTS["bay"]))
 
 
+class ScaleTests(unittest.TestCase):
+    """The Recovery page's one road: where each tier stands on it, the road under him there, and no bare corner."""
+
+    def test_the_road_goes_down_level_up_and_steeply_up(self):
+        def slope(x):
+            return bake.scale_ground(x - 5) - bake.scale_ground(x + 5)
+        go, steady, care, recover = (slope(x) for x in bake.SCALE_STANDS.values())
+        self.assertLess(go, -1)
+        self.assertAlmostEqual(steady, 0, places=6)
+        self.assertGreater(care, 1.5)
+        self.assertGreater(recover, 1.7 * care)
+        self.assertEqual([round(x / 298, 3) for x in bake.SCALE_STANDS.values()], [0.125, 0.375, 0.625, 0.875])
+
+    def test_each_tier_stands_on_the_path(self):
+        entry = TABLE["scale"]
+        self.assertEqual(sorted(entry["stand"]), ["care", "go", "recover", "steady"])
+        for light, name in (("day", "coast-scale.webp"), ("night", "coast-scale-night.webp")):
+            pixels = np.asarray(PICTURES[name]).astype(float)
+            self.assertEqual(pixels.shape, (312, 894, 3))
+            self.assertEqual(entry["lights"][light]["size"], [894, 312])
+            for tier, (x, y) in entry["stand"].items():
+                self.assertAlmostEqual(y, bake.scale_ground(x), places=2)
+                at = pixels[round(y * 3), round(x * 3) - 3:round(x * 3) + 4].mean(axis=0)
+                self.assertGreater(at[0] - at[2], 25, f"{light} {tier}: {at} is not the path's sand")
+                row = round(y * 3) - 24
+                top, low = (bake.colour(c) * 255 for c in bake.SCALE_AIR[light])
+                self.assertLess(np.abs(pixels[row, round(x * 3)] - (top + (low - top) * (row + 0.5) / 312)).max(), 1.5,
+                                f"{light} {tier}: no air over the path")
+
+    def test_the_grass_goes_on_to_the_lower_edge(self):
+        """Where the road climbs on the right the grass's strip ends above the picture's edge; its lowest colour runs on."""
+        for name in ("coast-scale.webp", "coast-scale-night.webp"):
+            low = np.asarray(PICTURES[name])[-1].astype(int)
+            self.assertTrue((low[:, 1] >= low[:, 0]).all(), f"{name}: a pale corner")
+            self.assertLess(np.abs(np.diff(low, axis=0)).max(), 12, name)
+        right = np.asarray(PICTURES["coast-scale.webp"])[:, 860].astype(int)
+        steps = np.abs(np.diff(right[170:], axis=0)).max()
+        self.assertLess(steps, 14, "the strip's lower edge shows")
+
+
 class FolderTests(unittest.TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp()) / "Coast"

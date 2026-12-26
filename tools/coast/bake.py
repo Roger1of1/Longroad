@@ -14,7 +14,8 @@ come from). From them this tool writes `App/Coast/`:
   `watercolor-hill.png`).
 - `pale`, for what the app does not know (no energy reading: the bay; no recovery reading: the path, the dunes and the grass): a
   thin wash of the same art on the page's paper, by day and by night.
-- the four roads as small still pictures for the Recovery page (`tiles`), by day and by night.
+- one small still picture for the Recovery page (`scale`), by day and by night: the road from a good recovery to a very low one,
+  steeper and steeper to the right, and where today's person stands on it.
 
 `coast.json` carries what the app draws by: each layer's length and depth, where its top edge lies over the walking line, its speed
 against the road's and its share of the road's lean, all in units (`unit` points to one where the child stands `child` points
@@ -51,8 +52,8 @@ FORMAT = "longroad-coast"
 VERSION = 1
 # The folder's limit (the plan, 3.5).
 MOST_BYTES = 5 * 1024 * 1024
-# Lossy WebP with lossless alpha, as the figure's frames are (tools/drawn-home/pack.py). A bay by night or a pale one is one long
-# soft gradient: at 90 its steps stood in blocks, so those are encoded finer.
+# Lossy WebP with lossless alpha, as the figure's frames are (tools/drawn-home/pack.py). A bay by night, a pale one and the
+# scale's air are one long soft gradient: at 90 its steps stood in blocks, so those are encoded finer.
 QUALITY = 93
 SOFT_QUALITY = 98
 METHOD = 4
@@ -103,15 +104,18 @@ PAPER_NIGHT = np.array([23, 27, 38]) / 255
 PALE = 0.3
 PALE_NIGHT = 0.5
 
-# The Recovery page's four roads (the plan, 3.4): the tiers' names in the app and their slopes in degrees, uphill positive
-# (`SceneTheme`'s ground), 72 x 54 points at three pixels to a point. A child would stand `TILE_CHILD` points tall in them, the
-# road runs through the middle, `TILE_TRIP` points along.
-TILES = {"go": -6.0, "steady": 0.0, "care": 11.0, "recover": 18.0}
-TILE_SIZE = (72, 54)
-TILE_SCALE = 3
-TILE_CHILD = 48
-TILE_TRIP = 60
-TILE_AIR = {"day": ("#dfe6ee", "#f1efe6"), "night": ("#2b3042", "#3b3a3e")}
+# The Recovery page's scale: one road from a good recovery on the left to a very low one on the right, steeper and steeper. In
+# points: its size, the ground line's height at five places, straight between them and then smoothed over `SCALE_SMOOTH`, and
+# where each tier's person stands on it (the tiers' names in the app, `SceneTheme`'s ground). Its strips are as large as where the
+# child stands `SCALE_CHILD` tall, `SCALE_TRIP` units along the road; three pixels to a point.
+SCALE_SIZE = (298, 104)
+SCALE_FINE = 3
+SCALE_CHILD = 22
+SCALE_TRIP = 60
+SCALE_ROAD = ((0, 62), (74, 76), (149, 76), (223, 58), (298, 18))
+SCALE_SMOOTH = 21
+SCALE_STANDS = {"go": 37.25, "steady": 111.75, "care": 186.25, "recover": 260.75}
+SCALE_AIR = {"day": ("#e6edf3", "#f6f2e6"), "night": ("#2b3042", "#3b3a3e")}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -229,48 +233,55 @@ def picture(pixels: np.ndarray) -> Image.Image:
 
 
 def encode(name: str, image: Image.Image) -> bytes:
-    soft = name.startswith("coast-bay-") and ("night" in name or "pale" in name)
+    soft = name.startswith("coast-scale") or (name.startswith("coast-bay-") and ("night" in name or "pale" in name))
     out = io.BytesIO()
     image.save(out, "WEBP", quality=SOFT_QUALITY if soft else QUALITY, method=METHOD, alpha_quality=100)
     return out.getvalue()
 
 
-def strip_over(base: Image.Image, strip: Image.Image, layer: dict, scale: float, stand: tuple[float, float], slope: float,
-               trip: float) -> None:
-    """One strip over `base` (pixels), `scale` pixels to a unit, leaned about the place he stands, `trip` units along the road; its
-    lowest colour runs on under it. For a layer that leans wholly with the road."""
-    width, height = base.size
-    tan = math.tan(math.radians(slope)) * layer["lean"]
-    long, deep = layer["length"] * scale, layer["depth"] * scale
-    down, across = strip.height / deep, strip.width / long
-    left = -((trip * layer["speed"] * scale) % long)
-    ground = Image.new("RGBA", base.size)
-    if layer.get("deep"):
-        low = tuple(int(v) for v in np.asarray(strip)[-8:-3, :, :3].mean(axis=(0, 1)))
-        line = [stand[1] + (stand[0] - x) * tan + (layer["edge"] + layer["depth"]) * scale - 1 for x in (0, width)]
-        ImageDraw.Draw(ground).polygon([(0, line[0]), (width, line[1]), (width, line[1] + height), (0, line[0] + height)],
-                                       fill=low + (255,))
-    while left < width:
-        # From a pixel of the picture to one of the strip's: x, and y once the lean is taken back.
-        back = (across, 0, -left * across, tan * down, down,
-                -(stand[1] + stand[0] * tan + layer["edge"] * scale) * down)
-        ground.alpha_composite(strip.transform(base.size, Image.AFFINE, back, resample=Image.BICUBIC))
-        left += long
-    base.alpha_composite(ground)
+def scale_ground(x: float) -> float:
+    """The scale's ground line at `x`, in points from its top: `SCALE_ROAD` smoothed by a mean over `SCALE_SMOOTH` points."""
+    places, heights = zip(*SCALE_ROAD)
+    reach = SCALE_SMOOTH // 2
+    return float(np.interp([x + step for step in range(-reach, reach + 1)], places, heights).mean())
 
 
-def tile(slope: float, light: str, strips: dict[str, Image.Image]) -> Image.Image:
-    """One of the Recovery page's roads: the path and the grass at their lean against light air, drawn four times as fine."""
-    fine = TILE_SCALE * 4
-    width, height = TILE_SIZE[0] * fine, TILE_SIZE[1] * fine
-    top, low = (colour(c) for c in TILE_AIR[light])
-    share = ((np.arange(height) + 0.5) / height)[:, None, None]
-    base = picture(np.broadcast_to(top + (low - top) * share, (height, width, 3))).convert("RGBA")
-    scale = TILE_CHILD / CHILD * UNIT * fine
-    trip = TILE_TRIP * fine / scale
+def bent(strip: Image.Image, layer: dict, deep: list[str]) -> np.ndarray:
+    """A strip along the scale's road, premultiplied, at `SCALE_FINE` pixels to a point: laid flat, then every column moved down to
+    the ground line there. Where the strip ends its lowest colours run on (`deep`, along the strip)."""
+    (wide, tall), fine = (n * SCALE_FINE for n in SCALE_SIZE), 4
+    unit = SCALE_CHILD / CHILD * UNIT * SCALE_FINE  # pixels to a unit
+    along = strip.width / layer["length"]  # the strip's pixels to a unit
+    begin, end = SCALE_TRIP * along, (SCALE_TRIP + wide / unit) * along
+    row = Image.new("RGBA", (strip.width * math.ceil(end / strip.width), strip.height))
+    for left in range(0, row.width, strip.width):
+        row.paste(strip, (left, 0))
+    height = round(layer["depth"] * unit * fine)
+    flat = np.asarray(row.resize((wide, height), Image.LANCZOS, box=(begin, 0, end, strip.height)), dtype=float) / 255
+    flat = np.concatenate([flat[..., :3] * flat[..., 3:], flat[..., 3:]], axis=-1)
+    rows = np.arange(tall * fine)
+    out = np.empty((tall, wide, 4))
+    for x in range(wide):
+        top = (scale_ground((x + 0.5) / SCALE_FINE) * SCALE_FINE + layer["edge"] * unit) * fine
+        column = np.stack([np.interp(rows - top, np.arange(height), flat[:, x, k], left=0, right=0) for k in range(4)], axis=-1)
+        if deep:
+            place = (begin + (end - begin) * (x + 0.5) / wide) / strip.width % 1 * len(deep) - 0.5
+            low = colour(deep[math.floor(place) % len(deep)]), colour(deep[(math.floor(place) + 1) % len(deep)])
+            under = np.append(low[0] + (low[1] - low[0]) * (place - math.floor(place)), 1)
+            column = np.where((rows - top > height - 2 * fine)[:, None], under, column)
+        out[:, x] = column.reshape(tall, fine, 4).mean(axis=1)
+    return out
+
+
+def scale(light: str, strips: dict[str, tuple[Image.Image, list[str]]]) -> Image.Image:
+    """The Recovery page's scale: plain air, the path and the grass in front of it."""
+    wide, tall = (n * SCALE_FINE for n in SCALE_SIZE)
+    top, low = (colour(c) for c in SCALE_AIR[light])
+    picked = np.broadcast_to(top + (low - top) * ((np.arange(tall) + 0.5) / tall)[:, None, None], (tall, wide, 3))
     for name in ("path", "bank"):
-        strip_over(base, strips[name], LAYERS[name], scale, (width / 2, height / 2), slope, trip)
-    return base.convert("RGB").resize((TILE_SIZE[0] * TILE_SCALE, TILE_SIZE[1] * TILE_SCALE), Image.LANCZOS)
+        over = bent(strips[name][0], LAYERS[name], strips[name][1])
+        picked = over[..., :3] + picked * (1 - over[..., 3:])
+    return picture(picked)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -278,9 +289,9 @@ def tile(slope: float, light: str, strips: dict[str, Image.Image]) -> Image.Imag
 
 def everything() -> tuple[dict, dict[str, Image.Image]]:
     """The table without its encoder's line, and every picture by its file's name."""
-    table: dict = {"format": FORMAT, "version": VERSION, "unit": UNIT, "child": CHILD, "layers": {}, "tiles": {}}
+    table: dict = {"format": FORMAT, "version": VERSION, "unit": UNIT, "child": CHILD, "layers": {}}
     pictures: dict[str, Image.Image] = {}
-    shown: dict[str, dict[str, Image.Image]] = {"day": {}, "night": {}}
+    shown: dict[str, dict[str, tuple[Image.Image, list[str]]]] = {"day": {}, "night": {}}
     for name, layer in LAYERS.items():
         entry = {key: value for key, value in layer.items() if key != "source"}
         entry["lights"] = {}
@@ -293,14 +304,15 @@ def everything() -> tuple[dict, dict[str, Image.Image]]:
             if "deep" in layer:
                 entry["lights"][light]["deep"] = deep_colours(pixels)
             if name in ("path", "bank") and light in ("clear", "night"):
-                shown["day" if light == "clear" else "night"][name] = pictures[file]
+                shown["day" if light == "clear" else "night"][name] = pictures[file], entry["lights"][light].get("deep", [])
         table["layers"][name] = entry
-    for tier, slope in TILES.items():
-        table["tiles"][tier] = {}
-        for light, strips in shown.items():
-            file = f"coast-tile-{tier}{'' if light == 'day' else '-night'}.webp"
-            pictures[file] = tile(slope, light, strips)
-            table["tiles"][tier][light] = {"file": file, "size": list(pictures[file].size)}
+    table["scale"] = {"size": list(SCALE_SIZE), "lights": {}, "stand": {
+        tier: [x, round(scale_ground(x), 2)] for tier, x in SCALE_STANDS.items()
+    }}
+    for light, strips in shown.items():
+        file = f"coast-scale{'' if light == 'day' else '-night'}.webp"
+        pictures[file] = scale(light, strips)
+        table["scale"]["lights"][light] = {"file": file, "size": list(pictures[file].size), "air": SCALE_AIR[light][0]}
     return table, pictures
 
 
