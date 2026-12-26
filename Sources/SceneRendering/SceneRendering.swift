@@ -612,7 +612,7 @@ import SwiftUI
 /// After its first reading (26 December 2026): a drawn change of posture cuts only into the clip it ends on; what the day asks for meanwhile
 /// dissolves in at its end, and two changes within one dissolve no longer take a drawing away at once (`SceneFramePlayhead`). A focus
 /// session's line is ink by day and chalk once the night has made the ground dark enough (`SceneCoastLight.track`). Over the coast the
-/// date's veil is deeper just after it turns, and words set large or low turn later, the date with them, on one veil (AppPresentation's
+/// date's veil is deeper just after it turns, and words set large or low stand on a stronger one, the date with them (AppPresentation's
 /// `SceneInkTable`).
 /// The close-ups (4.3): the picture 196 pt high, for the top of the pages behind Home's picture (`SceneComposition.closeRoad`, `closeChild`,
 /// `closeMiddle`, `closeOld`, `closeSeated`, `closeSky`; `SceneLayoutMetrics.CloseUp`, `SceneRenderContext.closeUp`). He stands at one place

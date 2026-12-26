@@ -89,13 +89,13 @@ A page's header is a `SceneView` in one of the close-up compositions; these envi
 The inks are those of the painted picture (`SceneInk`); what changes is when they turn from ink to chalk and how strong the soft veil
 behind them is while they do (`SceneInkTable`, `Picture.coast` and `.coastCloseUp`). The painted picture's numbers are untouched. The
 clock times are the evening's, whose night falls from 18:00 to 19:30; in the morning it lifts from 5:00 to 6:30 and the turns come in the
-opposite order, between 5:33 and 5:57.
+opposite order, between 5:37 and 5:57.
 
 | words | ink | the veil | the least contrast found |
 | --- | --- | --- | --- |
 | Home: the date and the buttons | the day's ink to 18:34, then chalk | 0.08 by day, 0.52 at the turn, 0.02 by night | 4.65:1 (rain, 375 x 667, night) |
 | Home: the sentence and the line under it | the day's ink to 18:42, then chalk | none by day and by night, 0.67 at the turn | 4.65:1 (pale sky, 320 x 568, dawn) |
-| Home: the same words set large or low, the date with them | the day's ink to 18:57, then chalk | none by day and by night, 0.7 from 18:39 to the turn | 4.57:1 (pale sky, 390 x 844, 18:42) |
+| Home: the same words set large or low, the date with them | the day's ink to 18:42, then chalk | none by day and by night, 0.78 from the turn to 18:48 | 4.54:1 (clear, 440 x 956, dawn) |
 | Home: the grabber and the line on the grass | chalk at every hour | the grass's own deep green #16332c, 0.57 by day, gone by 18:45 | 4.66:1 (clear, 440 x 956, level road, dawn) |
 | the same on the pale grass of an unknown road | the painted hill's: ink to 18:42, then chalk | the painted hill's | 4.94:1 |
 | a page's name, its stamp and the close button | the day's ink to 18:39, then chalk | none by day, 0.57 at the turn, 0.09 by night | 4.62:1 (the road's page, rain at dusk) |
@@ -105,10 +105,12 @@ opposite order, between 5:33 and 5:57.
 
 - **Words set large or low** (`SceneInkTable.Zone.sentenceLow`, 26 December): at a text size over the usual one, or where a landing card
   or the length of the words takes them more than 190 pt under the status bar, down to the figure's head at the most. There the evening
-  stays light the longest, and in the sentence's own turn chalk stood under 3:1 for a quarter of an hour, at 2:1 at the worst. They turn
-  later, and the date right over them turns with them, on one veil behind both: on two, of opposite tones, its last line stood at 2.2:1
-  in the largest type. Set large, it is in their ink over a landing card too (in the sky top's own turn its third line stood at 2.2:1).
-  Their quieter words are in the main ink at every hour, because the rainy sea behind them is darker than the sky.
+  stays light the longest, and on the sentence's own veil chalk stood under 3:1 for a quarter of an hour, at 2:1 at the worst. They turn
+  when the sentence does, on a stronger veil, and the date right over them turns with them, on one veil behind both: on two, of opposite
+  tones, its last line stood at 2.2:1 in the largest type. Set large, it is in their ink over a landing card too (in the sky top's own
+  turn its third line stood at 2.2:1). A later turn (18:57) would do with 0.71 of a veil, but it stood as a pale slab in a sky that was
+  dark already; in chalk it is the night, come down a little further. Their quieter words are in the main ink at every hour, because the
+  rainy sea behind them is darker than the sky.
 - **The veils of the date and of the sentence reach each other**: the sentence's is drawn later and lies over the date's lower edge,
   light on dark between 18:34 and 18:42. In rain that took the date to 3.97:1, so its own veil is deeper just after it turns. `ink.py`
   lays both. Left as it is: a date on two lines at the usual text size, which only a 320 pt wide screen gives it (a small phone,
