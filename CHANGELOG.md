@@ -96,8 +96,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - somebody lives in the moving widget (Internal and Beta; D-UI-31; Roger, 26 December: "完全就是个画面。我想要用户觉得就是养了一个桌面宠物"): a picture
     without a word, the coast behind a larger person (0.6 of the height), and a day of his own. He walks, stops and looks, stretches, sits down from 20:00, sleeps from
     bedtime to the morning, and does something else about every quarter of an hour. A touch on him gets three pencil strokes at once and, at the next join of
-    his walk, an answer; touches in a row get other ones; a touch beside him opens the app. VoiceOver keeps the words. Nothing waits for the app, and a new timeline goes on
-    with the very picture on the screen ([handoffs/living-widget.md](docs/handoffs/living-widget.md)). The fonts are 10.51 MB in 154 files (20.13 in 415). The Internal
+    his walk, an answer; touches in a row get other ones; a touch beside him opens the app. VoiceOver keeps the words. Nothing waits for the app, a new timeline goes on
+    with the very picture on the screen, and where the system is late the evening, the night and the morning come all the same
+    ([handoffs/living-widget.md](docs/handoffs/living-widget.md); [an independent review](docs/reviews/2026-12-26-living-widget.md) found seven faults, all mended). The fonts are 10.51 MB in 154 files (20.13 in 415). The Internal
     build has a second one to touch, "Longroad — touch test (MVP)", in the place of the motion test and the words test. `LONGROAD_STILL_WIDGET`, set nowhere, builds a widget that does not
     move. The public build's painted widget is unchanged but for its sky;
   - a touch on him is answered in the very picture the finger touches (`claude/instant-answer`): he turns his head and smiles at you, his legs going on by the clock, and the new timeline goes on from there: he waves, laughs, does

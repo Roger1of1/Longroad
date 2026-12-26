@@ -16,6 +16,8 @@
 | [handoffs/living-widget.md](handoffs/living-widget.md) | The Home Screen widget since 26 December 2026 (D-UI-31; Internal and Beta), the way in to it: a picture without words, what he does through the day, how he answers a touch, the files, the bake, the checks, what a phone has to show | Current |
 | [handoffs/living-actions.md](handoffs/living-actions.md) | Forty-three new actions for the person in the widget (`claude/living-actions-in`, 26 December 2026): what they are, how they were made, what is weak, the checks. They wait for Roger's yes | Waiting |
 | [handoffs/soft-sky.md](handoffs/soft-sky.md) | The sun, the clouds, the rain and the moon in the coast's paint (D-UI-32, 26 December 2026; every build): how they are drawn, placed and moved, and the checks | Current |
+| [reviews/2026-12-26-living-widget.md](reviews/2026-12-26-living-widget.md) | An independent review of the widget somebody lives in: seven faults, what a person would have seen, how each was mended, and what only a phone can say | Current |
+| [reviews/2026-12-26-coast-and-pages.md](reviews/2026-12-26-coast-and-pages.md) | Two independent readers on the moving coast and on the pages behind a touch: 23 findings and what was done about each | Current |
 | [handoffs/2026-11-24-ui-plan.md](handoffs/2026-11-24-ui-plan.md) | Hand-over of the UI plan branch `claude/ui-plan` to the work branch's session: what it holds, what the next Mac round and a phone must show, what is open | Current |
 | [reviews/](reviews/) | The outside review of 19 November 2026 and what was done about each item, one note per lane (`2026-11-20-fixes-*.md`) | Record |
 | [field-validation.md](field-validation.md) | 实机验证清单（第 0–83 项）与记录表 | 现行 |
