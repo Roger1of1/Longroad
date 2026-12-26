@@ -30,12 +30,18 @@ What stands on Home now, in every state (the table of [coast-home.md](coast-home
 
 ## State
 
-- Done: Home (the header with one mark, no words on an ordinary day, the marks on the ground, the session's card); the picture's room; Details
-  (the date, Settings and the close mark in its header, the day's sentence as its title, the five tiles, "Focus timer"); the quick note's slip;
-  the pages' margins, their one top row, Recovery's line and the scale's shore; the UI tests, the audits, the fit test and the screenshot tour
-  that touch what moved.
-- Next: the pictures of every state.
-- Open: nothing that stands in the way of a build.
+- Done, all of it: Home (the header with one mark, no words on an ordinary day, the marks on the ground, the session's card); the picture's room;
+  Details (the date, Settings and the close mark in its header, the day's sentence as its title, the five tiles, "Focus timer"); the quick note's
+  slip; the pages' margins, their one top row, Recovery's line and the scale's shore; the UI tests, the audits, the fit test and the screenshot
+  tour that touch what moved. The lead's branch is merged in as of `c0120640`.
+- Left for later: composed pictures of the remaining states (the night, a steep road, the largest text sizes, the sample while the own day is on its
+  way) on one sheet. The tour takes each of them on the Mac.
+- Open: nothing that stands in the way of a build. The UI tests have only been type-checked; they run on the Mac.
+
+![Seven screens on the usual and the small phone, beside Home as it was until 25 December](../reviews/media/2026-12-26-quiet-home/screens.jpg)
+
+Composed from the app's own numbers, fonts, marks and pictures, not taken from a simulator: the coast as `tools/coast/probe.py` draws it, the rest set by
+hand. The first column is Home as it was. The Energy page shows one sky where the app draws one for each part of the day.
 
 ## Decisions
 
@@ -88,21 +94,29 @@ Chosen here, where the plan does not say:
 
 ## Checks
 
+On Linux, on the tree with the lead's branch merged in:
+
 | check | result |
 | --- | --- |
-| `tools/linux-check/run.sh --filter 'SceneRenderingTests|AppPresentationTests|CatalogCountNoun|NotebookColorTests|Guard'` | 688 tests in 115 suites passed (Linux) |
-| type-check of the app in Debug, Release, Internal and Beta | 0 errors, 0 warnings |
-| type-check of the widget in Debug and Release, and of the UI tests | the widget 0 errors, 0 warnings; the UI tests only what the stub SDK always lacks (`NSPredicate(format:)`, `NSNumber`, `executionTimeAllowance`) |
-| `tools/figure-rig/app-probe/run.sh check-picture` | passed: on the full screen he keeps 18.7 pt inside the edges, 30.4 pt from the sky's piece, his stretch 7.9 pt |
+| `tools/linux-check/run.sh --filter 'SceneRenderingTests|AppPresentationTests|WidgetCoreTests|CatalogCountNoun|NotebookColorTests|Guard'` | 844 tests in 134 suites passed |
+| type-check of the app and of the widget in Debug, Release, Internal and Beta | 0 errors, 0 warnings |
+| type-check of the UI tests | only what the stub SDK always lacks (`NSPredicate(format:)`, `NSNumber`, `executionTimeAllowance`), 10 |
+| `tools/figure-rig/app-probe/run.sh check-picture` | passed: on the full screen he keeps 21.5 pt inside the edges, 34.6 pt from the sky's piece, his stretch 10.8 pt |
+| `tools/coast/probe.py check` | 163 pictures, 0 faults |
 | `tools/coast/ink.py` | every word holds 4.5:1; the grabber 3.5:1, the quick note's mark 4.5:1 on the grass, 2.65:1 and 3.3:1 on a pale road |
-| `tools/coast/bake.py check`, `tools/coast/tests/test_bake.py` | clean; 28 passed |
-| `tools/coast/tests/test_ink.py`, `tools/drawn-home/tests/test_pack.py` | 14 and 32 passed |
-| `tools/notebook-icons/build.py --check` | passed |
-| `tools/watercolor-art/check_scene_ink.py` | failed once with the line over the grabber (4.09:1 at nightfall on the painted hill, which stands on Home only where the coast's pictures are missing); its ground's veil is stronger now, 4.67:1 |
+| `tools/watercolor-art/check_scene_ink.py` | passed. It had failed once with the line over the grabber (4.09:1 at nightfall on the painted hill, which stands on Home only where the coast's pictures are missing); its ground's veil is stronger now |
+| `tools/coast/bake.py check`, the tests in `tools/coast/tests` | clean; 41 passed |
+| `tools/drawn-home/tests/test_pack.py`, `tools/notebook-icons/build.py --check`, `tools/strings.py check` | 32 passed; passed; passed |
 
 ## For the Mac round and the phone
 
 - The marks against the grass on the phone in the sun, and a finger that pulls up from the grabber beside the home indicator.
+- The quick note's slip is as high as what it holds, measured when it opens: at every text size nothing of it is cut off, and a face shows its ring before the
+  slip goes.
+- Settings over Details, and back: a sheet over a sheet.
+- New in the tour: `home-scene-quickNote`, `home-scene-details`, `home-scene-recovery`, `home-scene-energy`, `home-scene-you`, `home-scene-bodyAge` with their small
+  and large forms. New among the UI tests: `NotebookFitTests.testTheSceneHomesSheetsFit`, `CheckInTests.testTheQuickNoteIsOneTouch`,
+  `AccessibilityAuditTests.testQuickNote` and `testDetailsFromTheSceneHome`.
 
 ## For the papers
 
