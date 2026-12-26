@@ -51,6 +51,21 @@ struct PictureFrame {
             composition: .fullScreen, bottomInset: $0.2
         )
     }
+    /// The close-ups at the top of the pages behind Home's picture (`SceneLayoutMetrics.CloseUp`) on the narrowest, the reference and the
+    /// widest sheet; the sky's also as the middle of three stretches of the day.
+    static let closeUps: [PictureFrame] = [375.0, 402.0, 440.0].flatMap { width in
+        let whole: [PictureFrame] = SceneComposition.allCases.filter { $0 != .framed && $0 != .fullScreen }.map { composition in
+            PictureFrame(
+                name: "\(composition.rawValue)-\(Int(width))", canvas: .appScreen, size: CGSize(width: width, height: 196), insets: [0, 0, 0, 0],
+                composition: composition
+            )
+        }
+        let stretch = PictureFrame(
+            name: "closeSky-\(Int(width))-stretch", canvas: .appScreen, size: CGSize(width: width, height: 196),
+            insets: [0, width / 3, 0, width / 3 + 14], composition: .closeSky
+        )
+        return whole + [stretch]
+    }
     static let all: [PictureFrame] = SceneCanvas.allCases.map {
         PictureFrame(name: $0.rawValue, canvas: $0, size: $0.referenceSize, insets: [0, 0, 0, 0])
     } + [home, tour]
@@ -68,7 +83,7 @@ func exportLayout(_ path: String) -> Int32 {
     func point(_ p: CGPoint) -> [Double] { [Double(p.x), Double(p.y)] }
     func rect(_ r: CGRect) -> [Double] { [Double(r.minX), Double(r.minY), Double(r.width), Double(r.height)] }
     var layouts: [[String: Any]] = []
-    for frame in PictureFrame.all + PictureFrame.fullScreens {
+    for frame in PictureFrame.all + PictureFrame.fullScreens + PictureFrame.closeUps {
         for slope in SlopeTier.allCases {
             let layout = frame.layout(slope)
             let washed: Bool = frame.name == PictureFrame.home.name || frame.name == PictureFrame.tour.name || frame.composition == .fullScreen

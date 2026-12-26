@@ -596,6 +596,10 @@ import SwiftUI
 /// Screen widget draws the four slopes at 0.55 of their angle (`SceneLayoutMetrics.slopeScale`), its sky's piece kept clear the same
 /// way. He does not move: the road, his size, his lean and his ground point are as before to the pixel, but for that flat widget,
 /// where his ground is up to 3.1 pt lower. The sky's own light stands where it stood. Every build draws it.
+/// 3.42.0 (25 December 2026, D-UI-28; plan `docs/plans/2026-12-25-coast-and-pages.md`, 4.3): the app's picture in close-ups 196 pt high,
+/// for the top of the pages behind Home's picture (`SceneComposition.closeRoad`, `closeChild`, `closeMiddle`, `closeOld`, `closeSeated`,
+/// `closeSky`; `SceneLayoutMetrics.CloseUp`, `SceneRenderContext.closeUp`). He stands at one place at every hour, and the sky's piece
+/// stands in the sky's own close-up only (`PlaceholderLayout.showsSkyPiece`). Every other picture is drawn as in 3.41.0.
 public enum SceneRendering {
-    public static let version = "3.41.0"
+    public static let version = "3.42.0"
 }

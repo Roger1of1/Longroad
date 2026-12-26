@@ -43,7 +43,7 @@ let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
 /// SceneRendering's files that import only Foundation, SceneEngine and FigureRig, and the tests that need nothing else.
 let pureSceneRendering = [
     "SceneDaylight.swift", "SceneRenderingConstants.swift", "SceneRenderingConstants+Daylight.swift",
-    "SceneCanvas.swift", "SceneComposition.swift", "SceneGeometry.swift", "FigureReach.swift", "FigureReach+Measured.swift",
+    "SceneCanvas.swift", "SceneComposition.swift", "SceneComposition+CloseUp.swift", "SceneGeometry.swift", "FigureReach.swift", "FigureReach+Measured.swift",
     "SceneTextColumn.swift", "SceneTouchMap.swift", "SceneHighlight.swift", "SceneMarkGeometry.swift",
     "SceneRenderContext.swift", "SceneFocusTimer.swift", "SceneFocusTimer+Travel.swift", "SceneLayers.swift",
     "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift",
@@ -53,7 +53,7 @@ let pureSceneRendering = [
     "SceneFrameTransitions.swift",
 ]
 let pureSceneRenderingTests = [
-    "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "SceneGeometryTests.swift",
+    "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "CloseUpLayoutTests.swift", "SceneGeometryTests.swift",
     "SceneTextColumnTests.swift", "WatercolorSkyTests.swift", "FigureGroundShadowTests.swift",
     "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "SceneNotebookHandleTests.swift", "FigureReachTests.swift",
     "DrawnFigureStopwatchTests.swift", "SceneFrameGroundTests.swift", "SceneFrameReelsTests.swift", "TestSupport.swift",

@@ -15,15 +15,17 @@ Done:
 
 - The words and every decision behind them, pure and tested: `Sources/AppPresentation/Pages/` (`RecoveryPage`, `EnergyPage`, `YouPage`, `NightBars`, `StepsPage`, `DayCall`), with the final words of the second reading test (25 December, 19:37).
 
+- The header pictures' compositions, pure and tested (SceneRendering 3.42.0): `SceneComposition.closeRoad`, `closeChild`, `closeMiddle`, `closeOld`, `closeSeated` and `closeSky`, their numbers in `SceneLayoutMetrics.CloseUp`,
+  mirrored in `tools/watercolor-art/scene_picture.py`. No page shows them yet.
+
 Next, in this order:
 
-1. The blocks and the fold (`DetailBlocks.swift`, the page's frame with its picture).
+1. The blocks and the fold (`DetailAnatomy.swift`, the page's frame with its picture).
 2. Recovery, Energy, You today, Steps, Body age on them, in every state.
-3. The header pictures (`SceneComposition`, `SceneLayoutMetrics`, `PlaceholderLayout`).
-4. The nights' bars with the day's person on each.
-5. The Details cards.
-6. The UI tests, the identifiers, the screenshot tour.
-7. Lengths of time in English ("5h 50m"), in a commit of its own.
+3. The nights' bars with the day's person on each.
+4. The Details cards.
+5. The UI tests, the identifiers, the screenshot tour.
+6. Lengths of time in English ("5h 50m"), in a commit of its own.
 
 Left the lane on 25 December, 19:16: the key and the answers on Home itself (lane `claude/coast-home`; the plan's section 8). The touch opens the page, and the page's headline is the answer.
 
@@ -45,6 +47,7 @@ Anything chosen here that the plan does not say.
 | check | result |
 | --- | --- |
 | `tools/linux-check/run.sh --filter` on the pages' tests, the scene's answers, the day's advice, the headline's break, the catalogue's words | 70 tests in 10 suites pass |
+| the same on the close-ups, every other layout of the picture, the headline's clauses and the even lines | 60 tests in 9 suites pass |
 
 ## For the Mac round and the phone
 

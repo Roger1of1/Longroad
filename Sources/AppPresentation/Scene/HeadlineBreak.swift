@@ -17,13 +17,20 @@ public enum HeadlineBreak {
     /// `sentence` on two lines, broken after the first end of a clause of the strongest kind it has, or near its middle where it is one
     /// clause; nil where there is no place to break: a single word, or Chinese, which wraps by the character.
     public static func broken(_ sentence: String) -> String? {
+        let clauses: [String] = clauses(sentence)
+        return clauses.count > 1 ? clauses.joined(separator: "\n") : halved(sentence)
+    }
+
+    /// `sentence` cut after the first end of a clause of the strongest kind it has, or whole where it is one clause. The pages behind Home's
+    /// picture give each a line of its own and let each wrap into even lines (`PageHeadline`).
+    public static func clauses(_ sentence: String) -> [String] {
         for kind in ends {
             guard let end = kind.compactMap({ sentence.range(of: $0) }).min(by: { $0.lowerBound < $1.lowerBound }) else { continue }
-            let first = sentence[..<end.upperBound].trimmingCharacters(in: .whitespaces)
-            let second = sentence[end.upperBound...].trimmingCharacters(in: .whitespaces)
-            return second.isEmpty ? halved(sentence) : first + "\n" + second
+            let first: String = sentence[..<end.upperBound].trimmingCharacters(in: .whitespaces)
+            let second: String = sentence[end.upperBound...].trimmingCharacters(in: .whitespaces)
+            return second.isEmpty ? [sentence] : [first, second]
         }
-        return halved(sentence)
+        return [sentence]
     }
 
     /// Broken at the space that leaves the two lines nearest in length.

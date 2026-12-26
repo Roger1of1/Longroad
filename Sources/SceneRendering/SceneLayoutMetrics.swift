@@ -1,4 +1,5 @@
 import Foundation
+import SceneEngine
 
 /// The picture's composition, by size family: where the road runs on the ground line, how tall the figure stands, where the sky's
 /// piece is painted (`PlaceholderLayout` lays a scene out from these). Ruled values, the spec gives none; chosen from renders of every
@@ -153,6 +154,44 @@ enum SceneLayoutMetrics {
         /// grown-up's stretch after a focus session reaches 0.61 of the child's height ahead and would touch the piece on the far side
         /// from there (the app probe's check holds both places clear of it; 0.48 is where the steepest slope's two places both do, to 9 pt).
         static let sideChangeX: Double = 0.48
+    }
+
+    /// The close-ups at the top of the pages behind Home's picture (D-UI-28, 25 December 2026): a picture `height` pt high across the
+    /// sheet, on every phone. Points of a sheet 402 pt wide; on another width the x scales with it and the heights stay. The numbers are
+    /// the sample's (`docs/specs/ui-mocks/coast/pages.js`, `VIEWS`), which Roger saw.
+    /// `tools/watercolor-art/scene_picture.py` copies them: change both together.
+    struct CloseUp: Sendable, Equatable {
+        static let height: Double = 196
+        static let width: Double = 402
+
+        /// The child's drawn height; every body is at the one common scale (`FigureBodyFit`).
+        let child: Double
+        /// Where he stands, and how low the ground is there: under the picture's foot where he is seen from the knees up.
+        let x: Double
+        let ground: Double
+        /// The middle of the sky's piece and its size (`WatercolorSky.sunWidth` sizes make the sun); nil: no piece in this picture.
+        var piece: (y: Double, size: Double)? { hasPiece ? (84, 38) : nil }
+        var hasPiece: Bool = false
+    }
+
+    /// The close-up `composition` is, on a road of `slope`; nil for the two pictures of Home.
+    static func closeUp(_ composition: SceneComposition, slope: SlopeTier) -> CloseUp? {
+        switch composition {
+        case .framed, .fullScreen: nil
+        case .closeRoad:
+            // The steeper the road, the lower and the further left he stands on it: the climb ahead of him is what the page is about.
+            switch slope {
+            case .go: CloseUp(child: 104, x: 112, ground: 138)
+            case .steady: CloseUp(child: 104, x: 112, ground: 152)
+            case .care: CloseUp(child: 104, x: 112, ground: 168)
+            case .recover: CloseUp(child: 104, x: 92, ground: 176)
+            }
+        case .closeChild: CloseUp(child: 196, x: 196, ground: 226)
+        case .closeMiddle: CloseUp(child: 196, x: 196, ground: 262)
+        case .closeOld: CloseUp(child: 196, x: 196, ground: 252)
+        case .closeSeated: CloseUp(child: 170, x: 186, ground: 186)
+        case .closeSky: CloseUp(child: 112, x: 201, ground: 268, hasPiece: true)
+        }
     }
 
     /// The drawn figure's height (the PSD's, `FigurePartArt.figureHeight`) as a multiple of the figure box

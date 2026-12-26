@@ -44,6 +44,19 @@ struct HeadlineBreakTests {
         #expect(HeadlineBreak.broken(sentence) == nil)
     }
 
+    /// On the pages behind Home's picture (25 December 2026) a headline is cut at its clause and nowhere else: each part wraps by itself.
+    @Test("The clauses of a headline: two, or the whole sentence where it is one", arguments: [
+        ("You slept less. You may feel old today", ["You slept less.", "You may feel old today"]),
+        ("昨晚睡得少，今天可能觉得有点老", ["昨晚睡得少，", "今天可能觉得有点老"]),
+        ("Your body needs more rest", ["Your body needs more rest"]),
+        ("Rest today.", ["Rest today."]),
+        ("身体需要多休息", ["身体需要多休息"]),
+        ("", [""]),
+    ])
+    func clauses(sentence: String, expected: [String]) {
+        #expect(HeadlineBreak.clauses(sentence) == expected)
+    }
+
     @Test("Only the first of a kind breaks, and no word is lost")
     func onceAndWhole() throws {
         let sentence = "One, two, three"

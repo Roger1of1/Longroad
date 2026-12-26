@@ -51,7 +51,7 @@ struct WatercolorBackdrop: View {
                         .transition(.opacity)
                 }
             }
-            if let weather = visibleWeather {
+            if let weather = visibleWeather, layout.showsSkyPiece {
                 weatherArt(weather)
             }
         }

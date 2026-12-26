@@ -92,6 +92,10 @@ enum NotebookTextStyle: CaseIterable, Sendable {
     /// Home's "Notes" toggle `.notes` (16 Medium, pen blue).
     case homeToggle
 
+    // MARK: The pages behind Home's picture (docs/plans/2026-12-25-coast-and-pages.md, 4.1)
+    /// What to do today, in the blue box (18 Medium, pen blue, line 24).
+    case pageAdvice
+
     /// 字体角色。
     var font: Font {
         switch self {
@@ -122,6 +126,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .homeDate: NotebookFont.homeDate.font
         case .homeLabel: NotebookFont.link
         case .homeToggle: NotebookFont.secondaryButton
+        case .pageAdvice: NotebookFont.pageAdvice
         }
     }
 
@@ -145,7 +150,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .sectionCaption, .liveActivityCaption, .marginLabel, .factLabel, .headerLabel, .lead, .secondary, .fine, .unit,
              .heroUnit, .stamp, .homeSummary, .homeDate, .homeLabel:
             .ink2
-        case .penCaption, .link, .chartNote, .homeToggle:
+        case .penCaption, .link, .chartNote, .homeToggle, .pageAdvice:
             .pen
         }
     }
@@ -158,7 +163,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .sectionCaption, .penCaption, .liveActivityCaption: .caption
         case .marginLabel, .factLabel, .unit, .stamp: .caption2
         case .headerLabel, .body: .subheadline
-        case .entrySentence, .settingValue, .homeSummary, .homeDate: .body
+        case .entrySentence, .settingValue, .homeSummary, .homeDate, .pageAdvice: .body
         case .lead, .homeToggle: .callout
         case .secondary, .fine, .link, .heroUnit, .homeLabel: .footnote
         case .heroValue: .largeTitle
@@ -184,7 +189,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         case .factValue: -0.38
         case .settingValue: -0.17
         case .entrySentence, .lead, .body, .secondary, .fine, .link, .unit, .heroUnit, .stamp, .chartNote,
-             .homeVerdict, .homeSummary, .homeDate, .homeLabel, .homeToggle:
+             .homeVerdict, .homeSummary, .homeDate, .homeLabel, .homeToggle, .pageAdvice:
             0
         }
     }
@@ -194,6 +199,7 @@ enum NotebookTextStyle: CaseIterable, Sendable {
         switch self {
         case .entrySentence: 1.0
         case .homeSummary: 1.6
+        case .pageAdvice: 2.4
         case .lead: 4.1
         case .body: 3.9
         case .secondary: 1.4
@@ -209,7 +215,8 @@ enum NotebookTextStyle: CaseIterable, Sendable {
 /// A role that takes a font feature or a named fallback is drawn through CoreText at its size scaled the same way
 /// (`NotebookFont.typeset`, "Roles drawn through CoreText" in NotebookFont.swift): Reddit Mono with its plain zero, a style on
 /// a lining-figure role (`NotebookTextStyle.lining`) with lining figures, and in Chinese (the environment's locale) every
-/// Alegreya role with lining figures and the titles in their calmer Chinese weight and size.
+/// Alegreya role with lining figures and the titles in their calmer Chinese weight and size. A whole page can ask for lining
+/// figures (`notebookLiningFigures`).
 struct NotebookTextModifier: ViewModifier {
     let style: NotebookTextStyle
     let color: NotebookColor
@@ -224,6 +231,7 @@ struct NotebookTextModifier: ViewModifier {
     @ScaledMetric private var roleSize: CGFloat
     @Environment(\.legibilityWeight) private var legibilityWeight
     @Environment(\.locale) private var locale
+    @Environment(\.notebookLiningFigures) private var liningFigures
 
     init(style: NotebookTextStyle, color: NotebookColor? = nil, ink: Color? = nil) {
         let request: NotebookFont.Request? = NotebookFont.request(of: { style.font })
@@ -247,8 +255,22 @@ struct NotebookTextModifier: ViewModifier {
     private var font: Font {
         let chinese: Bool = NotebookFont.isChinese(locale)
         return NotebookFont.role(for: legibilityWeight) {
-            NotebookFont.typeset(request, scaledSize: roleSize, lining: style.lining != nil, chinese: chinese) ?? style.font
+            NotebookFont.typeset(request, scaledSize: roleSize, lining: liningFigures || style.lining != nil, chinese: chinese) ?? style.font
         }
+    }
+}
+
+private struct NotebookLiningFiguresKey: EnvironmentKey {
+    static let defaultValue: Bool = false
+}
+
+extension EnvironmentValues {
+    /// Every Alegreya role under it is set in lining figures, as Home's words and every Chinese text are: on the pages behind Home's
+    /// picture and in Details, where hours, clock times and steps stand in sentences ("5 h 50 asleep, usually 7 h 36"), the face's own
+    /// old-style figures read as shrunken.
+    var notebookLiningFigures: Bool {
+        get { self[NotebookLiningFiguresKey.self] }
+        set { self[NotebookLiningFiguresKey.self] = newValue }
     }
 }
 
@@ -262,6 +284,7 @@ struct NotebookFontModifier: ViewModifier {
     @ScaledMetric private var roleSize: CGFloat
     @Environment(\.legibilityWeight) private var legibilityWeight
     @Environment(\.locale) private var locale
+    @Environment(\.notebookLiningFigures) private var liningFigures
 
     init(role: @escaping () -> Font) {
         let request: NotebookFont.Request? = NotebookFont.request(of: role)
@@ -273,7 +296,7 @@ struct NotebookFontModifier: ViewModifier {
     func body(content: Content) -> some View {
         let chinese: Bool = NotebookFont.isChinese(locale)
         let font: Font = NotebookFont.role(for: legibilityWeight) {
-            NotebookFont.typeset(request, scaledSize: roleSize, lining: false, chinese: chinese) ?? role()
+            NotebookFont.typeset(request, scaledSize: roleSize, lining: liningFigures, chinese: chinese) ?? role()
         }
         return content.font(font)
     }
