@@ -17,8 +17,8 @@ change of stored bytes without a bump. Write "None" when nothing moved. The line
 
 Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](docs/progress.md).
 
-- A clear first minute (from 24 December 2026; Roger: after using the app people have no idea what it is about; D-UI-25 and
-  D-UI-26, [the plan](docs/plans/2026-12-24-clear-first-minute.md)). Being built on `claude/clear-first-minute`, which is not
+- A clear first minute (from 24 December 2026; Roger: after using the app people have no idea what it is about; D-UI-25 to
+  D-UI-32; the plans of [24](docs/plans/2026-12-24-clear-first-minute.md), [25](docs/plans/2026-12-25-coast-and-pages.md) and [26 December](docs/plans/2026-12-26-picture-alone-and-living-widget.md)). Being built on `claude/clear-first-minute`, which is not
   merged into the work branch yet. In it so far:
   - body age opens at once, as one number and one sentence, on its page, the Notebook's card, the classic Home's entry and the
     sample: "By our formula, your body age is 33", "3 years younger than your real age, 36". Gone: the veil and the tap that
@@ -33,8 +33,7 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     number comes after 7 nights and one fitness reading, on that day, marked "Early"; without a fitness reading there is no number,
     where the app used to give nearly everyone their own age back. No body age under 18;
   - one switch in Settings, "Show body age", over the two stored preferences;
-  - he is never painted pale (his fade followed the width of the body-age range), and the picture carries the reason of the
-    day's age, so that the widget can answer a touch with it;
+  - he is never painted pale (his fade followed the width of the body-age range);
   - the first launch of the test builds is the picture itself, on a sample day: "One picture of how your body is doing", and a touch
     on the road, the sky or the person opens that page of the sample. "Use my data" asks for Apple Health; "Look around first" asks for
     nothing, that day or at a later launch. The page stays on Home until the person's own first picture, with one honest line about when
@@ -62,9 +61,11 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
     keep the painted hill;
   - Details' week says why: a tap on a day's head shows that day's reason. At its foot, while no Longroad widget is on a screen, a card shows the
     three steps that put one there;
-  - a focus session on the scene Home has no card over the picture: the headline says until about when and what comes then ("Focus until about 10:20 AM",
-    "Then walk 10 min"), and the foot card's row fills. "Remind me then" asks for notifications beside the first walk, where they help;
-  - the focus button says what a press starts and for how long: "Focus 40 min", with a timer for its mark in place of the open book
+  - a focus session on the scene Home: the headline says until about when and what comes then ("Focus until about 10:20 AM",
+    "Then walk 10 min"), and one card at the foot has the session's row over "End focus". "Remind me then" asks for notifications beside the first
+    walk, where they help;
+  - focus begins from the last row of Details, "Focus timer", on the scene Home (D-UI-30; Roger, 26 December, about the button there: "没人会实际去使用"),
+    and from Shortcuts. On the classic Home the button says what a press starts and for how long: "Focus 40 min", with a timer for its mark in place of the open book
     (Roger's yes on 25 December; three first-time readers took "Start focus" with a book for reading, meditation or Do Not Disturb). The
     minutes are the day's own, 25 to 50, or the person's own from Settings, and the first stretch always has them; the personal comparison
     varies the walks and the stretches after it ([the paper](docs/plans/2026-12-25-focus-first-stretch.md)). While a workout is recognised
@@ -75,30 +76,30 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
   - the privacy policy has a section "Test Versions", for whoever comes through the public TestFlight link: nothing to buy, and TestFlight
     passes on the tester's iPhone model and iOS version, the day of the installation, how often the app is opened, crash reports and their feedback (dated December 25, 2026, in the app, in
     `docs/privacy-policy.md` and in the hosted page's source);
-  - the day's sentences say what to do in plain words ("Take a 25-min walk", "In bed by 10:45 PM");
+  - the day's sentences say what to do in plain words ("Take a 25-min walk", "In bed by 10:45 PM"); on the scene Home they are Details' title;
   - two totals for the same steps on one page are one number (`StepsCurve.cumulative` counts the hour that holds the waking moment, as the total does);
   - the hill is one straight line from the picture's left edge to its right edge, at the slope's own angle, on every screen, widget
     and Lock Screen picture (Roger, 24 December: "整个坡贯穿这个平面"; D-UI-26). Gone: the level pieces before and after the
     road, the two corners, and the landing under the moving widget's figure. He stands where he stood; the sun and the clouds keep
     clear of the line by a rule; the flat Lock Screen widget draws the four slopes at 0.55 of their angle;
-  - one touch on the scene Home's road, sky or person opens the page that explains it (D-UI-29; Roger, 25 December: "主页要保持清晰，
-    像原来的一样"). Home is the date, the day's sentence, the picture, the grabber and two buttons, as it was. The three cells, the answer
-    in the headline's place and its second touch, built on 24 December, are gone again; no build ever had them. Until the first touch,
-    one day at most, one line under the grabber says "Tap the road, the sky or the person"; VoiceOver has the three as the picture's
-    actions. The header's button is the word "Details". Gone: the caption "Swipe up for the Notebook" with its stored count, and the
-    dotted mark ahead of his foot (the Steps page says where the day is heading). A link opens a part's page
-    (`longroad://scene?answer=person`). The classic Home, and with it the public build, is unchanged;
+  - the scene Home is only the picture (D-UI-30; Roger, 26 December: "有点多余，因为就显得有点不简洁"): the date, one mark that opens Details, the
+    coast with a larger person, the grabber, and a small mark for a note. Gone from it: the day's sentence, the focus button, "How do you feel?", the card at
+    the foot, Settings' mark (it stands in Details) and the caption "Swipe up for the Notebook" with its stored count. Words stand there only where something is
+    asked for or while a focus session runs. The small mark opens a slip with the five faces, and one touch keeps the note. One touch on the road, the sky or the person
+    opens the page that explains it (D-UI-29); until the first one, one day at most, a line over the grabber says "Tap the road, the sky or the person", and
+    VoiceOver has the three as the picture's actions. The dotted mark ahead of his foot is gone (the Steps page says where the day is heading). The classic Home, and
+    with it the public build, keeps its words and buttons;
+  - the sun, the clouds, the rain and the moon are painted again, in every build (D-UI-32; Roger: "这个画的风格有点突兀"): soft washes in the bay's own colours, no ink
+    line and no rays, by our own code (`tools/watercolor-art/build_sky_pieces.py`); a rain cloud is a piece of its own;
   - the page that explains the method opens in the same words (the hill is your recovery, the sky your energy, the person you), and
     says when a strained morning draws you old;
-  - the moving widget (Internal and Beta) says something and answers. Along its top stands one line: until 11:00 last night's
-    hours ("Slept 5h 50m, so you look old"), then the day's sentence, the same as on Home. A touch on the person or on the line
-    puts the person's number beside their usual there ("Slept 5h 50m, usually 7h 36m"; on an easy day after a hard week "Your
-    body needs more rest", never a per cent), and names the sky ("Medium energy") and the hill ("7-night recovery: low") for ten
-    seconds; the next touch opens the app on what the line was about. He walks through the day and rests at night, near bedtime
-    and on a morning of very low recovery, where he used to walk a moment and then sit; he rests until 04:00 now, not until
-    midnight. "Tap for more" goes after three answered touches. Every still of him is a frame of his clip in the same picture.
-    The tester's line, the stopwatch and the previews are in the Internal build alone. `LONGROAD_STILL_WIDGET`, set nowhere,
-    builds a widget that does not move;
+  - somebody lives in the moving widget (Internal and Beta; D-UI-31; Roger, 26 December: "完全就是个画面。我想要用户觉得就是养了一个桌面宠物"): a picture
+    without a word, the coast behind a larger person (0.6 of the height), and a day of his own. He walks, stops and looks, stretches, sits down from 20:00, sleeps from
+    bedtime to the morning, and does something else about every quarter of an hour. A touch on him gets three pencil strokes at once and, at the next join of
+    his walk, an answer; touches in a row get other ones; a touch beside him opens the app. VoiceOver keeps the words. Nothing waits for the app, and a new timeline goes on
+    with the very picture on the screen ([handoffs/living-widget.md](docs/handoffs/living-widget.md)). The fonts are 10.51 MB in 154 files (20.13 in 415). The Internal
+    build has a second one to touch, "Longroad — touch test (MVP)", in the place of the motion test and the words test. `LONGROAD_STILL_WIDGET`, set nowhere, builds a widget that does not
+    move. The public build's painted widget is unchanged but for its sky;
   - the texts for the launch: a shot list for the videos, posts, a public-test plan, and the store, support and tester pages in
     the new words ([docs/release/launch-kit.md](docs/release/launch-kit.md));
   - what four independent reviews found on 25 December, mended (the plan's 3.14). A night is "last night" for twenty hours after it ended; after
@@ -151,8 +152,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       keeps to version 1. No stored byte of an old answer moves.
     - The backfill's record of a resource carries how many nights counted (`BackfillResourceProgress.scored`, no version of its own; optional, not
       encoded when nil), so that an empty first reading is asked again and a full one is not.
-    - `widget.tap` in the App Group (no version of its own): a touch on the moving widget, its size, its time and how many were answered;
-      Internal and Beta only, not in a backup, removed by "Delete all data".
+    - `widget.tap` in the App Group (no version of its own): the last touch on the moving widget, by its kind and size, with its time and its count in a row; and
+      `drawn-figure-life.<kind>.<size>.json` in the App Group's Caches: which clip the widget gave the system when, and how old he looks. Internal and Beta only,
+      not in a backup, removed by "Delete all data".
     - SceneRendering 3.38.0 → 3.41.0 (`5f760d31`; 3.39.0 and 3.40.0 are the lines above): the ground's line, wash and shadow in every picture with a ground; the sky's piece nearer the middle on Recover's
       hill on the medium widget and the tour's example. No pose, place or size of the figure moves, but for the flat Lock Screen
       widget, where his ground is up to 3.1 pt lower. No stored byte and no replay number moves.
@@ -160,6 +162,9 @@ Waits for a green Mac round and Roger's approval. Details: [docs/progress.md](do
       on the pages behind it the coast stands where the sky's wash, the hill and the pencil line stood, on the same ground line; the pictures
       at the top of the pages are new, 196 pt high; the drawn walks and runs show 30 drawings a second. Release's poses are the same bit for
       bit. No stored byte and no replay number moves.
+    - SceneRendering 3.42.0 → 3.46.0: 3.43.0 the widget's words on the coast (gone again with 3.46.0); 3.44.0 (`claude/quiet-home`) the scene Home's composition, a larger person on
+      a lower road, and the ink of its two marks; 3.45.0 (`claude/soft-sky`) the pieces of the sky and the light round them, in every picture with a sky; 3.46.0
+      (`claude/living-widget`) the moving widget's own picture, its road and the three strokes. The paragraphs are in `SceneRendering.swift`. No stored byte and no replay number moves.
 - One Hillside Walker on the test builds' Home Screen, the one that moves (18 December 2026; Roger, asked which of the two
   widgets left is the finished one: "只留会动的"). Internal and Beta only; Release is as it was (the painted scene's Hillside
   Walker in all five sizes, no drawn widget):
