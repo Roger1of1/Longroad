@@ -1,5 +1,4 @@
 import Foundation
-import SceneEngine
 
 /// The coast's table (25 December 2026; `coast.json`, tools/coast/bake.py, format `longroad-coast` version 1): the four layers he
 /// walks along on the scene Home, in units, and the files that hold them in every light; and the Recovery page's one road (`Scale`).
@@ -42,8 +41,9 @@ struct SceneCoastTable: Sendable, Equatable {
         let deep: [UInt32]
     }
 
-    /// The Recovery page's picture: one road from a good recovery on the left to a very low one on the right, and where today's
-    /// person stands on it, for each tier, in points from its top left corner.
+    /// The Recovery page's picture: one road from a good recovery on the left to a very low one on the right (`SceneCoastRoad`), its size
+    /// in points. Where today's person stands on it is the page's (`RecoveryScale`, whose road is the baked one; the table's `stand` says
+    /// where for whoever reads it).
     struct Scale: Sendable, Equatable {
         struct Light: Sendable, Equatable {
             let picture: Picture
@@ -53,7 +53,6 @@ struct SceneCoastTable: Sendable, Equatable {
 
         let width: Double
         let height: Double
-        let stands: [SlopeTier: CGPoint]
         let day: Light
         let night: Light
     }
@@ -138,21 +137,11 @@ struct SceneCoastTable: Sendable, Equatable {
         guard raw.size.count == 2, raw.size.allSatisfy({ $0.isFinite && $0 > 0 }), let day = raw.lights["day"],
               let night = raw.lights["night"]
         else { throw ReadError.notTheTable("the scale") }
-        let names: [(name: String, tier: SlopeTier)] = [
-            ("go", .go), ("steady", .steady), ("care", .care), ("recover", .recover),
-        ]
-        var stands: [SlopeTier: CGPoint] = [:]
-        for (name, tier) in names {
-            guard let place = raw.stand[name], place.count == 2, place.allSatisfy(\.isFinite) else {
-                throw ReadError.notTheTable("where the scale's person stands for \(name)")
-            }
-            stands[tier] = CGPoint(x: place[0], y: place[1])
-        }
         let light: (Raw.Light) throws -> Scale.Light = { given in
             guard let air = given.air.flatMap(hex) else { throw ReadError.notTheTable("the scale's air") }
             return Scale.Light(picture: try picture(given), air: air)
         }
-        return Scale(width: raw.size[0], height: raw.size[1], stands: stands, day: try light(day), night: try light(night))
+        return Scale(width: raw.size[0], height: raw.size[1], day: try light(day), night: try light(night))
     }
 
     private static func picture(_ raw: Raw.Light) throws -> Picture {
@@ -195,7 +184,6 @@ struct SceneCoastTable: Sendable, Equatable {
 
         struct Scale: Decodable {
             let size: [Double]
-            let stand: [String: [Double]]
             let lights: [String: Light]
         }
 

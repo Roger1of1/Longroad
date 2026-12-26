@@ -27,11 +27,13 @@ rest moves with it, slower the farther off it is. Release, the classic Home, the
 - Done: 3. The road's distance (`SceneFramePlayhead.travelled`; each picture's own `SceneFigurePlayer`), the pure table and layout
   (`SceneCoastTable`, `SceneCoastLayout`, `SceneCoastLight`), the pictures (`SceneCoast`), the views (`WatercolorCoast`) with day,
   evening, night, and the pale road and sky, on the scene Home (`HomeCoast`, `SceneHomePicture`) and at the top of the pages; the
-  words' inks (`SceneInkTable.Picture`, `SceneInk(… on:)`). SceneRendering 3.42.0.
+  Recovery page's road as a picture (`SceneCoastRoad`); the words' inks (`SceneInkTable.Picture`, `SceneInk(… on:)`).
+  SceneRendering 3.42.0.
 - Done: 4. `tools/coast/probe.py look --out DIR [SHEET ...]` draws what the app draws, at the places the app's own Swift gives
   (`tools/figure-rig/app-probe/run.sh export-coast`): the sheets `slopes`, `lights`, `phones`, `unknown`, `poses`, `feet` (close round
-  his shoes) and `headers` (the pages' tops). `tools/coast/ink.py` finds words that do not hold 4.5:1.
-- Next: the Recovery page's road as a view, the probe's check of joins and corners.
+  his shoes) and `headers` (the pages' tops). `probe.py check` finds bare corners and visible joins, `tools/coast/ink.py` words that do
+  not hold 4.5:1.
+- Next: nothing in this lane but what the lead's join and the Mac's pictures show.
 - Open: the image tool's name and terms, and how the dunes, the path and the grass were made (`tools/coast/source/PROVENANCE.md`);
   the points for the Mac and the phone below.
 
@@ -54,6 +56,10 @@ A page's header is a `SceneView` in one of the close-up compositions; these envi
   picture's edges, he is not.
 - **The words on a header** need `SceneInk(… on: .coastCloseUp)` where the header is drawn on the coast, and nothing where it is not:
   over the coast the painted sky's inks fall to 1.1:1 at nightfall.
+- **The Recovery card's road**: `SceneCoastRoad(HomeCoast.coast, isDark: colorScheme == .dark)`, a view that fills the frame it is
+  given (made for 298 x 104 pt) and is nil without a coast. Decorative; who stands on it, the words and VoiceOver's sentence are the
+  card's. `air` is the colour at its top, for what stands over it. The baked road is `RecoveryScale.bends` with its `rounding`:
+  `SCALE_ROAD` and `SCALE_SMOOTH` in `tools/coast/bake.py`; change both together.
 
 ### For the lane of the widget
 
@@ -165,15 +171,20 @@ Every walk holds the plan's 1 pt; the child's run and some drawings of the stops
 | check | result |
 | --- | --- |
 | `tools/coast/bake.py check` (libwebp 1.6.0) | clean: 28 pictures, 3.30 MB, as their sources |
-| `tools/coast/tests/test_bake.py` | 18 tests, OK |
+| `tools/coast/tests/test_bake.py`, `test_ink.py` | 18 and 7 tests, OK |
 | `tools/coast/ink.py` | every word holds 4.5:1, every dash 3:1 (the table above) |
-| `tools/coast/tests/test_ink.py` | 7 tests, OK |
+| `tools/coast/probe.py check` | 163 pictures, each with a layer's join in its middle: nothing behind the coast shows anywhere, and no join changes more than 0.77 times what the art does elsewhere |
+| `tools/watercolor-art/check_scene_ink.py` (the painted sky and hill) | every word holds, as before |
 | `tools/drawn-home/pack.py check` | 28 clips checked, 29.57 MB |
 | `tools/drawn-home/tests/test_pack.py`, `test_road.py` | 31 and 8 tests, OK |
 | `tools/linux-check/run.sh --filter "SceneInkTable\|SceneCoastLayout\|SceneDaylight\|CloseUpLayout\|SceneFrame\|SceneRoad"` | 67 tests passed |
 | `tools/linux-check/run.sh --filter BuildVariantGuardTests` | 20 tests passed |
 
 ## For the Mac round and the phone
+
+The Mac's own tests cover what Linux cannot: `SceneCoastTests` decodes every picture and draws four coasts in SwiftUI, whose colours must
+be the probe's (within 12 of 255) at five to seven places each; `BuildVariantGuardTests` and `tools/check-release-harness.sh` hold that
+no `coast*` file is in Release.
 
 Look at, on the Mac's screenshots:
 

@@ -3,13 +3,17 @@
 docs/plans/2026-12-25-coast-and-pages.md, section 3.6).
 
     python3 tools/coast/probe.py look --out DIR [SHEET ...]    # draws the sheets (all of them, or those named)
+    python3 tools/coast/probe.py check                         # finds bare corners and visible joins; fails when there are any
 
 What stands where comes from the app's own Swift: `tools/figure-rig/app-probe/run.sh export-coast` links SceneRendering's layout,
 light and player and gives, for a list of cases (`sheets()` below), each layer's place, the sky's pieces, the pool under him, and tick by
 tick which drawings show and how far the road has gone back. This file lays the art the app ships (`App/Coast`, `App/DrawnHome`) by those
 numbers, layer over layer as `WatercolorCoast` and `WatercolorFigureLayer` do, three pixels to a point: the bay, the night falling over it
 and the twilight's glow; the sky's piece; the dunes and the path; the pool and him; the grass. The words, the foot and the buttons are not
-drawn (tools/watercolor-art/check_scene_ink.py measures the words).
+drawn (tools/coast/ink.py measures the words over the coast; `check` holds its copy of the places to the app's).
+
+`check` lays the coast alone, on every phone, road and page's top, with the road where each layer's own join stands in the middle of the
+picture: nothing may show behind the layers, and no join may show as a line.
 
 A composition the tree does not have (the pages' headers, until their lane is merged) is left out. Python with numpy and Pillow; the
 Swift toolchain of tools/linux-check/setup-swift.sh. `FIGURE_PROBE_DIR` as in run.sh.
@@ -383,6 +387,76 @@ def cmd_look(args) -> int:
     return 0
 
 
+def checked() -> list[dict]:
+    """The pictures `check` lays: the scene Home on every phone and the top of every page, on the four roads, and a road not known."""
+    phones = {"320 x 568": ([320, 568], 0)} | PHONES
+    home = [case(f"{name}, {road}", slope, size=size, bottomInset=inset, age="none")
+            for name, (size, inset) in phones.items() for slope, road in SLOPES.items()]
+    tops = [header(f"{composition}, {road}", composition, slope=slope, tower=0.87, age="none")
+            for composition in ("closeRoad", "closeChild", "closeMiddle", "closeOld", "closeSeated", "closeSky")
+            for slope, road in SLOPES.items()]
+    return home + tops + [case("the road unknown", size=[402, 874], bottomInset=34, knowsRoad=False, age="none")]
+
+
+def with_joins(one: dict, picture: dict) -> list[dict]:
+    """`one` once for each of its layers, the road gone back until the layer's first join stands in the middle of the picture."""
+    cases = []
+    for name, layer in table()["layers"].items():
+        place = picture["rows"][name]
+        if place["isInSight"]:
+            ahead = picture["ticks"][0]["corners"][name][0] + place["length"] - picture["size"][0] / 2
+            cases.append(one | {"name": f"{one['name']}, {name}", "gone": ahead % place["period"] / layer["speed"]})
+    return cases
+
+
+def behind(coast: Coast) -> float:
+    """The greatest share of what lies behind the picture that shows anywhere in it."""
+    lights, rows, shows = coast.given["lights"], coast.given["rows"], np.ones(coast.size[::-1], np.float32)
+    for name in ("bay", "dunes", "path", "bank"):
+        if rows[name]["isInSight"]:
+            layer = coast.layer(name, lights["bay" if name == "bay" else "strips"][0], coast.given["ticks"][0])
+            shows *= 1 - np.asarray(layer.getchannel("A"), np.float32) / 255
+    return float(shows.max())
+
+
+def join(coast: Coast, name: str) -> float:
+    """How a layer changes across the join in the middle of the picture: the greatest change from one column to the next within a point of
+    it, as a share of the greatest anywhere else in the picture."""
+    layer = coast.layer(name, coast.given["lights"]["bay" if name == "bay" else "strips"][0], coast.given["ticks"][0])
+    change = np.abs(np.diff(np.asarray(layer.convert("RGBa"), np.float32), axis=1)).mean((0, 2))
+    near = np.abs(np.arange(len(change)) - coast.size[0] / 2) <= K
+    return float(change[near].max() / max(change[~near].max(), 0.01))         # a layer may show at the picture's foot alone
+
+
+def cmd_check(args) -> int:
+    import ink                                           # it reads this file, so it cannot stand at the top
+    faults, most = [], {"behind": (0.0, ""), "join": (0.0, "")}
+    with tempfile.TemporaryDirectory() as scratch:
+        asked = checked()
+        given = exported(asked, Path(scratch))
+        moved = exported([moved for one in asked for moved in with_joins(one, given[one["name"]])], Path(scratch))
+    for one in asked:
+        picture = given[one["name"]]
+        layout = ink.scene_picture.Layout(one["size"], "appScreen", ink.scene_picture.SLOPE_DEGREES[one["slope"]], (0, 0, 0, 0),
+                                          composition=one.get("composition", "fullScreen"), bottom_inset=one["bottomInset"])
+        top, twilight = ink.laid(layout)
+        ours = [top, *(twilight[key] for key in ("horizon", "rose", "violet", "nightTo"))]
+        theirs = [picture["rows"]["bay"]["top"], *(picture["twilight"][key] for key in ("horizon", "rose", "violet", "nightTo"))]
+        if not np.allclose(ours, theirs, rtol=0, atol=1e-3):
+            faults.append(f"{one['name']}: ink.py has the bay's top and its light at {ours}, the app at {theirs}")
+    for name, picture in moved.items():
+        coast = Coast(picture)
+        for key, found, limit in (("behind", behind(coast), 0.01), ("join", join(coast, name.rsplit(", ", 1)[1]), 1.0)):
+            most[key] = max(most[key], (found, name))
+            if found > limit:
+                faults.append(f"{name}: " + (f"{found:.0%} of what lies behind it shows" if key == "behind"
+                                             else f"the join changes {found:.2f} times what the art does elsewhere"))
+    print("\n".join([*faults, f"probe: {len(moved)} pictures of the coast, {len(faults)} faults; at most {most['behind'][0]:.1%} of what "
+                     f"lies behind shows ({most['behind'][1]}), and a join changes at most {most['join'][0]:.2f} times what the art does "
+                     f"elsewhere ({most['join'][1]})"]))
+    return 1 if faults else 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -391,6 +465,7 @@ def main(argv: list[str]) -> int:
     look.add_argument("--out", type=Path, required=True)
     look.add_argument("--scale", type=float, help="how much of the three pixels a point is kept")
     look.set_defaults(run=cmd_look)
+    commands.add_parser("check", help="find bare corners and visible joins").set_defaults(run=cmd_check)
     args = parser.parse_args(argv)
     return args.run(args)
 
