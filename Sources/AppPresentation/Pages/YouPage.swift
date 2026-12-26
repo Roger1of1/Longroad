@@ -52,6 +52,36 @@ public enum YouPage {
             return nil
         }
     }
+
+    // MARK: Its card in Details
+
+    /// What stands under last night's hours on their card, in a few words: the hours beside the usual on a day that is about them and on an
+    /// ordinary one, else what the headline begins with ("You went to bed late"). The card says neither "old" nor "kid": his head shows it.
+    /// Nil: nothing to say (no usual to compare with, before the morning's record).
+    public static func cardLine(person: FigureAgeReadout.State, sleep: SleepAgainstUsual?) -> CatalogLine? {
+        guard case .reading(let today) = person else { return sleep.map(besideTheUsual) }
+        let isOld: Bool = today.level == .old
+        switch today.shownReason {
+        case .sleepLength: return CatalogLine(isOld ? "detail.figureAge.compare.less" : "detail.figureAge.compare.more")
+        case .nightHeart: return CatalogLine(isOld ? "home.notebook.night.restedPoorly" : "home.notebook.night.restedWell")
+        case .movement: return CatalogLine(isOld ? "home.notebook.night.movedLess" : "home.notebook.night.movedMore")
+        case .lateBedtime: return CatalogLine("home.notebook.night.lateToBed")
+        case .strain: return CatalogLine("home.notebook.night.hardNights")
+        case .unwell: return CatalogLine("home.notebook.night.unwell")
+        case .travel: return CatalogLine("detail.slope.answer.travel")
+        case .usual:
+            switch today.level {
+            case .child: return CatalogLine("home.notebook.night.better")
+            case .middle: return sleep.map(besideTheUsual) ?? CatalogLine("detail.figureAge.compare.about")
+            case .old: return CatalogLine("home.notebook.night.worse")
+            }
+        }
+    }
+
+    private static func besideTheUsual(_ sleep: SleepAgainstUsual) -> CatalogLine {
+        if sleep.isAsUsual { return CatalogLine("detail.figureAge.compare.about") }
+        return CatalogLine(sleep.difference < 0 ? "detail.figureAge.compare.less" : "detail.figureAge.compare.more")
+    }
 }
 
 /// When the person went to bed last night beside when they usually do: the two clocks behind "You went to bed late". Both or neither, and

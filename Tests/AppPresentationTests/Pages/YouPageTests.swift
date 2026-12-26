@@ -26,11 +26,14 @@ struct YouPageTests {
         let level: FigureAgeLevel
         let reason: DailyFigureAge.Reason
         let words: PageWords
+        /// The line under last night's hours on their card in Details.
+        let card: String
 
-        init(_ level: FigureAgeLevel, _ reason: DailyFigureAge.Reason, _ headline: String, _ line: String?, _ advice: String) {
+        init(_ level: FigureAgeLevel, _ reason: DailyFigureAge.Reason, _ headline: String, _ line: String?, _ advice: String, card: String) {
             self.level = level
             self.reason = reason
             words = PageWords(headline, line, advice)
+            self.card = card
         }
 
         var testDescription: String { "\(level), \(reason)" }
@@ -40,30 +43,48 @@ struct YouPageTests {
     private static let good = "A good day for a hard workout or a big task."
 
     static let days: [Day] = [
-        Day(.old, .sleepLength, "You slept less. You may feel old today", "5 h 50 asleep, usually 7 h 36", earlier),
+        Day(.old, .sleepLength, "You slept less. You may feel old today", "5 h 50 asleep, usually 7 h 36", earlier, card: "Less than usual"),
         Day(
             .old, .nightHeart, "You rested poorly. You may feel old today",
-            "Your heart rested less than usual last night. Stress or a late meal can do that.", "Take it easy today. Eat early and wind down tonight."
+            "Your heart rested less than usual last night. Stress or a late meal can do that.", "Take it easy today. Eat early and wind down tonight.",
+            card: "You rested poorly"
         ),
-        Day(.old, .lateBedtime, "You went to bed late. You may feel old today", "In bed at 1:40 AM, usually 11:30 PM", earlier),
+        Day(
+            .old, .lateBedtime, "You went to bed late. You may feel old today", "In bed at 1:40 AM, usually 11:30 PM", earlier,
+            card: "You went to bed late"
+        ),
         Day(
             .old, .movement, "You moved less yesterday. You may feel old today", "4,210 steps yesterday, usually 7,900",
-            "Take an easy walk today."
+            "Take an easy walk today.", card: "You moved less yesterday"
         ),
-        Day(.old, .usual, "A bit worse than usual. You may feel old today", "Your heart, sleep and steps taken together", earlier),
+        Day(
+            .old, .usual, "A bit worse than usual. You may feel old today", "Your heart, sleep and steps taken together", earlier,
+            card: "A bit worse than usual"
+        ),
         Day(
             .old, .strain, "A few hard nights. You may feel old today", "You can feel a hard night for up to a week",
-            "Take it easy today, and go to bed earlier tonight."
+            "Take it easy today, and go to bed earlier tonight.", card: "A few hard nights"
         ),
         Day(
-            .old, .unwell, "You said you're not feeling well. Rest today", nil, "When you feel better, say so in “How do you feel?”."
+            .old, .unwell, "You said you're not feeling well. Rest today", nil, "When you feel better, say so in “How do you feel?”.",
+            card: "You said you're not feeling well"
         ),
-        Day(.child, .sleepLength, "You slept longer. You may feel like a kid today", "8 h 20 asleep, usually 7 h 36", good),
-        Day(.child, .nightHeart, "You rested well. You may feel like a kid today", "Your heart was calmer than usual while you slept", good),
-        Day(.child, .movement, "You moved more yesterday. You may feel like a kid today", "11,340 steps yesterday, usually 7,900", good),
-        Day(.child, .usual, "A bit better than usual. You may feel like a kid today", "Your heart, sleep and steps taken together", good),
+        Day(.child, .sleepLength, "You slept longer. You may feel like a kid today", "8 h 20 asleep, usually 7 h 36", good, card: "More than usual"),
         Day(
-            .middle, .travel, "You changed time zones. You look as usual for now", nil, "Nothing to do. It takes a week at most."
+            .child, .nightHeart, "You rested well. You may feel like a kid today", "Your heart was calmer than usual while you slept", good,
+            card: "You rested well"
+        ),
+        Day(
+            .child, .movement, "You moved more yesterday. You may feel like a kid today", "11,340 steps yesterday, usually 7,900", good,
+            card: "You moved more yesterday"
+        ),
+        Day(
+            .child, .usual, "A bit better than usual. You may feel like a kid today", "Your heart, sleep and steps taken together", good,
+            card: "A bit better than usual"
+        ),
+        Day(
+            .middle, .travel, "You changed time zones. You look as usual for now", nil, "Nothing to do. It takes a week at most.",
+            card: "You changed time zones"
         ),
     ]
 
@@ -72,6 +93,35 @@ struct YouPageTests {
         let answer: PageAnswer = Self.answer(day.level, day.reason, short: day.level == .old)
         #expect(PageWords(answer, .english) == day.words)
         #expect(PageWords.isWholeInChinese(answer))
+    }
+
+    /// The headline is the reason and then the look (`SceneAnswer.you`); the card's name says "Last night" and his head shows the look, so the
+    /// reason is what is left to say, in the same words.
+    @Test("The card in Details: the hours beside the usual on a day about them, else the reason the headline begins with", arguments: days)
+    func card(_ day: Day) throws {
+        let sleep: SleepAgainstUsual? = SleepAgainstUsual.make(sleptHours: 7.5, usualHours: 7.6)
+        let person: FigureAgeReadout.State = .reading(FigureAgeReadout(level: day.level, reason: day.reason))
+        let line: CatalogLine = try #require(YouPage.cardLine(person: person, sleep: sleep))
+        let headline: CatalogLine = Self.answer(day.level, day.reason, short: day.level == .old).headline
+        #expect(CatalogText.shared.words(line, .english) == day.card)
+        guard day.reason != .sleepLength else { return }
+        #expect(CatalogText.shared.words(headline, .english).hasPrefix(day.card))
+        // The Chinese headline names the night first ("昨晚歇得好"); on the card its name has.
+        let chinese: String = CatalogText.shared.words(line, .chinese)
+        #expect(CatalogText.shared.words(headline, .chinese).contains(chinese), "\(chinese)")
+    }
+
+    @Test("The card on an ordinary day, and before the morning's record: the hours beside the usual, as far as both are known")
+    func cardOfHours() {
+        func words(_ person: FigureAgeReadout.State, _ slept: Double?) -> String? {
+            YouPage.cardLine(person: person, sleep: SleepAgainstUsual.make(sleptHours: slept, usualHours: 7.6))
+                .map { CatalogText.shared.words($0, .english) }
+        }
+        let ordinary: FigureAgeReadout.State = .reading(FigureAgeReadout(level: .middle, reason: .usual))
+        for person in [ordinary, .waiting] {
+            #expect(words(person, 7.5) == "About as usual" && words(person, 6.9) == "Less than usual" && words(person, 8.4) == "More than usual")
+        }
+        #expect(words(ordinary, nil) == "About as usual" && words(.waiting, nil) == nil)
     }
 
     @Test("An ordinary day: \"as usual\" is said of a night that was, and of no other")

@@ -534,9 +534,9 @@ public final class HomeReadoutsModel {
         admitsReadouts ? week : nil
     }
 
-    /// The figure's last seven days for the Notebook hub's "You, today" card: the missing records of the last seven settled cycles
-    /// are recorded first, as the "You today" page does (`loadDetail(.figureAge)`). Read when the hub opens; nothing while readouts
-    /// are not admitted or body age is off, and nothing is written back from a read whose task was cancelled or that came back locked.
+    /// The person's last seven days for the heads of the hub's "Last 7 days": the missing records of the last seven settled cycles are
+    /// recorded first, as the "You today" page does (`loadDetail(.figureAge)`). Read with the ledger; nothing while readouts are not
+    /// admitted or body age is off, and nothing is written back from a read whose task was cancelled or that came back locked.
     public func loadFigureWeek() async {
         guard admitsReadouts else {
             clear()

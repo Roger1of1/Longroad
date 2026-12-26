@@ -232,8 +232,7 @@ private struct SlopeEntry: View {
 
     /// Why the slope is not assessed today, when that is the reason (the other waits say it in the sentence).
     private static func waitContext(_ wait: SlopeReadout.Wait) -> Text? {
-        guard wait.kind == .noReading, case .notAssessed(let reason) = wait else { return nil }
-        return Text(ReadoutText.hazeReason(reason))
+        ReadoutText.slopeWaitReason(wait).map { reason in Text(reason) }
     }
 
     /// 「46 ms」；还没有 7 夜均值：「—」。

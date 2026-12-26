@@ -115,6 +115,24 @@ struct RecoveryPageTests {
         #expect(PageWords.isWholeInChinese(answer))
     }
 
+    /// Details' card and the page judge the week once: the card says what the page's line begins with, and nothing where the page says why the
+    /// week does not show it.
+    @Test("Its card in Details says the same in a few words", arguments: weeks, CatalogText.Language.allCases)
+    func card(week: (tier: StatusTier, bandPosition: Double, percent: Int?, line: String), language: CatalogText.Language) throws {
+        guard case .reading(let reading) = Self.slope(week.tier, bandPosition: week.bandPosition) else {
+            Issue.record("a report with a reading")
+            return
+        }
+        let card: String? = RecoveryPage.cardLine(reading, percent: week.percent).map { CatalogText.shared.words($0, language) }
+        let page: PageAnswer = RecoveryPage.answer(slope: .reading(reading), percent: week.percent, call: .open)
+        let pageLine: CatalogLine = try #require(page.line)
+        #expect((card == nil) == !week.line.hasSuffix("usual over the last 7 nights"))
+        guard let card else { return }
+        // Chinese puts the nights first, so the card's few words end the sentence there.
+        let words: String = CatalogText.shared.words(pageLine, language)
+        #expect(language == .english ? words.hasPrefix(card) : words.hasSuffix(card), "\(card) / \(words)")
+    }
+
     // MARK: No reading
 
     struct Missing: Sendable, CustomTestStringConvertible {

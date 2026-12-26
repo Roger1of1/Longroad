@@ -14,7 +14,6 @@ struct NotebookMotionTests {
         ("Ink.marks", NotebookMotion.Ink.marks), ("Ink.noteWords", NotebookMotion.Ink.noteWords),
         ("Ink.noteArrow", NotebookMotion.Ink.noteArrow), ("Ink.mark", NotebookMotion.Ink.mark),
         ("Ink.ring", NotebookMotion.Ink.ring), ("Ink.wash", NotebookMotion.Ink.wash),
-        ("Number.settle", NotebookMotion.Number.settle), ("Number.change", NotebookMotion.Number.change),
         ("Paper.fold", NotebookMotion.Paper.fold), ("Stamp.press", NotebookMotion.Stamp.press),
         ("Opening.bloom", NotebookMotion.Opening.bloom), ("Reduced.fade", NotebookMotion.Reduced.fade),
         ("Answer.words", NotebookMotion.Answer.words),
@@ -43,16 +42,12 @@ struct NotebookMotionTests {
         }
     }
 
-    @Test("The two ease-outs against values worked out independently (curves.py of 10 November 2026); the linear curve is the identity")
+    @Test("The ease-out against values worked out independently (curves.py of 10 November 2026); the linear curve is the identity")
     func curveValues() {
         let easeOut = MotionCurve.easeOut(1)
-        let strong = MotionCurve.strongEaseOut(1)
-        let expected: [(at: Double, easeOut: Double, strong: Double)] = [
-            (0.1, 0.2705, 0.4944), (0.25, 0.5943, 0.8256), (1.0 / 3, 0.7174, 0.9029), (0.5, 0.8729, 0.9718), (0.75, 0.9756, 0.9977),
-        ]
+        let expected: [(at: Double, easeOut: Double)] = [(0.1, 0.2705), (0.25, 0.5943), (1.0 / 3, 0.7174), (0.5, 0.8729), (0.75, 0.9756)]
         for row in expected {
             #expect(abs(easeOut.value(at: row.at) - row.easeOut) < 0.0002, "easeOut at \(row.at)")
-            #expect(abs(strong.value(at: row.at) - row.strong) < 0.0002, "strongEaseOut at \(row.at)")
         }
         let linear = MotionCurve.linear(2)
         for step in 0...20 {
@@ -64,14 +59,12 @@ struct NotebookMotionTests {
         #expect(MotionCurve.easeOut(0.7) == NotebookMotion.Ink.stroke)
     }
 
-    @Test("An ease-out is ahead of an even pace all the way; the strong one is most of the way in the first third")
+    @Test("An ease-out is ahead of an even pace all the way")
     func easeOutLeads() {
         for step in 1..<20 {
             let fraction: Double = Double(step) / 20
             #expect(MotionCurve.easeOut(1).value(at: fraction) > fraction)
-            #expect(MotionCurve.strongEaseOut(1).value(at: fraction) > MotionCurve.easeOut(1).value(at: fraction))
         }
-        #expect(MotionCurve.strongEaseOut(1).value(at: 1.0 / 3) > 0.9)
     }
 
     @Test("The notebook's springs are critically damped: no overshoot, never past the end, at rest within a second")
@@ -134,20 +127,11 @@ struct NotebookMotionTests {
         #expect(arrow.end < 1.6, "a chart's ink is all there within about a second and a half")
         #expect(Ink.beat(.loneWords).delay == 0, "a note that follows no line starts at once")
         #expect(abs(Ink.beat(.loneArrow).end - (arrow.end - words.delay)) < 1e-9, "and takes as long as any note")
-        // A headline's pen marks wait for its number.
+        // The pen marks what is printed a moment after it is there.
         for beat in [Ink.Beat.ring, .underline] {
-            #expect(Ink.beat(beat).delay == NotebookMotion.Number.settle.duration)
+            #expect(Ink.beat(beat).delay == 0.45)
         }
-        #expect(Ink.beat(.secondUnderline).delay > Ink.beat(.underline).delay)
-        #expect(Ink.beat(.secondUnderline).delay < Ink.beat(.underline).end, "the second stroke starts before the first is done")
         #expect(Ink.Beat.allCases.allSatisfy { Ink.beat($0).end <= 1.6 })
-    }
-
-    @Test("Numbers: from 92 % over 0.45 s with a strong ease-out; a refresh is a 0.2 s cross-fade with a 4 pt slide")
-    func numberTokens() {
-        #expect(NotebookMotion.Number.startShare == 0.92)
-        #expect(NotebookMotion.Number.settle == MotionCurve.strongEaseOut(0.45))
-        #expect(NotebookMotion.Number.change.duration == 0.2 && NotebookMotion.Number.changeTravel == 4)
     }
 
     @Test("Paper: rows 35 ms apart with 6 pt of travel; four rows are at rest within a second; a long list waits no longer than the eighth row")

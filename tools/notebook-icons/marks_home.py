@@ -74,6 +74,19 @@ def road():
     return ps
 
 
+def steps():
+    """Two shoe prints, the left one ahead: a sole and its heel for each foot. Details' Steps card since 25 December 2026 (D-UI-28); no
+    mock-up holds it, so its origin is `notes`."""
+    ps = []
+    for side, (dx, dy), seed in ((1, (0.0, 0.0), 151), (-1, (32.0, 4.9), 153)):
+        P = lambda x, y: (dx + side*x, dy + y)
+        toe = [P(12.9, 15.7), P(13.7, 12.6), P(13.9, 9.4), P(12.6, 6.0), P(10.1, 4.8), P(7.5, 6.1), P(6.1, 9.6), P(6.5, 13.0), P(7.7, 16.4)]
+        ps.append(stroke(catmull(toe, 10) + line(P(7.7, 16.4), P(13.2, 15.6), 0.0, 8)[1:], w=2.1, seed=seed, press=0.2, step=0.6))
+        heel = [P(8.0, 19.1), P(8.5, 21.6), P(10.7, 22.8), P(12.6, 21.4), P(12.9, 18.4)]
+        ps.append(stroke(catmull(heel, 8) + line(P(12.9, 18.4), P(7.8, 19.2), 0.0, 8)[1:], w=2.0, seed=seed + 1, press=0.25, step=0.5))
+    return ps
+
+
 def book():
     ps = []
     ps.append(stroke(line((16.0, 9.6), (16.0, 26.0), 0.2), w=1.8, seed=71))
@@ -149,6 +162,7 @@ MARKS = [
     Mark('weather-cloudy', cloudy, *ICON, APP_WIDGET, 'home'),
     Mark('weather-rain', rain, *ICON, APP_WIDGET, 'home'),
     Mark('todays-road', road, *ICON, APP, 'home'),
+    Mark('steps', steps, *ICON, APP, 'notes'),
     Mark('focus', book, *ICON, APP, 'home'),
     Mark('check-in', checkin, *ICON, APP, 'home'),
     Mark('info', info, *ICON, APP, 'home'),

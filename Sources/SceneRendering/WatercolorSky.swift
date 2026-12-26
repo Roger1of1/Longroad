@@ -78,7 +78,25 @@ enum WatercolorSky {
     /// The pieces of `weather`'s sky at `place`: the weather place or its mirror image (`PlaceholderLayout.weatherPlace(side:)`),
     /// which is all the dissolve between the two (`WeatherPlaceDissolve`) draws.
     static func pieces(_ weather: Weather, in layout: PlaceholderLayout, at place: WeatherPlace) -> [SkyPiece] {
-        let size: CGFloat = layout.weatherSize
+        pieces(weather, size: layout.weatherSize, at: place)
+    }
+
+    /// `weather`'s sky fitted into `size` and centred, for a small still of its own (`SceneSkyStill`): the light is the sun, by night the
+    /// moon. The pieces keep the picture's proportions, and none is drawn larger than beside a sun that fills the still.
+    static func still(_ weather: Weather, isNight: Bool, in size: CGSize) -> [SkyPiece] {
+        let hidden: SkyPiece.Art = isNight ? .sun : .moon
+        let shown: [SkyPiece] = pieces(weather, size: 1, at: WeatherPlace(center: .zero, side: 1)).filter { piece in piece.art != hidden }
+        let paint: CGRect = shown.reduce(CGRect.null) { whole, piece in whole.union(piece.paintRect) }
+        let scale: CGFloat = min(size.width / max(paint.width, sunWidth), size.height / max(paint.height, sunWidth))
+        return shown.map { piece in
+            let center = CGPoint(
+                x: size.width / 2 + (piece.rect.midX - paint.midX) * scale, y: size.height / 2 + (piece.rect.midY - paint.midY) * scale
+            )
+            return SkyPiece(piece.art, width: piece.rect.width * scale, center: center)
+        }
+    }
+
+    private static func pieces(_ weather: Weather, size: CGFloat, at place: WeatherPlace) -> [SkyPiece] {
         let light: [SkyPiece] = [
             SkyPiece(.sun, width: size * sunWidth, center: place.center),
             SkyPiece(.moon, width: size * sunWidth, center: place.center),

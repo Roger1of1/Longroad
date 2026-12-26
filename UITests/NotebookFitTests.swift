@@ -23,8 +23,9 @@ import XCTest
 ///   16 pt from its edges: the 8b45bab5 round found that shadow, and the page groupings it widened, on every page.
 /// - **Sizes:** at 320 pt the smallest (xSmall), the default, xLarge, xxLarge, xxxLarge, AX1, AX3 and AX5 (`zoomedSizes`); at the
 ///   simulator's own width the smallest, the default, xxxLarge and AX5 (`nativeSizes`).
-/// - **Pages:** the hub's Today and Last 7 days tabs on the old-timer's day (all four rows of the ledger, the heads on the
-///   card), the "You today" page, Energy, Steps, Recovery, Body age, and Body age while it is early.
+/// - **Pages:** the hub's Today and Last 7 days tabs on the old-timer's day (all four rows of the ledger), the "You today" page,
+///   Energy, Steps, Recovery, Body age, and Body age while it is early; each page as it opens and then with "See the numbers" open,
+///   where its charts, rows and ranges are (D-UI-28, 25 December 2026).
 /// - **Languages:** English on every page; Chinese too on the two pages Roger named (the hub's tabs and "You today"), whose
 ///   weekday stamps and day letters are wider in Chinese. Roger's full check (`--full-audit`, `DV_FULL_AUDIT=1`) adds Chinese
 ///   on the other pages. About 108 launches in the main pass (72 at 320 pt, 36 at 402), about 170 in the full check; 36 on the
@@ -89,8 +90,8 @@ final class NotebookFitTests: XCTestCase {
 
     // MARK: - The pages
 
-    /// The hub's two tabs: Today (the cards, the heads on "You today"), then Last 7 days (the ledger: its columns, its rows'
-    /// names over the columns, or a list, by the width).
+    /// The hub's two tabs: Today (the cards), then Last 7 days (the ledger: its columns, its rows' names over the columns, or a list,
+    /// by the width).
     @MainActor
     func testNotebookTabsFit() {
         continueAfterFailure = true
@@ -112,7 +113,7 @@ final class NotebookFitTests: XCTestCase {
                             XCTFail("\(name): the Last 7 days tab did not open")
                         }
                     } else {
-                        XCTFail("\(name): the Notebook did not open on Today with the \"You today\" card")
+                        XCTFail("\(name): the Notebook did not open on Today with last night's card")
                     }
                     app.terminate()
                 }
@@ -120,7 +121,7 @@ final class NotebookFitTests: XCTestCase {
         }
     }
 
-    /// "You today": the last seven days' heads in one row while their columns hold them, else four over three.
+    /// "You today": the last seven nights, a bar each with the head of its morning.
     @MainActor
     func testYouTodayPageFits() {
         continueAfterFailure = true
@@ -136,7 +137,7 @@ final class NotebookFitTests: XCTestCase {
         }
     }
 
-    /// Energy, Steps and Recovery (the tier cells two by two, or one a line when two do not fit).
+    /// Energy (the rest of the day over its skies, in rows at the accessibility sizes), Steps and Recovery.
     @MainActor
     func testMetricPagesFit() {
         continueAfterFailure = true
@@ -197,7 +198,8 @@ final class NotebookFitTests: XCTestCase {
         return AppLaunch.launch(launched)
     }
 
-    /// One detail page: launched straight onto it, then checked from its top to its foot.
+    /// One detail page: launched straight onto it and checked from its top to its foot, where "See the numbers" stands; then that is opened
+    /// and what comes out of it is checked down to the new foot.
     @MainActor
     private func checkPage(
         _ scenario: LaunchScenario.Scenario, screen: String, anchor: String, page: String, language: String, size: Size,
@@ -210,6 +212,13 @@ final class NotebookFitTests: XCTestCase {
                 picture(app, page: pictureName, language: language, size: size)
             }
             check(app, sheet: AccessibilityID.Detail.sheet, page: page, name: name)
+            let numbers = AppLaunch.reveal(AccessibilityID.Detail.numbers, in: app)
+            if numbers.exists, numbers.isHittable {
+                numbers.tap()
+                check(app, sheet: AccessibilityID.Detail.sheet, page: "\(page), the numbers", name: name)
+            } else {
+                XCTFail("\(name): the \(page) page does not end with \"See the numbers\"")
+            }
         } else {
             XCTFail("\(name): the \(page) page did not open")
         }
