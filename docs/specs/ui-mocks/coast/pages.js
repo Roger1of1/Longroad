@@ -4,8 +4,8 @@
 const NOW = '10:30 AM';
 const GO = {
   hill: { say: { good: 'Your body is well rested', normal: 'Your body is rested as usual', low: 'Your body needs more rest', vlow: 'Your body needs a real rest' },
-    line: { good: 'Better rested than usual over the last 7 nights', normal: 'Rested about as usual over the last 7 nights', low: 'Less rested than usual over the last 7 nights', vlow: 'Much less rested than usual over the last 7 nights' },
-    todo: { good: 'A good day for a hard workout or a big task.', normal: 'A normal day. Do what you planned.', low: 'Take it easy today. Leave hard exercise for another day.', vlow: 'Rest today, and take it easy tomorrow.' },
+    line: { good: 'Last 7 nights', normal: 'Last 7 nights', low: 'Last 7 nights', vlow: 'Last 7 nights' },
+    todo: { good: 'A good day for a hard workout or a big task.', normal: 'A normal day. Do what you planned.', low: 'Take it easy today. Leave hard exercise for another day.', vlow: 'Rest today, and take it easy tomorrow.', off: 'But today may not be your best day, so take it easy.' },
     title: 'How rested your body is', is: 'The steeper the road, the more rest your body needs. Short nights, stress and hard exercise make it steeper.',
     how: 'Recovery is how well your body rests while you sleep. Through the night your watch measures the small changes in time between heartbeats (heart rate variability). A relaxed heart changes more. We compare your last 7 nights with your own past 4 weeks. The road only changes after a clear, lasting shift, so it won’t flip day to day. It isn’t a health check.',
     rows: ['Heart rate variability, last 7 nights', 'Your usual range', 'Against your 4-week average'], nights: 'Night by night', last: 'Last night', usual: 'Your usual' },
@@ -70,10 +70,12 @@ const SLOPES = ['good', 'normal', 'low', 'vlow'], SCALE = [298, 104, [[0, 62], [
 const bend = X => { const pts = SCALE[2], at = v => { v = Math.min(Math.max(v, 0), SCALE[0]); const i = Math.max(1, pts.findIndex(q => v <= q[0])), [a, ya] = pts[i - 1], [b, yb] = pts[i]; return ya + (yb - ya) * (v - a) / (b - a); }; let t = 0; for (let k = -10; k <= 10; k++) t += at(X + k); return t / 21; };
 function small(x, who, tall, px, py) { const [key, n] = BODY[who], k = CLIPS[key], s = tall / (k.oy + 6); x.drawImage(img[key], (n % k.cols) * k.w, Math.floor(n / k.cols) * k.h, k.w, k.h, px - k.ox * s, py - k.oy * s, k.w * s, k.h * s); }
 function sky0(x, w, h) { const air = x.createLinearGradient(0, 0, 0, h); air.addColorStop(0, '#e6edf3'); air.addColorStop(1, '#f6f2e6'); x.fillStyle = air; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; }
+// The same place behind the little pictures: the far shore and the sea, pale, without the lighthouse.
+function shore(x, w, h, at) { const i = img.bay, k = i.width / 2571, tall = 420 * k, wide = tall * w / h; x.globalAlpha = .8; x.drawImage(i, 330 * k, 723 * k * .86 - tall * at, wide, tall, 0, 0, w, h); x.globalAlpha = 1; }
 function paintTiles() {                      // painted once, in clear light
   const d = D(), who = WHO[d.cause];
   $$('#sheet canvas[data-road]').forEach(c => {
-    const [w, h] = SCALE, x = c.getContext('2d'); x.setTransform(3, 0, 0, 3, 0, 0); sky0(x, w, h);
+    const [w, h] = SCALE, x = c.getContext('2d'); x.setTransform(3, 0, 0, 3, 0, 0); sky0(x, w, h); shore(x, w, h, .64);
     const flat = document.createElement('canvas'); flat.width = w * 3; flat.height = 390; const f = flat.getContext('2d', { willReadFrequently: true }), l = near(0, 22, w / 2, 30, { w, h: 130, tower: 3 });
     const lay = draw => { f.setTransform(3, 0, 0, 3, 0, 0); f.clearRect(0, 0, w, 130); draw(); for (let X = 0; X < w * 3; X++) x.drawImage(flat, X, 0, 1, 390, X / 3, bend(X / 3) - 30, .4, 130); };
     lay(() => strip(f, l, 'path', 'clear', 60)); const px = (SLOPES.indexOf(d.tier) + .5) * w / 4; small(x, who, TINY[who], px, bend(px));
@@ -82,7 +84,7 @@ function paintTiles() {                      // painted once, in clear light
     lay(() => paintGrass(f, l, { sky: 'clear' }, 60));
   });
   $$('#sheet canvas[data-mini]').forEach(c => {   // Details: Home in miniature
-    const w = c.width / 3, h = c.height / 3, x = c.getContext('2d', { willReadFrequently: true }); x.setTransform(3, 0, 0, 3, 0, 0); sky0(x, w, h); const l = near(DEGS[d.tier], 21, w / 2, h * .74, { w, h, tower: 3 });
+    const w = c.width / 3, h = c.height / 3, x = c.getContext('2d', { willReadFrequently: true }); x.setTransform(3, 0, 0, 3, 0, 0); sky0(x, w, h); shore(x, w, h, .72); const l = near(DEGS[d.tier], 21, w / 2, h * .74, { w, h, tower: 3 });
     strip(x, l, 'path', 'clear', 60); small(x, who, TINY[who] * .84, ...l.stand); paintGrass(x, l, { sky: 'clear' }, 60);
   });
 }
@@ -104,15 +106,16 @@ const scale = d => `<div class="scale"><canvas data-road width="894" height="312
 const row = (name, value, usual) => `<div class="vs"><span>${name}</span><b>${value}${usual ? `<small>${GO.you.usually(usual)}</small>` : ''}</b></div>`;
 const hours = x => { const [a, b] = x.split('h '); return +a + (parseInt(b) || 0) / 60; }, count = x => +x.replace(',', ''), whole = x => x.replace(' ', '\u00a0');   // a length of time never breaks over two lines
 
+const off = d => d.cause === 'sleptLess' && (d.tier === 'good' || d.tier === 'normal');   // he looks old today for one short night, and the week says nothing of it: no page asks for a full day
 const PAGES = {
   hill(d) {
     const g = GO.hill, n = NIGHTS[d.tier], hi = Math.max(8, ...n) + 2, lo = Math.min(-8, ...n) - 2, y = v => 10 + (hi - v) / (hi - lo) * 82, x = i => 26 + i * 45, days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    const chart = `<div class="r sub">${g.nights}</div><svg viewBox="0 0 318 122" width="100%" role="img" aria-label="${g.nights}"><rect x="0" y="${y(6.5)}" width="318" height="${y(-6.5) - y(6.5)}" rx="4" fill="#dfe6f3"/><text x="312" y="${y(0) + 4.5}" text-anchor="end" font-size="13" fill="#4d5566">${g.usual}</text>
+    const chart = `<div class="r sub">${g.nights}<span class="key band"><i></i>${g.usual}</span></div><svg viewBox="0 0 318 122" width="100%" role="img" aria-label="${g.nights}"><rect x="0" y="${y(6.5)}" width="318" height="${y(-6.5) - y(6.5)}" rx="4" fill="#dfe6f3"/>
         <path d="M${n.map((v, i) => x(i) + ' ' + y(v)).join('L')}" fill="none" stroke="#34498a" stroke-width="2" stroke-linejoin="round" opacity=".45"/>${n.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="${i === 6 ? 5.2 : 3.8}" fill="#34498a"/>`).join('')}${days.map((k, i) => i === 6 ? `<text x="318" y="119" text-anchor="end" font-size="12.5" fill="#34498a">${g.last}</text>` : `<text x="${x(i)}" y="119" text-anchor="middle" font-size="12.5" fill="#4d5566">${k}</text>`).join('')}</svg>`;
-    return view(W.names.hill) + say(g.say[d.tier], g.line[d.tier]) + `<div class="in">${todo(g.todo[d.tier])}<div class="card"><div class="r">${g.title}</div>${scale(d)}</div>${is(g.is)}${fold(g.how, row(g.rows[0], HRV[d.tier][0]) + row(g.rows[1], '50 to 56 ms') + row(g.rows[2], HRV[d.tier][1]) + chart)}</div>`;
+    return view(W.names.hill) + say(g.say[d.tier], g.line[d.tier]) + `<div class="in">${todo(g.todo[off(d) ? 'off' : d.tier])}<div class="card"><div class="r">${g.title}</div>${scale(d)}</div>${is(g.is)}${fold(g.how, row(g.rows[0], HRV[d.tier][0]) + row(g.rows[1], '50 to 56 ms') + row(g.rows[2], HRV[d.tier][1]) + chart)}</div>`;
   },
   sky(d) {
-    const g = GO.sky, s = spans(d), next = s[1], key = d.level === 'high' ? 'high' : d.level === 'low' ? 'low' : next[0] === 'high' ? 'rises' : d.tier === 'low' || d.tier === 'vlow' ? 'easy' : 'drops';
+    const g = GO.sky, s = spans(d), next = s[1], key = d.level === 'high' ? 'high' : d.level === 'low' ? 'low' : next[0] === 'high' ? 'rises' : off(d) || d.tier === 'low' || d.tier === 'vlow' ? 'easy' : 'drops';
     const over = `<div class="day n${s.length}">${s.map(([k, t]) => `<span><small>${t}</small><b>${W.hub.energy[k]}</b></span>`).join('')}</div>`;
     return view(W.names.sky, over) + say(`${W.hub.energy[d.level]} now`) + `<div class="in">${todo(g.todo[key](d.until))}${is(g.is(whole(d.slept), whole(g.woke)))}${fold(g.how, row(g.rows[0], d.slept, W.hub.usual) + row(g.rows[1], g.woke))}</div>`;
   },

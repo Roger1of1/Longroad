@@ -871,6 +871,8 @@
 - **The rule.** On an ordinary day the scene Home is the date, one icon for Details, the picture, the grabber and one small notebook icon. Words stand there only where they ask for something (Health not asked for, readings that cannot be read, a trial that
   ends, a landing card) or tell of something the person started (a focus session).
 - **Where things went:** the day's sentence is the first line of Details; focus starts from a row at the end of Details' Today and from Shortcuts; Settings opens from Details' header. One touch on a face keeps the note and closes the sheet.
+- **As built** ([handoffs/quiet-home.md](../handoffs/quiet-home.md), SceneRendering 3.44.0): the grabber and the mark for a note stand on one line 28 pt over the home indicator; the person is 1.12 of what he was; Details' title is the day's
+  sentence and "Focus timer" the last row of its Today; one margin on every sheet Home opens. The classic Home (Release) is unchanged.
 - **What it replaces:** D-UI-29's rule for Home (its sentence, its Details and Settings buttons, its foot card with two buttons); D-UI-25's "a sentence on every day" for Home. The touches on the picture, the caption that tells of them and the first
   screen after install stay as D-UI-29 has them.
 
@@ -881,6 +883,10 @@
 - **The rule.** The Home Screen widget with the drawn person shows no word, no number and no button, in no state. He is larger (0.6 of the widget's height). He answers every touch with something he does, and does something else by himself every few minutes.
   VoiceOver keeps the words. The specification is the plan's [section 4](../plans/2026-12-26-picture-alone-and-living-widget.md).
 - **What stays:** what his age, his gait, the hill and the sky mean; no tired gesture on a fine day; no props, no umbrella; 30 pictures a second at most (the widget draws 10). New actions are shown to Roger as videos before they are merged.
+- **As built** ([handoffs/living-widget.md](../handoffs/living-widget.md), SceneRendering 3.46.0): with the finger three pencil strokes stand over his head; he answers at the next join of his walk, 0.6 s after the touch at the earliest, and
+  each touch within a minute of the last gets the next answer. A new part of his day every quarter of an hour, with up to two short scenes a minute; he sits from 20:00 and sleeps from his bedtime (or 23:00) to 6:00. A touch beside him opens the app.
+  What he does stands in one table, `tools/widget-bake/drawn-minutes/life.json`. **Built with the drawings Roger has seen;** forty-three new actions wait on `claude/living-actions-in` for his yes after their film. The ground behind him stands
+  still (D-UI-27's moving path is on Home); that it moves is proved and not built in ([handoffs/coast-widget.md](../handoffs/coast-widget.md)).
 - **What it replaces:** the line in the sky, "Tap for more" and the three words after a touch (D-UI-25, 3.8 and 3.13). The Lock Screen's widgets and the Live Activity keep their words; so does the public build's painted widget until that build has the drawn
   person.
 
@@ -889,6 +895,7 @@
 - **Roger, in the same message:** "我还不太喜欢就是这个手机界面里这个太阳和云朵的这个画，我觉得因为它这个画的风格有点突兀" (the painting of the sun and the clouds stands out).
 - **The rule.** No ink line, no strokes for rays: soft washes with the bay's own colours, a soft light round the sun and the moon. They stay the same signs at the same places and are told apart by shape and lightness. Painted by our own code: the AI-made bay
   (D-UI-27) stays the one exception. The specification is the plan's [section 3](../plans/2026-12-26-picture-alone-and-living-widget.md).
+- **As built** ([handoffs/soft-sky.md](../handoffs/soft-sky.md), SceneRendering 3.45.0): five pieces, sun, moon, cloud, rain cloud and rain, in every build and every picture with a sky, the Lock Screen's and the classic Home's too.
 
 ## 附：美术路线调研（2026-10-07）
 

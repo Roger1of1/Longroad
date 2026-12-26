@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>打开就能看懂</title>
+<meta name="claude:search" content="A tappable sample of an iPhone wellness app with a watercolor picture: a person walking on a coast road under a sky. Five views: the daily home screen, the pages that open when the road, the sky or the person is touched, first launch on a sample day, the body age page, and a home screen widget. Buttons change the day and show the old screens.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div><h1>打开就能看懂</h1><p>可以点的样品。主页、太阳和云、说明页已经写进 app。小组件的新动作，等你看过点头再放。</p></div>
+  <button class="hand" data-show>给别人看</button>
+</header>
+<button id="exit" data-show aria-label="退出">×</button>
+<nav id="tabs" role="tablist"></nav>
+<main>
+  <div class="stage" id="stage"><div class="phone" id="phone">
+    <canvas id="still" width="804" height="1748"></canvas><canvas id="live" width="804" height="1748"></canvas><canvas id="veil" width="804" height="1748"></canvas>
+    <div class="screen" id="home"></div>
+    <div class="screen" id="board"></div>
+    <div class="screen" id="sheet"></div>
+    <div class="bar"><b>10:30</b><svg width="78" height="14" viewBox="0 0 78 14"><g fill="currentColor"><rect x="0" y="9" width="3.4" height="4" rx="1"/><rect x="5" y="6.6" width="3.4" height="6.4" rx="1"/><rect x="10" y="4" width="3.4" height="9" rx="1"/><rect x="15" y="1" width="3.4" height="12" rx="1"/><path d="M34 3.2c2.6 0 5 1 6.8 2.7l1.3-1.4A11.8 11.8 0 0 0 34 1.2c-3.100 0-5.900 1.200-8.100 3.300l1.300 1.400A9.800 9.800 0 0 1 34 3.200zm0 3.900c1.500 0 2.900.6 4 1.600l1.400-1.400A7.900 7.900 0 0 0 34 5.100c-2.100 0-4 .8-5.400 2.200L30 8.700c1.100-1 2.500-1.600 4-1.600zm0 3.700L36.500 10a3.700 3.700 0 0 0-5 0L34 12.800z"/><rect x="50.500" y="1.500" width="22" height="11" rx="3.4" fill="none" stroke="currentColor" opacity=".45"/><rect x="52.300" y="3.300" width="18.400" height="7.400" rx="1.900"/><rect x="74" y="5" width="1.700" height="4" rx=".8" opacity=".5"/></g></svg></div>
+    <img id="before" alt="以前的界面">
+  </div></div>
+  <aside id="note"></aside>
+</main>
+<script src="scene.js"></script>
+<script src="life.js"></script>
+<script src="words.js"></script>
+<script src="pages.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -7,22 +7,22 @@ function load(names) {
   })));
 }
 const UNIT = 0.581;                       // points per sheet pixel of the figure on Home (child 196 pt)
-const SHEET = { sun: [360, 360], cloud: [420, 260], rain: [360, 220] };
+const SHEET = { sun: [418, 418], cloud: [383, 181], raincloud: [397, 196], rain: [302, 147] };
 
 const HOME = (w, h, deg) => {             // SceneLayoutMetrics.FullScreen
-  const child = Math.min(196 / 874 * h, 196 / 402 * w), base = Math.min(h * .75, h - 150, h - 28 - 78 - 112);
+  const child = Math.min(220 / 874 * h, 220 / 402 * w), base = Math.min(h * .765, h - 150);
   return road({ w, h, deg, child, base, x0: 86 / 402 * w, x1: 316 / 402 * w, top: h * .29 + child * 1.49,
-    sky: [.79 * w, .3 * h], size: Math.min(92 / 402 * w, 2 * .074 * h) / 1.9, turn: .48 * w, k: child / 196 * UNIT, u: child / 196 * .874, bay: 0, tower: .84 });
+    sky: [.79 * w, .32 * h], size: Math.min(92 / 402 * w, 2 * .074 * h) / 1.9, turn: .48 * w, k: child / 196 * UNIT, u: child / 196 * .874, bay: 0, tower: .84 });
 };
 const WIDGET_OLD = { small: d => wid(170, 170, d, .12, .72, .84, .08, .30, [.84, .17], .20, 1), medium: d => wid(364, 170, d, .08, .80, .84, .06, .30, [.91, .20], .22, 1) };
-const WIDGET = {                          // SceneLayoutMetrics small and medium, with the plan's places (3.11)
-  small: d => wid(170, 170, d, .12, .72, .84, .08, .30, [.79, .37], .165),
-  medium: d => wid(364, 170, d, .08, .80, .84, .19, .30, [.80, .33], .165),
+const WIDGET = {                          // the picture alone: the grown-up is 0.6 of the height (102 pt of 170)
+  small: d => wid(170, 170, d, .10, .66, .86, .10, .401, [.765, .23], .165),
+  medium: d => wid(364, 170, d, .08, .78, .86, .10, .401, [.82, .26], .19),
 };
 function wid(w, h, deg, a, b, base, top, fig, sky, size, ramp) {
   const s = Math.min(w, h), box = s * fig, child = box * 1.2;
   return road({ w, h, deg, child, base: h * base, x0: Math.max(w * a, box / 2), x1: Math.min(w * b, w - box / 2), top: h * top + child * 1.29,
-    sky: [w * sky[0], h * sky[1]], size: s * size, turn: w / 2, k: child / 196 * UNIT, ramp, u: child / 196 * .874, bay: h * base - 737 * child / 196 * .874, tower: w > 200 ? .74 : .8 });
+    sky: [w * sky[0], h * sky[1]], size: s * size, turn: w / 2, k: child / 196 * UNIT, ramp, u: child / 196 * .874, bay: h * base - 737 * child / 196 * .874, tower: w > 200 ? (deg > 15 ? .3 : .6) : 1.12, far: true });   // as in the app's widget: only the road and its grass move   // on the far shore between him and the sky's piece; the small one has no room for it
 }
 function road(l) {                        // he walks from a to b; the line itself runs from edge to edge
   const tan = Math.tan(l.deg * Math.PI / 180), rise = Math.max(l.base - l.top, 0);
@@ -32,7 +32,7 @@ function road(l) {                        // he walks from a to b; the line itse
   l.line = l.ramp ? [[0, l.a[1]], l.a, l.b, [l.w, l.b[1]]] : [[0, y(0)], [l.w, y(l.w)]];
   l.hillTop = Math.min(...l.line.map(p => p[1]));
   l.at = u => [l.a[0] + (l.b[0] - l.a[0]) * u, l.a[1] + (l.b[1] - l.a[1]) * u];
-  if (!l.ramp && tan > 0) l.sky = [Math.min(l.sky[0], (y(0) - l.sky[1] - (l.size * .95 + 4) / Math.cos(Math.atan(tan))) / tan), l.sky[1]];
+  if (!l.ramp && tan > 0) l.sky = [Math.min(l.sky[0], (y(0) - l.sky[1] - .95 * l.size - 4) / tan - 1.2 * l.size), l.sky[1]];   // the cloud's corner and the rain's foot keep clear of the road
   return l;
 }
 const ground = (l, u) => [l.a[0] + (l.b[0] - l.a[0]) * u, l.a[1] + (l.b[1] - l.a[1]) * u];
@@ -64,7 +64,7 @@ function deep(name, sky) {                  // a strip's lowest colours, a few s
 }
 const mod = (a, b) => ((a % b) + b) % b;
 function strip(c, l, name, sky, trip) {     // a layer that repeats, leaned with the road about the place he stands
-  const [length, depth, edge, speed, share] = COAST[name], i = layer(name, sky), u = l.u, [gx, gy] = l.stand, w = length * u, tan = l.tan * share;
+  const [length, depth, edge, pace, share] = COAST[name], speed = l.far && name === 'dunes' ? 0 : pace, i = layer(name, sky), u = l.u, [gx, gy] = l.stand, w = length * u, tan = l.tan * share;
   c.save(); c.transform(1, -tan, 0, 1, 0, gy + gx * tan);
   for (let x = -mod(trip * speed + (l.seed || 0) * speed, w); x < l.w; x += w) {
     c.drawImage(i, x, edge * u, w + .5, depth * u);
@@ -73,7 +73,7 @@ function strip(c, l, name, sky, trip) {     // a layer that repeats, leaned with
   c.restore();
 }
 function paintBay(c, l, sky, trip) {        // level whatever the road does; mirrored where it ends, so it never runs out
-  const [length, depth, speed] = COAST.bay, u = l.u, i = layer('bay', sky), w = length * u, top = l.bay, x0 = l.tower * l.w - COAST.tower * u - trip * speed;
+  const [length, depth, pace] = COAST.bay, speed = l.far ? 0 : pace, u = l.u, i = layer('bay', sky), w = length * u, top = l.bay, x0 = l.tower * l.w - COAST.tower * u - trip * speed;
   for (let n = Math.floor(-x0 / w); x0 + n * w < l.w; n++) {
     c.save(); if (mod(n, 2)) { c.translate(x0 + (n + 1) * w, 0); c.scale(-1, 1); } else c.translate(x0 + n * w, 0);
     c.drawImage(i, 0, top, w + .5, depth * u); c.restore();
@@ -109,14 +109,14 @@ function piece(c, name, x, y, w) { const [a, b] = SHEET[name], h = w * b / a; c.
 function paintSky(c, l, day, u, grow, t) {
   const s = skySide(l, u), x = s > 0 ? l.sky[0] : l.w - l.sky[0], y = l.sky[1], z = l.size;
   c.save(); c.translate(x, y); c.scale(grow, grow); c.translate(-x, -y);
-  const sway = Math.sin(t / 7 * 2 * Math.PI) * z * .03;
+  const sway = Math.sin(t / 7 * 2 * Math.PI) * z * .03;       // the pieces painted for the coast (D-UI-32): a pale sun in its light, a white cloud, a gray one with a veil of rain
   if (day.sky !== 'rain') {
-    c.save(); c.translate(x, y); c.rotate(Math.sin(t / 9 * 2 * Math.PI) * .035); c.translate(-x, -y); piece(c, 'sun', x, y, z * 1.9); c.restore();
-    if (day.sky === 'cloudy') piece(c, 'cloud', x + s * .42 * z + sway, y + .18 * z, z * 1.5);
+    c.globalAlpha = .32 * (1 - Math.cos(t / 16 * 2 * Math.PI)) / 2; piece(c, 'sun', x, y, z * 2.9); c.globalAlpha = 1; piece(c, 'sun', x, y, z * 2.9);
+    if (day.sky === 'cloudy') piece(c, 'cloud', x + sway, y + .26 * z, z * 2.66);
   } else {
-    const p = (t / 1.6) % 1, w = z * 1.3, h = w * 220 / 360, step = h * .22, rx = x - .05 * z + sway, ry = y + .62 * z;
+    const p = (t / 1.2) % 1, w = z * 2.1, step = w * 147 / 302 * .2, rx = x - .02 * z + sway, ry = y + .57 * z;
     c.globalAlpha = 1 - p; piece(c, 'rain', rx, ry + p * step, w); c.globalAlpha = p; piece(c, 'rain', rx, ry + (p - 1) * step, w); c.globalAlpha = 1;
-    piece(c, 'cloud', x + sway, y, z * 1.8);
+    piece(c, 'raincloud', x + sway, y - .21 * z, z * 2.76);
   }
   c.restore();
 }
@@ -148,12 +148,14 @@ function trip(l, day, t, sitAt) {
   if (day.blink) return 0; const s = SEATS[day.clip]; if (sitAt == null || t < sitAt) return covered(day.clip, t, l, true);
   return covered(day.clip, sitAt, l, true) + (s && s[0] ? covered(s[0], t - sitAt, l, false) : 0);
 }
-function paintFigure(c, l, day, t, sitAt) {
-  const [gx, gy] = ground(l, day.u), [key, n, low] = pose(day, t, sitAt), k = CLIPS[key], s = l.k;
+function paintFigure(c, l, day, t, sitAt) { const [key, n, low] = pose(day, t, sitAt); drawHim(c, l, day, key, CLIPS[key], n, low); }
+function drawHim(c, l, day, key, k, n, low) {
+  const [gx, gy] = ground(l, day.u), s = l.k, z = s * (k.z || 1), own = k.z && l.far;      // the widget's own clips are flat drawings at a scale of their own
   c.save(); c.translate(gx, gy); c.rotate(-Math.atan(l.tan)); c.globalAlpha = .85;
   if (l.coast) { const r = (low ? 128 : 82) * s; c.globalAlpha = 1; c.scale(1, .1); c.translate((low ? 4 : 0) * s, 0); const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(72,46,28,.42)'); g.addColorStop(.55, 'rgba(72,46,28,.26)'); g.addColorStop(1, 'rgba(72,46,28,0)'); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); }
   else { const sw = (low ? 190 : 150) * s / UNIT * .66; c.drawImage(img.shadow, -sw / 2 + (low ? 8 : 6) * s, -8 * sw / 384, sw, sw / 4); }
   c.restore();
-  c.drawImage(img[key], (n % k.cols) * k.w, Math.floor(n / k.cols) * k.h, k.w, k.h, gx - k.ox * s, gy - k.oy * s, k.w * s, k.h * s);
+  c.save(); if (l.far && (own || !low) && l.tan) c.transform(1, -l.tan, 0, 1, 0, gx * l.tan);      // the widget's drawings are flat ones, sheared for the hill, as in the app
+  c.drawImage(img[key], (n % k.cols) * k.w, Math.floor(n / k.cols) * k.h, k.w, k.h, gx - k.ox * z, gy - k.oy * z, k.w * z, k.h * z); c.restore();
 }
 function figureRect(l, day) { const k = CLIPS[day.clip], [x, y] = ground(l, day.u); return [x - k.ox * l.k, y - k.oy * l.k, k.w * l.k, k.h * l.k]; }
