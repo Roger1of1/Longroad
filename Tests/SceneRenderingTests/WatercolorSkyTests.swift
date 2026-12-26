@@ -65,6 +65,32 @@ struct WatercolorSkyTests {
         }
     }
 
+    @Test("A small still holds its sky whole and centred, by night with the moon in the sun's place, and no piece outgrows the sun's still")
+    func stillFitsItsBox() {
+        let box = CGSize(width: 46, height: 46)
+        let arts: [(Weather, [SkyPiece.Art], [SkyPiece.Art])] = [
+            (.clear, [.sun], [.moon]), (.cloudy, [.sun, .cloud], [.moon, .cloud]), (.rain, [.rain, .cloud], [.rain, .cloud]),
+        ]
+        for (weather, day, night) in arts {
+            #expect(WatercolorSky.still(weather, isNight: false, in: box).map(\.art) == day)
+            #expect(WatercolorSky.still(weather, isNight: true, in: box).map(\.art) == night)
+            for isNight in [false, true] {
+                let pieces = WatercolorSky.still(weather, isNight: isNight, in: box)
+                let paint = pieces.reduce(CGRect.null) { whole, piece in whole.union(piece.paintRect) }
+                #expect(paint.minX >= -1e-9 && paint.maxX <= box.width + 1e-9 && paint.minY >= -1e-9 && paint.maxY <= box.height + 1e-9, "\(weather)")
+                #expect(isApproximatelyEqual(Self.center(paint), CGPoint(x: 23, y: 23), tolerance: 1e-9), "\(weather)")
+                #expect(max(paint.width, paint.height) > 0.75 * box.width, "\(weather) fills its still")
+            }
+        }
+        #expect(isApproximatelyEqual(Double(WatercolorSky.still(.clear, isNight: false, in: box)[0].rect.width), 46, tolerance: 1e-9))
+        // The scene's own proportions: beside the sun of the clear still, the rain's cloud is as large as in the picture.
+        let cloud = WatercolorSky.still(.rain, isNight: false, in: box)[1]
+        #expect(isApproximatelyEqual(Double(cloud.rect.width / 46), Double(WatercolorSky.rainCloudWidth / WatercolorSky.sunWidth), tolerance: 1e-9))
+        // A wide box is as good as a square one: the height decides, and the sky stands in its middle.
+        let wide = WatercolorSky.still(.clear, isNight: false, in: CGSize(width: 80, height: 46))[0].rect
+        #expect(isApproximatelyEqual(Double(wide.width), 46, tolerance: 1e-9) && isApproximatelyEqual(Double(wide.midX), 40, tolerance: 1e-9))
+    }
+
     @Test("Each art's paint lies inside its sheet; the sun's and the moon's reach is under half the sheet")
     func paintLiesInTheSheet() {
         for art in SkyPiece.Art.allCases {
