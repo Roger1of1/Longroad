@@ -229,6 +229,7 @@
 - **Roger's decisions (28 October 2026):**
   1. **"基于原作人物的腿设计应该是稍微大幅度地走路":** three variants were made (A the lab as it was; B +15 % stride; C +30 % stride at a quicker beat, both landing on a straighter stance leg). Roger chose **C** ("c版本走路最自然选那个"). The numbers are in `examples/character-parts-lab/walk-variants.json` and the lab README, "Walk variants".
   2. **Placement:** how the figure travels through the picture is left for later ("画里走的形式不要管先"); it walks in place at its spot on the hill.
+     (Decided on 25 December 2026 for the scene Home, where the person is drawn frames: the road moves back under the steps, D-UI-27.)
 - **In the app:**
   - `FigureRig` is a pure Swift port of the lab's walk, matching it within 0.01 px.
   - SceneRendering draws the 20 parts as adaptive strips: 3 px tolerance, about 184 strips a frame.
@@ -570,7 +571,8 @@
 - **Status:** the exception is an owner decision. The method below is the lead's proposal and is judged on the prototype;
   nothing in the app changes until Roger has seen it.
 - **What changes in D-UI-2:** for the figure's animation, frames may be made by an AI model from the illustrator's
-  originals. D-UI-2 stands for everything else (the scenery, the icon, the UI's own drawing). Open, Roger's to settle:
+  originals. D-UI-2 stands for everything else (the scenery, the icon, the UI's own drawing; since 25 December 2026 one
+  more picture is allowed, the coast behind the person, D-UI-27). Open, Roger's to settle:
   whether generated frames ship as they come or after the illustrator has corrected and approved them (the lead recommended
   the second).
 - **The illustrator's agreement:** Roger, 16 November 2026: "她已经同意" (she has agreed to her originals being used as the
@@ -804,6 +806,41 @@
 - **What it replaces.** The polyline of the hill since D-UI-13 (level, slope, level) and what is left of the drawn widget's landing (D-UI-24): nothing in the road
   turns any more, so nothing needs a landing.
 - **How:** the plan's [section 3.11](../plans/2026-12-24-clear-first-minute.md).
+
+## D-UI-27 The coast behind the person, moving back with the steps; its bay is an AI-made picture (25 December 2026)
+
+- **Roger, 25 December 2026, about 18:09 Seattle,** on the sample page of D-UI-25: "包括我之前我记得我优化了一下那个背景，就是显得更加精致，而且仍然能用，而不是像现在这种毛坯房，而且那个
+  背景也能往后移动，不会显得人在原地踏步。你去 GitHub 找一下，就是不要把我以前其他 agent 更新的全都忽略了" (the background he had refined before, more delicate and still usable, not the bare
+  shell of now; it can move backward too, so the person does not seem to walk on the spot; find it on GitHub, and do not ignore what his other agents did).
+- **What had happened.** The coast is on `codex/recommended-coastal-walk` (14 December). The review videos of 15 December showed the new grown-up and older man walking on it, the road following their feet; asked
+  whether that version may go into the app, Roger said "可以，放进去吧" (yes, put it in). Only the people went in: on 16 December the lead session answered "in place, no scrolling road" for him and wrote it down among the "choices made without Roger", without
+  telling him in plain words. That answer is withdrawn.
+- **Roger's yes,** the same evening at about 19:12, after a one-minute video and the sample page: "海边和新页面放进 app" (the coast and the new pages go into the app), to the question whether the
+  moving coast, its AI-made distance included, and the new pages may go in when they are ready.
+- **The rules.** The specification with every measure: [the plan](../plans/2026-12-25-coast-and-pages.md), section 3. In short:
+  1. **The picture:** a bay with a lighthouse, low dunes, a sand road and grass in front, in place of the washed hill and its pencil line, wherever the scene Home and its pages draw it (Internal
+     and Beta, as the drawn person). The road is still one straight line from edge to edge at the day's slope (D-UI-24, D-UI-26); the bay stays level.
+  2. **It moves with the steps:** the road moves back by exactly what the planted shoe covers, drawing by drawing, so shoe and road never part. The bay moves at 0.061 of the road, the dunes at
+     0.29, the grass in front at 1.18. The older man's road is slower because his steps are.
+  3. **When the person stops, the coast stops:** sitting, standing, a yawn, Reduce Motion, every still picture.
+  4. **What is not known yet stays unpainted:** without a recovery reading the road is pale, level and dashed; without an energy reading the bay is pale and has no sun, cloud or rain.
+- **AI-made pictures, what this opens and what it does not.** The bay (`bay.jpg`) is AI-made, as that branch says; how the sand, the dunes and the grass were made is not recorded there, nor is the
+  image tool or its terms (`tools/coast/source/PROVENANCE.md`). Roger's yes covers this coast as he saw it. A second place, another season or a repainted plate is a new decision; for all other scenery D-UI-2
+  stands.
+- **What it replaces.** On the scene Home: the painted hill, its pencil line and washes (D-UI-13, D-UI-18) and D-UI-16's "walks in place"; the first of the choices in
+  [v4-integration.md](../handoffs/v4-integration.md). Release, the classic Home, the first screen's sample in Release, the Lock Screen and, until they have a coast of their own, the Home Screen
+  widgets draw as before.
+
+## D-UI-28 A page answers first: how am I, against what, and what do I do today (25 December 2026)
+
+- **Roger, in the same message:** "我要改的不是主页 AI， 而是用户点进 UI 之后的理解程度" (what he wants changed is not Home but how well people understand after they tap into the UI). His yes is the one of D-UI-27.
+- **What was measured.** Readers who saw only screenshots, AI-played first-time users, three to a version: of the Recovery page as it was, nobody could say what to do today; of the new one everybody could.
+  Real people read it on 5 and 6 January.
+- **The rule, one order for every page behind a touch** (plan, section 4): the touched part close up and alive, with the page's name on it; the answer as a sentence; the number beside the person's usual;
+  **a blue box that says what to do today, never missing where there is a reading;** the picture's scale or the last nights; and "How it's calculated", folded, which keeps every number that was there before.
+- **The page never says another thing than Home.** The headline is Home's answer to the first touch, and the blue box never contradicts the day's advice.
+- **What it replaces.** The order of blocks of D-UI-12 and D-UI-19 on the pages for Recovery, Energy, You today, Steps and Body age. The notebook's look (paper, pen, cards) stays: "页面什么的设计的也挺好，但是用户就是看不懂"
+  (24 December).
 
 ## 附：美术路线调研（2026-10-07）
 

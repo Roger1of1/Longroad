@@ -2,7 +2,8 @@
 
 Date: 25 December 2026 (Seattle), about 19:00. Lead branch: `claude/coast-and-pages`, cut from `claude/clear-first-minute` at `5d9c5b53`.
 Lanes: `claude/coast-scene` (section 3), `claude/coast-pages` (section 4), later `claude/coast-widget` (section 5).
-Nothing here is joined to `claude/clear-first-minute` before Roger has watched the video of 25 December and said yes. Freeze: 8 January.
+**Roger said yes on 25 December, about 19:12 Seattle: "海边和新页面放进 app"** (the coast and the new pages go into the app), after the video and the sample page, to a question that named the
+AI-made distance (D-UI-27, D-UI-28). The lanes join `claude/clear-first-minute` when they are complete and checked. Freeze: 8 January.
 
 ## 1. Where this comes from
 
@@ -212,14 +213,14 @@ type-check of the app in all configurations; a table in the hand-over of every s
 | when (Seattle) | what |
 | --- | --- |
 | 25 to 26 December | sections 3 and 4 side by side; the lead joins them on `claude/coast-and-pages` and reviews the pictures |
-| on Roger's yes | join to `claude/clear-first-minute`, new hash to the main line for its Mac round |
+| 26 December (Roger's yes is given) | join to `claude/clear-first-minute`, new hash to the main line for its Mac round |
 | 27 to 30 December | section 5; what the Mac's pictures show |
 | 5 and 6 January | the phone test with strangers |
 | 8 January | freeze |
 
 ## 7. For Roger
 
-1. Yes or no to the video (the coast and the pages).
-2. **The bay is an AI-made picture.** The project's rule allows AI imagery for the figure's animation only (D-UI-21). His yes to the coast has to include this, and becomes D-UI-27. The
-   image tool's name and terms are not recorded in that branch; until they are, the picture's papers say so.
+1. Yes or no to the video (the coast and the pages). **Yes, 25 December, about 19:12.**
+2. **The bay is an AI-made picture.** The project's rule allowed AI imagery for the figure's animation only (D-UI-21). His yes includes this (D-UI-27). **Still open:** the image tool's name
+   and terms are not recorded in that branch; until they are, the picture's papers say so.
 3. Known and left as it is: readers find turning into an old person after one short night a little odd. The words soften it ("You may feel old today"); the idea stays, and the phone test watches it.

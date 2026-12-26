@@ -590,6 +590,18 @@ Summaries in Roger's words where possible; the decisions themselves are in the l
     so: walking to standing slows over its last steps and stops; sitting down is a lowering with a glance and a settle; standing up pushes up; setting off leans
     into the first step. The road follows the feet while they move, so nothing slides. A dissolve between two poses is a
     stand-in, never the finished work.
+- 25 December 2026, on the background and on other agents' work: "不要把我以前其他 agent 更新的全都忽略了" (do not ignore everything
+  my other agents updated before). What went wrong: the videos he approved on 15 December showed the people walking on a
+  coast whose road moved back under their feet; only the people were taken into the app, and that the coast was left out
+  stood in one line of a hand-over he does not read. Ten days later he asked where it was. Since then:
+  - **what he approves is the whole picture he saw.** If a part of it is not taken, he is told in the same message, in one
+    plain sentence, what is left out and why;
+  - before a new round, **list every branch on GitHub, the `codex/` ones too,** and say what each holds that the app does not;
+  - a bare picture reads as unfinished ("毛坯房", an unfurnished flat), however tidy it is, and a person who walks while the
+    ground stands still reads as walking on the spot ("原地踏步").
+- 25 December 2026, on the pages behind Home: "我要改的不是主页 AI， 而是用户点进 UI 之后的理解程度" (what I want changed is how well
+  people understand once they have tapped into the UI). A page is judged by what a first-time reader can say after a look at it:
+  how am I, compared with what, and what do I do today (D-UI-28).
 
 ## People
 
