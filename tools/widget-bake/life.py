@@ -40,11 +40,10 @@ class Fault(Exception):
 
 @dataclass(frozen=True)
 class Picture:
-    """One drawn picture: `frame` of the folder `pack` (under tools/widget-bake). A whole number is a frame's own number (made from its
-    neighbours where the folder does not hold it), a number between two is made from them, a word is the file of that name."""
+    """One drawn picture: `frame` of the folder `pack` (under tools/widget-bake), a frame's number or the name of a file."""
 
     pack: str
-    frame: float | str
+    frame: int | str
 
 
 @dataclass(frozen=True)
@@ -95,19 +94,16 @@ class Life:
         return None
 
 
-def frame_file(folder: Path, frame: float | str) -> Path | None:
-    """The file of `frame` in `folder`: frame-<n> with two or three digits, png or webp, or <word>; None where there is none."""
-    if isinstance(frame, str):
-        names = [frame]
-    elif float(frame).is_integer():
-        names = [f"frame-{int(frame):02d}", f"frame-{int(frame):03d}"]
-    else:
-        return None
-    for name in names:
-        for suffix in (".png", ".webp"):
-            path = folder / (name + suffix)
-            if path.is_file():
-                return path
+def frame_file(folder: Path, frame: int | str) -> Path | None:
+    """The file of `frame` in `folder` or in its folder `odd` (the frames between the ones a transition keeps for the app): frame-<n> with
+    two or three digits, png or webp, or <word>; None where there is none."""
+    names = [frame] if isinstance(frame, str) else [f"frame-{frame:02d}", f"frame-{frame:03d}"]
+    for place in (folder, folder / "odd"):
+        for name in names:
+            for suffix in (".png", ".webp"):
+                path = place / (name + suffix)
+                if path.is_file():
+                    return path
     return None
 
 
@@ -132,7 +128,7 @@ def read(path: Path = LIFE, root: Path = HERE) -> Life:
     if not faults:
         faults += resolve(life)
     faults += check_chains(table)
-    faults += check_drawn(life)
+    faults += check_drawn(life, Path(root))
     if faults:
         raise Fault(faults)
     return life
@@ -240,7 +236,7 @@ def resolve(life: Life) -> list[str]:
 
     def picture(name: str, entry, seen: tuple[str, ...]) -> Picture | None:
         if isinstance(entry, str) and entry.split(".")[0] in AGES and "." in entry:
-            match = re.fullmatch(r"([a-z]+\.[A-Za-z0-9]+)(?::(\d+)|@(\d+(?:\.\d+)?))", entry)
+            match = re.fullmatch(r"([a-z]+\.[A-Za-z0-9]+)(?::(\d+)|@(\d+))", entry)
             other = match and rows.get(match.group(1))
             if not other or match.group(1) in seen:
                 faults.append(f"{name}: no picture {entry}")
@@ -248,7 +244,7 @@ def resolve(life: Life) -> list[str]:
             if match.group(1) not in life.clips:
                 return None
             if match.group(3) is not None:
-                return Picture(other["pack"], number(float(match.group(3))))
+                return Picture(other["pack"], int(match.group(3)))
             index = int(match.group(2))
             if "needs" in other:
                 return life.clips[match.group(1)].pictures[index]
@@ -268,10 +264,6 @@ def resolve(life: Life) -> list[str]:
     for name in [name for name in life.missing if name in life.clips]:
         del life.clips[name]
     return faults
-
-
-def number(value: float) -> float:
-    return int(value) if float(value).is_integer() else value
 
 
 # MARK: - The scenes and the answers
@@ -323,6 +315,10 @@ def check_chains(table: dict) -> list[str]:
             faults.append(f"{what}: {row['ages']}")
         for age in row["ages"]:
             faults += check_steps(what, row["steps"], age, row["on"], table)[0]
+    for on in ("walk", "stand", "seat", "sleep"):
+        for age in AGES:
+            if not any(row["touch"] == 1 and row["on"] == on and age in row["ages"] for row in table["answers"]):
+                faults.append(f"{age}: no answer to a touch on {on}")
     for posture, rest in table["rests"].items():
         least, most = rest["every"]
         if not 10 <= least <= most:
@@ -334,29 +330,20 @@ def check_chains(table: dict) -> list[str]:
     return faults
 
 
-def check_drawn(life: Life) -> list[str]:
-    """What must be drawn whatever is still missing: each age walks, stands and sits, and has an answer to every touch there. (Asleep too
-    where the closed eyes are drawn; without them the age sits at night.)"""
+def check_drawn(life: Life, root: Path) -> list[str]:
+    """What must be drawn whatever is still missing: each age walks, stands and sits, and every picture of every clip is there. (Without a
+    drawn sleep an age sits at night, without a drawn blink its eyes stay open, and a touch whose answers are all still to be drawn is
+    answered by the strokes alone.)"""
     faults = []
     for age in AGES:
         for posture in ("walk", "stand", "seat"):
             if f"{age}.{posture}" not in life.clips:
                 faults.append(f"{age}.{posture} is not drawn: {life.missing.get(f'{age}.{posture}', 'no such clip')}")
-        for on in ("walk", "stand", "seat", "sleep"):
-            for touch in (1, 2, 3, 4):
-                if f"{age}.{on}" in life.clips and life.answer(age, touch, on) is None:
-                    faults.append(f"{age}: no answer to touch {touch} on {on}")
-    return faults
-
-
-def absent_pictures(life: Life, root: Path = HERE) -> dict[str, list[Picture]]:
-    """The pictures no file holds, by clip: they are made from their neighbours, which must be there."""
-    found: dict[str, list[Picture]] = {}
     for clip in life.clips.values():
-        for picture in clip.pictures:
-            if frame_file(Path(root) / picture.pack, picture.frame) is None:
-                found.setdefault(clip.name, []).append(picture)
-    return found
+        for picture in dict.fromkeys(clip.pictures):
+            if frame_file(root / picture.pack, picture.frame) is None:
+                faults.append(f"{clip.name}: {picture.pack} has no picture {picture.frame}")
+    return faults
 
 
 def main() -> int:
@@ -365,14 +352,16 @@ def main() -> int:
     except Fault as fault:
         print("\n".join(fault.faults))
         return 1
-    absent = absent_pictures(life)
     for name, clip in life.clips.items():
-        made = f", {len(absent[name])} pictures made from their neighbours" if name in absent else ""
-        print(f"{name}: {clip.kind}, {clip.start} to {clip.end}, {clip.frames / FPS:g} s, {sum(clip.road):.0f} units of road{made}")
+        print(f"{name}: {clip.kind}, {clip.start} to {clip.end}, {clip.frames / FPS:g} s, {sum(clip.road):.0f} units of road")
     for name, why in life.missing.items():
         print(f"{name}: not played, {why}")
     for age in AGES:
         print(f"{age} plays the scenes " + ", ".join(row["name"] for row in life.scenes(age)))
+        silent = [f"{on} {touch}" for on in ("walk", "stand", "seat", "sleep") for touch in (1, 2, 3, 4)
+                  if f"{age}.{on}" in life.clips and life.answer(age, touch, on) is None]
+        if silent:
+            print(f"{age} answers these touches with the strokes alone: " + ", ".join(silent))
     return 0
 
 

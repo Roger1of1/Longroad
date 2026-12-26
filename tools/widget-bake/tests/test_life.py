@@ -37,16 +37,6 @@ class Table(unittest.TestCase):
                     self.assertIsNotNone(self.life.answer(age, touch, posture), f"{age}, touch {touch} on {posture}")
             self.assertGreaterEqual(len([row for row in self.life.scenes(age) if row["on"] == "walk"]), 2, "never the same scene twice in a row")
 
-    def test_every_picture_is_there_or_has_both_neighbours(self):
-        for name, pictures in life.absent_pictures(self.life).items():
-            for picture in pictures:
-                self.assertIsInstance(picture.frame, (int, float), f"{name}: {picture}")
-                below, above = int(picture.frame), int(picture.frame) + 1
-                if float(picture.frame).is_integer():
-                    below, above = int(picture.frame) - 1, int(picture.frame) + 1
-                for beside in (below, above):
-                    self.assertIsNotNone(life.frame_file(ROOT / picture.pack, beside), f"{name}: {picture.pack} has no frame {beside}")
-
     def test_an_act_begins_and_ends_on_the_pictures_of_its_postures(self):
         """By name where the table names them; that the packs' own first and last picture are the postures' is the baker's to see."""
         for name, clip in self.life.clips.items():
@@ -108,13 +98,17 @@ class Packs(unittest.TestCase):
         self.assertEqual(table.clips["old.trick"].road, (10.0,) * 24)
         self.assertEqual(len(table.clips["old.trick"].pictures), 25)
 
-    def test_without_the_childs_lids_a_touch_would_go_unanswered(self):
+    def test_it_is_whole_without_the_childs_lids(self):
         (self.root / "drawn-minutes").unlink()
         (self.root / "drawn-minutes").mkdir()
-        with self.assertRaises(life.Fault) as caught:
-            life.read(root=self.root)
-        self.assertIn("child: no answer to touch 1 on seat", caught.exception.faults)
-        self.assertFalse([fault for fault in caught.exception.faults if not fault.startswith("child")])
+        table = life.read(root=self.root)
+        for name in ("child.sleep", "child.blink", "child.seatBlink", "child.doze", "child.wake"):
+            self.assertNotIn(name, table.clips)
+        self.assertEqual(table.missing["child.doze"], "the folder drawn-minutes/child-seat-lids is not there")
+        # He still answers on his way; seated the strokes are the whole answer.
+        self.assertEqual(table.answer("child", 1, "walk"), ["stop", 20, "start"])
+        self.assertIsNone(table.answer("child", 1, "seat"))
+        self.assertIsNotNone(table.answer("middle", 1, "seat"))
 
     def test_a_pack_that_does_not_fit_is_a_fault(self):
         for name, arguments, said in (
@@ -196,7 +190,12 @@ class Faults(unittest.TestCase):
     def test_a_touch_without_an_answer(self):
         def silent(table):
             table["answers"] = [row for row in table["answers"] if row["on"] != "seat"]
-        self.assertIn("old: no answer to touch 1 on seat", self.faults(silent))
+        self.assertIn("old: no answer to a touch on seat", self.faults(silent))
+
+    def test_a_picture_that_no_folder_holds(self):
+        def lost(table):
+            table["clips"]["old.stop"]["take"][5] = 999
+        self.assertIn("old.stop: drawn-ages/trans-old-stop has no picture 999", self.faults(lost))
 
     def test_a_day_out_of_order(self):
         self.assertIn("day:", self.faults(lambda t: t["day"].update(evening=5)))

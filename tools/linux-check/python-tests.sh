@@ -33,6 +33,7 @@
 #     own ink against the sun, the moon, the cloud and the rain, on every slope and size, and the soles against the coast's grass); with
 #     the packer's, skipped likewise;
 #   - the table of the living widget's life (tools/widget-bake/tests/test_life.py, 26 December 2026): it fits together with the packs there are;
+#   - the living widget's bake (tools/widget-bake/tests/test_clip_bake.py, 26 December 2026): what each lane reads, the joins, the installed table;
 #   - the widget bake's (tools/widget-bake/tests/test_widget_bake.py), which need numpy, Pillow and fontTools: skipped with a
 #     line saying so when this python3 lacks one, and a failure instead when LONGROAD_REQUIRE_IMAGING=1 (the CI workflow).
 # Run by tools/linux-check/run.sh, tools/mac-close-out.sh and .github/workflows/tools-linux.yml; PYTHON picks the interpreter
@@ -83,6 +84,7 @@ suite "the repository's hygiene (tools/repo-check/tests)" repo-check \
 missing=$("${PYTHON}" -I -c 'import importlib.util as u; print(" ".join(m for m in ("numpy", "PIL", "fontTools") if u.find_spec(m) is None))')
 if [ -z "${missing}" ]; then
   suite "the widget bake (tools/widget-bake/tests)" widget-bake "${PYTHON}" -I -B "${ROOT}/tools/widget-bake/tests/test_widget_bake.py"
+  suite "the living widget's bake (tools/widget-bake/tests)" widget-clips "${PYTHON}" -I -B "${ROOT}/tools/widget-bake/tests/test_clip_bake.py"
 elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
   echo "python-tests: the widget bake's tests need ${missing}, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2
   failed=1

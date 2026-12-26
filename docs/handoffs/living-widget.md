@@ -19,8 +19,8 @@ The public build's painted widget and the Lock Screen keep what they have.
 ## State
 
 - Done: the layout of the moving widget's picture (`SceneComposition.living`: `PlaceholderLayout(size:canvas:slope:composition: .living)`), with its tests; the table of his life with its
-  reader and tests. Nothing draws them yet: the widget still shows the picture of 25 December.
-- Next: the bake of the clips into fonts (and the bytes a drawing takes), the minute's layers (`DrawnFigureMinute`) and their tests; then step 1.
+  reader and tests; the bake of its clips into fonts, with its tests. Nothing draws them yet: the widget still shows the picture of 25 December, and the new fonts are not installed.
+- Next: the minute's layers (`DrawnFigureMinute`) and their tests; then step 1.
 - Open: everything a phone has to show (below).
 
 ## The table of his life
@@ -36,6 +36,26 @@ whole without them. A pack that walks on (W to W) lasts a whole number of the wa
 `drawn-actions/middle-stop`, `middle-start` and `child-stretch` are copies of the packs of `claude/living-actions`: cuts of drawings the app has played since December. **The new drawings
 (the waves and what follows) are not on this branch**: Roger sees their videos first.
 
+## The engine
+
+Ten pictures a second, as since 19 November: a **lane** is a picture's text masked by two shutters' texts, and two lanes draw the picture that is due at every moment, so any timer may be 100 ms
+late. What is new is that a clip may be of any length up to a minute for the same twenty lanes (60 texts):
+
+- **A clip of N frames shows the pictures 0 to N.** Picture 0 is the picture of the posture it begins in and picture N that of the posture it ends in, pixel for pixel (the bake puts them there),
+  so the next clip begins where picture N is due and nothing can be seen where they meet. Lane j opens for two frames round the change from picture j to j + 1, two seconds later round the
+  change from j + 20 to j + 21, and so on.
+- **Trains.** The shutters show their square for the values 0, 2 ... 2(n - 1) of the minute and then nothing (`LRDrawnLifeTrain<n>`), or the same again half a minute later (`...Twice`), so a
+  lane opens as often as its clip needs it, and a walk leaves a gap where he stops.
+- **Chain fonts.** A lane needs two values of a font for each window, a font has sixty: several lanes read one font, each its own stretch, and each picture is stored about once.
+- **One grid.** 0.21 px a unit, three pixels a point on a widget 170 pt high; the ground point is a whole pixel and the blue noise is laid out from it, so a drawing has the same pixels in every clip.
+- **A palette of 255 colours an age** (`--true-colour` keeps the drawn ones), made of the loops and rests alone, so a new action changes no font that is there. It is off by 3 to 4 levels of 255.
+
+`tools/widget-bake/clip_bake.py`: `bake --out RUN` (about a minute and a half; its last line is the bytes), `install RUN`, `installed RUN`, and `pictures --out DIR` for a page that plays the table
+in a browser: the drawn pictures 0 to N of every clip, `DIR/<age>.<clip>/NNN.png`, with canvas, ground point and road in `DIR/pictures.json`.
+
+**Bytes.** Everything drawn on 26 December, 41 clips with 622 pictures (the child's wave among them), is 11.05 MB in 160 fonts; the fonts of 25 December were 20.13 MB in 415. A new picture is about
+11 KB for the child, 16.5 KB for the grown-up and 17 KB for the older man, for both widgets and all four slopes. The cap stays 25,000,000.
+
 ## Decisions
 
 (What the plan does not say and this lane chose; filled as it is built.)
@@ -45,8 +65,12 @@ whole without them. A pack that walks on (W to W) lasts a whole number of the wa
 - **The sky's piece keeps clear of the grass with the real room of the new sky's pieces** (the light's disc, the fair cloud with its round ends, the rain cloud, the rain;
   `SceneLayoutMetrics.LivingSky.rooms`, the numbers of the sky lane). Only the steepest road of the wide widget moves it, to the middle of the picture (0.53 of its width).
 
+- **Every tenth of a second is a real drawing.** The transitions of 16 December kept every second of their thirty pictures a second; the ones a tenth of a second needs between them (137) lie in the
+  same commits of our history (`drawn-ages/ages.json` names them) and are in the folder `odd/` of each transition now. The kept frames are byte for byte those commits'; the odd ones of sitting down
+  and getting up were laid beside their neighbours (the cane's foot, shoes, seat, hands) and lie between them.
 - **The child's lids are painted, not generated** (`tools/widget-bake/child_lids.py`, `drawn-minutes/child-*-lids`): the child had no shut eye on either rest picture, so they could neither
-  blink nor sleep. Only the eye changes. It is a small new drawing: Roger should see it with the others.
+  blink nor sleep. Only the eye changes. It is a small new drawing: Roger should see it with the others. Without the folder the build is whole: they sit at night with open eyes, never blink, and
+  seated the strokes are their whole answer.
 
 ## Checks
 
@@ -54,6 +78,8 @@ whole without them. A pack that walks on (W to W) lasts a whole number of the wa
 | --- | --- |
 | `run.sh --filter SceneRenderingTests` (Linux) with the layout | 227 tests in 29 suites passed |
 | `tools/widget-bake/tests/test_life.py` | 20 tests passed |
+| `tools/widget-bake/tests/test_clip_bake.py` (the bake's environment) | 18 tests passed, 2 of them skipped until the fonts are installed |
+| `tools/drawn-home/tests/test_pack.py` with the folders `odd/` there | 31 tests passed |
 
 ## For the Mac round and the phone
 
