@@ -885,7 +885,7 @@
 - **What stays:** what his age, his gait, the hill and the sky mean; no tired gesture on a fine day; no props, no umbrella; 30 pictures a second at most (the widget draws 10). New actions are shown to Roger as videos before they are merged.
 - **As built** ([handoffs/living-widget.md](../handoffs/living-widget.md), SceneRendering 3.46.0): with the finger three pencil strokes stand over his head; he answers at the next join of his walk, 0.6 s after the touch at the earliest, and
   each touch within a minute of the last gets the next answer. A new part of his day every quarter of an hour, with up to two short scenes a minute; he sits from 20:00 and sleeps from his bedtime (or 23:00) to 6:00. A touch beside him opens the app.
-  What he does stands in one table, `tools/widget-bake/drawn-minutes/life.json`. **Built with the drawings Roger has seen;** forty-three new actions wait on `claude/living-actions-in` for his yes after their film. The ground behind him stands
+  What he does stands in one table, `tools/widget-bake/drawn-minutes/life.json`. **Built with the drawings Roger has seen;** forty-three new actions, and the turn of his head to whoever touches him, wait on `claude/instant-answer` for Roger's yes after their films. The ground behind him stands
   still (D-UI-27's moving path is on Home); that it moves is proved and not built in ([handoffs/coast-widget.md](../handoffs/coast-widget.md)).
 - **What it replaces:** the line in the sky, "Tap for more" and the three words after a touch (D-UI-25, 3.8 and 3.13). The Lock Screen's widgets and the Live Activity keep their words; so does the public build's painted widget until that build has the drawn
   person.

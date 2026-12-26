@@ -86,8 +86,8 @@
   reading, one straight hill, body age as one number with a new formula, a focus timer that names its minutes. Roger's yes on 25 December to the formula, the timer, the coast, the pages and a public
   TestFlight link for at most 200 people ([release/public-test.md](release/public-test.md)); Home, the sky and the widget as he asked for them on 26 December. Checked on Linux: the whole suite (4,008 tests); every target type-checked, strings, art and coast checks clean. The way in:
   [handoffs/clear-first-minute.md](handoffs/clear-first-minute.md); its entries are the four of 24 to 26 December below. **No Beta from `5d9c5b53` or before:** those show a Home and a widget he has taken back.
-- **Waiting for Roger's yes to the drawings:** `claude/living-actions-in`, the same branch with forty-three new actions in the widget (he waves, bows, starts, laughs, looks far, dozes off). The film was sent to him on
-  26 December, about 04:50. His yes is one merge.
+- **Waiting for Roger's yes to the drawings:** `claude/instant-answer`, the same branch with forty-three new actions in the widget (he waves, bows, starts, laughs, looks far, dozes off) and one thing more: he turns his head and looks at whoever
+  touches him in that very picture, and answers from there, not the same way twice running. The films went to Roger on 26 December, about 04:50 and 09:45. The yes is one merge. (`claude/living-actions-in` is the actions without the look.)
 - **Branches not merged.** `claude/ground-contact` (another session, 13:46 to 14:43 on 3 December, four commits from
   `c841ef48`, waiting for a Mac round): the scene Home's drawn figure bent to the slope by a Metal shader (`standOnSlope`) and
   a level ground under the widget's figure, with each clip's ground measured by `tools/widget-bake/ground_contact.py`. It does
@@ -533,8 +533,10 @@ picture), D-UI-31 (the widget is a picture with somebody alive in it) and D-UI-3
   strokes at once and an answer at the next join of his walk, touches in a row get other ones. The timeline never waits for the app and goes on with the picture on the screen. 154 fonts, 10.51 MB (415 and 20.13 before). The widget with words of 25 December, its
   link into a page and the motion test are gone.
 - **New drawings** (`claude/living-actions`; 43 packs, 11.60 of the 40 US dollars Roger allowed): shown to him as a film at about 04:50, with the question whether they may go into the app. Built in and checked on a branch of their own,
-  `claude/living-actions-in`: 200 fonts, 27.32 MB, under a cap raised to 30 on purpose. They stay out until he says yes. On top of them `claude/instant-answer` (under way) has him turn his head to whoever touches him in that very picture,
-  by the toggle's drawn second state, before the new timeline is there; until now only the pencil strokes come at once.
+  `claude/living-actions-in`: 200 fonts, 27.32 MB, under a cap raised to 30 on purpose. They stay out until he says yes.
+- **He looks at you the moment a finger touches him** (`claude/instant-answer`, on top of those actions; finished about 11:30): the toggle's drawn second state shows him with his head turned to you, his legs going on by the clock, before any new timeline
+  is there; then he waves, laughs, does his trick or has had enough. Which comes first goes round (a wave, a laugh, a wave, his trick), so that he does not greet you the same way twice running; in the film it is always the wave, and Roger is told so. Forty-two packs put together from the drawings there were, nothing bought; 245 fonts, 29.97 MB. The timeline that answers goes on from the very picture the finger brought: in thirty
+  simulated days on a slow phone none of 828 touches makes him jump, where a rule less had 44 of 825. The film went to Roger at about 09:45; it waits for his yes with the actions.
 - **The path that moves back behind the widget's person** is proved and not built in ([handoffs/coast-widget.md](handoffs/coast-widget.md)): it costs as much again as he does, and a phone has to show first what the living widget costs. Asked of Roger, with the advice to
   put it in once that is known.
 - **An independent review of the living widget** ([reviews/2026-12-26-living-widget.md](reviews/2026-12-26-living-widget.md)): weeks of a Home Screen, some 9,000 timelines, run through its real sources by a reader who had built none of it. No way for it to
