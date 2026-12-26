@@ -66,7 +66,7 @@ All ends are exact, no loose part, no paint under clear pixels.
 | `old-seat-wave` | T → T | 3.0 | +1.0..+1.0 | 0.65 | 0.0 | 0.82, 0.80 |
 | `old-seat-laugh` | T → T | 2.5 | +1.0..+1.0 | 0.66 | 0.1 | 0.48, 0.73 |
 
-- **Over the limit:** `middle-wave-stand`, the last step, 1.64: the pictures before it hardly move, so the ratio is large while the step itself is small.
+- **Over the limit:** `middle-wave-stand`, the last step, 1.64: the pictures before it hardly move, so the ratio is large while the step itself is small. Of the free pieces `middle-stand-blink` too (1.46 and 1.73): a blink in a picture that otherwise stands still.
 - The three `wave-walk` packs were built again (specks): ends exact, end steps 0.69 to 1.03. Legs as in the walk (`check_walk.py`): the grown-up's and the older man's as before; the child's trousers differ from the walk's own by 0 to 6 px a frame.
 - **Heads at the joins with S and T** (`tools/joins.py`, picture 0 against 1 and the last two, all 18 packs): top within 1 px, back and front edge within 2 px, the hair's mean colour within 10 of 255 a channel (largest: `middle-seat-wave`, first join, red 133 to 123).
 
