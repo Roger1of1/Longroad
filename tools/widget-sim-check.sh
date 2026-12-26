@@ -43,7 +43,7 @@
 # PNG (as BMP they take about 600 MB) (review B-25, 20 November 2026).
 #
 # The verdict (review B-24, 20 November 2026; until then the script exited 0 whatever it found): the check passes when both
-# widgets were found, the touch test MOVES and CHANGES ACTION, neither shows a blank screenshot (B-9), the extension's memory
+# widgets were found, the touch test MOVES (he walks in it at every hour of the day and the night), neither shows a blank screenshot (B-9), the extension's memory
 # peak is within its budget (23 November 2026; not measured, when no process was found, is said and does not fail), and each
 # filmed widget's first seconds settle on a picture with no grey box, no sky without its figure once the gallery has gone, and
 # never go back (26 November 2026; not filmed, by a UI test of before that day, is said and does not fail), and the three touches

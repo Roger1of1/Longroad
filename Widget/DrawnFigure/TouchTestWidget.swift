@@ -10,15 +10,17 @@ import WidgetKit
 ///
 /// It is the drawn widget itself (`DrawnFigureEntryView`, `DrawnFigureTimelineProvider`) over a made-up morning, always the same one. A
 /// simulator, or a phone before its first night, has no day: its Hillside Walker waits by the road, and a touch on him opens the app. Here
-/// he walks from the start, so that a touch can be tried: tools/widget-sim-check.sh does (`WidgetSimCheckTests.testTouchHim`), and a finger
-/// can on Roger's phone. It asks no store, the day is no one's, and its touches are its own (`WidgetTouch`).
+/// he walks from the start and at every hour, in the evening and at night too (`DrawnFigureLife.Choice.walking`), so that a touch can be tried
+/// and the check on the Mac says the same whenever it runs: tools/widget-sim-check.sh (`WidgetSimCheckTests.testTouchHim`), and a finger on
+/// Roger's phone. It asks no store, the day is no one's, and its touches are its own (`WidgetTouch`).
 ///
 /// Its kind is that of the test it took the place of (the words test, 25 December 2026), so one already on a phone stays where it is.
 struct TouchTestWidget: Widget {
     nonisolated static let kind = "com.longroad.app.widget.words-test"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: Self.kind, provider: DrawnFigureTimelineProvider(kind: Self.kind, day: TouchTestDay.timeline)) { entry in
+        let provider = DrawnFigureTimelineProvider(kind: Self.kind, day: TouchTestDay.timeline, choice: .walking(.old))
+        return StaticConfiguration(kind: Self.kind, provider: provider) { entry in
             DrawnFigureEntryView(entry: entry, kind: Self.kind)
                 .unredacted()
                 .sceneTint()
@@ -46,7 +48,7 @@ enum TouchTestCopy {
 
 /// The made-up morning: a short night, so an old man, on a low hill with half the energy.
 enum TouchTestDay {
-    /// One picture from now on, a morning at any hour.
+    /// One picture from now on, a morning's at any hour; only the light is the clock's.
     @Sendable static func timeline() async -> SceneWidgetTimeline {
         let now = Date()
         let morning = SceneWidgetEntry(
