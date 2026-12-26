@@ -7,10 +7,18 @@ def cane(q, y0=G - 325, x0=425, x1=495):
     cols = np.nonzero(m[G - 230:G - 60].sum(0) > 60)[0]
     if not len(cols): return m * 0.
     m[:, :cols[0] - 4] = False; m[:, cols[-1] + 5:] = False; m[G - 32:, cols[0] - 3:cols[-1] + 4] |= a[G - 32:, cols[0] - 3:cols[-1] + 4]; return cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(np.float32)
-def plant(p, S, sole=46, knee=230):
+def far_hand(clip, t, deg=-19, about=(462, 482)):
+    """The far sleeve and hand that hold the crook in another clip of him, on their own: laid behind the vest they hold the cane while the near hand is busy."""
+    q = la.sample(clip, t); u = H.rgb(q); pale = (q[..., 3] > .5) & (u[..., 2] > .5) & (u[..., 0] > .78) & (la.GX > 430) & (la.GY > 285) & (la.GY < 520); n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(pale.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)))
+    big = np.isin(lab, [j for j in range(1, n) if st[j, 4] > 150]).astype(np.uint8); big = cv2.morphologyEx(big, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8)); ring = cv2.dilate(big, np.ones((5, 5), np.uint8)); wood = (u[..., 0] - u[..., 2] > .25) & (u.mean(2) > .3)
+    m = ((big > 0) | ((ring > 0) & ~wood)).astype(np.float32); a = q * cv2.GaussianBlur(m, (0, 0), .5)[..., None]; a[..., :3] *= np.array([.955, .93, 1.0], np.float32); a[..., :3] = np.minimum(a[..., :3], a[..., 3:]); return H.spin(a, deg, about)
+def hold(p, arm, dx=0, dy=0):
+    """arm behind him, but before the crook of the cane."""
+    a = la.shift(arm, dx, dy); u = H.rgb(p); w = (p[..., 3] > .3) & (u[..., 0] - u[..., 2] > .2) & (u[..., 0] > .35) & (u[..., 0] < .85) & (la.GX > 424) & (la.GX < 484) & (la.GY > G - 296) & (la.GY < G - 225) & ~((u[..., 1] > .6)); w = cv2.dilate(cv2.morphologyEx(w.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)), np.ones((3, 3), np.uint8)).astype(np.float32)[..., None]; back = p * w; o = p * (1 - w); under = a + back * (1 - a[..., 3:]); return o + under * (1 - o[..., 3:])
+def plant(p, S, sole=46, knee=230, crook=G - 325):
     """p moved so that its shoes lie on the rest's; from the ankles down the rest's own drawing; the way that is left between ankle and hip is given out over the leg.
     With a cane (S has one): the rest's cane is laid in place of the clip's, from the hand down."""
-    bare = lambda q: q * (1 - cv2.dilate(cane(q), np.ones((3, 9), np.uint8))[..., None]); wood = cane(S); has = wood.sum() > 900; s0 = bare(S) if has else S; q = p
+    bare = lambda q: q * (1 - cv2.dilate(cane(q, crook), np.ones((3, 9), np.uint8))[..., None]); wood = cane(S, crook); has = wood.sum() > 900; s0 = bare(S) if has else S; q = p
     b = s0[G - sole:G + 1, :, 3] > .5; xs = np.nonzero(b.any(0))[0]; box = (xs[0] - 4, G - sole - 14, xs[-1] + 5, G - 1)
     c0 = bare(p) if has else p; dx, dy, e = H.align(c0, s0, box)
     w = np.clip((la.GY - (G - knee)) / (knee - sole), 0, 1); w = w * w * (3 - 2 * w); c0 = cv2.remap(c0, (la.GX - dx * w).astype(np.float32), (la.GY - dy * w).astype(np.float32), cv2.INTER_CUBIC, borderValue=0).clip(0, 1); c0[..., :3] = np.minimum(c0[..., :3], c0[..., 3:])

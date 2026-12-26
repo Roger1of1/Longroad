@@ -1,4 +1,5 @@
 """The specs of build_acts.py: which pictures of which clip are played, and when."""
+G = 770
 B = lambda *t, **kw: [dict(b=x, **kw) for x in t]
 F = lambda *t: [dict(f=x) for x in t]
 T = lambda *t: [dict(seat=x) for x in t]
@@ -49,4 +50,9 @@ ACTS = {
  'middle-look-far': dict(CHILD, clip='middle-look-far-1', ends='SS', plant=1, hip=(365, 440), frames=['key'] + B(3, 5.5, 8, 10.5, 13, 15.5, 18) + LEAN(range(21, 58, 3), FAR) + B(60, 62, 64, 66, 68, 70.5, 73) + ['key']),
  # his free hand at the brow, beside the glasses, the cane planted; he leans a little on it as he looks
  'old-look-far': dict(CHILD, clip='old-look-far-1', ends='SS', plant=1, hip=(350, 420), frames=['key'] + B(3, 5.5, 8, 10.3, 12.6, 15, 17.5) + LEAN(range(20, 57, 3), [d * .8 for d in FAR]) + B(58.3, 60.6, 63, 65.4, 67.8, 70.2, 73) + ['key']),
+ # a hand to the small of his back: he straightens slowly, chest forward, lets go; the clip left the cane alone meanwhile, so his far hand (old-startle's) holds it
+ 'old-back-stretch': dict(CHILD, clip='old-back-stretch-1', ends='SS', plant=1, crook=G - 262, grip=('old-startle-1', 46), frames=['key'] + [dict(b=2.5, grip=(-30, -6)), dict(b=5, grip=(-15, -3)), dict(b=7, grip=(-4, 0))] + B(9, 11, 13.5, 16.5, 20, 23, 25.5, 28, 30.5, 33, 36, grip=(0, 0))
+   + [dict(b=b, lean=d, grip=(0, 0)) for b, d in ((40, -.6), (44, -1), (48, -1), (52, -.5))] + B(56, 58.5, 61, 63, 65, 67, grip=(0, 0)) + [dict(b=69, grip=(-6, 0)), dict(b=71, grip=(-18, -3)), dict(b=73.5, grip=(-32, -6))] + ['key']),
+ # both arms out and up behind his head, long and tall, a little back, and loose again
+ 'middle-stretch': dict(CHILD, clip='middle-stretch-1', ends='SS', plant=1, hip=(365, 440), frames=['key'] + B(3, 5.5, 8, 10.5, 13, 15.5, 18, 20.5, 23) + LEAN(range(26, 53, 3), (-.5, -1.3, -2, -2.5, -2.7, -2.5, -2, -1.3, -.5)) + B(54, 56.3, 58.6, 61, 63.3, 65.6, 68, 70, 73) + ['key']),
 }
