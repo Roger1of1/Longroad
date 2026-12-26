@@ -7,6 +7,9 @@ import VitalsCore
 public enum DrawnFigureTesterPick: Sendable, Equatable {
     public enum Layer: String, Sendable, CaseIterable {
         case scenes, blinks, coast, strokes
+        /// His look at a finger in the same moment (`DrawnFigureLooks`); or that of the walk alone, so that no timer counts in the state a
+        /// touch brings.
+        case looks, walkingLook
     }
 
     /// Always in this posture: `middle.walk`.
@@ -44,7 +47,7 @@ public enum DrawnFigureTesterPick: Sendable, Equatable {
     public func choice(in clips: DrawnFigureClips) -> DrawnFigureLife.Choice {
         switch self {
         case .held(let age, let posture):
-            guard clips.held(age, posture) != nil else { return DrawnFigureLife.Choice() }
+            guard clips.held(age, posture) != nil, !clips.isLook(posture) else { return DrawnFigureLife.Choice() }
             return DrawnFigureLife.Choice(mood: DrawnFigureMood(age: age, posture: posture))
         case .scene(let age, let name):
             guard let scene = clips.scenes.first(where: { $0.name == name && $0.ages.contains(age) && clips.plays($0.steps, age) }) else {
@@ -52,7 +55,9 @@ public enum DrawnFigureTesterPick: Sendable, Equatable {
             }
             return DrawnFigureLife.Choice(mood: DrawnFigureMood(age: age, posture: scene.on), scene: name)
         case .without(let layer):
-            return DrawnFigureLife.Choice(hasScenes: layer != .scenes, hasBlinks: layer != .blinks)
+            return DrawnFigureLife.Choice(
+                hasScenes: layer != .scenes, hasBlinks: layer != .blinks, looks: layer == .looks ? .none : layer == .walkingLook ? .still : .all
+            )
         }
     }
 }

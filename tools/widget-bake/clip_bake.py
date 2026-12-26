@@ -345,12 +345,13 @@ class Bake:
 
     def palette(self, age: str) -> np.ndarray | None:
         """The age's 255 colours: of its loops and its rests, whatever acts there are; not of him asleep, whose shut eyes are a drawing of
-        their own for the child and must not change every other font."""
+        their own for the child, nor of him looking at a finger: a new drawing must not change every other font."""
         if self.true_colour:
             return None
         if age not in self._palettes:
             colours = []
-            for clip in (c for c in self.life.clips.values() if c.age == age and c.kind != "act" and c.action != "sleep"):
+            others = {"sleep", *self.life.table["looks"].values()}
+            for clip in (c for c in self.life.clips.values() if c.age == age and c.kind != "act" and c.action not in others):
                 tile = tile_of(clip, self.drawings)
                 for picture in dict.fromkeys(clip.pictures):
                     colour, ink = paint(self.drawings.frame(picture), self.drawings.ground(picture), tile)
@@ -474,16 +475,16 @@ def write_table(baked: dict[str, dict], masks: dict, table: life.Life) -> dict:
     def played(rows: list[dict]) -> list[dict]:
         found = []
         for row in rows:
-            ages = [age for age in row["ages"] if playable.plays(age, row["steps"])]
+            ages = [age for age in row["ages"] if playable.answers(row, age)]
             if ages:
-                found.append({key: value for key, value in {**row, "ages": ages}.items() if key != "what"})
+                found.append({key: value for key, value in {**row, "ages": ages}.items() if key not in ("what", "looks")})
         return found
 
     return {
         "format": FORMAT, "version": VERSION, "fps": FPS,
         "note": "Written by tools/widget-bake/clip_bake.py from tools/widget-bake/drawn-minutes/life.json: change that and bake again.",
-        "pxPerUnit": PX_PER_UNIT, "scale": SCALE, **masks, "rests": table.table["rests"], "day": table.table["day"],
-        "touch": table.table["touch"], "scenes": played(table.table["scenes"]), "answers": played(table.table["answers"]), "clips": baked,
+        "pxPerUnit": PX_PER_UNIT, "scale": SCALE, **masks, "rests": table.table["rests"], "looks": table.table["looks"],
+        "day": table.table["day"], "touch": table.table["touch"], "scenes": played(table.table["scenes"]), "answers": played(table.table["answers"]), "clips": baked,
     }
 
 
@@ -511,7 +512,8 @@ def cmd_bake(args) -> int:
     shutil.rmtree(out / "Fonts", ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     bake = Bake(table, Drawings(), out, args.true_colour)
-    names = [n for n in table.clips if not args.only or n in args.only.split(",")]
+    played = table.played()
+    names = [n for n in table.clips if (n in args.only.split(",") if args.only else n in played)]
     baked, reports = {}, {}
     for name in names:
         baked[name], reports[name] = bake.clip(table.clips[name])
@@ -530,7 +532,8 @@ def cmd_bake(args) -> int:
                                                 "missing": table.missing, "environment": db.environment()}, indent=1) + "\n", encoding="utf-8")
     pictures = sum(report["pictures"] for report in reports.values())
     print(f"clip-bake: {len(baked)} clips, {pictures} pictures, {len(list((out / 'Fonts').glob('*.ttf')))} fonts, {total:,} bytes "
-          f"(cap {db.TOTAL_FONT_BYTES_CAP:,}); {len(table.missing)} clips not drawn; {len(faults)} faults")
+          f"(cap {db.TOTAL_FONT_BYTES_CAP:,}); {len(table.missing)} clips not drawn, {len(set(table.clips) - played)} that nothing plays; "
+          f"{len(faults)} faults")
     return 1 if faults else 0
 
 
@@ -624,7 +627,7 @@ def cmd_life(args) -> int:
         return 1
     masks = {key: installed[key] for key in ("trains", "twice", "holds")}
     path.write_text(dump(write_table(installed["clips"], masks, table)), encoding="utf-8")
-    new = sorted(set(table.clips) - set(installed["clips"]))
+    new = sorted(table.played() - set(installed["clips"]))
     print(f"clip-bake life: {path} written anew" + (f"; drawn but not in it: {', '.join(new)}" if new else ""))
     return 0
 

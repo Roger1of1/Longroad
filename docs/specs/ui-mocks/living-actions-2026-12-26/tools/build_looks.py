@@ -21,12 +21,15 @@ BACK = dict(child={0: F, 3: F, 4: 67, 5: 68.4, 6: 70.5, 7: 73, 8: 78, 10: 88}, m
 FROM = dict(child=(2, {3: 22, 10: 29.3}), middle=(3, {4: 27.4, 7: 30.4}), old=(5, {}))
 # at a rest he has looked at us long enough before: his arm goes up at once, and the pictures of the wave before this one are left out
 AT_ONCE = {('child', 'S'): 2, ('middle', 'S'): 4, ('old', 'S'): 3, ('child', 'T'): 4, ('middle', 'T'): 5, ('old', 'T'): 6}
-# he laughs, standing: the seated laugh's heads of the start's clip (build_acts.py), the shoulders going with them; then the wave clip's head turns away
+# he laughs, standing: the seated laugh's heads of the start's clip (build_acts.py), the shoulders going with them; then the wave clip's head turns away. A laugh is four pictures that
+# come again: the bake keeps a picture once, however often it is played
 L = lambda hs, up, shut=None: [dict(h=h, nod=(0, -2.5, -3.5, -1)[i % 4], dy=(0, -2, -3, -1)[i % 4], shrug=up * (0, .7, 1, .4)[i % 4], shut=shut if i > 1 else None) for i, h in enumerate(hs)]
-LAUGH = dict(child=dict(lift=-8, frames=L((66, 64.5, 65.5, 66, 64.5, 65.5, 66, 65, 66), 4) + [dict(h=h) for h in (68.2, 70, 74, 82)], back=(F, 68, 70.4, 73, 77)),
-             middle=dict(lift=-5, frames=L((62, 63, 64, 65, 66, 67, 66, 65, 64, 66, 67, 68), 4) + [dict(h=h) for h in (70.3, 72, 75)], back=(F, 68.6, 71, 74)),
-             old=dict(lift=-6, frames=L((50, 49, 48, 49, 50, 49, 48, 49, 50, 48, 49, 50), 5, 68) + [dict(h=h) for h in (68, 69, 70)], back=(F, 62, 65, 68, 71)))
-SEAT_LAUGH = dict(frames=L((66, 64.5, 65.5, 66, 64.5, 65.5, 66, 65, 66), 0) + [dict(h=h) for h in (68.2, 70, 74, 82)] + [dict(h=85.5, rot=9, lift=-4, dx=11), dict(h=88, rot=16.5, lift=0, dx=0)], back=(68.4, 70.5, 73, 77))      # the child's
+LAUGH = dict(child=dict(lift=-8, frames=L((66, 64.5, 65.5, 65, 66, 64.5, 65.5, 65, 66), 4) + [dict(h=h) for h in (68.2, 70, 74, 82)], back=(F, 68, 70.4, 73, 77)),
+             middle=dict(lift=-5, frames=L((64, 65, 66, 65) * 3, 4) + [dict(h=h) for h in (70.3, 72, 75)], back=(F, 68.6, 71, 74)),
+             old=dict(lift=-6, frames=L((50, 49, 48, 49) * 3, 5, 68) + [dict(h=h) for h in (68, 69, 70)], back=(F, 62, 65, 68, 71)))
+SEAT_LAUGH = dict(frames=L((66, 64.5, 65.5, 65, 66, 64.5, 65.5, 65, 66), 0) + [dict(h=h) for h in (68.2, 70, 74, 82)] + [dict(h=85.5, rot=9, lift=-4, dx=11), dict(h=88, rot=16.5, lift=0, dx=0)], back=(68.4, 70.5, 73, 77))      # the child's
+
+SEAT_PICKS = dict(middle=[4, 5, 6, 7] * 2 + [12, 13, 14, 15], old=[4, 5, 6, 7, 8, 9, 6, 7, 8, 9, 6, 7])      # of the older packs' twelve laughing pictures 4 to 15
 
 def smile(o, d):
     """The picture o (bytes) with its open mouth painted over in his own skin and the closed smile of make_faces.py drawn there."""
@@ -144,7 +147,7 @@ def build(age, only=()):
     if age == 'middle': more = [la.hair_like([more[0], la.straight(picture(age, 'S', 0, 74))], age, 'S', 1, [1., 0.])[0][0]]
     keep(age, 'enough', 'enough', range(dict(child=4, middle=3, old=4)[age], size('enough')), [X['S']] + more, 'faceStand', 'S', la.build(f'{PACKS}/{age}-enough')['source'] + ', without the pictures in which he turned to us')
     if age == 'child': save(age, 'seat-laugh', lambda: seat_laugh(age, X['T']), 'faceSeat', 'T', f'clips/{age}-startle-1.mp4 (the laughing head) and {clip} (the head that turns away) on the seated rest')
-    else: keep(age, 'seat-laugh', 'seat-laugh', range(4, size('seat-laugh')), [X['T']] + ([la.hair_like([ease(age, 'T', 0, -5, -2), la.straight(picture(age, 'T', 0, 74))], age, 'T', 1, [1., 0.])[0][0]] if age == 'middle' else []), 'faceSeat', 'T', la.build(f'{PACKS}/{age}-seat-laugh')['source'] + ', without the pictures in which he turned to us')
+    else: keep(age, 'seat-laugh', 'seat-laugh', SEAT_PICKS[age] + list(range(16, size('seat-laugh'))), [X['T']] + ([la.hair_like([ease(age, 'T', 0, -5, -2), la.straight(picture(age, 'T', 0, 74))], age, 'T', 1, [1., 0.])[0][0]] if age == 'middle' else []), 'faceSeat', 'T', la.build(f'{PACKS}/{age}-seat-laugh')['source'] + ', without the pictures in which he turned to us')
     keep(age, 'seat-turn-back', 'seat-laugh', range(size('seat-laugh') - 5, size('seat-laugh')), [X['T']] + half('T'), 'faceSeat', 'T', f'the last pictures of the seated laugh: the head from {clip}')
     keep(age, 'seat-turn-to-us', 'seat-laugh', range(4), half('T') + [X['T']], 'T', 'faceSeat', f'the first pictures of the seated laugh as it was: the head from {clip}', after=True)
 def arm_of(age, pack, k, look_):

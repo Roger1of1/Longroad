@@ -154,7 +154,7 @@ what was there; nothing was bought or generated**: `tools/build_looks.py MATTES 
 - **From a look to his own posture:** `turn-back` (one round of the walk), `seat-turn-back`. **From the rest to a look:** `turn-to-us`, `seat-turn-to-us`, for an answer after a clip.
 - **`look-wave-walk`, `look-wave-stand`, `look-seat-wave`, `look-seat-laugh`, `look-trick`, `look-enough`:** the actions of the same names beginning on the look; the pictures in which the head turned to us are left out. At a rest his arm goes up at once, walking he looks for two
   to five pictures more. From there on `look-trick` and `look-enough` are the older packs' pictures.
-- **`stand-laugh`:** the seated laugh's head on the standing rest's body, the shoulders going with it.
+- **`stand-laugh`:** the seated laugh's head on the standing rest's body, the shoulders going with it. A laugh is four pictures that come again, seated too: the widget's fonts hold a picture once, however often it is played.
 
 Gates as above (`tools/gates.py`). Every end is its neighbour's own picture, nothing is loose, nothing lies under clear pixels, the cane is whole in every drawing. **Over the limit of 1.3 at an end:** `child-seat-turn-to-us` (1.54: the head's last tenth of a turn of four) and
 `middle-look-wave-stand` (1.63, as the older pack: hardly anything moves there).
@@ -169,7 +169,7 @@ Gates as above (`tools/gates.py`). Every end is its neighbour's own picture, not
 | `child-look-wave-walk` | look, walking → W | 3.0 | -19.9..+0.5 | 0.93, 1.03 |
 | `child-seat-turn-back` | look, seated → T | 0.5 | -0.8..-0.8 | 1.27, 0.80 |
 | `child-seat-turn-to-us` | T → look, seated | 0.4 | -0.8..-0.8 | 0.59, 1.54 |
-| `child-stand-laugh` | look, standing → S | 1.9 | -0.1..-0.1 | 1.26, 0.39 |
+| `child-stand-laugh` | look, standing → S | 1.9 | -0.1..-0.1 | 1.19, 0.39 |
 | `child-turn-back` | look, walking → W | 1.0 | -19.9..+0.5 | 0.93, 0.99 |
 | `child-turn-to-us` | S → look, standing | 0.3 | -0.1..-0.1 | 0.32, 1.09 |
 | `middle-look-enough` | look, standing → S | 2.8 | +0.4..+0.4 | 0.46, 0.19 |
@@ -180,7 +180,7 @@ Gates as above (`tools/gates.py`). Every end is its neighbour's own picture, not
 | `middle-look-wave-walk` | look, walking → W | 3.0 | -4.5..-0.0 | 0.85, 0.69 |
 | `middle-seat-turn-back` | look, seated → T | 0.6 | +0.1..+0.1 | 1.24, 0.88 |
 | `middle-seat-turn-to-us` | T → look, seated | 0.5 | +0.1..+0.1 | 0.67, 0.96 |
-| `middle-stand-laugh` | look, standing → S | 2.0 | +0.4..+0.4 | 0.90, 0.24 |
+| `middle-stand-laugh` | look, standing → S | 2.0 | +0.4..+0.4 | 0.84, 0.24 |
 | `middle-turn-back` | look, walking → W | 1.0 | -4.5..-0.0 | 0.85, 0.69 |
 | `middle-turn-to-us` | S → look, standing | 0.4 | +0.4..+0.4 | 0.36, 1.08 |
 | `old-look-enough` | look, standing → S | 2.9 | +0.3..+0.3 | 0.69, 0.36 |

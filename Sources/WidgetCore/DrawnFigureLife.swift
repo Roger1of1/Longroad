@@ -21,13 +21,16 @@ public struct DrawnFigureLife: Sendable, Equatable {
     public struct Entry: Sendable, Equatable {
         public let scene: SceneWidgetEntry
         public let minute: DrawnFigureMinute
+        /// What a finger finds in the same moment: he looks at us (`DrawnFigureLooks`). nil: nothing but the strokes over him.
+        public let looks: DrawnFigureLooks?
         /// He stands still in the picture due at this tenth of the minute, the one the entry after it goes on from: the first second of a
         /// timeline the widget has not drawn moving lately (`DrawnFigureTimeline.warmUp`). nil: he moves.
         public let holds: Int?
 
-        public init(scene: SceneWidgetEntry, minute: DrawnFigureMinute, holds: Int? = nil) {
+        public init(scene: SceneWidgetEntry, minute: DrawnFigureMinute, looks: DrawnFigureLooks? = nil, holds: Int? = nil) {
             self.scene = scene
             self.minute = minute
+            self.looks = looks
             self.holds = holds
         }
 
@@ -42,12 +45,18 @@ public struct DrawnFigureLife: Sendable, Equatable {
         public var scene: String?
         public var hasScenes = true
         public var hasBlinks = true
+        /// Out of which postures he looks at a finger in the same moment.
+        public var looks: Looks = .all
 
-        public init(mood: DrawnFigureMood? = nil, scene: String? = nil, hasScenes: Bool = true, hasBlinks: Bool = true) {
+        /// Everywhere; only where he keeps still, so that no timer counts in the state a touch brings; nowhere.
+        public enum Looks: Sendable, Equatable { case all, still, none }
+
+        public init(mood: DrawnFigureMood? = nil, scene: String? = nil, hasScenes: Bool = true, hasBlinks: Bool = true, looks: Looks = .all) {
             self.mood = mood
             self.scene = scene
             self.hasScenes = hasScenes
             self.hasBlinks = hasBlinks
+            self.looks = looks
         }
 
         /// Out walking at every hour of the day and the night: the gallery's picture, and the Internal build's touch test, which has to do the same
@@ -157,13 +166,17 @@ public struct DrawnFigureLife: Sendable, Equatable {
             from: here, at: later, ways: Self.waysAtMost, until: isTouched ? DrawnFigureMinute.tenths(at: end) : .max
         )
 
-        /// The picture that stands at `moment` from `date` on, with him in the posture the minute has him in there.
-        func entry(_ minute: DrawnFigureMinute, at date: Date, for moment: Date) -> Entry {
-            let posture: DrawnFigurePosture = minute.posture(at: DrawnFigureMinute.tenths(at: date))
+        /// The picture that stands in `part`, with him in the posture the minute has him in there.
+        func entry(_ part: DrawnFigureProgramme.Part) -> Entry {
+            let moment: Date = DrawnFigureMinute.date(tenths: part.at + lead)
+            let posture: DrawnFigurePosture = part.minute.posture(at: part.at)
             let words: String = timeline.spoken(at: moment, calendar: calendar, language: language)
-            return Entry(scene: picture(at: moment).with(posture: posture.onHome, at: date, spoken: words), minute: minute)
+            return Entry(
+                scene: picture(at: moment).with(posture: posture.onHome, at: part.date, spoken: words), minute: part.minute,
+                looks: DrawnFigureLooks(part.minute, clips: clips)
+            )
         }
-        var entries: [Entry] = parts.map { entry($0.minute, at: $0.date, for: DrawnFigureMinute.date(tenths: $0.at + lead)) }
+        var entries: [Entry] = parts.map(entry)
         // Nothing of it moved lately (just installed, just added): the picture he goes on from stands for a second.
         if DrawnFigureTimeline.startsStill(last: record.map { ($0.build, $0.date) }, build: build, now: now), let first = entries.first {
             let moving: Date? = DrawnFigureTimeline.movingFrom(first: first.date, next: entries.dropFirst().first?.date, now: now)
@@ -171,7 +184,7 @@ public struct DrawnFigureLife: Sendable, Equatable {
             entries[0] = Entry(scene: first.scene, minute: first.minute, holds: DrawnFigureMinute.tenth(at: from))
             if let moving {
                 let scene: SceneWidgetEntry = first.scene.with(posture: first.scene.parameters.posture, at: moving, spoken: first.scene.spoken)
-                entries.insert(Entry(scene: scene, minute: first.minute), at: 1)
+                entries.insert(Entry(scene: scene, minute: first.minute, looks: first.looks), at: 1)
             }
         }
         self.entries = entries
@@ -231,7 +244,7 @@ extension DrawnFigureMood {
         case .sleep: self.init(age: age, posture: drawn(.sleep, else: .seat), isTired: false)
         case .knees: self.init(age: age, posture: drawn(.knees, else: .stand), isTired: false)
         case .run: self.init(age: age, posture: drawn(.run, else: .walk), isTired: false)
-        case .walk, .stand, .seat:
+        case .walk, .stand, .seat, .faceWalk, .faceStand, .faceSeat:
             self.init(age: age, posture: posture, isTired: picture.placeholder == nil && band != .high && band != .steady)
         }
     }
@@ -250,10 +263,10 @@ extension DrawnFigurePosture {
     /// The posture of Home's picture that he is in: his shadow on the road is that one's.
     var onHome: Posture {
         switch self {
-        case .walk: .walking
+        case .walk, .faceWalk: .walking
         case .run: .running
-        case .stand, .knees: .standing
-        case .seat, .sleep: .resting
+        case .stand, .knees, .faceStand: .standing
+        case .seat, .sleep, .faceSeat: .resting
         }
     }
 }
@@ -326,9 +339,16 @@ extension DrawnFigureClips {
                 DrawnFigureScene(name: scene.name, on: scene.on, ages: scene.ages, once: scene.once, steps: scene.steps)
             }
         }
+        let looks: [DrawnFigurePosture: DrawnFigurePosture] = looks.filter { posture, _ in
+            switch choice.looks {
+            case .all: true
+            case .still: clips.contains { $0.key.action == posture.action && $0.value.kind == .rest }
+            case .none: false
+            }
+        }
         return DrawnFigureClips(
             pxPerUnit: pxPerUnit, scale: scale, trains: trains, twice: twice, holds: holds, clips: clips, scenes: scenes, answers: answers,
-            rests: choice.hasBlinks ? rests : [:], day: day, touch: touch, leftOut: leftOut
+            rests: choice.hasBlinks ? rests : [:], looks: looks, day: day, touch: touch, leftOut: leftOut
         )
     }
 }
@@ -425,7 +445,7 @@ public struct DrawnFigureRecord: Codable, Sendable, Equatable {
         self.shown = parts.map { part in
             Shown(
                 at: part.at, age: part.minute.age, posture: part.minute.stretches.first?.posture ?? .stand, begins: part.minute.begins,
-                steps: part.minute.stretches.map { stretch in stretch.act.map { .act($0) } ?? .stay(stretch.frames...stretch.frames) }
+                steps: part.minute.steps(from: part.minute.begins, to: part.minute.begins + DrawnFigureMinute.frames)
             )
         }
     }

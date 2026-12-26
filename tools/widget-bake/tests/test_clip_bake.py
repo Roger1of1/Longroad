@@ -130,9 +130,10 @@ class Baked(unittest.TestCase):
         for file in clip["files"]:
             self.assertEqual((again.fonts / file).read_bytes(), (self.bake.fonts / file).read_bytes(), file)
 
-    def test_the_palette_leaves_out_the_acts(self):
+    def test_the_palette_leaves_out_the_acts_and_the_looks(self):
         """So that a new drawing changes no font that is already in the app."""
-        fewer = life.Life(self.table.table, {n: c for n, c in self.table.clips.items() if c.kind != "act"})
+        looks = self.table.table["looks"].values()
+        fewer = life.Life(self.table.table, {n: c for n, c in self.table.clips.items() if c.kind != "act" and c.action not in looks})
         again = cb.Bake(fewer, self.bake.drawings, Path(self.folder.name) / "palette")
         np.testing.assert_array_equal(again.palette("child"), self.bake.palette("child"))
         self.assertLess(max(report["colourError"] for report in self.reports.values()), 5.0, "levels of 255")
@@ -177,7 +178,7 @@ class Installed(unittest.TestCase):
         """A change of drawn-minutes/life.json reaches the widget by a new bake: this says when it was forgotten."""
         baked = {name: clip for name, clip in self.table["clips"].items()}
         now = life.read()
-        self.assertLessEqual(set(baked), set(now.clips))
+        self.assertEqual(set(baked), now.played(), "every clip that something plays, and no other")
         masks = {key: self.table[key] for key in ("trains", "twice", "holds")}
         self.assertEqual(json.loads(cb.dump(cb.write_table(baked, masks, now))), self.table)
         for name, clip in baked.items():

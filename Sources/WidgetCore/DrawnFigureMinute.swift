@@ -111,7 +111,9 @@ public struct DrawnFigureMinute: Sendable, Equatable {
 
     private let clips: [DrawnFigurePack: DrawnFigureClip]
 
-    /// The steps of a minute that begins at the tenth `begins` with him in `posture`: `stay` takes one length here (the lower bound).
+    /// The steps of a minute that begins at the tenth `begins` with him in `posture`: `stay` takes one length here (the lower bound). A step that
+    /// names the look of the posture he is in (`DrawnFigureClips.look`) turns his head to us from one tenth to the next, as the toggle he was
+    /// touched on has shown it already (`DrawnFigureLooks`).
     public init(
         clips table: DrawnFigureClips, age: FigureAgeLevel, posture: DrawnFigurePosture, begins: Int, steps: [DrawnFigureStep]
     ) throws {
@@ -138,7 +140,7 @@ public struct DrawnFigureMinute: Sendable, Equatable {
             case .stay(let tenths):
                 _ = try clip(now.action)
                 let length: Int = tenths.lowerBound
-                if let last = stretches.last, last.act == nil {
+                if let last = stretches.last, last.act == nil, last.posture == now {
                     stretches[stretches.count - 1] = Stretch(begins: last.begins, frames: last.frames + length, posture: now)
                 } else {
                     stretches.append(Stretch(begins: tenth, frames: length, posture: now))
@@ -147,6 +149,10 @@ public struct DrawnFigureMinute: Sendable, Equatable {
             case .act(let action):
                 let pack = DrawnFigurePack(age, action)
                 let act: DrawnFigureClip = try clip(action)
+                if act.kind != .act, let look = table.look(age, now), look == act.from {
+                    now = look
+                    continue
+                }
                 guard act.kind == .act, act.from == now else { throw Fault.doesNotFit(pack, at: tenth) }
                 guard try inStep(act.from, at: tenth), try inStep(act.to, at: Self.inMinute(tenth + act.frames)) else {
                     throw Fault.outOfStep(pack, at: tenth)
@@ -157,12 +163,14 @@ public struct DrawnFigureMinute: Sendable, Equatable {
             }
         }
         guard passed == Self.frames else { throw Fault.lasts(passed) }
+        // (Where his head turns to us as the minute begins, it begins in the look.)
+        let isRound: Bool = now == (stretches.first?.posture ?? posture)
         self.age = age
         self.begins = Self.inMinute(begins)
         self.stretches = stretches
-        self.isRound = now == posture
+        self.isRound = isRound
         self.clips = used
-        let layers: [Layer] = Self.layers(of: stretches, isRound: now == posture, clips: used, age: age, table: table)
+        let layers: [Layer] = Self.layers(of: stretches, isRound: isRound, clips: used, age: age, table: table)
         self.layers = layers
         self.texts = layers.reduce(0) { $0 + $1.texts }
         self.bytes = layers.reduce(0) { sum, layer in sum + layer.texts * (used[layer.pack]?.layerBytes ?? 0) }
@@ -186,6 +194,35 @@ public struct DrawnFigureMinute: Sendable, Equatable {
     /// What he is in the middle of at `date`, for the tester's line: a clip, or the posture he stays in.
     public func doing(at date: Date) -> DrawnFigureAction? {
         stretch(at: Self.tenth(at: date)).map { $0.act ?? $0.posture.action }
+    }
+
+    /// What he does from the tenth `from`, at which a clip or a stay is under way or begins, until `to`: the steps a minute like it is laid from.
+    func steps(from: Int, to: Int) -> [DrawnFigureStep] {
+        var steps: [DrawnFigureStep] = []
+        var at: Int = from
+        var posture: DrawnFigurePosture?
+        while at < to, let stretch = stretch(at: at) {
+            // His head has turned to us from one tenth to the next.
+            if let posture, posture != stretch.posture { steps.append(.act(stretch.posture.action)) }
+            let left: Int = stretch.frames - Self.inMinute(at - stretch.begins)
+            if let act = stretch.act {
+                steps.append(.act(act))
+                at += left
+                posture = clips[DrawnFigurePack(age, act)]?.to
+            } else {
+                let length: Int = min(left, to - at)
+                steps.append(.stay(length...length))
+                at += length
+                posture = stretch.posture
+            }
+        }
+        return steps
+    }
+
+    /// The posture he comes to the tenth `tenth` in, by the clip that ends there or out of a stay.
+    func posture(before tenth: Int) -> DrawnFigurePosture? {
+        guard let stretch = stretch(at: tenth - 1) else { return nil }
+        return stretch.act.flatMap { clips[DrawnFigurePack(age, $0)]?.to } ?? stretch.posture
     }
 
     /// How high he comes over the ground in any posture he is in during this minute, column by column the highest. A finger may find him in each of
@@ -318,7 +355,7 @@ public struct DrawnFigureMinute: Sendable, Equatable {
         var open: [Bool]
     }
 
-    private static func layers(
+    static func layers(
         of stretches: [Stretch], isRound: Bool, clips: [DrawnFigurePack: DrawnFigureClip], age: FigureAgeLevel, table: DrawnFigureClips
     ) -> [Layer] {
         var lanes: [Lane.Key: Lane] = [:]
@@ -417,7 +454,7 @@ public struct DrawnFigureMinute: Sendable, Equatable {
 
     /// The held pictures: a rest from the moment he comes to it until a tenth after he leaves it, through every blink. A shutter of a held
     /// picture shows its square for half a minute, so a longer rest is two pieces that overlap by a tenth; two rests of one picture that are
-    /// alike and half a minute apart are one lane; a rest of a whole minute needs no shutter at all.
+    /// alike and half a minute apart are one lane; a rest of a whole minute needs no shutter at all (`standing`).
     private static func held(
         _ stretches: [Stretch], isRound: Bool, clips: [DrawnFigurePack: DrawnFigureClip], age: FigureAgeLevel, table: DrawnFigureClips
     ) -> [Layer] {
@@ -442,27 +479,37 @@ public struct DrawnFigureMinute: Sendable, Equatable {
             rests.removeLast()
         }
 
-        var layers: [Layer] = []
+        return standing(rests.map { ($0.posture, $0.begins, $0.frames + 1) }, table: table).compactMap { piece in
+            let pack = DrawnFigurePack(age, piece.posture.action)
+            guard let clip = clips[pack], let place = clip.lanes.first else { return nil }
+            return Layer(pack: pack, font: clip.fonts[place.font], picture: .held(value: place.value), masks: piece.masks)
+        }
+    }
+
+    /// The shutters under which something stands still in each of `windows`, `frames` tenths from `begins` on; what it is, `posture` says. None
+    /// for a window of a whole minute.
+    static func standing(
+        _ windows: [(posture: DrawnFigurePosture, begins: Int, frames: Int)], table: DrawnFigureClips
+    ) -> [(posture: DrawnFigurePosture, masks: [Layer.Mask])] {
+        var found: [(posture: DrawnFigurePosture, masks: [Layer.Mask])] = []
         var pieces: [(posture: DrawnFigurePosture, begins: Int, frames: Int)] = []
         let longest: Int = frames / 2
-        for rest in rests {
-            guard rest.frames + 1 < frames else {
-                pieces.append((rest.posture, rest.begins, frames))
+        for window in windows {
+            guard window.frames < frames else {
+                pieces.append((window.posture, window.begins, frames))
                 continue
             }
-            var begins: Int = rest.begins
-            var left: Int = rest.frames + 1
+            var begins: Int = window.begins
+            var left: Int = window.frames
             while left > 0 {
                 let piece: Int = min(left, longest)
-                pieces.append((rest.posture, begins, piece))
+                pieces.append((window.posture, begins, piece))
                 begins += piece - 1
                 left -= piece == left ? piece : piece - 1
             }
         }
         while let piece = pieces.first {
             pieces.removeFirst()
-            let pack = DrawnFigurePack(age, piece.posture.action)
-            guard let clip = clips[pack] else { continue }
             let again: Int? = pieces.firstIndex { other in
                 other.posture == piece.posture && other.frames == piece.frames && inMinute(other.begins - piece.begins) == longest
             }
@@ -481,8 +528,8 @@ public struct DrawnFigureMinute: Sendable, Equatable {
                     Layer.Mask(font: font, from: past(piece.begins + piece.frames - longest)),
                 ]
             }
-            layers.append(Layer(pack: pack, font: clip.fonts[clip.lanes[0].font], picture: .held(value: clip.lanes[0].value), masks: masks))
+            found.append((piece.posture, masks))
         }
-        return layers
+        return found
     }
 }

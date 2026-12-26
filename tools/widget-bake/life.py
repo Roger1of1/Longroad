@@ -28,6 +28,8 @@ MINUTE = 600
 #: The drawn packs' scale (px a figure unit) and what their build.json calls the three postures.
 PACK_PX_PER_UNIT = 0.48
 LETTERS = {"W": "walk", "S": "stand", "T": "seat"}
+#: The clips by which he goes from one posture to another by himself (`DrawnFigureProgramme.links`).
+WAYS = ("stop", "sit", "doze", "wake", "rise", "start")
 
 
 class Fault(Exception):
@@ -80,6 +82,28 @@ class Life:
         """Whether every clip of `steps` is drawn for `age`."""
         return all(f"{age}.{step}" in self.clips for step in steps if isinstance(step, str))
 
+    def look(self, age: str, posture: str) -> str | None:
+        """The posture in which `age` looks at us out of `posture`; None where that is not drawn, or where he would look and have no answer
+        (`DrawnFigureClips.look`)."""
+        look = self.table["looks"].get(posture)
+        drawn = f"{age}.{posture}" in self.clips and f"{age}.{look}" in self.clips
+        return look if drawn and self.answer(age, 1, look) is not None else None
+
+    def answers(self, row: dict, age: str) -> bool:
+        """Whether the answer `row` is one of `age`'s with what is drawn."""
+        return age in row["ages"] and self.plays(age, row["steps"]) and not (row.get("looks") and self.look(age, row["on"]) is None)
+
+    def played(self) -> set[str]:
+        """The clips he needs: the loops and the rests, the blinks, the ways from one posture to another, the scenes, and of the answers to
+        one touch in one posture the first that is drawn (no other is ever given)."""
+        names = {name for name, clip in self.clips.items() if clip.kind != "act" or clip.action in WAYS}
+        for age in AGES:
+            rows = [row["steps"] for row in self.scenes(age)] + [[rest["blink"]] for rest in self.table["rests"].values()]
+            for touch, on in dict.fromkeys((row["touch"], row["on"]) for row in self.table["answers"]):
+                rows += [row["steps"] for row in self.table["answers"] if (row["touch"], row["on"]) == (touch, on) and self.answers(row, age)][:1]
+            names |= {f"{age}.{step}" for steps in rows for step in steps if isinstance(step, str)}
+        return names & set(self.clips)
+
     def scenes(self, age: str) -> list[dict]:
         """The scenes `age` can play."""
         return [row for row in self.table["scenes"] if age in row["ages"] and self.plays(age, row["steps"])]
@@ -89,7 +113,7 @@ class Life:
         for a touch the table has no row of, the last touch's before it. None: he has no answer there."""
         for count in range(touch, 0, -1):
             for row in self.table["answers"]:
-                if row["touch"] == count and row["on"] == on and age in row["ages"] and self.plays(age, row["steps"]):
+                if row["touch"] == count and row["on"] == on and self.answers(row, age):
                     return row["steps"]
         return None
 
@@ -128,6 +152,7 @@ def read(path: Path = LIFE, root: Path = HERE) -> Life:
     if not faults:
         faults += resolve(life)
     faults += check_chains(table)
+    faults += check_looks(life)
     faults += check_drawn(life, Path(root))
     if faults:
         raise Fault(faults)
@@ -140,7 +165,7 @@ def check_head(table: dict) -> list[str]:
     faults = []
     if (table.get("format"), table.get("version"), table.get("fps")) != (FORMAT, VERSION, FPS):
         faults.append(f"format {table.get('format')} {table.get('version')} at {table.get('fps')} a second, not {FORMAT} {VERSION} at {FPS}")
-    for key in ("postures", "rests", "day", "touch", "clips", "scenes", "answers"):
+    for key in ("postures", "rests", "looks", "day", "touch", "clips", "scenes", "answers"):
         if key not in table:
             faults.append(f"no {key}")
     if faults:
@@ -152,6 +177,9 @@ def check_head(table: dict) -> list[str]:
         faults.append(f"touch: {touch}")
     if not touch.get("margin", 0) >= 1:
         faults.append(f"touch: margin {touch.get('margin')}: the answer would begin before the phone can have drawn it")
+    for posture, look in table["looks"].items():
+        if posture not in table["postures"] or look not in table["postures"] or look in table["looks"]:
+            faults.append(f"look {look} out of {posture}: no such postures")
     return faults
 
 
@@ -211,22 +239,23 @@ def complete(life: Life, name: str, row: dict, root: Path) -> list[str]:
         faults.append(f"{name}: the pack {row['needs']} goes from {ends[0]} to {ends[1]}, the table says {row['from']} to {row['to']}")
     if build.get("fps") != FPS or build.get("pxPerUnit") != PACK_PX_PER_UNIT:
         faults.append(f"{name}: the pack {row['needs']} has {build.get('fps')} pictures a second at {build.get('pxPerUnit')} px a unit")
-    frames = int(build["frames"]) - 1
+    count = int(build["frames"])
+    frames = {"loop": count, "rest": 0}.get(row["kind"], count - 1)
     road = tuple(round(px / PACK_PX_PER_UNIT, 1) for px in build["footTravelPxPerFrame"])
     if len(road) != frames:
         faults.append(f"{name}: the pack {row['needs']} has {len(road)} pieces of road for {frames} frames")
     faults += check_length(name, row["kind"], frames)
-    if row["from"] == row["to"] == "walk":
+    if {row["from"], row["to"]} <= {"walk", life.table["looks"].get("walk")}:
         # He walks on: the legs are the walk's own, in the clock's step, so the road under them is the walk's.
         cycle = life.table["clips"][f"{name.split('.')[0]}.walk"]
         if frames % cycle["frames"]:
             faults.append(f"{name}: the pack {row['needs']} lasts {frames} frames, not a whole number of the walk's {cycle['frames']}")
         road = tuple(cycle["road"] * (frames // cycle["frames"]))
     pack = f"{ACTIONS}/{row['needs']}"
-    absent = [n for n in range(frames + 1) if frame_file(folder, n) is None]
+    absent = [n for n in range(count) if frame_file(folder, n) is None]
     if absent:
         faults.append(f"{name}: {pack} does not hold the pictures {absent}")
-    pictures = tuple(Picture(pack, n) for n in range(frames + 1))
+    pictures = tuple(Picture(pack, n) for n in range(count))
     life.clips[name] = Clip(name, row["kind"], row["from"], row["to"], frames, road, pictures, row["what"])
     return faults
 
@@ -317,7 +346,7 @@ def check_chains(table: dict) -> list[str]:
             faults.append(f"{what}: {row['ages']}")
         for age in row["ages"]:
             faults += check_steps(what, row["steps"], age, row["on"], table)[0]
-    for on in ("walk", "stand", "seat", "sleep"):
+    for on in ("walk", "stand", "seat", "sleep", *table["looks"].values()):
         for age in AGES:
             if not any(row["touch"] == 1 and row["on"] == on and age in row["ages"] for row in table["answers"]):
                 faults.append(f"{age}: no answer to a touch on {on}")
@@ -329,6 +358,17 @@ def check_chains(table: dict) -> list[str]:
             row = table["clips"].get(f"{age}.{rest['blink']}")
             if row is None or (row["kind"], row["from"], row["to"]) != ("act", posture, posture):
                 faults.append(f"rest {posture}: {age} has no blink {rest['blink']}")
+    return faults
+
+
+def check_looks(life: Life) -> list[str]:
+    """A look goes on where its posture was, picture by picture: it is the same kind of clip and as long, over the same road."""
+    faults = []
+    for age in AGES:
+        for posture, look in life.table["looks"].items():
+            own, other = (life.clips.get(f"{age}.{name}") for name in (posture, look))
+            if own and other and (own.kind, own.frames, own.road) != (other.kind, other.frames, other.road):
+                faults.append(f"{other.name}: a {other.kind} of {other.frames} frames beside {own.name}, a {own.kind} of {own.frames}")
     return faults
 
 
@@ -358,8 +398,13 @@ def main() -> int:
         print(f"{name}: {clip.kind}, {clip.start} to {clip.end}, {clip.frames / FPS:g} s, {sum(clip.road):.0f} units of road")
     for name, why in life.missing.items():
         print(f"{name}: not played, {why}")
+    played = life.played()
+    for name in life.clips:
+        if name not in played:
+            print(f"{name}: drawn, and not baked: nothing plays it")
     for age in AGES:
         print(f"{age} plays the scenes " + ", ".join(row["name"] for row in life.scenes(age)))
+        print(f"{age} looks at a finger out of " + (", ".join(on for on in life.table["looks"] if life.look(age, on)) or "nothing"))
         silent = [f"{on} {touch}" for on in ("walk", "stand", "seat", "sleep") for touch in (1, 2, 3, 4)
                   if f"{age}.{on}" in life.clips and life.answer(age, touch, on) is None]
         if silent:

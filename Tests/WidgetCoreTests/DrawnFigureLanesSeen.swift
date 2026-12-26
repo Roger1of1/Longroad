@@ -88,7 +88,8 @@ struct DrawnFigureLanesSeen {
     }
 
     /// Everything wrong with what `minute` can show, a line each: a tenth at which nothing need be seen, or at which something can be seen
-    /// that is neither the picture due nor the one before it. `late`: every timer may be a tenth late, each on its own.
+    /// that is neither the picture due nor the one before it. `late`: every timer may be a tenth late, each on its own. (Where a clip ends and
+    /// he looks at us from there on, the clip's last picture stands a tenth longer, his head not turned yet.)
     func faults(_ minute: DrawnFigureMinute, late: Bool = true) -> [String] {
         let strips: [Strip] = minute.layers.map { Strip($0, self) }
         var faults: [String] = []
@@ -99,26 +100,82 @@ struct DrawnFigureLanesSeen {
             let due: Picture = seen(minute, tenth)
             let before: Picture = seen(minute, tenth - 1)
             let held: Picture? = under(minute, tenth)
+            let turned: Picture? = turnedFrom(minute, tenth)
             let moments: [Int] = late ? [tenth, (tenth + 599) % 600] : [tenth]
             var sure = 0
             for strip in strips {
                 guard strip.masks.allSatisfy({ mask in moments.contains { mask[$0] } }) else { continue }
                 let shows: [Picture?] = moments.map { strip.picture[$0] }
-                for case let picture? in shows where picture != due && !(late && picture == before) && picture != held {
+                for case let picture? in shows where picture != due && !(late && picture == before) && picture != held && picture != turned {
                     faults.append("\(tenth): \(picture) can be seen, \(due) is due")
                 }
                 let must: Bool = strip.masks.allSatisfy { mask in moments.allSatisfy { mask[$0] } }
-                if must, shows.allSatisfy({ $0 != nil && ($0 == due || (late && $0 == before)) }) { sure += 1 }
+                if must, shows.allSatisfy({ $0 != nil && ($0 == due || (late && $0 == before) || $0 == turned) }) { sure += 1 }
             }
             if sure == 0 { faults.append("\(tenth): nothing need be seen, \(due) is due") }
         }
         return faults
     }
 
-    private func seen(_ minute: DrawnFigureMinute, _ tenth: Int) -> Picture {
-        let (pack, number): (DrawnFigurePack, Int) = minute.due(at: tenth)
-        guard let clip = table.clips[pack], clip.kind == .act else { return Picture(pack: pack, number: number) }
-        return picture(pack, clip, number)
+    /// Everything wrong with what the toggle's other state shows over `minute` (`DrawnFigureLooks`), a line each: a tenth at which the piece of the
+    /// backdrop can cover him and he need not be seen on it; one of a stay, but for its first two and the one after it, at which the piece need not
+    /// cover him, so that two of him can be seen; and a picture of him that can be seen and is not the one due, or the one before it.
+    func faults(_ looks: DrawnFigureLooks, over minute: DrawnFigureMinute, late: Bool = true) -> [String] {
+        let strips: [Strip] = looks.layers.map { Strip($0, self) }
+        // (A piece of the backdrop has shutters and no picture of its own: a layer that stands still.)
+        let covers: [Strip] = looks.covers.map { masks in
+            let any = DrawnFigurePack(looks.age, DrawnFigurePosture.stand.action)
+            return Strip(DrawnFigureMinute.Layer(pack: any, font: "", picture: .held(value: 0), masks: masks), self)
+        }
+        func can(_ strip: Strip, _ moments: [Int]) -> Bool { strip.masks.allSatisfy { mask in moments.contains { mask[$0] } } }
+        func must(_ strip: Strip, _ moments: [Int]) -> Bool { strip.masks.allSatisfy { mask in moments.allSatisfy { mask[$0] } } }
+        var faults: [String] = []
+        for tenth in 0..<DrawnFigureMinute.frames {
+            let since: Int = DrawnFigureMinute.inMinute(tenth - minute.begins)
+            if !minute.isRound, since < 2 || since == DrawnFigureMinute.frames - 1 { continue }
+            let moments: [Int] = late ? [tenth, (tenth + 599) % 600] : [tenth]
+            /// The stay `tenth` is one of, or one of the two tenths after it, in which the last timer may still show him.
+            let near = looks.stays.first { stay in moments.contains { stay.holds($0) || stay.holds($0 - 1) } }
+            let isCovered: Bool = covers.contains { can($0, moments) }
+            let seen: [(picture: Picture?, isSure: Bool)] = strips.filter { can($0, moments) }.flatMap { strip in
+                moments.map { (strip.picture[$0], must(strip, moments)) }
+            }
+            guard let near else {
+                if isCovered || !seen.isEmpty { faults.append("\(tenth): the look can be seen where there is none") }
+                continue
+            }
+            let pack = DrawnFigurePack(looks.age, near.posture.action)
+            let round: Int = table.clips[pack]?.frames ?? 0
+            let due: Set<Int> = Set(moments.map { round > 0 ? $0 % round : 0 })
+            for (picture, _) in seen where picture?.pack != pack || !due.contains(picture?.number ?? -1) {
+                faults.append("\(tenth): \(picture?.description ?? "nothing") can be seen, \(pack) \(due) is due")
+            }
+            if isCovered, !seen.contains(where: \.isSure) { faults.append("\(tenth): he is covered and need not be seen") }
+            let passed: Int = DrawnFigureMinute.inMinute(tenth - near.begins)
+            if near.frames == DrawnFigureMinute.frames || passed >= 2 && passed < near.frames, !covers.contains(where: { must($0, moments) }) {
+                faults.append("\(tenth): two of him can be seen")
+            }
+        }
+        return faults
+    }
+
+    private func seen(_ minute: DrawnFigureMinute, _ tenth: Int) -> Picture { picture(minute.due(at: tenth)) }
+
+    /// The drawing that is due, whatever clip shows it.
+    func picture(_ due: (pack: DrawnFigurePack, picture: Int)) -> Picture {
+        guard let clip = table.clips[due.pack], clip.kind == .act else { return Picture(pack: due.pack, number: due.picture) }
+        return picture(due.pack, clip, due.picture)
+    }
+
+    /// The picture a clip ends in where he looks at us from its end on, for that tenth and the one after it.
+    private func turnedFrom(_ minute: DrawnFigureMinute, _ tenth: Int) -> Picture? {
+        for now in [tenth, tenth - 1] {
+            guard let stay = minute.stretch(at: now), stay.act == nil, table.isLook(stay.posture), DrawnFigureMinute.inMinute(now - stay.begins) == 0,
+                  let act = minute.stretch(at: now - 1)?.act, let clip = table.clip(minute.age, act), clip.to != stay.posture
+            else { continue }
+            return Picture(pack: DrawnFigurePack(minute.age, clip.to.action), number: 0)
+        }
+        return nil
     }
 
     /// The held picture that stands under a clip which only changes a face.

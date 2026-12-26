@@ -53,9 +53,29 @@ class Table(unittest.TestCase):
 
     def test_a_pack_that_walks_on_keeps_the_walks_road(self):
         for name, clip in self.life.clips.items():
-            if clip.kind == "act" and clip.start == clip.end == "walk":
+            if clip.start in ("walk", "faceWalk") and clip.end in ("walk", "faceWalk"):
                 walk = self.life.clips[f"{clip.age}.walk"]
                 self.assertEqual(clip.road, walk.road * (clip.frames // walk.frames), name)
+
+    def test_every_age_looks_at_a_finger_and_answers_from_there(self):
+        for age in life.AGES:
+            for posture, look in self.life.table["looks"].items():
+                self.assertEqual(self.life.look(age, posture), look, f"{age} on {posture}")
+                for touch in range(1, 7):
+                    steps = self.life.answer(age, touch, look)
+                    self.assertEqual(self.life.clips[f"{age}.{steps[0]}"].start, look, f"{age}, touch {touch} on {look}")
+            for posture in ("run", "knees", "sleep"):
+                self.assertIsNone(self.life.look(age, posture))
+
+    def test_what_nothing_plays_is_not_baked(self):
+        """The packs of the first answers stay where they are; the widget carries what a scene plays, or the answer that is given."""
+        played = self.life.played()
+        for age in life.AGES:
+            for name in ("walk", "faceWalk", "stop", "blink", "startle", "lookTrick", "glance"):
+                self.assertIn(f"{age}.{name}", played)
+            for name in ("trick", "enough", "waveWalk", "seatLaugh"):
+                self.assertIn(f"{age}.{name}", self.life.clips)
+                self.assertNotIn(f"{age}.{name}", played)
 
 
 class Packs(unittest.TestCase):
@@ -73,12 +93,14 @@ class Packs(unittest.TestCase):
     def tearDown(self):
         self.folder.cleanup()
 
-    def pack(self, name: str, first: str, last: str, frames: int, **other):
+    def pack(self, name: str, first: str, last: str, frames: int, pictures: int | None = None, **other):
+        """`pictures`: as many as an act of `frames` has; a loop has one for every frame, a rest one."""
         folder = self.root / life.ACTIONS / name
         folder.mkdir()
-        build = {"from": first, "to": last, "frames": frames + 1, "fps": 10, "pxPerUnit": 0.48, "footTravelPxPerFrame": [4.8] * frames}
+        count = frames + 1 if pictures is None else pictures
+        build = {"from": first, "to": last, "frames": count, "fps": 10, "pxPerUnit": 0.48, "footTravelPxPerFrame": [4.8] * frames}
         (folder / "build.json").write_text(json.dumps({**build, **other}), encoding="utf-8")
-        for number in range(frames + 1):
+        for number in range(count):
             (folder / f"frame-{number:03d}.webp").write_bytes(b"")
 
     def test_it_is_whole_without_the_new_drawings(self):
@@ -97,6 +119,27 @@ class Packs(unittest.TestCase):
         self.assertEqual(table.clips["old.trick"].frames, 24)
         self.assertEqual(table.clips["old.trick"].road, (10.0,) * 24)
         self.assertEqual(len(table.clips["old.trick"].pictures), 25)
+
+    def test_he_looks_at_a_finger_once_the_look_and_an_answer_from_it_are_drawn(self):
+        self.pack("old-startle", "W", "S", 30)
+        self.pack("old-face-walk", "faceWalk", "faceWalk", 15, pictures=15)
+        table = life.read(root=self.root)
+        self.assertEqual((table.clips["old.faceWalk"].kind, table.clips["old.faceWalk"].frames), ("loop", 15))
+        self.assertIsNone(table.look("old", "walk"), "he would look and have nothing to say")
+        self.assertEqual(table.answer("old", 1, "walk")[0], "stop", "nobody who has seen a finger come starts at it")
+        self.pack("old-look-wave-walk", "faceWalk", "W", 30)
+        self.pack("old-face-stand", "faceStand", "faceStand", 0, pictures=1)
+        table = life.read(root=self.root)
+        self.assertEqual((table.look("old", "walk"), table.look("old", "stand"), table.look("child", "walk")), ("faceWalk", None, None))
+        self.assertEqual(table.answer("old", 1, "faceWalk"), ["lookWaveWalk"])
+        self.assertEqual(table.answer("old", 1, "walk"), ["startle"])
+        self.assertEqual(table.clips["old.lookWaveWalk"].road, table.clips["old.walk"].road * 2)
+
+    def test_a_look_goes_on_where_its_posture_was(self):
+        self.pack("old-face-walk", "faceWalk", "faceWalk", 10, pictures=10)
+        with self.assertRaises(life.Fault) as caught:
+            life.read(root=self.root)
+        self.assertIn("old.faceWalk: a loop of 10 frames beside old.walk, a loop of 15", str(caught.exception))
 
     def test_it_is_whole_without_the_childs_lids(self):
         (self.root / "drawn-minutes").unlink()
@@ -192,6 +235,15 @@ class Faults(unittest.TestCase):
         def silent(table):
             table["answers"] = [row for row in table["answers"] if row["on"] != "seat"]
         self.assertIn("old: no answer to a touch on seat", self.faults(silent))
+
+    def test_a_look_without_an_answer(self):
+        def silent(table):
+            table["answers"] = [row for row in table["answers"] if row["on"] != "faceWalk"]
+        self.assertIn("child: no answer to a touch on faceWalk", self.faults(silent))
+
+    def test_a_look_that_is_no_posture(self):
+        self.assertIn("look wink out of walk: no such postures", self.faults(lambda t: t["looks"].update(walk="wink")))
+        self.assertIn("no looks", self.faults(lambda t: t.pop("looks")))
 
     def test_an_answer_that_begins_before_it_can_be_seen(self):
         self.assertIn("touch: margin 0", self.faults(lambda t: t["touch"].update(margin=0)))

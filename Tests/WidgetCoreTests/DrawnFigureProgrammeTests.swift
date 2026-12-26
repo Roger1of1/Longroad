@@ -32,9 +32,9 @@ struct DrawnFigureProgrammeTests {
         DrawnFigureProgramme(clips: clips, calendar: seattle)
     }
 
-    /// Everything he can be like with what is drawn.
+    /// Everything he can be like with what is drawn (what he only does while a finger is on him is no state of his).
     private static let moods: [DrawnFigureMood] = FigureAgeLevel.allCases.flatMap { age in
-        DrawnFigurePosture.allCases.filter { table.held(age, $0) != nil }.flatMap { posture in
+        DrawnFigurePosture.allCases.filter { table.held(age, $0) != nil && !table.isLook($0) }.flatMap { posture in
             [false, true].map { DrawnFigureMood(age: age, posture: posture, isTired: $0) }
         }
     }
@@ -153,8 +153,8 @@ struct DrawnFigureProgrammeTests {
         }
     }
 
-    @Test("a touch: he answers at the first join far enough after it and after the timeline is made (`touch.soonest`, `touch.margin`), in one breath with what is on the screen, and goes back to his day; six in a row, slow and quick, are each answered")
-    func answers() {
+    @Test("a touch: he answers at the first join far enough after it and after the timeline is made (`touch.soonest`, `touch.margin`), in one breath with what is on the screen since the finger touched him, and goes back to his day; six in a row, slow and quick, are each answered")
+    func answers() throws {
         var dice = SplitMix(seed: 31)
         let rule: DrawnFigureTouchRule = Self.table.touch
         for mood in Self.moods where !Self.table.answers.filter({ $0.on == mood.posture && $0.ages.contains(mood.age) }).isEmpty {
@@ -174,11 +174,14 @@ struct DrawnFigureProgrammeTests {
                     }
                     let what = "\(mood), touch \(row) of \(touch) at \(touched)"
                     #expect(answer.at == now && answer.minute.isWithinBudget, "\(what)")
-                    // Until the answer begins he goes on with what he did.
-                    let join: Int = DrawnFigureProgramme.join(in: shown.minute, clips: Self.table, atLeast: max(touched + rule.soonest, now + rule.margin))?.at ?? 0
-                    for tenth in now..<join {
-                        #expect(answer.minute.due(at: tenth).pack == shown.minute.due(at: tenth).pack, "\(what)")
-                        #expect(answer.minute.due(at: tenth).picture == shown.minute.due(at: tenth).picture, "\(what)")
+                    // Until the answer begins he goes on with what the toggle shows since the touch; but he begins no clip while he looks at us.
+                    let join: Int = try #require(programme.meeting(in: shown, touched: touched, now: now), "\(what)").at
+                    #expect(join >= max(touched + rule.soonest, now + rule.margin), "\(what)")
+                    let apart: Int? = (now..<join).first { tenth in
+                        Self.seen.picture(DrawnFigureLooks.due(at: tenth, in: shown.minute, clips: Self.table)) != Self.seen.picture(answer.minute.due(at: tenth))
+                    }
+                    if let apart {
+                        #expect(shown.minute.stretch(at: apart)?.act != nil && Self.table.isLook(answer.minute.posture(at: apart)), "\(what)")
                     }
                     if let act = answer.minute.stretch(at: join)?.act { said.append(act.rawValue) }
                     // Then the day goes on by itself.

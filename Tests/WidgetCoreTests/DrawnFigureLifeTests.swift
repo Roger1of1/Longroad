@@ -54,6 +54,11 @@ struct DrawnFigureLifeTests {
         try #require(life.entries.last { $0.date <= date })
     }
 
+    /// What stands on the screen at the tenth `tenth` for somebody who has touched him: the toggle's other state, or where that is empty he himself.
+    private func touched(_ entry: DrawnFigureLife.Entry, at tenth: Int) -> (pack: DrawnFigurePack, picture: Int) {
+        entry.looks == nil ? entry.minute.due(at: tenth) : DrawnFigureLooks.due(at: tenth, in: entry.minute, clips: Self.clips)
+    }
+
     private func light(at date: Date) -> SceneDaylight { SceneDaylight(at: date, calendar: Fixture.calendar) }
 
     @Test("nobody asks again until the next morning: the dusk and its rain come, he sits down, sleeps, waits for the day and gets up, each at its hour and by himself where that is drawn")
@@ -154,7 +159,7 @@ struct DrawnFigureLifeTests {
         #expect(old.ends == nil && old.shown == kept.shown && old.build == kept.build)
     }
 
-    @Test("an answer begins when it can be seen: for the time the phone needs to draw it nothing differs from what is on the screen; and its timeline is a short one")
+    @Test("an answer begins when it can be seen: for the time the phone needs to draw it nothing differs from what is on the screen since the touch; and its timeline is a short one")
     func seenFromItsBeginning() throws {
         let margin: Int = Self.clips.touch.margin
         #expect(margin >= 10, "a phone does not draw a timeline in less than a second")
@@ -171,10 +176,11 @@ struct DrawnFigureLifeTests {
                     #expect(life.answers == 1, "\(what)")
                     let first: DrawnFigureMinute = try #require(life.entries.first).minute
                     let start: Int = DrawnFigureMinute.tenths(at: asked)
+                    // (A clip that would begin before he answers he does not begin: he is looking at us, `DrawnFigureProgramme.meeting`.)
                     func differs(_ tenth: Int) throws -> Bool {
-                        let was = try shown(before, at: DrawnFigureMinute.date(tenths: tenth)).minute.due(at: tenth)
-                        let now = first.due(at: tenth)
-                        return was.pack != now.pack || was.picture != now.picture
+                        let entry = try shown(before, at: DrawnFigureMinute.date(tenths: tenth))
+                        guard entry.minute.stretch(at: tenth)?.act == nil || !Self.clips.isLook(first.posture(at: tenth)) else { return false }
+                        return self.touched(entry, at: tenth) != first.due(at: tenth)
                     }
                     #expect(try !(start..<start + margin).contains(where: differs), "\(what): begins before it can be seen")
                     #expect(try (start + margin..<start + 150).contains(where: differs), "\(what): no answer")
@@ -329,8 +335,9 @@ struct DrawnFigureLifeTests {
         let first = try #require(answered.entries.first)
         #expect(!first.minute.isRound || first.minute != before.entries.last { $0.date <= asked }?.minute, "he answers")
         let tenth: Int = DrawnFigureMinute.tenths(at: asked)
-        let shown: DrawnFigureMinute = try #require(before.entries.last { $0.date <= asked }).minute
-        #expect(first.minute.due(at: tenth).pack == shown.due(at: tenth).pack && first.minute.due(at: tenth).picture == shown.due(at: tenth).picture)
+        let there: DrawnFigureLife.Entry = try shown(before, at: asked)
+        let shown: DrawnFigureMinute = there.minute
+        #expect(first.minute.due(at: tenth) == self.touched(there, at: tenth))
         // Two seconds later the app writes: the same minute goes on.
         let again = try life(day, now: asked.addingTimeInterval(2), record: answered.record, touch: touch)
         #expect(again.entries.first?.minute == first.minute)
@@ -412,12 +419,44 @@ struct DrawnFigureLifeTests {
             #expect(DrawnFigureTesterPick(rawValue: pick.rawValue) == pick && pick.leavesOut(layer))
             let choice: DrawnFigureLife.Choice = pick.choice(in: Self.clips)
             #expect(choice.mood == nil && choice.hasScenes == (layer != .scenes) && choice.hasBlinks == (layer != .blinks))
+            #expect(choice.looks == (layer == .looks ? .none : layer == .walkingLook ? .still : .all))
         }
         for unknown in ["", "middle", "middle.", "giant.walk", "off.sky", ".walk"] {
             #expect(DrawnFigureTesterPick(rawValue: unknown) == nil, "\(unknown)")
         }
+        #expect(DrawnFigureTesterPick.held(.middle, .faceWalk).choice(in: Self.clips) == DrawnFigureLife.Choice(), "he looks at a finger, not all day")
         let gone: DrawnFigureTesterPick = try #require(DrawnFigureTesterPick(rawValue: "middle.dance"))
         #expect(gone.choice(in: Self.clips).mood == nil && !gone.leavesOut(.scenes))
+    }
+
+    @Test("he looks at a finger in every entry of the day, in the minutes for a system that does not come too; not while he stands still, and what a tester leaves out nobody finds")
+    func looks() throws {
+        for age in FigureAgeLevel.allCases {
+            for hour in [10.02, 19.9, 21.13] {
+                let now: Date = Fixture.at(hour: hour)
+                let day: [SceneWidgetEntry] = aWholeDay(age, from: now)
+                let life = try life(day, now: now)
+                for entry in life.entries {
+                    #expect(entry.looks == (entry.holds == nil ? DrawnFigureLooks(entry.minute, clips: Self.clips) : nil), "\(age) at \(hour)")
+                    let canLook: Bool = entry.minute.stretches.contains { Self.clips.look(age, $0.posture) != nil }
+                    #expect(entry.looks != nil || entry.holds != nil || !canLook, "\(age) at \(hour): \(entry.date)")
+                }
+                // Without it he answers out of the walk or the rest itself.
+                let choice = DrawnFigureLife.Choice(looks: .none)
+                let without = try self.life(day, now: now, choice: choice)
+                #expect(without.entries.allSatisfy { $0.looks == nil } && without.entries.map(\.minute) == life.entries.map(\.minute), "\(age) at \(hour)")
+                let touched: Date = now.addingTimeInterval(60)
+                let asked: Date = touched.addingTimeInterval(0.5)
+                let answered = try self.life(day, now: asked, record: without.record, touch: WidgetTouch(at: touched, row: 1), choice: choice)
+                let first = try #require(answered.entries.first)
+                let tenth: Int = DrawnFigureMinute.tenths(at: asked)
+                let went = try shown(without, at: asked).minute.due(at: tenth)
+                #expect(answered.answers == 1 && first.looks == nil && first.minute.due(at: tenth) == went, "\(age) at \(hour)")
+                // Only where he keeps still: no timer counts in the state a touch brings.
+                let still = try self.life(day, now: now, choice: DrawnFigureLife.Choice(looks: .still))
+                #expect(still.entries.compactMap(\.looks).flatMap(\.layers).allSatisfy { if case .held = $0.picture { true } else { false } }, "\(age) at \(hour)")
+            }
+        }
     }
 
     @Test("what a tester picks: always one posture, one scene every few minutes, no blinks")
