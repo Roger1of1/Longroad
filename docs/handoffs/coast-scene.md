@@ -24,8 +24,27 @@ rest moves with it, slower the farther off it is. Release, the classic Home, the
 - Done: 2, the pack. `App/DrawnHome/` carries the walks and runs at 30 drawings a second and, for every clip that walks, the ground
   each drawing covers (`road`; `tools/drawn-home/road.py`, `pack.py road|check`); the app reads it (`SceneFrameTable.Clip.road`).
   The folder grows from 27 to 29.6 MB. The child's walking day plays `child.walk`.
-- Next: 3, the layout, the road's distance and the views.
+- Done: 3, first half. The road's distance (`SceneFramePlayhead.travelled`; each picture's own `SceneFigurePlayer`), the pure table
+  and layout (`SceneCoastTable`, `SceneCoastLayout`, `SceneCoastLight`), the pictures (`SceneCoast`), the views (`WatercolorCoast`) with
+  day, evening, night, and the pale road and sky; the scene Home draws it (`HomeCoast`, `SceneHomePicture`). SceneRendering 3.42.0.
+- Next: the probe and its pictures, the ink on the grass, the Recovery page's scale as a view.
 - Open: nothing yet.
+
+### For the lane of the pages
+
+A page's header is a `SceneView` in one of the close-up compositions; these environment values make it stand on the coast:
+
+- `.environment(\.sceneFigureFrames, DrawnHome.frames)` and `.environment(\.sceneCoast, HomeCoast.coast)`: both are nil in Release,
+  which paints today's hill and the illustrator's figure. The coast is drawn only with the frames.
+- `.environment(\.sceneCoastTower, 0.64)`: where across the header the lighthouse stands before he has walked, a share of the width
+  (0.64 the hill, 0.87 you, 0.9 the sky); nil, Home's 0.84.
+- `.environment(\.sceneShowsWeatherPiece, false)`: no sun, cloud or rain, over the coast and over the painted hill alike; the light stays
+  the weather's. True by default; only Energy's header keeps it.
+- Nothing to do for the walk: every `SceneView` has a player of its own (`SceneFigurePlayer`), so a header does not disturb the Home
+  waiting under it, and its road begins where the lighthouse stands. `\.sceneFigurePlayer` is only for a host that rebuilds its picture
+  in place and wants the road to go on (`SceneHomePicture`).
+- The coast takes the header's ground line and the child's drawn height from `PlaceholderLayout`; the bay hangs from the top only in
+  `.fullScreen`, in every other composition it stands on the ground line. It is cut at the picture's edges, he is not.
 
 ## Decisions
 

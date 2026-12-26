@@ -75,8 +75,9 @@ BAY_OVER_GROUND = 737
 # The lighthouse in the bay, from its left end, and where it stands across Home before he has walked: a share of the width.
 TOWER = round(1522 / 724 * 857, 1)
 TOWER_AT = 0.84
-# The horizon of the bay, a row of its source: sky and hills over it, water under it.
+# The horizon of the bay, a row of its source: sky and hills over it, water under it; and how far under the bay's top that is.
 HORIZON = 465
+HORIZON_UNDER_TOP = round(HORIZON / 724 * 857, 1)
 DEEP_PATCHES = 12
 
 # The day's lights, as the sample's `LIGHT`: the share of the colour left, the tint multiplied over it, and how far the hue turns
@@ -296,7 +297,7 @@ def everything() -> tuple[dict, dict[str, Image.Image]]:
         entry = {key: value for key, value in layer.items() if key != "source"}
         entry["lights"] = {}
         if name == "bay":
-            entry.update({"overGround": BAY_OVER_GROUND, "tower": TOWER, "towerAt": TOWER_AT})
+            entry.update({"overGround": BAY_OVER_GROUND, "horizon": HORIZON_UNDER_TOP, "tower": TOWER, "towerAt": TOWER_AT})
         for light, pixels in lights_of(name).items():
             file = f"coast-{name}-{light}.webp"
             pictures[file] = picture(pixels)

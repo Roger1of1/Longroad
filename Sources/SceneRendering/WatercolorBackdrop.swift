@@ -35,13 +35,25 @@ struct WatercolorBackdrop: View {
     /// rest phase. Kept by `WatercolorSceneView`, so the sky's life goes on through a change of sides.
     var skyStart: Date? = nil
 
+    /// Which of its parts it draws: all of them, or the sky's piece alone, over the coast's bay (`WatercolorCoast`).
+    var parts: Parts = .all
+
+    struct Parts: OptionSet {
+        let rawValue: Int
+        /// The washes, the line and what is marked on it.
+        static let ground = Parts(rawValue: 1)
+        /// The sun or the moon, the cloud, the rain.
+        static let piece = Parts(rawValue: 2)
+        static let all: Parts = [.ground, .piece]
+    }
+
     /// The part whose answer stands on the scene Home (`SceneHighlight`); nil everywhere else, and the picture is as ever.
     @Environment(\.sceneHighlight) private var highlight
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            sky
-            if layout.showsGround {
+            if parts.contains(.ground) { sky }
+            if layout.showsGround, parts.contains(.ground) {
                 hill
                 Canvas { context, _ in
                     Self.drawLines(in: &context, parameters: parameters, layout: layout, palette: palette, pencil: pencil)
@@ -51,7 +63,7 @@ struct WatercolorBackdrop: View {
                         .transition(.opacity)
                 }
             }
-            if let weather = visibleWeather {
+            if let weather = visibleWeather, parts.contains(.piece) {
                 weatherArt(weather)
             }
         }
@@ -107,10 +119,10 @@ struct WatercolorBackdrop: View {
                 wash(day)
                 if daylight.night > 0, let night = WatercolorArt.image("sky-" + Self.name(weather), dark: true) {
                     wash(night)
-                        .mask { nightFall }
+                        .mask { WatercolorNightFall(daylight: daylight, horizon: horizon) }
                 }
                 if glow > 0 {
-                    skyGlow
+                    WatercolorSkyGlow(daylight: daylight, strength: glow, horizon: horizon)
                 }
             } else if fillsBlankSky {
                 Rectangle()
@@ -131,36 +143,6 @@ struct WatercolorBackdrop: View {
             .scaledToFill()
             .frame(width: layout.size.width, height: layout.size.height)
             .clipped()
-    }
-
-    /// The night painting's mask: opaque from the top down to where the night has reached (`SceneDaylight.nightStops`, placed
-    /// between the top and the horizon), flat below the horizon.
-    private var nightFall: some View {
-        let stops: [(location: Double, opacity: Double)] = daylight.nightStops
-        var gradient: [Gradient.Stop] = stops.map {
-            Gradient.Stop(color: .black.opacity($0.opacity), location: $0.location * horizon)
-        }
-        if horizon < 1, let last = stops.last {
-            gradient.append(Gradient.Stop(color: .black.opacity(last.opacity), location: 1))
-        }
-        return LinearGradient(stops: gradient, startPoint: .top, endPoint: .bottom)
-    }
-
-    /// The twilight's glow over the sky, multiplied: the zenith's, the middle's and the horizon's colour, flat below.
-    private var skyGlow: some View {
-        let colors: [SceneColor] = WatercolorArt.Daylight.glow(daylight)
-        let middle: Double = WatercolorArt.Daylight.glowMiddleAt * horizon
-        let stops: [Gradient.Stop] = [
-            Gradient.Stop(color: colors[0].color, location: 0),
-            Gradient.Stop(color: colors[1].color, location: middle),
-            Gradient.Stop(color: colors[2].color, location: horizon),
-            Gradient.Stop(color: colors[2].color, location: 1),
-        ]
-        return LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
-            .frame(width: layout.size.width, height: layout.size.height)
-            .blendMode(.multiply)
-            .opacity(glow)
-            .allowsHitTesting(false)
     }
 
     // MARK: - Hill
@@ -513,7 +495,7 @@ struct WatercolorBackdrop: View {
     }
 
     /// The ground line and the projection's dashes and end dot.
-    private static func drawLines(
+    static func drawLines(
         in context: inout GraphicsContext,
         parameters: SceneParameters,
         layout: PlaceholderLayout,

@@ -3,7 +3,7 @@
  "encoder": {
   "alphaQuality": 100,
   "method": 4,
-  "pillow": "13.0.0",
+  "pillow": "12.3.0",
   "quality": 93,
   "softQuality": 98,
   "webp": "1.6.0"
@@ -148,6 +148,7 @@
   },
   "bay": {
    "depth": 857,
+   "horizon": 550.4,
    "length": 2571,
    "lights": {
     "clear": {

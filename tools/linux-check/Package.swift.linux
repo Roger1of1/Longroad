@@ -50,7 +50,7 @@ let pureSceneRendering = [
     "PlaceholderLayout.swift", "SceneLineBand.swift", "SceneLineInk.swift", "SceneLinePlaces.swift", "WatercolorSky.swift",
     "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift", "SceneNotebookHandle.swift",
     "DrawnFigureStopwatch.swift", "SceneFrameGround.swift", "SceneFrameReels.swift", "SceneMoves.swift", "SceneIdleTimeline.swift",
-    "SceneFrameTransitions.swift", "SceneFigurePlayer.swift",
+    "SceneFrameTransitions.swift", "SceneFigurePlayer.swift", "SceneCoastTable.swift", "SceneCoastLayout.swift",
 ]
 let pureSceneRenderingTests = [
     "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "SceneGeometryTests.swift",
@@ -60,6 +60,7 @@ let pureSceneRenderingTests = [
     "SceneTouchMapTests.swift", "SceneMarkGeometryTests.swift",
     "SceneStraightHillTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "SceneLineBandTests.swift",
     "SceneLineInkTests.swift", "SceneLinePlacesTests.swift", "SceneSkyClearanceTests.swift", "SceneRoadTests.swift",
+    "SceneCoastLayoutTests.swift",
 ]
 
 /// WidgetCore's drawn-figure arithmetic (27 November 2026): the clips' table, which clip a drawing plays and when the still is
