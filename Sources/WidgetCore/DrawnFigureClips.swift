@@ -73,6 +73,20 @@ public struct DrawnFigureClip: Sendable, Equatable {
         }
 
         public static let none = Tops(from: 0, column: 1, heights: [])
+
+        /// The highest of `all`, column by column: the room of whoever is in one of them and then in another. The bake measures every clip of a
+        /// table on one grid of columns.
+        static func highest(_ all: [Tops]) -> Tops {
+            let drawn: [Tops] = all.filter { !$0.heights.isEmpty }
+            guard let column = drawn.first?.column, let from = drawn.map(\.from).min() else { return .none }
+            let ends: Int = drawn.map { $0.from + $0.heights.count * column }.max() ?? from
+            var heights: [Int] = Array(repeating: 0, count: (ends - from) / column)
+            for tops in drawn {
+                let first: Int = (tops.from - from) / column
+                for (index, height) in tops.heights.enumerated() { heights[first + index] = max(heights[first + index], height) }
+            }
+            return Tops(from: from, column: column, heights: heights)
+        }
     }
 
     /// The most lanes a clip takes: a window opens every two seconds in a lane, and ten pictures change every second.
@@ -487,16 +501,25 @@ public struct DrawnFigureDay: Sendable, Equatable, Decodable {
     }
 }
 
-/// How a touch is answered, in tenths of a second: at the first join at least `soonest` after it; after an answer he waits `wait` for
-/// another one; after `peace` without one the count begins again.
+/// How a touch is answered, in tenths of a second: at the first join at least `soonest` after it and at least `margin` after the timeline that
+/// answers it was made; after an answer he waits `wait` for another one; after `peace` without one the count begins again.
+///
+/// **Why the margin:** the system has still to draw that timeline before anyone sees it. An answer that began the moment the timeline was made
+/// would be under way, or over, when it comes on the screen. The strokes over him cover the wait. How long the drawing takes only a phone can
+/// say: its first touch test sets this number (`life.json`, `touch.margin`).
 public struct DrawnFigureTouchRule: Sendable, Equatable, Decodable {
     public let soonest: Int
+    public let margin: Int
     public let wait: Int
     public let peace: Int
 
-    public init(soonest: Int = 6, wait: Int = 40, peace: Int = 600) {
+    public init(soonest: Int = 6, margin: Int = 15, wait: Int = 40, peace: Int = 600) {
         self.soonest = soonest
+        self.margin = margin
         self.wait = wait
         self.peace = peace
     }
+
+    /// The first tenth at which the answer to a finger at `touched` may begin in a timeline made at `now`.
+    func earliest(touched: Int, now: Int) -> Int { max(touched + soonest, now + margin) }
 }

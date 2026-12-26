@@ -150,6 +150,8 @@ def check_head(table: dict) -> list[str]:
         faults.append(f"day: {day}")
     if not (touch["soonest"] >= 1 and touch["wait"] >= 0 and touch["peace"] >= 1):
         faults.append(f"touch: {touch}")
+    if not touch.get("margin", 0) >= 1:
+        faults.append(f"touch: margin {touch.get('margin')}: the answer would begin before the phone can have drawn it")
     return faults
 
 
