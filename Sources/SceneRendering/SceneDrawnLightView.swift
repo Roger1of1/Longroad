@@ -11,7 +11,8 @@ import SwiftUI
 /// - **The coast** (since 25 December 2026; D-UI-27): where the environment carries one (`sceneCoast`; the widget's is its own small
 ///   set), the bay with its own sky, the dunes, the path and the grass stand behind him in place of the sky's wash and the hill
 ///   (`SceneDrawnLightCoast`), at rest, with the scene Home's soft pool of shadow on the path (`WatercolorPathShadow`) and, where the
-///   road is not known, its dashes. A full sketch and one ink are drawn as before, and so is everything where there is no coast:
+///   road is not known, its dashes: also for a day not known at all, on which he waits in the pale light. One ink is drawn as before, and so
+///   is everything where there is no coast:
 /// - **The sky** (the watercolour's since 4 December 2026; Roger: "完全没有显示天气的效果"; until then a plain gradient in the
 ///   picture's sky colours and no piece): the sky's wash for the weather and the sky's piece (the sun or the moon, the cloud, the
 ///   rain) where the painted scene puts it (`WatercolorSky`: in the half of the sky the figure is not in), each one plain picture.
@@ -84,7 +85,7 @@ public struct SceneDrawnLightView: View {
                             parameters: parameters, layout: layout, palette: palette, daylight: context.daylight, body: figureBody
                         ),
                         coast: SceneDrawnLightCoast(
-                            sceneCoast, behind: parameters, layout: layout, palette: palette, daylight: context.daylight,
+                            sceneCoast, behind: parameters, layout: layout, daylight: context.daylight,
                             monochrome: context.drawsMonochrome
                         )
                     )
@@ -119,15 +120,18 @@ public struct SceneDrawnLightView: View {
     /// The pool of shadow under the figure standing at `parameters.position`, as the painted scene lays one under a drawn figure
     /// (`WatercolorFigureLayer`): the rig's still pose of `body` (nil: the reference) on the layout's slope, lit by the picture's
     /// light (`WatercolorSceneView.ground`, the sky's piece on the side the layout puts it), at the body's scale; nil where the
-    /// painted scene lays none (no painted ground: one ink, a dashed ground; a sketched figure).
+    /// painted scene lays none (no painted ground: one ink, a dashed ground; a sketched figure). On the living widget he has one on every
+    /// road, a road not known too: he is the drawn person there, never a sketch.
     static func shadow(
         parameters: SceneParameters, layout: PlaceholderLayout, palette: PlaceholderPalette, daylight: SceneDaylight,
         body: FigureBody?
     ) -> SceneDrawnLightShadow? {
         let side: Double = Double(layout.weatherPlace(figureAt: parameters.position).side)
-        guard let light = WatercolorSceneView.ground(
+        let painted: FigureGroundShadow.Light? = WatercolorSceneView.ground(
             parameters: parameters, layout: layout, palette: palette, daylight: daylight, placeBlend: side
-        ) else { return nil }
+        )
+        guard let light = painted ?? livingLight(parameters: parameters, layout: layout, palette: palette, daylight: daylight, side: side)
+        else { return nil }
         let source: any FigurePoseSource = body.map { FigurePoseSources.source(for: $0) } ?? FigurePoseSources.current
         let slope: Double = layout.figureSlopeDegrees
         let pose: FigurePose = source.pose(for: FigurePoseRequest(parameters: parameters, slopeDegrees: slope, time: nil))
@@ -138,6 +142,15 @@ public struct SceneDrawnLightView: View {
             layout, at: parameters.position, bodyScale: FigureBodyFit.scale(of: body)
         )
         return SceneDrawnLightShadow(pool: pool, placement: placement)
+    }
+
+    /// The light the living widget's pool lies in where the painted scene lays none; nil in one ink and in every other composition.
+    private static func livingLight(
+        parameters: SceneParameters, layout: PlaceholderLayout, palette: PlaceholderPalette, daylight: SceneDaylight, side: Double
+    ) -> FigureGroundShadow.Light? {
+        guard layout.composition == .living, palette.skyTop != nil else { return nil }
+        let weather: Weather? = parameters.sketch.contains(.emptySky) ? nil : parameters.weather
+        return FigureGroundShadow.Light(side: side, glow: daylight.glow, night: daylight.night, weather: weather)
     }
 
     /// Where the loop is drawn (points): `motion`'s picture placed as the still is (its origin pixel on the figure's ground point

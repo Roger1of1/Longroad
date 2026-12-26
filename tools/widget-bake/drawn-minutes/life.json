@@ -141,6 +141,7 @@
   {"touch": 4, "on": "walk", "ages": ["child", "middle", "old"], "steps": ["stop", 4, "blink", 6, "start"], "what": "stops, and sets off (until enough is drawn)"},
   {"touch": 1, "on": "stand", "ages": ["child", "middle", "old"], "steps": ["waveStand"], "what": "waves, standing"},
   {"touch": 1, "on": "stand", "ages": ["child", "middle", "old"], "steps": ["blink", 8, "blink"], "what": "looks (until the wave is drawn)"},
+  {"touch": 1, "on": "stand", "ages": ["child"], "steps": ["yawn"], "what": "yawns (until the standing wave or the lids are drawn)"},
   {"touch": 2, "on": "stand", "ages": ["child", "middle", "old"], "steps": ["trick"], "what": "does his best trick"},
   {"touch": 2, "on": "stand", "ages": ["child", "middle"], "steps": ["stretch"], "what": "stretches (until the trick is drawn)"},
   {"touch": 2, "on": "stand", "ages": ["middle", "old"], "steps": ["sit"], "what": "sits down for a moment (until the trick is drawn)"},

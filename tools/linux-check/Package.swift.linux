@@ -47,7 +47,7 @@ let pureSceneRendering = [
     "SceneTextColumn.swift", "SceneTouchMap.swift",
     "SceneRenderContext.swift", "SceneFocusTimer.swift", "SceneFocusTimer+Travel.swift", "SceneLayers.swift",
     "SceneEnergy.swift", "SceneRenderingConstants+Animation.swift", "SceneLayoutInsets.swift", "SceneLayoutMetrics.swift",
-    "PlaceholderLayout.swift", "SceneLineBand.swift", "SceneLineInk.swift", "SceneLinePlaces.swift", "WatercolorSky.swift",
+    "PlaceholderLayout.swift", "SceneFigureRoom.swift", "SceneTouchPlace.swift", "WatercolorSky.swift",
     "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift", "SceneNotebookHandle.swift",
     "DrawnFigureStopwatch.swift", "SceneFrameGround.swift", "SceneFrameReels.swift", "SceneMoves.swift", "SceneIdleTimeline.swift",
     "SceneFrameTransitions.swift", "SceneFigurePlayer.swift", "SceneCoastTable.swift", "SceneCoastLayout.swift",
@@ -60,8 +60,8 @@ let pureSceneRenderingTests = [
     "WeatherPlaceDissolveTests.swift", "SkyLifeTests.swift", "SceneNotebookHandleTests.swift", "FigureReachTests.swift",
     "DrawnFigureStopwatchTests.swift", "SceneFrameGroundTests.swift", "SceneFrameReelsTests.swift", "TestSupport.swift",
     "SceneTouchMapTests.swift",
-    "SceneStraightHillTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "SceneLineBandTests.swift",
-    "SceneLineInkTests.swift", "SceneLinePlacesTests.swift", "SceneSkyClearanceTests.swift", "SceneLivingLayoutTests.swift", "SceneRoadTests.swift",
+    "SceneStraightHillTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "HomeScreenWidgets.swift",
+    "SceneTouchPlaceTests.swift", "SceneSkyClearanceTests.swift", "SceneLivingLayoutTests.swift", "SceneRoadTests.swift",
     "SceneCoastLayoutTests.swift", "SceneCoastWidgetTests.swift", "SceneCoastStoreTests.swift", "SceneStepStillTests.swift",
 ]
 

@@ -16,15 +16,13 @@ import SceneEngine
 /// The Home Screen widgets already drew the figure 36 % of their height tall and keep their proportions; the onboarding example
 /// is the medium widget's picture set in a frame. The widget in which he lives has a composition of its own (`living`).
 ///
-/// The Home Screen widgets' sky (25 December 2026, D-UI-25): one line of words stands at the picture's top (`SceneLineBand`), so
-/// the sky's piece stands under it, smaller, and far enough from both edges to be whole on its own side and on the other, where
-/// it is painted once the figure has passed the middle (the small one's sun was at (0.84, 0.17), 0.20 large, its rays over the
-/// corner). His head stays under the words too: on the medium one the top margin is 0.19 (0.06 before, his hair 10 pt under the
-/// picture's top at the end of the steepest road), so its two steep roads are shorter, at their angles.
-/// `SceneLineBandTests` holds the piece and the head to that in every weather, on every slope and size.
-/// The small widget's is the smaller one, since he comes nearer to it there: it is 3 pt or more from every body in every picture the widget
-/// draws, the running grown-up at the middle of the steepest road among them, and the strip from 28 to 43 of the 170 pt over it is free
-/// for a second, smaller line (`SceneSkyClearanceTests`, which names the two slow checks to run after a change).
+/// The still Home Screen widgets' sky (25 December 2026, D-UI-25): the sky's piece stands low and small enough for a line of words along
+/// the picture's top (which only the moving widget of that day had), and far enough from both edges to be whole on its own side and on the
+/// other, where it is painted once the figure has passed the middle (the small one's sun was at (0.84, 0.17), 0.20 large, its rays over the
+/// corner). On the medium one the top margin is 0.19 (0.06 before, his hair 10 pt under the picture's top at the end of the steepest
+/// road), so its two steep roads are shorter, at their angles. The small widget's piece is the smaller one, since he comes nearer to it
+/// there: it is 3 pt or more from every body in every picture the widget draws (`SceneSkyClearanceTests`, which names the slow check to run
+/// after a change).
 enum SceneLayoutMetrics {
 
     /// One family's composition: x by the scene's width, y by its height, sizes by its shorter side.
@@ -98,16 +96,21 @@ enum SceneLayoutMetrics {
     /// ground that moves under him never lies between two. No word stands over him, so his hair may come within a tenth of the height of
     /// the top; the road is lower and shorter for it, and the sky's piece stands high on the right. On the small picture that piece is the
     /// smaller one: at 0.19 the picture's edge cut the clouds.
+    ///
+    /// **Whatever he does is whole and clear of the sky** (`SceneLivingLayoutTests`, on every clip in the widget's table): the road begins
+    /// where the child, seated, does not lose his back to the picture's edge (40 pt behind his foot), and on the small picture it ends
+    /// where the grown-up's run and the child's stretch still have 2 pt of air before the sun and the cloud. That leaves him 27 of the 170
+    /// pt to move along in a day; he would else pass under the sky's piece, which then changed sides over him.
     private static func living(_ canvas: SceneCanvas) -> CanvasMetrics? {
         switch canvas {
         case .systemSmall:
             CanvasMetrics(
-                slopeStartX: 0.10, slopeEndX: 0.66, baselineY: 0.86, topMarginY: 0.10, figureSize: 0.401,
+                slopeStartX: 0.247, slopeEndX: 0.405, baselineY: 0.86, topMarginY: 0.10, figureSize: 0.401,
                 weatherCenterX: 0.765, weatherCenterY: 0.23, weatherSize: 0.165, figureCenterX: 0.5, figureCenterY: 0.5
             )
         case .systemMedium:
             CanvasMetrics(
-                slopeStartX: 0.08, slopeEndX: 0.78, baselineY: 0.86, topMarginY: 0.10, figureSize: 0.401,
+                slopeStartX: 0.115, slopeEndX: 0.78, baselineY: 0.86, topMarginY: 0.10, figureSize: 0.401,
                 weatherCenterX: 0.82, weatherCenterY: 0.26, weatherSize: 0.19, figureCenterX: 0.5, figureCenterY: 0.5
             )
         case .appScreen, .accessoryRectangular, .accessoryCircular:

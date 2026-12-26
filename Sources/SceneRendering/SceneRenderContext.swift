@@ -69,16 +69,18 @@ public struct SceneRenderContext: Sendable, Equatable {
         self.screenBottomInset = screenBottomInset
     }
 
-    /// 组件：不做肢体动画。`daylight`: the light at the entry's date (D-UI-17).
+    /// 组件：不做肢体动画。`daylight`: the light at the entry's date (D-UI-17). `composition`: `.living` for the widget in which he lives.
     public static func widget(
         _ canvas: SceneCanvas,
         focusTimer: SceneFocusTimer? = nil,
         monochrome: Bool = false,
         layers: SceneLayers = .all,
-        daylight: SceneDaylight = .day
+        daylight: SceneDaylight = .day,
+        composition: SceneComposition = .framed
     ) -> SceneRenderContext {
         SceneRenderContext(
-            canvas: canvas, animatesLimbs: false, focusTimer: focusTimer, monochrome: monochrome, layers: layers, daylight: daylight
+            canvas: canvas, animatesLimbs: false, focusTimer: focusTimer, monochrome: monochrome, layers: layers, daylight: daylight,
+            composition: composition
         )
     }
 

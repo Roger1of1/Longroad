@@ -3,11 +3,10 @@ import SceneEngine
 import Testing
 @testable import SceneRendering
 
-/// The sky's piece in the Home Screen widgets keeps clear of him, and on the small one leaves the strip over it free (25 December
-/// 2026, D-UI-26). The rule is 3 pt from every picture a widget draws, and two slow checks hold it on the pictures themselves: the
-/// app probe on every body's stills (`checkPicture`, tools/figure-rig/app-probe/picture.swift) and the widget bake's tests on the
-/// drawn frames' own ink (tools/widget-bake/tests/test_drawn_clear_of_sky.py). This is the quick one, for whoever changes
-/// `SceneLayoutMetrics`: it runs in the fast suite and on Linux (`tools/linux-check/Package.swift.linux`).
+/// The sky's piece in the still Home Screen widgets keeps clear of him (25 December 2026, D-UI-26). The rule is 3 pt from every picture a
+/// widget draws, and a slow check holds it on the pictures themselves: the app probe on every body's stills (`checkPicture`,
+/// tools/figure-rig/app-probe/picture.swift). This is the quick one, for whoever changes `SceneLayoutMetrics`: it runs in the fast suite
+/// and on Linux (`tools/linux-check/Package.swift.linux`). `SceneLivingLayoutTests` has the widget in which he lives.
 @Suite("The sky's piece keeps clear of him")
 struct SceneSkyClearanceTests {
 
@@ -19,7 +18,7 @@ struct SceneSkyClearanceTests {
 
     @Test("The widest outline of every body, in any posture or change, stays off the sky's piece on every slope and size, at every place on the road")
     func offThePiece() throws {
-        for (canvas, size) in SceneLineBandTests.sizes {
+        for (canvas, size) in HomeScreenWidgets.sizes {
             for slope in SlopeTier.allCases {
                 let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
                 let places: [Double] = Self.places(on: layout)
@@ -44,21 +43,33 @@ struct SceneSkyClearanceTests {
         }
     }
 
-    @Test("On the small widget the strip from 28 to 43 of its 170 pt is free of the sky's piece on both sides, in every weather: a second line fits there")
-    func aSecondLineOverThePiece() {
-        for (canvas, size) in SceneLineBandTests.sizes where canvas == .systemSmall {
+    @Test("The piece is whole in the picture and over the ground, at its own place and at its mirror image, in every weather, on every slope and size")
+    func whole() {
+        for (canvas, size) in HomeScreenWidgets.sizes {
             for slope in SlopeTier.allCases {
                 let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
                 for side in [CGFloat(1), -1] {
                     for weather in Weather.allCases {
                         for piece in WatercolorSky.pieces(weather, in: layout, at: layout.weatherPlace(side: side)) {
-                            let top: CGFloat = Self.isRound(piece) ? piece.rect.midY - Self.radius(of: piece) : piece.paintRect.minY
-                            #expect(top >= size.height * 43 / 170, "\(size) \(slope) side \(side) \(weather) \(piece.art): it begins at \(top) pt")
+                            let paint: CGRect = piece.paint
+                            let seen = "\(canvas) \(size) \(slope) side \(side) \(weather) \(piece.art)"
+                            #expect(paint.minX >= 0 && paint.maxX <= size.width && paint.minY >= 0, "\(seen): cut at the edge, \(paint)")
+                            #expect(Self.gap(under: piece, on: layout) > 2, "\(seen): \(Self.gap(under: piece, on: layout)) pt over the ground")
                         }
                     }
                 }
             }
         }
+    }
+
+    /// How far the piece's paint stays over the ground line, at right angles to it.
+    private static func gap(under piece: SkyPiece, on layout: PlaceholderLayout) -> CGFloat {
+        let paint: CGRect = piece.paint
+        let level: CGFloat = CGFloat(cos(layout.slopeRadians))
+        if isRound(piece) {
+            return (layout.groundY(at: paint.midX) - paint.midY) * level - radius(of: piece)
+        }
+        return min(layout.groundY(at: paint.minX), layout.groundY(at: paint.maxX)) * level - paint.maxY * level
     }
 
     /// Every fiftieth of the road, and both sides of the place where the sky's piece changes sides (`PlaceholderLayout.weatherPlace`):

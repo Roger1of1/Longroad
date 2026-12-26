@@ -9,6 +9,7 @@ environment).
 from __future__ import annotations
 
 import json
+import math
 import sys
 import tempfile
 import unittest
@@ -74,7 +75,7 @@ class Plans(unittest.TestCase):
 class Baked(unittest.TestCase):
     """A few clips baked from the drawings there are."""
 
-    CLIPS = ("child.walk", "child.stand", "child.stop", "child.blink", "child.stretch", "child.seat")
+    CLIPS = ("child.walk", "child.stand", "child.stop", "child.stretch", "child.seat", "middle.stand", "middle.blink")
 
     @classmethod
     def setUpClass(cls):
@@ -95,8 +96,8 @@ class Baked(unittest.TestCase):
     def test_an_act_begins_and_ends_on_its_postures_very_pictures(self):
         own = {posture: self.reports[f"child.{posture}"]["ends"][0] for posture in ("walk", "stand")}
         self.assertEqual(self.reports["child.stop"]["ends"], [own["walk"], own["stand"]])
-        for name in ("child.blink", "child.stretch"):
-            self.assertEqual(self.reports[name]["ends"], [own["stand"], own["stand"]], name)
+        self.assertEqual(self.reports["child.stretch"]["ends"], [own["stand"], own["stand"]])
+        self.assertEqual(self.reports["middle.blink"]["ends"], [self.reports["middle.stand"]["ends"][0]] * 2)
 
     def test_an_end_that_is_another_picture_is_a_fault(self):
         clip = self.table.clips["child.stretch"]
@@ -104,13 +105,13 @@ class Baked(unittest.TestCase):
         self.assertIn("picture 0 is not stand's", " ".join(cb.with_own_ends(swapped, self.table, self.bake.drawings)[2]))
 
     def test_a_blink_that_changes_his_outline_is_a_fault(self):
-        clip, bow = self.table.clips["child.blink"], self.table.clips["child.stretch"].pictures[3]
+        clip, bow = self.table.clips["middle.blink"], self.table.clips["child.stretch"].pictures[3]
         wrong = replace(clip, pictures=(clip.pictures[0], bow, *clip.pictures[2:]))
         apart = cb.Bake(self.table, self.bake.drawings, Path(self.folder.name) / "wrong")
         self.assertIn("its outline is not its posture's", " ".join(apart.clip(wrong)[1]["problems"]))
 
     def test_the_ground_point_is_a_whole_pixel_and_he_stands_on_it(self):
-        for name in ("child.stand", "child.blink", "child.stretch"):
+        for name in ("child.stand", "middle.blink", "child.stretch"):
             self.assertEqual(self.reports[name]["solesPx"], [0, 0], name)
 
     def test_a_tile_is_never_wider_than_high(self):
@@ -125,7 +126,7 @@ class Baked(unittest.TestCase):
 
     def test_the_same_drawings_give_the_same_fonts(self):
         again = cb.Bake(self.table, cb.Drawings(), Path(self.folder.name) / "again")
-        clip, _ = again.clip(self.table.clips["child.blink"])
+        clip, _ = again.clip(self.table.clips["middle.blink"])
         for file in clip["files"]:
             self.assertEqual((again.fonts / file).read_bytes(), (self.bake.fonts / file).read_bytes(), file)
 
@@ -137,9 +138,9 @@ class Baked(unittest.TestCase):
         self.assertLess(max(report["colourError"] for report in self.reports.values()), 5.0, "levels of 255")
 
     def test_a_font_with_another_picture_is_found(self):
-        path = self.bake.fonts / self.clips["child.blink"]["files"][0]
-        self.assertIn("draw another picture", " ".join(self.bake.read_back(path, [None] * 60, "LRDrawnLifeChildBlink0-Regular")))
-        self.assertIn("named LRDrawnLifeChildBlink0-Regular", " ".join(self.bake.read_back(path, [None] * 60, "another")))
+        path = self.bake.fonts / self.clips["middle.blink"]["files"][0]
+        self.assertIn("draw another picture", " ".join(self.bake.read_back(path, [None] * 60, "LRDrawnLifeMiddleBlink0-Regular")))
+        self.assertIn("named LRDrawnLifeMiddleBlink0-Regular", " ".join(self.bake.read_back(path, [None] * 60, "another")))
 
 
 class Shutters(unittest.TestCase):
@@ -183,6 +184,19 @@ class Installed(unittest.TestCase):
             drawn = now.clips[name]
             self.assertEqual((clip["kind"], clip["from"], clip["to"], clip["frames"], tuple(clip["road"])),
                              (drawn.kind, drawn.start, drawn.end, drawn.frames, drawn.road), name)
+
+    def test_his_soles_stand_on_sand(self):
+        """On Home the grass stands before his feet; on the widget it is behind him, with its painted top since 26 December 2026. So down to
+        where the lowest of his soles comes there is sand and not the tip of a blade. (That the clips keep clear of the sky's piece is held
+        in Swift, on this same table: SceneLivingLayoutTests.)"""
+        sys.path.insert(0, str(HERE.parents[2] / "tools" / "watercolor-art"))
+        import widget_coast as coast
+        lowest = max((clip["heightPx"] - clip["originPx"][1]) for clip in self.table["clips"].values()) / self.table["pxPerUnit"] / 1168
+        bank, blades = coast.table()["layers"]["bank"], np.asarray(coast.art("bank", "clear")[0])[..., 3] >= 128
+        self.assertGreaterEqual(bank["edge"], 0)
+        rows = math.ceil((lowest * coast.table()["child"] / coast.table()["unit"] - bank["edge"]) / bank["depth"] * len(blades))
+        self.assertGreater(rows, 0)
+        self.assertFalse(blades[:rows].any())
 
     def test_every_font_it_names_is_there_and_no_other(self):
         named = {file for clip in self.table["clips"].values() for file in clip["files"]}

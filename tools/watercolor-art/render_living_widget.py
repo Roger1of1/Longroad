@@ -45,7 +45,7 @@ import widget_coast as coast  # noqa: E402
 
 K = still.K                                  # px a point the pictures are composed at
 FAMILIES = ("systemMedium", "systemSmall")
-# SceneLineBandTests.sizes: the widgets on every iPhone Longroad runs on.
+# HomeScreenWidgets.sizes (Tests/SceneRenderingTests): the widgets on every iPhone Longroad runs on.
 SIZES = dict(systemSmall=((170, 170), (169, 169), (159, 159), (158, 158), (155, 155), (148, 148), (141, 141)),
              systemMedium=((364, 170), (360, 169), (348, 157), (338, 158), (329, 155), (321, 148), (292, 141)))
 SLOPES = ("go", "steady", "care", "recover")

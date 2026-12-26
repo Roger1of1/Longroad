@@ -22,7 +22,7 @@ sys.path.insert(0, str(BAKE))
 import ground_bake as ground  # noqa: E402
 import lanes  # noqa: E402
 
-# The iPhones' small and medium widgets, as test_drawn_clear_of_sky.py has them (points).
+# The iPhones' small and medium widgets, as the Swift tests' HomeScreenWidgets.sizes has them (points).
 SMALL = [(side, side) for side in (170, 169, 159, 158, 155, 148, 141)]
 MEDIUM = [(364, 170), (360, 169), (348, 157), (338, 158), (329, 155), (321, 148), (292, 141)]
 

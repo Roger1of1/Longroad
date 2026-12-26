@@ -13,7 +13,6 @@
 #     drawn-home tools/drawn-home/pack.py check: the scene Home's frames against their sources
 #     coast      tools/coast/bake.py check: the scene Home's coast and the small set of the widget in which he lives against their sources
 #     living     tools/watercolor-art/render_living_widget.py check: that widget's lighthouse, sea and sky on every size and slope
-#     words      tools/watercolor-art/render_widget_words.py check: the contrast of every word on the widget's painted picture
 #     python     tools/linux-check/python-tests.sh: the Python tools' tests, the imaging ones included
 #     python39   the same suites on Python 3.9, the Mac's own python3 (the imaging ones skip there, as on the Mac)
 #   --full     then, one after the other (about 40 more minutes): the pure-logic Swift package's tests with the slow type-check
@@ -112,13 +111,11 @@ if [ -z "${BAKE_PY}" ]; then
   skip drawn-home "no environment with ${BAKE_PINS:-the bake pins}"
   skip coast "no environment with ${BAKE_PINS:-the bake pins}"
   skip living "no environment with ${BAKE_PINS:-the bake pins}"
-  skip words "no environment with ${BAKE_PINS:-the bake pins}"
   skip python "no environment with ${BAKE_PINS:-the bake pins}, so the imaging suites cannot run"
 else
   start drawn-home "${BAKE_PY}" -I tools/drawn-home/pack.py check
   start coast "${BAKE_PY}" -I tools/coast/bake.py check
   start living "${BAKE_PY}" -I tools/watercolor-art/render_living_widget.py check
-  start words "${BAKE_PY}" -I tools/watercolor-art/render_widget_words.py check
   start python env PYTHON="${BAKE_PY}" LONGROAD_REQUIRE_IMAGING=1 tools/linux-check/python-tests.sh
 fi
 if [ -z "${PY39}" ]; then

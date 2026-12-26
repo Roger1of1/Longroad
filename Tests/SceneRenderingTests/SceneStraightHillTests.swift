@@ -208,7 +208,7 @@ struct SceneStraightHillTests {
             let rectangular: [(canvas: SceneCanvas, size: CGSize)] = [
                 (.accessoryRectangular, CGSize(width: 157, height: 72)), (.accessoryRectangular, CGSize(width: 170, height: 76)),
             ]
-            for (canvas, size) in SceneLineBandTests.sizes + rectangular {
+            for (canvas, size) in HomeScreenWidgets.sizes + rectangular {
                 let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
                 all.append(Laid(name: "\(canvas) \(Int(size.width)) \(slope)", slope: slope, layout: layout, middle: size.width / 2))
             }
@@ -295,20 +295,6 @@ struct SceneStraightHillTests {
         #expect(moved.allSatisfy { $0.hasSuffix("recover") || $0.hasSuffix("care") }, "\(moved)")
         #expect(!moved.contains { $0.contains("small") || $0.contains("Small") || $0.contains("screen") || $0.contains("home") }, "\(moved)")
         #expect(moved.contains("medium364 recover") && moved.contains("example recover") && moved.contains("rectangular172 recover"), "\(moved)")
-    }
-
-    @Test("The line passes under the Home Screen widgets' words: it leaves the picture's edge under their band, and where the words end it is 2 pt under them, on the steepest hill of the lowest widget")
-    func theWords() throws {
-        for (canvas, size) in SceneLineBandTests.sizes {
-            let band = try #require(SceneLineBand(canvas: canvas, size: size))
-            for slope in SlopeTier.allCases {
-                let layout = PlaceholderLayout(size: size, canvas: canvas, slope: slope)
-                let highest: CGFloat = min(layout.groundY(at: 0), layout.groundY(at: size.width))
-                #expect(highest >= band.bottom, "\(canvas) \(size) \(slope): the line at \(highest), the words end at \(band.bottom)")
-                let words: CGFloat = min(layout.groundY(at: band.inset), layout.groundY(at: size.width - band.inset))
-                #expect(words >= band.bottom + 2, "\(canvas) \(size) \(slope): the line at \(words), the words end at \(band.bottom)")
-            }
-        }
     }
 
     // MARK: - What lies under it

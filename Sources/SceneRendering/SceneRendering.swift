@@ -638,6 +638,12 @@ import SwiftUI
 /// width ahead of him (0.25). `SceneNotebookHandle` places what stands on the grass at the foot: the grabber and the quick note's mark on one
 /// line, the line of words over the grabber, and over a card one of the two; `SceneTouchMap` knows the note's place, and a ground that runs
 /// to the screen's lower edge. Framed pictures, the pages' tops, widgets and Release are as in 3.43.0 (`release-poses` unchanged).
+/// 3.45.0 (26 December 2026; the same plan, section 4): the Home Screen widget in which he lives (`SceneComposition.living`, the Internal and
+/// Beta builds' small and medium one) is a picture without a word: the lines' and words' rooms are gone, and `SceneTouchPlace` says where a
+/// finger finds him and where three pencil strokes answer it (`SceneTouchStrokes`). Its roads begin where the seated child is whole, and the
+/// small one's ends (0.247 to 0.405 of the width, 0.10 to 0.66 before) where every clip in the widget's table keeps 2 pt from the sky's
+/// piece. A day not known yet has the pale coast and its dashes, he the drawn person on it with his pool of shadow. Every other picture, and
+/// Release, is as in 3.44.0 (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.44.0"
+    public static let version = "3.45.0"
 }

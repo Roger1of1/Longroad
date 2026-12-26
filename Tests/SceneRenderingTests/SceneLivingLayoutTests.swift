@@ -21,7 +21,7 @@ struct SceneLivingLayoutTests {
 
     @Test("The grown-up is 0.6 of the picture's height tall, and one unit of the drawn people is 0.21 pixels of a widget 170 pt high: a step of the grown-up's walk is a whole number of pixels")
     func hisSize() {
-        for (canvas, size) in SceneLineBandTests.sizes {
+        for (canvas, size) in HomeScreenWidgets.sizes {
             let layout = Self.layout(canvas, size, .steady)
             let grownUp: CGFloat = layout.figureHeight * CGFloat(Self.grownUp / Self.child)
             #expect(isApproximatelyEqual(Double(grownUp / size.height), 0.6, tolerance: 0.001), "\(canvas) \(size): \(grownUp) pt")
@@ -33,7 +33,7 @@ struct SceneLivingLayoutTests {
 
     @Test("At every place on every road his hair keeps a tenth of the height from the top, an arm raised a quarter of his height over it stays in the picture, and the day still moves him")
     func roomOverHim() {
-        for (canvas, size) in SceneLineBandTests.sizes {
+        for (canvas, size) in HomeScreenWidgets.sizes {
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(canvas, size, slope)
                 let highest: CGFloat = min(layout.groundPoint(at: 0).y, layout.groundPoint(at: 1).y)
@@ -41,8 +41,10 @@ struct SceneLivingLayoutTests {
                 #expect(hair >= size.height * 0.10 - 1e-6, "\(canvas) \(size) \(slope): the hair at \(hair)")
                 let arm: CGFloat = highest - layout.figureHeight * CGFloat(Self.grownUp / Self.child) * 1.25
                 #expect(arm >= 0, "\(canvas) \(size) \(slope): a raised arm at \(arm)")
+                // A third of the height on both until 26 December 2026: on the small picture everything he does has to end before the
+                // sky's piece (`whateverHeDoes`), so the day moves him 27 of the 170 pt there.
                 let road: CGFloat = layout.groundEnd.x - layout.groundStart.x
-                #expect(road >= size.height / 3, "\(canvas) \(size) \(slope): a road of \(road)")
+                #expect(road >= size.height * (canvas == .systemSmall ? 0.15 : 1.0 / 3), "\(canvas) \(size) \(slope): a road of \(road)")
             }
         }
     }
@@ -60,7 +62,7 @@ struct SceneLivingLayoutTests {
 
     @Test("The sky's piece is whole in the picture and over the grass, on either side, in every weather, on every slope and size")
     func theSkysPiece() {
-        for (canvas, size) in SceneLineBandTests.sizes {
+        for (canvas, size) in HomeScreenWidgets.sizes {
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(canvas, size, slope)
                 let z: CGFloat = layout.weatherSize
@@ -87,7 +89,51 @@ struct SceneLivingLayoutTests {
                 let share: Double = Double(layout.weatherPlace(side: 1).center.x / canvas.referenceSize.width)
                 let own: Double = canvas == .systemSmall ? 0.765 : 0.82
                 let isMoved: Bool = canvas == .systemMedium && slope == .recover
-                #expect(isApproximatelyEqual(share, isMoved ? 0.53 : own, tolerance: 0.01), "\(canvas) \(slope): \(share)")
+                #expect(isApproximatelyEqual(share, isMoved ? 0.54 : own, tolerance: 0.01), "\(canvas) \(slope): \(share)")
+            }
+        }
+    }
+
+    /// How far a column of his ink stays from a room of the sky, open upward with round lower corners (points; negative: inside it).
+    private static func air(from column: CGRect, to room: Sky.Room, sunk: CGFloat, at place: WeatherPlace, in layout: PlaceholderLayout) -> CGFloat {
+        let z: CGFloat = layout.weatherSize
+        let corner: CGFloat = room.corner * z
+        let left: CGFloat = place.center.x - (place.side > 0 ? room.inward : room.outward) * z + corner
+        let right: CGFloat = place.center.x + (place.side > 0 ? room.outward : room.inward) * z - corner
+        let foot: CGFloat = place.center.y + (room.foot + sunk) * z - corner
+        let across: CGFloat = max(left - column.maxX, column.minX - right, 0)
+        let down: CGFloat = max(column.minY - foot, 0)
+        return hypot(across, down) - corner
+    }
+
+    @Test("Whatever he does is whole in the picture and keeps 2 of 170 pt from the sky's piece, the sun half sunk too: every clip in the widget's table, at every place on every road")
+    func whateverHeDoes() throws {
+        let clips = try #require(HomeScreenWidgets.clips)
+        #expect(clips.clips.count >= 35)
+        for (canvas, size) in HomeScreenWidgets.sizes {
+            let least: CGFloat = 2 * size.height / 170 - 1e-6
+            for slope in SlopeTier.allCases {
+                let layout = Self.layout(canvas, size, slope)
+                for step in 0...20 {
+                    let u = Double(step) / 20
+                    let place: WeatherPlace = layout.weatherPlace(figureAt: u)
+                    // On the small picture he never comes so far that the piece would have to stand on his other side.
+                    #expect(canvas == .systemMedium || place.side == 1, "\(size) \(slope) u = \(u)")
+                    for (name, clip) in clips.clips {
+                        let ink: [CGRect] = HomeScreenWidgets.ink(clip, scale: clips.scale, on: layout, at: u)
+                        let isWhole: Bool = ink.allSatisfy { $0.minX >= -1 && $0.maxX <= size.width && $0.minY >= 0 }
+                        #expect(isWhole, "\(name) on \(canvas) \(size.width) \(slope) u = \(u): cut at the picture's edge")
+                        var air: CGFloat = .infinity
+                        for column in ink {
+                            for room in Sky.rooms {
+                                // The sun fades as it sinks 0.35 of its size at dusk: half gone, it has sunk half of that.
+                                let sunk: [CGFloat] = room == Sky.light ? [0, 0.175] : [0]
+                                for sink in sunk { air = min(air, Self.air(from: column, to: room, sunk: sink, at: place, in: layout)) }
+                            }
+                        }
+                        #expect(air >= least, "\(name) on \(canvas) \(size.width) \(slope) u = \(u): \(air) pt from the sky's piece")
+                    }
+                }
             }
         }
     }

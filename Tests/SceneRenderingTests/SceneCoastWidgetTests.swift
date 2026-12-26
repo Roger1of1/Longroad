@@ -7,7 +7,7 @@ import Testing
 /// repository's small table (`Widget/Coast/coast-widget.json`) on every size of widget, slope, sky and place on the road. How much of
 /// the sea and of the lighthouse is seen over the dunes is held against the art itself
 /// (`tools/watercolor-art/render_living_widget.py check`), his soles against the grass by the drawn frames
-/// (`tools/widget-bake/tests/test_drawn_clear_of_sky.py`). Foundation only, so it runs on Linux
+/// (`tools/widget-bake/tests/test_clip_bake.py`). Foundation only, so it runs on Linux
 /// (tools/linux-check/Package.swift.linux).
 @Suite("The coast behind him in the widget in which he lives")
 struct SceneCoastWidgetTests {
@@ -46,7 +46,7 @@ struct SceneCoastWidgetTests {
     func lies() throws {
         let table: SceneCoastTable = try #require(Self.table)
         #expect(table.bank.edge >= 0, "the grass stands behind him: it may begin nowhere over the line")
-        for (canvas, size) in SceneLineBandTests.sizes {
+        for (canvas, size) in HomeScreenWidgets.sizes {
             for slope in SlopeTier.allCases {
                 let layout: PlaceholderLayout = Self.layout(canvas, size, slope)
                 let unit: CGFloat = Self.unit(layout)
@@ -73,7 +73,7 @@ struct SceneCoastWidgetTests {
     @Test("on the flat road the sea meets the sky at 0.46 of the picture's height, over the dunes; on every road that line lies in the picture's middle half")
     func horizon() throws {
         let table: SceneCoastTable = try #require(Self.table)
-        for (canvas, size) in SceneLineBandTests.sizes {
+        for (canvas, size) in HomeScreenWidgets.sizes {
             for slope in SlopeTier.allCases {
                 let layout: PlaceholderLayout = Self.layout(canvas, size, slope)
                 let unit: CGFloat = Self.unit(layout)
@@ -92,7 +92,7 @@ struct SceneCoastWidgetTests {
     @Test("the copies in sight fill the picture from edge to edge and none lies outside it; the bay's are mirrored in turn, wherever its lighthouse stands")
     func fills() throws {
         let table: SceneCoastTable = try #require(Self.table)
-        for (canvas, size) in SceneLineBandTests.sizes {
+        for (canvas, size) in HomeScreenWidgets.sizes {
             for slope in SlopeTier.allCases {
                 let layout: PlaceholderLayout = Self.layout(canvas, size, slope)
                 let towers: [Double] = SceneCoastLighthouse.places(canvas, slope) + [SceneCoastLighthouse.outOfSight]
@@ -123,7 +123,7 @@ struct SceneCoastWidgetTests {
     @Test("under every layer the picture runs on: the grass to its foot, the path under the grass, the dunes and the bay behind what stands before them")
     func runsOn() throws {
         let table: SceneCoastTable = try #require(Self.table)
-        for (canvas, size) in SceneLineBandTests.sizes {
+        for (canvas, size) in HomeScreenWidgets.sizes {
             for slope in SlopeTier.allCases {
                 let layout: PlaceholderLayout = Self.layout(canvas, size, slope)
                 let unit: CGFloat = Self.unit(layout)
@@ -168,7 +168,7 @@ struct SceneCoastWidgetTests {
     private static func walks(_ canvas: SceneCanvas) throws -> [[Seen]] {
         let table: SceneCoastTable = try #require(Self.table)
         var all: [[Seen]] = []
-        for (family, size) in SceneLineBandTests.sizes where family == canvas {
+        for (family, size) in HomeScreenWidgets.sizes where family == canvas {
             for slope in SlopeTier.allCases {
                 let layout: PlaceholderLayout = Self.layout(canvas, size, slope)
                 for weather in [Weather.clear, .cloudy, .rain, nil] {
@@ -176,7 +176,7 @@ struct SceneCoastWidgetTests {
                         var walk: [Seen] = []
                         for step in 0...40 {
                             let u = Double(step) / 40
-                            let parameters = SceneLinePlacesTests.picture(
+                            let parameters = HomeScreenWidgets.picture(
                                 slope: slope, position: u, weather: weather, posture: isRunning ? .running : .walking
                             )
                             walk.append(Seen(
@@ -217,7 +217,7 @@ struct SceneCoastWidgetTests {
             let isAcross: Bool = box.minX <= paint.minX && paint.maxX <= box.maxX + 0.01
             #expect(isAcross && box.minY <= paint.minY && paint.maxY <= box.maxY, "\(seen): \(paint) in \(box)")
             #expect(paint.minX >= 0 && paint.maxX <= seen.size.width && paint.minY >= 0, "\(seen): \(paint)")
-            for column in SceneLinePlacesTests.ink(seen.isRunning ? .runner : .walker, on: seen.layout, at: seen.u) {
+            for column in HomeScreenWidgets.ink(seen.isRunning ? .runner : .walker, on: seen.layout, at: seen.u) {
                 #expect(!column.insetBy(dx: -1.9, dy: -1.9).intersects(paint), "\(seen): \(paint) and his ink at \(column)")
             }
             let place: WeatherPlace = seen.layout.weatherPlaceOverGrass(figureAt: seen.u)

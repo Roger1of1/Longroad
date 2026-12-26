@@ -41,9 +41,9 @@ METRICS = {
 }
 # SceneLayoutMetrics.living(_:): the small and the medium widget in which he lives (`composition="living"`, 26 December 2026).
 LIVING = {
-    "systemSmall": dict(slopeStartX=0.10, slopeEndX=0.66, baselineY=0.86, topMarginY=0.10, figureSize=0.401,
+    "systemSmall": dict(slopeStartX=0.247, slopeEndX=0.405, baselineY=0.86, topMarginY=0.10, figureSize=0.401,
                         weatherCenterX=0.765, weatherCenterY=0.23, weatherSize=0.165, figureCenterX=0.5, figureCenterY=0.5),
-    "systemMedium": dict(slopeStartX=0.08, slopeEndX=0.78, baselineY=0.86, topMarginY=0.10, figureSize=0.401,
+    "systemMedium": dict(slopeStartX=0.115, slopeEndX=0.78, baselineY=0.86, topMarginY=0.10, figureSize=0.401,
                          weatherCenterX=0.82, weatherCenterY=0.26, weatherSize=0.19, figureCenterX=0.5, figureCenterY=0.5),
 }
 # `LivingSky`: the room each piece of the sky keeps from the grass along the path (the light, the fair cloud, the rain cloud, the rain): how
@@ -83,10 +83,6 @@ TRACK_OFFSET = 0.16            # SceneLayoutMetrics.trackOffsetFraction (x the f
 WEATHER_GROUND_CLEARANCE = 0.95  # SceneLayoutMetrics.weatherGroundClearance (x the weather size): the sky's piece over the ground line
 WEATHER_GROUND_GAP = 4.0       # SceneLayoutMetrics.weatherGroundGap (pt)
 HILL_TOP_ROOM = 24.0           # PlaceholderLayout.hillTop: the full-screen hill's wash begins this far over the line's high end (pt)
-# SceneLineBand: the band of sky the Home Screen widgets' one line of words stands in, by family: its top and bottom as shares of
-# the picture's height, the room at the left and right edge and the words' size in points.
-LINE_BAND = dict(systemSmall=dict(top=10 / 170, bottom=28 / 170, inset=10.0, textSize=14.0),
-                 systemMedium=dict(top=10 / 170, bottom=30 / 170, inset=10.0, textSize=16.0))
 
 # The app screen until 10 November 2026: a figure 26 % of Home's frame tall on a ground line at 0.70, the top's room measured
 # from the figure box, the weather place fixed. Only for before-and-after renders.

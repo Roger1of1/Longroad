@@ -33,6 +33,7 @@
   {"touch": 3, "on": "walk", "ages": ["middle", "old"], "steps": ["stop", 4, "blink", 8, "blink"]},
   {"touch": 4, "on": "walk", "ages": ["middle", "old"], "steps": ["stop", 4, "blink", 6, "start"]},
   {"touch": 1, "on": "stand", "ages": ["middle", "old"], "steps": ["blink", 8, "blink"]},
+  {"touch": 1, "on": "stand", "ages": ["child"], "steps": ["yawn"]},
   {"touch": 2, "on": "stand", "ages": ["child"], "steps": ["stretch"]},
   {"touch": 2, "on": "stand", "ages": ["middle", "old"], "steps": ["sit"]},
   {"touch": 3, "on": "stand", "ages": ["middle", "old"], "steps": ["blink", 8, "blink"]},

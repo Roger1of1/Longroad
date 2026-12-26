@@ -3546,7 +3546,7 @@ case "export-coast" where arguments.count >= 3:
     // The coast's layers and his drawings in a list of pictures, for tools/coast/probe.py (coast.swift).
     exit(exportCoast(arguments[1], to: arguments[2]))
 case "export-widgets" where arguments.count >= 2:
-    // The Home Screen widgets' picture, for tools/watercolor-art/render_widget_words.py (widgets.swift); `run.sh check` runs that on it.
+    // The living widget's picture, for tools/watercolor-art/render_living_widget.py (widgets.swift); `run.sh check` runs that on it.
     exit(exportWidgets(arguments[1]))
 case "stand-frames" where arguments.count >= 2:
     exit(standFrames(arguments[1]))

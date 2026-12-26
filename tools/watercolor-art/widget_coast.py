@@ -52,7 +52,7 @@ def unit(layout: sp.Layout) -> float:
 
 def outlines() -> dict[str, tuple[float, list[float]]]:
     """`SceneFigureRoom.Outline`: his outline walking and running, read from the Swift: where it starts, and how high each column is."""
-    source = (ROOT / "Sources" / "SceneRendering" / "SceneLinePlaces.swift").read_text(encoding="utf-8")
+    source = (ROOT / "Sources" / "SceneRendering" / "SceneFigureRoom.swift").read_text(encoding="utf-8")
     found = re.findall(r"static let (walker|runner) = Outline\(start: (-?[\d.]+), tops: \[([^\]]*)\]\)", source)
     return {name: (float(start), [float(top) for top in tops.split(",") if top.strip()]) for name, start, tops in found}
 

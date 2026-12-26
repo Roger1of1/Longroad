@@ -105,9 +105,10 @@ class Packs(unittest.TestCase):
         for name in ("child.sleep", "child.blink", "child.seatBlink", "child.doze", "child.wake"):
             self.assertNotIn(name, table.clips)
         self.assertEqual(table.missing["child.doze"], "the folder drawn-minutes/child-seat-lids is not there")
-        # He still answers on his way; seated the strokes are the whole answer.
+        # He still answers wherever he is.
         self.assertEqual(table.answer("child", 1, "walk"), ["stop", 20, "start"])
-        self.assertIsNone(table.answer("child", 1, "seat"))
+        self.assertEqual(table.answer("child", 1, "stand"), ["yawn"])
+        self.assertEqual(table.answer("child", 1, "seat"), ["seatYawn"])
         self.assertIsNotNone(table.answer("middle", 1, "seat"))
 
     def test_a_pack_that_does_not_fit_is_a_fault(self):

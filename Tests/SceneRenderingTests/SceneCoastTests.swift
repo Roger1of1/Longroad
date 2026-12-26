@@ -74,7 +74,7 @@ struct SceneCoastTests {
         try Pixels(view, size: one.size).hold(one.colours)
     }
 
-    /// The moving Home Screen widget's picture, and the colours of tools/watercolor-art/render_widget_words.py in it.
+    /// The moving Home Screen widget's picture, and the colours of tools/watercolor-art/render_living_widget.py in it.
     struct WidgetCase: Sendable, CustomTestStringConvertible {
         let canvas: SceneCanvas
         let slope: SlopeTier

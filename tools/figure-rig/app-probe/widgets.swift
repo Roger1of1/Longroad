@@ -2,15 +2,14 @@ import FigureRig
 import Foundation
 import SceneEngine
 
-// The Home Screen widgets' picture off the Mac (25 December 2026): SceneRendering's layout, the rooms of the words (`SceneLinePlaces`)
-// and, in the widget in which he lives (`SceneComposition.living`), the coast behind him with its lighthouse (`SceneCoastLayout+Widget`)
-// are pure, so the probe links them and writes their numbers. In `run.sh check` tools/watercolor-art/render_widget_words.py holds its
-// copies of the rooms against them and render_living_widget.py its copies of the coast (`layout`); it lays the pool of shadow under him by
-// them too.
+// The picture of the Home Screen widget in which he lives off the Mac (25 December 2026): SceneRendering's layout
+// (`SceneComposition.living`) and the coast behind him with its lighthouse (`SceneCoastLayout+Widget`) are pure, so the probe links them and
+// writes their numbers. In `run.sh check` tools/watercolor-art/render_living_widget.py holds its copies against them (`layout`); it lays the
+// pool of shadow under him by them too.
 //
 //   run.sh export-widgets OUT.json    every size, slope, sky and twentieth of the road, he on his feet and in a run
 
-/// The widgets' sizes on every iPhone Longroad runs on, as `SceneLineBandTests.sizes` lists them.
+/// The widgets' sizes on every iPhone Longroad runs on, as the tests' `HomeScreenWidgets.sizes` lists them.
 private let widgetSizes: [(canvas: SceneCanvas, width: CGFloat, height: CGFloat)] = {
     let small: [CGFloat] = [170, 169, 159, 158, 155, 148, 141]
     let medium: [(CGFloat, CGFloat)] = [(364, 170), (360, 169), (348, 157), (338, 158), (329, 155), (321, 148), (292, 141)]
@@ -25,18 +24,6 @@ private func widgetParameters(slope: SlopeTier, position: Double, weather: Weath
         spirit: SceneConstants.Scene.SpiritByTier.steady, posture: runs ? .running : .walking, keyframePhase: 0, sketch: [],
         figureOpacity: 1, subtitle: "", ageLine: "", sceneVersion: SceneEngine.version
     )
-}
-
-/// A room as its four sides.
-private func sides(_ room: CGRect) -> [Double] { [room.minX, room.minY, room.maxX, room.maxY].map(Double.init) }
-
-private func word(_ word: SceneLinePlaces.Word) -> [Any] {
-    let edge: String = switch word.edge {
-    case .left: "left"
-    case .middle: "middle"
-    case .right: "right"
-    }
-    return [sides(word.room), edge]
 }
 
 /// Where a layer's copy begins (others stand a length further on either way), its size, what runs on under it, and its top edge.
@@ -58,9 +45,6 @@ func exportWidgets(_ path: String) -> Int32 {
                             let parameters: SceneParameters = widgetParameters(
                                 slope: slope, position: Double(step) / 20, weather: weather, runs: runs
                             )
-                            guard let places = SceneLinePlaces(parameters: parameters, canvas: canvas, size: size),
-                                  let energy = places.energy
-                            else { continue }
                             let coast = SceneCoastLayout(table: table, behind: parameters, in: layout)
                             let piece: WeatherPlace = layout.weatherPlaceOverGrass(figureAt: parameters.position)
                             var rows: [String: [Double]] = [:]
@@ -70,9 +54,7 @@ func exportWidgets(_ path: String) -> Int32 {
                             rows["bank"] = numbers(coast.bank)
                             pictures.append([
                                 "canvas": canvas.rawValue, "size": [Double(width), Double(height)], "slope": slope.rawValue,
-                                "u": Double(step) / 20, "sky": name, "runs": runs, "line": sides(places.words),
-                                "answer": sides(places.answer), "hintUnder": places.hint == .under, "energy": word(energy),
-                                "recovery": word(places.recovery), "rows": rows,
+                                "u": Double(step) / 20, "sky": name, "runs": runs, "rows": rows,
                                 "piece": [Double(piece.center.x), Double(piece.center.y), Double(piece.side)],
                                 "lighthouse": SceneCoastLighthouse.place(in: layout, of: parameters, table: table),
                             ])
