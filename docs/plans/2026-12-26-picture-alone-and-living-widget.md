@@ -113,7 +113,7 @@ What works on the phone since November is kept to the letter: relay lanes at 10 
 ### 4.3 A minute, and a day
 
 - An entry is **a minute that repeats**: what he does on the whole (walks; sits by the road in the evening and when the day keeps him seated; runs where today he runs; sleeps at night) and up to two short scenes, about half a minute apart,
-  never the same two in a row. A scene from the walk: he stops (his own steps to a stand), stands, does it, stands, sets off.
+  never the same two in a row. Some scenes happen on the way (he looks at us and walks on); others from a stop: his own steps to a stand, he stands, does it, stands, sets off.
 - Which scenes: from a table (age, state, time of day, weight, rest before it may come again), drawn from the date, the quarter of an hour and his age, so the same on every process and every reload. The names and packs are those of
   `tools/drawn-moves/moves.json`, so the app's Home and the widget share them.
 - A new minute about every quarter of an hour; the timeline is asked for again within two hours. Entries change only while both show him doing the same thing in the same phase.
@@ -123,8 +123,10 @@ What works on the phone since November is kept to the letter: relay lanes at 10 
 ### 4.4 A touch
 
 - **At once, with the finger:** three short pencil strokes over his head (the toggle's other state, which WidgetKit has drawn already). No word.
-- **Then he answers.** The touch is stored; the new timeline goes on with the same steps, and at the first step where he can stop (within a second) he answers: he notices, does it, and goes on with what he was doing. A scene that runs is finished first.
-- **Touches in a row grow:** he waves; he starts and laughs; he does his best trick; then he has had enough, and shows it, kindly. After about a minute of peace it starts again from the wave. Each age has its own way.
+- **Then he answers, and never makes one wait for a stop.** The touch is stored; the new timeline goes on with the same steps, and at the walk's next first picture (within about a second and a half) the answer begins, in the middle of his walk. (A stop
+  first would take the grown-up two and a half seconds and the older man five before anything answered.) A scene that runs is finished first.
+- **Touches in a row grow:** (1) he turns his head to us and **waves as he walks on**; (2) he **starts, stops and laughs**: the action itself brings him from the walk to a stand; (3) standing, he does **his best trick**; (4) then he has had **enough**, shows it,
+  kindly, and sets off. After about a minute of peace it starts again from the wave. Each age has its own way. Seated, he waves from where he sits; the next touch makes him laugh there.
 - Asleep, he opens his eyes, looks round, and falls asleep again.
 - A touch beside him opens the app. A second touch while he answers counts and is answered after it.
 - VoiceOver keeps the words the widget said until today (what the day is like, the numbers), as its label.
@@ -159,19 +161,20 @@ Every layer has its own switch in the Internal build ("Widget clip (beta)"), and
 
 ### 5.2 What is worth drawing
 
-Each starts and ends on the rest picture of its age, reads at a hundred points' height from the outline of the body alone, and lasts 1.2 to 2.8 seconds as played.
+Each reads at a hundred points' height from the outline of the body alone, lasts 1.2 to 4 seconds as played, and begins and ends on a picture his neighbours draw too: W is the walk's first picture, S the standing rest, T the seated rest of his age.
 
-| | Child | Grown-up | Older man |
-| --- | --- | --- | --- |
-| **1. Touched** | turns to us and waves, arm high | turns to us and waves | lifts the free hand and waves, the cane planted |
-| **2. Touched again** | jumps with fright, then giggles | a small start, then laughs | starts, then laughs with his shoulders |
-| **3. His trick** | jumps for joy, both arms up | a few loose dance steps on the spot | taps the cane twice and does a little jig |
-| **4. Enough** | arms crossed, turns the head away | raises a flat hand: that will do | wags a finger |
-| **Seated, touched** | waves from the ground | the same | the same |
-| **By himself** | looks far out, hand over the eyes | the same; stretches | the same; a hand on his back, straightens up |
-| | scratches his head | scratches his head | strokes his chin |
-| **Tired days** | (yawns already) | yawns | yawns |
-| **Evening** | sits down, gets up; nods off seated | nods off seated | (nods off already) |
+| | From, to | Child | Grown-up | Older man |
+| --- | --- | --- | --- | --- |
+| **1. Touched** | W, W | walks on, turns his head to us, waves with his arm high | walks on, looks at us, waves at the height of his head | walks on with his cane, looks at us, waves the free hand |
+| **2. Again** | W, S | jumps with fright, stops, giggles behind his hand | a start, stops, laughs | a start, stops, laughs with his shoulders |
+| **3. His trick** | S, S | jumps for joy, both arms up, twice | a few loose dance steps on the spot | taps the cane twice and does a little jig |
+| **4. Enough** | S, S | folds his arms and turns his head away | raises a flat hand: that will do | wags a finger, smiling |
+| **Seated, touched** | T, T | waves from the ground | the same | the same |
+| **By himself, on the way** | W, W | a look at us and a smile | the same | the same |
+| **By himself, from a stop** | S, S | looks far out, a hand over the eyes; scratches his head | looks far out; stretches; scratches his head | looks far out; a hand on his back, straightens up; strokes his chin |
+| **Tired days** | S, S | (yawns already) | yawns | yawns |
+| **Evening** | S, T; T, S; T, T | sits down; gets up; nods off | nods off | (nods off already) |
+| **Touched while standing** | S, S | waves | waves | waves |
 
 ### 5.3 How, and at what price
 
@@ -179,16 +182,17 @@ The way of 14 to 16 December (its record is `docs/specs/ui-mocks/v4-motion-2026-
 0.40 a take; matte, ground, retiming and joins by our own tools.
 
 - **Stage 0, free:** the pieces of 5.1 cut and joined to one rest per age.
-- **Stage 1, at most 2 dollars:** the wave for the three ages. The lead looks. Only if the recipe holds, stage 2.
-- **Stage 2, at most 9 dollars:** the other answers to a touch. **Stage 3, at most 11 dollars:** by himself, tired, evening.
+- **Stage 1, at most 2 dollars:** the first answer, the wave on the way, one age after the other: it holds the two things never tried, the face turned to us and an action that joins the walk at both ends. The lead looks. Only if the recipe holds, stage 2.
+- **Stage 2, at most 9 dollars:** the other answers to a touch (rows 2 to 5). **Stage 3, at most 11 dollars:** by himself, tired, evening, in the table's order.
 - One take each; a second only for a fault that our tools cannot mend; a third only with changed words. Stop at 36 dollars whatever is open. A ledger of every call.
 
 **An action goes on only if it passes all of this:**
 
-1. The soles stand: at most 1.5 px of drift at the pack's scale while a foot is planted; no floating, no sinking; the cane's tip planted or clearly lifted, the cane straight and whole.
+1. The soles stand: at most 1.5 px of drift at the pack's scale while a foot is planted; no floating, no sinking; the cane's tip planted or clearly lifted, the cane straight and whole. On the way: whole steps of the walk's own pace, and the planted foot goes
+   back as fast as in the walk (within 8 per cent), so that he stays on the ground that moves with him.
 2. The body keeps its size (head within 2 per cent), no swelling chest or belly, no breathing, the scarf hangs.
 3. The mouth does not talk; the eyes are open unless he blinks, laughs or sleeps.
-4. No jump at either end (no step larger than 1.3 times its neighbours), no cross-fade, no freeze of more than 0.4 s inside.
+4. No jump at either end (no step larger than 1.3 times its neighbours), no cross-fade, no freeze of more than 0.4 s inside. The face that turns to us is drawn as well as his profile: two even eyes, the same nose, mouth and hair, and he is still himself.
 5. It moves like a person: a small wind-up, the action, a settling; the weight goes with it.
 6. At a hundred points and ten frames a second somebody who does not know the list says what he is doing.
 
