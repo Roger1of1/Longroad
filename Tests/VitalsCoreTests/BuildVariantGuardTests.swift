@@ -623,38 +623,62 @@ struct BuildVariantGuardTests {
     /// The drawn Home's files (`drawn-home.json` and `drawn-home-<clip>.frames`, tools/drawn-home/pack.py): Release leaves them
     /// out by this pattern.
     static let drawnHomePattern = "drawn-home*"
+    /// The coast's files (`coast.json` and `coast-*.webp`, tools/coast/bake.py): Release leaves them out by this pattern.
+    static let coastPattern = "coast*"
 
-    /// The drawn Home's frames (1 December 2026, D-UI-23): the folder `App/DrawnHome/` holds the table and exactly the files it
-    /// names, all of them named by `drawnHomePattern`; project.yml takes them in as resources from that folder alone (never as
-    /// sources of `path: App`) and leaves them out of Release only (the base setting; Debug, Internal and Beta name other files);
-    /// the release harness refuses them in Release and requires them in Internal's and Beta's app.
-    @Test("The drawn Home's frames: in the folder exactly the files their table names, resources in Debug, Internal and Beta, never in Release, and the release harness checks both")
-    func drawnHomeFramesAreNotInRelease() throws {
+    /// The drawn Home's frames (1 December 2026, D-UI-23) and the coast's pictures (25 December 2026): each folder holds its table
+    /// and exactly the files it names, all of them named by its pattern; project.yml takes them in as resources from that folder
+    /// alone (never as sources of `path: App`) and leaves them out of Release only (the base setting; Debug, Internal and Beta
+    /// name other files); the release harness refuses them in Release and requires them in Internal's and Beta's app.
+    @Test("The scene Home's pictures: in each folder exactly the files its table names, resources in Debug, Internal and Beta, never in Release, and the release harness checks both", arguments: [
+        HomePictures(folder: "DrawnHome", table: "drawn-home.json", prefix: "drawn-home", harness: "DRAWN_HOME", check: "check_drawn_home"),
+        HomePictures(folder: "Coast", table: "coast.json", prefix: "coast", harness: "COAST", check: "check_coast"),
+    ])
+    func homePicturesAreNotInRelease(_ pictures: HomePictures) throws {
         let root = RepositorySources.root
-        let folder = root.appendingPathComponent("App/DrawnHome")
-        let table = try String(contentsOf: folder.appendingPathComponent("drawn-home.json"), encoding: .utf8)
+        let pattern: String = pictures.prefix + "*"
+        let folder = root.appendingPathComponent("App/\(pictures.folder)")
+        let table = try String(contentsOf: folder.appendingPathComponent(pictures.table), encoding: .utf8)
         let named: Set<String> = Set(table.matches(of: try Regex(#""file":\s*"([^"]+)""#)).compactMap { $0.output[1].substring.map(String.init) })
         #expect(!named.isEmpty, "the table names no file")
         let present: Set<String> = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path))
-        #expect(present == named.union(["drawn-home.json"]), "the folder holds \(present.sorted()), the table names \(named.sorted())")
-        #expect(present.allSatisfy { $0.hasPrefix("drawn-home") }, "a file Release would not leave out: \(present.sorted())")
+        #expect(present == named.union([pictures.table]), "the folder holds \(present.sorted()), the table names \(named.sorted())")
+        #expect(present.allSatisfy { $0.hasPrefix(pictures.prefix) }, "a file Release would not leave out: \(present.sorted())")
 
         let lines = try Self.projectLines()
         let appTarget = try #require(lines.firstIndex(of: "  Longroad:"))
         let app: [String] = lines[(appTarget + 1)...].prefix { $0.isEmpty || $0.hasPrefix("    ") }
             .map { $0.trimmingCharacters(in: .whitespaces) }
-        #expect(app.contains("- \"DrawnHome/**\""), "the frames would also come in through `path: App`")
-        let source = try #require(app.firstIndex(of: "- path: App/DrawnHome"), "the app does not bundle the drawn Home's frames")
-        #expect(app[source + 1] == "buildPhase: resources", "the frames are not resources")
-        let excluded: [String] = app.filter { $0.hasPrefix("EXCLUDED_SOURCE_FILE_NAMES:") }
-        #expect(excluded.first?.contains(Self.drawnHomePattern) == true, "Release (the base setting) does not leave them out: \(excluded)")
-        #expect(excluded.dropFirst().allSatisfy { !$0.contains("drawn-home") }, "a test build leaves them out: \(excluded)")
+        #expect(app.contains("- \"\(pictures.folder)/**\""), "the pictures would also come in through `path: App`")
+        let source = try #require(app.firstIndex(of: "- path: App/\(pictures.folder)"), "the app does not bundle them")
+        #expect(app[source + 1] == "buildPhase: resources", "they are not resources")
+        let excluded: [[Substring]] = app.filter { $0.hasPrefix("EXCLUDED_SOURCE_FILE_NAMES:") }
+            .map { $0.split { " \"".contains($0) } }
+        #expect(excluded.first?.contains(Substring(pattern)) == true, "Release (the base setting) does not leave them out: \(excluded)")
+        #expect(
+            excluded.dropFirst().allSatisfy { names in !names.contains { $0.hasPrefix(pictures.prefix) } },
+            "a test build leaves them out: \(excluded)"
+        )
+        // The pattern reaches the app's code too: a Swift file named so would not be compiled in Release.
+        let code: [String] = try RepositorySources.swiftFiles(in: ["App", "Shared"]).map { ($0.path as NSString).lastPathComponent }
+        #expect(code.filter { $0.lowercased().hasPrefix(pictures.prefix) }.isEmpty)
 
         let script = try String(contentsOf: root.appendingPathComponent("tools/check-release-harness.sh"), encoding: .utf8)
         let scriptLines: [String] = script.split(separator: "\n").map(String.init)
-        #expect(scriptLines.contains("DRAWN_HOME_TABLE=drawn-home.json"), "the release harness does not know the table")
-        #expect(scriptLines.contains("DRAWN_HOME_FILES='\(Self.drawnHomePattern)'"), "the release harness does not know the files")
-        #expect(scriptLines.contains("  check_drawn_home \"${config}\" \"${app}\""), "the release harness does not run the drawn Home check")
+        #expect(scriptLines.contains("\(pictures.harness)_TABLE=\(pictures.table)"), "the release harness does not know the table")
+        #expect(scriptLines.contains("\(pictures.harness)_FILES='\(pattern)'"), "the release harness does not know the files")
+        #expect(scriptLines.contains("  \(pictures.check) \"${config}\" \"${app}\""), "the release harness does not check them")
+    }
+
+    /// A folder of pictures only the scene Home draws from: its name in `App/`, its table, how all its files' names begin, and how
+    /// tools/check-release-harness.sh names it (its two variables' beginning, its function).
+    struct HomePictures: Sendable, CustomTestStringConvertible {
+        let folder: String
+        let table: String
+        let prefix: String
+        let harness: String
+        let check: String
+        var testDescription: String { folder }
     }
 
     /// The drawn-figure prototype's loops (18 November 2026, D-UI-21; tools/widget-bake/bake.sh --drawn): their timer fonts and
@@ -834,7 +858,7 @@ struct BuildVariantGuardTests {
         let appExcluded: [String] = app.filter { $0.hasPrefix("EXCLUDED_SOURCE_FILE_NAMES:") }
         #expect(
             appExcluded == [
-                "EXCLUDED_SOURCE_FILE_NAMES: \"figure-body-test_* figure-part-test_* \(Self.drawnLoopFontPattern) \(Self.drawnHomePattern)\"",
+                "EXCLUDED_SOURCE_FILE_NAMES: \"figure-body-test_* figure-part-test_* \(Self.drawnLoopFontPattern) \(Self.drawnHomePattern) \(Self.coastPattern)\"",
                 "EXCLUDED_SOURCE_FILE_NAMES: \"\(Self.drawnLoopFontPattern)\"",
                 "EXCLUDED_SOURCE_FILE_NAMES: \"figure-body-test_* figure-part-test_*\"",
                 "EXCLUDED_SOURCE_FILE_NAMES: \"figure-body-test_* figure-part-test_*\"",

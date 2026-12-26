@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Tests for tools/coast/bake.py: the day's lights follow the canvas's blend modes the sample was painted with (worked out by hand
+here); a clear day is the art as painted; night darkens every layer and keeps the lighthouse pale; every strip joins its own copy
+without a seam in every light, and so does the ground that runs on under it; the four sources are the ones PROVENANCE.md records;
+the folder the repository carries (App/Coast/) is what the tool makes, and `check` finds a file missing, a file too many, a
+number changed by hand, an altered picture and a folder over its limit.
+
+    python3 -I tools/coast/tests/test_bake.py
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import bake  # noqa: E402
+
+LIGHTS = {name: bake.lights_of(name) for name in bake.LAYERS}
+TABLE, PICTURES = bake.everything()
+
+
+class DayTests(unittest.TestCase):
+    def test_a_clear_day_is_the_art_as_painted(self):
+        for name, layer in bake.LAYERS.items():
+            art = np.asarray(Image.open(bake.SOURCES / layer["source"]).convert("RGBA" if name != "bay" else "RGB"), dtype=float)
+            self.assertLess(np.abs(LIGHTS[name]["clear"] * 255 - art).max(), 1e-6, name)
+
+    def test_a_gray_day_is_the_samples_arithmetic(self):
+        # A sand colour under cloud, by hand: a fifth of its colour goes to its own gray, 0.42 of its hue turns to #a9bcd6 (at the
+        # same luminosity; nothing leaves the range), then #eef1f7 is multiplied over it.
+        sand = np.array([[[0.9, 0.7, 0.5]]])
+        gray = 0.3 * 0.9 + 0.59 * 0.7 + 0.11 * 0.5
+        hue = np.array([0xA9, 0xBC, 0xD6]) / 255
+        turned = hue + (gray - (0.3 * hue[0] + 0.59 * hue[1] + 0.11 * hue[2]))
+        mixed = sand[0, 0] * 0.8 + gray * 0.2
+        expected = (mixed + (turned - mixed) * 0.42) * np.array([0xEE, 0xF1, 0xF7]) / 255
+        self.assertLess(np.abs(bake.day(sand, "cloudy", strip=False)[0, 0] - expected).max(), 1e-9)
+        strips = (mixed + (turned - mixed) * 0.42 * 0.35) * np.array([0xEE, 0xF1, 0xF7]) / 255
+        self.assertLess(np.abs(bake.day(sand, "cloudy", strip=True)[0, 0] - strips).max(), 1e-9)
+
+    def test_a_colour_pushed_out_of_range_comes_back_at_its_luminosity(self):
+        bright = bake.with_luminosity(np.array([[1.0, 0.2, 0.1]]), np.array([[0.8]]))
+        self.assertAlmostEqual(float(bake.luminosity(bright)[0, 0]), 0.8, places=9)
+        self.assertLessEqual(bright.max(), 1 + 1e-9)
+        dark = bake.with_luminosity(np.array([[1.0, 0.2, 0.1]]), np.array([[0.1]]))
+        self.assertAlmostEqual(float(bake.luminosity(dark)[0, 0]), 0.1, places=9)
+        self.assertGreaterEqual(dark.min(), -1e-9)
+
+    def test_rain_is_grayer_than_cloud_and_cloud_than_clear(self):
+        def colourfulness(pixels):
+            return float((pixels[..., :3].max(-1) - pixels[..., :3].min(-1)).mean())
+        for name, lights in LIGHTS.items():
+            if name == "bay":  # the bay turns blue instead: less of its own warmth, darker
+                self.assertGreater(lights["clear"].mean(), lights["cloudy"].mean())
+                self.assertGreater(lights["cloudy"].mean(), lights["rain"].mean())
+                continue
+            self.assertGreater(colourfulness(lights["clear"]), colourfulness(lights["cloudy"]), name)
+            self.assertGreater(colourfulness(lights["cloudy"]), colourfulness(lights["rain"]), name)
+
+
+class NightTests(unittest.TestCase):
+    def test_the_night_sky_is_todays(self):
+        # At the height of Home's headline (30% of the screen) the bay by night has the colour of today's night sky there.
+        for weather in bake.LIGHTS:
+            wash = np.asarray(Image.open(bake.WASHES / f"watercolor-sky-{weather}-dark.png").convert("RGB"), dtype=float)
+            row = int(0.3 * wash.shape[0])
+            today = np.median(wash[row - 8:row + 8].reshape(-1, 3), axis=0)
+            bay_row = int(0.3 * 874 / bake.UNIT / bake.LAYERS["bay"]["depth"] * 724)
+            made = np.median(LIGHTS["bay"][f"{weather}-night"][bay_row - 8:bay_row + 8].reshape(-1, 3), axis=0) * 255
+            self.assertLess(np.abs(made - today).max(), 6, f"{weather}: {made} against {today}")
+
+    def test_every_layer_is_dark_and_only_the_lighthouse_pale(self):
+        tower = bake.tower_mask(724, 2172)
+        for weather in bake.LIGHTS:
+            night = LIGHTS["bay"][f"{weather}-night"]
+            self.assertLess(np.percentile(night[tower == 0].max(-1), 99.9), 0.55, weather)
+            self.assertGreater(night[tower > 0.99].mean(), 0.35, weather)
+        for name in ("dunes", "path", "bank"):
+            day, night = LIGHTS[name]["clear"], LIGHTS[name]["night"]
+            self.assertLess(night[..., :3].mean(), 0.5 * day[..., :3].mean(), name)
+
+
+class JoinTests(unittest.TestCase):
+    def test_each_strip_joins_its_own_copy_in_every_light(self):
+        # The last column beside the first changes no more than neighbours do anywhere in the strip.
+        for name in ("dunes", "path", "bank"):
+            for light, pixels in LIGHTS[name].items():
+                ink = pixels[..., :3] * pixels[..., 3:]
+                steps = np.abs(np.diff(ink, axis=1)).mean(axis=(0, 2)) * 255
+                join = float(np.abs(ink[:, 0] - ink[:, -1]).mean()) * 255
+                self.assertLess(join, np.percentile(steps, 95) * 1.25, f"{name} {light}")
+
+    def test_the_ground_under_a_strip_is_its_lowest_colour(self):
+        for name in ("dunes", "bank"):
+            for light, pixels in LIGHTS[name].items():
+                deep = TABLE["layers"][name]["lights"][light]["deep"]
+                self.assertEqual(len(deep), bake.DEEP_PATCHES)
+                self.assertTrue((pixels[-8:, :, 3] == 1).all(), f"{name} {light}: its lowest rows are not whole")
+                width = pixels.shape[1]
+                for index, text in enumerate(deep):
+                    under = pixels[-8:-3, round(index * width / 12):round((index + 1) * width / 12), :3].mean(axis=(0, 1))
+                    self.assertLess(np.abs(bake.colour(text) - under).max() * 255, 1.01, f"{name} {light} {index}")
+        self.assertNotIn("deep", TABLE["layers"]["path"]["lights"]["clear"])
+
+    def test_the_bay_has_no_transparent_edge(self):
+        self.assertTrue(all(PICTURES[f"coast-bay-{light}.webp"].mode == "RGB" for light in LIGHTS["bay"]))
+
+
+class FolderTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp()) / "Coast"
+        shutil.copytree(bake.OUT, self.folder)
+        self.addCleanup(shutil.rmtree, self.folder.parent)
+
+    def problems(self):
+        return bake.check_folder(self.folder, TABLE, PICTURES)
+
+    def test_the_folder_the_repository_carries_is_the_tools(self):
+        self.assertEqual(self.problems(), [])
+        self.assertEqual(bake.source_problems(), [])
+
+    def test_a_missing_file_and_one_too_many(self):
+        (self.folder / "coast-bay-rain.webp").rename(self.folder / "coast-bay-fog.webp")
+        self.assertEqual(self.problems(), ["coast-bay-rain.webp is missing", "coast-bay-fog.webp is not one of the coast's files"])
+
+    def test_a_number_changed_by_hand(self):
+        table = json.loads((self.folder / bake.TABLE).read_text())
+        table["layers"]["bank"]["speed"] = 1.3
+        (self.folder / bake.TABLE).write_text(json.dumps(table))
+        self.assertEqual(self.problems(), ["coast.json: layers is not what the tool writes"])
+
+    def test_another_picture_under_a_files_name(self):
+        shutil.copy(self.folder / "coast-path-rain.webp", self.folder / "coast-path-clear.webp")
+        self.assertRegex(" ".join(self.problems()), r"^coast-path-clear\.webp: colour off by ")
+        shutil.copy(self.folder / "coast-dunes-clear.webp", self.folder / "coast-path-clear.webp")
+        self.assertRegex(" ".join(self.problems()), r"^coast-path-clear\.webp: RGBA \(1934, 296\), not RGBA \(2760, 264\)$")
+
+    def test_a_folder_over_its_limit(self):
+        with mock.patch.object(bake, "MOST_BYTES", 1000):
+            self.assertRegex(" ".join(self.problems()), r"^\d+ bytes, at most 1000$")
+
+    def test_a_source_that_was_changed(self):
+        sources = self.folder.parent / "source"
+        shutil.copytree(bake.SOURCES, sources)
+        Image.open(sources / "dunes.png").transpose(Image.FLIP_LEFT_RIGHT).save(sources / "dunes.png")
+        self.assertRegex(" ".join(bake.source_problems(sources)), r"^source/dunes\.png: [0-9a-f]{64} is not in PROVENANCE\.md$")
+
+
+if __name__ == "__main__":
+    unittest.main()
