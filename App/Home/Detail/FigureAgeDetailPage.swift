@@ -51,10 +51,8 @@ struct FigureAgeDetailPage: View {
                         }
                     }
                 }
-                if let today = page?.today, let advice = FigureAgeAdvice.make(today) {
-                    DetailMeansCard(
-                        Text(verbatim: advice.sentence.words(locale)), reason: advice.note.map { Text(verbatim: $0.words(locale)) }
-                    )
+                if let today = page?.today {
+                    DetailMeansCard(Text(verbatim: FigureAgeAdvice.make(today).words(locale)))
                 }
                 DetailFoldedCard(
                     sources: model.dataSources(for: .figureAge), showsDataByWhoop: model.showsDataByWhoop(for: .figureAge)

@@ -5,8 +5,8 @@ import SceneEngine
 import Testing
 import VitalsCore
 
-/// What a part of the picture says when it is touched (D-UI-25, 25 December 2026; the plan's 3.4 and 3.10 b): every state of the sky,
-/// the hill and the person, in both languages, from the catalogue itself.
+/// What a part of the picture says when it is touched (D-UI-25, 25 December 2026; the plan's 3.4 and 3.10 b; since D-UI-28 in the words its
+/// page begins with): every state of the sky, the hill and the person, in both languages, from the catalogue itself.
 struct SceneAnswerTests {
 
     /// One state, its answer, and the words it is read as.
@@ -92,31 +92,31 @@ struct SceneAnswerTests {
             "cloudy until noon, then clear for good", sky(.cloudy, (at(12), .clear)),
             "Clouds: medium energy until about 12:00 PM", "多云：精力一般，大约到 12:00", link: "Then high for the rest of the day"
         ),
-        Case("clear for good", sky(.clear), "Clear sky: high energy for the rest of the day", "天晴：今天接下来精力都充足"),
-        Case("cloudy for good", sky(.cloudy), "Clouds: medium energy for the rest of the day", "多云：今天接下来精力都一般"),
-        Case("rain for good", sky(.rain), "Rain: low energy for the rest of the day", "下雨：今天接下来精力都偏低"),
+        Case("clear for good", sky(.clear), "Clear sky: high energy for the rest of the day", "天晴：接下来精力都充足"),
+        Case("cloudy for good", sky(.cloudy), "Clouds: medium energy for the rest of the day", "多云：接下来精力都一般"),
+        Case("rain for good", sky(.rain), "Rain: low energy for the rest of the day", "下雨：接下来精力都偏低"),
         Case("no forecast", sky(nil), "The sky fills in once last night's sleep is here", "等昨晚的睡眠到了，天空才画上"),
     ]
 
     static let hills: [Case] = [
         Case(
-            "Good", hill(.go, percent: 9), "Downhill: you have recovered well this week", "下坡：这几晚恢复得很好",
-            link: "9% above your usual over the last 7 nights"
+            "Good", hill(.go, percent: 9), "Downhill: your body is well rested", "下坡：身体歇得很好",
+            link: "Recovery 9% above your usual, last 7 nights"
         ),
         Case(
-            "Normal", hill(.steady, percent: 3), "Flat road: your recovery is normal", "平路：这几晚恢复正常",
-            link: "As usual over the last 7 nights"
+            "Normal", hill(.steady, percent: 3), "Flat road: your body is rested as usual", "平路：身体歇得和平常一样",
+            link: "Recovery about your usual, last 7 nights"
         ),
         Case(
-            "Low", hill(.care, percent: -12), "Uphill: your recovery is low this week", "上坡：这几晚恢复偏低",
-            link: "12% below your usual over the last 7 nights"
+            "Low", hill(.care, percent: -12), "Uphill: your body needs more rest", "上坡：身体需要多休息",
+            link: "Recovery 12% below your usual, last 7 nights"
         ),
         Case(
-            "Very low", hill(.recover, percent: -21), "Steep hill: your recovery is very low", "陡坡：这几晚恢复很低",
-            link: "21% below your usual over the last 7 nights"
+            "Very low", hill(.recover, percent: -21), "Steep hill: your body needs a real rest", "陡坡：身体需要好好休息",
+            link: "Recovery 21% below your usual, last 7 nights"
         ),
         Case(
-            "Low, without the number", hill(.care), "Uphill: your recovery is low this week", "上坡：这几晚恢复偏低",
+            "Low, without the number", hill(.care), "Uphill: your body needs more rest", "上坡：身体需要多休息",
             link: "From your heartbeat while asleep, last 7 nights"
         ),
         Case(
@@ -139,32 +139,48 @@ struct SceneAnswerTests {
 
     static let people: [Case] = [
         Case(
-            "child, slept longer", you(.child, .sleepLength, slept: 8.5), "You slept longer, so you're like a kid today",
-            "昨晚睡得多，今天的你像个小孩", link: "8 h 30 asleep, usually 7 h 36"
+            "child, slept longer", you(.child, .sleepLength, slept: 8.5), "You slept longer. You may feel like a kid today",
+            "昨晚睡得多，今天可能觉得像个小孩", link: "8 h 30 asleep, usually 7 h 36"
         ),
         Case(
-            "child, night heart", you(.child, .nightHeart, slept: 8.5), "You rested well, so you're like a kid today",
-            "昨晚歇得好，今天的你像个小孩"
-        ),
-        Case("child, moved more", you(.child, .movement), "You moved more yesterday, so you're like a kid today", "昨天动得多，今天的你像个小孩"),
-        Case("child, no single reason", you(.child, .usual, slept: 8.5), "You're like a kid today", "今天的你像个小孩"),
-        Case(
-            "middle", you(.middle, .usual, slept: 7), "You're your usual self today", "今天的你和平常一样", link: "7 h asleep, usually 7 h 36"
-        ),
-        Case("travelling", you(.middle, .travel, slept: 7), "You're traveling, so today isn't compared", "你在路上，今天先不比较"),
-        Case(
-            "old, slept less", you(.old, .sleepLength, slept: 5 + 50.0 / 60), "You slept less, so you look old today",
-            "昨晚睡得少，今天的你有点显老", link: "5 h 50 asleep, usually 7 h 36"
+            "child, night heart", you(.child, .nightHeart, slept: 8.5), "You rested well. You may feel like a kid today",
+            "昨晚歇得好，今天可能觉得像个小孩"
         ),
         Case(
-            "old, night heart", you(.old, .nightHeart, slept: 6), "You rested poorly, so you look old today",
-            "昨晚没歇好，今天的你有点显老"
+            "child, moved more", you(.child, .movement), "You moved more yesterday. You may feel like a kid today", "昨天动得多，今天可能觉得像个小孩"
         ),
-        Case("old, late to bed", you(.old, .lateBedtime, slept: 6), "You went to bed late, so you look old today", "昨晚睡得晚，今天的你有点显老"),
-        Case("old, moved less", you(.old, .movement), "You moved less yesterday, so you look old today", "昨天动得少，今天的你有点显老"),
-        Case("old, strain", you(.old, .strain), "A few hard nights, so you look old today", "这几晚没歇好，今天的你有点显老"),
+        Case(
+            "child, no single reason", you(.child, .usual, slept: 8.5), "A bit better than usual. You may feel like a kid today",
+            "比平常好一点，今天可能觉得像个小孩"
+        ),
+        Case(
+            "middle, a night as long as usual", you(.middle, .usual, slept: 7.2), "You slept as usual. You're your usual self",
+            "昨晚睡得和平常一样，你也和平常一样", link: "7 h 12 asleep, usually 7 h 36"
+        ),
+        Case(
+            "middle, after a shorter night", you(.middle, .usual, slept: 7), "You're your usual self today", "今天的你和平常一样",
+            link: "7 h asleep, usually 7 h 36"
+        ),
+        Case("middle, the night's length unknown", you(.middle, .usual), "You're your usual self today", "今天的你和平常一样"),
+        Case("travelling", you(.middle, .travel, slept: 7.5), "You're traveling, so today isn't compared", "你在路上，今天先不比较"),
+        Case(
+            "old, slept less", you(.old, .sleepLength, slept: 5 + 50.0 / 60), "You slept less. You may feel old today",
+            "昨晚睡得少，今天可能觉得有点老", link: "5 h 50 asleep, usually 7 h 36"
+        ),
+        Case(
+            "old, night heart", you(.old, .nightHeart, slept: 6), "You rested poorly. You may feel old today",
+            "昨晚没歇好，今天可能觉得有点老"
+        ),
+        Case(
+            "old, late to bed", you(.old, .lateBedtime, slept: 6), "You went to bed late. You may feel old today", "昨晚睡得晚，今天可能觉得有点老"
+        ),
+        Case("old, moved less", you(.old, .movement), "You moved less yesterday. You may feel old today", "昨天动得少，今天可能觉得有点老"),
+        Case("old, strain", you(.old, .strain), "A few hard nights. You may feel old today", "这几晚没歇好，今天可能觉得有点老"),
         Case("old, unwell", you(.old, .unwell), "You're not feeling well. Rest today", "你说身体不适，今天多休息"),
-        Case("old, no single reason", you(.old, .usual, slept: 6), "You look old today", "今天的你有点显老"),
+        Case(
+            "old, no single reason", you(.old, .usual, slept: 6), "A bit worse than usual. You may feel old today",
+            "比平常差一点，今天可能觉得有点老"
+        ),
         Case(
             "no level yet", SceneAnswer.you(.waiting, sleep: nil), "You're drawn each morning, once last night is in",
             "每天早上，昨晚的数据到了才画"
@@ -189,9 +205,9 @@ struct SceneAnswerTests {
     func pictureWordsCarryTheirMeaning(_ one: Case, _ language: CatalogText.Language) {
         let words: String = CatalogText.shared.words(one.answer.sentence, language).lowercased()
         let pictured: [String: [String]] = language == .english
-            ? ["clear sky": ["energy"], "clouds": ["energy"], "rain": ["energy"], "downhill": ["recover"], "flat road": ["recover"],
-               "uphill": ["recover"], "steep hill": ["recover"], "dashed": ["sleep", "usual", "recover"], "the sky": ["sleep"]]
-            : ["天晴": ["精力"], "多云": ["精力"], "下雨": ["精力"], "下坡": ["恢复"], "平路": ["恢复"], "上坡": ["恢复"], "陡坡": ["恢复"],
+            ? ["clear sky": ["energy"], "clouds": ["energy"], "rain": ["energy"], "downhill": ["rest"], "flat road": ["rest"],
+               "uphill": ["rest"], "steep hill": ["rest"], "dashed": ["sleep", "usual", "recover"], "the sky": ["sleep"]]
+            : ["天晴": ["精力"], "多云": ["精力"], "下雨": ["精力"], "下坡": ["歇"], "平路": ["歇"], "上坡": ["休息"], "陡坡": ["休息"],
                "虚线": ["睡眠", "平常", "恢复"], "天空": ["睡眠"]]
         for (word, meanings) in pictured where words.contains(word) {
             #expect(meanings.contains(where: words.contains), "\(one.state): \"\(word)\" stands without its meaning in \"\(words)\"")
@@ -266,13 +282,13 @@ struct SceneAnswerTests {
     /// The hill, where the week's mean stands in the usual range (`bandPosition`: beyond 1 is out of it), its per cent off the usual
     /// (`ReadinessSummary.percentOffUsual`), and the line.
     static let weeks: [(tier: StatusTier, bandPosition: Double, percent: Int, link: String)] = [
-        (.go, 1.4, 5, "5% above your usual over the last 7 nights"), (.go, 1.4, 12, "12% above your usual over the last 7 nights"),
-        (.care, -1.4, -5, "5% below your usual over the last 7 nights"),
-        (.steady, 0, 0, "As usual over the last 7 nights"), (.steady, 0.5, 4, "As usual over the last 7 nights"),
-        (.steady, -0.5, -4, "As usual over the last 7 nights"),
-        // Inside the usual range a number still says "normal".
-        (.steady, 0.8, 8, "8% above your usual over the last 7 nights"),
-        (.steady, -0.8, -8, "8% below your usual over the last 7 nights"),
+        (.go, 1.4, 5, "Recovery 5% above your usual, last 7 nights"), (.go, 1.4, 12, "Recovery 12% above your usual, last 7 nights"),
+        (.care, -1.4, -5, "Recovery 5% below your usual, last 7 nights"),
+        (.steady, 0, 0, "Recovery about your usual, last 7 nights"), (.steady, 0.5, 4, "Recovery about your usual, last 7 nights"),
+        (.steady, -0.5, -4, "Recovery about your usual, last 7 nights"),
+        // Inside the usual range a number still says "as usual".
+        (.steady, 0.8, 8, "Recovery 8% above your usual, last 7 nights"),
+        (.steady, -0.8, -8, "Recovery 8% below your usual, last 7 nights"),
     ]
     /// The number would say something else than the hill, or there is none.
     static let otherWeeks: [(tier: StatusTier, bandPosition: Double, percent: Int?)] = [
@@ -295,9 +311,9 @@ struct SceneAnswerTests {
     @Test("In Chinese the week's numbers stand in their own places")
     func weekInChinese() {
         func words(_ tier: StatusTier, _ percent: Int?) -> String { CatalogText.shared.words(Self.hill(tier, percent: percent).link, .chinese) }
-        #expect(words(.care, -12) == "最近 7 晚比平常低 12%")
-        #expect(words(.go, 9) == "最近 7 晚比平常高 9%")
-        #expect(words(.steady, 1) == "最近 7 晚和平常一样")
+        #expect(words(.care, -12) == "恢复比平常低 12%，最近 7 晚")
+        #expect(words(.go, 9) == "恢复比平常高 9%，最近 7 晚")
+        #expect(words(.steady, 1) == "恢复和平常差不多，最近 7 晚")
         #expect(words(.steady, nil) == "看的是最近 7 晚睡着时的心跳")
     }
 
@@ -349,8 +365,8 @@ struct SceneAnswerTests {
     )
 
     static let wordlessDays: [Wordless] = [
-        Wordless("the first weeks, after a short night", person: shortNight, sky: clearSky, words: "You slept less, so you look old today"),
-        Wordless("the person is known, the sky is not", person: shortNight, words: "You slept less, so you look old today"),
+        Wordless("the first weeks, after a short night", person: shortNight, sky: clearSky, words: "You slept less. You may feel old today"),
+        Wordless("the person is known, the sky is not", person: shortNight, words: "You slept less. You may feel old today"),
         Wordless(
             "the first own picture: nothing to compare the person with yet", sky: clearSky, words: "Clear sky: high energy until about 2:45 PM"
         ),

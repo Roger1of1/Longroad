@@ -37,8 +37,8 @@ final class WidgetSimCheckTests: XCTestCase {
     /// touch.
     static let wordsTest = "Longroad — words test (MVP)"
     /// Its line at rest, and what a touch turns that into: `WidgetFacts`' words for `WordsTestDay`. test_names.py holds them to it.
-    static let lineAtRest = "Slept 5 h 50, so you look old"
-    static let lineAnswered = "Slept 5 h 50, usually 7 h 36"
+    static let lineAtRest = "Slept 5h 50m, so you look old"
+    static let lineAnswered = "Slept 5h 50m, usually 7h 36m"
     static let springboardIdentifier = "com.apple.springboard"
     static let timeout: TimeInterval = 10
     /// How often a wait looks again.

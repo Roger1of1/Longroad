@@ -1,0 +1,106 @@
+import Foundation
+import Insights
+import SceneEngine
+import VitalsCore
+
+/// The page behind the road (`docs/plans/2026-12-25-coast-and-pages.md`, 4.2, Recovery; since the evening of 25 December 2026 without a number
+/// before "See the numbers"). Pure.
+public enum RecoveryPage {
+
+    /// `percent`: how far the last nights stand from the usual (`ReadinessSummary.percentOffUsual`); `call`: what Home asks of the day.
+    public static func answer(slope: SlopeReadout.State, percent: Int?, call: DayCall) -> PageAnswer {
+        switch slope {
+        case .reading(let reading):
+            PageAnswer(headline: headline(reading.tier), line: line(reading, percent: percent), advice: advice(reading.tier, call: call))
+        case .waiting(let wait):
+            waiting(wait)
+        }
+    }
+
+    /// The four answers. The road's own words (`SceneAnswer.hill`) end with them.
+    public static func headline(_ tier: StatusTier) -> CatalogLine {
+        switch tier {
+        case .go: CatalogLine("detail.slope.answer.good")
+        case .steady: CatalogLine("detail.slope.answer.normal")
+        case .care: CatalogLine("detail.slope.answer.low")
+        case .recover: CatalogLine("detail.slope.answer.veryLow")
+        }
+    }
+
+    // MARK: Against what
+
+    /// The week beside the usual, in words, and only where the week bears the headline out. The road can be held for some days, or stand
+    /// very steep because the heart ran fast at night, whatever the week's average is (`SlopeReadout.Conclusion`): then the line says that,
+    /// or simply what is read.
+    private static func line(_ reading: SlopeReadout, percent: Int?) -> CatalogLine {
+        let nights: CatalogLine.Value = .count(InsightsConstants.Series.rolling7Days)
+        let isAbove: Bool = isBeyond(.above, reading, percent)
+        let isBelow: Bool = isBeyond(.below, reading, percent)
+        switch reading.tier {
+        case .go where isAbove: return CatalogLine("detail.slope.line.good \(CatalogLine.number)", nights)
+        case .steady where !isAbove && !isBelow && reading.bandWord != nil: return CatalogLine("detail.slope.line.normal \(CatalogLine.number)", nights)
+        case .care where isBelow: return CatalogLine("detail.slope.line.low \(CatalogLine.number)", nights)
+        case .recover where reading.bandWord == .below: return CatalogLine("detail.slope.line.veryLow \(CatalogLine.number)", nights)
+        case .recover: return CatalogLine("detail.slope.line.heartRate")
+        case .go, .steady, .care: return CatalogLine("scene.answer.fact.heart \(CatalogLine.number)", nights)
+        }
+    }
+
+    /// The week stands on that side of the usual: out of the usual range, or by as much as every sentence about it takes for a difference
+    /// (`ReadinessSummary.leastPercentOffUsual`). Inside the range a normal road needs no more than that: it is about the usual.
+    private static func isBeyond(_ side: SlopeReadout.BandWord, _ reading: SlopeReadout, _ percent: Int?) -> Bool {
+        if reading.bandWord == side { return true }
+        guard reading.tier != .steady, let percent else { return false }
+        let least: Int = ReadinessSummary.leastPercentOffUsual
+        return side == .above ? percent >= least : percent <= -least
+    }
+
+    // MARK: What to do
+
+    /// Low and very low have advice of their own, and it is an easy day whatever else the day asks for; only the person's own mark says it
+    /// in its own words.
+    private static func advice(_ tier: StatusTier, call: DayCall) -> CatalogLine {
+        switch tier {
+        case .go: call.sentence ?? CatalogLine("detail.slope.action.go")
+        case .steady: call.sentence ?? CatalogLine("detail.slope.action.steady")
+        case .care: call == .easy(.unwell) ? CatalogLine("detail.advice.unwell") : CatalogLine("detail.slope.action.care")
+        case .recover: call == .easy(.unwell) ? CatalogLine("detail.advice.unwell") : CatalogLine("detail.slope.action.recover")
+        }
+    }
+
+    // MARK: No reading
+
+    private static func waiting(_ wait: SlopeReadout.Wait) -> PageAnswer {
+        switch wait.kind {
+        case .waiting:
+            return PageAnswer(
+                headline: CatalogLine("detail.slope.answer.waiting"), line: CatalogLine("detail.slope.wait.lead.lastNight"),
+                advice: CatalogLine("detail.advice.comes")
+            )
+        case .learning:
+            return PageAnswer(
+                headline: CatalogLine("detail.slope.answer.learning"), line: CatalogLine("detail.slope.wait.lead.learning"),
+                advice: CatalogLine("detail.advice.nights")
+            )
+        case .noReading:
+            guard case .notAssessed(let reason) = wait else { return PageAnswer(headline: CatalogLine("detail.slope.answer.none")) }
+            let isTrip: Bool = reason == .travelNotAssessed
+            return PageAnswer(
+                headline: CatalogLine("detail.slope.answer.none"), line: why(reason),
+                advice: CatalogLine(isTrip ? "detail.advice.settle" : "detail.advice.wear")
+            )
+        }
+    }
+
+    /// Why there is no reading today, in a few words.
+    public static func why(_ reason: HazeReason) -> CatalogLine {
+        switch reason {
+        case .unscorable: CatalogLine("home.slope.reason.unscorable")
+        case .travelNotAssessed: CatalogLine("home.slope.reason.travel")
+        case .weekWindowThin: CatalogLine("home.slope.reason.thinWeek")
+        case .stale: CatalogLine("home.slope.reason.stale")
+        case .awaitingScore, .noSleepRecord, .bandNotEstablished, .watchWearLow, .appleDataUnavailable, .bodyAgeCalibrating:
+            CatalogLine("home.slope.reason.other")
+        }
+    }
+}

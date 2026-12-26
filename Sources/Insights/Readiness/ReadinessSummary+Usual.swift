@@ -1,8 +1,7 @@
 import Foundation
 
 /// The week's recovery beside the person's usual (25 December 2026, D-UI-25, `docs/plans/2026-12-24-clear-first-minute.md`, section
-/// 3.13 (e)). One rule for everyone who prints it: the Home Screen widget ("Recovery 12% below usual"), Home's answer to a touch on the
-/// hill and the Recovery page.
+/// 3.13 (e)). One rule for everyone who prints it or goes by it: the Recovery page and the day's readout that travels with the scene.
 extension ReadinessSummary {
 
     /// How far the last seven nights stand from the person's usual, as a share of it: -0.12 is 12% below, 0.09 is 9% above.

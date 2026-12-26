@@ -1,0 +1,148 @@
+import Foundation
+import SceneEngine
+import VitalsCore
+
+/// The page behind the sky (`docs/plans/2026-12-25-coast-and-pages.md`, 4.2, Energy). Pure.
+public enum EnergyPage {
+
+    /// `sky`: the forecast as the picture has it, its exact moments; every time said here is `WeatherReadout.asSaid`'s. `spirit`: where the
+    /// person's own answer is kept, the only reading there is on a morning without a forecast. `call`: what Home asks of the day.
+    ///
+    /// With a forecast nothing stands under the headline: when the energy turns is in the header (`stretches`) and in the box, and a third
+    /// time was one too many for the first people who read the page (25 December 2026).
+    public static func answer(
+        sky: WeatherReadout.State, spirit: SpiritReadout.State, call: DayCall, at now: Date, calendar: Calendar
+    ) -> PageAnswer {
+        guard case .forecast(let forecast) = sky else { return withoutForecast(spirit, call: call) }
+        let said: WeatherReadout = forecast.asSaid(at: now, calendar: calendar)
+        let energy = EnergyWord(said.current)
+        let next: Next? = switch said.title {
+        case .restOfDay: nil
+        case .until(_, let end): said.next.first.map { Next(energy: EnergyWord($0.weather), at: end) }
+        }
+        return PageAnswer(headline: headline(energy), advice: advice(energy, next: next, call: call))
+    }
+
+    public static func headline(_ energy: EnergyWord) -> CatalogLine {
+        switch energy {
+        case .high: CatalogLine("detail.energy.answer.high")
+        case .medium: CatalogLine("detail.energy.answer.medium")
+        case .low: CatalogLine("detail.energy.answer.low")
+        }
+    }
+
+    /// No forecast this morning: what the person said, while it counts, or what is missing and how to fill it in.
+    private static func withoutForecast(_ spirit: SpiritReadout.State, call: DayCall) -> PageAnswer {
+        switch spirit {
+        case .reading(let reading):
+            let energy = EnergyWord(reading.band)
+            let line: CatalogLine = if case .reported(_, let observedAt?) = reading.source {
+                CatalogLine("detail.energy.line.said \(CatalogLine.text)", .time(observedAt))
+            } else {
+                CatalogLine("detail.energy.lead.estimated")
+            }
+            return PageAnswer(headline: headline(energy), line: line, advice: advice(energy, next: nil, call: call))
+        case .unknown(let lastAnswerAt?):
+            return unknown(CatalogLine("detail.energy.lead.expired \(CatalogLine.text)", .time(lastAnswerAt)))
+        case .unknown(nil), .waiting:
+            return unknown(CatalogLine("detail.energy.lead.unknown"))
+        }
+    }
+
+    private static func unknown(_ line: CatalogLine) -> PageAnswer {
+        PageAnswer(headline: CatalogLine("detail.energy.answer.unknown"), line: line, advice: CatalogLine("detail.energy.do.answer"))
+    }
+
+    // MARK: What to do with it
+
+    /// What the energy turns to, and when.
+    private struct Next {
+        let energy: EnergyWord
+        let at: Date
+    }
+
+    /// The day's hardest thing goes where the energy is: before it falls, or after it rises. Low energy keeps its own advice, unless it
+    /// turns high later. On an easy day the hardest thing is none of today's business: only what matters is placed.
+    private static func advice(_ energy: EnergyWord, next: Next?, call: DayCall) -> CatalogLine {
+        switch call {
+        case .easy(.unwell), .bed, .bedEarlier: return call.sentence ?? easy(energy, next: next)
+        case .easy: return easy(energy, next: next)
+        case .open: break
+        }
+        switch (energy, next?.energy) {
+        case (.high, nil), (.high, .high): return CatalogLine("detail.energy.do.high")
+        case (.high, _): return timed("detail.energy.do.high.until \(CatalogLine.text)", next)
+        case (.medium, .high), (.low, .high): return timed("detail.energy.do.rises \(CatalogLine.text)", next)
+        case (.medium, .low): return timed("detail.energy.do.falls \(CatalogLine.text)", next)
+        case (.medium, _): return CatalogLine("detail.energy.do.medium")
+        case (.low, nil), (.low, .low): return CatalogLine("detail.energy.do.low")
+        case (.low, .medium): return timed("detail.energy.do.low.until \(CatalogLine.text)", next)
+        }
+    }
+
+    private static func easy(_ energy: EnergyWord, next: Next?) -> CatalogLine {
+        switch (energy, next?.energy) {
+        case (.medium, .high), (.low, .high): timed("detail.energy.easy.after \(CatalogLine.text)", next)
+        case (.low, .medium): timed("detail.energy.do.low.until \(CatalogLine.text)", next)
+        case (.low, _): CatalogLine("detail.energy.do.low")
+        case (.high, .medium), (.high, .low), (.medium, .low): timed("detail.energy.easy.before \(CatalogLine.text)", next)
+        case (.high, _), (.medium, _): CatalogLine("detail.energy.easy")
+        }
+    }
+
+    private static func timed(_ key: String, _ next: Next?) -> CatalogLine {
+        CatalogLine(key, .time(next?.at ?? .distantPast))
+    }
+
+    // MARK: What it is
+
+    /// The sentence under the box: that it is a forecast, and the two things every reader can check it against, how long they slept and when
+    /// they woke, each only where it is known. Without a forecast it says what is missing, and nothing where the line above has said it.
+    public static func whatItIs(
+        sky: WeatherReadout.State, spirit: SpiritReadout.State, slept: DurationParts?, awakeSince: Date?
+    ) -> CatalogLine? {
+        guard case .forecast = sky else {
+            guard case .reading = spirit else { return nil }
+            return CatalogLine("detail.energy.is.missing")
+        }
+        switch (slept, awakeSince) {
+        case (let slept?, let woke?):
+            return CatalogLine("detail.energy.is.both \(CatalogLine.text) \(CatalogLine.text)", .line(.duration(slept)), .time(woke))
+        case (let slept?, nil): return CatalogLine("detail.energy.is.slept \(CatalogLine.text)", .line(.duration(slept)))
+        case (nil, let woke?): return CatalogLine("detail.energy.is.awake \(CatalogLine.text)", .time(woke))
+        case (nil, nil): return CatalogLine("detail.energy.is")
+        }
+    }
+
+    // MARK: The header
+
+    /// One stretch of the rest of the day in the header, in its own light.
+    public struct Stretch: Sendable, Equatable {
+        public let weather: Weather
+        /// When it begins, as every sentence says it; nil: now.
+        public let from: Date?
+
+        public init(weather: Weather, from: Date?) {
+            self.weather = weather
+            self.from = from
+        }
+
+        public var energy: EnergyWord { EnergyWord(weather) }
+    }
+
+    /// Now and the next two changes; empty without a forecast.
+    public static func stretches(_ sky: WeatherReadout.State, at now: Date, calendar: Calendar) -> [Stretch] {
+        guard case .forecast(let forecast) = sky else { return [] }
+        let said: WeatherReadout = forecast.asSaid(at: now, calendar: calendar)
+        return [Stretch(weather: said.current, from: nil)] + said.next.map { Stretch(weather: $0.weather, from: $0.start) }
+    }
+}
+
+extension SleepAgainstUsual {
+    /// Last night and the usual night as shares of one bar ("What it comes from"), whose end stands a little past the longer of the two.
+    public var meter: (slept: Double, usual: Double) {
+        let minutes = (slept: Double(slept.hours * 60 + slept.minutes), usual: Double(usual.hours * 60 + usual.minutes))
+        let end: Double = max(minutes.slept, minutes.usual, 1) * 1.12
+        return (minutes.slept / end, minutes.usual / end)
+    }
+}

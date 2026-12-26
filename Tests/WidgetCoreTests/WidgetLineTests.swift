@@ -13,7 +13,7 @@ struct WidgetLineTests {
     private static let calendar = Fixture.calendar
     private static let now = Fixture.at(hour: 10.1)
 
-    /// A day of high energy until 14:40, then low until 17:10, then medium: an old man who slept 5 h 50 of his usual 7 h 36, on an uphill
+    /// A day of high energy until 14:40, then low until 17:10, then medium: an old man who slept 5h 50m of his usual 7h 36m, on an uphill
     /// road, with Home's sentence about a walk until the evening clears it.
     private static func snapshot(
         posture: Posture = .walking, advice: DayAdvice? = .walk(minutes: 25), ageSetAt: Date? = nil, age: FigureAgeLevel? = .old,
@@ -165,7 +165,7 @@ struct WidgetLineTests {
             == "Take a 25-min walk. 5,800 steps a day, goal 8,000. High energy. 7-night recovery: low")
         let morning = Self.snapshot(ageSetAt: Fixture.at(hour: 7))
         #expect(Self.line(Self.timeline(morning), at: Self.now)?.spoken(.en)
-            == "Slept 5 h 50, so you look old. Slept 5 h 50, usually 7 h 36. High energy. 7-night recovery: low")
+            == "Slept 5h 50m, so you look old. Slept 5h 50m, usually 7h 36m. High energy. 7-night recovery: low")
         #expect(Self.line(Self.timeline(morning, language: .zhHans), at: Self.now)?.spoken(.zhHans)
             == "睡了 5 小时 50，显老。睡了 5 小时 50，平常 7 小时 36。精力充足。近 7 晚恢复：偏低")
         // A line that a touch leaves is not read twice.
@@ -216,13 +216,13 @@ struct WidgetLineTests {
         #expect(timeline.morningEnds == eleven)
         #expect(timeline.entries.map(\.date) == (Self.planned() + [eleven]).sorted())
         let morning = Self.line(timeline, at: Self.now)
-        #expect(morning?.words.line == "Slept 5 h 50, so you look old")
-        #expect(morning?.answer?.line == "Slept 5 h 50, usually 7 h 36")
+        #expect(morning?.words.line == "Slept 5h 50m, so you look old")
+        #expect(morning?.answer?.line == "Slept 5h 50m, usually 7h 36m")
         let day = Self.line(timeline, at: eleven)
         #expect(day?.words.line == "Take a 25-min walk" && day?.answer?.line == "5,800 steps a day, goal 8,000")
         let answered = Self.timeline(Self.snapshot(ageSetAt: Fixture.at(hour: 7)), tap: Self.tapped(), now: Self.now.addingTimeInterval(1))
         #expect(answered.entries.first?.line == WidgetLine(
-            words: WidgetFacts.Words(line: "Slept 5 h 50, usually 7 h 36", energy: "High energy", recovery: "7-night recovery: low"), about: .person
+            words: WidgetFacts.Words(line: "Slept 5h 50m, usually 7h 36m", energy: "High energy", recovery: "7-night recovery: low"), about: .person
         ))
     }
 
@@ -243,7 +243,7 @@ struct WidgetLineTests {
         // A day that began at two in the afternoon has its morning until four.
         let late = Self.timeline(Self.snapshot(ageSetAt: Fixture.at(hour: 14)), now: Fixture.at(hour: 14.5))
         #expect(late.morningEnds == Fixture.at(hour: 16))
-        #expect(late.entries.first?.line?.words.line == "Slept 5 h 50, so you look old")
+        #expect(late.entries.first?.line?.words.line == "Slept 5h 50m, so you look old")
         #expect(Self.line(late, at: Fixture.at(hour: 16))?.words.line == "Take a 25-min walk")
     }
 

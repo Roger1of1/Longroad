@@ -597,16 +597,21 @@ import SwiftUI
 /// Screen widget draws the four slopes at 0.55 of their angle (`SceneLayoutMetrics.slopeScale`), its sky's piece kept clear the same
 /// way. He does not move: the road, his size, his lean and his ground point are as before to the pixel, but for that flat widget,
 /// where his ground is up to 3.1 pt lower. The sky's own light stands where it stood. Every build draws it.
-/// 3.42.0 (25 December 2026, D-UI-27; plan `docs/plans/2026-12-25-coast-and-pages.md`, section 3): where the environment names a coast
-/// (`sceneCoast`, beside `sceneFigureFrames`), the drawn figure walks along it: a bay with its own sky and a lighthouse, dunes, a path
-/// and grass before his feet (`SceneCoast`, `SceneCoastLayout`, `WatercolorCoast`) stand where the sky's wash, the hill and the pencil
-/// line stood, on the same ground line. The road goes back under him by exactly what his planted shoe covers in the drawings on screen
-/// (`SceneFramePlayhead.travelled`, `SceneFigurePlayer`), and the rest slower the farther off it is; he stops and it stops. His shadow
-/// lies flat on the path, round his shoes (`WatercolorPathShadow`). By day, evening and night the coast is lit as the painted picture
-/// is; a sky or a road not known is pale. Each picture has its own player, and in each the lighthouse begins ahead of him
-/// (`SceneCoastLayout.towerAhead`). A picture of the backdrop alone draws the coast at rest. Only the Internal and Beta builds' scene Home names a coast; every other
-/// picture, and Release, is as in 3.41.0 (`release-poses` unchanged). With it (D-UI-29) `SceneNotebookHandle` places one line under the
-/// grabber again, and a host can give the picture's element actions (`ScenePictureActions`); neither changes what the picture draws.
+/// 3.42.0 (25 December 2026, D-UI-27 to D-UI-29; plan `docs/plans/2026-12-25-coast-and-pages.md`): the coast, the close-ups, and Home as
+/// clear as it was.
+/// The coast (section 3): where the environment names one (`sceneCoast`, beside `sceneFigureFrames`), the drawn figure walks along it: a bay
+/// with its own sky and a lighthouse, dunes, a path and grass before his feet (`SceneCoast`, `SceneCoastLayout`, `WatercolorCoast`) stand
+/// where the sky's wash, the hill and the pencil line stood, on the same ground line. The road goes back under him by exactly what his
+/// planted shoe covers in the drawings on screen (`SceneFramePlayhead.travelled`, `SceneFigurePlayer`), and the rest slower the farther off
+/// it is; he stops and it stops. His shadow lies flat on the path, round his shoes (`WatercolorPathShadow`). By day, evening and night the
+/// coast is lit as the painted picture is; a sky or a road not known is pale. Each picture has its own player, and in each the lighthouse
+/// begins ahead of him (`SceneCoastLayout.towerAhead`). A picture of the backdrop alone draws the coast at rest. Only the scene Home of the
+/// Debug, Internal and Beta builds and its pages name a coast; every other picture, and Release, is as in 3.41.0 (`release-poses` unchanged).
+/// The close-ups (4.3): the picture 196 pt high, for the top of the pages behind Home's picture (`SceneComposition.closeRoad`, `closeChild`,
+/// `closeMiddle`, `closeOld`, `closeSeated`, `closeSky`; `SceneLayoutMetrics.CloseUp`, `SceneRenderContext.closeUp`). He stands at one place
+/// at every hour, and the sky's piece stands in the sky's own close-up only (`PlaceholderLayout.showsSkyPiece`). Every build has them.
+/// Home (section 8): `SceneNotebookHandle` places one line under the grabber again, and a host can give the picture's element actions
+/// (`ScenePictureActions`); neither changes what the picture draws.
 public enum SceneRendering {
     public static let version = "3.42.0"
 }

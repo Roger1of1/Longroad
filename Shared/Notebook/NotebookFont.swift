@@ -316,6 +316,8 @@ enum NotebookFont {
     static var epigraph: Font { face(.textItalic, size: 20, relativeTo: .title3) }
     /// 18 斜体：条款与同意的那一句 `.agree p`。
     static var agreement: Font { face(.textItalic, size: 18, relativeTo: .title3) }
+    /// 18 Medium: what to do today, in the blue box on the pages behind Home's picture.
+    static var pageAdvice: Font { face(.textMedium, size: 18, relativeTo: .body) }
     /// 17.5 中等：读数条目的那一句、字段行 `.ttl`、`.drow b`、`.fv`。
     static var entrySentence: Font { face(.textMedium, size: 17.5, relativeTo: .body) }
     /// 17 中等：主按钮 `.primary`（「Start focus」）、`.di .x .xs`。

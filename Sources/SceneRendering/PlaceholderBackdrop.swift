@@ -17,7 +17,7 @@ struct PlaceholderBackdrop: View {
                     fillsSky: palette.paintsSky || fillsBlankSky
                 )
             }
-            if let weather = visibleWeather {
+            if let weather = visibleWeather, layout.showsSkyPiece {
                 Image(systemName: SceneSymbols.weather(weather))
                     .resizable()
                     .scaledToFit()

@@ -68,13 +68,13 @@ Under the video: "A sample day, not my numbers. Longroad draws one picture a day
 What it must leave behind: *it lives on my Home Screen, and it answers.*
 
 Where: your own phone, after last night's sleep has come in, **before 11 AM** if you can. Until about 11 (or two hours after a late night has come in) the widget's line is last
-night with its hours, and on the first morning of an age it says why you look as you do: "Slept 5 h 50, so you look old". That is the picture to have. After 11 the line is what the
+night with its hours, and on the first morning of an age it says why you look as you do: "Slept 5h 50m, so you look old". That is the picture to have. After 11 the line is what the
 day is for ("Take a 25-min walk"). The words are whatever that day says; the captions hold on every day. Of your three days take one on which the person is a kid or old. A widget on
 the Home Screen never shows a sample.
 
 | s | Hand and camera | On the screen | Caption | 中文（可选） | Said | Why this shot |
 |---|---|---|---|---|---|---|
-| 0–3 | Camera. Hold still for one second so that the line can be read, then tap the person on the widget, from below, so that the words stay free | The line gives your number beside your usual, for example "Slept 5 h 50, so you look old" becomes "Slept 5 h 50, usually 7 h 36", and two words appear: "Medium energy" by the sun, "7-night recovery: normal" in the hill | My body today. One tap says why. | 今天的我，点一下就说清楚 | "This is how my body's doing today." | The Home Screen is where everyone already looks; the line answers at once |
+| 0–3 | Camera. Hold still for one second so that the line can be read, then tap the person on the widget, from below, so that the words stay free | The line gives your number beside your usual, for example "Slept 5h 50m, so you look old" becomes "Slept 5h 50m, usually 7h 36m", and two words appear: "Medium energy" by the sun, "7-night recovery: normal" in the hill | My body today. One tap says why. | 今天的我，点一下就说清楚 | "This is how my body's doing today." | The Home Screen is where everyone already looks; the line answers at once |
 | 3–6 | Camera, the same take. When the words have changed, tap again, anywhere on the widget | The app opens on the same picture, and half a second later, when the line was about your night, the page "You today" comes up by itself | Tap again, and it opens. | 再点一下，就打开 | "Tap again, and it opens." | From the widget into the app without a word about menus |
 | 6–10 | Recording. The page "You today", already open, or touch the person | Your headline with your hours, for example "You slept less. You may feel old today", and "5h 50m asleep, usually 7h 36m" | The person: me, after last night. | 小人：昨晚之后的我 | "The person is me, after last night." | One cause, one fact |
 | 10–13 | Recording. Close the page and touch the sky | The page "Energy", for example "High energy now", and when it turns | The sky: my energy now. | 天：现在的精力 | "The sky is my energy right now." | A time of day makes it useful |
@@ -217,5 +217,5 @@ they say "a game" or "the weather", change the caption, not the shot.
 - That Longroad finds, prevents or treats anything.
 - That it knows how you slept, or how long you will live. It reads what the watch recorded.
 - That one night moves the hill, or that the person walks because you are walking.
-- "Hand-drawn" or "hand-painted" about the moving person. The [launch kit](launch-kit.md) has the honest sentence on who made it.
+- "Hand-drawn" or "hand-painted" about the moving person or the coast. The [launch kit](launch-kit.md) has the honest sentence on who made them.
 - A price, a date for the App Store, "the first", "the best", "accurate".

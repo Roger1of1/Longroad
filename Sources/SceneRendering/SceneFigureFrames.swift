@@ -147,6 +147,14 @@ public final class SceneFigureFrames: @unchecked Sendable {
         player.play.withLock { $0.travelled } / table.pixelsPerUnit
     }
 
+    /// The one drawing of the walk of `age` that stands for him in a small still (`SceneStepStill`), on level ground; nil without that walk.
+    /// It is a picture by itself: what the moving figure plays goes on as it was.
+    func stepStill(_ age: SceneFrameAge) -> SceneDrawnFigure? {
+        let name: String = SceneStepStill.clip(age)
+        guard let clip = table.clips[name], !clip.frames.isEmpty else { return nil }
+        return figure(SceneFramePlayhead.Frame(clip: name, index: SceneStepStill.frame(age, of: clip.frames.count)), slope: 0)
+    }
+
     /// A slope as the frames' key: hundredths of a degree (0 for a slope that is not a finite number).
     static func slopeKey(_ degrees: Double) -> Int {
         guard degrees.isFinite else { return 0 }

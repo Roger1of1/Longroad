@@ -1,0 +1,109 @@
+import ActionEngine
+import Foundation
+import VitalsCore
+
+/// The Steps page (`docs/plans/2026-12-25-coast-and-pages.md`, 4.2). Pure.
+public enum StepsPage {
+
+    /// What the day has besides its steps.
+    public struct Day: Sendable, Equatable {
+        /// The person's steps for a day (`goal(ageYears:)`); nil while their age is not known.
+        public let goal: Int?
+        /// What Home's sentence asks for now (`SceneParameters.advice`).
+        public let advice: DayAdvice?
+        /// Where today comes to with the walk Home asks for (`SceneDayAdvice.stepsWithWalk`); nil where it is not known.
+        public let withWalk: Int?
+        /// Home says that yesterday's walk is worth keeping up ("Good walk. Same today").
+        public let walkIsKeptUp: Bool
+        public let call: DayCall
+        public let isEvening: Bool
+
+        public init(goal: Int?, advice: DayAdvice?, withWalk: Int?, walkIsKeptUp: Bool, call: DayCall, isEvening: Bool) {
+            self.goal = goal
+            self.advice = advice
+            self.withWalk = withWalk
+            self.walkIsKeptUp = walkIsKeptUp
+            self.call = call
+            self.isEvening = isEvening
+        }
+    }
+
+    /// The goal the walk is measured against: one rule with the action engine's (8,000, and 6,000 from sixty).
+    public static func goal(ageYears: Int?) -> Int? {
+        ageYears.map { Int(ActionParameterCalculator.walkGoal(ageYears: Double($0)).rounded()) }
+    }
+
+    public static func answer(road: RoadReadout.State, day: Day) -> PageAnswer {
+        guard case .reading(let today) = road else {
+            return PageAnswer(
+                headline: CatalogLine("detail.road.answer.none"), line: CatalogLine("detail.road.wait.line"),
+                advice: CatalogLine("detail.road.do.access")
+            )
+        }
+        return PageAnswer(headline: headline(today.steps), line: line(today, goal: day.goal), advice: advice(today, day: day))
+    }
+
+    private static func headline(_ steps: Int) -> CatalogLine {
+        switch steps {
+        case 0: CatalogLine("detail.road.answer.none")
+        case 1: CatalogLine("detail.road.answer.one")
+        default: CatalogLine("detail.road.answer \(CatalogLine.text)", .count(steps))
+        }
+    }
+
+    /// Where today is heading and the goal, whichever of the two there is.
+    private static func line(_ today: RoadReadout, goal: Int?) -> CatalogLine? {
+        switch (today.heading, goal) {
+        case (let heading?, let goal?):
+            CatalogLine("detail.road.line \(CatalogLine.text) \(CatalogLine.text)", .count(heading), .count(goal))
+        case (let heading?, nil): CatalogLine("detail.road.line.pace \(CatalogLine.text)", .count(heading))
+        case (nil, let goal?): CatalogLine("detail.road.line.goal \(CatalogLine.text)", .count(goal))
+        case (nil, nil): nil
+        }
+    }
+
+    // MARK: The bar
+
+    /// The page's one drawing: a plain bar towards the goal, filled as far as today has come, with a mark where the day is heading. Both are
+    /// shares of its length, which ends at the goal, or past it where the day leads further.
+    public struct Bar: Sendable, Equatable {
+        public let steps: Double
+        /// Nil: nothing says where the day is heading, or it is heading no further than it has come.
+        public let heading: Double?
+        public let goal: Double
+
+        public init(steps: Double, heading: Double?, goal: Double) {
+            self.steps = steps
+            self.heading = heading
+            self.goal = goal
+        }
+    }
+
+    /// Nil without a goal: a bar towards nothing says nothing.
+    public static func bar(_ today: RoadReadout, goal: Int?) -> Bar? {
+        guard let goal, goal > 0 else { return nil }
+        let heading: Int = max(today.heading ?? 0, today.steps)
+        let end = Double(max(goal, heading))
+        return Bar(steps: Double(max(today.steps, 0)) / end, heading: heading > today.steps ? Double(heading) / end : nil, goal: Double(goal) / end)
+    }
+
+    // MARK: What to do
+
+    /// Home's walk where it asks for one, with where it brings the day. An easy day asks for no steps, and the person's own mark that they
+    /// are unwell comes before everything. Otherwise what is left to do for the goal: nothing, more of the same, or a walk; late in the
+    /// evening the day is simply over.
+    private static func advice(_ today: RoadReadout, day: Day) -> CatalogLine {
+        if day.call == .easy(.unwell) { return CatalogLine("detail.advice.unwell") }
+        if case .walk(let minutes) = day.advice {
+            guard let total = day.withWalk else { return CatalogLine("detail.road.do.walk \(CatalogLine.number)", .count(minutes)) }
+            return CatalogLine("detail.road.do.walk.total \(CatalogLine.number) \(CatalogLine.text)", .count(minutes), .count(total))
+        }
+        if case .easy = day.call { return CatalogLine("detail.road.do.easy") }
+        if let bedtime = day.call.sentence { return bedtime }
+        guard let goal = day.goal else { return CatalogLine(day.isEvening ? "detail.road.do.over" : "detail.road.do.any") }
+        if today.steps >= goal { return CatalogLine("detail.road.do.reached") }
+        if day.walkIsKeptUp { return CatalogLine("detail.road.do.keepUp") }
+        if let heading = today.heading, heading >= goal { return CatalogLine("detail.road.do.onPace") }
+        return CatalogLine(day.isEvening ? "detail.road.do.over" : "detail.road.do.closer")
+    }
+}

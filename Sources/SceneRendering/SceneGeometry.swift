@@ -43,7 +43,7 @@ public struct SceneGeometry: Sendable, Equatable {
     /// The centre of the sky's piece, where it is now: on the side of the picture the figure is not on.
     public let skyCenter: CGPoint
     /// The rect that holds the sky's piece in all its parts (the sun or the moon, the cloud, the rain; the sun's lower place at dusk
-    /// included); `.zero` for an empty sky (a picture without weather).
+    /// included); `.zero` for an empty sky (a picture without weather, a close-up without its piece).
     public let skyRect: CGRect
     /// True when the sky's piece is in the right half of the picture (the figure stands in the left half), false when it has
     /// moved to the left.
@@ -81,7 +81,7 @@ public struct SceneGeometry: Sendable, Equatable {
         self.figureReach = figureReach ?? FigureReach.of(bodyID: nil, posture: parameters.posture, slope: parameters.slopeTier)
         self.skyCenter = place.center
         self.skyIsTrailing = place.side > 0
-        if let weather = parameters.sketch.contains(.emptySky) ? nil : parameters.weather {
+        if layout.showsSkyPiece, let weather = parameters.sketch.contains(.emptySky) ? nil : parameters.weather {
             self.skyRect = Self.skyReach(WatercolorSky.pieces(weather, in: layout, at: place), weatherSize: layout.weatherSize)
         } else {
             self.skyRect = .zero
