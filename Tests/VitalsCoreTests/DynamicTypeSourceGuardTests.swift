@@ -21,7 +21,7 @@ struct DynamicTypeSourceGuardTests {
         ".system(size:": [:],
         ".custom(": [
             "Shared/Notebook/NotebookFont.swift": "Field Notebook 随包字体（D-UI-9）：唯一一处 Font.custom(_:size:relativeTo:)，跟随 Dynamic Type；角色都在这个文件里",
-            "Widget/DrawnFigure/DrawnFigureLoopView.swift": pictureFontReason,
+            "Widget/DrawnFigure/DrawnFigureMinuteView.swift": pictureFontReason,
         ],
         "minimumScaleFactor(": [
             "Widget/Views/AccessoryRectangularView.swift": "锁屏矩形组件的高度由系统定：占位句与锁定句一行，缩到 0.6 不截断（规格 10.6 家族表）",
@@ -29,7 +29,6 @@ struct DynamicTypeSourceGuardTests {
             "Widget/LiveActivity/FocusActivityLockScreenView.swift": "Live Activity 锁屏那一条的高度由系统封顶：标签下那一句两行、缩到 0.8",
             "Widget/LiveActivity/FocusIslandRegions.swift": "灵动岛展开区的高度由系统封顶：标签下那一句两行、缩到 0.8",
             "Widget/LiveActivity/UpcomingWeatherLabel.swift": "Live Activity 锁屏那一条右上的「几点转雨」一行：缩到 0.8 不截断",
-            "Widget/DrawnFigure/DrawnFigureWords.swift": "The Home Screen widget's words stand on one line each in rooms the picture leaves them (the widget's size is the system's): they grow with the text size as far as the room is high, and one too long for its room shrinks, never under 0.55, so none is cut and none meets the sun, the road or his head; that every text fits is WidgetWordsWidthTests' (25 December 2026, D-UI-25)",
             "App/Home/Scene/SceneSessionRow.swift": "The session's row stands over the foot card's buttons at one height: its two lines (what runs, since when) keep one line each and shrink, never under 0.7, instead of making the card higher under the picture; at the accessibility sizes the row has no words, the session's sentence over the picture has them (25 December 2026)",
             "App/Home/Detail/DetailBlocks.swift": "The detail pages' large number (HeroValue): its unit goes under it when the line is short, and a number alone wider than its card (six digits at the largest accessibility sizes, or under Display Zoom) shrinks just enough to stay on the card, down to 0.5, instead of breaking between its digits (9 November 2026)",
         ],
@@ -47,17 +46,16 @@ struct DynamicTypeSourceGuardTests {
             "Widget/LiveActivity/FocusActivityLockScreenView.swift": "Live Activity 锁屏那一条的高度由系统封顶 160 pt、超出从底下截掉，底下是固定高的评分小人行：字号封顶 xLarge",
             "Widget/LiveActivity/FocusIslandRegions.swift": "灵动岛展开态的高度由系统封顶 160 pt、底区是固定高的评分小人行：各区字号封顶 xLarge，与锁屏同一档",
             "App/Home/Scene/SceneSessionRow.swift": "The question on a walk (how the stretch before it felt) stands in the foot card, which may not grow into the person over it: capped at the first accessibility size; the rating at the session's end is a sheet and has no cap (25 December 2026)",
-            "Widget/DrawnFigure/DrawnFigureDiagnostic.swift": "The drawn-figure widget's diagnostic line (the Internal build only since 25 December 2026; 20 November 2026, outside review W-15): capped at Large so two lines never cover most of a small widget",
         ],
     ]
 
-    /// Picture fonts (18 November 2026): a timer glyph that is a picture, not a letter (the drawn-figure widget prototype's loop,
-    /// the timer-font technique of `examples/widget-animation-mvp/`, Internal and Beta builds only). Its size is its tile's side,
+    /// Picture fonts (18 November 2026): a timer glyph that is a picture, not a letter (the drawn widget's lanes, the timer-font
+    /// technique of `examples/widget-animation-mvp/`, Internal and Beta builds only). Its size is its tile's height,
     /// exactly, so it is set with `Font.custom(_:fixedSize:)` and must not follow Dynamic Type, and it is hidden from VoiceOver
     /// (no text is drawn). The only files that may write `fixedSize:`: there every `.custom(` takes `fixedSize:`, none
     /// `relativeTo:`, and the file hides its glyphs (`accessibilityHidden(true)`).
-    static let pictureFontReason = "timer-font picture glyphs (the drawn loop): each glyph is a picture exactly its tile's size, so it must not scale with Dynamic Type; no text, hidden from VoiceOver"
-    static let pictureFontFiles: Set<String> = ["Widget/DrawnFigure/DrawnFigureLoopView.swift"]
+    static let pictureFontReason = "timer-font picture glyphs (the drawn widget's lanes): each glyph is a picture exactly its tile's size, so it must not scale with Dynamic Type; no text, hidden from VoiceOver"
+    static let pictureFontFiles: Set<String> = ["Widget/DrawnFigure/DrawnFigureMinuteView.swift"]
 
     /// Bold Text, every other way of writing `.font` (8 November 2026, UI review U14): a `.font(` whose argument is neither a
     /// system text style (`.font(.caption)`, which follows Bold Text by itself) nor a `NotebookFont.` role listed above sets a

@@ -134,8 +134,9 @@ struct StoredNameGuardTests {
         "Sources/Storage/VitalsStoreCompaction.swift": ["compact-pending"],
         "Sources/AppCore/Constants/AppCoreConstants+Diagnostics.swift": ["Diagnostics"],
         "Sources/AppCore/Diagnostics/MetricKitEnergy.swift": ["longroadEnergy"],
-        "App/Home/DrawnFigure.swift": ["drawn-figure-stopwatch.json"],
+        "App/Home/DrawnFigure.swift": ["drawn-figure-stopwatch.json", "drawn-figure-life."],
         "Widget/DrawnFigure/DrawnFigureStopwatchLog.swift": ["drawn-figure-stopwatch.json"],
+        "Widget/DrawnFigure/DrawnFigureTimelineProvider.swift": ["drawn-figure-life."],
         "Sources/AppCore/Insights/WellnessExportFile.swift": ["wellness-export-"],
         "Sources/WhoopClient/KeychainCredentialStore.swift": ["com.longroad.app.whoop", "client_id", "client_secret", "tokens"],
     ]
@@ -146,15 +147,15 @@ struct StoredNameGuardTests {
     static let systemNames: [String: [String]] = [
         "Widget/SceneWidget.swift": ["com.longroad.app.widget.scene"],
         "Widget/DrawnFigure/DrawnFigureWidget.swift": ["com.longroad.app.widget.drawn-prototype"],
-        "Widget/DrawnFigure/MotionTestWidget.swift": ["com.longroad.app.widget.motion-test"],
-        "Widget/DrawnFigure/WordsTestWidget.swift": ["com.longroad.app.widget.words-test"],
-        "App/Home/DrawnFigure.swift": ["com.longroad.app.widget.drawn-prototype", "com.longroad.app.widget.motion-test"],
+        "Widget/DrawnFigure/TouchTestWidget.swift": ["com.longroad.app.widget.words-test"],
+        "App/Home/DrawnFigure.swift": ["com.longroad.app.widget.drawn-prototype", "com.longroad.app.widget.words-test"],
         "Sources/AppCore/Constants/AppCoreConstants+Notification.swift": ["acute.", "weekly.", "notification.walk.rate."],
         "Sources/AppCore/Constants/AppCoreConstants.swift": ["focus.walk."],
     ]
 
     /// Constants named like a stored name that no phone keeps anything under, with the reason.
     static let notStored: [String: String] = [
+        "drawn-clips": "the name of a table in the widget's bundle (WidgetCore's DrawnFigureClips)",
         "settings.rhythm.stepperKey": "an accessibility identifier for the UI tests",
         "scene.figureReach.": "an accessibility identifier for the UI tests",
         "lab.": "an accessibility identifier for the UI tests",

@@ -57,6 +57,8 @@ struct DrawnFigureEntry: TimelineEntry {
     /// He stands still in the picture due at this tenth of the minute: a cold start's first second, the placeholder, the gallery. nil: he
     /// moves.
     var holds: Int?
+    /// Which touch in a row its timeline answers (the tester's line says it); nil: none.
+    var answers: Int?
     /// What a tester has picked in the Internal build's Settings; always nil in the Beta.
     var pick: DrawnFigureTesterPick?
 

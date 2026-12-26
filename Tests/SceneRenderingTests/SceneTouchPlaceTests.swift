@@ -66,6 +66,37 @@ struct SceneTouchPlaceTests {
         }
     }
 
+    /// tools/widget-sim-check.sh touches the Internal build's touch test at these two places (UITests/WidgetSimCheckTests.swift, `him` and
+    /// `beside`, shares of the small picture), where its made-up morning has an old man at the beginning of a low hill
+    /// (Widget/DrawnFigure/TouchTestWidget.swift). Neither can be imported here, so their text is read.
+    @Test("The simulator check's touches are on him and clear of him, however he holds himself that morning")
+    func theSimulatorsTouches() throws {
+        let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let check = try String(contentsOf: root.appendingPathComponent("UITests/WidgetSimCheckTests.swift"), encoding: .utf8)
+        let widget = try String(contentsOf: root.appendingPathComponent("Widget/DrawnFigure/TouchTestWidget.swift"), encoding: .utf8)
+        let him = CGPoint(x: 0.26, y: 0.6)
+        let beside = CGPoint(x: 0.8, y: 0.6)
+        #expect(check.contains("static let him = CGPoint(x: \(him.x), y: \(him.y))"))
+        #expect(check.contains("static let beside = CGPoint(x: \(beside.x), y: \(beside.y))"))
+        #expect(widget.contains("slopeTier: .care, position: 0.08,"))
+
+        let clips = try #require(HomeScreenWidgets.clips)
+        let parameters: SceneParameters = HomeScreenWidgets.picture(slope: .care, position: 0.08)
+        let small: [CGSize] = HomeScreenWidgets.sizes.filter { $0.0 == .systemSmall }.map { $0.1 }
+        #expect(!small.isEmpty)
+        for size in small {
+            for name in ["old.stand", "old.seat"] {
+                let clip = try #require(clips.clips[name], "\(name)")
+                let place = try #require(SceneTouchPlace(
+                    parameters: parameters, canvas: .systemSmall, size: size, body: Self.body(clip, clips)
+                ))
+                let column: CGRect = place.column
+                #expect(column.insetBy(dx: 8, dy: 8).contains(CGPoint(x: him.x * size.width, y: him.y * size.height)), "\(name) \(size): \(column)")
+                #expect(beside.x * size.width > column.maxX + 8, "\(name) \(size): \(column)")
+            }
+        }
+    }
+
     @Test("On a slope the strokes move with his hair, which the picture bends about his feet; a drawing without ink has none")
     func onASlope() throws {
         // A head ahead of his feet, and a low back behind them.

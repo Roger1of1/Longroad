@@ -332,7 +332,7 @@ class SimulatorCheck(Fixture):
     def setUp(self):
         super().setUp()
         # That test's scene (its stand-ins film a synthetic Home Screen), without its tests.
-        self.scene = test_script.Script("test_two_widgets_that_move_and_change_action_pass")
+        self.scene = test_script.Script("test_the_one_that_walks_moves_and_the_one_that_waits_is_there")
         self.scene.setUp()
         self.addCleanup(self.scene.doCleanups)
         repo = self.scene.tmp / "repo"
@@ -375,10 +375,10 @@ class SimulatorCheck(Fixture):
         self.assertIn("widget-sim-check: CHECK PASSED", lines[-3])
         self.assertEqual(lines[-2], "== 这一步的结果已自动报到分支上，不用贴终端。回云端会话说一声就行。")
         message = self.the_report(0)
-        self.assertIn("widget-sim-check on Roger's Mac ended with exit status 0: CHECK PASSED: motion-test, prototype: each moves, "
+        self.assertIn("widget-sim-check on Roger's Mac ended with exit status 0: CHECK PASSED: touch-test: each moves and "
                       "changes action and shows the figure in every screenshot\n", message)
         self.assertIn(f"This step's folder, {out}:\n    widget-sim-check: VERDICT ", message)
-        self.assertIn("\n    widget-sim-check: CHECK PASSED: motion-test, prototype: each moves", message)
+        self.assertIn("\n    widget-sim-check: CHECK PASSED: touch-test: each moves", message)
         self.assertEqual((out / "mac-report.txt").read_text().strip(), message)
         self.scene.assert_cleaned_up(out)
         self.assertEqual(self.git("status", "--porcelain"), "")

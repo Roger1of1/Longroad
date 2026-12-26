@@ -554,7 +554,7 @@ for config in ${CONFIGS}; do
       searched=$((searched + ${#RELEASE_ONLY_NEEDLES[@]}))
       echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; no drawn-figure file; no drawn Home file; no coast file)"
     else
-      echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; the drawn figure's tables, drawings and registered loop fonts in the widget and the app; the drawn Home's frames in the app; the coast's pictures in the app and the widget)"
+      echo "   ${config}: clean (${searched} needles absent; privacy manifests complete; the table of the drawn figure's clips and its registered fonts in the widget and the app; the drawn Home's frames in the app; the coast's pictures in the app and the widget)"
     fi
   fi
   CHECKED="${CHECKED}${CHECKED:+, }${config}"

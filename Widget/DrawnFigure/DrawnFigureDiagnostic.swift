@@ -56,12 +56,14 @@ struct DrawnFigureDiagnostic {
         }
     }
 
-    /// Whatever else the system's timers may care about; none of it is a reason to stand still.
+    /// Whatever else the system's timers may care about, the touch he answers (which the simulator check waits for) and what a tester picked;
+    /// none of it is a reason to stand still.
     private var flags: [LocalizedCopy] {
         var flags: [LocalizedCopy] = []
         if environment.lowPower { flags.append(LocalizedCopy(en: "Low Power on", zhHans: "低电量模式")) }
         if !environment.showsContainerBackground { flags.append(LocalizedCopy(en: "StandBy", zhHans: "待机显示")) }
         if entry.scene.content.placeholder != nil { flags.append(LocalizedCopy(en: "no data", zhHans: "没有数据")) }
+        if let row = entry.answers { flags.append(LocalizedCopy(en: "answers touch \(row)", zhHans: "在回应第 \(row) 次点击")) }
         if let pick = entry.pick { flags.append(LocalizedCopy(en: "picked: \(pick.rawValue)", zhHans: "设置里选的：\(pick.rawValue)")) }
         return flags
     }
