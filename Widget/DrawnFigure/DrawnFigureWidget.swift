@@ -378,7 +378,7 @@ struct DrawnFigureEntryView: View {
             if let line = scene.content.line {
                 DrawnFigureWords(
                     line: line, parameters: parameters, date: scene.date,
-                    isOnCoast: picture.motion != nil && DrawnFigureCoast.coast != nil, control: control
+                    isOnCoast: picture.motion != nil && DrawnFigureCoast.coast != nil, isPainted: picture.motion == nil, control: control
                 )
             }
         }

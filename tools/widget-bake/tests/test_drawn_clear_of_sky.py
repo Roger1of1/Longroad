@@ -9,7 +9,7 @@ against the coast's grass, which stands behind him on the widget and so begins u
 The app probe holds the rig's stills to the same 3 pt (tools/figure-rig/app-probe/picture.swift, `checkPicture`); it does not play
 the drawn frames, and the child's stretch and the grown-up's run reach further than any still. Nothing here is a copied number: the
 ink is the frames' own (tools/widget-bake/drawn-*, what drawn_bake.py bakes the widget's fonts from) and the picture's composition
-is scene_picture.py's, which `run.sh check` holds to the Swift.
+is widget_coast.py's (scene_picture.py's with the sky's piece clear of the coast's grass), which `run.sh check` holds to the Swift.
 
     python3 -I tools/widget-bake/tests/test_drawn_clear_of_sky.py        # with Pillow and numpy
 
@@ -126,7 +126,7 @@ class DrawnClearOfSky(unittest.TestCase):
         """The narrowest gap between any clip's ink and the sky's piece in one widget, and where it is."""
         least, where = math.inf, ""
         for slope, degrees in picture.SLOPE_DEGREES.items():
-            layout = picture.Layout(size, canvas, degrees)
+            layout = words.coast.Layout(size, canvas, degrees)
             scale = layout.figure_height / FIGURE_UNITS
             for u in places(layout):
                 ground = np.array(layout.ground_point(u) * 2)

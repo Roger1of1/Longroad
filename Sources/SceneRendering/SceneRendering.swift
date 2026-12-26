@@ -621,8 +621,10 @@ import SwiftUI
 /// at rest (`SceneDrawnLightCoast`, `SceneCoastLayout+Widget`). The art is a small set of its own (`tools/coast/bake.py`, `Widget/Coast/`): the
 /// bay with Home's whole sky over it, and grass that begins under his soles, because nothing may lie over the clip. The lighthouse stands
 /// clear of him, of the sky's piece and of every word, at a few places a road (`SceneCoastLighthouse`); the word in the ground begins 0.06
-/// of his height under the line (3 pt before) and is chalk by day too on the coast (`SceneLinePlaces`, `SceneLineInk`). One ink and a full
-/// sketch are drawn as before. Only the Internal and Beta builds' widget names a coast; every other picture, and Release, is as in 3.42.0
+/// of his height under the line (3 pt before) and is chalk by day too on the coast (`SceneLinePlaces`, `SceneLineInk`). The path's grass
+/// stands higher than the old hill's edge, so on the medium widget's two climbing roads the light picture's sky piece stands nearer to the
+/// middle (`weatherPlaceOverGrass`), and the words end before the grass. One ink and a full sketch are drawn as before but for that. Only the
+/// Internal and Beta builds' widget names a coast or draws the light picture; every other picture, and Release, is as in 3.42.0
 /// (`release-poses` unchanged).
 public enum SceneRendering {
     public static let version = "3.43.0"

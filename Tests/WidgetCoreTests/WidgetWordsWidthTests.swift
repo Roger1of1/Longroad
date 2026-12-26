@@ -97,7 +97,7 @@ struct WidgetWordsWidthTests {
                 guard canvas == .systemMedium else { continue }
                 for scale in [1.0, 1.35, 3] {
                     let second: Double = regular.width(of: hint, size: Double(band.hintSize(scale: scale)))
-                    let room: Double = Double(size.width - 2 * band.inset) - second - Double(SceneLinePlaces.hintGap)
+                    let room: Double = Self.room(canvas, size) - second - Double(SceneLinePlaces.hintGap)
                     let asked = Double(band.wordsSize(scale: scale))
                     // The hint stands beside a line at rest only.
                     for line in Self.lines(language, medium).rest + [Self.daySentence(language)] {
@@ -184,11 +184,17 @@ struct WidgetWordsWidthTests {
         )
     }
 
+    /// The narrowest the line's room gets on a widget (pt): on the steepest road, whose grass ends the medium one's before the edge.
+    private static func room(_ canvas: SceneCanvas, _ size: CGSize) -> Double {
+        let steepest: SceneParameters = picture(slope: .recover, position: 0, weather: .clear, posture: .walking)
+        return Double(SceneLinePlaces(parameters: steepest, canvas: canvas, size: size)?.words.width ?? 0)
+    }
+
     /// The size `line` is drawn at (pt): the one asked for, or the smaller one that fits the room.
     private static func shown(_ line: String, canvas: SceneCanvas, size: CGSize, scale: CGFloat, face: FontWidths) -> Double {
         guard let band = SceneLineBand(canvas: canvas, size: size) else { return 0 }
         let asked = Double(band.wordsSize(scale: scale))
-        let room = Double(size.width - 2 * band.inset)
+        let room: Double = Self.room(canvas, size)
         let width: Double = face.width(of: line, size: asked)
         return width <= room ? asked : asked * room / width
     }

@@ -194,7 +194,8 @@ struct SceneCoastWidgetTests {
             for column in SceneLinePlacesTests.ink(seen.isRunning ? .runner : .walker, on: seen.layout, at: seen.u) {
                 #expect(!column.insetBy(dx: -1.9, dy: -1.9).intersects(paint), "\(seen): \(paint) and his ink at \(column)")
             }
-            for piece in seen.weather.map({ WatercolorSky.pieces($0, in: seen.layout, figureAt: seen.u) }) ?? [] {
+            let place: WeatherPlace = seen.layout.weatherPlaceOverGrass(figureAt: seen.u)
+            for piece in seen.weather.map({ WatercolorSky.pieces($0, in: seen.layout, at: place) }) ?? [] {
                 let sunk: CGFloat = piece.art == .sun ? SceneGeometry.sunDrop * seen.layout.weatherSize : 0
                 for drop in [0, sunk / 2, sunk] {
                     #expect(!piece.paint.offsetBy(dx: 0, dy: drop).insetBy(dx: -1.9, dy: -1.9).intersects(paint), "\(seen): \(paint) and \(piece.art)")

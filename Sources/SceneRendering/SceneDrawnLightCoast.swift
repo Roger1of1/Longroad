@@ -82,7 +82,7 @@ struct SceneDrawnLightCoast {
 extension SceneCoast.Picture {
     /// What runs on under the picture: its lowest colours from its left end to its right, each in the middle of its part, and from the
     /// last back to the first across the join, as the scene Home draws them (`WatercolorCoast`).
-    fileprivate var under: LinearGradient {
+    @MainActor fileprivate var under: LinearGradient {
         var stops: [Gradient.Stop] = deep.enumerated().map { index, colour in
             Gradient.Stop(color: SceneColor(hex: colour).color, location: (Double(index) + 0.5) / Double(deep.count))
         }
