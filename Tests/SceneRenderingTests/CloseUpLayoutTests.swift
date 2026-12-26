@@ -123,6 +123,26 @@ struct CloseUpLayoutTests {
         }
     }
 
+    /// The clouds stand out to the right of their light, so the page moves the piece of medium and of low energy a little to the left. Only
+    /// the Mac builds the page: its number is read from its source.
+    @Test("On the Energy page each stretch's piece hangs in the middle of its words, within two points")
+    func theSkysPieceOverItsWords() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let page = try String(contentsOf: root.appendingPathComponent("App/Home/Detail/EnergySky.swift"), encoding: .utf8)
+        let line = try #require(page.firstMatch(of: /let nudge: Double = weather == \.clear \? 0 : (0\.\d+)\n/), "the clouds' nudge")
+        let nudge: Double = try #require(Double(line.output.1))
+        for width in Self.widths {
+            for weather in Weather.allCases {
+                let trailing: Double = weather == .clear ? 0 : nudge
+                let insets = SceneLayoutInsets(top: 0, leading: 2.0 / 3, bottom: 0, trailing: trailing)
+                let layout = Self.layout(.closeSky, .steady, width: width, insets: insets)
+                let pieces: [SkyPiece] = WatercolorSky.pieces(weather, in: layout, figureAt: 0.5)
+                let paint: CGRect = pieces.reduce(CGRect.null) { whole, piece in whole.union(piece.paintRect) }
+                #expect(abs(Double(paint.midX) - width * 5 / 6) < 2, "\(weather) \(width): \(paint.midX)")
+            }
+        }
+    }
+
     @Test("Home's two pictures and the widgets keep their piece and their hill")
     func theOthers() {
         #expect(SceneLayoutMetrics.closeUp(.framed, slope: .go) == nil && SceneLayoutMetrics.closeUp(.fullScreen, slope: .go) == nil)
