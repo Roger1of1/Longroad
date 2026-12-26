@@ -1,0 +1,32 @@
+# Hand-over: the coast and the pages
+
+Lead branch `claude/coast-and-pages`, cut from `claude/clear-first-minute` at `5d9c5b53`. The specification: [plans/2026-12-25-coast-and-pages.md](../plans/2026-12-25-coast-and-pages.md). The lanes'
+own notes: `coast-scene.md`, `coast-pages.md` (each on its lane until joined).
+
+## State
+
+25 December 2026, about 19:05 Seattle. The specification is written; the lanes begin. Roger has the video, the before-and-after picture and the sample page; he has not answered yet. Nothing is
+joined to `claude/clear-first-minute`, whose head stays `5d9c5b53` for the main line's Mac round.
+
+## What other agents' branches hold that the app does not (checked on GitHub, 25 December 2026, about 18:46 Seattle)
+
+Roger, 25 December: "不要把我以前其他 agent 更新的全都忽略了". Every branch on the remote was listed, the `codex/` one included, and read against the work branch.
+
+| branch | what is in it | in the app? |
+| --- | --- | --- |
+| `codex/recommended-coastal-walk` (`a07aa0f2`, 14 December) | the three v4 characters; the coast that moves with the steps; MOTION.md, what a person does with whom at which moment | The characters, yes. The coast, no: put off by our own answer of 16 December, which Roger was never plainly told. Now being built. MOTION.md: "use the walk for travel and reserve the stop for a cue" is taken with it; the gestures with a cause (one visible response per glance) wait for the character round |
+| `claude/relaxed-curie-o7ykir` (`f8ed5236`, 14 and 15 December) | a clean-up: unused code and the tour's wash masks out, guides into English, facts in CLAUDE.md, repairs to tools; 14 commits, with a Mac result at `cac87d7a` | No. Nothing a user sees. The main line's to take; it was expected there (`docs/progress.md`, "Expected later") |
+| `claude/pricing-storekit` (`2559bc9b`) | the paywall and the three prices | No, on purpose: not before launch (CLAUDE.md, "Pricing baseline") |
+| `claude/ground-contact` (`019261a1`, 3 December) | feet on the ground on slopes | Done another way since (SceneRendering 3.32.0 and `815cc6e3`); not needed |
+| `claude/aesthetic-figure-wip`, `claude/aesthetic-picture-wip` (10 November) | safety copies of two lanes under way | The finished lanes were merged (SceneRendering 3.19.0 and 3.20.0) |
+| `claude/old-redesign` (`75edd2d4`) | an older man before v4 | Superseded by v4 |
+| `claude/v4-motion`, `claude/v4-integration` | the v4 clips and their way into the app | Yes. The stops and starts at 30 drawings a second exist only on `claude/v4-motion` (the app has every second one) |
+| `claude/drawn-frames-gen`, `-next`, `-r9`, `claude/v3-frames-*`, `claude/v3-figure-frames*` | earlier rounds of the drawn figure and the tools that made them | Superseded; kept as the record of how the drawings were made |
+| `claude/source-clips-transfer` | the paid source clips, for Roger's own disk | Not for the app |
+| `claude/clear-*` | the lanes of the clear first minute | Yes, all joined in `claude/clear-first-minute` |
+
+## Papers this work corrects when Roger says yes
+
+Each says that he walks in place over a still picture: `docs/handoffs/v4-integration.md` (section 2, "In place, no scrolling road", and the first of the "Choices made without Roger"), `docs/progress.md` (the v4
+entry's choices), `docs/specs/ui-design-decisions.md` (D-UI-16, item 2, "it walks in place at its spot on the hill"), `docs/specs/notebook-motion.md` (parallax "Not in the language").
+[The smooth player's research](../research/2026-11-01-smooth-player-research.md) had already found it: "On Home a planted foot slides backwards at about 78 pt/s … It is the biggest unnatural".
