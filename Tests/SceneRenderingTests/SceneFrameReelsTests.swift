@@ -162,6 +162,22 @@ struct SceneFrameReelsTests {
         #expect(shot.previous == nil && shot.current.clip == "walk")
     }
 
+    @Test("two changes within one dissolve take no more than half of a drawing away at once: in its first half what fades out goes on, in its second the clip that came in fades out next")
+    func changeWithinADissolve() {
+        let frames: (String) -> (fps: Int, count: Int) = { _ in (15, 30) }
+        let start: TimeInterval = 1000
+        for (after, fading, mix) in [(0.06, "stand", 0.2), (0.24, "walk", 0)] {
+            for next in ["run", "stand"] {
+                var playhead = SceneFramePlayhead()
+                _ = playhead.advance(to: "stand", at: start, frames: frames)
+                _ = playhead.advance(to: "walk", at: start + 0.03, frames: frames)
+                let shot = playhead.advance(to: next, at: start + 0.03 + after, frames: frames)
+                #expect(shot.current.clip == next && shot.previous?.clip == fading, "\(next) after \(after) s")
+                #expect(isApproximatelyEqual(shot.mix, mix, tolerance: 1e-9))
+            }
+        }
+    }
+
     @Test("the table refuses another format, a rate that does not divide 30, a gap between frames, an empty clip, a file in a folder, or a road that is not one number a frame, none below 0")
     func tableRefusals() throws {
         func table(_ clip: String, format: String = SceneFrameTable.format) -> Data {

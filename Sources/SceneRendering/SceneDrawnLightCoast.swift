@@ -31,7 +31,7 @@ struct SceneDrawnLightCoast {
             weather: parameters.sketch.contains(.emptySky) ? nil : parameters.weather,
             knowsRoad: !parameters.sketch.contains(.dashedGround), night: daylight.paintsNight ? 1 : 0
         )
-        guard let pictures = coast.pictures(in: light, of: place, changes: false) else { return nil }
+        guard let pictures = coast.pictures(in: light, of: place) else { return nil }
         dashes = light.dashes
         self.place = place
         self.pictures = pictures

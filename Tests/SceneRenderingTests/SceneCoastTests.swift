@@ -144,7 +144,7 @@ struct SceneCoastTests {
         for weather in [Weather.clear, .cloudy, .rain, nil] {
             for knowsRoad in [true, false] {
                 let light = SceneCoastLight(weather: weather, knowsRoad: knowsRoad, night: 0.5)
-                let shown: SceneCoast.Pictures = try #require(coast.pictures(in: light, of: place, changes: true))
+                let shown: SceneCoast.Pictures = try #require(coast.pictures(in: light, of: place))
                 for layer in [shown.bay, shown.dunes, shown.path, shown.bank] {
                     for picture in [layer.day, layer.night].compactMap({ $0 }) {
                         let given: SceneCoastTable.Picture = try #require(sizes[picture.file])
@@ -156,7 +156,7 @@ struct SceneCoastTests {
             }
         }
         #expect(seen == Set(sizes.keys))
-        let day = try #require(coast.pictures(in: SceneCoastLight(weather: .clear, knowsRoad: true, night: 0), of: place, changes: false))
+        let day = try #require(coast.pictures(in: SceneCoastLight(weather: .clear, knowsRoad: true, night: 0), of: place))
         #expect(day.bay.night == nil && day.path.night == nil && day.bay.day != nil && day.bank.day != nil)
     }
 

@@ -8,6 +8,11 @@ import SceneRendering
 /// draws the classic Home, which never asks).
 enum DrawnHome {
     /// The frames, or nil when the bundle carries none or they cannot be read (`SceneFigureFrames.load` says why in the console).
-    static let frames: SceneFigureFrames? = Bundle.main.url(forResource: "drawn-home", withExtension: "json")
-        .flatMap { SceneFigureFrames.load(table: $0) }
+    static let frames: SceneFigureFrames? = {
+        guard let table = Bundle.main.url(forResource: "drawn-home", withExtension: "json"),
+              let frames = SceneFigureFrames.load(table: table)
+        else { return nil }
+        PictureMemory.lettingGo { frames.keepOnlyLast() }
+        return frames
+    }()
 }

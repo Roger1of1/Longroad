@@ -51,7 +51,7 @@ let pureSceneRendering = [
     "FigureGroundShadow.swift", "WeatherPlaceDissolve.swift", "SkyLife.swift", "SceneNotebookHandle.swift",
     "DrawnFigureStopwatch.swift", "SceneFrameGround.swift", "SceneFrameReels.swift", "SceneMoves.swift", "SceneIdleTimeline.swift",
     "SceneFrameTransitions.swift", "SceneFigurePlayer.swift", "SceneCoastTable.swift", "SceneCoastLayout.swift",
-    "SceneCoastLayout+Widget.swift", "SceneStepStill.swift",
+    "SceneCoastLayout+Widget.swift", "SceneCoastStore.swift", "SceneStepStill.swift",
     "SceneVocabulary.swift", "SceneSymbols.swift",
 ]
 let pureSceneRenderingTests = [
@@ -62,7 +62,7 @@ let pureSceneRenderingTests = [
     "SceneTouchMapTests.swift",
     "SceneStraightHillTests.swift", "SceneMovesTests.swift", "SceneFrameTransitionsTests.swift", "SceneLineBandTests.swift",
     "SceneLineInkTests.swift", "SceneLinePlacesTests.swift", "SceneSkyClearanceTests.swift", "SceneRoadTests.swift",
-    "SceneCoastLayoutTests.swift", "SceneCoastWidgetTests.swift", "SceneStepStillTests.swift",
+    "SceneCoastLayoutTests.swift", "SceneCoastWidgetTests.swift", "SceneCoastStoreTests.swift", "SceneStepStillTests.swift",
 ]
 
 /// WidgetCore's drawn-figure arithmetic (27 November 2026): the clips' table, which clip a drawing plays and when the still is

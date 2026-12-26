@@ -193,7 +193,9 @@ struct SceneFrameTransitionsTests {
 
     @Test("the playhead cuts into and out of a transition that cuts, and dissolves where it does not (a slope)")
     func cuts() {
-        let play = SceneFrameChanges.Play(clip: "middle.stop", fps: 15, frames: Array(0..<37), start: Self.minute + 1)
+        let play = SceneFrameChanges.Play(
+            clip: "middle.stop", fps: 15, frames: Array(0..<37), start: Self.minute + 1, joins: "middle.stand"
+        )
         for cuts in [true, false] {
             var playhead = SceneFramePlayhead()
             _ = playhead.advance(.loop("middle.walk", fps: 15, count: 15), at: Self.minute + 0.96)
@@ -204,6 +206,32 @@ struct SceneFrameTransitionsTests {
             let out = playhead.advance(.loop("middle.stand", fps: 15, count: 1), at: play.end)
             #expect((out.previous == nil) == cuts && out.current.clip == "middle.stand")
             #expect(playhead.busyUntil == nil)
+        }
+    }
+
+    @Test("a transition cuts only into the clip it ends on: what the day asks for while he sits down, stops, rises or sets off, and no transition leads to, dissolves in when it has ended")
+    func anotherEnd() throws {
+        let table = try #require(Self.table)
+        for (from, to, asked) in [
+            ("middle.stand", "middle.seat", "middle.run"), ("middle.walk", "middle.stand", "middle.run"),
+            ("middle.seat", "middle.stand", "child.walk"), ("middle.stand", "middle.walk", "child.seat"),
+            ("old.stand", "old.seat", "child.run"), ("old.walk", "old.stand", "middle.walk"),
+        ] {
+            var play = SceneFigurePlay()
+            var shots: [SceneFramePlayhead.Shot] = []
+            for picture in 0..<600 {
+                // The change after a second; two seconds later, while its transition plays, the other clip.
+                let clip: String = picture < 30 ? from : picture < 90 ? to : asked
+                let moment = play.show(
+                    clip, moves: nil, of: table.clips, at: Self.minute + 0.004 + Double(picture) / 30, level: true, travels: false
+                )
+                shots.append(try #require(moment).shot)
+            }
+            let first: Int = try #require(shots.firstIndex { $0.current.clip == asked }, "\(from) to \(to)")
+            let before: SceneFramePlayhead.Frame = shots[first - 1].current
+            #expect(first > 90 && ![from, to, asked].contains(before.clip), "\(before) before \(asked)")
+            #expect(shots[first].previous?.clip == before.clip && shots[first].mix == 0, "\(before) to \(asked) in one frame")
+            #expect(shots[first..<(first + 9)].allSatisfy { $0.previous != nil } && shots[first + 10].previous == nil)
         }
     }
 

@@ -41,7 +41,7 @@ Each clip that walks or runs says how far the ground passes under him (`road`, 2
 3.2): for every frame the pixels of ground from it to the next one, 0 where he stands. road.py measures it from the shoes that
 stand on the ground in the packed frames themselves, by the numbers in `GAITS`; the app moves the road of the scene Home back by
 it, so that a planted shoe and the road never part. `road --footprints FOLDER` draws each clip's footprints for the eye; `check`
-measures again and refuses a road that is not the pictures', or a walk whose shoe slips by more than `MAX_SLIP`.
+measures again and refuses a road that is not the pictures', or a clip whose shoe slips by more than its `MAX_SLIP`.
 
 The packer uses Pillow with WebP support and numpy (the system python3 here: Pillow 13.0.0, numpy 2.5.3); the versions of
 Pillow and libwebp go into the table.
@@ -118,8 +118,15 @@ GAITS = {
 ROOM = 8
 # How many of the walk's frames lead into a stop, and how many follow a start.
 JOINED = 4
-# How far a planted shoe may lie from its place on the road in a walk (points on a 402 x 874 Home).
-MAX_SLIP = 1.0
+# How far a planted shoe of each clip may lie from its place on the road (points on a 402 x 874 Home): what the drawings of 25 December
+# 2026 measure and a twentieth more, rounded up to a tenth. The walks hold. The child's run slips where its loop closes and as he comes to
+# his stretch, the grown-up as she sets off; one drawing of the older man's stop stands 3.3 points off. A clip drawn anew may do better,
+# and then its limit comes down; none does worse unseen.
+MAX_SLIP = {
+    "child.walk": 0.1, "child.walkStopStretch": 2.2, "child.run": 2.7,
+    "middle.walk": 0.1, "middle.run": 0.5, "middle.stop": 1.4, "middle.start": 1.7,
+    "old.walk": 0.6, "old.stop": 3.4, "old.start": 1.3,
+}
 # How far a road may be from what the frames measure (pixels a frame): the same frames give the same road but for rounding.
 ROAD_ERROR = 0.05
 
@@ -479,11 +486,9 @@ def measured(folder: Path, clips: dict[str, dict], name: str) -> tuple[list[floa
 
 
 def slipping(name: str, stood: list) -> list[str]:
-    """Every planted shoe of a walk that leaves its place on the road by more than `MAX_SLIP` points."""
-    if not name.endswith(".walk"):
-        return []
+    """Every planted shoe that leaves its place on the road by more than the clip's `MAX_SLIP` points."""
     return [f"{name}: the shoe planted from frame {stance.first} on slips {stance.slip() * road.POINTS:.2f} pt on the road (at "
-            f"most {MAX_SLIP})" for stance in stood if stance.shoe and stance.slip() * road.POINTS > MAX_SLIP]
+            f"most {MAX_SLIP[name]})" for stance in stood if stance.shoe and stance.slip() * road.POINTS > MAX_SLIP[name]]
 
 
 def leaning_moves(clips: dict, moves: dict) -> list[str]:
@@ -698,7 +703,7 @@ def check_folder(folder: Path, clips: list[Clip] | None) -> list[str]:
 
 def check_road(folder: Path, clips: dict[str, dict], name: str) -> list[str]:
     """Every problem with a clip's road against its own frames: one where he walks and none elsewhere, one number a frame, each
-    what the frames measure, and a walk's shoes held."""
+    what the frames measure, and its planted shoes held."""
     given = clips[name].get("road")
     if name not in GAITS:
         return [f"{name}: a road, but the packer measures none (GAITS)"] if given is not None else []
