@@ -26,13 +26,13 @@ widget can and cannot hold on a phone: [widget-animation.md](widget-animation.md
 ## How it is drawn
 
 `SceneDrawnLightView` draws the coast where its environment carries one (`sceneCoast`) and its picture is laid out as `SceneComposition.living`; the widget sets its own small set on the backdrop's view alone
-(`DrawnFigureCoast`, `DrawnFigureLightScene`). Back to front: the bay with its own sky, the sky's piece, the dunes, the path, the dashes of a road not known or the soft pool of shadow, the grass; then his clip.
+(`DrawnFigureCoast`, `DrawnFigureEntryView`). Back to front: the bay with its own sky, the sky's piece, the dunes, the path, the dashes of a road not known or the soft pool of shadow, the grass; then his clip.
 
 - **Home's composition.** Every layer lies where Home has it (`App/Coast/coast.json`), as much smaller as he is: the bay hangs 737 units over the line he walks on, so on a level road the sea meets the sky at 0.46 of the picture's height;
   the dunes begin 168 units over that line, the path 61, the grass with its painted tufts 18 (a unit is 0.365 pt on a widget 170 pt high). On a level road the grass is the lowest 6 to 8 per cent of the picture. On the other roads the bay stays level and
   the rest leans, as on Home.
-- **Each piece is a picture (or the colours that run on under it) under one transform**: no blend, no mask, no opacity, no group, and nothing over the clip (`SceneDrawnLightCoast`; `WidgetWordsGuardTests`).
-- **So the grass is behind him**, where Home has it before his feet. Where the lowest of his soles comes there is sand and not the tip of a blade (`tools/widget-bake/tests/test_drawn_clear_of_sky.py`, every drawn frame).
+- **Each piece is a picture (or the colours that run on under it) under one transform**: no blend, no mask, no opacity, no group, and nothing over the clip (`SceneDrawnLightCoast`; `WidgetPictureGuardTests`).
+- **So the grass is behind him**, where Home has it before his feet. Where the lowest of his soles comes there is sand and not the tip of a blade (`tools/widget-bake/tests/test_clip_bake.py`, every clip).
 - **Every still is the same picture** (Reduce Motion, Always-On in colour, the first second, "Moving widget" off, `LONGROAD_STILL_WIDGET`): they are drawn by the same view, so nothing switches when he sets
   off.
 - **One light.** The day's art until the middle of dusk, then the night's, as the light picture's art has turned since 4 December. The evening's glow is a blend, so the widget has none. The widget draws anew
@@ -145,7 +145,7 @@ What `claude/living-widget` needs for its last step, beside the strip's fonts an
 | `tools/watercolor-art/render_living_widget.py check` (14 sizes, 4 roads, 41 places, walking and running, 3 weathers and none) | the lighthouse 100 per cent in sight at the least and never a second one; sea along 48 per cent of the width at the least (348 x 157, the steepest road's start); 5.9 pt of sky over the grass (1.3 pt with the sky lane's wider clouds, to the tip of one tuft on the steepest road); the dashes 3.82:1 |
 | `render_living_widget.py layout`, `render_widget_words.py layout`, `check_scene_picture.py` | match the Swift: 7,056 pictures and 197,568 values; 7,056 and 119,952; 156 layouts and 143,736 values |
 | `tools/watercolor-art/render_widget_words.py check` (the painted picture of the public build) | least 4.95:1 |
-| `tools/widget-bake/tests/test_drawn_clear_of_sky.py` | 5 tests, OK |
+| `tools/widget-bake/tests/test_drawn_clear_of_sky.py` (since 26 December `test_clip_bake.py` and `SceneLivingLayoutTests` hold it) | 5 tests, OK |
 | `tools/linux-check/run.sh --filter "SceneCoast\|SceneLiving\|SceneLine\|SceneSkyClearance\|Guard"` | 135 tests in 31 suites, passed |
 
 ## For the Mac round and the phone
@@ -156,4 +156,4 @@ What `claude/living-widget` needs for its last step, beside the strip's fonts an
   the same before and after he sets off.
 - **The ground that moves, when a build plays it:** (1) the text of a timer gets its glyphs from a chain rule and a multiple substitution: if the system shapes it otherwise, the ground jumps or is not there; (2) no seam between two pieces of the strip,
   and none where its foot goes over into the still ground on a road that climbs or falls; (3) the pool of shadow is a still picture over timers: it must not show as a box; (4) the memory with 120 texts of these sizes.
-- **To take the coast out** of a build whose widget misbehaves: remove `.environment(\.sceneCoast, DrawnFigureCoast.coast)` from `DrawnFigureLightScene`; the wash and the hill are back.
+- **To take the coast out** of a build whose widget misbehaves: make `coast` nil in `DrawnFigureEntryView.scene`; the wash and the hill are back. The Internal build does so by "Widget clip (beta)", no coast.

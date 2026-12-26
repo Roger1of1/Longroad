@@ -1,4 +1,9 @@
-# The drawn-figure widget's animation: how it works now
+# The drawn-figure widget's animation, until 26 December 2026
+
+> **The widget this page describes is gone.** Since 26 December 2026 (D-UI-31) the Home Screen widget is a picture without a word in which
+> he lives: [living-widget.md](living-widget.md) says how it works, and is the way in. What still holds here is what the phone taught about
+> timer fonts (relay lanes, binary alpha, nothing that holds the lanes together, a timeline that never waits for the app) and the emergency
+> stop with its build condition `LONGROAD_STILL_WIDGET`. The files, clips, bakes, words and checks named below left with that widget.
 
 Handoff for whoever works on the moving figure in the Home Screen widget. State of the work branch
 `claude/sleepy-meitner-fcf9up` at `b528e6a1` (19 November 2026, Seattle; TestFlight 1980.2). It replaces the handoff of

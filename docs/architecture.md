@@ -36,19 +36,19 @@ purchase-free build. The same flag compiles the drawn-figure widget in (`Widget/
 (small and medium, under the Hillside Walker's name) and the painted scene's widget keeps the three Lock Screen sizes
 (`SceneWidget.families`); Release keeps all five sizes on the painted scene's widget and has no drawn widget. The two widget
 kinds are the same in every build. Package code never reads the flags. A third flag, `LONGROAD_MOTION_TEST` (17 December 2026; Internal alone,
-on top of `LONGROAD_FREE`), compiles the drawn widget's motion test in (`Widget/DrawnFigure/MotionTestWidget.swift`, registered in
-`Widget/LongroadWidgetBundle.swift`): a test widget for the simulator check and Roger's own build, so the gallery of the Beta,
-the build testers get, shows no test widget. Since 25 December 2026 (D-UI-25) it compiles the words test in too
-(`Widget/DrawnFigure/WordsTestWidget.swift`: the drawn widget over a made-up morning, for the touch) and the testers' tools, in the widget
-and in Settings (the diagnostic line, the stopwatch, the clip and the figure preview); `tools/check-release-harness.sh` fails a Beta
-or a Release build that holds any of them.
+on top of `LONGROAD_FREE`), compiles the drawn widget's touch test in (`Widget/DrawnFigure/TouchTestWidget.swift`, registered in
+`Widget/LongroadWidgetBundle.swift`; since 26 December 2026, D-UI-31, in the place of a motion test and a words test): the same widget
+over a made-up morning, for the simulator check and Roger's own build, so the gallery of the Beta, the build testers get, shows no test
+widget. It compiles the testers' tools in too, in the widget and in Settings (the diagnostic line, the stopwatch, "Widget clip (beta)"
+and the figure preview); `tools/check-release-harness.sh` fails a Beta or a Release build that holds any of them. What the drawn widget
+does and how: [living-widget.md](handoffs/living-widget.md).
 
 | Configuration | Conditions | WHOOP | Purchase (trial, unlock) | Build number | What it is |
 |---|---|---|---|---|---|
 | Debug | `DEBUG LONGROAD_WHOOP` | yes | yes | `<commits>` | Development, UI tests. DEBUG launch arguments compose the other variants for UI tests and the screenshot tour: `-DVPublicBuild YES` (no WHOOP), `-DVFreeBuild YES` (no purchase), both together (Beta) |
 | Release | (none) | no | yes | `<commits>` | **Public**, the App Store build (scheme `Longroad`, archive), the only one App Review sees. Night source fixed to Apple Watch; the WHOOP reader, authorizer, keychain credential store, traffic governor and revoke transport are not constructed (`WhoopUnavailable` placeholders); no WHOOP screen, row or wording |
 | Beta | `LONGROAD_FREE` | no | no | `<commits>.2` | The public experience without any purchase, for TestFlight (scheme `Longroad Beta`; decision of 27 October 2026). Unlocked for good: no trial page, lock card, paywall, "Longroad Unlock" section, price or restore; the StoreKit purchase store is not constructed and `Transaction.updates` is not observed. Never added to an App Store version |
-| Internal | `LONGROAD_WHOOP LONGROAD_FREE LONGROAD_MOTION_TEST` | yes | no | `<commits>.1` | Release + WHOOP, without the purchase, with the drawn widget's motion test: Roger's own build (scheme `Longroad Internal`; Xcode install or TestFlight internal only) and the one the widget's simulator check builds. Never submitted for App Store review |
+| Internal | `LONGROAD_WHOOP LONGROAD_FREE LONGROAD_MOTION_TEST` | yes | no | `<commits>.1` | Release + WHOOP, without the purchase, with the drawn widget's touch test: Roger's own build (scheme `Longroad Internal`; Xcode install or TestFlight internal only) and the one the widget's simulator check builds. Never submitted for App Store review |
 
 Swift package `LongroadKit` (`Package.swift`): 16 library products, 3 executables (`lr-inspect`, `EngineReplayCLI`, `CalibrationTrialCLI`) and 21 test targets, plus the test-only `TestSupport`, the `FigureRig` target that SceneRendering brings in, and the tool targets `InspectCore`, `EngineReplayLab`, `CalibrationTrial` and `ForecastScoring` (no products of their own).
 

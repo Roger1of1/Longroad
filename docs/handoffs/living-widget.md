@@ -1,41 +1,72 @@
 # The widget with somebody alive in it
 
 Lane `claude/living-widget`, 26 December 2026 (Seattle). Plan: [2026-12-26-picture-alone-and-living-widget.md](../plans/2026-12-26-picture-alone-and-living-widget.md), section 4 (D-UI-31). What the technique can and cannot hold on a
-phone: [widget-animation.md](widget-animation.md).
+phone, learned since November: [widget-animation.md](widget-animation.md) (the widget it describes is gone, its lessons are not). The coast behind him: [coast-widget.md](coast-widget.md).
 
 ## What this lane builds
 
-The Home Screen widget of the Internal and Beta builds becomes a picture without a word in which a person lives, in six steps, each able to go without the next:
+The Home Screen widget of the Internal and Beta builds is a picture without a word in which a person lives:
 
-1. No word in any state, the person at 0.6 of the widget's height, and three pencil strokes over his head as the answer to a finger.
-2. The engine: a clip of any length up to a minute plays on 20 lanes (60 texts); a clip goes from a posture to a posture; holds; chain fonts; budgets held by code.
-3. The scenes and the day: a minute that repeats with up to two short scenes in it, a new minute about every quarter of an hour, the evening on the seat, the night asleep.
-4. The touch: stored with its count, answered at the next join of the walk, touches in a row growing.
-5. Films of it, drawn from the baked fonts by the lanes' own arithmetic.
-6. Later, when the lead says so: the ground's strip (`claude/coast-ground`) and the new actions (`claude/living-actions`).
+1. No word in any state, the person at 0.6 of the widget's height, and three pencil strokes over his head as the answer to a finger. **Done.**
+2. The engine: a clip of any length up to a minute plays on 20 lanes (60 texts); a clip goes from a posture to a posture; holds; chain fonts; budgets held by code. **Done.**
+3. The scenes and the day: a minute that repeats with up to two short scenes in it, a new minute about every quarter of an hour, the evening on the seat, the night asleep. **Done.**
+4. The touch: stored with its count, answered at the next join of the walk, touches in a row growing. **Done**, with the drawings there are; the plan's own answers come with the new ones.
+5. Films of it, drawn from the baked fonts by the lanes' own arithmetic. **Left for later** (below).
+6. The new actions (`claude/living-actions`): **one command, when Roger has said yes** (below). The ground's strip: **left for later** (below).
 
 The public build's painted widget and the Lock Screen keep what they have.
 
 ## State
 
-- Done: the layout of the moving widget's picture (`SceneComposition.living`: `PlaceholderLayout(size:canvas:slope:composition: .living)`), with its tests; the table of his life with its
-  reader and tests; the bake of its clips into fonts, with its tests; the table in Swift (`DrawnFigureClips`) and the layers of a minute (`DrawnFigureMinute`), with their tests. Nothing draws
-  them yet: the widget still shows the picture of 25 December, and the new fonts are not installed.
-- Next: step 1 (no word, the larger person, the strokes) with the view that plays a minute.
-- Open: everything a phone has to show (below).
+Everything of 1 to 4 is in the code, type-checked in the four builds and tested where Linux can (below). **Nothing of it has been on a Mac or on a phone.** The fonts and the table of his clips are installed: 35 clips, 579 pictures, 154
+fonts, 10.51 MB (the widget of 25 December had 415 fonts, 20.13 MB).
+
+What he does today, with the drawings Roger has seen (a dash: not drawn, so he does without):
+
+| | the child | the grown-up | the older man |
+| --- | --- | --- | --- |
+| goes about | walks, runs, stands, gets his breath back, sits | walks, runs, stands, sits, sleeps | walks, stands, sits, sleeps |
+| by himself | stops and looks; stretches; yawns on a tired day | stops and looks, blinking; sits for a while and gets up; seated, gets up or takes a stroll | as the grown-up |
+| between the postures | stops, sets off; sitting down is a change of picture | stops, sits down, falls asleep, wakes, gets up, sets off | as the grown-up |
+| touched, he walks | 1 stops and goes on; 2 stops and stretches | 1 stops, looks, goes on; 2 sits down for a moment; 3 stops and looks; 4 stops, sets off | as the grown-up |
+| touched, he sits | yawns | 1 blinks at us; 2 gets up and sits down again; 3 gets up | as the grown-up |
+| touched, he sleeps | - (at night he sits with open eyes: his shut eye is a new drawing) | opens his eyes, looks, falls asleep | as the grown-up |
 
 ## The table of his life
 
 `tools/widget-bake/drawn-minutes/life.json` is the one place that says what he does: every clip with the postures it goes from and to, its length, the road under it and its drawn frames; the
-scenes (age, day, hours, weight, cooldown, steps); the answers to the first to fourth touch; the hours of his day. The bake, the widget, the films and the sample page are made from it. Its
+scenes (age, day, hours, weight, cooldown, steps); the answers to the first to fourth touch; the hours of his day. The bake and the widget are made from it. Its
 `note` explains each field, and `python3 tools/widget-bake/life.py` prints what is drawn, what is missing and what does not fit.
 
 **A new action** is a folder `tools/widget-bake/drawn-actions/<age>-<name>/` (pictures of ten a second at 0.48 px a unit, `build.json` with `from`, `to`, `frames`,
 `footTravelPxPerFrame`) and one row in `clips` that `needs` it. The scenes and answers that name it are in the table already; until the folder is there they are left out, and the build is
-whole without them. A pack that walks on (W to W) lasts a whole number of the walk's cycles and has the walk's own road.
+whole without them. A pack that walks on (W to W) lasts a whole number of the walk's cycles and has the walk's own road. Then:
 
-`drawn-actions/middle-stop`, `middle-start` and `child-stretch` are copies of the packs of `claude/living-actions`: cuts of drawings the app has played since December. **The new drawings
-(the waves and what follows) are not on this branch**: Roger sees their videos first.
+    tools/widget-bake/bake.sh --life        # bakes, checks, installs, tests; about two minutes
+
+After a change of scenes, answers or hours alone, `clip_bake.py life` writes the installed table anew and no font changes.
+
+### The new actions of `claude/living-actions`: one command
+
+They are not on this branch: Roger sees their videos first. Every row that needs them is in the table. When he has said yes:
+
+1. raise `TOTAL_FONT_BYTES_CAP` in `tools/widget-bake/drawn_bake.py` to `30_000_000` (the lead's decision of 26 December; with all 43 packs the fonts are 27.32 MB);
+2. in a checkout of the branch they go to:
+
+```sh
+git fetch --no-tags --filter=blob:none origin claude/living-actions && git restore --source=FETCH_HEAD --worktree -- tools/widget-bake/drawn-actions && tools/widget-bake/bake.sh --life --lids
+```
+
+3. `git add --sparse tools/widget-bake/drawn-actions tools/widget-bake/drawn-minutes Widget/DrawnFigure App/Info-Prototype.plist`, and the tests named under "Checks".
+
+`--lids` paints the child's two shut eyes (`child_lids.py`), which are new drawings too: he then blinks, sits asleep at night, and looks about when touched there.
+(Where `claude/living-actions` is merged instead, its packs come with it, and the last part, `tools/widget-bake/bake.sh --life --lids`, is all.)
+
+**Tried** on 26 December with the 43 packs of `1d336f9f` in a copy of the tree, the cap raised there: 79 clips, 1,695 pictures, 200 fonts, 27,322,324 bytes, no fault, nothing left undrawn; and the Swift tests on that table: every clip clear of the
+picture's edge and the sky's piece, every minute of every day within the budget. They found one thing, mended here: a fourth touch in a row could go unanswered ("The touch"). One number to look at: the last picture of `child-nod-off` is off the seat's
+own by 1.9 levels of 255 (the others by none); the bake lays the seat's picture there.
+
+`drawn-actions/middle-stop`, `middle-start` and `child-stretch` are here already: cuts of drawings the app has played since December.
 
 ## The engine
 
@@ -55,44 +86,113 @@ late. What is new is that a clip may be of any length up to a minute for the sam
 left out. `DrawnFigureMinute(clips:age:posture:begins:steps:)` lays a minute: the steps are clips and stays that last 600 tenths of a second from the tenth `begins` of the clock's minute; what it gives is
 the list of layers, each one picture's text with two shutters (or none for a picture held all minute), their dates as tenths before the reference, the number of texts and the bytes, and what is
 due at any tenth. A clip that meets a loop in the middle of its round, or begins where he is not, is an error, not a jump. Lanes that can be one are one: a walk that pauses twice, a stop played
-again exactly half a minute later, two blinks 6 seconds or a multiple of that apart.
+again exactly half a minute later, two blinks 6 seconds or a multiple of that apart. `DrawnFigureMinuteView` (`Widget/DrawnFigure`) draws the layers, each lane under its own two masks and nothing round them all but
+the frame, its clip and the slope's transform, as on the phone since November.
 
 What a minute costs: a walk 60 texts, any clip 60 more (a short one three a frame), a held picture 3 or 1, a blink 12. Two scenes a minute that both stop and set off share those lanes if they lie half
-a minute apart, so stop, stretch, set off beside stop, look, set off is about 260. The most is 300 texts and 60,000,000 bytes.
+a minute apart, so stop, stretch, set off beside stop, look, set off is about 260. The most is 300 texts and 60,000,000 bytes, and a minute over either is not laid.
 
-`tools/widget-bake/clip_bake.py`: `bake --out RUN` (about a minute and a half; its last line is the bytes), `install RUN`, `installed RUN`, and `pictures --out DIR` for a page that plays the table
-in a browser: the drawn pictures 0 to N of every clip, `DIR/<age>.<clip>/NNN.png`, with canvas, ground point and road in `DIR/pictures.json`.
+**Files.** `Sources/WidgetCore`: `DrawnFigureClips` (the table), `DrawnFigureMinute` (the layers), `DrawnFigureProgramme` (his day), `DrawnFigureLife` (a timeline of it), `DrawnFigureTimeline` (when the next one is asked for), `WidgetTouch`.
+`Sources/SceneRendering`: `SceneLayoutMetrics.living` (the picture), `SceneTouchPlace`, `SceneTouchStrokes`. `Widget/DrawnFigure`: the widget, its provider, its views, the touch. `tools/widget-bake`: `clip_bake.py`, `life.py`, `child_lids.py`.
 
-**Bytes.** Everything drawn on 26 December, 41 clips with 622 pictures (the child's wave among them), is 11.05 MB in 160 fonts; the fonts of 25 December were 20.13 MB in 415. A new picture is about
-11 KB for the child, 16.5 KB for the grown-up and 17 KB for the older man, for both widgets and all four slopes. The cap stays 25,000,000.
+## The day
+
+Written down in `DrawnFigureProgramme` and `DrawnFigureLife`; the hours and the scenes are in `life.json`.
+
+- **What he does on the whole** is the day's state, as on Home: he walks, stands on a tired day, runs in a workout, gets his breath back after one. From 20:00 he sits by the road. From his usual bedtime where the picture knows it, else from
+  23:00, he sleeps, until 6:00 or until the day's new picture is there. With no data for the day he sits by a level road in the pale light and waits, at night he sleeps, and a touch opens the app.
+- **A part** is a minute that repeats, with up to two scenes, at 10 and at 40 seconds past the minute. There is a new part every quarter of an hour; a scene that comes once (he sits for a minute or two) stands at its beginning.
+- **Which scenes** is drawn from the quarter of an hour, his age and his state, so every process and every timeline finds the same ones. A scene has its hours, its weight and a rest before it may come again, and never comes twice in a row
+  while there is another.
+- **Where two parts meet** (a second before the whole minute) both show him doing the same thing in the same step, and go on alike for 11 seconds, because the system may put an entry up late. A rest blinks at the same tenths of every minute.
+- **From one posture to another** he goes by himself, in a part of its own that is on the screen for half a minute.
+- **The timeline** holds at most 12 entries that move, asks for the next one within two hours (an hour while he waits), and goes on by itself where the system is late, with an entry at every start of a UTC day. Nothing waits for the app.
+- **It goes on where the last one was.** The widget keeps what it gave the system (`DrawnFigureRecords`: a small file in the App Group's Caches, removed by Delete All Data), so a timeline asked for in the middle of a scene begins with the very
+  minute on the screen. Only a widget that has not moved for a day, or is new, stands still for its first second.
+
+## The touch
+
+- **At once:** the place over him is a `Toggle` that is always off. WidgetKit has both its states drawn, so with the finger the other one is there: three pencil strokes about 5 pt over his hair, in the ink of the sky's light (dark by day, pale at
+  night). They stand until the new timeline is there; how long that is cannot be set.
+- **Then he answers.** `TouchHimIntent` stores the touch with its count (`WidgetTouch`, by the widget's kind and size); the timeline asked for after it goes on with what is on the screen, he finishes the clip he is in, and at the first join at
+  least 0.6 s after the touch (`life.json`, `touch.soonest`) the answer begins, in the middle of his walk. After four seconds he goes back by himself to what the day has him do.
+- **Touches in a row** (each within a minute of the last) take the next row of the table; the last row there is holds for all that follow. After a minute of peace the first one comes again.
+- **A finger is always answered.** Where what he is doing and his answer together are more than a phone draws (he was just setting off, and is to stop, show that he has had enough, and set off again), the answer ends where he gave it and the day takes
+  him on from there; where even that is too much, the answer before it comes again.
+- **Beside him**, and wherever he stands still for good (Reduce Motion, Always-On, "Moving widget" off, no data yet), a touch opens the app.
+- **VoiceOver** has one element: the day's sentence and the picture by its names, as before; its action opens the app. The toggle is hidden from it.
+
+## For testers
+
+In the Internal build's Settings: "Widget clip (beta)" steps through his day as it is, each posture of each age, each scene of each age (every three minutes), and his day without the scenes, the blinks, the coast or the strokes; "Widget start
+times (beta)" shows each start and the latest touch in milliseconds. The gallery there has a second widget, "Longroad — touch test (MVP)": the same widget over a made-up morning, to touch before there is a night's data.
+`LONGROAD_STILL_WIDGET` and "Moving widget" keep working: he then stands in the same picture.
 
 ## Decisions
 
-(What the plan does not say and this lane chose; filled as it is built.)
+(What the plan does not say, or says otherwise, and why.)
 
-- **The road ends where an arm raised a quarter of his height over his hair still fits** (`SceneLayoutMetrics.livingArm`), so on the steepest road it is 34 per cent of the small picture's
-  width instead of 39. The other three slopes keep the length their numbers give them.
-- **The sky's piece keeps clear of the grass with the real room of the new sky's pieces** (the light's disc, the fair cloud with its round ends, the rain cloud, the rain;
-  `SceneLayoutMetrics.LivingSky.rooms`, the numbers of the sky lane). Only the steepest road of the wide widget moves it, to the middle of the picture (0.53 of its width).
-
+- **On the small widget the day moves him along 27 of the 170 pt** (0.247 to 0.405 of the width). Further left the seated child's back leaves the picture, further right the stretch and the run meet the sky's piece, which would then change sides
+  over him. The medium one keeps 0.115 to 0.78. Every clip in the installed table is held against the picture's edge and the sky's final pieces at every place of every road (`SceneLivingLayoutTests`), so a new action that does not fit is a red test.
+- **An answer finishes the clip that runs, not the whole scene** (the plan: "a scene that runs is finished first"). A scene lasts up to ten seconds; he would seem not to have felt the finger.
+- **The second touch sits him down and the third gets him up** (the grown-up and the older man) until the start and the trick are drawn. Seated or standing, **the child answers with a yawn**, also on a fine day: it is the only thing drawn that he can
+  do there. Both go with the new actions.
+- **The strokes cannot be kept to 0.7 s:** nothing of ours runs in a widget; they stand until the system brings the new timeline.
+- **The toggle, not a button:** a button's answer comes only with the new timeline.
+- **The sky's piece keeps clear of the grass with the real room of the new sky's pieces** (`SceneLayoutMetrics.LivingSky.rooms`, the numbers of the sky lane).
 - **Every tenth of a second is a real drawing.** The transitions of 16 December kept every second of their thirty pictures a second; the ones a tenth of a second needs between them (137) lie in the
-  same commits of our history (`drawn-ages/ages.json` names them) and are in the folder `odd/` of each transition now. The kept frames are byte for byte those commits'; the odd ones of sitting down
-  and getting up were laid beside their neighbours (the cane's foot, shoes, seat, hands) and lie between them.
-- **The child's lids are painted, not generated** (`tools/widget-bake/child_lids.py`, `drawn-minutes/child-*-lids`): the child had no shut eye on either rest picture, so they could neither
-  blink nor sleep. Only the eye changes. It is a small new drawing: Roger should see it with the others. Without the folder the build is whole: they sit at night with open eyes, never blink, and
-  seated the strokes are their whole answer.
+  same commits of our history (`drawn-ages/ages.json` names them) and are in the folder `odd/` of each transition now, byte for byte those commits'; the odd ones of sitting down and getting up were laid beside their neighbours.
+- **The child's lids are painted, not generated** (`child_lids.py`): only the eye changes. A new drawing all the same: Roger sees it first.
+- **The old bake is gone:** `drawn_bake.py` keeps what the bakes share, `bake.sh --drawn` is `bake.sh --life`, and `timed_check.py`, which judged the relay loops' order of actions on the simulator's film, has nothing left to judge.
 
 ## Checks
 
+26 December 2026, on Linux:
+
 | check | result |
 | --- | --- |
-| `run.sh --filter SceneRenderingTests` (Linux) with the layout | 227 tests in 29 suites passed |
-| `run.sh --filter DrawnFigureMinuteTests` (Linux): every tenth of every minute laid, each timer on time or up to 100 ms late, each on its own | 11 tests passed |
-| `tools/widget-bake/tests/test_life.py` | 20 tests passed |
-| `tools/widget-bake/tests/test_clip_bake.py` (the bake's environment) | 18 tests passed, 2 of them skipped until the fonts are installed |
-| `tools/drawn-home/tests/test_pack.py` with the folders `odd/` there | 31 tests passed |
+| `tools/linux-check/run.sh --filter 'Guard\|DrawnFigure\|Widget...\|SceneTouch\|SceneLiving\|SceneCoast\|...'`, on a clean copy of the branch | 254 tests in 41 suites passed |
+| `app-typecheck`: App and Widget in Debug, Release, Internal and Beta | 0 errors, 0 warnings |
+| `app-typecheck/build-tests.sh`: the Mac-only test targets and package bodies | 0 errors, 0 warnings |
+| `app-typecheck/typecheck.sh uitests` | the known gaps of the stubs and nothing else |
+| `app-typecheck/needles.sh`: the release harness's words in each build's object code | 0 findings |
+| `tools/widget-bake/bake.sh --life` run again | the same 154 fonts, table and Info.plists, byte for byte |
+| `tools/widget-bake/tests`: `test_life`, `test_clip_bake`, `test_ground_bake`, `test_widget_bake` (the bake's environment) | 20, 19, 13 and 28 tests OK (6 of the last skipped: they need the rig's poses) |
+| `tools/linux-check/python-tests.sh` | all pass but `test_this_checkout_is_clean`, which misses 186 pictures this clone does not have |
+| `render_living_widget.py check` (`tools/watercolor-art`) | the lighthouse whole, the sea along at least half of the width, 6.2 pt of sky over the grass, the dashes 3.82 : 1 |
+| `render_living_widget.py layout` against the app's own numbers (`tools/figure-rig/app-probe`) | 7,056 pictures alike |
+| `python3 tools/strings.py check` | clean |
+
+What the Swift tests of the engine hold, on the installed table: every tenth of every minute laid, with each timer on time or up to 100 ms late, each on its own; a hundred minutes put together at random; every age and state through days of the
+year with the clocks' changes, every part within 300 texts and 60 MB and every change of part unseen; four touches in a row at every age. **Not proved:** the same at 1 ms steps on the baked fonts (`lanes.py` does it for the older plans; the bake
+reads every font back and compares its sixty values with the table).
 
 ## For the Mac round and the phone
 
+- **The Mac:** the four builds without a warning; the package tests of SceneRendering, WidgetCore and AppCore; the release harness (Release: no `LRDrawn` font, no table; Beta: no touch test); then `tools/widget-sim-check.sh`: it places the touch test
+  and the Hillside Walker, films a minute of them, touches him twice and beside him once. The touch test must move and say "answers touch 1", "answers touch 2" in its label; the simulator's Hillside Walker has no day, so he waits and need not move.
+- **The phone, first:** (1) he moves smoothly and nothing flickers, goes black or shows as a box, walking and when he stops and sets off; (2) touch him: the strokes at once, and how long until he answers (Settings, "Widget start times (beta)"); touch
+  him four times in a row; (3) touch the hill: the app opens; (4) sitting at 20:00 and asleep at night, and up again in the morning; (5) small and medium at the same time, with memory's worst case, a minute with two scenes; (6) a tinted and a
+  clear Home Screen; (7) after some days: never black.
+- **To tune on the phone:** `touch.soonest` (0.6 s), `touch.wait` (4 s) and the scenes' weights, all in `life.json`.
+- **To stop it on one phone:** "Moving widget" in Settings. For a build: `LONGROAD_STILL_WIDGET`.
+
+## Left for later
+
+- **The moving ground** (plan 4.6; the proof is in [coast-widget.md](coast-widget.md), "The ground that moves"). Missing: (a) a layer in `DrawnFigureMinute` that is not his: the strip is as wide as the widget, has shutters of its own width and lies
+  under his; (b) pauses that last a whole number of the strip's six seconds: `DrawnFigureProgramme.settled` brings a clip into step with the loop's round today and would have to take the ground's; (c) his walk baked with the sway that keeps the shoe
+  on its stone, and every clip that joins the walk (stop, set off, the waves) with the same place at the join; (d) the budget: with the ground a minute in which the grown-up stops is 300 texts and 61 MB on the small widget, 81 on the medium one,
+  over the 60 this lane holds, so a phone has to say first what it bears.
+- **Films** (`film.py`, the minute's layers as JSON): not made. `clip_bake.py pictures --out DIR` writes every clip's drawn pictures with canvas, ground point and road, which the sample page plays.
+- **A look at the simulator's film** that says which picture was due: `tools/widget-sim-check/analyze.py` asks whether he moves and never whether it is the right picture.
+
 ## For the papers
 
+(The lead's files, and what in them is no longer so.)
+
+- `CLAUDE.md`, "Read first", 9, and `docs/README.md`: the way in to the moving widget is this page; `widget-animation.md` is history but for its lessons.
+- `docs/specs/ui-design-decisions.md`: D-UI-31 as built (this page, "Decisions"); the widget's words of D-UI-25 and D-UI-28 are gone.
+- `docs/field-validation.md`: rows about the widget's words, "Tap for more" and the motion test; the phone's list above.
+- `docs/release/pilot-tester-guide.md` ("What the picture says"), `docs/release/launch-shot-list.md` (the shot with "Tap for more"), `docs/release/public-test.md`: the widget has no words now; touch him, and he answers.
+- `CHANGELOG.md` and `docs/progress.md`: `SceneRendering` 3.45.0; the fonts 20.13 MB to 10.51.
+- The app still reads `longroad://scene?answer=...` (`Sources/AppCore/AppLink.swift`, `App/Screens/SceneScreenContent.swift`), which only the widget's words sent. Nothing sends it now; it can go.
