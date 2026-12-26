@@ -13,6 +13,8 @@ struct DrawnFigureLooksTests {
     private static let table: DrawnFigureClips = DrawnFigureProgrammeTests.table
     private static let seen = DrawnFigureLanesSeen(table)
     private static let postures: [DrawnFigurePosture] = [.walk, .stand, .seat]
+    /// How he sets off again after he has stopped for us.
+    private static let start = DrawnFigureAction(rawValue: "start")
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
@@ -82,6 +84,8 @@ struct DrawnFigureLooksTests {
         /// How often the toggle's other state goes on to a clip that the new timeline does not begin, if it comes so many tenths after it is made.
         var parted: [Int: Int] = [5: 0, 10: 0, 15: 0]
         var least: [String: Int] = [:]
+        /// Where he comes out of a clip and only then looks: how often he says what the row has for him, and how often the phone would not draw it.
+        var late: (own: Int, other: Int) = (0, 0)
         for age in FigureAgeLevel.allCases {
             for posture in Self.postures {
                 let programme = Self.programme()
@@ -126,8 +130,15 @@ struct DrawnFigureLooksTests {
                                 }
                                 was = stretch.act.flatMap { Self.table.clip(age, $0)?.to } ?? stretch.posture
                             }
-                            let said: [String] = answer.minute.stretches.compactMap { $0.act?.rawValue }
-                            least["\(age) \(posture) \(row): " + said.filter { !$0.lowercased().contains("blink") }.joined(separator: " "), default: 0] += 1
+                            let said: String = answer.minute.stretches.compactMap { $0.act?.rawValue }.filter { !$0.lowercased().contains("blink") }.joined(separator: " ")
+                            least["\(age) \(posture) \(row): \(said)", default: 0] += 1
+                            // Looking at us he says what the table's row has for him and nothing else; he sets off again there or in the day's next part.
+                            if Self.table.isLook(met.posture) {
+                                let own: DrawnFigureAnswer = try #require(Self.table.answers.first { $0.on == met.posture && $0.touch == row && $0.ages.contains(age) }, "\(what)")
+                                let acts: [String] = own.steps.compactMap { if case .act(let action) = $0, action != Self.start { action.rawValue } else { nil } }
+                                let isOwn: Bool = (" " + said + " ").contains(" " + acts.joined(separator: " ") + " ")
+                                if look != nil { #expect(isOwn, "\(what): \(said)") } else if isOwn { late.own += 1 } else { late.other += 1 }
+                            }
                         }
                     }
                 }
@@ -135,6 +146,7 @@ struct DrawnFigureLooksTests {
         }
         print("\(touches) touches, \(looked) while he looks when the timeline is made; the two part if it comes 0.5, 1, 1.5 s after it is made: "
             + "\([5, 10, 15].map { parted[$0] ?? 0 })")
+        print("out of a clip and then looking at us he says what the row has \(late.own) times, \(late.other) times what the phone still draws")
         for (key, count) in least.sorted(by: { $0.key < $1.key }) { print("  \(key): \(count)") }
     }
 

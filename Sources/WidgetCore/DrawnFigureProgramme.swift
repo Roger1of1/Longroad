@@ -328,12 +328,18 @@ public struct DrawnFigureProgramme {
     }
 
     /// `steps` as a minute from `begins` on, blinking wherever he rests from the step number `first` on, or where that would be more than the phone
-    /// draws in his last rest alone, from which the next part follows. nil where that is too much still.
+    /// draws in his last rest alone, from which the next part follows. An answer's (`isPassing`), where that is too much as well, blinks there no
+    /// longer than it takes until the next part has followed, however late (`stays`): the rest of that minute is never on the screen, and with
+    /// its blinks a stop and a laugh out of the walk would be more than the phone draws. nil where that is too much still.
     private func laid(
-        _ steps: [DrawnFigureStep], from posture: DrawnFigurePosture, at begins: Int, age: FigureAgeLevel, blinkingSince first: Int = 0
+        _ steps: [DrawnFigureStep], from posture: DrawnFigurePosture, at begins: Int, age: FigureAgeLevel, blinkingSince first: Int = 0,
+        isPassing: Bool = false
     ) -> DrawnFigureMinute? {
-        for since in [first, steps.endIndex - 1] {
-            let alive: [DrawnFigureStep] = blinking(steps, from: posture, at: begins, age: age, since: since)
+        let last: Int = steps.endIndex - 1
+        var tries: [(since: Int, atMost: Int?)] = [(first, nil), (last, nil)]
+        if isPassing { tries.append((last, Self.stays)) }
+        for (since, atMost) in tries {
+            let alive: [DrawnFigureStep] = blinking(steps, from: posture, at: begins, age: age, since: since, atMost: atMost)
             let minute = try? DrawnFigureMinute(clips: clips, age: age, posture: posture, begins: begins, steps: alive)
             if let minute, minute.isWithinBudget { return minute }
         }
@@ -643,9 +649,10 @@ public struct DrawnFigureProgramme {
         return search([]) ?? [half / 2]
     }
 
-    /// `steps` with a blink at each of the rest's moments that lies inside a stay, from the step number `first` on.
+    /// `steps` with a blink at each of the rest's moments that lies inside a stay, from the step number `first` on; `atMost`: only at those in the
+    /// first so many tenths of a stay.
     private func blinking(
-        _ steps: [DrawnFigureStep], from posture: DrawnFigurePosture, at begins: Int, age: FigureAgeLevel, since first: Int
+        _ steps: [DrawnFigureStep], from posture: DrawnFigurePosture, at begins: Int, age: FigureAgeLevel, since first: Int, atMost: Int? = nil
     ) -> [DrawnFigureStep] {
         var found: [DrawnFigureStep] = []
         var now: DrawnFigurePosture = posture
@@ -667,8 +674,9 @@ public struct DrawnFigureProgramme {
                 continue
             }
             let half: Int = DrawnFigureMinute.frames / 2
+            let until: Int = min(ends - clip.frames - Self.awake + 1, atMost.map { passed + $0 } ?? ends)
             var open: Int = passed
-            for tenth in passed + Self.awake..<max(ends - clip.frames - Self.awake + 1, passed + Self.awake) {
+            for tenth in passed + Self.awake..<max(until, passed + Self.awake) {
                 guard moments.contains(((tenth % half) + half) % half), tenth >= open else { continue }
                 if tenth > open { found.append(.stay(tenth - open...tenth - open)) }
                 found.append(.act(blink))
@@ -812,7 +820,7 @@ extension DrawnFigureProgramme {
                 guard left >= Self.stays else { continue }
                 let whole: [DrawnFigureStep] = met.steps + steps + [.stay(left...left)]
                 // (Until the join he blinks as he does on the screen, or does not.)
-                if let minute = laid(whole, from: met.from, at: met.begins, age: mood.age, blinkingSince: met.steps.count) {
+                if let minute = laid(whole, from: met.from, at: met.begins, age: mood.age, blinkingSince: met.steps.count, isPassing: true) {
                     return Part(at: now, minute: minute)
                 }
             }
