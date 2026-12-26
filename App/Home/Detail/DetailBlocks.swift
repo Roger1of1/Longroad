@@ -124,15 +124,17 @@ struct DetailSection<Content: View>: View {
     }
 }
 
-/// A card on a detail page (D-UI-15 v3: three per page, not one per section): the sheet shows around it, the card runs from
-/// 56 pt (just covering the margin rule) to 16 pt from the sheet's edge (56-386 pt on a 402-pt screen), its text on the 72-pt
-/// column with 16 pt of card either side (`NotebookMetrics.detailPieceOutset`, `detailPieceTextTrailing`). The sections on it
-/// keep their headings and printed rules. `startsWithSection` drops the first section's space above its heading, so every card
-/// starts 16 pt above its first line. `seed` is a constant per place (see `NotebookMetrics` in NotebookPiece.swift).
+/// A card on a detail page (D-UI-15 v3: three per page, not one per section): the sheet shows around it, and it stands where the sheet's
+/// margins say (`NotebookMargins`: 56-386 pt on a 402-pt screen with its text on the 72-pt column, or 20 pt from either edge), with 16 pt
+/// of card either side of its text. The sections on it keep their headings and printed rules. `startsWithSection` drops the first section's
+/// space above its heading, so every card starts 16 pt above its first line. `seed` is a constant per place (see `NotebookMetrics` in
+/// NotebookPiece.swift).
 struct DetailPiece<Content: View>: View {
     let seed: Int
     let startsWithSection: Bool
     let content: Content
+
+    @Environment(\.notebookMargins) private var margins
 
     init(seed: Int, startsWithSection: Bool = false, @ViewBuilder content: () -> Content) {
         self.seed = seed
@@ -145,11 +147,11 @@ struct DetailPiece<Content: View>: View {
             content
         }
         .padding(.top, startsWithSection ? -NotebookMetrics.detailSectionSpacing : 0)
-        .padding(.trailing, NotebookMetrics.detailPieceTextTrailing)
+        .padding(margins.pieceTextInsets)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, DetailPieceInset.top)
         .padding(.bottom, DetailPieceInset.bottom)
-        .notebookPiece(seed: seed, outset: NotebookMetrics.detailPieceOutset)
+        .notebookPiece(seed: seed, outset: margins.pieceOutset)
         .padding(.bottom, NotebookMetrics.pieceSpacing)
     }
 }

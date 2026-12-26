@@ -10,7 +10,17 @@ extension HomeFrame {
         readouts.isLoaded ? layout.parts : []
     }
 
-    /// What a part says of its reading: the headline of a day without a sentence of its own (`SceneHomeOverlay`).
+    /// The day in one sentence, in the app's language (`DayLine`): its own, or on a day without one what a part of the picture says of its
+    /// reading. Nil: nothing is known yet.
+    func dayWords(_ locale: Locale, calendar: Calendar) -> String? {
+        switch dayLine {
+        case .sentence(let words)?: words
+        case .part(let part)?: answer(part, calendar: calendar).sentence.words(locale)
+        case nil: nil
+        }
+    }
+
+    /// What a part says of its reading.
     func answer(_ part: ScenePart, calendar: Calendar) -> SceneAnswer {
         switch part {
         case .sky: .sky(readouts.weather, at: readouts.now, calendar: calendar)

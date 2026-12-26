@@ -6,19 +6,20 @@ import SceneRendering
 import SwiftUI
 
 /// The scene Home (product v3, 13 November 2026; docs/plans/2026-11-13-product-v3.md): the picture is the page. It fills the screen
-/// (`SceneHomePicture`), and the date and the day's sentence are set on its sky (`SceneHomeOverlay`). Since 1 December 2026 no notes
-/// stand on the picture (Roger: they covered the figure and were a burden; D-UI-23). Where the text would come down onto the figure
-/// (a large text size) it scrolls in a view that ends above the figure. The actions strip stays at the foot. The header's button
-/// opens the Notebook ("Details"); since 21 November 2026 so does the grabber on the sand between the ground line and the strip
-/// (`SceneNotebookHandleView`), and since 26 November 2026 a drag up from the grabber, the picture, its words or the strip pulls the
-/// Notebook's paper up under the finger (`NotebookPull`); only the text's scroll view keeps its own scrolling.
+/// (`SceneHomePicture`), and what little is laid over it stands on its sky and on its ground (`SceneHomeOverlay`). Since 1 December 2026
+/// no notes stand on the picture (Roger: they covered the figure and were a burden; D-UI-23). Where text would come down onto the figure
+/// (a large text size) it scrolls in a view that ends above the figure. The header's mark opens the Notebook ("Details"); so does the
+/// grabber on the grass in front of the road (`SceneNotebookHandleView`), and since 26 November 2026 a drag up from the grabber, the
+/// picture or its words pulls the Notebook's paper up under the finger (`NotebookPull`); only the text's scroll view keeps its own
+/// scrolling.
 ///
-/// **Home is one picture and one sentence, and the picture opens its own explanations** (D-UI-29, 25 December 2026;
-/// `docs/plans/2026-12-25-coast-and-pages.md`, section 8). A touch on the road, the sky's piece or the person opens the page that explains
-/// it (Recovery, Energy, You today; `ScenePart.page`), and nothing on Home changes. Until the picture has been touched once, one quiet line
-/// under the grabber says that it can be (`SceneTouchHint`). The foot card holds Home's two buttons; only while a focus session runs has it
-/// a row over them (`SceneSessionRow`), and the words at the top are the session's. For a part of that day the card had a row with the
-/// day's three readings, and a first touch was answered in the headline's place (D-UI-25).
+/// **Home is one picture, and the picture opens its own explanations** (D-UI-29 and D-UI-30, 25 and 26 December 2026;
+/// `docs/plans/2026-12-26-picture-alone-and-living-widget.md`, 2). A touch on the road, the sky's piece or the person opens the page that
+/// explains it (Recovery, Energy, You today; `ScenePart.page`), and nothing on Home changes. Until the picture has been touched once, one
+/// quiet line over the grabber says that it can be (`SceneTouchHint`). At the foot stand two marks, the grabber and the quick note's; a card
+/// comes only while a focus session runs (`SceneSessionFoot`), and the words at the top are then the session's. Until 26 December the
+/// day's sentence stood at the top every day (now Details' title), and a card with "Focus 40 min" and "How do you feel?" at the foot (now a
+/// row in Details, and the mark).
 ///
 /// Used in place of `HomePage` where `SceneHome` says so (the Beta builds' default, DEBUG's `-DVHome scene`; the public build never)
 /// and Home is not locked (`SceneScreenContent.scenePages`). Since UI plan lane 3 part 2 (U-1 step 1, 23 November 2026) it
@@ -26,34 +27,31 @@ import SwiftUI
 /// the pencil's road and figure, the words in the notebook's inks (`SceneHomeSketch`); the locked Home and the example keep their own
 /// pages.
 ///
-/// - The cold-launch opening (docs/specs/notebook-motion.md): the picture blooms, then the verdict, then the strip with the handle; the
-///   still mode and Reduce Motion show everything at rest (`openingPart`).
-/// - VoiceOver reads the words, the picture's description and the two buttons. The picture has an action for each page a touch opens,
-///   named after the page (`ScenePictureActions`).
+/// - The cold-launch opening (docs/specs/notebook-motion.md): the picture blooms, then what stands at the foot; the still mode and Reduce
+///   Motion show everything at rest (`openingPart`).
+/// - VoiceOver reads the words where there are any, the picture's description, the header and the quick note's mark. The picture has an
+///   action for each page a touch opens, named after the page (`ScenePictureActions`).
 /// - On a sample day (D-UI-25, 24 December 2026) the same page stands at one moment (`fixedTime`) and wears the sample's stamp,
 ///   words and foot (`sample`, `SceneSampleChrome`, which says how to build one). Both nil: the person's own Home.
 struct HomeScenePage: View {
     let model: SceneScreenModel
     /// What Home draws at a moment (`SceneScreenContent.homeFrame(at:)`).
     let homeFrame: (Date) -> HomeFrame
-    /// The footer's part of it alone (`SceneScreenContent.homeLayout(at:)`).
-    let homeLayout: (Date) -> HomeLayout.Layout
     let mentionsWhoop: Bool
     let noted: NotedSegment?
     let actions: HomeActions
     /// The one moment the page stands at, in place of the clock: the picture and its light, the words' ink, the geometry and the
-    /// dates handed to `homeFrame` and `homeLayout`. Only the figure moves. Nil on the person's own Home.
+    /// dates handed to `homeFrame`. Only the figure moves. Nil on the person's own Home.
     var fixedTime: Date? = nil
-    /// The sample day's stamp, words and foot in place of the date, the day's sentence and Home's actions; nil on the person's own
-    /// Home.
+    /// The sample day's stamp, words and foot; nil on the person's own Home.
     var sample: SceneSampleChrome? = nil
     /// The cold launch's opening may play. False: the page is simply there (a sample day has just given way to it by a fade).
     var playsOpening: Bool = true
 
     /// The cold-launch opening: begun when Home's first data is read or after `Opening.longestWait`, played once per run of the app.
     @State private var opening = HomeOpening()
-    /// The text column's measured height (`SceneHomeOverlay`), the size of the line under the grabber and the foot's height, kept across
-    /// the schedule's restarts.
+    /// The text column's measured height (`SceneHomeOverlay`), the size of the line on the ground and the height of the card at the foot,
+    /// kept across the schedule's restarts.
     @State private var textBlockHeight: CGFloat?
     @State private var captionSize: CGSize?
     @State private var footHeight: CGFloat?
@@ -111,11 +109,11 @@ struct HomeScenePage: View {
     }
 
     /// The page over the whole screen (`size`, safe areas included): the picture to every edge; the header and the verdict below
-    /// the status bar (`insets.top`, in `SceneHomeOverlay`), the strip above the home indicator (`insets.bottom`); the handle where
-    /// the picture's own geometry and the measured foot put it.
+    /// the status bar (`insets.top`, in `SceneHomeOverlay`), a card above the home indicator (`insets.bottom`); the marks at the foot where
+    /// the picture's own geometry puts them.
     ///
     /// The Notebook's pull (`NotebookPull`) is on each layer, not on the page: the picture, the overlay's words and handle
-    /// (`SceneHomeOverlay`), the strip. A gesture on the page would sit over the text's scroll view too (a large text size), which
+    /// (`SceneHomeOverlay`), the card. A gesture on the page would sit over the text's scroll view too (a large text size), which
     /// must keep a vertical drag for its own scrolling; it is the one layer without it. Over everything, the Notebook's paper while
     /// it is pulled.
     private func page(size: CGSize, insets: EdgeInsets) -> some View {
@@ -135,11 +133,9 @@ struct HomeScenePage: View {
                     sample: sample
                 )
             }
-            // The footer keeps its own schedule and its place across the session starting (Start focus becomes End focus).
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                foot(insets: insets)
-                    .notebookPull(pull, isOn: opensDetails, open: actions.openNotebook)
+                foot(bottomInset: insets.bottom)
             }
             .frame(width: size.width, height: size.height)
             NotebookPullPaper(pull: pull, size: size)
@@ -214,12 +210,44 @@ struct HomeScenePage: View {
         )
     }
 
-    /// The strip above the home indicator; its height is measured (the handle and the text's scroll view keep above it).
-    private func foot(insets: EdgeInsets) -> some View {
-        strip
-            .padding(.bottom, max(insets.bottom - 6, 0))
+    /// The card at the foot: a running session's, on a schedule of its own, or a sample day's. None on every other day.
+    @ViewBuilder
+    private func foot(bottomInset: CGFloat) -> some View {
+        if let sample {
+            if let foot = sample.foot {
+                card(bottomInset: bottomInset) { SceneSampleFoot(foot: foot, choices: sample.choices) }
+            }
+        } else {
+            HomeTextTimeline(model: model, restarts: false) { date in
+                sessionCard(homeFrame(date), bottomInset: bottomInset)
+            }
+        }
+    }
+
+    /// It comes and goes in the marks' place, as they do in its (`SceneHomeOverlay.groundMarks`).
+    private func sessionCard(_ frame: HomeFrame, bottomInset: CGFloat) -> some View {
+        ZStack {
+            if frame.layout.showsSessionEntry, let panel = frame.panel {
+                card(bottomInset: bottomInset) {
+                    SceneSessionFoot(
+                        panel: panel, now: frame.readouts.now, noted: noted,
+                        onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) },
+                        onEnd: actions.endFocus
+                    )
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(motion == .still ? nil : NotebookMotion.Answer.words.animation, value: frame.layout.showsSessionEntry)
+    }
+
+    /// A card above the home indicator. Its height is measured (the marks and the text's scroll view keep above it): on the card itself, so
+    /// that nothing is placed by the height of a foot without one.
+    private func card<Content: View>(bottomInset: CGFloat, @ViewBuilder content: () -> Content) -> some View {
+        content()
+            .padding(.bottom, max(bottomInset - 6, 0))
             .openingPart(.sceneStrip, of: openingForParts)
-            // A container of its own, so that its place in VoiceOver's order is the strip's as a whole (outside review A-16).
+            // A container of its own, so that its place in VoiceOver's order is the card's as a whole (outside review A-16).
             .accessibilityElement(children: .contain)
             .accessibilitySortPriority(10)
             .onGeometryChange(for: CGFloat.self) { proxy in
@@ -227,41 +255,7 @@ struct HomeScenePage: View {
             } action: { height in
                 if footHeight != height { footHeight = height }
             }
-    }
-
-    /// Home's two actions, under the running session's row while there is one, or the sample day's own card.
-    @ViewBuilder
-    private var strip: some View {
-        if let sample {
-            HomeTextTimeline(model: model, restarts: false) { scheduled in
-                SceneSampleFoot(sample: sample, layout: homeLayout(fixedTime ?? scheduled), actions: actions)
-            }
-        } else {
-            HomeTextTimeline(model: model, restarts: false) { date in
-                let plan: SceneHomeSketch.Plan = SceneHomePicture.plan(model: model, at: date)
-                let layout: HomeLayout.Layout = homeLayout(date)
-                HomeFooter(layout: layout, actions: actions) {
-                    if layout.showsSessionEntry {
-                        sessionRow(homeFrame(date))
-                    }
-                }
-                // While the entitlement is pending (a few seconds, never in the purchase-free builds) nothing to act on
-                // (`SceneHomeSketch`); the strip keeps its place, so nothing moves when it comes.
-                .opacity(plan.showsStrip ? 1 : 0)
-                .allowsHitTesting(plan.showsStrip)
-                .accessibilityHidden(!plan.showsStrip)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func sessionRow(_ frame: HomeFrame) -> some View {
-        if let panel = frame.panel {
-            SceneSessionRow(
-                panel: panel, now: frame.readouts.now, noted: noted,
-                onRateSegment: { prompt, rating in actions.rateSegment(prompt, rating, panel.progress.interval) }
-            )
-        }
+            .notebookPull(pull, isOn: opensDetails, open: actions.openNotebook)
     }
 
     // MARK: - Touches

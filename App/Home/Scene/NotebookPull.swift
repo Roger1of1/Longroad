@@ -213,7 +213,7 @@ struct NotebookPullPaper: View {
             let corners = UnevenRoundedRectangle(
                 topLeadingRadius: NotebookMetrics.sheetCornerRadius, topTrailingRadius: NotebookMetrics.sheetCornerRadius
             )
-            NotebookPaper(.sheet, pattern: .grid(offset: 0), showsMarginRule: true)
+            NotebookPaper(.sheet, margins: .even)
                 .overlay(alignment: .top) {
                     MarkImage(.grabber)
                         .frame(width: 40, height: 6)

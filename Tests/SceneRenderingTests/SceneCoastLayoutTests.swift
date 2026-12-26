@@ -43,26 +43,28 @@ struct SceneCoastLayoutTests {
         #expect(table.bank.lights["clear"]?.deep.count == 12)
     }
 
-    @Test("on the 402 x 874 pt Home: a unit is 0.874 pt; the path, the dunes and the grass by the walking line, the bay from the screen's top with its lighthouse at 0.84 of the width")
+    /// A unit was 0.874 pt, as the sample draws it, until he grew from 196 to 220 pt (26 December 2026, D-UI-30): the coast is drawn to him.
+    @Test("on the 402 x 874 pt Home: a unit is 0.981 pt; the path, the dunes and the grass by the walking line, the bay from the screen's top with its lighthouse at 0.84 of the width")
     func home() throws {
         let table: SceneCoastTable = try #require(Self.table)
         let layout: PlaceholderLayout = Self.layout(CGSize(width: 402, height: 874), .steady)
         let coast = SceneCoastLayout(table: table, layout: layout, position: 0.5)
+        let unit: CGFloat = 220.0 / 196 * 0.874
         let ground: CGFloat = layout.groundPoint(at: 0.5).y
-        #expect(abs(coast.path.topEdge(at: 0) - (ground - 61 * 0.874)) < 0.01 && abs(coast.path.length - 1380 * 0.874) < 0.01)
-        #expect(abs(coast.dunes.topEdge(at: 0) - (ground - 168 * 0.874)) < 0.01)
-        #expect(abs(coast.bank.topEdge(at: 0) - (ground - 18 * 0.874)) < 0.01)
-        #expect(coast.bay.top == 0 && coast.bay.mirrors && abs(coast.bay.depth - 857 * 0.874) < 0.01)
-        let tower: CGFloat = coast.bay.corner(gone: 0).x + CGFloat(table.bayPlace.tower) * 0.874
+        #expect(abs(coast.path.topEdge(at: 0) - (ground - 61 * unit)) < 0.01 && abs(coast.path.length - 1380 * unit) < 0.01)
+        #expect(abs(coast.dunes.topEdge(at: 0) - (ground - 168 * unit)) < 0.01)
+        #expect(abs(coast.bank.topEdge(at: 0) - (ground - 18 * unit)) < 0.01)
+        #expect(coast.bay.top == 0 && coast.bay.mirrors && abs(coast.bay.depth - 857 * unit) < 0.01)
+        let tower: CGFloat = coast.bay.corner(gone: 0).x + CGFloat(table.bayPlace.tower) * unit
         #expect(abs(tower - 0.84 * 402) < 0.01)
-        // The sea's horizon is a little over half way down, behind his head: he stands 196 pt tall on the ground line.
+        // The sea's horizon is a little under six tenths of the way down, behind his shoulders: he stands 220 pt tall on the ground line.
         let horizon: Double = coast.twilight.horizon
-        #expect(abs(horizon - 0.5504) < 0.001 && horizon * 874 > ground - 196 && horizon * 874 < ground - 90)
+        #expect(abs(horizon - 0.6178) < 0.001 && horizon * 874 > ground - 220 && horizon * 874 < ground - 100)
         // There the night falls to it, as over the painted sky, and the evening's water has the rest of the screen to go over in.
         #expect(coast.twilight.nightTo == horizon && coast.twilight.nightBand == SceneRenderingConstants.Daylight.nightBand)
         #expect(abs(coast.twilight.rose - (horizon + 0.35 * (1 - horizon))) < 1e-9 && coast.twilight.violet == 1)
         let elsewhere = SceneCoastLayout(table: table, layout: layout, position: 0.5, tower: 0.64)
-        #expect(abs(elsewhere.bay.corner(gone: 0).x + CGFloat(table.bayPlace.tower) * 0.874 - 0.64 * 402) < 0.01)
+        #expect(abs(elsewhere.bay.corner(gone: 0).x + CGFloat(table.bayPlace.tower) * unit - 0.64 * 402) < 0.01)
     }
 
     @Test("the lighthouse begins ahead of him and clear of every drawing of him, wherever he stands along the road, on every phone and road; when the day's steps move him on the bay stays; a header puts it where it says")

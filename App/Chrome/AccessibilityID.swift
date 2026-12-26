@@ -174,6 +174,10 @@ enum AccessibilityID {
     enum Notebook {
         static let sheet = "notebook.sheet"
         static let close = "notebook.close"
+        /// Opened from the scene Home (D-UI-30): Settings beside the close button, the day in one sentence, and "Focus timer" at Today's end.
+        static let settings = "notebook.settingsButton"
+        static let headline = "notebook.headline"
+        static let focusTimer = "notebook.focusTimer"
         /// The two tabs; `tab("today")` is "notebook.tab.today".
         static func tab(_ raw: String) -> String { "notebook.tab.\(raw)" }
         /// A reading's card on the Today tab, by its entry's raw value.
@@ -218,6 +222,8 @@ enum AccessibilityID {
     /// 「我的感觉」（2026-10-08）。
     enum CheckIn {
         static let sheet = "checkIn.sheet"
+        /// The scene Home's quick note: a face keeps it (D-UI-30).
+        static let quickNote = "checkIn.quickNote"
         static let close = "checkIn.close"
         static let save = "checkIn.saveButton"
         /// 今天最后一条打卡的那一行（记下后再打开才有）。

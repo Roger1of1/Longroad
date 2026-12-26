@@ -631,6 +631,13 @@ import SwiftUI
 /// middle (`weatherPlaceOverGrass`), and the words end before the grass. One ink and a full sketch are drawn as before but for that. Only the
 /// Internal and Beta builds' widget names a coast or draws the light picture; every other picture, and Release, is as in 3.42.0
 /// (`release-poses` unchanged).
+/// 3.44.0 (26 December 2026, D-UI-30; docs/plans/2026-12-26-picture-alone-and-living-widget.md, section 2): Home is the picture alone, and the
+/// picture takes the room. On the full screen (`SceneLayoutMetrics.FullScreen`) the child stands 220 of 874 pt high (196 before) and the
+/// others by their own measure, the coast to their scale; the road's low end lies at 0.765 of the height (0.75) and at least 99 pt over the
+/// strip's place (112); the sky's piece hangs at 0.32 (0.364), no part of it above a quarter (`skyTopY`), and the lighthouse begins 0.28 of the
+/// width ahead of him (0.25). `SceneNotebookHandle` places what stands on the grass at the foot: the grabber and the quick note's mark on one
+/// line, the line of words over the grabber, and over a card one of the two; `SceneTouchMap` knows the note's place, and a ground that runs
+/// to the screen's lower edge. Framed pictures, the pages' tops, widgets and Release are as in 3.43.0 (`release-poses` unchanged).
 public enum SceneRendering {
-    public static let version = "3.43.0"
+    public static let version = "3.44.0"
 }

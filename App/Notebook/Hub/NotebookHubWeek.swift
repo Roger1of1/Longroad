@@ -38,6 +38,7 @@ struct NotebookHubWeekView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Environment(\.notebookMotion) private var motion
+    @Environment(\.notebookMargins) private var margins
     @ScaledMetric(relativeTo: .caption) private var labelWidth: CGFloat = 76
     /// The day whose head was tapped: its reason stands under the row.
     @State private var chosen: LocalDay?
@@ -85,16 +86,16 @@ struct NotebookHubWeekView: View {
                     Text("home.notebook.week.empty \(NotebookWeek.dayCount)")
                         .notebookText(.body)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.leading, NotebookMetrics.textLeading - NotebookMetrics.pieceInset)
+                        .padding(.leading, margins.textLeading - margins.pieceTrailing)
                 } else {
                     rangeCaption
-                        .padding(.leading, NotebookMetrics.textLeading - NotebookMetrics.pieceInset)
+                        .padding(.leading, margins.textLeading - margins.pieceTrailing)
                     ledger(shown, arrangement: arrangement(shown))
                     if hasUsual {
                         Text("home.notebook.week.legend")
                             .notebookText(.fine)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.leading, NotebookMetrics.textLeading - NotebookMetrics.pieceInset)
+                            .padding(.leading, margins.textLeading - margins.pieceTrailing)
                     }
                 }
             }

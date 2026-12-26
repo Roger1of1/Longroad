@@ -156,36 +156,41 @@ enum SceneLayoutMetrics {
     ///   the one common scale (`FigureBodyFit`);
     /// - the sky's piece is centred at `weatherX` of the width (mirrored once the figure has passed the middle) and `weatherY` of
     ///   the height, its sun `sunWidth` pt wide on the 402-pt screen (`WatercolorSky.sunWidth` weather sizes);
-    /// - nothing of the sky's piece or of the figure rises above `topClearY` of the height: the verdict's block is there.
+    /// - nothing of the figure rises above `topClearY` of the height, and nothing of the sky's piece above `skyTopY`: the words are there,
+    ///   in the states that have any.
     /// `tools/watercolor-art/scene_picture.py` copies them: change both together.
     enum FullScreen {
-        /// The road's low end, as a share of the height: 0.75 since 21 November 2026 (0.707 before; the lead's decision on Roger's
-        /// look at the gaps of 20-21 November: the figure keeps its size, the ground and the figure move down, the sky's piece stays,
-        /// so the words, the piece and the head stand at an even rhythm; `docs/reviews/2026-11-21-ui-plan-scene-home.md`).
-        static let groundY: Double = 0.75
+        /// The road's low end, as a share of the height: 0.765 since 26 December 2026 (D-UI-30), when the card with the two buttons left the
+        /// foot of Home and the person took the room (`childHeight`); 0.75 from 21 November (`docs/reviews/2026-11-21-ui-plan-scene-home.md`),
+        /// 0.707 before.
+        static let groundY: Double = 0.765
         static let roadStartX: Double = 86.0 / 402
         static let roadEndX: Double = 316.0 / 402
-        static let childHeight: Double = 196.0 / 874
-        static let childHeightOfWidth: Double = 196.0 / 402
+        /// The child's drawn height, 1.12 of the 196 pt it was until 26 December 2026; the coast is drawn to its scale (`SceneCoastLayout`).
+        /// `tools/watercolor-art/scene_picture.py` copies these numbers: change both together.
+        static let childHeight: Double = 220.0 / 874
+        static let childHeightOfWidth: Double = 220.0 / 402
         static let weatherX: Double = 0.79
-        static let weatherY: Double = 0.364
+        /// 0.32 since 26 December 2026 (0.364 before): he stands taller, and clears the piece on every phone by more than he did. Not higher:
+        /// on a 375 x 667 pt screen the sun's top is 3 pt under two lines of headline with a line under them.
+        static let weatherY: Double = 0.32
         static let sunWidth: Double = 92
         static let sunWidthOfWidth: Double = 92.0 / 402
         static let topClearY: Double = 0.29
+        static let skyTopY: Double = 0.25
         static let sideMargin: Double = 16
         static let bottomFree: Double = 150
-        /// The room the road's low end keeps over the foot's top (pt; the ground line's own low end, at the picture's edge, up to 31
-        /// pt less on the steepest hill since 25 December 2026, D-UI-26): sized on 21 November 2026 for the ground notes under the
-        /// line (about 50 pt) and the Notebook's handle with its air (62 pt: a 5 pt grabber, 7 pt, a 17 pt caption, 16 pt above
-        /// and below). It binds on a 375 x 667 pt screen (0.715 of the height) and on a 390 x 844 pt one (0.742), not on the
-        /// 402 x 874 pt reference. Kept when the notes left the scene Home (1 December 2026, D-UI-23), so the composition did not
-        /// move. Since 25 December 2026 (D-UI-25) the foot's card may hold a row too, 53 pt of this room (a focus session's while it
-        /// runs, a sample's days to try), and the Notebook's grabber, with its line, stands in the rest (`SceneNotebookHandle.bandTop`).
-        static let groundRoom: Double = 112
+        /// The room the road's low end keeps over the foot's top (pt; the ground line's own low end, at the picture's edge, up to 28 pt less
+        /// on the steepest hill): the road itself (46 pt, `SceneNotebookHandle.roadDepth`) and, on the grass under it, one line of words with
+        /// its air, over the card a sample day or the first screen has there (`footReach`); a focus session's row takes that grass while it
+        /// runs. On an ordinary day no card stands there since 26 December 2026 (D-UI-30), and the picture is the same: nothing in it moves
+        /// when a card comes. It binds on a 375 x 667 pt screen (0.735 of the height) and on a 390 x 844 pt one (0.757), not on the
+        /// 402 x 874 pt reference. 112 until that day, for the card's two buttons and what stood over them.
+        static let groundRoom: Double = 99
         /// The actions strip's nominal reach over the bottom safe-area inset at the default text size (pt): its 64 pt card and the
         /// 14 pt under it (the Mac screenshots of 63f4ba13: the card's top 106 pt over the bottom edge of a 402 x 874 pt screen,
-        /// 78 pt on a 375 x 667 pt one). A fixed metric of the foot, so the picture never waits for the strip's measure; a row
-        /// over the buttons is not in it, because it stands in `groundRoom`.
+        /// 78 pt on a 375 x 667 pt one). A fixed metric of the foot, so the picture never waits for the strip's measure, and is the same with
+        /// a card and without; a row over the buttons is not in it, because it stands in `groundRoom`.
         static let footReach: Double = 78
         /// How far the foot sits into the bottom safe-area inset (pt): `HomeScenePage` pads the strip by the inset less 6.
         static let footInsetOverlap: Double = 6
@@ -203,7 +208,7 @@ enum SceneLayoutMetrics {
         static let headroom: Double = 1.49
         /// Where, as a fraction of the width, the figure passes for the sky's piece to change sides: not the middle (0.5), because the
         /// grown-up's stretch after a focus session reaches 0.61 of the child's height ahead and would touch the piece on the far side
-        /// from there (the app probe's check holds both places clear of it; 0.48 is where the steepest slope's two places both do, to 9 pt).
+        /// from there (the app probe's check holds both places clear of it).
         static let sideChangeX: Double = 0.48
     }
 

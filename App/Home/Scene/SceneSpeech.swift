@@ -1,10 +1,10 @@
 import AppPresentation
 import SwiftUI
 
-/// What stands at the top of the scene Home's picture at one moment, and what a touch on it does (D-UI-25, 25 December 2026): the
-/// day's sentence, a focus session's words, or a sample day's own. One value, decided in one place (`SceneHomeOverlay.speech`) and drawn
-/// by one view (`SceneSpeechView`), so that whoever speaks stands in the same place and the same type, and gives way to the next in the
-/// same way. Nothing explains the headline under it (D-UI-29): what is behind it is on the pages.
+/// What stands at the top of the scene Home's picture when something is asked of the person, and what a touch on it does (D-UI-25; D-UI-30
+/// since 26 December 2026: an ordinary day has no words there): a focus session's words, a setup sentence or a notice, or a sample day's own.
+/// One value, decided in one place (`SceneHomeOverlay.speech`, by `SceneHomeWords`) and drawn by one view (`SceneSpeechView`), so that whoever
+/// speaks stands in the same place and the same type. Nothing explains the headline under it (D-UI-29).
 struct SceneSpeech {
 
     /// Who speaks.

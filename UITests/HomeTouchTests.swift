@@ -8,6 +8,7 @@ import XCTest
 ///   picture's actions for the same pages), so the tests touch the middle of DEBUG's marks of their places (`-DVSceneMarks YES`). The marks
 ///   take no touch themselves, and a part's is there once a touch on it opens its page.
 /// - VoiceOver's actions cannot be performed from here: `SceneTouchTests` holds their names, and the round on the phone tries them.
+/// - Home itself says nothing on these days (D-UI-30, 26 December 2026): its page is known by the quick note's mark, and stays wordless.
 /// - Words that keep off the figure: `HomeTests.testSceneWordsNeverCoverTheFigure`. The sample day's touches: `SampleDayTests`.
 final class HomeTouchTests: XCTestCase {
 
@@ -35,35 +36,19 @@ final class HomeTouchTests: XCTestCase {
         }
     }
 
-    /// Each part opens its page at the first touch, and closing the page leads back to the same sentence. What explains nothing opens
-    /// nothing: the sky beside its piece, and the sentence itself.
+    /// Each part opens its page at the first touch, and closing the page leads back to the picture as it was, without a word. What explains
+    /// nothing opens nothing: the sky beside its piece.
     @MainActor
     func testATouchOnThePictureOpensItsPage() {
         continueAfterFailure = false
         let app = Self.open(.homeOldTimer)
-        let words: String = Self.sentence(in: app).label
         for part in Part.allCases {
             Self.place(of: part, in: app).tap()
             Self.expectPage(of: part, in: app)
-            XCTAssertEqual(Self.sentence(in: app).label, words, "Home says what it said before \(part)'s page")
+            XCTAssertFalse(AppLaunch.element(AccessibilityID.Scene.chromeLine, in: app).exists, "Home says nothing after \(part)'s page")
         }
         Self.emptySky(in: app).tap()
         Self.expectNoPage(in: app, "the sky beside its piece")
-        Self.sentence(in: app).tap()
-        Self.expectNoPage(in: app, "the day's sentence")
-    }
-
-    /// A day that asks for nothing, as somebody new has it for six weeks: the person tells of it at the top, and his page is a touch on
-    /// him away, not on the words.
-    @MainActor
-    func testADayWithoutASentenceIsToldByThePerson() {
-        continueAfterFailure = false
-        let app = Self.open(.homeNoAdvice)
-        XCTAssertFalse(Self.sentence(in: app).label.isEmpty, "Home is not without a word")
-        Self.sentence(in: app).tap()
-        Self.expectNoPage(in: app, "the person's sentence")
-        Self.place(of: .you, in: app).tap()
-        Self.expectPage(of: .you, in: app)
     }
 
     /// The road is a tap only: a finger that goes on belongs to the page, as everywhere else on the picture (`NotebookPull`).
@@ -85,10 +70,10 @@ final class HomeTouchTests: XCTestCase {
         Self.expectNoPage(in: app, "a finger that slides along the road")
     }
 
-    /// "Tap the road, the sky or the person" stands under the grabber and over the foot card. A finger on its words means the road they lie
-    /// on; and once the picture has been touched the line has done its work.
+    /// "Tap the road, the sky or the person" stands on the grass over the grabber: it speaks of the picture. A finger on its words means the
+    /// road they lie on; and once the picture has been touched the line has done its work.
     @MainActor
-    func testTheLineUnderTheGrabberStandsUntilTheFirstTouch() {
+    func testTheLineOverTheGrabberStandsUntilTheFirstTouch() {
         continueAfterFailure = false
         let app = Self.open(.homeCalibrated, arguments: LaunchScenario.touchHintArguments)
         let line = AppLaunch.element(AccessibilityID.Scene.touchCaption, in: app)
@@ -96,27 +81,27 @@ final class HomeTouchTests: XCTestCase {
         XCTAssertFalse(line.label.isEmpty, "in words")
         AppLaunch.settle()
         let grabber: CGRect = AppLaunch.element(AccessibilityID.Scene.handleMark, in: app).frame
-        let foot: CGRect = AppLaunch.element(AccessibilityID.Scene.bottomLinks, in: app).frame
-        XCTAssertGreaterThanOrEqual(line.frame.minY, grabber.maxY - 1, "under the grabber's target")
-        XCTAssertLessThanOrEqual(line.frame.maxY, foot.minY - Self.air, "over the foot card")
+        XCTAssertLessThanOrEqual(line.frame.maxY, grabber.minY + 1, "over the grabber's target")
+        XCTAssertEqual(line.frame.midX, grabber.midX, accuracy: 1, "in the middle with it")
 
         Self.point(line.frame.midX, line.frame.midY, in: app).tap()
         Self.expectPage(of: .hill, in: app)
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: line), "gone with the first touch")
     }
 
-    /// At the largest text size the words over the picture scroll, in a view of their own over the sky. The person and the road under it
-    /// are touched as ever.
+    /// At the largest text size the words over the picture, here a focus session's, scroll in a view of their own over the sky. The person and
+    /// the road under it are touched as ever.
     @MainActor
     func testTheRoadAndThePersonAtTheLargestTextSize() {
         continueAfterFailure = false
         let app = Self.open(
-            .homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility5, arguments: LaunchScenario.smallestPhoneLayout
+            .homeCalibrated, contentSize: LaunchScenario.ContentSize.accessibility5, screen: "firstFocus",
+            arguments: LaunchScenario.smallestPhoneLayout
         )
         XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.textScroll, in: app).waitForExistence(timeout: AppLaunch.timeout), "the words scroll")
         for part in [Part.you, .hill] {
             Self.place(of: part, in: app).tap()
-            Self.expectPage(of: part, in: app)
+            Self.expectPage(of: part, in: app, over: AccessibilityID.Focus.headline)
         }
     }
 
@@ -128,11 +113,10 @@ final class HomeTouchTests: XCTestCase {
         for (name, part) in [("person", Part.you), ("recovery", .hill), ("energy", .sky)] {
             let app = Self.open(.homeCalibrated, arguments: LaunchScenario.linkArguments("longroad://scene?answer=" + name))
             Self.expectPage(of: part, in: app)
-            XCTAssertTrue(Self.sentence(in: app).exists, "Home under it")
             app.terminate()
         }
         let plain = Self.open(.homeCalibrated, arguments: LaunchScenario.linkArguments("longroad://scene"))
-        Self.expectNoPage(in: plain, "a line that is Home's own sentence")
+        Self.expectNoPage(in: plain, "a line that is about nothing on the picture")
     }
 
     // MARK: - Reaching and checking
@@ -140,27 +124,19 @@ final class HomeTouchTests: XCTestCase {
     /// A pull that opens Details (past 96 pt, `NotebookMotion.Pull.openDistance`), and a slide along the road.
     private static let pull: CGFloat = 200
     private static let slide: CGFloat = 60
-    /// The line's least air over the foot card (`SceneNotebookHandle.air`, 15 pt), less a point for the frames' rounding.
-    private static let air: CGFloat = 14
     /// How long nothing may come up before a touch counts as one that opens nothing.
     private static let quiet: TimeInterval = 2
 
     /// The scene Home on a settled day, its places marked; the marks of its parts are there once its readings are read.
     @MainActor
     private static func open(
-        _ scenario: LaunchScenario.Scenario, contentSize: String? = nil, arguments: [String] = []
+        _ scenario: LaunchScenario.Scenario, contentSize: String? = nil, screen: String? = nil, arguments: [String] = []
     ) -> XCUIApplication {
-        var home: LaunchScenario = LaunchScenario(scenario, contentSize: contentSize).sceneHome()
+        var home: LaunchScenario = LaunchScenario(scenario, contentSize: contentSize, screen: screen).sceneHome()
         home.extraArguments += LaunchScenario.sceneMarksArguments + arguments
         let app = AppLaunch.launch(home)
-        XCTAssertTrue(sentence(in: app).waitForExistence(timeout: AppLaunch.timeout), "the day's sentence")
+        XCTAssertTrue(AppLaunch.element(AccessibilityID.Scene.canvas, in: app).waitForExistence(timeout: AppLaunch.timeout), "the picture")
         return app
-    }
-
-    /// The sentence at the top of the picture.
-    @MainActor
-    private static func sentence(in app: XCUIApplication) -> XCUIElement {
-        AppLaunch.element(LaunchScenario.sceneSettledAnchor, in: app)
     }
 
     /// The middle of a part of the picture, on the screen.
@@ -184,15 +160,17 @@ final class HomeTouchTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: x, dy: y))
     }
 
-    /// The part's own page opens, and its close key folds it.
+    /// The part's own page opens, and its close key folds it. `home`: what Home is known by behind it.
     @MainActor
-    private static func expectPage(of part: Part, in app: XCUIApplication, line: UInt = #line) {
+    private static func expectPage(
+        of part: Part, in app: XCUIApplication, over home: String = LaunchScenario.sceneSettledAnchor, line: UInt = #line
+    ) {
         let sheet = AppLaunch.element(AccessibilityID.Detail.sheet, in: app)
         XCTAssertTrue(sheet.waitForExistence(timeout: AppLaunch.timeout), "a page opens for \(part)", line: line)
         XCTAssertTrue(AppLaunch.element(part.page, in: app).waitForExistence(timeout: AppLaunch.timeout), "\(part)'s own page", line: line)
         AppLaunch.element(AccessibilityID.Detail.close, in: app).tap()
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: sheet), "its close key folds it", line: line)
-        XCTAssertTrue(sentence(in: app).waitForExistence(timeout: AppLaunch.timeout), "back on Home", line: line)
+        XCTAssertTrue(AppLaunch.element(home, in: app).waitForExistence(timeout: AppLaunch.timeout), "back on Home", line: line)
     }
 
     /// Neither a page nor Details comes up.

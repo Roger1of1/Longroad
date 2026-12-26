@@ -4,12 +4,12 @@ import SwiftUI
 
 /// The sheet of a page behind a tap on Home's picture that opens on the picture itself (docs/plans/2026-12-25-coast-and-pages.md, 4.1): Home's
 /// scene close up over the sheet's whole width, its name at the top left and the close button at the top right, on the sky, and the page
-/// under it, where the picture's foot runs out into the paper. Body age, and Energy without a forecast, have no picture and keep the notebook's
-/// own header (`DetailSheetFrame`).
+/// under it, where the picture's foot runs out into the paper. Body age, and Energy without a forecast, have no picture: their name stands on
+/// paper (`DetailSheetFrame`).
 ///
-/// - The name and the button stay while the page is scrolled; once the picture is on its way out under them they stand on the sheet's
-///   paper. Never over the person: a sample day's stamp keeps to the button's end of the line, because next to the name it would lie over
-///   his head on the road pages.
+/// - The name and the button (`SheetTopRow`) stay while the page is scrolled; once the picture is on its way out under them they stand on the
+///   sheet's paper. Never over the person: a sample day's stamp keeps to the button's end of the line, because next to the name it would lie
+///   over his head on the road pages.
 /// - Above the text size xLarge the words would reach him, so the row stands on the paper over the picture (`rowStandsOnPicture`). One set
 ///   of views either way (`AnyLayout`).
 /// - The words take the ink of the moment the picture is lit at, as Home's do (`SceneInk`; `check_scene_ink.py` over the painted sky,
@@ -25,6 +25,7 @@ struct PageFrame<Picture: View, Content: View>: View {
     @State private var isScrolled = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.notebookMotion) private var motion
+    @Environment(\.notebookMargins) private var margins
 
     init(
         entry: HomeLayout.Entry, daylight: SceneDaylight?, close: NotebookCloseAction, @ViewBuilder picture: () -> Picture,
@@ -65,7 +66,7 @@ struct PageFrame<Picture: View, Content: View>: View {
         .modifier(DebugSheetLayoutWidth())
         #endif
         .presentationBackground {
-            NotebookPaper(.sheet)
+            NotebookPaper(.sheet, margins: margins)
                 #if DEBUG
                 .modifier(DebugSheetLayoutWidth(isPaper: true))
                 #endif
@@ -93,8 +94,8 @@ struct PageFrame<Picture: View, Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, NotebookMetrics.textLeading)
-        .padding(.trailing, NotebookMetrics.sheetTextTrailing)
+        .padding(.leading, margins.textLeading)
+        .padding(.trailing, margins.textTrailing)
         .padding(.bottom, 72)
         // The paper rises as the sheet arrives, and what is written on it waits for it (`Paper.sheetRise`, `Paper.sheetLead`).
         .sheetPaper()
@@ -119,84 +120,28 @@ private struct PageTopFade: View {
 /// The sheet's paper behind the row that names the page, once the page is scrolled: laid over what goes away under it with a printed rule
 /// at its foot. It starts where the sheet does, so its grid is the sheet's own.
 private struct PageTopPaper: View {
+    @Environment(\.notebookMargins) private var margins
+
     var body: some View {
-        NotebookPaper(.sheet)
+        NotebookPaper(.sheet, margins: margins)
             .overlay(alignment: .bottom) { DetailRuleLine() }
     }
 }
 
-/// The page's name, a sample day's stamp and the close button.
+/// The page's name and its close button, in the ink of what they stand on.
 private struct PageTopRow: View {
     let entry: HomeLayout.Entry
     /// The light of the picture the row stands on; nil: it stands on paper.
     let daylight: SceneDaylight?
     let close: NotebookCloseAction
 
-    @Environment(\.sampleMark) private var sampleMark
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @ScaledMetric(relativeTo: .body) private var closeSize: CGFloat = NotebookMetrics.smallIcon
-
-    private var words: SceneInk.Words? {
-        daylight.map { light in
-            SceneInk(daylight: light, contrast: contrast, reduceTransparency: reduceTransparency, on: PageTop.lies).words(in: .skyTop)
-        }
-    }
 
     var body: some View {
-        let words: SceneInk.Words? = self.words
-        let ink: Color = words?.primary ?? NotebookColor.ink.color
-        HStack(alignment: .center, spacing: 4) {
-            LabelStampLayout(alignment: .center, gap: 12, placement: .lineEnd) {
-                Text(ReadoutText.pageName(entry))
-                    .notebookText(.homeToggle, ink: ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .modifier(PageTopVeil(words: words))
-                if let sampleMark {
-                    stamp(sampleMark, ink: ink)
-                        .modifier(PageTopVeil(words: words))
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: close.action) {
-                MarkImage(.close)
-                    .frame(width: closeSize, height: closeSize)
-            }
-            .buttonStyle(SceneIconButtonStyle(ink: ink))
-            .modifier(PageTopVeil(words: words))
-            .accessibilityLabel(close.spokenLabel ?? Text("common.close"))
-            .accessibilityIdentifier(close.identifier)
+        let words: SceneInk.Words? = daylight.map { light in
+            SceneInk(daylight: light, contrast: contrast, reduceTransparency: reduceTransparency, on: PageTop.lies).words(in: .skyTop)
         }
-        .padding(.leading, 22)
-        .padding(.trailing, 8)
-        .padding(.top, 12)
-        .frame(minHeight: 12 + NotebookMetrics.minimumHitTarget)
-    }
-
-    /// "Sample day", outlined as it is on the sample day's own Home, so that it does not read as a part of the name.
-    private func stamp(_ mark: SampleMark, ink: Color) -> some View {
-        Text(mark.key)
-            .notebookText(.sectionCaption, ink: ink)
-            .textCase(.lowercase)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .overlay {
-                RoundedRectangle(cornerRadius: 4).strokeBorder(ink, lineWidth: NotebookMetrics.hairline)
-            }
-    }
-}
-
-/// The veil behind words on the picture, while the sky is neither light enough for the ink nor dark enough for chalk; nothing on paper.
-private struct PageTopVeil: ViewModifier {
-    let words: SceneInk.Words?
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if let words {
-            content.sceneVeil(words)
-        } else {
-            content
-        }
+        SheetTopRow(name: Text(ReadoutText.pageName(entry)), words: words, close: close)
     }
 }

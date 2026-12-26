@@ -5,7 +5,8 @@ import Testing
 /// What the scene Home's sample day shows in each place and mode (`SampleHomePlan`, D-UI-25 and D-UI-29;
 /// `docs/plans/2026-12-24-clear-first-minute.md`, 3.1, 3.2 and 3.9, and `docs/plans/2026-12-25-coast-and-pages.md`, 8.2). Until later on
 /// 25 December 2026 the first screen and Home offered the three days too, with "Try another day", and this suite pinned how they came and
-/// went. Runs on Linux too.
+/// went; until the day after, Home's two buttons stood in a card while their own day was on its way, and Settings in the header (D-UI-30).
+/// Runs on Linux too.
 @Suite("The sample day's page: opening, looking, waiting, trying")
 struct SampleHomePlanTests {
 
@@ -22,22 +23,22 @@ struct SampleHomePlanTests {
     @Test("The first screen: what the app is, two buttons, nothing in the header, and no day to choose")
     func opening() {
         #expect(SampleHomePlan.make(place: .firstLaunch) == SampleHomePlan(
-            headline: .opening, marked: nil, buttons: .start, showsDetails: false, showsSettings: false
+            headline: .opening, marked: nil, buttons: .start, showsDetails: false
         ))
     }
 
-    @Test("Look around: Home with the day's own sentence, Details and Settings, and \"Use my data\" alone; no status, for nothing is on its way")
+    @Test("Look around: Home with the day's own sentence, Details, and \"Use my data\" alone; no status, for nothing is on its way")
     func looking() {
         #expect(SampleHomePlan.make(place: .home) == SampleHomePlan(
-            headline: .sentence, marked: nil, buttons: .useMyData, showsDetails: true, showsSettings: true
+            headline: .sentence, marked: nil, buttons: .useMyData, showsDetails: true
         ))
     }
 
-    @Test("Waiting: where their own day is stands as the headline, over Home's own two buttons")
+    @Test("Waiting: where their own day is stands as the headline, and no card at the foot: Home's own marks stand there")
     func waiting() {
         for status in Self.statuses {
             #expect(SampleHomePlan.make(place: .home, status: status) == SampleHomePlan(
-                headline: .status(status), marked: nil, buttons: .home, showsDetails: true, showsSettings: true
+                headline: .status(status), marked: nil, buttons: nil, showsDetails: true
             ), "\(status)")
         }
     }
@@ -45,11 +46,11 @@ struct SampleHomePlanTests {
     @Test("How it works, from Settings: three days to try over Close alone, the drawn one marked; each one taken says what it means")
     func fromSettings() {
         #expect(SampleHomePlan.make(place: .settings) == SampleHomePlan(
-            headline: .opening, marked: .rested, buttons: .close, showsDetails: false, showsSettings: false
+            headline: .opening, marked: .rested, buttons: .close, showsDetails: false
         ))
         for day in SampleDay.allCases {
             #expect(SampleHomePlan.make(place: .settings, taken: day) == SampleHomePlan(
-                headline: .meaning(day), marked: day, buttons: .close, showsDetails: false, showsSettings: false
+                headline: .meaning(day), marked: day, buttons: .close, showsDetails: false
             ), "\(day)")
         }
     }

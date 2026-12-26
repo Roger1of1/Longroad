@@ -11,8 +11,6 @@ struct WidgetOfferCard: View {
     @State private var isOpen = false
     @Environment(\.notebookMotion) private var motion
     @ScaledMetric(relativeTo: .body) private var markSize: CGFloat = NotebookMetrics.marginIcon
-    /// The column the steps' numbers stand in: the mark's, so that the steps' words start under the headline's.
-    private static let gap: CGFloat = 10
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -27,7 +25,7 @@ struct WidgetOfferCard: View {
                     .transition(.opacity)
             }
         }
-        .padding(.leading, NotebookMetrics.pieceTextInset)
+        .padding(.leading, NotebookHubMark.cardInsets.leading)
         .padding(.trailing, 6)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -40,9 +38,11 @@ struct WidgetOfferCard: View {
         Button {
             withAnimation(motion.movement(.easeOut(duration: 0.2))) { isOpen.toggle() }
         } label: {
-            HStack(alignment: .center, spacing: Self.gap) {
+            // Its mark in the middle under the cards' tiles, and its words under theirs, the steps' too.
+            HStack(alignment: .center, spacing: NotebookHubMark.gap) {
                 MarkImage(.phone)
                     .frame(width: markSize, height: markSize)
+                    .frame(minWidth: NotebookHubMark.side)
                     .foregroundStyle(NotebookColor.ink.color)
                 Text("home.notebook.widget.title")
                     .notebookText(.entrySentence, color: .pen)
@@ -59,10 +59,10 @@ struct WidgetOfferCard: View {
     private var steps: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(Self.stepKeys.enumerated()), id: \.offset) { index, key in
-                HStack(alignment: .firstTextBaseline, spacing: Self.gap) {
+                HStack(alignment: .firstTextBaseline, spacing: NotebookHubMark.gap) {
                     Text(index + 1, format: .number)
                         .notebookText(.stamp)
-                        .frame(width: markSize)
+                        .frame(minWidth: NotebookHubMark.side)
                     Text(key)
                         .notebookText(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

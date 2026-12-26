@@ -7,7 +7,9 @@ import Foundation
 /// and while the figure is scrolled out of sight.
 ///
 /// Home's sheets come one at a time (SwiftUI shows one):
-/// - Settings, the check-in, the detail pages and the paywall open at full height and hide the whole picture.
+/// - Settings, the full check-in, the detail pages and the paywall open at full height and hide the whole picture.
+/// - The scene Home's quick note (`QuickNoteSheet`, 26 December 2026) is as high as its content, a third of the screen: the person stands in
+///   sight over it, and walks on. At the largest text sizes it may reach him; it is up for one touch.
 /// - The session-end sheet opens at 72 % of the full height (`SessionEndSheet`). On a 402 × 874 pt iPhone its top edge is about
 ///   300 pt down (the Mac round's `sessionEnd` screenshot), where the picture runs from about 110 to 540 pt: the header and the
 ///   top third of the picture stay in sight. The top of the figure's head stands between about 210 and 295 pt, by the slope and
@@ -28,9 +30,12 @@ public enum HomeSheetCover: Sendable, Equatable {
     }
 
     /// The cover now. `otherSheetPresented`: a sheet other than the session-end one is up or on its way (the screen's own state, as
-    /// it keeps `SceneScreenModel.otherSheetPresented`); `endSheetPresented` and `endSheetAtFullHeight`: the session-end sheet
-    /// (`SceneScreenModel.endSheet`) and whether it stands at full height.
-    public static func resolve(otherSheetPresented: Bool, endSheetPresented: Bool, endSheetAtFullHeight: Bool) -> HomeSheetCover {
+    /// it keeps `SceneScreenModel.otherSheetPresented`); `quickNotePresented`: that sheet is the quick note; `endSheetPresented` and
+    /// `endSheetAtFullHeight`: the session-end sheet (`SceneScreenModel.endSheet`) and whether it stands at full height.
+    public static func resolve(
+        otherSheetPresented: Bool, quickNotePresented: Bool = false, endSheetPresented: Bool, endSheetAtFullHeight: Bool
+    ) -> HomeSheetCover {
+        if quickNotePresented { return .partial }
         if otherSheetPresented { return .full }
         guard endSheetPresented else { return .none }
         return endSheetAtFullHeight ? .full : .partial

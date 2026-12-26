@@ -155,6 +155,8 @@ let package = Package(
         // `Shared/Localizable.xcstrings`. And `Pages/`, what the pages behind a second touch say first (26 December 2026).
         // The first launch (the same day, D-UI-25): the sample day's page (`SampleHomePlan`), what it says about the person's own day
         // (`SampleStatus`), and when it stands on Home (`SceneHomePageKind`).
+        // Home's picture alone (26 December 2026, D-UI-30): which states still speak on it (`SceneHomeWords`), how much of it a sheet
+        // leaves in sight (`HomeSheetCover`), and the quick note's one touch (`CheckInModel`, with its port and the tests' fake of it).
         .target(
             name: "AppPresentation",
             dependencies: ["AppCore", "Ingestion", "FocusSession", "Insights", "SceneEngine", "AgeEngine", "ActionEngine", "VitalsCore"],
@@ -166,7 +168,8 @@ let package = Package(
                 "Example/SampleDay.swift", "Example/SampleHomePlan.swift", "Example/SampleStatus.swift", "Example/SceneHomePageKind.swift",
                 "Scene/SceneHomeSketch.swift", "Scene/SceneChromeState.swift", "Scene/FirstRunStatus.swift", "Scene/SetupPrompt.swift",
                 "Scene/SceneNotice.swift", "Scene/SceneInkTable.swift", "Scene/CatalogLine.swift", "Scene/HeadlineBreak.swift",
-                "Scene/SceneAnswer.swift", "Scene/SceneDayAdvice.swift",
+                "Scene/SceneAnswer.swift", "Scene/SceneDayAdvice.swift", "Scene/SceneHomeWords.swift", "Scene/HomeSheetCover.swift",
+                "CheckIn/CheckInModel.swift", "Ports/CheckInPort.swift",
                 "Scene/SceneSessionWords.swift", "Scene/SceneTouch.swift", "Scene/SceneTouchHint.swift", "Paywall/LockReason.swift",
                 "Root/OpenedLinks.swift",
             ]
@@ -178,7 +181,10 @@ let package = Package(
                 "VitalsCore", "TestSupport",
             ],
             exclude: ["Readouts/FigureAgeReadoutTests.swift", "Readouts/NotebookWeekTests.swift"],
-            sources: ["Motion", "Readouts", "Pages", "Onboarding", "Scene", "NextWalkTests.swift", "OpenedLinksTests.swift", "SessionEndFactsTests.swift"]
+            sources: [
+                "Motion", "Readouts", "Pages", "Onboarding", "Scene", "NextWalkTests.swift", "OpenedLinksTests.swift",
+                "SessionEndFactsTests.swift", "HomeSheetCoverTests.swift", "CheckInModelTests.swift", "Fakes/FakeCheckInPort.swift",
+            ]
         ),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),

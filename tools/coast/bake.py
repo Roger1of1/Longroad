@@ -16,7 +16,7 @@ come from). From them this tool writes `App/Coast/`:
 - `pale`, for what the app does not know (no energy reading: the bay; no recovery reading: the path, the dunes and the grass): a
   thin wash of the same art on the page's paper, by day and by night.
 - one small still picture for the Recovery page (`scale`), by day and by night: the road from a good recovery to a very low one,
-  steeper and steeper to the right, and where today's person stands on it.
+  steeper and steeper to the right, and where today's person stands on it, with the bay's far shore and its water pale behind it.
 
 `coast.json` carries what the app draws by: each layer's length and depth, where its top edge lies over the walking line, its speed
 against the road's and its share of the road's lean, all in units (`unit` points to one where the child stands `child` points
@@ -119,7 +119,8 @@ PALE_NIGHT = 0.5
 # The Recovery page's scale: one road from a good recovery on the left to a very low one on the right, steeper and steeper. In
 # points: its size, the ground line's height at five places, straight between them and then smoothed over `SCALE_SMOOTH`, and
 # where each tier's person stands on it (the tiers' names in the app, `SceneTheme`'s ground). Its strips are as large as where the
-# child stands `SCALE_CHILD` tall, `SCALE_TRIP` units along the road; three pixels to a point.
+# child stands `SCALE_CHILD` tall, `SCALE_TRIP` units along the road; three pixels to a point. Behind it `SCALE_SHORE` of the bay lies on
+# the air: the window `SCALE_BAY` on it (its left end, its top and its depth in units), whose right end is short of the lighthouse.
 SCALE_SIZE = (298, 104)
 SCALE_FINE = 3
 SCALE_CHILD = 22
@@ -128,6 +129,8 @@ SCALE_ROAD = ((0, 62), (74, 76), (149, 76), (223, 58), (298, 18))
 SCALE_SMOOTH = 21
 SCALE_STANDS = {"go": 37.25, "steady": 111.75, "care": 186.25, "recover": 260.75}
 SCALE_AIR = {"day": ("#e6edf3", "#f6f2e6"), "night": ("#2b3042", "#3b3a3e")}
+SCALE_BAY = (330, 353, 420)
+SCALE_SHORE = 0.8
 
 # The moving Home Screen widget's own set (docs/handoffs/coast-widget.md), for the picture without a word in which he lives
 # (`SceneComposition.living`, 26 December 2026). On the largest widget, 170 points high, the child stands `WIDGET_CHILD` points tall;
@@ -326,11 +329,21 @@ def bent(strip: Image.Image, layer: dict, deep: list[str]) -> np.ndarray:
     return out
 
 
+def scale_box(size: tuple[int, int]) -> tuple[float, float, float, float]:
+    """The scale's window on a bay of `size` pixels."""
+    left, top, deep = SCALE_BAY
+    fine, down = size[0] / LAYERS["bay"]["length"], size[1] / LAYERS["bay"]["depth"]
+    return left * fine, top * down, (left + deep * SCALE_SIZE[0] / SCALE_SIZE[1]) * fine, (top + deep) * down
+
+
 def scale(light: str, strips: dict[str, tuple[Image.Image, list[str]]]) -> Image.Image:
-    """The Recovery page's scale: plain air, the path and the grass in front of it."""
+    """The Recovery page's scale: air with the bay's far shore pale on it, the path and the grass in front."""
     wide, tall = (n * SCALE_FINE for n in SCALE_SIZE)
     top, low = (colour(c) for c in SCALE_AIR[light])
-    picked = np.broadcast_to(top + (low - top) * ((np.arange(tall) + 0.5) / tall)[:, None, None], (tall, wide, 3))
+    air = top + (low - top) * ((np.arange(tall) + 0.5) / tall)[:, None, None]
+    bay = strips["bay"][0]
+    shore = np.asarray(bay.resize((wide, tall), Image.LANCZOS, box=scale_box(bay.size)), dtype=float) / 255
+    picked = pale(shore, air, SCALE_SHORE)
     for name in ("path", "bank"):
         over = bent(strips[name][0], LAYERS[name], strips[name][1])
         picked = over[..., :3] + picked * (1 - over[..., 3:])
@@ -488,7 +501,7 @@ def everything() -> tuple[dict, dict[str, Image.Image]]:
             entry["lights"][light] = {"file": file, "size": list(pictures[file].size)}
             if "deep" in layer:
                 entry["lights"][light]["deep"] = deep_colours(pixels)
-            if name in ("path", "bank") and light in ("clear", "night"):
+            if name in ("bay", "path", "bank") and light in ("clear", "night", "clear-night"):
                 shown["day" if light == "clear" else "night"][name] = pictures[file], entry["lights"][light].get("deep", [])
         table["layers"][name] = entry
     table["scale"] = {"size": list(SCALE_SIZE), "lights": {}, "stand": {
@@ -497,7 +510,8 @@ def everything() -> tuple[dict, dict[str, Image.Image]]:
     for light, strips in shown.items():
         file = f"coast-scale{'' if light == 'day' else '-night'}.webp"
         pictures[file] = scale(light, strips)
-        table["scale"]["lights"][light] = {"file": file, "size": list(pictures[file].size), "air": SCALE_AIR[light][0]}
+        air = hexed(np.asarray(pictures[file], dtype=float)[0].mean(axis=0) / 255)
+        table["scale"]["lights"][light] = {"file": file, "size": list(pictures[file].size), "air": air}
     return table, pictures
 
 

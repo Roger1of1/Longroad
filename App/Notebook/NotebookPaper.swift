@@ -42,15 +42,19 @@ struct NotebookPaper: View {
     let pattern: NotebookPaperPattern
     let showsMarginRule: Bool
     let showsGrain: Bool
+    /// How the sheet's words stand on it (`NotebookMargins`): with even margins it has no rule, and half the grid. Given and not read from
+    /// the environment: a sheet's paper is its `presentationBackground`.
+    let margins: NotebookMargins
 
     init(
         _ surface: NotebookSurface, pattern: NotebookPaperPattern = .grid(offset: 0), showsMarginRule: Bool = true,
-        showsGrain: Bool = true
+        showsGrain: Bool = true, margins: NotebookMargins = .column
     ) {
         self.surface = surface
         self.pattern = pattern
         self.showsMarginRule = showsMarginRule
         self.showsGrain = showsGrain
+        self.margins = margins
     }
 
     var body: some View {
@@ -62,7 +66,7 @@ struct NotebookPaper: View {
                     .opacity(NotebookPaperGrain.opacity)
             }
             printedPattern
-            if showsMarginRule {
+            if showsMarginRule, margins == .column {
                 MarginRule()
                     .fill(surface.marginColor)
             }
@@ -75,7 +79,7 @@ struct NotebookPaper: View {
         switch pattern {
         case .grid(let offset):
             GridLines(spacing: NotebookMetrics.gridSpacing, offset: offset)
-                .fill(NotebookColor.grid.color)
+                .fill(NotebookColor.grid.color.opacity(margins.gridStrength))
         case .ruled(let firstLine):
             RuledLines(spacing: NotebookMetrics.ruledSpacing, firstLine: firstLine)
                 .fill(NotebookColor.cardRule.color)

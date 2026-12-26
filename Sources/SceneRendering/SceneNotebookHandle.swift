@@ -1,85 +1,82 @@
 import Foundation
 
-/// What stands on the ground of the scene Home, between the road and the foot's card (21 November 2026; the lead's decision on Roger's
-/// look at the gaps of 20-21 November, `docs/reviews/2026-11-21-ui-plan-scene-home.md`; the design source is
-/// `docs/specs/ui-mocks/product-v3`, `comp=b`): a short grabber in the ground's own ink, which shows the swipe up that opens the Notebook,
-/// where every number lives; and, until the picture has been touched once, one quiet line under it that says it can be ("Tap the road,
-/// the sky or the person"). Centred in the band between the two, with equal air above and below.
+/// What stands on the grass at the foot of the scene Home, under the road (D-UI-30, 26 December 2026;
+/// `docs/plans/2026-12-26-picture-alone-and-living-widget.md`, section 2). On an ordinary day no card stands there, and these are all there is,
+/// on one line in the ground's own ink: in the middle a short **grabber**, which shows the swipe up that opens the Notebook ("Details"); at the
+/// right a small notebook, the **quick note** ("How do you feel?"); and, until the picture has been touched once, one quiet **line** over the
+/// grabber that says it can be ("Tap the road, the sky or the person"). Over the grabber and not under it, because it speaks of the picture.
 ///
-/// The line under the grabber was "Swipe up for the Notebook" for the first three openings until 25 December 2026, when it went for the
-/// key row (D-UI-25), and came back later that day with other words, when the row went (D-UI-29: Home stays as clear as it was;
-/// `docs/plans/2026-12-25-coast-and-pages.md`, section 8). On the first screen of a fresh install there is nothing to pull up yet: the
-/// line stands there alone, in the grabber's place.
+/// Where a **card** stands (the sample day's buttons, a focus session's row) there is room for one thing between the road and the card, and the
+/// line comes first; once it has done its work the grabber stands in its place. The note's mark is not there: over the sample day the card
+/// is what there is to do, and a session is left alone.
 ///
-/// Where they go, and what gives way first, is this pure rule (Foundation only, tested on Linux); the host measures the foot and the
-/// line, which is allowed here: they are laid over the picture, and the picture never waits for them.
-/// - **the grabber and the line** where the band holds both with `air` above and below, the line fits between the side margins, and all
-///   of it lies on the ground beside the road (`roadDepth`);
-/// - **the grabber alone**, with `gripAir` above and below, where the line does not fit (a large text size, a focus session's taller
-///   foot) or is not asked for;
-/// - **nothing** where not even that fits (at the largest text sizes the card comes up over the ground): the header's button and the
-///   swipe remain.
+/// Everything here lies on the grass, clear of the road (`roadDepth`) and of the person, at any text size and on every screen; what has no
+/// room there is left out, and the header's button and the swipe remain. A pure rule (Foundation only, tested on Linux); the host measures
+/// the card and the line, which is allowed here: they are laid over the picture, and the picture never waits for them.
+///
+/// The grabber came on 21 November 2026 (`docs/reviews/2026-11-21-ui-plan-scene-home.md`), centred between the road and the card with the two
+/// buttons, with a line under it: "Swipe up for the Notebook", and since 25 December the one about the picture (D-UI-29).
 public enum SceneNotebookHandle {
 
     /// The grabber: 36 x 5 pt, fully rounded.
     public static let gripSize = CGSize(width: 36, height: 5)
-    /// From the grabber to the line under it.
-    public static let gripToCaption: CGFloat = 7
-    /// The least air above and below the grabber with its line, and the line alone.
+    /// The least air above and below the line where a card stands under it.
     public static let air: CGFloat = 15
-    /// The least air above and below the grabber alone.
+    /// The least air above and below the grabber where a card stands under it.
     public static let gripAir: CGFloat = 12
     /// The line keeps this far inside each edge of the screen.
     public static let sideMargin: CGFloat = 16
     /// How far under the ground line the road reaches, at most, in the child's drawn heights: the coast's path and the rough edge of its
-    /// grass, 46.5 of the coast's units where the child is 224.3 tall (`docs/plans/2026-12-25-coast-and-pages.md`, section 3). The line
-    /// begins under it, so that its words lie on grass from the first letter to the last.
+    /// grass, 46.5 of the coast's units where the child is 224.3 tall (`docs/plans/2026-12-25-coast-and-pages.md`, section 3). What stands
+    /// here begins under it, so that it lies on grass from the first letter to the last.
     static let roadDepth: CGFloat = 0.21
-    /// The tap target's height (the platform's least), and its width beyond the grabber on each side.
+    /// A tap target's height and the note's width (the platform's least), and the grabber's width beyond the grabber on each side.
     public static let targetHeight: CGFloat = 44
     public static let targetPadding: CGFloat = 18
-    /// The band the grabber alone needs.
-    public static var gripBand: CGFloat { gripSize.height + 2 * gripAir }
+    /// From the bottom inset up to the middle of the grabber and of the note's mark, where no card stands; a screen without a home indicator
+    /// counts as one with `leastInset`, so that a finger on the marks stays off its edge.
+    static let markLift: CGFloat = 28
+    static let leastInset: CGFloat = 14
+    /// From the grabber's middle up to the foot of the line: clear of the grabber's target, so that a finger on the words means the road
+    /// they speak of. The line grows upwards with the text size.
+    static let captionLift: CGFloat = 25
+    /// The note's mark keeps this far inside the screen's trailing edge, as the header's mark over it does.
+    public static let noteMargin: CGFloat = 14
+    /// What the grabber alone needs over a card.
+    static var gripBand: CGFloat { gripSize.height + 2 * gripAir }
+
+    /// What stands under these marks.
+    public enum Foot: Equatable, Sendable {
+        /// Nothing: Home's ordinary day. `bottomInset` is the screen's (the home indicator's).
+        case open(bottomInset: CGFloat)
+        /// A card, whose top is here.
+        case card(top: CGFloat)
+    }
 
     /// Where the grabber stands, and where it is touched.
     public struct Grabber: Equatable, Sendable {
         /// The grabber's rect.
         public let grip: CGRect
-        /// The tap target: `targetHeight` tall (less only where the band is lower), centred on the grabber; over a line it ends at the
-        /// line's top as far as the band has the room, so that a finger on the words means the road they lie on and not the Notebook.
+        /// The tap target: `targetHeight` tall, less only where a card leaves less room, centred on the grabber.
         public let target: CGRect
     }
 
-    /// What stands in the band.
+    /// What stands at the foot.
     public struct Placed: Equatable, Sendable {
-        /// Nil on a page that pulls nothing up.
-        public let grabber: Grabber?
+        /// Nil on a page that pulls nothing up, and where it has no room.
+        public var grabber: Grabber?
         /// The line's rect; nil where it is not asked for or does not fit.
-        public let caption: CGRect?
+        public var caption: CGRect?
+        /// The quick note's mark, as large as its target; nil where it is not asked for, and over a card.
+        public var note: CGRect?
     }
 
-    /// The top of the band: the road's low end, or the figure's lowest reach where that is lower on the screen (its back
-    /// foot under the line on a slope, `SceneGeometry.figureBounds`), so that nothing here stands over the figure. The ground line
-    /// itself runs lower still toward one edge of the screen; where the grabber and its line stand, it keeps above them
-    /// (`SceneNotebookHandleTests`).
-    public static func bandTop(geometry: SceneGeometry) -> CGFloat {
-        let ground: CGFloat = max(geometry.groundStart.y, geometry.groundEnd.y)
+    /// Where the grass begins from `minX` to `maxX`: under the road there, and under the figure's lowest reach where that is lower (its back
+    /// foot under the line on a slope, `SceneGeometry.figureBounds`), so that nothing here stands on the one or over the other.
+    public static func grassTop(geometry: SceneGeometry, from minX: CGFloat, to maxX: CGFloat) -> CGFloat {
+        let road: CGFloat = max(geometry.groundY(at: minX), geometry.groundY(at: maxX)) + roadDepth * childHeight(geometry.size)
         let figure: CGRect = geometry.figureBounds
-        return figure.isNull ? ground : max(ground, figure.maxY)
-    }
-
-    /// What stands between the picture's road and the foot's card, whose top is `footTop`; nil for nothing. `hasGrabber`: the page pulls
-    /// the Notebook up. `caption`: the line's measured size at the current text size; nil where it is not to show.
-    ///
-    /// The ground line is one straight line from edge to edge (D-UI-26), so on a hill it comes down to one end of a long line: where the
-    /// road would run into the words there, they are left out.
-    public static func place(geometry: SceneGeometry, footTop: CGFloat, hasGrabber: Bool = true, caption: CGSize? = nil) -> Placed? {
-        let top: CGFloat = bandTop(geometry: geometry)
-        let width: CGFloat = geometry.size.width
-        guard let placed = place(bandTop: top, footTop: footTop, width: width, hasGrabber: hasGrabber, caption: caption) else { return nil }
-        guard let line = placed.caption else { return placed }
-        let road: CGFloat = max(geometry.groundY(at: line.minX), geometry.groundY(at: line.maxX)) + roadDepth * childHeight(geometry.size)
-        return line.minY >= road ? placed : place(bandTop: top, footTop: footTop, width: width, hasGrabber: hasGrabber)
+        return figure.isNull ? road : max(road, figure.maxY)
     }
 
     /// The child's drawn height on a screen of `size`, which the coast is drawn to scale with (`SceneLayoutMetrics.FullScreen`).
@@ -90,30 +87,64 @@ public enum SceneNotebookHandle {
         )
     }
 
-    /// What stands in the band from `bandTop` to `footTop` on a screen `width` wide; nil for nothing.
-    static func place(bandTop: CGFloat, footTop: CGFloat, width: CGFloat, hasGrabber: Bool = true, caption: CGSize? = nil) -> Placed? {
-        guard bandTop.isFinite, footTop.isFinite, width.isFinite, width > 0 else { return nil }
-        let band: CGFloat = footTop - bandTop
-        let middle: CGFloat = bandTop + band / 2
-        let overCaption: CGFloat = hasGrabber ? gripSize.height + gripToCaption : 0
-        if let words = caption, words.width <= width - 2 * sideMargin, band >= overCaption + words.height + 2 * air {
-            let top: CGFloat = middle - (overCaption + words.height) / 2
-            let line = CGRect(x: (width - words.width) / 2, y: top + overCaption, width: words.width, height: words.height)
-            guard hasGrabber else { return Placed(grabber: nil, caption: line) }
-            let grabber = grabber(gripTop: top, targetTop: max(line.minY - targetHeight, bandTop), footTop: footTop, width: width)
-            return Placed(grabber: grabber, caption: line)
-        }
-        guard hasGrabber, band >= gripBand else { return nil }
-        let grabber = grabber(
-            gripTop: middle - gripSize.height / 2, targetTop: max(middle - targetHeight / 2, bandTop), footTop: footTop, width: width
-        )
-        return Placed(grabber: grabber, caption: nil)
+    /// The height of the marks' middle where no card stands, on a screen `height` tall.
+    public static func markLine(height: CGFloat, bottomInset: CGFloat) -> CGFloat {
+        height - max(bottomInset, leastInset) - markLift
     }
 
-    private static func grabber(gripTop: CGFloat, targetTop: CGFloat, footTop: CGFloat, width: CGFloat) -> Grabber {
-        let grip = CGRect(x: (width - gripSize.width) / 2, y: gripTop, width: gripSize.width, height: gripSize.height)
-        let targetWidth: CGFloat = min(gripSize.width + 2 * targetPadding, width)
-        let height: CGFloat = min(targetHeight, footTop - targetTop)
-        return Grabber(grip: grip, target: CGRect(x: (width - targetWidth) / 2, y: targetTop, width: targetWidth, height: height))
+    /// What stands over `foot`; nil for nothing. `hasGrabber`: the page pulls the Notebook up. `hasNote`: it offers the quick note. `caption`:
+    /// the line's measured size at the current text size; nil where it is not to show.
+    public static func place(
+        geometry: SceneGeometry, foot: Foot, hasGrabber: Bool = true, hasNote: Bool = false, caption: CGSize? = nil
+    ) -> Placed? {
+        let size: CGSize = geometry.size
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return nil }
+        switch foot {
+        case .open(let bottomInset):
+            guard bottomInset.isFinite else { return nil }
+            let middle: CGFloat = markLine(height: size.height, bottomInset: bottomInset)
+            var placed = Placed()
+            if hasGrabber { placed.grabber = grabber(middle: middle, width: size.width, top: middle - targetHeight / 2, bottom: size.height) }
+            if hasNote {
+                let x: CGFloat = size.width - noteMargin - targetHeight
+                placed.note = CGRect(x: x, y: middle - targetHeight / 2, width: targetHeight, height: targetHeight)
+            }
+            if let words = caption, let line = lineOfWords(words, width: size.width, top: middle - captionLift - words.height),
+               line.minY >= grassTop(geometry: geometry, from: line.minX, to: line.maxX) {
+                placed.caption = line
+            }
+            return placed == Placed() ? nil : placed
+        case .card(let top):
+            guard top.isFinite else { return nil }
+            if let words = caption, let line = lineOfWords(words, width: size.width, top: 0) {
+                let grass: CGFloat = grassTop(geometry: geometry, from: line.minX, to: line.maxX)
+                if top - grass >= line.height + 2 * air {
+                    return Placed(caption: line.offsetBy(dx: 0, dy: (grass + top - line.height) / 2))
+                }
+            }
+            guard hasGrabber else { return nil }
+            let reach: CGFloat = targetWidth(on: size.width) / 2
+            let grass: CGFloat = grassTop(geometry: geometry, from: size.width / 2 - reach, to: size.width / 2 + reach)
+            guard top - grass >= gripBand else { return nil }
+            return Placed(grabber: grabber(middle: (grass + top) / 2, width: size.width, top: grass, bottom: top))
+        }
+    }
+
+    /// `words` in the middle of a screen `width` wide; nil where they do not fit between its margins, or have no size.
+    private static func lineOfWords(_ words: CGSize, width: CGFloat, top: CGFloat) -> CGRect? {
+        guard words.width > 0, words.height > 0, words.width <= width - 2 * sideMargin else { return nil }
+        return CGRect(x: (width - words.width) / 2, y: top, width: words.width, height: words.height)
+    }
+
+    private static func targetWidth(on width: CGFloat) -> CGFloat {
+        min(gripSize.width + 2 * targetPadding, width)
+    }
+
+    /// The grabber about `middle`, its target no higher than `top` and no lower than `bottom`.
+    private static func grabber(middle: CGFloat, width: CGFloat, top: CGFloat, bottom: CGFloat) -> Grabber {
+        let grip = CGRect(x: (width - gripSize.width) / 2, y: middle - gripSize.height / 2, width: gripSize.width, height: gripSize.height)
+        let height: CGFloat = min(targetHeight, bottom - top)
+        let target = CGRect(x: (width - targetWidth(on: width)) / 2, y: middle - height / 2, width: targetWidth(on: width), height: height)
+        return Grabber(grip: grip, target: target)
     }
 }

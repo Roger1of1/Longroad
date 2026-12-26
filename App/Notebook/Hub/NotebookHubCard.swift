@@ -33,8 +33,7 @@ struct NotebookHubCard<Mark: View>: View {
                     .frame(width: chevronSize, height: chevronSize)
                     .foregroundStyle(NotebookColor.ink3.color)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
+            .padding(NotebookHubMark.cardInsets)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(NotebookPieceRowButtonStyle(seed: seed, outset: EdgeInsets()))
@@ -82,27 +81,54 @@ struct NotebookHubCardFace {
     var isPending: Bool = false
 }
 
-/// The mark before a card's words.
+/// The mark before a card's words, and where it stands on the card ("Focus timer" under the cards keeps to the same columns).
 enum NotebookHubMark {
-    static let side: CGFloat = 46
+    static let side: CGFloat = 56
+    static let cornerRadius: CGFloat = 14
+    /// Between the mark and the words, and between them and the chevron.
+    static let gap: CGFloat = 14
+    static let cardInsets = EdgeInsets(top: 11, leading: 12, bottom: 11, trailing: 14)
 }
 
-/// A reading's icon in ink on a pale disc, where the picture has no piece to show for it: steps, body age, and whatever is still missing.
-struct NotebookHubIcon: View {
-    let mark: NotebookMark
-    var isPending: Bool = false
+/// The tile before a card's words, one family for all five readings (D-UI-30, 26 December 2026): a piece of the picture on the picture's own
+/// sky, or the reading's icon on a ground in a colour of its own. (The road is its own picture: `RecoveryRoadMark`, in the same size.)
+struct NotebookHubTile<Content: View>: View {
+    let ground: NotebookHubGround
+    let content: Content
 
-    private static let side: CGFloat = 28
+    init(_ ground: NotebookHubGround, @ViewBuilder content: () -> Content) {
+        self.ground = ground
+        self.content = content()
+    }
 
     var body: some View {
-        Circle()
-            .fill(NotebookColor.rule.color.opacity(0.7))
-            .overlay {
-                MarkImage(mark)
-                    .frame(width: Self.side, height: Self.side)
-                    .foregroundStyle(isPending ? NotebookColor.ink3.color : NotebookColor.ink.color)
-            }
+        content
+            .frame(width: NotebookHubMark.side, height: NotebookHubMark.side)
+            .background { LinearGradient(colors: ground.colors, startPoint: .top, endPoint: .bottom) }
+            .clipShape(.rect(cornerRadius: NotebookHubMark.cornerRadius, style: .continuous))
             .accessibilityHidden(true)
+    }
+}
+
+/// What a tile lies on, each colour running down into a second one.
+enum NotebookHubGround {
+    case daySky
+    /// Behind the moon, which would be lost on the day's.
+    case nightSky
+    case sand
+    case rose
+    /// Plain: the reading is not there yet.
+    case missing
+
+    var colors: [Color] {
+        let tokens: [NotebookColor] = switch self {
+        case .daySky: [.tileSkyTop, .tileSkyFoot]
+        case .nightSky: [.tileNightTop, .tileNightFoot]
+        case .sand: [.tileSandTop, .tileSandFoot]
+        case .rose: [.tileRoseTop, .tileRoseFoot]
+        case .missing: [.rule, .rule]
+        }
+        return tokens.map { token in token.color }
     }
 }
 
@@ -112,7 +138,7 @@ struct NotebookHubIcon: View {
 private struct NotebookHubCardLayout: Layout {
     let isStacked: Bool
 
-    private static let gap: CGFloat = 14
+    private static let gap: CGFloat = NotebookHubMark.gap
     private static let lineGap: CGFloat = 8
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

@@ -3,7 +3,7 @@
  "encoder": {
   "alphaQuality": 100,
   "method": 4,
-  "pillow": "12.3.0",
+  "pillow": "13.0.0",
   "quality": 93,
   "softQuality": 98,
   "webp": "1.6.0"
@@ -405,7 +405,7 @@
  "scale": {
   "lights": {
    "day": {
-    "air": "#e6edf3",
+    "air": "#f9e7ce",
     "file": "coast-scale.webp",
     "size": [
      894,
@@ -413,7 +413,7 @@
     ]
    },
    "night": {
-    "air": "#2b3042",
+    "air": "#35353d",
     "file": "coast-scale-night.webp",
     "size": [
      894,

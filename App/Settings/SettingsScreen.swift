@@ -5,8 +5,8 @@ import SceneEngine
 import SwiftUI
 import VitalsCore
 
-/// 设置（阶段 6 第 3.4 节；Field Notebook 样稿 `p-set`：设置是笔记本的索引，D-UI-9）：仍是从首页弹出的弹层（D-UI-10 第 13 条），
-/// 里面是一个导航栈；首页是一张索引页——页眉「Home」（收起弹层）、大标题「Settings」，然后按 `SettingsSection` 的顺序七节：
+/// 设置（阶段 6 第 3.4 节；Field Notebook 样稿 `p-set`：设置是笔记本的索引，D-UI-9）：仍是从首页弹出的弹层（D-UI-10 第 13 条；from the
+/// scene Home over its Details, D-UI-30），里面是一个导航栈；首页是一张索引页——页眉「Home」（收起弹层）、大标题「Settings」，然后按 `SettingsSection` 的顺序七节：
 /// Longroad Unlock、Connections、You、Scene & focus、Notifications、Data、About。每一节一个页边记号、横线行、点线引导到值、开关是印出来的
 /// 小方框；节的集合与顺序不看权益（`SettingsSection.sections(for:purchasesAvailable:)`；裁定 R-P6-9：锁定时整个设置照常可用）。
 ///
@@ -29,16 +29,19 @@ struct SettingsScreen: View {
     @State private var crossSource: CrossSourceRHRStatus?
     /// 今天画面的坡对应的档（走动节奏表的「Today」，`WalkRhythmToday`）；没有就不标。
     @State private var todayTier: StatusTier?
+    /// What the index page closes to, as its head says it: Home, or Details, over which the scene Home's Settings stand (D-UI-30).
+    private let closesTo: Text
 
     /// `route`：打开就推到这一页（首页「需要本人处理」的提示：连接 / 重连 WHOOP → WHOOP 页，档案 → 「You」页）；nil = 设置首页
     ///（DEBUG 的 `-DVScreen` 直达照旧）。缺省 nil。
-    init(route: SettingsRoute? = nil) {
+    init(route: SettingsRoute? = nil, closesTo: Text = Text("settings.home")) {
+        self.closesTo = closesTo
         _path = State(initialValue: route.map { [$0] } ?? SettingsRoute.initialPath(for: DebugLaunchScreen.current))
     }
 
     var body: some View {
         NavigationStack(path: $path) {
-            SettingsRootPage(crossSource: crossSource, todayTier: todayTier) { route in
+            SettingsRootPage(closesTo: closesTo, crossSource: crossSource, todayTier: todayTier) { route in
                 path.append(route)
             }
             .navigationDestination(for: SettingsRoute.self) { route in
@@ -124,6 +127,7 @@ struct SettingsScreen: View {
 /// Each section is one card on the pad (D-UI-15 carried to settings, 28 October 2026; `IndexSection` `.card`, seeds in
 /// `SettingsCardSeed`), 12 pt apart, under the page's title.
 private struct SettingsRootPage: View {
+    let closesTo: Text
     let crossSource: CrossSourceRHRStatus?
     let todayTier: StatusTier?
     let open: (SettingsRoute) -> Void
@@ -133,7 +137,7 @@ private struct SettingsRootPage: View {
 
     var body: some View {
         IndexPage(
-            backLabel: Text("settings.home"),
+            backLabel: closesTo,
             backIdentifier: AccessibilityID.Settings.doneButton,
             title: Text("common.settings"),
             identifier: AccessibilityID.Settings.screen

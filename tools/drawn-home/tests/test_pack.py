@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -453,6 +454,30 @@ class RepositoryTests(unittest.TestCase):
         table = pack.read_table(pack.OUT)
         self.assertEqual(sorted(table["clips"]), sorted(c.name for c in pack.clips_from_sources()))
         self.assertEqual(table["pixelsPerUnit"], pack.PIXELS_PER_UNIT)
+
+
+class HeadTests(unittest.TestCase):
+    """The square round his head that Details shows of the walk's one still (`SceneStepStill.head`), against the drawings themselves."""
+
+    def test_the_square_holds_the_head_and_is_filled_by_it(self):
+        swift = (pack.ROOT / "Sources" / "SceneRendering" / "SceneStepStill.swift").read_text()
+        table = pack.load_json(pack.ROOT / "App" / "DrawnHome" / pack.TABLE)["clips"]
+        shares = {"child": 0.2, "middle": 2 / 3, "old": 24 / 45}
+        for age, share in shares.items():
+            left, side = map(float, re.search(rf"case \.{age}: Head\(left: ([\d.]+), side: ([\d.]+)\)", swift).groups())
+            entry = table[f"{age}.walk"]
+            count = len(entry["frames"])
+            offset, length = entry["frames"][min(int(share * count + 0.5), count - 1)]
+            blob = (pack.ROOT / "App" / "DrawnHome" / entry["file"]).read_bytes()
+            ink = np.asarray(Image.open(io.BytesIO(blob[offset:offset + length])).convert("RGBA"))[..., 3] > 40
+            height, width = ink.shape
+            self.assertGreaterEqual(left, 0, age)
+            self.assertLessEqual((left + side) * height, width, age)
+            # His head, without the scarf: the upper three fifths of the square.
+            columns = np.where(ink[:int(0.6 * side * height)].any(axis=0))[0] / height
+            self.assertGreater(columns.min(), left, age)
+            self.assertLess(columns.max(), left + side, age)
+            self.assertGreater(columns.max() - columns.min(), 0.75 * side, age)
 
 
 if __name__ == "__main__":

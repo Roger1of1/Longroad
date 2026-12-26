@@ -10,8 +10,8 @@ sky and hill) against the baked pictures (`App/Coast`), laid as `SceneCoastLayou
 
 - on the scene Home, on six screens and the four roads: the date, the verdict and the line under it on the bay's sky, each with its
   neighbour's veil where that reaches it; the same words set large or low (`SceneInkTable.Zone.sentenceLow`), from the safe top down to
-  the figure's head; the line that says the picture can be touched, and so the grabber over it, on the grass, at every height the rule
-  lets it stand at (`SceneNotebookHandle.place`), on a pale road too;
+  the figure's head; the line that says the picture can be touched, on the grass, at every height the rule lets it stand at
+  (`SceneNotebookHandle.place`), on a pale road too;
 - at the top of the pages behind Home's picture (402 x 196 pt), the words check_scene_ink.py lists for them (`HEADERS`): the page's name, a
   sample day's stamp and the close button over the road, over the person near and seated and over the sky; and over the sky the words of
   the three stretches of the day.
@@ -21,7 +21,8 @@ fall. The coast moves behind the words as he walks, so each is measured all alon
 lighthouse behind it too, and the worst place counts: WCAG 2.x contrast at the 5th percentile of the pixels behind the word, under its
 veil as the app draws it, which is blurred and so weaker at the words' edges (`sceneVeil`).
 
-Two lines that are no words are held to 3:1, in the same lights: the dashes along a road that is not known against the pale path beside
+What is no word is held to 3:1, in the same lights: the grabber and the quick note's mark on the grass (on a pale road the grabber to
+2.5:1: there the note's mark and the header's are the ones that have to be seen); the dashes along a road that is not known against the pale path beside
 them (`SceneCoastLight.dashes`), and a focus session's line against half of what it lies on, the grass and the sand between its tufts
 (`SceneCoastLight.track`).
 
@@ -73,19 +74,24 @@ DATE_ROW, WORDS_ROW = (2, 46), (54, REACH)
 COLUMN = {"date": (22, 8, 260, 34), "verdict": (22, 60, 374, 134), "why": (22, 134, 342, REACH)}
 VEIL_GRASS = (0x16, 0x33, 0x2C)                          # SceneInk: behind the chalk on the grass
 # SceneCoastLight.dashesTurn and .dashesStrength; a line's least contrast (WCAG 1.4.11).
-DASHES_TURN, DASHES_STRENGTH, LINE = 0.62, 0.6, 3.0
+DASHES_TURN, DASHES_STRENGTH, LINE, PALE_GRIP = 0.62, 0.6, 3.0, 2.5
 # SceneCoastLight.trackTurn and .paleTrackTurn; SceneLayoutMetrics.trackMinLengthFraction and .trackOffsetFraction; the line is 4 pt thick.
 TRACK_TURN, TRACK_LENGTH, TRACK_UNDER, TRACK_EDGE = {True: 0.3, False: 0.55}, 0.9, 0.16, 3.5
 CHILD = 196                                              # his height on the 402 x 874 pt Home, which the art's unit is a share of
 ROAD_DEPTH = 0.21                                        # SceneNotebookHandle.roadDepth
 OVER_LANTERN = 8                                         # SceneCoastLayout.overLantern
-CAPTION = (219.1, 19.8)                                  # the line alone, 16.5 pt; under the grabber it is smaller
+CAPTION = (219.1, 19.8)                                  # the line alone, 16.5 pt; over the grabber it is smaller
+# `SceneNotebookHandle` on an ordinary day: from the bottom inset (at least LEAST_INSET) up to the marks' middle, and from there up to the
+# foot of the line; the grabber, and the quick note's mark as large as it is drawn (`NotebookMetrics.marginIcon`), with what lies between
+# it and the screen's edge.
+MARK_LIFT, LEAST_INSET, CAPTION_LIFT, GRIP, MARK, MARK_EDGE = 28, 14, 25, (36, 5), 24, 14 + 10
+GRIP_STRENGTH = 0.8                                      # SceneNotebookHandleView.strength: the grabber's share of the ink
 # The screens of `SceneNotebookHandleTests`: their top and bottom insets.
 SCREENS = {
     (320, 568): (20, 0), (375, 667): (20, 0), (390, 844): (47, 34), (402, 874): (62, 34), (430, 932): (59, 34), (440, 956): (62, 34),
 }
 # The lowest a word of the column can stand on them, whoever is on the road and wherever (`SceneTextColumnTests`).
-LOWEST = {(320, 568): 234, (375, 667): 309, (390, 844): 415, (402, 874): 437, (430, 932): 467, (440, 956): 479}
+LOWEST = {(320, 568): 230, (375, 667): 302, (390, 844): 403, (402, 874): 425, (430, 932): 453, (440, 956): 465}
 WEATHERS = ("clear", "cloudy", "rain", None)             # None: the energy not known, a pale bay
 # The grown-ups' close-ups stand on another height of the bay than the child's, with the same words on it.
 HEADERS = home.HEADERS | {composition: home.HEADERS["closeChild"] for composition in ("closeMiddle", "closeOld")}
@@ -252,26 +258,66 @@ def the_column(layout, weather: str | None, top: float, lowest: float) -> Iterat
 
 def on_the_grass(layout, weather: str, knows_road: bool, where: str, foot: float) -> Iterator[Held]:
     """The line on the grass at every height it can stand at, over every place of the grass."""
-    layer, one = probe.table()["layers"]["bank"], unit(layout)
     width, height = CAPTION
     left = (layout.size[0] - width) / 2
     under = max(layout.ground_y(left), layout.ground_y(left + width)) + ROAD_DEPTH * layout.figure_height
+    name = "home: the line on the grass" if knows_road else "home: the line on the pale grass"
+    for top in np.arange(under, foot - height, 8):
+        yield grass(layout, weather, knows_road, where, name, (left, top, left + width, top + height))
+
+
+def grass(layout, weather: str, knows_road: bool, where: str, name: str, region) -> Held:
+    """What stands in `region` (points) on the grass in front of the road, over every place of the grass."""
+    x0, y0, x1, y1 = region
+    layer, one = probe.table()["layers"]["bank"], unit(layout)
     pictures = [np.asarray(probe.art("bank", light)[0], np.float32) for light in names(weather, "bank", knows_road)]
     across = pictures[0].shape[1] / (layer["length"] * one)
     down = pictures[0].shape[0] / (layer["depth"] * one)
-    x = np.arange(left + 0.5, left + width, STEP)
+    x = np.arange(x0 + 0.5, x1, min(STEP, (x1 - x0) / 5))
+    y = np.arange(y0 + 0.5, y1, min(STEP / 2, (y1 - y0) / 5))
     starts = np.arange(0, layer["length"] * one, ALONG)
-    for top in np.arange(under, foot - height, 8):
-        y = np.arange(top + 0.5, top + height, STEP / 2)
-        # A pixel's place in the leaning strip: straight down from its top edge.
-        deep = y[:, None] - (np.array([layout.ground_y(at) for at in x]) + layer["edge"] * one)[None, :]
-        rows = np.clip((deep * down).astype(int), 0, pictures[0].shape[0] - 1)
-        columns = ((starts[:, None] + x[None, :]) * across).astype(int) % pictures[0].shape[1]
-        day, night = (picture[rows[None], columns[:, None, :]].reshape(len(starts), -1, 4) for picture in pictures)
-        if min(day[..., 3].min(), night[..., 3].min()) < 250:
-            raise SystemExit(f"ink: the path shows through the grass behind the line, {where}")
-        yield Held("home: the line on the grass" if knows_road else "home: the line on the pale grass", "grass" if knows_road else "ground", 1,
-                   day[..., :3], night[..., :3], veiled(x, y, (left, top, left + width, top + height)), where, weather)
+    # A pixel's place in the leaning strip: straight down from its top edge.
+    deep = y[:, None] - (np.array([layout.ground_y(at) for at in x]) + layer["edge"] * one)[None, :]
+    rows = np.clip((deep * down).astype(int), 0, pictures[0].shape[0] - 1)
+    columns = ((starts[:, None] + x[None, :]) * across).astype(int) % pictures[0].shape[1]
+    day, night = (picture[rows[None], columns[:, None, :]].reshape(len(starts), -1, 4) for picture in pictures)
+    if min(day[..., 3].min(), night[..., 3].min()) < 250:
+        raise SystemExit(f"ink: the path shows through the grass behind what stands there, {where}")
+    return Held(name, "grass" if knows_road else "ground", 1, day[..., :3], night[..., :3], veiled(x, y, region), where, weather)
+
+
+def marks(layout, weather: str, knows_road: bool, where: str, bottom: float) -> Iterator[Held]:
+    """The grabber and the quick note's mark, on their one line at the foot."""
+    width, height = layout.size
+    middle = height - max(bottom, LEAST_INSET) - MARK_LIFT
+    on = "the grass" if knows_road else "the pale grass"
+    grip, mark = ((x, middle - tall / 2, x + wide, middle + tall / 2)
+                  for x, wide, tall in ((width / 2 - GRIP[0] / 2, *GRIP), (width - MARK_EDGE - MARK, MARK, MARK)))
+    yield grass(layout, weather, knows_road, where, f"home: the grabber on {on}", grip)
+    yield grass(layout, weather, knows_road, where, f"home: the quick note's mark on {on}", mark)
+
+
+def the_marks() -> dict[str, tuple[float, str]]:
+    """The marks' least contrast on known and on pale grass, and where. No veil lies behind them."""
+    least: dict[str, tuple[float, str]] = {}
+    for (width, height), (_, bottom) in SCREENS.items():
+        for slope, layout in home_layouts((width, height), bottom).items():
+            where = f"{width} x {height}, {slope}"
+            for one in (each for weather in WEATHERS[:3] for each in marks(layout, weather, True, where, bottom)):
+                keep_the_least(least, one)
+            if slope == "gentle":                        # a road not known is level, and pale in every weather
+                for one in marks(layout, "clear", False, where, bottom):
+                    keep_the_least(least, one)
+    return least
+
+
+def keep_the_least(least: dict[str, tuple[float, str]], one: Held) -> None:
+    strength = GRIP_STRENGTH if "grabber" in one.name else 1
+    for light in moments():
+        pixels, ink = one.lit(light), np.array(ink_for(one.zone, light["night"])[0][0], np.float32)
+        found = (float(ratio(pixels, pixels * (1 - strength) + ink * strength).min()), said(one, light))
+        name = one.name.removeprefix("home: ")
+        least[name] = min(least.get(name, found), found)
 
 
 def dashes(night: float) -> tuple[tuple[int, int, int], float]:
@@ -356,7 +402,8 @@ def tracks() -> Iterator[tuple[Held, bool]]:
 def everything() -> Iterator[Held]:
     """Every word at every place it can stand at."""
     for (width, height), (top, bottom) in SCREENS.items():
-        foot = scene_picture.foot_top(height, bottom)
+        # The line stands lowest on an ordinary day, over the grabber; a card's top is higher.
+        foot = height - max(bottom, LEAST_INSET) - MARK_LIFT - CAPTION_LIFT
         layouts = home_layouts((width, height), bottom)
         for weather in WEATHERS:
             yield from the_column(layouts["gentle"], weather, top, LOWEST[(width, height)])     # the bay is level whatever the road does
@@ -395,12 +442,14 @@ def measure(least: float) -> int:
     for (name, ink), (found, place) in sorted(worst.items()):
         print(f"{found:5.2f}:1  {name} ({ink}){'' if found >= least else f'  UNDER {least}'}  (least: {place})")
     lines = {"the dashes": min((least_of_the_dashes(one, light), said(one, light)) for one in beside_the_dashes() for light in moments()),
+             **the_marks(),
              "a focus session's line, on half of what is under it": min((of_the_track(one, light, knows_road), said(one, light))
                                                                        for one, knows_road in tracks() for light in moments())}
+    asked = {name: PALE_GRIP if name == "the grabber on the pale grass" else LINE for name in lines}
     for name, (line, where) in lines.items():
-        print(f"{line:5.2f}:1  home: {name}{'' if line >= LINE else f'  UNDER {LINE}'}  (least: {where})")
+        print(f"{line:5.2f}:1  home: {name}{'' if line >= asked[name] else f'  UNDER {asked[name]}'}  (least: {where})")
     print(f"ink: {'every word holds' if not failures else 'not every word holds'} {least}:1 on the coast ({failures} moments under it)")
-    return 1 if failures or min(line for line, _ in lines.values()) < LINE else 0
+    return 1 if failures or any(line < asked[name] for name, (line, _) in lines.items()) else 0
 
 
 def fit(zone: str, least: float = 4.6) -> int:

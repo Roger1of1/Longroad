@@ -299,7 +299,7 @@ extension NotebookMetrics {
     // actions strip 4, the Notes entries 7-10 (slope, weather, today's road, body age); the slope page's cards 3, 6 and 8.
 
     /// Every Home card (the verdict, each Notes entry, the actions strip) runs from this far inside the screen's leading edge
-    /// to this far inside its trailing edge (16-386 pt on a 402-pt screen); so does every detail card's trailing edge.
+    /// to this far inside its trailing edge (16-386 pt on a 402-pt screen). The cards on a sheet: `NotebookMargins`.
     static let pieceInset: CGFloat = 16
     /// Pad between cards, the same everywhere.
     static let pieceSpacing: CGFloat = 12
@@ -317,15 +317,6 @@ extension NotebookMetrics {
     static let actionStripContentInset: CGFloat = pieceInset + actionStripPadding
     /// Start focus's outline on the strip, concentric with the strip's corners (16 − 8 = 8 pt).
     static let actionStripButtonCornerRadius: CGFloat = NotebookPieceStyle.standard.cornerRadius - actionStripPadding
-    /// A detail sheet's text column ends this far from the sheet's trailing edge (`DetailSheetFrame`).
-    static let sheetTextTrailing: CGFloat = 22
-    /// A detail card's leading edge, just covering the margin rule (56-386 pt on a 402-pt screen).
-    static let detailPieceLeading: CGFloat = 56
-    /// A detail card around the sheet's text column, and the extra trailing padding that keeps its text 16 pt inside it.
-    static let detailPieceOutset = EdgeInsets(
-        top: 0, leading: textLeading - detailPieceLeading, bottom: 0, trailing: sheetTextTrailing - pieceInset
-    )
-    static let detailPieceTextTrailing: CGFloat = pieceTextInset - (sheetTextTrailing - pieceInset)
 }
 
 #if DEBUG

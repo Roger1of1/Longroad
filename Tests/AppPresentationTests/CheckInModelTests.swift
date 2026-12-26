@@ -70,6 +70,58 @@ struct CheckInModelTests {
         #expect(unknown.recorded.count == 1 && unknown.recorded.first?.exposure == nil)
     }
 
+    // MARK: - The quick note (D-UI-30, 26 December 2026)
+
+    @Test("The quick note: one touch on a face keeps the feeling at once, without an energy, with the picture it was opened over; the next touch is another check-in")
+    func oneTouch() async {
+        let port = FakeCheckInPort()
+        let exposure = CheckInExposure(
+            shownAt: port.now.addingTimeInterval(-3), sky: .rain, spirit: .low, snapshotGeneratedAt: port.now.addingTimeInterval(-300),
+            sceneVersion: "3.9.0"
+        )
+        let model = CheckInModel(port: port, exposure: exposure)
+        await model.load()
+        #expect(model.ringed == nil, "nothing was said today")
+        // An energy chosen before (the full sheet's) is not carried into a note that did not ask for it.
+        model.energy = 2
+        #expect(await model.keep(feel: 4))
+        #expect(port.recorded.count == 1 && port.recorded.first?.feel == 4 && port.recorded.first?.energy == nil)
+        #expect(port.recorded.first?.exposure == exposure && model.latestToday?.feel == 4 && model.ringed == 4 && model.failure == nil)
+        #expect(await model.keep(feel: 2))
+        #expect(port.recorded.map(\.feel) == [4, 2] && model.ringed == 2)
+
+        // Opened again the same day, the last face is ringed.
+        let again = CheckInModel(port: port, exposure: nil)
+        await again.load()
+        #expect(again.ringed == 2 && again.feel == nil)
+    }
+
+    @Test("The quick note that could not be kept says so, and the ring goes back to the face of before")
+    func oneTouchFails() async {
+        let port = FakeCheckInPort()
+        let model = CheckInModel(port: port, exposure: nil)
+        await model.keep(feel: 5)
+        port.recordError = CocoaError(.fileWriteUnknown)
+        #expect(await model.keep(feel: 1) == false)
+        #expect(model.failure == .recordFailed && model.ringed == 5 && !model.isWorking)
+        port.recordError = nil
+        #expect(await model.keep(feel: 1))
+        #expect(model.failure == nil && model.ringed == 1)
+    }
+
+    @Test("While one note is being written a second touch does nothing: the first face stays ringed and is the one that is kept")
+    func oneTouchAtATime() async {
+        let port = FakeCheckInPort()
+        let model = CheckInModel(port: port, exposure: nil)
+        var second: Bool?
+        port.whileRecording = {
+            port.whileRecording = nil
+            second = await model.keep(feel: 1)
+        }
+        #expect(await model.keep(feel: 3))
+        #expect(second == false && port.recorded.map(\.feel) == [3] && model.ringed == 3)
+    }
+
     @Test("身体不适：开始一段（已有就不重复开）、好些了结束在今天、删掉；没改成说一句，状态照端口重读")
     func unwellTag() async {
         let port = FakeCheckInPort()
@@ -98,5 +150,16 @@ struct CheckInModelTests {
         await model.markBetter()
         await model.removeUnwellMark()
         #expect(port.calls == before)
+    }
+
+    @Test("A touch on the row of either sheet sets the unwell mark, and the next one says that they feel better")
+    func unwellRow() async {
+        let port = FakeCheckInPort()
+        let model = CheckInModel(port: port, exposure: nil)
+        await model.load()
+        await model.toggleUnwell()
+        #expect(port.calls == ["begin"] && model.unwell?.id == "state.1")
+        await model.toggleUnwell()
+        #expect(port.calls == ["begin", "end state.1"] && model.unwell == nil)
     }
 }

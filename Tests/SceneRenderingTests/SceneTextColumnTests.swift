@@ -112,8 +112,8 @@ struct SceneTextColumnTests {
     /// The lowest a word can stand on each screen (its size and bottom inset), wherever on the road whoever stands or sits: tools/coast/ink.py
     /// holds the ink of words set large or low down to there (`LOWEST`; its tests read this table).
     private static let lowest: [(size: CGSize, bottomInset: CGFloat, word: CGFloat)] = [
-        (CGSize(width: 320, height: 568), 0, 234), (CGSize(width: 375, height: 667), 0, 309), (CGSize(width: 390, height: 844), 34, 415),
-        (CGSize(width: 402, height: 874), 34, 437), (CGSize(width: 430, height: 932), 34, 467), (CGSize(width: 440, height: 956), 34, 479),
+        (CGSize(width: 320, height: 568), 0, 230), (CGSize(width: 375, height: 667), 0, 302), (CGSize(width: 390, height: 844), 34, 403),
+        (CGSize(width: 402, height: 874), 34, 425), (CGSize(width: 430, height: 932), 34, 453), (CGSize(width: 440, height: 956), 34, 465),
     ]
 
     @Test("No word comes lower than its ink is checked for, whoever stands or sits wherever on the road")

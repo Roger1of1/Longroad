@@ -158,10 +158,28 @@ class ScaleTests(unittest.TestCase):
                 self.assertAlmostEqual(y, bake.scale_ground(x), places=2)
                 at = pixels[round(y * 3), round(x * 3) - 3:round(x * 3) + 4].mean(axis=0)
                 self.assertGreater(at[0] - at[2], 25, f"{light} {tier}: {at} is not the path's sand")
-                row = round(y * 3) - 24
-                top, low = (bake.colour(c) * 255 for c in bake.SCALE_AIR[light])
-                self.assertLess(np.abs(pixels[row, round(x * 3)] - (top + (low - top) * (row + 0.5) / 312)).max(), 1.5,
-                                f"{light} {tier}: no air over the path")
+
+    def test_the_bay_lies_pale_behind_the_road(self):
+        """The same place as Home (26 December 2026): sky, the far shore and the water over the lowest of the road; `air` is the sky at the
+        picture's top, for what a host shows over it."""
+        left, top, right, low = bake.scale_box((bake.LAYERS["bay"]["length"], bake.LAYERS["bay"]["depth"]))
+        horizon = (bake.HORIZON_UNDER_TOP - top) / (low - top) * bake.SCALE_SIZE[1]
+        lowest = max(bake.scale_ground(x) for x in bake.SCALE_STANDS.values())
+        self.assertTrue(20 < horizon < lowest - 20, f"the horizon at {horizon}, the road down to {lowest}")
+        for light, name in (("day", "coast-scale.webp"), ("night", "coast-scale-night.webp")):
+            pixels = np.asarray(PICTURES[name]).astype(float)
+            sky, water = (pixels[round(y * 3) - 9:round(y * 3) + 9, 300:380].mean(axis=(0, 1)) for y in (horizon - 20, horizon + 12))
+            self.assertGreater((sky[0] - sky[2]) - (water[0] - water[2]), 10, f"{light}: warm sky {sky} over cool water {water}")
+            shore, open_sky = (pixels[round(horizon * 3) - 12:round(horizon * 3) - 6, x:x + 60].mean(axis=(0, 1)) for x in (560, 90))
+            self.assertGreater(np.abs(shore - open_sky).max(), 6, f"{light}: no hill on the horizon")
+            air = bake.colour(TABLE["scale"]["lights"][light]["air"]) * 255
+            self.assertLess(np.abs(pixels[:6].mean(axis=(0, 1)) - air).max(), 3, light)
+
+    def test_no_lighthouse_stands_behind_the_road(self):
+        """The one place it has is Home's: ahead of him, coming nearer all day."""
+        left, top, right, low = bake.scale_box((2172, 724))
+        rows, columns = np.nonzero(bake.tower_mask(724, 2172))
+        self.assertGreater(columns.min(), right + 100)
 
     def test_the_grass_goes_on_to_the_lower_edge(self):
         """Where the road climbs on the right the grass's strip ends above the picture's edge; its lowest colour runs on."""

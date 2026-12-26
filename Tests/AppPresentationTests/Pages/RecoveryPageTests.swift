@@ -22,18 +22,22 @@ struct RecoveryPageTests {
         var testDescription: String { "\(tier)" }
     }
 
+    /// The line under a headline about the week: which nights, and no more. The headline has said the rest (D-UI-30, 26 December 2026; until then
+    /// the line said it again, "Rested about as usual over the last 7 nights").
+    static let nights: String = "Last 7 nights"
+
     static let fourLevels: [Level] = [
         Level(tier: .go, bandPosition: 1.4, percent: 9, words: PageWords(
-            "Your body is well rested", "Better rested than usual over the last 7 nights", "A good day for a hard workout or a big task."
+            "Your body is well rested", nights, "A good day for a hard workout or a big task."
         )),
         Level(tier: .steady, bandPosition: 0, percent: 2, words: PageWords(
-            "Your body is rested as usual", "Rested about as usual over the last 7 nights", "A normal day. Do what you planned."
+            "Your body is rested as usual", nights, "A normal day. Do what you planned."
         )),
         Level(tier: .care, bandPosition: -1.4, percent: -12, words: PageWords(
-            "Your body needs more rest", "Less rested than usual over the last 7 nights", "Take it easy today. Leave hard exercise for another day."
+            "Your body needs more rest", nights, "Take it easy today. Leave hard exercise for another day."
         )),
         Level(tier: .recover, bandPosition: -2, percent: -21, words: PageWords(
-            "Your body needs a real rest", "Much less rested than usual over the last 7 nights", "Rest today, and take it easy tomorrow."
+            "Your body needs a real rest", nights, "Rest today, and take it easy tomorrow."
         )),
     ]
 
@@ -97,45 +101,41 @@ struct RecoveryPageTests {
 
     // MARK: Against what
 
-    /// The road, where the week's mean stands in the usual range (beyond 1 is out of it), its per cent off the usual, and the line.
-    static let weeks: [(tier: StatusTier, bandPosition: Double, percent: Int?, line: String)] = [
+    /// The road, where the week's mean stands in the usual range (beyond 1 is out of it), its per cent off the usual, what Recovery's card in
+    /// Details says of that week, and the page's line.
+    static let weeks: [(tier: StatusTier, bandPosition: Double, percent: Int?, card: String?, line: String)] = [
         // Out of the range is enough, and so is five per cent inside it.
-        (.go, 1.1, 4, "Better rested than usual over the last 7 nights"), (.go, 0.9, 6, "Better rested than usual over the last 7 nights"),
-        (.go, 1.4, nil, "Better rested than usual over the last 7 nights"), (.care, -1.1, -4, "Less rested than usual over the last 7 nights"),
-        (.care, -0.9, -6, "Less rested than usual over the last 7 nights"),
+        (.go, 1.1, 4, "Better rested than usual", nights), (.go, 0.9, 6, "Better rested than usual", nights),
+        (.go, 1.4, nil, "Better rested than usual", nights), (.care, -1.1, -4, "Less rested than usual", nights),
+        (.care, -0.9, -6, "Less rested than usual", nights), (.recover, -1.1, -9, "Much less rested than usual", nights),
         // Inside the usual range a normal road is as usual, whatever the per cent.
-        (.steady, 0.8, 8, "Rested about as usual over the last 7 nights"), (.steady, -0.8, -8, "Rested about as usual over the last 7 nights"),
-        // A road held for some days while the week is back at its usual, or level for want of data: the line says what is read.
-        (.go, 0.4, 2, "Based on your last 7 nights"), (.care, -0.4, -2, "Based on your last 7 nights"),
-        (.steady, 1.3, 14, "Based on your last 7 nights"), (.steady, -1.3, -14, "Based on your last 7 nights"),
-        // Very steep comes from a heart that ran fast at night, and the week's average need not show it. Never without what often does that.
-        (.recover, 0.1, 1, "Your heart has been beating faster than usual at night. Stress or late meals can do that."),
-        (.recover, -0.8, -9, "Your heart has been beating faster than usual at night. Stress or late meals can do that."),
+        (.steady, 0.8, 8, "Rested about as usual", nights), (.steady, -0.8, -8, "Rested about as usual", nights),
+        // A road held for some days while the week is back at its usual, or level for want of data: the card does not say a week that is not so.
+        (.go, 0.4, 2, nil, nights), (.care, -0.4, -2, nil, nights), (.steady, 1.3, 14, nil, nights), (.steady, -1.3, -14, nil, nights),
+        // Very steep comes from a heart that ran fast at night, and the week's average need not show it: the page's line says so, never without
+        // what often does that.
+        (.recover, 0.1, 1, nil, "Your heart has been beating faster than usual at night. Stress or late meals can do that."),
+        (.recover, -0.8, -9, nil, "Your heart has been beating faster than usual at night. Stress or late meals can do that."),
     ]
 
-    @Test("The week in words, and only where the week bears the headline out", arguments: weeks)
-    func lines(tier: StatusTier, bandPosition: Double, percent: Int?, line: String) {
-        let answer = RecoveryPage.answer(slope: Self.slope(tier, bandPosition: bandPosition), percent: percent, call: .open)
-        #expect(PageWords(answer, .english).line == line)
+    @Test("Which nights the headline speaks of, and what made the road steep where the week did not", arguments: weeks)
+    func lines(week: (tier: StatusTier, bandPosition: Double, percent: Int?, card: String?, line: String)) {
+        let answer = RecoveryPage.answer(slope: Self.slope(week.tier, bandPosition: week.bandPosition), percent: week.percent, call: .open)
+        #expect(PageWords(answer, .english).line == week.line)
         #expect(PageWords.isWholeInChinese(answer))
+        if week.line == Self.nights { #expect(PageWords(answer, .chinese).line == "最近 7 晚") }
     }
 
-    /// Details' card and the page judge the week once: the card says what the page's line begins with, and nothing where the page says why the
-    /// week does not show it.
-    @Test("Its card in Details says the same in a few words", arguments: weeks, CatalogText.Language.allCases)
-    func card(week: (tier: StatusTier, bandPosition: Double, percent: Int?, line: String), language: CatalogText.Language) throws {
+    /// The card in Details says how the week was, in a few words, and only where the week bears the road's word out.
+    @Test("Recovery's card in Details says how the week was", arguments: weeks)
+    func card(week: (tier: StatusTier, bandPosition: Double, percent: Int?, card: String?, line: String)) {
         guard case .reading(let reading) = Self.slope(week.tier, bandPosition: week.bandPosition) else {
             Issue.record("a report with a reading")
             return
         }
-        let card: String? = RecoveryPage.cardLine(reading, percent: week.percent).map { CatalogText.shared.words($0, language) }
-        let page: PageAnswer = RecoveryPage.answer(slope: .reading(reading), percent: week.percent, call: .open)
-        let pageLine: CatalogLine = try #require(page.line)
-        #expect((card == nil) == !week.line.hasSuffix("usual over the last 7 nights"))
-        guard let card else { return }
-        // Chinese puts the nights first, so the card's few words end the sentence there.
-        let words: String = CatalogText.shared.words(pageLine, language)
-        #expect(language == .english ? words.hasPrefix(card) : words.hasSuffix(card), "\(card) / \(words)")
+        let card: CatalogLine? = RecoveryPage.cardLine(reading, percent: week.percent)
+        #expect(card.map { CatalogText.shared.words($0, .english) } == week.card)
+        #expect(card.map { !CatalogText.shared.words($0, .chinese).isEmpty } ?? true)
     }
 
     // MARK: No reading

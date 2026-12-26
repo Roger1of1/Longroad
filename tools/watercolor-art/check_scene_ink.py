@@ -14,14 +14,14 @@ words' regions are held against their ink: the contrast ratio (WCAG 2.x relative
 group is printed; the run fails when one is under `--min` (4.5, the body-text ratio). Where it fails the app lays a soft
 paper-coloured wash behind the words (`SceneInk.veil`), never a box; the numbers here are without it.
 
-The Notebook's handle (SceneRendering 3.27.0, 21 November 2026) has one line of words on the ground, "Swipe up for the
-Notebook", in the ground zone's first ink only (`FIRST_INK_ONLY`): the zone's second ink (chalk's) fell under 4.5:1 where it stood
-on 21 November 2026, after the ground's flip, as the night falls and lifts under a clear sky (4.24:1 at the least, night share
-0.65 to 0.82), so the app sets the caption in the first. The road's low end is at 0.75 of the height since 3.27.0 (0.707 before).
+The Notebook's handle has one line of words on the ground ("Tap the road, the sky or the person", since 26 December 2026 over the
+grabber and not under it, D-UI-30), in the ground zone's first ink only (`FIRST_INK_ONLY`): the zone's second ink (chalk's) fell
+under 4.5:1 where the line stood on 21 November 2026, after the ground's flip, as the night falls and lifts under a clear sky
+(4.24:1 at the least, night share 0.65 to 0.82), so the app sets the caption in the first.
 
 Until 1 December 2026 the scene Home also had four notes, Energy and You today in the sky's middle (a zone of its own) and
 Recovery and Day so far on the ground, with the handle's caption under them. Roger removed them (D-UI-23); their regions and
-the sky's middle went, and the caption is held where it stands now, higher, in the band the ground pair left.
+the sky's middle went.
 
 Since 25 December 2026 (D-UI-28) the top of the pages behind Home's picture is held too: the page's name, a sample day's stamp and the
 close button on the sky of each close-up (`HEADERS`), and at the foot of the Energy page's sky what each stretch of the day is, in a zone
@@ -70,7 +70,8 @@ ZONES = {
     "sky top": (0.30, [(0.0, 0.05), (0.1, 0.2), (0.15, 0.4), (0.25, 0.5), (0.3, 0.6), (0.4, 0.5), (0.5, 0.3), (0.6, 0.0)]),
     "sky foot": (0.67, [(0.45, 0.0), (0.5, 0.1), (0.55, 0.26), (0.6, 0.38), (0.67, 0.5), (0.7, 0.46), (0.75, 0.34), (0.79, 0.22), (0.83, 0.05),
                         (0.86, 0.0)]),
-    "ground": (0.45, [(0.0, 0.1), (0.15, 0.2), (0.3, 0.3), (0.45, 0.4), (0.5, 0.4), (0.6, 0.28), (0.7, 0.15), (0.8, 0.03), (0.85, 0.0)]),
+    "ground": (0.45, [(0.0, 0.1), (0.15, 0.2), (0.3, 0.3), (0.45, 0.4), (0.5, 0.4), (0.6, 0.31), (0.7, 0.23), (0.8, 0.14), (0.88, 0.05),
+                      (0.92, 0.0)]),
 }
 ZONE_OF = {"date": "sky top", "verdict": "sky top", "why": "sky top", "notebook handle": "ground",
            "page name": "sky top", "page stamp": "sky top", "page close": "sky top",
@@ -86,9 +87,8 @@ WEATHERS = ("clear", "cloudy", "rain")
 
 # The words' regions in points (x0, y0, x1, y1), by what they are: the verdict's block over the sky (the date, the sentence, and
 # under it the why line until 28 November 2026, where the first run's links stand now), and the Notebook handle's caption on the
-# hill, centred in the band between the road's low end (or the figure's lowest reach) and the strip: on this screen its
-# line runs between 709 and 733 pt over every slope, place, body and posture (`SceneNotebookHandleTests`). Until 1 December 2026
-# the caption stood lower, 726 to 754 pt, under the ground notes (D-UI-23). The sky's piece and the figure are not in them.
+# hill: its top 25 pt over the grabber's own, which is at 795 pt on this screen (`SceneNotebookHandle`; the words are 185 pt wide and
+# 17 pt high in English). The sky's piece and the figure are not in them.
 REGIONS = {
     "sky": {
         "date": (22, 70, 260, 96),
@@ -96,7 +96,7 @@ REGIONS = {
         "why": (22, 196, 342, 252),
     },
     "ground": {
-        "notebook handle": (120, 708, 282, 734),
+        "notebook handle": (106, 768, 296, 790),
     },
 }
 

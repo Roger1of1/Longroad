@@ -3,30 +3,30 @@ import SwiftUI
 
 /// What the scene Home wears when it draws a sample day instead of the person's own (D-UI-25, 24 December 2026; since D-UI-29, a day later,
 /// one day without choices on the first screen and on Home: `docs/plans/2026-12-25-coast-and-pages.md`, 8.2): a stamp where the date
-/// stands, the words under the header, and the foot card. `HomeScenePage` draws the rest (the picture over the whole screen, its light, the
-/// figure, the words' ink and where they scroll, the line that says what can be tapped) exactly as on a real day.
+/// stands, the words under the header, and the card at the foot. `HomeScenePage` draws the rest (the picture over the whole screen, its
+/// light, the figure, the words' ink and where they scroll, the marks on the ground and the line that says what can be tapped) exactly as
+/// on a real day.
 ///
 /// **How to build a sample day on it.** Keep the models over the sample as `ExampleHomeScreen` does, load them before the page is
 /// shown (until then the page has no picture to draw), and hand the page the sample's moment and this value:
 ///
 ///     HomeScenePage(
-///         model: shown.scene, homeFrame: { date in frame(at: date, of: shown) }, homeLayout: { _ in layout(of: shown) },
-///         mentionsWhoop: false, noted: nil, actions: actions, fixedTime: shown.home.now,
-///         sample: SceneSampleChrome(day: shown.home.day.rawValue, stamp: …, buttons: …)
+///         model: shown.scene, homeFrame: { date in frame(at: date, of: shown) }, mentionsWhoop: false, noted: nil, actions: actions,
+///         fixedTime: shown.home.now, sample: SceneSampleChrome(day: shown.home.day.rawValue, stamp: …, foot: …)
 ///     )
 ///     .modifier(HomePictureCover(hidesPicture: detail != nil))
 ///
 /// The plan's modes are four fillings of it:
 ///
-/// | Mode | `headline` | `line` | `choices` | `buttons` | `showsDetails`, `showsSettings` |
+/// | Mode | `headline` | `line` | `choices` | `foot` | `showsDetails` |
 /// |---|---|---|---|---|---|
-/// | first screen | what the app is | its quieter sentence | nil | `.own`, two | no, no |
-/// | looking | nil: the sample's own sentence | nil | nil | `.own`, one | yes, yes |
-/// | waiting, once Health was asked | the status sentence, with `progress` or `link` as it needs | nil | nil | `.home` | yes, yes |
-/// | from Settings | what the app is, then what the taken day means | its quieter sentence | the three days, with a prompt | `.own`, "Close" alone | no, no |
+/// | first screen | what the app is | its quieter sentence | nil | two buttons | no |
+/// | looking | nil: the sample's own sentence | nil | nil | one | yes |
+/// | waiting, once Health was asked | the status sentence, with `progress` or `link` as it needs | nil | nil | nil: Home's own marks | yes |
+/// | from Settings | what the app is, then what the taken day means | its quieter sentence | the three days, with a prompt | "Close" | no |
 ///
 /// - **`fixedTime`** is the page's one clock: the picture and its daylight, the words' ink, the geometry and the dates handed to
-///   `homeFrame` and `homeLayout` are all that moment. Only the figure moves.
+///   `homeFrame` are all that moment. Only the figure moves.
 /// - **`day`** names the sample drawn. Give the same page another model and another `day` and the picture dissolves to it in place
 ///   (0.35 s; a plain 0.2 s fade with Reduce Motion). Never swap the page itself: its view identity is what makes the dissolve.
 /// - **The words.** The headline is a plain `String` in the app's language (`String(localized: "…")`), because the page breaks it
@@ -35,10 +35,10 @@ import SwiftUI
 ///   (`SampleSheets`). While the days to try stand in the card nothing opens: a tap on the person draws the next day.
 /// - **The days to try** are outlined 44-pt cells, side by side in equal columns, one under the other at the accessibility text sizes. The
 ///   chosen one is blue and, for VoiceOver, selected. The page plays the selection tick itself.
-/// - **The buttons.** Two stand at the card's two ends, as Home's do; one alone takes the card's whole width. `.home` buttons are Home's own
-///   two, by `homeLayout` and `actions` (`startFocus`, `endFocus`, `checkIn`).
-/// - **The header's buttons** call `actions.openNotebook` and `actions.openSettings`; both are off until asked for. Without Details
-///   there is no grabber either and a drag up does nothing. The rest of `actions` is never called by a sample page.
+/// - **The buttons.** Two stand at the card's two ends; one alone takes the card's whole width. Without a card (nil) Home's own marks stand
+///   on the ground, as on the person's own day: the grabber, and the quick note's (`actions.checkIn`), which is really theirs.
+/// - **The header's mark** calls `actions.openNotebook`; it is off until asked for. Without Details there is no grabber either and a drag up
+///   does nothing. The rest of `actions` is never called by a sample page.
 /// - **The opening** never plays: a sample is simply there. To fade from it to the real page without the real page's cold-launch
 ///   opening on top, give that page `playsOpening: false`.
 /// - **VoiceOver** reads the headline, the line, the link, the picture's description (with an action for each page), the header, the
@@ -58,12 +58,12 @@ struct SceneSampleChrome {
     var progress: Double? = nil
     /// A pen link under the words; nil for none.
     var link: Link? = nil
-    /// The days to try, in a row over the foot card's buttons; nil for none.
+    /// The days to try, in a row over the card's button; nil for none.
     var choices: Choices? = nil
-    let buttons: Buttons
-    /// The header's Details button (with the grabber and the pull) and its Settings button.
+    /// The card at the foot; nil: none, and Home's own marks stand there.
+    let foot: Foot?
+    /// The header's Details button, with the grabber and the pull.
     var showsDetails: Bool = false
-    var showsSettings: Bool = false
 
     /// The largest words over the picture.
     struct Headline {
@@ -105,12 +105,11 @@ struct SceneSampleChrome {
         let identifier: String
     }
 
-    enum Buttons {
-        /// Home's own: "Start focus" and "How do you feel?".
-        case home
-        /// The sample's: the pen-outlined one at the left and the quiet one at the right; without the quiet one (nil) the first takes the
-        /// card's whole width.
-        case own(FootButton, FootButton?)
+    /// The card's buttons: the pen-outlined one at the left and the quiet one at the right. Without the quiet one the first takes the
+    /// card's whole width.
+    struct Foot {
+        let primary: FootButton
+        var secondary: FootButton? = nil
     }
 
     struct FootButton {
@@ -120,40 +119,34 @@ struct SceneSampleChrome {
     }
 }
 
-/// The sample's foot card: its buttons, under the days to try where they are offered, on the strip the real Home's actions stand on.
+/// The sample's card at the foot: its buttons, under the days to try where they are offered, on the strip the classic Home's actions
+/// stand on.
 struct SceneSampleFoot: View {
-    let sample: SceneSampleChrome
-    /// Home's own buttons, where the sample asks for them (`SceneSampleChrome.Buttons.home`).
-    let layout: HomeLayout.Layout
-    let actions: HomeActions
+    let foot: SceneSampleChrome.Foot
+    let choices: SceneSampleChrome.Choices?
 
     var body: some View {
-        switch sample.buttons {
-        case .home:
-            HomeFooter(layout: layout, actions: actions) { row }
-        case .own(let primary, let secondary):
-            HomeActionStrip(identifier: AccessibilityID.Scene.bottomLinks) {
-                row
-            } buttons: {
-                Button(action: primary.action) {
-                    // Alone on the strip it is offered the whole line (`RowOrColumnLayout.Distribution.spread`), and takes it.
-                    Text(primary.title)
-                        .frame(maxWidth: secondary == nil ? .infinity : nil)
-                }
-                .buttonStyle(.notebookPrimary)
-                .accessibilityIdentifier(primary.identifier)
-                if let secondary {
-                    Button(action: secondary.action) { Text(secondary.title) }
-                        .buttonStyle(.notebookSecondary)
-                        .accessibilityIdentifier(secondary.identifier)
-                }
+        HomeActionStrip(identifier: AccessibilityID.Scene.bottomLinks) {
+            row
+        } buttons: {
+            Button(action: foot.primary.action) {
+                // Alone on the strip it is offered the whole line (`RowOrColumnLayout.Distribution.spread`), and takes it.
+                Text(foot.primary.title)
+                    .frame(maxWidth: foot.secondary == nil ? .infinity : nil)
+            }
+            .buttonStyle(.notebookPrimary)
+            .accessibilityIdentifier(foot.primary.identifier)
+            if let secondary = foot.secondary {
+                Button(action: secondary.action) { Text(secondary.title) }
+                    .buttonStyle(.notebookSecondary)
+                    .accessibilityIdentifier(secondary.identifier)
             }
         }
     }
 
     @ViewBuilder
     private var row: some View {
-        if let choices = sample.choices {
+        if let choices {
             SceneFootRow(prompt: choices.prompt) {
                 SceneSampleChoices(choices: choices)
             }

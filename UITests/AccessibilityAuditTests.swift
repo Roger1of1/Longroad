@@ -94,10 +94,10 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark, screen: "homeMore"), anchor: AccessibilityID.Scene.summary)
     }
 
-    /// The scene Home (product v3, `-DVHome scene`): the picture over the whole screen with the verdict on it, light and dark (the
-    /// appearance only colours the cards and the sheets; the words take the time of day's ink). No notes since 1 December 2026
-    /// (D-UI-23). The anchor is the day's verdict, there once a settled picture is in (`LaunchScenario.sceneSettledAnchor`; the
-    /// why line until 28 November 2026, then the Recovery note).
+    /// The scene Home (product v3, `-DVHome scene`): the picture over the whole screen with the date and its two marks, light and dark (the
+    /// appearance only colours the sheets; what stands on the picture takes the time of day's ink). No notes since 1 December 2026
+    /// (D-UI-23), and no sentence since 26 December (D-UI-30). The anchor is the quick note's mark, there once a settled picture is in
+    /// (`LaunchScenario.sceneSettledAnchor`).
     @MainActor
     func testHomeScene() throws {
         try audit(LaunchScenario(.homeCalibrated).sceneHome(), anchor: LaunchScenario.sceneSettledAnchor)
@@ -106,6 +106,22 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     func testHomeSceneDark() throws {
         try audit(LaunchScenario(.homeCalibrated, appearance: .dark).sceneHome(), anchor: LaunchScenario.sceneSettledAnchor)
+    }
+
+    /// The two sheets the scene Home opens (D-UI-30, 26 December 2026), light and dark: the quick note on its slip, and Details with the day's
+    /// sentence, Settings and the focus timer.
+    @MainActor
+    func testQuickNote() throws {
+        for appearance in [nil, .dark] as [LaunchScenario.Appearance?] {
+            try audit(LaunchScenario(.homeCalibrated, appearance: appearance, screen: "checkIn").sceneHome(), anchor: AccessibilityID.CheckIn.quickNote)
+        }
+    }
+
+    @MainActor
+    func testDetailsFromTheSceneHome() throws {
+        for appearance in [nil, .dark] as [LaunchScenario.Appearance?] {
+            try audit(LaunchScenario(.homeCalibrated, appearance: appearance, screen: "notebook").sceneHome(), anchor: AccessibilityID.Notebook.headline)
+        }
     }
 
     /// The scene Home in a focus session (D-UI-25, 25 December 2026): the session's words and "Remind me then" over the picture, what runs in
@@ -120,8 +136,8 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(LaunchScenario(.homeCalibrated, screen: "segmentRating").sceneHome(), anchor: AccessibilityID.Focus.segmentRatingStrip)
     }
 
-    /// The scene Home as on a new phone (D-UI-29, 25 December 2026), on a steep rainy day: the line under the grabber that says what can be
-    /// touched. The anchor is the day's sentence: at twice its length the line has no room and is left out.
+    /// The scene Home as on a new phone (D-UI-29, 25 December 2026), on a steep rainy day: the line over the grabber that says what can be
+    /// touched. The anchor is the quick note's mark: at twice its length the line has no room and is left out.
     @MainActor
     func testHomeSceneTouchLine() throws {
         var home: LaunchScenario = LaunchScenario(.homeSteepRain).sceneHome()

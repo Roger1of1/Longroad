@@ -158,8 +158,8 @@ struct PlaceholderLayout: Sendable, Equatable {
         let tangent: Double = tan(radians)
         let span: CGFloat = Self.span(nominal: nominalSpan, availableRise: availableRise, tangent: tangent)
         let rises: (start: CGFloat, end: CGFloat) = Self.rises(span: span, tangent: tangent)
-        // The sky's piece: its sun is `sunWidth` pt wide on a 402-pt screen, less where its top would rise into the sentence's block.
-        let reachUp: CGFloat = CGFloat(Metrics.weatherY - Metrics.topClearY) * height
+        // The sky's piece: its sun is `sunWidth` pt wide on a 402-pt screen, less where its top would rise into the words' place.
+        let reachUp: CGFloat = CGFloat(Metrics.weatherY - Metrics.skyTopY) * height
         let sun: CGFloat = min(CGFloat(Metrics.sunWidthOfWidth) * width, 2 * reachUp)
         let weather: CGFloat = sun / WatercolorSky.sunWidth
 

@@ -152,7 +152,7 @@ private struct RecoveryRoadShape: Shape {
     }
 }
 
-/// The Recovery card's mark in Details: the same road through a small window, around where today's person stands (`RecoveryScale.Mark`).
+/// The Recovery card's tile in Details: the same road through a small window, around where today's person stands (`RecoveryScale.Mark`).
 struct RecoveryRoadMark: View {
     let tier: StatusTier
     let person: FigureAgeLevel?
@@ -171,7 +171,7 @@ struct RecoveryRoadMark: View {
             .frame(width: side, height: side, alignment: .topLeading)
             // Where he stands high the picture's own air ends under the window's top edge.
             .background(RecoveryRoadPicture.coast(colorScheme)?.air ?? NotebookColor.washBand.color)
-            .clipShape(.rect(cornerRadius: 12))
+            .clipShape(.rect(cornerRadius: NotebookHubMark.cornerRadius, style: .continuous))
             .accessibilityHidden(true)
     }
 }

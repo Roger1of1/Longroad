@@ -13,11 +13,14 @@ final class FakeCheckInPort: CheckInPort {
     var recordError: (any Error)?
     var tagError: (any Error)?
     var now = Date(timeIntervalSince1970: 1_790_000_000)
+    /// Runs while a check-in is being written: what a second touch meets.
+    var whileRecording: (@MainActor () async -> Void)?
     private(set) var calls: [String] = []
     private(set) var recorded: [(feel: Int, energy: Int?, exposure: CheckInExposure?)] = []
 
     func recordFeelCheckIn(feel: Int, energy: Int?, exposure: CheckInExposure?) async throws {
         calls.append("record")
+        await whileRecording?()
         if let recordError { throw recordError }
         recorded.append((feel: feel, energy: energy, exposure: exposure))
         latest = FeelCheckIn(

@@ -19,6 +19,17 @@ struct HomeSheetCoverTests {
         #expect(cover.hidesPicture)
     }
 
+    /// The quick note is one of the other sheets (one at a time, `SceneScreenModel.otherSheetPresented`), and the only one that leaves him in
+    /// sight. Until 26 December 2026 the check-in from the scene Home was a full page.
+    @Test("The quick note, as high as its content: he stands in sight over it and walks on")
+    func quickNote() {
+        let cover = HomeSheetCover.resolve(
+            otherSheetPresented: true, quickNotePresented: true, endSheetPresented: false, endSheetAtFullHeight: false
+        )
+        #expect(cover == .partial)
+        #expect(!cover.hidesPicture)
+    }
+
     @Test("The session-end sheet at 72 %: the top of the picture stays in sight and the figure walks on")
     func endSheetPartial() {
         let cover = HomeSheetCover.resolve(otherSheetPresented: false, endSheetPresented: true, endSheetAtFullHeight: false)

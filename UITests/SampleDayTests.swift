@@ -37,7 +37,7 @@ final class SampleDayTests: XCTestCase {
         Self.expectRequests("health 0, notifications 0", in: app)
     }
 
-    /// "Look around first" ends the first run on the same picture, now with the day's own sentence, Details, Settings and one button. The
+    /// "Look around first" ends the first run on the same picture, now with the day's own sentence, Details and one button. The
     /// system is asked for nothing: not then, not when the app comes back to the front, not at the next launch.
     @MainActor
     func testLookingAroundAsksTheSystemForNothing() {
@@ -67,7 +67,7 @@ final class SampleDayTests: XCTestCase {
     }
 
     /// "Use my data" on the first screen: one page, the way back to the sample, then the system is asked for Health once, and Home shows
-    /// the sample with a sentence on where the person's own day is. Its two buttons are Home's own; it shows no reading.
+    /// the sample with a sentence on where the person's own day is. The quick note is their own; it shows no reading.
     @MainActor
     func testUsingMyDataAsksForHealthOnce() {
         continueAfterFailure = false
@@ -129,12 +129,15 @@ final class SampleDayTests: XCTestCase {
     }
 
     /// Settings, You, while looking around: nothing has been read, so there is nothing to read again; the sample's own button stands there,
-    /// with the same page behind it. Once Health is asked for, the page reads as ever.
+    /// with the same page behind it. Once Health is asked for, the page reads as ever. The way there is the sample's Details, whose Settings
+    /// are the person's own (D-UI-30, 26 December 2026).
     @MainActor
     func testTheYouPageOffersMyDataWhileLookingAround() {
         continueAfterFailure = false
         let app = Self.open(.homeLookingAround)
-        Self.element(AccessibilityID.Scene.settingsButton, in: app).tap()
+        Self.openDetails(in: app)
+        Self.element(AccessibilityID.Notebook.settings, in: app).tap()
+        XCTAssertTrue(Self.element(AccessibilityID.Settings.screen, in: app).waitForExistence(timeout: AppLaunch.timeout), "Settings over Details")
         AppLaunch.reveal(AccessibilityID.Settings.profilePage, in: app).tap()
         let useMyData = Self.element(AccessibilityID.Settings.useMyData, in: app)
         XCTAssertTrue(useMyData.waitForExistence(timeout: AppLaunch.timeout), "the way to one's own data")
@@ -178,10 +181,10 @@ final class SampleDayTests: XCTestCase {
         XCTAssertEqual(Set(sentences.values).count, 3, "\(sentences)")
     }
 
-    /// While waiting the picture opens the sample's pages, and Home's own buttons act: a focus session starts from here, on the person's own
-    /// page.
+    /// While waiting the picture opens the sample's pages, and what can be done is the person's own: the quick note, and a focus session, which
+    /// starts from the sample's Details and runs on the person's own page.
     @MainActor
-    func testWhileWaitingThePagesAreTheSamplesAndTheButtonsOnesOwn() {
+    func testWhileWaitingThePagesAreTheSamplesAndTheRestOnesOwn() {
         continueAfterFailure = false
         let app = Self.open(.homeFirstRun, arguments: ["-DVFirstPicture", "stale"] + LaunchScenario.sceneMarksArguments)
         Self.expectWaiting(in: app)
@@ -189,12 +192,13 @@ final class SampleDayTests: XCTestCase {
         XCTAssertTrue(Self.element(AccessibilityID.Sample.status, in: app).exists, "the sentence stays the person's own")
 
         Self.element(AccessibilityID.Scene.checkInLink, in: app).tap()
-        let checkIn = Self.element(AccessibilityID.CheckIn.sheet, in: app)
-        XCTAssertTrue(checkIn.waitForExistence(timeout: AppLaunch.timeout), "How do you feel?")
-        Self.element(AccessibilityID.CheckIn.close, in: app).tap()
-        XCTAssertTrue(AppLaunch.waitForDisappearance(of: checkIn))
+        let note = Self.element(AccessibilityID.CheckIn.quickNote, in: app)
+        XCTAssertTrue(note.waitForExistence(timeout: AppLaunch.timeout), "How do you feel?")
+        Self.element(AccessibilityID.CheckIn.feel + ".4", in: app).tap()
+        XCTAssertTrue(AppLaunch.waitForDisappearance(of: note), "one touch keeps it")
 
-        Self.element(AccessibilityID.Scene.startFocusButton, in: app).tap()
+        Self.openDetails(in: app)
+        AppLaunch.reveal(AccessibilityID.Notebook.focusTimer, in: app).tap()
         XCTAssertTrue(Self.element(AccessibilityID.Focus.endButton, in: app).waitForExistence(timeout: AppLaunch.timeout), "the session runs")
         XCTAssertTrue(AppLaunch.waitForDisappearance(of: Self.element(AccessibilityID.Sample.screen, in: app)), "on the person's own page")
     }
@@ -239,17 +243,13 @@ final class SampleDayTests: XCTestCase {
     // MARK: - The smallest phone
 
     /// On the smallest phone (375 x 667), in both languages: everything there is to touch is on the screen, the line that says what can be
-    /// touched stands over the foot card, and no word meets the figure, with the longest sentence over a person's own day too.
+    /// touched stands over the foot card, or over the grabber where there is none, and no word meets the figure, with the longest sentence
+    /// over a person's own day too.
     @MainActor
     func testTheSampleFitsTheSmallestPhone() {
         let start: [String] = [AccessibilityID.Sample.useMyData, AccessibilityID.Sample.lookAround]
-        let looking: [String] = [
-            AccessibilityID.Sample.useMyData, AccessibilityID.Scene.notebookButton, AccessibilityID.Scene.settingsButton,
-        ]
-        let waiting: [String] = [
-            AccessibilityID.Scene.startFocusButton, AccessibilityID.Scene.checkInLink, AccessibilityID.Scene.notebookButton,
-            AccessibilityID.Scene.settingsButton,
-        ]
+        let looking: [String] = [AccessibilityID.Sample.useMyData, AccessibilityID.Scene.notebookButton]
+        let waiting: [String] = [AccessibilityID.Scene.checkInLink, AccessibilityID.Scene.notebookButton]
         for language in ["en", "zh-Hans"] {
             expectFit(.fresh, [], start, language)
             expectFit(.homeLookingAround, [], looking, language)
@@ -296,8 +296,9 @@ final class SampleDayTests: XCTestCase {
         }
         let line = Self.element(AccessibilityID.Scene.touchCaption, in: app)
         XCTAssertTrue(line.waitForExistence(timeout: AppLaunch.timeout), "\(name): what can be touched")
-        let foot: CGRect = Self.element(AccessibilityID.Scene.bottomLinks, in: app).frame
-        XCTAssertLessThan(line.frame.maxY, foot.minY, "\(name): over the foot card")
+        let card = Self.element(AccessibilityID.Scene.bottomLinks, in: app)
+        let under: XCUIElement = card.exists ? card : Self.element(AccessibilityID.Scene.handleMark, in: app)
+        XCTAssertLessThanOrEqual(line.frame.maxY, under.frame.minY + 1, "\(name): over the foot card, or over the grabber")
         AppLaunch.expectWords(
             [
                 AccessibilityID.Scene.chromeLine, AccessibilityID.Sample.line, AccessibilityID.Sample.needs, AccessibilityID.Scene.touchCaption,
@@ -355,6 +356,13 @@ final class SampleDayTests: XCTestCase {
         }
     }
 
+    /// Opens the sample's Details by Home's mark.
+    @MainActor
+    private static func openDetails(in app: XCUIApplication, line: UInt = #line) {
+        element(AccessibilityID.Scene.notebookButton, in: app).tap()
+        XCTAssertTrue(element(AccessibilityID.Notebook.sheet, in: app).waitForExistence(timeout: AppLaunch.timeout), "Details", line: line)
+    }
+
     /// The three days to try are there and `day` alone is marked.
     @MainActor
     private static func expectMarked(_ day: String, in app: XCUIApplication, line: UInt = #line) {
@@ -367,17 +375,14 @@ final class SampleDayTests: XCTestCase {
         }
     }
 
-    /// The sample as Home after "Look around first": the day's own sentence, Details and Settings, and the way to one's own data, the one
-    /// button of the foot card and as wide as it.
+    /// The sample as Home after "Look around first": the day's own sentence, Details, and the way to one's own data, the one button of the
+    /// foot card and as wide as it.
     @MainActor
     private static func expectLooking(in app: XCUIApplication, line: UInt = #line) {
-        for identifier in [
-            AccessibilityID.Scene.dayVerdict, AccessibilityID.Sample.useMyData, AccessibilityID.Scene.notebookButton,
-            AccessibilityID.Scene.settingsButton,
-        ] {
+        for identifier in [AccessibilityID.Scene.dayVerdict, AccessibilityID.Sample.useMyData, AccessibilityID.Scene.notebookButton] {
             XCTAssertTrue(element(identifier, in: app).waitForExistence(timeout: AppLaunch.timeout), identifier, line: line)
         }
-        for identifier in [AccessibilityID.Sample.choice("rested"), AccessibilityID.Sample.lookAround, AccessibilityID.Scene.startFocusButton] {
+        for identifier in [AccessibilityID.Sample.choice("rested"), AccessibilityID.Sample.lookAround, AccessibilityID.Scene.checkInLink] {
             XCTAssertFalse(element(identifier, in: app).exists, "no \(identifier): one day, and one button", line: line)
         }
         let button: CGRect = element(AccessibilityID.Sample.useMyData, in: app).frame
@@ -385,18 +390,18 @@ final class SampleDayTests: XCTestCase {
         XCTAssertFalse(element(AccessibilityID.Sample.status, in: app).exists, "nothing was asked, so nothing is on its way", line: line)
     }
 
-    /// The sample while one's own day is on its way: the sentence and Home's own two buttons; nothing to choose.
+    /// The sample while one's own day is on its way: the sentence, Details and the quick note; no card, and nothing to choose.
     @MainActor
     private static func expectWaiting(in app: XCUIApplication, line: UInt = #line) {
         let status = element(AccessibilityID.Sample.status, in: app)
         XCTAssertTrue(status.waitForExistence(timeout: AppLaunch.timeout), "where the person's own day is", line: line)
         XCTAssertFalse(status.label.isEmpty, "in words", line: line)
-        for identifier in [AccessibilityID.Scene.startFocusButton, AccessibilityID.Scene.checkInLink, AccessibilityID.Scene.settingsButton] {
-            XCTAssertTrue(element(identifier, in: app).exists, identifier, line: line)
+        for identifier in [AccessibilityID.Scene.checkInLink, AccessibilityID.Scene.notebookButton] {
+            XCTAssertTrue(element(identifier, in: app).waitForExistence(timeout: AppLaunch.timeout), identifier, line: line)
         }
         for identifier in [
             AccessibilityID.Sample.choice("rested"), AccessibilityID.Sample.useMyData, AccessibilityID.Sample.lookAround,
-            AccessibilityID.Onboarding.screen,
+            AccessibilityID.Onboarding.screen, AccessibilityID.Scene.bottomLinks,
         ] {
             XCTAssertFalse(element(identifier, in: app).exists, "no \(identifier) while waiting", line: line)
         }
