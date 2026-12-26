@@ -193,7 +193,8 @@ Linux, on `6ac360ea` (this branch with the lead at `82ea584f`), 25 December, abo
 | `tools/linux-check/run.sh --filter` on the pages, the readouts they use, the scene's answers, the close-ups, the small sky, every catalogue suite, the guards | 243 tests in 52 suites pass |
 | `typecheck.sh app` debug, release, Internal, Beta | 0 errors, 0 warnings in each |
 | `typecheck.sh widget` in the same four | 0 errors, 0 warnings in each |
-| `typecheck.sh uitests` | 9 errors, all of them the stub SDK's (`NSPredicate(format:)`, `NSNumber` as an argument, `executionTimeAllowance`), as before this lane |
+| `typecheck.sh ui` (SceneRendering, then its tests) | the package: 0 errors, 1 warning (`SceneDrawnLightCoast.swift:93`). **Its tests do not compile:** `SceneCoastTests.swift:117`, a closure inside `#require` ("passing non-Sendable parameter"); the script prints "errors=0", because the message starts with "macro expansion". Both files came in with the lead and are not changed here. Building the `Motion` first and requiring it on the next line compiles (tried on a copy) |
+| `typecheck.sh uitests` | 9 errors, all of them the stub SDK's (`NSPredicate(format:)`, `NSNumber` as an argument, `executionTimeAllowance`), none in a line this lane wrote |
 | `build-tests.sh AppPresentationTests`, the tests that need a Mac among them | 0 errors, 0 warnings |
 | `python3 tools/strings.py check` | the catalogue and the sources agree |
 | `python3 tools/repo-check/repo_check.py` | clean but for 186 links into the folders this checkout leaves out; each target is in the index |
