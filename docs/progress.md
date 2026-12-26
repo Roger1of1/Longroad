@@ -389,14 +389,14 @@ Only Roger can do these. Each has a recommendation; anything he leaves unanswere
     Recommendation: after the v4 round and his look at v4 on his phone, the older man's seated moves first. Nothing is
     generated before his go.
 17. **Three Ages v4: six choices to confirm, and one open point** ([handoffs/v4-integration.md](handoffs/v4-integration.md),
-    "Choices made without Roger" and "Open for Roger"). The choices: no scrolling road on Home (stops and starts play in
-    place); the joins dissolve on a slope instead of cutting; the last posture is kept in memory only; the grown-up's run has
+    "Choices made without Roger" and "Open for Roger"). The choices: ~~no scrolling road on Home (stops and starts play in
+    place)~~ (settled on 25 December 2026, the other way: the road moves with the steps, D-UI-27); the joins dissolve on a slope instead of cutting; the last posture is kept in memory only; the grown-up's run has
     no transition; only the played frames of the transitions are in the repository; the tired and recovering rests blink
     too. The open point: `google/nano-banana` made several keys and the belly edit. Since 25 December 2026 the rights section
     of `Widget/DrawnFigure/PROVENANCE.md` has a row for it: Replicate's terms, read, give the output to the customer, commercial
     use included; the [model page](https://replicate.com/google/nano-banana) and [Google's API terms](https://ai.google.dev/gemini-api/terms)
     are known only from a web search's extracts, which say nothing against it (outputs may be used in paid products; Google won't
-    claim ownership). Recommendation: keep the six as built, and open those two pages by hand before the public TestFlight link
+    claim ownership). Recommendation: keep the other five as built, and open those two pages by hand before the public TestFlight link
     goes out (two minutes in a browser; the work sessions' network does not reach them).
 18. **The finished widget's line of diagnosis.** Which widget is the finished one is settled: asked at about 13:20 on 17
     December 2026 (after "能不能把多余的widget删掉就只剩下成品"), Roger answered at about 08:35 on 18 December: "只留会动的",
@@ -510,6 +510,25 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
   `docs/research/2026-11-17-idle-animation-glanceable-pet.md`).
 
 ## The last two weeks: entries, newest first
+
+## The coast that moves with his steps, and pages that answer first: Roger's yes (25 December 2026, 18:09 to about 19:20, Seattle; branch `claude/coast-and-pages`)
+
+**Why.** Roger, about 18:09, on the sample page: what he wants changed is how well people understand after they tap into the UI, not Home; and the refined background he had made before, which moves
+backward so that the person does not walk on the spot, belongs in the app in place of the bare one: "你去 GitHub 找一下，就是不要把我以前其他 agent 更新的全都忽略了".
+
+**Found.** The coast is on `codex/recommended-coastal-walk` (`422abec0`, `a07aa0f2`, 14 December). The videos he approved on 15 December showed the new people on it; only the people went into the app, because
+the lead session of 16 December answered "in place, no scrolling road" for him. Every branch on GitHub was then read against the work branch, the `codex/` one included: the table is in
+[handoffs/coast-and-pages.md](handoffs/coast-and-pages.md). Besides the coast, only a clean-up nobody sees (`claude/relaxed-curie-o7ykir`) and the paywall (kept apart on purpose) are not in the app.
+
+**Done, 19:20.**
+- The sample page and a one-minute video show the coast moving with the steps of all three ages, and Recovery, Energy and You today rebuilt so that they answer first. AI-played first-time readers, three to a version: from
+  the old Recovery page nobody could say what to do today, from the new one everybody could.
+- **Roger said yes at about 19:12: "海边和新页面放进 app"**, the AI-made distance included. Decisions D-UI-27 and D-UI-28 in [ui-design-decisions.md](specs/ui-design-decisions.md); the papers that said he walks in place are
+  corrected.
+- The specification, [plans/2026-12-25-coast-and-pages.md](plans/2026-12-25-coast-and-pages.md), with the sample's pictures and code in [specs/ui-mocks/coast/](specs/ui-mocks/coast/README.md).
+
+**Under way.** Two lanes build it: `claude/coast-scene` and `claude/coast-pages`. They join on `claude/coast-and-pages`, are checked there on Linux, and go into `claude/clear-first-minute` for the Mac round. The Home Screen
+widget's coast comes after them; whether the system plays it evenly can only be seen on the phone.
 
 ## A clear first minute: why new users do not understand the app, and the plan (24 December 2026, 22:30 to about 23:59, Seattle; branch `claude/clear-first-minute`)
 

@@ -229,6 +229,7 @@
 - **Roger's decisions (28 October 2026):**
   1. **"基于原作人物的腿设计应该是稍微大幅度地走路":** three variants were made (A the lab as it was; B +15 % stride; C +30 % stride at a quicker beat, both landing on a straighter stance leg). Roger chose **C** ("c版本走路最自然选那个"). The numbers are in `examples/character-parts-lab/walk-variants.json` and the lab README, "Walk variants".
   2. **Placement:** how the figure travels through the picture is left for later ("画里走的形式不要管先"); it walks in place at its spot on the hill.
+     (Decided on 25 December 2026 for the scene Home, where the person is drawn frames: the road moves back under the steps, D-UI-27.)
 - **In the app:**
   - `FigureRig` is a pure Swift port of the lab's walk, matching it within 0.01 px.
   - SceneRendering draws the 20 parts as adaptive strips: 3 px tolerance, about 184 strips a frame.
@@ -570,7 +571,8 @@
 - **Status:** the exception is an owner decision. The method below is the lead's proposal and is judged on the prototype;
   nothing in the app changes until Roger has seen it.
 - **What changes in D-UI-2:** for the figure's animation, frames may be made by an AI model from the illustrator's
-  originals. D-UI-2 stands for everything else (the scenery, the icon, the UI's own drawing). Open, Roger's to settle:
+  originals. D-UI-2 stands for everything else (the scenery, the icon, the UI's own drawing; since 25 December 2026 one
+  more picture is allowed, the coast behind the person, D-UI-27). Open, Roger's to settle:
   whether generated frames ship as they come or after the illustrator has corrected and approved them (the lead recommended
   the second).
 - **The illustrator's agreement:** Roger, 16 November 2026: "她已经同意" (she has agreed to her originals being used as the
@@ -760,9 +762,9 @@
 - **The rules.** The specification, with every word, size and state: [the plan](../plans/2026-12-24-clear-first-minute.md). In short:
   1. **One name per reading, everywhere:** Recovery (the hill; the last 7 nights), Energy (the sky; now), You today (the person; last night), Steps, Body age.
      A picture word stands only beside its meaning ("Rain: low energy until about 5:00 PM"). "Age", "younger" and "older" belong to Body age alone.
-  2. **The picture is labelled in the foot card,** never over the figure: three cells, Energy now, 7-night recovery, Last night, each with its value. Touching a
+  2. *(Taken back on 25 December 2026: D-UI-29.)* **The picture is labelled in the foot card,** never over the figure: three cells, Energy now, 7-night recovery, Last night, each with its value. Touching a
      cell, the sky, the road or the person makes the headline answer, with a number beside the person's usual under it; a second touch opens that reading's page.
-  3. **The first screen after install is the picture itself,** on a sample day with three choices (Rested, Usual, Worn out). No tutorial. "Use my data" or
+  3. *(Without the three choices since D-UI-29.)* **The first screen after install is the picture itself,** on a sample day with three choices (Rested, Usual, Worn out). No tutorial. "Use my data" or
      "Look around first": whoever looks around first is asked for nothing.
   4. **Nothing needs a tap to be revealed.** Body age opens at once: one number, "By our formula, your body age is", without a range, a band or
      "on par". One switch in Settings hides it. The number itself is less cautious with AgeEngine 3.8.0 (plan section 4; Roger's yes on 25 December): a typical person reads
@@ -804,6 +806,58 @@
 - **What it replaces.** The polyline of the hill since D-UI-13 (level, slope, level) and what is left of the drawn widget's landing (D-UI-24): nothing in the road
   turns any more, so nothing needs a landing.
 - **How:** the plan's [section 3.11](../plans/2026-12-24-clear-first-minute.md).
+
+## D-UI-27 The coast behind the person, moving back with the steps; its bay is an AI-made picture (25 December 2026)
+
+- **Roger, 25 December 2026, about 18:09 Seattle,** on the sample page of D-UI-25: "包括我之前我记得我优化了一下那个背景，就是显得更加精致，而且仍然能用，而不是像现在这种毛坯房，而且那个
+  背景也能往后移动，不会显得人在原地踏步。你去 GitHub 找一下，就是不要把我以前其他 agent 更新的全都忽略了" (the background he had refined before, more delicate and still usable, not the bare
+  shell of now; it can move backward too, so the person does not seem to walk on the spot; find it on GitHub, and do not ignore what his other agents did).
+- **What had happened.** The coast is on `codex/recommended-coastal-walk` (14 December). The review videos of 15 December showed the new grown-up and older man walking on it, the road following their feet; asked
+  whether that version may go into the app, Roger said "可以，放进去吧" (yes, put it in). Only the people went in: on 16 December the lead session answered "in place, no scrolling road" for him and wrote it down among the "choices made without Roger", without
+  telling him in plain words. That answer is withdrawn.
+- **Roger's yes,** the same evening at about 19:12, after a one-minute video and the sample page: "海边和新页面放进 app" (the coast and the new pages go into the app), to the question whether the
+  moving coast, its AI-made distance included, and the new pages may go in when they are ready.
+- **The rules.** The specification with every measure: [the plan](../plans/2026-12-25-coast-and-pages.md), section 3. In short:
+  1. **The picture:** a bay with a lighthouse, low dunes, a sand road and grass in front, in place of the washed hill and its pencil line, wherever the scene Home and its pages draw it (Internal
+     and Beta, as the drawn person). The road is still one straight line from edge to edge at the day's slope (D-UI-24, D-UI-26); the bay stays level.
+  2. **It moves with the steps:** the road moves back by exactly what the planted shoe covers, drawing by drawing, so shoe and road never part. The bay moves at 0.061 of the road, the dunes at
+     0.29, the grass in front at 1.18. The older man's road is slower because his steps are.
+  3. **When the person stops, the coast stops:** sitting, standing, a yawn, Reduce Motion, every still picture.
+  4. **What is not known yet stays unpainted:** without a recovery reading the road is pale, level and dashed; without an energy reading the bay is pale and has no sun, cloud or rain.
+- **AI-made pictures, what this opens and what it does not.** The bay (`bay.jpg`) is AI-made, as that branch says; how the sand, the dunes and the grass were made is not recorded there, nor is the
+  image tool or its terms (`tools/coast/source/PROVENANCE.md`). Roger's yes covers this coast as he saw it. A second place, another season or a repainted plate is a new decision; for all other scenery D-UI-2
+  stands.
+- **What it replaces.** On the scene Home: the painted hill, its pencil line and washes (D-UI-13, D-UI-18) and D-UI-16's "walks in place"; the first of the choices in
+  [v4-integration.md](../handoffs/v4-integration.md). Release, the classic Home, the first screen's sample in Release, the Lock Screen and, until they have a coast of their own, the Home Screen
+  widgets draw as before.
+
+## D-UI-28 A page answers first: how am I, against what, and what do I do today (25 December 2026)
+
+- **Roger, in the same message:** "我要改的不是主页 AI， 而是用户点进 UI 之后的理解程度" (what he wants changed is not Home but how well people understand after they tap into the UI). His yes is the one of D-UI-27.
+- **What was measured.** Readers who saw only screenshots, AI-played first-time users, three to a version: of the Recovery page as it was, nobody could say what to do today; of the new one everybody could.
+  Real people read it on 5 and 6 January.
+- **The rule, one order for every page behind a touch** (plan, section 4): the touched part close up and alive, with the page's name on it; the answer as a sentence; the number beside the person's usual;
+  **a blue box that says what to do today, never missing where there is a reading;** the picture's scale or the last nights; and "How it's calculated", folded, which keeps every number that was there before.
+- **The page never says another thing than Home.** The headline is the answer to the touch, and the blue box never contradicts the day's advice.
+- **Plain words first, science last** (Roger, the same evening at 19:16): "点进去不要出来一些莫名其妙的数据 … 像什么 steady energy 就根本就看不懂是什么，然后 cloudy 和 rain 的比例啊什么的也看不懂 … 点 recovery 它出现个
+  steady 58 ms，用户根本就读不懂这些 … 如果用户想进一步看的话，再列出科学数据，不要说去直接来一套莫名其妙的看似严谨的东西去吓唬用户 … 这个 app 设计的初衷就是用简单的图示意象来表达一些复杂的信息，然后复杂的信息除非用户想看，不然的话
+  大多数时候是放在最后优先级的" (nothing inexplicable after a tap; scientific data only for whoever wants to look further; the app says complicated things with simple pictures, and the complicated part comes last). So before the
+  fold there is no ms, no bpm, no per cent, no range, no line chart, no status word without a subject and no weather word as data; all of that stands behind one closed row, "See the numbers" (plan, section 4.5).
+- **What it replaces.** The order of blocks of D-UI-12 and D-UI-19 on the pages for Recovery, Energy, You today, Steps and Body age. The notebook's look (paper, pen, cards) stays: "页面什么的设计的也挺好，但是用户就是看不懂"
+  (24 December).
+
+## D-UI-29 Home stays as clear as it was; one touch opens the explanation (25 December 2026)
+
+- **Roger, 25 December 2026, 19:16 Seattle:** "主页那个 rested usual workout 这几个按键不需要，就是主页要保持清晰，像原来的一样，只是说你点进那些解释要易读一点" (the buttons Rested, Usual and Worn out on Home are not needed; Home has to stay
+  clear, as it was; only the explanations behind a tap have to become easier to read). About an hour earlier: what he wants changed is not Home (D-UI-28).
+- **The rule.** The scene Home is the date, Details and Settings, the day's sentence, the picture, the grabber and a foot card with two buttons. Nothing is added to it to explain the picture: the picture is touched, and the page behind explains.
+  The specification is the plan's [section 8](../plans/2026-12-25-coast-and-pages.md).
+  1. The first screen and the sample day show one day, without choices. The three days can be tried in "How it works", in Settings.
+  2. The foot card has no row of cells. Under the headline stands nothing.
+  3. One touch on the road, the sky or the person opens its page. The page's first sentence is the answer.
+  4. One caption under the grabber, where "Swipe up for the Notebook" stood, says that the picture can be touched, until it has been, for one day at most.
+- **What it replaces.** Of D-UI-25: item 2 (the labels in the foot card, the headline that answers, the second touch) and the three choices of item 3, on Home and on the first screen. Its names, its sample day in place of blank paper, its widget, "Focus 40 min" and
+  the headline on every day stay.
 
 ## 附：美术路线调研（2026-10-07）
 

@@ -1,8 +1,10 @@
 # The coast that moves, and pages that answer: one buildable specification
 
 Date: 25 December 2026 (Seattle), about 19:00. Lead branch: `claude/coast-and-pages`, cut from `claude/clear-first-minute` at `5d9c5b53`.
-Lanes: `claude/coast-scene` (section 3), `claude/coast-pages` (section 4), later `claude/coast-widget` (section 5).
-Nothing here is joined to `claude/clear-first-minute` before Roger has watched the video of 25 December and said yes. Freeze: 8 January.
+Lanes: `claude/coast-scene` (section 3), `claude/coast-pages` (sections 4 and 4.5), `claude/coast-home` (section 8), later `claude/coast-widget` (section 5).
+**Changed at 19:16 the same evening, on Roger's word: sections 4.5 and 8 win over 3.4, 4.1 and 4.2 where they differ.**
+**Roger said yes on 25 December, about 19:12 Seattle: "海边和新页面放进 app"** (the coast and the new pages go into the app), after the video and the sample page, to a question that named the
+AI-made distance (D-UI-27, D-UI-28). The lanes join `claude/clear-first-minute` when they are complete and checked. Freeze: 8 January.
 
 ## 1. Where this comes from
 
@@ -200,6 +202,34 @@ Body age keeps its page (one number, by our formula) and gets the order of 4.1 w
 The words' tests; the pure parts (which advice, which next stretch, which reason line, bar heights, missing nights) in AppPresentation with tests; the UI tests' texts and identifiers updated;
 type-check of the app in all configurations; a table in the hand-over of every state of each page (reading, waiting, learning, no record, sample day) with the words it shows.
 
+### 4.5 Plain words first, science last (Roger, 25 December, 19:16)
+
+> 点进去不要出来一些莫名其妙的数据，比如像说之前点进去的话，像什么 steady energy 就根本就看不懂是什么，然后 cloudy 和 rain 的比例啊什么的也看不懂，然后如果比如说我点 recovery 它出现个 steady 58 ms，用户根本就读不懂这些，
+> 所以就是你要用简明易懂的语言，然后如果用户想进一步看的话，再列出科学数据，不要说去直接来一套莫名其妙的看似严谨的东西去吓唬用户，因为用户根本就不会想看。这个 app 设计的初衷就是用简单的图示意象来表达一些复杂的信息，然后复杂的信息除非
+> 用户想看，不然的话大多数时候是放在最后优先级的。
+
+In English: nothing inexplicable may appear after a tap ("Steady energy", the shares of cloudy and rain, "Steady, 58 ms"); plain, short language first; the scientific numbers only for whoever wants to look further, not a show of rigour that
+frightens people. The app was made to say complicated things with simple pictures; the complicated part comes last.
+
+**The rule.** Before the fold stand only: the header picture, one sentence, one short line, the blue box, at most one picture-like card, and one sentence that says what the reading is. The only units there are hours and minutes of
+sleep, clock times, steps and years. **Not there:** ms, bpm, per cent, ranges, "7-night average", "heart rate variability", "baseline", line charts, axis values, a status word without a subject ("Steady", "Normal" as a headline), weather words as
+data ("Clear", "Cloudy", "Rain").
+
+**The fold** is closed when the page opens and is named "See the numbers" / 看具体数字 (in place of "How it's calculated"). In it, in this order: the method in plain words, then every number, chart, range, choice of 7, 28 and 90 nights, source and track
+record that is on the page today. Nothing is lost.
+
+| page | line under the headline | card | the sentence that says what it is |
+| --- | --- | --- | --- |
+| Recovery | "Better than your usual over the last 7 nights" / "About your usual …" / "Below your usual …" / "Well below your usual …" | the four road tiles | "Recovery is how rested your heart is while you sleep. Short nights, stress and hard exercise pull it down." |
+| Energy | "Until about {11:30 AM}" | none (the header is the picture of the rest of the day) | "It comes from how long you slept and how long you've been up." |
+| You today | "{5 h 50} asleep, usually {7 h 36}"; for the heart or the steps the reason in words, no bpm | seven days, that day's person on each bar, no hours printed in the bars; a touch on a bar says that day in the line under it | "A long night makes you a kid. A short one makes you old." |
+| Steps | "On pace for about {4,900}. Your goal is {8,000}" | one plain bar towards the goal, with a mark where the day is heading | none |
+| Body age | "{3} years younger than your real age, {36}" | none | one plain sentence on what moves it |
+
+**Details:** each card is the name, the state in words, one plain line at most, and its piece of the picture. No ms, no per cent, no strip of the day's weather, no chart on a card.
+
+A page opened from a sample day shows its stamp ("Sample day") in the header beside the name, wherever it is opened from.
+
 ## 5. The widget (lane `claude/coast-widget`, after section 3)
 
 1. First the coast as a still picture behind him in both sizes, small art, within the extension's memory limit.
@@ -212,14 +242,60 @@ type-check of the app in all configurations; a table in the hand-over of every s
 | when (Seattle) | what |
 | --- | --- |
 | 25 to 26 December | sections 3 and 4 side by side; the lead joins them on `claude/coast-and-pages` and reviews the pictures |
-| on Roger's yes | join to `claude/clear-first-minute`, new hash to the main line for its Mac round |
+| 26 December (Roger's yes is given) | join to `claude/clear-first-minute`, new hash to the main line for its Mac round |
 | 27 to 30 December | section 5; what the Mac's pictures show |
 | 5 and 6 January | the phone test with strangers |
 | 8 January | freeze |
 
 ## 7. For Roger
 
-1. Yes or no to the video (the coast and the pages).
-2. **The bay is an AI-made picture.** The project's rule allows AI imagery for the figure's animation only (D-UI-21). His yes to the coast has to include this, and becomes D-UI-27. The
-   image tool's name and terms are not recorded in that branch; until they are, the picture's papers say so.
+1. Yes or no to the video (the coast and the pages). **Yes, 25 December, about 19:12.**
+2. **The bay is an AI-made picture.** The project's rule allowed AI imagery for the figure's animation only (D-UI-21). His yes includes this (D-UI-27). **Still open:** the image tool's name
+   and terms are not recorded in that branch; until they are, the picture's papers say so.
 3. Known and left as it is: readers find turning into an old person after one short night a little odd. The words soften it ("You may feel old today"); the idea stays, and the phone test watches it.
+
+## 8. Home as it was (lane `claude/coast-home`; Roger, 25 December, 19:16)
+
+> 然后主页那个 rested usual workout 这几个按键不需要，就是主页要保持清晰，像原来的一样，只是说你点进那些解释要易读一点，你懂我的意思吗？
+
+In English: the buttons Rested, Usual and Worn out are not needed; Home has to stay as clear as it was; only the explanations behind a tap have to become easier to read.
+
+### 8.1 What stands on it
+
+The scene Home of `e3243a37` (`docs/ui-screenshots/home-scene-goDownhill_en_light_default.png` and its neighbours there): the date, Details and Settings; the day's sentence; the picture; the grabber; the foot card with two buttons. Nothing else.
+
+| | as it was (`e3243a37`) | the clarity pass | now |
+| --- | --- | --- | --- |
+| foot card | two buttons | a row of three cells (Energy now, 7-night recovery, Last night) over the two buttons | **two buttons** |
+| under the headline | nothing | a hint until the first touch, or the fact behind an answer | **nothing** |
+| caption under the grabber | "Swipe up for the Notebook", three openings | none | **"Tap the road, the sky or the person" / 点一点路、天空或小人**, until the picture has been touched once, on the own Home for one day at most (`SceneTouchHint`'s rule) |
+| a touch on the sky's piece, the person | opens the page | answers in the headline, the second opens | **opens the page** |
+| a touch on the road | nothing | answers, the second opens | **opens Recovery** |
+| a touch on the headline | nothing | the fact, then a page | **nothing** (setup and trial prompts as ever) |
+| first screen of a fresh install | a tour of six pages | the sample day with three choices | **the sample day, one day, without choices** |
+
+What stays from the clarity pass and after it, because Roger asked for it or said yes to it: one straight road (D-UI-26), the coast (D-UI-27), "Focus 40 min" with its timer, the word "Details" where the page icon was, the sample day in place of blank paper, a
+focus session's words and row, a headline on every day.
+
+### 8.2 The sample day
+
+One day is drawn, Rested (the child, an easy downhill road, sun). Its stamp stands where the date does.
+
+- **First screen:** headline "One picture of how your body is doing", line "Drawn from your Apple Watch every morning.", the caption of 8.1 at its place over the foot card (there is no grabber here), the buttons "Use my data" and "Look around first". A touch on the road,
+  the sky or the person opens that reading's page with the sample's values, stamped, and closing it leads back here.
+- **Home before Health was asked for:** the day's own sentence; "Use my data" alone in the foot card, across its width; Details, Settings and the pages as on Home.
+- **Home while the own day is on its way:** the status sentence with its rule or link; Home's two buttons.
+- **"How it works" in Settings keeps the three choices** (Rested, Usual, Worn out) with "Close": it is not Home, whoever opens it wants to know, and the videos film the three days there.
+
+### 8.3 What goes, and where the rest leads
+
+- Whatever only the row of cells and the answers in the headline used goes, with its words and tests: the key row and its fit, the answer's clock, the touch marks in the picture (`SceneHighlight`). What the pages' headlines are made of stays (`SceneAnswer` and its
+  neighbours, lane `claude/coast-pages`), and so does the headline of a day without advice.
+- **The widget** is not changed. Its second touch, which opened the app on the answered part, now opens that part's page.
+- **VoiceOver:** the picture's element has three actions, named after the pages, in place of the row's buttons.
+- The papers that quote the screens follow: `docs/release/launch-shot-list.md`, `public-test.md`, `pilot-tester-guide.md`, `docs/field-validation.md` item 84, and the methods page where it tells of cells or of a second touch.
+
+### 8.4 Proof on Linux
+
+Tests of the pure parts (what stands on Home in every state, where the caption stands and when it goes, that a touch on each part names its page, that the caption never lies over the person or the foot card on any phone and at any text size); the UI tests rewritten to the
+new behaviour; type-check of the app and the UI tests in all configurations.
