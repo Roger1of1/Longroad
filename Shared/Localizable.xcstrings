@@ -7062,7 +7062,7 @@
       }
     },
     "home.slope.wait.learning" : {
-      "comment" : "Recovery's title in the first weeks, in Details, on its page and on the classic Home. Home's cell says \"Learning\".",
+      "comment" : "Recovery's title in the first weeks, in Details, on its page and on the classic Home.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7080,7 +7080,7 @@
       }
     },
     "home.slope.wait.none" : {
-      "comment" : "Recovery's title on a day that gets no reading, in Details, on its page and on the classic Home. Home's cell says \"No reading\".",
+      "comment" : "Recovery's title on a day that gets no reading, in Details, on its page and on the classic Home.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
