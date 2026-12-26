@@ -9,11 +9,15 @@ public enum EnergyPage {
     /// person's own answer is kept, the only reading there is on a morning without a forecast. `call`: what the day asks for.
     ///
     /// With a forecast nothing stands under the headline: when the energy turns is in the header (`stretches`) and in the box, and a third
-    /// time was one too many for the first people who read the page (25 December 2026).
+    /// time was one too many for the first people who read the page (25 December 2026). Only where the person has said something else than the
+    /// sky shows (`ownWord`) does the page say theirs, and which of the two the sky is.
     public static func answer(
         sky: WeatherReadout.State, spirit: SpiritReadout.State, call: DayCall, at now: Date, calendar: Calendar
     ) -> PageAnswer {
         guard case .forecast(let forecast) = sky else { return withoutForecast(spirit, call: call).yielding(to: call) }
+        if let own = ownWord(sky: sky, spirit: spirit) {
+            return answered(own, under: EnergyWord(forecast.current), call: call).yielding(to: call)
+        }
         let said: WeatherReadout = forecast.asSaid(at: now, calendar: calendar)
         let energy = EnergyWord(said.current)
         let next: Next? = switch said.title {
@@ -31,17 +35,39 @@ public enum EnergyPage {
         }
     }
 
+    /// The person's own answer, while it counts and says another word than the forecast. They know best: the page and its card say theirs, and
+    /// call the sky a guess. Nil: the forecast speaks, or there is none.
+    public static func ownWord(sky: WeatherReadout.State, spirit: SpiritReadout.State) -> SpiritReadout? {
+        guard case .forecast(let forecast) = sky, case .reading(let own) = spirit, case .reported(_, _?) = own.source,
+              EnergyWord(own.band) != EnergyWord(forecast.current) else { return nil }
+        return own
+    }
+
+    /// The page by the person's own answer, `sky` the word of a forecast that says something else. When the forecast turns has no place in the
+    /// box then: it is not their energy's turn.
+    private static func answered(_ own: SpiritReadout, under sky: EnergyWord?, call: DayCall) -> PageAnswer {
+        let energy = EnergyWord(own.band)
+        return PageAnswer(headline: headline(energy), line: line(own, under: sky), advice: advice(energy, next: nil, call: call))
+    }
+
+    private static func line(_ own: SpiritReadout, under sky: EnergyWord?) -> CatalogLine {
+        guard case .reported(_, let observedAt?) = own.source else { return CatalogLine("detail.energy.lead.estimated") }
+        // On a day of strain "medium" is not what they said, but what a very low recovery leaves of it.
+        if own.heldBack { return CatalogLine("detail.energy.lead.heldBack") }
+        let key: String = switch sky {
+        case nil: "detail.energy.line.said \(CatalogLine.text)"
+        case .high: "detail.energy.line.said.high \(CatalogLine.text)"
+        case .medium: "detail.energy.line.said.medium \(CatalogLine.text)"
+        case .low: "detail.energy.line.said.low \(CatalogLine.text)"
+        }
+        return CatalogLine(key, .time(observedAt))
+    }
+
     /// No forecast this morning: what the person said, while it counts, or what is missing and how to fill it in.
     private static func withoutForecast(_ spirit: SpiritReadout.State, call: DayCall) -> PageAnswer {
         switch spirit {
         case .reading(let reading):
-            let energy = EnergyWord(reading.band)
-            let line: CatalogLine = if case .reported(_, let observedAt?) = reading.source {
-                CatalogLine("detail.energy.line.said \(CatalogLine.text)", .time(observedAt))
-            } else {
-                CatalogLine("detail.energy.lead.estimated")
-            }
-            return PageAnswer(headline: headline(energy), line: line, advice: advice(energy, next: nil, call: call))
+            return answered(reading, under: nil, call: call)
         case .unknown(let lastAnswerAt?):
             return unknown(CatalogLine("detail.energy.lead.expired \(CatalogLine.text)", .time(lastAnswerAt)))
         case .unknown(nil), .waiting:
@@ -102,7 +128,8 @@ public enum EnergyPage {
     // MARK: What it is
 
     /// The sentence under the box: that it is a forecast, and the two things every reader can check it against, how long they slept and when
-    /// they woke, each only where it is known. Without a forecast it says what is missing, and nothing where the line above has said it.
+    /// they woke, each only where it is known. Without a forecast it says what is missing, and nothing where the line above has said it; under
+    /// the person's own word the line has said what the forecast is.
     public static func whatItIs(
         sky: WeatherReadout.State, spirit: SpiritReadout.State, slept: DurationParts?, awakeSince: Date?
     ) -> CatalogLine? {
@@ -110,6 +137,7 @@ public enum EnergyPage {
             guard case .reading = spirit else { return nil }
             return CatalogLine("detail.energy.is.missing")
         }
+        guard ownWord(sky: sky, spirit: spirit) == nil else { return nil }
         switch (slept, awakeSince) {
         case (let slept?, let woke?):
             return CatalogLine("detail.energy.is.both \(CatalogLine.text) \(CatalogLine.text)", .length(slept), .time(woke))
@@ -136,12 +164,13 @@ public enum EnergyPage {
     }
 
     /// What stands under the word on its card in Details: what comes next ("Low from about 5:00 PM"), or that the rest of the day stays as it
-    /// is; without a forecast, when the person said so. Nil where neither is known.
+    /// is; where the word is the person's own, without a forecast or against it (`ownWord`), when they said so, or that a day of strain holds
+    /// it back. Nil where neither is known.
     public static func cardLine(sky: WeatherReadout.State, spirit: SpiritReadout.State, at now: Date, calendar: Calendar) -> CatalogLine? {
         let day: [Stretch] = stretches(sky, at: now, calendar: calendar)
-        guard !day.isEmpty else {
-            guard case .reading(let reading) = spirit, case .reported(_, let observedAt?) = reading.source else { return nil }
-            return CatalogLine("detail.energy.line.said \(CatalogLine.text)", .time(observedAt))
+        guard !day.isEmpty, ownWord(sky: sky, spirit: spirit) == nil else {
+            guard case .reading(let own) = spirit, case .reported(_, let observedAt?) = own.source else { return nil }
+            return own.heldBack ? CatalogLine("home.energy.heldBack") : CatalogLine("detail.energy.line.said \(CatalogLine.text)", .time(observedAt))
         }
         guard day.count > 1, let from = day[1].from else { return CatalogLine("home.energy.restOfDay") }
         return switch day[1].energy {

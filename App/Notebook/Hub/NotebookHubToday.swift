@@ -13,8 +13,8 @@ import VitalsCore
 /// A card is there only if Home's layout has its entry (`HomeLayout.Layout.entries`), and says what that entry's page says, in a few words
 /// (`EnergyPage.cardLine` and its neighbours); while the readouts are not admitted (`showsValues` false) every card says "Not yet" and stays shut.
 ///
-/// - **Energy, now**: "Medium", and what comes next ("Low from about 5:00 PM"); the sky's own piece. On a morning without a forecast the
-///   person's own answer, while it counts, and when they gave it.
+/// - **Energy, now**: "Medium", and what comes next ("Low from about 5:00 PM"); the sky's own piece. On a morning without a forecast, and where
+///   they have said something else than the sky shows, the person's own answer, while it counts, and when they gave it.
 /// - **Recovery, last 7 nights**: "Low", and "Less rested than usual"; the road he stands on today.
 /// - **Last night**: the hours asleep, and those beside the usual, or why he looks as he does; his head.
 /// - **Steps, today**: the count, and about how many by bedtime beside the goal.
@@ -119,7 +119,7 @@ struct NotebookHubToday: View {
     private var energy: Card {
         let name: Text = HomeLayout.Entry.energy.cardName
         let line: CatalogLine? = EnergyPage.cardLine(sky: readouts.weather, spirit: readouts.energy, at: readouts.now, calendar: calendar)
-        if case .forecast(let forecast) = readouts.weather {
+        if case .forecast(let forecast) = readouts.weather, EnergyPage.ownWord(sky: readouts.weather, spirit: readouts.energy) == nil {
             let state: Text = Text(ReadoutText.weatherWord(forecast.current))
             return Card(mark: .sky(forecast.current), face: NotebookHubCardFace(name: name, state: state, line: words(line)))
         }

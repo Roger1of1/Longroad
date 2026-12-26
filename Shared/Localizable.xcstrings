@@ -1798,6 +1798,60 @@
         }
       }
     },
+    "detail.energy.line.said.high %@" : {
+      "comment" : "The line under the headline of the Energy page while the person's own answer counts and the sky shows another level: high. The placeholder is the clock time of the answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your answer at %@. The sky shows our guess: high."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自你 %@ 的回答。天空画的是我们的估计：充足。"
+          }
+        }
+      }
+    },
+    "detail.energy.line.said.low %@" : {
+      "comment" : "The line under the headline of the Energy page while the person's own answer counts and the sky shows another level: low. The placeholder is the clock time of the answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your answer at %@. The sky shows our guess: low."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自你 %@ 的回答。天空画的是我们的估计：偏低。"
+          }
+        }
+      }
+    },
+    "detail.energy.line.said.medium %@" : {
+      "comment" : "The line under the headline of the Energy page while the person's own answer counts and the sky shows another level: medium. The placeholder is the clock time of the answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your answer at %@. The sky shows our guess: medium."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自你 %@ 的回答。天空画的是我们的估计：一般。"
+          }
+        }
+      }
+    },
     "detail.energy.row.awake" : {
       "extractionState" : "manual",
       "localizations" : {
