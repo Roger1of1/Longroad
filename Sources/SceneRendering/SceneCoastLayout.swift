@@ -150,18 +150,36 @@ struct SceneCoastLight: Sendable, Equatable {
     let knowsRoad: Bool
     /// The night's share, 0 to 1 (`SceneDaylight.night`).
     let night: Double
+    /// The day is about to give way to the night, or the night to the day (`SceneDaylight.changesSoon`).
+    let changesSoon: Bool
 
     /// `weather`: the sky's, nil for a sky not known. `knowsRoad`: whether the ground is painted.
-    init(weather: Weather?, knowsRoad: Bool, night: Double) {
+    init(weather: Weather?, knowsRoad: Bool, night: Double, changesSoon: Bool = false) {
         self.knowsRoad = knowsRoad
+        self.changesSoon = changesSoon
         bay = weather.map { Names(day: $0.rawValue, night: "\($0.rawValue)-night") } ?? Names(day: "pale", night: "pale-night")
         strips = knowsRoad ? Names(day: (weather ?? .clear).rawValue, night: "night") : Names(day: "pale", night: "pale-night")
         self.night = min(max(night, 0), 1)
     }
 
+    /// The light the picture of `parameters` stands in.
+    init(_ parameters: SceneParameters, daylight: SceneDaylight) {
+        self.init(
+            weather: parameters.sketch.contains(.emptySky) ? nil : parameters.weather,
+            knowsRoad: !parameters.sketch.contains(.dashedGround), night: daylight.night, changesSoon: daylight.changesSoon
+        )
+    }
+
     /// Whether the day's pictures show, and the night's.
     var showsDay: Bool { night < 1 }
     var showsNight: Bool { night > 0 }
+
+    /// How many bytes of decoded pictures stay kept (4 a pixel; `SceneCoastStore`): all that can be on screen at once, Home's picture (19 MB
+    /// in one light) and over it the Energy page's sky in the three weathers; in both lights while both show or are about to. With less
+    /// room every minute's turn would decode on the main thread what the turn before it had let go.
+    static let oneLight: Int = 40 << 20
+    static let bothLights: Int = 70 << 20
+    var room: Int { (showsDay && showsNight) || changesSoon ? Self.bothLights : Self.oneLight }
 
     /// The night's share at which the dashes of a road not known turn from ink to chalk, and their strength by day and by night.
     static let dashesTurn: Double = 0.62
@@ -181,4 +199,16 @@ struct SceneCoastLight: Sendable, Equatable {
     /// The ink of a focus session's track: chalk on the dark grass at every hour; on the pale grass of a road not known, ink until the
     /// night has made it darker than the middle between the two.
     var track: UInt32 { knowsRoad || night >= 0.4 ? Line.chalk : Line.ink }
+}
+
+extension SceneCoastTable {
+    /// The files of the four layers in `light`: those it shows, or the day's and the night's of all.
+    func files(in light: SceneCoastLight, both: Bool = false) -> Set<String> {
+        let layers: [(strip: Strip, names: SceneCoastLight.Names)] = [
+            (bay, light.bay), (dunes, light.strips), (path, light.strips), (bank, light.strips),
+        ]
+        let days: [String] = layers.compactMap { both || light.showsDay ? $0.strip.lights[$0.names.day]?.file : nil }
+        let nights: [String] = layers.compactMap { both || light.showsNight ? $0.strip.lights[$0.names.night]?.file : nil }
+        return Set(days + nights)
+    }
 }

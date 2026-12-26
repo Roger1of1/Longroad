@@ -168,6 +168,8 @@ struct AppRootView: View {
             if SceneHome.isChosen, !built.onboardingCompleted || !built.admitsHealth {
                 await sampleDays.loadFirst()
             }
+            // The coast behind Home's first picture, decoded beside what is left to do.
+            if SceneHome.isChosen { await HomeCoast.decodeAhead(built, sample: sampleDays.shown?.session) }
             environment = built
             await built.refreshWhoopState()
             await built.appBecameActive()

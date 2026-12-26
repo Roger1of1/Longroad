@@ -66,6 +66,8 @@ public final class SceneFigureFrames: @unchecked Sendable {
         var recency: [Key] = []
         var keptBytes: Int = 0
         var pending: Set<Key> = []
+        /// The frames of the shot asked for last.
+        var last: Set<Key> = []
     }
 
     private let state = Mutex(State())
@@ -131,6 +133,8 @@ public final class SceneFigureFrames: @unchecked Sendable {
             let rest: SceneFramePlayhead.Reel = .loop(name, fps: clip.fps, count: clip.frames.count)
             played = SceneFramePlayhead.Shot(current: rest.frame(at: freezeAt ?? 0), previous: nil, mix: 1)
         }
+        let asked: [Key] = [played.current, played.previous].compactMap { $0 }.map { Key(clip: $0.clip, index: $0.index, slope: slope) }
+        state.withLock { $0.last = Set(asked) }
         guard let current = figure(played.current, slope: slope) else { return nil }
         let previous: SceneDrawnFigure? = played.previous.flatMap { figure($0, slope: slope) }
         if let playing = clips[played.current.clip] {
@@ -141,6 +145,20 @@ public final class SceneFigureFrames: @unchecked Sendable {
         }
         return Shot(current: current, previous: previous, mix: previous == nil ? 1 : played.mix)
     }
+
+    /// Lets go of every decoded frame but those of the shot asked for last: the app is in the background, or the system wants memory back
+    /// (26 December 2026). The others are decoded again as they come up.
+    public func keepOnlyLast() {
+        state.withLock { state in
+            let last: Set<Key> = state.last
+            state.images = state.images.filter { last.contains($0.key) }
+            state.recency.removeAll { !last.contains($0) }
+            state.keptBytes = state.images.values.reduce(0) { $0 + $1.bytes }
+        }
+    }
+
+    /// How many decoded frames are kept.
+    var kept: Int { state.withLock { $0.images.count } }
 
     /// How far the road has gone back under the figure `player` plays, in figure units, as of the last `shot` with a time.
     func road(under player: SceneFigurePlayer) -> Double {

@@ -59,8 +59,18 @@ public struct SceneDaylight: Sendable, Equatable, Hashable {
         self.init(minuteOfDay: Double(parts.hour ?? 12) * 60 + Double(parts.minute ?? 0) + seconds / 60)
     }
 
-    /// Whether the light is on its way between day and night, the moon's setting before the dawn included.
-    var isTwilight: Bool { self != .day && self != SceneDaylight(minuteOfDay: 0) }
+    /// How long before the night begins to fall, or to lift, the pictures of the light to come are got ready (minutes).
+    static let notice: Double = 5
+
+    /// Whether the night begins to fall or to lift within `notice`. Told by the shares, as everything here is: the evening's glow is all but
+    /// full, or the moon has begun to set and the dawn has not come.
+    var changesSoon: Bool {
+        typealias Hours = SceneRenderingConstants.Daylight
+        if night == 0 {
+            return !isDawn && glow >= Self.ramp(Hours.nightBegins.lowerBound - Self.notice, Hours.duskGlowRises)
+        }
+        return night == 1 && glow == 0 && moon <= 1 - Self.ramp(Hours.nightEnds.lowerBound - Self.notice, Hours.moonSets)
+    }
 
     /// The share of the night's colours in the lines (`SceneRenderingConstants.Daylight.inkShare`): 0 by day, 1 by night, eased
     /// across the middle of the twilight.

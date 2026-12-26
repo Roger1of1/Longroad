@@ -25,6 +25,10 @@ struct SceneCoastLayoutTests {
         )
     }
 
+    private static func strips(_ table: SceneCoastTable) -> [SceneCoastTable.Strip] {
+        [table.bay, table.dunes, table.path, table.bank]
+    }
+
     private static func rows(_ coast: SceneCoastLayout) -> [(name: String, row: SceneCoastLayout.Row)] {
         [("bay", coast.bay), ("dunes", coast.dunes), ("path", coast.path), ("bank", coast.bank)]
     }
@@ -229,6 +233,37 @@ struct SceneCoastLayoutTests {
             #expect(SceneCoastTable.bayLights.contains(light.bay.day) && SceneCoastTable.bayLights.contains(light.bay.night))
             #expect(SceneCoastTable.stripLights.contains(light.strips.day) && SceneCoastTable.stripLights.contains(light.strips.night))
         }
+    }
+
+    /// With 40 MB in both lights (until 26 December 2026) the Energy page in the evening had Home's picture and its own three skies decoded
+    /// again on the main thread every minute, 60 MB of them.
+    @Test("there is room for all that is on screen at once: Home's picture and over it the Energy page's sky in the three weathers, in one light and in both")
+    func room() throws {
+        let table: SceneCoastTable = try #require(Self.table)
+        let pictures: [SceneCoastTable.Picture] = Self.strips(table).flatMap { Array($0.lights.values) }
+        let bytes: [String: Int] = Dictionary(pictures.map { ($0.file, $0.width * $0.height * 4) }, uniquingKeysWith: { one, _ in one })
+        var most: [Double: Int] = [:]
+        for night in [0, 0.5, 1] {
+            for weather in Weather.allCases {
+                for knowsRoad in [true, false] {
+                    let home = SceneCoastLight(weather: weather, knowsRoad: knowsRoad, night: night)
+                    var files: Set<String> = table.files(in: home)
+                    #expect(files.count == (night == 0.5 ? 8 : 4))
+                    for sky in Weather.allCases {
+                        let light = SceneCoastLight(weather: sky, knowsRoad: true, night: night)
+                        files.formUnion(table.files(in: light).filter { $0.contains("-bay-") || $0.contains("-dunes-") })
+                    }
+                    let sum: Int = files.reduce(0) { $0 + (bytes[$1] ?? .max / 100) }
+                    #expect(sum <= home.room, "\(night) \(weather) \(knowsRoad)")
+                    most[night] = max(most[night] ?? 0, sum)
+                }
+            }
+        }
+        #expect((most[0.5] ?? 0) > SceneCoastLight.oneLight, "in one light's room both do not fit")
+        // Before the light changes the other's pictures are already on their way.
+        let soon = SceneCoastLight(weather: .clear, knowsRoad: true, night: 0, changesSoon: true)
+        #expect(soon.room == SceneCoastLight.bothLights && table.files(in: soon).count == 4 && table.files(in: soon, both: true).count == 8)
+        #expect(SceneCoastLight(weather: .clear, knowsRoad: true, night: 0).room == SceneCoastLight.oneLight)
     }
 
     @Test("a table of another format, without a layer or a light, or with a file outside its folder is refused")

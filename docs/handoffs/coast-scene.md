@@ -153,7 +153,14 @@ Every walk holds the plan's 1 pt; the child's run and some drawings of the stops
 - **A focus session's track** lies on the grass in chalk; on the pale grass of an unknown road in ink by day.
 - **Each picture has a player of its own** (`SceneFigurePlayer`); Home's host keeps it, so a redrawn Home goes on where it was. A picture
   of the backdrop alone draws the coast at rest. Only the layers in sight are decoded.
-- **Memory**: his frames 64 MB, the coast 40 MB at most (two lights of 19 MB while the night falls or lifts; one light otherwise).
+- **Memory**: his frames 64 MB at most. The coast's decoded pictures (`SceneCoastStore`) 40 MB, and 70 while both the day's and the
+  night's show and in the five minutes before (`SceneCoastLight.room`, `SceneDaylight.changesSoon`): what can be on screen at once is
+  Home (18 MB in one light) and over it the Energy page's three skies, together 37 MB and 69. In the background and when the system wants
+  memory back only what was asked for last stays, of both (`PictureMemory`).
+- **When it is decoded**: Home's light while the app starts (`HomeCoast.decodeAhead`), the light to come in the last five minutes before
+  the night falls or lifts, both off the main thread; anything else where it is asked for, on the main thread. What was found decoded is
+  given as found: until 26 December a picture let go meanwhile left the old painted hill on screen for up to a minute, mostly between
+  16:30 and 18:00 with the Energy page open.
 - **The bay's soft gradients are encoded finer** (WebP 98 by night and pale, 93 for the rest): at 90 a night sky stood in blocks.
 - **The stops and starts stay at 15 drawings a second**; the road moves with them, drawing by drawing. At 30 they exist on
   `claude/v4-motion` only (`docs/specs/ui-mocks/v4-motion-2026-12-15/round2/`): 238 more frames, about 7 MB more in the app and 38 MB

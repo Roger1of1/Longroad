@@ -35,10 +35,15 @@ struct SceneDaylightTests {
             #expect(Self.light(hour) == night, "\(hour)")
         }
         #expect(SceneDaylight.day.inkShare == 0)
-        // In between, and only then, both lights' pictures are about to be needed (`SceneCoast.pictures`): from the moon's setting before
-        // the dawn on.
-        #expect([12, 16.5, 22, 0, 4.5].allSatisfy { !Self.light($0).isTwilight })
-        #expect([5.5, 6.25, 17.5, 18, 18.75, 19.25].allSatisfy { Self.light($0).isTwilight })
+    }
+
+    /// From 26 December 2026, and only then, Home has the pictures of the light to come decoded (`SceneCoast.pictures`). Until then it did all
+    /// through the twilights, an hour and more before they were needed and half an hour after.
+    @Test("The light changes soon in the last five minutes before the night falls or lifts, and at no other minute of the day")
+    func changesSoon() {
+        let soon: [Int] = (0..<1_440).filter { SceneDaylight(minuteOfDay: Double($0)).changesSoon }
+        #expect(soon == Array(295...300) + Array(1_075...1_080))
+        #expect([295, 1_075].allSatisfy { SceneDaylight(minuteOfDay: $0 + 5.1).changesSoon == false }, "then both show")
     }
 
     @Test("The three times Roger's screenshots show: 09:00 day, 18:00 sunset (no night yet, full glow, the sun), 22:00 night")

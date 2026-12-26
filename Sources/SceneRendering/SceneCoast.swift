@@ -1,9 +1,8 @@
 import CoreGraphics
-import Dispatch
 import Foundation
 import ImageIO
+import SceneEngine
 import SwiftUI
-import Synchronization
 
 /// The coast the drawn figure walks along on the scene Home and in the pages' headers (D-UI-27, 25 December 2026): the baked
 /// pictures and their table (`SceneCoastTable`, tools/coast/bake.py), read from one folder.
@@ -12,7 +11,7 @@ import Synchronization
 /// (`WatercolorCoast`), and the road moves back under him by what his shoe covers (`SceneFigurePlayer`). The moving Home Screen widget
 /// sets its own small set on its light picture, which draws it at rest behind his clip (`SceneDrawnLightCoast`). Nil, the default,
 /// draws the picture exactly as before: Release, the classic Home, the onboarding example, the other widgets.
-public final class SceneCoast: @unchecked Sendable {
+public final class SceneCoast: Sendable {
     /// One decoded picture and the colours that run on under it; told apart by its file.
     struct Picture: Equatable {
         let file: String
@@ -37,30 +36,15 @@ public final class SceneCoast: @unchecked Sendable {
         let bank: Shown
     }
 
-    /// The most bytes of decoded pictures kept (4 bytes a pixel): those of two lights, 19 MB each. While the night falls or lifts
-    /// both the day's and the night's show; those not asked for the longest go when another light needs the room.
-    static let budget: Int = 40 << 20
-
-    let table: SceneCoastTable
-    private let folder: URL
-    /// The most bytes this one keeps beside the pictures asked for last.
-    private let budget: Int
-
     /// A decoded picture. Images are immutable once made, so one may be read from any thread.
     private struct Decoded: @unchecked Sendable {
         let image: CGImage
-
-        var bytes: Int { image.width * image.height * 4 }
     }
 
-    private struct State {
-        var images: [String: Decoded] = [:]
-        /// The kept files, the one asked for longest ago first.
-        var recency: [String] = []
-    }
-
-    private let state = Mutex(State())
-    private let decoding = DispatchQueue(label: "scene-coast.decode", qos: .userInitiated)
+    let table: SceneCoastTable
+    private let store: SceneCoastStore<Decoded>
+    /// No picture stays decoded but those asked for last.
+    private let keepsOneLight: Bool
 
     /// The coast whose table is `url` (the pictures beside it); nil, with one console line saying why, when the table cannot be read
     /// or names a file that is not there. `keepsOneLight`: no picture stays decoded but those asked for last, for a process with little
@@ -73,23 +57,23 @@ public final class SceneCoast: @unchecked Sendable {
                 print("[coast] \(file) is missing; the hill is painted as before")
                 return nil
             }
-            return SceneCoast(table: table, folder: folder, budget: keepsOneLight ? 0 : budget)
+            return SceneCoast(table: table, folder: folder, keepsOneLight: keepsOneLight)
         } catch {
             print("[coast] \(url.lastPathComponent) cannot be read (\(error)); the hill is painted as before")
             return nil
         }
     }
 
-    private init(table: SceneCoastTable, folder: URL, budget: Int) {
+    private init(table: SceneCoastTable, folder: URL, keepsOneLight: Bool) {
         self.table = table
-        self.folder = folder
-        self.budget = budget
+        self.keepsOneLight = keepsOneLight
+        store = SceneCoastStore(bytes: { $0.image.width * $0.image.height * 4 }) { Self.decode(folder.appendingPathComponent($0)) }
     }
 
     /// The pictures in `light` of the layers that `place` puts in sight, decoded now where they are not kept; nil when one cannot be.
-    /// `changes`: the light is about to change between day and night, so the pictures it does not show yet are decoded too, off the main
-    /// thread.
-    func pictures(in light: SceneCoastLight, of place: SceneCoastLayout, changes: Bool) -> Pictures? {
+    /// `isHome`: the picture stays on screen, so in the last minutes before the day gives way to the night, or the night to the day, the
+    /// other's pictures are decoded off the main thread and are there when they begin to show.
+    func pictures(in light: SceneCoastLight, of place: SceneCoastLayout, isHome: Bool = false) -> Pictures? {
         let layers: [(row: SceneCoastLayout.Row, strip: SceneCoastTable.Strip, names: SceneCoastLight.Names)] = [
             (place.bay, table.bay, light.bay), (place.dunes, table.dunes, light.strips), (place.path, table.path, light.strips),
             (place.bank, table.bank, light.strips),
@@ -100,17 +84,29 @@ public final class SceneCoast: @unchecked Sendable {
         let nights: [SceneCoastTable.Picture?] = layers.map { layer in
             layer.row.isInSight && light.showsNight ? layer.strip.lights[layer.names.night] : nil
         }
-        guard let images = images((days + nights).compactMap { $0?.file }) else { return nil }
-        if changes {
-            let both: [String] = layers.filter(\.row.isInSight).flatMap { layer in
-                [layer.names.day, layer.names.night].compactMap { layer.strip.lights[$0]?.file }
-            }
-            decoding.async { [self] in _ = self.images(both) }
-        }
+        let files = Set((days + nights).compactMap { $0?.file })
+        guard let images = store.pictures(files, room: room(in: light)) else { return nil }
+        if isHome, light.changesSoon { store.decodeAhead(table.files(in: light, both: true), room: room(in: light)) }
         let shown: [Shown] = zip(days, nights).map { day, night in
             Shown(day: Self.picture(day, in: images), night: Self.picture(night, in: images))
         }
         return Pictures(bay: shown[0], dunes: shown[1], path: shown[2], bank: shown[3])
+    }
+
+    /// Decodes what Home's picture of `parameters` will show in `daylight`, off the main thread: what is ready when it is first drawn, it
+    /// need not wait for. The rest is decoded where it is asked for, as ever.
+    public func decodeAhead(for parameters: SceneParameters, in daylight: SceneDaylight) {
+        let light = SceneCoastLight(parameters, daylight: daylight)
+        store.decodeAhead(table.files(in: light, both: light.changesSoon), room: room(in: light))
+    }
+
+    /// Lets go of every decoded picture but those asked for last: the app is in the background, or the system wants memory back.
+    public func keepOnlyLast() {
+        store.keepOnlyLast()
+    }
+
+    private func room(in light: SceneCoastLight) -> Int {
+        keepsOneLight ? 0 : light.room
     }
 
     /// The Recovery page's one road and the colour at its top, for a light page or a dark one (`SceneCoastRoad`); nil when the table has
@@ -118,37 +114,14 @@ public final class SceneCoast: @unchecked Sendable {
     func road(isDark: Bool) -> (picture: CGImage, air: UInt32)? {
         guard let scale = table.scale else { return nil }
         let light: SceneCoastTable.Scale.Light = isDark ? scale.night : scale.day
-        guard let image = images([light.picture.file])?[light.picture.file]?.image else { return nil }
+        let file: String = light.picture.file
+        guard let image = store.pictures([file], room: keepsOneLight ? 0 : SceneCoastLight.bothLights)?[file]?.image else { return nil }
         return (image, light.air)
     }
 
     private static func picture(_ given: SceneCoastTable.Picture?, in images: [String: Decoded]) -> Picture? {
         guard let given, let decoded = images[given.file] else { return nil }
         return Picture(file: given.file, image: decoded.image, deep: given.deep)
-    }
-
-    /// The decoded pictures of `files`, those not kept decoded now, side by side; nil when one cannot be.
-    private func images(_ files: [String]) -> [String: Decoded]? {
-        let missing: [String] = state.withLock { state in files.filter { state.images[$0] == nil } }
-        if !missing.isEmpty {
-            DispatchQueue.concurrentPerform(iterations: missing.count) { index in
-                let file: String = missing[index]
-                guard let decoded = Self.decode(folder.appendingPathComponent(file)) else { return }
-                state.withLock { $0.images[file] = decoded }
-            }
-        }
-        return state.withLock { state -> [String: Decoded]? in
-            var found: [String: Decoded] = [:]
-            for file in files { found[file] = state.images[file] }
-            state.recency.removeAll { found[$0] != nil }
-            state.recency.append(contentsOf: files.filter { found[$0] != nil })
-            var bytes: Int = state.images.values.reduce(0) { $0 + $1.bytes }
-            while bytes > budget, let oldest = state.recency.first, found[oldest] == nil {
-                state.recency.removeFirst()
-                if let dropped = state.images.removeValue(forKey: oldest) { bytes -= dropped.bytes }
-            }
-            return found.count == Set(files).count ? found : nil
-        }
     }
 
     private static func decode(_ url: URL) -> Decoded? {
