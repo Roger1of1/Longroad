@@ -63,4 +63,6 @@ ACTS = {
  # the same, on his cane: the clip took the near hand for it, so his far hand holds the cane meanwhile
  'old-yawn': dict(CHILD, clip='old-yawn-1', ends='SS', plant=1, crook=G - 262, grip=('old-startle-1', 46), hip=(350, 420), frames=['key'] + [dict(b=3), dict(b=5.5, grip=(-30, -6)), dict(b=8, grip=(-15, -3)), dict(b=10.5, grip=(-4, 0))] + B(13, 15.4, 17.8, 20.2, 22.6, 25, 27.5, grip=(0, 0))
    + [dict(b=b, shrug=u, lean=l, grip=(0, 0)) for b, u, l in ((30.5, 2, -.4), (34, 4, -.8), (37, 5.5, -1.2), (40, 6, -1.4), (43, 5.5, -1.2), (47, 4, -.8), (52, 2, -.4))] + B(56, 58.3, 60.6, 63, 65.4, 67.8, 70, grip=(0, 0)) + [dict(b=71.8, grip=(-6, 0)), dict(b=74, grip=(-18, -3)), dict(b=77, grip=(-32, -6))] + ['key']),
+ 'child-nod-off': dict(CHILD, clip='child-nod-off-1', ends='TT', settle=False, still=(-46, 590), frames=['key'] + B(2, 4.5, 7, 10, 13, 15, 16, 17, 20, 23, 26, 29) + [dict(b=b, nod=n) for b, n in ((31, .5), (33, 1.5), (35, 2.2), (37, 1.6), (39, .8))] + B(43, 47, 51, 54, 57, 62, 70, 72.5, 75, 78) + ['key']),
+ 'middle-nod-off': dict(CHILD, clip='middle-nod-off-1', ends='TT', settle=False, still=(0, 655), frames=['key'] + B(4, 7, 9.5, 12, 15, 17, 18, 19, 22, 25, 28, 31) + [dict(b=b, nod=n) for b, n in ((34, .5), (37, 1.5), (40, 2.2), (44, 1.6), (48, .8))] + B(54, 57.5, 61, 65, 68, 73, 79, 84, 6, 8, 2.5) + ['key']),
 }

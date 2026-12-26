@@ -25,3 +25,6 @@ def plant(p, S, sole=46, knee=230, crook=G - 325):
     f = np.clip((la.GY - (G - sole)) / 5, 0, 1)[..., None]; o = c0 * (1 - f) + s0 * f
     if has: c = S * cv2.dilate(wood, np.ones((5, 9), np.uint8))[..., None]; o = c + o * (1 - c[..., 3:])
     return o, (round(dx, 1), round(dy, 1), round(e, 3))
+def sit_still(p, T, dx, y):
+    """Seated: the clip's picture dx px over; from the row y down (arms, seat, legs) the rest's own drawing."""
+    q = la.shift(p, dx, 0); a, b, e = H.align(q, T, (380, 600, 520, 764) if dx else (400, 560, 560, 764)); q = la.shift(q, 0, round(b)); f = np.clip((la.GY - y) / 14 + .5, 0, 1); f = (f * f * (3 - 2 * f))[..., None]; return q * (1 - f) + T * f, (round(a, 1), round(b, 1), round(e, 3))
