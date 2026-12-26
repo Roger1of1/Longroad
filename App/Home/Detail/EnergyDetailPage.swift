@@ -94,6 +94,7 @@ struct EnergyDetailPage: View {
         }
         if let whatItIs {
             PageSentence(Text(verbatim: whatItIs.words(locale)))
+                .accessibilityLabel(Text(verbatim: whatItIs.spoken(locale)))
         }
         NumbersFold {
             EnergyNumbers(entry: entry, readouts: readouts, model: model, forecast: forecast(sky), awakeSince: awakeSince)
@@ -158,8 +159,12 @@ private struct EnergyNumbers: View {
     /// What everybody can check the forecast against, and what the person said.
     private var nightRows: [DetailRowItem] {
         var rows: [DetailRowItem] = []
-        if let slept {
-            rows.append(DetailRowItem(label: Text("detail.energy.row.slept"), value: slept))
+        let slept: Text = Text("detail.energy.row.slept")
+        if let sleep = readouts.sleep {
+            let against: Text = ReadoutText.usually(sleep, locale)
+            rows.append(DetailRowItem(label: slept, value: against, spokenValue: ReadoutText.usually(sleep, locale, spoken: true)))
+        } else if let hours = readouts.slept {
+            rows.append(DetailRowItem(label: slept, value: Text(verbatim: hours.words(locale)), spokenValue: Text(verbatim: hours.spoken(locale))))
         }
         if let awakeSince {
             rows.append(DetailRowItem(label: Text("detail.energy.row.awake"), value: ReadoutText.time(awakeSince)))
@@ -172,20 +177,14 @@ private struct EnergyNumbers: View {
         return rows
     }
 
-    /// "7h 30m, usually 7h 36m"; the hours alone while there is no usual.
-    private var slept: Text? {
-        if let sleep = readouts.sleep {
-            return Text("detail.figureAge.usually \(ReadoutText.hours(sleep.slept, locale)) \(ReadoutText.hours(sleep.usual, locale))")
-        }
-        return readouts.slept.map { parts in Text(verbatim: ReadoutText.hours(parts, locale)) }
-    }
-
     /// How long it stays as it is, to the minute, then the next two changes to the quarter hour.
     private func changeRows(_ forecast: WeatherReadout) -> [DetailRowItem] {
         var rows: [DetailRowItem] = []
         if let remaining = forecast.remaining, let parts = DurationParts.make(countdown: remaining) {
-            let left: String = ReadoutText.hours(parts, locale)
-            rows.append(DetailRowItem(label: Text(ReadoutText.weatherCaption(forecast.current)), value: Text(verbatim: left)))
+            rows.append(DetailRowItem(
+                label: Text(ReadoutText.weatherCaption(forecast.current)), value: Text(verbatim: parts.words(locale)),
+                spokenValue: Text(verbatim: parts.spoken(locale))
+            ))
         }
         let said: WeatherReadout = forecast.asSaid(at: readouts.now, calendar: calendar)
         for span in said.next {

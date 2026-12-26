@@ -104,7 +104,7 @@ extension SceneAnswer {
         return SceneAnswer(sentence: CatalogLine(key))
     }
 
-    /// "5 h 50 asleep, usually 7 h 36", the line under the person's sentence on the page You today, where it bears the sentence out. The
+    /// "5h 50m asleep, usually 7h 36m", the line under the person's sentence on the page You today, where it bears the sentence out. The
     /// record judges a night against its own baseline and the usual here is the last weeks' mean; on the rare morning the two disagree,
     /// "you slept less" does not stand over a night that is longer, or as long as usual in the words of every other morning
     /// (`NightHours.mostMinutesAsUsual`, the widget's rule too).
@@ -117,9 +117,7 @@ extension SceneAnswer {
         default: false
         }
         guard bearsOut else { return nil }
-        return CatalogLine(
-            "scene.answer.fact.slept \(CatalogLine.text) \(CatalogLine.text)", .line(.duration(sleep.slept)), .line(.duration(sleep.usual))
-        )
+        return CatalogLine("scene.answer.fact.slept \(CatalogLine.text) \(CatalogLine.text)", .length(sleep.slept), .length(sleep.usual))
     }
 }
 
@@ -141,10 +139,11 @@ extension SceneAnswer {
 }
 
 extension CatalogLine {
-    /// A length of time as a sentence says it: "5 h 50", "8 h", "45 min".
+    /// A length of time as every page says it: "5h 50m", "7h 5m", "8h", "45 min"; "5 小时 50 分", "8 小时", "45 分钟". The spaces inside are the
+    /// catalogue's no-break spaces, so that no line ends in the middle of one.
     public static func duration(_ parts: DurationParts) -> CatalogLine {
         if parts.hours == 0 { return CatalogLine("scene.answer.duration.minutes \(number)", .count(parts.minutes)) }
         if parts.minutes == 0 { return CatalogLine("scene.answer.duration.hours \(number)", .count(parts.hours)) }
-        return CatalogLine("scene.answer.duration \(number) \(text)", .count(parts.hours), .minutes(parts.minutes))
+        return CatalogLine("scene.answer.duration \(number) \(number)", .count(parts.hours), .count(parts.minutes))
     }
 }

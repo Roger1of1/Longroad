@@ -26,7 +26,7 @@ public struct NightBars: Sendable, Equatable {
         }
     }
 
-    /// What is said of a day when its bar is touched, and by VoiceOver without a touch: "Thursday: 5 h 40 asleep, less than usual".
+    /// What is said of a day when its bar is touched, and by VoiceOver without a touch: "Thursday: 5h 40m asleep, less than usual".
     public enum Telling: Sendable, Equatable {
         /// The hours explain the look: fewer than usual, more, or as many.
         case less(DurationParts)

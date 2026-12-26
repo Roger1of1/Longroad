@@ -32,7 +32,11 @@ Done:
 - The classic Home's Recovery entry, which the public build shows, says its word alone ("Normal"). Until now it also printed the 7-night average ("46 ms") on a range mark with the note "Your usual"; all of that is behind "See the
   numbers" on the page. `RangeMicroMark` and `MicroMarkDomain` went with it. Details' week says "The dashed lines show what's normal for you." in place of "your usual".
 
-Next: lengths of time in English ("5h 50m"), in a commit of its own.
+- A length of time reads one way in the whole app: "5h 50m", "7h 5m", "7h", "45 min"; 5 小时 50 分, 7 小时 5 分, 7 小时, 45 分钟 (`CatalogLine.duration`, and `.length` in a line). The spaces inside are no-break spaces, in every line of the catalogue
+  that counts minutes or hours, so no line ends in the middle of one. VoiceOver says the units in full ("5 hours, 50 minutes"), because it can take "50m" for metres. The classic Weather entry keeps its big figure with small units, the
+  widget its own short lines.
+
+Next: the table of every state in this note.
 
 Left the lane on 25 December, 19:16: the key and the answers on Home itself (lane `claude/coast-home`; the plan's section 8). The touch opens the page, and the page's headline is the answer.
 

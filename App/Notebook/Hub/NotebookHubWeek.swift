@@ -24,7 +24,7 @@ import VitalsCore
 /// weekday wider than its column was cut to "…" (Chinese at xxxLarge).
 ///
 /// VoiceOver reads the ledger by row: a row is one element named for its reading, and its value is the week in order, each day
-/// with its weekday and its value ("Friday, 7 h 24 min. Saturday, 6 h 50 min. …"; the person's with the reason: "Friday: you slept
+/// with its weekday and its value ("Friday, 7 hours, 24 minutes. Saturday, 6 hours, 50 minutes. …"; the person's with the reason: "Friday: you slept
 /// less, Looking old. …"). One element a row, not one a day: a day's drawing is far smaller than a finger (28 × 17 pt, the audit's
 /// "Hit area is too small" in the Mac round on 477ff45c, 17 November 2026), and a row's seven short days heard in one go tell the
 /// week in four stops instead of twenty-eight, with no gesture to learn; the charts' adjustable stepping suits their tens of points,
@@ -36,6 +36,7 @@ struct NotebookHubWeekView: View {
     let family: String
 
     @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
     @Environment(\.notebookMotion) private var motion
     @ScaledMetric(relativeTo: .caption) private var labelWidth: CGFloat = 76
     /// The day whose head was tapped: its reason stands under the row.
@@ -394,7 +395,7 @@ struct NotebookHubWeekView: View {
 
     // MARK: Cells
 
-    /// A row's week as VoiceOver reads it, the days in order, one sentence each ("Friday, 7 h 24 min. Saturday, 6 h 50 min.").
+    /// A row's week as VoiceOver reads it, the days in order, one sentence each ("Friday, 7 hours, 24 minutes. Saturday, 6 hours, 50 minutes.").
     private func spokenWeek(_ row: Row) -> Text {
         let days: [Text] = week.days.indices.map { (index: Int) -> Text in spokenDay(row, index) }
         guard let first = days.first else { return Text(verbatim: "") }
@@ -403,7 +404,7 @@ struct NotebookHubWeekView: View {
         }
     }
 
-    /// One day of a row as VoiceOver reads it: the weekday and the value ("Friday, 7 h 24 min"), and of the person's row the reason
+    /// One day of a row as VoiceOver reads it: the weekday and the value ("Friday, 7 hours, 24 minutes"), and of the person's row the reason
     /// that a tap shows, with how they looked ("Friday: you slept less, Looking old").
     private func spokenDay(_ row: Row, _ index: Int) -> Text {
         switch row {
@@ -414,7 +415,7 @@ struct NotebookHubWeekView: View {
             return spoken(slope(index).map { slope in Text(ReadoutText.recoveryWord(slope)) }, on: index)
         case .sleep:
             let parts: DurationParts? = week.sleep?.values[index].flatMap { hours in DurationParts.make(hours: hours) }
-            return spoken(parts.map { ReadoutText.spokenDuration($0) }, on: index)
+            return spoken(parts.map { parts in Text(verbatim: parts.spoken(locale)) }, on: index)
         case .road:
             return spoken(week.steps?.values[index].map { steps in ReadoutText.steps(Int(steps.rounded())) }, on: index)
         }

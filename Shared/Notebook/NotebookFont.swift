@@ -329,7 +329,7 @@ enum NotebookFont {
     /// Alegreya's smaller x-height makes 14 read as the caption's 12 did. A face the widget already bundles.
     static var widgetButton: Font { face(.textMedium, size: 14, relativeTo: .caption) }
     /// Medium, lining figures: the words over the Home Screen widget's picture (25 December 2026, D-UI-25), the line in its sky ("Slept
-    /// 7 h 30, as usual", `SceneLineBand.textSize`: 14 on the small widget, 16 on the medium one) and the two a touch writes by the sky's
+    /// 7h 30m, as usual", `SceneLineBand.textSize`: 14 on the small widget, 16 on the medium one) and the two a touch writes by the sky's
     /// piece and in the hill (`SceneLineBand.wordSize`: 12.5 and 14).
     static func widgetLine(size: CGFloat) -> LiningRole { LiningRole(.textMedium, size: size, relativeTo: .footnote) }
     /// Regular: the small line with it, "Tap for more" (`SceneLineBand.hintSize`: 12).

@@ -180,12 +180,12 @@ struct EnergyPageTests {
         func words(_ slept: DurationParts?, _ woke: Date?, _ language: CatalogText.Language = .english) -> String? {
             EnergyPage.whatItIs(sky: sky, spirit: .waiting, slept: slept, awakeSince: woke).map { CatalogText.shared.words($0, language) }
         }
-        #expect(words(slept, Self.at(6, 40)) == "This is our best guess for your energy. You slept 7 h 30 and have been awake since 6:40 AM.")
-        #expect(words(slept, nil) == "This is our best guess for your energy. You slept 7 h 30.")
+        #expect(words(slept, Self.at(6, 40)) == "This is our best guess for your energy. You slept 7h\u{00A0}30m and have been awake since 6:40 AM.")
+        #expect(words(slept, nil) == "This is our best guess for your energy. You slept 7h\u{00A0}30m.")
         #expect(words(nil, Self.at(6, 40)) == "This is our best guess for your energy. You've been awake since 6:40 AM.")
         #expect(words(nil, nil) == "This is our best guess for your energy.")
-        #expect(words(slept, nil, .chinese) == "这是对你精力的估计：你睡了 7 小时 30 分。" && words(nil, nil, .chinese) == "这是对你精力的估计。")
-        #expect(words(slept, Self.at(6, 40), .chinese)?.hasPrefix("这是对你精力的估计：你睡了 7 小时 30 分，") == true)
+        #expect(words(slept, nil, .chinese) == "这是对你精力的估计：你睡了 7\u{00A0}小时\u{00A0}30\u{00A0}分。" && words(nil, nil, .chinese) == "这是对你精力的估计。")
+        #expect(words(slept, Self.at(6, 40), .chinese)?.hasPrefix("这是对你精力的估计：你睡了 7\u{00A0}小时\u{00A0}30\u{00A0}分，") == true)
     }
 
     @Test("Without a forecast nothing is called a guess: with an answer, what last night's sleep adds; else the line has said it")

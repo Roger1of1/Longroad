@@ -152,8 +152,8 @@ struct NotebookHubToday: View {
         let mark: Mark = person.map { level in Mark.head(level) } ?? .icon(.person)
         let name: Text = HomeLayout.Entry.figureAge.cardName
         if let slept = readouts.slept {
-            let state: Text = Text("home.notebook.night.asleep \(ReadoutText.hours(slept, locale))")
-            let spoken: Text = Text("home.notebook.night.asleep \(ReadoutText.spokenDuration(slept))")
+            let state: Text = Text("home.notebook.night.asleep \(slept.words(locale))")
+            let spoken: Text = Text("home.notebook.night.asleep \(slept.spoken(locale))")
             return Card(mark: mark, face: NotebookHubCardFace(name: name, state: state, line: line), spokenState: spoken)
         }
         // A morning whose hours are not on record: why he looks as he does is all there is to say.
