@@ -89,9 +89,6 @@
   {
    "b": 75
   },
-  {
-   "b": 78
-  },
   "key"
  ],
  "footTravelPxPerFrame": [
@@ -121,12 +118,11 @@
   0.0,
   0.0,
   0.0,
-  0.0,
   0.0
  ],
- "frames": 29,
+ "frames": 28,
  "fps": 10,
- "seconds": 2.8,
+ "seconds": 2.7,
  "pxPerUnit": 0.48,
  "canvas": [
   471,
