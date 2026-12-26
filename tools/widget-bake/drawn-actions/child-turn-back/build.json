@@ -1,0 +1,32 @@
+{
+ "action": "child-turn-back",
+ "age": "child",
+ "from": "faceWalk",
+ "to": "W",
+ "source": "the walk loop; the head from clips/child-wave-walk-1.mp4, as in glance",
+ "footTravelPxPerFrame": [
+  55.65,
+  55.65,
+  55.65,
+  55.65,
+  55.65,
+  55.65,
+  55.65,
+  55.65,
+  55.65,
+  55.65
+ ],
+ "frames": 11,
+ "fps": 10,
+ "seconds": 1.0,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  347,
+  605
+ ],
+ "originPx": [
+  157,
+  596
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

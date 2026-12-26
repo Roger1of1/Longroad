@@ -1,0 +1,42 @@
+{
+ "action": "middle-stand-laugh",
+ "age": "middle",
+ "from": "faceStand",
+ "to": "S",
+ "source": "clips/middle-startle-1.mp4 (the laughing head) and clips/middle-wave-walk-1.mp4 (the head that turns away) on the standing rest",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 21,
+ "fps": 10,
+ "seconds": 2.0,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  178,
+  730
+ ],
+ "originPx": [
+  91,
+  722
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

@@ -1,0 +1,51 @@
+{
+ "action": "child-look-wave-stand",
+ "age": "child",
+ "from": "faceStand",
+ "to": "S",
+ "source": "clips/child-wave-walk-1.mp4 (head and far arm); everything else: the rest, as it is",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 30,
+ "fps": 10,
+ "seconds": 2.9,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  329,
+  640
+ ],
+ "originPx": [
+  124,
+  632
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

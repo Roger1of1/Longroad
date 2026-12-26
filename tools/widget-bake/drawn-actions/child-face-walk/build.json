@@ -1,0 +1,32 @@
+{
+ "action": "child-face-walk",
+ "age": "child",
+ "from": "faceWalk",
+ "to": "faceWalk",
+ "source": "the walk loop, every third drawn frame, with the head of the key F (clips/child-wave-walk-1.mp4, its mouth closed: keys/child-face.webp)",
+ "footTravelPxPerFrame": [
+  55.65,
+  55.65,
+  55.65,
+  55.65,
+  55.65,
+  55.65,
+  55.65,
+  55.65,
+  55.65,
+  55.65
+ ],
+ "frames": 10,
+ "fps": 10,
+ "seconds": 0.9,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  347,
+  604
+ ],
+ "originPx": [
+  157,
+  595
+ ],
+ "play": "one round of the walk: picture (tenth % frames) by the clock"
+}

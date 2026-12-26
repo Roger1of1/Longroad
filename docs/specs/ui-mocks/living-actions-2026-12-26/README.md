@@ -144,6 +144,57 @@ Size: the two folders together are 101 MB; the limit at the very end is 80. The 
 
 Not proven: nobody has seen them on a phone, and binary alpha and a palette (the bake) have not been tried on them. They were looked at as single frames, not as a person watches a moving widget.
 
+## The looks at a finger, and what begins on them (26 December 2026, evening; `claude/instant-answer`)
+
+A touch on the widget is answered in the very picture the finger touches: he turns his head to us and smiles, his legs going on. The new timeline goes on with that picture and has him wave, laugh, do his trick or say enough. Forty-two packs, fourteen an age, **put together from
+what was there; nothing was bought or generated**: `tools/build_looks.py MATTES PACKS OUT [AGE...] [NAME...]`. Every picture of them, to look at: `looks/child.webp`, `looks/middle.webp`, `looks/old.webp`.
+
+- **The look** (`face-walk`, `face-stand`, `face-seat`) is the wave clip's head turned to us, with the closed smile of the key F (`make_faces.py`), on the walk's or the rest's own body. Not `glance`'s open laugh: `trick` and `enough` begin on F to the pixel, and a mouth that
+  stands open while he looks reads as talking. Under the scarf the drawing is the body's own, byte for byte: what differs ends 125 to 167 px under the top of his hair.
+- **From a look to his own posture:** `turn-back` (one round of the walk), `seat-turn-back`. **From the rest to a look:** `turn-to-us`, `seat-turn-to-us`, for an answer after a clip.
+- **`look-wave-walk`, `look-wave-stand`, `look-seat-wave`, `look-seat-laugh`, `look-trick`, `look-enough`:** the actions of the same names beginning on the look; the pictures in which the head turned to us are left out. At a rest his arm goes up at once, walking he looks for two
+  to five pictures more. From there on `look-trick` and `look-enough` are the older packs' pictures.
+- **`stand-laugh`:** the seated laugh's head on the standing rest's body, the shoulders going with it.
+
+Gates as above (`tools/gates.py`). Every end is its neighbour's own picture, nothing is loose, nothing lies under clear pixels, the cane is whole in every drawing. **Over the limit of 1.3 at an end:** `child-seat-turn-to-us` (1.54: the head's last tenth of a turn of four) and
+`middle-look-wave-stand` (1.63, as the older pack: hardly anything moves there).
+
+| Action | From → to | Seconds | Lowest ink | End steps |
+| --- | --- | --- | --- | --- |
+| `child-look-enough` | look, standing → S | 2.5 | -0.1..+0.5 | 0.77, 0.49 |
+| `child-look-seat-laugh` | look, seated → T | 2.1 | -0.8..-0.8 | 1.01, 0.81 |
+| `child-look-seat-wave` | look, seated → T | 2.7 | -0.8..-0.8 | 0.21, 1.24 |
+| `child-look-trick` | look, standing → S | 3.0 | -69.5..+0.5 | 1.03, 0.27 |
+| `child-look-wave-stand` | look, standing → S | 2.9 | -0.1..-0.1 | 0.14, 0.31 |
+| `child-look-wave-walk` | look, walking → W | 3.0 | -19.9..+0.5 | 0.93, 1.03 |
+| `child-seat-turn-back` | look, seated → T | 0.5 | -0.8..-0.8 | 1.27, 0.80 |
+| `child-seat-turn-to-us` | T → look, seated | 0.4 | -0.8..-0.8 | 0.59, 1.54 |
+| `child-stand-laugh` | look, standing → S | 1.9 | -0.1..-0.1 | 1.26, 0.39 |
+| `child-turn-back` | look, walking → W | 1.0 | -19.9..+0.5 | 0.93, 0.99 |
+| `child-turn-to-us` | S → look, standing | 0.3 | -0.1..-0.1 | 0.32, 1.09 |
+| `middle-look-enough` | look, standing → S | 2.8 | +0.4..+0.4 | 0.46, 0.19 |
+| `middle-look-seat-laugh` | look, seated → T | 2.1 | +0.1..+0.1 | 0.90, 0.88 |
+| `middle-look-seat-wave` | look, seated → T | 2.6 | +0.1..+0.1 | 0.39, 0.77 |
+| `middle-look-trick` | look, standing → S | 3.1 | +0.4..+0.5 | 0.61, 0.23 |
+| `middle-look-wave-stand` | look, standing → S | 2.7 | +0.4..+0.4 | 0.67, 1.63 |
+| `middle-look-wave-walk` | look, walking → W | 3.0 | -4.5..-0.0 | 0.85, 0.69 |
+| `middle-seat-turn-back` | look, seated → T | 0.6 | +0.1..+0.1 | 1.24, 0.88 |
+| `middle-seat-turn-to-us` | T → look, seated | 0.5 | +0.1..+0.1 | 0.67, 0.96 |
+| `middle-stand-laugh` | look, standing → S | 2.0 | +0.4..+0.4 | 0.90, 0.24 |
+| `middle-turn-back` | look, walking → W | 1.0 | -4.5..-0.0 | 0.85, 0.69 |
+| `middle-turn-to-us` | S → look, standing | 0.4 | +0.4..+0.4 | 0.36, 1.08 |
+| `old-look-enough` | look, standing → S | 2.9 | +0.3..+0.3 | 0.69, 0.36 |
+| `old-look-seat-laugh` | look, seated → T | 2.2 | +1.0..+1.0 | 1.27, 0.72 |
+| `old-look-seat-wave` | look, seated → T | 2.5 | +1.0..+1.0 | 0.87, 0.75 |
+| `old-look-trick` | look, standing → S | 2.6 | +0.3..+0.3 | 0.50, 0.33 |
+| `old-look-wave-stand` | look, standing → S | 2.8 | +0.3..+0.3 | 0.62, 0.30 |
+| `old-look-wave-walk` | look, walking → W | 3.0 | -3.3..+0.2 | 0.93, 0.87 |
+| `old-seat-turn-back` | look, seated → T | 0.5 | +1.0..+1.0 | 1.08, 0.72 |
+| `old-seat-turn-to-us` | T → look, seated | 0.4 | +1.0..+1.0 | 0.58, 1.18 |
+| `old-stand-laugh` | look, standing → S | 2.1 | +0.3..+0.3 | 0.74, 0.55 |
+| `old-turn-back` | look, walking → W | 1.5 | -3.3..+0.2 | 0.93, 0.87 |
+| `old-turn-to-us` | S → look, standing | 0.4 | +0.3..+0.3 | 0.51, 1.00 |
+
 ## Learned, for the next stages
 
 - Ask for the face "from the front" in the first sentences, with what is seen side by side (eyes, lenses); "only the head turns" was not enough for the older man.

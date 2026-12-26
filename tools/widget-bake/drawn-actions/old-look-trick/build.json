@@ -1,0 +1,48 @@
+{
+ "action": "old-look-trick",
+ "age": "old",
+ "from": "faceStand",
+ "to": "S",
+ "source": "clips/old-bow-1.mp4, without the pictures in which he turned to us",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 27,
+ "fps": 10,
+ "seconds": 2.6,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  359,
+  690
+ ],
+ "originPx": [
+  123,
+  682
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

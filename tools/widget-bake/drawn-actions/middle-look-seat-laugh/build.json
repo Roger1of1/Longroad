@@ -1,0 +1,43 @@
+{
+ "action": "middle-look-seat-laugh",
+ "age": "middle",
+ "from": "faceSeat",
+ "to": "T",
+ "source": "clips/middle-startle-1.mp4, without the pictures in which he turned to us",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 22,
+ "fps": 10,
+ "seconds": 2.1,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  444,
+  505
+ ],
+ "originPx": [
+  221,
+  498
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

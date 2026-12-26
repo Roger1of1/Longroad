@@ -1,0 +1,32 @@
+{
+ "action": "middle-turn-back",
+ "age": "middle",
+ "from": "faceWalk",
+ "to": "W",
+ "source": "the walk loop; the head from clips/middle-wave-walk-1.mp4, as in glance",
+ "footTravelPxPerFrame": [
+  49.78,
+  42.83,
+  27.71,
+  33.52,
+  40.36,
+  51.9,
+  40.92,
+  34.64,
+  30.04,
+  39.22
+ ],
+ "frames": 11,
+ "fps": 10,
+ "seconds": 1.0,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  347,
+  719
+ ],
+ "originPx": [
+  150,
+  711
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

@@ -1,0 +1,47 @@
+{
+ "action": "old-look-seat-wave",
+ "age": "old",
+ "from": "faceSeat",
+ "to": "T",
+ "source": "clips/old-wave-walk-2.mp4 (head and far arm); everything else: the rest, as it is",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 26,
+ "fps": 10,
+ "seconds": 2.5,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  390,
+  453
+ ],
+ "originPx": [
+  195,
+  445
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

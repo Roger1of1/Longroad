@@ -1,0 +1,52 @@
+{
+ "action": "child-look-trick",
+ "age": "child",
+ "from": "faceStand",
+ "to": "S",
+ "source": "clips/child-trick-1.mp4, without the pictures in which he turned to us",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 31,
+ "fps": 10,
+ "seconds": 3.0,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  475,
+  633
+ ],
+ "originPx": [
+  230,
+  623
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

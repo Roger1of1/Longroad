@@ -1,0 +1,25 @@
+{
+ "action": "child-turn-to-us",
+ "age": "child",
+ "from": "S",
+ "to": "faceStand",
+ "source": "the first pictures of the trick as it was: the head from clips/child-wave-walk-1.mp4",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 4,
+ "fps": 10,
+ "seconds": 0.3,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  475,
+  633
+ ],
+ "originPx": [
+  230,
+  623
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

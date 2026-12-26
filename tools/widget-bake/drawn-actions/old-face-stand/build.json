@@ -1,0 +1,21 @@
+{
+ "action": "old-face-stand",
+ "age": "old",
+ "from": "faceStand",
+ "to": "faceStand",
+ "source": "the standing rest with the head of the key F (clips/old-wave-walk-2.mp4, its mouth closed: keys/old-face.webp)",
+ "footTravelPxPerFrame": [],
+ "frames": 1,
+ "fps": 10,
+ "seconds": 0.0,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  242,
+  689
+ ],
+ "originPx": [
+  121,
+  681
+ ],
+ "play": "one picture, held"
+}

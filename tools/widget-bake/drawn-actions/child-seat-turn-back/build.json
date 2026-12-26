@@ -1,0 +1,27 @@
+{
+ "action": "child-seat-turn-back",
+ "age": "child",
+ "from": "faceSeat",
+ "to": "T",
+ "source": "the last pictures of the seated laugh: the head from clips/child-wave-walk-1.mp4",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 6,
+ "fps": 10,
+ "seconds": 0.5,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  471,
+  414
+ ],
+ "originPx": [
+  281,
+  406
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

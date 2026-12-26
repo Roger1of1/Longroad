@@ -1,0 +1,49 @@
+{
+ "action": "child-look-seat-wave",
+ "age": "child",
+ "from": "faceSeat",
+ "to": "T",
+ "source": "clips/child-wave-walk-1.mp4 (head and far arm); everything else: the rest, as it is",
+ "footTravelPxPerFrame": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 28,
+ "fps": 10,
+ "seconds": 2.7,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  471,
+  415
+ ],
+ "originPx": [
+  281,
+  407
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}
