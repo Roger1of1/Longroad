@@ -62,14 +62,12 @@ struct SceneSkyClearanceTests {
         }
     }
 
-    /// How far the piece's paint stays over the ground line, at right angles to it.
+    /// How far the piece's paint, a box with round corners, stays over the ground line, at right angles to it.
     private static func gap(under piece: SkyPiece, on layout: PlaceholderLayout) -> CGFloat {
-        let paint: CGRect = piece.paint
+        let core: CGRect = piece.paint.insetBy(dx: piece.paintCorner, dy: piece.paintCorner)
         let level: CGFloat = CGFloat(cos(layout.slopeRadians))
-        if isRound(piece) {
-            return (layout.groundY(at: paint.midX) - paint.midY) * level - radius(of: piece)
-        }
-        return min(layout.groundY(at: paint.minX), layout.groundY(at: paint.maxX)) * level - paint.maxY * level
+        let least: CGFloat = min(layout.groundY(at: core.minX), layout.groundY(at: core.maxX)) - core.maxY
+        return least * level - piece.paintCorner
     }
 
     /// Every fiftieth of the road, and both sides of the place where the sky's piece changes sides (`PlaceholderLayout.weatherPlace`):
@@ -86,28 +84,18 @@ struct SceneSkyClearanceTests {
         return steps + [before, after]
     }
 
-    /// The sun's and the moon's paint is a disc about their sheet's middle, the cloud's and the rain's a box (`SkyPiece.paintRect`).
-    private static func isRound(_ piece: SkyPiece) -> Bool { piece.art == .sun || piece.art == .moon }
-    private static func radius(of piece: SkyPiece) -> CGFloat { piece.rect.width * WatercolorSky.lightReach }
-
     /// How far `zones` stay from the paint of `pieces`, at the narrowest (pt; 0 where they touch), the sun both where it stands and
-    /// where it sinks to; `size`: the layout's weather size.
+    /// where it sinks to; `size`: the layout's weather size. A piece's paint is a box with round corners (`SkyPiece.paintCorner`).
     private static func gap(_ zones: [CGRect], _ pieces: [SkyPiece], size: CGFloat) -> CGFloat {
         var least = CGFloat.infinity
         for piece in pieces {
-            for zone in zones {
-                if isRound(piece) {
-                    let sunk: CGFloat = piece.art == .sun ? sunDrop * size : 0
-                    for y in [piece.rect.midY, piece.rect.midY + sunk] {
-                        let dx: CGFloat = max(zone.minX - piece.rect.midX, piece.rect.midX - zone.maxX, 0)
-                        let dy: CGFloat = max(zone.minY - y, y - zone.maxY, 0)
-                        least = min(least, max((dx * dx + dy * dy).squareRoot() - radius(of: piece), 0))
-                    }
-                } else {
-                    let paint: CGRect = piece.paintRect
-                    let dx: CGFloat = max(zone.minX - paint.maxX, paint.minX - zone.maxX, 0)
-                    let dy: CGFloat = max(zone.minY - paint.maxY, paint.minY - zone.maxY, 0)
-                    least = min(least, (dx * dx + dy * dy).squareRoot())
+            let sunk: CGFloat = piece.art == .sun ? sunDrop * size : 0
+            for drop in [0, sunk] {
+                let core: CGRect = piece.paint.offsetBy(dx: 0, dy: drop).insetBy(dx: piece.paintCorner, dy: piece.paintCorner)
+                for zone in zones {
+                    let dx: CGFloat = max(zone.minX - core.maxX, core.minX - zone.maxX, 0)
+                    let dy: CGFloat = max(zone.minY - core.maxY, core.minY - zone.maxY, 0)
+                    least = min(least, max((dx * dx + dy * dy).squareRoot() - piece.paintCorner, 0))
                 }
             }
         }

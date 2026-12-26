@@ -511,6 +511,23 @@ The way in is `docs/handoffs/2026-11-20-review-guide.md`. Committed with it:
 
 ## The last two weeks: entries, newest first
 
+## Home is only the picture, and somebody lives in the widget (26 December 2026, from 00:01, Seattle; branch `claude/coast-and-pages`)
+
+Roger, 26 December: nobody will use the focus button on Home, the sentence at its top is one thing too many, and the mark of Details needs
+no word; "How do you feel" becomes a small icon that takes a note in one touch; the sun and the clouds stand out from the picture; the widget
+must have no words at all, answer every touch, change over the day and look alive, like a pet on the desktop. The plan is
+[plans/2026-12-26-picture-alone-and-living-widget.md](plans/2026-12-26-picture-alone-and-living-widget.md); the decisions are D-UI-30 (Home is the
+picture), D-UI-31 (the widget is a picture with somebody alive in it) and D-UI-32 (the sky painted as the coast is).
+
+- **Home** (`claude/quiet-home`, [handoffs/quiet-home.md](handoffs/quiet-home.md)): no button, sentence, card or word; the date, two marks and the
+  grabber. He is larger. A touch on the pencil opens five faces, and one more touch keeps the note and closes them. The focus timer is the last row of Details.
+- **The sky** (`claude/soft-sky`, [handoffs/soft-sky.md](handoffs/soft-sky.md)): sun, cloud, rain cloud, rain and moon painted again by our own code
+  (`tools/watercolor-art/build_sky_pieces.py`), in every build.
+- **Both joined here** as `72d63c90` (SceneRendering 3.45.0): 896 tests in 145 suites pass on Linux, the types of the app and the widget hold in four builds, every
+  word on the coast keeps 4.5:1 and no picture of the coast shows its edge. [Eight screens on one sheet](reviews/media/2026-12-26-picture-alone/screens.jpg).
+- **The widget** (`claude/living-widget`) is under way; new drawings of him (`claude/living-actions`, bought inside the 40 US dollars Roger allowed, 11.60 spent) wait for
+  his yes after a video. Nothing of this has run on a Mac or on a phone.
+
 ## Home as clear as it was, and pages in plain words first (25 December 2026, 19:16 to about 19:50, Seattle; branch `claude/coast-and-pages`)
 
 **Roger, 19:16:** the three buttons Rested, Usual and Worn out are not needed; Home has to stay as clear as it was; what opens after a tap has to be easy to read, in plain words, with the scientific numbers only for whoever looks further ("然后复杂的信息除非用户想看，不然的话大多数时候是放在最后优先级的"). Decisions D-UI-28 (amended) and D-UI-29 in [ui-design-decisions.md](specs/ui-design-decisions.md); the plan's sections 4.5 and 8 say

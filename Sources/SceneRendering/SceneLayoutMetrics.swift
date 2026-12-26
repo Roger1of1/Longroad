@@ -132,7 +132,7 @@ enum SceneLayoutMetrics {
             let air: CGFloat
         }
 
-        /// The sun and the moon with their rays, a disc (the sun sinks 0.35 lower as it fades at dusk, behind the grass where it must).
+        /// The sun and the moon in their light, a disc (the sun sinks 0.35 lower as it fades at dusk, behind the grass where it must).
         static let light = Room(inward: 0.893, outward: 0.893, foot: 0.893, corner: 0.893, air: 3)
         static let fairCloud = Room(inward: 0.86, outward: 1.28, foot: 0.73, corner: 0.33, air: 3)
         static let rainCloud = Room(inward: 0.91, outward: 1.33, foot: 0.33, corner: 0, air: 3)

@@ -109,7 +109,7 @@ let package = Package(
         ),
         // 只读 SceneParameters 画图的 SwiftUI 包；快照测试在 macOS `ImageRenderer` 里跑。
         // The watercolor art (D-UI-13): `Resources/watercolor-*.png`, read through `Bundle.module` by `WatercolorArt`, written by
-        // tools/watercolor-art/build_scene_art.py.
+        // tools/watercolor-art/build_scene_art.py and build_sky_pieces.py (the sun, the moon, the clouds and the rain, D-UI-32).
         // The figure's skeleton (D-UI-13 and the parts lab): pure values on Foundation only, no SwiftUI, CoreGraphics or clock, so it
         // builds and tests on Linux. It turns time and walk parameters into `FigurePose`, which SceneRendering draws. Its resources
         // are the parts lab's action clips (`FigureActionPlayer`), copied by tools/figure-rig/sync_clips.py.

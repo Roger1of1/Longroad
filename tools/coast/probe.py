@@ -278,19 +278,11 @@ class Coast:
         return sky_times.tint(made, sky_times.HILL_GLOW, self.glow * sky_times.HILL_GLOW_SHARE)
 
     def piece(self) -> Image.Image:
-        """The sun or the moon, the cloud, the rain (`render_picture.Picture.sky_still`, at the places the app gives)."""
-        sheet, light = Image.new("RGBA", self.size, (0, 0, 0, 0)), self.light
-        for name, rect in self.given.get("pieces", []):
-            if name == "sun" and light["sun"] > 0:
-                drop = sky_times.SUN_DROP * self.given["weatherSize"] * (1 - light["sun"])
-                sun = rp.piece_layer(self.size, "sun", (rect[0], rect[1] + drop, rect[2], rect[3]), crossfades=False)
-                sun = sky_times.tint(sun, sky_times.SUNRISE_SUN if light["dawn"] else sky_times.SUN_GLOW, light["glow"])
-                sheet.alpha_composite(sky_times.fade(sun, light["sun"]))
-            elif name == "moon" and light["moon"] > 0:
-                sheet.alpha_composite(sky_times.fade(rp.piece_layer(self.size, "moon", rect, crossfades=False), light["moon"]))
-            elif name not in ("sun", "moon"):
-                sheet.alpha_composite(rp.piece_layer(self.size, name, rect, light["night"]))
-        return sheet
+        """The sun or the moon, the cloud, the rain, at the places the app gives."""
+        given = self.given
+        twilight, height = given["twilight"], given["size"][1]
+        return sky_times.sky_layer(self.size, given.get("pieces", []), self.light, given.get("weather"), given["weatherSize"],
+                                   lambda y: float(fallen(y / height, twilight, twilight["nightStops"])))
 
     def dashes(self, tick: dict) -> Image.Image:
         """The dashes along the line he walks on, where the road is not known."""

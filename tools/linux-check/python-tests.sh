@@ -31,6 +31,9 @@
 #     skipped likewise;
 #   - the table of the living widget's life (tools/widget-bake/tests/test_life.py, 26 December 2026): it fits together with the packs there are;
 #   - the living widget's bake (tools/widget-bake/tests/test_clip_bake.py, 26 December 2026): what each lane reads, the joins, the installed table;
+#   - the sky's pieces (tools/watercolor-art/tests, 26 December 2026: the package's files are what build_sky_pieces.py paints,
+#     within their weight, and the paint says what the picture means: how much of the light the cloud hides, and how light and
+#     dark each stands on its sky); with the packer's, skipped likewise;
 #   - the widget bake's (tools/widget-bake/tests/test_widget_bake.py), and the moving ground's (test_ground_bake.py, 26 December 2026:
 #     its places, the painted strip, its font's rules, his planted shoe), which need numpy, Pillow and fontTools: skipped with a
 #     line saying so when this python3 lacks one, and a failure instead when LONGROAD_REQUIRE_IMAGING=1 (the CI workflow).
@@ -103,10 +106,11 @@ if [ -z "${webp}" ]; then
   suite "the drawn figure's road (tools/drawn-home/tests)" drawn-road "${PYTHON}" -I -B "${ROOT}/tools/drawn-home/tests/test_road.py"
   suite "the coast's bake (tools/coast/tests)" coast "${PYTHON}" -I -B "${ROOT}/tools/coast/tests/test_bake.py"
   suite "the words over the coast (tools/coast/tests)" coast-ink "${PYTHON}" -I -B "${ROOT}/tools/coast/tests/test_ink.py"
+  suite "the sky's pieces (tools/watercolor-art/tests)" sky-pieces "${PYTHON}" -I -B "${ROOT}/tools/watercolor-art/tests/test_sky_pieces.py"
 elif [ "${LONGROAD_REQUIRE_IMAGING:-}" = 1 ]; then
-  echo "python-tests: the drawn Home's packer tests and the coast's need ${webp}, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2
+  echo "python-tests: the drawn Home's packer tests, the coast's and the sky's pieces' need ${webp}, which this python3 lacks (LONGROAD_REQUIRE_IMAGING=1)" >&2
   failed=1
 else
-  echo "python-tests: the drawn Home's packer tests and the coast's skipped: this python3 has no ${webp}"
+  echo "python-tests: the drawn Home's packer tests, the coast's and the sky's pieces' skipped: this python3 has no ${webp}"
 fi
 exit "${failed}"

@@ -160,7 +160,8 @@ function drawBackdrop(P, L, dpr, line, scroll) {
   const yAt = x => line.y0 - x * L.tan;   // the ground line on screen
   if (wash) {
     cover(c, img.sky, w, h);
-    const sw = (P.wide ? 0.2 : 0.35) * w;   // sun: Home's weather size, or the medium widget's on a wide picture
+    // sun: Home's weather size, or the medium widget's on a wide picture; its sheet is wider than the sun one sees (WatercolorSky.lightSheet, .sunWidth)
+    const sw = (P.wide ? 0.2 : 0.35) * w * 2.8 / 1.9;
     if (img.sun.complete && img.sun.naturalWidth) c.drawImage(img.sun, 0.84 * w - sw / 2, (P.wide ? 0.2 : 0.14) * h - sw / 2, sw, sw);
   } else { c.fillStyle = '#F8F4EA'; c.fillRect(0, 0, w, h); }
   c.save(); c.beginPath(); c.moveTo(-2, yAt(-2)); c.lineTo(w + 2, yAt(w + 2)); c.lineTo(w + 2, h + 2); c.lineTo(-2, h + 2); c.closePath(); c.clip();

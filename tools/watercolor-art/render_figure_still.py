@@ -38,7 +38,6 @@ INSETS_PT = dict(zip(("top", "leading", "bottom", "trailing"), scene_picture.SCE
 M = scene_picture.METRICS["appScreen"]     # SceneLayoutMetrics.metrics(for: .appScreen)
 SLOPE_DEG = 0.0                            # SceneConstants.Scene.Slope.flatDegrees, Steady's (5 until SceneEngine 3.14.0)
 FIGURE_SHARE = scene_picture.FIGURE_HEIGHT  # SceneLayoutMetrics.figureHeight
-SUN_WIDTH = scene_picture.SUN_WIDTH        # WatercolorSky.sunWidth
 PENCIL = {False: (0x3A, 0x2C, 0x26), True: (0xE2, 0xD6, 0xC4)}   # WatercolorArt.pencil(dark:)
 PENCIL_WIDTH, PENCIL_OPACITY = 1.6, 0.9
 OCHRE = {False: (0xB9, 0x8A, 0x4E), True: (0xB0, 0x8A, 0x55)}    # SceneTheme ochre (the projection)
@@ -94,11 +93,10 @@ def backdrop(dark: bool, u: float, u_projected: float | None):
     ImageDraw.Draw(ground).polygon([(x * K, y * K) for x, y in line] + [(W, H), (0, H)], fill=255)
     pic.paste(fill(art("hill", dark), W, H), (0, 0), ground)
 
-    sun = art("sun", dark)
-    sun_w = L.weather_size * SUN_WIDTH
-    sun = sun.resize((round(sun_w * K), round(sun_w * K * sun.height / sun.width)), Image.LANCZOS)
-    (cx, cy), _ = L.weather_place(u)
-    pic.alpha_composite(sun, (round(cx * K - sun.width / 2), round(cy * K - sun.height / 2)))
+    _, (x, y, w, h), _ = scene_picture.sky_pieces("clear", L, u)[0]
+    sheet = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sheet.paste(art("sun", dark).resize((round(w * K), round(h * K)), Image.LANCZOS), (round(x * K), round(y * K)))
+    pic.alpha_composite(sheet)
 
     lines = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     draw = ImageDraw.Draw(lines)

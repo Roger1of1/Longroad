@@ -63,70 +63,24 @@ def art(name: str, dark: bool = False) -> Image.Image:
     return _ART[key]
 
 
-def piece_layer(size, name: str, rect, night: float = 0.0, crossfades: bool = True) -> Image.Image:
-    """One sky piece on a transparent sheet of `size` px: the art drawn in `rect` (points), the night's art over the day's at
-    the night's share (`crossfades`)."""
-    x, y, w, h = (v * K for v in rect)
-    box = (max(1, round(w)), max(1, round(h)))
-    image = art(name).resize(box, Image.LANCZOS)
-    if crossfades and night > 0:
-        image = image.copy()
-        image.alpha_composite(sky_times.fade(art(name, True).resize(box, Image.LANCZOS), night))
+def moon_part(size, rect, star: int | None) -> Image.Image:
+    """The moon's sheet without its stars, or one star's disc (`WatercolorBackdrop.SkyPart`), in `rect` (points) on a transparent sheet
+    of `size` px."""
+    w, h = (max(1, round(v * K)) for v in rect[2:])
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    discs = [np.clip(r * w - np.hypot(xx - x * w, yy - y * h) + 0.5, 0, 1) for x, y, r, _ in sp.STARS]
+    mask = discs[star] if star is not None else np.prod([1 - disc for disc in discs], axis=0)
+    a = np.asarray(sky_times.painted("moon", (w, h), night=1), np.float32).copy()
+    a[..., 3] *= mask
     sheet = Image.new("RGBA", size, (0, 0, 0, 0))
-    sheet.paste(image, (round(x), round(y)))
+    sheet.paste(Image.fromarray(np.clip(np.round(a), 0, 255).astype(np.uint8), "RGBA"), (round(rect[0] * K), round(rect[1] * K)))
     return sheet
 
 
-def sheet_part(size, name: str, rect, part, night: float = 0.0, motion=(1.0, 0.0, 0.0, 0.0)) -> Image.Image:
-    """One part of a sky piece's sheet (`WatercolorBackdrop.art`'s `part` and `motion`) on a transparent sheet of `size` px: the whole
-    sheet, the sun inside or outside `SUN_DISC_CUT`, the moon without its stars or one star's disc; moved by (scale, degrees about
-    the sheet's middle, dx, dy points)."""
-    scale, degrees = motion[0], motion[1]
-    dx, dy = (motion[2] * K, motion[3] * K) if len(motion) > 2 else (0.0, 0.0)
-    x, y, w, h = (v * K for v in rect)
-    box = (max(1, round(w)), max(1, round(h)))
-    image = art(name).resize(box, Image.LANCZOS)
-    if name in ("cloud", "rain") and night > 0:
-        image = image.copy()
-        image.alpha_composite(sky_times.fade(art(name, True).resize(box, Image.LANCZOS), night))
-    yy, xx = np.mgrid[0:box[1], 0:box[0]].astype(np.float32)
-
-    def disc(cx, cy, r):
-        return np.clip((r - np.hypot(xx - cx, yy - cy)) + 0.5, 0, 1)
-
-    if part == "disc":
-        mask = disc(box[0] / 2, box[1] / 2, sp.SUN_DISC_CUT * box[0])
-    elif part == "rays":
-        mask = 1 - disc(box[0] / 2, box[1] / 2, sp.SUN_DISC_CUT * box[0])
-    elif part == "without_stars":
-        mask = np.ones(box[::-1], np.float32)
-        for sx, sy, r, _ in sp.STARS:
-            mask = mask * (1 - disc(sx * box[0], sy * box[1], r * box[0]))
-    elif isinstance(part, tuple) and part[0] == "star":
-        sx, sy, r, _ = sp.STARS[part[1]]
-        mask = disc(sx * box[0], sy * box[1], r * box[0])
-    else:
-        mask = None
-    if mask is not None:
-        a = np.asarray(image, np.float32).copy()
-        a[..., 3] *= mask
-        image = Image.fromarray(np.clip(np.round(a), 0, 255).astype(np.uint8), "RGBA")
-    if scale != 1.0 or degrees:
-        pad = round(0.2 * max(box))
-        canvas = Image.new("RGBA", (box[0] + 2 * pad, box[1] + 2 * pad), (0, 0, 0, 0))
-        canvas.paste(image, (pad, pad))
-        if scale != 1.0:
-            canvas = canvas.resize((round(canvas.width * scale), round(canvas.height * scale)), Image.BICUBIC)
-        if degrees:
-            canvas = canvas.rotate(-degrees, resample=Image.BICUBIC)        # SwiftUI turns clockwise, PIL counter-clockwise
-        left = round(x + w / 2 + dx - canvas.width / 2)
-        top = round(y + h / 2 + dy - canvas.height / 2)
-        sheet = Image.new("RGBA", size, (0, 0, 0, 0))
-        sheet.paste(canvas, (left, top))
-        return sheet
-    sheet = Image.new("RGBA", size, (0, 0, 0, 0))
-    sheet.paste(image, (round(x + dx), round(y + dy)))
-    return sheet
+def added(one: Image.Image, other: Image.Image) -> Image.Image:
+    """Two sheets added (`.plusLighter`)."""
+    both = np.asarray(one.convert("RGBa"), np.uint16) + np.asarray(other.convert("RGBa"), np.uint16)
+    return Image.frombytes("RGBa", one.size, np.minimum(both, 255).astype(np.uint8).tobytes()).convert("RGBA")
 
 
 def multiply_sprite(pic: Image.Image, sprite: Image.Image, center, length: float, depth: float, slope_degrees: float,
@@ -252,66 +206,50 @@ class Picture:
 
     def sky_still(self) -> Image.Image:
         """The sky's pieces at their still places (`WatercolorBackdrop.weatherArt`), on a transparent sheet."""
-        sheet = Image.new("RGBA", self.size, (0, 0, 0, 0))
         if self.weather is None:
-            return sheet
-        light = self.light
-        for name, rect in sp.sky_pieces(self.weather, self.layout, self.u):
-            if name == "sun":
-                if light["sun"] > 0:
-                    drop = sky_times.SUN_DROP * self.layout.weather_size * (1 - light["sun"])
-                    sun = piece_layer(self.size, "sun", (rect[0], rect[1] + drop, rect[2], rect[3]), crossfades=False)
-                    sun = sky_times.tint(sun, sky_times.SUNRISE_SUN if light["dawn"] else sky_times.SUN_GLOW, light["glow"])
-                    sheet.alpha_composite(sky_times.fade(sun, light["sun"]))
-            elif name == "moon":
-                if light["moon"] > 0:
-                    sheet.alpha_composite(sky_times.fade(piece_layer(self.size, "moon", rect, crossfades=False), light["moon"]))
-            else:
-                sheet.alpha_composite(piece_layer(self.size, name, rect, light["night"]))
-        return sheet
+            return Image.new("RGBA", self.size, (0, 0, 0, 0))
+        pieces = sp.sky_pieces(self.weather, self.layout, self.u)
+        return sky_times.sky_layer(self.size, pieces, self.light, self.weather, self.layout.weather_size, self.fallen)
+
+    def fallen(self, y: float) -> float:
+        """How much of the night has come down to the height `y` (points)."""
+        return sky_times.night_fallen(self.light["night"], (self.layout.ground_start[1] + self.layout.ground_end[1]) / 2)(y)
 
     def sky_alive(self, elapsed: float) -> Image.Image:
         """The sky's pieces `elapsed` seconds into the living sky (`SkyLife`, `WatercolorBackdrop.weatherLayers`), on a transparent
-        sheet: the rays breathe and turn about the sun's middle, the clouds sway, the rain slides down, the stars twinkle."""
+        sheet: the sun's light grows fuller and thins, the clouds sway, the rain slides down, the stars twinkle."""
         sheet = Image.new("RGBA", self.size, (0, 0, 0, 0))
         if self.weather is None:
             return sheet
         light = self.light
-        pieces = sp.sky_pieces(self.weather, self.layout, self.u)
-        dx, cloud_opacity = 0.0, 1.0
+        dx = 0.0
         if self.weather != "clear":
             dx = sp.life_cloud(elapsed, sp.RAIN_SWAY_PERIOD if self.weather == "rain" else sp.CLOUDY_SWAY_PERIOD)
-        for name, rect in pieces:
+        for name, (x, y, w, h), mirrored in sp.sky_pieces(self.weather, self.layout, self.u):
             if name == "sun":
                 if light["sun"] <= 0:
                     continue
-                drop = sky_times.SUN_DROP * self.layout.weather_size * (1 - light["sun"])
-                moved = (rect[0], rect[1] + drop, rect[2], rect[3])
-                scale, degrees = sp.life_rays(elapsed)
-                parts = []
-                for part, motion in (("disc", (1.0, 0.0)), ("rays", (scale, degrees))):
-                    layer = sheet_part(self.size, "sun", moved, part, motion=motion)
-                    layer = sky_times.tint(layer, sky_times.SUNRISE_SUN if light["dawn"] else sky_times.SUN_GLOW, light["glow"])
-                    parts.append(layer)
-                for layer in parts:
-                    sheet.alpha_composite(sky_times.fade(layer, light["sun"]))
+                low = (x, y + sky_times.SUN_DROP * self.layout.weather_size * (1 - light["sun"]), w, h)
+                sun = sky_times.tint(sky_times.piece(self.size, "sun", low), sky_times.sun_glow(light), light["glow"])
+                for share in (sp.life_light(elapsed), 1):
+                    sheet.alpha_composite(sky_times.fade(sun, light["sun"] * share))
             elif name == "moon":
                 if light["moon"] <= 0:
                     continue
-                moon = Image.new("RGBA", self.size, (0, 0, 0, 0))
-                moon.alpha_composite(sheet_part(self.size, "moon", rect, "without_stars"))
+                moon = moon_part(self.size, (x, y, w, h), None)
                 for i in range(len(sp.STARS)):
-                    moon.alpha_composite(sky_times.fade(sheet_part(self.size, "moon", rect, ("star", i)), sp.life_star(i, elapsed)))
+                    moon.alpha_composite(sky_times.fade(moon_part(self.size, (x, y, w, h), i), sp.life_star(i, elapsed)))
                 sheet.alpha_composite(sky_times.fade(moon, light["moon"]))
-            elif name == "cloud":
-                sheet.alpha_composite(sky_times.fade(sheet_part(self.size, "cloud", rect, "whole", night=light["night"], motion=(1, 0, dx, 0)),
-                                                     cloud_opacity))
             else:
-                phase = sp.life_rain_phase(elapsed)
-                step = sp.RAIN_STEP * rect[3]
-                for dy, alpha in ((phase * step, 1 - phase), ((phase - 1) * step, phase)):
-                    layer = sheet_part(self.size, "rain", rect, "whole", night=light["night"], motion=(1, 0, dx, dy))
-                    sheet.alpha_composite(sky_times.fade(layer, cloud_opacity * alpha))
+                def layer(dy: float) -> Image.Image:
+                    return sky_times.piece(self.size, name, (x + dx, y + dy, w, h), mirrored, self.fallen(y + h / 2))
+
+                if name == "rain":
+                    phase, step = sp.life_rain_phase(elapsed), sp.RAIN_STEP * h
+                    drawn = added(sky_times.fade(layer(phase * step), 1 - phase), sky_times.fade(layer((phase - 1) * step), phase))
+                else:
+                    drawn = layer(0)
+                sheet.alpha_composite(sky_times.tint(drawn, sky_times.GLOW_CLOUD, self.glow))
         return sheet
 
     def backdrop(self) -> Image.Image:
@@ -508,7 +446,7 @@ def command_bodies(args) -> int:
 
 
 def command_sky(args) -> int:
-    """The living sky as a clip (GIF): the clear day (the rays breathe and turn), the cloudy day (the cloud sways), the rain (the cloud
+    """The living sky as a clip (GIF): the clear day (the sun's light breathes), the cloudy day (the cloud sways), the rain (the cloud
     sways, the rain falls) and the night (the stars twinkle), the top of Home's picture, `--seconds` long at `--fps`, real time
     (`--speed` 1) or sped up. The figure is not drawn: the sky alone."""
     panels = [("clear, day", "clear", 630), ("cloudy, day", "cloudy", 630), ("rain, day", "rain", 630), ("clear, night", "clear", 1320)]
