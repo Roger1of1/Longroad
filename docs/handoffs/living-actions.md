@@ -1,4 +1,4 @@
-READY FOR LEAD: stage 1, spent $1.60
+WORKING: stage 2 (spent $1.60 so far)
 
 # Living actions: hand-over note (lane `claude/living-actions`)
 

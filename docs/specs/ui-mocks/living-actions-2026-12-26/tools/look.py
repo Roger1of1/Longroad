@@ -98,7 +98,7 @@ def main(pre, packs):
     else: seq += [(la.premul(P[-1][0][-1]), 0, 'rest', k) for k in range(12)]
     back = np.concatenate([[0], np.cumsum([s[1] for s in seq])])
     video(pre + '-true.mp4', [scene(s[0], back[k], TRUE, 1) for k, s in enumerate(seq)])
-    video(pre + '-large.mp4', [scene(s[0], back[k], TRUE * 3, 3) for k, s in enumerate(seq)])
+    if '--large' in sys.argv: video(pre + '-large.mp4', [scene(s[0], back[k], TRUE * 3, 3) for k, s in enumerate(seq)])
     acts = [(k, s) for k, s in enumerate(seq) if s[2] not in ('walk', 'rest')]; ys, xs = np.nonzero(np.max([s[0][..., 3] for _, s in acts], 0) > 0)
     box = (xs.min() - 8, ys.min() - 8, xs.max() + 8, ys.max() + 8); tiles = []
     for k, s in acts:
@@ -108,7 +108,7 @@ def main(pre, packs):
     for k, s in acts:
         h = hd[k] or last; last = h; cx, cy = (h['x0'] + h['x1']) // 2 + 10, h['top'] + 85
         t = over(s[0]).crop((cx - 105, cy - 95, cx + 105, cy + 95)).resize((420, 380), Image.LANCZOS); ImageDraw.Draw(t).text((4, 4), f'{s[3]}', fill=(90, 90, 90)); tiles.append(t)
-    sheet(pre + '-head.jpg', tiles, 6)
+    if '--large' in sys.argv: sheet(pre + '-head.jpg', tiles, 6)
     step = [la.resid(seq[k][0], seq[k + 1][0]) for k in range(len(seq) - 1)]
     tv = [travel(seq[k][0], seq[k + 1][0]) for k in range(len(seq) - 1)]
     drift = [None if v is None else round(float(v - seq[k][1]), 2) for k, v in enumerate(tv)]
@@ -120,4 +120,4 @@ def main(pre, packs):
              groundLinePx=[round(la.bottom(s[0]) - OY, 1) for _, s in acts], plantedShoeAgainstGroundPx=drift[f0:f1 + 1], hairTopPx=[None if hd[k] is None else OY - hd[k]['top'] for k, _ in acts],
              headWidthHeightPx=[size[k] for k, _ in acts])
     json.dump(g, open(pre + '-gates.json', 'w'), indent=None); print(json.dumps(g))
-if __name__ == '__main__': main(sys.argv[1], sys.argv[2:])
+if __name__ == '__main__': main(sys.argv[1], [x for x in sys.argv[2:] if x != '--large'])
