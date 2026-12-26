@@ -182,7 +182,7 @@ lean look in motion.
 | The table's reader, the choice, the playhead | `Sources/SceneRendering/SceneFrameReels.swift` (pure; its tests run on Linux) |
 | The idle moves | `tools/drawn-moves/moves.json` (the table, its README), `Sources/SceneRendering/SceneMoves.swift` (its reader, a composition resolved), `SceneIdleTimeline.swift` (the glances and the moves; pure, `SceneMovesTests` run on Linux) |
 | The ground on a slope | `Sources/SceneRendering/SceneFrameGround.swift` (pure; `SceneFrameGroundTests` run on Linux), each clip's `ground` in the table |
-| Decoding and the shots | `Sources/SceneRendering/SceneFigureFrames.swift` (ImageIO; each frame stood on the figure's slope as it is decoded; kept up to 24 MB, so a short loop stays decoded whole; the next two decoded ahead) |
+| Decoding and the shots | `Sources/SceneRendering/SceneFigureFrames.swift` (ImageIO; each frame stood on the figure's slope as it is decoded; kept up to 64 MB since 25 December 2026, when walks and runs went to 30 drawings a second, so the longest loop stays decoded whole on the steepest slope; the next two decoded ahead). What plays, and how far the road has gone under him, is each picture's own (`SceneFigurePlayer`) |
 | Drawing | `WatercolorFigureLayer` (`framesClock`, `framesFigure`) |
 | The scene Home sets it | `App/Home/Scene/DrawnHome.swift`, `SceneHomePicture` (`.environment(\.sceneFigureFrames, …)`) |
 | Build variants | `project.yml` (`- path: App/DrawnHome`, resources; `drawn-home*` left out of Release), `tools/check-release-harness.sh` (check 4), `BuildVariantGuardTests.homePicturesAreNotInRelease` |
@@ -264,4 +264,4 @@ his shoes change places (3.3). The older man's cane is set down a little early: 
 - The ground on all four slopes (a Go, Steady, Care and Recover morning): the planted foot, the seat, the child's hand behind
   him and the older man's stick on the line; no foot in the hill. And whether the bent legs look natural in motion.
 - Whether a short loop repeating reads as alive or as stuck.
-- Memory: decoded frames are 0.3 to 1.5 MB each, kept up to 24 MB (Xcode's memory gauge, with the scene Home open).
+- Memory: decoded frames are 0.3 to 1.5 MB each, kept up to 64 MB (Xcode's memory gauge, with the scene Home open).

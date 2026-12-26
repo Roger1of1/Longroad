@@ -187,7 +187,7 @@ midday. The simulator check is still owed; it cannot set an age or a posture, so
   travels.
 - **Slopes:** the joins dissolve briefly, and the walks, stops and starts lean into the slope.
 - **The widget:** standing or seated, the figure blinks every few seconds; walking and running use the v4 loops.
-- **Memory:** in Xcode's gauge with the scene Home open, the frames stay within the 24 MB they are kept to. A transition
+- **Memory:** in Xcode's gauge with the scene Home open, the frames stay within the 64 MB they are kept to (24 MB until 25 December 2026). A transition
   decodes up to 81 frames as it plays.
 
 ## Choices made without Roger (each to confirm or change)

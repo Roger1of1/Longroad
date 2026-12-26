@@ -105,7 +105,7 @@ public enum SceneFrameReels {
     }
 }
 
-/// The clip on screen and the one it dissolves from (`SceneFigureFrames` keeps one for Home's picture). A clip either loops,
+/// The clip on screen and the one it dissolves from (`SceneFigurePlayer` keeps one for each picture). A clip either loops,
 /// read at the clock's own time (`index(at:fps:count:)`), so it shows the same frame whenever it is asked at the same moment and
 /// a change of clip starts the new one wherever its loop is then, or plays a run of its frames once from a moment (an idle
 /// state's move, `SceneIdleTimeline`, 2 December 2026), from its first frame, its last held after it ends. Where no in-between
@@ -114,6 +114,11 @@ public enum SceneFrameReels {
 /// 2026, `SceneFrameTransitions`) starts and ends on the pictures it joins, so a change into or out of it cuts where its reel
 /// says so (`Reel.cuts`: on level ground). A change after a gap longer than `recent` (the app was away, the picture hidden)
 /// cuts: nobody watched the old clip.
+///
+/// It also adds up the ground that passes under him (25 December 2026, `travelled`): for every drawing that gives way to the next,
+/// what `Reel.road` says it covers, so the coast's road moves back exactly when and as far as his planted shoe does, and stands
+/// where he stands. A stop leaves the walk at its frame 0 and a start joins it there, so no drawing's ground is lost or counted
+/// twice at a change; while one clip dissolves into another the road moves by the mix of both.
 public struct SceneFramePlayhead: Sendable, Equatable {
     /// One frame of a clip.
     public struct Frame: Sendable, Equatable {
@@ -149,18 +154,22 @@ public struct SceneFramePlayhead: Sendable, Equatable {
         /// Whether a change into it, or out of it once it has played to its end, cuts instead of dissolving (16 December 2026):
         /// a transition of posture, whose first and last frames are the pictures it joins (`SceneFrameTransitions`).
         public let cuts: Bool
+        /// The ground each frame of `clip` covers until the next, in the clip's pixels (`SceneFrameTable.Clip.road`); empty where
+        /// he stays where he is.
+        public let road: [Double]
 
-        public init(name: String, clip: String, fps: Int, kind: Kind, cuts: Bool = false) {
+        public init(name: String, clip: String, fps: Int, kind: Kind, cuts: Bool = false, road: [Double] = []) {
             self.name = name
             self.clip = clip
             self.fps = fps
             self.kind = kind
             self.cuts = cuts
+            self.road = road
         }
 
         /// `clip`'s `count` frames looping at `fps`, named after the clip.
-        public static func loop(_ clip: String, fps: Int, count: Int) -> Reel {
-            Reel(name: clip, clip: clip, fps: fps, kind: .loop(count: count))
+        public static func loop(_ clip: String, fps: Int, count: Int, road: [Double] = []) -> Reel {
+            Reel(name: clip, clip: clip, fps: fps, kind: .loop(count: count), road: road)
         }
 
         /// An idle move as it plays, named after the move and its start.
@@ -170,9 +179,9 @@ public struct SceneFramePlayhead: Sendable, Equatable {
         }
 
         /// A transition of posture as it plays (`SceneFrameChanges`), named after its clip and start; `cuts` at its joins.
-        public static func transition(_ play: SceneFrameChanges.Play, cuts: Bool) -> Reel {
+        public static func transition(_ play: SceneFrameChanges.Play, cuts: Bool, road: [Double] = []) -> Reel {
             let kind: Kind = .run(frames: play.frames, start: play.start)
-            return Reel(name: "\(play.clip)@\(play.start)", clip: play.clip, fps: play.fps, kind: kind, cuts: cuts)
+            return Reel(name: "\(play.clip)@\(play.start)", clip: play.clip, fps: play.fps, kind: kind, cuts: cuts, road: road)
         }
 
         /// When a run's last frame ends; nil for a loop.
@@ -194,17 +203,56 @@ public struct SceneFramePlayhead: Sendable, Equatable {
                 return Frame(clip: clip, index: frames[step])
             }
         }
+
+        /// Which of its drawings shows at `time`, counted without wrapping: a loop's from the clock's zero, a run's from its own
+        /// start, its last held after it ends. `joining`: the moment is one where a run starts or ends, which a loop meets at a
+        /// whole drawing but for the clock's rounding.
+        func tick(at time: TimeInterval, joining: Bool = false) -> Int {
+            guard fps > 0, time.isFinite else { return 0 }
+            switch kind {
+            case .loop:
+                return Int((time * Double(fps)).rounded(joining ? .toNearestOrAwayFromZero : .down))
+            case .run(let frames, let start):
+                guard start.isFinite else { return 0 }
+                let tick: Double = ((time - start) * Double(fps)).rounded(joining ? .toNearestOrAwayFromZero : .down)
+                return Int(min(max(tick, 0), Double(max(frames.count - 1, 0))))
+            }
+        }
+
+        /// The ground (the clip's pixels) that passes while its drawings go from the one at tick `from` to the one at tick `to`; for a
+        /// run, up to the number of its frames, where its last has given way to what follows.
+        func ground(from: Int, to: Int) -> Double {
+            guard to > from, !road.isEmpty else { return 0 }
+            switch kind {
+            case .loop(let count):
+                guard count > 0, road.count == count else { return 0 }
+                let first: Int = ((from % count) + count) % count
+                let rest: Double = (0..<((to - from) % count)).reduce(0) { sum, step in sum + road[(first + step) % count] }
+                return Double((to - from) / count) * road.reduce(0, +) + rest
+            case .run(let frames, _):
+                let passed: ArraySlice<Int> = frames[min(max(from, 0), frames.count)..<min(max(to, 0), frames.count)]
+                return passed.reduce(0) { sum, frame in sum + (road.indices.contains(frame) ? road[frame] : 0) }
+            }
+        }
     }
 
     /// How long a change of clip dissolves (seconds).
     public static let dissolve: TimeInterval = 0.3
     /// The longest gap between two frames over which a change of clip still dissolves (seconds).
     public static let recent: TimeInterval = 1
+    /// The longest gap between two frames over which the road goes on (seconds): over a longer one the picture was held (a sheet
+    /// pulled down and let go, the app away), and the road goes on from where it was instead of leaping to where he would have been.
+    static let stride: TimeInterval = 0.25
 
     private var reel: Reel?
     private var outgoing: Reel?
     private var changedAt: TimeInterval = 0
     private var lastTime: TimeInterval?
+    /// The tick of the reel on screen, and of the one dissolving out, up to which the ground is in `travelled`.
+    private var tick: Int = 0
+    private var outgoingTick: Int = 0
+    /// How far the ground has passed under him since the picture began, in the clips' pixels.
+    public private(set) var travelled: Double = 0
 
     public init() {}
 
@@ -221,32 +269,66 @@ public struct SceneFramePlayhead: Sendable, Equatable {
     }
 
     /// Plays `reel` at `time`: the shot to draw. A time before the last one asked (another request) starts afresh, with no
-    /// dissolve.
+    /// dissolve, the road where it was.
     public mutating func advance(_ reel: Reel, at time: TimeInterval) -> Shot {
         if let last = lastTime, time < last {
+            let travelled: Double = travelled
             self = SceneFramePlayhead()
+            self.travelled = travelled
         }
-        if self.reel?.name != reel.name {
-            // Into a transition it cuts (its first frame is the picture it leaves); out of one only once it has played to its
-            // end (its last frame is the picture it joins): one left part-way dissolves, as any undrawn change.
-            let finished: Bool = self.reel.flatMap(\.end).map { time >= $0 } ?? false
-            if let old = self.reel, let last = lastTime, time - last <= Self.recent, !reel.cuts, !(old.cuts && finished) {
-                outgoing = old
-                changedAt = time
-            } else {
-                outgoing = nil
-            }
-        }
+        let gap: TimeInterval = lastTime.map { time - $0 } ?? .infinity
+        let left: Double = self.reel?.name == reel.name ? 0 : change(to: reel, at: time, after: gap)
         self.reel = reel
         lastTime = time
-        var mix: Double = 1
-        if outgoing != nil {
-            mix = min(1, max(0, (time - changedAt) / Self.dissolve))
-            if mix >= 1 { outgoing = nil }
-        }
+        let mix: Double = outgoing == nil ? 1 : min(1, max(0, (time - changedAt) / Self.dissolve))
+        let gone: Double = left + goOn(to: time, mix: mix)
+        if gap <= Self.stride { travelled += gone }
+        if mix >= 1 { outgoing = nil }
         let current: Frame = reel.frame(at: time)
         guard let outgoing else { return Shot(current: current, previous: nil, mix: 1) }
         return Shot(current: current, previous: outgoing.frame(at: time), mix: mix)
+    }
+
+    /// Another reel takes over at `time`, `gap` seconds after the last frame: whether the one before dissolves out, and from which
+    /// of their drawings the road goes on. Returns the ground the one before still covered.
+    private mutating func change(to reel: Reel, at time: TimeInterval, after gap: TimeInterval) -> Double {
+        // Into a transition it cuts (its first frame is the picture it leaves); out of one only once it has played to its
+        // end (its last frame is the picture it joins): one left part-way dissolves, as any undrawn change.
+        let old: Reel? = self.reel
+        let ended: TimeInterval? = old?.end.flatMap { time >= $0 ? $0 : nil }
+        if let old, gap <= Self.recent, !reel.cuts, !(old.cuts && ended != nil) {
+            outgoing = old
+            changedAt = time
+        } else {
+            outgoing = nil
+        }
+        // The moment the one gave way to the other: where the old run ended or the new one began, a little before `time`; an undrawn
+        // change, now.
+        var join: TimeInterval? = ended
+        if ended == nil, case .run(_, let start) = reel.kind, start <= time, start > time - gap { join = start }
+        let from: Int = tick
+        tick = reel.tick(at: join ?? time, joining: join != nil)
+        guard let old else { return 0 }
+        if ended != nil, case .run(let frames, _) = old.kind {
+            outgoingTick = frames.count
+        } else {
+            outgoingTick = max(old.tick(at: join ?? time, joining: join != nil), from)
+        }
+        return old.ground(from: from, to: outgoingTick)
+    }
+
+    /// The ground the reel on screen covers until `time`; while another dissolves out, the mix of both.
+    private mutating func goOn(to time: TimeInterval, mix: Double) -> Double {
+        guard let reel else { return 0 }
+        let now: Int = max(reel.tick(at: time), tick)
+        let own: Double = reel.ground(from: tick, to: now)
+        tick = now
+        // A run that has ended fades out on its last picture (a start, on a slope): the road goes on with what replaces it.
+        guard let outgoing, outgoing.end.map({ time < $0 }) ?? true else { return own }
+        let its: Int = max(outgoing.tick(at: time), outgoingTick)
+        let other: Double = outgoing.ground(from: outgoingTick, to: its)
+        outgoingTick = its
+        return mix * own + (1 - mix) * other
     }
 
     /// Plays `clip` looping at `time`: the shot to draw. `frames` gives a clip's rate and length.
@@ -273,8 +355,8 @@ public struct SceneFrameTable: Sendable, Equatable {
         /// How its frames meet the ground (`SceneFrameGround`, 2 December 2026); nil, drawn as packed (a table from before).
         public let ground: SceneFrameGround?
         /// How far the ground passes under him from each frame to the next, in the clip's pixels (25 December 2026,
-        /// tools/drawn-home/road.py): what the coast's road moves back by (`SceneRoadTravel`). Empty for a clip that stays where
-        /// it is, and in a table from before.
+        /// tools/drawn-home/road.py): what the coast's road moves back by (`SceneFramePlayhead.travelled`). Empty for a clip that
+        /// stays where it is, and in a table from before.
         public let road: [Double]
     }
 

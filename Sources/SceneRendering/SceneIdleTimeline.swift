@@ -146,7 +146,7 @@ public struct SceneIdleTimeline: Sendable, Equatable {
     }
 }
 
-/// The glances at one picture's idle figure (`SceneFigureFrames` keeps one): a glance starts when an idle state's composition
+/// The glances at one picture's idle figure (`SceneFigurePlayer` keeps one): a glance starts when an idle state's composition
 /// first plays, when another one takes over (the state or the age changed), and when the picture comes back after `newGlance`
 /// seconds or more away; a shorter absence goes on with the glance under way. Each glance opens with another move than the
 /// glance before at the same composition, while another is drawn. Pure, so it runs on Linux as the timeline does.

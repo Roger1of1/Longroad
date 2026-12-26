@@ -43,6 +43,10 @@ struct WatercolorSceneView: View {
     var poseSource: any FigurePoseSource = FigurePoseSources.current
     /// When this picture appeared: the living sky's clock starts there (`SkyLife`), at its rest phase.
     @State private var skyStart = Date()
+    /// What this picture's drawn figure plays and how far its road has gone, unless the host keeps it (`sceneFigurePlayer`).
+    @State private var ownPlayer = SceneFigurePlayer()
+
+    @Environment(\.sceneFigurePlayer) private var givenPlayer
 
     var body: some View {
         GeometryReader { proxy in
@@ -94,6 +98,7 @@ struct WatercolorSceneView: View {
                             theme: picture,
                             silhouette: context.drawsMonochrome ? palette.figure : nil,
                             poseSource: poseSource,
+                            player: givenPlayer ?? ownPlayer,
                             // The figure drawn alone (a widget's second view, a test's figure layer) leaves the pool to the backdrop.
                             life: context.layers.contains(.backdrop) ? life : WatercolorPictureLife(light: life.light)
                         )

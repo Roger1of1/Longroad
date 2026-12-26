@@ -29,6 +29,8 @@ struct WatercolorFigureLayer: View {
     let theme: SceneTheme
     let silhouette: SceneColor?
     let poseSource: any FigurePoseSource
+    /// What the drawn frames' figure plays (`SceneFigurePlayer`): this picture's own.
+    let player: SceneFigurePlayer
     /// Picture 2: the figure's light and the ground its shadow falls on (`WatercolorPictureLife`). The default draws the figure
     /// alone, unlit.
     var life = WatercolorPictureLife()
@@ -161,8 +163,8 @@ struct WatercolorFigureLayer: View {
             FigureHold.travels(showsGround: layout.showsGround, travel: travel, at: Date(timeIntervalSinceReferenceDate: $0))
         } ?? false
         let shotted: SceneFigureFrames.Shot? = frames.shot(
-            frameState, age: age, time: time, freezeAt: figurePreview?.postureFreezeAt, slopeDegrees: layout.figureSlopeDegrees,
-            travels: travels
+            frameState, age: age, player: player, time: time, freezeAt: figurePreview?.postureFreezeAt,
+            slopeDegrees: layout.figureSlopeDegrees, travels: travels
         )
         if let shot = shotted {
             let placement: FigurePlacement = FigurePlacement.scene(layout, at: position)
