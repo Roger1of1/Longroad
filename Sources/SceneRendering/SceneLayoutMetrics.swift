@@ -115,21 +115,28 @@ enum SceneLayoutMetrics {
         }
     }
 
-    /// What the living widget's sky keeps clear of on a climbing road (`PlaceholderLayout.weatherPlace(side:)`): the grass along the path.
+    /// What the living widget's sky keeps clear of on a road that climbs or falls (`PlaceholderLayout.weatherPlace(side:)`): the grass
+    /// along the path.
     enum LivingSky {
-        /// A box round some of the sky's paint: how far it reaches to either side of the piece's place and under it, in weather sizes, and
-        /// the air it keeps over the grass (points). `SceneLivingLayoutTests` holds every piece of every sky to them.
-        struct Box: Sendable, Equatable {
-            let half: CGFloat
+        /// The room one piece's paint takes round the piece's place, in weather sizes: how far it reaches toward the picture's middle
+        /// (`inward`) and toward its edge (`outward`; the clouds and the rain are turned over in the left half), how far under the place it
+        /// ends (`foot`), and the radius its lower corners are round with. `air` is what it keeps over the grass (points).
+        struct Room: Sendable, Equatable {
+            let inward: CGFloat
+            let outward: CGFloat
             let foot: CGFloat
+            let corner: CGFloat
             let air: CGFloat
         }
 
-        /// The clouds, and the rain, which may fall into the grass.
-        static let boxes: [Box] = [Box(half: 1.38, foot: 0.60, air: 3), Box(half: 0.72, foot: 0.95, air: 0)]
-        /// How far the sun's and the moon's disc with its rays reaches (weather sizes), and the air it keeps over the grass (points).
-        static let light: CGFloat = 0.90
-        static let air: CGFloat = 3
+        /// The sun and the moon with their rays, a disc (the sun sinks 0.35 lower as it fades at dusk, behind the grass where it must).
+        static let light = Room(inward: 0.893, outward: 0.893, foot: 0.893, corner: 0.893, air: 3)
+        static let fairCloud = Room(inward: 0.86, outward: 1.28, foot: 0.73, corner: 0.47, air: 3)
+        static let rainCloud = Room(inward: 0.91, outward: 1.33, foot: 0.33, corner: 0, air: 3)
+        /// The rain may fall into the grass.
+        static let rain = Room(inward: 0.70, outward: 0.77, foot: 0.82, corner: 0, air: 0)
+        /// Every piece keeps the same place, whatever the weather is, so it is clear of the grass for all four.
+        static let rooms: [Room] = [light, fairCloud, rainCloud, rain]
         /// How high the grass stands over the line he walks on, a share of the child's height (14.4 pt on a widget 170 pt high).
         static let grass: CGFloat = 0.176
     }

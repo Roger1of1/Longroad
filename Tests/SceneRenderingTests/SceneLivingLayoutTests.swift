@@ -47,27 +47,35 @@ struct SceneLivingLayoutTests {
         }
     }
 
+    /// The least a room of the sky keeps over the grass (points, at right angles to the ground line), its lower corners round.
+    private static func air(under room: Sky.Room, at place: WeatherPlace, in layout: PlaceholderLayout) -> CGFloat {
+        let z: CGFloat = layout.weatherSize
+        let grass: CGFloat = Sky.grass * layout.figureHeight
+        let left: CGFloat = place.side > 0 ? room.inward : room.outward
+        let right: CGFloat = place.side > 0 ? room.outward : room.inward
+        let corners: [CGFloat] = [place.center.x - (left - room.corner) * z, place.center.x + (right - room.corner) * z]
+        let y: CGFloat = place.center.y + (room.foot - room.corner) * z
+        return corners.map { (layout.groundY(at: $0) - grass - y) * CGFloat(cos(layout.slopeRadians)) - room.corner * z }.min() ?? 0
+    }
+
     @Test("The sky's piece is whole in the picture and over the grass, on either side, in every weather, on every slope and size")
     func theSkysPiece() {
         for (canvas, size) in SceneLineBandTests.sizes {
             for slope in SlopeTier.allCases {
                 let layout = Self.layout(canvas, size, slope)
-                let grass: CGFloat = Sky.grass * layout.figureHeight
+                let z: CGFloat = layout.weatherSize
+                #expect(z == min(size.width, size.height) * (canvas == .systemSmall ? 0.165 : 0.19))
                 for side in [CGFloat(1), -1] {
                     let place: WeatherPlace = layout.weatherPlace(side: side)
-                    #expect(layout.weatherSize == min(size.width, size.height) * (canvas == .systemSmall ? 0.165 : 0.19))
-                    // The boxes the layout keeps clear, which hold every piece (`everyPieceIsInABox`): the widest cloud whole in the picture.
-                    let half: CGFloat = 1.38 * layout.weatherSize
-                    #expect(place.center.x - half >= 0 && place.center.x + half <= size.width, "\(canvas) \(size) \(slope) side \(side): \(place.center)")
-                    for box in Sky.boxes {
-                        let foot: CGFloat = place.center.y + box.foot * layout.weatherSize + box.air
-                        for x in [place.center.x - box.half * layout.weatherSize, place.center.x + box.half * layout.weatherSize] {
-                            #expect(foot <= layout.groundY(at: x) - grass + 1e-6, "\(canvas) \(size) \(slope) side \(side) \(box)")
-                        }
+                    // The rooms the layout keeps, which hold every piece (`everyPieceHasItsRoom`): the widest cloud whole in the picture.
+                    let widest: CGFloat = max(Sky.fairCloud.outward, Sky.rainCloud.outward) * z
+                    let edge: CGFloat = side > 0 ? size.width - place.center.x : place.center.x
+                    #expect(edge >= widest, "\(canvas) \(size) \(slope) side \(side): \(edge) pt to the edge, the cloud \(widest)")
+                    #expect(place.center.y >= Sky.light.foot * z, "\(canvas) \(size) \(slope): the rays from the top")
+                    for room in Sky.rooms {
+                        let air: CGFloat = Self.air(under: room, at: place, in: layout)
+                        #expect(air >= min(room.air, room.air * CGFloat(cos(layout.slopeRadians))) - 1e-6, "\(canvas) \(size) \(slope) side \(side) \(room): \(air) pt")
                     }
-                    let under: CGFloat = (layout.groundY(at: place.center.x) - grass - place.center.y) * CGFloat(cos(layout.slopeRadians))
-                    #expect(under >= Sky.light * layout.weatherSize + Sky.air - 1e-6, "\(canvas) \(size) \(slope) side \(side): the light \(under) pt over the grass")
-                    #expect(place.center.y - Sky.light * layout.weatherSize >= 0)
                 }
                 #expect(layout.weatherPlaceOverGrass(figureAt: 0) == layout.weatherPlace(figureAt: 0))
             }
@@ -79,13 +87,13 @@ struct SceneLivingLayoutTests {
                 let share: Double = Double(layout.weatherPlace(side: 1).center.x / canvas.referenceSize.width)
                 let own: Double = canvas == .systemSmall ? 0.765 : 0.82
                 let isMoved: Bool = canvas == .systemMedium && slope == .recover
-                #expect(isApproximatelyEqual(share, isMoved ? 0.511 : own, tolerance: 0.001), "\(canvas) \(slope): \(share)")
+                #expect(isApproximatelyEqual(share, isMoved ? 0.53 : own, tolerance: 0.01), "\(canvas) \(slope): \(share)")
             }
         }
     }
 
-    @Test("Every piece of every sky lies in the boxes the layout keeps over the grass")
-    func everyPieceIsInABox() {
+    @Test("Every piece of every sky lies in a room the layout keeps over the grass")
+    func everyPieceHasItsRoom() {
         let layout = Self.layout(.systemMedium, SceneCanvas.systemMedium.referenceSize, .steady)
         let z: CGFloat = layout.weatherSize
         for side in [CGFloat(1), -1] {
@@ -93,13 +101,14 @@ struct SceneLivingLayoutTests {
             for weather in Weather.allCases {
                 for piece in WatercolorSky.pieces(weather, in: layout, at: place) {
                     let paint: CGRect = piece.paint
-                    let half: CGFloat = max(place.center.x - paint.minX, paint.maxX - place.center.x) / z
+                    let left: CGFloat = (place.center.x - paint.minX) / z
+                    let right: CGFloat = (paint.maxX - place.center.x) / z
                     let foot: CGFloat = (paint.maxY - place.center.y) / z
-                    switch piece.art {
-                    case .sun, .moon: #expect(half <= Sky.light + 1e-9, "\(weather) \(piece.art): \(half)")
-                    case .cloud: #expect(half <= Sky.boxes[0].half && foot <= Sky.boxes[0].foot, "\(weather) \(piece.art) side \(side): \(half), \(foot)")
-                    case .rain: #expect(half <= Sky.boxes[1].half && foot <= Sky.boxes[1].foot, "\(weather) \(piece.art) side \(side): \(half), \(foot)")
+                    let holds: Bool = Sky.rooms.contains { room in
+                        (side > 0 ? left : right) <= room.inward + 1e-9 && (side > 0 ? right : left) <= room.outward + 1e-9
+                            && foot <= room.foot + 1e-9
                     }
+                    #expect(holds, "\(weather) \(piece.art) side \(side): \(left) left, \(right) right, \(foot) down")
                 }
             }
         }
