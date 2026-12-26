@@ -296,6 +296,8 @@ outweigh each other is a table in [the lane's note](../handoffs/coast-pages.md#w
 | Recovery | an old look after a short or a late night | as the level | as the level | "But today may not be your best day, so take it easy." |
 | | from 8 PM, and Home says nothing about the night | as the level | as the level | "Go to bed on time tonight to keep it that way." |
 | Energy | the person's answer says another word than the forecast | by the answer | "From your answer at {9:10 AM}. The sky shows our guess: high." | by the answer, without a time |
+| | the person's answer is high, and a very low recovery holds the person in the picture back | by the answer (until then "Medium energy now") | as above | "Your body still needs rest today. If something matters, do it now." |
+| | from 8 PM, and Home says nothing about the night | as the hour | none | "Do what matters first, then take it easy."; low "Keep to easy tasks, or rest." |
 | You today | the mark just taken back | "You feel better. You may still feel old today" | none | "Take it easy today, and go to bed earlier tonight." |
 | | an old look, from 8 PM | as the look | as the look | "Go to bed earlier tonight."; after few steps "Take an easy walk tomorrow." |
 | Steps | the day is heading for the end of our projection (10,000; 8,000 from sixty) | the same | "Your goal is {8,000}" | "You're on track for your goal. Just carry on." |

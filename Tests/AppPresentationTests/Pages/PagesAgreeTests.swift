@@ -109,9 +109,11 @@ struct PagesAgreeTests {
         }
     }
 
-    @Test("Nor to the hardest thing of the day on an easy day, in a low week, or while he looks worn")
+    @Test("Nor to the hardest thing of the day from eight in the evening, on an easy day, in a low week, or while he looks worn")
     func hardestThing() {
-        Self.hold({ $0.isEasyDay || $0.weekIsLow || $0.looksWorn }) { _, boxes in !boxes.energy.hasPrefix("detail.energy.do.high") }
+        Self.hold({ $0.isEvening || $0.isEasyDay || $0.weekIsLow || $0.looksWorn }) { _, boxes in
+            !boxes.energy.hasPrefix("detail.energy.do.high") && !boxes.energy.hasPrefix("detail.energy.do.rises")
+        }
     }
 
     @Test("Where the week asks for rest there is no walk to the goal, unless Home asks for it")

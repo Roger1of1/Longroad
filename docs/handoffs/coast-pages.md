@@ -78,7 +78,7 @@ The first row that holds decides every page's box.
 | an old look: hard nights, or the heart | the same, by the look's reason | the same | the same | its own |
 | the road is low or very low | its own | as an easy day | as an easy day | kid: as an easy day |
 | an old look: a short or a late night, all three together; or the mark just taken back | But today may not be your best day, so take it easy. | as an easy day | its own | its own |
-| from 8 PM | Go to bed on time tonight to keep it that way. | its own | its own | kid: the same; old: Go to bed earlier tonight. / after few steps Take an easy walk tomorrow. |
+| from 8 PM | Go to bed on time tonight to keep it that way. | Do what matters first, then take it easy. (low: Keep to easy tasks, or rest.) | its own | kid: the same; old: Go to bed earlier tonight. / after few steps Take an easy walk tomorrow. |
 
 An old look after few steps asks nothing of the other pages. "Past" is on the clock's circle: at 11 PM a bedtime of 12:30 AM is still to come.
 
@@ -117,7 +117,8 @@ With a reading the card "How rested your body is" stands under the box: the one 
 | an easy day, high or medium | as the hour | | Your body still needs rest today. If something matters, do it now. (or: do it before {5:00 PM}, do it after {11:30 AM}) |
 | an easy day, low now and high later | Low energy now | | Your body still needs rest today. If something matters, do it after {3:00 PM}. |
 | the person's own answer says another word than the forecast | as answered | From your answer at {9:10 AM}. The sky shows our guess: high. (or medium, low) | as above, without a time |
-| the same, held back by a very low recovery | Medium energy now | Your recovery is very low today, so the picture shows medium energy at most. | Do what matters first, then take it easy. |
+| the same, where a very low recovery holds the person in the picture back | as answered | as above | Your body still needs rest today. If something matters, do it now. (Behind "See the numbers": Your recovery is very low today, so the person in the picture shows medium energy at most.) |
+| from 8 PM, high or medium, and Home says nothing about the night | as the hour | | Do what matters first, then take it easy. |
 | no forecast, the person's own answer | as answered | From your answer at {9:10 AM} | as above, without a time |
 | no forecast, our estimate | as estimated | Estimated from your sleep and the time of day. | as above, without a time |
 | no forecast, the answer too old | We can't tell your energy yet | Your answer from {9:10 AM} is too old, and last night's sleep isn't here yet. | Tap “How do you feel?”, and it shows here. (the button under it) |
@@ -198,7 +199,7 @@ Read from the rules and the sample's own facts (`ExampleDay+Samples`), not from 
 
 | card | states | second line |
 | --- | --- | --- |
-| Energy, now | High, Medium, Low (the person's own where it says another word than the forecast, with the check-in's icon); "Not known yet" | High, Medium or Low from about {5:00 PM} / For the rest of the day / From your answer at {9:10 AM} / Medium at most today, while you recover / Answer “How do you feel?” to fill this in / Your answer from {9:10 AM} is too old |
+| Energy, now | High, Medium, Low (the person's own where it says another word than the forecast, with the check-in's icon); "Not known yet" | High, Medium or Low from about {5:00 PM} / For the rest of the day / From your answer at {9:10 AM} / Answer “How do you feel?” to fill this in / Your answer from {9:10 AM} is too old |
 | Recovery, last 7 nights | Good, Normal, Low, Very low; "Waiting on sleep data", "Learning what's normal for you", "No reading today" | Better rested than usual / Rested about as usual / Less rested than usual / Much less rested than usual; nothing where the week does not bear the word out; without a reading the page's own headline ("Not enough nights this week"), in the classic entry too |
 | Last night | {5h 50m} asleep; without hours, why he looks as he does; "Not yet" | Less than usual, About as usual, More than usual (none under hours without a usual to set them beside) / You rested poorly / You went to bed late / You said you're not feeling well / You said you feel better / … |
 | Steps, today | {4,700}; "No steps yet today" | About {4,900} by bedtime, goal {8,000} / Your goal is {8,000} |
