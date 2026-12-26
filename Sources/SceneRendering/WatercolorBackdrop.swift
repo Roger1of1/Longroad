@@ -47,7 +47,7 @@ struct WatercolorBackdrop: View {
                     Self.drawLines(in: &context, parameters: parameters, layout: layout, palette: palette, pencil: pencil)
                 }
             }
-            if let weather = visibleWeather {
+            if let weather = visibleWeather, layout.showsSkyPiece {
                 weatherArt(weather)
             }
         }

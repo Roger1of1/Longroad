@@ -521,7 +521,9 @@ how, and win over what the plan said before.
 - **The pages:** picture, one sentence, one line, what to do today, at most one picture-like card. Every ms, bpm, per cent, range and chart is behind one closed row, "See the numbers".
 - **The sample page** Roger can tap shows both since 19:38, with pictures of before and after. Six AI-played first-time readers in two rounds; what they stumbled over is changed (the plan's 4.5). One question for Roger: "You may feel old today" or "tired".
 - **The Home lane is done and in here** since about 20:30 (`claude/coast-home` at `cc54891d`, fast-forwarded; its note: [handoffs/coast-home.md](handoffs/coast-home.md)). **The moving coast is in here** since about 20:57 (`claude/coast-scene` at
-  `9d5ae311`; [handoffs/coast-scene.md](handoffs/coast-scene.md); 222 tests of the picture pass on Linux). Still being built: the ink of the words on its grass, the pages (`claude/coast-pages`), the widget's coast (`claude/coast-widget`). **No Beta should be uploaded from `5d9c5b53`:** it shows the Home he has taken back. A Mac round on it does no harm. A new head follows when the three lanes are joined.
+  `9d5ae311`; [handoffs/coast-scene.md](handoffs/coast-scene.md); 222 tests of the picture pass on Linux). **What the pages say and their
+  close-ups of the picture are in here** too (`claude/coast-pages` at `6cb2522b`; 395 tests of the picture, the widget and the words pass on the joined tree). Still being built: the ink of the words on the coast's grass, the
+  pages' views, the widget's coast (`claude/coast-widget`). **No Beta should be uploaded from `5d9c5b53`:** it shows the Home he has taken back. A Mac round on it does no harm. A new head follows when the three lanes are joined.
 - **The moving widget** speaks the pages' words after a touch: on an easy day after a hard week "Your body needs more rest" (very low: "Your body needs a real rest") in place of "Recovery 12% below usual", whatever the number; no
   per cent is left on the Home Screen. Its lengths of time read "5h 50m", "7h 5m", "7h", as the pages' will.
 
