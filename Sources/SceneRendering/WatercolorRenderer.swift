@@ -142,17 +142,16 @@ struct WatercolorSceneView: View {
             tower: coastTower
         )
         guard let pictures = sceneCoast.pictures(in: light, of: place, changes: daylight.isTwilight) else { return nil }
-        let chalk: SceneColor = WatercolorArt.pencil(dark: true)
         return WatercolorCoast(
             place: place,
             pictures: pictures,
             size: layout.size,
             daylight: daylight,
             glow: WatercolorArt.Daylight.glowAmount(daylight, under: weather),
-            dashes: knowsRoad ? nil : WatercolorArt.Daylight.pencil(daylight),
+            dashes: light.dashes,
             line: layout.groundY(at: 0),
             track: context.focusTimer.map {
-                PlaceholderTimerTrack(timer: $0, anchor: parameters.position, layout: layout, color: chalk)
+                PlaceholderTimerTrack(timer: $0, anchor: parameters.position, layout: layout, color: SceneColor(hex: light.track))
             }
         )
     }

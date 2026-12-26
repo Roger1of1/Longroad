@@ -23,11 +23,12 @@ struct SceneCoastTable: Sendable, Equatable {
     }
 
     /// Where the bay stands: how high its top lies over the walking line where the picture does not begin at the screen's top, how far
-    /// under its top the sea meets the sky, the lighthouse's place from its left end, and where that stands across Home before he has
-    /// walked (a share of the width).
+    /// under its top the sea meets the sky and the lighthouse begins, the lighthouse's place from its left end, and where that stands
+    /// across Home before he has walked (a share of the width).
     struct BayPlace: Sendable, Equatable {
         let overGround: Double
         let horizon: Double
+        let lantern: Double
         let tower: Double
         let towerAt: Double
     }
@@ -93,8 +94,8 @@ struct SceneCoastTable: Sendable, Equatable {
         guard raw.unit.isFinite, raw.unit > 0, raw.child.isFinite, raw.child > 0 else {
             throw ReadError.notTheTable("unit \(raw.unit), child \(raw.child)")
         }
-        guard let bay = raw.layers["bay"], let over = bay.overGround, let horizon = bay.horizon, let tower = bay.tower,
-              let at = bay.towerAt, [over, horizon, tower, at].allSatisfy(\.isFinite)
+        guard let bay = raw.layers["bay"], let over = bay.overGround, let horizon = bay.horizon, let lantern = bay.lantern,
+              let tower = bay.tower, let at = bay.towerAt, [over, horizon, lantern, tower, at].allSatisfy(\.isFinite)
         else { throw ReadError.notTheTable("the bay's place") }
         let strips: [Strip] = try ["bay", "dunes", "path", "bank"].map { name in
             guard let layer = raw.layers[name] else { throw ReadError.notTheTable("no \(name)") }
@@ -102,7 +103,8 @@ struct SceneCoastTable: Sendable, Equatable {
         }
         return SceneCoastTable(
             unit: raw.unit, child: raw.child, bay: strips[0], dunes: strips[1], path: strips[2], bank: strips[3],
-            bayPlace: BayPlace(overGround: over, horizon: horizon, tower: tower, towerAt: at), scale: try scale(raw.scale)
+            bayPlace: BayPlace(overGround: over, horizon: horizon, lantern: lantern, tower: tower, towerAt: at),
+            scale: try scale(raw.scale)
         )
     }
 
@@ -185,6 +187,7 @@ struct SceneCoastTable: Sendable, Equatable {
             let deep: Double?
             let overGround: Double?
             let horizon: Double?
+            let lantern: Double?
             let tower: Double?
             let towerAt: Double?
             let lights: [String: Light]

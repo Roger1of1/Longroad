@@ -13,9 +13,9 @@ rest moves with it, slower the farther off it is. Release, the classic Home, the
 2. The pack (`tools/drawn-home/pack.py`): walks and runs at 30 drawings a second, and for every clip how much ground each drawing
    covers.
 3. The pure layout of the four layers and the road's distance (`Sources/SceneRendering`), the views, the light of the day, the
-   evening and the night, the road and the sky that are not known, the Recovery page's scale (one road that steepens, with today's
-   person on it), and the ink for words and the grabber on the grass.
-4. The probe that composes the real art with the Swift layout's numbers, and its pictures.
+   evening and the night, the road and the sky that are not known, the Recovery page's one road, and the inks of the words over the
+   coast.
+4. The probe that composes the real art with the Swift layout's numbers, its pictures and its check; the check of the words' ink.
 
 ## State
 
@@ -24,11 +24,16 @@ rest moves with it, slower the farther off it is. Release, the classic Home, the
 - Done: 2, the pack. `App/DrawnHome/` carries the walks and runs at 30 drawings a second and, for every clip that walks, the ground
   each drawing covers (`road`; `tools/drawn-home/road.py`, `pack.py road|check`); the app reads it (`SceneFrameTable.Clip.road`).
   The folder grows from 27 to 29.6 MB. The child's walking day plays `child.walk`.
-- Done: 3, first half. The road's distance (`SceneFramePlayhead.travelled`; each picture's own `SceneFigurePlayer`), the pure table
-  and layout (`SceneCoastTable`, `SceneCoastLayout`, `SceneCoastLight`), the pictures (`SceneCoast`), the views (`WatercolorCoast`) with
-  day, evening, night, and the pale road and sky; the scene Home draws it (`HomeCoast`, `SceneHomePicture`). SceneRendering 3.42.0.
-- Next: the probe and its pictures, the ink on the grass, the Recovery page's scale as a view.
-- Open: nothing yet.
+- Done: 3. The road's distance (`SceneFramePlayhead.travelled`; each picture's own `SceneFigurePlayer`), the pure table and layout
+  (`SceneCoastTable`, `SceneCoastLayout`, `SceneCoastLight`), the pictures (`SceneCoast`), the views (`WatercolorCoast`) with day,
+  evening, night, and the pale road and sky, on the scene Home (`HomeCoast`, `SceneHomePicture`) and at the top of the pages; the
+  words' inks (`SceneInkTable.Picture`, `SceneInk(… on:)`). SceneRendering 3.42.0.
+- Done: 4. `tools/coast/probe.py look --out DIR [SHEET ...]` draws what the app draws, at the places the app's own Swift gives
+  (`tools/figure-rig/app-probe/run.sh export-coast`): the sheets `slopes`, `lights`, `phones`, `unknown`, `poses`, `feet` (close round
+  his shoes) and `headers` (the pages' tops). `tools/coast/ink.py` finds words that do not hold 4.5:1.
+- Next: the Recovery page's road as a view, the probe's check of joins and corners.
+- Open: the image tool's name and terms, and how the dunes, the path and the grass were made (`tools/coast/source/PROVENANCE.md`);
+  the points for the Mac and the phone below.
 
 ### For the lane of the pages
 
@@ -45,7 +50,73 @@ A page's header is a `SceneView` in one of the close-up compositions; these envi
   waiting under it, and its road begins where the lighthouse stands. `\.sceneFigurePlayer` is only for a host that rebuilds its picture
   in place and wants the road to go on (`SceneHomePicture`).
 - The coast takes the header's ground line and the child's drawn height from `PlaceholderLayout`; the bay hangs from the top only in
-  `.fullScreen`, in every other composition it stands on the ground line. It is cut at the picture's edges, he is not.
+  `.fullScreen`, in every other composition it stands on the ground line, or lower where the lighthouse would be cut. It is cut at the
+  picture's edges, he is not.
+- **The words on a header** need `SceneInk(… on: .coastCloseUp)` where the header is drawn on the coast, and nothing where it is not:
+  over the coast the painted sky's inks fall to 1.1:1 at nightfall.
+
+### For the lane of the widget
+
+- **What lies in front of the walking line**: the grass (`bank`) alone, and a focus session's track on it. Back to front: bay, the
+  sky's piece, dunes, path, the dashes of an unknown road, his soft shadow, he, the grass. The path shows from 61 to 25 units over the
+  walking line (its far edge is ragged) and the grass's blades begin 3 to 46 units under it, so the grass never covers his shoes.
+- **A small still picture**: `tools/coast/bake.py` has none for a widget, but its parts make one. `lights_of(layer)` gives every light
+  of a layer as an array; `bent(strip, layer, deep)` lays a strip along the Recovery picture's bending road (`scale_ground` and the
+  `SCALE_...` numbers: a child of 22 pt, three pixels to a point) and runs its lowest colours on under it; `scale()` lays the path and the
+  grass on plain air so. For a widget give `bent` the widget's own straight road (`PlaceholderLayout.groundPolyline`) and size, lay the
+  bay's part behind it at the same scale, and the dunes with 0.4 of the road's lean about the point he stands on (`SceneCoastLayout.init`).
+  A new picture wants its line in `everything()`, so that `check` and `test_bake.py` hold it, and a name that starts with `coast`, which
+  keeps it out of Release.
+- **The size**: one unit is 0.874 pt where the child stands 196 pt tall, and scales with him (`figureHeight / 196 * 0.874`). Beside a
+  widget's child of 60 pt the path is 35 pt deep and one copy of it 370 pt long.
+- **His shadow** on the path is an ellipse of `WatercolorArt.Shadow.path` (#482E1C), its strength 0.42 in the middle, 0.26 at 0.55 of
+  the way out and 0 at the edge (`WatercolorPathShadow`). Its size comes from the pool the rig's still casts
+  (`FigureGroundShadow.pool(under:).lit(by:).onPath`): 1.15 times as long, 0.12 of its length deep, half of its shift with the light.
+  It is sheared with the road, drawn under him and over the path. There is none on a road that is not known.
+- **The night** takes two sets of pictures: one night picture of the strips serves all weathers, the bay has one for each.
+
+## The words over the coast
+
+The inks are those of the painted picture (`SceneInk`); what changes is when they turn from ink to chalk and how strong the soft veil
+behind them is while they do (`SceneInkTable`, `Picture.coast` and `.coastCloseUp`). The painted picture's numbers are untouched. The
+clock times are the evening's, whose night falls from 18:00 to 19:30; in the morning it lifts from 5:00 to 6:30 and the turns come in the
+opposite order, between 5:37 and 5:56.
+
+| words | ink | the veil | the least contrast found |
+| --- | --- | --- | --- |
+| Home: the date and the buttons | the day's ink to 18:34, then chalk | 0.08 by day, 0.52 at the turn, 0.02 by night | 4.65:1 (rain, 375 x 667, night) |
+| Home: the sentence and the line under it | the day's ink to 18:42, then chalk | none by day and by night, 0.67 at the turn | 4.65:1 (pale sky, 320 x 568, dawn) |
+| Home: the grabber and the line on the grass | chalk at every hour | the grass's own deep green #16332c, 0.57 by day, gone by 18:45 | 4.66:1 (clear, 440 x 956, level road, dawn) |
+| the same on the pale grass of an unknown road | the painted hill's: ink to 18:42, then chalk | the painted hill's | 4.94:1 |
+| a page's name, its stamp and the close button | the day's ink to 18:39, then chalk | none by day, 0.57 at the turn, 0.09 by night | 4.62:1 (the road's page, rain at dusk) |
+| Energy's stretches of the day | the day's ink to 18:53, then chalk | none by day and by night, 0.46 at the turn | 4.65:1 |
+| the dashes of an unknown road (a line: 3:1) | ink to 18:52, then chalk | none; their stroke 0.6 strong, 1 at the turn | 3.42:1 |
+
+- **While the night falls or lifts** the quieter words (the date, the line under the verdict) are in the main ink: the quieter one
+  needed a veil so strong that it stood as a cloud of its own.
+- **Chalk on the grass by day too**: a dark ink there would need a light veil, and a light patch on dark grass looks like fog. The
+  veil in the grass's own colour reads as deeper grass.
+- **Which script measures it**: `python3 tools/coast/ink.py` (two minutes): the full screen on six phones and the four roads, and the
+  tops of the pages (`closeRoad`, `closeChild`, `closeMiddle`, `closeOld`, `closeSeated`, `closeSky`), at noon, at night and every
+  3 minutes of the evening's and the morning's fall, in the three weathers and under the pale sky, with the coast wherever the road has
+  brought it, the lighthouse behind the words too. `--fit ZONE` finds the veil a zone needs. The painted picture stays with
+  `tools/watercolor-art/check_scene_ink.py`. `tools/coast/tests/test_ink.py` holds its numbers to the app's.
+
+## The road under his feet
+
+Measured on the drawings (`tools/drawn-home/road.py`, `test_road.py`), in points on the 402 x 874 pt Home, where the child is 196 pt
+tall. "Slip" is the farthest a flat shoe lies from the place on the road where it came down.
+
+| clip | the road's pace | slip |
+| --- | --- | --- |
+| child's walk | 184 pt/s | 0.04 |
+| grown-up's walk | 167 pt/s | 0.03 |
+| older man's walk | 79 pt/s | 0.52 |
+| the runs | | at most 0.7, but the child's: 2.65 at its loop's seam, 1.47 in one step |
+| stops and starts | the older man's start 32 pt/s | at most 1.3, but one drawing of his stop (3.3) |
+
+The older man's cane is not on the road's measure: its tip slides 4.7 pt in his walk, 5.2 to 5.4 in his stop, 8.8 in his start.
+Every walk holds the plan's 1 pt; the child's run and some drawings of the stops and the starts miss it.
 
 ## Decisions
 
@@ -53,13 +124,30 @@ A page's header is a `SceneView` in one of the close-up compositions; these envi
   `tools/coast/source/PROVENANCE.md`. Still not recorded: the image tool and its terms, and how the dunes, the path and the grass
   were made.
 - **Not built, by the owner's decision of the same evening** (Home stays as clear as it was before the clarity pass; the lane
-  `claude/coast-home` does that): the foot card's road mark and the path that brightens at a touch (plan 3.4, first and last
-  points). `SceneKeyRow`, `SceneHighlight` and the highlight in `WatercolorBackdrop` are left as they are for that lane to remove; the
-  coast does not know them.
+  `claude/coast-home` did that): the foot card's road mark and the path that brightens at a touch (plan 3.4, first and last points).
 - **Night is painted, not filtered.** Each row of the bay by night takes the colour today's night sky has at that height on Home
   (`watercolor-sky-*-dark.png`, one for each weather), the water a deep blue of its own, and the painting's relief lies over it; the
   strips darken by the ratio of today's night hill to its day. The lighthouse stays pale; no lamp is lit in it, as nothing says so.
-- **Pale** (an unknown road or sky) is the same art thinned on the page's paper: 30% of its pigment by day, half by night.
+- **The evening on Home**: the night falls from the top to the sea's horizon, where the glow is brightest; under it the water goes over to
+  the rose of the sky's middle (0.35 of the way to the foot) and to the zenith's violet at the foot. In gold down to the dunes it looked
+  like sand.
+- **The evening at the top of a page** (the lead, 25 December, late): the picture is low, so the night dims the whole of it at once, the
+  top a little ahead (falling to the horizon it was a dark band over a light picture), and the water is rose and violet within 15% of
+  the height under the horizon. And the bay stands lower there wherever the lighthouse would be cut, with 8 pt of sky over its lantern:
+  30 to 37 pt lower for the child and for whoever sits, a few points for the older man and on the downhill road.
+- **Pale** (an unknown road or sky) is the same art thinned on the page's paper: 30% of its pigment by day, half by night. The dashes of
+  an unknown road lie on it behind him and go back with it.
+- **The lighthouse begins ahead of him.** Its place is taken once for each picture (`SceneFigurePlayer.began`): 0.84 of the width, or a
+  quarter of the width ahead of where he stood when the picture opened, whichever is farther. So it is never behind his head at the
+  end of the day's road, and it does not jump when the day's steps move him on. Where Home opens on an old snapshot that is refreshed a
+  moment later, it stands up to 35 pt from where it would have begun.
+- **The road stands still where he does**: in Reduce Motion, in the still of a device that is critically hot and in a frozen UI test it
+  is where the picture began. Small moves in place (a look round, a stretch) carry no road. A focus walk's own way along the picture
+  (0.16 pt a second) is not taken off it.
+- **A focus session's track** lies on the grass in chalk; on the pale grass of an unknown road in ink by day.
+- **Each picture has a player of its own** (`SceneFigurePlayer`); Home's host keeps it, so a redrawn Home goes on where it was. A picture
+  of the backdrop alone draws the coast at rest. Only the layers in sight are decoded.
+- **Memory**: his frames 64 MB, the coast 40 MB at most (two lights of 19 MB while the night falls or lifts; one light otherwise).
 - **The bay's soft gradients are encoded finer** (WebP 98 by night and pale, 93 for the rest): at 90 a night sky stood in blocks.
 - **The stops and starts stay at 15 drawings a second**; the road moves with them, drawing by drawing. At 30 they exist on
   `claude/v4-motion` only (`docs/specs/ui-mocks/v4-motion-2026-12-15/round2/`): 238 more frames, about 7 MB more in the app and 38 MB
@@ -69,17 +157,38 @@ A page's header is a `SceneView` in one of the close-up compositions; these envi
   faster, a change of the figure's own motion.
 - **The Recovery page's scale is one road** that steepens from left to right (the lead, later the same evening: three first-time
   readers took the four small roads of the plan for four nights that looked alike). It is baked by day and by night,
-  `coast-scale.webp` and `coast-scale-night.webp`, 298 x 104 pt; `coast.json` gives where each tier's person stands on it.
+  `coast-scale.webp` and `coast-scale-night.webp`, 298 x 104 pt, and follows the page's appearance and not the hour, as it lies on a
+  page. Where each tier's person stands on it is the page's (`RecoveryScale`); `coast.json` records it for the bake's own test.
 
 ## Checks
 
 | check | result |
 | --- | --- |
-| `tools/coast/bake.py check` (Pillow 13.0.0, libwebp 1.6.0) | clean: 28 pictures, 3.30 MB, as their sources |
+| `tools/coast/bake.py check` (libwebp 1.6.0) | clean: 28 pictures, 3.30 MB, as their sources |
 | `tools/coast/tests/test_bake.py` | 18 tests, OK |
+| `tools/coast/ink.py` | every word holds 4.5:1, every dash 3:1 (the table above) |
+| `tools/coast/tests/test_ink.py` | 7 tests, OK |
 | `tools/drawn-home/pack.py check` | 28 clips checked, 29.57 MB |
 | `tools/drawn-home/tests/test_pack.py`, `test_road.py` | 31 and 8 tests, OK |
-| `tools/linux-check/run.sh --filter "SceneFrame\|SceneMoves\|FigureReach"` | 54 tests passed |
+| `tools/linux-check/run.sh --filter "SceneInkTable\|SceneCoastLayout\|SceneDaylight\|CloseUpLayout\|SceneFrame\|SceneRoad"` | 67 tests passed |
 | `tools/linux-check/run.sh --filter BuildVariantGuardTests` | 20 tests passed |
 
 ## For the Mac round and the phone
+
+Look at, on the Mac's screenshots:
+
+1. The scene Home of the three ages on the four roads against the probe's sheets: his shoes on the path, the soft shadow round them, the
+   grass in front of the path, the lighthouse clear of him.
+2. The pages' tops at 18:45 and by night: name, stamp and close button; the whole lighthouse.
+3. The line "Tap the road, the sky or the person" on the grass by day, in the regular and in the largest text size it stands in.
+
+On the phone:
+
+1. Walk with him for a minute: does the road go by evenly, and does a shoe that is down stand still on it? Then let him stop and set
+   off (15 drawings a second there), and the older man set off (slow, then faster).
+2. Look for a thin line in the path or the grass every six to seven seconds, where one copy of the art ends and the next begins.
+3. Open a page and close it: Home's road goes on where it was; the page's own begins with the lighthouse where it belongs.
+4. Leave Home open for ten minutes, by day and between 18:00 and 19:30, the only time of the day with masks and two sets of pictures:
+   is the phone warm, and does the battery drop faster than on the last build?
+5. A Home opened from the background after some hours: does the lighthouse jump?
+6. Reduce Motion: he and the road stand still. Increase Contrast and Reduce Transparency: the line on the grass.

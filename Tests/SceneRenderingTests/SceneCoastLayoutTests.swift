@@ -50,7 +50,11 @@ struct SceneCoastLayoutTests {
         let tower: CGFloat = coast.bay.corner(gone: 0).x + CGFloat(table.bayPlace.tower) * 0.874
         #expect(abs(tower - 0.84 * 402) < 0.01)
         // The sea's horizon is a little over half way down, behind his head: he stands 196 pt tall on the ground line.
-        #expect(abs(coast.horizon - 0.5504) < 0.001 && coast.horizon * 874 > ground - 196 && coast.horizon * 874 < ground - 90)
+        let horizon: Double = coast.twilight.horizon
+        #expect(abs(horizon - 0.5504) < 0.001 && horizon * 874 > ground - 196 && horizon * 874 < ground - 90)
+        // There the night falls to it, as over the painted sky, and the evening's water has the rest of the screen to go over in.
+        #expect(coast.twilight.nightTo == horizon && coast.twilight.nightBand == SceneRenderingConstants.Daylight.nightBand)
+        #expect(abs(coast.twilight.rose - (horizon + 0.35 * (1 - horizon))) < 1e-9 && coast.twilight.violet == 1)
         let elsewhere = SceneCoastLayout(table: table, layout: layout, position: 0.5, tower: 0.64)
         #expect(abs(elsewhere.bay.corner(gone: 0).x + CGFloat(table.bayPlace.tower) * 0.874 - 0.64 * 402) < 0.01)
     }
@@ -84,6 +88,41 @@ struct SceneCoastLayoutTests {
                 #expect(bays.allSatisfy { $0 == bays[0] } && bays[0] == SceneCoastLayout(table: table, layout: layout, position: 0.8).bay)
                 let header = SceneCoastLayout(table: table, layout: layout, position: 1, tower: 0.64)
                 #expect(abs(header.bay.corner(gone: 0).x + CGFloat(table.bayPlace.tower) * unit - 0.64 * size.width) < 0.01)
+            }
+        }
+    }
+
+    @Test("at the top of a page the whole lighthouse stands in the picture with 8 pt of sky over it, the night dims the whole low picture, and the evening's gold lies on a strip of the sea only: on every close-up, road and width")
+    func heads() throws {
+        let table: SceneCoastTable = try #require(Self.table)
+        let closeUps: [SceneComposition] = SceneComposition.allCases.filter { SceneLayoutMetrics.closeUp($0, slope: .steady) != nil }
+        #expect(closeUps.count == 6)
+        // From six to half past seven, minute by minute.
+        let evening: [SceneDaylight] = (1080...1170).map { SceneDaylight(minuteOfDay: Double($0)) }
+        for composition in closeUps {
+            for slope in SlopeTier.allCases {
+                for width in [320, 375, 402, 440] as [CGFloat] {
+                    let size = CGSize(width: width, height: CGFloat(SceneLayoutMetrics.CloseUp.height))
+                    let layout = PlaceholderLayout(size: size, canvas: .appScreen, slope: slope, composition: composition)
+                    let coast = SceneCoastLayout(table: table, layout: layout, position: 0.5, tower: 0.87)
+                    let unit: CGFloat = layout.figureHeight / 196 * 0.874
+                    let place: String = "\(composition) \(slope) \(width)"
+                    #expect(coast.bay.top + CGFloat(table.bayPlace.lantern) * unit >= 7.99 && coast.bay.top <= 0, "\(place)")
+                    let foot: CGFloat = coast.bay.top + coast.bay.depth
+                    #expect(foot >= min(size.height, coast.dunes.top + coast.dunes.depth), "\(place): the bay ends at \(foot)")
+                    let sea: CGFloat = coast.bay.top + CGFloat(table.bayPlace.horizon) * unit
+                    #expect(abs(CGFloat(coast.twilight.horizon) * size.height - sea) < 0.01 && sea < size.height, "\(place)")
+
+                    let light: SceneCoastLayout.Twilight = coast.twilight
+                    #expect(light.rose > light.horizon && light.violet >= light.rose && light.violet <= 1, "\(place)")
+                    #expect(CGFloat(light.violet - light.horizon) * size.height < 30, "\(place): gold and rose down the sea")
+                    for now in evening {
+                        let stops = now.nightStops(band: light.nightBand)
+                        let top: Double = try #require(stops.first).opacity
+                        let low: Double = try #require(stops.last).opacity
+                        #expect(light.nightTo == 1 && top >= low && top - low < 0.7, "\(place): from \(top) to \(low)")
+                    }
+                }
             }
         }
     }
@@ -170,6 +209,16 @@ struct SceneCoastLayoutTests {
         let noRoad = SceneCoastLight(weather: .cloudy, knowsRoad: false, night: 0.4)
         #expect(noRoad.bay.day == "cloudy" && noRoad.strips == .init(day: "pale", night: "pale-night"))
         #expect(noRoad.showsDay && noRoad.showsNight)
+        // Its dashes are ink, then chalk, never a gray between them, and firmest where they turn; a road that is known has none.
+        #expect(rain.dashes == nil && rain.track == SceneCoastLight.Line.chalk)
+        let evening: [SceneCoastLight.Line] = (0...100).compactMap {
+            SceneCoastLight(weather: .clear, knowsRoad: false, night: Double($0) / 100).dashes
+        }
+        #expect(evening.map(\.ink) == (0...100).map { $0 < 62 ? SceneCoastLight.Line.ink : SceneCoastLight.Line.chalk })
+        #expect(evening.allSatisfy { $0.strength >= 0.6 - 1e-9 && $0.strength <= 1 } && evening[62].strength == 1)
+        #expect(abs(evening[0].strength - 0.6) < 1e-9 && abs(evening[100].strength - 0.6) < 1e-9)
+        #expect(SceneCoastLight(weather: .clear, knowsRoad: false, night: 0).track == SceneCoastLight.Line.ink)
+        #expect(SceneCoastLight(weather: .clear, knowsRoad: false, night: 1).track == SceneCoastLight.Line.chalk)
         let noSky = SceneCoastLight(weather: nil, knowsRoad: true, night: 1)
         #expect(noSky.bay == .init(day: "pale", night: "pale-night") && noSky.strips.day == "clear")
         #expect(!noSky.showsDay && noSky.showsNight)
@@ -189,7 +238,7 @@ struct SceneCoastLayoutTests {
             ("\"longroad-coast\"", "\"longroad-drawn-home\""), ("\"version\": 1", "\"version\": 2"), ("\"dunes\": {", "\"hills\": {"),
             ("\"pale-night\": {", "\"dim\": {"), ("\"coast-path-rain.webp\"", "\"../coast-path-rain.webp\""),
             ("\"unit\": 0.874", "\"unit\": 0"), ("\"length\": 1547", "\"length\": -1"), ("\"recover\": [", "\"steep\": ["),
-            ("\"#31564e\"", "\"dark green\""),
+            ("\"#31564e\"", "\"dark green\""), ("\"lantern\"", "\"lamp\""),
         ] {
             #expect(text.contains(old), "\(old)")
             #expect(throws: SceneCoastTable.ReadError.self, "\(new)") {
