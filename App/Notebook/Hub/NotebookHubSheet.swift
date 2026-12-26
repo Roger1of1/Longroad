@@ -246,7 +246,7 @@ struct NotebookHubSheet: View {
     private func today(at date: Date) -> some View {
         let frame: HomeFrame = homeFrame(date)
         return NotebookHubToday(
-            entries: frame.layout.entries, showsValues: frame.layout.showsValues, readouts: frame.readouts, family: scene.figureFamily,
+            entries: frame.layout.cards, showsValues: frame.layout.showsValues, readouts: frame.readouts, family: scene.figureFamily,
             onOpen: { entry in detail = HomeDetailRoute(page: entry) }
         )
     }

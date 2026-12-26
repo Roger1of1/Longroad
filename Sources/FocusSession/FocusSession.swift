@@ -9,6 +9,8 @@ import Foundation
 /// 3.2.0（阶段 4 Task 8，规格 9.2 每对节奏）：`FocusEvent.start` 收每对节奏 `rhythms` 与实验标签 `experimentTag`（替换单一 `rhythm`），
 /// `FocusSessionState.pairRhythms` 由段表反推；只给一个节奏、标签 nil 时与 3.1.0 逐位相同。`isEligibleReadingSegment` 改为整场口径
 ///（裁定 R4-7-1：兜底收尾那场的读段全部不合格）。
+/// 3.3.0 (25 December 2026, D-UI-28): a session ends with one plain sentence, how long it was ("You focused for 1h 35m"), instead of clauses about
+/// the heart rate ("Sat 95 min, HR a bit high, fast drop after walks"). The four measures of `FocusCost` and every encoding are unchanged.
 public enum FocusSession {
-    public static let version = "3.2.0"
+    public static let version = "3.3.0"
 }

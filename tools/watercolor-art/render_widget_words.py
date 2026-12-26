@@ -20,10 +20,11 @@ with the sky or the road not known, at rest and after a touch; and both sizes at
 `check` holds the ink of the words against everything the light picture draws under them, on every size of widget, slope and light, at
 every fortieth of the road: the contrast ratio (WCAG 2.x relative luminance) at the 5th percentile of the pixels, as
 check_scene_ink.py does for the scene Home. It fails when one is under `--min`; when the dashes of a road not known hold less than 3:1
-against the path beside them; and when the ground hides more than half of the coast's lighthouse where it stands, or leaves a second one
-in sight.
-`layout` holds what is copied here of the Swift, the rooms of the words, the coast's layers and its lighthouse, against the Swift's own
-numbers (`tools/figure-rig/app-probe/run.sh export-widgets WIDGETS.json`; `run.sh check` runs it).
+against the path beside them; when less than 3 pt of sky are left between the grass along the path and the sky's piece, the line or the
+word by the piece, at any text size; and when the ground hides more than half of the coast's lighthouse where it stands, or leaves a
+second one in sight.
+`layout` holds what is copied here of the Swift, the rooms of the words, the sky's piece, the coast's layers and its lighthouse, against the
+Swift's own numbers (`tools/figure-rig/app-probe/run.sh export-widgets WIDGETS.json`; `run.sh check` runs it).
 
 The picture is the drawn widget's light one (`SceneDrawnLightView`) from the widget's own files and the composition scene_picture.py
 and widget_coast.py copy from the Swift: the coast's bay, the sky's piece in it, the dunes, the path and the grass, and before them the
@@ -79,10 +80,11 @@ HINT_SIZE, HINT_HEIGHT, HINT_WIDTH = 12.0, 14 / 170, 90.0
 WORD = dict(systemSmall=dict(size=12.5, side=12.0, bottom=6.0), systemMedium=dict(size=14.0, side=16.0, bottom=7.0))
 LONGEST_ENERGY, LONGEST_RECOVERY, ANSWER_ROOM = 6.35, 10.2, 11.3
 SMALLEST_SCALE, INK_HEIGHT = 0.55, 0.95
-# SceneLinePlaces: the gaps beside the line, over the ground line and beside the sky's piece, how far under the ground line the room of
-# the word in the hill begins (a share of his height), the touch's least width and its reach under his feet; WatercolorSky: the paint of
-# the sky's pieces on their sheets; SceneGeometry.sunDrop: how far the sun sinks at dusk, in weather sizes.
-HINT_GAP, GAP, BESIDE, UNDER_THE_LINE = 8.0, 3.0, 5.0, 0.06
+# SceneLinePlaces: the gaps beside the line and beside the sky's piece, how far down the line's band a word beside its end begins (a share
+# of the band's height), how far under the ground line the room of the word in the hill begins (a share of his height), the touch's least
+# width and its reach under his feet; WatercolorSky: the paint of the sky's pieces on their sheets; SceneGeometry.sunDrop: how far the sun
+# sinks at dusk, in weather sizes.
+HINT_GAP, BESIDE, ROW_OF_ITS_OWN, UNDER_THE_LINE = 8.0, 5.0, 0.75, 0.06
 LEAST_TOUCH, UNDER_FEET = 64.0, 8.0
 LIGHT_REACH, SUN_WIDTH, SUN_DROP = 0.47, 1.9, 0.35
 SHEET = dict(cloud=(0.10, 0.10, 0.83, 0.84), rain=(0.10, 0.10, 0.74, 0.63))
@@ -198,7 +200,8 @@ class Places:
         self.width = width_pt
         self.him = Him(layout, u, runs)
         rise = max(self.bottom - self.him.top, 0)
-        self.line = (self.inset, band["top"] * height_pt - rise, width_pt - self.inset, self.bottom - rise)
+        clear = layout.ground_stays_under(self.bottom + coast.GAP + coast.GRASS * layout.figure_height)
+        self.line = (self.inset, band["top"] * height_pt - rise, min(width_pt - self.inset, clear), self.bottom - rise)
         self.answer = self.line
         self.hint_height = HINT_HEIGHT * height_pt
         under = (self.inset, self.bottom, self.inset + HINT_WIDTH, self.bottom + self.hint_height)
@@ -209,8 +212,8 @@ class Places:
         if weather is None:
             self.energy = None
         elif family == "systemMedium":
-            self.energy = self.beside_the_sky(layout, weather, u, place, side > 0, size, band["textSize"])
-            if self.energy[0][1] == self.line[1]:
+            self.energy = self.beside_the_sky(layout, weather, u, place, side > 0, size, band)
+            if self.energy[0][1] < self.line[3]:
                 self.answer = (self.line[0], self.line[1], self.energy[0][0] - HINT_GAP, self.line[3])
         else:
             self.energy = self.over_the_sky(layout, place, side > 0)
@@ -233,31 +236,34 @@ class Places:
             right = max(min(right, hair[0]), left)
         return (left, self.bottom, right, under), "right" if at_right else "left"
 
-    def beside_the_sky(self, layout, weather: str, u: float, place, at_right: bool, size: float, line_size: float):
+    def beside_the_sky(self, layout, weather: str, u: float, place, at_right: bool, size: float, band):
         paint, lowest = sky_paint(weather, layout, u)
         width_pt, high = LONGEST_ENERGY * size, 18.0
         left_of, right_of, level = paint[0] - BESIDE - width_pt, paint[2] + BESIDE, place[1] - high / 2
-        middle = place[0] - width_pt / 2
-        inner, outer = (left_of, right_of) if at_right else (right_of, left_of)
-        ground = min(layout.ground_y(outer), layout.ground_y(outer + width_pt))
-        end = min(level + high, ground - GAP - 1)
-        begin = max(end - high, self.bottom - 1)
-        choices = (((inner, level, inner + width_pt, level + high), "right" if at_right else "left"),
-                   ((middle, lowest + 1, middle + width_pt, lowest + 1 + high), "middle"),
-                   ((outer, begin, outer + width_pt, max(end, begin)), "left" if at_right else "right"))
+        middle, line_top, line_bottom = place[0] - width_pt / 2, band["top"] * layout.size[1], band["bottom"] * layout.size[1]
+        inner = left_of if at_right else right_of
+        choices = [((inner, level, inner + width_pt, level + high), "right" if at_right else "left"),
+                   ((middle, lowest + 1, middle + width_pt, lowest + 1 + high), "middle")]
+        if at_right:
+            outer = place[0] + SUN_WIDTH * LIGHT_REACH * layout.weather_size + BESIDE
+            end = min(level + high, layout.grass_top(outer, outer + width_pt) - coast.GAP)
+            begin = max(end - high, line_top + ROW_OF_ITS_OWN * (line_bottom - line_top))
+            choices.append(((outer, begin, outer + width_pt, max(end, begin)), "left"))
         for room, edge in choices:
             if self.is_free(layout, room, size):
                 return room, edge
         if not at_right:
-            return (middle, paint[3] + 1, middle + width_pt, paint[3] + 1 + high), "middle"
-        x = min(max(middle, self.line[0] + ANSWER_ROOM * line_size + HINT_GAP), self.line[2] - width_pt)
+            begin = paint[3] + 1
+            end = min(begin + high, max(layout.grass_top(middle, middle + width_pt) - coast.GAP, begin + size * INK_HEIGHT))
+            return (middle, begin, middle + width_pt, end), "middle"
+        x = min(max(middle, self.line[0] + ANSWER_ROOM * band["textSize"] + HINT_GAP), self.line[2] - width_pt)
         return (x, self.line[1], x + width_pt, self.line[3]), "left"
 
     def is_free(self, layout, room, size: float) -> bool:
         left, top, right, bottom = room
-        if bottom - top < size * INK_HEIGHT or left < self.inset or right > self.width - self.inset or top < self.bottom - 1:
+        if bottom - top < size * INK_HEIGHT or left < self.inset or right > self.width - self.inset:
             return False
-        return bottom + GAP <= min(layout.ground_y(left), layout.ground_y(right)) and not self.him.meets(room)
+        return bottom + coast.GAP <= layout.grass_top(left, right) and not self.him.meets(room)
 
     def in_the_hill(self, layout, word):
         width_pt, height_pt = layout.size
@@ -295,6 +301,20 @@ def lighthouse(layout: sp.Layout, slope: str, weather: str | None, u: float, pla
 
 
 @lru_cache(None)
+def lowest_paint(name: str) -> tuple[np.ndarray, np.ndarray]:
+    """The lowest paint of a sky piece in each column that has any, a quarter of its colour seen: shares of its sheet's width and height."""
+    painted = np.asarray(rp.art(name, False))[..., 3] >= 64
+    columns = np.flatnonzero(painted.any(0))
+    return (columns + 0.5) / painted.shape[1], (painted.shape[0] - painted[::-1].argmax(0)[columns]) / painted.shape[0]
+
+
+def piece_over_the_grass(layout: sp.Layout, weather: str, u: float) -> float:
+    """The sky left between the paint of the sky's piece by day and the grass along the path (points)."""
+    return min(coast.over_the_grass(layout, x + across * w, y + down * h)
+               for name, (x, y, w, h) in sp.sky_pieces(weather, layout, u) for across, down in (lowest_paint(name),))
+
+
+@lru_cache(None)
 def sky_piece(name: str, night: bool, size: tuple[int, int]) -> Image.Image:
     return rp.art(name, night).resize(size, Image.LANCZOS)
 
@@ -309,7 +329,7 @@ class Widget:
         self.night, self.weather = kind == "moon", WEATHER[kind] if knows_sky else None
         self.points = size or sp.REFERENCE_SIZE[family]
         self.size = (self.points[0] * K, self.points[1] * K)
-        self.layout = sp.Layout(self.points, family, sp.SLOPE_DEGREES[sp.TIER_SLOPE[slope]])
+        self.layout = coast.Layout(self.points, family, sp.SLOPE_DEGREES[sp.TIER_SLOPE[slope]])
         self.band = sp.LINE_BAND[family]
         self.places = Places(self.layout, family, self.weather, u, runs)
         self.tower = lighthouse(self.layout, slope, self.weather, u, self.places)
@@ -422,7 +442,7 @@ class Widget:
         draw, font = ImageDraw.Draw(picture), words_font(HINT_SIZE * K, "Regular")
         if beside:
             baseline = (top + bottom) / 2 + 0.3 * self.band["textSize"]
-            draw.text(((self.points[0] - self.band["inset"]) * K, baseline * K), HINT, font=font, fill=self.ink(), anchor="rs")
+            draw.text((self.places.line[2] * K, baseline * K), HINT, font=font, fill=self.ink(), anchor="rs")
         else:
             draw.text((left * K, (bottom + self.places.hint_height / 2 + 0.3 * HINT_SIZE) * K), HINT, font=font, fill=self.ink(), anchor="ls")
 
@@ -591,12 +611,30 @@ def beside_the_dashes(night: bool) -> float:
 def check(args: argparse.Namespace) -> int:
     """The least contrast of the ink in each word's room over every size, slope, light and fortieth of the road, he on his feet and in a
     run: the line's and the hint's on the bay's sky, the word's by the sky's piece on what is there beside it, the word's in the ground
-    on the grass. And the lighthouse: how much of it is in sight where it stands, and that no second one is."""
+    on the grass. How much sky is left between the grass along the path and the line or the word by the sky's piece at any text size (the
+    whole room, which it fills at the largest), and between the grass and the piece. And the lighthouse: how much of it is in sight where
+    it stands, and that no second one is."""
     known: dict[tuple, float] = {}
     least: dict[tuple, tuple[float, str]] = {}
     lights = [(kind, night, sky, road) for sky, road in ((True, True), (False, True), (True, False))
               for kind in (("sun", "clouds", "rain") if sky else ("sun",)) for night in (False, True)]
     seen, second = (math.inf, ""), (0.0, "")
+    sky_left: dict[tuple, tuple[float, str]] = {}
+    over: dict[tuple, float] = {}
+
+    def held_over_the_grass(widget: Widget, where: str) -> None:
+        def under(room):
+            return room, lambda: coast.over_the_grass(widget.layout, np.linspace(room[0], room[2], 45), np.full(45, room[3]))
+
+        for name, (key, measured) in (
+                ("the line", under(widget.places.line)), ("the word", under(widget.places.energy[0])),
+                ("the sky's piece", ((widget.weather, widget.layout.weather_place(widget.u)[1]),
+                                     lambda: piece_over_the_grass(widget.layout, widget.weather, widget.u)))):
+            key = (widget.points, widget.slope, *key)
+            if key not in over:
+                over[key] = measured()
+            place = (widget.family, widget.slope, name)
+            sky_left[place] = min(sky_left.get(place, (math.inf, "")), (over[key], where))
 
     def held(widget: Widget, name: str, room, where: str) -> None:
         # What is drawn there, so that a room is drawn once: the grass alone round the word in the ground; elsewhere the bay, the sky's
@@ -632,6 +670,8 @@ def check(args: argparse.Namespace) -> int:
                             held(widget, "ground", widget.places.recovery[0], where)
                             if night or not road:
                                 continue
+                            if sky:
+                                held_over_the_grass(widget, where)
                             for column, mirrored in coast.towers(widget.layout, coast.rows(widget.layout, widget.u, widget.tower)["bay"]):
                                 share = coast.in_sight(widget.layout, widget.u, column)
                                 if not mirrored and widget.tower != coast.OUT_OF_SIGHT and abs(column - widget.tower * size[0]) < 1e-6:
@@ -641,13 +681,15 @@ def check(args: argparse.Namespace) -> int:
     for (family, name, weather, night, road), (ratio, where) in sorted(least.items(), key=str):
         light = f"{weather or 'sky not known'}, {'night' if night else 'day'}{'' if road else ', road not known'}"
         print(f"{family:13} {name:7} {light:32} {ratio:5.2f}:1   {where}")
-    worst = min(ratio for ratio, _ in least.values())
+    for (family, slope, name), (points, where) in sky_left.items():
+        print(f"{family:13} {slope:8} {name:15} {points:5.1f} pt over the grass   {where}")
+    worst, lowest = min(ratio for ratio, _ in least.values()), min(points for points, _ in sky_left.values())
     # A full sketch: pencil and words on the page, nothing painted.
     worst = min([worst] + [float(contrast(INK[dark], np.array(PAPER[dark]))) for dark in (False, True)])
     line = min(beside_the_dashes(night) for night in (False, True))
-    failed = worst < args.min or line < LEAST_LINE or seen[0] < 0.4 or second[0] > 0.01
-    print(f"least {worst:.2f}:1, {'ok' if worst >= args.min else 'under'} {args.min}:1; the dashes {line:.2f}:1 on their path; the lighthouse "
-          f"{seen[0]:.0%} in sight at the least ({seen[1]}), a second one {second[0]:.0%}")
+    failed = worst < args.min or line < LEAST_LINE or lowest < coast.GAP or seen[0] < 0.4 or second[0] > 0.01
+    print(f"least {worst:.2f}:1, {'ok' if worst >= args.min else 'under'} {args.min}:1; the dashes {line:.2f}:1 on their path; {lowest:.1f} pt of "
+          f"sky over the grass; the lighthouse {seen[0]:.0%} in sight at the least ({seen[1]}), a second one {second[0]:.0%}")
     return 1 if failed else 0
 
 
@@ -658,13 +700,15 @@ def layout(args: argparse.Namespace) -> int:
     expected = sum(len(sizes) for sizes in SIZES.values()) * len(SLOPES) * 21 * 3 * 2
     for picture in pictures:
         size, slope, u = tuple(picture["size"]), tiers[picture["slope"]], picture["u"]
-        laid = sp.Layout(size, picture["canvas"], sp.SLOPE_DEGREES[picture["slope"]])
+        laid = coast.Layout(size, picture["canvas"], sp.SLOPE_DEGREES[picture["slope"]])
         places = Places(laid, picture["canvas"], picture["sky"], u, picture["runs"])
         tower = lighthouse(laid, slope, picture["sky"], u, places)
         rows = {name: [row.x, row.length, row.depth, row.deep, row.top, row.fall] for name, row in coast.rows(laid, u, tower).items()}
+        place, side = laid.weather_place(u)
         for name, swift, here in (
                 ("line", picture["line"], places.line), ("answer", picture["answer"], places.answer),
                 ("hint", [picture["hintUnder"]], [places.hint_under]), ("lighthouse", [picture["lighthouse"]], [tower]),
+                ("piece", picture["piece"], [*place, side]),
                 ("energy", picture["energy"][0], places.energy[0]), ("recovery", picture["recovery"][0], places.recovery[0]),
                 *((name, picture["rows"][name], rows[name]) for name in coast.LAYERS)):
             values += len(swift)

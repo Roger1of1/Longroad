@@ -8,7 +8,7 @@ import VitalsCore
 /// as four nights that look alike to the first people who saw them (25 December 2026).
 struct RecoveryRoadCard: View {
     let tier: StatusTier
-    /// Today's person; nil on a day without one: the child, as in the picture.
+    /// Who stands in the picture today (`HomeReadouts.drawnPerson`); nil: the child, as there.
     let person: FigureAgeLevel?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize

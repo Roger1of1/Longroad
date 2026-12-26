@@ -736,8 +736,9 @@ wanted again, has to be baked into the glyphs.
 Since 25 December 2026 (D-UI-27) the light picture stands on the scene Home's coast: the bay with its own sky, the sky's piece in it, the
 dunes, the path with the scene's soft pool of shadow (`WatercolorPathShadow`) and the grass, in place of the sky's wash and the hill of the
 two sections above, which are still drawn in one ink, in a full sketch and where the art cannot be read. The rules of this widget hold: each
-piece is a plain picture under one transform, all of it behind the clip and at rest, and nothing is masked any more. How it is drawn,
-decided and checked: [coast-widget.md](coast-widget.md).
+piece is a plain picture under one transform, all of it behind the clip and at rest, and nothing is masked any more. On the medium widget's
+two climbing roads the sky's piece and its word stand nearer to the middle than in the painted scene, clear of the grass along the path. How
+it is drawn, decided and checked: [coast-widget.md](coast-widget.md).
 
 ## Known limits and open items (19 November 2026)
 

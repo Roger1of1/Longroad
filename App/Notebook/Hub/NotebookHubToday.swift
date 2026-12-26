@@ -71,7 +71,7 @@ struct NotebookHubToday: View {
         case .sky(let weather):
             SceneSkyStill(weather, isNight: SceneDaylight(at: readouts.now, calendar: calendar).paintsNight)
         case .road(let tier):
-            RecoveryRoadMark(tier: tier, person: person)
+            RecoveryRoadMark(tier: tier, person: readouts.drawnPerson)
         case .head(let level):
             SceneFigureHead(figureBody: DrawnFigure.headBody(level: level, family: family))
         case .icon(let icon):
@@ -110,7 +110,7 @@ struct NotebookHubToday: View {
         line.map { line in Text(verbatim: line.words(locale)) }
     }
 
-    /// How today's person is drawn; nil on a day without a record.
+    /// The age today's person has by the morning's record, whose head the card "Last night" shows; nil on a day without one.
     private var person: FigureAgeLevel? {
         if case .reading(let today) = readouts.figureAge { return today.level }
         return nil

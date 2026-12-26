@@ -28,7 +28,7 @@ struct FocusIslandFigure: View {
 }
 
 /// 展开态中间：小型大写的标签与那一句（样稿 `.xc`：标签 12、那一句 17）。那一句最多两行，放不下缩到 0.8（岛的高度由系统封顶）。
-/// 底区放评分的脸时（收尾等自评、走动段的分段自评，`showsRatingFigures`）不写标签那一行，把高度让给两行成本句与脸行：
+/// 底区放评分的脸时（收尾等自评、走动段的分段自评，`showsRatingFigures`）不写标签那一行，把高度让给那一句与脸行：
 /// 左上的姿势小人已经说了是站着还是在走，那一句也说了此刻是什么。
 struct FocusIslandCaption: View {
     let presentation: FocusActivityPresentation
@@ -47,9 +47,9 @@ struct FocusIslandCaption: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
-                    // 成本句未到、等自评时这一句就是评分的脸那一组的组名：读屏只在组上读一次。
+                    // 结束句未到、等自评时这一句就是评分的脸那一组的组名：读屏只在组上读一次。
                     .accessibilityHidden(presentation.sayRepeatsRatingQuestion)
-                    .privacySensitive(presentation.sayIsHealthData)
+                    // Not `privacySensitive`: no sentence here is health data any more (`FocusActivityPresentation.say`).
             }
         }
         .frame(maxWidth: .infinity)

@@ -12,3 +12,6 @@ export OUT=${OUT:-$ROOT/.build/app-typecheck}
 SW=${SWIFTC:-/opt/swift-root/usr/bin/swiftc}
 TIMING=${TIMING:-$(python3 -I "$ROOT/tools/linux-check/typecheck-time.py" flags)}
 mkdir -p "$OUT"
+# Where a line of the compiler's begins that counts as an error or a warning: at a file, at no file, or inside a macro ("macro expansion
+# #require:2:70: error: …"). Until 25 December 2026 the last was counted as none, and only the compiler's own exit code told of it.
+DIAG='^(/|<unknown>|macro expansion )'

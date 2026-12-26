@@ -23,7 +23,7 @@ enum FocusActivityMetrics {
     static let compactFigureHeight: CGFloat = 24
     static let compactTrailing: CGFloat = 22
     /// 锁屏那一条与灵动岛展开态的字号上限：两处高度都由系统封顶 160 pt、超出从底下截掉，底下是固定高的评分的脸行；
-    /// 收尾两行成本句加小人行在 xLarge 约 158 pt（锁屏），再大就截到小人。
+    /// 那一句排成两行时加小人行在 xLarge 约 158 pt（锁屏），再大就截到小人（结束句 since 25 December 2026 is one line）。
     static let dynamicTypeLimit: DynamicTypeSize = .xLarge
 }
 

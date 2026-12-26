@@ -145,7 +145,7 @@ enum ScreenshotTour {
 
     /// 场景屏（有快照 / 首跑 / 锁定 / 专注中 / 走动段自评 / 结束弹层读书与运动两种 / 落点卡片两种 / 打卡浅深两张）、Field Notebook 的首页各状态与四个详情页、
     /// 引导七页与几种状态（价值说明的三排、健康页的「About you」、Apple Watch 路、已连 WHOOP、一键登录、选地区）、付费墙、设置根与各子页（含选地区与删除确认两个弹层）、
-    /// 方法页。结束弹层两站带 `-DVEndSheetSample`（样例会话的成本句与三格 / 两格事实行，对照样稿 p5；真开真结束的那一场在 UI 测试里没有心率桶，只有一格）。
+    /// 方法页。结束弹层两站带 `-DVEndSheetSample`（样例会话的那一句与收着的「See the numbers」；真开真结束的那一场在 UI 测试里不到一分钟，两样都没有）。
     static let stops: [Stop] = sceneStops + homeStops + sceneHomeStops + sampleStops + skyStops + onboardingStops + [
         Stop(name: "paywall", scenario: .fresh, screen: "paywall", anchor: AccessibilityID.Paywall.sheet),
     ] + settingsStops + [

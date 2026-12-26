@@ -40,7 +40,7 @@ let ingestionTestSources: [String] = ((try? FileManager.default.contentsOfDirect
 
 let optimized: [SwiftSetting] = [.unsafeFlags(["-O"])]
 
-/// SceneRendering's files that import only Foundation, SceneEngine and FigureRig, and the tests that need nothing else.
+/// SceneRendering's files that import only Foundation, VitalsCore, SceneEngine and FigureRig, and the tests that need nothing else.
 let pureSceneRendering = [
     "SceneDaylight.swift", "SceneRenderingConstants.swift", "SceneRenderingConstants+Daylight.swift",
     "SceneCanvas.swift", "SceneComposition.swift", "SceneComposition+CloseUp.swift", "SceneGeometry.swift", "FigureReach.swift", "FigureReach+Measured.swift",
@@ -52,6 +52,7 @@ let pureSceneRendering = [
     "DrawnFigureStopwatch.swift", "SceneFrameGround.swift", "SceneFrameReels.swift", "SceneMoves.swift", "SceneIdleTimeline.swift",
     "SceneFrameTransitions.swift", "SceneFigurePlayer.swift", "SceneCoastTable.swift", "SceneCoastLayout.swift",
     "SceneCoastLayout+Widget.swift", "SceneCoastStore.swift", "SceneStepStill.swift",
+    "SceneVocabulary.swift", "SceneSymbols.swift",
 ]
 let pureSceneRenderingTests = [
     "SceneDaylightTests.swift", "PlaceholderLayoutTests.swift", "FullScreenLayoutTests.swift", "CloseUpLayoutTests.swift", "SceneGeometryTests.swift",
@@ -72,7 +73,8 @@ let pureSceneRenderingTests = [
 /// and their pure tests, and `DrawnFigurePrototypeTests` (the drawings by state and their bundled table); since 25 December 2026
 /// reading a state from a scene too (`DrawnFigurePrototype+Scene.swift` and its two scene tests), since the band a scene's figure
 /// is drawn at moved from SceneRendering to SceneEngine; and the entries, the placeholders, the copy and the planner with the
-/// timelines it makes (`SceneWidget…`, whose light and session line are in SceneRendering's pure files), with their tests.
+/// timelines it makes (`SceneWidget…`, whose light and session line are in SceneRendering's pure files), with their tests. The same
+/// day also what the Live Activity says (`FocusActivityPresentation`, D-UI-28) and the Lock Screen's line, with theirs.
 let pureWidgetCore = [
     "DrawnFigureLoops.swift", "DrawnFigurePrototype.swift", "DrawnFigureTimeline.swift", "DrawnFigureStartFrame.swift",
     "DrawnFigureAges.swift", "DrawnFigurePlays.swift", "DrawnFigureCycle.swift", "DrawnFigurePrototype+Scene.swift",
@@ -80,12 +82,14 @@ let pureWidgetCore = [
     "SceneWidgetPlanner.swift", "SceneWidgetTimeline.swift", "SceneWidgetTimeline+DrawnFigure.swift", "SceneWidgetTimeline+Words.swift",
     "SceneWidgetTimeline+Entitlement.swift", "SceneWidgetRelevance.swift", "EntitlementAccess.swift", "WidgetCopy.swift",
     "WidgetCoreConstants.swift", "WidgetFacts.swift", "WidgetFacts+Copy.swift", "WidgetTap.swift", "WidgetLine.swift",
+    "FocusActivityPresentation.swift", "FocusActivityWeather.swift", "SceneWidgetInline.swift", "WidgetLocale.swift",
 ]
 let pureWidgetCoreTests = [
     "DrawnFigureLoopsTests.swift", "DrawnFigureStartFrameTests.swift", "DrawnFigureAgesTests.swift", "DrawnFigurePrototypeTests.swift",
     "DrawnFigureCycleTests.swift", "DrawnFigureAgesSceneTests.swift", "DrawnFigurePrototypeSceneTests.swift", "TestSupport.swift",
     "DrawnFigureTimelineTests.swift", "SceneWidgetPlannerTests.swift", "EveningSubtitleCopyTests.swift", "WidgetFactsTests.swift",
     "WidgetTapTests.swift", "WidgetLineTests.swift", "WidgetWordsWidthTests.swift", "DrawnFigurePlaysTests.swift", "WidgetOneNameTests.swift",
+    "FocusActivityPresentationTests.swift", "WidgetCopyTests.swift",
 ]
 
 /// The store's index step (`VitalsStoreIndexes`, 9 November 2026) imports only Foundation and SQLite3, so it builds here, and its
@@ -121,7 +125,7 @@ let package = Package(
         // of ground pigment under the figure (`FigureGroundShadow`, from a pose's contact with the ground). The figure's own
         // pure code is checked by tools/figure-rig/app-probe instead, which links it beside the rig.
         .target(
-            name: "SceneRendering", dependencies: ["SceneEngine", "FigureRig"], exclude: ["Resources"],
+            name: "SceneRendering", dependencies: ["SceneEngine", "FigureRig", "VitalsCore"], exclude: ["Resources"],
             sources: pureSceneRendering
         ),
         .testTarget(
@@ -144,7 +148,7 @@ let package = Package(
         // (`OnboardingPipelineHold`) and the outlook that drives the first day's words (`FirstPictureOutlook`, with its map from
         // Ingestion's pure `NightHistorySummary` and `BackfillProgress`, and `BackfillFill`, which that map reads) build here too,
         // with U-10's two rules: the tour picture's height (`TourExampleSize`) and focus taught at its first use (`FocusFirstUse`).
-        // What follows a stretch of a session (`NextWalk`), too.
+        // What follows a stretch of a session (`NextWalk`), too, and the numbers at a session's end (`SessionEndFacts`).
         // Part 2 (23 November 2026): what the scene Home draws in each state (`SceneHomeSketch`), with the chrome's state and the
         // five small Foundation-only types it names.
         // Since 25 December 2026 all of `Readouts/` (until then six files by name): what Home and the pages say, pure functions of
@@ -160,12 +164,13 @@ let package = Package(
                 "Motion", "Readouts", "Pages", "Scene/BackfillFill+Progress.swift",
                 "Onboarding/OnboardingPipelineHold.swift", "Onboarding/FirstPictureOutlook.swift",
                 "Onboarding/FirstPictureOutlook+Ingestion.swift", "Onboarding/TourExampleSize.swift", "Focus/FocusFirstUse.swift",
-                "Focus/NextWalk.swift",
+                "Focus/NextWalk.swift", "Focus/SessionEndFacts.swift",
                 "Example/SampleDay.swift", "Example/SampleHomePlan.swift", "Example/SampleStatus.swift", "Example/SceneHomePageKind.swift",
                 "Scene/SceneHomeSketch.swift", "Scene/SceneChromeState.swift", "Scene/FirstRunStatus.swift", "Scene/SetupPrompt.swift",
                 "Scene/SceneNotice.swift", "Scene/SceneInkTable.swift", "Scene/CatalogLine.swift", "Scene/HeadlineBreak.swift",
                 "Scene/SceneAnswer.swift", "Scene/SceneDayAdvice.swift",
                 "Scene/SceneSessionWords.swift", "Scene/SceneTouch.swift", "Scene/SceneTouchHint.swift", "Paywall/LockReason.swift",
+                "Root/OpenedLinks.swift",
             ]
         ),
         .testTarget(
@@ -175,7 +180,7 @@ let package = Package(
                 "VitalsCore", "TestSupport",
             ],
             exclude: ["Readouts/FigureAgeReadoutTests.swift", "Readouts/NotebookWeekTests.swift"],
-            sources: ["Motion", "Readouts", "Pages", "Onboarding", "Scene", "NextWalkTests.swift"]
+            sources: ["Motion", "Readouts", "Pages", "Onboarding", "Scene", "NextWalkTests.swift", "OpenedLinksTests.swift", "SessionEndFactsTests.swift"]
         ),
         .target(name: "Insights", dependencies: ["VitalsCore", "ModelEngine", "AgeEngine"]),
         .testTarget(name: "InsightsTests", dependencies: ["Insights", "VitalsCore", "ModelEngine", "AgeEngine", "TestSupport"]),
@@ -196,7 +201,8 @@ let package = Package(
         .target(
             name: "AppCore", dependencies: ["ActionEngine", "Insights", "SceneEngine", "VitalsCore"],
             sources: [
-                "Constants/AppCoreConstants.swift", "Insights/TypicalSteps.swift", "Insights/UsualDay.swift",
+                "AppLink.swift", "Constants/AppCoreConstants.swift", "Constants/AppCoreConstants+Screen.swift",
+                "Insights/TypicalSteps.swift", "Insights/UsualDay.swift",
                 "Notifications/NotificationChoice.swift", "Notifications/NotificationConsent.swift",
                 "Notifications/NotificationPermission.swift", "Scene/LastNight.swift", "Scene/SubtitleComposer.swift",
                 "Settings/HealthChoice.swift", "Settings/HealthConsent.swift", "Settings/MethodsContent.swift",

@@ -99,6 +99,16 @@ struct SceneTodayDetailTests {
         #expect(snapshot.weatherTimeline.allSatisfy { $0.at <= detail.forecastEnd })
     }
 
+    @Test("After midnight the day still heads for the evening just gone: no steps are counted on to the next one")
+    func afterMidnightNothingIsProjected() async throws {
+        let harness = try await SceneServiceTests.Harness()
+        try await harness.seedNormalDay()
+        await harness.setBuckets(from: Fixture.at(day: 0, hour: 7), count: 210, steps: 30, heartRate: 62)
+        let detail = try #require(await harness.service.todayDetail(at: Fixture.at(day: 1, hour: 0.5)))
+        #expect(detail.habitualBedtime == Fixture.at(day: 0, hour: 23))
+        #expect(detail.projectedSteps == detail.stepsNow, "the bedtime has passed")
+    }
+
     @Test("只读：不写快照、不推进识别状态、不 reload、不落 degraded")
     func todayDetailIsReadOnly() async throws {
         let harness = try await SceneServiceTests.Harness()

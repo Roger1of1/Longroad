@@ -122,7 +122,8 @@
   bit high, fast drop after walks") and the caption "What this session cost your body. It isn't a score." are gone, and the
   three facts open the card (the sheet's "Focus ended" label and times are its heading for VoiceOver). The cost sentence is
   still computed (spec 10.5) and still ends the Live Activity. Nothing else in focus changes: "Start focus" and its first-use
-  lines stay (L3; the button's words until 25 December 2026, D-UI-25 item 7).
+  lines stay (L3; the button's words until 25 December 2026, D-UI-25 item 7). (Since 25 December 2026 the sheet opens with one
+  sentence again, how long the session was, and the facts are behind "See the numbers": D-UI-28.)
 - **实施缺省**（Roger 外出时授权一口气做完，按已有裁定定的 24 条，回来可逐条改）与对「只换视图层」的 10 个例外：见
   [Field Notebook UI 实施计划](../plans/2026-10-10-ui-notebook-implementation.md) 第 2、3 节。
 - **第 18 条（英文一律 sentence case）的例外**：App Intents 的英文句子键与 Siri 短语（`App/AppShortcuts.xcstrings`、`Shared/Localizable.xcstrings`
@@ -332,7 +333,8 @@
        nothing overshoots.
      - *Stamps press:* the pen-outlined buttons scale to 0.97 under the finger, their ink a shade deeper.
      - *Measured numbers settle:* a card's hero readout comes to rest from 92 % of its value in 0.45 s; small numbers and ages
-       do not animate (an age is an identity, not a measurement).
+       do not animate (an age is an identity, not a measurement). *Gone on 25 December 2026 with the hero readouts themselves: the
+       pages answer in words (D-UI-28).*
      - *One orchestrated moment:* the opening on a cold launch (the picture blooms like a wash, then the verdict and the actions
        are laid down), under 1.3 s, behind one modifier so it moves with Home's layout.
      - Reduce Motion turns all of it off; the UI tests run in a still mode (`-DVMotion off`), so their screenshots do not move.

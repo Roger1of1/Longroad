@@ -72,7 +72,7 @@ enum SceneCoastLighthouse {
         switch (canvas, slope) {
         case (.systemMedium, .go), (.systemMedium, .steady): [Place(share: 0.96), Place(share: 0.975)]
         case (.systemMedium, .care): [Place(share: 0.58, until: 0.8), Place(share: 0.35)]
-        case (.systemMedium, .recover): [Place(share: 0.42, until: 0.9), Place(share: 0.2)]
+        case (.systemMedium, .recover): [Place(share: 0.38, until: 0.9), Place(share: 0.2)]
         case (_, .recover): [Place(share: 0.92, until: 0.85), Place(share: 0.65), Place(share: 0.42)]
         case (_, .go), (_, .steady), (_, .care): [Place(share: 0.92), Place(share: 0.65)]
         }

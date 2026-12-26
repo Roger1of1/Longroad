@@ -30,6 +30,7 @@ struct OnboardingContent: View {
     @AccessibilityFocusState private var titleFocused: Bool
     @Environment(AppEnvironment.self) private var environment
     @Environment(SampleDays.self) private var sampleDays
+    @Environment(OpenedLinks.self) private var links
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let logger = Logger(subsystem: "com.longroad.app", category: "onboarding")
 
@@ -67,9 +68,10 @@ struct OnboardingContent: View {
         .onChange(of: model.paywall.phase) { _, _ in
             model.trialPhaseChanged()
         }
-        .onOpenURL { url in
-            // 引导没走完时没有场景屏可回：组件深链也只是把 app 带到前台，留在引导这一步。WHOOP 回调由授权会话截获，不在这里处理。
-            logger.notice("引导进行中收到链接（\(String(describing: AppLink.parse(url)), privacy: .public)），留在引导")
+        .onChange(of: links.waiting, initial: true) {
+            // 引导没走完时没有场景屏可回：组件深链也只是把 app 带到前台，留在引导这一步；取走它，免得引导走完以后才开出一页。
+            guard let link = links.take() else { return }
+            logger.notice("引导进行中收到链接（\(String(describing: link), privacy: .public)），留在引导")
         }
     }
 

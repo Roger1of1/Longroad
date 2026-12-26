@@ -27,7 +27,7 @@ struct SlopeDetailPage: View {
         } content: {
             PageHead(answer: answer)
             if case .reading(let readout) = readouts.slope {
-                RecoveryRoadCard(tier: readout.tier, person: person)
+                RecoveryRoadCard(tier: readout.tier, person: readouts.drawnPerson)
             }
             PageSentence(Text("detail.slope.is"))
             NumbersFold {
@@ -38,12 +38,6 @@ struct SlopeDetailPage: View {
 
     private var answer: PageAnswer {
         RecoveryPage.answer(slope: readouts.slope, percent: readouts.recoveryPercent, call: readouts.call(calendar: calendar))
-    }
-
-    /// Who stands on the road today, as the picture draws him.
-    private var person: FigureAgeLevel? {
-        guard case .reading(let today) = readouts.figureAge else { return nil }
-        return today.level
     }
 }
 

@@ -87,13 +87,14 @@ struct SceneCoastTests {
         var testDescription: String { "\(canvas), \(slope), \(weather), at \(Int(minute) / 60)" }
     }
 
-    /// The bay's sky high and low and its water, the dunes, the path, and the grass at the picture's foot.
+    /// The bay's sky high and low and its water, the dunes, the path, and the grass at the picture's foot; on the medium widget's hill the
+    /// sun's middle too, which stands clear of the path's grass.
     nonisolated private static let widgets: [WidgetCase] = [
         WidgetCase(
             canvas: .systemMedium, slope: .care, position: 0.62, weather: .clear, minute: 720,
             colours: [
                 (40, 24, 0xF7E5C8), (60, 62, 0xFDE6C6), (60, 95, 0xDADACE), (40, 125, 0x92A47E), (60, 133, 0xDFC48A), (300, 150, 0x31564E),
-                (20, 164, 0x345B52),
+                (20, 164, 0x345B52), (262, 56, 0xE8BD67),
             ]
         ),
         WidgetCase(
@@ -114,9 +115,10 @@ struct SceneCoastTests {
             SceneCoast.load(table: Self.root.appendingPathComponent("Widget/Coast/coast-widget.json"), keepsOneLight: true)
         )
         let size = CGSize(width: one.canvas == .systemMedium ? 364 : 170, height: 170)
-        let motion: SceneDrawnFigure.Motion = try #require(SceneDrawnFigure.Motion(
+        let made: SceneDrawnFigure.Motion? = SceneDrawnFigure.Motion(
             pixelSize: CGSize(width: 10, height: 10), pixelsPerUnit: 1, originPixel: .zero, content: { _ in AnyView(EmptyView()) }
-        ))
+        )
+        let motion: SceneDrawnFigure.Motion = try #require(made)
         let parameters: SceneParameters = SceneSamples.parameters(
             slope: one.slope, position: one.position, weather: one.weather, sketch: one.sketch
         )
