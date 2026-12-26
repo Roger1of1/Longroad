@@ -60,6 +60,10 @@
 		<string>RedditMono-Light.ttf</string>
 		<string>RedditMono-Regular.ttf</string>
 		<string>ReenieBeanie.ttf</string>
+		<string>LRDrawnLifeChildBlink0-Regular.ttf</string>
+		<string>LRDrawnLifeChildDoze0-Regular.ttf</string>
+		<string>LRDrawnLifeChildEnough0-Regular.ttf</string>
+		<string>LRDrawnLifeChildGlance0-Regular.ttf</string>
 		<string>LRDrawnLifeChildKnees0-Regular.ttf</string>
 		<string>LRDrawnLifeChildKnees1-Regular.ttf</string>
 		<string>LRDrawnLifeChildKnees2-Regular.ttf</string>
@@ -70,6 +74,9 @@
 		<string>LRDrawnLifeChildKnees7-Regular.ttf</string>
 		<string>LRDrawnLifeChildKnees8-Regular.ttf</string>
 		<string>LRDrawnLifeChildKnees9-Regular.ttf</string>
+		<string>LRDrawnLifeChildLookFar0-Regular.ttf</string>
+		<string>LRDrawnLifeChildNodOff0-Regular.ttf</string>
+		<string>LRDrawnLifeChildRise0-Regular.ttf</string>
 		<string>LRDrawnLifeChildRun0-Regular.ttf</string>
 		<string>LRDrawnLifeChildRun1-Regular.ttf</string>
 		<string>LRDrawnLifeChildRun2-Regular.ttf</string>
@@ -90,13 +97,23 @@
 		<string>LRDrawnLifeChildRun17-Regular.ttf</string>
 		<string>LRDrawnLifeChildRun18-Regular.ttf</string>
 		<string>LRDrawnLifeChildRun19-Regular.ttf</string>
+		<string>LRDrawnLifeChildScratchHead0-Regular.ttf</string>
 		<string>LRDrawnLifeChildSeat0-Regular.ttf</string>
+		<string>LRDrawnLifeChildSeatBlink0-Regular.ttf</string>
+		<string>LRDrawnLifeChildSeatLaugh0-Regular.ttf</string>
+		<string>LRDrawnLifeChildSeatWave0-Regular.ttf</string>
 		<string>LRDrawnLifeChildSeatYawn0-Regular.ttf</string>
+		<string>LRDrawnLifeChildSit0-Regular.ttf</string>
+		<string>LRDrawnLifeChildSleep0-Regular.ttf</string>
 		<string>LRDrawnLifeChildStand0-Regular.ttf</string>
 		<string>LRDrawnLifeChildStart0-Regular.ttf</string>
 		<string>LRDrawnLifeChildStart1-Regular.ttf</string>
+		<string>LRDrawnLifeChildStartle0-Regular.ttf</string>
+		<string>LRDrawnLifeChildStartle1-Regular.ttf</string>
 		<string>LRDrawnLifeChildStop0-Regular.ttf</string>
 		<string>LRDrawnLifeChildStretch0-Regular.ttf</string>
+		<string>LRDrawnLifeChildTrick0-Regular.ttf</string>
+		<string>LRDrawnLifeChildWake0-Regular.ttf</string>
 		<string>LRDrawnLifeChildWalk0-Regular.ttf</string>
 		<string>LRDrawnLifeChildWalk1-Regular.ttf</string>
 		<string>LRDrawnLifeChildWalk2-Regular.ttf</string>
@@ -107,12 +124,18 @@
 		<string>LRDrawnLifeChildWalk7-Regular.ttf</string>
 		<string>LRDrawnLifeChildWalk8-Regular.ttf</string>
 		<string>LRDrawnLifeChildWalk9-Regular.ttf</string>
+		<string>LRDrawnLifeChildWaveStand0-Regular.ttf</string>
+		<string>LRDrawnLifeChildWaveWalk0-Regular.ttf</string>
 		<string>LRDrawnLifeChildYawn0-Regular.ttf</string>
 		<string>LRDrawnLifeChildYawn1-Regular.ttf</string>
 		<string>LRDrawnLifeHold15Twice-Regular.ttf</string>
 		<string>LRDrawnLifeHold30-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleBlink0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleDoze0-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleEnough0-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleGlance0-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleLookFar0-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleNodOff0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleRise0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleRise1-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleRun0-Regular.ttf</string>
@@ -125,15 +148,22 @@
 		<string>LRDrawnLifeMiddleRun7-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleRun8-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleRun9-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleScratchHead0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleSeat0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleSeatBlink0-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleSeatLaugh0-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleSeatWave0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleSit0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleSleep0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleStand0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleStart0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleStart1-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleStartle0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleStop0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleStop1-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleStretch0-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleTrick0-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleTrick1-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleWake0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleWalk0-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleWalk1-Regular.ttf</string>
@@ -145,12 +175,22 @@
 		<string>LRDrawnLifeMiddleWalk7-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleWalk8-Regular.ttf</string>
 		<string>LRDrawnLifeMiddleWalk9-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleWaveStand0-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleWaveWalk0-Regular.ttf</string>
+		<string>LRDrawnLifeMiddleYawn0-Regular.ttf</string>
+		<string>LRDrawnLifeOldBackStretch0-Regular.ttf</string>
 		<string>LRDrawnLifeOldBlink0-Regular.ttf</string>
 		<string>LRDrawnLifeOldDoze0-Regular.ttf</string>
+		<string>LRDrawnLifeOldEnough0-Regular.ttf</string>
+		<string>LRDrawnLifeOldGlance0-Regular.ttf</string>
+		<string>LRDrawnLifeOldLookFar0-Regular.ttf</string>
+		<string>LRDrawnLifeOldNodOff0-Regular.ttf</string>
 		<string>LRDrawnLifeOldRise0-Regular.ttf</string>
 		<string>LRDrawnLifeOldRise1-Regular.ttf</string>
 		<string>LRDrawnLifeOldSeat0-Regular.ttf</string>
 		<string>LRDrawnLifeOldSeatBlink0-Regular.ttf</string>
+		<string>LRDrawnLifeOldSeatLaugh0-Regular.ttf</string>
+		<string>LRDrawnLifeOldSeatWave0-Regular.ttf</string>
 		<string>LRDrawnLifeOldSit0-Regular.ttf</string>
 		<string>LRDrawnLifeOldSit1-Regular.ttf</string>
 		<string>LRDrawnLifeOldSleep0-Regular.ttf</string>
@@ -159,16 +199,22 @@
 		<string>LRDrawnLifeOldStart1-Regular.ttf</string>
 		<string>LRDrawnLifeOldStart2-Regular.ttf</string>
 		<string>LRDrawnLifeOldStart3-Regular.ttf</string>
+		<string>LRDrawnLifeOldStartle0-Regular.ttf</string>
 		<string>LRDrawnLifeOldStop0-Regular.ttf</string>
 		<string>LRDrawnLifeOldStop1-Regular.ttf</string>
 		<string>LRDrawnLifeOldStop2-Regular.ttf</string>
 		<string>LRDrawnLifeOldStop3-Regular.ttf</string>
+		<string>LRDrawnLifeOldStrokeChin0-Regular.ttf</string>
+		<string>LRDrawnLifeOldTrick0-Regular.ttf</string>
 		<string>LRDrawnLifeOldWake0-Regular.ttf</string>
 		<string>LRDrawnLifeOldWalk0-Regular.ttf</string>
 		<string>LRDrawnLifeOldWalk1-Regular.ttf</string>
 		<string>LRDrawnLifeOldWalk2-Regular.ttf</string>
 		<string>LRDrawnLifeOldWalk3-Regular.ttf</string>
 		<string>LRDrawnLifeOldWalk4-Regular.ttf</string>
+		<string>LRDrawnLifeOldWaveStand0-Regular.ttf</string>
+		<string>LRDrawnLifeOldWaveWalk0-Regular.ttf</string>
+		<string>LRDrawnLifeOldYawn0-Regular.ttf</string>
 		<string>LRDrawnLifeTrain1-Regular.ttf</string>
 		<string>LRDrawnLifeTrain1Twice-Regular.ttf</string>
 		<string>LRDrawnLifeTrain2-Regular.ttf</string>

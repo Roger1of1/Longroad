@@ -1,0 +1,148 @@
+{
+ "action": "middle-look-far",
+ "age": "middle",
+ "from": "S",
+ "to": "S",
+ "source": "clips/middle-look-far-1.mp4",
+ "pictures": [
+  "key",
+  {
+   "b": 3
+  },
+  {
+   "b": 5.5
+  },
+  {
+   "b": 8
+  },
+  {
+   "b": 10.5
+  },
+  {
+   "b": 13
+  },
+  {
+   "b": 15.5
+  },
+  {
+   "b": 18
+  },
+  {
+   "b": 21,
+   "lean": 0.4
+  },
+  {
+   "b": 24,
+   "lean": 1.2
+  },
+  {
+   "b": 27,
+   "lean": 2.2
+  },
+  {
+   "b": 30,
+   "lean": 3.1
+  },
+  {
+   "b": 33,
+   "lean": 3.8
+  },
+  {
+   "b": 36,
+   "lean": 4.2
+  },
+  {
+   "b": 39,
+   "lean": 4.2
+  },
+  {
+   "b": 42,
+   "lean": 3.8
+  },
+  {
+   "b": 45,
+   "lean": 3.2
+  },
+  {
+   "b": 48,
+   "lean": 2.5
+  },
+  {
+   "b": 51,
+   "lean": 1.8
+  },
+  {
+   "b": 54,
+   "lean": 1.1
+  },
+  {
+   "b": 57,
+   "lean": 0.5
+  },
+  {
+   "b": 60
+  },
+  {
+   "b": 62
+  },
+  {
+   "b": 64
+  },
+  {
+   "b": 66
+  },
+  {
+   "b": 68
+  },
+  {
+   "b": 70.5
+  },
+  {
+   "b": 73
+  },
+  "key"
+ ],
+ "footTravelPxPerFrame": [
+  0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 29,
+ "fps": 10,
+ "seconds": 2.8,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  322,
+  717
+ ],
+ "originPx": [
+  92,
+  709
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

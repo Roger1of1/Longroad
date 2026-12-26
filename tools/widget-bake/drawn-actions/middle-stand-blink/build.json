@@ -1,0 +1,45 @@
+{
+ "action": "middle-stand-blink",
+ "age": "middle",
+ "from": "S",
+ "to": "S",
+ "source": "tools/widget-bake/drawn-ages/rest-middle-stand and its blink, copied",
+ "sourceFrames": [
+  null,
+  null,
+  null,
+  null,
+  2,
+  4,
+  6,
+  null,
+  null,
+  null,
+  null
+ ],
+ "footTravelPxPerFrame": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "frames": 11,
+ "fps": 10,
+ "seconds": 1.0,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  177,
+  713
+ ],
+ "originPx": [
+  91,
+  705
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

@@ -1,0 +1,147 @@
+{
+ "action": "old-nod-off",
+ "age": "old",
+ "from": "T",
+ "to": "T",
+ "source": "clips/old-seat-v4a.mp4",
+ "pictures": [
+  "key",
+  {
+   "doze": 3,
+   "nod": 0
+  },
+  {
+   "doze": 5,
+   "nod": 1
+  },
+  {
+   "doze": 7,
+   "nod": 2
+  },
+  {
+   "doze": 8,
+   "nod": 4
+  },
+  {
+   "doze": 8.5,
+   "nod": 4.5
+  },
+  {
+   "doze": 8.5,
+   "nod": 4
+  },
+  {
+   "doze": 10,
+   "nod": 5
+  },
+  {
+   "doze": 12,
+   "nod": 7
+  },
+  {
+   "doze": 14,
+   "nod": 9
+  },
+  {
+   "doze": 14.6,
+   "nod": 10
+  },
+  {
+   "doze": 14.8,
+   "nod": 10.7
+  },
+  {
+   "doze": 14.8,
+   "nod": 11.5
+  },
+  {
+   "doze": 14.8,
+   "nod": 12.2
+  },
+  {
+   "doze": 14.8,
+   "nod": 11.5
+  },
+  {
+   "doze": 14.8,
+   "nod": 12.2
+  },
+  {
+   "doze": 72,
+   "nod": -1
+  },
+  {
+   "doze": 75,
+   "nod": -2
+  },
+  {
+   "doze": 78,
+   "nod": -2.5
+  },
+  {
+   "doze": 81,
+   "nod": -1.5
+  },
+  {
+   "doze": 84,
+   "nod": 0
+  },
+  {
+   "doze": 75,
+   "nod": 0
+  },
+  {
+   "doze": 72.5,
+   "nod": 0
+  },
+  {
+   "doze": 76,
+   "nod": 0
+  },
+  {
+   "doze": 87,
+   "nod": 0
+  },
+  "key"
+ ],
+ "footTravelPxPerFrame": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "frames": 26,
+ "fps": 10,
+ "seconds": 2.5,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  390,
+  450
+ ],
+ "originPx": [
+  195,
+  442
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}
