@@ -13,7 +13,7 @@ nothing was bought. What this page says is that branch's.
 
 | | the child | the grown-up | the older man |
 | --- | --- | --- | --- |
-| touched, he walks: he looks at you at once and | 1 waves as he walks; 2 stops and laughs; 3 stops and hops like a star; 4 stops, has had enough | 1 waves; 2 stops and laughs; 3 stops and bows with a flourish; 4 stops, a flat hand: enough | 1 waves; 2 stops and chuckles; 3 stops and bows, cane in hand; 4 stops, wags a finger |
+| touched, he walks: he looks at you at once and | 1 waves as he walks; 2 stops and laughs; 3 stops and jumps for joy, both arms up; 4 stops, has had enough | 1 waves; 2 stops and laughs; 3 stops and dances a few steps on the spot; 4 stops, a flat hand: enough | 1 waves; 2 stops and chuckles; 3 stops and bows, cane in hand; 4 stops, wags a finger |
 | touched, he stands: he looks at you at once and | waves, laughs, his trick, enough | the same | the same |
 | touched, he sits: he looks at you at once and | waves, laughs, gets up for his trick, laughs | the same | the same |
 | touched in the middle of something, he walks on after it | 1 starts and laughs; 2 stops, turns to us and laughs; 3 his trick; 4 enough | the same | the same |

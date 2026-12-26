@@ -129,7 +129,7 @@
   "old.yawn": {"kind": "act", "from": "stand", "to": "stand", "needs": "old-yawn", "what": "yawns (a tired day only)"},
   "old.waveWalk": {"kind": "act", "from": "walk", "to": "walk", "needs": "old-wave-walk", "what": "walks on, turns his head to us and waves"},
   "old.startle": {"kind": "act", "from": "walk", "to": "stand", "needs": "old-startle", "what": "a start: stops, and laughs"},
-  "old.trick": {"kind": "act", "from": "stand", "to": "stand", "needs": "old-trick", "what": "taps the cane twice and does a little jig"},
+  "old.trick": {"kind": "act", "from": "stand", "to": "stand", "needs": "old-trick", "what": "bows, a hand held out to us, the other on the cane"},
   "old.enough": {"kind": "act", "from": "stand", "to": "stand", "needs": "old-enough", "what": "wags a finger, smiling"},
   "old.waveStand": {"kind": "act", "from": "stand", "to": "stand", "needs": "old-wave-stand", "what": "waves, standing"},
   "old.seatWave": {"kind": "act", "from": "seat", "to": "seat", "needs": "old-seat-wave", "what": "waves from where he sits"},
@@ -151,7 +151,7 @@
   "old.lookWaveStand": {"kind": "act", "from": "faceStand", "to": "stand", "needs": "old-look-wave-stand", "what": "looks at us, and waves"},
   "old.lookSeatWave": {"kind": "act", "from": "faceSeat", "to": "seat", "needs": "old-look-seat-wave", "what": "looks at us, and waves from where he sits"},
   "old.lookSeatLaugh": {"kind": "act", "from": "faceSeat", "to": "seat", "needs": "old-look-seat-laugh", "what": "looks at us, and laughs where he sits"},
-  "old.lookTrick": {"kind": "act", "from": "faceStand", "to": "stand", "needs": "old-look-trick", "what": "looks at us: taps the cane twice and does a little jig"},
+  "old.lookTrick": {"kind": "act", "from": "faceStand", "to": "stand", "needs": "old-look-trick", "what": "looks at us: bows, a hand held out to us, the other on the cane"},
   "old.lookEnough": {"kind": "act", "from": "faceStand", "to": "stand", "needs": "old-look-enough", "what": "looks at us: wags a finger, smiling"}
  },
  "scenes": [
