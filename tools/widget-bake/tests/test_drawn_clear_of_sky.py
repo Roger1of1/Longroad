@@ -3,13 +3,14 @@
 of the Internal and Beta builds play, laid where the widget lays it, stays `CLEAR` pt off the sun, the moon, the cloud and the rain,
 on every slope and size and at every place on the road.
 
-And the outline of him the words after a touch keep clear of (`SceneFigureRoom.Outline`, 3.13) against the same frames, and his soles
-against the coast's grass, which stands behind him on the widget and so begins under them.
+And the outline of him the words after a touch and the coast's lighthouse keep clear of (`SceneFigureRoom.Outline`, 3.13) against the same
+frames, and his soles against the coast's grass, which stands behind him on the widget.
 
 The app probe holds the rig's stills to the same 3 pt (tools/figure-rig/app-probe/picture.swift, `checkPicture`); it does not play
 the drawn frames, and the child's stretch and the grown-up's run reach further than any still. Nothing here is a copied number: the
 ink is the frames' own (tools/widget-bake/drawn-*, what drawn_bake.py bakes the widget's fonts from) and the picture's composition
-is widget_coast.py's (scene_picture.py's with the sky's piece clear of the coast's grass), which `run.sh check` holds to the Swift.
+is render_widget_words.py's (scene_picture.py's with the sky's piece clear of the grass along a path), which `run.sh check` holds to the
+Swift.
 
     python3 -I tools/widget-bake/tests/test_drawn_clear_of_sky.py        # with Pillow and numpy
 
@@ -32,6 +33,7 @@ ROOT = BAKE.parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "watercolor-art"))
 import render_widget_words as words  # noqa: E402
 import scene_picture as picture  # noqa: E402
+import widget_coast as coast  # noqa: E402
 
 CLEAR = 3.0
 FIGURE_UNITS = 1168.0          # FigurePartArt.figureHeight: the figure's height in the units the frames are drawn in
@@ -126,7 +128,7 @@ class DrawnClearOfSky(unittest.TestCase):
         """The narrowest gap between any clip's ink and the sky's piece in one widget, and where it is."""
         least, where = math.inf, ""
         for slope, degrees in picture.SLOPE_DEGREES.items():
-            layout = words.coast.Layout(size, canvas, degrees)
+            layout = words.Layout(size, canvas, degrees, over_grass=True)
             scale = layout.figure_height / FIGURE_UNITS
             for u in places(layout):
                 ground = np.array(layout.ground_point(u) * 2)
@@ -160,20 +162,23 @@ class DrawnClearOfSky(unittest.TestCase):
         self.assertEqual(least, 0, where)
         self.assertIn("walkStopStretch", where)
 
-    def test_his_soles_stay_over_the_coasts_grass(self):
-        # Both follow the road, so one number holds on every slope: half a pixel of a 2x screen beside it, on the smallest widget.
-        table = json.loads((ROOT / "Widget" / "Coast" / "coast-widget.json").read_text(encoding="utf-8"))
-        grass = table["layers"]["bank"]["edge"] * table["unit"] / table["child"]
-        smallest = min(picture.Layout(size, canvas, 0).figure_height for canvas, size in SIZES)
-        for name, boxes in self.outlines.items():
-            self.assertLess(boxes[:, 3].max() / FIGURE_UNITS + 0.25 / smallest, grass, name)
+    def test_his_soles_stand_on_sand(self):
+        # On Home the grass stands before his feet; on the widget it is behind him, with its painted top since 26 December 2026. So down to
+        # where the lowest of his soles comes there is sand and not the tip of a blade.
+        lowest = max(boxes[:, 3].max() for boxes in self.outlines.values()) / FIGURE_UNITS
+        table, blades = coast.table(), np.asarray(coast.art("bank", "clear")[0])[..., 3] >= 128
+        bank = table["layers"]["bank"]
+        self.assertGreaterEqual(bank["edge"], 0)
+        rows = math.ceil((lowest * table["child"] / table["unit"] - bank["edge"]) / bank["depth"] * len(blades))
+        self.assertGreater(rows, 0)
+        self.assertFalse(blades[:rows].any())
 
     def test_the_words_know_his_outline(self):
         # Rounded up to a hundredth of his height; the stretch is left out, because the widget's child never plays it (the Swift says why).
         runs = {name for name in self.outlines if name.startswith("ages.") and name.endswith(".run")}
         walks = set(self.outlines) - runs - {"sequences.walkStopStretch"}
         self.assertEqual(runs, {"ages.child.run", "ages.middle.run"})
-        table = words.outlines()
+        table = coast.outlines()
         self.assertEqual(set(table), {"walker", "runner"})
         for kind, names in (("walker", walks), ("runner", runs)):
             tops: dict[int, float] = {}
