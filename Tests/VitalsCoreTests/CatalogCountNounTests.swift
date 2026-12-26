@@ -56,11 +56,6 @@ struct CatalogCountNounTests {
         "onboarding.finale.month.stamp %lld": "EngineParameters.SWC.establishmentWindowCycles (28)",
         "paywall.terms.after %lld": "the trial's length in days (14)",
         "paywall.terms.length %lld": "the trial's length in days (14)",
-        "scene.answer.fact.heart %lld": "InsightsConstants.Series.rolling7Days (7)",
-        "scene.answer.fact.week.above %lld %lld": "InsightsConstants.Series.rolling7Days (7) nights; the first number is a percent",
-        "scene.answer.fact.week.below %lld %lld": "InsightsConstants.Series.rolling7Days (7) nights; the first number is a percent",
-        "scene.answer.fact.week.usual %lld": "InsightsConstants.Series.rolling7Days (7)",
-        "scene.answer.fact.steps %@": "a typical day's steps with a walk of at least 15 minutes in them, to the hundred (SceneDayAdvice)",
     ]
 
     /// Key → English value, for values without plural forms (those with plural forms pass as they are).

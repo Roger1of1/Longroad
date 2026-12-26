@@ -14,7 +14,7 @@ value that differs by more than 1e-9 pt, so the review renders cannot drift from
 It holds the ground line itself too (25 December 2026, D-UI-26; `check_line`): in every picture with a ground one straight line
 from the canvas's left edge to its right edge, through the road, at the tier's own angle (0.55 of it in the flat Lock Screen
 family, level in the sky's close-up); the sky's piece keeps its clearance from it wherever the figure stands; and on the full
-screen its lowest point keeps `FOOT_CARD_ROOM` pt over the foot card with its row of cells.
+screen its lowest point keeps `FOOT_CARD_ROOM` pt over the foot card, also where a row stands over its buttons.
 
 With Pillow it also holds the composition against the art itself:
 - every sky sheet has the size `SkyPiece.Art.sheet` says, and its paint lies inside `SkyPiece.Art.paint` (the sun's and the
@@ -45,8 +45,8 @@ TOLERANCE = 1e-9
 # it, tools/watercolor-art/build_wash_masks.py) and falls to 0 across the edge.
 WASH = 0.9
 MASKS = dict(home="wash-edge", tour="tour-wash-edge")
-# The scene Home's foot card has a row of cells on top of the strip whose top `foot_top` is (pt), and the ground line's lowest point,
-# at the screen's edge on the steepest hill, stands at least this far over it.
+# The scene Home's foot card may have a row on top of the strip whose top `foot_top` is (pt; a focus session's, a sample's days to try),
+# and the ground line's lowest point, at the screen's edge on the steepest hill, stands at least this far over it.
 FOOT_ROW = 52
 FOOT_CARD_ROOM = 32
 

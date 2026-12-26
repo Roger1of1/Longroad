@@ -48,7 +48,7 @@ struct RecoveryPageTests {
     /// The picture's own words for the road and the page's headline say the same thing (D-UI-28).
     @Test("What the road says ends with the page's headline", arguments: StatusTier.allCases, CatalogText.Language.allCases)
     func theRoadSaysTheSame(tier: StatusTier, language: CatalogText.Language) {
-        let road: String = CatalogText.shared.words(SceneAnswer.hill(Self.slope(tier), percent: nil).sentence, language)
+        let road: String = CatalogText.shared.words(SceneAnswer.hill(Self.slope(tier)).sentence, language)
         let page: String = CatalogText.shared.words(RecoveryPage.headline(tier), language)
         #expect(road.lowercased().hasSuffix(page.lowercased()), "\(road) / \(page)")
     }

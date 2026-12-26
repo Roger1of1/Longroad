@@ -1253,11 +1253,11 @@ Home on an ordinary day:
   □ yes　□ opens the wrong one: ___　□ slow　□ no ___
 - A day that asks for nothing (most days of somebody's first six weeks; later some days, and an evening after 8 PM without a bedtime): the big sentence is the headline of
   "You today": □ yes　□ no words at all　□ no ___
-- A dashed road says why, in the same words in Details and on the page: waiting until last night's sleep has come in, learning in the first weeks, no reading on a day
-  that gets none (a trip, a night without a score). The widget says "Waiting on sleep data" or "No recovery reading", the Lock Screen's one line "Hill not set yet":
+- A dashed road says why in Details and on the page: waiting until last night's sleep has come in, learning in the first weeks, and on a day that gets no reading what is
+  missing (a trip, too few nights in the week, a night the watch hardly caught). The widget says "Waiting on sleep data" or "No recovery reading", the Lock Screen's one line "Hill not set yet":
   □ yes　□ not seen: ___　□ no ___
-- On a day that says "Take a 25-min walk", the Steps page says the same with the steps it brings today to: the number it gives for bedtime plus 100 steps for each
-  minute, so in the evening it is never fewer than there are already: □ yes　□ not seen　□ no ___
+- On a day that says "Take a 25-min walk", the Steps page says the same with the steps it adds, 100 for each minute ("That adds about 2,500 steps."), or that it
+  reaches the goal: □ yes　□ not seen　□ no ___
 - On a day drawn old for hard nights, "You today" says that a hard night can show for up to a week, and not that tomorrow starts fresh: □ yes　□ not seen　□ no ___
 - "How do you feel?" answered before last night's sleep has come in: Energy says the word of the answer in Details and on its page, and there when it was given:
   □ yes　□ not seen　□ no ___

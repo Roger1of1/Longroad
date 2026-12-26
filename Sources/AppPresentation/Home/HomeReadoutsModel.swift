@@ -207,7 +207,8 @@ public final class HomeReadoutsModel {
         TodayReport.ofLastNight(todayReport(drawn: drawn), until: drawn?.lastNightUntil, at: clock())
     }
 
-    /// The day's advice as its settlement gave it, for what stands behind Home's sentence (`SceneDayAdvice`, `WalkReason`).
+    /// The day's advice as its settlement gave it: why the pages keep the day easy, and why the walk is as long as it is (`DayCall`,
+    /// `WalkReason`).
     public func action(drawn: SceneSnapshot?) -> ActionLineFact? {
         lastNightReport(drawn: drawn)?.action
     }
@@ -226,8 +227,8 @@ public final class HomeReadoutsModel {
     }
 
     /// How far the last nights' recovery stands from the person's usual, in whole per cent (`ReadinessSummary.percentOffUsual`), from
-    /// the report the slope is read from: the fact under Home's answer to a touch on the hill (D-UI-25). nil without the week's mean,
-    /// or while its report has no usual range yet.
+    /// the report the slope is read from: whether the week bears the Recovery page's headline out, and its row behind "See the numbers"
+    /// (`RecoveryPage`). nil without the week's mean, or while its report has no usual range yet.
     public func recoveryPercent(drawn: SceneSnapshot?) -> Int? {
         todayReport(drawn: drawn)?.readiness?.percentOffUsual()
     }

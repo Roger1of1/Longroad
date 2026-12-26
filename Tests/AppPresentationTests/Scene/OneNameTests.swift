@@ -76,7 +76,7 @@ struct OneNameTests {
         Dashed(wait: .notAssessed(.weekWindowThin), title: "none", english: "reading", chinese: "读数"),
     ])
     func dashedRoad(_ dashed: Dashed) throws {
-        let sentence: CatalogLine = SceneAnswer.hill(.waiting(dashed.wait), percent: nil).sentence
+        let sentence: CatalogLine = SceneAnswer.hill(.waiting(dashed.wait)).sentence
         for (language, word) in [(CatalogText.Language.english, dashed.english), (.chinese, dashed.chinese)] {
             let title: String = Self.inside(try Self.value("home.slope.wait.\(dashed.title)", language))
             let answer: String = Self.inside(Self.text.words(sentence, language))
