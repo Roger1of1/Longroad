@@ -115,7 +115,7 @@ Each finding was checked against the code first.
 5. **22 minutes under the usual was "as usual" one morning and "so you look old" on another.** True: the daily age judges a night against its own
    baseline, the usual beside it is the last weeks' mean, and any difference was enough. The hours stand beside a child or an old man now only
    when the two are more than 30 minutes apart; else the line is the reason alone ("Slept less, so you look old"), and a touch leaves it.
-   Home's answer (`SceneAnswer.slept`) and the card "Last night" in Details (`NightCardLine`) keep the same half hour (`NightHours.mostMinutesAsUsual`).
+   Home's answer (`SceneAnswer.slept`) and the card "Last night" in Details (`YouPage.cardLine`) keep the same half hour (`NightHours.mostMinutesAsUsual`).
 6. **VoiceOver could miss the answer.** True: it came as another element and was gone after ten seconds. The button's value is now the line and the
    whole answer ("Take a 25-min walk. 5,800 steps a day, goal 8,000. High energy. 7-night recovery: low"), so nothing has to be touched to hear it. A
    touch still answers and then opens the app.

@@ -332,7 +332,8 @@
        nothing overshoots.
      - *Stamps press:* the pen-outlined buttons scale to 0.97 under the finger, their ink a shade deeper.
      - *Measured numbers settle:* a card's hero readout comes to rest from 92 % of its value in 0.45 s; small numbers and ages
-       do not animate (an age is an identity, not a measurement).
+       do not animate (an age is an identity, not a measurement). *Gone on 25 December 2026 with the hero readouts themselves: the
+       pages answer in words (D-UI-28).*
      - *One orchestrated moment:* the opening on a cold launch (the picture blooms like a wash, then the verdict and the actions
        are laid down), under 1.3 s, behind one modifier so it moves with Home's layout.
      - Reduce Motion turns all of it off; the UI tests run in a still mode (`-DVMotion off`), so their screenshots do not move.
