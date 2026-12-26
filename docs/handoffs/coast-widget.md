@@ -17,9 +17,11 @@ widget can and cannot hold on a phone: [widget-animation.md](widget-animation.md
 - Done: 1, the still coast in Home's composition, both sizes, every state, with its checks and pictures. Not yet seen on a Mac or a phone.
 - **It has to be merged together with the lane that lays the widget out** (`claude/living-widget`: `SceneRenderContext(composition: .living)`, and no words). The small pictures are cut for that composition alone, so in any other
   one `SceneDrawnLightCoast` draws nothing and the painted sky and hill are there, as before 25 December; on this branch by itself the moving widget still is in that state.
-- Done: 2, the proof: `tools/widget-bake/ground_bake.py` makes and checks the fonts of the ground under the grown-up's walk and under the child's, `ground_film.py` plays them in a film.
+- Done: 2, the proof: `tools/widget-bake/ground_bake.py` makes and checks the fonts of the ground under the grown-up's walk and under the child's, `ground_film.py` plays them in a film. **Roger has not seen the film yet.**
 - **Not built: the play in the Internal build** ("Widget clip (beta)"). The widget's engine is being replaced in `claude/living-widget`; its last step takes the strip. What it needs is in "For the engine" below.
 - Open: the Mac round and the phone (below).
+- To look at, in [docs/reviews/media/2026-12-26-coast-ground/](../reviews/media/2026-12-26-coast-ground/): `coast-sheet.jpg` (the four roads, both sizes; clear, cloudy, rain, night), `ground-moves.mp4` (12 seconds: the grown-up on the level
+  road, the child on the one down, both sizes) and `ground-feet.jpg` (a second of their feet, frame by frame). They are drawn with the sky's pieces of `claude/soft-sky`.
 
 ## How it is drawn
 
@@ -124,8 +126,15 @@ What `claude/living-widget` needs for its last step, beside the strip's fonts an
   he are bent about the same point, the one he stands on.
 - **His sway can be laid in whole pixels by each glyph's own place**, so that the pictures stay shared between clips: for the grown-up's ten frames 0, 1, 4, 6, 3, 3, 6, 8, 6, 2 px further on, for the child's 0, 2, 2, 0, -2, 0, 2, 3, 0, -1. His
   shoe slips at most 0.17 pt then, the child's 0.47.
-- **A pause.** While he stands, the ground's shutters are "train" fonts (a square at the even seconds values 0 to 2(n - 1), nothing for the rest of the minute), and between two trains one plain text of the strip's font, held by window
-  shutters as a cycle's hold lane is, shows the place where they stopped. The lanes run by the clock, so a pause lasts a whole number of the strip's periods (`lengthPx` by `stepPx`, in frames: 6 seconds for both walks), and the ground goes on where it stood.
+- **A pause.** The strip's lanes go by the clock as the engine's loops do, so a pair of shutters a lane opens them in one or two runs a minute (60 texts, with two pauses too), and the strip held in a gap is 3 texts more. A pause lasts a whole
+  number of the strip's periods (`lengthPx` by `stepPx`, in frames: 6 seconds for both walks), or the ground would lie elsewhere when he sets off. Its shutters have to be as wide as the widget (516 and 1,140 px, 144 high; `build` makes one from
+  its seconds values): the engine's own are squares as high as his picture.
+- **Where he stops and where he sets off his steps are not even**, and the strip can only go at its pace or stand. If it stands from the 13th tenth of the grown-up's stop on and goes again two tenths into his start, he has to be laid up to 24 pt
+  behind his place, and walks forward to it over the standing ground; the child up to 20 pt behind at his stop and ahead at his start. His shoes keep to the ground, but the picture stops while he goes on: to be looked at in a film before it is built. (A ground that
+  slows down with him takes three texts for every tenth.)
+- **What it takes of an entry's budget** (300 texts and 60 MB of layers in that engine): 60 texts, and 17.6 MB on the small widget, 37.7 on the medium one. A scene for which the grown-up stops (his walk, the stop, what he does, setting off) is about
+  240 texts and 44 MB: with the ground 300 texts, and 61 or 81 MB. One he plays while he walks on is 120 texts and 22 MB: with the ground 40 or 60 MB. So for the first kind the budget has to grow, if the phone bears it, or the medium
+  widget's strip has 2 pixels a point (16.8 MB, the stones blurred).
 
 ## Checks
 

@@ -214,7 +214,7 @@ def main(argv: list[str]) -> int:
     pictures = [board(walks, moment(count)) for count in range(SECONDS * ground.FPS)]
     wide, high = pictures[0].size
     film = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{wide}x{high}", "-r", str(ground.FPS), "-i", "-",
-                             "-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-pix_fmt", "yuv420p", "-g", "9999", "-keyint_min", "9999",
+                             "-r", "30", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-g", "9999", "-keyint_min", "9999",
                              "-sc_threshold", "0", "-movflags", "+faststart", str(args.out / "ground-moves.mp4")], stdin=subprocess.PIPE)
     for picture in pictures:
         film.stdin.write(picture.tobytes())
