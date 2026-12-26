@@ -15,7 +15,8 @@ struct NotebookCloseAction {
     }
 }
 
-/// 弹层与索引卡共用的关闭键：44 pt 的图标按钮、22 pt 的 `close` 记号 (20 pt on the sheets with even margins, `NotebookMargins.closeMark`)。
+/// 弹层与索引卡共用的关闭键：44 pt 的图标按钮、22 pt 的 `close` 记号 (20 pt on the sheets with even margins, `NotebookMargins.closeMark`;
+/// the pages behind Home's picture have theirs in `SheetTopRow`)。
 struct NotebookCloseButton: View {
     let close: NotebookCloseAction
 
@@ -44,6 +45,8 @@ struct NotebookCloseButton: View {
 ///   整个框的标识也由调用方给（`identifier`，例如 `detail.sheet`）：框是一个容器元素，里面的东西照常可被找到。
 /// - 正文的左边对齐正文列（72），右边留 22，底下留 72（样稿 `padding:2px 22px 72px 72px`）。样稿底部 64 pt 的渐隐不做：
 ///   渐隐会让滚到底边的字对比度不够（无障碍审计）。
+/// - On the sheets the scene Home opens (`NotebookMargins.even`, D-UI-30) there is no margin rule and no icon beside it: the words begin 22 pt
+///   from either edge, and the row at the top is the one the pages with a picture have (`SheetTopRow`).
 struct DetailSheetFrame<Content: View, Footer: View>: View {
     let mark: NotebookMark?
     let label: Text
@@ -56,6 +59,8 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
     let identifier: String?
     let content: Content
     let footer: Footer
+
+    @Environment(\.notebookMargins) private var margins
 
     init(
         mark: NotebookMark? = nil,
@@ -94,7 +99,7 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
         #endif
         // 纸只垫一层（弹层的背景）：再垫一层 `.background` 会把方格叠成两层、颜色加深。
         .presentationBackground {
-            NotebookPaper(.sheet)
+            NotebookPaper(.sheet, margins: margins)
                 #if DEBUG
                 .modifier(DebugSheetLayoutWidth(isPaper: true))
                 #endif
@@ -113,8 +118,8 @@ struct DetailSheetFrame<Content: View, Footer: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 2)
-        .padding(.leading, NotebookMetrics.textLeading)
-        .padding(.trailing, NotebookMetrics.sheetTextTrailing)
+        .padding(.leading, margins.textLeading)
+        .padding(.trailing, margins.textTrailing)
         .padding(.bottom, 72)
         // The paper rises as the sheet arrives, and what is written on it waits for it (`Paper.sheetRise`, `Paper.sheetLead`).
         .sheetPaper()
@@ -160,7 +165,7 @@ struct DetailPageTitle: View {
     }
 }
 
-/// 弹层顶上一行（样稿 `.sheet-top`：高 62，列 60 | 1fr | 54，底边对齐，下留 6；抓手 40 × 6 居中在顶上 8）。
+/// 弹层顶上一行（样稿 `.sheet-top`：高 62，列 60 | 1fr | 54，底边对齐，下留 6；抓手 40 × 6 居中在顶上 8）; with even margins the pages' own row.
 private struct DetailSheetHeader: View {
     let mark: NotebookMark?
     let label: Text
@@ -170,20 +175,31 @@ private struct DetailSheetHeader: View {
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
     @Environment(\.sampleMark) private var sampleMark
+    @Environment(\.notebookMargins) private var margins
 
     private var shownStamp: Text? {
         sampleMark.map { Text($0.key) } ?? stamp
     }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            marginIcon
-            eyebrow
-            closeButton
+        row
+            .padding(.bottom, 6)
+            .modifier(NotebookSheetGrabber())
+    }
+
+    @ViewBuilder
+    private var row: some View {
+        switch margins {
+        case .column:
+            HStack(alignment: .bottom, spacing: 0) {
+                marginIcon
+                eyebrow
+                closeButton
+            }
+            .frame(minHeight: 56, alignment: .bottom)
+        case .even:
+            SheetTopRow(name: label, note: stamp, isHeading: isHeading, close: close)
         }
-        .frame(minHeight: 56, alignment: .bottom)
-        .padding(.bottom, 6)
-        .modifier(NotebookSheetGrabber())
     }
 
     /// 页边图标；没有图标时照样空出 60 pt 的页边栏（见 `MarginRow`）。

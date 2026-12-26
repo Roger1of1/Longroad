@@ -5112,23 +5112,6 @@
         }
       }
     },
-    "detail.slope.line.good %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Better rested than usual over the last %lld nights"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近 %lld 晚，比平常休息得好"
-          }
-        }
-      }
-    },
     "detail.slope.line.heartRate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5146,71 +5129,20 @@
         }
       }
     },
-    "detail.slope.line.low %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Less rested than usual over the last %lld nights"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近 %lld 晚，不如平常"
-          }
-        }
-      }
-    },
     "detail.slope.line.nights %lld" : {
-      "comment" : "The Recovery page's line where the week's average does not bear the headline out (the road is held for some days).",
+      "comment" : "Recovery page, the line under the headline (\"Your body is rested as usual\"): which nights it speaks of. The headline has said the rest (D-UI-30).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Based on your last %lld nights"
+            "value" : "Last %lld nights"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "看的是最近 %lld 晚"
-          }
-        }
-      }
-    },
-    "detail.slope.line.normal %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rested about as usual over the last %lld nights"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近 %lld 晚，和平常差不多"
-          }
-        }
-      }
-    },
-    "detail.slope.line.veryLow %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Much less rested than usual over the last %lld nights"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近 %lld 晚，比平常差很多"
+            "value" : "最近 %lld 晚"
           }
         }
       }

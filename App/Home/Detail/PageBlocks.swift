@@ -94,6 +94,7 @@ struct AdviceBox: View {
 
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.notebookMargins) private var margins
 
     var body: some View {
         BalancedLayout(isOn: !dynamicTypeSize.isAccessibilitySize) {
@@ -101,14 +102,14 @@ struct AdviceBox: View {
                 .notebookText(.pageAdvice)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.trailing, NotebookMetrics.detailPieceTextTrailing)
+        .padding(margins.pieceTextInsets)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 13)
         .background {
             RoundedRectangle(cornerRadius: NotebookPieceStyle.standard.cornerRadius, style: .continuous)
                 .fill(NotebookColor.penChosen.color)
-                .padding(.leading, -NotebookMetrics.detailPieceOutset.leading)
-                .padding(.trailing, -NotebookMetrics.detailPieceOutset.trailing)
+                .padding(.leading, -margins.pieceOutset.leading)
+                .padding(.trailing, -margins.pieceOutset.trailing)
         }
         .accessibilityIdentifier(AccessibilityID.Detail.advice)
     }

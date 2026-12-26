@@ -11,6 +11,8 @@ Branch `claude/quiet-home`, begun at 00:31 on 26 December 2026 (Seattle). The sp
 - **The quick note:** a small sheet with five faces. One touch keeps the note and closes it.
 - **Details:** the day's sentence is its first line, Settings' icon stands in its header, and Today ends with the row "Focus timer".
 - **The picture's room:** the person a little larger and the ground a little lower, if every clearance test holds.
+- **The pages behind the picture** (the plan's section 6): one margin on both sides, one row that names a page and closes it, and Home's own shore
+  behind the small road.
 
 Only the scene Home (Debug, Internal and Beta builds) changes. The public build's classic Home keeps its buttons and its words.
 
@@ -30,8 +32,9 @@ What stands on Home now, in every state (the table of [coast-home.md](coast-home
 
 - Done: Home (the header with one mark, no words on an ordinary day, the marks on the ground, the session's card); the picture's room; Details
   (the date, Settings and the close mark in its header, the day's sentence as its title, the five tiles, "Focus timer"); the quick note's slip;
-  the UI tests, the audits and the screenshot tour that touch what moved.
-- Next: the pages' last polish (one margin, one header, the scale's far shore); the pictures of every state.
+  the pages' margins, their one top row, Recovery's line and the scale's shore; the UI tests, the audits, the fit test and the screenshot tour
+  that touch what moved.
+- Next: the pictures of every state.
 - Open: nothing that stands in the way of a build.
 
 ## Decisions
@@ -69,16 +72,30 @@ Chosen here, where the plan does not say:
     What the check-in learns from (LP6) is taken when the slip opens, as with the full sheet.
 13. **What else opens the check-in:** a landing card's "How do you feel?" opens the slip on the scene Home; the Energy page's link opens the full sheet with the energy
     question and Save, as before; the classic Home opens the full sheet everywhere. No Shortcut opens either (there is none in `Shared/Intents`).
+14. **One margin on every sheet the scene Home opens** (`NotebookMargins.even`, one value in the environment set where the sheet is presented): Details, the
+    pages, a session's end, "What do I need?", the sample's pages and the check-in over the Energy page. Cards from 20 pt, words from 22, half the grid, no red
+    rule and no icon in a column of its own. Settings and the paywall keep the notebook's column, over the scene Home too; so do the classic Home, the methods,
+    the first run and the public build, none of whose sheets changed.
+15. **One row names a page and closes it** (`SheetTopRow`), on the picture and on paper: the name in 17 pt, what is said after it in the same face at 14 pt, the close
+    mark in 44 pt at the place Details has it. What is said after a name is the time the page is about, where that is not today: Body age's "Week of …", a session's
+    beginning and end; a page about today does not say the date again that Details has just said (D-UI-22). A sample day's stamp stands at the line's end instead.
+    The sheets on paper keep the pencil grabber.
+16. **Recovery's line** is "Last 7 nights". Only where a fast heart at night made the road very steep, and the week's average does not show it, does the line say
+    that instead. Its card in Details still says how the week was ("Less rested than usual"): there no headline says it.
+17. **The small road** (the scale on Recovery, the tile in Details) stands before Home's own bay, laid under the path and the grass at 0.8 of its strength by the baker
+    (`scale` in `tools/coast/bake.py`). Its window ends well before the lighthouse, which has its one place on Home.
+18. **The widget's offer** on Today stands on the tiles' lines: its mark under theirs, its words under the cards'.
 
 ## Checks
 
 | check | result |
 | --- | --- |
-| `tools/linux-check/run.sh --filter 'SceneRenderingTests|AppPresentationTests|NotebookColorTests|Guard'` | 686 tests in 114 suites passed (Linux) |
+| `tools/linux-check/run.sh --filter 'SceneRenderingTests|AppPresentationTests|CatalogCountNoun|NotebookColorTests|Guard'` | 688 tests in 115 suites passed (Linux) |
 | type-check of the app in Debug, Release, Internal and Beta | 0 errors, 0 warnings |
 | type-check of the widget in Debug and Release, and of the UI tests | the widget 0 errors, 0 warnings; the UI tests only what the stub SDK always lacks (`NSPredicate(format:)`, `NSNumber`, `executionTimeAllowance`) |
 | `tools/figure-rig/app-probe/run.sh check-picture` | passed: on the full screen he keeps 18.7 pt inside the edges, 30.4 pt from the sky's piece, his stretch 7.9 pt |
 | `tools/coast/ink.py` | every word holds 4.5:1; the grabber 3.5:1, the quick note's mark 4.5:1 on the grass, 2.65:1 and 3.3:1 on a pale road |
+| `tools/coast/bake.py check`, `tools/coast/tests/test_bake.py` | clean; 28 passed |
 | `tools/coast/tests/test_ink.py`, `tools/drawn-home/tests/test_pack.py` | 14 and 32 passed |
 | `tools/notebook-icons/build.py --check` | passed |
 | `tools/watercolor-art/check_scene_ink.py` | failed once with the line over the grabber (4.09:1 at nightfall on the painted hill, which stands on Home only where the coast's pictures are missing); its ground's veil is stronger now, 4.67:1 |
@@ -90,6 +107,8 @@ Chosen here, where the plan does not say:
 ## For the papers
 
 - `docs/handoffs/drawn-home.md` and `docs/architecture.md` still name `bandTop`; the composition's numbers are in `SceneLayoutMetrics.FullScreen` alone.
+- `docs/handoffs/coast-scene.md` says that the scale lies on plain air: it lies on the bay now, and `air` in `coast.json`'s `scale` is the colour of the
+  picture's top row.
 - `SceneRendering.version` is 3.44.0 on this branch.
 - Changed in other lanes' folders, numbers and checks only, no picture: `tools/watercolor-art/scene_picture.py`, `check_scene_picture.py` (the composition's
   numbers, the sky's piece at 0.32) and `check_scene_ink.py` (where the line stands, the painted ground's veil), `tools/coast/*` (the same numbers) and

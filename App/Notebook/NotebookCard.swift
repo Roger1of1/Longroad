@@ -78,8 +78,8 @@ enum NotebookCardPlacement: Sendable {
     /// The same card in a sheet whose body starts at the text column (`DetailSheetFrame`): the content is moved out to span the
     /// sheet, for rows with margin icons (the paywall).
     case sheetSpan
-    /// The content stays in a sheet's text column; the card runs from 56 pt to 16 pt inside the sheet's trailing edge, with 16 pt
-    /// of card either side of the text (the detail pages' cards).
+    /// The content stays in a sheet's text column; the card stands where the detail pages' cards do (`NotebookMargins`), with 16 pt of
+    /// card either side of the text.
     case sheetColumn
 }
 
@@ -94,6 +94,8 @@ struct NotebookCard<Content: View>: View {
     let bottom: CGFloat
     let endsWithRuledRow: Bool
     let content: Content
+
+    @Environment(\.notebookMargins) private var margins
 
     init(seed: Int, placement: NotebookCardPlacement = .page, top: CGFloat = 14, bottom: CGFloat = 4,
          endsWithRuledRow: Bool = false, @ViewBuilder content: () -> Content) {
@@ -111,8 +113,8 @@ struct NotebookCard<Content: View>: View {
             spanningCard
         case .sheetSpan:
             spanningCard
-                .padding(.leading, -NotebookMetrics.textLeading)
-                .padding(.trailing, -NotebookMetrics.sheetTextTrailing)
+                .padding(.leading, margins.spanInset - margins.textLeading)
+                .padding(.trailing, margins.spanInset - margins.textTrailing)
         case .sheetColumn:
             columnCard
         }
@@ -136,20 +138,17 @@ struct NotebookCard<Content: View>: View {
             .notebookPiece(seed: seed, outset: NotebookMetrics.homePieceOutset)
     }
 
-    /// The content is the sheet's text column less the card's extra 10 pt on the right (`DetailPiece`'s geometry): the card
-    /// reaches 16 pt beyond it on both sides.
+    /// The content is the sheet's text column less what the card keeps of it (`DetailPiece`'s geometry): the card reaches 16 pt beyond it on
+    /// both sides.
     private var columnCard: some View {
         stack
             .environment(
                 \.notebookCardEdges,
-                NotebookCardEdges(leading: -Self.columnCardMargin, trailing: -Self.columnCardMargin)
+                NotebookCardEdges(leading: -NotebookMetrics.pieceTextInset, trailing: -NotebookMetrics.pieceTextInset)
             )
-            .padding(.trailing, NotebookMetrics.detailPieceTextTrailing)
-            .notebookPiece(seed: seed, outset: NotebookMetrics.detailPieceOutset)
+            .padding(margins.pieceTextInsets)
+            .notebookPiece(seed: seed, outset: margins.pieceOutset)
     }
-
-    /// The card either side of a sheet card's text column (72 − 56).
-    private static var columnCardMargin: CGFloat { NotebookMetrics.textLeading - NotebookMetrics.detailPieceLeading }
 }
 
 /// When active, shows everything but the content's last point: the printed rule a last row draws at its foot. Generous

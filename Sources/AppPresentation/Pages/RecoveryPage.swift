@@ -52,21 +52,16 @@ public enum RecoveryPage {
         }
     }
 
-    /// The week beside the usual in words; where it does not bear the headline out, what does, or simply what is read.
+    /// Which nights the headline speaks of, and no more: it has said the rest itself (D-UI-30, 26 December 2026; until then the line said the week
+    /// beside the usual once more, "Rested about as usual over the last 7 nights"). Where it is the heart that made the road very steep and not
+    /// the week, the line says so.
     private static func line(_ reading: SlopeReadout, percent: Int?) -> CatalogLine {
-        let nights: CatalogLine.Value = .count(InsightsConstants.Series.rolling7Days)
-        return switch standing(reading, percent: percent) {
-        case .above: CatalogLine("detail.slope.line.good \(CatalogLine.number)", nights)
-        case .about: CatalogLine("detail.slope.line.normal \(CatalogLine.number)", nights)
-        case .below: CatalogLine("detail.slope.line.low \(CatalogLine.number)", nights)
-        case .farBelow: CatalogLine("detail.slope.line.veryLow \(CatalogLine.number)", nights)
-        case .fastHeart: CatalogLine("detail.slope.line.heartRate")
-        case .held: CatalogLine("detail.slope.line.nights \(CatalogLine.number)", nights)
-        }
+        if standing(reading, percent: percent) == .fastHeart { return CatalogLine("detail.slope.line.heartRate") }
+        return CatalogLine("detail.slope.line.nights \(CatalogLine.number)", .count(InsightsConstants.Series.rolling7Days))
     }
 
-    /// The same on its card in Details, in a few words ("Less rested than usual"): the card's name says which nights. Nil where the week does
-    /// not bear the word out; the page has the room to say why.
+    /// The week beside the usual on Recovery's card in Details, in a few words ("Less rested than usual"): the card's name says which nights. Nil
+    /// where the week does not bear the word out; the page has the room to say why.
     public static func cardLine(_ reading: SlopeReadout, percent: Int?) -> CatalogLine? {
         switch standing(reading, percent: percent) {
         case .above: CatalogLine("home.notebook.recovery.line.good")

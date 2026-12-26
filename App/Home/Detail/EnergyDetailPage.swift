@@ -30,6 +30,7 @@ struct EnergyDetailPage: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.notebookMargins) private var margins
 
     var body: some View {
         let sky: WeatherReadout.State = self.sky
@@ -63,7 +64,7 @@ struct EnergyDetailPage: View {
         return restOfDay
     }
 
-    /// The plain header's icon: the check-in's mark while only an answer is known.
+    /// The notebook margin's icon on the plain header: the check-in's mark while only an answer is known.
     private var mark: NotebookMark {
         if case .reading = readouts.energy { return .checkIn }
         return .pending
@@ -85,7 +86,7 @@ struct EnergyDetailPage: View {
             .buttonStyle(.notebookPrimary)
             .accessibilityIdentifier(AccessibilityID.Detail.checkIn)
             // Its outline starts where the box does.
-            .padding(.leading, -NotebookMetrics.detailPieceOutset.leading)
+            .padding(.leading, -margins.pieceOutset.leading)
             .padding(.bottom, 20)
         }
         if dynamicTypeSize.isAccessibilitySize {

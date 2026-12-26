@@ -19,7 +19,6 @@ struct DetailsTopRow: View {
     let openSettings: () -> Void
     let close: NotebookCloseAction
 
-    @Environment(\.notebookMargins) private var margins
     @Environment(\.sampleMark) private var sampleMark
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = NotebookMetrics.marginIcon
 
@@ -37,9 +36,10 @@ struct DetailsTopRow: View {
             .accessibilityIdentifier(AccessibilityID.Notebook.settings)
             NotebookCloseButton(close: close)
         }
-        .padding(.leading, margins.textLeading)
-        .padding(.trailing, 8)
-        .padding(.top, 14)
+        // Where the pages have theirs, so that the close button stays at its place when one opens over Details.
+        .padding(.leading, SheetTopRow.leading)
+        .padding(.trailing, SheetTopRow.trailing)
+        .padding(.top, SheetTopRow.top)
         .modifier(NotebookSheetGrabber())
     }
 

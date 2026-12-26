@@ -191,6 +191,7 @@ struct SceneScreenContent: View {
                 SessionEndSheet(summary: summary, session: model.session, atFullHeight: $endSheetAtFullHeight) { rating in
                     Task { await model.rate(rating, sessionID: summary.sessionID) }
                 }
+                .environment(\.notebookMargins, sheetMargins)
             }
             .sheet(isPresented: $showsSettings, onDismiss: { otherSheetDismissed() }) {
                 SettingsScreen(route: settingsRoute)
@@ -239,6 +240,7 @@ struct SceneScreenContent: View {
                     },
                     close: NotebookCloseAction(identifier: AccessibilityID.Detail.close) { showsNeeds = false }
                 )
+                .environment(\.notebookMargins, sheetMargins)
             }
             .fullScreenCover(isPresented: $showsUseMyData, onDismiss: { otherSheetDismissed() }) {
                 UseMyDataScreen(environment: environment) { showsUseMyData = false }
@@ -291,7 +293,8 @@ struct SceneScreenContent: View {
         }
     }
 
-    /// How the sheets behind Home's picture keep their margins: even on both sides from the scene Home, the notebook's from the classic one.
+    /// How the sheets that open over Home's picture keep their margins: even on both sides over the scene Home, the notebook's over the classic
+    /// one, and for Settings and the paywall over both.
     private var sheetMargins: NotebookMargins { SceneHome.isChosen ? .even : .column }
 
     /// What the scene Home hands to Details with the readings, a sample day's included: Settings and the focus timer are the person's own.

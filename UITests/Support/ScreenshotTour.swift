@@ -319,7 +319,7 @@ enum ScreenshotTour {
     /// chalk ink and the moon), the first, the old-timer's, the downhill's and the night's in English light and dark. Since
     /// 1 December 2026 no notes stand on the picture
     /// (Roger: they covered the figure; D-UI-23). The anchor is the quick note's mark (`LaunchScenario.sceneSettledAnchor`), there only
-    /// once a settled picture is in. The two sheets that belong to this Home follow: the quick note, and Details with what left the picture.
+    /// once a settled picture is in. The sheets of this Home follow: the quick note, Details with what left the picture, and the pages.
     /// The other tour stops keep the classic Home.
     private static let sceneHomeStops: [Stop] = [
         Stop(
@@ -355,6 +355,32 @@ enum ScreenshotTour {
         Stop(
             name: "home-scene-details-largestText", scenario: .homeCalibrated, screen: "notebook", anchor: AccessibilityID.Notebook.headline,
             size: .ax5, arguments: LaunchScenario.sceneHomeArguments, englishOnly: true
+        ),
+        // The pages behind its picture (D-UI-30): one margin on both sides, the name and the close button in one row, no red rule; on the picture
+        // and, on Body age, on paper with the number's week after the name. The classic Home's keep the notebook's margin (`detail-…`).
+        Stop(
+            name: "home-scene-recovery", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"),
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "home-scene-recovery-small", scenario: .homeSteepRain, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"),
+            arguments: LaunchScenario.sceneHomeArguments + LaunchScenario.smallestPhoneLayout
+        ),
+        Stop(
+            name: "home-scene-recovery-largestText", scenario: .homeCalibrated, screen: "detailSlope", anchor: AccessibilityID.Detail.page("slope"),
+            size: .ax5, arguments: LaunchScenario.sceneHomeArguments, englishOnly: true
+        ),
+        Stop(
+            name: "home-scene-energy", scenario: .homeCalibrated, screen: "detailWeather", anchor: AccessibilityID.Detail.page("weather"),
+            arguments: LaunchScenario.sceneHomeArguments
+        ),
+        Stop(
+            name: "home-scene-you", scenario: .homeOldTimer, screen: "detailFigureAge", anchor: AccessibilityID.Detail.figureAgeWeek,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
+        ),
+        Stop(
+            name: "home-scene-bodyAge", scenario: .homeCalibrated, screen: "detailBodyAge", anchor: AccessibilityID.Detail.bodyAgeValue,
+            arguments: LaunchScenario.sceneHomeArguments, alsoDark: true
         ),
         // Go's downhill (2 December 2026, D-UI-24): the figure near the road's high left end, on the standard phone and on the
         // smallest one, where the date comes nearest it.
