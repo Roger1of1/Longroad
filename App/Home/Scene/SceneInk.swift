@@ -43,6 +43,11 @@ struct SceneInk: Equatable {
         let veilStrength: Double
         /// Reduce Transparency: the veil is drawn solid and unblurred, whatever its strength.
         let solid: Bool
+
+        /// The same inks with no veil: for words that lie on one drawn behind them and their neighbours.
+        var unveiled: Words {
+            Words(primary: primary, secondary: secondary, veil: veil, veilStrength: 0, solid: false)
+        }
     }
 
     /// The veil's least strength under Increase Contrast.
@@ -51,7 +56,7 @@ struct SceneInk: Equatable {
     func words(in zone: SceneInkTable.Zone) -> Words {
         let chalk: Bool = isChalk(in: zone)
         let hexes: (primary: UInt32, secondary: UInt32) = Self.hexes(onGround: zone == .ground, chalk: chalk, increased: increasedContrast)
-        let quieter: UInt32 = SceneInkTable.usesMainInkOnly(on: picture, night: night) ? hexes.primary : hexes.secondary
+        let quieter: UInt32 = SceneInkTable.usesMainInkOnly(zone, on: picture, night: night) ? hexes.primary : hexes.secondary
         let veil: UInt32 = SceneInkTable.isGrass(zone, on: picture) ? 0x16332C : chalk ? 0x1B1F30 : 0xF2EBDA
         let strength: Double = SceneInkTable.veilStrength(zone, on: picture, night: night)
         return Words(
