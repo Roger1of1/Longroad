@@ -24,16 +24,16 @@ struct RecoveryPageTests {
 
     static let fourLevels: [Level] = [
         Level(tier: .go, bandPosition: 1.4, percent: 9, words: PageWords(
-            "Your body is well rested", "Better than your usual over the last 7 nights", "A good day for something demanding."
+            "Your body is well rested", "Better rested than usual over the last 7 nights", "A good day for something demanding."
         )),
         Level(tier: .steady, bandPosition: 0, percent: 2, words: PageWords(
-            "Your body is rested as usual", "About your usual over the last 7 nights", "A normal day. Do what you planned."
+            "Your body is rested as usual", "Rested about as usual over the last 7 nights", "A normal day. Do what you planned."
         )),
         Level(tier: .care, bandPosition: -1.4, percent: -12, words: PageWords(
-            "Your body needs more rest", "Below your usual over the last 7 nights", "Take it easy today. Leave hard exercise for another day."
+            "Your body needs more rest", "Less rested than usual over the last 7 nights", "Take it easy today. Leave hard exercise for another day."
         )),
         Level(tier: .recover, bandPosition: -2, percent: -21, words: PageWords(
-            "Your body needs a real rest", "Well below your usual over the last 7 nights", "Rest today, and keep tomorrow light."
+            "Your body needs a real rest", "Much less rested than usual over the last 7 nights", "Rest today, and keep tomorrow light."
         )),
     ]
 
@@ -83,11 +83,11 @@ struct RecoveryPageTests {
     /// The road, where the week's mean stands in the usual range (beyond 1 is out of it), its per cent off the usual, and the line.
     static let weeks: [(tier: StatusTier, bandPosition: Double, percent: Int?, line: String)] = [
         // Out of the range is enough, and so is five per cent inside it.
-        (.go, 1.1, 4, "Better than your usual over the last 7 nights"), (.go, 0.9, 6, "Better than your usual over the last 7 nights"),
-        (.go, 1.4, nil, "Better than your usual over the last 7 nights"), (.care, -1.1, -4, "Below your usual over the last 7 nights"),
-        (.care, -0.9, -6, "Below your usual over the last 7 nights"),
+        (.go, 1.1, 4, "Better rested than usual over the last 7 nights"), (.go, 0.9, 6, "Better rested than usual over the last 7 nights"),
+        (.go, 1.4, nil, "Better rested than usual over the last 7 nights"), (.care, -1.1, -4, "Less rested than usual over the last 7 nights"),
+        (.care, -0.9, -6, "Less rested than usual over the last 7 nights"),
         // Inside the usual range a normal road is as usual, whatever the per cent.
-        (.steady, 0.8, 8, "About your usual over the last 7 nights"), (.steady, -0.8, -8, "About your usual over the last 7 nights"),
+        (.steady, 0.8, 8, "Rested about as usual over the last 7 nights"), (.steady, -0.8, -8, "Rested about as usual over the last 7 nights"),
         // A road held for some days while the week is back at its usual, or level for want of data: the line says what is read.
         (.go, 0.4, 2, "From your heartbeat while asleep, last 7 nights"), (.care, -0.4, -2, "From your heartbeat while asleep, last 7 nights"),
         (.steady, 1.3, 14, "From your heartbeat while asleep, last 7 nights"), (.steady, -1.3, -14, "From your heartbeat while asleep, last 7 nights"),

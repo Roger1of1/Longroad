@@ -6,33 +6,45 @@ silent, the sample (`docs/specs/ui-mocks/coast/`).
 ## What this lane builds
 
 Someone who taps the road, the sky or the person knows at once how they are, compared with what, and what to do today. Every page in one order: the part that was touched, close up and alive; the answer
-as a sentence; the number beside the usual; what to do with it, in a blue box; the picture's own scale or the last nights, on cards; "How it's calculated", folded, with everything the page showed before
-and does not name above. Then Home's hint, the hill's answers and the Details cards say the same names.
+as a sentence; one short line; what to do with it, in a blue box; at most one card that is a picture; one sentence that says what the reading is. Every number, unit, range and chart stands behind one closed row,
+"See the numbers" (the plan's 4.5, D-UI-28).
 
 ## State
 
-Done: nothing yet; this note.
+Done:
+
+- The words and every decision behind them, pure and tested: `Sources/AppPresentation/Pages/` (`RecoveryPage`, `EnergyPage`, `YouPage`, `NightBars`, `StepsPage`, `DayCall`), with the final words of the second reading test (25 December, 19:37).
 
 Next, in this order:
 
-1. The blocks and the words (`DetailBlocks.swift`, `DetailSheetFrame.swift`, `AppPresentation/Readouts`).
-2. Recovery, Energy, You today, Steps, Body age in the plan's order, in every state.
+1. The blocks and the fold (`DetailBlocks.swift`, the page's frame with its picture).
+2. Recovery, Energy, You today, Steps, Body age on them, in every state.
 3. The header pictures (`SceneComposition`, `SceneLayoutMetrics`, `PlaceholderLayout`).
 4. The nights' bars with the day's person on each.
-5. Home's hint, the hill's answers, the Details cards.
+5. The Details cards.
 6. The UI tests, the identifiers, the screenshot tour.
+7. Lengths of time in English ("5h 50m"), in a commit of its own.
 
-Open: nothing yet.
+Left the lane on 25 December, 19:16: the key and the answers on Home itself (lane `claude/coast-home`; the plan's section 8). The touch opens the page, and the page's headline is the answer.
 
 ## Decisions
 
 Anything chosen here that the plan does not say.
 
+- **Plain words first** (the plan's 4.5, sent to this lane at 19:16 on 25 December): before the fold only hours and minutes of sleep, clock times, steps and years.
+- **The words of two reading tests** (three first-time readers of the sample each, 19:35 and 19:37 the same evening) replace the plan's where they differ: the four lines under Recovery's headline, one road that steepens in place of
+  the four tiles ("How rested your body is"), no line under Energy's headline ("Until about 11:30 AM" stood three times on the page) but the hours asleep and the time of waking in its sentence, the energy in the header in two words
+  ("Medium energy"), "Go to bed earlier tonight.", and bars counted from four hours up.
+- **Home's advice wins.** `DayCall` decides once for all pages where the day stands against what a page would say by itself, so that no box asks for the hardest thing on a day Home keeps easy.
+- **The line says no more than the week bears out** (`RecoveryPage`): the road can be held for some days, or stand very steep because the heart ran fast at night; the line then says that, not "less rested".
+- **You today asks for the walk in the same few words as for the earlier night** ("Take an easy walk today."): the reading test took the promise of tomorrow off the second only.
+- **Energy on a morning with only the person's own answer** says what is missing in its sentence ("Once last night's sleep is in, the rest of the day shows here too."), because nothing on that page is a forecast then.
+
 ## Checks
 
 | check | result |
 | --- | --- |
-| none yet | |
+| `tools/linux-check/run.sh --filter` on the pages' tests, the scene's answers, the day's advice, the headline's break, the catalogue's words | 70 tests in 10 suites pass |
 
 ## For the Mac round and the phone
 

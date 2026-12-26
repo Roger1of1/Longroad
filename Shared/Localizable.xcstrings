@@ -1416,13 +1416,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Save the hardest thing for after %@."
+            "value" : "Do the hardest thing after %@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最难的事，留到 %@ 以后做。"
+            "value" : "最难的事，等 %@ 以后再做。"
           }
         }
       }
@@ -1492,6 +1492,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你对“感觉怎样？”的回答算 %1$lld 小时，或者到有睡眠记录、到 %2$@ 为止，以先到的为准，画里的小人就按它走。没有回答时，小人跟着预报走。恢复很低的那天，最多按精力一般来画。"
+          }
+        }
+      }
+    },
+    "detail.energy.is" : {
+      "comment" : "What the Energy page's reading is, where neither the hours asleep nor the time of waking is known.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a forecast."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是预测。"
+          }
+        }
+      }
+    },
+    "detail.energy.is.awake %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a forecast. You've been awake since %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是预测：你 %@ 醒的。"
+          }
+        }
+      }
+    },
+    "detail.energy.is.both %@ %@" : {
+      "comment" : "What the Energy page's reading is: a length of time (\"7h 30m\"), then a clock time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a forecast. You slept %1$@ and have been awake since %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是预测：你睡了 %1$@，%2$@ 醒的。"
+          }
+        }
+      }
+    },
+    "detail.energy.is.missing" : {
+      "comment" : "On the Energy page while only the person's own answer is known.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once last night's sleep is in, the rest of the day shows here too."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨晚的睡眠到了，这里就会有今天接下来的精力。"
+          }
+        }
+      }
+    },
+    "detail.energy.is.slept %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a forecast. You slept %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是预测：你睡了 %@。"
           }
         }
       }
@@ -1780,13 +1868,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Go to bed earlier tonight, and tomorrow you could be yourself again."
+            "value" : "Go to bed earlier tonight."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今晚早点睡，明天可能就恢复平常的样子了。"
+            "value" : "今晚早点睡。"
           }
         }
       }
@@ -1831,13 +1919,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Take an easy walk today, and tomorrow you could be yourself again."
+            "value" : "Take an easy walk today."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天出去走走，明天可能就恢复平常的样子了。"
+            "value" : "今天出去走走。"
           }
         }
       }
@@ -4631,13 +4719,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Better than your usual over the last %lld nights"
+            "value" : "Better rested than usual over the last %lld nights"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 %lld 晚比平常好"
+            "value" : "最近 %lld 晚，比平常休息得好"
           }
         }
       }
@@ -4665,13 +4753,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Below your usual over the last %lld nights"
+            "value" : "Less rested than usual over the last %lld nights"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 %lld 晚不如平常"
+            "value" : "最近 %lld 晚，不如平常"
           }
         }
       }
@@ -4682,13 +4770,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "About your usual over the last %lld nights"
+            "value" : "Rested about as usual over the last %lld nights"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 %lld 晚和平常差不多"
+            "value" : "最近 %lld 晚，和平常差不多"
           }
         }
       }
@@ -4699,13 +4787,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Well below your usual over the last %lld nights"
+            "value" : "Much less rested than usual over the last %lld nights"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近 %lld 晚比平常差很多"
+            "value" : "最近 %lld 晚，比平常差很多"
           }
         }
       }

@@ -34,18 +34,18 @@ struct YouPageTests {
         var testDescription: String { "\(level), \(reason)" }
     }
 
-    private static let yourself = "Go to bed earlier tonight, and tomorrow you could be yourself again."
+    private static let earlier = "Go to bed earlier tonight."
     private static let harder = "A good day for the harder things."
 
     static let days: [Day] = [
-        Day(.old, .sleepLength, "You slept less. You may feel old today", "5 h 50 asleep, usually 7 h 36", yourself),
-        Day(.old, .nightHeart, "You rested poorly. You may feel old today", "Your heart was less calm than usual while you slept", yourself),
-        Day(.old, .lateBedtime, "You went to bed late. You may feel old today", "In bed at 1:40 AM, usually 11:30 PM", yourself),
+        Day(.old, .sleepLength, "You slept less. You may feel old today", "5 h 50 asleep, usually 7 h 36", earlier),
+        Day(.old, .nightHeart, "You rested poorly. You may feel old today", "Your heart was less calm than usual while you slept", earlier),
+        Day(.old, .lateBedtime, "You went to bed late. You may feel old today", "In bed at 1:40 AM, usually 11:30 PM", earlier),
         Day(
             .old, .movement, "You moved less yesterday. You may feel old today", "You walked less than usual yesterday",
-            "Take an easy walk today, and tomorrow you could be yourself again."
+            "Take an easy walk today."
         ),
-        Day(.old, .usual, "A bit worse than usual. You may feel old today", "Your heart, sleep and steps taken together", yourself),
+        Day(.old, .usual, "A bit worse than usual. You may feel old today", "Your heart, sleep and steps taken together", earlier),
         Day(
             .old, .strain, "A few hard nights. You may feel old today", "A hard night can show for up to a week",
             "Take it easy today, and go to bed earlier tonight."
@@ -146,14 +146,14 @@ struct YouPageTests {
         )
     }
 
-    @Test("Seven bars at one scale, each under the person of that morning")
+    @Test("Seven bars at one scale, counted from four hours up, each under the person of that morning")
     func bars() {
         let hours: [Double?] = [7.6, 8.4, 5.5, 7.2, 7.8, 7.5, 5 + 50.0 / 60]
         let days: [FigureAgePage.Day] = Self.week([.middle, .child, .old, .middle, .middle, .middle, .old])
         let bars = NightBars.make(week: days, sleep: Self.sleep([9.9, 9.9] + hours))
         #expect(bars.nights.map(\.day) == days)
-        #expect(bars.nights.map { $0.height.map { ($0 * 100).rounded() } } == [76, 84, 55, 72, 78, 75, 58])
-        #expect(bars.usual == DurationParts(hours: 7, minutes: 36) && bars.usualHeight.map { ($0 * 100).rounded() } == 76)
+        #expect(bars.nights.map { $0.height.map { ($0 * 10).rounded() / 10 } } == [45, 55, 18.8, 40, 47.5, 43.8, 22.9])
+        #expect(bars.usual == DurationParts(hours: 7, minutes: 36) && bars.usualHeight.map { ($0 * 10).rounded() / 10 } == 45)
     }
 
     @Test("What a bar says when it is touched: its hours beside the usual, or its hours and what else made the day")
@@ -180,10 +180,9 @@ struct YouPageTests {
         #expect(bars.nights[3].telling == .hours(DurationParts(hours: 7, minutes: 12)) && bars.nights[3].day.level == nil)
     }
 
-    @Test("A night over ten hours takes the drawing's whole height; in the first weeks there is no dashed line; without hours no bar at all")
+    @Test("A very short night keeps a stub; in the first weeks there is no dashed line; without hours no bar at all")
     func edges() {
-        let long = NightBars.make(week: Self.week([FigureAgeLevel?](repeating: .middle, count: 7)), sleep: Self.sleep([7, 7, 7, 7, 7, 7, 12.5]))
-        #expect(long.nights.last?.height == 1 && long.usualHeight.map { ($0 * 1_000).rounded() } == 608)
+        #expect([0.5, 4, 4.4, 4.5, 9].map(NightBars.height(hours:)) == [6, 6, 6, 6.25, 62.5])
         let noUsual = NightBars.make(week: Self.week([.old]), sleep: Self.sleep([7], usual: nil))
         #expect(noUsual.usual == nil && noUsual.usualHeight == nil && noUsual.nights.first?.telling == .reason(DurationParts(hours: 7, minutes: 0)))
         for sleep in [nil, Self.sleep([nil, nil])] {

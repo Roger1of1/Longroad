@@ -21,14 +21,14 @@ struct FigureAgeAdviceTests {
         var testDescription: String { "\(level), \(reason)" }
     }
 
-    private static let earlierNight = "Go to bed earlier tonight, and tomorrow you could be yourself again."
+    private static let earlierNight = "Go to bed earlier tonight."
     static let days: [Day] = [
         Day(.child, .sleepLength, "A good day for the harder things."),
         Day(.middle, .usual, "Sleep a little longer tonight, and tomorrow you could be the kid."),
         Day(.middle, .travel, "Nothing to do. It starts again once you've settled in."),
         Day(.old, .sleepLength, earlierNight), Day(.old, .nightHeart, earlierNight), Day(.old, .lateBedtime, earlierNight),
         Day(.old, .usual, earlierNight),
-        Day(.old, .movement, "Take an easy walk today, and tomorrow you could be yourself again."),
+        Day(.old, .movement, "Take an easy walk today."),
         // Not tomorrow (until later on 25 December 2026 it said so): see `aHardNightLastsAWeek`.
         Day(.old, .strain, "Take it easy today, and go to bed earlier tonight."),
         Day(.old, .unwell, "Rest today. When you're better, take the mark off under “How do you feel?”."),

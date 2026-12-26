@@ -3,8 +3,11 @@ import Insights
 import VitalsCore
 
 /// "How long you slept": the last seven nights as bars, that day's person standing on each (`docs/plans/2026-12-25-coast-and-pages.md`, 4.2, You
-/// today). It is the page's rule drawn: a long night makes you a kid, a short one makes you old. No number stands on it; a bar that is
-/// touched says its hours (`Telling`).
+/// today). It is the page's rule drawn: sleep more than usual and you're a kid, sleep less and you're old. No number stands on it; a bar that
+/// is touched says its hours (`Telling`).
+///
+/// A bar is a picture of the night, not a chart: it is counted from four hours up, so that an hour less than usual is seen at once, and the
+/// app lets its lower end fade out, so that it does not claim to stand on zero.
 ///
 /// The days are the page's own week (`FigureAgePage.week`), so a bar and the person on it are always the same morning's. A night without a
 /// record has no bar and never a guessed one; the person stands there only where that morning has a look. Pure.
@@ -12,7 +15,7 @@ public struct NightBars: Sendable, Equatable {
 
     public struct Night: Sendable, Equatable {
         public let day: FigureAgePage.Day
-        /// The bar, as a share of the drawing's height for bars; nil: no record of that night's sleep.
+        /// The bar's height in points (`height(hours:)`); nil: no record of that night's sleep.
         public let height: Double?
         public let telling: Telling
 
@@ -37,13 +40,19 @@ public struct NightBars: Sendable, Equatable {
         case nothing
     }
 
-    /// The hours the drawing's height for bars holds at least, so that an ordinary week is always drawn at one scale and a long night is
-    /// seen to be long; a longer night raises it.
-    public static let hoursShown: Double = 10
+    /// How tall an hour of sleep is, in points, and the hour the bars are counted from.
+    public static let pointsAnHour: Double = 12.5
+    public static let firstHour: Double = 4
+    /// The stub a night keeps that is shorter than half an hour past it, in points.
+    public static let shortest: Double = 6
+
+    public static func height(hours: Double) -> Double {
+        max((hours - firstHour) * pointsAnHour, shortest)
+    }
 
     /// Oldest first.
     public let nights: [Night]
-    /// The person's usual night, and where its dashed line lies, as a share of the same height; nil until there is a usual.
+    /// The person's usual night, and how high its dashed line lies, on the bars' scale; nil until there is a usual.
     public let usual: DurationParts?
     public let usualHeight: Double?
 
@@ -57,11 +66,13 @@ public struct NightBars: Sendable, Equatable {
         let slept: [Double?] = week.map { hours[$0.day] }
         let hasLengths: Bool = slept.contains { $0 != nil }
         let usual: Double? = hasLengths ? NotebookWeek.usual(sleep).flatMap { $0 > 0 ? $0 : nil } : nil
-        let longest: Double = max(slept.compactMap { $0 }.max() ?? 0, usual ?? 0, hoursShown)
         let nights: [Night] = zip(week, slept).map { day, value in
-            Night(day: day, height: value.map { $0 / longest }, telling: telling(day, sleep: SleepAgainstUsual.make(sleptHours: value, usualHours: usual), hours: value))
+            Night(
+                day: day, height: value.map(height(hours:)),
+                telling: telling(day, sleep: SleepAgainstUsual.make(sleptHours: value, usualHours: usual), hours: value)
+            )
         }
-        return NightBars(nights: nights, usual: usual.flatMap(DurationParts.make(hours:)), usualHeight: usual.map { $0 / longest })
+        return NightBars(nights: nights, usual: usual.flatMap(DurationParts.make(hours:)), usualHeight: usual.map(height(hours:)))
     }
 
     /// The hours are the reason where the record says so and they bear it out, and on an ordinary day after a night of the usual length.
