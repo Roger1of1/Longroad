@@ -11,6 +11,8 @@ struct DetailRowItem {
     let label: Text
     /// The value in words, or a number when `isNumeric`; nil is drawn as a dash.
     var value: Text?
+    /// The value as VoiceOver says it, where it is not read as it is written (a length of time: "5 hours, 50 minutes").
+    var spokenValue: Text?
     /// The value is a measured number, set in the value face.
     var isNumeric: Bool = false
     var unit: Text?
@@ -70,6 +72,7 @@ private struct DetailRowView: View {
                     .notebookText(item.isNumeric ? .settingValue : .body, color: item.isNumeric ? NotebookColor.ink : NotebookColor.ink2)
                     .multilineTextAlignment(.trailing)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(item.spokenValue ?? value)
                 if let unit = item.unit {
                     unit
                         .notebookText(.unit)

@@ -18,6 +18,6 @@ app, and answered "海边和新页面放进 app" (the coast and the new pages go
 new decision.
 
 **Still not recorded.** Which image tool made the bay and under what terms, and how the dunes, the path and the grass were made. Whoever knows writes it here. Until then `App/Coast/` stays where the drawn person is, in Debug, Internal and
-Beta: `project.yml` leaves `coast*` out of Release, and `tools/check-release-harness.sh` refuses it there.
+Beta, and `Widget/Coast/` with the moving widget, in Internal and Beta: `project.yml` leaves `coast*` out of Release, and `tools/check-release-harness.sh` refuses it there.
 
-The four files stay as they are. `tools/coast/bake.py` makes everything in `App/Coast/` from them, and its `check` compares their SHA-256 with this table.
+The four files stay as they are. `tools/coast/bake.py` makes everything in `App/Coast/` and `Widget/Coast/` from them, and its `check` compares their SHA-256 with this table.

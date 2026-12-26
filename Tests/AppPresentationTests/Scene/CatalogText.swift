@@ -49,8 +49,7 @@ struct CatalogText: Sendable {
             switch filling {
             case .time(let date): Self.clock(date, language)
             case .count(let count): count >= 1_000 ? "\(count / 1_000),\(Self.digits(count % 1_000, 3))" : "\(count)"
-            case .minutes(let minutes): Self.digits(minutes, 2)
-            case .line(let inner): words(inner, language)
+            case .length(let parts): words(.duration(parts), language)
             }
         }
     }

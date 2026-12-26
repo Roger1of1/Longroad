@@ -49,7 +49,7 @@ struct FigureAgeAdviceTests {
         (DayCall.easy(.hardNight), "But your body still needs rest, so take it easy today.", "不过身体还需要休息，今天轻松点。"),
         (.easy(.lowRecovery), "One good night after a hard week. Take it easy today.", "昨晚歇得好，但这一周都累，今天还是轻松点。"),
         (.easy(.hardDays), "But you had two hard days in a row, so take it easy today.", "不过连着累了两天，今天轻松点。"),
-        (.bedEarlier(minutes: 40), "Go to bed 40 min earlier tonight.", "今晚提前 40 分钟上床。"),
+        (.bedEarlier(minutes: 40), "Go to bed 40\u{00A0}min earlier tonight.", "今晚提前 40\u{00A0}分钟上床。"),
     ])
     func aGoodNightOnAnEasyDay(call: DayCall, english: String, chinese: String) {
         let line: CatalogLine = FigureAgeAdvice.make(FigureAgeReadout(level: .child, reason: .sleepLength), call: call)

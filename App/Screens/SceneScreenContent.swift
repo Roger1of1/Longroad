@@ -196,13 +196,13 @@ struct SceneScreenContent: View {
             .sheet(isPresented: $showsNotebook, onDismiss: { otherSheetDismissed() }) {
                 NotebookHubSheet(
                     scene: model, readouts: readouts, now: environment.now, offersWidget: model.hasSettledSnapshot,
-                    homeFrame: { date in homeFrame(at: date) }
+                    homeFrame: { date in homeFrame(at: date) }, checkIn: pageCheckIn
                 ) {
                     showsNotebook = false
                 }
             }
             .sheet(item: $detail, onDismiss: { otherSheetDismissed() }) { route in
-                HomeDetailSheet(page: route.page, scene: model, readouts: readouts, now: environment.now) {
+                HomeDetailSheet(page: route.page, scene: model, readouts: readouts, now: environment.now, checkIn: pageCheckIn) {
                     detail = nil
                 }
             }
@@ -488,6 +488,12 @@ struct SceneScreenContent: View {
     private func openCheckIn() {
         checkInExposure = model.checkInExposure(at: environment.now())
         showsCheckIn = true
+    }
+
+    /// The same check-in for the pages (`HomeDetailSheet.checkIn`), wherever Home's own foot has its button.
+    private var pageCheckIn: (() -> CheckInOpening)? {
+        guard homeLayout(at: environment.now()).showsCheckIn else { return nil }
+        return { CheckInOpening(port: environment, exposure: model.checkInExposure(at: environment.now())) }
     }
 
     /// A sheet other than the session-end sheet is up or on its way (the example's full-screen cover counts as one, and so do the sample

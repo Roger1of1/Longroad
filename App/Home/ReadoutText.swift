@@ -194,13 +194,6 @@ enum ReadoutText {
     /// The person's energy in words ("High energy").
     static func energyBand(_ band: SpiritBand) -> LocalizedStringKey { energyWord(EnergyWord(band)) }
 
-    // MARK: - Last night
-
-    /// A length of time inside a sentence: "5 h 50", "8 h" (`CatalogLine.duration`, as Home's facts write it).
-    static func hours(_ parts: DurationParts, _ locale: Locale) -> String {
-        CatalogLine.duration(parts).words(locale)
-    }
-
     // MARK: - You today (the person in the picture)
 
     /// "Like a kid today", "Your usual self today", "Looking old today": how the person looks, never an age.
@@ -241,18 +234,26 @@ enum ReadoutText {
     }
 
     /// What is said of one of the seven nights on the page You today when its bar is touched (`NightBars.Telling`): "Thursday: 5h 40m asleep,
-    /// less than usual". The last one is "Last night".
-    static func night(_ night: NightBars.Night, calendar: Calendar, locale: Locale) -> Text {
+    /// less than usual". The last one is "Last night". `spoken`: for VoiceOver, the length with its units in full.
+    static func night(_ night: NightBars.Night, calendar: Calendar, locale: Locale, spoken: Bool = false) -> Text {
         let name: Text = night.day.isToday ? Text("detail.lastNight") : weekday(night.day, calendar: calendar)
+        func length(_ slept: DurationParts) -> String { spoken ? slept.spoken(locale) : slept.words(locale) }
         switch night.telling {
-        case .less(let slept): return Text("detail.figureAge.night.less \(name) \(hours(slept, locale))")
-        case .more(let slept): return Text("detail.figureAge.night.more \(name) \(hours(slept, locale))")
-        case .asUsual(let slept): return Text("detail.figureAge.night.usual \(name) \(hours(slept, locale))")
-        case .hours(let slept): return Text("detail.figureAge.night.hours \(name) \(hours(slept, locale))")
+        case .less(let slept): return Text("detail.figureAge.night.less \(name) \(length(slept))")
+        case .more(let slept): return Text("detail.figureAge.night.more \(name) \(length(slept))")
+        case .asUsual(let slept): return Text("detail.figureAge.night.usual \(name) \(length(slept))")
+        case .hours(let slept): return Text("detail.figureAge.night.hours \(name) \(length(slept))")
         case .reason(let slept?):
-            return Text("detail.figureAge.night.reason \(dayReason(night.day, calendar: calendar)) \(hours(slept, locale))")
+            return Text("detail.figureAge.night.reason \(dayReason(night.day, calendar: calendar)) \(length(slept))")
         case .reason(nil), .nothing: return dayReason(night.day, calendar: calendar)
         }
+    }
+
+    /// "7h 30m, usually 7h 36m"; `spoken`: for VoiceOver, with the units in full.
+    static func usually(_ sleep: SleepAgainstUsual, _ locale: Locale, spoken: Bool = false) -> Text {
+        spoken
+            ? Text("detail.figureAge.usually \(sleep.slept.spoken(locale)) \(sleep.usual.spoken(locale))")
+            : Text("detail.figureAge.usually \(sleep.slept.words(locale)) \(sleep.usual.words(locale))")
     }
 
     /// The weekday the person woke on ("Tuesday").
@@ -461,12 +462,6 @@ enum ReadoutText {
     }
 
     // MARK: - 数与时刻
-
-    /// A length of time as VoiceOver says it, the units in full: "7 hours, 20 minutes".
-    static func spokenDuration(_ parts: DurationParts) -> Text {
-        let seconds: Int = parts.hours * 3_600 + parts.minutes * 60
-        return Text(Duration.seconds(seconds), format: .units(allowed: [.hours, .minutes], width: .wide))
-    }
 
     /// 时刻「2:10 PM」（按注入的语言环境）。
     static func time(_ date: Date) -> Text {

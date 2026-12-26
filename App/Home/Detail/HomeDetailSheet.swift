@@ -30,8 +30,12 @@ struct HomeDetailSheet: View {
     let now: @Sendable () -> Date
     /// The moment the page stands at instead of the clock's (the example: one moment of a day, as its Home); nil on Home.
     var fixedTime: Date? = nil
+    /// Home's check-in, for the page that asks "How do you feel?" (Energy on a morning without a forecast); nil where Home has no such
+    /// button, and in the example and on a sample day, whose person has nobody to answer for them.
+    var checkIn: (() -> CheckInOpening)? = nil
     let onClose: () -> Void
 
+    @State private var openedCheckIn: CheckInOpening?
     @Environment(\.calendar) private var calendar
 
     var body: some View {
@@ -44,6 +48,15 @@ struct HomeDetailSheet: View {
         .task(id: detailLoadKey) {
             await readouts.loadDetail(page)
         }
+        // From here and not from the page: it stays while the page under it goes over to a night that has just come in.
+        .sheet(item: $openedCheckIn) { opened in
+            CheckInSheet(port: opened.port, exposure: opened.exposure)
+        }
+    }
+
+    private var openCheckIn: (() -> Void)? {
+        guard let checkIn else { return nil }
+        return { openedCheckIn = checkIn() }
     }
 
     /// 读序列的键：这一页，加上「Last night」此刻指的那份报告（`todayReport` 读的是被观察的报告与画面，报告落下时这里重算）。
@@ -89,7 +102,9 @@ struct HomeDetailSheet: View {
                 SlopeDetailPage(readouts: values, model: readouts, drawn: drawn, scene: scene, top: top, close: close)
             case .weather, .energy:
                 // One page for the forecast and the state now; each entry keeps its own identifier and data sources.
-                EnergyDetailPage(entry: page, readouts: values, model: readouts, drawn: drawn, top: top, close: close)
+                EnergyDetailPage(
+                    entry: page, readouts: values, model: readouts, drawn: drawn, top: top, openCheckIn: openCheckIn, close: close
+                )
             case .bodyAge:
                 BodyAgeDetailPage(readouts: values, model: readouts, close: close)
             case .road:

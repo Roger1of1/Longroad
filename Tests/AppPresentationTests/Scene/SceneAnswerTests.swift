@@ -204,8 +204,8 @@ struct SceneAnswerTests {
             return YouPage.answer(person: person, sleep: sleep, bedtime: nil, steps: nil, call: .open).line
         }
         #expect(line(.old, .sleepLength, 5, usual: nil) == nil && line(.old, .sleepLength, nil) == nil, "half of the pair says nothing")
-        #expect(line(.old, .sleepLength, 8) == nil, "you slept less, 8 h against a usual 7 h 36")
-        #expect(line(.child, .sleepLength, 7) == nil, "you slept longer, 7 h against a usual 7 h 36")
+        #expect(line(.old, .sleepLength, 8) == nil, "you slept less, 8h against a usual 7h 36m")
+        #expect(line(.child, .sleepLength, 7) == nil, "you slept longer, 7h against a usual 7h 36m")
         #expect(line(.old, .sleepLength, 7.6) == nil, "the same length is not less")
         #expect(line(.old, .sleepLength, 7.1) == nil && line(.child, .sleepLength, 8.1) == nil, "30 minutes are as usual on every other morning")
         #expect(line(.old, .sleepLength, 7.05) != nil && line(.child, .sleepLength, 8.15) != nil)
@@ -275,8 +275,10 @@ struct SceneAnswerTests {
         #expect(answer.map { CatalogText.shared.words($0.sentence, .english) } == day.words)
     }
 
-    @Test("Lengths of time as a sentence says them", arguments: [
-        (350, "5 h 50", "5 小时 50 分"), (303, "5 h 03", "5 小时 03 分"), (480, "8 h", "8 小时"), (45, "45 min", "45 分钟"),
+    /// The spaces inside are no-break spaces: no line ends in the middle of a length.
+    @Test("Lengths of time as every page says them", arguments: [
+        (350, "5h\u{00A0}50m", "5\u{00A0}小时\u{00A0}50\u{00A0}分"), (425, "7h\u{00A0}5m", "7\u{00A0}小时\u{00A0}5\u{00A0}分"),
+        (420, "7h", "7\u{00A0}小时"), (45, "45\u{00A0}min", "45\u{00A0}分钟"),
     ])
     func durations(minutes: Int, english: String, chinese: String) throws {
         let line = CatalogLine.duration(DurationParts(hours: minutes / 60, minutes: minutes % 60))

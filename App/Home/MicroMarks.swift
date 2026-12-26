@@ -2,9 +2,10 @@ import AppPresentation
 import SceneEngine
 import SwiftUI
 
-// 读数条目的微缩图（样稿 `markRange`、`markStrip`、`markRoad`，56 × 12；D-UI-9「微缩图就是详情页图表的缩影」）: since D-UI-14
-// (26 October 2026) the four entries live in Home's Notes section as full entries again, so slope and weather draw their range
-// mark and strip there (the compact lines of 23 October had dropped them). 只画、读屏不读：
+// 读数条目的微缩图（样稿 `markStrip`、`markRoad`，56 × 12；D-UI-9「微缩图就是详情页图表的缩影」）: since D-UI-14 (26 October 2026) the
+// entries live in Home's Notes section as full entries again, so the weather draws its strip there (the compact lines of 23 October had
+// dropped it). The range marks went on 25 December 2026, body age's with its range (D-UI-25), Recovery's with its milliseconds (D-UI-28).
+// 只画、读屏不读：
 // 条目的那一句与量值行已经说了数（`ReadoutMeasure` 把这一栏藏起来）。几何按样稿的 56 格：左右各留 3，中间 50 是值域；
 // 底线在正中，带高 5，点半径 3.2。形状的 `path(in:)` 是 nonisolated 的，只读本身的 `let`（同 `App/Notebook/` 的写法）。
 
@@ -13,31 +14,6 @@ func microMarkX(_ value: Double, domain: ClosedRange<Double>, in rect: CGRect) -
     let width: Double = Double(rect.width)
     let scale = ChartScale.Linear(domain: domain, range: (width * 3 / 56)...(width * 53 / 56))
     return rect.minX + CGFloat(scale.position(of: value))
-}
-
-/// 范围刻度（坡度的「usual 41–55」）：印刷的底线、平常范围的带、钢笔蓝的点（纸色描边，压在带上也看得清）。Body age had one too, with a
-/// dashed tick at the real age, until its range left the screens (D-UI-25, 25 December 2026).
-struct RangeMicroMark: View {
-    let domain: ClosedRange<Double>
-    let band: ClosedRange<Double>?
-    let value: Double?
-
-    var body: some View {
-        ZStack {
-            MicroBaseline()
-                .stroke(NotebookColor.rule.color, lineWidth: 1)
-            if let band {
-                MicroBand(domain: domain, band: band)
-                    .fill(NotebookColor.markBand.color)
-            }
-            if let value {
-                MicroDot(domain: domain, value: value, radius: 3.2)
-                    .fill(NotebookColor.pen.color)
-                MicroDot(domain: domain, value: value, radius: 3.2)
-                    .stroke(NotebookColor.paper.color, lineWidth: 1.5)
-            }
-        }
-    }
 }
 
 /// 天气色条（样稿 `markStrip`）：从此刻到右端，按天气分段的色块，此刻一道墨色竖线。
@@ -106,29 +82,6 @@ enum WeatherWash {
 
 // MARK: - 形状
 
-/// 底线：框正中、左右各留 1。
-struct MicroBaseline: Shape {
-    nonisolated func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX + 1, y: rect.midY))
-        path.addLine(to: CGPoint(x: rect.maxX - 1, y: rect.midY))
-        return path
-    }
-}
-
-/// 带：值域里 `band` 那一段，高 5、居中。
-struct MicroBand: Shape {
-    let domain: ClosedRange<Double>
-    let band: ClosedRange<Double>
-
-    nonisolated func path(in rect: CGRect) -> Path {
-        let left: CGFloat = microMarkX(band.lowerBound, domain: domain, in: rect)
-        let right: CGFloat = microMarkX(band.upperBound, domain: domain, in: rect)
-        let height: CGFloat = min(5, rect.height)
-        return Path(CGRect(x: left, y: rect.midY - height / 2, width: max(0, right - left), height: height))
-    }
-}
-
 /// 竖线：值域里 `value` 处，上下各留 0.5。
 struct MicroTick: Shape {
     let domain: ClosedRange<Double>
@@ -183,12 +136,10 @@ struct MicroSegment: Shape {
 }
 
 #if DEBUG
-/// 预览：四种微缩图（范围刻度、天气色条、身体年龄带参照、今天的路）；浅色与深色各一份。
+/// 预览：两种微缩图（天气色条、今天的路）；浅色与深色各一份。
 private struct MicroMarksPreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            RangeMicroMark(domain: 34...62, band: 41...55, value: 46)
-                .frame(width: 56, height: 12)
             StripMicroMark(segments: [
                 StripSegment(lower: 0, upper: 0.52, weather: .clear), StripSegment(lower: 0.52, upper: 1, weather: .cloudy),
             ])

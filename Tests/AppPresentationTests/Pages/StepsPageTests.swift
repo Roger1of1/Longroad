@@ -86,7 +86,7 @@ struct StepsPageTests {
         ),
         State(
             name: "Home says when to be in bed", steps: 4_700, heading: 4_900, day: day(call: .bedEarlier(minutes: 40), evening: true),
-            words: PageWords("4,700 steps so far", "About 4,900 by bedtime. Your goal is 8,000", "Go to bed 40 min earlier tonight.")
+            words: PageWords("4,700 steps so far", "About 4,900 by bedtime. Your goal is 8,000", "Go to bed 40\u{00A0}min earlier tonight.")
         ),
         State(
             name: "no birthday, so no goal", steps: 1_720, heading: 4_900, day: day(goal: nil),

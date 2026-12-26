@@ -12,8 +12,9 @@ struct CatalogCountNounTests {
     static let catalog = "Shared/Localizable.xcstrings"
 
     /// A count placeholder, a space, then a plural noun ("7-night" and "%lld min" are not plural nouns). The placeholder is `%lld`,
-    /// or `%@` for a count formatted at the call site ("%@ steps", "6,240 steps"; outside review A-23, 20 November 2026).
-    static let pattern = #"%(?:\d+\$)?(?:lld|@) (?:nights|weeks|days|hours|minutes|stretches|years|times|answers|walks|sessions|steps)\b"#
+    /// or `%@` for a count formatted at the call site ("%@ steps", "6,240 steps"; outside review A-23, 20 November 2026). The space of
+    /// a length of time is a no-break space (`CatalogLine.duration`, 25 December 2026).
+    static let pattern = #"%(?:\d+\$)?(?:lld|@)[ \u00A0](?:nights|weeks|days|hours|minutes|stretches|years|times|answers|walks|sessions|steps)\b"#
 
     /// Keys whose count is never 1, and why.
     static let neverOne: [String: String] = [

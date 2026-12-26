@@ -13,7 +13,8 @@ import SwiftUI
 /// words is to the quarter hour (`WeatherReadout.asSaid`); the strip in the fold keeps the exact moments.
 ///
 /// Without a forecast (no sleep record this morning) there is no sky to draw: the page keeps the notebook's plain header, says what the
-/// person answered, while that counts, or what would fill it in, and what the forecast waits for.
+/// person answered, while that counts, and what the forecast waits for. With no answer either it asks for one, and Home's "How do you feel?"
+/// stands under the box: the first two readers looked for it there (25 December 2026).
 struct EnergyDetailPage: View {
     /// Which Home entry opened the page: `.weather` or `.energy`.
     let entry: HomeLayout.Entry
@@ -22,6 +23,8 @@ struct EnergyDetailPage: View {
     /// 画面那张快照（`SceneScreenModel.drawnSnapshot`）：「Rest of today」的色条另按它取到预报的右端（首页的色条只看 8 小时）。
     let drawn: SceneSnapshot?
     let top: PageTop
+    /// Opens the check-in over the page; nil where nobody is there to answer.
+    let openCheckIn: (() -> Void)?
     let close: NotebookCloseAction
 
     @Environment(\.calendar) private var calendar
@@ -71,12 +74,27 @@ struct EnergyDetailPage: View {
         PageHead(answer: EnergyPage.answer(
             sky: sky, spirit: readouts.energy, call: readouts.call(calendar: calendar), at: readouts.now, calendar: calendar
         ))
+        if let openCheckIn, EnergyPage.asksForAnswer(sky: sky, spirit: readouts.energy) {
+            Button(action: openCheckIn) {
+                Label {
+                    Text("scene.link.checkIn")
+                } icon: {
+                    MarkImage(.checkIn)
+                }
+            }
+            .buttonStyle(.notebookPrimary)
+            .accessibilityIdentifier(AccessibilityID.Detail.checkIn)
+            // Its outline starts where the box does.
+            .padding(.leading, -NotebookMetrics.detailPieceOutset.leading)
+            .padding(.bottom, 20)
+        }
         if dynamicTypeSize.isAccessibilitySize {
             // The sky's own words do not fit its columns at these sizes: they are rows here (`EnergySky`).
             EnergyStretchRows(stretches: EnergyPage.stretches(sky, at: readouts.now, calendar: calendar))
         }
         if let whatItIs {
             PageSentence(Text(verbatim: whatItIs.words(locale)))
+                .accessibilityLabel(Text(verbatim: whatItIs.spoken(locale)))
         }
         NumbersFold {
             EnergyNumbers(entry: entry, readouts: readouts, model: model, forecast: forecast(sky), awakeSince: awakeSince)
@@ -141,8 +159,12 @@ private struct EnergyNumbers: View {
     /// What everybody can check the forecast against, and what the person said.
     private var nightRows: [DetailRowItem] {
         var rows: [DetailRowItem] = []
-        if let slept {
-            rows.append(DetailRowItem(label: Text("detail.energy.row.slept"), value: slept))
+        let slept: Text = Text("detail.energy.row.slept")
+        if let sleep = readouts.sleep {
+            let against: Text = ReadoutText.usually(sleep, locale)
+            rows.append(DetailRowItem(label: slept, value: against, spokenValue: ReadoutText.usually(sleep, locale, spoken: true)))
+        } else if let hours = readouts.slept {
+            rows.append(DetailRowItem(label: slept, value: Text(verbatim: hours.words(locale)), spokenValue: Text(verbatim: hours.spoken(locale))))
         }
         if let awakeSince {
             rows.append(DetailRowItem(label: Text("detail.energy.row.awake"), value: ReadoutText.time(awakeSince)))
@@ -155,20 +177,14 @@ private struct EnergyNumbers: View {
         return rows
     }
 
-    /// "7h 30m, usually 7h 36m"; the hours alone while there is no usual.
-    private var slept: Text? {
-        if let sleep = readouts.sleep {
-            return Text("detail.figureAge.usually \(ReadoutText.hours(sleep.slept, locale)) \(ReadoutText.hours(sleep.usual, locale))")
-        }
-        return readouts.slept.map { parts in Text(verbatim: ReadoutText.hours(parts, locale)) }
-    }
-
     /// How long it stays as it is, to the minute, then the next two changes to the quarter hour.
     private func changeRows(_ forecast: WeatherReadout) -> [DetailRowItem] {
         var rows: [DetailRowItem] = []
         if let remaining = forecast.remaining, let parts = DurationParts.make(countdown: remaining) {
-            let left: String = ReadoutText.hours(parts, locale)
-            rows.append(DetailRowItem(label: Text(ReadoutText.weatherCaption(forecast.current)), value: Text(verbatim: left)))
+            rows.append(DetailRowItem(
+                label: Text(ReadoutText.weatherCaption(forecast.current)), value: Text(verbatim: parts.words(locale)),
+                spokenValue: Text(verbatim: parts.spoken(locale))
+            ))
         }
         let said: WeatherReadout = forecast.asSaid(at: readouts.now, calendar: calendar)
         for span in said.next {

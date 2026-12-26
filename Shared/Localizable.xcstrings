@@ -597,13 +597,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Go to bed %lld min earlier tonight."
+            "value" : "Go to bed %lld min earlier tonight."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今晚提前 %lld 分钟上床。"
+            "value" : "今晚提前 %lld 分钟上床。"
           }
         }
       }
@@ -1351,13 +1351,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap “How do you feel?” on Home, and it shows here."
+            "value" : "Tap “How do you feel?”, and it shows here."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在首页点“感觉怎样？”说一声，这里就有了。"
+            "value" : "点“感觉怎样？”说一声，这里就有了。"
           }
         }
       }
@@ -1557,13 +1557,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When you answer “How do you feel?”, the person in the picture follows your answer for up to %lld hours. After that they follow our guess again."
+            "value" : "When you answer “How do you feel?”, the person in the picture follows your answer for up to %lld hours. After that they follow our guess again."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你回答“感觉怎样？”之后，画里的小人最多 %lld 小时都按你的回答走，之后再跟着我们的估计走。"
+            "value" : "你回答“感觉怎样？”之后，画里的小人最多 %lld 小时都按你的回答走，之后再跟着我们的估计走。"
           }
         }
       }
@@ -2681,7 +2681,7 @@
       }
     },
     "detail.figureAge.usually %@ %@" : {
-      "comment" : "The page You today: last night's number beside the usual one (\"5 h 50, usually 7 h 36\").",
+      "comment" : "The page You today: last night's number beside the usual one (\"5h 50m, usually 7h 36m\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3672,7 +3672,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "出门走 %1$lld 分钟，能多走约 %2$@ 步。"
+            "value" : "出门走 %1$lld 分钟，能多走约 %2$@ 步。"
           }
         }
       }
@@ -3690,7 +3690,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "出门走 %lld 分钟，今天就到目标了。"
+            "value" : "出门走 %lld 分钟，今天就到目标了。"
           }
         }
       }
@@ -3702,13 +3702,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The dashed line shows where you'd be by bedtime at today's pace. In the picture, you move along the road as you walk, and start a little further back after a night under %lld hours."
+            "value" : "The dashed line shows where you'd be by bedtime at today's pace. In the picture, you move along the road as you walk, and start a little further back after a night under %lld hours."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "虚线是照今天的节奏，睡前大约能走到的步数。画里，你走得越多，在路上就越靠前；前一晚睡不到 %lld 小时，起点就往后挪一点。"
+            "value" : "虚线是照今天的节奏，睡前大约能走到的步数。画里，你走得越多，在路上就越靠前；前一晚睡不到 %lld 小时，起点就往后挪一点。"
           }
         }
       }
@@ -3806,13 +3806,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld minutes brings your usual day, %2$@ steps, closer to the goal, %3$@."
+            "value" : "%1$lld minutes brings your usual day, %2$@ steps, closer to the goal, %3$@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "走 %1$lld 分钟，你平常一天（%2$@ 步）就离目标（%3$@ 步）更近。"
+            "value" : "走 %1$lld 分钟，你平常一天（%2$@ 步）就离目标（%3$@ 步）更近。"
           }
         }
       }
@@ -3824,13 +3824,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld minutes closes the gap between your usual day, %2$@ steps, and the goal, %3$@."
+            "value" : "%1$lld minutes closes the gap between your usual day, %2$@ steps, and the goal, %3$@."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "走 %1$lld 分钟，就补上你平常一天（%2$@ 步）和目标（%3$@ 步）之间的差。"
+            "value" : "走 %1$lld 分钟，就补上你平常一天（%2$@ 步）和目标（%3$@ 步）之间的差。"
           }
         }
       }
@@ -6471,13 +6471,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Then walk %lld min"
+            "value" : "Then walk %lld min"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "然后走 %lld 分钟"
+            "value" : "然后走 %lld 分钟"
           }
         }
       }
@@ -6525,13 +6525,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Until about %1$@, then walk %2$lld min"
+            "value" : "Until about %1$@, then walk %2$lld min"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "大约到 %1$@，然后走 %2$lld 分钟"
+            "value" : "大约到 %1$@，然后走 %2$lld 分钟"
           }
         }
       }
@@ -6633,13 +6633,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Focus %lld min"
+            "value" : "Focus %lld min"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "专注 %lld 分钟"
+            "value" : "专注 %lld 分钟"
           }
         }
       }
@@ -7662,24 +7662,6 @@
         }
       }
     },
-    "home.note.usual" : {
-      "comment" : "Pencil note beside the Slope entry's range mark in Home's Notes. Shown in English only (no handwriting face in Chinese).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your usual"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的平常"
-          }
-        }
-      }
-    },
     "home.notebook.bodyAge.needs.cardioFitness" : {
       "comment" : "Body age's card in Details while there is no number: what to do about it",
       "extractionState" : "manual",
@@ -7943,7 +7925,7 @@
       }
     },
     "home.notebook.night.asleep %@" : {
-      "comment" : "Details, the card Last night: the time asleep (\"5 h 50\").",
+      "comment" : "Details, the card Last night: the time asleep (\"5h 50m\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -8426,13 +8408,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dashed lines are your usual."
+            "value" : "The dashed lines show what's normal for you."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "虚线是你的平常水平。"
+            "value" : "虚线是你平常的水平。"
           }
         }
       }
@@ -8460,13 +8442,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ to %2$@, against your own usual"
+            "value" : "%1$@ to %2$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 至 %2$@ · 和你自己的平常比"
+            "value" : "%1$@ 至 %2$@"
           }
         }
       }
@@ -9682,13 +9664,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld or %lld minutes"
+            "value" : "%lld or %lld minutes"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 或 %lld 分钟"
+            "value" : "%lld 或 %lld 分钟"
           }
         }
       }
@@ -13354,56 +13336,56 @@
         }
       }
     },
-    "scene.answer.duration %lld %@" : {
-      "comment" : "A length of time inside a sentence: hours, then two digits of minutes (5 h 05).",
+    "scene.answer.duration %lld %lld" : {
+      "comment" : "A length of time: hours and minutes (\"5h 50m\", \"7h 5m\"). The spaces inside are no-break spaces.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld h %2$@"
+            "value" : "%1$lldh %2$lldm"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 小时 %2$@ 分"
+            "value" : "%1$lld 小时 %2$lld 分"
           }
         }
       }
     },
     "scene.answer.duration.hours %lld" : {
-      "comment" : "A length of time inside a sentence, whole hours.",
+      "comment" : "A length of time, whole hours (\"7h\"). The space inside is a no-break space.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld h"
+            "value" : "%lldh"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 小时"
+            "value" : "%lld 小时"
           }
         }
       }
     },
     "scene.answer.duration.minutes %lld" : {
-      "comment" : "A length of time inside a sentence, under an hour.",
+      "comment" : "A length of time under an hour (\"45 min\"). The space inside is a no-break space.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld min"
+            "value" : "%lld min"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 分钟"
+            "value" : "%lld 分钟"
           }
         }
       }
@@ -13445,7 +13427,7 @@
       }
     },
     "scene.answer.hill.learning" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "The scene Home's headline on a day without a sentence of its own, said by the hill: what is drawn and what it means in one sentence.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13895,7 +13877,7 @@
       }
     },
     "scene.answer.you.old.unwell" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13913,7 +13895,7 @@
       }
     },
     "scene.answer.you.travelling" : {
-      "comment" : "Home, a touch on the picture or its cell. The answer, in the headline's place: what is drawn and what it means in one sentence.",
+      "comment" : "You today's headline, and the scene Home's on a day without a sentence of its own: how the person looks today and why, in one sentence. Never an age.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -18405,13 +18387,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read %lld min, walk %lld min"
+            "value" : "Read %lld min, walk %lld min"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "读 %lld 分钟，走 %lld 分钟"
+            "value" : "读 %lld 分钟，走 %lld 分钟"
           }
         }
       }
@@ -18491,13 +18473,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld min"
+            "value" : "%lld min"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 分钟"
+            "value" : "%lld 分钟"
           }
         }
       }

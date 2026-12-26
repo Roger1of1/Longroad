@@ -57,6 +57,25 @@ struct WidgetWordsGuardTests {
         #expect(view.components(separatedBy: "ZStack(").count == 2, "one stack")
     }
 
+    @Test("The coast is plain pictures behind him: no effect on any, and only the backdrop's view is given one")
+    func theCoastStandsBehindHim() throws {
+        // Since 25 December 2026 (D-UI-27, docs/handoffs/coast-widget.md). The grass too, which on Home stands before his feet.
+        let coast: String = try Self.code("Sources/SceneRendering/SceneDrawnLightCoast.swift")
+        for effect in Self.effects { #expect(!coast.contains(effect), "\(effect)") }
+        let light: String = try Self.code("Sources/SceneRendering/SceneDrawnLightView.swift")
+        let backdrop: String = WidgetPlaceholderGuardTests.text(of: light, from: "if context.layers.contains(.backdrop) {", to: "\n                }\n")
+        #expect(backdrop.contains("SceneDrawnLightBackdrop(") && backdrop.contains("coast: SceneDrawnLightCoast("))
+        #expect(light.components(separatedBy: "SceneDrawnLightCoast(").count == 2, "made in one place")
+        // The widget draws the picture as two views, his clip in the second.
+        let widget: String = try Self.code("Widget/DrawnFigure/DrawnFigureWidget.swift")
+        let behind: String = WidgetPlaceholderGuardTests.text(
+            of: widget, from: "SceneDrawnLightView(parameters: parameters, context: backdrop, motion: motion)",
+            to: "SceneDrawnLightView(parameters: parameters, context: figure, motion: motion)"
+        )
+        #expect(behind.contains(".environment(\\.sceneCoast, DrawnFigureCoast.coast)"))
+        #expect(widget.components(separatedBy: "\\.sceneCoast").count == 2, "given in one place")
+    }
+
     @Test("Both controls work through one intent in the widget's process, which opens nothing; where the words stand there is no control")
     func oneIntent() throws {
         let words: String = try Self.code("Widget/DrawnFigure/DrawnFigureWords.swift")
