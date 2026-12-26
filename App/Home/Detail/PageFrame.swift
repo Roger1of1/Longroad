@@ -12,8 +12,8 @@ import SwiftUI
 ///   his head on the road pages.
 /// - Above the text size xLarge the words would reach him, so the row stands on the paper over the picture (`rowStandsOnPicture`). One set
 ///   of views either way (`AnyLayout`).
-/// - The words take the ink of the moment the picture is lit at, as Home's do (`SceneInk`, `check_scene_ink.py`); on a pencil sketch, which
-///   is drawn on the page's own paper, and on the paper, the notebook's.
+/// - The words take the ink of the moment the picture is lit at, as Home's do (`SceneInk`; `check_scene_ink.py` over the painted sky,
+///   `tools/coast/ink.py` over the coast); on a pencil sketch, which is drawn on the page's own paper, and on the paper, the notebook's.
 struct PageFrame<Picture: View, Content: View>: View {
     let entry: HomeLayout.Entry
     /// The light the picture is lit by; nil: a sketch, on the page's own paper.
@@ -138,7 +138,9 @@ private struct PageTopRow: View {
     @ScaledMetric(relativeTo: .body) private var closeSize: CGFloat = NotebookMetrics.smallIcon
 
     private var words: SceneInk.Words? {
-        daylight.map { light in SceneInk(daylight: light, contrast: contrast, reduceTransparency: reduceTransparency).words(in: .skyTop) }
+        daylight.map { light in
+            SceneInk(daylight: light, contrast: contrast, reduceTransparency: reduceTransparency, on: PageTop.lies).words(in: .skyTop)
+        }
     }
 
     var body: some View {

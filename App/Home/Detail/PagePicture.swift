@@ -87,4 +87,10 @@ struct PageTop {
 
     /// What the words on the picture take their ink from (`PageFrame.daylight`); nil on a sketch.
     var light: SceneDaylight? { parameters.paintsWash ? daylight : nil }
+
+    /// What the words on a page's picture lie on, for their ink (`SceneInk`): the coast where the scene Home has it under the drawn figure,
+    /// else the painted sky and hill.
+    @MainActor static var lies: SceneInkTable.Picture {
+        SceneHome.isChosen && DrawnHome.frames != nil && HomeCoast.coast != nil ? .coastCloseUp : .painted
+    }
 }
