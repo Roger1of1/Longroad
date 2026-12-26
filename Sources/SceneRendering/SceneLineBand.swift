@@ -34,9 +34,10 @@ public struct SceneLineBand: Sendable, Equatable {
     /// multiples of their size.
     static let longestEnergyWord: CGFloat = 6.35
     static let longestRecoveryWord: CGFloat = 10.2
-    /// The longest line after a touch in English ("4,000 steps a day, goal 8,000"), in the same way: a word that shares the line's band
-    /// leaves it this much.
-    static let longestAnswer: CGFloat = 11.3
+    /// What a word that shares the line's band leaves the line after a touch, in the same way: enough for a usual morning's hours at their
+    /// full size ("Slept 5h 50m, usually 7h 36m"), and for the longest line there is at 0.94 of it ("Slept 10h 40m, usually 8h 40m").
+    /// With more the word would stand too far from the sky's piece.
+    static let answerRoom: CGFloat = 11.3
     /// How far a line too long for the picture is set smaller, as a share of its size: far enough for every line at every size of
     /// text and widget, so none is ever cut (`WidgetWordsWidthTests`).
     public static let smallestScale: CGFloat = 0.55

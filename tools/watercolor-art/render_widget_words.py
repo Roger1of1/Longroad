@@ -61,7 +61,7 @@ PAPER = {False: (0xF7, 0xF4, 0xEE), True: (0x17, 0x1B, 0x26)}
 # the side and the bottom by family, the longest texts as multiples of their size, the share a text may shrink to, the ink's height.
 HINT_SIZE, HINT_HEIGHT, HINT_WIDTH = 12.0, 14.0, 90.0
 WORD = dict(systemSmall=dict(size=12.5, side=12.0, bottom=6.0), systemMedium=dict(size=14.0, side=16.0, bottom=7.0))
-LONGEST_ENERGY, LONGEST_RECOVERY, LONGEST_ANSWER = 6.35, 10.2, 11.3
+LONGEST_ENERGY, LONGEST_RECOVERY, ANSWER_ROOM = 6.35, 10.2, 11.3
 SMALLEST_SCALE, INK_HEIGHT = 0.55, 0.95
 # SceneLinePlaces: the gaps beside the line, over the ground line and beside the sky's piece, the touch's least width and its reach
 # under his feet; WatercolorSky: the paint of the sky's pieces on their sheets; SceneGeometry.sunDrop: how far the sun sinks at dusk,
@@ -78,26 +78,26 @@ SLOPES = ("go", "steady", "care", "recover")
 WEATHER = dict(sun="clear", clouds="cloudy", rain="rain", moon="clear")
 ENERGY = dict(sun="High energy", clouds="Medium energy", rain="Low energy", moon="High energy")
 RECOVERY = dict(go="good", steady="normal", care="low", recover="very low")
-CHILD, USUAL, OLD = "Slept 8 h 20, usually 7 h 36", "Slept 7 h 30, usually 7 h 36", "Slept 5 h 50, usually 7 h 36"
+CHILD, USUAL, OLD = "Slept 8h 20m, usually 7h 36m", "Slept 7h 30m, usually 7h 36m", "Slept 5h 50m, usually 7h 36m"
 # The moments of the sheet, by slope and place: the sky, his age, whether the hint shows, the line at rest and what a touch turns it
 # into. They are `WidgetFacts`' lines, and each says what its picture shows.
 MOMENTS = {
-    "go": (("sun", "child", True, "Slept 8 h 20, so you’re a kid", CHILD),
+    "go": (("sun", "child", True, "Slept 8h 20m, so you’re a kid", CHILD),
            ("clouds", "child", True, "Take a 25-min walk", "5,800 steps a day, goal 8,000"),
            ("moon", "child", False, "High energy today", CHILD)),
-    "steady": (("clouds", "grown", True, "Slept 7 h 30, as usual", USUAL),
+    "steady": (("clouds", "grown", True, "Slept 7h 30m, as usual", USUAL),
                ("sun", "grown", True, "In bed by 10:45 PM", USUAL),
                ("rain", "grown", False, "Low energy this evening", USUAL)),
-    "care": (("rain", "old", True, "Slept 5 h 50, so you look old", OLD),
-             ("clouds", "old", True, "Low recovery: take it easy", "Recovery 12% below usual"),
+    "care": (("rain", "old", True, "Slept 5h 50m, so you look old", OLD),
+             ("clouds", "old", True, "Low recovery: take it easy", "Your body needs more rest"),
              ("sun", "old", False, "High energy until 8:45 PM", OLD)),
     "recover": (("clouds", "old", True, "Late to bed, so you look old", "Late to bed, so you look old"),
-                ("rain", "old", True, "Very low recovery: easy day", "Recovery 23% below usual"),
+                ("rain", "old", True, "Very low recovery: easy day", "Your body needs a real rest"),
                 ("moon", "old", False, "High energy today", OLD)),
 }
 # The moments of `show`: the slope, the place on the road, and a moment as above. The last one has the longest English line there is.
 SHOWN = {
-    "day": (("care", 0.08, ("clouds", "old", True, "Slept 5 h 50, so you look old", OLD)),
+    "day": (("care", 0.08, ("clouds", "old", True, "Slept 5h 50m, so you look old", OLD)),
             ("go", 0.5, ("sun", "child", False, "Take a 25-min walk", "5,800 steps a day, goal 8,000"))),
     "evening": (("steady", 0.85, ("moon", "grown", False, "In bed by 10:45 PM", USUAL)),
                 ("recover", 0.2, ("clouds", "grown", True, "Medium energy until 10:00 AM", USUAL))),
@@ -214,7 +214,7 @@ class Places:
                 return room, edge
         if not at_right:
             return (middle, paint[3] + 1, middle + width_pt, paint[3] + 1 + high), "middle"
-        x = min(max(middle, self.line[0] + LONGEST_ANSWER * line_size + HINT_GAP), self.line[2] - width_pt)
+        x = min(max(middle, self.line[0] + ANSWER_ROOM * line_size + HINT_GAP), self.line[2] - width_pt)
         return (x, self.line[1], x + width_pt, self.line[3]), "left"
 
     def is_free(self, layout, room, size: float) -> bool:

@@ -89,11 +89,12 @@ Before the first unlock after a restart, the store's marker is now "not readable
 Three people who had never seen the app were shown the widget alone: "a sticker". So it says something now (D-UI-25; plan
 [2026-12-24-clear-first-minute.md](../plans/2026-12-24-clear-first-minute.md), sections 3.8 and 3.13).
 
-- **At rest one line** stands along the top: last night until eleven o'clock ("Slept 5 h 50, so you look old"), then the day's
+- **At rest one line** stands along the top: last night until eleven o'clock ("Slept 5h 50m, so you look old"), then the day's
   sentence in Home's words. Under it (medium: beside it) "Tap for more", until three touches were answered. While a focus session runs the
   line is the session's ("Focus until 10:22 AM"), and a touch leaves it.
-- **One touch, ten seconds.** On him or on the line: the line becomes the person's number beside their usual ("Slept 5 h 50, usually
-  7 h 36"), "Medium energy" stands by the sky's piece, "7-night recovery: low" in the hill. A touch anywhere else opens the app. While
+- **One touch, ten seconds.** On him or on the line: the line becomes the person's number beside their usual ("Slept 5h 50m, usually
+  7h 36m"; on an easy day the hill asks for, the Recovery page's headline, "Your body needs more rest": no per cent on the Home Screen, D-UI-28),
+  "Medium energy" stands by the sky's piece, "7-night recovery: low" in the hill. A touch anywhere else opens the app. While
   the answer stands there is no control, and a touch anywhere opens the app on the page of what the line at rest was about
   (`longroad://scene?answer=recovery`; until D-UI-29, later on 25 December 2026, on Home's own answer).
 - **What says it.** `WidgetFacts` (pure; the words in `WidgetFacts+Copy.swift`) reads the entry's picture and nothing else: the numbers

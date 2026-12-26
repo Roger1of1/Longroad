@@ -184,7 +184,7 @@ extension SceneLinePlaces {
         let free: Word? = [beside, under, outer].first { isFree($0.room, of: him, band: band, layout: layout) }
         if let free { return free }
         guard isRight else { return Word(room: CGRect(x: middle, y: paint.maxY + 1, width: width, height: height), edge: .middle) }
-        let lineEnd: CGFloat = line.minX + SceneLineBand.longestAnswer * band.textSize + hintGap
+        let lineEnd: CGFloat = line.minX + SceneLineBand.answerRoom * band.textSize + hintGap
         let x: CGFloat = min(max(middle, lineEnd), line.maxX - width)
         return Word(room: CGRect(x: x, y: line.minY, width: width, height: line.height), edge: .left)
     }

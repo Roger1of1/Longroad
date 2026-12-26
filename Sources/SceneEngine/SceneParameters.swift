@@ -62,7 +62,7 @@ public struct SceneParameters: Sendable, Equatable, Codable, Hashable {
     /// not encoded when nil.
     public let advice: DayAdvice?
     /// The day's numbers beside the person's usual ones (SceneEngine 3.15.0, D-UI-25; `VitalsCore.DayReadout`), for the surface that has
-    /// no store to read them from: the Home Screen widget, whose line says them ("Slept 5 h 50, usually 7 h 36"). From the
+    /// no store to read them from: the Home Screen widget, whose line says them ("Slept 5h 50m, usually 7h 36m"). From the
     /// settlement's own report (`SceneInputs.readout`), so they are of the night the picture stands on and never of another one. nil
     /// where none is known and in snapshots before 3.15.0. Nothing is drawn from them. Optional and not encoded when nil.
     public let readout: DayReadout?

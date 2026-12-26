@@ -1276,14 +1276,15 @@ Body age:
   missing: □ yes　□ not seen
 
 The widget (small and medium, added from the gallery):
-- At rest one line, whole, never over the head. Until about 11 it is last night with its hours ("Slept 7 h 30, as usual"; on the first morning of an age "Slept 5 h 50, so you
-  look old", from the second one on "Slept 5 h 50, usually 7 h 36"); after 11 the day's sentence, the same as on Home: □ yes　□ no ___
+- At rest one line, whole, never over the head. Until about 11 it is last night with its hours ("Slept 7h 30m, as usual"; on the first morning of an age "Slept 5h 50m, so you
+  look old", from the second one on "Slept 5h 50m, usually 7h 36m"); after 11 the day's sentence, the same as on Home: □ yes　□ no ___
 - The first tap on the person or on the line changes the line at once to a number beside the usual, and two words appear, by the sun or cloud ("Medium energy") and in the
   hill ("7-night recovery: normal"), none of them over the person, the sun, the pencil line or each other; the next tap, anywhere on the widget, opens the app; untouched,
   the line is back after about 10 s; a tap beside the person opens the app: □ yes　□ slow (___ s)　□ no ___
 - That next tap opens the page of what the line was about by itself, half a second after Home is there: "You today" after a line about the night, Recovery after one about
   the recovery, Energy after one about the energy; after the day's sentence plain Home. Also when the app was not running: □ yes　□ only Home　□ another page: ___
-- The numbers on the widget are Home's (hours, the usual night, the recovery's distance from usual, the usual day's steps): □ yes　□ differ: ___
+- The numbers on the widget are Home's (hours, the usual night, the usual day's steps), and on an easy day after a hard week a tap brings the Recovery page's own headline
+  ("Your body needs more rest"), without a per cent: □ yes　□ differ: ___
 - By day the person walks also when the phone's owner sits; no flicker, no jump, no black box over ___ days: □ yes　□ no ___
 - Reduce Motion and Always-On: a still picture with the line. Low Power Mode and StandBy: the person keeps moving (Roger's decision W-3): □ yes　□ no ___
 - Settings → Battery after three days: Longroad ___ %

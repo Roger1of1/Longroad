@@ -6,11 +6,11 @@ import VitalsCore
 /// 3.13, and 3.10 (h) for the lines Home has no sentence for). Pure: what the widget says is read from one entry of its timeline and
 /// nothing else.
 ///
-/// - **At rest** there is one line. In the morning it is last night, with the hours where they are known: "Slept 5 h 50, so you look
-///   old", "Slept 7 h 30, as usual". After that it is the day's sentence, in Home's own words.
+/// - **At rest** there is one line. In the morning it is last night, with the hours where they are known: "Slept 5h 50m, so you look
+///   old", "Slept 7h 30m, as usual". After that it is the day's sentence, in Home's own words.
 /// - **One touch answers it** and names the whole picture: the line turns into the person's number beside their usual, for what the
-///   line was about, and a word stands by the sky's piece and one in the hill. `WidgetTap` knows for how long, `WidgetLine` puts both
-///   together for the view.
+///   line was about (on an easy day the hill asks for, into the Recovery page's headline), and a word stands by the sky's piece and one
+///   in the hill. `WidgetTap` knows for how long, `WidgetLine` puts both together for the view.
 /// - **While a focus session runs** the line is the session's, at any hour: nobody who sits and reads is told to walk. A touch leaves it
 ///   and names the sky and the hill.
 ///
@@ -173,7 +173,8 @@ public enum WidgetFacts {
     private struct Line {
         let text: String
         let about: Part?
-        /// The person's number beside their usual for what the line is about; nil: the line stays.
+        /// What a touch puts in its place: the person's number beside their usual for what the line is about, or the Recovery page's
+        /// headline; nil: the line stays.
         let number: String?
 
         init(_ text: String, about: Part?, number: String?) {
@@ -214,8 +215,10 @@ public enum WidgetFacts {
         let pair: String? = nightPair(parameters, language: language)
         if !parameters.subtitle.isEmpty {
             if isEasyDayOfTheHill(parameters) {
-                let copy: LocalizedCopy = Recovery(parameters) == .low ? Rest.easyDayLowRecovery : Rest.easyDayVeryLowRecovery
-                return Line(copy.text(language), about: .recovery, number: belowUsual(parameters, language: language))
+                let isLow: Bool = Recovery(parameters) == .low
+                let copy: LocalizedCopy = isLow ? Rest.easyDayLowRecovery : Rest.easyDayVeryLowRecovery
+                let headline: LocalizedCopy = isLow ? Number.lowRecovery : Number.veryLowRecovery
+                return Line(copy.text(language), about: .recovery, number: headline.text(language))
             }
             // The app opens on its headline, which is this sentence with the steps behind it.
             return Line(parameters.subtitle, about: nil, number: walkSteps(parameters, language: language) ?? pair)
@@ -265,7 +268,7 @@ public enum WidgetFacts {
 
     // MARK: - The numbers
 
-    /// "Slept 5 h 50, usually 7 h 36". nil without the two numbers, and where they would not bear out the reason of today's age: a child
+    /// "Slept 5h 50m, usually 7h 36m". nil without the two numbers, and where they would not bear out the reason of today's age: a child
     /// for a longer night, or an old man for a shorter one, that is within half an hour of the usual. On any other morning the widget
     /// calls such a night "as usual".
     private static func nightPair(_ parameters: SceneParameters, language: CopyLanguage) -> String? {
@@ -283,27 +286,22 @@ public enum WidgetFacts {
         )
     }
 
-    /// "Recovery 12% below usual". nil where the week is not below the usual (`DayReadout.recoveryPercent` is nil near it): the hill is
-    /// steep for another reason then.
-    private static func belowUsual(_ parameters: SceneParameters, language: CopyLanguage) -> String? {
-        guard let percent = parameters.readout?.recoveryPercent, percent < 0 else { return nil }
-        return Number.recovery.text(language, [Name.percent: String(-percent)])
-    }
-
     /// "5,800 steps a day, goal 8,000", where a walk is advised and these steps gave it its length.
     private static func walkSteps(_ parameters: SceneParameters, language: CopyLanguage) -> String? {
         guard case .walk? = parameters.advice, let steps = parameters.readout?.walkSteps else { return nil }
         return Number.steps.text(language, [Name.typical: grouped(steps.typical), Name.goal: grouped(steps.goal)])
     }
 
-    /// Hours and minutes without the last unit, as said aloud: "5 h 50", "7 h 05", "8 h"; under an hour "45 min".
+    /// Hours and minutes: "5h 50m", "7h 5m", "8h", as American phones write them; in Chinese without the last unit, as said aloud, and two
+    /// digits of minutes. Under an hour "45 min".
     static func hours(_ minutes: Int, _ language: CopyLanguage) -> String {
         let total: Int = max(minutes, 0)
         let whole = String(total / 60)
         let rest: Int = total % 60
         if total < 60 { return Hours.underAnHour.text(language, [Name.minutes: String(rest)]) }
         if rest == 0 { return Hours.whole.text(language, [Name.hours: whole]) }
-        return Hours.both.text(language, [Name.hours: whole, Name.minutes: (rest < 10 ? "0" : "") + String(rest)])
+        let padding: String = language == .zhHans && rest < 10 ? "0" : ""
+        return Hours.both.text(language, [Name.hours: whole, Name.minutes: padding + String(rest)])
     }
 
     /// Steps with a comma at the thousands, in both languages.
