@@ -1,8 +1,10 @@
-WORKING: stage 2 (spent $1.60 so far)
+WORKING: stage 2 (spent $5.20 in all so far)
 
 # Living actions: hand-over note (lane `claude/living-actions`)
 
 ## State
+
+- **Stage 2, raw as pushed here:** all nine paid clips are made (one take each) and all packs of the stage exist; the heads at the joins, `child-wave-stand`'s first arm pictures, `child-enough`'s sleeve and loose specks are being mended; the README is still stage 1's. Every call is in `clips/log.jsonl`.
 
 - **Done:** stage 0 (keys, tools, free pieces `middle-stop`, `middle-stand-blink`, `middle-start`, `child-stretch`) and stage 1 (`child-wave-walk`, `middle-wave-walk`, `old-wave-walk`, W to W, 3.0 s each). Four clips, one of them refused. $1.60 of the stage's 2.00 dollars.
 - **Mended after the lead's look at the child's first push (no cost):** the dark step at the front of his jacket's hem; the check is part of `tools/check_walk.py`. Numbers and what they mean: the README, "The seam at the child's hem".

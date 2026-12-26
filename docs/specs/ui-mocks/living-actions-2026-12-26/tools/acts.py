@@ -1,9 +1,11 @@
 """The specs of build_acts.py: which pictures of which clip are played, and when."""
 B = lambda *t, **kw: [dict(b=x, **kw) for x in t]
 F = lambda *t: [dict(f=x) for x in t]
-def child_neck(clip, t):                                     # the scarf's wrap in a clip picture, from its red: its lower half, for laying another head on
-    import numpy as np, cv2, la, head_and_arm as H
-    p = la.sample(clip, t); m = H.wrap(p, 560); ys, xs = np.nonzero(m); y0, y1 = int(np.percentile(ys, 1)), int(np.percentile(ys, 99)); band = m[y0:y0 + 48]; xs = np.nonzero(band.sum(0) > 14)[0]; return int(xs.max() - 82), y0 + 22, int(xs.max()), y0 + 56
+T = lambda *t: [dict(seat=x) for x in t]
+LAUGH = lambda hs: [dict(laugh=h, nod=(0, -2.5, -3.5, -1)[i % 4], dy=(0, -2, -3, -1)[i % 4]) for i, h in enumerate(hs)]      # up and down, a little back
+def child_neck(p):                                     # the scarf's wrap in a clip picture, from its red: its lower half, for laying another head on
+    import numpy as np, head_and_arm as H
+    m = H.wrap(p, 560); ys, xs = np.nonzero(m); y0, y1 = int(np.percentile(ys, 1)), int(np.percentile(ys, 99)); band = m[y0:y0 + 48]; xs = np.nonzero(band.sum(0) > 14)[0]; return int(xs.max() - 82), y0 + 22, int(xs.max()), y0 + 56
 CHILD = dict(neck=child_neck, cut=lambda x0, y0, x1, y1: (x0, y0 + 2, x1, y0 + 6))
 ACTS = {
  # a hop in the middle of his step, a crouch as he lands, up again, a giggle behind the hand, a smile, he looks ahead
@@ -14,4 +16,27 @@ ACTS = {
    + B(9.4, 7.4, 8.8, fix=1) + [dict(b=10.8, up=16), dict(b=13.5, up=52), dict(b=16.5, up=70), dict(b=50, up=66), dict(b=54.5, up=42), dict(b=58.5, up=12)] + B(62, 64.5, 67, 69.5, 72, 75, 80, fix=1) + ['face'] + F(68, 73) + ['key']),
  'child-enough': dict(CHILD, clip='child-enough-1', ends='SS', frames=['key'] + F(73, 68) + ['face'] + B(4, 6, 8, 10, 12, 14, fix=1) + [dict(b=16, h=30, fix=1), dict(b=20, h=33, fix=1), dict(b=26, h=36, fix=1), dict(b=33, h=39, fix=1), dict(b=36, h=43, fix=1), dict(b=38, h=46.5, fix=1), dict(b=39, h=49.5, fix=1), dict(b=40, h=52, fix=1), dict(b=41, h=55, fix=1, nod=-2),
    dict(b=42, h=57, fix=1, nod=-3), dict(b=43, h=58, fix=1, nod=-3), dict(b=44.5, h=58.5, fix=1, nod=-2)] + B(47, 49.5, 52, h=58.5, fix=1) + B(54.5, 57, 60, fix=1) + ['key']),
+ # one last step, he stops short with a jerk of the shoulders, turns to us with a gasp, his hand on his chest, laughs, looks ahead
+ 'middle-startle': dict(CHILD, clip='middle-startle-1', ends='WS', notie=1, first=45, frames=['key'] + [dict(b=2.4, px=40), dict(b=5, px=13), dict(b=20.5, px=13)] + B(23, 25, 27, 29, 31, 33, 45, 47.5, 50, 57, 59) + [dict(b=61, nod=1), dict(b=63, nod=5), dict(b=65, nod=0), dict(b=67, nod=5), dict(b=68.5, nod=0)]
+   + B(70, 71.5, 73, 75, 80) + ['face'] + F(68.6, 71, 74) + ['key']),
+ 'middle-trick': dict(CHILD, clip='middle-trick-1', ends='SS', notie=1, frames=['key'] + F(71, 68.6) + ['face'] + B(2.4, 5, 7.6, 10, 12.4, 14.8, 17, 19.5, 22, 24.5, 27, 29.5, 32, 34.5, 37, 39.5, 42, 44.5, 47, 49.5, 52, 54.5, 57, 59.5, 62.5) + ['face'] + F(68.6, 71, 74) + ['key']),
+ # his flat hand, still, and a slow shake of the head: the hand is the wave clip's, the heads (closed smiles only) this clip's
+ 'middle-enough': dict(CHILD, clip='middle-enough-1', ends='SS', rest=((330, 195, 415, 261), (343, 186, 411, 208)), frames=['key'] + F(71) + [dict(f=68.6, arm=22), dict(f=42, h=1, arm=24.2), dict(f=42, h=1, arm=26.6), dict(f=42, h=2, arm=29), dict(f=42, h=3, arm=31.4)]
+   + [dict(f=42, h=h, arm=36, deg=g, before=g) for h, g in ((61, -3), (62.5, -5), (62, -5), (60.5, -5), (4, -5), (8, -5), (11, -5), (13, -5), (10.5, -5), (7, -5), (2, -5), (61, -5), (62.5, -5), (61, -5), (2, -4), (7, -2))]
+   + [dict(f=42, h=4, arm=60.6), dict(f=42, h=1, arm=62.6), dict(f=68.6, arm=64.8), dict(f=70, arm=66.8), dict(f=72, arm=68.6)] + F(75) + ['key']),
+ # he stops short on his cane, eyebrows and shoulders up, straightens, and chuckles: the clip lets the cane change hands and the mouth talk, so his body is the
+ # clip's only until he is upright again; then it is the standing rest, with the clip's laughing head and the shoulders going up and down
+ 'old-startle': dict(CHILD, clip='old-startle-1', ends='WS', first=16, frames=['key'] + [dict(b=5, px=14), dict(b=14.5, px=8), dict(b=17.5, px=0)] + B(19.5, 21.5, 23, 24.5, 26, 72.3, 74.3)
+   + [dict(f=36, h=h, shrug=u, at=(0, -6 if h < 60 else -3)) for h, u in ((50, 0), (48.5, 5), (47.5, 0), (49, 5), (50, 0), (48.5, 5), (47.5, 1), (49, 4), (50, 0), (68, 1), (69, 0), (68, 0))] + ['face'] + F(62, 64, 66, 68, 70, 74) + ['key']),
+ # one foot, then the other, twice, on the spot, the shoulders going along
+ 'old-trick': dict(CHILD, clip='old-trick-1', ends='SS', cane=1, frames=['key'] + F(70, 66, 62) + ['face'] + B(3, 6) + [dict(b=b, shrug=u) for b, u in ((27, 0), (30, 3), (32, 5), (35, 3), (38, 0), (42, 2), (45, 5), (47, 5), (50, 2), (54, 0),
+   (28, 2), (31, 5), (33, 5), (37, 2), (41, 0), (43, 3), (46, 5), (48, 5), (51, 2), (54, 0))] + B(57) + ['face'] + F(62.5, 66, 70, 74) + ['key']),
+ # a raised finger, wagged three times; the finger is the clip's, the wag ours, the smile the wave clip's
+ 'old-enough': dict(CHILD, clip='old-enough-1', ends='SS', frames=['key'] + F(70, 66) + [dict(f=62.5, arm=7, armclip='old-enough-1')] + [dict(f=36, arm=a, armclip='old-enough-1') for a in (9, 11, 13, 15)]
+   + [dict(f=36, arm=20, armclip='old-enough-1', deg=d, wrist=w, nod=n) for d, w, n in ((3, 6, .5), (6, 13, 1.5), (3, 6, 1), (-3, -5, -.5), (-5, -10, -1.5), (-1, -3, 0), (5, 10, 1.5), (5, 12, 1.5), (-1, -2, 0), (-5, -10, -1.5), (-2, -5, -.5), (4, 9, 1), (5, 12, 1.5), (0, 0, 0), (-4, -7, -1), (-1, -2, 0))]
+   + [dict(f=36, arm=52.5, armclip='old-enough-1'), dict(f=36, arm=54.6, armclip='old-enough-1'), dict(f=62.5, arm=56.6, armclip='old-enough-1'), dict(f=66, arm=58.4, armclip='old-enough-1')] + F(68, 70, 74) + ['key']),
+ # seated and touched again: only his head laughs, bobbing; the body is the seated rest, as still as it is (no belly that shakes)
+ 'child-seat-laugh': dict(CHILD, clip='child-startle-1', ends='TT', rot=3, lift=-8, frames=['key'] + T(4, 11, 14.8) + LAUGH((66, 64.5, 65.5, 66, 64.5, 65.5, 66, 65, 66)) + [dict(laugh=h) for h in (68.2, 70, 74, 82)] + [dict(laugh=85.5, rot=9, lift=-4), dict(laugh=88, rot=16.5, lift=0)] + T(68.4, 70.5, 73, 77) + ['key']),
+ 'middle-seat-laugh': dict(CHILD, clip='middle-startle-1', ends='TT', lift=-7, frames=['key'] + T(72, 69.6, 68.6) + LAUGH((62, 63, 64, 65, 66, 67, 66, 65, 64, 66, 67, 68)) + [dict(laugh=h) for h in (70.3, 72, 75)] + T(68.6, 70, 72.5, 76) + ['key']),
+ 'old-seat-laugh': dict(CHILD, clip='old-startle-1', ends='TT', lift=-9, frames=['key'] + T(70, 66, 62.5) + LAUGH((50, 49, 48, 49, 50, 49, 48, 49, 50, 48, 49, 50)) + [dict(laugh=h) for h in (68, 69, 70)] + [dict(seat=36)] * 2 + T(62.5, 65, 68, 71) + ['key']),
 }

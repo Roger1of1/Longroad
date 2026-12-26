@@ -1,0 +1,171 @@
+{
+ "action": "old-trick",
+ "age": "old",
+ "from": "S",
+ "to": "S",
+ "source": "clips/old-trick-1.mp4",
+ "pictures": [
+  "key",
+  {
+   "f": 70
+  },
+  {
+   "f": 66
+  },
+  {
+   "f": 62
+  },
+  "face",
+  {
+   "b": 3
+  },
+  {
+   "b": 6
+  },
+  {
+   "b": 27,
+   "shrug": 0
+  },
+  {
+   "b": 30,
+   "shrug": 3
+  },
+  {
+   "b": 32,
+   "shrug": 5
+  },
+  {
+   "b": 35,
+   "shrug": 3
+  },
+  {
+   "b": 38,
+   "shrug": 0
+  },
+  {
+   "b": 42,
+   "shrug": 2
+  },
+  {
+   "b": 45,
+   "shrug": 5
+  },
+  {
+   "b": 47,
+   "shrug": 5
+  },
+  {
+   "b": 50,
+   "shrug": 2
+  },
+  {
+   "b": 54,
+   "shrug": 0
+  },
+  {
+   "b": 28,
+   "shrug": 2
+  },
+  {
+   "b": 31,
+   "shrug": 5
+  },
+  {
+   "b": 33,
+   "shrug": 5
+  },
+  {
+   "b": 37,
+   "shrug": 2
+  },
+  {
+   "b": 41,
+   "shrug": 0
+  },
+  {
+   "b": 43,
+   "shrug": 3
+  },
+  {
+   "b": 46,
+   "shrug": 5
+  },
+  {
+   "b": 48,
+   "shrug": 5
+  },
+  {
+   "b": 51,
+   "shrug": 2
+  },
+  {
+   "b": 54,
+   "shrug": 0
+  },
+  {
+   "b": 57
+  },
+  "face",
+  {
+   "f": 62.5
+  },
+  {
+   "f": 66
+  },
+  {
+   "f": 70
+  },
+  {
+   "f": 74
+  },
+  "key"
+ ],
+ "footTravelPxPerFrame": [
+  0,
+  0.0,
+  0.0,
+  0.0,
+  0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "frames": 34,
+ "fps": 10,
+ "seconds": 3.3,
+ "pxPerUnit": 0.48,
+ "canvas": [
+  322,
+  694
+ ],
+ "originPx": [
+  139,
+  685
+ ],
+ "play": "frame 0 is the picture the neighbour shows next, the last frame is the neighbour's first: play frames 0 to N-2, then go on"
+}

@@ -73,10 +73,11 @@ def scene(p, back, s, scale):
     if s < 1: q = cv2.GaussianBlur(p, (0, 0), 0.35 / s)                  # what a picture made smaller looks like, no aliasing
     q = cv2.warpAffine(q, M, (w, h), flags=cv2.INTER_LINEAR if s < 1 else cv2.INTER_CUBIC, borderValue=0); q = np.clip(q, 0, 1)
     return (np.asarray(im).astype(np.float32) * (1 - q[..., 3:]) + q[..., :3] * 255).clip(0, 255).astype(np.uint8)
-def video(path, pics):
-    h, w = pics[0].shape[:2]
+def video(path, pics, crf=14):
+    pics = iter(pics); one = next(pics); h, w = one.shape[:2]
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}', '-r', '10', '-i', '-', '-c:v', 'libx264',
-                          '-preset', 'slow', '-crf', '14', '-g', '9999', '-keyint_min', '9999', '-sc_threshold', '0', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
+                          '-preset', 'slow', '-crf', str(crf), '-g', '9999', '-keyint_min', '9999', '-sc_threshold', '0', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
+    p.stdin.write(one.tobytes())
     for x in pics: p.stdin.write(x.tobytes())
     p.stdin.close(); assert p.wait() == 0
 def sheet(path, tiles, cols):
@@ -97,13 +98,13 @@ def main(pre, packs):
     if P[-1][1]['to'] == 'W': seq += [(W0[k % A['cycle']], wt[k % A['cycle']], 'walk', k) for k in range(n0)]
     else: seq += [(la.premul(P[-1][0][-1]), 0, 'rest', k) for k in range(12)]
     back = np.concatenate([[0], np.cumsum([s[1] for s in seq])])
-    video(pre + '-true.mp4', [scene(s[0], back[k], TRUE, 1) for k, s in enumerate(seq)])
-    if '--large' in sys.argv: video(pre + '-large.mp4', [scene(s[0], back[k], TRUE * 3, 3) for k, s in enumerate(seq)])
+    video(pre + '-true.mp4', (scene(s[0], back[k], TRUE, 1) for k, s in enumerate(seq)))
+    if '--large' in sys.argv: video(pre + '-large.mp4', (scene(s[0], back[k], TRUE * 3, 3) for k, s in enumerate(seq)), 21)
     acts = [(k, s) for k, s in enumerate(seq) if s[2] not in ('walk', 'rest')]; ys, xs = np.nonzero(np.max([s[0][..., 3] for _, s in acts], 0) > 0)
-    box = (xs.min() - 8, ys.min() - 8, xs.max() + 8, ys.max() + 8); tiles = []
+    box = (xs.min() - 8, ys.min() - 8, xs.max() + 8, ys.max() + 8); tiles = []; Z = 0.62 if len(acts) < 70 else 0.4
     for k, s in acts:
-        t = over(s[0]).crop(box); t = t.resize((int(t.width * 0.62), int(t.height * 0.62)), Image.LANCZOS); ImageDraw.Draw(t).text((3, 3), f'{s[3]}', fill=(90, 90, 90)); tiles.append(t)
-    sheet(pre + '-sheet.jpg', tiles, 8 if tiles[0].width > 200 else 10)
+        t = over(s[0]).crop(box); t = t.resize((int(t.width * Z), int(t.height * Z)), Image.LANCZOS); ImageDraw.Draw(t).text((3, 3), f'{s[3]}' if s[3] else s[2], fill=(90, 90, 90)); tiles.append(t)
+    sheet(pre + '-sheet.jpg', tiles, 15 if Z < .5 else 8 if tiles[0].width > 200 else 10)
     hd = [head(s[0]) for s in seq]; tiles = []; last = next(h for h in hd if h)
     for k, s in acts:
         h = hd[k] or last; last = h; cx, cy = (h['x0'] + h['x1']) // 2 + 10, h['top'] + 85

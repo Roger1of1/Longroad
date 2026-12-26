@@ -67,6 +67,14 @@ def hand_over(frames, key, n, end=False):
     idx = list(range(len(frames))); idx = idx[::-1] if end else idx; f = flow(frames[idx[0]], key, 4.0, 31)
     for j in range(1, n): w = 1 - j / n; frames[idx[j]] = warp(frames[idx[j]], f, w * w * (3 - 2 * w))
     frames[idx[0]] = key.copy(); return frames
+def soft_ends(frames, first=True, last=True, n=4):
+    """The small way between a rest and the first picture beside it (another drawing of the same pose) given to the n - 1 pictures next to it, less and less: no step at
+    the join, never two pictures mixed. frames: straight bytes."""
+    for on, idx in ((first, list(range(len(frames)))), (last, list(range(len(frames)))[::-1])):
+        if not on: continue
+        f = flow(premul(frames[idx[1]]), premul(frames[idx[0]]), 5.0, 41)
+        for j in range(1, n): frames[idx[j]] = straight(warp(premul(frames[idx[j]]), f, .8 * (1 - (j - 1) / (n - 1)) ** 1.2))
+    return frames
 def resid(a, b):
     m = (a[..., 3] > .05) | (b[..., 3] > .05); return float(np.abs(grey(a).astype(np.float32) - grey(b))[m].mean())
 def bottom(p):

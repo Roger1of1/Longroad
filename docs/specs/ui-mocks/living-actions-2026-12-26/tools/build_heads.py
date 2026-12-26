@@ -37,6 +37,7 @@ def build(name):
             f, i = P.put(base, bare if first <= k <= last else base, head_t(d['head'], k), a, off=(ox, oy), turn=turn, tint=(.95, 1.06, 2.2) if age == 'child' else None, cut=people.C[age].get('wrap', {}).get(end), **kw)
         else: f, i = P.put(base, base, head_t(d['head'], k), a, off=(ox, oy), turn=turn, cut=people.C[age].get('wrap', {}).get(end), **kw)
         frames.append(la.straight(f)); info.append((k, i['fit'], i['arm']))
+    if not walk: la.soft_ends(frames)
     print(name, max(i[1] for i in info), [i[0] for i in info if i[2]]); wt = look.walk_travel(age) if walk else [0]
     la.save_pack(f'{OUT}/{name}', frames, dict(action=name, age=age, **{'from': end, 'to': end}, **(dict(cycles=N // cyc) if walk else {}), source=f"clips/{people.C[age]['clip']}.mp4 (head{' and far arm' if d.get('arm') else ''}); everything else: " + ('the walk loop, every third drawn frame' if walk else 'the rest, as it is'),
         headTimes=[round(head_t(d['head'], k), 1) for k in range(N + 1)], forearmDeg=d.get('wave', {}), nodDeg=d['nod'], footTravelPxPerFrame=[wt[k % len(wt)] for k in range(N)]))
