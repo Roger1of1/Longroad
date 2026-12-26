@@ -77,6 +77,7 @@ Each note has its decisions, its checks, and lists for the Mac and the phone.
 | P The widget somebody lives in | `claude/living-widget` | [living-widget.md](living-widget.md) | in, with the drawings Roger has seen |
 | Q The ground that moves behind the widget's person | `claude/coast-ground` | [coast-widget.md](coast-widget.md), "The ground that moves" | a proof, in no build |
 | R Forty-three new actions | `claude/living-actions`, and built in on `claude/living-actions-in` | `docs/handoffs/living-actions.md` on those branches | not in: they wait for Roger's yes after the film of 26 December |
+| S He looks at you the moment a finger touches him | `claude/instant-answer` (it has R in it) | `docs/handoffs/living-widget.md` on that branch, "The touch" | not in: it waits with R, after a film of its own |
 
 Lanes K and J took back parts of C and F on the evening of 25 December, and N and P took back parts of K, F and E on the 26th; where two notes disagree, the later holds. Lane E's widget with words is gone. How the coast and the pages came about, and what the
 other branches on GitHub hold that the app does not: [coast-and-pages.md](coast-and-pages.md).
@@ -225,7 +226,8 @@ words there and in the plan). About 00:10: up to 40 US dollars for new drawings 
 **What still waits for him:**
 
 1. His yes to the merge, after the green round.
-2. **The new actions** (he waves, bows, starts, laughs, scratches his head, looks far, dozes off, yawns). The film was sent on 26 December. His yes is one merge of `claude/living-actions-in`; without it they stay out.
+2. **The new actions** (he waves, bows, starts, laughs, scratches his head, looks far, dozes off, yawns). And he turns his head to whoever touches him, at once, and does not greet you the same way twice running. The films were sent on 26 December, about 04:50 and 09:45. Roger's yes is one merge of `claude/instant-answer`, which has both; to the
+   actions alone, of `claude/living-actions-in`; without it they stay out.
 3. Whether the road moves back behind the widget's person too. The proof is made ([coast-widget.md](coast-widget.md)); recommended, on a branch of its own, once a phone has shown what the living widget costs.
 4. One word: whether the person who slept badly "may feel old today" or "may feel tired today" (asked on 25 December; "old" stands until he answers, because it is what the picture shows).
 
