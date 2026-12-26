@@ -39,8 +39,9 @@ public enum DayCall: Sendable, Hashable {
     /// why, and that the day is an easy one also in the evening; `person` and `slope`: the two readings that ask for an easy day by
     /// themselves, also on a morning without a line; `mark`: the person's own, nil while it has not been read (the look alone decides then).
     ///
-    /// The order is what outweighs what: the person's own word, then in the evening the bed, then Home's easy day, then the look, then a low
-    /// week, and at last the hour.
+    /// The order is what outweighs what: the person's own word, then in the evening the bed, then Home's easy day, then a look that is old for
+    /// the heart, then a low week, then any other old look, and at last the hour. The low week comes before an off day, because it asks for rest
+    /// and the other does not: after a short night the Steps page may still ask for the walk to the goal.
     public static func make(
         advice: DayAdvice?, action: ActionLineFact?, person: FigureAgeReadout.State, slope: SlopeReadout.State, mark: UnwellMark?, at now: Date,
         calendar: Calendar
@@ -50,8 +51,10 @@ public enum DayCall: Sendable, Hashable {
         let isEvening: Bool = Self.isEvening(now, calendar: calendar)
         if isEvening, let call = bed(advice, at: now, calendar: calendar) { return call }
         if advice == .easyDay || action?.actionKey == ActionID.easyDay.rawValue { return .easy(reason(action)) }
-        if let look, let reason = reason(look) { return .easy(reason) }
+        let asked: Reason? = look.flatMap(reason)
+        if let asked, asked != .offDay { return .easy(asked) }
         if case .reading(let reading) = slope, reading.tier == .care || reading.tier == .recover { return .easy(.lowRecovery) }
+        if asked == .offDay { return .easy(.offDay) }
         return isEvening ? .evening : .open
     }
 
