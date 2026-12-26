@@ -253,7 +253,8 @@ struct DrawnFigureProgrammeTests {
                 }
             }
         }
-        #expect(played > 50, "\(played)")
+        // (The more scenes a table has, the rarer this one is: 40 cases with the forty-three actions of 26 December, over 50 without.)
+        #expect(played >= 24, "\(played)")
     }
 
     @Test("a rest blinks at the same tenths in every minute, so the parts of a day agree: every two to five seconds, on four sets of lanes at most")
