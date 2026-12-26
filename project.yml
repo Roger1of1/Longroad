@@ -227,6 +227,13 @@ targets:
           - "DrawnFigure/PROVENANCE.md"
           # The Internal and Beta widget's Info.plist (below; not a resource in any configuration).
           - "DrawnFigure/Info-Prototype.plist"
+          # The coast's pictures come in as resources by the next entry.
+          - "Coast/**"
+      # The coast behind him in the drawn widget (25 December 2026; tools/coast/bake.py): the table `coast-widget.json` and one
+      # `coast-widget-<layer>-<light>.webp` a picture, read by `DrawnFigureCoast` (Widget/DrawnFigure/DrawnFigureCoast.swift). Only
+      # Internal and Beta have that widget and bundle them; the release harness refuses them in Release and requires them there.
+      - path: Widget/Coast
+        buildPhase: resources
       # 同 app：Live Activity 的属性、意图，Field Notebook 的记号、字体与 `Shared/Notebook/`（widget 的 Info.plist 同样注册字体）。
       - path: Shared
     dependencies:
@@ -263,7 +270,8 @@ targets:
         # and Beta read the widget Info.plist that registers them (`Info-Prototype.plist`: Widget/Info.plist with the fonts added
         # to UIAppFonts, written by the same bake), so Release's and Debug's Info.plist names none of them. The release harness
         # refuses the fonts in Release and requires each, registered, in Internal's and Beta's widget.
-        EXCLUDED_SOURCE_FILE_NAMES: "drawn-figure.json drawn-standing.png drawn-standing-yawn.png drawn-walking.png drawn-knees.png drawn-seated.png drawn-seated-yawn.png drawn-loops.json LRDrawn*.ttf"
+        # The coast behind him (`coast*`, 25 December 2026, D-UI-27) is left out the same way.
+        EXCLUDED_SOURCE_FILE_NAMES: "drawn-figure.json drawn-standing.png drawn-standing-yawn.png drawn-walking.png drawn-knees.png drawn-seated.png drawn-seated-yawn.png drawn-loops.json LRDrawn*.ttf coast*"
       configs:
         Internal:
           EXCLUDED_SOURCE_FILE_NAMES: ""

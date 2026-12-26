@@ -3,8 +3,8 @@ import SceneEngine
 import Testing
 @testable import SceneRendering
 
-/// The ink of the Home Screen widgets' line in the sky (25 December 2026, D-UI-25): it turns to chalk where the picture under it turns
-/// to the night, never a step apart from it, so the words are never dark on dark.
+/// The ink of the Home Screen widgets' words (25 December 2026, D-UI-25): it turns to chalk where the picture under it turns to the
+/// night, never a step apart from it, and in the coast's dark grass it is chalk all day, so the words are never dark on dark.
 @Suite("The ink of the line in the widget's sky")
 struct SceneLineInkTests {
 
@@ -16,8 +16,13 @@ struct SceneLineInkTests {
         )
     }
 
-    private static func ink(_ parameters: SceneParameters, minute: Double, dark: Bool = false) -> SceneLineInk {
-        SceneLineInk(parameters: parameters, daylight: SceneDaylight(minuteOfDay: minute), darkAppearance: dark)
+    private static func ink(
+        _ parameters: SceneParameters, minute: Double, dark: Bool = false, onCoast: Bool = false, inTheGround: Bool = false
+    ) -> SceneLineInk {
+        SceneLineInk(
+            parameters: parameters, daylight: SceneDaylight(minuteOfDay: minute), darkAppearance: dark, onCoast: onCoast,
+            inTheGround: inTheGround
+        )
     }
 
     @Test("Over a painted sky the words turn with the art, at every minute of the day, whatever the appearance")
@@ -48,6 +53,31 @@ struct SceneLineInkTests {
         for minute in [60.0, 720, 1_320] {
             #expect(Self.ink(sketch, minute: minute) == .ink)
             #expect(Self.ink(sketch, minute: minute, dark: true) == .chalk)
+        }
+    }
+
+    @Test("On the coast they turn with the art over every sky, the pale one too; in its grass they are chalk all day, but for the pale grass of a road not known")
+    func onTheCoast() {
+        for minute in stride(from: 0.0, to: 1_440, by: 1) {
+            let art: SceneLineInk = SceneDaylight(minuteOfDay: minute).paintsNight ? .chalk : .ink
+            for weather in Weather.allCases + [nil] {
+                let known: SceneParameters = Self.parameters(weather: weather, sketch: weather == nil ? .emptySky : [])
+                #expect(Self.ink(known, minute: minute, onCoast: true) == art)
+                #expect(Self.ink(known, minute: minute, onCoast: true, inTheGround: true) == .chalk)
+            }
+            let noRoad: SceneParameters = Self.parameters(weather: .cloudy, sketch: .dashedGround)
+            #expect(Self.ink(noRoad, minute: minute, onCoast: true) == art)
+            #expect(Self.ink(noRoad, minute: minute, onCoast: true, inTheGround: true) == art)
+        }
+        // A full sketch is pencil on the page, without the coast; and on the painted hill every word has the sky's ink.
+        let sketch: SceneParameters = Self.parameters(weather: nil, sketch: [.emptySky, .dashedGround])
+        for minute in [60.0, 720, 1_320] {
+            for inTheGround in [false, true] {
+                #expect(Self.ink(sketch, minute: minute, onCoast: true, inTheGround: inTheGround) == .ink)
+                #expect(Self.ink(sketch, minute: minute, dark: true, onCoast: true, inTheGround: inTheGround) == .chalk)
+                let hill: SceneParameters = Self.parameters(weather: .clear)
+                #expect(Self.ink(hill, minute: minute, inTheGround: inTheGround) == Self.ink(hill, minute: minute))
+            }
         }
     }
 

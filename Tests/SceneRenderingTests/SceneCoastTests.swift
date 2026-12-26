@@ -8,15 +8,14 @@ import Testing
 /// The coast as the Mac decodes and draws it (25 December 2026; where its layers stand is `SceneCoastLayoutTests`): every baked picture at
 /// its size, the Recovery page's road, and SwiftUI's picture against the probe's. The probe (tools/coast/probe.py) lays the same art by the
 /// app's own numbers on Linux, where the coast was looked at; this is where a layer that SwiftUI put elsewhere, or a light it mixed another
-/// way, would show.
+/// way, would show. The moving widget's coast is held so too, against the tool that draws and measures it.
 @MainActor
 @Suite("The coast, drawn")
 struct SceneCoastTests {
 
-    private static let coast: SceneCoast? = SceneCoast.load(
-        table: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("App/Coast/coast.json")
-    )
+    private static let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent()
+    private static let coast: SceneCoast? = SceneCoast.load(table: root.appendingPathComponent("App/Coast/coast.json"))
 
     /// A picture, and the probe's colours in it: each the mean of 6 x 6 pt round a place.
     struct Case: Sendable, CustomTestStringConvertible {
@@ -72,15 +71,60 @@ struct SceneCoastTests {
             .frame(width: one.size.width, height: one.size.height)
             .environment(\.sceneCoast, coast)
             .environment(\.sceneCoastTower, one.composition == .fullScreen ? nil : 0.64)
-        let pixels = try Pixels(view, size: one.size)
-        for (x, y, colour) in one.colours {
-            let found: [Double] = pixels.mean(x: x, y: y)
-            let asked: [Double] = [16, 8, 0].map { Double((colour >> $0) & 0xFF) }
-            for (a, b) in zip(found, asked) {
-                #expect(abs(a - b) <= 12, "at \(x), \(y): \(found.map { Int($0) }), the probe has \(asked.map { Int($0) })")
-            }
-        }
-        #expect(pixels.isWhole, "a bare corner")
+        try Pixels(view, size: one.size).hold(one.colours)
+    }
+
+    /// The moving Home Screen widget's picture, and the colours of tools/watercolor-art/render_widget_words.py in it.
+    struct WidgetCase: Sendable, CustomTestStringConvertible {
+        let canvas: SceneCanvas
+        let slope: SlopeTier
+        let position: Double
+        let weather: Weather
+        let minute: Double
+        var sketch: SketchFlags = []
+        let colours: [(x: Double, y: Double, colour: UInt32)]
+
+        var testDescription: String { "\(canvas), \(slope), \(weather), at \(Int(minute) / 60)" }
+    }
+
+    /// The bay's sky high and low and its water, the dunes, the path, and the grass at the picture's foot.
+    nonisolated private static let widgets: [WidgetCase] = [
+        WidgetCase(
+            canvas: .systemMedium, slope: .care, position: 0.62, weather: .clear, minute: 720,
+            colours: [
+                (40, 24, 0xF7E5C8), (60, 62, 0xFDE6C6), (60, 95, 0xDADACE), (40, 125, 0x92A47E), (60, 133, 0xDFC48A), (300, 150, 0x31564E),
+                (20, 164, 0x345B52),
+            ]
+        ),
+        WidgetCase(
+            canvas: .systemSmall, slope: .recover, position: 0.3, weather: .rain, minute: 1_380,
+            colours: [
+                (20, 20, 0x495572), (110, 60, 0x3F475D), (12, 96, 0x2B3853), (80, 109.4, 0x2C3241), (20, 141, 0x635236), (150, 150, 0x16241F),
+            ]
+        ),
+        WidgetCase(
+            canvas: .systemMedium, slope: .steady, position: 0.62, weather: .clear, minute: 720, sketch: .dashedGround,
+            colours: [(40, 24, 0xF6E5CA), (120, 100, 0xDEDBD0), (220, 127.2, 0xE1E2D5), (300, 137, 0xE9E3CC), (200, 164, 0xBCC7BF)]
+        ),
+    ]
+
+    @Test("the moving widget's picture stands on its own small coast, each layer where the tool that measures its words has it", arguments: widgets)
+    func widget(_ one: WidgetCase) throws {
+        let coast: SceneCoast = try #require(
+            SceneCoast.load(table: Self.root.appendingPathComponent("Widget/Coast/coast-widget.json"), keepsOneLight: true)
+        )
+        let size = CGSize(width: one.canvas == .systemMedium ? 364 : 170, height: 170)
+        let motion: SceneDrawnFigure.Motion = try #require(SceneDrawnFigure.Motion(
+            pixelSize: CGSize(width: 10, height: 10), pixelsPerUnit: 1, originPixel: .zero, content: { _ in AnyView(EmptyView()) }
+        ))
+        let parameters: SceneParameters = SceneSamples.parameters(
+            slope: one.slope, position: one.position, weather: one.weather, sketch: one.sketch
+        )
+        let context = SceneRenderContext.widget(one.canvas, layers: .backdrop, daylight: SceneDaylight(minuteOfDay: one.minute))
+        let view = SceneDrawnLightView(parameters: parameters, context: context, motion: motion)
+            .frame(width: size.width, height: size.height)
+            .environment(\.sceneCoast, coast)
+        try Pixels(view, size: size).hold(one.colours)
     }
 
     @Test("every picture of the coast is decoded at the size its table says, in every light")
@@ -119,8 +163,9 @@ struct SceneCoastTests {
         #expect(SceneCoastRoad(nil, isDark: false) == nil && SceneCoastRoad(nil, isDark: true) == nil)
         let coast: SceneCoast = try #require(Self.coast)
         let size = CGSize(width: 330, height: 115)
+        let scale: SceneCoastTable.Scale = try #require(coast.table.scale)
         var paths: [[Double]] = []
-        for (isDark, light) in [(false, coast.table.scale.day), (true, coast.table.scale.night)] {
+        for (isDark, light) in [(false, scale.day), (true, scale.night)] {
             let road: SceneCoastRoad = try #require(SceneCoastRoad(coast, isDark: isDark))
             let pixels = try Pixels(road.frame(width: size.width, height: size.height), size: size)
             #expect(pixels.isWhole)
@@ -172,6 +217,18 @@ struct SceneCoastTests {
                 }
             }
             return sum.map { $0 / Double(rows.count * columns.count) }
+        }
+
+        /// Holds the colours at a few places, and that nothing is bare.
+        func hold(_ colours: [(x: Double, y: Double, colour: UInt32)]) {
+            for (x, y, colour) in colours {
+                let found: [Double] = mean(x: x, y: y)
+                let asked: [Double] = [16, 8, 0].map { Double((colour >> $0) & 0xFF) }
+                for (a, b) in zip(found, asked) {
+                    #expect(abs(a - b) <= 12, "at \(x), \(y): \(found.map { Int($0) }), the tool has \(asked.map { Int($0) })")
+                }
+            }
+            #expect(isWhole, "a bare corner")
         }
 
         /// No pixel shows what lies behind the view.

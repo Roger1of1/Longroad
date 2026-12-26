@@ -1,0 +1,62 @@
+# The coast behind him in the moving Home Screen widget
+
+Lane `claude/coast-widget`, 25 December 2026 (Seattle), section 5 of [the plan](../plans/2026-12-25-coast-and-pages.md). The coast itself: [coast-scene.md](coast-scene.md). What the moving widget
+can and cannot hold on a phone: [widget-animation.md](widget-animation.md).
+
+## What this lane builds
+
+1. **The coast as a still picture behind him** in the widget that moves (Internal and Beta), small and medium, in every weather, by day and by night, on every road, and pale where the road or the sky
+   is not known. He, the words, the touch and the timeline stay as they are. Release, the Lock Screen and the painted scene's widget draw as before.
+2. **A proof that the ground can move back under him**: a written design with measured numbers, one walk built as a pick of the Internal build, a video. Whether it goes further is decided after the
+   phone has shown it.
+
+## State
+
+- Done: 1, the still coast, both sizes, every state, with its checks and pictures. SceneRendering 3.43.0. Not yet seen on a Mac or a phone.
+- Next: 2 waits until the lanes are joined (the lead, 25 December 2026, late evening); nothing of it is begun, the design neither.
+- Open: the Mac round and the phone (below).
+
+## How it is drawn
+
+`SceneDrawnLightView` draws the coast where its environment carries one (`sceneCoast`); the widget sets its own small set on the backdrop's view alone (`DrawnFigureCoast`, `DrawnFigureLightScene`). Back
+to front: the bay with its own sky, the sky's piece, the dunes, the path, the dashes of a road not known or the soft pool of shadow, the grass; then his clip; then the words.
+
+- **Each piece is a picture (or the colours that run on under it) under one transform**: no blend, no mask, no opacity, no group, and nothing over the clip (`SceneDrawnLightCoast`; `WidgetWordsGuardTests`).
+- **So the grass is behind him**, where Home has it before his feet. The widget's grass begins softly under his soles: 4 units under the walking line, whole from 9 to 17. Every drawn frame's soles are held over
+  it (`tools/widget-bake/tests/test_drawn_clear_of_sky.py`).
+- **Every still is the same picture** (Reduce Motion, Always-On in colour, the first second, "Moving widget" off, `LONGROAD_STILL_WIDGET`): they are drawn by the same view, so nothing switches when he sets
+  off.
+- **One light.** The day's art until the middle of dusk, then the night's, as the light picture's art has turned since 4 December. The evening's glow is a blend, so the widget has none. The widget draws anew
+  every half hour of dusk: at 18:30 the sun is low and faint over the day's coast, at 19:00 it is night.
+- **Not known** is Home's: the pale art, and the dashes in ink or chalk (`SceneCoastLight.dashes`), 3.82:1 on their path. **One ink and a full sketch** are drawn as before, without the coast.
+
+## Decisions
+
+- **A small set of its own** (`Widget/Coast/`, `tools/coast/bake.py`): 26 pictures, 0.47 MB, at 3 pixels a point of a widget 170 pt high. Decoded, one light takes at most 3.98 MB with the sky's piece (a cloudy
+  day; the limit is 4). The widget keeps no light but the one it draws (`keepsOneLight`).
+- **Home's whole sky in a low picture.** Over the lighthouse's cap the bay's sky is drawn together, so that both the blue of its top and the warm air over the hills show; from there down it is as painted.
+- **Three touches to the art, in the widget's set only.** The near dunes run on under the source's lower edge until they meet (a widget shows what lies there). A cloudy day's dunes are 7% lighter, or the word by the sky's piece
+  would hold 4.2:1 on the medium widget's hills. The grass's edge is flatter and its light rim thinner than Home's.
+- **The lighthouse stands at one of two or three places a road** (`SceneCoastLighthouse`): the first at which it touches neither him, nor the sky's piece (the sinking sun's whole way), nor a word's room. Few places, so that it stays
+  where it is while the day's steps move him on. At the worst (348 x 157, the steepest road, at nine tenths of it) the dunes leave 54% of it in sight, and there is never a second one. Held at forty places on the road on
+  every size and slope (`SceneCoastWidgetTests`).
+- **The word in the ground is chalk by day too**: the grass is dark green. Its room begins 0.06 of his height under the line (3.7 pt on a widget 170 pt high; 3 on every size before), which keeps the word its size and gives it 4.66:1 at the least.
+- **The lighthouse and the layers are placed in Swift that builds on Linux**, and the Python that draws and measures the picture copies it. `render_widget_words.py layout` holds the copy against the Swift's own numbers.
+
+## Checks
+
+| check | result |
+| --- | --- |
+| `tools/coast/bake.py check` | clean, as their sources: Home's 28 pictures, 3.30 MB; the widget's 26, 0.47 MB of 1.2, at most 3.98 MB decoded for one light |
+| `tools/coast/tests/test_bake.py` | 26 tests, OK |
+| `tools/widget-bake/tests/test_drawn_clear_of_sky.py` | 5 tests, OK |
+| `tools/watercolor-art/render_widget_words.py check` (14 sizes, 4 slopes, 41 places, 14 lights, walking and running) | least 4.66:1 (the word in the ground, a clear day, the level road, 169 x 169); by the sky's piece 4.78:1; the line 5.45:1 |
+| `render_widget_words.py layout` | matches the Swift: 7,056 pictures, 296,352 values |
+
+## For the Mac round and the phone
+
+- **The Mac:** the widget's build with no warnings, SceneRendering's tests (`SceneDrawnFigureTests` draws the light picture), the release harness (Release: no `coast*` file in the widget; Internal and Beta: `coast-widget.json` and
+  the 26 files it names), and the memory step of `tools/widget-sim-check.sh`: the coast replaces a sky and a hill of about 3.8 MB, so the reading should not move by much.
+- **The phone,** by day and at night: he moves over the coast and nothing flickers or shows as a box round him; no line between two copies of a strip; his shoes on the path with the grass under them; the lighthouse clear of him, of the sun and of the
+  words; the picture the same before and after he sets off.
+- **To take the coast out** of a build whose widget misbehaves: remove `.environment(\.sceneCoast, DrawnFigureCoast.coast)` from `DrawnFigureLightScene` and pass `isOnCoast: false` to `DrawnFigureWords`; the wash and the hill are back.

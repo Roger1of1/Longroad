@@ -34,7 +34,8 @@ struct SceneCoastLayoutTests {
         let table: SceneCoastTable = try #require(Self.table)
         let there: [String] = try FileManager.default.contentsOfDirectory(atPath: Self.folder.path).filter { $0 != "coast.json" }
         #expect(table.files == there.sorted() && there.count == 28)
-        #expect(table.scale.width == 298 && table.scale.height == 104 && table.scale.day != table.scale.night)
+        let scale: SceneCoastTable.Scale = try #require(table.scale)
+        #expect(scale.width == 298 && scale.height == 104 && scale.day != scale.night)
         #expect(table.bank.lights["clear"]?.deep.count == 12)
     }
 
