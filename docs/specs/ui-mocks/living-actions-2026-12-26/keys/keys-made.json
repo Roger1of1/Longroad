@@ -1,0 +1,82 @@
+{
+ "child-walk": {
+  "source": "tools/widget-bake/drawn-frames/walk/frame-00.png",
+  "sourceSha256": "10b41af2e2309c6302f987e61d14810fe4a9d6784567991576a9ad7a44e1eadc",
+  "pxPerUnit": 0.72,
+  "enlarged": 1.5,
+  "originPx": [
+   360.0,
+   1100.8
+  ],
+  "box": [
+   149,
+   229,
+   538,
+   1100
+  ]
+ },
+ "child-stand": {
+  "source": "tools/widget-bake/drawn-frames/stand/frame-00.png",
+  "sourceSha256": "3d2e19cb7daf3d07e0b72b5fa6285fa8c606de65fb6340e64e4820ab2cf45b00",
+  "pxPerUnit": 0.72,
+  "enlarged": 1.5,
+  "originPx": [
+   360.0,
+   1100.8
+  ],
+  "box": [
+   185,
+   203,
+   451,
+   1099
+  ]
+ },
+ "child-seat": {
+  "source": "tools/widget-bake/drawn-frames/seated/frame-00.png",
+  "sourceSha256": "e10274b7e74512ae126d7029783785a10bb44d631eaf2fa9150e98a4b668a347",
+  "pxPerUnit": 0.72,
+  "enlarged": 1.5,
+  "originPx": [
+   429.0,
+   1100.8
+  ],
+  "box": [
+   20,
+   508,
+   700,
+   1099
+  ]
+ },
+ "middle-seat": {
+  "source": "tools/widget-bake/drawn-ages/rest-middle-seat/rest.png",
+  "sourceSha256": "6e2d7ffd84eb21cc88946c968486a5f286600681ffcff5ffd11dfc0250155157",
+  "pxPerUnit": 0.62,
+  "enlarged": 1.2917,
+  "originPx": [
+   360.0,
+   1100.8
+  ],
+  "box": [
+   85,
+   472,
+   637,
+   1100
+  ]
+ },
+ "old-seat": {
+  "source": "tools/widget-bake/drawn-ages/rest-old-seat/rest.png",
+  "sourceSha256": "3ba762fdb5b6e46e5989aee2f8792272d7ccca4dd1108bca859754b0d26727cb",
+  "pxPerUnit": 0.7,
+  "enlarged": 1.4583,
+  "originPx": [
+   360.0,
+   1100.8
+  ],
+  "box": [
+   86,
+   469,
+   633,
+   1101
+  ]
+ }
+}
